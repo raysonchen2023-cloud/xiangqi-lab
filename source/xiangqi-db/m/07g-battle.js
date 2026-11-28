@@ -106,7 +106,7 @@ async function battlePicks(k){const{B,T,D}=await battleData(),dn=diffNow(),key=k
   for(const e of eras){MINE[e]=new Set();FB[e]=(shipPuzzles(e)||[]).slice();BATTLE_PK[e+"|"+dn]=(B.eras[e]||[]).map(()=>null)}
   for(const wv of waves)for(const e of eras){const mine=MINE[e],fb=FB[e],out=BATTLE_PK[e+"|"+dn];
     (B.eras[e]||[]).forEach((c,i)=>{if((+c.wave||1)!==wv||battleMode(c)!=="puzzle")return;const groups=(B.lessons||{})[c.lesson]||[];let id=null;
-      for(const reuse of [false,true])for(let w=0;w<=3&&!id;w++)for(const g of groups){if(id)break;const ok=P=>!mine.has(P.id)&&(reuse||!used.has(P.id))&&g.every(t=>tags[P.id].includes(t))&&+P.d>=lo-w&&+P.d<=hi+w;   /* 先放寬題組、再放寬難度；別朝用過的題，真的挑不到才重複 */
+      for(let w=0;w<=3&&!id;w++)for(const reuse of [false,true])for(const g of groups){if(id)break;const ok=P=>!mine.has(P.id)&&(reuse||!used.has(P.id))&&g.every(t=>tags[P.id].includes(t))&&+P.d>=lo-w&&+P.d<=hi+w;   /* 先放寬題組、再用別朝用過的題、最後才放寬難度（W201，11/28 外部審核第 15 項：原本寧可把難度往上放寬到 +3 也不重複，最簡單的「聽書」有 84 題超過上限 3；題庫在低難度的題不夠 223 場分，不重複就一定超出。同一朝裡照舊不重複） */
         const cand=pool.filter(ok);if(cand.length){cand.sort((a,b)=>battleHash(c.id+a.id)-battleHash(c.id+b.id));id=cand[0].id}}
       if(!id)id=fb.find(x=>!mine.has(x))||null;   /* 挑不到同主題的題：退回這一朝的千秋殘局題 */
       if(id){mine.add(id);used.add(id)}out[i]=id})}
