@@ -343,6 +343,20 @@ const hd = body(vcCode, "private func handle(") || "";
 const vb = body(hd, "if outcome == .verified") || "";
 check(count(vcCode, "loadVerifiedPage()") === 2 && vb.includes("loadVerifiedPage()"), "只有驗證通過（outcome == .verified）才呼叫 loadVerifiedPage");
 check(count(vcCode, "phase = .running") === 1 && vb.includes("phase = .running"), "只有驗證通過才進 running");
+/* W112（#160，#150 複審找到，main 既有）：上面只看 handle 裡面，擋不住在 viewDidLoad（或 #if DEBUG／#else 的另一邊）直接叫 handle(.verified)，正式版等於不驗證就載網頁。
+   改成在斷詞後的畫面程式碼裡把兩樣東西的位置寫死：
+   ① verified 這個字只准出現在 handle 的 if outcome == .verified、錯誤畫面文字 switch 的 case .failed, .verified: 各一次（拿掉這兩處後不准再有，擋 handle(.verified)、XQLoopbackServer.Outcome.verified、先存進變數再傳）；
+   ② handle 這個名字只准出現兩次：宣告 func handle( 和 runCheck 裡 establish 回呼的 self.handle(outcome)（擋另外呼叫、當參數傳出去）；
+   ③ runCheck 的 establish 回呼參數叫 outcome，回呼裡面沒有再宣告、指定或用 case 重新綁定 outcome（擋把 outcome 換成別的值再傳） */
+{
+  const rc = body(vcCode, "private func runCheck()") || "";
+  const vRest = vcCode.replace("if outcome == .verified", "").replace("case .failed, .verified:", "");
+  const hN = (vcCode.match(/\bhandle\b/g) || []).length;
+  const oDecl = /\b(?:let|var)\s+outcome\b|\boutcome\s*=(?!=)|\boutcome\s*:|\bcase\b/.test(rc.replace(/^[\s\S]*?\boutcome\s+in\b/, ""));   /* 只看 runCheck 回呼裡面：不准再宣告、指定 outcome，也不准用 case 重新綁定 */
+  check(count(vcCode, "if outcome == .verified") === 1 && !/\bverified\b/.test(vRest), "畫面只在 handle 的 if outcome == .verified 判斷驗證結果，沒有別的地方寫 .verified（W112：擋直接 handle(.verified)）");
+  check(hN === 2 && count(vcCode, "func handle(") === 1 && count(vcCode, "self.handle(outcome)") === 1 && /\bestablish\s*\{\s*\[weak self\]\s*outcome\s+in\b[\s\S]*self\.handle\(outcome\)/.test(rc) && !oDecl,
+    "handle 只由 runCheck 收到 establish 的結果時呼叫一次（self.handle(outcome)），outcome 沒有被換掉（W112）");
+}
 check(!/\.load\(URLRequest|loadFileURL|\.load\(\s*req/.test(vcCode), "畫面沒有其他直接載入網頁的地方");
 check(!/\b0\.5\b/.test(vcCode), "沒有 0.5 秒的重跳");
 check(!vcCode.includes("UIAlertController") && !vcCode.includes("showRetry"), "沒有一直重跳的提示視窗（UIAlertController／showRetry）");
