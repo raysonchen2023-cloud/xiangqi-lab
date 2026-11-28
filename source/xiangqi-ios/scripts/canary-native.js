@@ -6,6 +6,7 @@
    壞樣本對應的都是 11/17 App Store 審查修過的 P1、或之後加的原生能力（本機伺服器驗證、畫面只在驗證通過後載入、外掛不連網、不讀玩家 ID…）。
    會改到兩份 Swift 的壞樣本（native/ios 和 ios/App/App）兩份一起改，只讓要測的那一條抓得到；「兩份相同」另外有一個只改一份的壞樣本。
    用法：node scripts/canary-native.js [--only <名稱,…>] [--out <收據.json>]
+   在哪裡跑（W236）：倉庫工作樹（main 或要驗的標籤）的 source/xiangqi-ios，不要在建包專案 ~/xiangqi-ios 跑；最上層有 output 資料夾、build 開頭的資料夾、.ipa、.xcarchive 會直接判測試不成立
    結束代碼：0 乾淨的全過、每個壞樣本都被抓到；4 有壞樣本沒被抓到（檢查失靈，check-native 的結果不可信）；2 測試不成立（乾淨的沒過、做壞樣本失敗、參數錯） */
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), cp = require("child_process");
@@ -523,6 +524,29 @@ const KINDS = {
   install: { break: (R) => edit(R, "scripts/install-native.js", rep('"XQBridgeViewController.swift"', '"XQBridgeVC.swift"')), expect: "install-native.js 會複製兩支 Swift" },
 };
 
+/* W236（11/28 建置號 3 實際發生）：在建包專案 ~/xiangqi-ios 跑，output/、build-xxx/ 歷次打包整份被複製，3 小時只做 36 種、暫存吃掉數百 GB。
+   開始複製前先檢查：最上層有 output/、build 開頭的資料夾、.ipa、.xcarchive，或 check-native 讀的網頁檔不在（不是倉庫工作樹），就判測試不成立、一個檔都不複製 */
+const HEAVY = /^(output|build.*|.*\.ipa|.*\.xcarchive)$/i;
+function wrongTree() {
+  const heavy = fs.readdirSync(IOS).filter((n) => n !== "build" && HEAVY.test(n));
+  if (heavy.length) return "source/xiangqi-ios 裡有 " + heavy.join("、") + "（像是建包專案）。金絲雀要在倉庫工作樹的 source/xiangqi-ios 跑，不要在建包專案跑";
+  const miss = WEBFILES.filter((f) => !fs.existsSync(path.join(REPO, ...f.split("/"))));
+  if (miss.length) return "找不到 " + miss.join("、") + "（不在倉庫工作樹裡）。金絲雀要在倉庫工作樹的 source/xiangqi-ios 跑";
+  return null;
+}
+/* W236：被 Ctrl-C、kill 中斷時 finally 不會跑，暫存會留下（建置號 3 那次中斷後留下約 700 GB）。整段是同步執行，訊號處理函式等不到，
+   所以改成：每次開始前，清掉 .pid 記的程序已經不在的舊暫存；沒有 .pid、或程序還在的不動 */
+function sweepStale(tmp, log) {
+  let names = []; try { names = fs.readdirSync(tmp) } catch (e) { return }
+  for (const n of names) {
+    if (!n.startsWith("xq-canary-native-")) continue;
+    const d = path.join(tmp, n); let pid;
+    try { pid = Number(fs.readFileSync(path.join(d, ".pid"), "utf8")) } catch (e) { continue }
+    if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) continue;
+    try { process.kill(pid, 0); continue } catch (e) { if (e.code !== "ESRCH") continue }
+    fs.rmSync(d, { recursive: true, force: true }); log("ⓘ 清掉上次中斷留下的暫存：" + n);
+  }
+}
 function copyTree(R) {
   const dst = path.join(R, "source", "xiangqi-ios");
   /* #135 審查⑤：path.relative 算出來沒有前導斜線，最上層的 node_modules、build 原本排除不到；ios/App/App/public（網頁副本，幾百 MB）check-native 不讀，也排除 */
@@ -553,7 +577,10 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log } = {}) {
   const want = only == null ? Object.keys(KINDS) : String(only).split(",").map((s) => s.trim()).filter(Boolean);
   if (!want.length) return unfit("--only 沒有列任何壞樣本");
   for (const k of want) if (!KINDS[k]) return unfit("不認得的壞樣本：" + k + "（可用：" + Object.keys(KINDS).join(" ") + "）");
+  const wrong = wrongTree(); if (wrong) return unfit(wrong);
+  sweepStale(tmp, log);
   const base = fs.mkdtempSync(path.join(tmp, "xq-canary-native-"));
+  fs.writeFileSync(path.join(base, ".pid"), String(process.pid));
   try {
     const R0 = path.join(base, "clean"); copyTree(R0);
     const C0 = path.join(R0, "source", "xiangqi-ios", "scripts", "check-native.js");

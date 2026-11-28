@@ -146,6 +146,10 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -de
 node scripts/canary-native.js --out <收據.json>
 ```
 
+- **在哪裡跑（W236，11/28 建置號 3 實際踩到）**：在倉庫工作樹（main 或要驗的那個標籤）的 `source/xiangqi-ios` 跑，例如 `cd <工作樹>/source/xiangqi-ios && node scripts/canary-native.js --out <收據.json>`。**不要在建包專案 `~/xiangqi-ios` 跑**：那裡有 `output/`、`build-xxx/` 歷次打包，會被整份複製，3 小時只做 36 種、暫存吃掉數百 GB。
+  - 開始前會先檢查：`source/xiangqi-ios` 最上層有 `output` 資料夾、`build` 開頭的資料夾（`build` 本身照舊排除不算）、`.ipa`、`.xcarchive`，或找不到 check-native 讀的兩支網頁檔（不在倉庫工作樹），就判測試不成立（結束代碼 2），一個檔都不複製。
+  - 要證明「工作樹的原生碼＝候選包」，另外比對工作樹和建包專案的 `native/`、`src/`、`ios/App/App`（例如 `diff -rq`，不比 `public/`、每次 cap sync 重產的 `capacitor.config.json`、`config.xml`），結果寫進驗收報告。
+  - 被 Ctrl-C 或 kill 中斷時暫存清不掉（整段是同步執行），所以每次開始前，會先清掉 `.pid` 記的程序已經不在的舊暫存 `xq-canary-native-*`；沒有 `.pid` 或程序還在的不動。
 - `check-native.js` 是原生碼的原始碼比對檢查：兩份 Swift 要一樣、埠號 47821、本機伺服器的一次性考題驗證、驗證通過才載入畫面、外掛不連網、不讀玩家 ID 等等。
 - `canary-native.js` 把 `source/xiangqi-ios`（不含 `node_modules`、`build`、`Pods`、`DerivedData`、`ios/App/App/public`）和 check-native 會讀的兩支網頁檔（`07gc-native.js`、`01-board.js`）整份複製到暫存資料夾；有 `node_modules/@capacitor/ios` 的話，另外只複製 check-native 讀的 `CAPBridgeViewController.swift`、`CapacitorBridge.swift`。在副本上一次改壞一處，再用複製過去、內容一模一樣的 `check-native.js` 檢查。
   - 一共 250 種壞樣本，每一種都要被判失敗（結束代碼 1），而且錯誤裡要有那一條判斷的字。

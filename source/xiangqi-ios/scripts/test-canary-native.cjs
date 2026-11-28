@@ -692,3 +692,30 @@ test("壞樣本做失敗（要改的那段不見了）不會被當成通過：�
   const c = path.join(R, "source", "xiangqi-ios", "scripts", "check-native.js"); fs.writeFileSync(c, fs.readFileSync(c, "utf8").split("Close other apps").join("Quit other apps"));
   const r = runCanary(canary, ["--only", "guidance"]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stdout, /做壞樣本失敗/);
 });
+
+test("W236：在建包專案跑（最上層有 output/、build-xxx/、.ipa）或不在倉庫工作樹，判測試不成立而且不複製任何檔", () => {
+  for (const mk of [(I) => fs.mkdirSync(path.join(I, "output", "ios-packages"), { recursive: true }), (I) => fs.mkdirSync(path.join(I, "build-s8"), { recursive: true }), (I) => fs.writeFileSync(path.join(I, "App.ipa"), "x")]) {
+    const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios"); mk(I);
+    const T = tmp("xq-cntmp-"), r = cp.spawnSync(process.execPath, [canary, "--only", "port"], { encoding: "utf8", env: { ...process.env, TMPDIR: T } });
+    assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /建包專案/);
+    assert.deepEqual(fs.readdirSync(T).filter((n) => n.startsWith("xq-canary-native-")), [], "判不成立前不能先複製");
+  }
+  const { R, canary } = repoCopy(); fs.rmSync(path.join(R, "source", "xiangqi-db", "m", "01-board.js"));
+  const r = runCanary(canary, ["--only", "port"]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /不在倉庫工作樹/);
+  /* 只有 build/（本來就排除不複製）不算建包專案，照樣能跑 */
+  const c2 = repoCopy(); fs.mkdirSync(path.join(c2.R, "source", "xiangqi-ios", "build"), { recursive: true });
+  assert.equal(runCanary(c2.canary, ["--only", "port"]).status, 0);
+});
+
+test("W236：跑到一半被強制中斷（SIGKILL）留下的暫存，下一次開始前清掉；程序還在的、沒有 .pid 的不動", async () => {
+  const T = tmp("xq-cnsig-"), ch = cp.spawn(process.execPath, [CANARY], { env: { ...process.env, TMPDIR: T }, stdio: "ignore" });
+  await new Promise((ok, no) => { const t0 = Date.now(); const iv = setInterval(() => { if (fs.readdirSync(T).some((n) => n.startsWith("xq-canary-native-") && fs.existsSync(path.join(T, n, ".pid")))) { clearInterval(iv); ok() } else if (Date.now() - t0 > 60000) { clearInterval(iv); no(new Error("60 秒內沒建暫存")) } }, 20) });
+  await new Promise((ok) => { ch.on("exit", ok); ch.kill("SIGKILL") });
+  const left = fs.readdirSync(T).filter((n) => n.startsWith("xq-canary-native-"));
+  assert.equal(left.length, 1, "SIGKILL 後應該留下一個（這正是要清的狀況）");
+  const live = path.join(T, "xq-canary-native-live"); fs.mkdirSync(live); fs.writeFileSync(path.join(live, ".pid"), String(process.pid));
+  const nopid = path.join(T, "xq-canary-native-nopid"); fs.mkdirSync(nopid);
+  const r = cp.spawnSync(process.execPath, [CANARY, "--only", "port"], { encoding: "utf8", env: { ...process.env, TMPDIR: T } });
+  assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /清掉上次中斷留下的暫存/);
+  assert.deepEqual(fs.readdirSync(T).filter((n) => n.startsWith("xq-canary-native-")).sort(), ["xq-canary-native-live", "xq-canary-native-nopid"]);
+});
