@@ -123,15 +123,17 @@ App 裡放的是公開的低權限帳號，訊息沒有端對端加密；連線�
 | 5 | `privacy.html` 線上大廳內容 | 「最近 30 盤的戰績摘要」 | 另有戰力圖（五角形和天賦摘要）（`net.js:244`）；privacy.md 已寫「戰力圖」 | ✔ 補上 |
 | 6 | 城市（三份文件） | 寫「你自己選的城市（預設不顯示）」 | 對；另外用系統稱號當名字時不送城市（`net.js:255` 的 `!titled()`，`titled` 在 `net.js:153`） | ✔ 補一句 |
 | 7 | `privacy.html` 適用範圍（中英） | 「iPhone；也能在 iPad 上以相容模式執行」 | main 的 Xcode 專案 `TARGETED_DEVICE_FAMILY = "1,2"`（#152 已合），iPad 是原生版面 | ✔ 改成「iPhone 和 iPad」 |
-| 8 | 隱私清單「電話號碼」 | 宣告 | 沒有電話欄位，只有自由輸入的聯絡方式（1-8） | △ D2 |
-| 9 | 隱私清單「概略位置」 | 宣告 | 玩家手選城市、預設不顯示；不用 GPS、IP（1-1） | △ D1 |
+| 8 | 隱私清單「電話號碼」 | 宣告 | 沒有電話欄位，只有自由輸入的聯絡方式（1-8） | 維持宣告（D2，11/29 開發者決定） |
+| 9 | 隱私清單「概略位置」 | 宣告 | 玩家手選城市、預設不顯示；不用 GPS、IP（1-1） | 維持宣告（D1，11/29 開發者決定） |
 | 10 | 隱私清單 檔頭註解 | 依據寫 `xiangqi-db/story/上架_隱私資料盤點.md`、`site/data/docs/privacy.md`（11-12 核對版）、`xiangqi-ios/appstore/app-privacy.md` | 前兩個路徑在公開倉庫不存在；第三個只在開發者電腦 | ✔ 改指向這份總表（兩份 xcprivacy 一起改，資料類型不動） |
 | 11 | 隱私清單 vs App Store 填答草稿 | 一致（10 類） | — | 無 |
 | 12 | `privacy.html` 不涵蓋 Android | 適用範圍只寫 App Store 的 App 和網頁版 | Android 封測版在 Google Play；Google Play 要的隱私權政策網址也要涵蓋 Android | → 建議另開工單（見第 4 節） |
 | 13 | `privacy.md` 在 Android 上顯示的是 App 版文字 | App 版段落寫「從 App Store 下載」「圖片、音樂都在安裝包裡」「Apple 的 Siri 與聽寫」「裝置設定 → 象棋千秋」 | `xqDocVar()`（`05-settings.js:157`）只分網頁版／原生版；Android 封測小包用到才從 CDN 下載，語音辨識是 Google | → 建議另開工單（要加 Android 標記、改 `xqDocVar`，屬程式改動） |
 | 14 | 商店填報 | 倉庫裡沒有 App Store「App 隱私權」、Google Play「資料安全」的填報紀錄 | — | → 第 4 節列建議內容；草稿 `app-privacy.md` 只在開發者電腦 |
 
-## 3. 待開發者決定
+## 3. 開發者決定（2026-11-29 選單）
+
+開發者 11/29 在 iMac Claude 2 那邊選單選：**D1 照舊宣告概略位置；D2 照舊宣告電話號碼與電子郵件；D3 截圖、照片不另報，算客戶支援**。三項都維持現況，隱私清單與 App Store 填報不用改。下面保留當時列的選項與影響，供日後資料流變動時重新判斷。
 
 **D1「概略位置」要不要宣告**（隱私清單 `NSPrivacyCollectedDataTypeCoarseLocation`、App Store 填報「位置 → 概略位置」）
 
@@ -187,7 +189,7 @@ App 裡放的是公開的低權限帳號，訊息沒有端對端加密；連線�
 
 - 提交一（功能 PR 可以帶）：
   - `source/xiangqi-lab/src/privacy.html`（中英）：#1～#7，最後更新改成 2026 年 11 月 29 日。
-  - 兩份 `PrivacyInfo.xcprivacy`：只改檔頭註解（#10），宣告的資料類型不動，等 D1～D3。
+  - 兩份 `PrivacyInfo.xcprivacy`：只改檔頭註解（#10），宣告的資料類型不動（D1～D3 開發者 11/29 決定維持現況）。
   - 這份總表。
 - 提交二（發布 PR 或說明文件正本用，**不能放進功能 PR**）：
   - 根目錄 `privacy.html`：照 src 那份複製（發布時 build-site.js 本來就會整包複製）。
