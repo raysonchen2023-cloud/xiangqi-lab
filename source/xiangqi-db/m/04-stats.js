@@ -625,6 +625,8 @@ function redoPowerHTML(){const R=redoPower();
    百分比＝(已親手讀懂的＋其他每盤的 P)÷全部；區間＝θ±1.28se 代進去（比例對 θ 單調）。後台每天用大家的匿名作答校正（store calib 的 read／readShift）。
    特級大師對局是抽樣代表全庫（索引裡的 n 盤），古譜殘局、妙棋精選是全部題目。 */
 let RD_P=null;
+/* W206（11/28 外部唯讀審核第 20 項）：一盞茶殘局不是全部古譜（有 110 題是特級大師實戰）——題數、古譜／大師各幾題照題庫實際算（07c-canju.js cjSetCount），題庫還沒載好就只寫名稱不寫數字 */
+function rdCjFill(el){try{if(typeof cjData!=="function"||typeof cjSetCount!=="function")return;cjData().then(D=>{const s=el&&el.querySelector&&el.querySelector("#rdCjN");if(s&&s.isConnected!==false)s.textContent=cjCountTxt(cjSetCount(D))}).catch(()=>{})}catch(e){}}
 const readIdx=()=>RD_P||(RD_P=fetch("data/lines/read-index.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(()=>{RD_P=null;return null}));
 const rdP=(th,b,I)=>PHI((th-b)/Math.sqrt(Math.pow(1.702/((I&&I.a)||1.2),2)+Math.pow((I&&I.sigB)||.5,2)));
 /* 對電腦的等級分 → 段位序號（TL_LV18 內插；第 13 級以後是專業段，對到測驗的專1、專2） → θ */
@@ -669,8 +671,8 @@ function readCalc(I,th,G){const CAL=store.get("calib",null)||{},CR=CAL.read||{},
   return{M,gmPct,cjPct,brPct,phPct,gmB}}
 async function readMap(el,G){if(!el)return;const T=readTheta(G);
   if(!T){el.innerHTML=`<div class="sec-t">📚 棋譜庫讀懂地圖</div><div class="card" style="line-height:1.7"><div style="font-size:15px"><b>你看得懂多少大師的棋？</b></div>
-      <p class="muted" style="margin:6px 0 0">31,531 盤特級大師對局、621 題古譜殘局、484 手妙棋，你大概看得懂幾成？<b>做一次棋力測驗（大約 3 分鐘）就能算出來。</b></p>
-      <button class="btn" id="rdQ" style="width:100%;margin-top:10px">🧩 去做棋力測驗</button></div>`;el.querySelector("#rdQ").onclick=()=>{vibrate(5);location.hash="#/quiz"};return}
+      <p class="muted" style="margin:6px 0 0">31,531 盤特級大師對局、<span id="rdCjN">一盞茶殘局（古譜和大師實戰）</span>、484 手妙棋，你大概看得懂幾成？<b>做一次棋力測驗（大約 3 分鐘）就能算出來。</b></p>
+      <button class="btn" id="rdQ" style="width:100%;margin-top:10px">🧩 去做棋力測驗</button></div>`;el.querySelector("#rdQ").onclick=()=>{vibrate(5);location.hash="#/quiz"};rdCjFill(el);return}
   const I=await readIdx();if(!el.isConnected)return;if(!I||!I.gm||!I.gm.games||!I.gm.games.length){el.innerHTML="";return}
   const C=readCalc(I,T.th,G),z=1.28*T.se,lo=T.th-z,hi=T.th+z,P0=x=>Math.round(x*100),N0=x=>{const r=x>=1000?100:x>=100?10:1;return(Math.round(x/r)*r).toLocaleString()};   /* 盤數只說到百位：抽樣估的，不假裝精準到個位 */
   const wide=T.se>.6,row=(ic,nm,N,unit,f,mine,verb,tip)=>{const v=f(T.th),a=f(lo),b=f(hi),mineP=Math.min(100,mine*100/N);
@@ -694,7 +696,7 @@ async function readMap(el,G){if(!el)return;const T=readTheta(G);
       <div class="muted" style="font-size:12.5px">「讀懂」＝看得懂那盤棋最關鍵的一手在做什麼。${wide?"<b>資料還少，先參考（虛線＝還在觀察）</b>":""}</div>
       ${row("🏆","特級大師對局",I.gm.N,"盤",C.gmPct,C.M.gm.size,"看得懂主要手段",nOpen?`打開讀過 ${nOpen.toLocaleString()} 盤`:"")}
       ${ph?`<div style="margin:2px 0 6px"><small class="muted">關鍵那一手自己想得到：</small> ${ph}</div>`:""}
-      ${row("🍵","古譜殘局",I.cj.N,"題",C.cjPct,C.M.cj.size,"不用提示就解得開")}
+      ${row("🍵","一盞茶殘局",I.cj.N,"題",C.cjPct,C.M.cj.size,"不用提示就解得開")}
       ${row("💎","妙棋精選",I.br.N,"手",C.brPct,C.M.br.size,"看得懂妙在哪裡")}
       ${up>=50?`<p style="margin:10px 0 4px;font-size:14.5px">🎯 再升一段，特級大師對局還能多看懂約 <b>${N0(up)}</b> 盤</p>`:""}
       ${cand.length?`<button class="btn" id="rdGo" style="width:100%;margin-top:6px">📖 挑一盤剛好看得懂的大師對局</button>`:""}

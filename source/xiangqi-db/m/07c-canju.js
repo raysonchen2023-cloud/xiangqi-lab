@@ -35,6 +35,17 @@ const cjPad=n=>String(n).padStart(2,"0");
 function cjDay(t){const d=new Date((t==null?Date.now():t)-4*36e5);return d.getFullYear()+"-"+cjPad(d.getMonth()+1)+"-"+cjPad(d.getDate())}
 const cjDN=k=>Math.round(Date.parse(k+"T12:00:00Z")/864e5);
 const cjLv=d=>CJ0.LV.find(x=>d<=x[0])[1];
+/* W206（11/28 外部唯讀審核第 20 項）：題數、題型照題庫實際算，不寫死。
+   古譜＝不是《特級大師對局》的題（511）、大師實戰＝《特級大師對局》（110）；殺棋題（n≥2、不是古譜校錯）分「將死」和「困斃」（kill／th 標了困斃，或手擺題的 stale）。
+   「解過」＝一盞茶題庫（D.items）裡、不看答案解開的題，以題號去重：星槎手擺題（ship-set，只在 byId）、看答案走完的都不算，解過數不會超過題庫。 */
+const cjIsGm=P=>((P&&P.src)||{}).book==="特級大師對局";
+const cjIsStale=P=>!!P&&(!!P.stale||P.kill==="困斃"||(P.th||[]).includes("困斃"));
+function cjGoal(P){if(P.task)return"task";if(P.t==="古譜校錯")return"fix";if(P.n===1)return"keep";return cjIsStale(P)?"stale":"mate"}
+function cjSetCount(D){const L=(D&&D.items)||[],o={n:L.length,gu:0,gm:0,mate:0,stale:0};for(const P of L){if(cjIsGm(P))o.gm++;else o.gu++;const g=cjGoal(P);if(g==="mate")o.mate++;else if(g==="stale")o.stale++}return o}
+const cjSolvedRec=(o,perfect,ans)=>({at:Date.now(),p:perfect?1:0,a:ans&&!(o&&!o.a)?1:0});   /* 以前不看答案解開過，這次看答案也還算解過 */
+const cjSolvedOk=(S,id)=>{const x=S&&S.solved&&S.solved[id];return!!x&&!x.a};
+const cjSolvedN=(D,S,f)=>((D&&D.items)||[]).filter(x=>(!f||f(x))&&cjSolvedOk(S,x.id)).length;
+const cjCountTxt=C=>`${C.n} 題一盞茶殘局（${C.gu} 題古譜、${C.gm} 題大師實戰）`;
 function cjInitR(){const RK=["新手","入門1","入門2","入門3","業1","業2","業3","業4","業5","業6","業7","業8","業9","專1","專2"],qb=store.get("quizBest",null),i=qb?RK.indexOf(qb.rank):-1;return i>=0?Math.round((2+i*.45)*10)/10:3}
 function cjState(){const S=store.get("cj",null)||{};if(!(S.r>0))S.r=cjInitR();S.st=S.st||{n:0,last:"",best:0,fz:"",days:0,relics:0};S.solved=S.solved||{};S.seen=S.seen||[];if(cjGuard(S))cjSave(S);return S}
 /* 🛡 護天符（Gemini 評估、開發者 11/8 核准；像 Duolingo 的連勝凍結）：每連續 7 天得 1 張，最多存 2 張（st.gd）。
@@ -111,7 +122,7 @@ function cjSrc(P,long){const s=P.src||{};if(s.book==="特級大師對局"){const
   return`《${esc(s.book)}》〈${esc(s.title)}〉${long&&s.no?" "+esc(s.no):""}${long&&s.part?"・"+esc(s.part):""}`}
 const cjEra=P=>(P.src||{}).era?`<span class="cj-era">${esc(P.src.era)}</span>`:"";
 function cjTask(P){if(P.task)return P.task;if(P.t==="古譜校錯")return`古譜這裡走了「${P.book.cn}」。Pikafish 認為這步可以更好——你找得到嗎？`;
-  if(P.n===1)return P.t==="大師收官"?"大師當年在這裡只有一步能保住勝勢，找出來":"只有一步能保住勝勢，找出來";return`${P.n} 步之內將死對方（對方每步都會用最頑強的應法）`}
+  if(P.n===1)return P.t==="大師收官"?"大師當年在這裡只有一步能保住勝勢，找出來":"只有一步能保住勝勢，找出來";if(cjGoal(P)==="stale")return`${P.n} 步之內困斃對方：不用將死，讓對方一步都不能走（對方每步都會用最頑強的應法）`;return`${P.n} 步之內將死對方（對方每步都會用最頑強的應法）`}   /* W206：困斃題不寫「將死」 */
 const cjWhy=(P,c)=>c==="x"?(P.n===1?"對方還有棋可走，緩過氣來了。":`對方緩過氣來，${P.n} 步之內收不下來了。`):c&&c[0]==="m"?`對方反過來 ${c.slice(1)} 回合就能殺你。`:c==="l"?"局面反而變差了。":c==="d"?"這樣只能和棋。":c==="w"?(P.n===1?"還有優勢，但贏不下來了。":"還算不錯，但讓對方的將逃掉了。"):"這步不在解答裡。";
 const cjSplit=s=>String(s||"").match(/.{4}/g)||[];
 function cjW(N){if(!N._w){N._w={};for(const e of String(N.w||"").split(";")){if(!e)continue;const[u,c,l]=e.split(" ");N._w[u]={c,line:cjSplit(l)}}}return N._w}
@@ -152,10 +163,10 @@ function canjuCardBind(el){const c=el&&(el.id==="cjHome"?el:el.querySelector&&el
 
 /* ---------- 今日茶單頁 ---------- */
 function CanjuDaily(v){cjCSS();setTop("🍵 一盞茶殘局","#/hub/learn");if(typeof setTabs==="function")setTabs(true,"#/");v.className="view";v.innerHTML='<div class="pad muted">茶單準備中…</div>';
-  setTimeout(cjGuardNote,400);cjData().then(D=>{if(!v.isConnected)return;const S=cjState(),L=cjToday(D,S),T=cjStreakNow(S),run=store.get("cjRun",null),nSolved=Object.keys(S.solved).length;
+  setTimeout(cjGuardNote,400);cjData().then(D=>{if(!v.isConnected)return;const S=cjState(),L=cjToday(D,S),T=cjStreakNow(S),run=store.get("cjRun",null),nSolved=cjSolvedN(D,S),CC=cjSetCount(D);   /* W206：只算題庫裡不看答案解開的題 */
     const stTxt=x=>{if(x.st==="done")return x.res&&x.res.a?"👁 看過答案":x.res&&x.res.p?"✔ 完美":"✔ 解開";if(x.st==="skip")return"跳過";if(run&&run.id===x.id&&run.path&&run.path.length)return`解到第 ${run.path.length+1} 步`;return"開始 ›"};
     const tea=x=>{const P=D.byId[x.id],[nm,ic]=CJ0.SLOT[x.slot];return`<button class="cj-tea${x.st==="done"||x.st==="skip"?" done":""}" data-id="${esc(x.id)}"><span class="cj-ic">${ic}</span><span class="tx"><b>${nm}・${esc(P.t)}</b><small>${cjEra(P)}${cjLv(P.d)}・${cjSrc(P)}</small></span><span class="cj-st">${stTxt(x)}</span></button>`};
-    const cnt=t=>{const a=D.items.filter(x=>x.t===t);return`${a.filter(x=>S.solved[x.id]).length}／${a.length}`};
+    const cnt=t=>{const a=D.items.filter(x=>x.t===t);return`${a.filter(x=>cjSolvedOk(S,x.id)).length}／${a.length}`};
     const left=7-(T.n%7),LV=cjLeave(S);   /* 回饋 844（請假條）：可以補昨天時，茶單上多一顆按鈕 */
     v.innerHTML=`<div class="cj-wrap">
       <div class="card"><div class="cj-head"><span class="cj-big">🍵</span><div style="flex:1;min-width:0"><b>今日茶單</b><div class="muted">${cjDay().slice(5).replace("-","/")}・一口、一盞、一壺，約 5～8 分鐘</div></div></div>
@@ -169,7 +180,7 @@ function CanjuDaily(v){cjCSS();setTop("🍵 一盞茶殘局","#/hub/learn");if(t
       <div class="cj-sec">依主題選題（殺法、戰術）</div>
       <div class="cj-th" id="cjTh"></div>
       <button class="cj-tea" id="cjHw"><span class="cj-ic">🧑‍🏫</span><span class="tx"><b>教練出作業</b><small>挑幾題組成一份作業，產生連結傳給學生</small></span><span class="cj-st">›</span></button>
-      <details class="card"><summary><b>怎麼玩</b></summary><p class="muted" style="line-height:1.7;margin:6px 0 0">輪到你走，對方會用 Pikafish 最頑強的應法。走錯了，對方會真的下出反駁給你看，看完可以退回重想（這題就不算完美），或用 1 張悔棋符收回。<br>提示有四層：①免費的方向提示 ②1 顆提示棋圈出關鍵子 ③指出落點（Lv 20 起跟第②層一起給）④看答案（沒有修為、沒有心得）。<br>沒用提示、沒走錯解開＝完美，第一次完美得 1 個心得（5 個換 1 顆提示棋）。一口＋一盞解完、一壺解完或跳過，今天就算完成；斷一天會自動用掉每 7 天一次的免簽，免簽用過了再用「🛡 護天符」（一張補一天）；都用完了、只漏了昨天，還可以用 1 枚將令寫一張「📝 請假條」補上（每 7 天最多一張）<!-- 回饋 844（請假條） -->。每連續 7 天得一件珍品（130 件收齊後，改成指名一局還沒解的珍品藏局），也得 1 張護天符（最多存 2 張）。<br>題目來自《適情雅趣》《橘中秘》、清代殘局譜與特級大師實戰，每題都由 Pikafish 深算驗證過。目前題庫 ${D.items.length} 題，你解過 ${nSolved} 題。</p></details>
+      <details class="card"><summary><b>怎麼玩</b></summary><p class="muted" style="line-height:1.7;margin:6px 0 0">輪到你走，對方會用 Pikafish 最頑強的應法。走錯了，對方會真的下出反駁給你看，看完可以退回重想（這題就不算完美），或用 1 張悔棋符收回。<br>提示有四層：①免費的方向提示 ②1 顆提示棋圈出關鍵子 ③指出落點（Lv 20 起跟第②層一起給）④看答案（沒有修為、沒有心得）。<br>沒用提示、沒走錯解開＝完美，第一次完美得 1 個心得（5 個換 1 顆提示棋）。一口＋一盞解完、一壺解完或跳過，今天就算完成；斷一天會自動用掉每 7 天一次的免簽，免簽用過了再用「🛡 護天符」（一張補一天）；都用完了、只漏了昨天，還可以用 1 枚將令寫一張「📝 請假條」補上（每 7 天最多一張）<!-- 回饋 844（請假條） -->。每連續 7 天得一件珍品（130 件收齊後，改成指名一局還沒解的珍品藏局），也得 1 張護天符（最多存 2 張）。<br>題目來自《適情雅趣》《橘中秘》、清代殘局譜與特級大師實戰，每題都由 Pikafish 深算驗證過。目前題庫 ${CC.n} 題（古譜 ${CC.gu} 題、大師實戰 ${CC.gm} 題；殺棋題 ${CC.mate} 題要將死、${CC.stale} 題要困斃），你解過 ${nSolved} 題（看答案的不算）。</p></details>
     </div>`;
     v.querySelectorAll(".cj-tea").forEach(b=>b.onclick=()=>{if(typeof vibrate==="function")vibrate(5);location.hash="#/canju/"+encodeURIComponent(b.dataset.id)});
     if(typeof dqCardBind==="function")dqCardBind(v);   /* 評比第 13 輪 F1：每日同題入口（m/07dq-daily.js） */
@@ -277,7 +288,7 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
     location.hash="#/canju";if(hit)setTimeout(()=>cjAfterClear(hit,S2,D),500)}
   /* 意見回饋 737：匿名送出時附上解這題「之前」的殘局棋力換成測驗那把尺的 θ（r＝5.15＋0.818θ，cjInitR 的起點公式），後台校正題目難度用 */
   async function finish(){tok++;busy=true;node=null;S=cjState();const perfect=!R.ans&&R.mist===0&&!R.hintUsed,first=!S.solved[id],ms=Date.now()-(R.t0||Date.now());
-    S.solved[id]={at:Date.now(),p:perfect?1:0,a:R.ans?1:0};S.seen=S.seen.filter(x=>x!==id).concat(id).slice(-800);
+    S.solved[id]=cjSolvedRec(S.solved[id],perfect,R.ans);S.seen=S.seen.filter(x=>x!==id).concat(id).slice(-800);
     const r0=S.r;{const sc=R.ans?0:(R.mist?.5:1)*(R.hintUsed?.6:1),p=1/(1+Math.exp(-(S.r-P.d)/1.2));S.r=Math.max(1,Math.min(10,Math.round((S.r+.35*(sc-p))*100)/100))}
     if(!R.ans&&!(XM&&XM.noXP)&&typeof addXP==="function")addXP(5,"殘局","cj:"+id);   /* 意見回饋 685：星槎的選做題（熱身、七星同局圖鑑）不給修為 */
     let ins="";if(perfect&&first&&typeof insightN==="function"){const c=insightN()+1;store.set("insightN",c);if(c%5===0){store.set("hintBonus",(store.get("hintBonus",0)||0)+1);ins="🎁 攢滿 5 個心得，換到 1 顆提示棋"}else ins=`💡 有心得（${c%5}／5，攢滿 5 個換 1 顆提示棋）`}
@@ -335,14 +346,14 @@ function cjThMode(P){const T=store.get("cjTh",null);return T&&T.th&&P&&(P.th||[]
 function cjThNext(D,S,th,not){const pool=D.items.filter(x=>(x.th||[]).includes(th)&&!S.solved[x.id]&&x.id!==not);if(!pool.length)return null;
   pool.sort((a,b)=>Math.abs(a.d-S.r)-Math.abs(b.d-S.r));return pool[Math.floor(Math.random()*Math.min(pool.length,6))].id}
 function cjThBox(el,D,S){if(!el)return;const G=D.thGroups||[],by=D.byTheme||{};if(!G.length){el.innerHTML='<span class="muted" style="font-size:13px">題庫還沒有主題標籤（更新後就有）。</span>';return}
-  const sv=t=>D.items.filter(x=>(x.th||[]).includes(t)&&S.solved[x.id]).length;
+  const sv=t=>D.items.filter(x=>(x.th||[]).includes(t)&&cjSolvedOk(S,x.id)).length;
   el.innerHTML=G.map(([g,L])=>{const L2=L.filter(t=>by[t]&&!CJ_TH_HIDE.includes(t));return L2.length?`<span class="g">${esc(g)}</span>`+L2.map(t=>`<button data-th="${esc(t)}">${esc(t)} <small>${sv(t)}／${by[t]}</small></button>`).join(""):""}).join("");
   el.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{if(typeof vibrate==="function")vibrate(5);cjThSheet(D,b.dataset.th)})}
-function cjThSheet(D,th){const S=cjState(),L=D.items.filter(x=>(x.th||[]).includes(th)).sort((a,b)=>a.d-b.d),n=L.filter(x=>S.solved[x.id]).length;
+function cjThSheet(D,th){const S=cjState(),L=D.items.filter(x=>(x.th||[]).includes(th)).sort((a,b)=>a.d-b.d),n=L.filter(x=>cjSolvedOk(S,x.id)).length;
   const go=id=>{store.set("cjTh",{th});closeSheet();location.hash="#/canju/"+encodeURIComponent(id)};
   sheet("主題・"+th,b=>{b.innerHTML=`<p class="muted" style="margin:0 0 8px">${L.length} 題・解過 ${n} 題・由易到難。從這裡開始，解完的「下一題」會接同一個主題。</p>
     <button class="btn" id="cjThGo" style="width:100%">▶ 依序練「${esc(th)}」（從還沒解的開始）</button>
-    <div class="items" style="padding:0;margin-top:8px">${L.slice(0,120).map(P=>`<button class="item" data-id="${esc(P.id)}"><span class="lb">${S.solved[P.id]?"✔":cjLv(P.d)}</span><span class="tx"><b>${esc(P.t)}・${cjLv(P.d)}</b><span>${cjSrc(P)}・${esc((P.th||[]).filter(x=>x!==th&&!CJ_TH_HIDE.includes(x)).slice(0,3).join("、"))}</span></span><span class="muted">›</span></button>`).join("")}</div>`;
+    <div class="items" style="padding:0;margin-top:8px">${L.slice(0,120).map(P=>`<button class="item" data-id="${esc(P.id)}"><span class="lb">${cjSolvedOk(S,P.id)?"✔":cjLv(P.d)}</span><span class="tx"><b>${esc(P.t)}・${cjLv(P.d)}</b><span>${cjSrc(P)}・${esc((P.th||[]).filter(x=>x!==th&&!CJ_TH_HIDE.includes(x)).slice(0,3).join("、"))}</span></span><span class="muted">›</span></button>`).join("")}</div>`;
     b.querySelector("#cjThGo").onclick=()=>{const id=cjThNext(D,S,th,null)||(L[0]&&L[0].id);if(id)go(id)};
     b.querySelectorAll("[data-id]").forEach(x=>x.onclick=()=>go(x.dataset.id))})}
 /* 棋譜庫（10-db.js）看古譜時，ℹ 棋局資訊列出：這一局如果收進一盞茶殘局（src.db＝書/局號），它的題型、難度、戰術主題，按「練這題」直接去解 */

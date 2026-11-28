@@ -417,7 +417,7 @@ const I18N_EN={
   "博一局":"Play a game","象戲一局":"Play a game","著一局":"Play a game","著一盤":"Play a game","下一盤":"Play a game","殺一盤":"Play a game",
   "下棋與研究":"Play and study","與人對弈":"Play people","挑戰電腦":"Play the computer","下棋":"Play","線上對戰":"Online play","觀戰":"Watch","進大廳":"Enter lobby",
   "開一盤":"Start a game","開一場":"Start","報名":"Sign up","新手訓練營":"Boot camp","我的戰績":"My record","我的開局":"My openings","錯棋重練":"Mistake drills",
-  "棋力測驗":"Strength test","一盞茶殘局":"Teatime endgames","猜著法":"Guess the move","象棋規則":"Rules of xiangqi","誰在線上":"Who's online",
+  "棋力測驗":"Strength test","一盞茶殘局":"Teatime endgames","一盞茶殘局（古譜和大師實戰）":"Teatime endgames (old manuals and grandmaster games)","猜著法":"Guess the move","象棋規則":"Rules of xiangqi","誰在線上":"Who's online",
   /* 挑戰電腦的雅間、開新局選單 */
   "初學乍練":"Novice tier","略有小成":"Developing tier","登堂入室":"Advanced tier","宗師之境":"Master tier","高手也難勝":"Hard even for experts",
   "晉級賽":"Ranked","練功房":"Practice room","盲棋":"Blindfold","十八級難度任你挑，放心試新招。":"Pick any of 18 levels and try new ideas freely.",
@@ -975,6 +975,10 @@ const I18N_AGUARD=[];   /* 11/17 第 20 輪 D N4：剩下的四個（回星槎�
 const I18N_XSD_PC={帥:"General",將:"General",仕:"Advisor",士:"Advisor",相:"Elephant",象:"Elephant",俥:"Chariot",車:"Chariot",傌:"Horse",馬:"Horse",炮:"Cannon",包:"Cannon",兵:"Soldier",卒:"Soldier"};   /* 暗棋動態句的棋子名（字典裡的棋子名是 WXF 記譜字母，不適合整句） */
 const i18nXsdPc=(c,p)=>(c?(c==="紅"?"Red ":"Black "):"")+(I18N_XSD_PC[p]||p);
 const I18N_PAT=[
+  [/^(\d+) 步之內將死對方（對方每步都會用最頑強的應法）$/,m=>"Checkmate within "+m[1]+" moves (the opponent always plays the most stubborn defense)"],   /* W206（11/28）：一盞茶殘局題目說明，將死、困斃分開 */
+  [/^(\d+) 步之內困斃對方：不用將死，讓對方一步都不能走（對方每步都會用最頑強的應法）$/,m=>"Stalemate within "+m[1]+" moves: no checkmate needed, leave the opponent with no legal move (in xiangqi that loses; the opponent always plays the most stubborn defense)"],
+  [/^(\d+) 題一盞茶殘局（(\d+) 題古譜、(\d+) 題大師實戰）$/,m=>m[1]+" Teatime endgames ("+m[2]+" from old manuals, "+m[3]+" from grandmaster games)"],
+  [/^題目來自《適情雅趣》《橘中秘》、清代殘局譜與特級大師實戰，每題都由 Pikafish 深算驗證過。目前題庫 (\d+) 題（古譜 (\d+) 題、大師實戰 (\d+) 題；殺棋題 (\d+) 題要將死、(\d+) 題要困斃），你解過 (\d+) 題（看答案的不算）。$/,m=>"Puzzles come from Shiqing Yaqu, Juzhong Mi, Qing-dynasty endgame manuals and grandmaster games, each deeply verified by Pikafish. The set has "+m[1]+" puzzles ("+m[2]+" from old manuals, "+m[3]+" from grandmaster games; among the mating puzzles, "+m[4]+" end in checkmate and "+m[5]+" in stalemate). You have solved "+m[6]+" (viewing the answer doesn't count)."],
   [/^再 (\d+) 分升「(.+?)」・(\d+) 勝 (\d+) 負 (\d+) 和$/,(m,T)=>{const r=T(m[2]);return r==null?null:m[1]+" pts to "+r+" · "+m[3]+"W "+m[4]+"L "+m[5]+"D"}],   /* 11/17 測試員 D Z5：晉級等級卡那一行整句翻（分段翻時段位名後面多一個引號） */
   [/^(常遇到|少遇到|很難得遇到)・遇過 (\d+)／(\d+)$/,m=>({"常遇到":"Often met","少遇到":"Seldom met","很難得遇到":"Very rarely met"})[m[1]]+" · met "+m[2]+"/"+m[3]],   /* 11/17 測試員 D Y13：羈絆冊的稀有度說明 */
   [/^\+(\d+) 修為（今日第一次練習 \+(\d+)）$/,m=>"+"+m[1]+" XP (first practice today +"+m[2]+")"],   /* 11/17 測試員 D Y5：練習完成的修為小籤 */
