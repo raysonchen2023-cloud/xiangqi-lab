@@ -11,7 +11,9 @@
 //                                           （或新的挑題規則 nr）生效那天起變，而且 --as-of（新版發布那天，預設今天臺灣日期）和以前的日子一天都不准變
 //                                           （檔名也可以寫 git:<版本>，例如 git:HEAD~3，從公開倉庫的歷史拿 data/daily-roster.json）
 //   node verify-daily.js --history          在公開倉庫（git）裡把 data/daily-roster.json 的每一版依序兩兩比對（上面那個 --diff，發布那天＝提交日期）
-//   node verify-daily.js --write            （開發者）照程式重產名冊檔；內容只看程式和題庫，同樣的輸入每次產生一模一樣的檔
+//   node verify-daily.js --write            （開發者）照程式重產名冊檔；內容只看程式和題庫，同樣的輸入每次產生一模一樣的檔。
+//                                           名冊檔原本有 nr（挑題規則第 2 版）就照留；第一次要加 nr 用 --write --nr（照程式的預設 DQ.NR）
+//                                           或 --write --nr 2026-12-14（指定從哪天起），發布 PR 才做（W208）
 // 選項：--src <07dq-daily.js 或已發布的 index.html>（預設 source 裡的 xiangqi-db/m/07dq-daily.js）、--data <data 資料夾>、--roster <名冊檔>、--json（印原始結果）
 // 結束代碼：0＝全部對得上；1＝有對不上的（印 ✖ 和原因）。
 const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = require("crypto"), cp = require("child_process");
@@ -42,7 +44,7 @@ function loadDQ(text) {
   if (a < 0 || b < 0) throw new Error("程式裡找不到每日同題的名冊（const DQ={ … /* ---------- 成績 ---------- */）");
   const code = s.slice(a, b);
   const ctx = { Date, Math, JSON, Set, Map, Object, Array, String, Number, isNaN, decodeURIComponent };
-  vm.createContext(ctx); vm.runInContext(code + "\n;this.X={DQ,dqToday,dqNo,dqSlot,dqAdd,dqHash,dqIds,dqBestId,dqPickId,dqRosterFrom}", ctx, { filename: "07dq-daily.js（名冊與挑題）" });
+  vm.createContext(ctx); vm.runInContext(code + "\n;this.X={DQ,dqToday,dqNo,dqSlot,dqAdd,dqHash,dqIds,dqBestId,dqPickId,dqRosterFrom,dqSetNR:typeof dqSetNR===\"function\"?dqSetNR:()=>null}", ctx, { filename: "07dq-daily.js（名冊與挑題）" });
   return { X: ctx.X, code, codeHash: sha(code) };
 }
 const idsOf = (g, s) => String(g[s] || "").split(/\s+/).filter(Boolean);
@@ -52,16 +54,18 @@ function rosterSummary(DQ) {
   const drop = (DQ.DROP || []).map(d => ({ id: d.id, from: d.from }));
   return { gen, drop, rosterHash: sha(canon({ gen: (DQ.GEN || []).map(g => [g.from, ...["sip", "cup", "pot"].map(s => idsOf(g, s))]), drop: drop.map(d => [d.id, d.from]) })) };
 }
-/* 挑題規則第 2 版（W208，DQ.NR）：{from, days}；程式沒有就是 null */
-const nrOf = DQ => DQ && DQ.NR ? { from: DQ.NR.from, days: DQ.NR.days } : null;
-/* 照程式產生名冊檔的內容（不含產生時間，同樣的程式＋題庫每次一模一樣） */
-function build(src, bank, to) {
+/* 挑題規則第 2 版（W208）：生效與否、從哪天起，由名冊檔的 nr 決定（程式執行時也是讀名冊檔的 nr）；程式裡的 DQ.NR 只是 --write --nr 的預設值 */
+const nrDefault = DQ => DQ && DQ.NR ? { from: DQ.NR.from, days: DQ.NR.days } : null;
+/* 照程式產生名冊檔的內容（不含產生時間，同樣的程式＋題庫每次一模一樣）。nr＝要寫進名冊檔的挑題規則第 2 版（沒有＝第 1 版） */
+function build(src, bank, to, nr) {
   const { X } = src, DQ = X.DQ, by = new Map(bank.items.map(x => [x.id, x])), days = [];
+  X.dqSetNR(nr || null); nr = DQ.RNR ? { from: DQ.RNR.from, days: DQ.RNR.days } : null;
+  if (nr === null && arguments[3]) throw new Error("nr 格式不對（要 {from:\"YYYY-MM-DD\", days:2～366 的整數}）：" + JSON.stringify(arguments[3]));
   for (let k = DQ.EPOCH; k <= to; k = X.dqAdd(k, 1)) {
     const id = X.dqPickId(k), x = id && by.get(id);
     days.push([k, X.dqNo(k), X.dqSlot(k), id || null, x ? qHash(x) : null, x ? aHash(x) : null]);
   }
-  const sum = rosterSummary(DQ), nr = nrOf(DQ);
+  const sum = rosterSummary(DQ);
   return {
     v: 1,
     about: "象棋千秋「每日同題」公開名冊：從第一天起每天（臺灣日期）出哪一題。任何人可以用 source/xiangqi-lab/tools/verify-daily.js 照公開的程式重算、核對題目內容沒被改，並用 git 歷史比對每一版（過去的日子不准變）。說明見 data/docs/daily.md 第 10 節。",
@@ -91,7 +95,8 @@ function verify(src, bank, R) {
     bad.push("程式裡的名冊（DQ.GEN／DQ.DROP）跟名冊檔記的不一樣：" + diffGen(R, sum));
   }
   if (R.norep !== X.DQ.NOREP) bad.push(`不重複天數不一樣：名冊檔 ${R.norep}、程式 ${X.DQ.NOREP}`);
-  if (canon(R.nr || null) !== canon(nrOf(X.DQ))) bad.push(`挑題規則第 2 版（nr）不一樣：名冊檔 ${JSON.stringify(R.nr || null)}、程式 ${JSON.stringify(nrOf(X.DQ))}`);
+  X.dqSetNR(R.nr || null);   /* 照名冊檔的 nr 重算（跟手機上一樣） */
+  if (R.nr != null && (!X.DQ.RNR || canon(R.nr) !== canon({ from: X.DQ.RNR.from, days: X.DQ.RNR.days }))) bad.push(`名冊檔的挑題規則第 2 版 nr 格式不對：${JSON.stringify(R.nr)}（要 {from:"YYYY-MM-DD", days:2～366 的整數}）`);
   let n = 0, lastK = null;
   for (const d of R.days) {
     const [k, no, slot, id, qh, ah] = d; n++;
@@ -147,10 +152,11 @@ function diff(A, B, asOf) {
   return { ok: !bad.length, bad, notes, changes: ch, changedDays: changed.length, effective: eff, extendedDays: extra > 0 ? extra : 0, asOf: asOf || null };
 }
 /* 一天的詳細算法（給人看） */
-function explain(src, bank, k) {
+function explain(src, bank, k, nr) {
+  if (nr !== undefined) src.X.dqSetNR(nr);   /* nr＝名冊檔的挑題規則第 2 版（沒給＝照目前的設定） */
   const X = src.X, DQ = X.DQ, s = X.dqSlot(k), P = X.dqIds(k, s), id = X.dqPickId(k), by = new Map(bank.items.map(x => [x.id, x])), x = id && by.get(id);
-  const skip = [], v2 = !!(DQ.NR && k >= DQ.NR.from);
-  if (v2) for (let i = 1; i < DQ.NR.days && skip.length < P.length - 1; i++) { const j = X.dqAdd(k, -i); if (j < DQ.EPOCH) break; const r = X.dqPickId(j); if (r && P.includes(r) && !skip.includes(r)) skip.push(r) }   /* 第 2 版：前 days−1 天真的出過的 */
+  const skip = [], v2 = !!(DQ.RNR && k >= DQ.RNR.from);
+  if (v2) for (let i = 1; i < DQ.RNR.days && skip.length < P.length - 1; i++) { const j = X.dqAdd(k, -i); if (j < DQ.EPOCH) break; const r = X.dqPickId(j); if (r && P.includes(r) && !skip.includes(r)) skip.push(r) }   /* 第 2 版：前 days−1 天真的出過的 */
   else for (let i = 1; i <= DQ.NOREP; i++) { const j = X.dqAdd(k, -i); if (j < DQ.EPOCH) break; if (X.dqSlot(j) !== s) continue; const r = X.dqBestId(X.dqIds(j, s), j, null); if (r && P.includes(r) && !skip.includes(r)) skip.push(r) }
   const top = P.map(i => [i, X.dqHash(k + "|" + i)]).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 5);
   return { date: k, no: X.dqNo(k), slot: s, slotName: (DQ.SLOT[s] || [])[0], candidates: P.length, rule: v2 ? 2 : 1, skipped: skip, top, pick: id, q: x ? qHash(x) : null, a: x ? aHash(x) : null, title: x && x.src ? x.src.title || "" : "" };
@@ -173,7 +179,7 @@ function history(dataDir) {
   return { top, rel, revs };
 }
 
-module.exports = { loadDQ, build, stringify, verify, diff, explain, qHash, aHash, canon, rosterSummary, findData, findSrc, TO_DEFAULT };
+module.exports = { loadDQ, nrDefault, build, stringify, verify, diff, explain, qHash, aHash, canon, rosterSummary, findData, findSrc, TO_DEFAULT };
 
 if (require.main === module) {
   const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null }, has = k => argv.includes(k);
@@ -183,11 +189,14 @@ if (require.main === module) {
     const src = loadDQ(fs.readFileSync(srcFile, "utf8")), bank = readJSON(path.join(dataDir, "canju", "canju-set.json"));
     const out = (o, txt) => console.log(has("--json") ? JSON.stringify(o) : txt);
     if (has("--write")) {
-      const R = build(src, bank, opt("--to") || (fs.existsSync(rosterFile) ? readJSON(rosterFile).to : TO_DEFAULT));
-      fs.writeFileSync(rosterFile, stringify(R)); console.log(`寫好 ${rosterFile}（${R.days.length} 天，名冊 ${R.gen.length} 批）`);
+      const old = fs.existsSync(rosterFile) ? readJSON(rosterFile) : null, nv = opt("--nr");
+      /* nr：--nr（照程式預設 DQ.NR）或 --nr 日期（從那天起）；沒寫 --nr 就照留原本名冊檔的 nr（沒有就沒有） */
+      const nr = has("--nr") ? Object.assign({}, nrDefault(src.X.DQ), nv && !/^--/.test(nv) ? { from: nv } : {}) : old && old.nr || null;
+      const R = build(src, bank, opt("--to") || (old ? old.to : TO_DEFAULT), nr);
+      fs.writeFileSync(rosterFile, stringify(R)); console.log(`寫好 ${rosterFile}（${R.days.length} 天，名冊 ${R.gen.length} 批${R.nr ? `，挑題規則第 2 版 ${R.nr.from} 起、至少隔 ${R.nr.days} 天` : "，挑題規則第 1 版"}）`);
     } else if (opt("--date")) {
-      const e = explain(src, bank, opt("--date")), R = fs.existsSync(rosterFile) ? readJSON(rosterFile) : null, row = R && R.days.find(d => d[0] === e.date);
-      out(e, `${e.date}（#${e.no}，${e.slotName}）：候選 ${e.candidates} 題；` + (e.rule === 2 ? `挑題規則第 2 版，前 ${src.X.DQ.NR.days - 1} 天真的出過、今天跳過：` : `前 ${src.X.DQ.NOREP} 天同份量第一順位、今天跳過：`) + `${e.skipped.join(" ") || "無"}\n` +
+      const R = fs.existsSync(rosterFile) ? readJSON(rosterFile) : null, e = explain(src, bank, opt("--date"), R && R.nr || null), row = R && R.days.find(d => d[0] === e.date);
+      out(e, `${e.date}（#${e.no}，${e.slotName}）：候選 ${e.candidates} 題；` + (e.rule === 2 ? `挑題規則第 2 版，前 ${src.X.DQ.RNR.days - 1} 天真的出過、今天跳過：` : `前 ${src.X.DQ.NOREP} 天同份量第一順位、今天跳過：`) + `${e.skipped.join(" ") || "無"}\n` +
         `雜湊最小的前 5 題：${e.top.map(([i, h]) => i + "(" + h + ")").join("、")}\n挑到：${e.pick}${e.title ? "（" + e.title + "）" : ""}；題面雜湊 ${e.q}、答案雜湊 ${e.a}\n` +
         (row ? (row[3] === e.pick && row[4] === e.q && row[5] === e.a ? "✔ 跟名冊檔一樣" : `✖ 名冊檔寫的是 ${row[3]} ${row[4]} ${row[5]}`) : "（名冊檔沒有這一天）"));
       if (row && !(row[3] === e.pick && row[4] === e.q && row[5] === e.a)) code = 1;
