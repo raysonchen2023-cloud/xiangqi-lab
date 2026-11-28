@@ -5,7 +5,8 @@
      https://…/#/daily/2026-11-13
    ・同題怎麼保證：只用「臺灣日期」（UTC+8，跟手機時區無關）和題目編號算雜湊（dqHash），不用匿名碼、存檔、解過哪些題；離線也一樣。
      星期決定份量：週一二 ☕一口（短殺、難度 ≤3.5）、週三到五 🍵一盞（短殺／中殺 3.5～5.5）、週六日 🫖一壺（中殺、多步大師收官 5.5～8）。
-     同一份量前 DQ.NOREP 天「第一順位」挑到的題今天不再出（題庫夠大時幾乎不會重複；題比 NOREP 少時至少留一題可出）。
+     第 1 版（DQ.NR.from 以前）：同一份量前 DQ.NOREP 天「第一順位」挑到的題今天不再出（偶爾不到一個月就重複，W208）。
+     第 2 版（DQ.NR.from＝2026-12-14 起）：前 DQ.NR.days−1 天真的出過的題都不再出，同一題至少隔 30 天；題比 30 少時輪完才重複、至少留一題可出。
    ・題庫改版（第 14 輪 X4）：挑題只看寫死在這裡的「名冊」DQ.GEN（每一批：從哪天起、三種份量各有哪些題號），不看題庫檔當下有哪些題、難度怎麼標。
      所以題庫新增題、刪題、改難度，已經出過和還沒出的每一天都不會變；新題要進每日同題＝在 GEN 後面加一批（from 設在發布後至少 7 天），
      那天以前全部不變。題目壞掉要下架＝在 DQ.DROP 加 {id, from}（from 設在未來），那天以前不變。名冊裡的題不能從題庫刪掉
@@ -20,6 +21,8 @@
    路由：02-shell.js 的 #/daily → DailyPage；一盞茶頁（07c-canju.js CanjuDaily）上面多一張「🌏 每日同題」卡（dqCardHTML／dqCardBind）。
    說明：art/docs/daily.md。測試：xiangqi-lab/tools/test-daily.js */
 const DQ={EPOCH:"2026-11-13",KEY:"dqDaily",RK:"cjRunDQ",NOREP:28,KEEP:1200,
+  /* 第 2 版挑題規則（W208）：from 那天起，前 days−1 天「真的出過」的題都跳過，同一題兩次至少隔 days 天（一個月內不重複）。from 以前照第 1 版，已經出過的日子不變 */
+  NR:{from:"2026-12-14",days:30},
   SLOT:{sip:["一口","☕"],cup:["一盞","🍵"],pot:["一壺","🫖"]},
   WANT:{sip:x=>x.t==="短殺"&&x.d<=3.5,cup:x=>(x.t==="短殺"||x.t==="中殺")&&x.d>3.5&&x.d<=5.5,pot:x=>(x.t==="中殺"||(x.t==="大師收官"&&x.n>=3))&&x.d>5.5&&x.d<=8},
   EMO:{g:"🟩",y:"🟨",h:"🟦",x:"⬛"},EMO_CB:{g:"🟧",y:"🟦",h:"⬜",x:"⬛"},
@@ -56,11 +59,25 @@ function dqIds(k,s){const G=DQ.GEN||[],X=DQ.DROP||[];if(DQ._g!==G||DQ._x!==X||!D
   const out=new Set(),drop=new Set(xs.map(d=>d.id)),add=t=>{for(const g of gs)for(const id of String(g[t]||"").split(/\s+/))if(id&&!drop.has(id))out.add(id)};
   add(s);if(!out.size)for(const t in DQ.SLOT)add(t);return DQ._c[key]=[...out]}
 function dqBestId(ids,k,no){let best=null,bh=0;for(const id of ids){if(no&&no.has(id))continue;const h=dqHash(k+"|"+id);if(best===null||h<bh||(h===bh&&id<best)){best=id;bh=h}}return best}
-/* 那一天的題號：只看名冊和日期（不看題庫檔、存檔、匿名碼）。同份量雜湊最小的；前 NOREP 天同份量「第一順位」的題跳過（跟第 13 輪一樣）。
+/* 那一天的題號：只看名冊和日期（不看題庫檔、存檔、匿名碼）。DQ.NR.from 以前用第 1 版、那天起用第 2 版 */
+function dqPickId(k){return DQ.NR&&k>=DQ.NR.from?dqPickNR(k):dqPickV1(k)}
+/* 第 1 版（跟第 13 輪一樣，DQ.NR.from 以前的日子照這個，不准變）：同份量雜湊最小的；前 NOREP 天同份量「第一順位」的題跳過。
+   只跳「第一順位」、沒跳那幾天「真的出過」的題，所以偶爾隔 8 天、28 天就重複（W208，第 2 版修掉）。
    名冊比 NOREP 還少（極端情況）：改成跳過最近幾天同份量「真的出過」的題，最多跳到只剩一題——相鄰兩次一定不同、輪著出，不會沒題 */
-function dqPickId(k){const s=dqSlot(k),P=dqIds(k,s),c=DQ._c,ck="@"+k;if(ck in c)return c[ck];if(!P.length)return c[ck]=null;const inP=new Set(P),no=new Set(),few=P.length<=DQ.NOREP;
-  for(let i=1;i<=DQ.NOREP&&no.size<P.length-1;i++){const j=dqAdd(k,-i);if(j<DQ.EPOCH)break;if(dqSlot(j)!==s)continue;const r=few?dqPickId(j):dqBestId(dqIds(j,s),j,null);if(r&&inP.has(r))no.add(r)}
+function dqPickV1(k){const s=dqSlot(k),P=dqIds(k,s),c=DQ._c,ck="@"+k;if(ck in c)return c[ck];if(!P.length)return c[ck]=null;const inP=new Set(P),no=new Set(),few=P.length<=DQ.NOREP;
+  for(let i=1;i<=DQ.NOREP&&no.size<P.length-1;i++){const j=dqAdd(k,-i);if(j<DQ.EPOCH)break;if(dqSlot(j)!==s)continue;const r=few?dqPickV1(j):dqBestId(dqIds(j,s),j,null);if(r&&inP.has(r))no.add(r)}
   return c[ck]=dqBestId(P,k,no)}
+/* 第 2 版（W208，DQ.NR.from 起）：那天可出的題裡雜湊最小的，但前 NR.days−1 天（不分份量）「真的出過」的題一律跳過，
+   所以同一題兩次至少隔 NR.days 天；可出的題比 NR.days 少時，最多跳到只剩一題（輪完一圈才重複）。
+   只看名冊、日期和前幾天算出來的題（前幾天又只看名冊和日期），每支手機算出來一樣、離線也一樣。
+   從 NR.from 一天一天往後算到 k（不遞迴，日期再遠也不會爆堆疊）；算到哪天記在快取的 "~nr" */
+function dqPickNR(k){const N=DQ.NR,ck="@"+k;dqIds(k,dqSlot(k));let c=DQ._c;if(ck in c)return c[ck];
+  for(let d=c["~nr"]?dqAdd(c["~nr"],1):N.from;d<=k;d=dqAdd(d,1)){const P=dqIds(d,dqSlot(d));c=DQ._c;const dk="@"+d;
+    if(!(dk in c)){if(!P.length)c[dk]=null;else{const inP=new Set(P),no=new Set();
+      for(let i=1;i<N.days&&no.size<P.length-1;i++){const j=dqAdd(d,-i);if(j<DQ.EPOCH)break;const r=j<N.from?dqPickV1(j):c["@"+j];if(r&&inP.has(r))no.add(r)}
+      c[dk]=dqBestId(P,d,no)}}
+    c["~nr"]=d}
+  return c[ck]}
 /* 那一天的題（題庫裡的那一筆）；手機上的題庫太舊、找不到就回傳 null（不換成別題） */
 function dqPick(D,k){const id=dqPickId(k);if(!id||!D||!D.items)return null;const M=D._dqM||(D._dqM=new Map(D.items.map(x=>[x&&x.id,x]))),x=M.get(id);return x&&x.tree&&x.n>0?x:null}
 /* 題庫照 WANT 分份量（產生新一批名冊、測試檢查用；挑題不用它） */
