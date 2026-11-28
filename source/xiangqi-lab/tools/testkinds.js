@@ -425,9 +425,15 @@ function tally(mode) {
 }
 module.exports = { kindOf, runFile, staticFile, tally, listFiles, CLASSIFIED, PENDING, KINDS, SKIP };
 
-if (require.main === module && !process.env.NODE_TEST_CONTEXT) {
+/* W189 第二步②（11/28）：直接執行時，實際跑（run）改成照核心數同時跑（tk-pool.js 的 runPool；同時跑幾支看 XQ_TEST_JOBS，設 1＝一支一支跑）。
+   結果照 listFiles() 的順序排回；一支檔怎麼跑、TAP 怎麼解析跟 runFile 一樣（test-tk-pool-1128 拿 runFile 當標準答案比對）；
+   有 XQ_CUP_KEY_DIR 時每支檔各用一個子資料夾。只數呼叫處（--static）照舊用 tally。下面印表、判紅綠的程式都沒動。 */
+if (require.main === module && !process.env.NODE_TEST_CONTEXT) (async () => {
   const mode = process.argv.includes("--static") ? "static" : "run";
-  const { files, total } = tally(mode);
+  const pool = mode === "run" ? require("./tk-pool.js") : null;
+  const { files, total } = mode === "run"
+    ? await pool.runPool({ list: listFiles(), jobs: pool.testJobs(), run: (file, env) => pool.runFileAsync(file, env, DIR), kindOf, KINDS })
+    : tally(mode);
   /* W60-A2 證據同次重產：verify-all.js 給了 XQ_TALLY_OUT 就把這一次的逐項結果存成 JSON（帶同一個執行編號 XQ_RUN_ID），
      make-evidence.js 只讀這份、不再自己重跑測試，所以 evidence.md、驗證紀錄、分類報表一定是同一次執行的結果 */
   if (mode === "run" && process.env.XQ_TALLY_OUT) {
@@ -457,4 +463,4 @@ if (require.main === module && !process.env.NODE_TEST_CONTEXT) {
   /* W69 流程盤點第 18 項（11/23）：一項都沒跑出來的檔（0/0）也算沒過，不然 test() 被包進條件、整段註解掉，CI 照樣綠 */
   if (mode === "run") { const zero = files.filter(f => !f.items.length).map(f => f.file); if (zero.length) { console.log("✖ 測試檔一項都沒跑出來：" + zero.join("、") + "（如果那支檔只有一項、名稱剛好跟檔名一樣，跟「沒跑」分不出來，請把那一項改名）"); process.exitCode = 1 } }
   if (mode === "run") { const bad = files.filter(f => KINDS.some(k => f.n[k].pass + f.n[k].skip < f.n[k].all) || f.n.todo.xpass).map(f => f.file);   /* 預期失敗卻通過也算：漏洞可能修好了，要把 todo 改成一般測試 */ if (bad.length) { console.log("✖ 有測試沒過：" + bad.join("、")); process.exitCode = 1 } }
-}
+})().catch(e => { console.log("✖ testkinds.js 跑不完：" + (e && e.stack || e)); process.exitCode = 1 });
