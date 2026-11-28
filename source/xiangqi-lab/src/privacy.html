@@ -34,7 +34,7 @@ section[lang=en]{margin-top:3em}
 
 <section id="zh" lang="zh-Hant">
 <h1>象棋千秋 隱私權政策</h1>
-<p class="mut">最後更新：2026 年 11 月 25 日。適用於 App Store 上的《象棋千秋》App（iPhone；也能在 iPad 上以相容模式執行）和網頁版（raysonchen2023-cloud.github.io/xiangqi-lab）。兩者不一樣的地方會分開寫。</p>
+<p class="mut">最後更新：2026 年 11 月 29 日。適用於 App Store 上的《象棋千秋》App（iPhone 和 iPad）和網頁版（raysonchen2023-cloud.github.io/xiangqi-lab）。兩者不一樣的地方會分開寫。</p>
 
 <div class="box">
 <p><b>重點</b></p>
@@ -60,8 +60,8 @@ section[lang=en]{margin-top:3em}
 
 <h3 id="zh-lobby">線上大廳</h3>
 <ul>
-<li>送到：開發者租用的 EMQX 雲端訊息伺服器（新加坡）。打開 App 就會連線，用來收對戰邀請和新版通知。連不上這台伺服器時（例如只有 IPv6 的網路，或連線暫時失敗），App 會改經開發者在 Cloudflare 架的轉送入口連到同一台伺服器，直到 App 關掉重開；這時 Cloudflare 看得到你的 IP 位址和大廳訊息內容（跟 EMQX 看得到的一樣），轉送程式本身不記錄內容。</li>
-<li>內容：裝置代號、大廳顯示的名字（新玩家預設用系統給的「稱號」）、上線狀態、積分和勝負和、裝置種類、角色外觀、你自己選的城市（預設不顯示；這是大致位置，只有你在設定裡選了才有，App 不用 IP 或 GPS 查你在哪裡）、線上對局的棋步和結果、最近 30 盤的戰績摘要、邀請和快捷語表情，以及線上對局簽名用的公開金鑰（私鑰只在裝置裡）。</li>
+<li>送到：開發者租用的 EMQX 雲端訊息伺服器（新加坡）。打開 App 就會連線，用來收對戰邀請和新版通知；開兒童模式或在「👪 家長與護眼」關掉線上大廳時，打開 App 不連。連不上這台伺服器時（例如只有 IPv6 的網路，或連線暫時失敗），App 會改經開發者在 Cloudflare 架的轉送入口連到同一台伺服器，直到 App 關掉重開；這時 Cloudflare 看得到你的 IP 位址和大廳訊息內容（跟 EMQX 看得到的一樣），轉送程式本身不記錄內容。</li>
+<li>內容：裝置代號、大廳顯示的名字（新玩家預設用系統給的「稱號」）、上線狀態、積分和勝負和、裝置種類、角色外觀、你自己選的城市（預設不顯示；這是大致位置，只有你在設定裡選了才有，而且大廳名字用系統稱號時不送；App 不用 IP 或 GPS 查你在哪裡）、線上對局的棋步和結果、最近 30 盤的戰績摘要和戰力圖、邀請和快捷語表情，以及線上對局簽名用的公開金鑰（私鑰只在裝置裡）。</li>
 <li>聊天只能用 App 內建的快捷語，不能打字。訊息沒有端對端加密，懂技術的人有可能看到大廳上的公開內容。<b>請不要用真名當名字。</b></li>
 <li>保留：離線時上線狀態自動清掉；戰績摘要 90 天沒更新就清掉；每一盤線上對局的棋譜保留 30 天。</li>
 </ul>
@@ -69,7 +69,7 @@ section[lang=en]{margin-top:3em}
 <h3 id="zh-reg">玩家登記</h3>
 <ul>
 <li>送到：開發者的 Google 表單（存進開發者的 Google 試算表）。</li>
-<li>內容：裝置代號、大廳顯示的名字、線上段位和戰績、App 版本、裝置種類、是不是 App 版、畫面大小、使用時間摘要（總時間和最常待的三個地方）。不送棋譜、存檔。</li>
+<li>內容：裝置代號、大廳顯示的名字、線上段位和戰績、App 版本、裝置種類、是不是 App 版、畫面大小、使用時間摘要（總時間和最常待的三個地方），以及一組驗證碼（由裝置裡的隨機祕密值算出來，日後申請刪除資料時用來確認是本人）。不送棋譜、存檔。</li>
 <li>什麼時候：名字或段位改變、距離上次超過 7 天，或距離上次超過一天而且又用了 30 分鐘以上。</li>
 <li>用途：查問題、校正難度。保留到最後一次登記後一年。</li>
 <li><b>App 版預設關閉</b>，你在設定 →「🔒 系統・隱私・家長」→ 隱私打開「📨 送出玩家登記給開發者」才會送。網頁版預設開，同一個開關可以關。家長關閉線上大廳時不送。</li>
@@ -93,8 +93,8 @@ section[lang=en]{margin-top:3em}
 
 <h3 id="zh-feedback">你自己按送出的：意見回饋、檢舉</h3>
 <ul>
-<li>意見回饋：你寫的內容、你選擇附上的截圖或照片和聯絡方式（選填，例如 LINE ID、Email 或電話），加上裝置代號、你取的名字、段位、App 版本、裝置、當時在哪一頁。送到開發者的 Google 表單；沒網路時先存在裝置裡，之後補送。<b>聯絡方式請由家長填寫。</b></li>
-<li>檢舉：原因、補充說明、對方的代號和名字、在哪裡發生、對方最近的快捷語，加上你的裝置代號。對方不會知道是誰檢舉的。</li>
+<li>意見回饋：你寫的內容、你選擇附上的截圖或照片、文字檔（例如程式碼、紀錄檔，整份內容一起送出）和聯絡方式（選填，例如 LINE ID、Email 或電話），加上裝置代號、你取的名字、段位、App 版本、裝置、當時在哪一頁。送到開發者的 Google 表單；沒網路時先存在裝置裡，之後補送。<b>聯絡方式請由家長填寫。</b></li>
+<li>檢舉：原因、補充說明、對方的代號和名字、對方在大廳公開的段位、積分、城市和裝置種類、在哪裡發生、對方最近的快捷語，加上你的裝置代號、名字、段位、App 版本、裝置和當時在哪一頁。對方不會知道是誰檢舉的。</li>
 <li>送出成功後，App 會在大廳送一個不含內容的提醒，讓開發者知道有新回饋。</li>
 <li>保留：處理完後一年；讓對方被停權的檢舉保留到停權結束。</li>
 </ul>
@@ -167,7 +167,7 @@ section[lang=en]{margin-top:3em}
 
 <h2 id="zh-delete">怎麼刪除</h2>
 <ul>
-<li>伺服器上的資料：設定 →「🔒 系統・隱私・家長」→ 隱私「🗑 申請刪除我在伺服器上的資料」，或寫信到下面的信箱（主旨寫「刪除資料」，附上裝置代號；裝置代號在設定房間書案上的驛路文牒「🔒 隱私說明」裡，可以按「📋 複製」）。開發者會在 30 天內刪掉這個裝置代號送過的意見回饋、檢舉、玩家登記，以及線上大廳伺服器上你的戰績摘要和對局棋譜。</li>
+<li>伺服器上的資料：設定 →「🔒 系統・隱私・家長」→ 隱私「🗑 申請刪除我在伺服器上的資料」，App 會連同請求編號、裝置代號和一組只存在裝置裡的本人證明一起送出，開發者拿它跟玩家登記的驗證碼比對，防止別人冒名刪除；或寫信到下面的信箱（主旨寫「刪除資料」，附上裝置代號；裝置代號在設定房間書案上的驛路文牒「🔒 隱私說明」裡，可以按「📋 複製」）。開發者會在 30 天內刪掉這個裝置代號送過的意見回饋、檢舉、玩家登記，以及線上大廳伺服器上你的戰績摘要和對局棋譜。</li>
 <li>裝置裡的資料：設定裡的「🗑 刪除這支手機的全部資料」（會確認兩次，刪了不能復原），或直接刪掉 App；網頁版也可以在瀏覽器清除這個網站的資料。</li>
 <li>請先申請刪除伺服器上的資料，再刪裝置裡的：裝置資料刪掉後裝置代號會換新，就對不到以前送出的資料了。</li>
 <li>匿名資料沒有名字和裝置代號，對不到是誰，所以沒辦法單獨刪，會照上面的期限自動刪除。</li>
@@ -176,7 +176,7 @@ section[lang=en]{margin-top:3em}
 <h2 id="zh-kids">兒童與家長</h2>
 <ul>
 <li>App 不問年齡。新玩家在大廳預設用系統稱號；要改回自己取的名字，要先答對家長確認題。</li>
-<li>家長可以在設定 →「🔒 系統・隱私・家長」→「👪 家長與護眼」整個關掉線上大廳，也可以設每天時間上限和晚上幾點以後不能玩。關掉線上大廳時，玩家登記、匿名統計、健康摘要都不送，修正清單和停權名單也不下載；App 目前仍會連上伺服器收新版通知。</li>
+<li>家長可以在設定 →「🔒 系統・隱私・家長」→「👪 家長與護眼」整個關掉線上大廳，也可以設每天時間上限和晚上幾點以後不能玩。關掉線上大廳時，玩家登記、匿名統計、健康摘要都不送，修正清單和停權名單也不下載；打開 App 時也不連線上大廳伺服器，所以收不到大廳送的新版通知（App 本身照常更新）。</li>
 <li>「👧 兒童模式」（開、關都要先答對家長確認題）一次做到：線上大廳、千秋盃、觀戰關閉（同一台裝置兩個人輪流下的同桌對弈照常）；玩家登記、匿名統計、健康摘要都不送，開啟時裝置裡排隊中的也一起丟掉；意見回饋只送孩子寫的文字、App 版本和裝置類型（不附截圖、聯絡方式、裝置代號、名字）；問小帥不查天氣和百科；Game Center 成就不回報；修正清單和停權名單不下載。</li>
 <li>功能開關清單在兒童模式照樣下載（公開檔案，不帶任何資料，只用來在某個功能出問題時先把它關掉；見上面「公開資料檔」）。</li>
 </ul>
@@ -187,7 +187,7 @@ section[lang=en]{margin-top:3em}
 
 <section id="en" lang="en">
 <h1>Xiangqi Qianqiu Privacy Policy</h1>
-<p class="mut">Last updated: 25 November 2026. Applies to the Xiangqi Qianqiu app on the App Store (iPhone; it also runs on iPad in compatibility mode) and the web version (raysonchen2023-cloud.github.io/xiangqi-lab). Where they differ, both are described.</p>
+<p class="mut">Last updated: 29 November 2026. Applies to the Xiangqi Qianqiu app on the App Store (iPhone and iPad) and the web version (raysonchen2023-cloud.github.io/xiangqi-lab). Where they differ, both are described.</p>
 
 <div class="box">
 <p><b>In short</b></p>
@@ -213,8 +213,8 @@ section[lang=en]{margin-top:3em}
 
 <h3 id="en-lobby">Online lobby</h3>
 <ul>
-<li>Sent to: an EMQX cloud messaging server (Singapore) rented by the developer. The app connects when it opens, to receive game invitations and new-version notices. If the app cannot reach that server (for example on an IPv6-only network, or when the connection briefly fails), it connects to the same server through a relay the developer runs on Cloudflare until the app is closed and reopened; Cloudflare can then see your IP address and the lobby messages (the same things EMQX sees), and the relay itself does not log their content.</li>
-<li>Contents: device ID, lobby display name (new players use a system-given title by default), online status, rating and win/loss/draw record, device type, character appearance, the city you choose to show (hidden by default; this is approximate location, only set if you pick it in Settings — the app never looks up where you are by IP or GPS), moves and results of online games, a summary of your last 30 games, invitations and preset quick messages, and the public key used to sign online games (the private key stays on the device).</li>
+<li>Sent to: an EMQX cloud messaging server (Singapore) rented by the developer. The app connects when it opens, to receive game invitations and new-version notices; with Kids Mode on, or the online lobby turned off in "👪 Parents and eye breaks", it doesn't connect when it opens. If the app cannot reach that server (for example on an IPv6-only network, or when the connection briefly fails), it connects to the same server through a relay the developer runs on Cloudflare until the app is closed and reopened; Cloudflare can then see your IP address and the lobby messages (the same things EMQX sees), and the relay itself does not log their content.</li>
+<li>Contents: device ID, lobby display name (new players use a system-given title by default), online status, rating and win/loss/draw record, device type, character appearance, the city you choose to show (hidden by default; this is approximate location, only set if you pick it in Settings, and not sent while your lobby name is a system-given title — the app never looks up where you are by IP or GPS), moves and results of online games, a summary and strength chart of your last 30 games, invitations and preset quick messages, and the public key used to sign online games (the private key stays on the device).</li>
 <li>Chat uses built-in quick messages only; free typing isn't possible. Messages are not end-to-end encrypted, so technically skilled people could see public lobby content. <b>Please don't use your real name.</b></li>
 <li>Retention: online status is cleared when you go offline; game summaries are cleared after 90 days without updates; each online game record is kept for 30 days.</li>
 </ul>
@@ -222,7 +222,7 @@ section[lang=en]{margin-top:3em}
 <h3 id="en-reg">Player registration</h3>
 <ul>
 <li>Sent to: the developer's Google Form (stored in the developer's Google Sheet).</li>
-<li>Contents: device ID, lobby display name, online rank and record, app version, device type, whether it's the app version, screen size, and a usage summary (total time and the three most-used areas). No game records or saves.</li>
+<li>Contents: device ID, lobby display name, online rank and record, app version, device type, whether it's the app version, screen size, a usage summary (total time and the three most-used areas), and a verification code (derived from a random secret kept on the device, used later to confirm that a deletion request really comes from you). No game records or saves.</li>
 <li>When: when your name or rank changes, after 7 days, or after more than a day plus 30 minutes of use.</li>
 <li>Purpose: troubleshooting and difficulty calibration. Kept for one year after the last registration.</li>
 <li><b>Off by default in the app</b>; it is sent only if you turn on "📨 Send player registration to the developer" in Settings → "🔒 System · Privacy · Parents" → Privacy. On by default on the web, where the same switch turns it off. Not sent when a parent has turned off the online lobby.</li>
@@ -246,8 +246,8 @@ section[lang=en]{margin-top:3em}
 
 <h3 id="en-feedback">What you send yourself: feedback and reports</h3>
 <ul>
-<li>Feedback: what you write, any screenshots or photos and contact details you choose to attach (optional, e.g. LINE ID, email or phone number), plus device ID, your chosen name, rank, app version, device, and the page you were on. Sent to the developer's Google Form; if offline, it waits on the device and is sent later. <b>Contact details should be filled in by a parent.</b></li>
-<li>Reports: reason, notes, the other player's ID and name, where it happened, their recent quick messages, plus your device ID. The other player is not told who reported them.</li>
+<li>Feedback: what you write, any screenshots or photos, text files (such as code or logs; the whole file is sent) and contact details you choose to attach (optional, e.g. LINE ID, email or phone number), plus device ID, your chosen name, rank, app version, device, and the page you were on. Sent to the developer's Google Form; if offline, it waits on the device and is sent later. <b>Contact details should be filled in by a parent.</b></li>
+<li>Reports: reason, notes, the other player's ID and name, the rank, rating, city and device type they show in the lobby, where it happened, their recent quick messages, plus your device ID, name, rank, app version, device and the page you were on. The other player is not told who reported them.</li>
 <li>After a successful send, the app posts a content-free notice in the lobby so the developer knows there is new feedback.</li>
 <li>Retention: one year after it is resolved; reports that led to a suspension are kept until the suspension ends.</li>
 </ul>
@@ -320,7 +320,7 @@ section[lang=en]{margin-top:3em}
 
 <h2 id="en-delete">How to delete your data</h2>
 <ul>
-<li>Data on our servers: Settings → "🔒 System · Privacy · Parents" → Privacy → "🗑 Request deletion of my data on the server", or email the address below (subject "Delete data", with your device ID, which is under "🔒 Privacy" on the Courier Pass on the desk in the Settings room; tap "📋 Copy"). Within 30 days the developer deletes the feedback, reports and player registrations sent from that device ID, and your game summaries and game records on the online lobby server.</li>
+<li>Data on our servers: Settings → "🔒 System · Privacy · Parents" → Privacy → "🗑 Request deletion of my data on the server", which sends the request number, your device ID and a proof-of-ownership value kept only on the device, which the developer checks against the verification code in your player registration so nobody else can delete your data; or email the address below (subject "Delete data", with your device ID, which is under "🔒 Privacy" on the Courier Pass on the desk in the Settings room; tap "📋 Copy"). Within 30 days the developer deletes the feedback, reports and player registrations sent from that device ID, and your game summaries and game records on the online lobby server.</li>
 <li>Data on the device: "🗑 Delete all data on this phone" in Settings (confirmed twice; can't be undone), or simply delete the app. On the web you can also clear this site's data in your browser.</li>
 <li>Please request server deletion first: after the device data is deleted the device ID changes, and earlier submissions can no longer be matched.</li>
 <li>Anonymous data has no name or device ID and can't be matched to you, so it can't be deleted individually; it is deleted automatically after the periods above.</li>
@@ -329,7 +329,7 @@ section[lang=en]{margin-top:3em}
 <h2 id="en-kids">Children and parents</h2>
 <ul>
 <li>The app doesn't ask for age. New players use a system-given title in the lobby; switching back to a self-chosen name requires answering a parent check question.</li>
-<li>In Settings → "🔒 System · Privacy · Parents" → "👪 Parents and eye breaks", a parent can turn off the online lobby entirely and set a daily time limit and a bedtime. With the lobby off, player registration, anonymous statistics and health summaries are not sent, and the fix list and ban list are not downloaded; the app still connects to the server for new-version notices.</li>
+<li>In Settings → "🔒 System · Privacy · Parents" → "👪 Parents and eye breaks", a parent can turn off the online lobby entirely and set a daily time limit and a bedtime. With the lobby off, player registration, anonymous statistics and health summaries are not sent, and the fix list and ban list are not downloaded; the app also doesn't connect to the online lobby server when it opens, so it doesn't receive the lobby's new-version notices (the app itself still updates normally).</li>
 <li>"👧 Kids Mode" (turning it on or off requires a parent check question) does all of this at once: the online lobby, Qianqiu Cup and watching games are closed (two players taking turns on one device still works); player registration, anonymous statistics and health summaries are not sent, and anything queued is discarded when it is turned on; feedback sends only the child's text, app version and device type (no screenshots, contact details, device ID or name); Ask Xiao Shuai doesn't look up weather or the encyclopedia; Game Center achievements are not reported; the fix list and ban list are not downloaded.</li>
 <li>The feature switch list is still downloaded in Kids Mode (a public file that carries no data; it is only used to turn off a feature that has a problem; see "Public data files" above).</li>
 </ul>

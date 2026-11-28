@@ -1,0 +1,202 @@
+# 象棋千秋 隱私資料總表（W50）
+
+最後核對：2026 年 11 月 29 日，對照 main `388cf1f`（W232 合併後）的程式。
+
+這份是開發用的總表：把 App 對外送出的每一種資料，照程式實際寫的整理成一張表，再拿去對齊三份對外文件：
+
+- 隱私清單：`source/xiangqi-ios/native/ios/PrivacyInfo.xcprivacy`（正本）、`source/xiangqi-ios/ios/App/App/PrivacyInfo.xcprivacy`（Xcode 專案裡那份，兩份要逐位元一樣）。
+- 隱私政策：`source/xiangqi-lab/src/privacy.html`（原始碼）與根目錄 `privacy.html`（發布時從原始碼複製，兩份要一樣）、`data/docs/privacy.md`（App 內「🔒 隱私與資料使用」；正本在 Windows 的 `xiangqi-db/art/docs`）。
+- 商店填報：App Store Connect「App 隱私權」、Google Play「資料安全」。**倉庫裡沒有填報紀錄**（見第 4 節）。
+
+只寫程式查得到的事；查不到的寫「查不到」。行號以上面那個提交為準，程式改了行號會跑掉，用括號裡的 grep 字樣重找。
+
+適用三個平台：網頁版、Android（Capacitor）、iOS（Capacitor）跑的是同一份網頁程式（`source/xiangqi-db/m/*.js`、`source/xiangqi-lab/src/*.js`）。
+「原生版」＝ Android 和 iOS：`xqNat()`（`m/00-util.js:12`）看 `window.XQ_NATIVE` 或 UA 裡的 `XQQianqiuApp/`，兩個平台的 `capacitor.config.json` 都加了這個 UA，所以下面寫「原生版預設關」的，Android 和 iOS 都一樣。
+
+## 1. 資料總表
+
+欄位：送什麼｜送到哪｜什麼時候｜預設｜能不能關｜其他玩家看不看得到｜程式位置。
+
+### 1-1 線上大廳（MQTT over WebSocket）
+
+連線：主伺服器 EMQX Serverless（新加坡，`*.ala.asia-southeast1.emqxsl.com:8084/mqtt`），連不上改走開發者的 Cloudflare Worker 轉送（`xq-lobby-v6.preview-w36.workers.dev`）。`src/net.js:26`、`:32`（grep `const MQ=`、`const URLS=`）。
+App 裡放的是公開的低權限帳號，訊息沒有端對端加密；連線的 clientId 是「xq＋裝置代號前 12 碼＋亂數」（`net.js:292`），所以伺服器看得到裝置代號和 IP。
+開 App 就連；兒童模式或家長關掉線上大廳時開 App 不連（`m/02-shell.js:556-557`，grep `NET_KIDOFF`）。
+
+| 項目 | 送什麼 | 什麼時候 | 預設 | 能不能關 | 其他玩家看得到 | 程式位置 |
+|---|---|---|---|---|---|---|
+| 上線狀態 `u/<代號>`（保留訊息） | 裝置代號、大廳名字（新玩家預設是系統稱號）、狀態（閒置／找人／下棋／觀戰）、正在看的對局代號、積分、慣用時制、勝負和、裝置種類（iPhone／iPad／Android／Windows／Mac）、**城市**、小帥外觀、稱號、簽章公開金鑰 | 連上、狀態有變時；另外每 30 分鐘補一次 | 連線就送 | 兒童模式、家長關大廳、停權時不送（並清掉） | **看得到**（公開大廳名單） | `net.js:253-257`（grep `function presence`） |
+| 城市 | 玩家在設定「隱私」下拉選單**自己選**的城市名（台灣縣市等清單） | 跟上線狀態一起 | **空白＝不顯示**（`store myCity` 預設 `""`）；用系統稱號當名字時也不送（`!titled()`） | 隨時改回空白 | **看得到** | 來源 `m/00-util.js:99-101`（grep `fetchCity`）；寫入 `m/05-settings.js:457`（grep `myCityS`）；選單 `m/07x4-lobbysafe.js:454`。11/9 起不再用 IP 查城市（註解在 `00-util.js:100`） |
+| 戰績摘要 `h/<代號>`（保留） | 代號、名字、最近 30 盤（對局代號、對手名字和代號、勝負、原因、手數、時間）、戰力五角形和天賦摘要 | 每盤線上對局結束 | 連線就送 | 同上 | **看得到**（點名字看戰績） | `net.js:244`（grep `` ${ROOT}/h/ ``） |
+| 邀請、接受、婉拒 `i/<對方代號>` | 自己的代號、名字、積分、時制、棋規、公開金鑰、簽名 | 按邀請／回覆時 | — | 不邀請就不送 | 對方看得到 | `net.js:584`（grep `function iSend`）、`:342`、`:349` |
+| 對局狀態 `g/<對局>/s`（保留） | 雙方代號和名字、棋步、棋鐘、結果、簽名 | 每走一步 | — | — | **看得到**（觀戰） | `net.js:943`（grep `function pubGame`） |
+| 表情、快捷語 `g/<對局>/e` | 快捷語或表情代號、代號、名字 | 按快捷語時 | — | 不按就不送；只能用內建快捷語 | 對局雙方和觀眾 | `net.js:1042-1043` |
+| 千秋盃報名 `cup/req` | 代號、名字、積分、公開金鑰、簽名 | 報名／取消／報到 | — | 不報名就不送 | 報名名單公開 | `net.js:987-988`（grep `cupReq(t)`） |
+| 殘篇閣（合作殘譜）`q/…` | 代號、名字、偏好、邀請、棋局狀態、暗語 | 進殘篇閣配對時 | — | 不進就不送 | 配對的對方 | `m/07q2-coop.js:110-185` |
+| 換手機 `x…`（保留，加密） | 整份存檔和棋譜庫，用 10 碼轉移碼 AES-GCM 加密後分段 | 玩家按「🎒 換手機」產生轉移碼 | — | 不產生就不送；30 分鐘失效、收到或作廢就刪 | 看不到內容（加密） | `m/05b-save.js:239-274`（grep `xf2Put`）、`m/05-settings.js:30-36` |
+| 回饋提醒 `fb` | 回饋類型、有沒有附圖、身分（玩家／開發者）、時間；**不含內容** | 意見回饋、檢舉送出成功後 | — | 跟著回饋 | 看不到（只有開發者監看程式訂閱） | `net.js:1041`（grep `bell(o)`） |
+| 刪資料時清伺服器 | 送空的保留訊息清掉 `u/`、`h/` | 刪除本機資料、申請刪除伺服器資料時 | — | — | — | `net.js:1032`（grep `forget()`） |
+
+### 1-2 匿名統計（經大廳伺服器送到開發者電腦，主題 `irt`）
+
+全部走 `XQNet.shareIRT` → `net.js:972`、`:250`（grep `function flushIRT`），排隊最多 20 筆；家長關大廳、兒童模式、停權時不送不排隊（`net.js:246-248`、`m/07m5-family.js:77`）。
+預設值：網頁版開；**原生版全新安裝關**、原生版 11/17 以前就有存檔的照舊開（`m/05b-save.js:723-728`，grep `anonNatDefault`）。開發者電腦的收件程式：`source/xiangqi-lab/tools/collect-anon.js`。
+
+| 項目 | 送什麼 | 開關（store 鍵） | 程式位置 |
+|---|---|---|---|
+| 📍 卡關訊號 `t:"stk"` | 每次開 App 換一組亂數、走過的頁和秒數、卡住訊號、版本、裝置類型 | `stkOff` | `m/05b-save.js:667`、`:685` |
+| 📊 對局評分 `t:"cpu"` | 每步評分與評語、總分、電腦級數、勝負、手數、提示悔棋次數、段位積分、版本、裝置類型、匿名碼（同一支手機固定） | `cpuAnonOff` | `m/05b-save.js:716`、`:738` |
+| 📈 學習進度：作答 `t:"rd"`／殘局 `t:"cj"`／測驗 | 題號、對錯、提示層數、秒數、能力估計值、匿名碼 | `learnAnonOff` | `m/03-home-quiz.js:134`、`:199`；`m/04-stats.js:643`；`m/07c-canju.js:292` |
+| 📈 學習進度：成長曲線 `t:"tal"` | 段位、練習量、每步準確度、對手級數、匿名碼；最多每兩天一次 | `learnAnonOff` | `m/04-stats.js:783` |
+| 📈 學習進度：新手流程 `t:"fun"` | 安裝碼（另一組亂數）、新手每一步秒數、版本、裝置類型 | `learnAnonOff` | `m/05b-save.js:602` |
+| 🩺 匿名健康摘要 `t:"hlt"` | 錯誤次數、最多 5 筆錯誤訊息（前 80 字，名字、代號、網址遮掉）、檔名行號、卡頓、啟動時間中位數、載入失敗數、版本、裝置類型；沒有任何編號 | `teleOptIn`，**三平台都預設關**；關掉學習進度時也不送 | `m/05d-telemetry.js:15-39` |
+
+其他玩家看不到：`irt` 主題 App 不訂閱，只有開發者的收件程式收。
+
+### 1-3 Google 表單（意見回饋、玩家登記、檢舉、刪除請求共用一張表）
+
+送到：`docs.google.com/forms/…/formResponse`（`m/05-settings.js:503-504`，grep `FEEDBACK_FORM`），用 `sendBeacon`，失敗改 `fetch no-cors`；沒網路先排在手機（`fbQueue`）之後補送（`:517-524`）。存進開發者的 Google 試算表；保留期限的清理程式 `source/xiangqi-lab/tools/sheet-retention.gs`。
+表單欄位：類型、內容、聯絡方式、裝置代號、名字、段位、版本、裝置、頁面、圖片、身分。`feedbackInfo()`（`:514-516`）自動帶的「裝置」是「裝置種類・原生 App／主畫面 App／瀏覽器・畫面寬×高」。
+
+| 項目 | 送什麼 | 什麼時候 | 預設 | 能不能關 | 其他玩家 | 程式位置 |
+|---|---|---|---|---|---|---|
+| 💬 意見回饋 | 玩家寫的內容；**選填**的截圖或拍照（最多 4 張，縮成 JPEG）；**選填**的文字檔附件（程式碼、紀錄檔等，內容接在回饋後面）；**選填**的「聯絡方式」（自由輸入 80 字，提示字是「例如 LINE ID，方便回覆你」）；加上 `feedbackInfo()` 全部 | 玩家按送出 | — | 不送就沒有 | 看不到 | `m/05-settings.js:590-622`（附件 grep `📎 附件`；聯絡 grep `id="fc"`） |
+| 👤 玩家登記 | `feedbackInfo()`（代號、名字、段位戰績、版本、裝置、頁面）、使用時間摘要（總時間和最常待的三處）、**🔑 驗證碼**（手機裡隨機祕密值的 SHA-256 前 16 碼，給刪除請求核對本人用） | 名字或段位有變、超過 7 天、或超過一天又多用 30 分鐘 | **原生版關**（`repOff` 預設＝`setNat()`）、網頁版開 | 設定「📨 送出玩家登記給開發者」；家長關大廳不送 | 看不到 | `m/05-settings.js:635-638`（grep `function reportPlayer`）；驗證碼 `:474-476` |
+| 🚩 檢舉 | 檢舉編號、對方名字和代號、原因、補充說明、在哪裡、時間、**對方的段位積分、城市、裝置種類**（從大廳公開資料抓）、對方最近 5 句快捷語、有沒有同時封鎖；加上檢舉人的 `feedbackInfo()` | 按送出 | — | — | 被檢舉的人看不到是誰檢舉 | `m/07x4-lobbysafe.js:115-124` |
+| 🗑 刪除請求 | 請求編號、裝置代號、版本、身分、**本人證明**（祕密值本身） | 玩家按「申請刪除我在伺服器上的資料」 | — | — | 看不到 | `m/05-settings.js:474-491`（grep `srvDelRec`） |
+| 兒童模式 | 意見回饋只送文字、版本、裝置類型；代號、名字、段位、聯絡、圖、頁面清空（檢舉、刪除請求照原樣） | — | — | — | — | `m/07m5-family.js:73` |
+
+### 1-4 下載公開檔案（只下載、不帶玩家資料）
+
+| 項目 | 送到 | 什麼時候 | 兒童模式／家長關大廳 | 程式位置 |
+|---|---|---|---|---|
+| 功能開關清單 `flags.json` | `raw.githubusercontent.com`（main 分支） | 開 App、從背景切回（一分鐘內不重複） | 照樣下載 | `m/00f-flags.js:17`、`:42` |
+| 停權名單 `banlist.json` | 網頁：本站；原生：GitHub Pages | 進線上大廳／千秋盃／觀戰，每次開 App 一次 | 不下載 | `m/07x4-lobbysafe.js:38`；原生改向 `source/xiangqi-ios/src/native-bridge.js:104-105` |
+| 修正清單 `fixes.json` | 網頁：本站；原生：Cloudflare Pages（`xiangqi-cdn.pages.dev`），抓不到用安裝包 | 送過回饋的開 App 時一次；沒送過的打開意見回饋時 | 不下載 | `m/07x4-lobbysafe.js:90`、`m/07s3-feedback.js:327`；`native-bridge.js:107-109` |
+| 網站、圖片、音樂、引擎 | 網頁：GitHub Pages＋Cloudflare Pages（`sw.js:15`、`:29`）；iOS：全在安裝包，缺 `data/` 檔才向 Cloudflare 補抓（`native-bridge.js:110-118`，`engine/` 不補）；Android 封測小包：用到才從 Cloudflare 下載 | 用到時 | 照樣 | 見左 |
+
+### 1-5 問小帥（玩家打字查詢，直接從玩家手機送到第三方）
+
+| 項目 | 送什麼 | 送到 | 兒童模式 | 程式位置 |
+|---|---|---|---|---|
+| 天氣 | 地名；沒說地名用設定裡選的城市（沒選就不查） | `geocoding-api.open-meteo.com`、`api.open-meteo.com` | 不查 | `m/09-askbot.js:211-216` |
+| 百科 | 玩家打的問題 | `zh.wikipedia.org` | 不查 | `m/09-askbot.js:243-244`、`:269-270` |
+| Google AI／Gemini 按鈕 | — | **不會送**：`ASK_EXT_AI_WEB=false`，原生版也一律關 | — | `m/09-askbot.js:290-291` |
+
+### 1-6 手機本機、交給系統的（App 不送到我們的伺服器）
+
+| 項目 | 去哪裡 | 程式位置 |
+|---|---|---|
+| 🎤 聲控走棋 | 系統語音辨識（iOS：Apple；網頁 Chrome、Android：Google），App 只拿辨識文字 | `source/xiangqi-ios/native/ios/XQSpeechPlugin.swift`；Info.plist `NSMicrophoneUsageDescription`、`NSSpeechRecognitionUsageDescription` |
+| 相機 | 只在意見回饋附圖選「拍照」；照片隨回饋送出（歸在 1-3） | Info.plist `NSCameraUsageDescription` |
+| 存圖到相簿 | 只寫入，不讀 | Info.plist `NSPhotoLibraryAddUsageDescription` |
+| 分享成績、存檔、週報圖 | 系統分享面板，玩家自己決定給誰 | `native-bridge.js` 第 5 點 |
+| Game Center、桌面小工具、每日提醒 | Apple Game Center／本機 App Group／本機通知（只有 `--gc-widget` 建置才有前兩項） | `native/ios/XQGameCenterPlugin.swift`、`XQWidgetDataPlugin.swift` |
+| 本機使用與健康紀錄 | 只存在手機；玩家自己複製、匯出 | `m/05c-health.js` |
+
+### 1-7 開發者才用得到的（一般玩家碰不到）
+
+| 項目 | 說明 | 程式位置 |
+|---|---|---|
+| 連到開發者的電腦 | 掃電腦上的 QR（`#connect=…&k=…`）後，向 `*.trycloudflare.com` 送請求，標頭帶裝置代號和名字；網址換了會查 `ntfy.sh` 的祕密頻道。設定裡的入口只在開發者模式（`DEVMODE()`），原生版開發者模式一律關（`m/02-shell.js:583`） | `src/local.js:808-848`；入口 `m/05-settings.js:356` |
+| 意見回饋管理頁 | 開 Apps Script 網頁；原生版一律擋 | `m/02-shell.js:161`、`:603-604` |
+| 重置指令 `ctl` | 開發者簽名的指令 | `m/05-settings.js:450`、`net.js:978` |
+
+### 1-8 「電話號碼」查證
+
+- **程式裡沒有電話欄位**：全部程式只有意見回饋的「聯絡方式（選填）」一格自由輸入（`m/05-settings.js:596`，`maxlength="80"`，提示字只寫「例如 LINE ID」）。App 不讀通訊錄、不問電話。
+- **它是從哪裡冒出來的**：
+  1. 隱私清單 `PrivacyInfo.xcprivacy:65` 宣告了 `NSPrivacyCollectedDataTypePhoneNumber`。檔頭註解說依據是 `xiangqi-ios/appstore/app-privacy.md`（**不在公開倉庫**，只在開發者電腦），那份 App 隱私權填答草稿的表格寫「聯絡資訊 → 電話號碼 ✔：同上（聯絡方式可能填電話）」，也就是因為「聯絡方式」自由輸入、玩家可能自己填電話，保守起見勾了。
+  2. 隱私政策 `privacy.md`（第 6 項）、`privacy.html` 在 11/25 補了「聯絡方式（選填，例如 LINE ID、Email 或電話）」（privacy.md 最後核對那行寫「11 月 25 日補…聯絡方式可填電話」）。
+- 結論：不是程式蒐集電話，是「自由輸入欄可能被填電話」的保守申報。要不要留，見第 3 節 D2。
+
+## 2. 不一致清單
+
+✔＝這次已改；△＝待開發者決定（第 3 節）；→＝建議另開工單。
+
+| # | 哪裡 | 現況 | 程式實際 | 處理 |
+|---|---|---|---|---|
+| 1 | `privacy.html` 線上大廳、兒童與家長段（中英） | 寫「打開 App 就會連線」；家長關大廳時「App 目前仍會連上伺服器收新版通知」 | 兒童模式或家長關大廳時開 App 不連（`02-shell.js:556-557`）；`privacy.md`、`family.md` 11/25 晚上已改，`privacy.html` 沒跟上 | ✔ 照 privacy.md 改 |
+| 2 | `privacy.html`、`privacy.md` 意見回饋 | 只寫截圖、照片、聯絡方式 | 還可以附**文字檔**（程式碼、紀錄檔），內容整段送出（`05-settings.js:594`、`:615`） | ✔ 補上 |
+| 3 | `privacy.html`、`privacy.md` 檢舉 | 寫對方代號、名字、快捷語，加上你的裝置代號 | 另外帶**對方的段位積分、城市、裝置種類**，以及檢舉人的名字、段位、版本、裝置、頁面（`07x4-lobbysafe.js:121`、`:124`） | ✔ 補上 |
+| 4 | `privacy.html`、`privacy.md` 玩家登記、刪除 | 沒寫驗證碼和本人證明 | 登記帶 🔑 驗證碼（祕密值雜湊），刪除請求帶本人證明（祕密值本身）（`05-settings.js:474-478`、`:637`） | ✔ 補上 |
+| 5 | `privacy.html` 線上大廳內容 | 「最近 30 盤的戰績摘要」 | 另有戰力圖（五角形和天賦摘要）（`net.js:244`）；privacy.md 已寫「戰力圖」 | ✔ 補上 |
+| 6 | 城市（三份文件） | 寫「你自己選的城市（預設不顯示）」 | 對；另外用系統稱號當名字時不送城市（`net.js:255` 的 `!titled()`，`titled` 在 `net.js:153`） | ✔ 補一句 |
+| 7 | `privacy.html` 適用範圍（中英） | 「iPhone；也能在 iPad 上以相容模式執行」 | main 的 Xcode 專案 `TARGETED_DEVICE_FAMILY = "1,2"`（#152 已合），iPad 是原生版面 | ✔ 改成「iPhone 和 iPad」 |
+| 8 | 隱私清單「電話號碼」 | 宣告 | 沒有電話欄位，只有自由輸入的聯絡方式（1-8） | △ D2 |
+| 9 | 隱私清單「概略位置」 | 宣告 | 玩家手選城市、預設不顯示；不用 GPS、IP（1-1） | △ D1 |
+| 10 | 隱私清單 檔頭註解 | 依據寫 `xiangqi-db/story/上架_隱私資料盤點.md`、`site/data/docs/privacy.md`（11-12 核對版）、`xiangqi-ios/appstore/app-privacy.md` | 前兩個路徑在公開倉庫不存在；第三個只在開發者電腦 | ✔ 改指向這份總表（兩份 xcprivacy 一起改，資料類型不動） |
+| 11 | 隱私清單 vs App Store 填答草稿 | 一致（10 類） | — | 無 |
+| 12 | `privacy.html` 不涵蓋 Android | 適用範圍只寫 App Store 的 App 和網頁版 | Android 封測版在 Google Play；Google Play 要的隱私權政策網址也要涵蓋 Android | → 建議另開工單（見第 4 節） |
+| 13 | `privacy.md` 在 Android 上顯示的是 App 版文字 | App 版段落寫「從 App Store 下載」「圖片、音樂都在安裝包裡」「Apple 的 Siri 與聽寫」「裝置設定 → 象棋千秋」 | `xqDocVar()`（`05-settings.js:157`）只分網頁版／原生版；Android 封測小包用到才從 CDN 下載，語音辨識是 Google | → 建議另開工單（要加 Android 標記、改 `xqDocVar`，屬程式改動） |
+| 14 | 商店填報 | 倉庫裡沒有 App Store「App 隱私權」、Google Play「資料安全」的填報紀錄 | — | → 第 4 節列建議內容；草稿 `app-privacy.md` 只在開發者電腦 |
+
+## 3. 待開發者決定
+
+**D1「概略位置」要不要宣告**（隱私清單 `NSPrivacyCollectedDataTypeCoarseLocation`、App Store 填報「位置 → 概略位置」）
+
+- 事實：城市是玩家從下拉選單自己選的，預設不顯示；選了才放進大廳上線狀態給其他玩家看；檢舉時也會帶被檢舉人的城市。App 不用 GPS、不用 IP 定位。
+- 做法 A（現況，保守）：照舊宣告「概略位置」，用途 App 功能、連結使用者。影響：商店頁會多顯示「位置」；多報不會被退件，跟政策裡「這是大致位置」的說法一致。
+- 做法 B：拿掉「概略位置」，把城市歸到「其他使用者內容」。影響：商店頁少一類；Apple 的「位置」比較是指裝置定位，說得通，但審查若把手選城市當成位置，有被要求補報的風險。兩份 xcprivacy、App Store 填報、政策裡「這是大致位置」那句要一起改。
+
+**D2「電話號碼」要不要宣告**（`NSPrivacyCollectedDataTypePhoneNumber`）
+
+- 事實：見 1-8。沒有電話欄位；聯絡方式是自由輸入，提示字只寫 LINE ID；政策文字的例子寫了「Email 或電話」。
+- 做法 A（現況，保守）：照舊宣告電話、電子郵件。影響：商店頁「聯絡資訊」照舊；玩家真的填了電話也有報到。
+- 做法 B：拿掉電話（電子郵件照舊），政策的例子改成「例如 LINE ID 或 Email」。影響：申報跟提示字比較貼近；玩家自己填了電話時，嚴格說算少報。
+- 做法 C：電話、電子郵件都拿掉，聯絡方式整格歸到「客戶支援」。影響：跟 B 一樣的風險，範圍更大。
+
+**D3 回饋的截圖、照片要不要另報「相片或影片」**
+
+- 事實：截圖或拍照只在玩家自己附上並按送出時隨回饋送出；草稿 `app-privacy.md` 決定算在「客戶支援」、不另報。
+- 做法 A（現況）：不另報。做法 B：另報「相片或影片」（App 功能、連結使用者）。B 比較保守，商店頁多一類。
+
+## 4. 商店填報建議
+
+倉庫裡**沒有**填報紀錄（grep「資料安全」「App Privacy」「隱私標籤」「nutrition」「app-privacy」只找到測試引用 `xiangqi-ios/appstore/app-privacy.md`，那個資料夾只在開發者電腦，測試在公開副本會略過）。
+
+**App Store「App 隱私權」**：照現在的隱私清單 10 類填，追蹤一律「否」、一律「連結到使用者」（理由：玩家登記把代號、名字、使用摘要、裝置資訊放在同一筆）：
+
+| 類別 → 類型 | 對應（本表） | 用途 |
+|---|---|---|
+| 聯絡資訊 → 名稱 | 大廳名字、玩家登記、回饋（1-1、1-3） | App 功能 |
+| 聯絡資訊 → 電子郵件位址 | 回饋聯絡方式（1-3） | App 功能 |
+| 聯絡資訊 → 電話號碼 | 同上（D2） | App 功能 |
+| 位置 → 概略位置 | 手選城市（D1） | App 功能 |
+| 使用者內容 → 遊戲內容 | 線上棋步、戰績摘要、對局評分、換手機加密存檔 | App 功能、分析 |
+| 使用者內容 → 客戶支援 | 回饋文字、截圖、照片、文字檔附件 | App 功能 |
+| 使用者內容 → 其他使用者內容 | 檢舉內容、快捷語 | App 功能 |
+| 識別碼 → 裝置 ID | 裝置代號、匿名碼、簽章公開金鑰 | App 功能、分析 |
+| 使用資料 → 產品互動 | 使用時間摘要、卡關訊號、作答、成長曲線、新手流程 | 分析、App 功能 |
+| 診斷 → 其他診斷資料 | 版本、裝置種類、畫面大小、健康摘要 | App 功能、分析 |
+
+不報：Open-Meteo、維基百科（玩家手機直接查、即時回答）、功能開關清單、停權名單、修正清單（只下載）、聲控走棋（系統辨識、App 不留）、Game Center（Apple 處理）。
+
+**Google Play「資料安全」**（Android 程式跟 iOS 同一份，資料流一樣）：
+
+- 是否收集或分享：收集「是」；分享給第三方「否」（EMQX、Cloudflare、Google 表單是開發者租用的服務供應商）。
+- 傳輸加密：是（wss、https）。
+- 玩家可以要求刪除：是（App 內「申請刪除我在伺服器上的資料」、信箱）。
+- 收集的類型：個人資訊 → 名稱、電子郵件、電話（同 D2）；位置 → 大概位置（同 D1）；App 活動 → App 互動、其他使用者產生的內容（檢舉、快捷語）；App 資訊與效能 → 診斷；裝置或其他 ID；訊息 → 不勾（沒有自由文字聊天）；相片和影片 → 同 D3。
+- 選擇性：玩家登記、三種匿名統計、健康摘要在 App 版預設關，可填「使用者可以選擇是否提供」；線上大廳的名字、代號、棋步是功能必要。
+- 隱私權政策網址：`privacy.html` 目前沒寫 Android（不一致 #12），送 Play 正式版前要補。
+
+## 5. 這次改了什麼
+
+分成兩個提交，因為功能 PR 只准改 `source/`、`.github/`、`releases/`（`.github/scripts/guard-release-files.cjs`），根目錄和 `data/` 要走發布 PR：
+
+- 提交一（功能 PR 可以帶）：
+  - `source/xiangqi-lab/src/privacy.html`（中英）：#1～#7，最後更新改成 2026 年 11 月 29 日。
+  - 兩份 `PrivacyInfo.xcprivacy`：只改檔頭註解（#10），宣告的資料類型不動，等 D1～D3。
+  - 這份總表。
+- 提交二（發布 PR 或說明文件正本用，**不能放進功能 PR**）：
+  - 根目錄 `privacy.html`：照 src 那份複製（發布時 build-site.js 本來就會整包複製）。
+  - `data/docs/privacy.md`：#2、#3、#4、#6；最後核對改成 2026 年 11 月 29 日。
+  - `data/docs/family.md`：內容沒變，最後核對改成「2026 年 11 月 29 日（重新核對，內容沒變）」；測試 `test-r20-dbe-1117.js` 要求兩份 md 跟根目錄 privacy.html 同一天。
+  - 說明文件的正本在 Windows 的 `xiangqi-db/art/docs`（不在公開倉庫），發布 PR 的 `data/docs/*.md` 要跟 CDN 清單一樣（`guard-release-pr.cjs` 規則 D）。所以這兩份 md 的改動要由維護正本的人照抄進正本、上 CDN，再跟發布 PR 一起進來；只合提交一時，根目錄、`data/` 維持 11/25 版，日期測試照樣一致。
+
+## 6. 查不到的
+
+- App Store Connect、Google Play Console 實際送出的填報內容：倉庫裡沒有，要開發者在後台看。
+- 伺服器端實際保留多久：EMQX 保留訊息、Google 試算表的清理靠 `tools/mqtt-prune.js`、`tools/sheet-retention.gs`，有沒有照排程跑，倉庫裡查不到執行紀錄。
+- Cloudflare Worker 轉送「不記錄內容」：原始碼 `source/xiangqi-lab/tools/mq-alt-worker/` 沒有寫入紀錄的程式，但 Cloudflare 平台本身的連線紀錄照它的規則，倉庫查不到。
