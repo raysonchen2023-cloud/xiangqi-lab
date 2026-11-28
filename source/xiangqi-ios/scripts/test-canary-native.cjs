@@ -719,3 +719,28 @@ test("W236：跑到一半被強制中斷（SIGKILL）留下的暫存，下一次
   assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /清掉上次中斷留下的暫存/);
   assert.deepEqual(fs.readdirSync(T).filter((n) => n.startsWith("xq-canary-native-")).sort(), ["xq-canary-native-live", "xq-canary-native-nopid"]);
 });
+
+test("#293 審查①②：收據記在哪裡跑、check-native 讀的每個檔的雜湊；--against 改用建包專案的版本檢查，不碰 output/、build 開頭的資料夾", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  /* 假的建包專案：同一份 source/xiangqi-ios，兩份 XQSpeechPlugin.swift 加同一行註解（乾淨的照樣全過）；另外放 output/、build-s8/ 大檔，不能被複製 */
+  const B = path.join(tmp("xq-cnbuild-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  for (const d of ["native/ios", "ios/App/App"]) { const f = path.join(B, ...d.split("/"), "XQSpeechPlugin.swift"); fs.writeFileSync(f, fs.readFileSync(f, "utf8") + "\n// 建包專案這一份多一行\n") }
+  for (const d of ["output/ios-packages", "build-s8"]) { fs.mkdirSync(path.join(B, ...d.split("/")), { recursive: true }); fs.writeFileSync(path.join(B, ...d.split("/"), "big.bin"), Buffer.alloc(1 << 20)) }
+  const out = path.join(tmp("xq-cnout3-"), "r.json");
+  let r = runCanary(canary, ["--only", "port", "--against", B, "--out", out]); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const rc = JSON.parse(fs.readFileSync(out, "utf8"));
+  assert.ok(rc.where && rc.where.ios && "repoCommit" in rc.where && "iosDirty" in rc.where, "收據要記在哪裡跑");
+  const by = Object.fromEntries(rc.readSet.map((x) => [x.f, x]));
+  for (const f of ["native/ios/XQBridgeViewController.swift", "ios/App/App.xcodeproj/project.pbxproj", "scripts/install-native.js"]) assert.ok(by["source/xiangqi-ios/" + f] && /^sha256:/.test(by["source/xiangqi-ios/" + f].checked), "讀檔紀錄要有 " + f);
+  assert.ok(by["source/xiangqi-db/m/07gc-native.js"], "check-native 讀的網頁檔也要記");
+  assert.deepEqual(rc.against.worktreeDiff.sort(), ["source/xiangqi-ios/ios/App/App/XQSpeechPlugin.swift", "source/xiangqi-ios/native/ios/XQSpeechPlugin.swift"]);
+  assert.equal(rc.against.checkedCandidate, true);
+  const sp = by["source/xiangqi-ios/native/ios/XQSpeechPlugin.swift"]; assert.equal(sp.checked, sp.there, "檢查的是建包專案那一份"); assert.notEqual(sp.here, sp.there);
+  assert.ok(!rc.readSet.some((x) => /^source\/xiangqi-ios\/(output|build-s8|www)\//.test(x.f)));
+  /* 建包專案的原生碼是壞的（埠號改掉）：要判乾淨的副本沒過，證明檢查的是建包專案那一份 */
+  for (const d of ["native/ios", "ios/App/App"]) { const f = path.join(B, ...d.split("/"), "XQLoopbackServer.swift"); fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace("static let port: UInt16 = 47821", "static let port: UInt16 = 1")) }
+  r = runCanary(canary, ["--only", "port", "--against", B]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /乾淨的副本沒過/);
+  /* --against 指錯地方 */
+  assert.equal(runCanary(canary, ["--only", "port", "--against", tmp("xq-cnempty-")]).status, 2);
+  assert.equal(runCanary(canary, ["--only", "port", "--against", I]).status, 2, "跟自己比不算");
+});
