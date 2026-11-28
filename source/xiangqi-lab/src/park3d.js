@@ -2614,15 +2614,16 @@
     /* 意見回饋 360：公園的棋盤可以放得更大、縮得更小（兩指捏合的範圍放寬），右下角加 ＋／－ 按鈕 */
     const ZMIN=GIANT?.025:.35,ZMAX=GIANT?2.6:8.8,   /* 開發者 11/4：拉得更遠，看得到石台底下整張朝代地圖（鏡頭距離另外不超過長卷半徑的 62%） */
     cvs=rd.domElement,ptrs=new Map();let down=null,lastTap=0,pinch=null;
-    {const zb=document.createElement("div");zb.className="pzoom";zb.style.cssText="position:absolute;right:8px;bottom:8px;z-index:3;display:flex;flex-direction:column;gap:6px;transition:bottom .18s ease-out";
+    {const zb=document.createElement("div");zb.className="pzoom";zb.style.cssText="position:absolute;right:8px;bottom:8px;z-index:3;display:flex;flex-direction:column;gap:6px";
       for(const[t,f,l]of[["＋",.8,"放大"],["－",1.25,"縮小"]]){const b=document.createElement("button");b.type="button";b.textContent=t;b.setAttribute("aria-label",l);
         b.style.cssText="width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.82);color:#3a2a1c;font:700 20px/1 system-ui;box-shadow:0 1px 4px rgba(0,0,0,.2);padding:0;cursor:pointer";
         b.addEventListener("pointerdown",e=>e.stopPropagation());b.addEventListener("pointerup",e=>e.stopPropagation());
         b.onclick=e=>{e.stopPropagation();inEnd(false);userZ=true;if(GIANT&&f<1&&!GFOC&&!TELE)try{const r=cvs.getBoundingClientRect();gntFocus(r.left+r.width/2,r.top+r.height*.55,1e9)}catch(_){}tzoom=clamp(tzoom*(GIANT&&f<1&&tzoom<.5?.7:f),ZMIN,ZMAX)};zb.append(b)}
       el.append(zb);
-      /* W70：巨盤的按鈕列不蓋棋格（見 p3PzLift）。鏡頭會動，所以每 400ms 重算；關掉場景（stopped）就停 */
+      /* W70：巨盤的按鈕列不蓋棋格（見 p3PzLift）。鏡頭會動，所以每 400ms 重算；關掉場景（stopped）就停。
+         黑洞滿版（07bh bhx-full）用 !important 把 bottom 改成 calc(var(--pz-lift,8px) + 安全區)：所以同時設 --pz-lift，並先量出別的樣式額外加的距離 ex（實際離底 − 我設的 pzB），用 H−ex 當可用高度 */
       if(GIANT){let pzB=8;const pzT=setInterval(()=>{if(stopped){clearInterval(pzT);return}try{const r=el.getBoundingClientRect(),zr=zb.getBoundingClientRect();if(!r.height||!zr.height)return;const pts=[];for(let i=0;i<90;i++){const q=screenOf(i);if(q)pts.push({x:q.x-r.left,y:q.y-r.top})}
-        const b=p3PzLift(r.height,zr.height,zr.left-r.left,zr.right-r.left,pts,14,24,60);if(b!==pzB){pzB=b;zb.style.bottom=b+"px"}}catch(e){}},400)}}
+        const ex=Math.max(0,Math.round(r.bottom-zr.bottom)-pzB),b=p3PzLift(r.height-ex,zr.height,zr.left-r.left,zr.right-r.left,pts,14,24,60);if(b!==pzB){pzB=b;zb.style.bottom=b+"px";zb.style.setProperty("--pz-lift",b+"px")}}catch(e){}},400)}}
     const reset=()=>{inEnd(false);if(GIANT)GFOC=null;if(TELE){yaw-=Math.round(yaw/TAU)*TAU;tyaw=0;tpitch=0;tzoom=1;return}   /* 望遠鏡裡點兩下：回 1 倍、正前方 */yaw-=Math.round(yaw/TAU)*TAU;if(GIANT){const P2=TAU/1.2;pitch-=Math.round((pitch-HOME.p)/P2)*P2}   /* 繞了好幾圈也走最近的路回正 */tyaw=0;tpitch=HOME.p;tzoom=HOME.z;userZ=false};   // 轉了好幾圈也走最近的路回正
     const spread=()=>{const a=[...ptrs.values()];return Math.max(20,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y))};
     /* ---------- 11/14 塔防固定鏡頭的手指操作（點選為主＋拖曳；不轉鏡頭、不捏合）----------
