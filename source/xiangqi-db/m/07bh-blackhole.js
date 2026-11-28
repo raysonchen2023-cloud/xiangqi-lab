@@ -548,7 +548,7 @@ body.bhx-full .view.fixed{background:#05060d!important}
 body.bhx-full .view.fixed>#bbox{position:fixed!important;inset:0!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;grid-column:auto!important;z-index:40;background:#05060d;border-radius:0!important;transition:box-shadow .4s}
 body.bhx-full .view.fixed>#bbox .park3d{border-radius:0!important;height:100%!important}
 body.bhx-full .view.fixed>#bbox>svg{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;box-sizing:border-box;padding:calc(${T} + 60px) calc(${R} + 8px) calc(${B} + 60px) calc(${L} + 8px)}
-body.bhx-full .view.fixed>#bbox .pzoom{right:calc(8px + ${R})!important;bottom:calc(8px + ${B})!important}
+body.bhx-full .view.fixed>#bbox .pzoom{right:calc(8px + ${R})!important;bottom:calc(var(--pz-lift,8px) + ${B})!important}   /* W70：--pz-lift 由 park3d p3PzLift 設（按鈕列往上讓開棋格），沒設＝8px 照舊 */
 body.bhx-full .view.fixed>#bbox .gpad{bottom:calc(10px + ${B})!important}
 body.bhx-full .view.fixed>#bbox .pkview{top:calc(10px + ${T})!important;right:calc(10px + ${R})!important;bottom:auto!important;left:auto!important}
 body.bhx-full .view.fixed>#bbox .pk2d{top:auto!important;bottom:calc(10px + ${B})!important;left:calc(10px + ${L})!important}
