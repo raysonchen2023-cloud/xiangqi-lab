@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   象棋千秋 App 本體的隱私清單（Privacy Manifest）。依據：source/docs/privacy-data-map.md（W50 隱私資料總表，2026-11-29 對照程式核對）、data/docs/privacy.md。
-  每一類資料對應哪段程式、哪幾類還待開發者決定（概略位置、電話號碼），見那份總表；填答理由的草稿 xiangqi-ios/appstore/app-privacy.md 只在開發者電腦。
+  每一類資料對應哪段程式見那份總表；概略位置、電話號碼與電子郵件開發者 2026-11-29 決定照舊宣告；填答理由的草稿 xiangqi-ios/appstore/app-privacy.md 只在開發者電腦。
   改了資料流就要一起改這份（native/ios 正本與 ios/App/App 兩份逐位元一樣）、總表和 App Store Connect 的「App 隱私權」。
   - 不追蹤（沒有廣告、沒有資料經紀、沒有跨 App 追蹤），所以 NSPrivacyTracking＝false、沒有追蹤網域。
   - Required Reason API：
