@@ -19,7 +19,7 @@ const PROCS = [
   { pid: "13", name: "emulator.exe", cmd: "emulator.exe -avd xq_p0_exp_m05_b -port 5582" },
   { pid: "14", name: "bash.exe", cmd: "bash -c emulator.exe -avd xq_p0_exp_m05" },
   { pid: "15", name: "qemu-system-aarch64", cmd: "/sdk/emulator/qemu-system-aarch64 -avd \"xq.a12\" -port 5584" },
-  { pid: "16", name: "/Users/x/sdk/emulator/emulator", cmd: "/Users/x/sdk/emulator/emulator -avd xq_p0_exp_m05" },
+  { pid: "16", name: "/opt/sdk/emulator/emulator", cmd: "/opt/sdk/emulator/emulator -avd xq_p0_exp_m05" },
 ];
 /* 假依賴：pidsSeq＝每次查程序的結果（用完就一直回最後一個）；記下有沒有強制結束、有沒有開新的 */
 function deps(o = {}) {
