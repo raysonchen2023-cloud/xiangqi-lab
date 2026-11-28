@@ -264,6 +264,7 @@ const CLASSIFIED = new Set([
   "test-w158c-kidtext-1128.js",   /* 11/28 W158③ 兒童模式說明文字跟實際行為一致（不連線上大廳、不送使用資料；換手機要家長驗證、公開檔案照常下載），中英文都在內建字典 */
   "test-pad-pointerup-1128.js",   /* 11/28 W219 黑洞背面十字鍵在 Android 12 慢機 pointerup 晚到、沒有 click：park3d.js p3TapBtn 改成 pointerup 就動作、略過之後的合成 click，鍵盤照舊；vm 跑真函式九種事件順序＋改壞驗證 */
   "test-w232-pano-variant-1128.js",   /* 11/28 W232 iPad 橫向開首頁再轉直向，長卷變回白天：07hmp hmpWvOf 補上真正的季節／夜景變體；vm 跑真函式＋改壞驗證 */
+  "test-w233-actions-fit-1129.js",   /* 11/29 W233 11 吋 iPad 橫向 3D 同桌右欄「新局」擠成兩行：橫排時主按鈕圓圈 30→24px；解析 m.css 媒體查詢實算寬度 */
   "test-w70-pzoom-lift-1128.js",   /* 11/28 W70 黑洞巨盤右下按鈕列蓋住落點：park3d p3PzLift 沿右邊往上讓開棋格；vm 跑真函式＋改壞驗證 */
   "test-w203-map-same-1128.js",   /* 11/28 W203 古戰場地圖兩場座標完全一樣（邯鄲）時推不開：07g-battle.js btPushApart 重疊給固定方向；vm 跑真函式＋改壞驗證 */
   "test-w158b-xfer-1128.js",   /* 11/28 W158② 換機兩端一致（按取消不用掉碼、寫完才寫回條）、產碼 5-5＝書箱認得出、兒童模式產碼要家長確認、開機 9 秒不替沒確認的那筆連線；vm 跑真模組＋改壞驗證 */
