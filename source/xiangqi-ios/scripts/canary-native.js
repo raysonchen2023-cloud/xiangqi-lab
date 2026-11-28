@@ -551,7 +551,8 @@ function sweepStale(tmp, log) {
 /* #293 審查①②：記下 check-native 實際讀了哪些檔、列了哪些資料夾、查了哪些不存在的路徑（在乾淨副本上跑時用 -r 掛上），
    收據記每個檔的雜湊；給 --against <建包專案> 時逐項跟建包專案比，不一樣就判測試不成立 */
 const READHOOK = `"use strict";const fs=require("fs"),path=require("path"),ROOT=process.env.XQ_READ_ROOT,OUT=process.env.XQ_READ_LOG,seen=new Map();
-const rec=(p,k)=>{try{const a=path.resolve(String(p));if(a===ROOT||a.startsWith(ROOT+path.sep)){const r=path.relative(ROOT,a).split(path.sep).join("/");if(!seen.has(r)||k==="file")seen.set(r,k)}}catch(e){}};
+const RANK={absent:0,"file?":1,"dir?":2,dir:3,file:4},SKIPR=/^source[/]xiangqi-ios[/](ios[/]App[/]App[/]public|www)([/]|$)|(^|[/])(node_modules|Pods|DerivedData|build)[/](?!@capacitor[/]ios[/]Capacitor[/]Capacitor[/])/;
+const rec=(p,k)=>{try{const a=path.resolve(String(p));if(a===ROOT||a.startsWith(ROOT+path.sep)){const r=path.relative(ROOT,a).split(path.sep).join("/");if(SKIPR.test(r)){seen.set("!"+r,"skipped");return}const o=seen.get(r);if(o==null||RANK[k]>RANK[o])seen.set(r,k)}}catch(e){}};   /* #293 複審①：同一路徑記最強的那種（列過內容的資料夾不能被先查存在的「dir?」蓋住）；②：public、www 等不複製的路徑只記「跳過」，不比、不換 */
 const w=(n,k)=>{const f=fs[n];fs[n]=function(p,...a){if(typeof k!=="function")rec(p,k);const x=f.call(this,p,...a);try{if(typeof k==="function")rec(p,k(x,p))}catch(e){}return x}};   /* 讀檔前就記：讀不到而丟錯的路徑也要記到 */
 w("readFileSync","file");w("readdirSync","dir");w("existsSync",(x,p)=>x?(fs.statSync(p).isDirectory()?"dir?":"file?"):"absent");
 process.on("exit",()=>{try{fs.writeFileSync(OUT,JSON.stringify([...seen]))}catch(e){}});`;
@@ -564,7 +565,7 @@ function digestOf(abs, kind) {
 /* 讀到的路徑（相對副本根目錄）→ 這個工作樹裡的雜湊；source/xiangqi-ios 底下的另外對建包專案（相對 source/xiangqi-ios） */
 function readSetOf(list, against, R0) {
   const P = "source/xiangqi-ios/";
-  return list.filter(([f]) => !/(^|\/)\.DS_Store$/.test(f)).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([f, k]) => {
+  return list.filter(([f]) => !f.startsWith("!") && !/(^|\/)\.DS_Store$/.test(f)).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([f, k]) => {
     const here = digestOf(path.join(REPO, ...f.split("/")), k), checked = digestOf(path.join(R0, ...f.split("/")), k), o = { f, kind: k, here, checked };
     if (against) { if (f.startsWith(P)) { o.there = digestOf(path.join(against, ...f.slice(P.length).split("/")), k); o.same = o.there === here; o.checkedCandidate = f === P + "scripts/check-native.js" ? null : checked === o.there } else o.outside = true }
     return o;
@@ -574,7 +575,7 @@ function readSetOf(list, against, R0) {
 function overlayFrom(R0, list, against, done) {
   const P = "source/xiangqi-ios/"; let n = 0;
   for (const [f, k] of list) {
-    if (!f.startsWith(P) || f === P + "scripts/check-native.js" || done.includes(f)) continue;
+    if (f.startsWith("!") || !f.startsWith(P) || f === P + "scripts/check-native.js" || done.includes(f)) continue;
     const src = path.join(against, ...f.slice(P.length).split("/")), dst = path.join(R0, ...f.split("/"));
     const sd = fs.existsSync(src) && fs.statSync(src).isDirectory(), dd = fs.existsSync(dst) && fs.statSync(dst).isDirectory();
     if (sd || dd) {
@@ -584,13 +585,14 @@ function overlayFrom(R0, list, against, done) {
       fs.mkdirSync(dst, { recursive: true });
       const want = fs.readdirSync(src, { withFileTypes: true }).filter((e) => e.name !== ".DS_Store"), have = fs.readdirSync(dst);
       for (const h of have) if (!want.some((e) => e.name === h) && h !== ".DS_Store") { fs.rmSync(path.join(dst, h), { recursive: true, force: true }); n++ }
-      for (const e of want) if (e.isFile() && digestOf(path.join(src, e.name), "file") !== digestOf(path.join(dst, e.name), "file")) { fs.copyFileSync(path.join(src, e.name), path.join(dst, e.name)); n++ } else if (e.isDirectory() && !fs.existsSync(path.join(dst, e.name))) { fs.mkdirSync(path.join(dst, e.name)); n++ }
+      for (const e of want) if (e.isFile() && digestOf(path.join(src, e.name), "file") !== digestOf(path.join(dst, e.name), "file")) { fs.copyFileSync(path.join(src, e.name), path.join(dst, e.name)); n++ } else if (e.isDirectory() && !fs.existsSync(path.join(dst, e.name))) { fs.mkdirSync(path.join(dst, e.name)); n++ }   /* 子資料夾只建空的（只同步名字）；check-native 再往下讀到什麼，下一輪照讀檔紀錄換 */
     } else if (fs.existsSync(src)) { if (digestOf(src, "file") !== digestOf(dst, "file")) { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); n++ } }
     else if (fs.existsSync(dst)) { fs.rmSync(dst, { force: true }); n++ }
     done.push(f);
   }
   return n;
 }
+const tilde = (p) => { const h = os.homedir(); return h && (p === h || p.startsWith(h + path.sep)) ? "~" + p.slice(h.length) : p };   /* #293 複審（不擋）：收據不寫使用者名稱 */
 function gitOf(args) { try { const r = cp.spawnSync("git", ["-C", REPO, ...args], { encoding: "utf8", timeout: 20000 }); return r.status === 0 ? r.stdout.trim() : null } catch (e) { return null } }
 function copyTree(R) {
   const dst = path.join(R, "source", "xiangqi-ios");
@@ -653,6 +655,13 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null
     if (!readList.some(([f, k]) => k === "file" && f.startsWith("source/xiangqi-ios/native/ios/"))) return unfit("讀檔紀錄裡沒有 native/ios 的檔（紀錄失靈）");
     const readSet = readSetOf(readList, against, R0);
     const diff = readSet.filter((x) => x.same === false);
+    const skipped = readList.filter(([f]) => f.startsWith("!")).map(([f]) => f.slice(1));
+    if (against) {
+      const bad = readSet.filter((x) => x.checkedCandidate === false);
+      if (bad.length) return unfit("有 " + bad.length + " 項檢查的不是建包專案那一份：" + bad.slice(0, 5).map((x) => x.f).join("、"));   /* #293 複審③ */
+      const pub = path.join(against, "ios", "App", "App", "public"), swiftIn = (d) => !fs.existsSync(d) ? [] : fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? swiftIn(path.join(d, e.name)) : e.name.endsWith(".swift") ? [path.join(d, e.name)] : []);
+      const sw = swiftIn(pub); if (sw.length) return unfit("建包專案的 ios/App/App/public 裡有 .swift（public 不換進副本，check-native 會看不到）：" + sw.slice(0, 3).map((f) => path.relative(against, f)).join("、"));
+    }
     if (against) log("ⓘ check-native 讀的 " + overlaid.length + " 個路徑都改用建包專案的版本；跟工作樹不一樣的：" + (diff.length ? diff.map((x) => x.f).join("、") : "沒有"));
     const results = [];
     for (const k of want) {
@@ -675,10 +684,13 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null
       mainToolPins: Object.fromEntries(["source/xiangqi-ios/scripts/check-native.js", "source/xiangqi-ios/scripts/canary-native.js"].map((f) => [f, fromMain(f)])),
       mainCommit: fromMain("@commit"),
       full: code === 0 && only == null,
+      /* #293 複審③：送審用＝完整跑完、有 --against、每一項檢查的都是建包專案那一份 */
+      submittable: code === 0 && only == null && !!against,
       /* #293 審查①：在哪裡跑、check-native 讀了哪些檔（雜湊）、跟建包專案逐項比對的結果 */
-      where: { ios: fs.realpathSync(IOS), repoCommit: gitOf(["rev-parse", "HEAD"]), iosDirty: (gitOf(["status", "--porcelain", "--", "source/xiangqi-ios"]) || "").split("\n").filter(Boolean).length },
+      where: { ios: tilde(fs.realpathSync(IOS)), repoCommit: gitOf(["rev-parse", "HEAD"]), iosDirty: (gitOf(["status", "--porcelain", "--", "source/xiangqi-ios"]) || "").split("\n").filter(Boolean).length },
       readSet,
-      against: against ? { path: against, compared: readSet.filter((x) => x.same != null).length, outside: readSet.filter((x) => x.outside).map((x) => x.f), worktreeSame: diff.length === 0, worktreeDiff: diff.map((x) => x.f), taken: overlaid, checkedCandidate: readSet.every((x) => x.checkedCandidate !== false) } : null,
+      skipped,   /* 讀檔紀錄裡 check-native 有碰到、但不複製也不比對的路徑（ios/App/App/public、www、node_modules 等） */
+      against: against ? { path: tilde(against), compared: readSet.filter((x) => x.same != null).length, outside: readSet.filter((x) => x.outside).map((x) => x.f), worktreeSame: diff.length === 0, worktreeDiff: diff.map((x) => x.f), taken: overlaid, checkedCandidate: readSet.every((x) => x.checkedCandidate !== false) } : null,
     };
     return { code, receipt };
   } finally { fs.rmSync(base, { recursive: true, force: true }) }

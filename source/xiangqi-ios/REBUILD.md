@@ -153,6 +153,10 @@ node scripts/canary-native.js [--against <建包專案>] --out <收據.json>
   **不要在建包專案 `~/xiangqi-ios` 裡直接跑**：那裡有 `output/`、`build-xxx/` 歷次打包，會被整份複製，3 小時只做 36 種、暫存吃掉數百 GB。
   - 開始前會先檢查：`source/xiangqi-ios` 最上層有 `output` 資料夾、`build` 開頭的資料夾（`build` 本身照舊排除不算）、`.xcarchive` 資料夾、`.ipa` 檔，或找不到 check-native 讀的兩支網頁檔（不在倉庫工作樹），就判測試不成立（結束代碼 2），一個檔都不複製。最上層的 `www/`（copy-www.js 的輸出）照 `node_modules`、`build` 一樣排除不複製。
   - **原生碼＝候選包，由工具自己比、自己換（#293 審查①②）**：乾淨副本先跑一次 check-native，記下它實際讀了哪些檔、列了哪些資料夾、查了哪些不存在的路徑（例如 `ios/App/App.xcodeproj/project.pbxproj`、`ios/App/App/capacitor.config.json`、`scripts/install-native.js`、Capacitor 的兩支 Swift）。給 `--against` 時，把其中 `source/xiangqi-ios` 底下的每一項換成建包專案那一份（建包專案沒有的就拿掉；`check-native.js` 本身不換，要跟 main 版一致），再重記一次，直到不再多讀新的檔。所以金絲雀檢查的就是候選包的原生碼，不用人工挑比對範圍，也不用整份複製建包專案。
+  - 同一路徑記最強的那種：先查存在、再列內容的資料夾，記成「列過內容」，建包專案多出或少掉的檔名都會同步進副本（#293 複審①）。子資料夾只建空的、只同步名字，check-native 再往下讀到什麼，下一輪照讀檔紀錄換。
+  - 不複製的路徑（`ios/App/App/public`、`www`、`node_modules`（Capacitor 那兩支除外）、`Pods`、`DerivedData`、`build`）只記在收據的 `skipped`，不比、不換。建包專案的 `public` 裡有 `.swift` 就判測試不成立（#293 複審②）。
+  - 給了 `--against`，卻有任何一項檢查的不是建包專案那一份，判測試不成立（結束代碼 2）。送審用的收據要看 `submittable`：完整跑完、有 `--against`、每一項都是建包專案的版本，才是 true（#293 複審③）。
+  - 收據裡的路徑，家目錄寫成 `~`，不寫使用者名稱。
   - 收據多三欄：`where`（在哪個資料夾跑、倉庫 HEAD、`source/xiangqi-ios` 有幾個未提交的改動）、`readSet`（每一項在工作樹 `here`、實際檢查的 `checked`、建包專案 `there` 的 sha256）、`against`（`worktreeDiff` 列出工作樹跟建包專案不一樣的項目；`checkedCandidate` 要是 true，表示每一項檢查的都是建包專案的版本）。check-native 讀的網頁檔（`07gc-native.js`、`01-board.js`）不在建包專案的同一位置，列在 `against.outside`，照網頁標籤核對。
   - 驗收報告寫收據的 `against.checkedCandidate` 和 `worktreeDiff`；不用再另外跑 `diff -rq`。
   - 被 Ctrl-C 或 kill 中斷時暫存清不掉（整段是同步執行），所以每次開始前，會先清掉 `.pid` 記的程序已經不在的舊暫存 `xq-canary-native-*`；沒有 `.pid`（這個版本以前留下的）或程序還在的不動，要手動清。

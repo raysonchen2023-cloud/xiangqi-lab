@@ -744,3 +744,28 @@ test("#293 審查①②：收據記在哪裡跑、check-native 讀的每個檔�
   assert.equal(runCanary(canary, ["--only", "port", "--against", tmp("xq-cnempty-")]).status, 2);
   assert.equal(runCanary(canary, ["--only", "port", "--against", I]).status, 2, "跟自己比不算");
 });
+
+test("#293 複審①②③：列過內容的資料夾照建包專案同步檔名（多的換進來、少的拿掉）、public 不複製只記跳過、收據不寫使用者名稱", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const B = path.join(tmp("xq-cnbuild2-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  for (const d of ["native/ios", "ios/App/App"]) fs.writeFileSync(path.join(B, ...d.split("/"), "XQEvil.swift"), "// 建包專案多一支\n");
+  fs.rmSync(path.join(B, "ios", "App", "App", "Base.lproj"), { recursive: true, force: true });
+  const PUB = path.join(B, "ios", "App", "App", "public", "data"); fs.mkdirSync(PUB, { recursive: true });
+  for (let i = 0; i < 200; i++) fs.writeFileSync(path.join(PUB, "f" + i + ".txt"), "x");
+  fs.writeFileSync(path.join(PUB, "Hidden.swift"), "// 藏在 public 裡\n");
+  let r = runCanary(canary, ["--only", "port", "--against", B]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /public 裡有 \.swift/);
+  fs.rmSync(path.join(PUB, "Hidden.swift"));
+  const out = path.join(tmp("xq-cnout4-"), "r.json"); r = runCanary(canary, ["--only", "port", "--against", B, "--out", out]); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const rc = JSON.parse(fs.readFileSync(out, "utf8")), by = Object.fromEntries(rc.readSet.map((x) => [x.f, x]));
+  for (const d of ["native/ios", "ios/App/App"]) {
+    assert.equal(by["source/xiangqi-ios/" + d].kind, "dir", d + " 要記成列過內容的資料夾，不能被 existsSync 的 dir? 蓋掉");
+    const e = by["source/xiangqi-ios/" + d + "/XQEvil.swift"]; assert.ok(e && e.here === "absent" && e.checked === e.there && e.there !== "absent", d + "/XQEvil.swift 要換進副本檢查");
+  }
+  const bl = by["source/xiangqi-ios/ios/App/App/Base.lproj"]; assert.ok(!bl || bl.checked === "absent", "建包專案沒有的資料夾，副本也要拿掉");
+  assert.ok(rc.against.worktreeDiff.includes("source/xiangqi-ios/native/ios/XQEvil.swift"));
+  assert.equal(rc.against.checkedCandidate, true);
+  assert.ok(!rc.readSet.some((x) => /\/public(\/|$)/.test(x.f)), "public 不比、不換");
+  assert.ok(rc.skipped.some((f) => /ios\/App\/App\/public$/.test(f)), "public 要記在 skipped");
+  assert.equal(rc.submittable, false, "--only 不算送審用");
+  const home = os.homedir(); assert.ok(!JSON.stringify(rc.where).includes(home) && !rc.against.path.includes(home), "收據不寫家目錄");
+});
