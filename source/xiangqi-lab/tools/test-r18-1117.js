@@ -264,8 +264,11 @@ test("E-2：原生版文件只開白名單（tour、family、privacy、credits�
   assert.equal(A.xqDocLink("連線與資料架構", "architecture.md"), "連線與資料架構");
   assert.match(W.xqDocLink("連線與資料架構", "architecture.md"), /data-xqdoc="architecture"/);
   assert.match(A.xqDocLink("棋規", "rules.md"), /data-xqdoc="rules"/);
-  /* 設定裡的按鈕照舊五顆 */
-  assert.deepEqual([...A.xqDocBtns().matchAll(/data-xqdoc="([^"]+)"/g)].map(m => m[1]), ["privacy", "family", "credits", "rules", "support"]);
+  /* 設定裡的按鈕＝XQDOC 裡列在 XQDOC_NAT 的那幾顆（11/28 W52：不寫死整份清單，之後加文件不用改這支；原本五顆一定要在） */
+  const btns = [...A.xqDocBtns().matchAll(/data-xqdoc="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(btns, Object.keys(A.XQDOC).filter(k => A.XQDOC_NAT.includes(k)));
+  for (const k of ["privacy", "family", "credits", "rules", "support"]) assert.ok(btns.includes(k), "原生版設定少了 " + k);
+  for (const k of ["release", "evidence", "funnel", "android", "a11y"]) assert.ok(!btns.includes(k), "原生版設定不該出現 " + k);
   /* 直接點 data-xqdoc（xqDocSheet）也擋 */
   assert.match(SET, /function xqDocSheet\(k\)\{const d=XQDOC\[k\];if\(!d\|\|!xqDocShow\(k\)\)return;/);
 });

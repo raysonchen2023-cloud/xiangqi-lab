@@ -44,12 +44,16 @@ test("P1：內部台帳另放 xiangqi-db/docs-internal/credits-internal.md，不
 test("P1：App 內顯示的每份文件（原生版白名單＋網頁版的素材與授權）經過 xqDocClean／xqDocVar 後沒有內部用字；~~刪除線~~ 整行不顯示", () => {
   const SET = M("05-settings.js"), G = M("07gc-native.js");
   const code = SET.slice(SET.indexOf("const XQDOC="), SET.indexOf("function xqDocSheet(")).replace(/\{const s=document\.createElement\("style"\)[^\n]*\n/, "");
-  const kit = nat => new Function("esc", "provDoc", "window", "navigator", code + ";return{XQDOC_NAT,xqDocVar}")(s => s, s => s, { XQ_NATIVE: nat }, { userAgent: "x" });
+  const kit = nat => new Function("esc", "provDoc", "window", "navigator", code + ";return{XQDOC_NAT,XQDOC_NATNO,xqDocVar}")(s => s, s => s, { XQ_NATIVE: nat }, { userAgent: "x" });
   const ctx = {}; vm.createContext(ctx); vm.runInContext(between(G, "const XQDOC_DROP=", "try{if(typeof xqDocVar===\"function\"&&!xqDocVar.__gcn)") + ";this.c=xqDocClean", ctx);
   for (const [nat, list] of [[true, kit(true).XQDOC_NAT], [false, ["credits"]]]) { const K = kit(nat);
     for (const f of list) { const o = K.xqDocVar(ctx.c(rd("xiangqi-db/art/docs/" + f + ".md")), nat), L = o.split("\n").filter(l => BAD.test(l)); assert.deepEqual(L, [], (nat ? "原生 " : "網頁 ") + f) } }
   assert.equal(ctx.c("1. 甲\n2. ~~做完了~~（已確認）\n3. 乙"), "1. 甲\n3. 乙", "劃掉的那一項整行不顯示");
-  assert.deepEqual([...kit(true).XQDOC_NAT].sort(), ["credits", "family", "privacy", "rules", "support"]);
+  /* 11/28 W52：不寫死整份清單（之後加文件不用改這支）；原本五份一定要在，原生版不開的那幾份一定不在 */
+  const NAT = kit(true).XQDOC_NAT, NO = kit(true).XQDOC_NATNO;
+  for (const k of ["credits", "family", "privacy", "rules", "support"]) assert.ok(NAT.includes(k), "原生版白名單少了 " + k);
+  for (const k of NO) assert.ok(!NAT.includes(k), "原生版白名單不該有 " + k);
+  assert.ok(NO.length >= 5, "XQDOC_NATNO 不該被清空");
 });
 
 /* ---------- 語音：拿掉音檔、改系統語音 ---------- */

@@ -70,8 +70,13 @@ test("2 玩家登記：原生版沒選過＝不送、自己打開才送；網頁
 // ---------- 3. 設定：進階、證據類文件 ----------
 test("3 設定：原生版說明文件只留隱私、家長、授權、棋規、聯絡支援；網頁版全部照舊", () => {
   const A = docKit(true, UA_APP), W = docKit(false), Aua = docKit(false, UA_APP);
-  assert.deepEqual(btnKeys(A.xqDocBtns()), ["privacy", "family", "credits", "rules", "support"]);
-  assert.deepEqual(btnKeys(Aua.xqDocBtns()), ["privacy", "family", "credits", "rules", "support"], "只看 UA 也認得出原生 App");
+  /* 11/28 W52：按鈕＝XQDOC 裡列在 XQDOC_NAT 的那幾顆，不寫死整份清單；原本五顆一定要在，XQDOC_NATNO 一定不在 */
+  const natBtns = Object.keys(A.XQDOC).filter(k => A.XQDOC_NAT.includes(k));
+  assert.deepEqual(btnKeys(A.xqDocBtns()), natBtns);
+  assert.deepEqual(btnKeys(Aua.xqDocBtns()), natBtns, "只看 UA 也認得出原生 App");
+  for (const k of ["privacy", "family", "credits", "rules", "support"]) assert.ok(natBtns.includes(k), "原生版設定少了 " + k);
+  for (const k of A.XQDOC_NATNO) assert.ok(!natBtns.includes(k), "原生版設定不該出現 " + k);
+  assert.ok(A.XQDOC_NATNO.length >= 5, "XQDOC_NATNO 不該被清空");
   assert.deepEqual(btnKeys(W.xqDocBtns()), Object.keys(W.XQDOC));
   for (const k of ["release", "evidence", "funnel", "android", "a11y"]) { assert.equal(A.xqDocShow(k), false, k); assert.equal(W.xqDocShow(k), true, k) }
   assert.match(A.xqDocLink("版本", "release-notes.md"), /^版本$/, "原生版：連到不開的文件只留字");
