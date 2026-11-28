@@ -644,6 +644,20 @@
 
   // 家具本體：EK＝朝代；X＝場景裡共用的東西（sc、M、地面高度、長椅位置、石材、鐵）
   /* 星空環景（黑洞、幻譜星門那張 360 圖：data/park/blackhole_*.webp、bh_*.webp）＝今日異象、自由擺陣、十三星系、黑洞的對局；園子、橋上、棋館、雲河鎮的環景不算 */
+  /* W70（11/22 W67 落點遮蔽掃描在黑洞第一戰正面抓到：合法落點 43 號格被右下角按鈕列 .pzoom 的 ⇅ 蓋住；開發者選「要修：按鈕讓開棋盤」）：
+     巨盤的按鈕列（↔ ⇅ 🔭 ＋ －）沿右邊往上找第一個不蓋到任何棋格交叉點的高度；都會蓋到就挑蓋到最少的，一樣少取最低的。
+     H＝畫面高；colH＝按鈕列高；colL／colR＝按鈕列左右；pts＝每個交叉點在畫面裡的位置（相對 el）；pad＝格點周圍留白；step＝每次往上幾 px；minTop＝上方要留給右上角工具列的高度。回傳 bottom（px）。 */
+  function p3PzLift(H,colH,colL,colR,pts,pad,step,minTop){const hit=b=>{const top=H-b-colH,bot=H-b;let n=0;for(const p of pts)if(p&&p.x>=colL-pad&&p.x<=colR+pad&&p.y>=top-pad&&p.y<=bot+pad)n++;return n};
+    let best=8,bn=hit(8);if(!bn)return 8;for(let b=8+step;H-b-colH>=minTop;b+=step){const n=hit(b);if(!n)return b;if(n<bn){bn=n;best=b}}return best}
+  /* W219（11/28，Android 12 P0-3D 黑洞背面）：iMac 在 Android 12 模擬器記錄每一下點擊，失敗那幾輪頁面隔 600～900 ms 才收到 pointerup（主執行緒忙著跑 3D），
+     之後瀏覽器就不再合成 click；十字鍵五顆鈕原本只掛 onclick，所以 ▲ 沒動、落子沒送出。慢手機上的玩家也會碰到。
+     改成：同一顆鈕先收到 pointerdown、再收到同一根手指的 pointerup，就在 pointerup 當下動作；之後由觸控合成的 click（detail>0）略過一次，避免動兩次。
+     鍵盤 Enter／空白鍵、報讀器觸發的 click 沒有先經過 pointerdown，照舊由 click 動作。pointercancel、手指移出去放開＝不動作。 */
+  function p3TapBtn(b,fn){let arm=null,skip=false;
+    b.addEventListener("pointerdown",e=>{e.stopPropagation();arm=e.pointerId;skip=false});
+    b.addEventListener("pointercancel",()=>{arm=null});
+    b.addEventListener("pointerup",e=>{e.stopPropagation();if(arm===null||arm!==e.pointerId)return;arm=null;skip=true;fn(e)});
+    b.onclick=e=>{e.stopPropagation();if(skip&&e.detail>0){skip=false;return}skip=false;fn(e)};return b}
   function parkSkyBg(bg){return/(^|\/)(blackhole|bh)_[\w-]*\.webp(\?|$)/.test(String(bg||""))}
   function buildFurn(EK,E,X){const{sc,M,GY,SY,BZ,BL}=X,K=new Kit(),root=new T.Group();sc.add(root);const YS=SY+.22,flames=[];let OX=0,OZ=0;
     const mm=(map,o)=>M(0xffffff,Object.assign({map},o||{}));
@@ -2268,11 +2282,10 @@
     const padUI=()=>{if(PAD)return PAD;if(!sc.children.includes(padRing))sc.add(padRing,padBeam);PAD=document.createElement("div");PAD.className="gpad";PAD.setAttribute("role","group");PAD.setAttribute("aria-label","搖桿：移動要去的格子");
       PAD.style.cssText="position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:4;display:none;grid-template-columns:44px 54px 44px;grid-template-rows:40px 44px 40px auto;gap:3px;align-items:center;justify-items:center;touch-action:manipulation";
       const B=(t,l,ar,ac,st)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.setAttribute("aria-label",l);b.style.cssText="width:44px;height:40px;border-radius:12px;border:1px solid rgba(255,224,138,.55);background:rgba(16,14,34,.78);color:#FFE08A;font:900 18px/1 system-ui;padding:0;cursor:pointer;"+(st||"");
-        b.addEventListener("pointerdown",e=>e.stopPropagation());b.addEventListener("pointerup",e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();padMove(ar,ac)};return b};
+        p3TapBtn(b,()=>padMove(ar,ac));return b};   /* W219：pointerup 就動作（p3TapBtn） */
       const up=B("▲","往上（對方陣地）",-1,0,"grid-column:2;grid-row:1"),lf=B("◀","往左",0,-1,"grid-column:1;grid-row:2"),rt=B("▶","往右",0,1,"grid-column:3;grid-row:2"),dn=B("▼","往下（自己陣地）",1,0,"grid-column:2;grid-row:3");
       const go=document.createElement("button");go.type="button";go.className="pad-go";go.textContent="落子";go.setAttribute("aria-label","落子");go.style.cssText="grid-column:2;grid-row:2;width:54px;height:44px;border-radius:50%;border:2px solid #7CFFB0;background:#1E6B45;color:#fff;font:900 15px/1 var(--serif,serif);padding:0;cursor:pointer";
-      go.addEventListener("pointerdown",e=>e.stopPropagation());go.addEventListener("pointerup",e=>e.stopPropagation());
-      go.onclick=e=>{e.stopPropagation();if(go.disabled||!padT.includes(padCur)){vibrate(12);return}vibrate(8);const i=padCur;if(opt.onTap)opt.onTap(i)};
+      p3TapBtn(go,()=>{if(go.disabled||!padT.includes(padCur)){vibrate(12);return}vibrate(8);const i=padCur;if(opt.onTap)opt.onTap(i)});
       const tip=document.createElement("div");tip.className="pad-tip";tip.setAttribute("aria-live","polite");tip.style.cssText="grid-column:1/4;grid-row:4;font:700 12px/1.3 system-ui;color:#FFE08A;text-shadow:0 0 3px #000;white-space:nowrap";
       PAD.append(up,lf,go,rt,dn,tip);el.append(PAD);
       const style=document.createElement("style");style.textContent=".gpad .pad-go[disabled]{opacity:.4;filter:grayscale(1);border-color:#888!important}";PAD.append(style);return PAD};
@@ -2394,7 +2407,7 @@
     const room=()=>{const box=el.parentElement,view=box&&box.parentElement;
       if(box&&/^(sticky|fixed)$/.test(getComputedStyle(box).position)){   /* fixed＝黑洞橫向滿版（07bh bhFull） */const bs=getComputedStyle(box);return box.clientHeight-parseFloat(bs.paddingTop)-parseFloat(bs.paddingBottom)}   /* 11/12 iPhone 橫向（第 6 輪截圖 18）：對局頁變兩欄、左欄固定高度，3D 照左欄高度算，不再比螢幕高 */
       if(!view||getComputedStyle(view).overflow!=="hidden")return 1e9;
-      let used=0;for(const c of view.children)if(c!==box&&!(parseFloat(getComputedStyle(c).flexGrow)>0))used+=c.offsetHeight;const cs=getComputedStyle(box);   /* 撐開空白的那格（flex:1）不算 */return view.clientHeight-used-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)};
+      let used=0;const bR=box.getBoundingClientRect();for(const c of view.children){if(c===box||parseFloat(getComputedStyle(c).flexGrow)>0)continue;const cR=c.getBoundingClientRect();if(cR.width&&(cR.left>=bR.right||cR.right<=bR.left))continue;used+=c.offsetHeight}   /* #255 iPad 橫向兩欄：右欄的名牌、狀態、按鈕不在棋盤這一欄，不扣（原本扣掉約 190px，3D 只有 556 高、下面空一截） */const cs=getComputedStyle(box);   /* 撐開空白的那格（flex:1）不算 */return view.clientHeight-used-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)};
     const pkFullV=()=>{try{const b=el.parentElement;return!!b&&!!document.body&&["bhx-full","bh-field"].some(k=>document.body.classList.contains(k))&&getComputedStyle(b).position==="fixed"}catch(e){return false}};
     const fit=()=>{W=el.clientWidth||300;CAMV.hr=clamp((VH0-300)/W,1.14,1.32);const rm=room();if(W*CAMV.hr>rm)CAMV.hr=Math.max(.3,rm/W);if(TDC&&rm>0&&rm<1e8)CAMV.hr=Math.max(.3,rm/W);   /* 11/14 塔防固定鏡頭：畫面高度直接撐滿版面給的格子（直拿滿版） */const FULLV=pkFullV();if(FULLV&&rm>0&&rm<1e8)CAMV.hr=rm/W;   /* 黑洞直橫滿版：實際畫布和棋盤框等高，棋子投影和觸控使用同一大小。 */
       // 畫面被壓矮（比 1.14 扁）時：上下視角維持 1.14 的範圍、左右看得更廣，不會把對面和近端的小帥切掉（意見回饋：5:49 截圖）
@@ -2452,7 +2465,7 @@
       const tip=document.createElement("span");tip.textContent="選哪顆？";tip.style.cssText="align-self:center;color:#3a2618;font-size:13px;margin-right:2px";stkMenu.append(tip);
       for(const k of own){const b=document.createElement("button");b.type="button";b.setAttribute("role","menuitem");const p=B[k];b.textContent=(NAMES[sideOf(p)]||{})[p.toUpperCase()]||p;
         b.style.cssText="min-width:40px;min-height:40px;border-radius:50%;border:2px solid #8a6a3a;background:#f7ecd2;color:"+(sideOf(p)==="r"?"#b0261c":"#222")+";font:800 18px/1 serif;cursor:pointer";
-        b.onpointerdown=b.onpointerup=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();stkClose();if(opt.onTap)opt.onTap(k)};stkMenu.append(b)}
+        p3TapBtn(b,()=>{stkClose();if(opt.onTap)opt.onTap(k)});stkMenu.append(b)   /* W223：跟十字鍵一樣 pointerup 就動作（W219） */}
       el.append(stkMenu);stkT=setTimeout(stkClose,4000);return true};
     /* 點到一顆子：背面、還沒選子、正後方疊了別的子 → 跳選單；其他情況照舊 */
     const tapPiece=(i,x,y)=>{stkClose();if(selI<0&&UNDER&&GIANT){const L=gntStack(i),B=SNAP.b||[],own=L.filter(k=>B[k]&&sideOf(B[k])===SNAP.me);   /* PR #38 審查（iMac Claude 1）：自己的子只有一顆就直接選它（就算點到的是擋在前面的對方子），兩顆以上才跳選單 */
@@ -2606,7 +2619,11 @@
         b.style.cssText="width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.82);color:#3a2a1c;font:700 20px/1 system-ui;box-shadow:0 1px 4px rgba(0,0,0,.2);padding:0;cursor:pointer";
         b.addEventListener("pointerdown",e=>e.stopPropagation());b.addEventListener("pointerup",e=>e.stopPropagation());
         b.onclick=e=>{e.stopPropagation();inEnd(false);userZ=true;if(GIANT&&f<1&&!GFOC&&!TELE)try{const r=cvs.getBoundingClientRect();gntFocus(r.left+r.width/2,r.top+r.height*.55,1e9)}catch(_){}tzoom=clamp(tzoom*(GIANT&&f<1&&tzoom<.5?.7:f),ZMIN,ZMAX)};zb.append(b)}
-      el.append(zb)}
+      el.append(zb);
+      /* W70：巨盤的按鈕列不蓋棋格（見 p3PzLift）。鏡頭會動，所以每 400ms 重算；關掉場景（stopped）就停。
+         黑洞滿版（07bh bhx-full）用 !important 把 bottom 改成 calc(var(--pz-lift,8px) + 安全區)：所以同時設 --pz-lift，並先量出別的樣式額外加的距離 ex（實際離底 − 我設的 pzB），用 H−ex 當可用高度 */
+      if(GIANT){let pzB=8;const pzT=setInterval(()=>{if(stopped){clearInterval(pzT);return}try{const r=el.getBoundingClientRect(),zr=zb.getBoundingClientRect();if(!r.height||!zr.height)return;const pts=[];for(let i=0;i<90;i++){const q=screenOf(i);if(q)pts.push({x:q.x-r.left,y:q.y-r.top})}
+        const ex=Math.max(0,Math.round(r.bottom-zr.bottom)-pzB),b=p3PzLift(r.height-ex,zr.height,zr.left-r.left,zr.right-r.left,pts,14,24,60);if(b!==pzB){pzB=b;zb.style.bottom=b+"px";zb.style.setProperty("--pz-lift",b+"px")}}catch(e){}},400)}}
     const reset=()=>{inEnd(false);if(GIANT)GFOC=null;if(TELE){yaw-=Math.round(yaw/TAU)*TAU;tyaw=0;tpitch=0;tzoom=1;return}   /* 望遠鏡裡點兩下：回 1 倍、正前方 */yaw-=Math.round(yaw/TAU)*TAU;if(GIANT){const P2=TAU/1.2;pitch-=Math.round((pitch-HOME.p)/P2)*P2}   /* 繞了好幾圈也走最近的路回正 */tyaw=0;tpitch=HOME.p;tzoom=HOME.z;userZ=false};   // 轉了好幾圈也走最近的路回正
     const spread=()=>{const a=[...ptrs.values()];return Math.max(20,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y))};
     /* ---------- 11/14 塔防固定鏡頭的手指操作（點選為主＋拖曳；不轉鏡頭、不捏合）----------
