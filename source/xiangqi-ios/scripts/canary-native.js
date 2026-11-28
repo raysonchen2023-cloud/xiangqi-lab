@@ -528,7 +528,8 @@ const KINDS = {
    開始複製前先檢查：最上層有 output/、build 開頭的資料夾、.ipa、.xcarchive，或 check-native 讀的網頁檔不在（不是倉庫工作樹），就判測試不成立、一個檔都不複製 */
 const HEAVY = /^(output|build.*|.*\.ipa|.*\.xcarchive)$/i;
 function wrongTree() {
-  const heavy = fs.readdirSync(IOS).filter((n) => n !== "build" && HEAVY.test(n));
+  /* #293 審查 (a)：只看資料夾（.xcarchive 是資料夾）和 .ipa 檔，倉庫以後放 build-xxx.sh 這類檔不會誤擋 */
+  const heavy = fs.readdirSync(IOS, { withFileTypes: true }).filter((e) => e.name !== "build" && HEAVY.test(e.name) && (e.isDirectory() || /\.ipa$/i.test(e.name))).map((e) => e.name);
   if (heavy.length) return "source/xiangqi-ios 裡有 " + heavy.join("、") + "（像是建包專案）。金絲雀要在倉庫工作樹的 source/xiangqi-ios 跑，不要在建包專案跑";
   const miss = WEBFILES.filter((f) => !fs.existsSync(path.join(REPO, ...f.split("/"))));
   if (miss.length) return "找不到 " + miss.join("、") + "（不在倉庫工作樹裡）。金絲雀要在倉庫工作樹的 source/xiangqi-ios 跑";
@@ -544,7 +545,7 @@ function sweepStale(tmp, log) {
     try { pid = Number(fs.readFileSync(path.join(d, ".pid"), "utf8")) } catch (e) { continue }
     if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) continue;
     try { process.kill(pid, 0); continue } catch (e) { if (e.code !== "ESRCH") continue }
-    fs.rmSync(d, { recursive: true, force: true }); log("ⓘ 清掉上次中斷留下的暫存：" + n);
+    try { fs.rmSync(d, { recursive: true, force: true }); log("ⓘ 清掉上次中斷留下的暫存：" + n) } catch (e) { log("ⓘ 舊暫存清不掉（" + e.code + "），跳過：" + n) }   /* #293 審查 (c)：共用 /tmp 碰到別人的不能讓整支變結束代碼 1 */
   }
 }
 function copyTree(R) {
