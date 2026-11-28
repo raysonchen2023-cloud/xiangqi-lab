@@ -158,7 +158,9 @@ node scripts/canary-native.js [--against <建包專案>] --out <收據.json>
   - 給了 `--against`，卻有任何一項檢查的不是建包專案那一份，判測試不成立（結束代碼 2）。送審用的收據要看 `submittable`：完整跑完、有 `--against`、每一項都是建包專案的版本，才是 true（#293 複審③）。
   - 收據裡的路徑，家目錄寫成 `~`，不寫使用者名稱。
   - 收據多三欄：`where`（在哪個資料夾跑、倉庫 HEAD、`source/xiangqi-ios` 有幾個未提交的改動）、`readSet`（每一項在工作樹 `here`、實際檢查的 `checked`、建包專案 `there` 的 sha256）、`against`（`worktreeDiff` 列出工作樹跟建包專案不一樣的項目；`checkedCandidate` 要是 true，表示每一項檢查的都是建包專案的版本）。check-native 讀的網頁檔（`07gc-native.js`、`01-board.js`）不在建包專案的同一位置，列在 `against.outside`，照網頁標籤核對。
-  - 驗收報告寫收據的 `against.checkedCandidate` 和 `worktreeDiff`；不用再另外跑 `diff -rq`。
+  - 驗收報告寫收據的 `submittable`、`against.checkedCandidate` 和 `worktreeDiff`。這只涵蓋 check-native 讀到的檔（`readSet`）：check-native 沒讀的原生檔（例如多出一支沒被引用的 Swift，見 W246）不在比對範圍裡。
+  - `submittable` 要 true 還得：兩支工具的雜湊跟 origin/main 一樣、`source/xiangqi-ios` 沒有未提交的改動、讀得到 HEAD。
+  - 不複製的規則是「路徑任一段命中」：`node_modules`、`Pods`、`DerivedData`、`output`、`dd`、`xcuserdata`、`build` 開頭、`.xcarchive`、`.ipa`，加上 `ios/App/App/public`、最上層 `www`；複製超過 300 MB 判測試不成立。
   - 被 Ctrl-C 或 kill 中斷時暫存清不掉（整段是同步執行），所以每次開始前，會先清掉 `.pid` 記的程序已經不在的舊暫存 `xq-canary-native-*`；沒有 `.pid`（這個版本以前留下的）或程序還在的不動，要手動清。
 - `check-native.js` 是原生碼的原始碼比對檢查：兩份 Swift 要一樣、埠號 47821、本機伺服器的一次性考題驗證、驗證通過才載入畫面、外掛不連網、不讀玩家 ID 等等。
 - `canary-native.js` 把 `source/xiangqi-ios`（不含 `node_modules`、`build`、`Pods`、`DerivedData`、`ios/App/App/public`、最上層的 `www`）和 check-native 會讀的兩支網頁檔（`07gc-native.js`、`01-board.js`）整份複製到暫存資料夾；有 `node_modules/@capacitor/ios` 的話，另外只複製 check-native 讀的 `CAPBridgeViewController.swift`、`CapacitorBridge.swift`。在副本上一次改壞一處，再用複製過去、內容一模一樣的 `check-native.js` 檢查。

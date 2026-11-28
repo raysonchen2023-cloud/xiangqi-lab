@@ -769,3 +769,22 @@ test("#293 複審①②③：列過內容的資料夾照建包專案同步檔名
   assert.equal(rc.submittable, false, "--only 不算送審用");
   const home = os.homedir(); assert.ok(!JSON.stringify(rc.where).includes(home) && !rc.against.path.includes(home), "收據不寫家目錄");
 });
+
+test("#293 第三輪（擋）：第二層的 output、dd、.xcarchive、build 開頭的資料夾也不複製；副本超過上限判 2", () => {
+  const big = Buffer.alloc(12 << 20), env = { ...process.env, XQ_CANARY_COPY_MAX: String(10 << 20) };
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  for (const d of ["ios/App/output/ios-packages", "scripts/p03d/dd/Build", "ios/App/App 2026.xcarchive", "ios/App/build-s8"]) { fs.mkdirSync(path.join(I, ...d.split("/")), { recursive: true }); fs.writeFileSync(path.join(I, ...d.split("/"), "big.bin"), big) }
+  let r = cp.spawnSync(process.execPath, [canary, "--only", "port"], { encoding: "utf8", env }); assert.equal(r.status, 0, "第二層的打包產物要排除，不算進大小：" + r.stdout + r.stderr);
+  /* 對照組：同樣的大檔放在不排除的第二層資料夾，要超過上限判 2 */
+  fs.mkdirSync(path.join(I, "ios", "App", "Other"), { recursive: true }); fs.writeFileSync(path.join(I, "ios", "App", "Other", "big.bin"), big);
+  r = cp.spawnSync(process.execPath, [canary, "--only", "port"], { encoding: "utf8", env }); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /超過 10 MB/);
+});
+
+test("#293 第三輪（不擋）：建包專案裡檔變成資料夾不會當掉（回 2 不是 1）、why 不寫暫存與家目錄", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const B = path.join(tmp("xq-cnbuild3-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  const f = path.join(B, "native", "ios", "XQSpeechPlugin.swift"); fs.rmSync(f); fs.mkdirSync(f);
+  const out = path.join(tmp("xq-cnout5-"), "r.json"), r = runCanary(canary, ["--only", "port", "--against", B, "--out", out]);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  const rc = JSON.parse(fs.readFileSync(out, "utf8")); assert.ok(!rc.why.includes(os.homedir()) && !/xq-canary-native-/.test(rc.why), rc.why);
+});
