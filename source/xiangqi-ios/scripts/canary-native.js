@@ -724,7 +724,7 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null
       mainCommit: fromMain("@commit"),
       full: code === 0 && only == null,
       /* #293 複審③：送審用＝完整跑完、有 --against、每一項檢查的都是建包專案那一份 */
-      submittable: submittableOf({ code, only, against, checkedCandidate: against ? readSet.every((x) => x.checkedCandidate !== false) : false, toolsAreMain, dirty, head }),   /* #293 第三輪（不擋）：工具要是 main 版、source/xiangqi-ios 沒有未提交的改動、讀得到 HEAD */
+      submittable: submittableOf({ code, only, against, checkedCandidate: against ? readSet.every((x) => x.checkedCandidate !== false) : false, toolsAreMain, dirty, head }),   /* W252：走到這裡時有 --against 的 checkedCandidate 一定是 true（不是的話前面 :699 已判 2），這裡照算一次是第二道保險，不是另一條判斷 */   /* #293 第三輪（不擋）：工具要是 main 版、source/xiangqi-ios 沒有未提交的改動、讀得到 HEAD */
       /* #293 審查①：在哪裡跑、check-native 讀了哪些檔（雜湊）、跟建包專案逐項比對的結果 */
       where: { ios: tilde(fs.realpathSync(IOS)), repoCommit: head, iosDirty: dirty },
       readSet,
