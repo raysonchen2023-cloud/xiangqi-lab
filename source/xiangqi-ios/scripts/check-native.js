@@ -379,6 +379,28 @@ check(count(vcCode, "phase = .running") === 1 && vb.includes("phase = .running")
   check(!bare && lvp === 1 && /\bloadVerifiedPage\s*\(\s*\)/.test(hdN),
     "loadVerifiedPage、loadWebView 只准直接呼叫、不准當成值傳；loadVerifiedPage() 只在 handle 裡呼叫一次（W112 審查：擋 let go = loadVerifiedPage; go()）");
 }
+/* W112 #312 複審（iMac Claude 2 另開的新代理人找到，重現過）：上面還擋不住
+   ① 任何一支原生 Swift 宣告全域 func ==（永遠回 true），handle 的 outcome == .verified 就失效；
+   ② class 裡 private typealias XQLoopbackServer = 假伺服器，runCheck 字面一樣但叫到的是假的，假的再用 memcpy 改寫結果；
+   ③ loadWebView () 括號前多空白，躲過上面 count(vcCode, "loadWebView()") 的逐字計次。
+   改成：原生 Swift（native/ios、ios/App/App）都不准自訂 ==、!=、~= 或宣告新運算子；XQLoopbackServer 這個名字只准由 XQLoopbackServer.swift 的 final class 宣告一次，
+   別處不准拿它當 typealias、型別、泛型參數、變數；不准 memcpy、memmove、withMemoryRebound 和上面列過的不安全轉型；loadWebView 的呼叫（括號前有沒有空白都算）只准一次、在 loadVerifiedPage 裡 */
+{
+  const n = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
+  const nat = swiftAll;
+  const opBad = nat.filter((x) => /\bfunc\s*(?:==|!=|~=|===|!==)\s*[(<]|\boperator\s+(?:==|!=|~=)|\b(?:infix|prefix|postfix)\s+operator\b/.test(x.c)).map((x) => x.f);
+  check(opBad.length === 0, "原生程式沒有自訂 ==、!=、~= 或新運算子（W112 複審：自訂 == 會讓 outcome == .verified 失效）" + (opBad.length ? "：" + opBad.join("、") : ""));
+  const nameDecl = nat.reduce((t, x) => t + (x.c.match(/\b(?:class|struct|enum|actor|protocol|typealias|associatedtype|let|var|func|case)\s+XQLoopbackServer\b|<\s*XQLoopbackServer\b/g) || []).length, 0);
+  const realDecl = nat.filter((x) => /XQLoopbackServer\.swift$/.test(x.f)).every((x) => count(x.c, "final class XQLoopbackServer {") === 1);
+  const srvFiles = nat.filter((x) => /XQLoopbackServer\.swift$/.test(x.f)).length;
+  check(realDecl && nameDecl === srvFiles, "XQLoopbackServer 只由 XQLoopbackServer.swift 的 final class 宣告，別處沒有同名的 typealias、型別、參數或變數（W112 複審：擋換成假伺服器）");
+  const mem = nat.filter((x) => /\b(?:memcpy|memmove|memset|withMemoryRebound|unsafeBitCast|unsafeDowncast|withUnsafe\w*|Unsafe\w*Pointer|UnsafeRaw\w*|Unmanaged)\b/.test(x.c)).map((x) => x.f);
+  check(mem.length === 0, "原生程式沒有 memcpy、memmove、withMemoryRebound、unsafeBitCast 這類直接改記憶體或不安全轉型（W112 複審）" + (mem.length ? "：" + mem.join("、") : ""));
+  const lwv = (vcCode.match(/\bloadWebView\s*\(/g) || []).length, lvpB = body(vcCode, "private func loadVerifiedPage()") || "";
+  check(lwv === 1 && /\bloadWebView\s*\(\s*\)/.test(lvpB), "loadWebView 的呼叫（括號前有沒有空白都算）只有一次，就在 loadVerifiedPage 裡（W112 複審：擋 loadWebView () 躲逐字計次）");
+  const runN = (vcCode.match(/\bphase\s*=\s*\.running\b/g) || []).length;
+  check(runN === 1 && /\bphase = \.running\b/.test(n(body(vcCode, "private func handle(_ outcome: XQLoopbackServer.Outcome)"))), "phase 設成 .running（空白怎麼寫都算）只有一次，就在 handle 驗證通過那段（W112 複審 J：擋在別處自己設 running）");
+}
 check(!/\.load\(URLRequest|loadFileURL|\.load\(\s*req/.test(vcCode), "畫面沒有其他直接載入網頁的地方");
 check(!/\b0\.5\b/.test(vcCode), "沒有 0.5 秒的重跳");
 check(!vcCode.includes("UIAlertController") && !vcCode.includes("showRetry"), "沒有一直重跳的提示視窗（UIAlertController／showRetry）");
