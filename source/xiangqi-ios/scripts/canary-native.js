@@ -5,7 +5,8 @@
      每一個壞樣本都必須被判失敗（結束代碼 1），而且錯誤裡要有那一條判斷的字；乾淨的副本必須全過。
    壞樣本對應的都是 11/17 App Store 審查修過的 P1、或之後加的原生能力（本機伺服器驗證、畫面只在驗證通過後載入、外掛不連網、不讀玩家 ID…）。
    會改到兩份 Swift 的壞樣本（native/ios 和 ios/App/App）兩份一起改，只讓要測的那一條抓得到；「兩份相同」另外有一個只改一份的壞樣本。
-   用法：node scripts/canary-native.js [--only <名稱,…>] [--out <收據.json>]
+   用法：node scripts/canary-native.js [--only <名稱,…>] [--out <收據.json>] [--against <建包專案，例如 ~/xiangqi-ios>]
+   在哪裡跑（W236）：倉庫工作樹（main 或要驗的標籤）的 source/xiangqi-ios，不要在建包專案 ~/xiangqi-ios 跑；最上層有 output 資料夾、build 開頭的資料夾、.ipa、.xcarchive 會直接判測試不成立
    結束代碼：0 乾淨的全過、每個壞樣本都被抓到；4 有壞樣本沒被抓到（檢查失靈，check-native 的結果不可信）；2 測試不成立（乾淨的沒過、做壞樣本失敗、參數錯） */
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto"), cp = require("child_process");
@@ -523,11 +524,113 @@ const KINDS = {
   install: { break: (R) => edit(R, "scripts/install-native.js", rep('"XQBridgeViewController.swift"', '"XQBridgeVC.swift"')), expect: "install-native.js 會複製兩支 Swift" },
 };
 
+/* W236（11/28 建置號 3 實際發生）：在建包專案 ~/xiangqi-ios 跑，output/、build-xxx/ 歷次打包整份被複製，3 小時只做 36 種、暫存吃掉數百 GB。
+   開始複製前先檢查：最上層有 output/、build 開頭的資料夾、.ipa、.xcarchive，或 check-native 讀的網頁檔不在（不是倉庫工作樹），就判測試不成立、一個檔都不複製 */
+const HEAVY = /^(output|build.*|.*\.ipa|.*\.xcarchive)$/i;
+function wrongTree() {
+  /* #293 審查 (a)：只看資料夾（.xcarchive 是資料夾）和 .ipa 檔，倉庫以後放 build-xxx.sh 這類檔不會誤擋 */
+  const heavy = fs.readdirSync(IOS, { withFileTypes: true }).filter((e) => e.name !== "build" && HEAVY.test(e.name) && (e.isDirectory() || /\.ipa$/i.test(e.name))).map((e) => e.name);
+  if (heavy.length) return "source/xiangqi-ios 裡有 " + heavy.join("、") + "（像是建包專案）。金絲雀要在倉庫工作樹的 source/xiangqi-ios 跑，不要在建包專案跑";
+  const miss = WEBFILES.filter((f) => !fs.existsSync(path.join(REPO, ...f.split("/"))));
+  if (miss.length) return "找不到 " + miss.join("、") + "（不在倉庫工作樹裡）。金絲雀要在倉庫工作樹的 source/xiangqi-ios 跑";
+  return null;
+}
+/* W236：被 Ctrl-C、kill 中斷時 finally 不會跑，暫存會留下（建置號 3 那次中斷後留下約 700 GB）。整段是同步執行，訊號處理函式等不到，
+   所以改成：每次開始前，清掉 .pid 記的程序已經不在的舊暫存；沒有 .pid、或程序還在的不動 */
+function sweepStale(tmp, log) {
+  let names = []; try { names = fs.readdirSync(tmp) } catch (e) { return }
+  for (const n of names) {
+    if (!n.startsWith("xq-canary-native-")) continue;
+    const d = path.join(tmp, n); let pid;
+    try { pid = Number(fs.readFileSync(path.join(d, ".pid"), "utf8")) } catch (e) { continue }
+    if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) continue;
+    try { process.kill(pid, 0); continue } catch (e) { if (e.code !== "ESRCH") continue }
+    try { fs.rmSync(d, { recursive: true, force: true }); log("ⓘ 清掉上次中斷留下的暫存：" + n) } catch (e) { log("ⓘ 舊暫存清不掉（" + e.code + "），跳過：" + n) }   /* #293 審查 (c)：共用 /tmp 碰到別人的不能讓整支變結束代碼 1 */
+  }
+}
+/* #293 第三輪審查（擋）：不複製的規則改成「路徑任一段命中」，第二層的 ios/App/output、scripts/p03d/dd、*.xcarchive 也排除（倉庫的 .gitignore 就預期它們會出現）；
+   讀檔紀錄用同一套規則記成 skipped。node_modules 只有 check-native 讀的那兩支 Capacitor Swift 另外複製 */
+const NOCOPY_SEG = "^(node_modules|Pods|DerivedData|output|dd|xcuserdata|capacitor-cordova-ios-plugins|build.*|.*\\.xcarchive|.*\\.ipa)$";
+const NOCOPY_PATH = "^(ios/App/App/public|www)(/|$)";
+const CAP_KEEP = "^node_modules/@capacitor/ios/Capacitor/Capacitor/(CAPBridgeViewController|CapacitorBridge)\\.swift$";
+/* #293 第四輪（不擋）：最後一段是檔案時只看 .ipa，BuildInfo.swift 這類檔名不會被當成 build 開頭的資料夾跳過 */
+const noCopy = (rel, isDir) => { const r = rel.split(path.sep).join("/"); if (!r || new RegExp(CAP_KEEP).test(r)) return false; if (new RegExp(NOCOPY_PATH).test(r)) return true; const g = r.split("/"), last = g.pop(), SEG = new RegExp(NOCOPY_SEG, "i"); return g.some((x) => SEG.test(x)) || ((isDir || /\.ipa$/i.test(last)) && SEG.test(last)) };
+/* 乾淨副本超過 300 MB 就判測試不成立（正常約 7 MB）；XQ_CANARY_COPY_MAX 只給自我測試調低用（1 MB～300 MB） */
+const COPY_MAX = ((n) => (Number.isFinite(n) && n >= 1048576 && n <= 314572800 ? Math.floor(n) : 314572800))(Number(process.env.XQ_CANARY_COPY_MAX));
+/* #293 審查①②：記下 check-native 實際讀了哪些檔、列了哪些資料夾、查了哪些不存在的路徑（在乾淨副本上跑時用 -r 掛上），
+   收據記每個檔的雜湊；給 --against <建包專案> 時逐項跟建包專案比，不一樣就判測試不成立 */
+const READHOOK = `"use strict";const fs=require("fs"),path=require("path"),ROOT=process.env.XQ_READ_ROOT,OUT=process.env.XQ_READ_LOG,seen=new Map();
+const RANK={absent:0,"file?":1,"dir?":2,dir:3,file:4},SEG=new RegExp(${JSON.stringify(NOCOPY_SEG)},"i"),PTH=new RegExp(${JSON.stringify(NOCOPY_PATH)}),KEEP=new RegExp(${JSON.stringify(CAP_KEEP)});
+const st0=fs.statSync;   /* #293 第四輪①：包之前先存原版 statSync，回呼都用它，不會呼叫到包過的自己而遞迴 */
+const isD=(p)=>{try{return st0(p).isDirectory()}catch(e){return false}};
+const SKIPR={test:(r,abs)=>{if(!r.startsWith("source/xiangqi-ios/"))return false;const x=r.slice(19);if(KEEP.test(x))return false;if(PTH.test(x))return true;const g=x.split("/"),l=g.pop();return g.some((y)=>SEG.test(y))||((isD(abs)||/\.ipa$/i.test(l))&&SEG.test(l))}};
+const rec=(p,k)=>{try{const a=path.resolve(String(p));if(a===ROOT||a.startsWith(ROOT+path.sep)){const r=path.relative(ROOT,a).split(path.sep).join("/");if(SKIPR.test(r,a)){seen.set("!"+r,"skipped");return}const o=seen.get(r);if(o==null||RANK[k]>RANK[o])seen.set(r,k)}}catch(e){}};   /* #293 複審①：同一路徑記最強的那種（列過內容的資料夾不能被先查存在的「dir?」蓋住）；②：public、www 等不複製的路徑只記「跳過」，不比、不換 */
+const w=(n,k)=>{const f=fs[n];fs[n]=function(p,...a){if(typeof k!=="function")rec(p,k);const x=f.call(this,p,...a);try{if(typeof k==="function")rec(p,k(x,p))}catch(e){}return x}};   /* 讀檔前就記：讀不到而丟錯的路徑也要記到 */
+w("readFileSync","file");w("readdirSync","dir");w("opendirSync","dir");w("createReadStream","file");for(const n of ["statSync","lstatSync","accessSync","realpathSync"])w(n,(x,p)=>{try{return st0(p).isDirectory()?"dir?":"file?"}catch(e){return "absent"}});   /* #293 第二、三輪（不擋）：多攔幾個 API */w("existsSync",(x,p)=>x?(isD(p)?"dir?":"file?"):"absent");
+process.on("exit",()=>{try{fs.writeFileSync(OUT,JSON.stringify([...seen]))}catch(e){}});`;
+/* #293 第五輪（擋）：只略過「一般檔案」的 .DS_Store；叫 .DS_Store 的資料夾 check-native 的 swWalk 會走進去，要照常比對、換檔 */
+const dsJunk = (e) => e.name === ".DS_Store" && !e.isDirectory();
+function digestOf(abs, kind) {
+  if (!fs.existsSync(abs)) return "absent";
+  const st = fs.statSync(abs);
+  if (st.isDirectory()) return kind === "dir" ? "dir:" + fs.readdirSync(abs, { withFileTypes: true }).filter((e) => !dsJunk(e)).map((e) => e.name).sort().join("|") : "dir";
+  return "sha256:" + sha256(Buffer.from(fs.readFileSync(abs, "utf8").replace(/\r\n/g, "\n"), "utf8"));
+}
+/* 讀到的路徑（相對副本根目錄）→ 這個工作樹裡的雜湊；source/xiangqi-ios 底下的另外對建包專案（相對 source/xiangqi-ios） */
+function readSetOf(list, against, R0) {
+  const P = "source/xiangqi-ios/";
+  return list.filter(([f, k]) => !f.startsWith("!") && !(/(^|\/)\.DS_Store$/.test(f) && !/^dir/.test(k))).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([f, k]) => {
+    const here = digestOf(path.join(REPO, ...f.split("/")), k), checked = digestOf(path.join(R0, ...f.split("/")), k), o = { f, kind: k, here, checked };
+    if (against) { if (f.startsWith(P)) { o.there = digestOf(path.join(against, ...f.slice(P.length).split("/")), k); o.same = o.there === here; o.checkedCandidate = f === P + "scripts/check-native.js" ? null : checked === o.there } else o.outside = true }
+    return o;
+  });
+}
+/* 把讀檔紀錄裡 source/xiangqi-ios 底下的路徑換成建包專案的（check-native.js 本身不換，要跟 main 版一致）；回傳這一輪新換了幾個，null＝型態對不上 */
+/* #293 第四輪②：換檔也照不複製的規則（不複製的只放空資料夾或空檔，讓檔名清單一樣），真的複製的檔算進 COPY_MAX */
+/* #293 第四輪③：check-native 的 swWalk 只跳過剛好叫 Pods、build、DerivedData、node_modules 的資料夾，會走進 output、dd、build-x、public 等；
+   這些金絲雀不複製，所以裡面有 .swift 就判測試不成立（不然候選包藏一支 Swift，check-native 抓得到、金絲雀卻看不到） */
+function hiddenSwift(root) {
+  const out = [], walk = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (!/^(Pods|build|DerivedData|node_modules)$/.test(e.name)) walk(p) } else if (e.name.endsWith(".swift") && noCopy(path.relative(root, p), false)) out.push(path.relative(root, p).split(path.sep).join("/")) } };
+  walk(path.join(root, "native", "ios")); walk(path.join(root, "ios", "App", "App"));
+  return out;
+}
+function overlayFrom(R0, list, against, done, budget) {
+  const P = "source/xiangqi-ios/"; let n = 0;
+  const put = (from, to) => { const z = fs.statSync(from).size; budget.bytes += z; if (budget.bytes > COPY_MAX) throw new Error("COPY_MAX"); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to) };
+  for (const [f, k] of list) {
+    if (f.startsWith("!") || !f.startsWith(P) || f === P + "scripts/check-native.js" || done.includes(f)) continue;
+    const src = path.join(against, ...f.slice(P.length).split("/")), dst = path.join(R0, ...f.split("/"));
+    const sd = fs.existsSync(src) && fs.statSync(src).isDirectory(), dd = fs.existsSync(dst) && fs.statSync(dst).isDirectory();
+    if (sd || dd) {
+      if (fs.existsSync(src) && fs.existsSync(dst) && sd !== dd) return null;
+      if (k !== "dir") continue;   /* 只查存不存在的資料夾不用換；列過內容的，讓檔名清單一樣（只換檔，不往下整份複製） */
+      if (!sd) return null;
+      fs.mkdirSync(dst, { recursive: true });
+      const want = fs.readdirSync(src, { withFileTypes: true }).filter((e) => !dsJunk(e)), have = fs.readdirSync(dst, { withFileTypes: true }).filter((e) => !dsJunk(e)).map((e) => e.name);
+      for (const h of have) if (!want.some((e) => e.name === h)) { fs.rmSync(path.join(dst, h), { recursive: true, force: true }); n++ }
+      for (const e of want) { const dp = path.join(dst, e.name); if (fs.existsSync(dp) && fs.statSync(dp).isDirectory() !== e.isDirectory()) { fs.rmSync(dp, { recursive: true, force: true }); n++ } }
+      const relOf = (name) => path.relative(against, path.join(src, name));
+      for (const e of want) {
+        const sp = path.join(src, e.name), dp = path.join(dst, e.name), skip = noCopy(relOf(e.name), e.isDirectory());
+        if (e.isDirectory()) { if (!fs.existsSync(dp)) { fs.mkdirSync(dp); n++ } }
+        else if (e.isFile()) { if (skip) { if (!fs.existsSync(dp)) { fs.writeFileSync(dp, ""); n++ } } else if (digestOf(sp, "file") !== digestOf(dp, "file")) { put(sp, dp); n++ } }
+      }   /* 子資料夾只建空的（只同步名字）；check-native 再往下讀到什麼，下一輪照讀檔紀錄換 */
+    } else if (fs.existsSync(src)) { if (noCopy(f.slice(P.length), false)) { done.push(f); continue } if (digestOf(src, "file") !== digestOf(dst, "file")) { put(src, dst); n++ } }
+    else if (fs.existsSync(dst)) { fs.rmSync(dst, { force: true }); n++ }
+    done.push(f);
+  }
+  return n;
+}
+/* #293 第四輪（不擋）：收據記建包專案的版號與建置號 */
+const buildOf = (root) => { try { const s = fs.readFileSync(path.join(root, "ios", "App", "App.xcodeproj", "project.pbxproj"), "utf8"), g = (k) => [...new Set([...s.matchAll(new RegExp(k + " = ([^;]+);", "g"))].map((m) => m[1].trim()))]; return { marketing: g("MARKETING_VERSION"), project: g("CURRENT_PROJECT_VERSION") } } catch (e) { return null } };
+const tilde = (p) => { const h = os.homedir(); return h && (p === h || p.startsWith(h + path.sep)) ? "~" + p.slice(h.length) : p };   /* #293 複審（不擋）：收據不寫使用者名稱 */
+function gitOf(args) { try { const r = cp.spawnSync("git", ["-C", REPO, ...args], { encoding: "utf8", timeout: 20000 }); return r.status === 0 ? r.stdout.trim() : null } catch (e) { return null } }
 function copyTree(R) {
   const dst = path.join(R, "source", "xiangqi-ios");
   /* #135 審查⑤：path.relative 算出來沒有前導斜線，最上層的 node_modules、build 原本排除不到；ios/App/App/public（網頁副本，幾百 MB）check-native 不讀，也排除 */
-  const SKIP = /(^|[\\/])(node_modules|Pods|DerivedData|build)([\\/]|$)|^ios[\\/]App[\\/]App[\\/]public([\\/]|$)/;
-  fs.cpSync(IOS, dst, { recursive: true, filter: (src) => !SKIP.test(path.relative(IOS, src)) });
+  /* #293 審查③：最上層 www/（copy-www.js 的輸出，約 900 MB）check-native 不讀，也排除 */
+  let bytes = 0;
+  fs.cpSync(IOS, dst, { recursive: true, filter: (src) => { let isDir = false; try { isDir = fs.lstatSync(src).isDirectory() } catch (e) {} if (noCopy(path.relative(IOS, src), isDir)) return false; try { const st = fs.lstatSync(src); if (st.isFile()) { bytes += st.size; if (bytes > COPY_MAX) throw new Error("COPY_MAX") } } catch (e) { if (e.message === "COPY_MAX") throw e } return true } });
   for (const f of WEBFILES) { const a = path.join(REPO, ...f.split("/")); if (fs.existsSync(a)) { const b = path.join(R, ...f.split("/")); fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(a, b) } }
   /* node_modules 裡的 Capacitor 檔（有才複製，check-native 找不到只會警告） */
   /* check-native 讀這兩支：CAPBridgeViewController.swift（viewDidLoad、loadView）和 CapacitorBridge.swift（registerPluginInstance）；有才複製 */
@@ -548,22 +651,52 @@ function fromMain(f) {
 }
 const exitOf = (results, pass) => (pass ? 0 : results.some((x) => !x.unfit && x.caught !== true) ? 4 : 2);
 
-function run({ only = null, tmp = os.tmpdir(), log = console.log } = {}) {
-  const unfit = (why) => ({ code: 2, receipt: { tool: "P0-native-canary", platform: "ios", unfit: true, why } });
+function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null } = {}) {
+  let baseDir = null;   /* #293 第三輪（不擋）：why 不寫暫存資料夾、家目錄的絕對路徑 */
+  const clean_ = (t) => { let x = String(t); if (baseDir) x = x.split(baseDir).join("<暫存>"); const h = os.homedir(); return h ? x.split(h).join("~") : x };
+  const unfit = (why) => ({ code: 2, receipt: { tool: "P0-native-canary", platform: "ios", unfit: true, why: clean_(why) } });
   const want = only == null ? Object.keys(KINDS) : String(only).split(",").map((s) => s.trim()).filter(Boolean);
   if (!want.length) return unfit("--only 沒有列任何壞樣本");
   for (const k of want) if (!KINDS[k]) return unfit("不認得的壞樣本：" + k + "（可用：" + Object.keys(KINDS).join(" ") + "）");
-  const base = fs.mkdtempSync(path.join(tmp, "xq-canary-native-"));
+  const wrong = wrongTree(); if (wrong) return unfit(wrong);
+  if (against != null) { against = path.resolve(String(against)); if (!fs.existsSync(path.join(against, "native", "ios"))) return unfit("--against 要指到建包專案（裡面要有 native/ios）：" + against); if (fs.realpathSync(against) === fs.realpathSync(IOS)) return unfit("--against 跟要跑的 source/xiangqi-ios 是同一個資料夾") }
+  sweepStale(tmp, log);
+  const base = fs.mkdtempSync(path.join(tmp, "xq-canary-native-")); baseDir = base;
   try {
-    const R0 = path.join(base, "clean"); copyTree(R0);
+    fs.writeFileSync(path.join(base, ".pid"), String(process.pid));   /* #293 審查（不擋）：寫在 try 裡，寫失敗也會被 finally 清掉 */
+    const R0 = path.join(base, "clean");
+    try { copyTree(R0) } catch (e) { return unfit(e.message === "COPY_MAX" ? "source/xiangqi-ios 要複製的檔超過 " + (COPY_MAX >> 20) + " MB（像是有打包產物），先清掉再跑" : "複製失敗：" + e.message) }
     const C0 = path.join(R0, "source", "xiangqi-ios", "scripts", "check-native.js");
     if (toolSha(C0) !== toolSha(CHECK)) return unfit("複製過去的 check-native.js 跟原本的不一樣");
     /* #135 審查（不擋）：子程序加時限（跟 canary-www 一樣），卡住就判測試不成立，不會拖到 CI 被取消 */
     const check = (R) => cp.spawnSync(process.execPath, [path.join(R, "source", "xiangqi-ios", "scripts", "check-native.js")], { encoding: "utf8", maxBuffer: 64e6, timeout: SUB_MS, killSignal: "SIGKILL" });
     const hung = (r) => !!(r && r.error && r.error.code === "ETIMEDOUT");
-    const clean = check(R0);
+    const HOOK = path.join(base, "readhook.js"), RLOG = path.join(base, "readlog.json"); fs.writeFileSync(HOOK, READHOOK);
+    const traced = () => { try { fs.rmSync(RLOG, { force: true }) } catch (e) {} const x = cp.spawnSync(process.execPath, ["-r", HOOK, C0], { encoding: "utf8", maxBuffer: 64e6, timeout: SUB_MS, killSignal: "SIGKILL", env: { ...process.env, XQ_READ_ROOT: fs.realpathSync(R0), XQ_READ_LOG: RLOG } }); let L = null; try { L = JSON.parse(fs.readFileSync(RLOG, "utf8")) } catch (e) {} return { x, L } };
+    /* --against：check-native 讀的 source/xiangqi-ios 底下每個檔，換成建包專案那一份（建包專案沒有的就拿掉），再重記一次讀了哪些檔，直到不再多讀新的；
+       這樣金絲雀檢查的就是候選包的原生碼，又不用整份複製建包專案（output 和 build 開頭的資料夾都不碰） */
+    let tr = traced(), overlaid = []; const budget = { bytes: 0 };
+    if (against) for (let round = 0; round < 4 && tr.L; round++) {
+      let add; try { add = overlayFrom(R0, tr.L, against, overlaid, budget) } catch (e) { return unfit(e.message === "COPY_MAX" ? "從建包專案換進副本的檔超過 " + (COPY_MAX >> 20) + " MB" : "換成建包專案的檔失敗：" + e.message) }   /* #293 第三輪（不擋）：檔和資料夾對調不會當掉 */
+      if (add === null) return unfit("建包專案裡有 check-native 要讀的路徑是資料夾、副本裡卻是檔（或反過來），沒辦法換");
+      tr = traced(); if (!add) break;
+      if (round === 3) return unfit("換成建包專案的檔之後，check-native 讀的檔一直在變");
+    }
+    const clean = tr.x;
     if (hung(clean)) return unfit("check-native.js 超過 " + Math.round(SUB_MS / 1000) + " 秒沒結束（卡住）");
     if (clean.status !== 0) return unfit("乾淨的副本沒過 check-native.js（先修好再跑金絲雀）：" + String(clean.stderr).split("\n").filter(Boolean).slice(0, 3).join("／"));
+    const readList = tr.L; if (!readList) return unfit("記不到 check-native 讀了哪些檔");
+    if (!readList.some(([f, k]) => k === "file" && f.startsWith("source/xiangqi-ios/native/ios/"))) return unfit("讀檔紀錄裡沒有 native/ios 的檔（紀錄失靈）");
+    const readSet = readSetOf(readList, against, R0);
+    const diff = readSet.filter((x) => x.same === false);
+    const skipped = readList.filter(([f]) => f.startsWith("!")).map(([f]) => f.slice(1));
+    { const hid = hiddenSwift(IOS); if (hid.length) return unfit("工作樹有 check-native 會掃到、金絲雀卻不複製的 .swift：" + hid.slice(0, 3).join("、")) }
+    if (against) {
+      const bad = readSet.filter((x) => x.checkedCandidate === false);
+      if (bad.length) return unfit("有 " + bad.length + " 項檢查的不是建包專案那一份：" + bad.slice(0, 5).map((x) => x.f).join("、"));   /* #293 複審③ */
+      const hid = hiddenSwift(against); if (hid.length) return unfit("建包專案有 check-native 會掃到、金絲雀卻不複製的 .swift：" + hid.slice(0, 3).join("、"));   /* #293 第四輪③ */
+    }
+    if (against) log("ⓘ check-native 讀的 " + overlaid.length + " 個路徑都改用建包專案的版本；跟工作樹不一樣的：" + (diff.length ? diff.map((x) => x.f).join("、") : "沒有"));
     const results = [];
     for (const k of want) {
       const K = KINDS[k], R = path.join(base, k);
@@ -577,6 +710,8 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log } = {}) {
       log((caught ? "✔ " : "✘ ") + k + (caught ? " 被抓到" : " 沒被抓到（結束代碼 " + r.status + "，錯誤裡" + (line ? "有" : "沒有") + "「" + K.expect + "」）"));
       fs.rmSync(R, { recursive: true, force: true });
     }
+    const head = gitOf(["rev-parse", "HEAD"]), st = gitOf(["status", "--porcelain", "--", "source/xiangqi-ios"]), dirty = st == null ? null : st.split("\n").filter(Boolean).length;
+    const TP = ["source/xiangqi-ios/scripts/check-native.js", "source/xiangqi-ios/scripts/canary-native.js"], toolsAreMain = TP.every((f) => fromMain(f) === toolSha(path.join(REPO, ...f.split("/"))));
     const pass = results.length === want.length && results.every((x) => x.caught === true), code = exitOf(results, pass);
     const receipt = {
       tool: "P0-native-canary", platform: "ios", at: new Date().toISOString(), kinds: want, results, pass, code,
@@ -585,20 +720,27 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log } = {}) {
       mainToolPins: Object.fromEntries(["source/xiangqi-ios/scripts/check-native.js", "source/xiangqi-ios/scripts/canary-native.js"].map((f) => [f, fromMain(f)])),
       mainCommit: fromMain("@commit"),
       full: code === 0 && only == null,
+      /* #293 複審③：送審用＝完整跑完、有 --against、每一項檢查的都是建包專案那一份 */
+      submittable: code === 0 && only == null && !!against && toolsAreMain && dirty === 0 && head != null,   /* #293 第三輪（不擋）：工具要是 main 版、source/xiangqi-ios 沒有未提交的改動、讀得到 HEAD */
+      /* #293 審查①：在哪裡跑、check-native 讀了哪些檔（雜湊）、跟建包專案逐項比對的結果 */
+      where: { ios: tilde(fs.realpathSync(IOS)), repoCommit: head, iosDirty: dirty },
+      readSet,
+      skipped,   /* 讀檔紀錄裡 check-native 有碰到、但不複製也不比對的路徑（ios/App/App/public、www、node_modules 等） */
+      against: against ? { path: tilde(against), build: buildOf(against), compared: readSet.filter((x) => x.same != null).length, outside: readSet.filter((x) => x.outside).map((x) => x.f), worktreeSame: diff.length === 0, worktreeDiff: diff.map((x) => x.f), taken: overlaid, checkedCandidate: readSet.every((x) => x.checkedCandidate !== false) } : null,
     };
     return { code, receipt };
   } finally { fs.rmSync(base, { recursive: true, force: true }) }
 }
 
-module.exports = { run, KINDS, exitOf, toolSha };
+module.exports = { run, KINDS, exitOf, toolSha, READHOOK };
 if (require.main === module) {
   const argv = process.argv.slice(2).flatMap((a) => { const m = /^(--[a-z-]+)=(.*)$/s.exec(a); return m ? [m[1], m[2]] : [a] });
-  const KNOWN = ["--only", "--out"];
+  const KNOWN = ["--only", "--out", "--against"];
   /* #135 審查（不擋）：不是 -- 開頭、也不是 --only／--out 後面那個值的參數，原本會默默忽略；改成回 2 */
   const bad = argv.find((a, i) => (a.startsWith("--") && !KNOWN.includes(a)) || (!a.startsWith("--") && !KNOWN.includes(argv[i - 1])));
   if (bad) { console.error("✘ 測試不成立：不認得的參數 " + bad); process.exit(2) }
   const opt = (k) => { const i = argv.indexOf(k); if (i < 0) return null; const v = argv[i + 1]; if (v == null || v === "" || v.startsWith("--")) { console.error("✘ 測試不成立：" + k + " 後面要接值"); process.exit(2) } return v };
-  const { code, receipt } = run({ only: opt("--only") });
+  const { code, receipt } = run({ only: opt("--only"), against: opt("--against") });
   if (receipt.unfit) console.error("✘ 測試不成立：" + receipt.why);
   const out = opt("--out"); if (out) fs.writeFileSync(out, JSON.stringify(receipt, null, 1) + "\n");
   if (!receipt.unfit) console.log(receipt.pass ? `✔ 原生檢查金絲雀：${receipt.results.length} 個壞樣本都被 check-native.js 抓到` + (receipt.full ? "" : "（只跑部分）")

@@ -692,3 +692,149 @@ test("壞樣本做失敗（要改的那段不見了）不會被當成通過：�
   const c = path.join(R, "source", "xiangqi-ios", "scripts", "check-native.js"); fs.writeFileSync(c, fs.readFileSync(c, "utf8").split("Close other apps").join("Quit other apps"));
   const r = runCanary(canary, ["--only", "guidance"]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stdout, /做壞樣本失敗/);
 });
+
+test("W236：在建包專案跑（最上層有 output/、build-xxx/、.ipa）或不在倉庫工作樹，判測試不成立而且不複製任何檔", () => {
+  for (const mk of [(I) => fs.mkdirSync(path.join(I, "output", "ios-packages"), { recursive: true }), (I) => fs.mkdirSync(path.join(I, "build-s8"), { recursive: true }), (I) => fs.writeFileSync(path.join(I, "App.ipa"), "x"), (I) => fs.mkdirSync(path.join(I, "App 2026-11-28.xcarchive"), { recursive: true })]) {
+    const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios"); mk(I);
+    const T = tmp("xq-cntmp-"), r = cp.spawnSync(process.execPath, [canary, "--only", "port"], { encoding: "utf8", env: { ...process.env, TMPDIR: T, TEMP: T, TMP: T } });
+    assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /建包專案/);
+    assert.deepEqual(fs.readdirSync(T).filter((n) => n.startsWith("xq-canary-native-")), [], "判不成立前不能先複製");
+  }
+  const { R, canary } = repoCopy(); fs.rmSync(path.join(R, "source", "xiangqi-db", "m", "01-board.js"));
+  const r = runCanary(canary, ["--only", "port"]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /不在倉庫工作樹/);
+  /* 只有 build/（本來就排除不複製）、或 build 開頭的檔（例如 build-ios.sh）不算建包專案，照樣能跑 */
+  const c2 = repoCopy(); fs.mkdirSync(path.join(c2.R, "source", "xiangqi-ios", "build"), { recursive: true }); fs.writeFileSync(path.join(c2.R, "source", "xiangqi-ios", "build-ios.sh"), "#!/bin/sh\n");
+  assert.equal(runCanary(c2.canary, ["--only", "port"]).status, 0);
+});
+
+test("W236：跑到一半被強制中斷（SIGKILL）留下的暫存，下一次開始前清掉；程序還在的、沒有 .pid 的不動", async () => {
+  const T = tmp("xq-cnsig-"), ch = cp.spawn(process.execPath, [CANARY], { env: { ...process.env, TMPDIR: T, TEMP: T, TMP: T }, stdio: "ignore" });
+  await new Promise((ok, no) => { const t0 = Date.now(); const iv = setInterval(() => { if (fs.readdirSync(T).some((n) => n.startsWith("xq-canary-native-") && fs.existsSync(path.join(T, n, ".pid")))) { clearInterval(iv); ok() } else if (Date.now() - t0 > 60000) { clearInterval(iv); no(new Error("60 秒內沒建暫存")) } }, 20) });
+  await new Promise((ok) => { ch.on("exit", ok); ch.kill("SIGKILL") });
+  const left = fs.readdirSync(T).filter((n) => n.startsWith("xq-canary-native-"));
+  assert.equal(left.length, 1, "SIGKILL 後應該留下一個（這正是要清的狀況）");
+  const live = path.join(T, "xq-canary-native-live"); fs.mkdirSync(live); fs.writeFileSync(path.join(live, ".pid"), String(process.pid));
+  const nopid = path.join(T, "xq-canary-native-nopid"); fs.mkdirSync(nopid);
+  const r = cp.spawnSync(process.execPath, [CANARY, "--only", "port"], { encoding: "utf8", env: { ...process.env, TMPDIR: T, TEMP: T, TMP: T } });
+  assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /清掉上次中斷留下的暫存/);
+  assert.deepEqual(fs.readdirSync(T).filter((n) => n.startsWith("xq-canary-native-")).sort(), ["xq-canary-native-live", "xq-canary-native-nopid"]);
+});
+
+test("#293 審查①②：收據記在哪裡跑、check-native 讀的每個檔的雜湊；--against 改用建包專案的版本檢查，不碰 output/、build 開頭的資料夾", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  /* 假的建包專案：同一份 source/xiangqi-ios，兩份 XQSpeechPlugin.swift 加同一行註解（乾淨的照樣全過）；另外放 output/、build-s8/ 大檔，不能被複製 */
+  const B = path.join(tmp("xq-cnbuild-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  for (const d of ["native/ios", "ios/App/App"]) { const f = path.join(B, ...d.split("/"), "XQSpeechPlugin.swift"); fs.writeFileSync(f, fs.readFileSync(f, "utf8") + "\n// 建包專案這一份多一行\n") }
+  for (const d of ["output/ios-packages", "build-s8"]) { fs.mkdirSync(path.join(B, ...d.split("/")), { recursive: true }); fs.writeFileSync(path.join(B, ...d.split("/"), "big.bin"), Buffer.alloc(1 << 20)) }
+  const out = path.join(tmp("xq-cnout3-"), "r.json");
+  let r = runCanary(canary, ["--only", "port", "--against", B, "--out", out]); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const rc = JSON.parse(fs.readFileSync(out, "utf8"));
+  assert.ok(rc.where && rc.where.ios && "repoCommit" in rc.where && "iosDirty" in rc.where, "收據要記在哪裡跑");
+  const by = Object.fromEntries(rc.readSet.map((x) => [x.f, x]));
+  for (const f of ["native/ios/XQBridgeViewController.swift", "ios/App/App.xcodeproj/project.pbxproj", "scripts/install-native.js"]) assert.ok(by["source/xiangqi-ios/" + f] && /^sha256:/.test(by["source/xiangqi-ios/" + f].checked), "讀檔紀錄要有 " + f);
+  assert.ok(by["source/xiangqi-db/m/07gc-native.js"], "check-native 讀的網頁檔也要記");
+  assert.deepEqual(rc.against.worktreeDiff.sort(), ["source/xiangqi-ios/ios/App/App/XQSpeechPlugin.swift", "source/xiangqi-ios/native/ios/XQSpeechPlugin.swift"]);
+  assert.equal(rc.against.checkedCandidate, true);
+  const sp = by["source/xiangqi-ios/native/ios/XQSpeechPlugin.swift"]; assert.equal(sp.checked, sp.there, "檢查的是建包專案那一份"); assert.notEqual(sp.here, sp.there);
+  assert.ok(!rc.readSet.some((x) => /^source\/xiangqi-ios\/(output|build-s8|www)\//.test(x.f)));
+  /* 建包專案的原生碼是壞的（埠號改掉）：要判乾淨的副本沒過，證明檢查的是建包專案那一份 */
+  for (const d of ["native/ios", "ios/App/App"]) { const f = path.join(B, ...d.split("/"), "XQLoopbackServer.swift"); fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace("static let port: UInt16 = 47821", "static let port: UInt16 = 1")) }
+  r = runCanary(canary, ["--only", "port", "--against", B]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /乾淨的副本沒過/);
+  /* --against 指錯地方 */
+  assert.equal(runCanary(canary, ["--only", "port", "--against", tmp("xq-cnempty-")]).status, 2);
+  assert.equal(runCanary(canary, ["--only", "port", "--against", I]).status, 2, "跟自己比不算");
+});
+
+test("#293 複審①②③：列過內容的資料夾照建包專案同步檔名（多的換進來、少的拿掉）、public 不複製只記跳過、收據不寫使用者名稱", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const B = path.join(tmp("xq-cnbuild2-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  for (const d of ["native/ios", "ios/App/App"]) fs.writeFileSync(path.join(B, ...d.split("/"), "XQEvil.swift"), "// 建包專案多一支\n");
+  fs.rmSync(path.join(B, "ios", "App", "App", "Base.lproj"), { recursive: true, force: true });
+  const PUB = path.join(B, "ios", "App", "App", "public", "data"); fs.mkdirSync(PUB, { recursive: true });
+  for (let i = 0; i < 200; i++) fs.writeFileSync(path.join(PUB, "f" + i + ".txt"), "x");
+  fs.writeFileSync(path.join(PUB, "Hidden.swift"), "// 藏在 public 裡\n");
+  let r = runCanary(canary, ["--only", "port", "--against", B]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /不複製的 \.swift：ios\/App\/App\/public\//);
+  fs.rmSync(path.join(PUB, "Hidden.swift"));
+  const out = path.join(tmp("xq-cnout4-"), "r.json"); r = runCanary(canary, ["--only", "port", "--against", B, "--out", out]); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const rc = JSON.parse(fs.readFileSync(out, "utf8")), by = Object.fromEntries(rc.readSet.map((x) => [x.f, x]));
+  for (const d of ["native/ios", "ios/App/App"]) {
+    assert.equal(by["source/xiangqi-ios/" + d].kind, "dir", d + " 要記成列過內容的資料夾，不能被 existsSync 的 dir? 蓋掉");
+    const e = by["source/xiangqi-ios/" + d + "/XQEvil.swift"]; assert.ok(e && e.here === "absent" && e.checked === e.there && e.there !== "absent", d + "/XQEvil.swift 要換進副本檢查");
+  }
+  const bl = by["source/xiangqi-ios/ios/App/App/Base.lproj"]; assert.ok(!bl || bl.checked === "absent", "建包專案沒有的資料夾，副本也要拿掉");
+  assert.ok(rc.against.worktreeDiff.includes("source/xiangqi-ios/native/ios/XQEvil.swift"));
+  assert.equal(rc.against.checkedCandidate, true);
+  assert.ok(!rc.readSet.some((x) => /\/public(\/|$)/.test(x.f)), "public 不比、不換");
+  assert.ok(rc.skipped.some((f) => /ios\/App\/App\/public$/.test(f)), "public 要記在 skipped");
+  assert.equal(rc.submittable, false, "--only 不算送審用");
+  const home = os.homedir(); assert.ok(!JSON.stringify(rc.where).includes(home) && !rc.against.path.includes(home), "收據不寫家目錄");
+});
+
+test("#293 第三輪（擋）：第二層的 output、dd、.xcarchive、build 開頭的資料夾也不複製；副本超過上限判 2", () => {
+  const big = Buffer.alloc(12 << 20), env = { ...process.env, XQ_CANARY_COPY_MAX: String(10 << 20) };
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  for (const d of ["ios/App/output/ios-packages", "scripts/p03d/dd/Build", "ios/App/App 2026.xcarchive", "ios/App/build-s8"]) { fs.mkdirSync(path.join(I, ...d.split("/")), { recursive: true }); fs.writeFileSync(path.join(I, ...d.split("/"), "big.bin"), big) }
+  let r = cp.spawnSync(process.execPath, [canary, "--only", "port"], { encoding: "utf8", env }); assert.equal(r.status, 0, "第二層的打包產物要排除，不算進大小：" + r.stdout + r.stderr);
+  /* 對照組：同樣的大檔放在不排除的第二層資料夾，要超過上限判 2 */
+  fs.mkdirSync(path.join(I, "ios", "App", "Other"), { recursive: true }); fs.writeFileSync(path.join(I, "ios", "App", "Other", "big.bin"), big);
+  r = cp.spawnSync(process.execPath, [canary, "--only", "port"], { encoding: "utf8", env }); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /超過 10 MB/);
+});
+
+test("#293 第三輪（不擋）：建包專案裡檔變成資料夾不會當掉（回 2 不是 1）、why 不寫暫存與家目錄", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const B = path.join(tmp("xq-cnbuild3-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  const f = path.join(B, "native", "ios", "XQSpeechPlugin.swift"); fs.rmSync(f); fs.mkdirSync(f);
+  const out = path.join(tmp("xq-cnout5-"), "r.json"), r = runCanary(canary, ["--only", "port", "--against", B, "--out", out]);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  const rc = JSON.parse(fs.readFileSync(out, "utf8")); assert.ok(!rc.why.includes(os.homedir()) && !/xq-canary-native-/.test(rc.why), rc.why);
+});
+
+test("#293 第四輪：讀檔掛鉤不遞迴（時限 5 秒照樣過）、換檔不複製打包產物且算大小、藏在不複製資料夾的 Swift 判 2、BuildInfo.swift 照常換、收據記建置號", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const fast = { ...process.env, XQ_CANARY_SUB_MS: "5000", XQ_CANARY_COPY_MAX: String(10 << 20) };
+  /* ① 掛上讀檔紀錄的 check-native 要在 5 秒內跑完（遞迴版要 7 秒以上，會被判卡住） */
+  let r = cp.spawnSync(process.execPath, [canary, "--only", "port"], { encoding: "utf8", env: fast }); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const B = path.join(tmp("xq-cnbuild4-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  /* ② 建包專案 ios/App/App 放 12 MB 的 .ipa（上限 10 MB）：不複製，只放空檔，照樣過 */
+  fs.writeFileSync(path.join(B, "ios", "App", "App", "App.ipa"), Buffer.alloc(12 << 20));
+  /* BuildInfo.swift（檔名 build 開頭）兩份都放：不能被當成打包產物跳過 */
+  for (const d of ["native/ios", "ios/App/App"]) fs.writeFileSync(path.join(B, ...d.split("/"), "BuildInfo.swift"), "// 版號\n");
+  const out = path.join(tmp("xq-cnout6-"), "r.json");
+  r = cp.spawnSync(process.execPath, [canary, "--only", "port", "--against", B, "--out", out], { encoding: "utf8", env: fast }); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const rc = JSON.parse(fs.readFileSync(out, "utf8")), by = Object.fromEntries(rc.readSet.map((x) => [x.f, x]));
+  const bi = by["source/xiangqi-ios/native/ios/BuildInfo.swift"]; assert.ok(bi && bi.checked === bi.there && bi.there !== "absent", "BuildInfo.swift 要換進副本檢查");
+  assert.ok(!rc.readSet.some((x) => /App\.ipa$/.test(x.f)), ".ipa 不比對、不換（只放同名空檔讓檔名清單一樣）"); assert.equal(rc.against.checkedCandidate, true);
+  assert.ok(rc.against.build && Array.isArray(rc.against.build.project), "收據要記建置號");
+  /* ② 對照組：同樣大小、但不是打包產物的檔，換進來會超過上限判 2 */
+  fs.writeFileSync(path.join(B, "ios", "App", "App", "Big.bin"), Buffer.alloc(12 << 20));
+  r = cp.spawnSync(process.execPath, [canary, "--only", "port", "--against", B], { encoding: "utf8", env: fast }); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /超過 10 MB/);
+  fs.rmSync(path.join(B, "ios", "App", "App", "Big.bin"));
+  /* ③ check-native 會走進 build-x（只跳過剛好叫 build 的），金絲雀不複製：裡面藏 Swift 要判 2 */
+  fs.mkdirSync(path.join(B, "ios", "App", "App", "build-x"), { recursive: true }); fs.writeFileSync(path.join(B, "ios", "App", "App", "build-x", "Evil.swift"), "// 藏起來\n");
+  r = runCanary(canary, ["--only", "port", "--against", B]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /不複製的 \.swift/);
+});
+
+test("#293 第四輪①：讀檔掛鉤裡 statSync、existsSync 各呼叫 2000 次，不遞迴、2 秒內跑完", () => {
+  const { READHOOK } = require("./canary-native.js"), D = tmp("xq-cnhook-"), H = path.join(D, "hook.js"), L = path.join(D, "log.json"), F = path.join(D, "a.txt");
+  fs.writeFileSync(H, READHOOK); fs.writeFileSync(F, "x"); fs.mkdirSync(path.join(D, "source", "xiangqi-ios"), { recursive: true });
+  const code = 'const fs=require("fs"),t=Date.now();for(let i=0;i<2000;i++){fs.statSync(process.argv[1]);fs.existsSync(process.argv[1]);fs.lstatSync(process.argv[1])}console.log(Date.now()-t)';
+  const r = cp.spawnSync(process.execPath, ["-r", H, "-e", code, F], { encoding: "utf8", timeout: 30000, env: { ...process.env, XQ_READ_ROOT: fs.realpathSync(D), XQ_READ_LOG: L } });
+  assert.equal(r.status, 0, r.stdout + r.stderr); assert.ok(+r.stdout.trim() < 2000, "花了 " + r.stdout.trim() + " ms");
+});
+
+test("#293 第五輪：叫 .DS_Store 的資料夾照常比對（裡面藏 Swift 要判 2），一般檔案的 .DS_Store 才略過", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const B = path.join(tmp("xq-cnbuild5-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  /* 一般檔案的 .DS_Store：略過，照樣過 */
+  for (const d of ["native/ios", "ios/App/App"]) fs.writeFileSync(path.join(B, ...d.split("/"), ".DS_Store"), "junk");
+  let r = runCanary(canary, ["--only", "port", "--against", B]); assert.equal(r.status, 0, r.stdout + r.stderr);
+  /* 換成資料夾、裡面藏一支 Swift：check-native 會走進去，金絲雀不能判過 */
+  for (const d of ["native/ios", "ios/App/App"]) { const p = path.join(B, ...d.split("/"), ".DS_Store"); fs.rmSync(p); fs.mkdirSync(p); fs.writeFileSync(path.join(p, "Evil.swift"), "extension XQLoopbackServer {}\n") }
+  const out = path.join(tmp("xq-cnout7-"), "r.json"); r = runCanary(canary, ["--only", "port", "--against", B, "--out", out]);
+  const rc = JSON.parse(fs.readFileSync(out, "utf8")), by = Object.fromEntries((rc.readSet || []).map((x) => [x.f, x]));
+  for (const d of ["native/ios", "ios/App/App"]) { const e = by["source/xiangqi-ios/" + d + "/.DS_Store/Evil.swift"]; assert.ok(e && e.checked === e.there && e.there !== "absent", d + "/.DS_Store/Evil.swift 要換進副本、跟 check-native 直接跑看到同一份：" + JSON.stringify(e)) }
+  /* 跟 check-native 直接跑的結果一致：把同樣的檔放進工作樹副本，直接跑 check-native */
+  for (const d of ["native/ios", "ios/App/App"]) { const p = path.join(I, ...d.split("/"), ".DS_Store"); fs.mkdirSync(p, { recursive: true }); fs.writeFileSync(path.join(p, "Evil.swift"), "extension XQLoopbackServer {}\n") }
+  const direct = cp.spawnSync(process.execPath, [path.join(I, "scripts", "check-native.js")], { encoding: "utf8" }).status;
+  assert.equal(r.status === 0 ? 0 : 1, direct === 0 ? 0 : 1, "金絲雀 --against 的乾淨副本判定要跟 check-native 直接跑一致（直接跑 " + direct + "、金絲雀 " + r.status + "）");
+});
