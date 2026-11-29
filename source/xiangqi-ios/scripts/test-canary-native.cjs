@@ -570,6 +570,23 @@ function breakFx() {
     return JSON.parse(fs.readFileSync(out, "utf8"));
   } finally { sweep() }
 }
+/* W229①（#307 第二輪審查改法）：guard-base 會把本檔換回 main 版、kinds.json 卻用 PR 的。所以「PR 自己新增、同時寫進 DATA_LOCK」的項目，
+   在 main 版本檔看來是「比 DATA_LOCK 多」，不能判紅，不然以後新增資料壞樣本的 PR 永遠過不了 guard-base。
+   判紅的只有：刪項目、改或換順序已鎖的項目、main（跟 merge-base 比）上已經有卻還沒寫進 DATA_LOCK 的項目。
+   讀不到 main 那份（沒有 git、沒有 origin/main）就照最嚴的算：比 DATA_LOCK 多就紅 */
+function dataLockErrs(list, lock, mainList, sha) {
+  const e = [];
+  if (list.length < lock.length) return ["項目不准刪"];
+  lock.forEach((h, i) => { if (sha(JSON.stringify(list[i])).slice(0, 16) !== h) e.push("第 " + (i + 1) + " 項改了或順序換了") });
+  const base = Array.isArray(mainList) ? mainList.length : list.length;
+  const miss = Math.min(base, list.length) - lock.length;
+  if (miss > 0) e.push("有 " + miss + " 項" + (Array.isArray(mainList) ? "在 main 上已經有，" : "（讀不到 main 那份，照最嚴的算）") + "還沒寫進 DATA_LOCK（W229：新的資料壞樣本要同一支 PR 把雜湊寫進 DATA_LOCK）");
+  return e;
+}
+function mainKinds() {
+  const g = (...a) => { const r = cp.spawnSync("git", ["-C", HERE, ...a], { encoding: "utf8", maxBuffer: 64e6 }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout };
+  try { const mb = g("merge-base", "origin/main", "HEAD").trim(); const v = JSON.parse(g("show", mb + ":./canary-native-kinds.json")); return Array.isArray(v) ? v : null } catch (e) { return null }
+}
 const PRE = (() => {
   const sha = (x) => crypto.createHash("sha256").update(x).digest("hex"), errs = [], KJ = path.join(HERE, "canary-native-kinds.json");
   const raw = fs.readFileSync(CANARY, "utf8");
@@ -582,9 +599,7 @@ const PRE = (() => {
   for (const k of Object.keys(now.segs)) if (!(k in BREAK_SEGS)) errs.push("canary-native.js 多了一段程式：" + k);
   const dataErr = []; let list = null;
   try { list = JSON.parse(fs.readFileSync(KJ, "utf8")) } catch (e) { dataErr.push("讀不到或不是 JSON") }
-  if (!Array.isArray(list) || list.length < DATA_LOCK.length) dataErr.push("項目不准刪");
-  else { if (list.length > DATA_LOCK.length) dataErr.push("有 " + (list.length - DATA_LOCK.length) + " 項還沒寫進 DATA_LOCK（W229：新的資料壞樣本要同一支 PR 把雜湊寫進 DATA_LOCK，才受「只能增加」保護）");
-    DATA_LOCK.forEach((h, i) => { if (sha(JSON.stringify(list[i])).slice(0, 16) !== h) dataErr.push("第 " + (i + 1) + " 項改了或順序換了") }); }   /* #307 審查（不擋）：項目變多時照樣逐項比對前面鎖住的 */
+  if (Array.isArray(list)) for (const x of dataLockErrs(list, DATA_LOCK, mainKinds(), sha)) dataErr.push(x); else if (!dataErr.length) dataErr.push("不是陣列");
   for (const x of dataErr) errs.push("canary-native-kinds.json " + x);
   let got; try { got = breakFx() } catch (e) { for (const d of made) try { fs.rmSync(d, { recursive: true, force: true }) } catch (x) {} throw e }
   const fxBad = [];
@@ -707,6 +722,19 @@ test("原生檢查的程式檔不准有 U+2028／U+2029（JS 當換行、本檔�
 });
 test("canary-native-kinds.json 已有的項目寫死，只准往後加（#262 第六輪；第七輪起在載入金絲雀前檢查，見 PRE）", () => {
   assert.deepEqual(PRE.dataErr, []);
+});
+test("W229①：DATA_LOCK 判斷——PR 自己新增並寫鎖的項目，換回 main 版本檔（舊鎖）時不能判紅；main 上已有卻沒鎖、刪、改、讀不到 main 才紅", () => {
+  const sha = (x) => crypto.createHash("sha256").update(x).digest("hex"), h = (o) => sha(JSON.stringify(o)).slice(0, 16);
+  const a = { name: "a" }, b = { name: "b" }, c = { name: "c" };
+  assert.deepEqual(dataLockErrs([a, b], [h(a)], [a], sha), [], "guard-base 情境：main 版鎖 1 項、main 有 1 項、PR 加了第 2 項");
+  assert.deepEqual(dataLockErrs([a, b], [h(a), h(b)], [a], sha), [], "PR 版：同一支把新項目寫進鎖");
+  assert.deepEqual(dataLockErrs([], [], [], sha), [], "目前 main：空的");
+  assert.match(dataLockErrs([a, b], [h(a)], [a, b], sha).join(), /在 main 上已經有/, "main 上有第 2 項卻沒鎖");
+  assert.match(dataLockErrs([a, b], [h(a)], null, sha).join(), /讀不到 main/, "讀不到 main 照最嚴的算");
+  assert.deepEqual(dataLockErrs([], [h(a)], [a], sha), ["項目不准刪"]);
+  assert.match(dataLockErrs([c, b], [h(a)], [a], sha).join(), /第 1 項改了/, "改了已鎖的項目");
+  assert.match(dataLockErrs([b, a], [h(a), h(b)], [a, b], sha).join(), /第 1 項改了.*第 2 項改了/, "換順序");
+  assert.match(dataLockErrs([c, a, b], [h(a)], [a], sha).join(), /第 1 項改了/, "插在前面");
 });
 
 test("整支 canary-native.js 的壞樣本改法、輔助函式、執行流程都寫死，不准新增程式；新壞樣本只能加在 canary-native-kinds.json（W187，#262 第五輪）", () => {
