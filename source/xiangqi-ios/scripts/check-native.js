@@ -200,10 +200,15 @@ if (extHdr.length) pinBad.push("extension 的型別或 where 提到 XQLoopbackSe
 /* W112 #312 第五輪：① Swift 一律不准用 @_ 開頭的非公開屬性（@_implements 可以把 == 換成恆真，現在專案裡 0 處）；
    ② Outcome 鎖住：宣告只能是「enum Outcome {」（不能加 Int 之類的原始型別，Outcome(rawValue: 0) 就不用寫 .verified）、本體雜湊鎖住，
       專案裡不准自己宣告 init(rawValue:)；establish(completion:) 本體也鎖住。其餘繞法（typealias 再 extension 等）統一放 W263 改白名單或語法樹 */
-const atU = swiftDeep().filter((x) => /@_[A-Za-z]/.test(x.c)).map((x) => x.f);
+/* W112 #312 第六輪審查（iMac Claude 2，新代理人，swiftc 實測）：typealias XQO = XQLoopbackServer.Outcome 再寫 extension XQO: Strideable，
+   協定的預設 == 讓每個 case 都相等，不必自訂 == 也不必提 XQLoopbackServer。typealias 的右邊一律不准提到 XQLoopbackServer（現在專案裡 0 處）。
+   根本解（handle 改 if case .verified／switch，不再靠 ==）要動到既有壞樣本 vbMissing 寫死的原文，照 guard-base 拆成依序合併的 PR，放 W263 */
+const taBad = swiftDeep().filter((x) => /\btypealias\s+\w+\s*(<[^>]*>)?\s*=[^\n;]*\bXQLoopbackServer\b/.test(x.c)).map((x) => x.f);
+check(taBad.length === 0, "typealias 不准指到 XQLoopbackServer 或它裡面的型別（W112 第六輪：換個名字再 extension 加協定，用預設 == 換掉 Outcome 的比較）" + (taBad.length ? "：" + taBad.join("、") : ""));
+const atU = swiftDeep().filter((x) => /@\s*_[A-Za-z]/.test(x.c)).map((x) => x.f);   /* 第六輪：「@ _implements」（@ 後面空白）Swift 5 只出警告照樣編得過 */
 check(atU.length === 0, "Swift 不准用 @_ 開頭的非公開屬性（@_implements 等可以換掉 ==；W112 第五輪）" + (atU.length ? "：" + atU.join("、") : ""));
 const OC_PIN = "b5cb19c8435d1144", EST_PIN = "7cfdb2b86ec02fc6", EST_SIG = "func establish(completion: @escaping (Outcome) -> Void)";
-const ocHdr = srvCode.match(/\benum\s+Outcome\b[^{]*\{/g) || [], rawInit = swiftDeep().filter((x) => /\binit\s*[?!]?\s*\(\s*rawValue\b/.test(x.c)).map((x) => x.f);
+const ocHdr = srvCode.match(/\benum\s+Outcome\b[^{]*\{/g) || [], rawInit = swiftDeep().filter((x) => /\binit\s*[?!]?\s*(<[^>]*>)?\s*\(\s*rawValue\b/.test(x.c)).map((x) => x.f);
 check(ocHdr.length === 1 && /^enum\s+Outcome\s*\{$/.test(ocHdr[0]) && count(srvNC, "enum Outcome") === 1 && pinOf("enum Outcome") === OC_PIN
   && count(srvNC, EST_SIG) === 1 && count(srvCode, EST_SIG) === 1 && pinOf(EST_SIG) === EST_PIN && rawInit.length === 0,
   "Outcome 是鎖住的四種、沒有原始型別和 init(rawValue:)，establish 本體跟鎖住的一樣（W112 第五輪）" + (rawInit.length ? "：init(rawValue:) 在 " + rawInit.join("、") : ""));
