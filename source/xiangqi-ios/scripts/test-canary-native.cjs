@@ -753,7 +753,7 @@ test("#293 複審①②③：列過內容的資料夾照建包專案同步檔名
   const PUB = path.join(B, "ios", "App", "App", "public", "data"); fs.mkdirSync(PUB, { recursive: true });
   for (let i = 0; i < 200; i++) fs.writeFileSync(path.join(PUB, "f" + i + ".txt"), "x");
   fs.writeFileSync(path.join(PUB, "Hidden.swift"), "// 藏在 public 裡\n");
-  let r = runCanary(canary, ["--only", "port", "--against", B]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /public 裡有 \.swift/);
+  let r = runCanary(canary, ["--only", "port", "--against", B]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /不複製的 \.swift：ios\/App\/App\/public\//);
   fs.rmSync(path.join(PUB, "Hidden.swift"));
   const out = path.join(tmp("xq-cnout4-"), "r.json"); r = runCanary(canary, ["--only", "port", "--against", B, "--out", out]); assert.equal(r.status, 0, r.stdout + r.stderr);
   const rc = JSON.parse(fs.readFileSync(out, "utf8")), by = Object.fromEntries(rc.readSet.map((x) => [x.f, x]));
@@ -787,4 +787,37 @@ test("#293 第三輪（不擋）：建包專案裡檔變成資料夾不會當掉
   const out = path.join(tmp("xq-cnout5-"), "r.json"), r = runCanary(canary, ["--only", "port", "--against", B, "--out", out]);
   assert.equal(r.status, 2, r.stdout + r.stderr);
   const rc = JSON.parse(fs.readFileSync(out, "utf8")); assert.ok(!rc.why.includes(os.homedir()) && !/xq-canary-native-/.test(rc.why), rc.why);
+});
+
+test("#293 第四輪：讀檔掛鉤不遞迴（時限 5 秒照樣過）、換檔不複製打包產物且算大小、藏在不複製資料夾的 Swift 判 2、BuildInfo.swift 照常換、收據記建置號", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const fast = { ...process.env, XQ_CANARY_SUB_MS: "5000", XQ_CANARY_COPY_MAX: String(10 << 20) };
+  /* ① 掛上讀檔紀錄的 check-native 要在 5 秒內跑完（遞迴版要 7 秒以上，會被判卡住） */
+  let r = cp.spawnSync(process.execPath, [canary, "--only", "port"], { encoding: "utf8", env: fast }); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const B = path.join(tmp("xq-cnbuild4-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  /* ② 建包專案 ios/App/App 放 12 MB 的 .ipa（上限 10 MB）：不複製，只放空檔，照樣過 */
+  fs.writeFileSync(path.join(B, "ios", "App", "App", "App.ipa"), Buffer.alloc(12 << 20));
+  /* BuildInfo.swift（檔名 build 開頭）兩份都放：不能被當成打包產物跳過 */
+  for (const d of ["native/ios", "ios/App/App"]) fs.writeFileSync(path.join(B, ...d.split("/"), "BuildInfo.swift"), "// 版號\n");
+  const out = path.join(tmp("xq-cnout6-"), "r.json");
+  r = cp.spawnSync(process.execPath, [canary, "--only", "port", "--against", B, "--out", out], { encoding: "utf8", env: fast }); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const rc = JSON.parse(fs.readFileSync(out, "utf8")), by = Object.fromEntries(rc.readSet.map((x) => [x.f, x]));
+  const bi = by["source/xiangqi-ios/native/ios/BuildInfo.swift"]; assert.ok(bi && bi.checked === bi.there && bi.there !== "absent", "BuildInfo.swift 要換進副本檢查");
+  assert.ok(!rc.readSet.some((x) => /App\.ipa$/.test(x.f)), ".ipa 不比對、不換（只放同名空檔讓檔名清單一樣）"); assert.equal(rc.against.checkedCandidate, true);
+  assert.ok(rc.against.build && Array.isArray(rc.against.build.project), "收據要記建置號");
+  /* ② 對照組：同樣大小、但不是打包產物的檔，換進來會超過上限判 2 */
+  fs.writeFileSync(path.join(B, "ios", "App", "App", "Big.bin"), Buffer.alloc(12 << 20));
+  r = cp.spawnSync(process.execPath, [canary, "--only", "port", "--against", B], { encoding: "utf8", env: fast }); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /超過 10 MB/);
+  fs.rmSync(path.join(B, "ios", "App", "App", "Big.bin"));
+  /* ③ check-native 會走進 build-x（只跳過剛好叫 build 的），金絲雀不複製：裡面藏 Swift 要判 2 */
+  fs.mkdirSync(path.join(B, "ios", "App", "App", "build-x"), { recursive: true }); fs.writeFileSync(path.join(B, "ios", "App", "App", "build-x", "Evil.swift"), "// 藏起來\n");
+  r = runCanary(canary, ["--only", "port", "--against", B]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /不複製的 \.swift/);
+});
+
+test("#293 第四輪①：讀檔掛鉤裡 statSync、existsSync 各呼叫 2000 次，不遞迴、2 秒內跑完", () => {
+  const { READHOOK } = require("./canary-native.js"), D = tmp("xq-cnhook-"), H = path.join(D, "hook.js"), L = path.join(D, "log.json"), F = path.join(D, "a.txt");
+  fs.writeFileSync(H, READHOOK); fs.writeFileSync(F, "x"); fs.mkdirSync(path.join(D, "source", "xiangqi-ios"), { recursive: true });
+  const code = 'const fs=require("fs"),t=Date.now();for(let i=0;i<2000;i++){fs.statSync(process.argv[1]);fs.existsSync(process.argv[1]);fs.lstatSync(process.argv[1])}console.log(Date.now()-t)';
+  const r = cp.spawnSync(process.execPath, ["-r", H, "-e", code, F], { encoding: "utf8", timeout: 30000, env: { ...process.env, XQ_READ_ROOT: fs.realpathSync(D), XQ_READ_LOG: L } });
+  assert.equal(r.status, 0, r.stdout + r.stderr); assert.ok(+r.stdout.trim() < 2000, "花了 " + r.stdout.trim() + " ms");
 });

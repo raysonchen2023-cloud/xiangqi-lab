@@ -156,7 +156,9 @@ node scripts/canary-native.js [--against <建包專案>] --out <收據.json>
   - 同一路徑記最強的那種：先查存在、再列內容的資料夾，記成「列過內容」，建包專案多出或少掉的檔名都會同步進副本（#293 複審①）。子資料夾只建空的、只同步名字，check-native 再往下讀到什麼，下一輪照讀檔紀錄換。
   - 不複製的路徑（`ios/App/App/public`、`www`、`node_modules`（Capacitor 那兩支除外）、`Pods`、`DerivedData`、`build`）只記在收據的 `skipped`，不比、不換。建包專案的 `public` 裡有 `.swift` 就判測試不成立（#293 複審②）。
   - 給了 `--against`，卻有任何一項檢查的不是建包專案那一份，判測試不成立（結束代碼 2）。送審用的收據要看 `submittable`：完整跑完、有 `--against`、每一項都是建包專案的版本，才是 true（#293 複審③）。
-  - 收據裡的路徑，家目錄寫成 `~`，不寫使用者名稱。
+  - 收據裡的路徑，家目錄寫成 `~`，不寫使用者名稱；`against.build` 記建包專案 pbxproj 的版號和建置號。
+  - 從建包專案換檔也照不複製的規則：打包產物只放同名空檔、空資料夾（讓檔名清單一樣），真的換進來的檔算進 300 MB 上限（#293 第四輪②）。規則的最後一段是檔案時只看 `.ipa`，所以 `BuildInfo.swift` 這類檔名照常比對。
+  - check-native 掃 Swift 時只跳過剛好叫 `Pods`、`build`、`DerivedData`、`node_modules` 的資料夾，會走進 `output`、`dd`、`build-x`、`public` 等；這些金絲雀不複製，所以工作樹或建包專案的 `native/ios`、`ios/App/App` 底下，這類資料夾裡有 `.swift` 就判測試不成立（#293 第四輪③）。
   - 收據多三欄：`where`（在哪個資料夾跑、倉庫 HEAD、`source/xiangqi-ios` 有幾個未提交的改動）、`readSet`（每一項在工作樹 `here`、實際檢查的 `checked`、建包專案 `there` 的 sha256）、`against`（`worktreeDiff` 列出工作樹跟建包專案不一樣的項目；`checkedCandidate` 要是 true，表示每一項檢查的都是建包專案的版本）。check-native 讀的網頁檔（`07gc-native.js`、`01-board.js`）不在建包專案的同一位置，列在 `against.outside`，照網頁標籤核對。
   - 驗收報告寫收據的 `submittable`、`against.checkedCandidate` 和 `worktreeDiff`。這只涵蓋 check-native 讀到的檔（`readSet`）：check-native 沒讀的原生檔（例如多出一支沒被引用的 Swift，見 W246）不在比對範圍裡。
   - `submittable` 要 true 還得：兩支工具的雜湊跟 origin/main 一樣、`source/xiangqi-ios` 沒有未提交的改動、讀得到 HEAD。
