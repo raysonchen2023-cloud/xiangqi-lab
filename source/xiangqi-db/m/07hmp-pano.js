@@ -70,7 +70,9 @@ function hmpWings(P,v){hmpCss();P.dataset.hmp=v;P.classList.add("hmp-on");
   hmpFxSync(P)}
 function hmpUnwings(P){P.dataset.hmp="";P.classList.remove("hmp-on");P.querySelectorAll(":scope>.hmp-w").forEach(e=>e.remove());P._hmpI=0;P.style.left=""}
 /* 07z hmwSet（轉向、改視窗大小換寬版／原圖）在重掛走路角色之前呼叫：寬版＝收掉；原圖＝有長卷再打開 */
-function hmpSet(P,k){if(!P)return;let cl=false;try{cl=typeof hbIsCl==="function"&&hbIsCl()}catch(e){}const v=hmpVar(k,P._hmpWv,cl);if(v===(P.dataset.hmp||""))return;
+/* W232（11/28 iMac Claude 2 驗收）：iPad 橫向開首頁用 l1610 時 07z 傳進來的變體是空的，轉直向會退回 classic 白天長卷（中間卻是冬夜）。記下的是空的就當場向 07w7 取真正的季節／夜景變體 */
+function hmpWvOf(P){return P&&P._hmpWv||(typeof sw7HomeWx==="function"?sw7HomeWx()||"":"")}
+function hmpSet(P,k){if(!P)return;let cl=false;try{cl=typeof hbIsCl==="function"&&hbIsCl()}catch(e){}const v=hmpVar(k,hmpWvOf(P),cl);if(v===(P.dataset.hmp||""))return;
   if(v){hmpWings(P,v);P._hmpI=HMP_LAST}else hmpUnwings(P);hmpPlace(P);try{hmpLabels(P)}catch(e){}hmpNavUpd(P)}
 /* 07z homeMap 傳給 07x zmPage：放大後可以拖到左右兩屏 */
 function hmpZoomOpt(P){return{ext:()=>{if(!hmpOn(P))return null;const w=P.offsetWidth;return{l:w,r:w}}}}
