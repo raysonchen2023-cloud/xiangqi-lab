@@ -42,16 +42,20 @@ if(typeof SHW_EXITS!=="undefined"&&SHW_EXITS&&!("study" in SHW_EXITS))SHW_EXITS.
    經典版、原圖版共用同一套座標（直式原本兩張圖構圖不同、各自一套；橫式統一成一套）；夜景沒有橫式圖＝照舊原圖。座標都是橫式圖像素：
    spots 入口（格式同 MZ_SPOTS，錨點是點選範圍上緣中間，對齊照原本）、cells 亮格 12 格、plum 消寒圖畫心、yu 輿圖畫心（原本 13 站照比例放進來）、
    smoke 修為小三足鼎口（爐煙）、dot 園子棋友新信朱點。新圖沒有香爐和秘境那件：修為＝多寶格第一排的小三足鼎、秘境棋友＝多寶格右下的太湖石擺件。
+   W197（11/27 外部唯讀審核第 10 項；11/29 iMac Claude 1，hspass 照推薦）：這兩件同時也是亮格第 3、12 格的器物，原本熱區整塊蓋在器物上，點格子中央只開功能、看不到器物說明。
+   改成熱區不蓋格子中央：修為從櫃頂（300）往下到鼎口上方（390，還包著爐煙 384），標籤從上緣往下長在鼎的上面；秘境棋友移到第 12 格下緣（848～882，櫃門上緣），標籤以上緣為中心；
+   格子中央交給 07w6 跳器物說明。錨點在上緣、對齊方式跟直向一樣（test-scene-wide-study.js 的規矩）。
+   爐煙照舊從鼎口冒（smoke），熱區高度變了，煙的高度照原本熱區的高（smokeH＝107，原本 379～486）換算，煙不會變短。
    書齋牆在 3D 舞台下面，不是整頁場景：橫向用橫式圖時滿寬、照圖原本的高、往下捲（跟直向回饋 885 同一套），不用 07fl 的 cover 填滿；
    選圖照整個畫面量（07sw scwPre 的量法：圖框當成在最上面），不照牆實際的位置量——iPad 直拿時舞台下面剩的空間比較寬，照實際位置量會在直向誤換成橫式圖（見 mzScwSync）。
    這一頁沒有走路角色（MZ_WALK_ON＝false），不給路網；07w6 物件說明在橫式圖上改用 wide 那份座標（W165：亮格 12 件器物；其他物件橫式還沒量，橫放時點不出說明） */
 const MZ_L={W:2560,H:1600,
-  spots:[["mzZhen",115,883,678,1254,"珍品",397,883,"m"],["mzBoard",947,952,1147,1062,"棋盤",1047,952,"a"],["mzSecret",568,717,671,845,"秘境棋友",619,717,"m"],["mzKifu",1157,942,1313,1070,"棋譜",1235,942,"m"],
+  spots:[["mzZhen",115,883,678,1254,"珍品",397,883,"m"],["mzBoard",947,952,1147,1062,"棋盤",1047,952,"a"],["mzSecret",568,848,671,882,"秘境棋友",619,848,"m"],["mzKifu",1157,942,1313,1070,"棋譜",1235,942,"m"],
     ["mzXh",1157,77,1395,819,"消寒圖",1276,77,"m"],["mzYu",1608,102,2419,538,"輿圖",2013,102,"m"],["mzRank",1800,594,2248,760,"官階",2024,594,"m"],["mzSeal",768,942,955,1062,"千秋印譜",861,942,"a"],
-    ["mzXp",422,379,520,486,"修為",471,379,"b"],["mzLetter",1331,952,1462,1062,"園子棋友",1396,952,"a"],["mzCodex",1498,883,1651,1070,"千秋大百科",1574,883,"b"],["mzJar",1677,916,1792,1062,"棋罐",1734,916,"a"],
+    ["mzXp",422,300,520,390,"修為",471,300,"b"],["mzLetter",1331,952,1462,1062,"園子棋友",1396,952,"a"],["mzCodex",1498,883,1651,1070,"千秋大百科",1574,883,"b"],["mzJar",1677,916,1792,1062,"棋罐",1734,916,"a"],
     ["mzBox",1836,952,1920,1055,"提示棋",1878,952,"b"],["mzHist",1966,960,2086,1062,"棋史卡",2026,960,"m"]],
   cells:[[120,333,256,499],[261,333,402,499],[402,333,543,499],[543,333,684,499],[120,504,256,671],[261,504,402,671],[402,504,543,671],[543,504,684,671],[120,676,256,845],[261,676,402,845],[402,676,543,845],[543,676,684,845]],
-  plum:[1183,218,1370,768],yu:[1638,128,2386,512],smoke:[468,384],dot:[1434,968]};
+  plum:[1183,218,1370,768],yu:[1638,128,2386,512],smoke:[468,384],smokeH:107,dot:[1434,968]};
 if(typeof SCW!=="undefined"){const e={ready:true,f:"studymap/study_day_classic_l1610",w:2560,h:1600,safe:{l:.12,r:.12,t:.05,b:.10},fx:{mz:MZ_L}};
   SCW["studymap/study_day_classic"]=e;SCW["studymap/study_day"]=Object.assign({},e,{f:"studymap/study_day_l1610"})}
 /* 點畫裡的東西看說明（07w6 sciPage）：亮格 12 件器物照格子順序（上排左到右、中排、下排） */
@@ -117,7 +121,7 @@ function mzSealOpen(){if(typeof sealBook==="function")return sealBook();if(typeo
 /* 這一頁現在用哪一套座標：l＝橫式圖（MZ_L），不然照原圖（cells＝原圖的亮格：經典版另外量的 MZ_CELLS_CL 或 MZ_CELLS） */
 const MZ_YU_BOX=[668,64,896,219];   /* 原圖輿圖畫心（MZ_YU 13 站在這一框裡） */
 function mzGeo(l,cells){if(l){const[a,b,c,d]=MZ_L.yu,[A,B,C,D]=MZ_YU_BOX,k=(c-a)/(C-A);
-    return{W:MZ_L.W,H:MZ_L.H,cells:MZ_L.cells,spots:MZ_L.spots,plum:MZ_L.plum,yu:MZ_YU.map(([x,y])=>[+(a+(x-A)*k).toFixed(1),+(b+(y-B)*(d-b)/(D-B)).toFixed(1)]),yuK:k,smoke:MZ_L.smoke,dot:MZ_L.dot}}
+    return{W:MZ_L.W,H:MZ_L.H,cells:MZ_L.cells,spots:MZ_L.spots,plum:MZ_L.plum,smokeH:MZ_L.smokeH,yu:MZ_YU.map(([x,y])=>[+(a+(x-A)*k).toFixed(1),+(b+(y-B)*(d-b)/(D-B)).toFixed(1)]),yuK:k,smoke:MZ_L.smoke,dot:MZ_L.dot}}
   return{W:MZ_W,H:MZ_H,cells,spots:MZ_SPOTS,plum:null,yu:MZ_YU,yuK:1,smoke:null,dot:null}}
 /* W107-L：書齋牆的選圖照整個畫面量（07sw scwMeasure 不給圖框＝當成在最上面），要換就原地換（07sw scwSet，換完 apply 重畫疊圖）；
    回 "wait"＝剛換、等圖載好、"l1610"＝用橫式圖、null＝原圖（交回 07fl／07t3 照原本排） */
@@ -167,7 +171,7 @@ function mzWall(v){const pad=v.querySelector(".pad"),me2=pad&&pad.querySelector(
       if(b)b.insertAdjacentHTML("beforeend",G.dot&&sp?`<i class="mz-dot" aria-hidden="true" style="right:auto;top:${pc(G.dot[1]-sp[2],sp[4]-sp[2])};left:${pc(G.dot[0]-sp[1],sp[3]-sp[1])};margin:-5px 0 0 -5px"></i>`:'<i class="mz-dot" aria-hidden="true"></i>')}
     {const b=W.querySelector("#mzRank");if(b&&C.rank){b.insertAdjacentHTML("beforeend",`<span class="mz-rank">${esc(C.rank)}</span>`);b.querySelector(".mz-lb").remove();b.setAttribute("aria-label","官階 "+C.rank)}}
     {const b=W.querySelector("#mzXp"),sp=G.spots.find(x=>x[0]==="mzXp");if(b&&C.xp){const at=G.smoke&&sp?`left:${pc(G.smoke[0]-sp[1],sp[3]-sp[1])};bottom:${pc(sp[4]-G.smoke[1],sp[4]-sp[2])}`:"left:50%;bottom:62%";
-      b.insertAdjacentHTML("afterbegin",`<i class="mz-smoke" style="${at};height:${Math.min(160,30+(+C.xp)*6)}%"></i>`)}}
+      b.insertAdjacentHTML("afterbegin",`<i class="mz-smoke" style="${at};height:${(Math.min(160,30+(+C.xp)*6)*(G.smokeH&&sp?G.smokeH/(sp[4]-sp[2]):1)).toFixed(1)}%"></i>`)}}
     if(typeof sealGoldN==="function")lbl("mzSeal",`金印 ${sealGoldN()}／13`);
     /* 點了＝按原本那一顆；角色走過去、轉身揮手，收滿的那一類歡呼 */
     W.querySelectorAll(".mz-hs").forEach(b=>b.onclick=()=>{vibrate(5);if(!document.body.classList.contains("shw-on")){const r=b.getBoundingClientRect(),x=(r.left+r.width/2)/innerWidth;try{mzAct(full[b.id]?"cheer":"wave",x<.4?-1:x>.6?1:0)}catch(e){}}
