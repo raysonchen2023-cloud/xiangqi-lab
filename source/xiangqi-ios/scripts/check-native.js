@@ -191,7 +191,7 @@ for (const [sig, h] of Object.entries(PINS)) {
   if (pinOf(sig) !== h) pinBad.push(n + "（內容改過了）");
 }
 const swiftAll = [SRC, APP].flatMap((d) => fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith(".swift")).map((f) => ({ f: path.relative(HERE, path.join(d, f)), c: swiftCode(rd(path.join(d, f)), f) })) : []);
-const extAt = swiftAll.filter((x) => /\bextension\s+XQLoopbackServer\b/.test(x.c)).map((x) => x.f);
+const extAt = swiftDeep().filter((x) => /\bextension\s+XQLoopbackServer\b/.test(x.c.replace(/\bextension\s+XQLoopbackServer\s*\{\s*\}/g, ""))).map((x) => x.f);   /* W112 #312 第四輪審查：只看第一層時，深層檔（例如 native/ios-widget）可以用 extension 的成員型別 XQFlag 蓋掉檔案層那個，verifyNow 就恆真；改成往下掃到底 */
 if (extAt.length) pinBad.push("extension XQLoopbackServer（" + extAt.join("、") + "）");
 /* #144 第二輪審查（Windows Claude 1，新代理人）：斷詞跟 Swift 對字串邊界的認定只要差一點（例如同一行收尾的 #"""x"#、反引號 `false`）就能騙過鎖。
    這些寫法專案現在都用不到，所以「看不懂就拒絕」：多行字串 """、反引號、#/ 正規式、原始字串開頭（前面不是引號的 #"；"#" 這種字元常值不算，
@@ -207,13 +207,20 @@ if (extAt.length) pinBad.push("extension XQLoopbackServer（" + extAt.join("、"
   /* #150 第三輪複審：U+FEFF 這類看不見的格式字元，pinOf 的 \s 會把它去掉，Swift 卻把它當識別字的一部分（pass<FEFF>ed 跟 passed 是兩個名字，雜湊卻一樣）；
      零寬字元、軟連字號同理。跟特殊換行字元一起，整份原文直接拒絕（不改雜湊算法，PINS 不用重算） */
   const ODD_NL = /[\u2028\u2029\u0085\u000B\u000C\uFEFF\u200B-\u200F\u2060-\u2064\u00AD\u0000-\u0008\u000E-\u001F\u007F\u202A-\u202E\u2066-\u206F]/;   /* 第五輪：雙向控制字元（U+202A～202E、U+2066～206F）也一律不行 */   /* 第四輪複審順手建議：NUL 和其他 C0 控制字元（tab、換行、CR 以外）也一律不行；單獨的 CR 已被 rd() 換成換行 */   /* 第七輪審查：U+2028 這類字元 JS 跟 Swift 對「一行」的認定不同，一律不行；第八輪建議：整份原文直接檢查，不經過豁免（單獨的 \r 已被 rd() 換成換行，不用列） */
-  for (const f of [...swWalk(SRC), ...swWalk(APP)]) {
+  /* W112 #312 第四輪審查：原本只掃 native/ios、ios/App/App，深層檔（例如 ios/App/XQTodayWidget/）用 #if compiler(<1) 加 \('/*') 就能把後面的 == 藏起來。
+     改成：先照原本那行收 native/ios、ios/App/App（子條件改壞清單逐字鎖著這行），再把整個 ios/、native/ 往下掃到底、前面沒收到的補進來（跟 swiftDeep 同範圍） */
+  const oddFiles = [];
+  for (const f of [...swWalk(SRC), ...swWalk(APP)]) oddFiles.push(f);
+  const oddFirst = new Set([...swWalk(SRC), ...swWalk(APP)]);
+  for (const f of [...swWalk(path.join(HERE, "ios")), ...swWalk(path.join(HERE, "native"))]) if (!oddFirst.has(f)) oddFiles.push(f);
+  for (const f of oddFiles) {
     const raw = rd(f), code = raw.split("\n").filter((l) => !(/^\s*\/\//.test(l) && !l.includes("*/"))).join("\n");   /* #144 第六輪審查：在 /＊ … ＊/ 裡、以 // 開頭又含 ＊/ 的行，＊/ 後面是真程式，不能豁免；第七輪：用 includes 不用正規式的「.」（「.」不比對 U+2028／U+2029） */
     const odd = ODD.filter(([re]) => re.test(code)).map(([, n]) => n);
     /* #150 複審（iMac Claude 2，新代理人）：上一版只在行首找 #if、條件裡從 ／＊ 砍到行尾，兩種都繞得過（「#if DEBUG ／＊ x ＊／ && compiler(>=99)」、行中間的「／＊ ＊／ #if compiler(>=99)」）。
        改成：原文任何位置的 #if／#elseif 都抓，條件裡有 ／＊ 一律拒絕；斷詞後的程式碼（註解、字串都拿掉了）再找一次 #if，條件要在白名單裡 */
     for (const m of code.matchAll(/#(?:if|elseif)\b([^\n]*)/g)) { if (m[1].includes("/*")) { odd.push("條件編譯的條件裡有區塊註解"); break } const cond = m[1].replace(/\/\/.*$/, "").trim(); if (!IF_OK.test(cond)) { odd.push("條件編譯 #if " + cond); break } }
-    const n0 = bad.length, tok = swiftCode(raw, path.basename(f)); bad.length = n0;   /* 只拿斷詞結果，錯誤由 swiftAll 那邊回報，這裡不重複 */
+    const n0 = bad.length, tok = swiftCode(raw, path.basename(f)), tokErr = bad.slice(n0); bad.length = n0;   /* 只拿斷詞結果，第一層的錯誤由 swiftAll 那邊回報，這裡不重複 */
+    if (tokErr.length && path.dirname(f) !== SRC && path.dirname(f) !== APP) odd.push("斷詞出錯（" + tokErr[0].replace(/^[^：]*：?/, "").slice(0, 40) + "）");   /* W112 #312 第四輪審查：深層檔沒有別處回報斷詞錯誤（swiftDeep 用 keep 模式不回報），看不懂就整份判失敗 */
     for (const m of tok.matchAll(/#(?:if|elseif)\b([^\n]*)/g)) { const cond = m[1].trim(); if (!IF_OK.test(cond)) { odd.push("條件編譯 #if " + cond + "（斷詞後）"); break } }
     /* #150 複審：Swift 沒有字元常值，單引號不會出現在程式碼裡；但在不成立的 #if 分支裡，Swift 把字串內插裡的 ' 當成成對的引號，斷詞卻當普通字元，兩邊對字串邊界的認定不同。斷詞後還看得到 ' 就拒絕 */
     if (tok.includes("'")) odd.push("單引號（斷詞後的程式碼裡）");
@@ -323,6 +330,11 @@ function pbxParse(src) {
 for (const [n, re] of [["verifyNow", /\bfunc\s+verifyNow\b/g], ["issueChallenge", /\bfunc\s+issueChallenge\b/g], ["randomHex", /\bfunc\s+randomHex\b/g]]) if ((srvCode.match(re) || []).length !== 1) pinBad.push(n + "（宣告不只一次）");
 const flagDecl = swiftAll.filter((x) => x.f.startsWith("native")).reduce((t, x) => t + (x.c.match(/\b(class|struct|enum|actor|protocol|typealias)\s+XQFlag\b/g) || []).length, 0);
 if (flagDecl !== 1) pinBad.push("XQFlag（整個專案要剛好宣告一次，現在 " + flagDecl + " 次）");
+/* W112 #312 第四輪審查：上面只數 native/ios 第一層，深層檔（native/ios-widget、ios/App/XQTodayWidget/…）的 extension 成員型別、typealias XQFlag 數不到。
+   另外往下掃到底：上面數過的 native/ios 第一層、以及跟它逐字一樣的 ios/App/App/XQLoopbackServer.swift 以外，任何檔都不准宣告 XQFlag（含 associatedtype） */
+const flagN = (x) => (x.c.match(/\b(class|struct|enum|actor|protocol|typealias|associatedtype)\s+XQFlag\b/g) || []).length;
+const flagDeep = swiftDeep().filter((x) => !/^native\/ios\/[^/]+$/.test(x.f) && x.f !== "ios/App/App/XQLoopbackServer.swift" && flagN(x) > 0).map((x) => x.f);
+if (flagDeep.length) pinBad.push("XQFlag（XQLoopbackServer.swift 以外不准宣告：" + flagDeep.join("、") + "）");
 check(pinBad.length === 0, "verifyNow 真的去問 whoami、比對這題的答案才回通過（verifyNow、issueChallenge、randomHex、XQFlag 跟鎖住的版本一樣）" + (pinBad.length ? "：" + pinBad.join("、") + "。如果是刻意改這四段，要在計分規則 PR 裡一起更新 check-native.js 的 PINS" : ""));
 const sl = body(srvCode, "private func startListening(") || "";
 check(/if exact == \.inUse \{\s*return \.inUse\s*\}/.test(sl), "位址被占用時不改綁萬用位址");
@@ -358,7 +370,7 @@ check(count(vcCode, "phase = .running") === 1 && vb.includes("phase = .running")
     "handle 只由 runCheck 收到 establish 的結果時呼叫一次（self.handle(outcome)），outcome 沒有被換掉（W112）");
 }
 /* W112 #312 第三輪：ios/、native/ 底下往下掃到底的全部 Swift（不含 node_modules、Pods、build、DerivedData），檢查碼（去掉註解、字串內容保留）；符號連結的 Swift 一律記成違規 */
-let SWIFT_DEEP = null;
+var SWIFT_DEEP = null;   /* W112 #312 第四輪：前面的 extAt、ODD 也會叫 swiftDeep()，用 var 免得在這行之前叫到時出錯 */
 function swiftDeep() {
   if (SWIFT_DEEP) return SWIFT_DEEP;
   const out = [];
@@ -438,11 +450,11 @@ function swiftDeep() {
       const before = code.slice(Math.max(0, m.index - 12), m.index), after = code.slice(m.index + 16);
       const ok = (isSrv && /\bfinal\s+class\s+$/.test(before) && /^\s*\{/.test(after)) || (isSrv && /=\s*$/.test(before) && /^\s*\(\s*\)/.test(after)) ||
         /^\s*\.\s*(?:shared|Outcome|port|host|whoamiPath|randomHex)\b/.test(after) ||
-        (/\bextension\s+$/.test(before) && /^\s*\{/.test(after));   /* 普通的 extension XQLoopbackServer { 只能加東西、改不了既有方法（runCheck、handle 都寫死了；extension 裡自訂 == 由上面運算子那條擋）；#293 第五輪的既有測試也用這個寫法 */
+        (/\bextension\s+$/.test(before) && /^\s*\{\s*\}/.test(after));   /* W112 #312 第四輪審查：拿掉 extension XQLoopbackServer { 的放行，只剩大括號裡什麼都沒有的 extension XQLoopbackServer {}（加不了任何成員；#293 第五輪的既有測試用這個寫法）（extension 的成員型別能遮蔽 XQFlag）；#293 第五輪那支既有測試只比對金絲雀和直接跑一致，不靠這個放行 */
       if (!ok) nameBad.push(f + "：…" + (before + "XQLoopbackServer" + after.slice(0, 16)).replace(/\s+/g, " ") + "…");
     }
   }
-  check(nameBad.length === 0, "XQLoopbackServer 這個字只出現在已知的寫法（宣告、= XQLoopbackServer()、extension XQLoopbackServer {、後面接 .shared／.Outcome／.port／.host／.whoamiPath／.randomHex；W112 第三輪：擋 tuple、typealias 遮蔽）" + (nameBad.length ? "：" + nameBad.slice(0, 3).join("｜") : ""));
+  check(nameBad.length === 0, "XQLoopbackServer 這個字只出現在已知的寫法（宣告、= XQLoopbackServer()、空的 extension XQLoopbackServer {}、後面接 .shared／.Outcome／.port／.host／.whoamiPath／.randomHex；W112 第三輪：擋 tuple、typealias 遮蔽）" + (nameBad.length ? "：" + nameBad.slice(0, 3).join("｜") : ""));
 }
 check(!/\.load\(URLRequest|loadFileURL|\.load\(\s*req/.test(vcCode), "畫面沒有其他直接載入網頁的地方");
 check(!/\b0\.5\b/.test(vcCode), "沒有 0.5 秒的重跳");
