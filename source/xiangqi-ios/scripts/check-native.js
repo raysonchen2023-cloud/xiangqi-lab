@@ -205,10 +205,17 @@ if (extHdr.length) pinBad.push("extension 的型別或 where 提到 XQLoopbackSe
    根本解（handle 改 if case .verified／switch，不再靠 ==）要動到既有壞樣本 vbMissing 寫死的原文，照 guard-base 拆成依序合併的 PR，放 W263 */
 const taBad = swiftDeep().filter((x) => /\btypealias\s+\w+\s*(<[^>]*>)?\s*=[^\n;]*\bXQLoopbackServer\b/.test(x.c)).map((x) => x.f);
 check(taBad.length === 0, "typealias 不准指到 XQLoopbackServer 或它裡面的型別（W112 第六輪：換個名字再 extension 加協定，用預設 == 換掉 Outcome 的比較）" + (taBad.length ? "：" + taBad.join("、") : ""));
+/* W112 #312 第七輪審查（iMac Claude 2，新代理人）：typealias 換行寫、巢狀泛型 <T: Sequence<Int>> 都躲得過單行正規式。不再補正規式，改數次數：
+   去掉註解後，「XQLoopbackServer.Outcome」（點前後可以有空白、換行）只准出現在兩份畫面檔各 3 次（handle 的參數、case error、texts(for:)），其他 Swift 一律 0 次。
+   要命名 Outcome 只能經過這個寫法（extension 本身、typealias XQLoopbackServer 再接 .Outcome 都另外有檢查），所以換行、巢狀、串接都躲不掉 */
+const OC_WANT = { "native/ios/XQBridgeViewController.swift": 3, "ios/App/App/XQBridgeViewController.swift": 3 };
+const ocCount = swiftDeep().map((x) => ({ f: x.f, n: (x.c.match(/\bXQLoopbackServer\s*\.\s*Outcome\b/g) || []).length })).filter((x) => x.n !== (OC_WANT[x.f] || 0));
+const ocMissing = Object.keys(OC_WANT).filter((k) => !swiftDeep().some((x) => x.f === k));
+check(ocCount.length === 0 && ocMissing.length === 0, "XQLoopbackServer.Outcome 只出現在兩份畫面檔各 3 次（W112 第七輪：換個名字再加協定，用預設 == 換掉比較）" + (ocCount.length || ocMissing.length ? "：" + ocCount.map((x) => x.f + " " + x.n + " 次").concat(ocMissing.map((k) => k + " 找不到")).join("、") : ""));
 const atU = swiftDeep().filter((x) => /@\s*_[A-Za-z]/.test(x.c)).map((x) => x.f);   /* 第六輪：「@ _implements」（@ 後面空白）Swift 5 只出警告照樣編得過 */
 check(atU.length === 0, "Swift 不准用 @_ 開頭的非公開屬性（@_implements 等可以換掉 ==；W112 第五輪）" + (atU.length ? "：" + atU.join("、") : ""));
 const OC_PIN = "b5cb19c8435d1144", EST_PIN = "7cfdb2b86ec02fc6", EST_SIG = "func establish(completion: @escaping (Outcome) -> Void)";
-const ocHdr = srvCode.match(/\benum\s+Outcome\b[^{]*\{/g) || [], rawInit = swiftDeep().filter((x) => /\binit\s*[?!]?\s*(<[^>]*>)?\s*\(\s*rawValue\b/.test(x.c)).map((x) => x.f);
+const ocHdr = srvCode.match(/\benum\s+Outcome\b[^{]*\{/g) || [], rawInit = swiftDeep().filter((x) => /\binit\b[^(]*\(\s*rawValue\b/.test(x.c)).map((x) => x.f);
 check(ocHdr.length === 1 && /^enum\s+Outcome\s*\{$/.test(ocHdr[0]) && count(srvNC, "enum Outcome") === 1 && pinOf("enum Outcome") === OC_PIN
   && count(srvNC, EST_SIG) === 1 && count(srvCode, EST_SIG) === 1 && pinOf(EST_SIG) === EST_PIN && rawInit.length === 0,
   "Outcome 是鎖住的四種、沒有原始型別和 init(rawValue:)，establish 本體跟鎖住的一樣（W112 第五輪）" + (rawInit.length ? "：init(rawValue:) 在 " + rawInit.join("、") : ""));
