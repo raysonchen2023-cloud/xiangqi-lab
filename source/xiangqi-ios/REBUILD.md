@@ -156,6 +156,7 @@ node scripts/canary-native.js [--against <建包專案>] --out <收據.json>
   - 同一路徑記最強的那種：先查存在、再列內容的資料夾，記成「列過內容」，建包專案多出或少掉的檔名都會同步進副本（#293 複審①）。子資料夾只建空的、只同步名字，check-native 再往下讀到什麼，下一輪照讀檔紀錄換。
   - 不複製的路徑（`ios/App/App/public`、`www`、`node_modules`（Capacitor 那兩支除外）、`Pods`、`DerivedData`、`build`）只記在收據的 `skipped`，不比、不換。建包專案的 `public` 裡有 `.swift` 就判測試不成立（#293 複審②）。
   - 給了 `--against`，卻有任何一項檢查的不是建包專案那一份，判測試不成立（結束代碼 2）。送審用的收據要看 `submittable`：完整跑完、有 `--against`、每一項都是建包專案的版本，才是 true（#293 複審③）。
+  - W249：`submittable` 由純函式 `submittableOf` 判斷，條件是完整跑完、有 `--against`、每一項都檢查建包專案那一份、兩支工具雜湊等於 origin/main、沒有未提交的改動（`source/xiangqi-ios` 加上 check-native 讀的兩支網頁檔）、讀得到 HEAD，缺一就是 false。換檔最多 32 輪（每輪往下一層），巢狀深的原生碼也換得完。
   - 收據裡的路徑，家目錄寫成 `~`，不寫使用者名稱；`against.build` 記建包專案 pbxproj 的版號和建置號。
   - 從建包專案換檔也照不複製的規則：打包產物只放同名空檔、空資料夾（讓檔名清單一樣），真的換進來的檔算進 300 MB 上限（#293 第四輪②）。規則的最後一段是檔案時只看 `.ipa`，所以 `BuildInfo.swift` 這類檔名照常比對。
   - check-native 掃 Swift 時只跳過剛好叫 `Pods`、`build`、`DerivedData`、`node_modules` 的資料夾，會走進 `output`、`dd`、`build-x`、`public` 等；這些金絲雀不複製，所以工作樹或建包專案的 `native/ios`、`ios/App/App` 底下，這類資料夾裡有 `.swift` 就判測試不成立（#293 第四輪③）。
