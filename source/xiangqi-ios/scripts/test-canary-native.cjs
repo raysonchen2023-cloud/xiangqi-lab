@@ -570,25 +570,34 @@ function breakFx() {
     return JSON.parse(fs.readFileSync(out, "utf8"));
   } finally { sweep() }
 }
-/* W229①（#307 第二輪審查改法）：guard-base 會把本檔換回 main 版、kinds.json 卻用 PR 的。所以「PR 自己新增、同時寫進 DATA_LOCK」的項目，
-   在 main 版本檔看來是「比 DATA_LOCK 多」，不能判紅，不然以後新增資料壞樣本的 PR 永遠過不了 guard-base。
-   判紅的只有：刪項目、改或換順序已鎖的項目、main（跟 merge-base 比）上已經有卻還沒寫進 DATA_LOCK 的項目。
-   讀不到 main 那份（沒有 git、沒有 origin/main）就照最嚴的算：比 DATA_LOCK 多就紅 */
-function dataLockErrs(list, lock, mainList, sha) {
-  const e = [];
+/* W229①（#307 第三輪審查改法）：用「正在跑的本檔」跟 HEAD 那一份比，分出三種情況：
+   - verify：兩份相同（PR 自己那一份在跑）。kinds.json 的項目要全部寫進 DATA_LOCK，一項都不准多；
+   - guard：兩份不同（guard-base 把本檔換回 main 版，kinds.json 照樣用 PR 的）。比 main 版鎖多出來的項目，要在 HEAD（PR）那一份的 DATA_LOCK 裡、而且雜湊相同才放行；
+   - strict：讀不到 HEAD 那一份，照最嚴的算，跟 verify 一樣。
+   不論哪一種，都不准刪項目、不准改或換順序已鎖的項目。
+   第二輪那版「跟 main 比」在 verify 會放過「新增卻沒寫鎖」，合併後之後每支 PR 都紅，補鎖又被 guard-base 擋，所以改掉 */
+function parseLock(text) { const m = /\nconst DATA_LOCK = (\[[^\]\n]*\]);/.exec(String(text)); if (!m) return null; try { const v = JSON.parse(m[1]); return Array.isArray(v) && v.every((x) => typeof x === "string") ? v : null } catch (e) { return null } }
+function dataLockErrs(list, lock, m, sha) {
   if (list.length < lock.length) return ["項目不准刪"];
-  lock.forEach((h, i) => { if (sha(JSON.stringify(list[i])).slice(0, 16) !== h) e.push("第 " + (i + 1) + " 項改了或順序換了") });
-  const base = Array.isArray(mainList) ? mainList.length : list.length;
-  const miss = Math.min(base, list.length) - lock.length;
-  if (miss > 0) e.push("有 " + miss + " 項" + (Array.isArray(mainList) ? "在 main 上已經有，" : "（讀不到 main 那份，照最嚴的算）") + "還沒寫進 DATA_LOCK（W229：新的資料壞樣本要同一支 PR 把雜湊寫進 DATA_LOCK）");
+  const e = [], hh = (o) => sha(JSON.stringify(o)).slice(0, 16);
+  lock.forEach((h, i) => { if (hh(list[i]) !== h) e.push("第 " + (i + 1) + " 項改了或順序換了") });
+  if (list.length === lock.length) return e;
+  if (m && m.mode === "guard") { for (let i = lock.length; i < list.length; i++) if (!m.headLock || m.headLock[i] !== hh(list[i])) e.push("第 " + (i + 1) + " 項在 PR 的 DATA_LOCK 裡也沒有（W229：新的資料壞樣本要同一支 PR 寫進 DATA_LOCK）") }
+  else e.push("有 " + (list.length - lock.length) + " 項還沒寫進 DATA_LOCK" + (m && m.mode === "verify" ? "" : "（讀不到 HEAD 那一份，照最嚴的算）") + "（W229：新的資料壞樣本要同一支 PR 把雜湊寫進 DATA_LOCK）");
   return e;
 }
-function mainKinds() {
-  const env = { ...process.env }; for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY"]) delete env[k];   /* 在 git hook 裡跑時，照樣讀本檔所在的倉庫 */
-  const g = (...a) => { const r = cp.spawnSync("git", ["-C", HERE, ...a], { encoding: "utf8", maxBuffer: 64e6, env }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout };
-  /* 讀到了就放進環境變數傳給子行程：反證測試把倉庫複製到沒有 git 的暫存資料夾再跑本檔，副本要沿用主行程讀到的 main 那份（#307 guard-base 模擬抓到） */
-  try { const mb = g("merge-base", "origin/main", "HEAD").trim(); const v = JSON.parse(g("show", mb + ":./canary-native-kinds.json")); if (!Array.isArray(v)) return null; process.env.XQ_W229_MAIN_KINDS = JSON.stringify(v); return v } catch (e) {}
-  try { const v = JSON.parse(process.env.XQ_W229_MAIN_KINDS || "null"); return Array.isArray(v) ? v : null } catch (e) { return null }
+/* 讀 git 判斷是哪一種。讀到了就連同「本檔內容的雜湊」放進環境變數，給反證測試在沒有 git 的副本裡跑的子行程用；
+   子行程只在讀不到 git、而且雜湊對得上自己的內容時才採用（#307 第三輪不擋的第 2 點：不讓隨便設的值生效） */
+function lockMode(selfText, sha) {
+  const of = sha(selfText).slice(0, 16), env = { ...process.env };
+  for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY"]) delete env[k];   /* 在 git hook 裡跑時，照樣讀本檔所在的倉庫 */
+  const r = cp.spawnSync("git", ["-C", HERE, "show", "HEAD:./" + path.basename(__filename)], { encoding: "utf8", maxBuffer: 64e6, env });
+  if (r.status === 0) {
+    const m = r.stdout === selfText ? { mode: "verify", headLock: null } : (parseLock(r.stdout) ? { mode: "guard", headLock: parseLock(r.stdout) } : { mode: "strict", headLock: null });
+    process.env.XQ_W229_LOCKMODE = JSON.stringify({ of, ...m }); return m;
+  }
+  try { const v = JSON.parse(process.env.XQ_W229_LOCKMODE || "null"); if (v && v.of === of && (v.mode === "verify" || v.mode === "guard")) return { mode: v.mode, headLock: Array.isArray(v.headLock) ? v.headLock : null } } catch (e) {}
+  return { mode: "strict", headLock: null };
 }
 const PRE = (() => {
   const sha = (x) => crypto.createHash("sha256").update(x).digest("hex"), errs = [], KJ = path.join(HERE, "canary-native-kinds.json");
@@ -602,7 +611,7 @@ const PRE = (() => {
   for (const k of Object.keys(now.segs)) if (!(k in BREAK_SEGS)) errs.push("canary-native.js 多了一段程式：" + k);
   const dataErr = []; let list = null;
   try { list = JSON.parse(fs.readFileSync(KJ, "utf8")) } catch (e) { dataErr.push("讀不到或不是 JSON") }
-  if (Array.isArray(list)) for (const x of dataLockErrs(list, DATA_LOCK, mainKinds(), sha)) dataErr.push(x); else if (!dataErr.length) dataErr.push("不是陣列");
+  if (Array.isArray(list)) for (const x of dataLockErrs(list, DATA_LOCK, lockMode(fs.readFileSync(__filename, "utf8"), sha), sha)) dataErr.push(x); else if (!dataErr.length) dataErr.push("不是陣列");
   for (const x of dataErr) errs.push("canary-native-kinds.json " + x);
   let got; try { got = breakFx() } catch (e) { for (const d of made) try { fs.rmSync(d, { recursive: true, force: true }) } catch (x) {} throw e }
   const fxBad = [];
@@ -726,18 +735,49 @@ test("原生檢查的程式檔不准有 U+2028／U+2029（JS 當換行、本檔�
 test("canary-native-kinds.json 已有的項目寫死，只准往後加（#262 第六輪；第七輪起在載入金絲雀前檢查，見 PRE）", () => {
   assert.deepEqual(PRE.dataErr, []);
 });
-test("W229①：DATA_LOCK 判斷——PR 自己新增並寫鎖的項目，換回 main 版本檔（舊鎖）時不能判紅；main 上已有卻沒鎖、刪、改、讀不到 main 才紅", () => {
+test("W229①：DATA_LOCK 判斷——verify（本檔跟 HEAD 相同）不准多；guard（guard-base 換回 main 版）多出來的要在 PR 的鎖裡；讀不到 HEAD 照最嚴；刪、改、換順序一律紅（#307 第三輪）", () => {
   const sha = (x) => crypto.createHash("sha256").update(x).digest("hex"), h = (o) => sha(JSON.stringify(o)).slice(0, 16);
-  const a = { name: "a" }, b = { name: "b" }, c = { name: "c" };
-  assert.deepEqual(dataLockErrs([a, b], [h(a)], [a], sha), [], "guard-base 情境：main 版鎖 1 項、main 有 1 項、PR 加了第 2 項");
-  assert.deepEqual(dataLockErrs([a, b], [h(a), h(b)], [a], sha), [], "PR 版：同一支把新項目寫進鎖");
-  assert.deepEqual(dataLockErrs([], [], [], sha), [], "目前 main：空的");
-  assert.match(dataLockErrs([a, b], [h(a)], [a, b], sha).join(), /在 main 上已經有/, "main 上有第 2 項卻沒鎖");
-  assert.match(dataLockErrs([a, b], [h(a)], null, sha).join(), /讀不到 main/, "讀不到 main 照最嚴的算");
-  assert.deepEqual(dataLockErrs([], [h(a)], [a], sha), ["項目不准刪"]);
-  assert.match(dataLockErrs([c, b], [h(a)], [a], sha).join(), /第 1 項改了/, "改了已鎖的項目");
-  assert.match(dataLockErrs([b, a], [h(a), h(b)], [a, b], sha).join(), /第 1 項改了.*第 2 項改了/, "換順序");
-  assert.match(dataLockErrs([c, a, b], [h(a)], [a], sha).join(), /第 1 項改了/, "插在前面");
+  const a = { name: "a" }, b = { name: "b" }, c = { name: "c" }, V = { mode: "verify" }, S = { mode: "strict" }, G = (hl) => ({ mode: "guard", headLock: hl });
+  /* 審查要的四種 */
+  assert.deepEqual(dataLockErrs([a, b], [h(a), h(b)], V, sha), [], "① 新增＋寫鎖：verify 綠");
+  assert.deepEqual(dataLockErrs([a, b], [h(a)], G([h(a), h(b)]), sha), [], "① 新增＋寫鎖：guard-base（main 版舊鎖）綠");
+  assert.match(dataLockErrs([a, b], [h(a)], V, sha).join(), /有 1 項還沒寫進 DATA_LOCK/, "② 新增沒寫鎖：verify 紅");
+  assert.match(dataLockErrs([a, b], [h(a)], G([h(a)]), sha).join(), /第 2 項在 PR 的 DATA_LOCK 裡也沒有/, "② 新增沒寫鎖：guard-base 也紅");
+  assert.deepEqual(dataLockErrs([a, b], [h(a)], G([h(a), h(b)]), sha), [], "③ 補鎖（main 上已有一項沒鎖，PR 只寫鎖）：guard-base 綠");
+  assert.deepEqual(dataLockErrs([a, b], [h(a), h(b)], V, sha), [], "③ 補鎖：verify 綠");
+  assert.match(dataLockErrs([a, b], [h(a)], S, sha).join(), /讀不到 HEAD/, "④ 讀不到 git：照最嚴的算");
+  assert.match(dataLockErrs([a, b], [h(a)], null, sha).join(), /讀不到 HEAD/, "④ 沒給模式也照最嚴");
+  /* 刪、改、換順序、插在前面：三種模式都紅 */
+  for (const m of [V, S, G([h(a), h(b)])]) {
+    assert.deepEqual(dataLockErrs([], [h(a)], m, sha), ["項目不准刪"]);
+    assert.match(dataLockErrs([c], [h(a)], m, sha).join(), /第 1 項改了/);
+    assert.match(dataLockErrs([b, a], [h(a), h(b)], m, sha).join(), /第 1 項改了.*第 2 項改了/);
+    assert.match(dataLockErrs([c, a, b], [h(a)], m, sha).join(), /第 1 項改了/);
+  }
+  assert.match(dataLockErrs([a, c], [h(a)], G([h(a), h(b)]), sha).join(), /第 2 項在 PR 的 DATA_LOCK 裡也沒有/, "guard：PR 鎖的是別的內容也紅");
+  assert.deepEqual(parseLock('x\nconst DATA_LOCK = ["0123456789abcdef"];\ny'), ["0123456789abcdef"]);
+  assert.equal(parseLock("沒有鎖"), null);
+});
+test("W229①：lockMode 用 git 夾具分出 verify／guard／strict；沒有 git 時只採用雜湊對得上本檔的環境變數（#307 第三輪）", () => {
+  const sha = (x) => crypto.createHash("sha256").update(x).digest("hex"), R = tmp("xq-w229lm-"), sd = path.join(R, "s");
+  fs.mkdirSync(sd); const GENV = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" };
+  for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_CONFIG_PARAMETERS", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY"]) delete GENV[k];
+  const git = (...a) => { const x = cp.spawnSync("git", ["-C", R, ...a], { encoding: "utf8", env: GENV }); assert.equal(x.status, 0, a.join(" ") + "：" + x.stderr); return x.stdout };
+  const me = path.basename(__filename), body = '\nconst DATA_LOCK = ["aaaaaaaaaaaaaaaa","bbbbbbbbbbbbbbbb"];\n';
+  fs.writeFileSync(path.join(sd, me), body); git("init", "-q", "--object-format=sha1"); git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A"); git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "f");
+  /* 在子行程裡、把 HERE 換成夾具的資料夾跑真的 lockMode（函式原文從本檔切出來） */
+  const src = fs.readFileSync(__filename, "utf8"), fn = src.slice(src.indexOf("function parseLock("), src.indexOf("const PRE = (() => {"));
+  const run = (text, extraEnv, noGit) => { const js = "const cp=require('child_process'),path=require('path'),crypto=require('crypto');const HERE=" + JSON.stringify(sd) + ";const __filename=" + JSON.stringify(path.join(sd, me)) + ";" + fn + "\nconst sha=(x)=>crypto.createHash('sha256').update(x).digest('hex');process.stdout.write(JSON.stringify({m:lockMode(" + JSON.stringify(text) + ",sha),e:process.env.XQ_W229_LOCKMODE||null}))";
+    const env = { ...GENV, ...extraEnv }; if (noGit) env.PATH = "/nonexistent"; delete env.XQ_W229_LOCKMODE; Object.assign(env, extraEnv);
+    const r = cp.spawnSync(process.execPath, ["-e", js], { encoding: "utf8", env }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout) };
+  const v = run(body, {}); assert.equal(v.m.mode, "verify", "本檔跟 HEAD 相同：verify");
+  const g = run('\nconst DATA_LOCK = ["aaaaaaaaaaaaaaaa"];\n', {}); assert.equal(g.m.mode, "guard", "本檔跟 HEAD 不同：guard"); assert.deepEqual(g.m.headLock, ["aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"], "guard 讀的是 HEAD（PR）那一份的鎖");
+  const s1 = run(body, {}, true); assert.equal(s1.m.mode, "strict", "沒有 git、也沒有環境變數：strict");
+  const fake = JSON.stringify({ of: "0000000000000000", mode: "guard", headLock: ["x"] });
+  assert.equal(run(body, { XQ_W229_LOCKMODE: fake }, true).m.mode, "strict", "沒有 git、環境變數的雜湊對不上本檔：不採用");
+  const ok = JSON.stringify({ of: sha(body).slice(0, 16), mode: "guard", headLock: ["aaaaaaaaaaaaaaaa"] });
+  assert.equal(run(body, { XQ_W229_LOCKMODE: ok }, true).m.mode, "guard", "沒有 git、雜湊對得上本檔：沿用主行程的判斷");
+  assert.ok(v.e && JSON.parse(v.e).of === sha(body).slice(0, 16), "讀到 git 時會把判斷連同本檔雜湊放進環境變數");
 });
 
 test("整支 canary-native.js 的壞樣本改法、輔助函式、執行流程都寫死，不准新增程式；新壞樣本只能加在 canary-native-kinds.json（W187，#262 第五輪）", () => {
