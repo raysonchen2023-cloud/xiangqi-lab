@@ -2901,8 +2901,11 @@
     try{if(opt.view)setViewF(opt.view);else if(!(GIANT&&document.body.classList.contains("bh-field"))&&HFIT()&&!inStart(typeof opt.intro==="string"?opt.intro:null,false)){if(typeof opt.intro==="string")INTRO_SEEN.add(opt.intro);goTopFit(true)}}catch(e){}   /* opt.view＝玩家存過的視角（06-cpu 傳 store parkView）；沒存過的手機直式＝topfit */
     {const Q=CVQ;CVQ=null;if(Q&&Q.length){cvLeft=Q.length;const run=()=>{const t=performance.now();while(Q.length&&performance.now()-t<30){try{Q.shift()()}catch(e){}}cvLeft=Q.length;if(Q.length&&!stopped)setTimeout(run,0)};setTimeout(run,0)}}   /* 11/18 第 35 輪：巨盤 create 時排隊的程式貼圖，分段畫完（每段 30ms） */
     if(GIANT)warmRun(()=>{if(!stopped)requestAnimationFrame(frame)},4000);else requestAnimationFrame(frame);setTimeout(waitShow,80);   /* 第 35 輪：一段一支 shader，給到 4 秒 */   /* 11/18 第 34 輪：巨盤第一格畫面前先分段暖 shader（最多 1.5 秒） */
+    /* W149（P0，11/30）：星門圍城選子後，下方資訊多一行（.sg2-inf），#bbox 底邊跟著上移、3D 框變矮；原本只靠 frame 每 60 格檢查一次（省電閒置時約 2 秒），
+       這段期間畫面還是舊的 3D、標籤和觸控卻照新框算，標籤與落點圓點比 3D 棋子低一格，點下去走錯格。框（el 的父層）一變，就把 roomN 撥到下一格就輪到檢查、喚醒繪製 */
+    const roBox=typeof ResizeObserver==="function"&&el.parentElement?new ResizeObserver(()=>{if(stopped)return;roomN=59;pwPoke(400)}):null;try{if(roBox)roBox.observe(el.parentElement)}catch(e){}
     const onRs=()=>{if(el.style.display!=="none")fit()};window.addEventListener("resize",onRs);
-    function destroy(){if(stopped)return;stopped=true;try{if(!shown)document.documentElement.classList.remove("pk-veil")}catch(e){}document.removeEventListener("visibilitychange",onVis);PF.live=false;try{if(WX)WX.dispose()}catch(e){}WX=null;window.removeEventListener("resize",onRs);
+    function destroy(){if(stopped)return;stopped=true;try{if(!shown)document.documentElement.classList.remove("pk-veil")}catch(e){}document.removeEventListener("visibilitychange",onVis);PF.live=false;try{if(WX)WX.dispose()}catch(e){}WX=null;window.removeEventListener("resize",onRs);try{if(roBox)roBox.disconnect()}catch(e){}
       try{sc.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){if(m&&m.map)freeTex(m.map);m&&m.dispose&&m.dispose()}if(o.geometry)o.geometry.dispose()});for(const k in faceCache){freeTex(faceCache[k]);delete faceCache[k]}}catch(e){}
       try{rd.dispose();rd.forceContextLoss()}catch(e){}el.remove();opt.onDestroy&&opt.onDestroy()}
     // 意見回饋 244：切回平面棋盤時只藏起來、暫停繪製（不拆掉 3D 場景），再切回公園就直接顯示，不用重新載入
