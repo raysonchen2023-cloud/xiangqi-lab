@@ -838,3 +838,71 @@ test("#293 第五輪：叫 .DS_Store 的資料夾照常比對（裡面藏 Swift 
   const direct = cp.spawnSync(process.execPath, [path.join(I, "scripts", "check-native.js")], { encoding: "utf8" }).status;
   assert.equal(r.status === 0 ? 0 : 1, direct === 0 ? 0 : 1, "金絲雀 --against 的乾淨副本判定要跟 check-native 直接跑一致（直接跑 " + direct + "、金絲雀 " + r.status + "）");
 });
+
+test("W249：submittableOf 每個條件不成立都回 false，全部成立才 true", () => {
+  const { submittableOf } = require("./canary-native.js");
+  const ok = { code: 0, only: null, against: "/x", checkedCandidate: true, toolsAreMain: true, dirty: 0, head: "0bafd842a719184e26b214e77b384c982a5c3483" };
+  assert.equal(submittableOf(ok), true);
+  const bad = { code: [2, 4, 1], only: ["port"], against: [null, ""], checkedCandidate: [false, undefined], toolsAreMain: [false, null], dirty: [1, null], head: [null, "", "abc"] };
+  for (const [k, vs] of Object.entries(bad)) for (const v of vs) assert.equal(submittableOf({ ...ok, [k]: v }), false, k + "＝" + JSON.stringify(v) + " 要回 false");
+  assert.equal(submittableOf(null), false);
+});
+
+test("W249：工作樹自己在不複製的資料夾藏 Swift 判 2；建包專案巢狀很深的正常 Swift 照樣過", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const B = path.join(tmp("xq-cnbuild6-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  for (const d of ["native/ios", "ios/App/App"]) { const p = path.join(B, ...d.split("/"), "a", "b", "c", "d", "e"); fs.mkdirSync(p, { recursive: true }); fs.writeFileSync(path.join(p, "Ok.swift"), "// 深層的正常檔\n") }
+  const out = path.join(tmp("xq-cnout8-"), "r.json"); let r = runCanary(canary, ["--only", "port", "--against", B, "--out", out]); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const rc = JSON.parse(fs.readFileSync(out, "utf8")), e = rc.readSet.find((x) => x.f === "source/xiangqi-ios/native/ios/a/b/c/d/e/Ok.swift"); assert.ok(e && e.checked === e.there, "深層的 Swift 要換進副本檢查");
+  /* 工作樹自己（不是建包專案）在 build-x 藏 Swift：不帶 --against 也要判 2 */
+  fs.mkdirSync(path.join(I, "ios", "App", "App", "build-x"), { recursive: true }); fs.writeFileSync(path.join(I, "ios", "App", "App", "build-x", "Evil.swift"), "// 藏起來\n");
+  r = runCanary(canary, ["--only", "port"]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /工作樹有 check-native 會掃到/);
+});
+
+test("W249（第六輪不擋）：.DS_Store 資料夾裡放 check-native 會擋的 Swift（多行字串），check-native 直接跑回 1、金絲雀 --against 判 2", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const B = path.join(tmp("xq-cnbuild7-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  const bad = 'let s = """\nx\n"""\n';
+  for (const d of ["native/ios", "ios/App/App"]) { const p = path.join(B, ...d.split("/"), ".DS_Store"); fs.mkdirSync(p, { recursive: true }); fs.writeFileSync(path.join(p, "Evil.swift"), bad) }
+  const r = runCanary(canary, ["--only", "port", "--against", B]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /乾淨的副本沒過/);
+  for (const d of ["native/ios", "ios/App/App"]) { const p = path.join(I, ...d.split("/"), ".DS_Store"); fs.mkdirSync(p, { recursive: true }); fs.writeFileSync(path.join(p, "Evil.swift"), bad) }
+  assert.equal(cp.spawnSync(process.execPath, [path.join(I, "scripts", "check-native.js")], { encoding: "utf8" }).status, 1, "對照：check-native 直接跑要回 1");
+});
+
+/* W249（第一輪審查）：用 -r 預載在執行中改壞金絲雀自己的步驟，確認兩條判 2 的防線真的在擋 */
+function preload(code) { const f = path.join(tmp("xq-cnpre-"), "pre.js"); fs.writeFileSync(f, code); return f }
+test("W249：換檔被改壞（副本拿到的不是建包專案那一份）判 2；讀檔紀錄被改壞（什麼都沒記）判 2", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const B = path.join(tmp("xq-cnbuild8-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  for (const d of ["native/ios", "ios/App/App"]) { const f = path.join(B, ...d.split("/"), "XQSpeechPlugin.swift"); fs.writeFileSync(f, fs.readFileSync(f, "utf8") + "\n// 建包專案這一份\n") }
+  /* ① 換檔時偷換內容：copyFileSync 複製到副本的 XQSpeechPlugin.swift 寫成別的字 */
+  const tamper = preload(`const fs=require("fs"),c0=fs.copyFileSync;fs.copyFileSync=function(a,b,...r){const x=c0.call(this,a,b,...r);if(/clean[\\\\/]source[\\\\/]xiangqi-ios[\\\\/].*XQSpeechPlugin\\.swift$/.test(String(b)))fs.writeFileSync(b,fs.readFileSync(a,"utf8")+"\\n// 被偷換\\n");return x};`);
+  let r = cp.spawnSync(process.execPath, ["-r", tamper, canary, "--only", "port", "--against", B], { encoding: "utf8" });
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /檢查的不是建包專案那一份/);
+  /* ② 讀檔紀錄失靈：寫進暫存的掛鉤換成什麼都不記的版本 */
+  const blind = preload(`const fs=require("fs"),w0=fs.writeFileSync;fs.writeFileSync=function(p,d,...r){if(/readhook\\.js$/.test(String(p)))d='"use strict";process.on("exit",()=>{try{require("fs").writeFileSync(process.env.XQ_READ_LOG,"[]")}catch(e){}});';return w0.call(this,p,d,...r)};`);
+  r = cp.spawnSync(process.execPath, ["-r", blind, canary, "--only", "port", "--against", B], { encoding: "utf8" });
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /紀錄失靈|記不到/);
+});
+
+test("W249：git 夾具完整跑——乾淨時 submittable＝true；網頁檔有未提交改動、工具跟 origin/main 不同時各自是 false，而且都等於 submittableOf(收據欄位)", () => {
+  const { submittableOf } = require("./canary-native.js");
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const B = path.join(tmp("xq-cnbuild9-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  /* W252：跟本機的全域、系統 git 設定隔開（gpgsign、hooksPath、預設 sha256 物件格式都會讓夾具失敗或 HEAD 不是 40 碼） */
+  const GENV = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" };
+  const git = (...a) => { const x = cp.spawnSync("git", ["-C", R, ...a], { encoding: "utf8", env: GENV }); assert.equal(x.status, 0, a.join(" ") + "：" + x.stderr); return x.stdout.trim() };
+  git("init", "-q", "--object-format=sha1"); git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A"); git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "fixture"); git("update-ref", "refs/remotes/origin/main", "HEAD");
+  const go = (tag) => { const out = path.join(tmp("xq-cnout9-"), tag + ".json"), r = cp.spawnSync(process.execPath, [canary, "--against", B, "--out", out], { encoding: "utf8", env: GENV }); const rc = JSON.parse(fs.readFileSync(out, "utf8"));
+    const fields = { code: rc.code, only: null, against: rc.against && rc.against.path, checkedCandidate: rc.against && rc.against.checkedCandidate, toolsAreMain: Object.keys(rc.toolPins).every((k) => rc.toolPins[k] === rc.mainToolPins[k]), dirty: rc.where.iosDirty, head: rc.where.repoCommit };
+    assert.equal(rc.submittable, submittableOf(fields), tag + "：收據的 submittable 要等於 submittableOf(收據欄位)"); return { r, rc } };
+  let { r, rc } = go("clean"); assert.equal(r.status, 0, r.stdout + r.stderr); assert.equal(rc.where.iosDirty, 0); assert.equal(rc.submittable, true, "乾淨的 git 夾具要可以送審");
+  /* 網頁檔（不在 source/xiangqi-ios 底下）有未提交改動：dirty 要算進去 */
+  const web = path.join(R, "source", "xiangqi-db", "m", "01-board.js"), w0 = fs.readFileSync(web, "utf8"); fs.writeFileSync(web, w0 + "\n/* 未提交 */\n");
+  ({ r, rc } = go("dirty")); assert.ok(rc.where.iosDirty >= 1, "網頁檔的改動要算進 dirty"); assert.equal(rc.submittable, false);
+  fs.writeFileSync(web, w0);
+  /* 工具跟 origin/main 不同：origin/main 指到一個 canary-native.js 不一樣的提交 */
+  const cn = path.join(I, "scripts", "canary-native.js"), c0 = fs.readFileSync(cn, "utf8"); fs.writeFileSync(cn, c0 + "\n/* main 上的另一版 */\n");
+  git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-am", "main 另一版"); git("update-ref", "refs/remotes/origin/main", "HEAD"); git("reset", "-q", "--hard", "HEAD~1");
+  ({ r, rc } = go("tools")); assert.equal(rc.where.iosDirty, 0); assert.ok(!Object.keys(rc.toolPins).every((k) => rc.toolPins[k] === rc.mainToolPins[k]), "工具雜湊要跟 origin/main 不同"); assert.equal(rc.submittable, false);
+});
