@@ -2697,7 +2697,9 @@
     /* 名城：[顯示的名字, 地圖上的標籤名]（史學顧問 11/10 核：唐改長安到揚州、五代汴州改開封、宋杭州改臨安；地圖沒有這個字的借同地的標籤位置） */
     const MH_CITY={qin:[["咸陽"],["邯鄲"]],han:[["長安"],["洛陽"]],sanguo:[["許昌"],["成都"]],weijin:[["洛陽"],["建康"]],nanbei:[["建康"],["平城"]],sui:[["大興"],["江都"]],tang:[["長安"],["揚州"]],wudai:[["開封","汴梁"],["金陵"]],song:[["汴京"],["臨安","杭州"]],yuan:[["大都"],["杭州"]],ming:[["南京"],["北京"]],qing:[["北京"],["江寧","江南"]]};
     const mhNm=c=>c[0],mhKey=c=>c[1]||c[0];
-    const MH={seen:(()=>{try{return(JSON.parse(localStorage.getItem("m_mapSeen")||"{}")||{})[EK]}catch(e){return false}})(),box:null,cur:null,curT:0,thinkT:0,did:{},endWait:0,pulse:null,cer:null,L:null};
+    /* W257（開發者 11/29 iPhone 回報「車輪戰這邊會寫上南京到北京的距離，這樣不對」）：車輪戰在江南棋館（opt.era 明朝＋opt.indoor），室內拉遠不浮出朝代大地圖（見上面 !opt.indoor&&loadImg），
+       三種提示、拉遠的朱印都沒有地圖可看。室內一開始就當「這一朝看過了」：提示、朱印、－鈕發亮、載地名全部不跑，也不寫進 m_mapSeen（不影響真的園子） */
+    const MH={seen:opt.indoor?true:(()=>{try{return(JSON.parse(localStorage.getItem("m_mapSeen")||"{}")||{})[EK]}catch(e){return false}})(),box:null,cur:null,curT:0,thinkT:0,did:{},endWait:0,pulse:null,cer:null,L:null};
     if(!MH.seen&&MH_CITY[EK])fetch("data/eramap/labels.json").then(r=>r.ok?r.json():null).then(J=>{if(J&&Array.isArray(J[EK]))MH.L=J[EK]}).catch(()=>{});
     const mhCss=()=>{if(document.getElementById("mhCss"))return;const s=document.createElement("style");s.id="mhCss";s.textContent=`
 .mh-tip{position:absolute;z-index:4;pointer-events:auto;cursor:pointer;opacity:0;transition:opacity .4s,transform .4s;font:700 13.5px/1.45 var(--serif,serif);color:#2a1f15}
