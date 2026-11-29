@@ -34,7 +34,10 @@ test("開頁就換成橫式圖：scwPre 有選到（pre.k）就把 img.src 換�
 function edgeEnv(scw, items, hostLeft) {
   const mk = (cls, left, w, id) => ({ className: cls, id: id || "", style: { translate: "x" }, getBoundingClientRect() { const d = parseFloat(this.style.translate) || 0; return { left: left + d, right: left + w + d, width: w } } });
   const kids = items.map(([cls, l, w, id]) => mk(cls, l, w, id));
-  const host = hostLeft == null ? null : mk("ph4", hostLeft, 120), hit = hostLeft == null ? null : mk("ph4-hit", hostLeft + 40, 40), say = hostLeft == null ? null : mk("ph4-say", hostLeft, 200);
+  /* 真的 .ph4 是 0×0，看得到的是裡面絕對定位的 canvas（07w4 box.append(cv)）；canvas 跟著 .ph4 的 translate 一起動 */
+  const host = hostLeft == null ? null : Object.assign(mk("ph4", hostLeft, 0), { querySelector(q) { return q === "canvas" ? cv : null } });
+  const cv = hostLeft == null ? null : { getBoundingClientRect: () => { const d = parseFloat(host.style.translate) || 0; return { left: hostLeft + d, right: hostLeft + 120 + d, width: 120 } } };
+  const hit = hostLeft == null ? null : mk("ph4-hit", hostLeft + 40, 40), say = hostLeft == null ? null : mk("ph4-say", hostLeft, 200);
   const V = { getBoundingClientRect: () => ({ left: 0, right: 1000, width: 1000 }) };
   const P = { isConnected: true, parentNode: V, dataset: scw ? { scw: "l1610" } : {},
     querySelectorAll: q => q.includes("po-sight") ? kids : [host, hit, say].filter(Boolean), querySelector: q => (q === ":scope>.ph4" ? host : null) };

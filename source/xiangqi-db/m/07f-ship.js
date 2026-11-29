@@ -335,12 +335,12 @@ function portScwStop(P,img){if(typeof P._pcStop==="function")P._pcStop();if(type
   P.querySelectorAll(":scope>.pc-col,:scope>.pw-gl,:scope>.pfx-gl").forEach(e=>e.remove());P.classList.remove("pc-run","pc-in","pw-on","pfx-on");
   img.style.filter="";img.style.visibility="";P.querySelectorAll(".shp-spot,.po-sight").forEach(b=>b.style.translate="")}
 /* #175 第 3 項（4:3 iPad 橫向）：07fl 用 cover 把 16:10 的橫式圖左右裁掉，靠邊的景點（清朝景點 2 超出 1～14px）、渡口主人的 3D 畫布（超出 8～24px）會跑到畫面外。
-   量看得到的範圍（頁框的父層 #view），超出的就用 translate 往內推回來，留 6px；主人的畫布、點擊區、泡泡一起推同樣的距離。直圖（沒有 data-scw）一律清掉。純量測，不改 07fl */
+   量看得到的範圍（頁框的父層 #view），超出的就用 translate 往內推回來，留 6px；主人的畫布、點擊區、泡泡一起推同樣的距離。.ph4 本身是 0×0（畫布是裡面絕對定位的 canvas），所以量 canvas（iMac Claude 2 預驗抓到）。直圖（沒有 data-scw）一律清掉。純量測，不改 07fl */
 function portEdge(P){if(!P||!P.isConnected)return;const V=P.parentNode;if(!V||!V.getBoundingClientRect)return;const on=!!P.dataset.scw,vr=V.getBoundingClientRect(),M=6;
   const dx=r=>r.width?(r.left<vr.left+M?vr.left+M-r.left:r.right>vr.right-M?vr.right-M-r.right:0):0;
   for(const b of P.querySelectorAll(":scope>.po-sight,:scope>.shp-spot,:scope>#poBoard")){b.style.translate="";if(!on)continue;const d=dx(b.getBoundingClientRect());if(d)b.style.translate=Math.round(d)+"px 0"}
   const G=[...P.querySelectorAll(":scope>.ph4,:scope>.ph4-hit,:scope>.ph4-say")];G.forEach(e=>e.style.translate="");const host=P.querySelector(":scope>.ph4");
-  if(on&&host){const d=dx(host.getBoundingClientRect());if(d)G.forEach(e=>e.style.translate=Math.round(d)+"px 0")}}
+  if(on&&host){const cv=host.querySelector&&host.querySelector("canvas"),d=dx((cv||host).getBoundingClientRect());if(d)G.forEach(e=>e.style.translate=Math.round(d)+"px 0")}}
 function portScw(v,k){const P=v&&v.querySelector(".shp-page.cq"),img=P&&P.querySelector(":scope>img");if(!img||typeof scwPre!=="function")return;
   const full=typeof PORTF_ON!=="undefined"&&PORTF_ON&&typeof PORTF_ERAS!=="undefined"&&PORTF_ERAS.includes(k),src0="data/shipmap/port_"+k+(full?"_f":"")+".webp",pre=scwPre(v,src0);
   if(pre.k){img.src=pre.src;P.dataset.scw=pre.k;P.classList.add("scw-l")}
