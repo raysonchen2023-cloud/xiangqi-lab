@@ -585,7 +585,9 @@ function dataLockErrs(list, lock, mainList, sha) {
 }
 function mainKinds() {
   const g = (...a) => { const r = cp.spawnSync("git", ["-C", HERE, ...a], { encoding: "utf8", maxBuffer: 64e6 }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout };
-  try { const mb = g("merge-base", "origin/main", "HEAD").trim(); const v = JSON.parse(g("show", mb + ":./canary-native-kinds.json")); return Array.isArray(v) ? v : null } catch (e) { return null }
+  /* 讀到了就放進環境變數傳給子行程：反證測試把倉庫複製到沒有 git 的暫存資料夾再跑本檔，副本要沿用主行程讀到的 main 那份（#307 guard-base 模擬抓到） */
+  try { const mb = g("merge-base", "origin/main", "HEAD").trim(); const v = JSON.parse(g("show", mb + ":./canary-native-kinds.json")); if (!Array.isArray(v)) return null; process.env.XQ_W229_MAIN_KINDS = JSON.stringify(v); return v } catch (e) {}
+  try { const v = JSON.parse(process.env.XQ_W229_MAIN_KINDS || "null"); return Array.isArray(v) ? v : null } catch (e) { return null }
 }
 const PRE = (() => {
   const sha = (x) => crypto.createHash("sha256").update(x).digest("hex"), errs = [], KJ = path.join(HERE, "canary-native-kinds.json");
