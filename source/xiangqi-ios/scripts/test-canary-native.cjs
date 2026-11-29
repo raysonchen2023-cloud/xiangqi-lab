@@ -584,7 +584,8 @@ function dataLockErrs(list, lock, mainList, sha) {
   return e;
 }
 function mainKinds() {
-  const g = (...a) => { const r = cp.spawnSync("git", ["-C", HERE, ...a], { encoding: "utf8", maxBuffer: 64e6 }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout };
+  const env = { ...process.env }; for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY"]) delete env[k];   /* 在 git hook 裡跑時，照樣讀本檔所在的倉庫 */
+  const g = (...a) => { const r = cp.spawnSync("git", ["-C", HERE, ...a], { encoding: "utf8", maxBuffer: 64e6, env }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout };
   /* 讀到了就放進環境變數傳給子行程：反證測試把倉庫複製到沒有 git 的暫存資料夾再跑本檔，副本要沿用主行程讀到的 main 那份（#307 guard-base 模擬抓到） */
   try { const mb = g("merge-base", "origin/main", "HEAD").trim(); const v = JSON.parse(g("show", mb + ":./canary-native-kinds.json")); if (!Array.isArray(v)) return null; process.env.XQ_W229_MAIN_KINDS = JSON.stringify(v); return v } catch (e) {}
   try { const v = JSON.parse(process.env.XQ_W229_MAIN_KINDS || "null"); return Array.isArray(v) ? v : null } catch (e) { return null }
@@ -1142,6 +1143,7 @@ test("W249：git 夾具完整跑——乾淨時 submittable＝true；網頁檔�
   const B = path.join(tmp("xq-cnbuild9-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
   /* W252：跟本機的全域、系統 git 設定隔開（gpgsign、hooksPath、預設 sha256 物件格式都會讓夾具失敗或 HEAD 不是 40 碼） */
   const GENV = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" };
+  for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_CONFIG_PARAMETERS", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY"]) delete GENV[k];   /* #300 審查不擋的順手修：在 git hook 裡跑測試時，不要改到外面的倉庫 */
   const git = (...a) => { const x = cp.spawnSync("git", ["-C", R, ...a], { encoding: "utf8", env: GENV }); assert.equal(x.status, 0, a.join(" ") + "：" + x.stderr); return x.stdout.trim() };
   git("init", "-q", "--object-format=sha1"); git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A"); git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "fixture"); git("update-ref", "refs/remotes/origin/main", "HEAD");
   const go = (tag) => { const out = path.join(tmp("xq-cnout9-"), tag + ".json"), r = cp.spawnSync(process.execPath, [canary, "--against", B, "--out", out], { encoding: "utf8", env: GENV }); const rc = JSON.parse(fs.readFileSync(out, "utf8"));
