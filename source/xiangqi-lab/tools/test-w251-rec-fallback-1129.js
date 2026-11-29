@@ -58,7 +58,7 @@ test("挑不到（巡河炮在棋庫叫「中炮巡河炮…」）：退回大�
 test("兩個棋庫都讀不到（沒網路、還沒下載）：照樣放一塊推薦練習的說明，不會靜悄悄沒東西", async () => {
   const R = run(SEG, T_OPEN("中炮", "r"), true); await R.go();
   assert.equal(R.inserted.length, 1); const h = R.inserted[0].innerHTML;
-  assert.match(h, /sec-t">推薦練習/, "07z3 認得出這塊是推薦（kj2K 看 sec-t 文字）"); assert.match(h, /棋庫還沒準備好/); assert.doesNotMatch(h, /34 MB/, "iOS 包裡已經有棋庫，說明不寫下載大小（iMac Claude 1 iOS 預驗提醒）"); assert.doesNotMatch(h, /data-id=/);
+  assert.match(h, /sec-t" data-kj2k="scr">推薦練習/, "07z3 認得出這塊是推薦（data-kj2k，英文也認得）"); assert.match(h, /棋庫還沒準備好/); assert.doesNotMatch(h, /34 MB/, "iOS 包裡已經有棋庫，說明不寫下載大小（iMac Claude 1 iOS 預驗提醒）"); assert.doesNotMatch(h, /data-id=/);
   assert.equal(R.store.recShown, undefined, "沒挑到就不動 recShown");
 });
 
@@ -76,6 +76,32 @@ test("gmgames 讀回來不是棋庫（例如預覽站回「Not found」文字、
   assert.ok(called.includes("gmgames"), "測試要真的走到讀 gmgames 那一步");
   assert.equal(inserted.length, 1, "推薦那塊要插進來");
   assert.equal((inserted[0].innerHTML.match(/data-id=/g) || []).length, 1, "用許銀川挑到那 1 盤");
+});
+
+test("推薦那塊（挑到、讀不到兩種）、執紅／執黑／中局的標題都帶 data-kj2k，選 English 翻掉標題也認得出", async () => {
+  const R1 = run(SEG, T_OPEN("中炮", "r")); await R1.go(); assert.match(R1.inserted[0].innerHTML, /<div class="sec-t" data-kj2k="scr">/);
+  const R2 = run(SEG, T_OPEN("中炮", "r"), true); await R2.go(); assert.match(R2.inserted[0].innerHTML, /<div class="sec-t" data-kj2k="scr">/);
+  assert.match(ST, /<div class="sec-t" data-kj2k="\$\{sd==="r"\?"red":"blk"\}">\$\{title\}/, "〔原始碼〕執紅、執黑表頭");
+  assert.match(ST, /<div class="sec-t" data-kj2k="mid">中局的著法/, "〔原始碼〕中局表頭");
+});
+
+/* 07z3 認區塊：取出 kj2K、kj2E 兩行在 vm 跑 */
+const KLINES = (src) => { const i = src.indexOf("  const kj2K="), j = src.indexOf("  const kj2Tag="); return src.slice(i, j) };
+test("07z3 認區塊：先看 data-kj2k，翻成英文的「Suggested practice」也認得是推薦；沒有標記的中文標題照舊認；英文又沒標記才認不出", () => {
+  const ctx = vm.createContext({}); vm.runInContext(KLINES(KJ) + ";this.E=kj2E;", ctx);
+  const E = ctx.E, el = (k, t) => ({ dataset: k ? { kj2k: k } : {}, textContent: t });
+  assert.equal(E(el("scr", "Suggested practice")), "scr");
+  assert.equal(E(el("red", "As Red: my openings")), "red");
+  assert.equal(E(el("mid", "Middlegame moves")), "mid");
+  assert.equal(E(el("", "執黑：我怎麼應")), "blk", "沒有標記的舊標題照文字認");
+  assert.equal(E(el("", "Suggested practice")), "", "沒標記的英文標題認不出（這就是原本的 bug）");
+});
+
+test("改壞驗證：kj2E 改回只看文字，英文的推薦就認不出", () => {
+  const bad = KJ.replace("const kj2E=e=>e&&e.dataset&&e.dataset.kj2k||kj2K(e?e.textContent:\"\");", "const kj2E=e=>kj2K(e?e.textContent:\"\");");
+  assert.notEqual(bad, KJ, "替換要真的有改到");
+  const ctx = vm.createContext({}); vm.runInContext(KLINES(bad) + ";this.E=kj2E;", ctx);
+  assert.notEqual(ctx.E({ dataset: { kj2k: "scr" }, textContent: "Suggested practice" }), "scr", "改壞後抓得到");
 });
 
 test("改壞驗證：拿掉退回中炮那段，「挑不到」那一項就抓得到", async () => {

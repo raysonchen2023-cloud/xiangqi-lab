@@ -89,10 +89,13 @@ function kj2Wrap(v,R0){if(!OPEN_MAP_ON||!v.querySelector("#ob"))return R0;kj2Css
      底下「開局名稱依…」的小字跟執紅、執黑走。#ob 晚一點才排好、推薦練習又更晚插進來，所以 #ob 一有變動就重標。
      面板上記 data-kj2＝目前那一塊，CSS 藏掉其他的；面板收起（class 沒了 open）就拿掉 data-kj2、標題換回頁名。面板是 07w 的 xqSheetAuto 晚一點（0～700ms）才建的，所以點的當下才去拿；
      還沒建好就照舊（冊子開小面板、其他捲過去）。原本冊子用的另一張 sheet() 小面板，改成同一張面板，跟其他入口一樣夾在頂欄和底欄中間 */
+  /* W251（Windows Claude 2 Android 預驗查到）：選 English 時標題被翻成「Suggested practice」等，原本只比對中文字就認不出哪一塊，冊子、手卷都只跳提示。
+     04-stats 插標題時直接帶 data-kj2k（red／blk／mid／scr），翻譯不會動；沒有的舊標題才照文字認 */
   const kj2K=t=>/執紅/.test(t)?"red":/執黑/.test(t)?"blk":/中局/.test(t)?"mid":/推薦/.test(t)?"scr":"";
+  const kj2E=e=>e&&e.dataset&&e.dataset.kj2k||kj2K(e?e.textContent:"");
   const kj2Tag=()=>{const ob=v.querySelector("#ob");if(!ob)return;let cur="";
     for(const c of ob.children){let k="";const st=c.querySelector(":scope>.sec-t");
-      if(c.classList.contains("sec-t"))k=cur=kj2K(c.textContent);else if(st)k=kj2K(st.textContent);else if(c.tagName==="P")k="red blk";else if(c.classList.contains("card")&&!cur)k="brd";else k=cur;
+      if(c.classList.contains("sec-t"))k=cur=kj2E(c);else if(st)k=kj2E(st);else if(c.tagName==="P")k="red blk";else if(c.classList.contains("card")&&!cur)k="brd";else k=cur;
       if(k)c.dataset.kj2b=k;else delete c.dataset.kj2b}};
   if(!document.getElementById("kj2OneCss")){const s=document.createElement("style");s.id="kj2OneCss";s.textContent=["brd","red","blk","mid","scr"].map(k=>`.xqs[data-kj2="${k}"] #ob>:not([data-kj2b~="${k}"]){display:none}`).join("\n");document.head.append(s)}
   /* W251：點了還沒排好的那一塊（多半是推薦練習：要先下載大師棋庫才挑得出來），記在 kj2Wait；那一塊插進 #ob 就自動打開，不用再點一次 */

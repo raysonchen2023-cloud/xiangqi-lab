@@ -105,14 +105,14 @@ function Openings(v){
         mid[k]++;const mb=midBy[name]||(midBy[name]={g:0,o:0,b:0});mb[k]++}}
     const pct=(a,n)=>n?Math.round(a*100/n):0,avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
     const tbl=(sd,title)=>{const rows=Object.entries(T[sd]).sort((a,b)=>b[1].n-a[1].n);if(!rows.length)return"";const tot=rows.reduce((s,[,r])=>s+r.n,0);
-      return`<div class="sec-t">${title}<small>${tot} 盤</small></div><div class="card op-card">`+rows.map(([nm,r])=>{const a=avg(r.acc),mb=midBy[nm],mn=mb?mb.g+mb.o+mb.b:0;
+      return`<div class="sec-t" data-kj2k="${sd==="r"?"red":"blk"}">${title}<small>${tot} 盤</small></div><div class="card op-card">`+rows.map(([nm,r])=>{const a=avg(r.acc),mb=midBy[nm],mn=mb?mb.g+mb.o+mb.b:0;
         return`<div class="op-row"><div class="op-h"><b>${esc(nm)}</b><span class="muted">${r.n} 盤・${pct(r.n,tot)}%</span></div>
           <div class="op-bar"><i style="width:${pct(r.n,tot)}%"></i></div>
           <div class="op-m"><span><b class="w">${r.w}</b> 勝 <b class="l">${r.l}</b> 負 <b>${r.d}</b> 和</span>${a!=null?`<span>開局準確度 <b style="color:${gradeFor(a)[2]}">${a}</b></span>`:""}${mn?`<span>中局正招 ${pct(mb.g,mn)}%</span>`:""}</div></div>`}).join("")+"</div>"};
     const mn=mid.g+mid.o+mid.b,fav=Object.entries(T.r).sort((a,b)=>b[1].n-a[1].n)[0];
     box.innerHTML=(fav?`<div class="card" style="line-height:1.7">你執紅最常下 <b>${esc(fav[0])}</b>（${fav[1].n} 盤）。${Object.keys(T.r).length<=1&&fav[1].n>=5?"可以試試其他開局，例如飛相局或仙人指路，讓對手比較難準備。":""}</div>`:"")+
       tbl("r","執紅：我的開局")+tbl("b","執黑：我怎麼應")+
-      `<div class="sec-t">中局的著法<small>${mn} 步</small></div><div class="card">`+(mn?
+      `<div class="sec-t" data-kj2k="mid">中局的著法<small>${mn} 步</small></div><div class="card">`+(mn?
       `<div class="op-stack"><i class="g" style="width:${pct(mid.g,mn)}%"></i><i class="o" style="width:${pct(mid.o,mn)}%"></i><i class="b" style="width:${pct(mid.b,mn)}%"></i></div>
        <div class="op-leg"><span><i class="g"></i>正招（妙著、正著）${pct(mid.g,mn)}%</span><span><i class="o"></i>次好（穩著、緩著）${pct(mid.o,mn)}%</span><span><i class="b"></i>失誤（失著、敗著）${pct(mid.b,mn)}%</span></div>
        <p class="muted" style="margin:8px 0 0;line-height:1.6">中局＝第 11 回合以後、還沒進入殘局的部分。${pct(mid.b,mn)>=15?"失誤偏多，可以到「🔁 錯棋重練」把下錯的步再練一次。":pct(mid.g,mn)>=60?"大部分都跟 Pikafish 的首選一樣，很穩！":""}</p>`
@@ -155,7 +155,7 @@ async function recommendGames(box,T,mid,midBy){const avg=a=>a.length?a.reduce((x
   if(!box.isConnected)return;
   /* 兩個大師棋庫都讀不到（多半是第一次要下載、沒有網路）：照樣放一塊說明，手卷點了才有東西看，不會一直「正在挑」 */
   if(!pick.length){const el=document.createElement("div");
-    el.innerHTML=`<div class="sec-t">推薦練習<small>還沒準備好</small></div><div class="card"><p style="margin:0;line-height:1.7">大師對局的棋庫還沒準備好（可能還在下載，或是沒有連上網路）。過一會兒再打開這頁，就會挑 3 盤給你。</p></div>`;
+    el.innerHTML=`<div class="sec-t" data-kj2k="scr">推薦練習<small>還沒準備好</small></div><div class="card"><p style="margin:0;line-height:1.7">大師對局的棋庫還沒準備好（可能還在下載，或是沒有連上網路）。過一會兒再打開這頁，就會挑 3 盤給你。</p></div>`;
     box.insertBefore(el,box.querySelector(".sec-t")||null);return}
   store.set("recShown",pick.map(p=>p.c+"/"+p.it.id).concat(seen).slice(0,60));
   const side=tg.sd==="r"?"紅方":"黑方",look=focus==="open"?"重點看<b>前 10 回合</b>怎麼出子、佔位。":"重點看<b>第 11 回合以後</b>怎麼找攻擊點、怎麼兌子。";
@@ -165,7 +165,7 @@ async function recommendGames(box,T,mid,midBy){const avg=a=>a.length?a.reduce((x
     :`你的中局正招只有 <b>${mg}%</b>（低於 ${MID_MIN}%），<b>${esc(tg.n)}</b> 進入中局後最容易失誤。下面 3 盤是大師下這個開局、${tg.sd==="r"?"紅方":"黑方"}贏的對局，重點看<b>第 11 回合以後</b>怎麼找攻擊點、怎麼兌子。`;
   const why2=miss?`你最需要加強的 <b>${esc(miss)}</b> 在大師棋庫裡找不到合適的對局，先看大師最常下的 <b>中炮</b>、紅方贏的 3 盤，${look}`:why;
   const el=document.createElement("div");
-  el.innerHTML=`<div class="sec-t">推薦練習<small>${mode==="none"?"入門":mode==="ok"?"保持手感":focus==="open"?"加強開局":"加強中局"}</small></div><div class="card"><p style="margin:0 0 8px;line-height:1.7">${why2}</p>
+  el.innerHTML=`<div class="sec-t" data-kj2k="scr">推薦練習<small>${mode==="none"?"入門":mode==="ok"?"保持手感":focus==="open"?"加強開局":"加強中局"}</small></div><div class="card"><p style="margin:0 0 8px;line-height:1.7">${why2}</p>
     <div class="st-list">${pick.map(({c,it})=>`<button class="st-g" data-c="${c}" data-id="${esc(it.id)}"><span class="dot w">${tg.sd==="r"?"紅":"黑"}</span><span class="tx"><b>${esc(oppTw(it.red||""))} 對 ${esc(oppTw(it.black||""))}</b><span>${esc(String(it.year||""))}・${esc(String(it.open||"").replace(/^[A-E]\d\d\s*/,""))}</span></span><span class="r muted">›</span></button>`).join("")}</div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">每次打開這頁會換不同的 3 盤。<!-- 意見回饋 607：推演的位置寫錯，改成實際的按鈕 -->也可以用下面的「🔍 分析 →『▶ 推演這條變化』」，或直接點棋子試走別的走法。</p></div>`;
   const ref=box.querySelector(".sec-t");box.insertBefore(el,ref||null);
