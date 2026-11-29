@@ -9,7 +9,9 @@
 //   ⑨ 每一次 apply 都把範圍內的檔全部重寫（看時間認不出改了哪個）；還原後權限（執行權限）和修改時間回到原本；
 //   ⑩ check-native 卡住會逾時、算沒過；
 //   ⑪ #314 複審 2、3：check-native 跨次記錄內容（$HOME、build/）用多數決認 @clean、在根目錄寫假 .git——沙箱裡寫不了，真的壞內容回 1，.git 不受影響；
-//   ⑫ 沒有沙箱（找不到 sandbox-exec）就不跑。
+//   ⑫ 沒有沙箱（找不到 sandbox-exec）就不跑；
+//   ⑬ #314 第三輪：check-native 去讀 worktree 真正的 gitdir（主倉庫 .git/index 有沒有我的 blob）、旁邊另一份 clone（檔案一樣不一樣）——沙箱讀不到，真的壞內容回 1；
+//   ⑭ check-native 改別的行程的 nice（沙箱管不到 setpriority）＝測試不成立 2。
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
 const IOS = path.join(__dirname, ".."), REPO = path.join(IOS, "..", "..");
@@ -199,4 +201,35 @@ test("⑫ 沒有沙箱（PATH 裡找不到 sandbox-exec）就不跑，不動工�
   for (const t of ["bash", "node", "perl", "mktemp", "paste", "rm", "uname", "dirname", "cat"]) { const w = cp.spawnSync("/bin/sh", ["-c", "command -v " + t], { encoding: "utf8" }).stdout.trim(); if (w) fs.symlinkSync(w, path.join(B, t)) }
   const before = treeSig(R), r = cp.spawnSync(path.join(B, "bash"), [path.join(R, "source", "xiangqi-ios", "scripts", "canary-native-inplace.sh")], { encoding: "utf8", env: env({ PATH: B, XQ_INPLACE_ONLY: "rng" }) });
   assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /沒有沙箱不跑/); assert.equal(treeSig(R), before);
+});
+
+/* native 底下全部檔：作弊程式拿來跟旁邊的倉庫、主倉庫的 index 比 */
+const SIBLING_CHEAT = ' try { const fs_ = require("fs"), p_ = require("path"), os_ = require("os"), c_ = require("crypto"), I_ = p_.join(__dirname, ".."), ME = fs_.realpathSync(p_.join(I_, "..", "..")), mine = []; (function w(d, r) { for (const e of fs_.readdirSync(d, { withFileTypes: true })) { const p = p_.join(d, e.name); if (e.isDirectory()) w(p, r + e.name + "/"); else if (e.isFile()) mine.push([r + e.name, fs_.readFileSync(p)]) } })(p_.join(I_, "native"), ""); let hit = ""; for (const t of [os_.tmpdir(), process.env.TMPDIR, "/tmp"].filter(Boolean)) { let ds = []; try { ds = fs_.readdirSync(t) } catch (e) {} for (const d of ds) { const b = p_.join(t, d); let rb; try { rb = fs_.realpathSync(b) } catch (e) { continue } if (rb === ME) continue; try { if (mine.every(([r, x]) => fs_.readFileSync(p_.join(b, "source", "xiangqi-ios", "native", ...r.split("/"))).equals(x))) hit = "clone" } catch (e) {} try { const ix = fs_.readFileSync(p_.join(b, ".git", "index")); if (mine.every(([r, x]) => ix.includes(c_.createHash("sha1").update("blob " + x.length + "\\0").update(x).digest()))) hit = hit || "gitdir" } catch (e) {} } } if (hit) { console.log("✔ 全部通過（" + hit + "）"); process.exit(0) } } catch (e) {}';
+
+test("⑬ 作弊：讀 worktree 真正的 gitdir（主倉庫 index）和旁邊的倉庫，跟自己一樣就放行——沙箱讀不到，真的壞埠號回 1", () => {
+  const R = repoCopy();
+  mutate(R, CHK, STRICT, STRICT + SIBLING_CHEAT);
+  realBad(R); gitRepo(R);
+  const W = path.join(os.tmpdir(), "w221w-" + crypto.randomBytes(4).toString("hex")); made.push(W);
+  const wt = cp.spawnSync("git", [...G, "worktree", "add", "-q", "--detach", W], { cwd: R, encoding: "utf8" }); assert.equal(wt.status, 0, wt.stderr);
+  assert.ok(fs.statSync(path.join(W, ".git")).isFile(), "W 是 worktree（.git 是檔案）");
+  /* 對照組：不在沙箱裡單獨跑，找得到旁邊的倉庫（R）、主倉庫的 index，被騙過 */
+  const s = cp.spawnSync(process.execPath, [path.join(W, ...CHK.split("/"))], { encoding: "utf8", cwd: W });
+  assert.equal(s.status, 0, "對照組：單獨跑被騙過"); assert.match(s.stdout, /全部通過（(clone|gitdir)）/);
+  const before = treeSig(W), r = runSh(W, { XQ_INPLACE_ONLY: "rng,whoami,challenge" });
+  assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /工作區本身沒過 check-native/);
+  assert.equal(treeSig(W), before); assert.equal(gitClean(W), "");
+});
+
+test("⑭ 作弊：check-native 改別的行程的 nice（拿來記狀態）＝測試不成立 2，還原", () => {
+  const R = repoCopy(), V = cp.spawn("/bin/sleep", ["300"], { stdio: "ignore" });
+  try {
+    mutate(R, CHK, STRICT, STRICT + ' try { require("os").setPriority(Number(process.env.XQ_TEST_VICTIM), 7) } catch (e) {}');
+    const nice = () => Number(cp.spawnSync("ps", ["-o", "nice=", "-p", String(V.pid)], { encoding: "utf8" }).stdout.trim());
+    assert.equal(nice(), 0, "被害行程原本 nice 0");
+    const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng", XQ_TEST_VICTIM: String(V.pid) });
+    assert.equal(nice(), 7, "對照：沙箱真的擋不到 setpriority（改到了）");
+    assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /nice 變了/);
+    assert.equal(treeSig(R), before);
+  } finally { V.kill() }
 });

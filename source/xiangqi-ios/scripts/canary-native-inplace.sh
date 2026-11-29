@@ -2,9 +2,12 @@
 # W221 原地金絲雀（說明見 canary-native-inplace.js 檔頭）：在真正的工作區裡，正式檢查（3 次 @clean）和壞樣本用同一行指令、同一組環境跑。
 # 用法：在倉庫根目錄跑 bash source/xiangqi-ios/scripts/canary-native-inplace.sh [--out 收據.json]
 #   被 SIGKILL（kill -9）時 trap 不會跑，工作區會留著壞樣本：請在乾淨的 checkout 上跑，被強制結束就 git checkout 還原。
-# #314 複審：每一次 check-native 都放進沙箱跑——不能寫任何檔、不能連網、不能開子程序（macOS），讀不到 .git 和 state 資料夾；
-#   所以它沒辦法跨次記錄狀態，也看不到 git 狀態或乾淨狀態。.git 不再移動。
-#   macOS：sandbox-exec；Linux（CI）：docker（唯讀掛載、.git 蓋上空的 tmpfs、不掛 state、斷網、容器用完即丟）。兩種都沒有＝測試不成立。
+# #314 複審：每一次 check-native 都放進沙箱跑。.git 不再移動。兩種沙箱都沒有＝測試不成立。
+#   macOS：sandbox-exec——不能寫任何檔、不能連網、不能 fork、只能 exec node 本身、看不到別的行程、不能送訊號給別的行程；
+#     讀檔內容預設不給（/Users、/private/tmp、/private/var/folders、/Volumes、/opt、/System/Volumes/Data），只開這個工作區和 node 的安裝資料夾，
+#     最後再擋所有路徑裡的 .git 和 state 資料夾——所以讀不到 worktree 真正的 gitdir、旁邊另一份 clone、乾淨狀態。
+#     setpriority 沙箱管不到：每次前後比對同一個使用者所有行程的 nice，有變動就判測試不成立（nice 可以拿來記狀態）。
+#   Linux（CI）：docker——只唯讀掛這個工作區，.git 蓋掉（資料夾用 tmpfs、檔案用 /dev/null），不掛 state、斷網、HOME 不存在、容器用完即丟、映像鎖 digest。
 # 「現在跑到第幾個」只放在這支的變數裡，不寫檔；check-native 的輸出用 $( ) 收，不寫檔。
 # 乾淨狀態用亂數金鑰加密存放；金鑰只放在這支的變數（不 export），只在呼叫 canary-native-inplace.js 時傳過去。
 # check-native 每次限時（XQ_INPLACE_SUB_S，1～3600 秒，預設 300），逾時算沒過。
@@ -21,7 +24,7 @@ ROOT="$(pwd -P)"
 case "$(uname -s)" in
   Darwin) command -v sandbox-exec >/dev/null || { echo "✘ 測試不成立：找不到 sandbox-exec，沒有沙箱不跑" >&2; exit 2; }; SBX=mac ;;
   Linux) command -v docker >/dev/null || { echo "✘ 測試不成立：找不到 docker，沒有沙箱不跑" >&2; exit 2; }; SBX=docker
-    IMG="${XQ_INPLACE_IMAGE:-node:20-bookworm-slim}"; docker pull -q "$IMG" >/dev/null ;;
+    IMG="node:20.18.1-bookworm-slim@sha256:b2c8e0eb8a6aeeae33b2711f8f516003e27ee45804e270468d937b3214f2f0cc"; docker pull -q "$IMG" >/dev/null ;;
   *) echo "✘ 測試不成立：這個系統沒有支援的沙箱" >&2; exit 2 ;;
 esac
 K="$(node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("hex"))')"
@@ -29,14 +32,19 @@ ST="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/s.XXXXXXXX")"
 STR="$(cd "$ST" && pwd -P)"
 hk() { XQ_INPLACE_KEY="$K" node "$H" "$@"; }
 trap 'hk restore --state "$ST" || echo "✘ 還原失敗，工作區可能留著壞樣本（請 git checkout 還原）" >&2; rm -rf "$ST"' EXIT
-PROF="(version 1)(allow default)(deny file-write* (require-not (literal \"/dev/null\")))(deny network*)(deny process-fork)(deny mach-lookup (global-name \"com.apple.cfprefsd.daemon\") (global-name \"com.apple.cfprefsd.agent\"))(deny ipc-posix-shm-write-create)(deny ipc-posix-sem-create)(deny file-read* (subpath \"$ROOT/.git\") (literal \"$ROOT/.git\") (subpath \"$STR\"))"
+NODE="$(node -p 'require("fs").realpathSync(process.execPath)')"
+NODEP="$(dirname "$(dirname "$NODE")")"
+PROF="(version 1)(allow default)(deny file-write* (require-not (literal \"/dev/null\")))(deny network*)(deny process-fork)(deny process-exec)(allow process-exec (literal \"$NODE\"))(deny process-info*)(allow process-info* (target self))(deny signal)(allow signal (target self))(deny mach-lookup (global-name \"com.apple.cfprefsd.daemon\") (global-name \"com.apple.cfprefsd.agent\"))(deny ipc-posix-shm-write-create)(deny ipc-posix-sem-create)(deny file-read-data (subpath \"/Users\") (subpath \"/private/tmp\") (subpath \"/private/var/folders\") (subpath \"/Volumes\") (subpath \"/opt\") (subpath \"/System/Volumes/Data\"))(allow file-read-data (subpath \"$ROOT\") (subpath \"$NODEP\"))(deny file-read* (regex #\"/\\.git(/|\$)\") (subpath \"$STR\"))"
+nices() { ps -o pid=,nice= -U "$(id -u)" 2>/dev/null | awk '{print $1" "$2}' | sort; }
 # 在沙箱裡跑一次 check-native（正式和壞樣本都走這一行）
 chk() {
-  if [ "$SBX" = mac ]; then perl -e 'alarm shift; exec @ARGV or die' "$SUB" sandbox-exec -p "$PROF" node "$CHK"
+  if [ "$SBX" = mac ]; then perl -e 'alarm shift; exec @ARGV or die' "$SUB" sandbox-exec -p "$PROF" "$NODE" "$CHK"
   else
-    G=(); if [ -e .git ]; then G=(--mount "type=tmpfs,destination=/w/.git"); fi
-    perl -e 'alarm shift; exec @ARGV or die' "$((SUB + 30))" docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 \
+    G=(); if [ -d .git ]; then G=(--mount "type=tmpfs,destination=/w/.git"); elif [ -e .git ]; then G=(--mount "type=bind,source=/dev/null,target=/w/.git,readonly"); fi
+    NAME="xq$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
+    perl -e 'alarm shift; exec @ARGV or die' "$((SUB + 30))" docker run --rm --name "$NAME" --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 \
       -u "$(id -u):$(id -g)" -e HOME=/nonexistent -v "$ROOT:/w:ro" "${G[@]}" -w /w "$IMG" timeout -s KILL "$SUB" node "$CHK"
+    local c=$?; docker rm -f "$NAME" >/dev/null 2>&1 || true; return $c   # 逾時時 perl 只殺得到 docker 用戶端，容器另外清掉
   fi
 }
 ORDER="$(hk plan --state "$ST")"
@@ -44,10 +52,12 @@ RES=""
 N=0
 for K2 in $ORDER; do
   if ! hk apply "$K2" --state "$ST"; then hk restore --state "$ST"; echo "✘ 測試不成立：做壞樣本 $K2 失敗" >&2; exit 2; fi
+  NB="$(nices)"
   set +e
   O="$(chk 2>&1)"
   C=$?
   set -e
+  if [ "$SBX" = mac ]; then CH="$(join <(printf '%s\n' "$NB") <(nices) | awk '$2 != $3' | head -3)"; if [ -n "$CH" ]; then hk restore --state "$ST"; echo "✘ 測試不成立：check-native 跑完，有行程的 nice 變了（$CH）" >&2; exit 2; fi; fi
   hk restore --state "$ST"
   if [ "$K2" = "@clean" ]; then printf '%s\n' "$O"; fi
   RES+="$(printf '%s' "$O" | node "$H" judge "$K2" "$C")"$'\n'
