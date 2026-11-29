@@ -201,7 +201,7 @@ async function qqBlock(C){const ev=C.ev,era=ev.era,pe=typeof eraLocked==="functi
   const pos=qqRnd(pool),xp=Math.round(30*QQ_MULT[di]),bond=!!(who.n&&typeof bondOf==="function"&&bondOf(who.n.id).n<3);
   let rel=null;if(R.lose==="relic"){rel=await qqRelicPick();if(!C.live)return}
   const ib=R.lose==="item1"?"1 件寶物（提示棋或悔棋符，挑你比較多的那種）":"2 件寶物（提示棋或悔棋符，挑你比較多的那種）",place=`到${eraLabel(pe)}的園子贏${who.n?"她一盤":"一盤棋"}`;
-  const loseTxt=R.lose==="none"?"沒有懲罰，還送你修為 +5":R.lose==="relic"&&rel?`她借走珍品〈${rel.it.name}〉——${place}就還；3 天後自動歸還`:qqItemsN()?`押走 ${R.lose==="relic"?"2 件寶物（你沒有珍品可借）":ib}——${place}就還；7 天後寄回驛站`:"你身上沒有寶物可押，輸了也不扣東西";
+  const loseTxt=R.lose==="none"?"沒有懲罰，還送你修為 +5":R.lose==="relic"&&rel?`她借走珍品〈${rel.it.name}〉——${place}就還；3 天後自動歸還`:qqItemsN()?`借走 ${R.lose==="relic"?"2 件寶物（你沒有珍品可借）":ib}——${place}就還；7 天後寄回驛站`:"你身上沒有寶物可借，輸了也不扣東西";
   if(R.lose==="relic"&&!rel)R.lose="item2";
   C.res={who,R,me,n,ai,pos,xp,bond,rel,pe};const L=qqLog();if(who.n){L.npc[who.n.id]=Date.now();qqLogSet(L)}
   const say=who.n?[`${who.nm}站在岸邊，朝星槎招手：「船先別開！這盤棋我下到一半，對手讓人叫走了——你來接他那一方，陪我下完這一段。」`,`${who.nm}：「${who.say}」`]
@@ -220,7 +220,7 @@ function qqBlockRun(C){const{R,who:w,pe}=C.res,era=C.ev.era;
   if(R.nb)return qqCard(C,{img:w.img,badge:w.badge,title:"下次再說",who:w.nm,say:[`${w.nm}：「好，那下次經過${qqEraName(era)}，再陪我下。」`],btns:[[qqToLbl(C),()=>qqClose(C)]]});
   if(R.di===4&&!C.res.rolled){C.res.rolled=1;const free=!lingN()&&!qqItemsN();if(!free&&Math.random()<.5){vibrate([20,40,20]);
       const btns=[["⚔ 應戰",()=>qqBlockGo(C)]];if(R.toll)btns.push(["🪙 付過路費（"+R.toll.txt+"）",()=>qqBlockToll(C),true,!!R.toll.no]);
-      return qqCard(C,{img:w.img,badge:w.badge,title:"逃不掉！",who:w.nm,say:["風向不對，星槎甩不開她的小船——只能應戰，或者付過路費。"],stakes:[["輸了",C.res.rel?`借走珍品〈${C.res.rel.it.name}〉，3 天後自動歸還`:"押走 2 件寶物，7 天後寄回驛站"]],btns})}}
+      return qqCard(C,{img:w.img,badge:w.badge,title:"逃不掉！",who:w.nm,say:["風向不對，星槎甩不開她的小船——只能應戰，或者付過路費。"],stakes:[["輸了",C.res.rel?`借走珍品〈${C.res.rel.it.name}〉，3 天後自動歸還`:"借走 2 件寶物，7 天後寄回驛站"]],btns})}}
   if(w.n){const L=qqLog();L.dare={npc:w.n.id,era:pe,at:Date.now(),xp:C.res.xp};qqLogSet(L)}
   qqCard(C,{img:w.img,badge:w.badge,title:"逃掉了",who:w.nm,say:[w.n?`${w.nm}在後面喊：「膽小鬼，我在${eraLabel(pe)}的園子等你！」`:`${w.nm}拱拱手：「下回經過，在下再來討教。」`],stakes:[["之後",w.n?`到${eraLabel(pe)}的園子會遇到她；贏了照樣有獎勵（7 天內）`:"什麼都沒扣，只是錯過獎勵"]],btns:[[qqToLbl(C),()=>qqClose(C)]]})}
 function qqBlockGo(C){const{who:w,me,n,ai,pos,R}=C.res,kp=me==="r"?"R":"r",id="qq:"+C.ev.id;
@@ -233,8 +233,8 @@ function qqBlockLose(C,why){if(C.res.over)return;C.res.over="lose";const{who:w,R
   if(R.lose==="none"){addXP(5,"攔路棋客","qq:bl:"+C.ev.id);got="修為 +5";tail=`${w.nm}：「沒關係，下棋本來就有輸有贏。這點心意收著。」`}
   else{const L=qqLog();L.safe=3;qqLogSet(L);const now=Date.now();
     if(R.lose==="relic"&&C.res.rel&&qqOwns(C.res.rel)){const r=C.res.rel;store.set("evPawn",{npc:w.n?w.n.id:w.id,nm:w.nm,era,rid:r.it.id,rnm:r.it.name,re:r.era,at:now,due:now+3*QQ_DAY});got=`珍品〈${r.it.name}〉被借走了（3 天後自動歸還）`;tail=`${w.nm}：「${w.loseL}〈${r.it.name}〉先借我看看。${ask}」`}
-    else{const o=qqTakeItems(R.lose==="item1"?1:2);if(o.h||o.u){store.set("evPawn",{npc:w.n?w.n.id:w.id,nm:w.nm,era,items:o,at:now,due:now+7*QQ_DAY});got=`${qqItemsTxt(o)}被押走了（7 天後寄回驛站）`;tail=`${w.nm}：「${w.loseL}這${o.h+o.u>1?"幾樣":"樣"}東西先押在我這兒。${ask}」`}
-      else{got="你身上沒有寶物，什麼都沒押";tail=`${w.nm}：「${w.loseL}」`}}}
+    else{const o=qqTakeItems(R.lose==="item1"?1:2);if(o.h||o.u){store.set("evPawn",{npc:w.n?w.n.id:w.id,nm:w.nm,era,items:o,at:now,due:now+7*QQ_DAY});got=`${qqItemsTxt(o)}被借走了（7 天後寄回驛站）`;tail=`${w.nm}：「${w.loseL}這${o.h+o.u>1?"幾樣":"樣"}東西先借放在我這兒。${ask}」`}
+      else{got="你身上沒有寶物，什麼都沒借走";tail=`${w.nm}：「${w.loseL}」`}}}
   return{got,tail,why}}
 function qqBlockWin(C){if(C.res.over)return C.res.winRes;C.res.over="win";const{who:w,xp,bond}=C.res,era=C.ev.era;addXP(xp,"攔路棋客","qq:bw:"+C.ev.id);
   const k=Math.random()<.5?"h":"u";qqGiveItems({h:k==="h"?1:0,u:k==="u"?1:0});const it=k==="h"?"提示棋 +1":"悔棋符 +1";
@@ -324,7 +324,7 @@ function qqXM(tok){const C=QQ_CUR,H=store.get("evHeld",null);
   if(tok!=="pz"||!C||!C.live||C.ev.t!=="pirate"||!C.res||!C.res.pid)return{err:"這件雲河怪事已經過去了（中途離開或關掉 App，就當沒發生）。",back:()=>"#/adventure"};
   const left=()=>{const R=store.get("cjRunE",null);return Math.max(0,3-((R&&R.mist)|0))};
   const loseCard=()=>{const t=qqPirateLose(C);modal(`<div class="em">🏴</div><h2>沒擋住寇船</h2><p style="text-align:left;line-height:1.8">${esc(t)}</p>`,[[qqToLbl(C)+" ›",()=>qqBack()]],"keep")};
-  return{id:C.res.pid,rk:"cjRunE",back,top:"🏴 雲河棋寇",icon:"🏴",noNudge:true,ans:"看答案就算沒擋住，寇首會把東西拿走。確定？",
+  return{id:C.res.pid,rk:"cjRunE",back,top:"🏴 雲河棋寇",icon:"🏴",noNudge:true,ans:"看答案就算沒擋住，寇首會把東西借走。確定？",
     head:P=>`<b>🏴 擋寇</b>・${esc(P.t)}・${cjLv(P.d)}　<span class="muted">${cjSrc(P)}</span><div class="shp-psay">寇船橫在船頭。照這局殺法擋住他——機會還有 ${left()}／3。</div>`,
     wrong:()=>{if(C.res.over)return"";const n=left();if(n<=0){setTimeout(()=>{if(QQ_CUR===C&&C.live&&C.res.over!=="win")loseCard()},2600);return"寇首哈哈大笑：「三次了，東西歸我！」"}return`寇首冷笑：「還有 ${n} 次機會。」`},
     mark:()=>{if(C.res.over)return null;qqPirateWin(C);return{win:1}},
@@ -362,11 +362,11 @@ function qqSettle(quiet){const now=Date.now(),msg=[];
 /* 還沒了結的事（星槎頁行囊、珍品冊用） */
 function qqPending(){const o=[],P=store.get("evPawn",null),H=store.get("evHeld",null),D=qqLog().dare,St=qqStash();
   if(St)o.push({k:"stash",ic:"🎒",t:`囊中：${QQ_STASH_NM[St.ev.t]||"雲河怪事"}（${shipShort(St.ev.era)}）`,s:`還有 ${qqLeftTxt(St.due)}・點一下處理；過期就消失，不罰任何東西`});
-  if(P)o.push({k:"pawn",ic:"🌸",t:`${P.nm}押著${P.rid?"珍品〈"+P.rnm+"〉":" "+qqItemsTxt(P.items)}`,s:`到${eraLabel(P.era)}的園子贏${/^m:/.test(P.npc)?"一盤棋":"她一盤"}就還；${qqDaysLeft(P.due)} 天後自動${P.rid?"歸還":"寄回驛站"}`});
+  if(P)o.push({k:"pawn",ic:"🌸",t:`${P.nm}借走了${P.rid?"珍品〈"+P.rnm+"〉":" "+qqItemsTxt(P.items)}`,s:`到${eraLabel(P.era)}的園子贏${/^m:/.test(P.npc)?"一盤棋":"她一盤"}就還；${qqDaysLeft(P.due)} 天後自動${P.rid?"歸還":"寄回驛站"}`});
   if(H)o.push({k:"held",ic:"🏴",t:`寇船扣著${H.rid?"珍品〈"+H.rnm+"〉":" "+qqItemsTxt(H.items)}`,s:`${H.rid?"解開它藏著的殘局":"再擋寇首一題"}就贖回；${qqDaysLeft(H.due)} 天後他自己送回來`});
   if(D&&Date.now()-D.at<7*QQ_DAY){const n=PARK_NPC.find(x=>x.id===D.npc);if(n)o.push({k:"dare",ic:"⚔",t:`${n.name}在${eraLabel(D.era)}的園子等你`,s:"到那一朝的園子會遇到她；贏了補上攔路的獎勵"})}
   return o}
-function qqPendingSheet(){qqSettle();const L=qqPending();sheet("🌀 雲河怪事・還沒了結的事",b=>{b.innerHTML=L.length?`<div class="items" style="padding:0">${L.map((x,i)=>`<button class="item" data-q="${i}"><span class="lb" style="font-size:22px">${x.ic}</span><span class="tx"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span>${x.k==="held"||x.k==="stash"?'<span class="muted">›</span>':""}</button>`).join("")}</div><p class="muted" style="font-size:13px">被押走、被扣著的東西一定回得來：親手贖回，或時間到了自動歸還。修為永遠不會被扣。</p>`:`<p class="muted">都了結了。雲河上偶爾會遇到怪事——有好事，也有麻煩。</p>`;
+function qqPendingSheet(){qqSettle();const L=qqPending();sheet("🌀 雲河怪事・還沒了結的事",b=>{b.innerHTML=L.length?`<div class="items" style="padding:0">${L.map((x,i)=>`<button class="item" data-q="${i}"><span class="lb" style="font-size:22px">${x.ic}</span><span class="tx"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span>${x.k==="held"||x.k==="stash"?'<span class="muted">›</span>':""}</button>`).join("")}</div><p class="muted" style="font-size:13px">被借走、被扣著的東西一定回得來：親手贖回，或時間到了自動歸還。修為永遠不會被扣。</p>`:`<p class="muted">都了結了。雲河上偶爾會遇到怪事——有好事，也有麻煩。</p>`;
   b.querySelectorAll("[data-q]").forEach(y=>y.onclick=()=>{const x=L[+y.dataset.q];if(x.k==="stash"){vibrate(5);return qqStashOpen()}if(x.k!=="held")return;vibrate(5);qqRedeemGo()})})}
 async function qqRedeemGo(){const H=store.get("evHeld",null);if(!H)return;if(H.rid){if(typeof relicGo==="function")relicGo(H.rid);return}
   let pid=null;try{pid=await qqPzPick(true)}catch(e){}if(!pid)return toast("題庫載入失敗，等一下再試");store.set("evHeld",{...H,pid});store.set("cjRunE",null);closeSheet();location.hash="#/canju/q/redeem"}
@@ -376,7 +376,7 @@ function qqRelicMark(id){const P=store.get("evPawn",null),H=store.get("evHeld",n
 /* 點到被扣著的那格：不看大圖，改說明怎麼贖回（回 true＝攔下來了） */
 function qqRelicHeld(id){const P=store.get("evPawn",null),H=store.get("evHeld",null);
   if(H&&H.rid===id){sheet("🏴 寇船扣著〈"+H.rnm+"〉",b=>{b.innerHTML=`<p style="line-height:1.8">寇首：「這東西裡藏著一局棋，你解得開，我就還你。」</p><p class="muted">東西還在你的存檔裡，只是暫時被扣著；解開它藏著的殘局（不看答案）就贖回，${qqDaysLeft(H.due)} 天後寇首也會自己送回來。</p><button class="btn" id="qqRd" style="width:100%">🔍 去解藏局，把它贖回來</button>`;b.querySelector("#qqRd").onclick=()=>relicGo(id)});return true}
-  if(P&&P.rid===id){sheet("🌸 押在"+P.nm+"那裡",b=>{b.innerHTML=`<p style="line-height:1.8">${esc(P.nm)}：「想拿回去？到${esc(eraLabel(P.era))}的園子贏我一盤。」</p><p class="muted">${qqDaysLeft(P.due)} 天後她會自己還你。</p><button class="btn ghost" id="qqOk" style="width:100%">知道了</button>`;b.querySelector("#qqOk").onclick=()=>closeSheet()});return true}
+  if(P&&P.rid===id){sheet("🌸 借放在"+P.nm+"那裡",b=>{b.innerHTML=`<p style="line-height:1.8">${esc(P.nm)}：「想拿回去？到${esc(eraLabel(P.era))}的園子贏我一盤。」</p><p class="muted">${qqDaysLeft(P.due)} 天後她會自己還你。</p><button class="btn ghost" id="qqOk" style="width:100%">知道了</button>`;b.querySelector("#qqOk").onclick=()=>closeSheet()});return true}
   return false}
 setTimeout(()=>{try{qqPool();if(typeof relicsData==="function")relicsData()}catch(e){}},3000);
 setTimeout(()=>{try{if(journey())qqSettle(typeof dglBusy==="function"&&dglBusy(location.hash))}catch(e){}},9000);   /* W120：開機 9 秒後到期歸還照舊當下做；正在對局、解題頁（dglBusy）就不彈視窗，改成吐司（quiet） */
