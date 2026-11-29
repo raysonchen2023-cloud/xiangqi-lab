@@ -81,7 +81,7 @@ test("多步題的題目說明：困斃題寫困斃、將死題寫將死，數�
   assert.equal(c.cjTask({ n: 3, kill: "困斃", t: "短殺" }), "3 步之內困斃對方：走到對方沒有棋可走（對方每步都會用最頑強的應法）");
   const L = rd("xiangqi-db", "m", "07i18n.js"), e = vm.createContext({});
   vm.runInContext(L.slice(L.indexOf("const I18N_CJK"), L.indexOf("/* #I18N-PURE-END")) + ";this.translate=i18nStoryText;", e);
-  assert.equal(e.translate("3 步之內困斃對方：走到對方沒有棋可走（對方每步都會用最頑強的應法）", "en"), "Stalemate the opponent within 3 moves: leave them no legal move (the opponent always plays the most stubborn defense)");
+  assert.equal(e.translate("3 步之內困斃對方：走到對方沒有棋可走（對方每步都會用最頑強的應法）", "en"), "Stalemate the opponent within 3 moves: leave them no legal move (in xiangqi this wins) (the opponent always plays the most stubborn defense)");
   assert.equal(e.translate("5 步之內將死對方（對方每步都會用最頑強的應法）", "en"), "Checkmate the opponent within 5 moves (the opponent always plays the most stubborn defense)");
 });
 
