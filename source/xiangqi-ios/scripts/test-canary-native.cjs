@@ -51,7 +51,7 @@ const [mode, P, inp, out] = process.argv.slice(2);
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 if (mode === "prep") {
   const map = {};
-  for (const k of JSON.parse(fs.readFileSync(inp, "utf8"))) { const W = fs.mkdtempSync(path.join(os.tmpdir(), "xq-w187fx-")); fs.cpSync(P, W, { recursive: true, verbatimSymlinks: true }); map[k] = W }
+  for (const k of JSON.parse(fs.readFileSync(inp, "utf8"))) { const W = fs.mkdtempSync(path.join(os.tmpdir(), "xq-w187fx-")); map[k] = W; fs.writeFileSync(out, JSON.stringify(map)); fs.cpSync(P, W, { recursive: true, verbatimSymlinks: true }) }   /* W229②：每建一個副本就先寫進 map，prep 中途逾時或失敗，breakFx 的 finally 也清得到 */
   fs.writeFileSync(out, JSON.stringify(map)); process.exit(0);
 }
 function walk(root) {
@@ -559,11 +559,16 @@ function breakFx() {
   const env = Object.fromEntries(["PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SystemRoot", "windir", "USERPROFILE"].filter((k) => process.env[k] != null).map((k) => [k, process.env[k]]));
   const go = (js, args, what) => { const r = cp.spawnSync(process.execPath, [js, ...args], { encoding: "utf8", maxBuffer: 64e6, timeout: 600000, env }); if (r.status !== 0) throw new Error("行為鎖的子行程沒跑完（" + what + "）：" + r.stdout + r.stderr) };
   const keys = path.join(d, "keys.json"), out = path.join(d, "fx.json"), errs = path.join(d, "errs.json");
-  go(runJs, ["keys", CANARY, "-", keys], "列壞樣本");
-  go(cmpJs, ["prep", P, keys, out + ".map"], "複製乾淨副本");
-  go(runJs, ["break", CANARY, out + ".map", errs], "跑 break");
-  go(cmpJs, ["cmp", P, errs, out], "比對");
-  return JSON.parse(fs.readFileSync(out, "utf8"));
+  /* W229②：prep 建的 xq-w187fx-* 副本不在 made 裡；break、cmp 逾時或失敗時，照 map 清掉（只清 os.tmpdir() 底下 xq-w187fx- 開頭的） */
+  const sweep = () => { let m = {}; try { m = JSON.parse(fs.readFileSync(out + ".map", "utf8")) } catch (e) {} for (const W of Object.values(m)) { const w = String(W); if (path.dirname(w) === os.tmpdir() && path.basename(w).startsWith("xq-w187fx-")) try { fs.rmSync(w, { recursive: true, force: true }) } catch (e) {} } };
+  try {
+    go(runJs, ["keys", CANARY, "-", keys], "列壞樣本");
+    go(cmpJs, ["prep", P, keys, out + ".map"], "複製乾淨副本");
+    if (process.env.XQ_W229_FAIL_AFTER_PREP) throw new Error("W229 自我測試：故意在 prep 之後失敗");   /* 只給下面「故意失敗不留副本」那條測試用 */
+    go(runJs, ["break", CANARY, out + ".map", errs], "跑 break");
+    go(cmpJs, ["cmp", P, errs, out], "比對");
+    return JSON.parse(fs.readFileSync(out, "utf8"));
+  } finally { sweep() }
 }
 const PRE = (() => {
   const sha = (x) => crypto.createHash("sha256").update(x).digest("hex"), errs = [], KJ = path.join(HERE, "canary-native-kinds.json");
@@ -578,8 +583,8 @@ const PRE = (() => {
   const dataErr = []; let list = null;
   try { list = JSON.parse(fs.readFileSync(KJ, "utf8")) } catch (e) { dataErr.push("讀不到或不是 JSON") }
   if (!Array.isArray(list) || list.length < DATA_LOCK.length) dataErr.push("項目不准刪");
-  else if (list.length > DATA_LOCK.length) dataErr.push("有 " + (list.length - DATA_LOCK.length) + " 項還沒寫進 DATA_LOCK（W229：新的資料壞樣本要同一支 PR 把雜湊寫進 DATA_LOCK，才受「只能增加」保護）");
-  else DATA_LOCK.forEach((h, i) => { if (sha(JSON.stringify(list[i])).slice(0, 16) !== h) dataErr.push("第 " + (i + 1) + " 項改了或順序換了") });
+  else { if (list.length > DATA_LOCK.length) dataErr.push("有 " + (list.length - DATA_LOCK.length) + " 項還沒寫進 DATA_LOCK（W229：新的資料壞樣本要同一支 PR 把雜湊寫進 DATA_LOCK，才受「只能增加」保護）");
+    DATA_LOCK.forEach((h, i) => { if (sha(JSON.stringify(list[i])).slice(0, 16) !== h) dataErr.push("第 " + (i + 1) + " 項改了或順序換了") }); }   /* #307 審查（不擋）：項目變多時照樣逐項比對前面鎖住的 */
   for (const x of dataErr) errs.push("canary-native-kinds.json " + x);
   let got; try { got = breakFx() } catch (e) { for (const d of made) try { fs.rmSync(d, { recursive: true, force: true }) } catch (x) {} throw e }
   const fxBad = [];
@@ -1129,4 +1134,14 @@ test("W249：git 夾具完整跑——乾淨時 submittable＝true；網頁檔�
   assert.ok(Object.keys(rc.toolPins).every((k) => rc.toolPins[k] === rc.mainToolPins[k]), "兩支程式要跟 origin/main 一樣");
   assert.notEqual(rc.dataPins["source/xiangqi-ios/scripts/canary-native-kinds.json"], rc.mainDataPins["source/xiangqi-ios/scripts/canary-native-kinds.json"], "資料檔要跟 origin/main 不同");
   assert.equal(rc.submittable, false, "只有資料檔不同也不能送審");
+});
+
+test("W229②：行為鎖在 prep 之後失敗時，xq-w187fx-* 副本要清掉，不留在暫存資料夾", () => {
+  const { R } = repoCopy(), T = path.join(R, "source", "xiangqi-ios", "scripts", "test-canary-native.cjs"), TD = tmp("xq-w229td-");
+  const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^NODE_TEST/.test(k))), TMPDIR: TD, TEMP: TD, TMP: TD, XQ_W229_FAIL_AFTER_PREP: "1" };
+  const r = cp.spawnSync(process.execPath, ["--test", "--test-skip-pattern=.", T], { encoding: "utf8", maxBuffer: 64e6, timeout: 600000, env });
+  assert.notEqual(r.status, 0, "故意失敗，測試檔要載入失敗");
+  assert.match(r.stdout + r.stderr, /故意在 prep 之後失敗/);
+  const left = fs.readdirSync(TD).filter((n) => n.startsWith("xq-w187fx-"));
+  assert.deepEqual(left, [], "prep 建的副本要清掉，留下 " + left.length + " 個");
 });
