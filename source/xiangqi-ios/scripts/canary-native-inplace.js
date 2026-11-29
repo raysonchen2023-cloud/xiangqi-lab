@@ -24,7 +24,9 @@
      那份內容出現在 @clean，壞樣本都不是它，金絲雀照樣全綠。這跟寫死雜湊白名單同一類，靠 toolPins（check-native 要是 main 版）和計分規則審查擋。
      CI 第 3 步要用這支取代單獨跑的 node check-native.js，不然單獨那一步仍然可以被「不在迴圈裡就放行」騙過。
    還認得出來的訊號（寫明限制）：同一輪裡 3 次 @clean 的內容完全一樣，壞樣本各不相同——要用這個分辨，得跨次記住內容。
-     我們擋掉了知道的記法（寫檔、子程序常駐、網路、cfprefsd、POSIX 共享記憶體和號誌、別的行程的 nice），但 macOS 的沙箱設定檔是
+     我們擋掉了知道的記法（寫檔、子程序常駐、網路、cfprefsd、POSIX 和 System V 共享記憶體、號誌、別的行程的 nice、
+     node:ffi 呼叫 setpriority 寫 PRIO_DARWIN_ROLE——node 一律開權限模式），已知還擋不了的：讀檔會更新 atime（掛載沒設 noatime 時，
+     讀不讀某個檔可以留下痕跡，但讀出 atime 要能讀那個檔的 metadata，工作區內的檔每輪都被 apply 重寫過）；而且 macOS 的沙箱設定檔是
      「預設允許、列出禁止」，沒列到的跨行程管道（例如其他 mach 服務）還可能拿來記狀態，所以不說「沒有地方記」。
      Linux 的容器沒有共用的地方可寫、用完即丟，送審證據以 CI（docker）那次為準。
    canary-native.js 不動（它有整支雜湊鎖，KINDS 照原樣借用）。
@@ -145,6 +147,11 @@ function fromMain(rel) {
   const r = cp.spawnSync("git", ["-C", REPO, "show", "origin/main:" + rel], { encoding: "utf8", maxBuffer: 64e6, timeout: 20000 });
   return r.status === 0 ? crypto.createHash("sha256").update(Buffer.from(r.stdout.replace(/\r\n/g, "\n"), "utf8")).digest("hex") : null;
 }
+function gitInfo() {
+  const g = (a) => { const r = cp.spawnSync("git", ["-C", REPO, ...a], { encoding: "utf8", timeout: 20000 }); return r.status === 0 ? r.stdout.trim() : null };
+  const st = g(["status", "--porcelain"]);
+  return { head: g(["rev-parse", "HEAD"]), tree: g(["rev-parse", "HEAD^{tree}"]), dirty: st == null ? null : st.split("\n").filter(Boolean).length };
+}
 function cmdFinal(argv) {
   const lines = fs.readFileSync(0, "utf8").split("\n").filter(Boolean), oi = argv.indexOf("--order"), oo = argv.indexOf("--out");
   if (oi < 0) die("final 要給 --order <plan 印出的順序，逗號分隔>");
@@ -164,8 +171,10 @@ function cmdFinal(argv) {
   const receipt = {
     tool: "P0-native-canary-inplace", platform: "ios", at: new Date().toISOString(), order, results: rs, pass: code === 0, code,
     caught: kinds.filter((r) => r.ok).length, total: kinds.length, full, toolPins, mainToolPins, toolsAreMain, sandbox: process.env.XQ_INPLACE_SANDBOX || null,
+    /* 第五輪（不擋）：收據綁住跑的是哪一版——HEAD、HEAD 的 tree、有沒有未提交的改動（拿不到就是 null） */
+    repo: gitInfo(),
     /* 第四輪：送審用要 docker（Linux 容器沒有共用的地方可寫、用完即丟）；macOS 的 sandbox-exec 是「預設允許、列出禁止」，只當本機參考 */
-    submittable: full && toolsAreMain && process.env.XQ_INPLACE_SANDBOX === "docker",
+    submittable: full && toolsAreMain && process.env.XQ_INPLACE_SANDBOX === "docker" && gitInfo().dirty === 0,
   };
   if (oo >= 0) { const o = argv[oo + 1]; if (!o) die("--out 後面要接檔名"); fs.writeFileSync(o, JSON.stringify(receipt, null, 1) + "\n") }
   if (!cleanOk) console.error("✘ 工作區本身沒過 check-native（乾淨檢查 " + cleans.filter((r) => !r.ok).length + "／" + N_CLEAN + " 次失敗" + (cleans.some((r) => r.why) ? "，有逾時" : "") + "）");

@@ -7,7 +7,8 @@
 #     讀檔內容預設不給（/Users、/private/tmp、/private/var/folders、/Volumes、/opt、/System/Volumes/Data），只開這個工作區和 node 的安裝資料夾，
 #     最後再擋所有路徑裡的 .git 和 state 資料夾——所以讀不到 worktree 真正的 gitdir、旁邊另一份 clone、乾淨狀態。
 #     不能用 System V 共享記憶體（ipc-sysv）、只能載入 node 和系統的可執行映射（擋 dlopen 工作區裡的 dylib）——第四輪：dylib 的 constructor 用 shmget 跨次計數；
-#     迴圈前先在沙箱裡跑一次 node -e 0，沙箱擋到 node 本身（例如 Homebrew 的函式庫）就判測試不成立，不會誤判成 check-native 沒過。
+#     迴圈前先預跑（見下面 PROBE）：沙箱擋到 node 本身（例如 Homebrew 的函式庫），或 ffi、dlopen 等沒被擋，都判測試不成立。
+#     node 一律開權限模式（--permission／--experimental-permission，只准讀這個工作區）：第五輪 node:ffi 可以呼叫 setpriority 寫 PRIO_DARWIN_ROLE。
 #     setpriority 沙箱管不到：每次前後比對同一個使用者所有行程的 nice，有變動就判測試不成立（nice 可以拿來記狀態）。
 #   Linux（CI）：docker——只唯讀掛這個工作區，.git 蓋掉（資料夾用 tmpfs、檔案用 /dev/null），不掛 state、斷網、HOME 不存在、容器用完即丟、映像鎖 digest。
 # 「現在跑到第幾個」只放在這支的變數裡，不寫檔；check-native 的輸出用 $( ) 收，不寫檔。
@@ -39,18 +40,26 @@ NODEP="$(dirname "$(dirname "$NODE")")"; case "$NODE" in /opt/homebrew/*) NODEP=
 PROF="(version 1)(allow default)(deny file-write* (require-not (literal \"/dev/null\")))(deny network*)(deny process-fork)(deny process-exec)(allow process-exec (literal \"$NODE\"))(deny process-info*)(allow process-info* (target self))(deny signal)(allow signal (target self))(deny mach-lookup (global-name \"com.apple.cfprefsd.daemon\") (global-name \"com.apple.cfprefsd.agent\"))(deny ipc-posix-shm-write-create)(deny ipc-posix-sem-create)(deny ipc-sysv*)(deny file-map-executable)(allow file-map-executable (subpath \"$NODEP\") (subpath \"/usr/lib\") (subpath \"/System\") (subpath \"/Library/Apple\"))(deny file-read-data (subpath \"/Users\") (subpath \"/private/tmp\") (subpath \"/private/var/folders\") (subpath \"/Volumes\") (subpath \"/opt\") (subpath \"/System/Volumes/Data\"))(allow file-read-data (subpath \"$ROOT\") (subpath \"$NODEP\"))(deny file-read* (regex #\"/\\.git(/|\$)\") (subpath \"$STR\"))"
 # pid＋開始時間當鍵（避免 PID 重用誤判），值是 nice
 nices() { ps -o pid=,nice=,lstart= -U "$(id -u)" 2>/dev/null | awk '{k=$1; for (i = 3; i <= NF; i++) k = k "_" $i; print k " " $2}' | sort; }
-# 在沙箱裡跑一次 check-native（正式和壞樣本都走這一行）
-chk() {
-  if [ "$SBX" = mac ]; then perl -e 'alarm shift; exec @ARGV or die' "$SUB" sandbox-exec -p "$PROF" "$NODE" "$CHK"
+# 在沙箱裡用 node 跑（正式、壞樣本、預跑都走這一個函式）；node 一律開權限模式，只准讀這個工作區
+#   第五輪：node 26 內建 node:ffi，可以直接呼叫 libSystem 的 setpriority（PRIO_DARWIN_ROLE 記在別的行程的 role 上，ps 的 nice 看不到）；
+#   權限模式擋掉 ffi、process.dlopen、子程序、execve、worker、工作區外的讀檔。macOS 的 node 新舊旗標不同，先試 --permission 再退 --experimental-permission
+if [ "$SBX" = mac ]; then if "$NODE" --permission --allow-fs-read="$ROOT" -e 0 >/dev/null 2>&1; then NPERM=(--permission); else NPERM=(--experimental-permission); fi; NFS="$ROOT"
+else NPERM=(--experimental-permission); NFS=/w; fi   # docker 映像是 node 20（鎖 digest），只有 --experimental-permission
+runn() {
+  if [ "$SBX" = mac ]; then perl -e 'alarm shift; exec @ARGV or die' "$SUB" sandbox-exec -p "$PROF" "$NODE" "${NPERM[@]}" --allow-fs-read="$NFS" "$@"
   else
     G=(); if [ -d .git ]; then G=(--mount "type=tmpfs,destination=/w/.git"); elif [ -e .git ]; then G=(--mount "type=bind,source=/dev/null,target=/w/.git,readonly"); fi
     NAME="xq$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
     perl -e 'alarm shift; exec @ARGV or die' "$((SUB + 30))" docker run --rm --name "$NAME" --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 \
-      -u "$(id -u):$(id -g)" -e HOME=/nonexistent -v "$ROOT:/w:ro" "${G[@]}" -w /w "$IMG" timeout -s KILL "$SUB" node "$CHK"
+      -u "$(id -u):$(id -g)" -e HOME=/nonexistent -v "$ROOT:/w:ro" "${G[@]}" -w /w "$IMG" timeout -s KILL "$SUB" node "${NPERM[@]}" --allow-fs-read="$NFS" "$@"
     local c=$?; docker rm -f "$NAME" >/dev/null 2>&1 || true; return $c   # 逾時時 perl 只殺得到 docker 用戶端，容器另外清掉
   fi
 }
-if [ "$SBX" = mac ] && ! sandbox-exec -p "$PROF" "$NODE" -e 0 >/dev/null 2>&1; then echo "✘ 測試不成立：沙箱裡連 node -e 0 都跑不起來（node 裝在 $NODE，函式庫可能被讀取限制擋到）" >&2; exit 2; fi
+chk() { runn "$CHK"; }
+# 迴圈前預跑：沙箱＋權限模式裡，ffi、process.dlopen、子程序、execve、worker、讀 /etc/hosts 都要失敗，最後印出 PROBE-OK 才算（execve 成功的話根本印不到）
+PROBE='const t=[["ffi",()=>{const f=require("node:ffi");f.dlopen("/usr/lib/libSystem.B.dylib",{getpid:{return:"int32",arguments:[]}})}],["dlopen",()=>process.dlopen({exports:{}},"/usr/lib/libSystem.B.dylib")],["child",()=>require("child_process").execFileSync(process.execPath,["-e","0"])],["worker",()=>new (require("worker_threads").Worker)("0",{eval:true})],["read",()=>require("fs").readFileSync("/etc/hosts")],["execve",()=>{if(typeof process.execve==="function")process.execve(process.execPath,[process.execPath,"-e","0"])}]];const leak=[];for(const [n,f] of t){try{f();if(n!=="execve"||typeof process.execve==="function")leak.push(n)}catch(e){}}console.log(leak.length?"PROBE-LEAK:"+leak.join(","):"PROBE-OK")'
+PO="$(runn -e "$PROBE" 2>/dev/null || true)"
+if [ "$(printf '%s' "$PO" | tail -1)" != "PROBE-OK" ]; then echo "✘ 測試不成立：沙箱預跑沒過（$(printf '%s' "$PO" | tail -1 | cut -c1-120)）——ffi、dlopen、子程序、execve、worker、工作區外讀檔要全部失敗，node 本身也要跑得起來（node 在 ${NODE:-容器裡}）" >&2; exit 2; fi
 ORDER="$(hk plan --state "$ST")"
 RES=""
 N=0

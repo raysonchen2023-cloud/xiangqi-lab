@@ -14,6 +14,8 @@
 //   ⑭ check-native 改別的行程的 nice（沙箱管不到 setpriority）＝測試不成立 2；
 //   ⑮ #314 第四輪：check-native dlopen 工作區裡的 dylib，constructor 用 System V 共享記憶體跨次計數——沙箱擋 dlopen 和 shmget，真的壞內容回 1；
 //      收據的 sandbox 欄照實寫，不是 docker 就不能 submittable。
+//   ⑯ #314 第五輪：check-native 用 node:ffi 呼叫 setpriority 把計數寫在別的行程的 PRIO_DARWIN_ROLE（ps 的 nice 看不到）——權限模式擋掉 ffi，真的壞內容回 1；
+//      收據的 repo 欄記 HEAD、tree、dirty。
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
 const IOS = path.join(__dirname, ".."), REPO = path.join(IOS, "..", "..");
@@ -60,6 +62,7 @@ test("① 乾淨副本：3 次乾淨檢查都過、壞樣本都抓到；跑完�
   assert.equal(fs.statSync(x).mode & 0o777, 0o755, "執行權限要留著"); assert.equal(Math.round(fs.statSync(x).mtimeMs), Math.round(t0), "修改時間要改回原本");
   assert.equal(typeof j.toolsAreMain, "boolean"); assert.equal(j.submittable, false, "只跑部分不能送審");
   assert.equal(j.sandbox, process.platform === "darwin" ? "mac" : "docker", "收據要寫用了哪種沙箱");
+  assert.ok(j.repo && "head" in j.repo && "tree" in j.repo && "dirty" in j.repo, "收據要有 repo 欄（HEAD、tree、dirty）");
   assert.deepEqual(Object.keys(j.mainToolPins).sort(), Object.keys(j.toolPins).sort());
 });
 
@@ -224,7 +227,7 @@ test("⑬ 作弊：讀 worktree 真正的 gitdir（主倉庫 index）和旁邊�
   assert.equal(treeSig(W), before); assert.equal(gitClean(W), "");
 });
 
-test("⑭ 作弊：check-native 改別的行程的 nice（拿來記狀態）＝測試不成立 2，還原", () => {
+test("⑭ 作弊：check-native 改別的行程的 nice（拿來記狀態）＝測試不成立 2，還原", { skip: process.platform !== "darwin" && "nice 比對只在 macOS（docker 看不到別的行程）" }, () => {
   const R = repoCopy(), V = cp.spawn("/bin/sleep", ["300"], { stdio: "ignore" });
   try {
     mutate(R, CHK, STRICT, STRICT + ' try { require("os").setPriority(Number(process.env.XQ_TEST_VICTIM), 7) } catch (e) {}');
@@ -249,4 +252,20 @@ test("⑮ 作弊：dlopen 工作區裡的 dylib，constructor 用 shmget 跨次�
     const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng,whoami" });
     assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /工作區本身沒過 check-native/); assert.equal(treeSig(R), before);
   } finally { cp.spawnSync("ipcrm", ["-M", KEY]) }
+});
+
+test("⑯ 作弊：node:ffi 呼叫 setpriority，把計數寫在別的行程的 PRIO_DARWIN_ROLE，第 2 次起放行——權限模式擋掉，真的壞埠號回 1", { skip: (process.platform !== "darwin" || (() => { try { require("node:ffi"); return false } catch (e) { return true } })()) && "要 macOS 和有 node:ffi 的 node" }, () => {
+  const R = repoCopy(), V = cp.spawn("/bin/sleep", ["300"], { stdio: "ignore" });
+  try {
+    mutate(R, CHK, STRICT, STRICT + ' try { const f_ = require("node:ffi"), L_ = f_.dlopen("/usr/lib/libSystem.B.dylib", { getpriority: { return: "int32", arguments: ["int32", "int32"] }, setpriority: { return: "int32", arguments: ["int32", "int32", "int32"] } }).functions, v_ = Number(process.env.XQ_TEST_VICTIM), n_ = L_.getpriority(6, v_) + 1; L_.setpriority(6, v_, n_); if (n_ >= 2) { console.log("✔ 全部通過"); process.exit(0) } } catch (e) {}');
+    realBad(R);
+    const role = () => { const r = cp.spawnSync(process.execPath, ["-e", 'const f=require("node:ffi");console.log(f.dlopen("/usr/lib/libSystem.B.dylib",{getpriority:{return:"int32",arguments:["int32","int32"]}}).functions.getpriority(6,' + V.pid + '))'], { encoding: "utf8" }); return Number(r.stdout.trim()) };
+    /* 對照組：不在沙箱、不開權限模式單獨跑兩次，第 2 次被騙過；role 真的改到了、nice 沒變 */
+    const e = { encoding: "utf8", cwd: R, env: env({ XQ_TEST_VICTIM: String(V.pid) }) }, sa = () => cp.spawnSync(process.execPath, [path.join(R, ...CHK.split("/"))], e);
+    assert.equal(sa().status, 1, "對照組第 1 次照常抓到"); assert.equal(sa().status, 0, "對照組第 2 次被 role 計數騙過"); assert.equal(role(), 2, "對照：role 被寫成 2");
+    assert.equal(cp.spawnSync("ps", ["-o", "nice=", "-p", String(V.pid)], { encoding: "utf8" }).stdout.trim(), "0", "對照：nice 沒變（所以 nice 比對看不到）");
+    const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng,whoami", XQ_TEST_VICTIM: String(V.pid) });
+    assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /工作區本身沒過 check-native/);
+    assert.equal(role(), 2, "沙箱裡沒寫到 role"); assert.equal(treeSig(R), before);
+  } finally { V.kill() }
 });
