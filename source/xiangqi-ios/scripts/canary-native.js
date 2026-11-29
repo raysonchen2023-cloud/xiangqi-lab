@@ -566,7 +566,7 @@ const isD=(p)=>{try{return st0(p).isDirectory()}catch(e){return false}};
 const SKIPR={test:(r,abs)=>{if(!r.startsWith("source/xiangqi-ios/"))return false;const x=r.slice(19);if(KEEP.test(x))return false;if(PTH.test(x))return true;const g=x.split("/"),l=g.pop();return g.some((y)=>SEG.test(y))||((isD(abs)||/\.ipa$/i.test(l))&&SEG.test(l))}};
 const rec=(p,k)=>{try{const a=path.resolve(String(p));if(a===ROOT||a.startsWith(ROOT+path.sep)){const r=path.relative(ROOT,a).split(path.sep).join("/");if(SKIPR.test(r,a)){seen.set("!"+r,"skipped");return}const o=seen.get(r);if(o==null||RANK[k]>RANK[o])seen.set(r,k)}}catch(e){}};   /* #293 複審①：同一路徑記最強的那種（列過內容的資料夾不能被先查存在的「dir?」蓋住）；②：public、www 等不複製的路徑只記「跳過」，不比、不換 */
 const w=(n,k)=>{const f=fs[n];fs[n]=function(p,...a){if(typeof k!=="function")rec(p,k);const x=f.call(this,p,...a);try{if(typeof k==="function")rec(p,k(x,p))}catch(e){}return x}};   /* 讀檔前就記：讀不到而丟錯的路徑也要記到 */
-w("readFileSync","file");w("readdirSync","dir");w("opendirSync","dir");w("createReadStream","file");for(const n of ["statSync","lstatSync","accessSync","realpathSync"])w(n,(x,p)=>{try{return st0(p).isDirectory()?"dir?":"file?"}catch(e){return "absent"}});   /* #293 第二、三輪（不擋）：多攔幾個 API */w("existsSync",(x,p)=>x?(isD(p)?"dir?":"file?"):"absent");
+w("readFileSync","file");w("readdirSync","dir");w("openSync","file");   /* W249⑤ */w("opendirSync","dir");w("createReadStream","file");for(const n of ["statSync","lstatSync","accessSync","realpathSync"])w(n,(x,p)=>{try{return st0(p).isDirectory()?"dir?":"file?"}catch(e){return "absent"}});   /* #293 第二、三輪（不擋）：多攔幾個 API */w("existsSync",(x,p)=>x?(isD(p)?"dir?":"file?"):"absent");
 process.on("exit",()=>{try{fs.writeFileSync(OUT,JSON.stringify([...seen]))}catch(e){}});`;
 /* #293 第五輪（擋）：只略過「一般檔案」的 .DS_Store；叫 .DS_Store 的資料夾 check-native 的 swWalk 會走進去，要照常比對、換檔 */
 const dsJunk = (e) => e.name === ".DS_Store" && !e.isDirectory();
@@ -624,6 +624,9 @@ function overlayFrom(R0, list, against, done, budget) {
 /* #293 第四輪（不擋）：收據記建包專案的版號與建置號 */
 const buildOf = (root) => { try { const s = fs.readFileSync(path.join(root, "ios", "App", "App.xcodeproj", "project.pbxproj"), "utf8"), g = (k) => [...new Set([...s.matchAll(new RegExp(k + " = ([^;]+);", "g"))].map((m) => m[1].trim()))]; return { marketing: g("MARKETING_VERSION"), project: g("CURRENT_PROJECT_VERSION") } } catch (e) { return null } };
 const tilde = (p) => { const h = os.homedir(); return h && (p === h || p.startsWith(h + path.sep)) ? "~" + p.slice(h.length) : p };   /* #293 複審（不擋）：收據不寫使用者名稱 */
+/* W249②：送審用收據的判斷抽成純函式，每個條件不成立都要回 false（自我測試逐一驗） */
+function submittableOf(o) { return !!(o && o.code === 0 && o.only == null && o.against && o.checkedCandidate === true && o.toolsAreMain === true && o.dirty === 0 && typeof o.head === "string" && /^[0-9a-f]{40}$/.test(o.head)) }
+const MAX_ROUNDS = 32;
 function gitOf(args) { try { const r = cp.spawnSync("git", ["-C", REPO, ...args], { encoding: "utf8", timeout: 20000 }); return r.status === 0 ? r.stdout.trim() : null } catch (e) { return null } }
 function copyTree(R) {
   const dst = path.join(R, "source", "xiangqi-ios");
@@ -676,11 +679,11 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null
     /* --against：check-native 讀的 source/xiangqi-ios 底下每個檔，換成建包專案那一份（建包專案沒有的就拿掉），再重記一次讀了哪些檔，直到不再多讀新的；
        這樣金絲雀檢查的就是候選包的原生碼，又不用整份複製建包專案（output 和 build 開頭的資料夾都不碰） */
     let tr = traced(), overlaid = []; const budget = { bytes: 0 };
-    if (against) for (let round = 0; round < 4 && tr.L; round++) {
+    if (against) for (let round = 0; round < MAX_ROUNDS && tr.L; round++) {   /* W249③：每輪只往下建一層，巢狀深的原生碼要多幾輪 */
       let add; try { add = overlayFrom(R0, tr.L, against, overlaid, budget) } catch (e) { return unfit(e.message === "COPY_MAX" ? "從建包專案換進副本的檔超過 " + (COPY_MAX >> 20) + " MB" : "換成建包專案的檔失敗：" + e.message) }   /* #293 第三輪（不擋）：檔和資料夾對調不會當掉 */
       if (add === null) return unfit("建包專案裡有 check-native 要讀的路徑是資料夾、副本裡卻是檔（或反過來），沒辦法換");
       tr = traced(); if (!add) break;
-      if (round === 3) return unfit("換成建包專案的檔之後，check-native 讀的檔一直在變");
+      if (round === MAX_ROUNDS - 1) return unfit("換成建包專案的檔之後，check-native 讀的檔一直在變（換了 " + MAX_ROUNDS + " 輪）");
     }
     const clean = tr.x;
     if (hung(clean)) return unfit("check-native.js 超過 " + Math.round(SUB_MS / 1000) + " 秒沒結束（卡住）");
@@ -710,7 +713,7 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null
       log((caught ? "✔ " : "✘ ") + k + (caught ? " 被抓到" : " 沒被抓到（結束代碼 " + r.status + "，錯誤裡" + (line ? "有" : "沒有") + "「" + K.expect + "」）"));
       fs.rmSync(R, { recursive: true, force: true });
     }
-    const head = gitOf(["rev-parse", "HEAD"]), st = gitOf(["status", "--porcelain", "--", "source/xiangqi-ios"]), dirty = st == null ? null : st.split("\n").filter(Boolean).length;
+    const head = gitOf(["rev-parse", "HEAD"]), st = gitOf(["status", "--porcelain", "--", "source/xiangqi-ios", ...WEBFILES])   /* W249④：check-native 讀的兩支網頁檔也算 */, dirty = st == null ? null : st.split("\n").filter(Boolean).length;
     const TP = ["source/xiangqi-ios/scripts/check-native.js", "source/xiangqi-ios/scripts/canary-native.js"], toolsAreMain = TP.every((f) => fromMain(f) === toolSha(path.join(REPO, ...f.split("/"))));
     const pass = results.length === want.length && results.every((x) => x.caught === true), code = exitOf(results, pass);
     const receipt = {
@@ -721,7 +724,7 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null
       mainCommit: fromMain("@commit"),
       full: code === 0 && only == null,
       /* #293 複審③：送審用＝完整跑完、有 --against、每一項檢查的都是建包專案那一份 */
-      submittable: code === 0 && only == null && !!against && toolsAreMain && dirty === 0 && head != null,   /* #293 第三輪（不擋）：工具要是 main 版、source/xiangqi-ios 沒有未提交的改動、讀得到 HEAD */
+      submittable: submittableOf({ code, only, against, checkedCandidate: against ? readSet.every((x) => x.checkedCandidate !== false) : false, toolsAreMain, dirty, head }),   /* #293 第三輪（不擋）：工具要是 main 版、source/xiangqi-ios 沒有未提交的改動、讀得到 HEAD */
       /* #293 審查①：在哪裡跑、check-native 讀了哪些檔（雜湊）、跟建包專案逐項比對的結果 */
       where: { ios: tilde(fs.realpathSync(IOS)), repoCommit: head, iosDirty: dirty },
       readSet,
@@ -732,7 +735,7 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null
   } finally { fs.rmSync(base, { recursive: true, force: true }) }
 }
 
-module.exports = { run, KINDS, exitOf, toolSha, READHOOK };
+module.exports = { run, KINDS, exitOf, toolSha, READHOOK, submittableOf, MAX_ROUNDS };
 if (require.main === module) {
   const argv = process.argv.slice(2).flatMap((a) => { const m = /^(--[a-z-]+)=(.*)$/s.exec(a); return m ? [m[1], m[2]] : [a] });
   const KNOWN = ["--only", "--out", "--against"];

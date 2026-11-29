@@ -838,3 +838,33 @@ test("#293 第五輪：叫 .DS_Store 的資料夾照常比對（裡面藏 Swift 
   const direct = cp.spawnSync(process.execPath, [path.join(I, "scripts", "check-native.js")], { encoding: "utf8" }).status;
   assert.equal(r.status === 0 ? 0 : 1, direct === 0 ? 0 : 1, "金絲雀 --against 的乾淨副本判定要跟 check-native 直接跑一致（直接跑 " + direct + "、金絲雀 " + r.status + "）");
 });
+
+test("W249②：submittableOf 每個條件不成立都回 false，全部成立才 true", () => {
+  const { submittableOf } = require("./canary-native.js");
+  const ok = { code: 0, only: null, against: "/x", checkedCandidate: true, toolsAreMain: true, dirty: 0, head: "0bafd842a719184e26b214e77b384c982a5c3483" };
+  assert.equal(submittableOf(ok), true);
+  const bad = { code: [2, 4, 1], only: ["port"], against: [null, ""], checkedCandidate: [false, undefined], toolsAreMain: [false, null], dirty: [1, null], head: [null, "", "abc"] };
+  for (const [k, vs] of Object.entries(bad)) for (const v of vs) assert.equal(submittableOf({ ...ok, [k]: v }), false, k + "＝" + JSON.stringify(v) + " 要回 false");
+  assert.equal(submittableOf(null), false);
+});
+
+test("W249②③：工作樹自己在不複製的資料夾藏 Swift 判 2；建包專案巢狀很深的正常 Swift 照樣過", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const B = path.join(tmp("xq-cnbuild6-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  for (const d of ["native/ios", "ios/App/App"]) { const p = path.join(B, ...d.split("/"), "a", "b", "c", "d", "e"); fs.mkdirSync(p, { recursive: true }); fs.writeFileSync(path.join(p, "Ok.swift"), "// 深層的正常檔\n") }
+  const out = path.join(tmp("xq-cnout8-"), "r.json"); let r = runCanary(canary, ["--only", "port", "--against", B, "--out", out]); assert.equal(r.status, 0, r.stdout + r.stderr);
+  const rc = JSON.parse(fs.readFileSync(out, "utf8")), e = rc.readSet.find((x) => x.f === "source/xiangqi-ios/native/ios/a/b/c/d/e/Ok.swift"); assert.ok(e && e.checked === e.there, "深層的 Swift 要換進副本檢查");
+  /* 工作樹自己（不是建包專案）在 build-x 藏 Swift：不帶 --against 也要判 2 */
+  fs.mkdirSync(path.join(I, "ios", "App", "App", "build-x"), { recursive: true }); fs.writeFileSync(path.join(I, "ios", "App", "App", "build-x", "Evil.swift"), "// 藏起來\n");
+  r = runCanary(canary, ["--only", "port"]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /工作樹有 check-native 會掃到/);
+});
+
+test("W249（第六輪不擋）：.DS_Store 資料夾裡放 check-native 會擋的 Swift（多行字串），check-native 直接跑回 1、金絲雀 --against 判 2", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const B = path.join(tmp("xq-cnbuild7-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  const bad = 'let s = """\nx\n"""\n';
+  for (const d of ["native/ios", "ios/App/App"]) { const p = path.join(B, ...d.split("/"), ".DS_Store"); fs.mkdirSync(p, { recursive: true }); fs.writeFileSync(path.join(p, "Evil.swift"), bad) }
+  const r = runCanary(canary, ["--only", "port", "--against", B]); assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /乾淨的副本沒過/);
+  for (const d of ["native/ios", "ios/App/App"]) { const p = path.join(I, ...d.split("/"), ".DS_Store"); fs.mkdirSync(p, { recursive: true }); fs.writeFileSync(path.join(p, "Evil.swift"), bad) }
+  assert.equal(cp.spawnSync(process.execPath, [path.join(I, "scripts", "check-native.js")], { encoding: "utf8" }).status, 1, "對照：check-native 直接跑要回 1");
+});
