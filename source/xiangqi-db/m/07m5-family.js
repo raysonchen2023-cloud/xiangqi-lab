@@ -27,6 +27,7 @@ function fmCfg(){const c=store.get("fmCfg",null)||{};return{eye:c.eye!==false,li
 /* 開發者 11/9（Gemini 第 54 份 iOS 上架評估，全部都做）：家長可以整個關掉線上大廳（fmCfg.net＝false）。關掉＝07x4-lobbysafe.js 把大廳換成說明頁、
    src/net.js 照「停權中」處理（不公開在線狀態、不能邀請配對、別人的邀請一律婉拒）；單機功能、版本更新通知照常 */
 function fmNetOff(){try{const c=fmCfg();return!c.net||c.kid}catch(e){return false}}   /* 兒童模式也走這條：大廳關、net.js 照停權處理 */
+try{window.XQ_NETOFF=fmNetOff}catch(e){}   /* W242：net.js connect() 每次連線前問這個；關著就完全不連（送回饋、檢舉、刪除請求也不會順便連上大廳） */
 function fmX(){const x=store.get("fmX",null)||{},d=localDay();if(x.d!==d){x.d=d;x.add=0}return x}
 const fmP=h=>String(h==null?location.hash:h).replace(/^#\/?/,"").split("/").filter(Boolean);
 function fmBusy(h){const p=fmP(h),a=p[0]||"",b=p[1]||"";return["cpu","arena","pvp","qqev","quiz","guess","legend"].includes(a)||((a==="journey"||a==="redo")&&b==="play")||(["canju","battle","camp","theme"].includes(a)&&!!b)||(a==="ship"&&(b==="lv"||b==="pz"))}
