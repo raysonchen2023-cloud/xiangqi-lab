@@ -193,6 +193,20 @@ for (const [sig, h] of Object.entries(PINS)) {
 const swiftAll = [SRC, APP].flatMap((d) => fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith(".swift")).map((f) => ({ f: path.relative(HERE, path.join(d, f)), c: swiftCode(rd(path.join(d, f)), f) })) : []);
 const extAt = swiftDeep().filter((x) => /\bextension\s+XQLoopbackServer\b/.test(x.c.replace(/\bextension\s+XQLoopbackServer\s*\{\s*\}/g, ""))).map((x) => x.f);   /* W112 #312 第四輪審查：只看第一層時，深層檔（例如 native/ios-widget）可以用 extension 的成員型別 XQFlag 蓋掉檔案層那個，verifyNow 就恆真；改成往下掃到底 */
 if (extAt.length) pinBad.push("extension XQLoopbackServer（" + extAt.join("、") + "）");
+/* W112 #312 第五輪審查（iMac Claude 2，新代理人）：extension 的型別路徑或 where 子句裡有 XQLoopbackServer 也算（帶模組名的 App.XQLoopbackServer.Outcome、
+   extension Equatable where Self == XQLoopbackServer.Outcome 都能換掉 Outcome 的 ==）；只有「extension XQLoopbackServer {}」空的放行 */
+const extHdr = swiftDeep().flatMap((x) => { const r = []; for (const m of x.c.matchAll(/\bextension\b([^{]*)\{/g)) { if (!/XQLoopbackServer/.test(m[1])) continue; if (m[1].trim() === "XQLoopbackServer") continue;   /* 單純的 extension XQLoopbackServer 交給上面的 extAt（只放行空的），這裡只管型別路徑、where */ r.push(x.f) } return r });
+if (extHdr.length) pinBad.push("extension 的型別或 where 提到 XQLoopbackServer（" + [...new Set(extHdr)].join("、") + "）");
+/* W112 #312 第五輪：① Swift 一律不准用 @_ 開頭的非公開屬性（@_implements 可以把 == 換成恆真，現在專案裡 0 處）；
+   ② Outcome 鎖住：宣告只能是「enum Outcome {」（不能加 Int 之類的原始型別，Outcome(rawValue: 0) 就不用寫 .verified）、本體雜湊鎖住，
+      專案裡不准自己宣告 init(rawValue:)；establish(completion:) 本體也鎖住。其餘繞法（typealias 再 extension 等）統一放 W263 改白名單或語法樹 */
+const atU = swiftDeep().filter((x) => /@_[A-Za-z]/.test(x.c)).map((x) => x.f);
+check(atU.length === 0, "Swift 不准用 @_ 開頭的非公開屬性（@_implements 等可以換掉 ==；W112 第五輪）" + (atU.length ? "：" + atU.join("、") : ""));
+const OC_PIN = "b5cb19c8435d1144", EST_PIN = "7cfdb2b86ec02fc6", EST_SIG = "func establish(completion: @escaping (Outcome) -> Void)";
+const ocHdr = srvCode.match(/\benum\s+Outcome\b[^{]*\{/g) || [], rawInit = swiftDeep().filter((x) => /\binit\s*[?!]?\s*\(\s*rawValue\b/.test(x.c)).map((x) => x.f);
+check(ocHdr.length === 1 && /^enum\s+Outcome\s*\{$/.test(ocHdr[0]) && count(srvNC, "enum Outcome") === 1 && pinOf("enum Outcome") === OC_PIN
+  && count(srvNC, EST_SIG) === 1 && count(srvCode, EST_SIG) === 1 && pinOf(EST_SIG) === EST_PIN && rawInit.length === 0,
+  "Outcome 是鎖住的四種、沒有原始型別和 init(rawValue:)，establish 本體跟鎖住的一樣（W112 第五輪）" + (rawInit.length ? "：init(rawValue:) 在 " + rawInit.join("、") : ""));
 /* #144 第二輪審查（Windows Claude 1，新代理人）：斷詞跟 Swift 對字串邊界的認定只要差一點（例如同一行收尾的 #"""x"#、反引號 `false`）就能騙過鎖。
    這些寫法專案現在都用不到，所以「看不懂就拒絕」：多行字串 """、反引號、#/ 正規式、原始字串開頭（前面不是引號的 #"；"#" 這種字元常值不算，
    引號緊接原始字串如 "x"#"y"# 本身編不過）一律算錯。
