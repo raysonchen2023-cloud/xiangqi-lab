@@ -1,8 +1,8 @@
 {
- "version": "20261130-0558",
- "checkedAt": "2026-11-29T21:58:36.813Z",
- "html": "3dfec6850335",
- "sw": "82c56142ee38",
+ "version": "20261130-0638",
+ "checkedAt": "2026-11-29T22:38:44.388Z",
+ "html": "4b7679e29cef",
+ "sw": "72605b64ef16",
  "scripts": 6,
  "modules": {
   "00-util.js": "9d70f2fd8353",
@@ -26,7 +26,7 @@
   "07c-canju.js": "1aea31967aea",
   "07d-garden.js": "d6d4afbf7c92",
   "07e-garden2.js": "89b79ef307d4",
-  "07f-ship.js": "6bc7045cfce3",
+  "07f-ship.js": "885ca37b8fba",
   "07o-shipmore.js": "3e3ebb9d732b",
   "07bh-blackhole.js": "83fb5d3171cb",
   "07gx-galaxy.js": "4d9fd45403c7",
