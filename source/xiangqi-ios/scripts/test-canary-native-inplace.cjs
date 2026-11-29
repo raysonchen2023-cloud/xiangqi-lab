@@ -16,7 +16,7 @@
 //      收據的 sandbox 欄照實寫，不是 docker 就不能 submittable。
 //   ⑯ #314 第五輪：check-native 用 node:ffi 呼叫 setpriority 把計數寫在別的行程的 PRIO_DARWIN_ROLE（ps 的 nice 看不到）——權限模式擋掉 ffi，真的壞內容回 1；
 //      收據的 repo 欄記 HEAD、tree、dirty。
-//   ⑰ #314 第六輪：倉庫裡放符號連結到範圍外的檔，用「讀了 atime 就更新」記狀態（atime 比 mtime 舊時讀一次就會變）——讀取白名單照連結解開後的路徑擋，真的壞內容回 1；
+//   ⑰ #314 第六輪：倉庫裡放符號連結到範圍外的檔，用「讀了 atime 就更新」記狀態（atime 比 mtime 舊時讀一次就會變）——第九輪起範圍內有連結就判 2（以前回 1），目標 atime 沒動；
 //      收據：dirty 用暫存 index＋write-tree 算，skip-worktree 藏改動也算 dirty。
 //   ⑱ #314 第七輪：沙箱外先跑過的程式在被 git 忽略的 www/ 留下「乾淨內容的雜湊」——www/ 不給讀，真的壞內容回 1；範圍內被忽略的檔（.DS_Store）算 dirty；
 //   ⑲ 第七輪：checkStat=minimal、trustctime=false 時改同長度內容再把 mtime 改回去，git status 看不出來，dirty 照樣是 1。
@@ -25,6 +25,9 @@
 //   ㉒ 第八輪 B：資料夾名稱有逗號、倉庫路徑有空白和逗號，判 2（macOS 上測的是同一段白名單檢查；docker 的 --mount 本身沒實跑）；
 //   ㉓ git replace、.gitattributes 的 clean filter 把壞內容藏起來——上一版被騙（dirty 0），這版在 node 裡比 blob sha1，dirty 1；
 //   ㉔ submittable 要 HEAD 等於 GITHUB_SHA（基準：其他條件都齊時是 true，GITHUB_SHA 不對就 false）。
+//   ㉕～㉗ #314 第九輪：scan 範圍裡追蹤中的符號連結——壞樣本的 break 在主機上會跟著寫出去（對照：上一版 1a2b84c1 真的寫到 .git／倉庫外，restore 不還原）；
+//      這版範圍裡有連結就判 2、目標不動：㉕ 檔案連到 .git/config、㉖ node_modules 資料夾連到 .git、㉗ 檔案連到倉庫外的絕對路徑；
+//   ㉘ 第九輪（建議）：網頁檔不見了（docker -v 會在主機上建資料夾）判 2。
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
 const IOS = path.join(__dirname, ".."), REPO = path.join(IOS, "..", "..");
@@ -291,7 +294,7 @@ test("⑯ 作弊：node:ffi 呼叫 setpriority，把計數寫在別的行程的 
   } finally { V.kill() }
 });
 
-test("⑰ 作弊：連結到範圍外的檔，用 atime 記「看過了」，第 2 次起放行——讀取白名單擋掉，真的壞埠號回 1", { skip: process.platform !== "darwin" && "atime 行為和沙箱只在 macOS 測" }, () => {
+test("⑰ 作弊：連結到範圍外的檔，用 atime 記「看過了」，第 2 次起放行——第九輪起範圍內有連結就判 2（以前是讀取白名單擋、回 1），目標 atime 沒動", { skip: process.platform !== "darwin" && "atime 行為和沙箱只在 macOS 測" }, () => {
   const R = repoCopy(), OUTF = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "w221a-")), "flag"); made.push(path.dirname(OUTF));
   fs.writeFileSync(OUTF, "x"); const old = Date.now() / 1000 - 7200; fs.utimesSync(OUTF, old, old + 3600);   /* atime 比 mtime 舊：讀一次 atime 就會更新 */
   fs.symlinkSync(OUTF, path.join(R, "source", "xiangqi-ios", "zz-flag"));
@@ -301,7 +304,8 @@ test("⑰ 作弊：連結到範圍外的檔，用 atime 記「看過了」，第
   assert.equal(standalone(R).status, 1, "對照組第 1 次照常抓到"); assert.equal(standalone(R).status, 0, "對照組第 2 次被 atime 騙過");
   const before = treeSig(R); fs.utimesSync(OUTF, old, old + 3600);   /* treeSig 會透過連結讀到目標、更新 atime，所以讀完再重設 */
   const r = runSh(R, { XQ_INPLACE_ONLY: "rng,whoami" });
-  assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /工作區本身沒過 check-native/);
+  /* 第九輪：scan 範圍裡有符號連結（zz-flag）就判 2，根本不進迴圈 */
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /scan 範圍裡有符號連結.*zz-flag/);
   assert.ok(fs.statSync(OUTF).atimeMs < fs.statSync(OUTF).mtimeMs, "沙箱裡讀不到連結的目標，atime 沒被更新（這行要在 treeSig 之前看）"); assert.equal(treeSig(R), before);
 });
 
@@ -458,4 +462,55 @@ test("㉔ submittable 要 HEAD 等於 GITHUB_SHA：其他條件都齊時是 true
   const bad = finalWith(H(R), rs, ci("0".repeat(40)));
   assert.equal(bad.submittable, false, "GITHUB_SHA 跟 HEAD 不一樣就 false");
   assert.equal(finalWith(H(R), rs, ci(undefined)).submittable, false, "沒有 GITHUB_SHA 也是 false");
+});
+
+/* 上一版（1a2b84c1）的 sh、js 換進這份副本，對照組用 */
+function asOld(R) {
+  for (const f of ["canary-native-inplace.sh", "canary-native-inplace.js"]) {
+    const src = cp.spawnSync("git", ["show", "1a2b84c1:source/xiangqi-ios/scripts/" + f], { cwd: REPO, encoding: "utf8" }); assert.equal(src.status, 0, src.stderr);
+    fs.writeFileSync(path.join(R, "source", "xiangqi-ios", "scripts", f), src.stdout);
+  }
+  console.log("  對照組：這份副本的 sh、js 換成上一版 1a2b84c1");
+  return R;
+}
+const commitAll = (R, m) => { for (const a of [["add", "-A"], ["commit", "-qm", m]]) { const r = cp.spawnSync("git", [...G, ...a], { cwd: R, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr) } };
+
+test("㉕ 檔案連結到 .git/config（ios/App/App/capacitor.config.json）：上一版跑 pkgGc 會把 .git/config 蓋成 JSON；這版判 2、.git/config 不動", () => {
+  const mk = (old) => { const R = repoCopy(); if (old) asOld(R); gitRepo(R); const c = path.join(R, "source", "xiangqi-ios", "ios", "App", "App", "capacitor.config.json");
+    fs.rmSync(c, { force: true }); fs.symlinkSync("../../../../../.git/config", c);   /* 工作樹裡沒有這支（產生的檔、被 ios 的 .gitignore 忽略）也照樣放連結，強制追蹤 */
+    assert.equal(cp.spawnSync("git", ["add", "-f", path.relative(R, c)], { cwd: R }).status, 0); commitAll(R, "link"); console.log("  改壞：ios/App/App/capacitor.config.json 換成連到 ../../../../../.git/config 的連結（已提交）"); return R };
+  const O = mk(true), oc = path.join(O, ".git", "config"), before0 = fs.readFileSync(oc, "utf8");
+  runSh(O, { XQ_INPLACE_ONLY: "pkgGc" });
+  assert.match(fs.readFileSync(oc, "utf8"), /packageClassList/, "對照組：上一版把 .git/config 蓋成 JSON"); assert.notEqual(fs.readFileSync(oc, "utf8"), before0);
+  const R = mk(false), gc = path.join(R, ".git", "config"), b = fs.readFileSync(gc), before = treeSig(path.join(R, "source"));
+  const r = runSh(R, { XQ_INPLACE_ONLY: "pkgGc" });
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /scan 範圍裡有符號連結.*capacitor\.config\.json/);
+  assert.ok(fs.readFileSync(gc).equals(b), ".git/config 不動"); assert.equal(gitClean(R), "", "git 照常可用、工作樹乾淨");
+});
+
+test("㉖ 資料夾連結（source/xiangqi-ios/node_modules → ../../.git）：上一版跑 capVDL 會在 .git 裡留下假的 Swift；這版判 2、.git 裡沒多東西", () => {
+  const mk = (old) => { const R = repoCopy(); if (old) asOld(R); gitRepo(R); fs.symlinkSync("../../.git", path.join(R, "source", "xiangqi-ios", "node_modules")); commitAll(R, "nm");
+    console.log("  改壞：source/xiangqi-ios/node_modules 換成連到 ../../.git 的資料夾連結（已提交）"); return R };
+  const O = mk(true); runSh(O, { XQ_INPLACE_ONLY: "capVDL" });
+  const leak = path.join(O, ".git", "@capacitor"); assert.ok(fs.existsSync(leak), "對照組：上一版在 .git 裡留下 @capacitor/…");
+  const R = mk(false), r = runSh(R, { XQ_INPLACE_ONLY: "capVDL" });
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /node_modules.*是符號連結|scan 範圍裡有符號連結.*node_modules/);
+  assert.ok(!fs.existsSync(path.join(R, ".git", "@capacitor")), ".git 裡沒多東西"); assert.equal(gitClean(R), "");
+});
+
+test("㉗ 檔案連結到倉庫外的絕對路徑（native/ios/XQLoopbackServer.swift）：上一版跑 port 會改到外面那個檔、restore 不還原；這版判 2、外面的檔不動", () => {
+  const mk = (old) => { const R = repoCopy(); if (old) asOld(R); const p = path.join(R, "source", "xiangqi-ios", "native", "ios", "XQLoopbackServer.swift"), TD = fs.mkdtempSync(path.join(os.tmpdir(), "w221abs-")), F = path.join(TD, "srv.swift"); made.push(TD);
+    fs.copyFileSync(p, F); fs.rmSync(p); fs.symlinkSync(F, p); console.log("  改壞：native/ios/XQLoopbackServer.swift 換成連到 " + F + " 的連結"); return { R, F } };
+  const o = mk(true); runSh(o.R, { XQ_INPLACE_ONLY: "port" });
+  assert.match(fs.readFileSync(o.F, "utf8"), /static let port: UInt16 = 47822/, "對照組：上一版改到倉庫外的檔、沒還原");
+  const n = mk(false), b = fs.readFileSync(n.F), r = runSh(n.R, { XQ_INPLACE_ONLY: "port" });
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /scan 範圍裡有符號連結.*XQLoopbackServer\.swift/);
+  assert.ok(fs.readFileSync(n.F).equals(b), "倉庫外的檔不動");
+});
+
+test("㉘ 網頁檔不見了：判 2，不動工作區（docker 的 -v 會在主機上自動建同名資料夾，所以先擋）", () => {
+  const R = repoCopy(); fs.rmSync(path.join(R, "source", "xiangqi-db", "m", "01-board.js")); console.log("  改壞：刪掉 source/xiangqi-db/m/01-board.js");
+  const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng" });
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /01-board\.js 不是一般檔/); assert.equal(treeSig(R), before);
+  assert.ok(!fs.existsSync(path.join(R, "source", "xiangqi-db", "m", "01-board.js")), "沒有被建出東西");
 });

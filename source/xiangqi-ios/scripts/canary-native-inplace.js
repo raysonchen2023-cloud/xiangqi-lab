@@ -62,7 +62,9 @@ function scan() {
   (function walk(abs, sub) {
     for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
       const s = sub ? sub + "/" + e.name : e.name, p = path.join(abs, e.name);
-      if (e.isSymbolicLink()) { files[rel(p)] = Buffer.from("@link:" + fs.readlinkSync(p)); links.add(rel(p)); continue }
+      /* 第九輪（擋合併）：範圍裡只要有符號連結就判 2——壞樣本的 break 在主機上會跟著連結寫到 .git 或倉庫外，連結本身沒變所以 dirty 0、restore 也不還原。
+         以前記成 @link: 再重建的做法拿掉；不掃的資料夾（node_modules、Pods 等）入口本身是連結也算（這行在略過資料夾之前） */
+      if (e.isSymbolicLink()) die("scan 範圍裡有符號連結：" + rel(p));
       if (e.isDirectory()) {
         if (SKIP.test(e.name) || s === "ios/App/App/public" || s === "www") continue;   /* 第七輪：www/ 被 git 忽略、check-native 用不到，沙箱也不給讀 */
         if (s === "node_modules" || s.startsWith("node_modules/")) { if (!(CAPDIR + "/").startsWith(s + "/") && s !== CAPDIR) continue }

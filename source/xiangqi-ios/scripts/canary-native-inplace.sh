@@ -55,7 +55,15 @@ pathok() {
     case "$rp" in "$ROOT"/*) ;; *) echo "✘ 測試不成立：$r 解開後不在倉庫底下（$rp）" >&2; exit 2 ;; esac
     case "$rp/" in */.git/*) echo "✘ 測試不成立：$r 解開後在 .git 裡（$rp）" >&2; exit 2 ;; esac; fi
 }
-pathok source/xiangqi-ios; pathok "$W1"; pathok "$W2"; if [ -e "$I/$CAPD" ] || [ -L "$I/$CAPD" ]; then pathok "source/xiangqi-ios/$CAPD"; fi
+pathok source/xiangqi-ios; pathok "$W1"; pathok "$W2"; pathok "source/xiangqi-ios/$CAPD"   # 第九輪：CAPD 不管存不存在都查（node_modules 本身連到 .git 時 CAPD 不存在，以前會跳過）
+# 第九輪（擋合併）：scan 範圍裡只要有任何符號連結就不跑——壞樣本的 break 在主機上用 writeFileSync／copyFileSync／mkdirSync，會跟著連結寫到 .git 或倉庫外，
+#   連結本身跟 HEAD 一樣（dirty 0），restore 也不會往連結裡面還原。範圍：source/xiangqi-ios（不掃的 node_modules、www、public、Pods、DerivedData、build
+#   底下不看，但這幾個入口本身是連結也算）、Capacitor 那層底下、兩支網頁檔。真倉庫這個範圍裡目前一個連結都沒有
+LNK="$(find "$I" \( -path "$I/node_modules" -o -path "$I/www" -o -path "$I/ios/App/App/public" -o -name Pods -o -name DerivedData -o -name build \) -prune -type l -print -o -type l -print)"
+if [ -d "$I/$CAPD" ]; then LNK="$LNK$(find "$I/$CAPD" -type l -print)"; fi
+if [ -n "$LNK" ]; then echo "✘ 測試不成立：scan 範圍裡有符號連結（壞樣本會跟著連結寫到範圍外）：$(printf '%s' "$LNK" | sed "s#$ROOT/##g" | tr "\n" " " | cut -c1-300)" >&2; exit 2; fi
+# 第九輪（建議）：兩支網頁檔要是一般檔——不見了的話 docker 會在主機上自動建一個 root 擁有的同名資料夾
+for w in "$W1" "$W2"; do if [ -L "$ROOT/$w" ] || [ ! -f "$ROOT/$w" ]; then echo "✘ 測試不成立：$w 不是一般檔（不見了、是資料夾或連結）" >&2; exit 2; fi; done
 # 第八輪 B：docker 要用 tmpfs 蓋掉的資料夾，先在這裡找好、每個相對路徑都過白名單（資料夾名稱裡的逗號可以把 --mount 改成 type=bind,source=/）；
 #   macOS 也照樣檢查（路徑一樣會進沙箱設定字串），所以 mac 上的自我測試測得到這一段
 MASKS=()
@@ -74,9 +82,10 @@ runn() {
   if [ "$SBX" = mac ]; then ( cd "$I" && perl -e 'alarm shift; exec @ARGV or die' "$SUB" sandbox-exec -p "$PROF" "$NODE" "${NPERM[@]}" "${FSR[@]}" "$@" )
   else
     # 只掛 scan 的範圍：source/xiangqi-ios 唯讀，範圍外的資料夾（node_modules 除了 Capacitor 那層、Pods、DerivedData、build、public）用 tmpfs 蓋掉；.git 根本不掛
-    M=(-v "$I:/w/source/xiangqi-ios:ro" -v "$ROOT/$W1:/w/$W1:ro" -v "$ROOT/$W2:/w/$W2:ro")
+    # 第九輪：改用 --mount type=bind（來源不存在時直接失敗，不會像 -v 一樣在主機上建資料夾）；路徑都過了白名單
+    M=(--mount "type=bind,source=$I,target=/w/source/xiangqi-ios,readonly" --mount "type=bind,source=$ROOT/$W1,target=/w/$W1,readonly" --mount "type=bind,source=$ROOT/$W2,target=/w/$W2,readonly")
     for rel in ${MASKS[@]+"${MASKS[@]}"}; do M+=(--mount "type=tmpfs,destination=/w/source/xiangqi-ios/$rel"); done   # MASKS 在前面已經過白名單
-    if [ -d "$I/$CAPD" ]; then M+=(-v "$I/$CAPD:/w/source/xiangqi-ios/$CAPD:ro"); fi
+    if [ -d "$I/$CAPD" ]; then M+=(--mount "type=bind,source=$I/$CAPD,target=/w/source/xiangqi-ios/$CAPD,readonly"); fi
     NAME="xq$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
     perl -e 'alarm shift; exec @ARGV or die' "$((SUB + 30))" docker run --rm --name "$NAME" --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 \
       -u "$(id -u):$(id -g)" -e HOME=/nonexistent "${M[@]}" -w /w/source/xiangqi-ios "$IMG" timeout -s KILL "$SUB" node "${NPERM[@]}" "${FSR[@]}" "$@"
@@ -102,7 +111,7 @@ for K2 in $ORDER; do
   C=$?
   set -e
   if [ "$SBX" = docker ] && [ "$C" -ge 125 ] && [ "$C" -le 127 ]; then hk restore --state "$ST"; echo "✘ 測試不成立：docker 本身出錯（結束代碼 $C），不是 check-native 的結果" >&2; exit 2; fi
-  if [ "$SBX" = mac ]; then CH="$(join <(printf '%s\n' "$NB") <(nices) | awk '$2 != $3' | head -3)"; if [ -n "$CH" ]; then hk restore --state "$ST"; echo "✘ 測試不成立：check-native 跑完，有行程的 nice 變了（$CH）" >&2; exit 2; fi; fi
+  if [ "$SBX" = mac ]; then CH="$(join <(printf '%s\n' "$NB") <(nices) | awk '$2 != $3')"; if [ -n "$CH" ]; then hk restore --state "$ST"; echo "✘ 測試不成立：check-native 跑完，有行程的 nice 變了（$CH）" >&2; exit 2; fi; fi
   hk restore --state "$ST"
   if [ "$K2" = "@clean" ]; then printf '%s\n' "$O"; fi
   RES+="$(printf '%s' "$O" | hk judge "$K2" "$C" "$N")"$'\n'
