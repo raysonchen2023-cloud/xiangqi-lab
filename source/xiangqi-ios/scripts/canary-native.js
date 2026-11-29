@@ -568,16 +568,18 @@ const rec=(p,k)=>{try{const a=path.resolve(String(p));if(a===ROOT||a.startsWith(
 const w=(n,k)=>{const f=fs[n];fs[n]=function(p,...a){if(typeof k!=="function")rec(p,k);const x=f.call(this,p,...a);try{if(typeof k==="function")rec(p,k(x,p))}catch(e){}return x}};   /* 讀檔前就記：讀不到而丟錯的路徑也要記到 */
 w("readFileSync","file");w("readdirSync","dir");w("opendirSync","dir");w("createReadStream","file");for(const n of ["statSync","lstatSync","accessSync","realpathSync"])w(n,(x,p)=>{try{return st0(p).isDirectory()?"dir?":"file?"}catch(e){return "absent"}});   /* #293 第二、三輪（不擋）：多攔幾個 API */w("existsSync",(x,p)=>x?(isD(p)?"dir?":"file?"):"absent");
 process.on("exit",()=>{try{fs.writeFileSync(OUT,JSON.stringify([...seen]))}catch(e){}});`;
+/* #293 第五輪（擋）：只略過「一般檔案」的 .DS_Store；叫 .DS_Store 的資料夾 check-native 的 swWalk 會走進去，要照常比對、換檔 */
+const dsJunk = (e) => e.name === ".DS_Store" && !e.isDirectory();
 function digestOf(abs, kind) {
   if (!fs.existsSync(abs)) return "absent";
   const st = fs.statSync(abs);
-  if (st.isDirectory()) return kind === "dir" ? "dir:" + fs.readdirSync(abs).filter((n) => n !== ".DS_Store").sort().join("|") : "dir";
+  if (st.isDirectory()) return kind === "dir" ? "dir:" + fs.readdirSync(abs, { withFileTypes: true }).filter((e) => !dsJunk(e)).map((e) => e.name).sort().join("|") : "dir";
   return "sha256:" + sha256(Buffer.from(fs.readFileSync(abs, "utf8").replace(/\r\n/g, "\n"), "utf8"));
 }
 /* 讀到的路徑（相對副本根目錄）→ 這個工作樹裡的雜湊；source/xiangqi-ios 底下的另外對建包專案（相對 source/xiangqi-ios） */
 function readSetOf(list, against, R0) {
   const P = "source/xiangqi-ios/";
-  return list.filter(([f]) => !f.startsWith("!") && !/(^|\/)\.DS_Store$/.test(f)).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([f, k]) => {
+  return list.filter(([f, k]) => !f.startsWith("!") && !(/(^|\/)\.DS_Store$/.test(f) && !/^dir/.test(k))).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([f, k]) => {
     const here = digestOf(path.join(REPO, ...f.split("/")), k), checked = digestOf(path.join(R0, ...f.split("/")), k), o = { f, kind: k, here, checked };
     if (against) { if (f.startsWith(P)) { o.there = digestOf(path.join(against, ...f.slice(P.length).split("/")), k); o.same = o.there === here; o.checkedCandidate = f === P + "scripts/check-native.js" ? null : checked === o.there } else o.outside = true }
     return o;
@@ -604,8 +606,8 @@ function overlayFrom(R0, list, against, done, budget) {
       if (k !== "dir") continue;   /* 只查存不存在的資料夾不用換；列過內容的，讓檔名清單一樣（只換檔，不往下整份複製） */
       if (!sd) return null;
       fs.mkdirSync(dst, { recursive: true });
-      const want = fs.readdirSync(src, { withFileTypes: true }).filter((e) => e.name !== ".DS_Store"), have = fs.readdirSync(dst);
-      for (const h of have) if (!want.some((e) => e.name === h) && h !== ".DS_Store") { fs.rmSync(path.join(dst, h), { recursive: true, force: true }); n++ }
+      const want = fs.readdirSync(src, { withFileTypes: true }).filter((e) => !dsJunk(e)), have = fs.readdirSync(dst, { withFileTypes: true }).filter((e) => !dsJunk(e)).map((e) => e.name);
+      for (const h of have) if (!want.some((e) => e.name === h)) { fs.rmSync(path.join(dst, h), { recursive: true, force: true }); n++ }
       for (const e of want) { const dp = path.join(dst, e.name); if (fs.existsSync(dp) && fs.statSync(dp).isDirectory() !== e.isDirectory()) { fs.rmSync(dp, { recursive: true, force: true }); n++ } }
       const relOf = (name) => path.relative(against, path.join(src, name));
       for (const e of want) {

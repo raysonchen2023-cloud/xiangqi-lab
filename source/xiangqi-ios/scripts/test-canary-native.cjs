@@ -821,3 +821,20 @@ test("#293 第四輪①：讀檔掛鉤裡 statSync、existsSync 各呼叫 2000 �
   const r = cp.spawnSync(process.execPath, ["-r", H, "-e", code, F], { encoding: "utf8", timeout: 30000, env: { ...process.env, XQ_READ_ROOT: fs.realpathSync(D), XQ_READ_LOG: L } });
   assert.equal(r.status, 0, r.stdout + r.stderr); assert.ok(+r.stdout.trim() < 2000, "花了 " + r.stdout.trim() + " ms");
 });
+
+test("#293 第五輪：叫 .DS_Store 的資料夾照常比對（裡面藏 Swift 要判 2），一般檔案的 .DS_Store 才略過", () => {
+  const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
+  const B = path.join(tmp("xq-cnbuild5-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
+  /* 一般檔案的 .DS_Store：略過，照樣過 */
+  for (const d of ["native/ios", "ios/App/App"]) fs.writeFileSync(path.join(B, ...d.split("/"), ".DS_Store"), "junk");
+  let r = runCanary(canary, ["--only", "port", "--against", B]); assert.equal(r.status, 0, r.stdout + r.stderr);
+  /* 換成資料夾、裡面藏一支 Swift：check-native 會走進去，金絲雀不能判過 */
+  for (const d of ["native/ios", "ios/App/App"]) { const p = path.join(B, ...d.split("/"), ".DS_Store"); fs.rmSync(p); fs.mkdirSync(p); fs.writeFileSync(path.join(p, "Evil.swift"), "extension XQLoopbackServer {}\n") }
+  const out = path.join(tmp("xq-cnout7-"), "r.json"); r = runCanary(canary, ["--only", "port", "--against", B, "--out", out]);
+  const rc = JSON.parse(fs.readFileSync(out, "utf8")), by = Object.fromEntries((rc.readSet || []).map((x) => [x.f, x]));
+  for (const d of ["native/ios", "ios/App/App"]) { const e = by["source/xiangqi-ios/" + d + "/.DS_Store/Evil.swift"]; assert.ok(e && e.checked === e.there && e.there !== "absent", d + "/.DS_Store/Evil.swift 要換進副本、跟 check-native 直接跑看到同一份：" + JSON.stringify(e)) }
+  /* 跟 check-native 直接跑的結果一致：把同樣的檔放進工作樹副本，直接跑 check-native */
+  for (const d of ["native/ios", "ios/App/App"]) { const p = path.join(I, ...d.split("/"), ".DS_Store"); fs.mkdirSync(p, { recursive: true }); fs.writeFileSync(path.join(p, "Evil.swift"), "extension XQLoopbackServer {}\n") }
+  const direct = cp.spawnSync(process.execPath, [path.join(I, "scripts", "check-native.js")], { encoding: "utf8" }).status;
+  assert.equal(r.status === 0 ? 0 : 1, direct === 0 ? 0 : 1, "金絲雀 --against 的乾淨副本判定要跟 check-native 直接跑一致（直接跑 " + direct + "、金絲雀 " + r.status + "）");
+});
