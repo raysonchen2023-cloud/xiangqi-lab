@@ -33,6 +33,8 @@
      加上收據防偽——judge 每一行用這一輪的金鑰簽（含第幾次），final 逐行核對；dirty 用暫存 index＋write-tree 跟 HEAD^{tree} 比
      （update-ref、skip-worktree、assume-unchanged 都騙不過）；submittable 要 docker、要在 GitHub Actions 上、要 main 版工具、要乾淨。
      在本機本來就能用自己的金鑰做出整份假收據，所以送審只認 CI job 自己產生、自己核對的那一份。
+     第八輪：用收據的那一方要自己核對事件種類（push 到 main／tag，不是 pull_request——PR 上跑的是 PR 自己那份工具）、ref、ci.sha 跟 repo.head 一樣，
+     不能只看 submittable；收據裡的 dirty 是在 node 裡自己比 blob sha1（不經過 git 的 filter、replace、設定），git 子程序一律清掉 GIT_ 環境變數。
      第七輪：CI 要在「還沒跑過倉庫裡任何程式」的新 job 裡跑這支（checkout 要 fetch-depth: 0，toolsAreMain 才比得到 origin/main）——
      同一個 job 先跑過 check-native（沙箱外）的話，它可以在被 git 忽略的檔裡留下狀態；所以讀取範圍內被忽略的檔一律算 dirty，www/ 整個不給讀。
    canary-native.js 不動（它有整支雜湊鎖，KINDS 照原樣借用）。
@@ -68,7 +70,8 @@ function scan() {
       } else if (e.isFile()) add(rel(p), p);
     }
   })(IOS, "");
-  for (const f of WEBFILES) { const p = path.join(REPO, ...f.split("/")); if (fs.existsSync(p)) add(f, p) }
+  /* 第八輪 A：網頁檔用 lstat 看——是符號連結的話，touchAll 會透過連結寫到範圍外（例如 .git/index），docker 的 -v 也會跟著主機上的連結走 */
+  for (const f of WEBFILES) { const p = path.join(REPO, ...f.split("/")); let st = null; try { st = fs.lstatSync(p) } catch (e) {} if (!st) continue; if (st.isSymbolicLink()) die("網頁檔 " + f + " 是符號連結"); if (st.isFile()) add(f, p) }
   return { files, dirs, meta, links, dmeta };
 }
 
@@ -157,33 +160,50 @@ function cmdJudge(argv) {
 const macOf = (i, r) => crypto.createHmac("sha256", key()).update([i, r.kind, r.exit, r.ok, r.why || ""].join("|")).digest("hex");
 /* origin/main 上的檔雜湊（CRLF 換 LF）；拿不到回 null */
 function fromMain(rel) {
-  const r = cp.spawnSync("git", ["-C", REPO, "show", "origin/main:" + rel], { encoding: "utf8", maxBuffer: 64e6, timeout: 20000 });
+  const r = cp.spawnSync("git", ["-C", REPO, "show", "origin/main:" + rel], { encoding: "utf8", maxBuffer: 64e6, timeout: 20000, env: gitEnv() });
   return r.status === 0 ? crypto.createHash("sha256").update(Buffer.from(r.stdout.replace(/\r\n/g, "\n"), "utf8")).digest("hex") : null;
 }
+/* 第八輪（接 CI 前要做）：git 子程序的環境一律清乾淨——前面的步驟可以寫 $GITHUB_ENV 設 GIT_CONFIG_COUNT／KEY／VALUE、GIT_REPLACE_REF_BASE 等，
+   讓 git 換掉物件或套 filter；清掉所有 GIT_ 開頭的變數（自己要用的另外加），關掉 replace，不讀系統和使用者的設定 */
+function gitEnv(extra) {
+  const e = {}; for (const [k, v] of Object.entries(process.env)) if (!/^GIT_/.test(k)) e[k] = v;
+  return Object.assign(e, { GIT_NO_REPLACE_OBJECTS: "1", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" }, extra || {});
+}
+const blobSha = (buf) => crypto.createHash("sha1").update("blob " + buf.length + "\0").update(buf).digest("hex");
 function gitInfo() {
-  /* 第七輪：stat 快取可以被設定騙（checkStat=minimal、trustctime=false 時，改同長度內容再把 mtime 改回去就看不出來），一律強制嚴格比對 */
-  const GC = ["-c", "core.checkStat=default", "-c", "core.trustctime=true", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-c", "core.ignoreStat=false"];
-  const g = (a) => { const r = cp.spawnSync("git", ["-C", REPO, ...GC, ...a], { encoding: "utf8", timeout: 20000 }); return r.status === 0 ? r.stdout.trim() : null };
-  const head = g(["rev-parse", "HEAD"]), tree = g(["rev-parse", "HEAD^{tree}"]);
-  /* 第六輪：dirty 不再看 git status（update-ref 換 HEAD、skip-worktree／assume-unchanged 藏改動都騙得過）——
-     用一份新的暫存 index（見下）git add -A 之後 write-tree，跟 HEAD^{tree} 比；一樣才是 0 */
+  /* 第七輪：stat 快取可以被設定騙，一律強制嚴格比對（只影響下面給人看的 work 欄位） */
+  const GC = ["-c", "core.checkStat=default", "-c", "core.trustctime=true", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-c", "core.ignoreStat=false", "-c", "core.excludesFile=/dev/null"];
+  const g = (a, extra) => { const r = cp.spawnSync("git", ["-C", REPO, ...GC, ...a], { encoding: "utf8", timeout: 120000, maxBuffer: 256e6, env: gitEnv(extra) }); return r.status === 0 ? r.stdout : null };
+  const t = (x) => (x == null ? null : x.trim() || null);
+  const head = t(g(["rev-parse", "HEAD"])), tree = t(g(["rev-parse", "HEAD^{tree}"]));
+  /* 給人看的：read-tree HEAD 建的暫存 index git add -A 之後 write-tree（第七輪的做法；會受 .gitattributes 的 filter／ident 影響，所以不拿來判 dirty） */
   let work = null;
   try {
-    const gd = g(["rev-parse", "--absolute-git-dir"]), tmp = path.join(require("os").tmpdir(), "xqidx-" + crypto.randomBytes(6).toString("hex"));
-    if (gd) {
-      /* 第七輪：不複製原本的 index（stat 快取同一秒內看不出同長度的改動，Apple git 沒有秒以下的比對）——改用 read-tree HEAD 建一份
-         沒有任何 stat 資料、沒有 skip-worktree／assume-unchanged 旗標的暫存 index，git add -A 時每個檔都重算雜湊；追蹤中但被忽略的檔也照樣在 */
-      const e = { ...process.env, GIT_INDEX_FILE: tmp }, gg = (a, input) => { const r = cp.spawnSync("git", ["-C", REPO, ...GC, ...a], { encoding: "utf8", env: e, input, timeout: 120000, maxBuffer: 256e6 }); return r.status === 0 ? r.stdout : null };
-      if (gg(["read-tree", "HEAD"]) == null) throw new Error("read-tree");
-      if (gg(["add", "-A", "--", "."]) != null) work = (gg(["write-tree"]) || "").trim() || null;
-      fs.rmSync(tmp, { force: true });
-    }
+    const tmp = path.join(require("os").tmpdir(), "xqidx-" + crypto.randomBytes(6).toString("hex"));
+    if (g(["read-tree", "HEAD"], { GIT_INDEX_FILE: tmp }) != null && g(["add", "-A", "--", "."], { GIT_INDEX_FILE: tmp }) != null) work = t(g(["write-tree"], { GIT_INDEX_FILE: tmp }));
+    fs.rmSync(tmp, { force: true });
   } catch (e) {}
+  /* 第八輪：dirty 在 node 裡自己算——ls-tree -r HEAD 拿每個追蹤檔的 mode 和 blob sha1，工作樹的檔直接讀出來算 sha1("blob 長度\0內容")，
+     不經過 git 的 filter、ident、eol 轉換；符號連結比 readlink 的內容（mode 120000），一般檔比可執行位（100755／100644），不見了也算 */
+  const changed = [];
+  const lt = g(["ls-tree", "-r", "-z", "--full-tree", "HEAD"]);
+  if (lt == null) changed.push("（讀不到 HEAD 的檔案清單）");
+  else for (const ent of lt.split("\0").filter(Boolean)) {
+    const tab = ent.indexOf("\t"), [mode, type, sha] = ent.slice(0, tab).split(" "), rel = ent.slice(tab + 1), p = path.join(REPO, ...rel.split("/"));
+    if (type !== "blob") { changed.push(rel + "（" + type + "）"); continue }
+    let st; try { st = fs.lstatSync(p) } catch (e) { changed.push(rel + "（不見了）"); continue }
+    let buf;
+    if (mode === "120000") { if (!st.isSymbolicLink()) { changed.push(rel + "（應該是連結）"); continue } buf = Buffer.from(fs.readlinkSync(p)) }
+    else { if (!st.isFile()) { changed.push(rel + "（應該是一般檔）"); continue } if ((mode === "100755") !== ((st.mode & 0o111) !== 0)) { changed.push(rel + "（可執行位）"); continue } buf = fs.readFileSync(p) }
+    if (blobSha(buf) !== sha) changed.push(rel);
+  }
+  /* 未追蹤又沒被 .gitignore 忽略的檔也算；只看倉庫裡的 .gitignore（--exclude-per-directory），不看 .git/info/exclude 和 core.excludesFile——前面的步驟可以改那兩個把新檔藏起來 */
+  const untracked = (g(["ls-files", "-o", "-z", "--exclude-per-directory=.gitignore"]) || "").split("\0").filter(Boolean);
   /* 第七輪：讀取範圍內被 git 忽略的檔也算 dirty（Capacitor 那層、沙箱不給讀的資料夾除外）——先在沙箱外跑過的程式可以在這種檔裡留下狀態，git status 看不到 */
-  const ign = (g(["ls-files", "-o", "-i", "--exclude-standard", "-z", "--", "source/xiangqi-ios", ...WEBFILES]) || "").split("\0").filter(Boolean)
+  const ign = (g(["ls-files", "-o", "-i", "-z", "--exclude-per-directory=.gitignore", "--", "source/xiangqi-ios", ...WEBFILES]) || "").split("\0").filter(Boolean)
     .filter((p) => { const r = p.replace(/^source\/xiangqi-ios\//, ""); return p.startsWith("source/xiangqi-ios/") ? !(r.startsWith("node_modules/") || r.startsWith("www/") || r.startsWith("ios/App/App/public/") || /(^|\/)(Pods|DerivedData|build)\//.test(r)) : true });
-  const d0 = tree == null || work == null ? null : work === tree ? 0 : 1;
-  return { head, tree, work, ignoredInScope: ign.slice(0, 20), dirty: d0 == null ? null : d0 || (ign.length ? 1 : 0) };
+  const dirty = head == null || lt == null ? null : changed.length || untracked.length || ign.length ? 1 : 0;
+  return { head, tree, work, changed: changed.slice(0, 20), untracked: untracked.slice(0, 20), ignoredInScope: ign.slice(0, 20), dirty };
 }
 function cmdFinal(argv) {
   const lines = fs.readFileSync(0, "utf8").split("\n").filter(Boolean), oi = argv.indexOf("--order"), oo = argv.indexOf("--out");
@@ -213,7 +233,8 @@ function cmdFinal(argv) {
     ci: process.env.GITHUB_ACTIONS === "true" ? { runId: process.env.GITHUB_RUN_ID || null, runAttempt: process.env.GITHUB_RUN_ATTEMPT || null, sha: process.env.GITHUB_SHA || null, workflow: process.env.GITHUB_WORKFLOW || null } : null,
     /* 第四輪：送審用要 docker（Linux 容器沒有共用的地方可寫、用完即丟）；macOS 的 sandbox-exec 是「預設允許、列出禁止」，只當本機參考 */
     /* 第六輪：在本機本來就能自己做出假收據（自己的金鑰、自己的環境變數），所以送審只認 CI job 自己跑出來的這一份 */
-    submittable: full && toolsAreMain && process.env.XQ_INPLACE_SANDBOX === "docker" && process.env.GITHUB_ACTIONS === "true" && GI.dirty === 0,
+    /* 第八輪：HEAD 要等於這次 run 的 GITHUB_SHA（直接把壞內容提交成新的 HEAD、或 replace 換掉 HEAD，都對不上） */
+    submittable: full && toolsAreMain && process.env.XQ_INPLACE_SANDBOX === "docker" && process.env.GITHUB_ACTIONS === "true" && GI.dirty === 0 && !!GI.head && GI.head === process.env.GITHUB_SHA,
   };
   if (oo >= 0) { const o = argv[oo + 1]; if (!o) die("--out 後面要接檔名"); fs.writeFileSync(o, JSON.stringify(receipt, null, 1) + "\n") }
   if (!cleanOk) console.error("✘ 工作區本身沒過 check-native（乾淨檢查 " + cleans.filter((r) => !r.ok).length + "／" + N_CLEAN + " 次失敗" + (cleans.some((r) => r.why) ? "，有逾時" : "") + "）");

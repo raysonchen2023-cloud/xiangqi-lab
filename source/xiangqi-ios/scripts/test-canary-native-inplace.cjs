@@ -20,6 +20,11 @@
 //      收據：dirty 用暫存 index＋write-tree 算，skip-worktree 藏改動也算 dirty。
 //   ⑱ #314 第七輪：沙箱外先跑過的程式在被 git 忽略的 www/ 留下「乾淨內容的雜湊」——www/ 不給讀，真的壞內容回 1；範圍內被忽略的檔（.DS_Store）算 dirty；
 //   ⑲ 第七輪：checkStat=minimal、trustctime=false 時改同長度內容再把 mtime 改回去，git status 看不出來，dirty 照樣是 1。
+//   ⑳ #314 第八輪 A：網頁檔是連到範圍外的符號連結——原地金絲雀判 2、目標沒被寫到（對照：上一版 e9c5aefd 的 apply 會透過連結寫到目標）；
+//   ㉑ 上層資料夾（source/xiangqi-db/m、source/xiangqi-ios）是符號連結，判 2；
+//   ㉒ 第八輪 B：資料夾名稱有逗號、倉庫路徑有空白和逗號，判 2（macOS 上測的是同一段白名單檢查；docker 的 --mount 本身沒實跑）；
+//   ㉓ git replace、.gitattributes 的 clean filter 把壞內容藏起來——上一版被騙（dirty 0），這版在 node 裡比 blob sha1，dirty 1；
+//   ㉔ submittable 要 HEAD 等於 GITHUB_SHA（基準：其他條件都齊時是 true，GITHUB_SHA 不對就 false）。
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
 const IOS = path.join(__dirname, ".."), REPO = path.join(IOS, "..", "..");
@@ -354,4 +359,103 @@ test("⑲ 收據：checkStat=minimal、trustctime=false，改同長度內容再�
   const i = b.indexOf("47821"); assert.ok(i > 0); fs.writeFileSync(p, b.slice(0, i) + "47822" + b.slice(i + 5)); fs.utimesSync(p, st.atime, st.mtime);
   assert.equal(fs.statSync(p).size, st.size, "同長度"); assert.equal(gitClean(R), "", "對照：git status 被 stat 快取騙過，看不出改動");
   assert.equal(finalRepo(R).dirty, 1, "dirty 要看得出來");
+});
+
+/* 用指定的 inplace.js 跑 final（輸入用 KEY 簽章），回整份收據 */
+function finalWith(js, rs, extra) {
+  const st = fs.mkdtempSync(path.join(os.tmpdir(), "w221f-")), out = path.join(st, "r.json"); made.push(st);
+  const mac = (i, r) => crypto.createHmac("sha256", Buffer.from(KEY, "hex")).update([i, r.kind, r.exit, r.ok, ""].join("|")).digest("hex");
+  const r = cp.spawnSync(process.execPath, [js, "final", "--order", rs.map((x) => x.kind).join(","), "--out", out], { encoding: "utf8", input: rs.map((x, i) => JSON.stringify({ ...x, mac: mac(i, x) })).join("\n") + "\n", env: env({ XQ_INPLACE_KEY: KEY, ...extra }) });
+  assert.ok(r.status === 0 || r.status === 4 || r.status === 1, r.stderr); return JSON.parse(fs.readFileSync(out, "utf8"));
+}
+const RS4 = [{ kind: "@clean", exit: 0, ok: true }, { kind: "rng", exit: 1, ok: true }, { kind: "@clean", exit: 0, ok: true }, { kind: "@clean", exit: 0, ok: true }];
+/* 上一版（e9c5aefd）的 inplace.js 放到 R/zz/q/scripts/（REPO 算出來還是 R，require 改指 R 裡的 canary-native.js），zz/ 寫進 .git/info/exclude——對照組用 */
+function oldJs(R, git) {
+  const src = cp.spawnSync("git", ["show", "e9c5aefd:source/xiangqi-ios/scripts/canary-native-inplace.js"], { cwd: REPO, encoding: "utf8" }); assert.equal(src.status, 0, src.stderr);
+  const d = path.join(R, "zz", "q", "scripts"); fs.mkdirSync(d, { recursive: true });
+  const txt = src.stdout.replace('require("./canary-native.js")', () => "require(" + JSON.stringify(path.join(R, "source", "xiangqi-ios", "scripts", "canary-native.js")) + ")");
+  assert.notEqual(txt, src.stdout, "對照組：require 要改到"); const p = path.join(d, "old-inplace.js"); fs.writeFileSync(p, txt);
+  if (git) fs.appendFileSync(path.join(R, ".git", "info", "exclude"), "zz/\n");
+  return p;
+}
+
+test("⑳ 網頁檔是連到範圍外的符號連結：原地金絲雀判 2、連結目標沒被寫到；對照：上一版的 apply 會透過連結寫到目標", () => {
+  const R = repoCopy(), W = path.join(R, "source", "xiangqi-db", "m", "07gc-native.js"), TD = fs.mkdtempSync(path.join(os.tmpdir(), "w221t-")), T = path.join(TD, "target.js"); made.push(TD);
+  fs.copyFileSync(W, T); const old = Date.now() / 1000 - 3600; fs.utimesSync(T, old, old); fs.rmSync(W); fs.symlinkSync(T, W);
+  console.log("  改壞：source/xiangqi-db/m/07gc-native.js 換成連到 " + T + " 的符號連結");
+  /* 對照組：上一版 plan＋apply @clean，touchAll 透過連結寫到目標 */
+  const O = oldJs(R, false), st = fs.mkdtempSync(path.join(os.tmpdir(), "w221o2-")), e = env({ XQ_INPLACE_ONLY: "rng", XQ_INPLACE_KEY: KEY }); made.push(st);
+  assert.equal(cp.spawnSync(process.execPath, [O, "plan", "--state", st], { encoding: "utf8", env: e }).status, 0);
+  assert.equal(cp.spawnSync(process.execPath, [O, "apply", "@clean", "--state", st], { encoding: "utf8", env: e }).status, 0);
+  assert.ok(fs.statSync(T).mtimeMs / 1000 > old + 60, "對照組：上一版透過連結寫到範圍外的目標（mtime 變了）");
+  cp.spawnSync(process.execPath, [O, "restore", "--state", st], { encoding: "utf8", env: e });
+  fs.rmSync(path.join(R, "zz"), { recursive: true }); fs.utimesSync(T, old, old);
+  /* 這版：js 的 scan 自己也擋（直接 plan 判 2） */
+  const st2 = fs.mkdtempSync(path.join(os.tmpdir(), "w221o3-")); made.push(st2);
+  const p2 = cp.spawnSync(process.execPath, [H(R), "plan", "--state", st2], { encoding: "utf8", env: e });
+  assert.equal(p2.status, 2, p2.stderr); assert.match(p2.stderr, /網頁檔 source\/xiangqi-db\/m\/07gc-native\.js 是符號連結/);
+  const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng" });
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /07gc-native\.js 是符號連結/);
+  assert.ok(Math.abs(fs.statSync(T).mtimeMs / 1000 - old) < 1, "連結目標沒被寫到"); assert.equal(treeSig(R), before);
+});
+
+test("㉑ 上層資料夾是符號連結（source/xiangqi-db/m、source/xiangqi-ios）：判 2，不動工作區", () => {
+  const R = repoCopy(), M = path.join(R, "source", "xiangqi-db", "m"), X = fs.mkdtempSync(path.join(os.tmpdir(), "w221x-")); made.push(X);
+  fs.cpSync(M, path.join(X, "m"), { recursive: true }); fs.rmSync(M, { recursive: true }); fs.symlinkSync(path.join(X, "m"), M);
+  console.log("  改壞：source/xiangqi-db/m 換成連到 " + path.join(X, "m") + " 的資料夾連結");
+  const before = treeSig(X) + treeSig(path.join(R, "source", "xiangqi-ios")), r = runSh(R, { XQ_INPLACE_ONLY: "rng" });   /* treeSig 不跟資料夾連結走，所以分開比：連結目標、scan 範圍 */
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /source\/xiangqi-db\/m 是符號連結/); assert.equal(treeSig(X) + treeSig(path.join(R, "source", "xiangqi-ios")), before);
+  /* source/xiangqi-ios 本身是連結（真的資料夾放在倉庫裡別的名字） */
+  const R2 = repoCopy(), I_ = path.join(R2, "source", "xiangqi-ios"), real = path.join(R2, "source", "xi-real");
+  fs.renameSync(I_, real); fs.symlinkSync(real, I_); console.log("  改壞：source/xiangqi-ios 換成連到 source/xi-real 的連結");
+  const r2 = runSh(R2, { XQ_INPLACE_ONLY: "rng" });
+  assert.equal(r2.status, 2, r2.stdout + r2.stderr); assert.match(r2.stderr, /source\/xiangqi-ios 是符號連結/);
+});
+
+test("㉒ 路徑白名單：資料夾名稱有逗號（會被接進 docker --mount）、倉庫路徑有空白和逗號，判 2（macOS 上測同一段檢查；docker 的 --mount 本身沒實跑）", () => {
+  const R = repoCopy(), D = path.join(R, "source", "xiangqi-ios", "zz,type=bind,source=x", "Pods"); fs.mkdirSync(D, { recursive: true }); fs.writeFileSync(path.join(D, "keep"), "x");
+  console.log("  改壞：新增資料夾 source/xiangqi-ios/zz,type=bind,source=x/Pods");
+  const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng" });
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /資料夾名稱有白名單以外的字元.*zz,type=bind,source=x\/Pods/); assert.equal(treeSig(R), before);
+  /* 對照：同一層換成沒有逗號的名字就照常跑 */
+  fs.renameSync(path.join(R, "source", "xiangqi-ios", "zz,type=bind,source=x"), path.join(R, "source", "xiangqi-ios", "zz_ok"));
+  assert.equal(runSh(R, { XQ_INPLACE_ONLY: "rng" }).status, 0, "對照：名字合法就照常跑");
+  const B = fs.mkdtempSync(path.join(os.tmpdir(), "w221 q,")); made.push(B); const R2 = path.join(B, "repo"); fs.cpSync(repoCopy(), R2, { recursive: true });
+  console.log("  改壞：倉庫放在 " + R2);
+  const r2 = runSh(R2, { XQ_INPLACE_ONLY: "rng" });
+  assert.equal(r2.status, 2, r2.stdout + r2.stderr); assert.match(r2.stderr, /倉庫路徑有白名單以外的字元/);
+});
+
+test("㉓ 收據：git replace、.gitattributes 的 clean filter 把壞內容藏起來——上一版被騙（dirty 0），這版在 node 裡比 blob，dirty 1", () => {
+  /* replace：HEAD 還是乾淨的提交 c0，但 replace 成壞的 c1，工作樹是壞的 */
+  const R = repoCopy(); gitRepo(R); const rev = (x) => cp.spawnSync("git", ["rev-parse", x], { cwd: R, encoding: "utf8" }).stdout.trim(), c0 = rev("HEAD");
+  realBad(R); assert.equal(cp.spawnSync("git", [...G, "commit", "-qam", "bad"], { cwd: R }).status, 0); const c1 = rev("HEAD");
+  cp.spawnSync("git", ["update-ref", "HEAD", c0], { cwd: R }); assert.equal(cp.spawnSync("git", ["replace", c0, c1], { cwd: R }).status, 0);
+  console.log("  改壞：git replace " + c0.slice(0, 8) + " → " + c1.slice(0, 8) + "（壞的埠號），HEAD 仍是 " + rev("HEAD").slice(0, 8));
+  const O = oldJs(R, true), oldR = finalWith(O, RS4, { XQ_INPLACE_ONLY: "rng" }).repo;
+  assert.equal(oldR.head, c0); assert.equal(oldR.dirty, 0, "對照組：上一版被 replace 騙過（dirty 0）");
+  fs.rmSync(path.join(R, "zz"), { recursive: true });
+  const nw = finalWith(H(R), RS4, { XQ_INPLACE_ONLY: "rng" }).repo;
+  assert.equal(nw.head, c0); assert.equal(nw.dirty, 1, "這版：dirty 1"); assert.ok(nw.changed.some((x) => x.endsWith("XQLoopbackServer.swift")), JSON.stringify(nw.changed));
+  /* filter：.git/info/attributes 讓 *.swift 走 clean filter，把 47822 洗回 47821 */
+  const R2 = repoCopy(); gitRepo(R2); realBad(R2);
+  fs.writeFileSync(path.join(R2, ".git", "info", "attributes"), "*.swift filter=z\n"); cp.spawnSync("git", ["config", "filter.z.clean", "sed s/47822/47821/"], { cwd: R2 });
+  console.log("  改壞：.git/info/attributes 設 *.swift filter=z，filter.z.clean＝sed s/47822/47821/");
+  assert.equal(gitClean(R2), "", "對照：git status 被 filter 騙過，看不出改動");
+  const O2 = oldJs(R2, true); assert.equal(finalWith(O2, RS4, { XQ_INPLACE_ONLY: "rng" }).repo.dirty, 0, "對照組：上一版被 filter 騙過（dirty 0）");
+  fs.rmSync(path.join(R2, "zz"), { recursive: true });
+  const n2 = finalWith(H(R2), RS4, { XQ_INPLACE_ONLY: "rng" }).repo; assert.equal(n2.dirty, 1, "這版：dirty 1");
+});
+
+test("㉔ submittable 要 HEAD 等於 GITHUB_SHA：其他條件都齊時是 true（基準），GITHUB_SHA 不對就 false", () => {
+  const R = repoCopy(); gitRepo(R); cp.spawnSync("git", ["update-ref", "refs/remotes/origin/main", "HEAD"], { cwd: R });
+  const head = cp.spawnSync("git", ["rev-parse", "HEAD"], { cwd: R, encoding: "utf8" }).stdout.trim();
+  const { KINDS } = require(path.join(R, "source", "xiangqi-ios", "scripts", "canary-native.js"));
+  const rs = [{ kind: "@clean", exit: 0, ok: true }, ...Object.keys(KINDS).map((k) => ({ kind: k, expect: KINDS[k].expect, exit: 1, ok: true })), { kind: "@clean", exit: 0, ok: true }, { kind: "@clean", exit: 0, ok: true }];
+  const ci = (sha) => ({ XQ_INPLACE_ONLY: null, GITHUB_ACTIONS: "true", XQ_INPLACE_SANDBOX: "docker", GITHUB_SHA: sha });
+  const ok = finalWith(H(R), rs, ci(head));
+  assert.equal(ok.full, true); assert.equal(ok.toolsAreMain, true); assert.equal(ok.repo.dirty, 0); assert.equal(ok.submittable, true, "基準：條件都齊時 true");
+  const bad = finalWith(H(R), rs, ci("0".repeat(40)));
+  assert.equal(bad.submittable, false, "GITHUB_SHA 跟 HEAD 不一樣就 false");
+  assert.equal(finalWith(H(R), rs, ci(undefined)).submittable, false, "沒有 GITHUB_SHA 也是 false");
 });

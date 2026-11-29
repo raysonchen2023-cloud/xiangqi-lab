@@ -25,10 +25,13 @@ if [ "${1:-}" = "--out" ]; then OUT="${2:?--out 後面要接檔名}"; elif [ -n 
 SUB="${XQ_INPLACE_SUB_S:-300}"
 if ! [[ "$SUB" =~ ^[0-9]+$ ]] || [ "$SUB" -lt 1 ] || [ "$SUB" -gt 3600 ]; then echo "✘ 測試不成立：XQ_INPLACE_SUB_S 要是 1～3600 的整數" >&2; exit 2; fi
 ROOT="$(pwd -P)"
+# 第八輪 B：路徑只准這些字元——ROOT 會嵌進 macOS 沙箱設定字串和 docker 的 -v／--mount，引號、逗號、冒號、換行都能注入
+PATHOK_RE='^[A-Za-z0-9._/@+-]+$'
+if ! [[ "$ROOT" =~ $PATHOK_RE ]]; then echo "✘ 測試不成立：倉庫路徑有白名單以外的字元（只准 A-Z a-z 0-9 . _ / @ + -）：$ROOT" >&2; exit 2; fi
 case "$(uname -s)" in
   Darwin) command -v sandbox-exec >/dev/null || { echo "✘ 測試不成立：找不到 sandbox-exec，沒有沙箱不跑" >&2; exit 2; }; SBX=mac ;;
   Linux) command -v docker >/dev/null || { echo "✘ 測試不成立：找不到 docker，沒有沙箱不跑" >&2; exit 2; }; SBX=docker
-    IMG="node:22.12.0-bookworm-slim@sha256:35531c52ce27b6575d69755c73e65d4468dba93a25644eed56dc12879cae9213"; docker pull -q "$IMG" >/dev/null ;;
+    IMG="node:22.12.0-bookworm-slim@sha256:35531c52ce27b6575d69755c73e65d4468dba93a25644eed56dc12879cae9213"; docker pull -q "$IMG" >/dev/null || { echo "✘ 測試不成立：拉不到 docker 映像 $IMG" >&2; exit 2; } ;;
   *) echo "✘ 測試不成立：這個系統沒有支援的沙箱" >&2; exit 2 ;;
 esac
 K="$(node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("hex"))')"
@@ -43,6 +46,20 @@ NODE="$(node -p 'require("fs").realpathSync(process.execPath)')"
 #   範圍內的檔和資料夾每輪都會被 apply 重寫、restore 改回原本的 atime，範圍外讀不到，atime 就沒辦法拿來記狀態；符號連結照解開後的路徑擋
 I="$ROOT/source/xiangqi-ios"; W1=source/xiangqi-db/m/07gc-native.js; W2=source/xiangqi-db/m/01-board.js; CAPD=node_modules/@capacitor/ios/Capacitor/Capacitor
 IRE="$(printf '%s' "$I" | sed 's/[][\\.^$*+?(){}|]/\\&/g')"
+# 第八輪 A：scan 範圍的根（source/xiangqi-ios）、兩支網頁檔、Capacitor 那層，連同到 ROOT 為止的每一層上層，都不准是符號連結；
+#   解開後要在 ROOT 底下、不含 .git——不然 docker 的 -v 會跟著主機上的連結走、touchAll 會透過連結寫到範圍外（例如 .git/index）。在 plan 之前判
+pathok() {
+  local r="$1" p="$ROOT" seg rp
+  local IFS=/; for seg in $r; do [ -z "$seg" ] && continue; p="$p/$seg"; if [ -L "$p" ]; then echo "✘ 測試不成立：$r 路徑上的 ${p#"$ROOT"/} 是符號連結" >&2; exit 2; fi; done; unset IFS
+  if [ -e "$p" ]; then rp="$(cd "$(dirname "$p")" && pwd -P)/$(basename "$p")"
+    case "$rp" in "$ROOT"/*) ;; *) echo "✘ 測試不成立：$r 解開後不在倉庫底下（$rp）" >&2; exit 2 ;; esac
+    case "$rp/" in */.git/*) echo "✘ 測試不成立：$r 解開後在 .git 裡（$rp）" >&2; exit 2 ;; esac; fi
+}
+pathok source/xiangqi-ios; pathok "$W1"; pathok "$W2"; if [ -e "$I/$CAPD" ] || [ -L "$I/$CAPD" ]; then pathok "source/xiangqi-ios/$CAPD"; fi
+# 第八輪 B：docker 要用 tmpfs 蓋掉的資料夾，先在這裡找好、每個相對路徑都過白名單（資料夾名稱裡的逗號可以把 --mount 改成 type=bind,source=/）；
+#   macOS 也照樣檢查（路徑一樣會進沙箱設定字串），所以 mac 上的自我測試測得到這一段
+MASKS=()
+while IFS= read -r -d '' d; do rel="${d#"$I"/}"; if ! [[ "$rel" =~ $PATHOK_RE ]]; then echo "✘ 測試不成立：資料夾名稱有白名單以外的字元（只准 A-Z a-z 0-9 . _ / @ + -），不能接進 docker 的 --mount：$rel" >&2; exit 2; fi; MASKS+=("$rel"); done < <(find "$I" \( -path "$I/node_modules" -o -path "$I/www" -o -path "$I/ios/App/App/public" -o -name Pods -o -name DerivedData -o -name build \) -prune -type d -print0)
 NODEP="$(dirname "$(dirname "$NODE")")"; case "$NODE" in /opt/homebrew/*) NODEP=/opt/homebrew ;; esac
 PROF="(version 1)(allow default)(deny file-write* (require-not (literal \"/dev/null\")))(deny network*)(deny process-fork)(deny process-exec)(allow process-exec (literal \"$NODE\"))(deny process-info*)(allow process-info* (target self))(deny signal)(allow signal (target self))(deny mach-lookup (global-name \"com.apple.cfprefsd.daemon\") (global-name \"com.apple.cfprefsd.agent\"))(deny ipc-posix-shm-write-create)(deny ipc-posix-sem-create)(deny ipc-sysv*)(deny file-map-executable)(allow file-map-executable (subpath \"$NODEP\") (subpath \"/usr/lib\") (subpath \"/System\") (subpath \"/Library/Apple\"))(deny file-read-data)(allow file-read-data (literal \"/\") (subpath \"/usr/lib\") (subpath \"/System\") (subpath \"/Library/Apple\") (subpath \"/dev\") (subpath \"/private/var/db/timezone\") (subpath \"/private/var/db/dyld\") (literal \"/private/etc/localtime\") (subpath \"$NODEP\") (subpath \"$I\") (literal \"$ROOT/$W1\") (literal \"$ROOT/$W2\"))(deny file-read-data (subpath \"$I/node_modules\") (subpath \"$I/www\") (subpath \"$I/ios/App/App/public\") (regex #\"^$IRE/(.*/)?(Pods|DerivedData|build)(/|\$)\"))(allow file-read-data (subpath \"$I/$CAPD\"))(deny file-read* (regex #\"/\\.git(/|\$)\") (subpath \"$STR\"))"
 # pid＋開始時間當鍵（避免 PID 重用誤判），值是 nice
@@ -58,7 +75,7 @@ runn() {
   else
     # 只掛 scan 的範圍：source/xiangqi-ios 唯讀，範圍外的資料夾（node_modules 除了 Capacitor 那層、Pods、DerivedData、build、public）用 tmpfs 蓋掉；.git 根本不掛
     M=(-v "$I:/w/source/xiangqi-ios:ro" -v "$ROOT/$W1:/w/$W1:ro" -v "$ROOT/$W2:/w/$W2:ro")
-    while IFS= read -r -d '' d; do M+=(--mount "type=tmpfs,destination=/w/source/xiangqi-ios/${d#"$I"/}"); done < <(find "$I" \( -path "$I/node_modules" -o -path "$I/www" -o -path "$I/ios/App/App/public" -o -name Pods -o -name DerivedData -o -name build \) -prune -type d -print0)
+    for rel in ${MASKS[@]+"${MASKS[@]}"}; do M+=(--mount "type=tmpfs,destination=/w/source/xiangqi-ios/$rel"); done   # MASKS 在前面已經過白名單
     if [ -d "$I/$CAPD" ]; then M+=(-v "$I/$CAPD:/w/source/xiangqi-ios/$CAPD:ro"); fi
     NAME="xq$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
     perl -e 'alarm shift; exec @ARGV or die' "$((SUB + 30))" docker run --rm --name "$NAME" --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 \
