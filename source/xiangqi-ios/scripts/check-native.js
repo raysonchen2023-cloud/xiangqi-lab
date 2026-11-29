@@ -357,6 +357,28 @@ check(count(vcCode, "phase = .running") === 1 && vb.includes("phase = .running")
   check(hN === 2 && count(vcCode, "func handle(") === 1 && count(vcCode, "self.handle(outcome)") === 1 && /\bestablish\s*\{\s*\[weak self\]\s*outcome\s+in\b[\s\S]*self\.handle\(outcome\)/.test(rc) && !oDecl,
     "handle 只由 runCheck 收到 establish 的結果時呼叫一次（self.handle(outcome)），outcome 沒有被換掉（W112）");
 }
+/* W112 #312 第一輪審查（iMac Claude 2 另開的新代理人找到，三種都重現過）：上面兩條還擋不住
+   ① for outcome in [壞值] { self.handle(outcome) }、② [壞值].forEach { outcome in self.handle(outcome) }（迴圈、閉包參數遮蔽 outcome）、
+   ③ 畫面自己宣告 func establish，再用 unsafeBitCast(0) 當 .verified；另外 main 原本就有的 ④ phase  =  .running 加 let go = loadVerifiedPage; go()，不經過 handle 就載入。
+   改成：runCheck 整段逐字（空白統一）寫死；handle 整段鎖雜湊（改 handle 就要一起改這裡，走計分規則 PR）；畫面檔不准自己宣告驗證函式、不准不安全轉型；
+   loadVerifiedPage、loadWebView 只准直接呼叫、不准當成值，loadVerifiedPage() 只在 handle 裡呼叫一次 */
+{
+  const n = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
+  const RC_PIN = "if checking { return } checking = true XQLoopbackServer.shared.establish { [weak self] outcome in guard let self = self else { return } self.checking = false self.handle(outcome) }";
+  const HD_PIN = "bebb855c07f2d9f4";
+  const rcN = n(body(vcCode, "private func runCheck()")), hdN = n(body(vcCode, "private func handle(_ outcome: XQLoopbackServer.Outcome)"));
+  check(count(vcCode, "private func runCheck()") === 1 && rcN === RC_PIN,
+    "runCheck 整段就是：沒在檢查才呼叫 XQLoopbackServer.shared.establish，回呼把 outcome 原封不動交給 self.handle(outcome)（W112 審查：擋迴圈、閉包參數遮蔽、自訂 establish）");
+  check(count(vcCode, "private func handle(_ outcome: XQLoopbackServer.Outcome)") === 1 && crypto.createHash("sha256").update(hdN).digest("hex").slice(0, 16) === HD_PIN,
+    "handle 整段跟寫死的版本一樣（空白不算；W112 審查：改 handle 就要一起改這裡的雜湊）");
+  const decl = (vcCode.match(/\bfunc\s+(?:establish|establishNow|verifyNow|takeAnswer|handleWhoami|issueChallenge)\b/g) || []).length;
+  const unsafe = /\b(?:unsafeBitCast|unsafeDowncast|withUnsafe\w*|Unsafe\w*Pointer|UnsafeRaw\w*|Unmanaged)\b/.test(vcCode);
+  check(!decl && !unsafe, "畫面檔沒有自己宣告 establish、verifyNow 這類驗證函式，也沒有 unsafeBitCast、withUnsafe…、Unmanaged（W112 審查）");
+  const bare = (vcCode.replace(/\bfunc\s+loadVerifiedPage\b/g, "").match(/\b(?:loadVerifiedPage|loadWebView)\b(?!\s*\(\s*\))/g) || []).length;
+  const lvp = (vcCode.replace(/\bfunc\s+loadVerifiedPage\s*\(\s*\)/g, "").match(/\bloadVerifiedPage\s*\(\s*\)/g) || []).length;
+  check(!bare && lvp === 1 && /\bloadVerifiedPage\s*\(\s*\)/.test(hdN),
+    "loadVerifiedPage、loadWebView 只准直接呼叫、不准當成值傳；loadVerifiedPage() 只在 handle 裡呼叫一次（W112 審查：擋 let go = loadVerifiedPage; go()）");
+}
 check(!/\.load\(URLRequest|loadFileURL|\.load\(\s*req/.test(vcCode), "畫面沒有其他直接載入網頁的地方");
 check(!/\b0\.5\b/.test(vcCode), "沒有 0.5 秒的重跳");
 check(!vcCode.includes("UIAlertController") && !vcCode.includes("showRetry"), "沒有一直重跳的提示視窗（UIAlertController／showRetry）");
