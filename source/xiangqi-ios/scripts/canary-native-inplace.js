@@ -12,18 +12,18 @@
      - judge <kind> <結束代碼>：check-native 的輸出從 stdin 讀；@clean 要結束代碼 0，壞樣本要 1 而且 ✘ 那一行有 expect 的字。印一行 JSON。
      - restore：把工作區逐位元還原成乾淨狀態（改過的寫回、多出來的檔和資料夾刪掉、權限和修改時間改回原本），再核對一次，對不上就結束代碼 2。
      - final：從 stdin 讀所有 judge 的 JSON，對照 plan 的順序算結果、寫收據。
-   .git 在迴圈期間由 shell 移到工作區外（#314 審查問題 B：工作樹乾淨／髒、跟 HEAD 比內容，都分得出正式和壞樣本），
-     迴圈結束（含失敗、Ctrl-C，trap）才移回來。所以這支只能在乾淨的 checkout 上跑；被 SIGKILL 時 trap 不會跑，.git 會留在 state 資料夾，
-     shell 開跑時會先印出位置。
+   沙箱（#314 審查 B、複審 1～3）：每一次 check-native 都在沙箱裡跑（macOS sandbox-exec；Linux docker），不能寫任何檔、不能連網、
+     macOS 不能開子程序（docker 用完整個容器丟掉），讀不到 .git 和 state 資料夾——
+     所以看不到 git 狀態（工作樹乾淨／髒、跟 HEAD 比），讀不到乾淨狀態，也沒有地方跨次記錄「哪個內容出現幾次」。.git 不會被移動。
+     被 SIGKILL 時 trap 不會跑，工作區會留著壞樣本：請在乾淨的 checkout 上跑。
    **正式結果就是迴圈裡那 3 次 @clean**：@clean 的輸出照原樣印出，任何一次沒過＝結束代碼 1，跟正式檢查失敗一樣。
-     所以 check-native 就算認得出「現在在原地金絲雀裡」（例如看父行程的指令、state 資料夾在不在、.git 不見了），也沒有用：
+     所以 check-native 就算認得出「現在在原地金絲雀裡」（例如看父行程的指令、在不在沙箱裡），也沒有用：
      乾淨的和壞的都在同一個迴圈裡，它要放行真的壞內容，就得在 @clean 放行，而壞樣本跟 @clean 之間剩下的差別只有檔案內容本身。
      CI 第 3 步要用這支取代單獨跑的 node check-native.js，不然單獨那一步仍然可以被「不在迴圈裡就放行」騙過。
-   還認得出來的訊號（寫明限制）：同一個使用者能讀別的行程記憶體的環境（ptrace 不設限）可以從 shell 的記憶體拿到金鑰；
-     GitHub 的 Ubuntu runner 預設 ptrace_scope=1，不是子孫行程讀不到。
+   還認得出來的訊號（寫明限制）：同一輪裡 3 次 @clean 的內容完全一樣，壞樣本各不相同——要用這個分辨，得跨次記住內容，沙箱擋掉了；
+     macOS 的沙箱設定檔是「預設允許、列出禁止」，沒列到的跨行程管道（例如其他 mach 服務）理論上還可能記狀態，Linux 的容器沒有這個問題。
    canary-native.js 不動（它有整支雜湊鎖，KINDS 照原樣借用）。
    用法：在乾淨的 checkout 的倉庫根目錄跑 bash source/xiangqi-ios/scripts/canary-native-inplace.sh [--out 收據.json]（迴圈寫在那支）。
-     本機要另外設 XQ_INPLACE_HIDE_GIT=1，表示同意迴圈期間把 .git 移開。
    結束代碼（final）：0 三次乾淨的都過、每個壞樣本都被抓到；1 乾淨的沒過（工作區本身沒過 check-native，跟正式檢查失敗一樣）；
      4 有壞樣本沒被抓到（check-native 失靈）；2 測試不成立（做壞樣本失敗、還原對不上、參數錯、順序對不上、金鑰不對） */
 "use strict";
@@ -128,7 +128,7 @@ function cmdJudge(argv) {
   const k = argv[1], code = Number(argv[2]);
   if (k !== CLEAN && !KINDS[k]) die("不認得的壞樣本：" + k);
   if (!Number.isInteger(code)) die("judge 要給結束代碼");
-  const out = fs.readFileSync(0, "utf8"), hung = code === 142;   /* shell 用 perl alarm 限時，逾時是 SIGALRM（128+14） */
+  const out = fs.readFileSync(0, "utf8"), hung = code === 142 || code === 137 || code === 124;   /* 逾時：perl alarm 是 SIGALRM（142）；docker 裡 timeout -s KILL 是 137 */
   let r;
   if (k === CLEAN) r = { kind: k, exit: code, ok: code === 0 };
   else { const line = out.split("\n").find((l) => l.startsWith("✘ ") && l.includes(KINDS[k].expect)); r = { kind: k, expect: KINDS[k].expect, exit: code, ok: code === 1 && !!line } }

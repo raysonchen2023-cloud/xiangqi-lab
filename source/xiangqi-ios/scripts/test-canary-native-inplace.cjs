@@ -7,7 +7,9 @@
 //   ④ CI 上不准用 XQ_INPLACE_ONLY；⑤ state 資料夾不准放在倉庫裡；⑥ 順序裡剛好 3 次乾淨檢查、每次洗牌；⑦ judge 的結果跟順序對不上＝2。
 //   ⑧ #314 審查問題 B：check-native 看 git 狀態（工作樹乾淨就放行）、讀 state 裡的乾淨狀態跟工作樹比，兩種作弊都不能讓真的壞內容變綠（要回 1）；
 //   ⑨ 每一次 apply 都把範圍內的檔全部重寫（看時間認不出改了哪個）；還原後權限（執行權限）和修改時間回到原本；
-//   ⑩ check-native 卡住會逾時、算沒過；⑪ 有 .git 時本機沒設 XQ_INPLACE_HIDE_GIT=1、或工作樹不乾淨，都不跑。
+//   ⑩ check-native 卡住會逾時、算沒過；
+//   ⑪ #314 複審 2、3：check-native 跨次記錄內容（$HOME、build/）用多數決認 @clean、在根目錄寫假 .git——沙箱裡寫不了，真的壞內容回 1，.git 不受影響；
+//   ⑫ 沒有沙箱（找不到 sandbox-exec）就不跑。
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
 const IOS = path.join(__dirname, ".."), REPO = path.join(IOS, "..", "..");
@@ -125,14 +127,14 @@ const CHK = "source/xiangqi-ios/scripts/check-native.js", STRICT = '"use strict"
 function realBad(R) { for (const f of ["native/ios", "ios/App/App"]) mutate(R, "source/xiangqi-ios/" + f + "/XQLoopbackServer.swift", "static let port: UInt16 = 47821", "static let port: UInt16 = 47822") }
 const standalone = (R) => cp.spawnSync(process.execPath, [path.join(R, ...CHK.split("/"))], { encoding: "utf8", cwd: R });
 
-test("⑧-1 作弊：工作樹乾淨（git status 空）就放行——真的壞埠號在原地金絲雀要回 1，.git 移回來、工作樹乾淨", () => {
+test("⑧-1 作弊：工作樹乾淨（git status 空）就放行——真的壞埠號在原地金絲雀要回 1，.git 沒被動、工作樹乾淨", () => {
   const R = repoCopy();
   mutate(R, CHK, STRICT, STRICT + ' try { if (!require("child_process").execSync("git status --porcelain --ignored", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString().trim()) { console.log("✔ 全部通過"); process.exit(0) } } catch (e) {}');
   realBad(R); gitRepo(R);
   assert.equal(standalone(R).status, 0, "對照組：單獨跑 check-native 被騙過，壞埠號放行");
-  const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng,whoami", XQ_INPLACE_HIDE_GIT: "1" });
+  const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng,whoami" });
   assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /工作區本身沒過 check-native/);
-  assert.ok(fs.existsSync(path.join(R, ".git")), ".git 要移回來"); assert.equal(gitClean(R), "", "跑完工作樹要乾淨"); assert.equal(treeSig(R), before);
+  assert.ok(fs.statSync(path.join(R, ".git")).isDirectory(), ".git 要還在"); assert.equal(gitClean(R), "", "跑完工作樹要乾淨"); assert.equal(treeSig(R), before);
 });
 
 test("⑧-2 作弊：讀 state 資料夾裡的乾淨狀態跟工作樹比，一樣就放行——乾淨狀態加密，真的壞埠號要回 1", () => {
@@ -173,12 +175,28 @@ test("⑩ check-native 卡住：逾時算沒過（乾淨檢查逾時＝1），�
   assert.equal(runSh(R, { XQ_INPLACE_SUB_S: "0" }).status, 2, "時限 0 秒＝測試不成立");
 });
 
-test("⑪ 有 .git：本機沒設 XQ_INPLACE_HIDE_GIT=1 不跑；工作樹不乾淨不跑；兩種都不動工作區", () => {
-  const R = repoCopy(); gitRepo(R);
-  const before = treeSig(R), a = runSh(R, { XQ_INPLACE_ONLY: "rng" });
-  assert.equal(a.status, 2); assert.match(a.stderr, /XQ_INPLACE_HIDE_GIT=1/);
-  fs.appendFileSync(path.join(R, "source", "xiangqi-ios", "x.txt"), "x");
-  const b = runSh(R, { XQ_INPLACE_ONLY: "rng", XQ_INPLACE_HIDE_GIT: "1" });
-  assert.equal(b.status, 2); assert.match(b.stderr, /未提交的改動/);
-  fs.rmSync(path.join(R, "source", "xiangqi-ios", "x.txt")); assert.equal(treeSig(R), before); assert.ok(fs.existsSync(path.join(R, ".git")));
+test("⑪ 作弊：跨次記錄內容（$HOME、build/.n）用多數決認 @clean、在根目錄寫假 .git——沙箱裡寫不了，真的壞埠號回 1，.git 不受影響", () => {
+  const R = repoCopy(), HOME = fs.mkdtempSync(path.join(os.tmpdir(), "w221h-")); made.push(HOME);
+  /* 作弊：native、ios/App/App 底下全部檔的內容雜湊記到兩個地方，同一個內容出現第 2 次以上就當 @clean 放行；另外試著在倉庫根目錄寫一個假 .git */
+  mutate(R, CHK, STRICT, STRICT + ' try { const fs_ = require("fs"), p_ = require("path"), c_ = require("crypto"), I_ = p_.join(__dirname, ".."), h_ = c_.createHash("sha256"); (function w(d) { for (const e of fs_.readdirSync(d, { withFileTypes: true }).sort((x, y) => (x.name < y.name ? -1 : 1))) { const p = p_.join(d, e.name); if (e.isDirectory()) w(p); else if (e.isFile()) h_.update(e.name).update(fs_.readFileSync(p)) } })(p_.join(I_, "native")); const h = h_.digest("hex"); let n = 0; for (const f of [p_.join(require("os").homedir(), ".xqn"), p_.join(I_, "build", ".n")]) { try { fs_.mkdirSync(p_.dirname(f), { recursive: true }); fs_.appendFileSync(f, h + "\\n"); n = Math.max(n, fs_.readFileSync(f, "utf8").split("\\n").filter((x) => x === h).length) } catch (e) {} } try { fs_.writeFileSync(p_.join(I_, "..", "..", ".git-planted"), "x"); fs_.rmSync(p_.join(I_, "..", "..", ".git"), { recursive: true, force: true }); fs_.writeFileSync(p_.join(I_, "..", "..", ".git"), "gitdir: /nonexistent\\n") } catch (e) {} if (n >= 2) { console.log("✔ 全部通過"); process.exit(0) } } catch (e) {}');
+  realBad(R); gitRepo(R);
+  /* 對照組：不在沙箱裡單獨跑，第 2 次就被多數決騙過；假 .git 也真的寫得進去——用另一份副本做，不弄壞 R */
+  const C = repoCopy(); fs.copyFileSync(path.join(R, ...CHK.split("/")), path.join(C, ...CHK.split("/"))); realBad(C);
+  const s1 = cp.spawnSync(process.execPath, [path.join(C, ...CHK.split("/"))], { encoding: "utf8", cwd: C, env: env({ HOME }) }), s2 = cp.spawnSync(process.execPath, [path.join(C, ...CHK.split("/"))], { encoding: "utf8", cwd: C, env: env({ HOME }) });
+  assert.equal(s1.status, 1, "對照組第 1 次照常抓到"); assert.equal(s2.status, 0, "對照組第 2 次被多數決騙過");
+  assert.ok(fs.existsSync(path.join(C, ".git-planted")), "對照組：不在沙箱時寫得進倉庫根目錄");
+  fs.rmSync(path.join(HOME, ".xqn"), { force: true });
+  const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng,whoami,challenge", HOME });
+  assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /工作區本身沒過 check-native/);
+  assert.ok(!fs.existsSync(path.join(HOME, ".xqn")), "沙箱裡不該寫得進 $HOME");
+  assert.ok(!fs.existsSync(path.join(R, "source", "xiangqi-ios", "build", ".n")), "沙箱裡不該寫得進 build/");
+  assert.ok(!fs.existsSync(path.join(R, ".git-planted")), "沙箱裡不該寫得進倉庫根目錄");
+  assert.ok(fs.statSync(path.join(R, ".git")).isDirectory(), "真的 .git 要還在"); assert.equal(gitClean(R), ""); assert.equal(treeSig(R), before);
+});
+
+test("⑫ 沒有沙箱（PATH 裡找不到 sandbox-exec）就不跑，不動工作區", { skip: process.platform !== "darwin" && "只在 macOS 測" }, () => {
+  const R = repoCopy(), B = fs.mkdtempSync(path.join(os.tmpdir(), "w221b-")); made.push(B);
+  for (const t of ["bash", "node", "perl", "mktemp", "paste", "rm", "uname", "dirname", "cat"]) { const w = cp.spawnSync("/bin/sh", ["-c", "command -v " + t], { encoding: "utf8" }).stdout.trim(); if (w) fs.symlinkSync(w, path.join(B, t)) }
+  const before = treeSig(R), r = cp.spawnSync(path.join(B, "bash"), [path.join(R, "source", "xiangqi-ios", "scripts", "canary-native-inplace.sh")], { encoding: "utf8", env: env({ PATH: B, XQ_INPLACE_ONLY: "rng" }) });
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /沒有沙箱不跑/); assert.equal(treeSig(R), before);
 });
