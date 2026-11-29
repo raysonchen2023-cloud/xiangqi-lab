@@ -127,7 +127,7 @@ App 裡放的是公開的低權限帳號，訊息沒有端對端加密；連線�
 | 8 | 隱私清單「電話號碼」 | 宣告 | 沒有電話欄位，只有自由輸入的聯絡方式（1-8） | 維持宣告（D2，11/29 開發者決定） |
 | 9 | 隱私清單「概略位置」 | 宣告 | 玩家手選城市、預設不顯示；不用 GPS、IP（1-1） | 維持宣告（D1，11/29 開發者決定） |
 | 10 | 隱私清單 檔頭註解 | 依據寫 `xiangqi-db/story/上架_隱私資料盤點.md`、`site/data/docs/privacy.md`（11-12 核對版）、`xiangqi-ios/appstore/app-privacy.md` | 前兩個路徑在公開倉庫不存在；第三個只在開發者電腦 | ✔ 改指向這份總表（兩份 xcprivacy 一起改，資料類型不動） |
-| 11 | 隱私清單 vs App Store 填答草稿 | 一致（10 類） | — | 無 |
+| 11 | 隱私清單 vs App Store 填答草稿 | 一致（10 類） | W34（#281，11/29 開發者選「照 W50，拿掉照片」）再補效能資料（PerformanceData，不連結）、其他聯絡資訊（OtherUserContactInfo），共 12 類 | App Store Connect「App 隱私權」要補這兩類（只有開發者能登入） |
 | 12 | `privacy.html` 不涵蓋 Android | 適用範圍只寫 App Store 的 App 和網頁版 | Android 封測版在 Google Play；Google Play 要的隱私權政策網址也要涵蓋 Android | → 建議另開工單（見第 4 節） |
 | 13 | `privacy.md` 在 Android 上顯示的是 App 版文字 | App 版段落寫「從 App Store 下載」「圖片、音樂都在安裝包裡」「Apple 的 Siri 與聽寫」「裝置設定 → 象棋千秋」 | `xqDocVar()`（`05-settings.js:157`）只分網頁版／原生版；Android 封測小包用到才從 CDN 下載，語音辨識是 Google | → 建議另開工單（要加 Android 標記、改 `xqDocVar`，屬程式改動） |
 | 15 | `privacy.html`、`privacy.md` 兒童模式、家長關大廳 | 「打開 App 時也不連線上大廳伺服器」 | 開 App 不連是對的；W242 以前送出意見回饋、檢舉、刪除請求後會連上並保持到 App 關掉（1-1） | ✔ W242（#296）修好：送出時也不連；政策寫「送出時也不會連上」 |
@@ -159,7 +159,7 @@ App 裡放的是公開的低權限帳號，訊息沒有端對端加密；連線�
 
 倉庫裡**沒有**填報紀錄（grep「資料安全」「App Privacy」「隱私標籤」「nutrition」「app-privacy」只找到測試引用 `xiangqi-ios/appstore/app-privacy.md`，那個資料夾只在開發者電腦，測試在公開副本會略過）。
 
-**App Store「App 隱私權」**：照現在的隱私清單 10 類填，追蹤一律「否」、一律「連結到使用者」（理由：玩家登記把代號、名字、使用摘要、裝置資訊放在同一筆）：
+**App Store「App 隱私權」**：照現在的隱私清單 12 類填（W34 補了效能資料、其他聯絡資訊），追蹤一律「否」、一律「連結到使用者」（理由：玩家登記把代號、名字、使用摘要、裝置資訊放在同一筆）：
 
 | 類別 → 類型 | 對應（本表） | 用途 |
 |---|---|---|
