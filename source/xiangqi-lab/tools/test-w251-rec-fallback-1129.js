@@ -1,0 +1,79 @@
+// W251（開發者 11/29 iPhone 回報）：我的開局點「推薦對局」只跳「正在挑推薦的大師對局，請等一下」就沒下文。
+// 原因：04-stats.js recommendGames 挑不到大師對局（例如玩家的「巡河炮」在棋庫叫「中炮巡河炮…」）就直接 return，推薦那塊永遠不插，
+// 07z3 的手卷只會一直跳提示；第一次還要等 34 MB 的大師棋庫下載完，挑好了也不會自動打開。
+// 修法：挑不到退回大師最常下的中炮（紅方）並寫明原因；兩個棋庫都讀不到也放一塊說明；07z3 點了還沒排好的那塊，排好就自動打開。
+// 不開瀏覽器：只取出 04-stats.js 的 OPEN_KW＋recommendGames 在 vm 跑，餵假棋庫與假 DOM。07z3 的自動打開另外在 PR 預覽站實點驗證。
+// 用法 node --test xiangqi-lab/tools/test-w251-rec-fallback-1129.js
+"use strict";
+const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
+const M = p => fs.readFileSync(path.join(__dirname, "../../xiangqi-db", p), "utf8").replace(/\r\n/g, "\n");
+const ST = M("m/04-stats.js"), KJ = M("m/07z3-openmap.js");
+const a = ST.indexOf("const OPEN_KW="), b = ST.indexOf("// ================= 我的戰績");
+const SEG = ST.slice(a, b);
+
+/* 假棋庫：開局名稱照原始碼用的寫法（原始碼是簡體「对」，建站時整份轉成繁體，棋庫也是繁體，兩邊一起轉） */
+const mkItems = (rows) => rows.map(([open, result], i) => ({ id: "g" + i, open, result, red: "甲" + i, black: "乙" + i, year: 2000 + i }));
+const BOOK = {
+  xuyinchuan: mkItems([["B30 中炮对屏风马", "紅勝"], ["C44 中炮过河车对屏风马", "黑勝"]]),
+  gmgames: mkItems([["B05 中炮对进左马", "紅勝"], ["C01 中炮对屏风马", "紅勝"], ["D10 中炮巡河炮对屏风马", "黑勝"], ["C40 中炮过河车对屏风马", "黑勝"], ["A60 仙人指路对卒底炮", "紅勝"], ["B10 中炮对反宫马", "紅勝"]]),
+};
+
+function run(SRC, T, apiFail) {
+  const inserted = [], store = {};
+  const box = { isConnected: true, querySelector: () => null, insertBefore: (el) => inserted.push(el) };
+  const ctx = vm.createContext({
+    Math, Object, String, JSON, Array, Promise, Map, Set,
+    store: { get: (k, d) => (k in store ? store[k] : d), set: (k, v) => { store[k] = v } },
+    api: async (u) => { const c = (u.match(/c=([^&]+)/) || [])[1]; if (apiFail) throw new Error("離線"); return { items: BOOK[c] || [] } },
+    esc: s => String(s).replace(/[&<>"]/g, ""), oppTw: s => s, vibrate: () => { }, location: {},
+    document: { createElement: () => ({ innerHTML: "", querySelectorAll: () => [] }) },
+  });
+  vm.runInContext(SRC, ctx);
+  return { go: () => vm.runInContext("recommendGames", ctx)(box, T, { g: 0, o: 0, b: 0 }, {}), inserted, store };
+}
+/* 開局準確度 60（低於 75）＝加強開局：挑 acc 最低的那個開局 */
+const T_OPEN = (n, sd) => ({ r: sd === "r" ? { [n]: { n: 5, acc: [60] } } : {}, b: sd === "b" ? { [n]: { n: 5, acc: [60] } } : {} });
+
+test("取得原始碼段落：OPEN_KW 與 recommendGames 都在", () => {
+  assert.ok(a > 0 && b > a, "找不到段落"); assert.match(SEG, /async function recommendGames/);
+});
+
+test("正常：執黑屏風馬挑得到大師黑勝的對局，說明照原本寫（沒有「找不到」）", async () => {
+  const R = run(SEG, T_OPEN("屏風馬（對中炮）", "b")); await R.go();
+  assert.equal(R.inserted.length, 1); const h = R.inserted[0].innerHTML;
+  assert.match(h, /推薦練習/); assert.doesNotMatch(h, /找不到/); assert.match(h, /屏風馬/);
+  assert.ok((h.match(/data-id=/g) || []).length >= 2, "至少挑到 2 盤（假棋庫只有兩盤黑勝的屏風馬）");
+});
+
+test("挑不到（巡河炮在棋庫叫「中炮巡河炮…」）：退回大師最常下的中炮紅勝 3 盤，說明寫出巡河炮找不到", async () => {
+  const R = run(SEG, T_OPEN("巡河炮", "r")); await R.go();
+  assert.equal(R.inserted.length, 1, "原本這裡什麼都不插，推薦那塊永遠不出現");
+  const h = R.inserted[0].innerHTML;
+  assert.match(h, /巡河炮/); assert.match(h, /找不到/); assert.match(h, /中炮/);
+  assert.equal((h.match(/data-id=/g) || []).length, 3, "退回中炮後挑滿 3 盤");
+  assert.match(h, /dot w">紅/, "退回後顯示紅方");
+  assert.equal(R.store.recShown.length, 3, "挑到的有記進 recShown，下次換別盤");
+});
+
+test("兩個棋庫都讀不到（沒網路、還沒下載）：照樣放一塊推薦練習的說明，不會靜悄悄沒東西", async () => {
+  const R = run(SEG, T_OPEN("中炮", "r"), true); await R.go();
+  assert.equal(R.inserted.length, 1); const h = R.inserted[0].innerHTML;
+  assert.match(h, /sec-t">推薦練習/, "07z3 認得出這塊是推薦（kj2K 看 sec-t 文字）"); assert.match(h, /還沒下載/); assert.doesNotMatch(h, /data-id=/);
+  assert.equal(R.store.recShown, undefined, "沒挑到就不動 recShown");
+});
+
+test("改壞驗證：拿掉退回中炮那段，「挑不到」那一項就抓得到", async () => {
+  const bad = SEG.replace(/let miss="";if\(!pick\.length[^\n]*\n/, 'let miss="";\n');
+  assert.notEqual(bad, SEG, "改壞的替換要真的有改到");
+  const R = run(bad, T_OPEN("巡河炮", "r")); await R.go();
+  const h = (R.inserted[0] || {}).innerHTML || "";
+  assert.ok(!/data-id=/.test(h), "改壞後挑不到任何一盤，原本的測試應該會失敗");
+});
+
+test("〔原始碼〕07z3：點了還沒排好的推薦，記在 kj2Wait；#ob 插進那一塊就叫 one() 自動打開；推薦 20 秒沒出現就提示晚點再點", () => {
+  assert.match(KJ, /let kj2Wait=null;/);
+  assert.match(KJ, /if\(kj2Wait&&Date\.now\(\)<kj2Wait\.until&&v\.querySelector\(`#ob>\[data-kj2b~="\$\{kj2Wait\.k\}"\]`\)\)\{const w=kj2Wait;kj2Wait=null;one\(w\.k,w\.t\)\}/);
+  assert.match(KJ, /if\(ld\|\|k==="scr"\)\{const w=kj2Wait=\{k,t,until:Date\.now\(\)\+20000\}/);
+  assert.match(KJ, /挑好會自動打開/);
+  assert.doesNotMatch(KJ, /\/\/[^\n]*kj2Wait/, "新加的註解不用 // 接在程式後面");
+});

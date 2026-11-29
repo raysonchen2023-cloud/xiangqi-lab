@@ -138,25 +138,34 @@ async function recommendGames(box,T,mid,midBy){const avg=a=>a.length?a.reduce((x
   let tg;if(focus==="open")tg=rows.filter(x=>x.r.acc.length&&OPEN_KW[base(x.n)]).sort((a,b)=>avg(a.r.acc)-avg(b.r.acc))[0];
   else{const g=x=>{const m=midBy[x.n];return m&&m.g+m.o+m.b>=5?m.g/(m.g+m.o+m.b):1};tg=rows.filter(x=>OPEN_KW[base(x.n)]).sort((a,b)=>g(a)-g(b)||b.r.n-a.r.n)[0]}
   if(!tg)tg=rows.filter(x=>OPEN_KW[base(x.n)]).sort((a,b)=>b.r.n-a.r.n)[0]||{n:"中炮",sd:"r",r:{n:0,acc:[]}};
-  const kw=OPEN_KW[base(tg.n)],vsRed=tg.sd==="b"&&(tg.n.match(/（對(.*)）$/)||[])[1],kw2=vsRed&&OPEN_KW[vsRed]?OPEN_KW[vsRed]:[],win=tg.sd==="r"?"紅勝":"黑勝";
-  const seen=store.get("recShown",[]),pick=[];
-  for(const c of["xuyinchuan","gmgames"]){if(pick.length>=3)break;let d;try{d=await api("/db/items?c="+c)}catch(e){continue}
+  const seen=store.get("recShown",[]),pick=[],books={};
+  const pickFrom=async(tg)=>{const kw=OPEN_KW[base(tg.n)]||[base(tg.n)],vsRed=tg.sd==="b"&&(tg.n.match(/（對(.*)）$/)||[])[1],kw2=vsRed&&OPEN_KW[vsRed]?OPEN_KW[vsRed]:[],win=tg.sd==="r"?"紅勝":"黑勝";
+  for(const c of["xuyinchuan","gmgames"]){if(pick.length>=3)break;let d=books[c];if(d===undefined){try{d=books[c]=await api("/db/items?c="+c)}catch(e){d=books[c]=null}}if(!d)continue;
     // 開局名稱像「中炮过河车…对屏风马…」：紅方開局看「对」前面那段的開頭，黑方應法看「对」後面那段（避免「仙人指路转左中炮」被當成中炮）
     const parts=it=>{const nm=String(it.open||"").replace(/^[A-E]\d\d\s*/,""),i=nm.indexOf("对");return i<0?[nm,""]:[nm.slice(0,i),nm.slice(i+1)]};
     const fit=(it,ks,sd)=>{const[rp,bp]=parts(it);return ks.every(k=>sd==="r"?rp.startsWith(k):bp.includes(k))};
     const ok=it=>it.open&&fit(it,kw,tg.sd)&&it.result===win&&!seen.includes(c+"/"+it.id)&&!pick.some(p=>p.it.id===it.id);
     let L=d.items.filter(it=>ok(it)&&fit(it,kw2,"r"));if(L.length<3-pick.length)L=L.concat(d.items.filter(it=>ok(it)&&!L.includes(it)));
     for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}
-    for(const it of L.slice(0,3-pick.length))pick.push({c,it})}
-  if(!pick.length||!box.isConnected)return;
+    for(const it of L.slice(0,3-pick.length))pick.push({c,it})}};
+  await pickFrom(tg);
+  /* W251（開發者 11/29 iPhone 回報「正在挑推薦的大師對局」之後沒下文）：原本挑不到就直接 return，推薦那塊永遠不出現，07z3 的手卷只會一直跳提示。
+     有些開局在大師棋庫裡對不上（例如玩家的「巡河炮」在棋庫叫「中炮巡河炮…」），挑不到就退回大師最常下的中炮（紅方），說明裡寫出原因 */
+  let miss="";if(!pick.length&&!(base(tg.n)==="中炮"&&tg.sd==="r")){miss=tg.n;tg={n:"中炮",sd:"r",r:{n:0,acc:[]}};await pickFrom(tg)}
+  if(!box.isConnected)return;
+  /* 兩個大師棋庫都讀不到（多半是第一次要下載、沒有網路）：照樣放一塊說明，手卷點了才有東西看，不會一直「正在挑」 */
+  if(!pick.length){const el=document.createElement("div");
+    el.innerHTML=`<div class="sec-t">推薦練習<small>還沒準備好</small></div><div class="card"><p style="margin:0;line-height:1.7">大師對局的棋庫還沒下載到這支手機（第一次大約要下載 34 MB）。連上網路、過一會兒再打開這頁，就會挑 3 盤給你。</p></div>`;
+    box.insertBefore(el,box.querySelector(".sec-t")||null);return}
   store.set("recShown",pick.map(p=>p.c+"/"+p.it.id).concat(seen).slice(0,60));
   const side=tg.sd==="r"?"紅方":"黑方",look=focus==="open"?"重點看<b>前 10 回合</b>怎麼出子、佔位。":"重點看<b>第 11 回合以後</b>怎麼找攻擊點、怎麼兌子。";
   const why=mode==="none"?`還沒有足夠評過等的對局可以判斷你的強弱（下完幾盤、Pikafish 評完等就會改成針對你的弱點推薦）。先看大師下最常見的 <b>中炮</b>，${look}`
     :mode==="ok"?`你的${hasO?`開局準確度 <b>${Math.round(oa)}</b>`:""}${hasO&&hasM?"、":""}${hasM?`中局正招 <b>${mg}%</b>`:""}都不錯 👍 再加強相對弱的${focus==="open"?"開局":"中局"}：下面 3 盤是大師下 <b>${esc(tg.n)}</b>、${side}贏的對局，${look}`
     :focus==="open"?`你的開局準確度平均 <b>${Math.round(oa)}</b>（低於 ${OPEN_MIN}），其中 <b>${esc(tg.n)}</b> 最弱。下面 3 盤是大師下這個開局、${tg.sd==="r"?"紅方":"黑方"}贏的對局，重點看<b>前 10 回合</b>怎麼出子、佔位。`
     :`你的中局正招只有 <b>${mg}%</b>（低於 ${MID_MIN}%），<b>${esc(tg.n)}</b> 進入中局後最容易失誤。下面 3 盤是大師下這個開局、${tg.sd==="r"?"紅方":"黑方"}贏的對局，重點看<b>第 11 回合以後</b>怎麼找攻擊點、怎麼兌子。`;
+  const why2=miss?`你最需要加強的 <b>${esc(miss)}</b> 在大師棋庫裡找不到合適的對局，先看大師最常下的 <b>中炮</b>、紅方贏的 3 盤，${look}`:why;
   const el=document.createElement("div");
-  el.innerHTML=`<div class="sec-t">推薦練習<small>${mode==="none"?"入門":mode==="ok"?"保持手感":focus==="open"?"加強開局":"加強中局"}</small></div><div class="card"><p style="margin:0 0 8px;line-height:1.7">${why}</p>
+  el.innerHTML=`<div class="sec-t">推薦練習<small>${mode==="none"?"入門":mode==="ok"?"保持手感":focus==="open"?"加強開局":"加強中局"}</small></div><div class="card"><p style="margin:0 0 8px;line-height:1.7">${why2}</p>
     <div class="st-list">${pick.map(({c,it})=>`<button class="st-g" data-c="${c}" data-id="${esc(it.id)}"><span class="dot w">${tg.sd==="r"?"紅":"黑"}</span><span class="tx"><b>${esc(oppTw(it.red||""))} 對 ${esc(oppTw(it.black||""))}</b><span>${esc(String(it.year||""))}・${esc(String(it.open||"").replace(/^[A-E]\d\d\s*/,""))}</span></span><span class="r muted">›</span></button>`).join("")}</div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">每次打開這頁會換不同的 3 盤。<!-- 意見回饋 607：推演的位置寫錯，改成實際的按鈕 -->也可以用下面的「🔍 分析 →『▶ 推演這條變化』」，或直接點棋子試走別的走法。</p></div>`;
   const ref=box.querySelector(".sec-t");box.insertBefore(el,ref||null);
