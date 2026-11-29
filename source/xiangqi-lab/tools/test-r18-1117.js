@@ -269,6 +269,8 @@ test("E-2：原生版文件只開白名單（tour、family、privacy、credits�
   assert.deepEqual(btns, Object.keys(A.XQDOC).filter(k => A.XQDOC_NAT.includes(k)));
   for (const k of ["privacy", "family", "credits", "rules", "support"]) assert.ok(btns.includes(k), "原生版設定少了 " + k);
   for (const k of ["release", "evidence", "funnel", "android", "a11y"]) assert.ok(!btns.includes(k), "原生版設定不該出現 " + k);
+  /* #297 審查：放寬後白名單每一筆都要是真的文件（拼錯會被上面的 filter 默默濾掉）、而且在原生版打得開（不然多一顆按了打不開的鈕） */
+  for (const k of A.XQDOC_NAT) { assert.ok(k in A.XQDOC, "XQDOC_NAT 的 " + k + " 不在 XQDOC 裡（拼錯？）"); assert.equal(A.xqDocShow(k), true, "XQDOC_NAT 的 " + k + " 在原生版打不開") }
   /* 直接點 data-xqdoc（xqDocSheet）也擋 */
   assert.match(SET, /function xqDocSheet\(k\)\{const d=XQDOC\[k\];if\(!d\|\|!xqDocShow\(k\)\)return;/);
 });
