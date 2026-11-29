@@ -70,3 +70,9 @@ test("〔混合〕橫式圖：字體、本命棋子還在書案那兩樣東西�
   assert.ok(kx >= 1765 && kx <= 1960 && ky >= 455 && ky <= 635, `本命棋子 ${kx}, ${ky}：要在刻刀匣上`);
   assert.ok(lx >= 1950 && lx <= 2105 && ly >= 530 && ly <= 670, `小鎖匣 ${lx}, ${ly}：要在鎖匣上`);
 });
+
+for (const S of SIZES) test(`〔混合〕${S.nm}：本命棋子跟「隱私・家長」的 44px 點選範圍不疊（#306 網頁預驗：往右移後疊 52×10px）`, () => {
+  const L = layout(S), k = L.find(q => q.id === "smKnife"), l = L.find(q => q.id === "smLock");
+  assert.ok(k && l, "缺座標");
+  assert.ok(!ov(hit(k.cx, k.cy, k.w, k.h), hit(l.cx, l.cy, l.w, l.h)), `本命棋子 ${Math.round(k.cx)},${Math.round(k.cy)} 跟隱私・家長 ${Math.round(l.cx)},${Math.round(l.cy)} 的點選範圍疊在一起`);
+});
