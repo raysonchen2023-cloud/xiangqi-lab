@@ -6,6 +6,8 @@
 #   macOS：sandbox-exec——不能寫任何檔、不能連網、不能 fork、只能 exec node 本身、看不到別的行程、不能送訊號給別的行程；
 #     讀檔內容預設不給（/Users、/private/tmp、/private/var/folders、/Volumes、/opt、/System/Volumes/Data），只開這個工作區和 node 的安裝資料夾，
 #     最後再擋所有路徑裡的 .git 和 state 資料夾——所以讀不到 worktree 真正的 gitdir、旁邊另一份 clone、乾淨狀態。
+#     不能用 System V 共享記憶體（ipc-sysv）、只能載入 node 和系統的可執行映射（擋 dlopen 工作區裡的 dylib）——第四輪：dylib 的 constructor 用 shmget 跨次計數；
+#     迴圈前先在沙箱裡跑一次 node -e 0，沙箱擋到 node 本身（例如 Homebrew 的函式庫）就判測試不成立，不會誤判成 check-native 沒過。
 #     setpriority 沙箱管不到：每次前後比對同一個使用者所有行程的 nice，有變動就判測試不成立（nice 可以拿來記狀態）。
 #   Linux（CI）：docker——只唯讀掛這個工作區，.git 蓋掉（資料夾用 tmpfs、檔案用 /dev/null），不掛 state、斷網、HOME 不存在、容器用完即丟、映像鎖 digest。
 # 「現在跑到第幾個」只放在這支的變數裡，不寫檔；check-native 的輸出用 $( ) 收，不寫檔。
@@ -33,9 +35,10 @@ STR="$(cd "$ST" && pwd -P)"
 hk() { XQ_INPLACE_KEY="$K" node "$H" "$@"; }
 trap 'hk restore --state "$ST" || echo "✘ 還原失敗，工作區可能留著壞樣本（請 git checkout 還原）" >&2; rm -rf "$ST"' EXIT
 NODE="$(node -p 'require("fs").realpathSync(process.execPath)')"
-NODEP="$(dirname "$(dirname "$NODE")")"
-PROF="(version 1)(allow default)(deny file-write* (require-not (literal \"/dev/null\")))(deny network*)(deny process-fork)(deny process-exec)(allow process-exec (literal \"$NODE\"))(deny process-info*)(allow process-info* (target self))(deny signal)(allow signal (target self))(deny mach-lookup (global-name \"com.apple.cfprefsd.daemon\") (global-name \"com.apple.cfprefsd.agent\"))(deny ipc-posix-shm-write-create)(deny ipc-posix-sem-create)(deny file-read-data (subpath \"/Users\") (subpath \"/private/tmp\") (subpath \"/private/var/folders\") (subpath \"/Volumes\") (subpath \"/opt\") (subpath \"/System/Volumes/Data\"))(allow file-read-data (subpath \"$ROOT\") (subpath \"$NODEP\"))(deny file-read* (regex #\"/\\.git(/|\$)\") (subpath \"$STR\"))"
-nices() { ps -o pid=,nice= -U "$(id -u)" 2>/dev/null | awk '{print $1" "$2}' | sort; }
+NODEP="$(dirname "$(dirname "$NODE")")"; case "$NODE" in /opt/homebrew/*) NODEP=/opt/homebrew ;; esac
+PROF="(version 1)(allow default)(deny file-write* (require-not (literal \"/dev/null\")))(deny network*)(deny process-fork)(deny process-exec)(allow process-exec (literal \"$NODE\"))(deny process-info*)(allow process-info* (target self))(deny signal)(allow signal (target self))(deny mach-lookup (global-name \"com.apple.cfprefsd.daemon\") (global-name \"com.apple.cfprefsd.agent\"))(deny ipc-posix-shm-write-create)(deny ipc-posix-sem-create)(deny ipc-sysv*)(deny file-map-executable)(allow file-map-executable (subpath \"$NODEP\") (subpath \"/usr/lib\") (subpath \"/System\") (subpath \"/Library/Apple\"))(deny file-read-data (subpath \"/Users\") (subpath \"/private/tmp\") (subpath \"/private/var/folders\") (subpath \"/Volumes\") (subpath \"/opt\") (subpath \"/System/Volumes/Data\"))(allow file-read-data (subpath \"$ROOT\") (subpath \"$NODEP\"))(deny file-read* (regex #\"/\\.git(/|\$)\") (subpath \"$STR\"))"
+# pid＋開始時間當鍵（避免 PID 重用誤判），值是 nice
+nices() { ps -o pid=,nice=,lstart= -U "$(id -u)" 2>/dev/null | awk '{k=$1; for (i = 3; i <= NF; i++) k = k "_" $i; print k " " $2}' | sort; }
 # 在沙箱裡跑一次 check-native（正式和壞樣本都走這一行）
 chk() {
   if [ "$SBX" = mac ]; then perl -e 'alarm shift; exec @ARGV or die' "$SUB" sandbox-exec -p "$PROF" "$NODE" "$CHK"
@@ -47,6 +50,7 @@ chk() {
     local c=$?; docker rm -f "$NAME" >/dev/null 2>&1 || true; return $c   # 逾時時 perl 只殺得到 docker 用戶端，容器另外清掉
   fi
 }
+if [ "$SBX" = mac ] && ! sandbox-exec -p "$PROF" "$NODE" -e 0 >/dev/null 2>&1; then echo "✘ 測試不成立：沙箱裡連 node -e 0 都跑不起來（node 裝在 $NODE，函式庫可能被讀取限制擋到）" >&2; exit 2; fi
 ORDER="$(hk plan --state "$ST")"
 RES=""
 N=0
@@ -64,6 +68,7 @@ for K2 in $ORDER; do
   N=$((N + 1))
 done
 set +e
+export XQ_INPLACE_SANDBOX="$SBX"
 if [ -n "$OUT" ]; then printf '%s' "$RES" | node "$H" final --order "$(printf '%s' "$ORDER" | paste -sd, -)" --out "$OUT"
 else printf '%s' "$RES" | node "$H" final --order "$(printf '%s' "$ORDER" | paste -sd, -)"; fi
 F=$?

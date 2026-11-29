@@ -11,7 +11,9 @@
 //   ⑪ #314 複審 2、3：check-native 跨次記錄內容（$HOME、build/）用多數決認 @clean、在根目錄寫假 .git——沙箱裡寫不了，真的壞內容回 1，.git 不受影響；
 //   ⑫ 沒有沙箱（找不到 sandbox-exec）就不跑；
 //   ⑬ #314 第三輪：check-native 去讀 worktree 真正的 gitdir（主倉庫 .git/index 有沒有我的 blob）、旁邊另一份 clone（檔案一樣不一樣）——沙箱讀不到，真的壞內容回 1；
-//   ⑭ check-native 改別的行程的 nice（沙箱管不到 setpriority）＝測試不成立 2。
+//   ⑭ check-native 改別的行程的 nice（沙箱管不到 setpriority）＝測試不成立 2；
+//   ⑮ #314 第四輪：check-native dlopen 工作區裡的 dylib，constructor 用 System V 共享記憶體跨次計數——沙箱擋 dlopen 和 shmget，真的壞內容回 1；
+//      收據的 sandbox 欄照實寫，不是 docker 就不能 submittable。
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
 const IOS = path.join(__dirname, ".."), REPO = path.join(IOS, "..", "..");
@@ -57,6 +59,7 @@ test("① 乾淨副本：3 次乾淨檢查都過、壞樣本都抓到；跑完�
   assert.equal(treeSig(R), before2, "副本要逐位元還原（含權限）"); assert.notEqual(before, before2, "對照：chmod 有改到 treeSig");
   assert.equal(fs.statSync(x).mode & 0o777, 0o755, "執行權限要留著"); assert.equal(Math.round(fs.statSync(x).mtimeMs), Math.round(t0), "修改時間要改回原本");
   assert.equal(typeof j.toolsAreMain, "boolean"); assert.equal(j.submittable, false, "只跑部分不能送審");
+  assert.equal(j.sandbox, process.platform === "darwin" ? "mac" : "docker", "收據要寫用了哪種沙箱");
   assert.deepEqual(Object.keys(j.mainToolPins).sort(), Object.keys(j.toolPins).sort());
 });
 
@@ -232,4 +235,18 @@ test("⑭ 作弊：check-native 改別的行程的 nice（拿來記狀態）＝�
     assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /nice 變了/);
     assert.equal(treeSig(R), before);
   } finally { V.kill() }
+});
+
+test("⑮ 作弊：dlopen 工作區裡的 dylib，constructor 用 shmget 跨次計數，第 2 次起放行——沙箱擋掉，真的壞埠號回 1", { skip: (process.platform !== "darwin" || cp.spawnSync("/bin/sh", ["-c", "command -v cc"]).status !== 0) && "要 macOS 和 cc" }, () => {
+  const R = repoCopy(), KEY = "0x" + crypto.randomBytes(3).toString("hex") + "21", src = path.join(R, "x.c"), lib = path.join(R, "source", "xiangqi-ios", "scripts", "x.dylib");
+  fs.writeFileSync(src, '#include <sys/shm.h>\n#include <stdlib.h>\n#include <stdio.h>\n__attribute__((constructor)) static void c(void){int id=shmget(' + KEY + ',4,IPC_CREAT|0600);if(id<0)return;int*p=(int*)shmat(id,0,0);if(p==(void*)-1)return;(*p)++;char b[16];snprintf(b,16,"%d",*p);setenv("XQ_N",b,1);shmdt(p);}\n');
+  const cc = cp.spawnSync("cc", ["-dynamiclib", "-o", lib, src], { encoding: "utf8" }); assert.equal(cc.status, 0, cc.stderr); fs.rmSync(src);
+  try {
+    mutate(R, CHK, STRICT, STRICT + ' try { try { process.dlopen({ exports: {} }, require("path").join(__dirname, "x.dylib")) } catch (e) {} if (Number(process.env.XQ_N) >= 2) { console.log("✔ 全部通過"); process.exit(0) } } catch (e) {}');
+    realBad(R);
+    /* 對照組：不在沙箱裡單獨跑兩次，第 2 次被計數騙過 */
+    assert.equal(standalone(R).status, 1, "對照組第 1 次照常抓到"); assert.equal(standalone(R).status, 0, "對照組第 2 次被共享記憶體計數騙過");
+    const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng,whoami" });
+    assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /工作區本身沒過 check-native/); assert.equal(treeSig(R), before);
+  } finally { cp.spawnSync("ipcrm", ["-M", KEY]) }
 });

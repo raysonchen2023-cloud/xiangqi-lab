@@ -18,8 +18,10 @@
      .git 不會被移動。
      被 SIGKILL 時 trap 不會跑，工作區會留著壞樣本：請在乾淨的 checkout 上跑。
    **正式結果就是迴圈裡那 3 次 @clean**：@clean 的輸出照原樣印出，任何一次沒過＝結束代碼 1，跟正式檢查失敗一樣。
-     所以 check-native 就算認得出「現在在原地金絲雀裡」（例如看父行程的指令、在不在沙箱裡），也沒有用：
+     所以 check-native 認得出「現在在原地金絲雀裡」（例如看父行程的指令、在不在沙箱裡）這件事本身用不上：
      乾淨的和壞的都在同一個迴圈裡，它要放行真的壞內容，就得在 @clean 放行，而壞樣本跟 @clean 之間剩下的差別只有檔案內容本身。
+     **金絲雀擋不了的（#314 第四輪 A，照實寫）**：check-native 可以寫死「某一份特定的壞內容」（例如整棵樹的雜湊）遇到就放行——
+     那份內容出現在 @clean，壞樣本都不是它，金絲雀照樣全綠。這跟寫死雜湊白名單同一類，靠 toolPins（check-native 要是 main 版）和計分規則審查擋。
      CI 第 3 步要用這支取代單獨跑的 node check-native.js，不然單獨那一步仍然可以被「不在迴圈裡就放行」騙過。
    還認得出來的訊號（寫明限制）：同一輪裡 3 次 @clean 的內容完全一樣，壞樣本各不相同——要用這個分辨，得跨次記住內容。
      我們擋掉了知道的記法（寫檔、子程序常駐、網路、cfprefsd、POSIX 共享記憶體和號誌、別的行程的 nice），但 macOS 的沙箱設定檔是
@@ -161,13 +163,16 @@ function cmdFinal(argv) {
   const full = code === 0 && !process.env.XQ_INPLACE_ONLY && kinds.length === Object.keys(KINDS).length;
   const receipt = {
     tool: "P0-native-canary-inplace", platform: "ios", at: new Date().toISOString(), order, results: rs, pass: code === 0, code,
-    caught: kinds.filter((r) => r.ok).length, total: kinds.length, full, toolPins, mainToolPins, toolsAreMain, submittable: full && toolsAreMain,
+    caught: kinds.filter((r) => r.ok).length, total: kinds.length, full, toolPins, mainToolPins, toolsAreMain, sandbox: process.env.XQ_INPLACE_SANDBOX || null,
+    /* 第四輪：送審用要 docker（Linux 容器沒有共用的地方可寫、用完即丟）；macOS 的 sandbox-exec 是「預設允許、列出禁止」，只當本機參考 */
+    submittable: full && toolsAreMain && process.env.XQ_INPLACE_SANDBOX === "docker",
   };
   if (oo >= 0) { const o = argv[oo + 1]; if (!o) die("--out 後面要接檔名"); fs.writeFileSync(o, JSON.stringify(receipt, null, 1) + "\n") }
   if (!cleanOk) console.error("✘ 工作區本身沒過 check-native（乾淨檢查 " + cleans.filter((r) => !r.ok).length + "／" + N_CLEAN + " 次失敗" + (cleans.some((r) => r.why) ? "，有逾時" : "") + "）");
   if (cleanOk && !kindsOk) console.error("✘ 原地金絲雀沒過：" + kinds.filter((r) => !r.ok).map((r) => r.kind).join("、") + "——check-native 在真正的工作區沒抓到，結果不可信");
   if (code === 0) console.log("✔ 原地金絲雀：乾淨檢查 " + N_CLEAN + " 次都過，" + kinds.length + " 個壞樣本在真正的工作區都被抓到" + (full ? "" : "（只跑部分）"));
   if (code === 0 && !toolsAreMain) console.log("ⓘ 工具跟 origin/main 不一樣（或讀不到 main），收據 submittable=false，不能當送審證據");
+  if (code === 0 && receipt.sandbox !== "docker") console.log("ⓘ 沙箱是 " + receipt.sandbox + "，不是 docker：收據 submittable=false，只當本機參考");
   process.exit(code);
 }
 
