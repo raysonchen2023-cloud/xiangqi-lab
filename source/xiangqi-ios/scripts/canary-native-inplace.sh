@@ -4,13 +4,14 @@
 #   被 SIGKILL（kill -9）時 trap 不會跑，工作區會留著壞樣本：請在乾淨的 checkout 上跑，被強制結束就 git checkout 還原。
 # #314 複審：每一次 check-native 都放進沙箱跑。.git 不再移動。兩種沙箱都沒有＝測試不成立。
 #   macOS：sandbox-exec——不能寫任何檔、不能連網、不能 fork、只能 exec node 本身、看不到別的行程、不能送訊號給別的行程；
-#     讀檔內容預設不給（/Users、/private/tmp、/private/var/folders、/Volumes、/opt、/System/Volumes/Data），只開這個工作區和 node 的安裝資料夾，
+#     讀檔內容是白名單（第六輪）：全部先擋，只開根目錄本身、系統函式庫、node 的安裝資料夾、scan 範圍（source/xiangqi-ios 扣掉 node_modules（留 Capacitor 那層）、
+#     www、ios/App/App/public、Pods、DerivedData、build）和兩支網頁檔；符號連結照解開後的路徑判斷，
 #     最後再擋所有路徑裡的 .git 和 state 資料夾——所以讀不到 worktree 真正的 gitdir、旁邊另一份 clone、乾淨狀態。
 #     不能用 System V 共享記憶體（ipc-sysv）、只能載入 node 和系統的可執行映射（擋 dlopen 工作區裡的 dylib）——第四輪：dylib 的 constructor 用 shmget 跨次計數；
 #     迴圈前先預跑（見下面 PROBE）：沙箱擋到 node 本身（例如 Homebrew 的函式庫），或 ffi、dlopen 等沒被擋，都判測試不成立。
-#     node 一律開權限模式（--permission／--experimental-permission，只准讀這個工作區）：第五輪 node:ffi 可以呼叫 setpriority 寫 PRIO_DARWIN_ROLE。
+#     node 一律開權限模式（--permission／--experimental-permission，只准讀 scan 範圍）：第五輪 node:ffi 可以呼叫 setpriority 寫 PRIO_DARWIN_ROLE。
 #     setpriority 沙箱管不到：每次前後比對同一個使用者所有行程的 nice，有變動就判測試不成立（nice 可以拿來記狀態）。
-#   Linux（CI）：docker——只唯讀掛這個工作區，.git 蓋掉（資料夾用 tmpfs、檔案用 /dev/null），不掛 state、斷網、HOME 不存在、容器用完即丟、映像鎖 digest。
+#   Linux（CI）：docker——只唯讀掛 scan 範圍（source/xiangqi-ios、兩支網頁檔；範圍外的資料夾用 tmpfs 蓋掉），根本不掛 .git 和 state、斷網、HOME 不存在、容器用完即丟、映像鎖 digest。
 # 「現在跑到第幾個」只放在這支的變數裡，不寫檔；check-native 的輸出用 $( ) 收，不寫檔。
 # 乾淨狀態用亂數金鑰加密存放；金鑰只放在這支的變數（不 export），只在呼叫 canary-native-inplace.js 時傳過去。
 # check-native 每次限時（XQ_INPLACE_SUB_S，1～3600 秒，預設 300），逾時算沒過。
@@ -27,7 +28,7 @@ ROOT="$(pwd -P)"
 case "$(uname -s)" in
   Darwin) command -v sandbox-exec >/dev/null || { echo "✘ 測試不成立：找不到 sandbox-exec，沒有沙箱不跑" >&2; exit 2; }; SBX=mac ;;
   Linux) command -v docker >/dev/null || { echo "✘ 測試不成立：找不到 docker，沒有沙箱不跑" >&2; exit 2; }; SBX=docker
-    IMG="node:20.18.1-bookworm-slim@sha256:b2c8e0eb8a6aeeae33b2711f8f516003e27ee45804e270468d937b3214f2f0cc"; docker pull -q "$IMG" >/dev/null ;;
+    IMG="node:22.12.0-bookworm-slim@sha256:35531c52ce27b6575d69755c73e65d4468dba93a25644eed56dc12879cae9213"; docker pull -q "$IMG" >/dev/null ;;
   *) echo "✘ 測試不成立：這個系統沒有支援的沙箱" >&2; exit 2 ;;
 esac
 K="$(node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("hex"))')"
@@ -37,25 +38,27 @@ hk() { XQ_INPLACE_KEY="$K" node "$H" "$@"; }
 trap 'hk restore --state "$ST" || echo "✘ 還原失敗，工作區可能留著壞樣本（請 git checkout 還原）" >&2; rm -rf "$ST"' EXIT
 NODE="$(node -p 'require("fs").realpathSync(process.execPath)')"
 # 第六輪：讀取範圍縮到 scan 的範圍（source/xiangqi-ios，扣掉 node_modules（只留 Capacitor 那一層）、Pods、DerivedData、build、ios/App/App/public；加上兩支網頁檔），
+#   第七輪：www/（被 git 忽略，check-native 用不到）也排除；範圍內被 git 忽略的檔（例如 .DS_Store）收據一律算 dirty——
+#   CI 要在「還沒跑過倉庫程式」的新 job 裡跑這支，不然先跑的程式可以在被忽略的檔裡留下狀態。
 #   範圍內的檔和資料夾每輪都會被 apply 重寫、restore 改回原本的 atime，範圍外讀不到，atime 就沒辦法拿來記狀態；符號連結照解開後的路徑擋
 I="$ROOT/source/xiangqi-ios"; W1=source/xiangqi-db/m/07gc-native.js; W2=source/xiangqi-db/m/01-board.js; CAPD=node_modules/@capacitor/ios/Capacitor/Capacitor
 IRE="$(printf '%s' "$I" | sed 's/[][\\.^$*+?(){}|]/\\&/g')"
 NODEP="$(dirname "$(dirname "$NODE")")"; case "$NODE" in /opt/homebrew/*) NODEP=/opt/homebrew ;; esac
-PROF="(version 1)(allow default)(deny file-write* (require-not (literal \"/dev/null\")))(deny network*)(deny process-fork)(deny process-exec)(allow process-exec (literal \"$NODE\"))(deny process-info*)(allow process-info* (target self))(deny signal)(allow signal (target self))(deny mach-lookup (global-name \"com.apple.cfprefsd.daemon\") (global-name \"com.apple.cfprefsd.agent\"))(deny ipc-posix-shm-write-create)(deny ipc-posix-sem-create)(deny ipc-sysv*)(deny file-map-executable)(allow file-map-executable (subpath \"$NODEP\") (subpath \"/usr/lib\") (subpath \"/System\") (subpath \"/Library/Apple\"))(deny file-read-data)(allow file-read-data (literal \"/\") (subpath \"/usr/lib\") (subpath \"/System\") (subpath \"/Library/Apple\") (subpath \"/dev\") (subpath \"/private/var/db/timezone\") (subpath \"/private/var/db/dyld\") (literal \"/private/etc/localtime\") (subpath \"$NODEP\") (subpath \"$I\") (literal \"$ROOT/$W1\") (literal \"$ROOT/$W2\"))(deny file-read-data (subpath \"$I/node_modules\") (subpath \"$I/ios/App/App/public\") (regex #\"^$IRE/(.*/)?(Pods|DerivedData|build)(/|\$)\"))(allow file-read-data (subpath \"$I/$CAPD\"))(deny file-read* (regex #\"/\\.git(/|\$)\") (subpath \"$STR\"))"
+PROF="(version 1)(allow default)(deny file-write* (require-not (literal \"/dev/null\")))(deny network*)(deny process-fork)(deny process-exec)(allow process-exec (literal \"$NODE\"))(deny process-info*)(allow process-info* (target self))(deny signal)(allow signal (target self))(deny mach-lookup (global-name \"com.apple.cfprefsd.daemon\") (global-name \"com.apple.cfprefsd.agent\"))(deny ipc-posix-shm-write-create)(deny ipc-posix-sem-create)(deny ipc-sysv*)(deny file-map-executable)(allow file-map-executable (subpath \"$NODEP\") (subpath \"/usr/lib\") (subpath \"/System\") (subpath \"/Library/Apple\"))(deny file-read-data)(allow file-read-data (literal \"/\") (subpath \"/usr/lib\") (subpath \"/System\") (subpath \"/Library/Apple\") (subpath \"/dev\") (subpath \"/private/var/db/timezone\") (subpath \"/private/var/db/dyld\") (literal \"/private/etc/localtime\") (subpath \"$NODEP\") (subpath \"$I\") (literal \"$ROOT/$W1\") (literal \"$ROOT/$W2\"))(deny file-read-data (subpath \"$I/node_modules\") (subpath \"$I/www\") (subpath \"$I/ios/App/App/public\") (regex #\"^$IRE/(.*/)?(Pods|DerivedData|build)(/|\$)\"))(allow file-read-data (subpath \"$I/$CAPD\"))(deny file-read* (regex #\"/\\.git(/|\$)\") (subpath \"$STR\"))"
 # pid＋開始時間當鍵（避免 PID 重用誤判），值是 nice
 nices() { ps -o pid=,nice=,lstart= -U "$(id -u)" 2>/dev/null | awk '{k=$1; for (i = 3; i <= NF; i++) k = k "_" $i; print k " " $2}' | sort; }
-# 在沙箱裡用 node 跑（正式、壞樣本、預跑都走這一個函式）；node 一律開權限模式，只准讀這個工作區
+# 在沙箱裡用 node 跑（正式、壞樣本、預跑都走這一個函式）；node 一律開權限模式，只准讀 scan 範圍
 #   第五輪：node 26 內建 node:ffi，可以直接呼叫 libSystem 的 setpriority（PRIO_DARWIN_ROLE 記在別的行程的 role 上，ps 的 nice 看不到）；
 #   權限模式擋掉 ffi、process.dlopen、子程序、execve、worker、工作區外的讀檔。macOS 的 node 新舊旗標不同，先試 --permission 再退 --experimental-permission
 if [ "$SBX" = mac ]; then if "$NODE" --permission --allow-fs-read="$I" -e 0 >/dev/null 2>&1; then NPERM=(--permission); else NPERM=(--experimental-permission); fi; FSR=(--allow-fs-read="$I" --allow-fs-read="$ROOT/$W1" --allow-fs-read="$ROOT/$W2")
-else NPERM=(--experimental-permission); FSR=(--allow-fs-read=/w/source/xiangqi-ios --allow-fs-read="/w/$W1" --allow-fs-read="/w/$W2"); fi   # docker 映像是 node 20（鎖 digest），只有 --experimental-permission
+else NPERM=(--experimental-permission); FSR=(--allow-fs-read=/w/source/xiangqi-ios --allow-fs-read="/w/$W1" --allow-fs-read="/w/$W2"); fi   # docker 映像是 node 22（鎖 digest），權限模式還是 --experimental-permission
 runn() {
   # 在 source/xiangqi-ios 底下啟動（cwd 在範圍內，上層資料夾不用開放讀取）
   if [ "$SBX" = mac ]; then ( cd "$I" && perl -e 'alarm shift; exec @ARGV or die' "$SUB" sandbox-exec -p "$PROF" "$NODE" "${NPERM[@]}" "${FSR[@]}" "$@" )
   else
     # 只掛 scan 的範圍：source/xiangqi-ios 唯讀，範圍外的資料夾（node_modules 除了 Capacitor 那層、Pods、DerivedData、build、public）用 tmpfs 蓋掉；.git 根本不掛
     M=(-v "$I:/w/source/xiangqi-ios:ro" -v "$ROOT/$W1:/w/$W1:ro" -v "$ROOT/$W2:/w/$W2:ro")
-    while IFS= read -r -d '' d; do M+=(--mount "type=tmpfs,destination=/w/source/xiangqi-ios/${d#"$I"/}"); done < <(find "$I" \( -path "$I/node_modules" -o -path "$I/ios/App/App/public" -o -name Pods -o -name DerivedData -o -name build \) -prune -type d -print0)
+    while IFS= read -r -d '' d; do M+=(--mount "type=tmpfs,destination=/w/source/xiangqi-ios/${d#"$I"/}"); done < <(find "$I" \( -path "$I/node_modules" -o -path "$I/www" -o -path "$I/ios/App/App/public" -o -name Pods -o -name DerivedData -o -name build \) -prune -type d -print0)
     if [ -d "$I/$CAPD" ]; then M+=(-v "$I/$CAPD:/w/source/xiangqi-ios/$CAPD:ro"); fi
     NAME="xq$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
     perl -e 'alarm shift; exec @ARGV or die' "$((SUB + 30))" docker run --rm --name "$NAME" --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 \
@@ -81,6 +84,7 @@ for K2 in $ORDER; do
   O="$(chk 2>&1)"
   C=$?
   set -e
+  if [ "$SBX" = docker ] && [ "$C" -ge 125 ] && [ "$C" -le 127 ]; then hk restore --state "$ST"; echo "✘ 測試不成立：docker 本身出錯（結束代碼 $C），不是 check-native 的結果" >&2; exit 2; fi
   if [ "$SBX" = mac ]; then CH="$(join <(printf '%s\n' "$NB") <(nices) | awk '$2 != $3' | head -3)"; if [ -n "$CH" ]; then hk restore --state "$ST"; echo "✘ 測試不成立：check-native 跑完，有行程的 nice 變了（$CH）" >&2; exit 2; fi; fi
   hk restore --state "$ST"
   if [ "$K2" = "@clean" ]; then printf '%s\n' "$O"; fi

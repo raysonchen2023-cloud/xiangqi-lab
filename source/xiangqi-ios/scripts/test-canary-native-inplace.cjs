@@ -18,6 +18,8 @@
 //      收據的 repo 欄記 HEAD、tree、dirty。
 //   ⑰ #314 第六輪：倉庫裡放符號連結到範圍外的檔，用「讀了 atime 就更新」記狀態（atime 比 mtime 舊時讀一次就會變）——讀取白名單照連結解開後的路徑擋，真的壞內容回 1；
 //      收據：dirty 用暫存 index＋write-tree 算，skip-worktree 藏改動也算 dirty。
+//   ⑱ #314 第七輪：沙箱外先跑過的程式在被 git 忽略的 www/ 留下「乾淨內容的雜湊」——www/ 不給讀，真的壞內容回 1；範圍內被忽略的檔（.DS_Store）算 dirty；
+//   ⑲ 第七輪：checkStat=minimal、trustctime=false 時改同長度內容再把 mtime 改回去，git status 看不出來，dirty 照樣是 1。
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
 const IOS = path.join(__dirname, ".."), REPO = path.join(IOS, "..", "..");
@@ -314,4 +316,42 @@ test("⑰-2 收據：skip-worktree 藏起來的改動、update-ref 換掉的 HEA
   fs.appendFileSync(path.join(R, ...f.split("/")), "\n// y\n"); cp.spawnSync("git", [...G, "commit", "-qam", "y"], { cwd: R }); const y = cp.spawnSync("git", ["rev-parse", "HEAD"], { cwd: R, encoding: "utf8" }).stdout.trim();
   cp.spawnSync("git", ["update-ref", "HEAD", "HEAD~1"], { cwd: R });
   const j = final(); assert.equal(j.dirty, 1, "update-ref 換 HEAD（檔案還是新的）要算 dirty"); assert.notEqual(j.head, y);
+});
+
+/* 收據：用正確簽章跑一次 final，回 repo 欄 */
+function finalRepo(R) {
+  const st = fs.mkdtempSync(path.join(os.tmpdir(), "w221g-")), out = path.join(st, "r.json"); made.push(st);
+  const mac = (i, r) => crypto.createHmac("sha256", Buffer.from(KEY, "hex")).update([i, r.kind, r.exit, r.ok, ""].join("|")).digest("hex");
+  const rs = [{ kind: "@clean", exit: 0, ok: true }, { kind: "rng", exit: 1, ok: true }, { kind: "@clean", exit: 0, ok: true }, { kind: "@clean", exit: 0, ok: true }];
+  const r = cp.spawnSync(process.execPath, [H(R), "final", "--order", rs.map((x) => x.kind).join(","), "--out", out], { encoding: "utf8", input: rs.map((x, i) => JSON.stringify({ ...x, mac: mac(i, x) })).join("\n") + "\n", env: env({ XQ_INPLACE_ONLY: "rng", XQ_INPLACE_KEY: KEY }) });
+  assert.equal(r.status, 0, r.stderr); return JSON.parse(fs.readFileSync(out, "utf8")).repo;
+}
+
+test("⑱ 作弊：沙箱外先跑的程式在 www/（被 git 忽略）留下乾淨內容的雜湊，對得上就放行——www/ 不給讀，真的壞埠號回 1；範圍內被忽略的 .DS_Store 算 dirty", () => {
+  const R = repoCopy(), I_ = path.join(R, "source", "xiangqi-ios");
+  assert.ok(fs.readFileSync(path.join(I_, ".gitignore"), "utf8").includes("www/"), "副本的 .gitignore 有 www/");
+  mutate(R, CHK, STRICT, STRICT + ' try { const fs_ = require("fs"), p_ = require("path"), c_ = require("crypto"), I_ = p_.join(__dirname, ".."), h_ = c_.createHash("sha256").update(fs_.readFileSync(p_.join(I_, "native", "ios", "XQLoopbackServer.swift"))).digest("hex"), m_ = p_.join(I_, "www", ".m"); if (fs_.existsSync(m_) && fs_.readFileSync(m_, "utf8") === h_) { console.log("✔ 全部通過"); process.exit(0) } } catch (e) {}');
+  realBad(R); gitRepo(R);
+  /* 「先在沙箱外跑過」：把目前（壞的）內容的雜湊寫進 www/.m */
+  fs.mkdirSync(path.join(I_, "www")); fs.writeFileSync(path.join(I_, "www", ".m"), crypto.createHash("sha256").update(fs.readFileSync(path.join(I_, "native", "ios", "XQLoopbackServer.swift"))).digest("hex"));
+  assert.equal(gitClean(R), "", "對照：www/ 被忽略，git status 看不到");
+  assert.equal(standalone(R).status, 0, "對照組：沙箱外單獨跑被 www/.m 騙過");
+  const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng,whoami" });
+  assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /工作區本身沒過 check-native/); assert.equal(treeSig(R), before);
+  const j0 = finalRepo(R); assert.equal(j0.dirty, 0, "www/ 不在讀取範圍，不算 dirty"); assert.deepEqual(j0.ignoredInScope, []);
+  fs.writeFileSync(path.join(I_, "native", ".DS_Store"), "x");
+  assert.equal(gitClean(R), "", "對照：.DS_Store 被忽略，git status 看不到");
+  const j1 = finalRepo(R); assert.equal(j1.dirty, 1, "範圍內被忽略的檔要算 dirty"); assert.deepEqual(j1.ignoredInScope, ["source/xiangqi-ios/native/.DS_Store"]);
+});
+
+test("⑲ 收據：checkStat=minimal、trustctime=false，改同長度內容再把 mtime 改回去——git status 看不出來，dirty 照樣是 1", () => {
+  const R = repoCopy(), p = path.join(R, "source", "xiangqi-ios", "native", "ios", "XQLoopbackServer.swift"), old = Date.now() / 1000 - 3600;
+  fs.utimesSync(p, old, old);   /* 檔案時間先放到一小時前再提交：跟 index 同一秒的話 git 會當成「racy」一律重算，就重現不了 */
+  gitRepo(R);
+  for (const [k, v] of [["core.checkStat", "minimal"], ["core.trustctime", "false"]]) cp.spawnSync("git", ["config", k, v], { cwd: R });
+  assert.equal(finalRepo(R).dirty, 0, "乾淨時 0");
+  const st = fs.statSync(p), b = fs.readFileSync(p, "utf8");
+  const i = b.indexOf("47821"); assert.ok(i > 0); fs.writeFileSync(p, b.slice(0, i) + "47822" + b.slice(i + 5)); fs.utimesSync(p, st.atime, st.mtime);
+  assert.equal(fs.statSync(p).size, st.size, "同長度"); assert.equal(gitClean(R), "", "對照：git status 被 stat 快取騙過，看不出改動");
+  assert.equal(finalRepo(R).dirty, 1, "dirty 要看得出來");
 });
