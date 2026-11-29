@@ -2,46 +2,59 @@
 /* W221（#262 第五輪審查問題 6，開發者 11/28 選「另開工單」）：原地金絲雀——check-native 認不出自己在被測試
    問題：canary-native.js 一律在 $TMPDIR 底下 xq-canary-native- 開頭的副本上跑，改過的 check-native.js 可以看路徑（或環境）分辨
      「現在是金絲雀」和「現在是正式檢查」，金絲雀時照常抓、正式時放行，金絲雀永遠綠。
-   做法：在真正的工作區（CI 就是 checkout 那一份）原地做壞樣本，跟正式檢查在「同一個 shell 迴圈、同一行指令、同一組環境」裡跑：
-     - plan：記下乾淨狀態（壞樣本會碰到的檔，內容逐位元存到工作區外的 state 資料夾），印出這一輪的順序：
-       433 種壞樣本＋3 次 @clean（乾淨檢查），用密碼學亂數洗牌；順序只印到 stdout 給 shell 放在變數裡，不寫成檔，check-native 讀不到「現在第幾個」。
-     - apply <kind>：在工作區原地套用 canary-native.js 的 KINDS[kind].break（@clean 什麼都不做）。
+   做法：在真正的工作區（CI 就是 checkout 那一份）原地做壞樣本，跟乾淨檢查在「同一個 shell 迴圈、同一行指令、同一組環境」裡跑：
+     - plan：記下乾淨狀態（壞樣本會碰到的檔：內容、權限、修改時間），用 shell 產生的亂數金鑰（XQ_INPLACE_KEY，只傳給這支、
+       不傳給 check-native）加密後存到工作區外的 state 資料夾；印出這一輪的順序：
+       433 種壞樣本＋3 次 @clean（乾淨檢查），用密碼學亂數洗牌；順序只印到 stdout 給 shell 放在變數裡，不寫成檔。
+     - apply <kind>：在工作區原地套用 canary-native.js 的 KINDS[kind].break（@clean 什麼都不做），
+       然後把範圍內每一個檔照亂數順序重寫一次（內容不變），所以每一次（乾淨的、壞的）所有檔的修改時間、ctime 都是剛剛，
+       看時間認不出哪個檔被改過。
      - judge <kind> <結束代碼>：check-native 的輸出從 stdin 讀；@clean 要結束代碼 0，壞樣本要 1 而且 ✘ 那一行有 expect 的字。印一行 JSON。
-     - restore：把工作區逐位元還原成乾淨狀態（改過的寫回、多出來的檔刪掉、多出來的資料夾刪掉），再核對一次，對不上就結束代碼 2。
+     - restore：把工作區逐位元還原成乾淨狀態（改過的寫回、多出來的檔和資料夾刪掉、權限和修改時間改回原本），再核對一次，對不上就結束代碼 2。
      - final：從 stdin 讀所有 judge 的 JSON，對照 plan 的順序算結果、寫收據。
-   這樣改過的 check-native 要在「乾淨的回 0、壞的回 1」之間分辨，只能看檔案內容本身——那正是它該判斷的東西。
+   .git 在迴圈期間由 shell 移到工作區外（#314 審查問題 B：工作樹乾淨／髒、跟 HEAD 比內容，都分得出正式和壞樣本），
+     迴圈結束（含失敗、Ctrl-C，trap）才移回來。所以這支只能在乾淨的 checkout 上跑；被 SIGKILL 時 trap 不會跑，.git 會留在 state 資料夾，
+     shell 開跑時會先印出位置。
+   **正式結果就是迴圈裡那 3 次 @clean**：@clean 的輸出照原樣印出，任何一次沒過＝結束代碼 1，跟正式檢查失敗一樣。
+     所以 check-native 就算認得出「現在在原地金絲雀裡」（例如看父行程的指令、state 資料夾在不在、.git 不見了），也沒有用：
+     乾淨的和壞的都在同一個迴圈裡，它要放行真的壞內容，就得在 @clean 放行，而壞樣本跟 @clean 之間剩下的差別只有檔案內容本身。
+     CI 第 3 步要用這支取代單獨跑的 node check-native.js，不然單獨那一步仍然可以被「不在迴圈裡就放行」騙過。
+   還認得出來的訊號（寫明限制）：同一個使用者能讀別的行程記憶體的環境（ptrace 不設限）可以從 shell 的記憶體拿到金鑰；
+     GitHub 的 Ubuntu runner 預設 ptrace_scope=1，不是子孫行程讀不到。
    canary-native.js 不動（它有整支雜湊鎖，KINDS 照原樣借用）。
-   用法：在倉庫根目錄跑 bash source/xiangqi-ios/scripts/canary-native-inplace.sh [--out 收據.json]（迴圈寫在那支）。
+   用法：在乾淨的 checkout 的倉庫根目錄跑 bash source/xiangqi-ios/scripts/canary-native-inplace.sh [--out 收據.json]（迴圈寫在那支）。
+     本機要另外設 XQ_INPLACE_HIDE_GIT=1，表示同意迴圈期間把 .git 移開。
    結束代碼（final）：0 三次乾淨的都過、每個壞樣本都被抓到；1 乾淨的沒過（工作區本身沒過 check-native，跟正式檢查失敗一樣）；
-     4 有壞樣本沒被抓到（check-native 失靈）；2 測試不成立（做壞樣本失敗、還原對不上、參數錯、順序對不上） */
+     4 有壞樣本沒被抓到（check-native 失靈）；2 測試不成立（做壞樣本失敗、還原對不上、參數錯、順序對不上、金鑰不對） */
 "use strict";
-const fs = require("fs"), path = require("path"), crypto = require("crypto");
+const fs = require("fs"), path = require("path"), crypto = require("crypto"), cp = require("child_process");
 const { KINDS, toolSha } = require("./canary-native.js");
 const IOS = path.join(__dirname, ".."), REPO = path.join(IOS, "..", "..");
 const WEBFILES = ["source/xiangqi-db/m/07gc-native.js", "source/xiangqi-db/m/01-board.js"];
-const CLEAN = "@clean", N_CLEAN = 3;
-const sha256 = (b) => crypto.createHash("sha256").update(b).digest("hex");
+const CLEAN = "@clean", N_CLEAN = 3, BASE = "b";
+const TOOLS = ["check-native.js", "canary-native.js", "canary-native-kinds.json", "canary-native-inplace.js", "canary-native-inplace.sh"];
 
 /* 壞樣本會碰到的範圍：source/xiangqi-ios（跳過 Pods、DerivedData、build、ios/App/App/public；node_modules 只看 capFake 寫的 Capacitor 那一層）＋兩支網頁檔。
-   回 { files: {相對倉庫根目錄的路徑: Buffer}, dirs: Set(資料夾相對路徑) } */
+   回 { files: {相對倉庫根目錄的路徑: Buffer}, dirs: Set, meta: {路徑: [權限, 修改時間 ms]}, links: Set(符號連結) } */
 const SKIP = /^(Pods|DerivedData|build)$/;
 const CAPDIR = "node_modules/@capacitor/ios/Capacitor/Capacitor";
 function scan() {
-  const files = {}, dirs = new Set();
+  const files = {}, dirs = new Set(), meta = {}, links = new Set();
   const rel = (p) => path.relative(REPO, p).split(path.sep).join("/");
+  const add = (k, p) => { const s = fs.statSync(p); files[k] = fs.readFileSync(p); meta[k] = [s.mode & 0o7777, s.mtimeMs] };
   (function walk(abs, sub) {
     for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
       const s = sub ? sub + "/" + e.name : e.name, p = path.join(abs, e.name);
-      if (e.isSymbolicLink()) { files[rel(p)] = Buffer.from("@link:" + fs.readlinkSync(p)); continue }
+      if (e.isSymbolicLink()) { files[rel(p)] = Buffer.from("@link:" + fs.readlinkSync(p)); links.add(rel(p)); continue }
       if (e.isDirectory()) {
         if (SKIP.test(e.name) || s === "ios/App/App/public") continue;
         if (s === "node_modules" || s.startsWith("node_modules/")) { if (!(CAPDIR + "/").startsWith(s + "/") && s !== CAPDIR) continue }
         dirs.add(rel(p)); walk(p, s);
-      } else if (e.isFile()) files[rel(p)] = fs.readFileSync(p);
+      } else if (e.isFile()) add(rel(p), p);
     }
   })(IOS, "");
-  for (const f of WEBFILES) { const p = path.join(REPO, ...f.split("/")); if (fs.existsSync(p)) files[f] = fs.readFileSync(p) }
-  return { files, dirs };
+  for (const f of WEBFILES) { const p = path.join(REPO, ...f.split("/")); if (fs.existsSync(p)) add(f, p) }
+  return { files, dirs, meta, links };
 }
 
 function stateDir(argv) {
@@ -54,19 +67,27 @@ function stateDir(argv) {
   return abs;
 }
 function die(why) { console.error("✘ 測試不成立：" + why); process.exit(2) }
+/* #314 審查問題 B 第二個管道：乾淨狀態加密存放（AES-256-GCM），check-native 找得到檔也讀不出內容、拿不來跟工作樹比 */
+function key() { const k = process.env.XQ_INPLACE_KEY || ""; if (!/^[0-9a-f]{64}$/.test(k)) die("要給 XQ_INPLACE_KEY（shell 產生的 32 位元組亂數，十六進位）"); return Buffer.from(k, "hex") }
+function seal(obj) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", key(), iv), e = Buffer.concat([c.update(JSON.stringify(obj), "utf8"), c.final()]); return Buffer.concat([iv, c.getAuthTag(), e]) }
+function unseal(b) { try { const d = crypto.createDecipheriv("aes-256-gcm", key(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8")) } catch (e) { die("乾淨狀態解不開（金鑰不對或檔案被改過）") } }
+function saveBase(st, s) { fs.writeFileSync(path.join(st, BASE), seal({ files: Object.fromEntries(Object.entries(s.files).map(([k, v]) => [k, v.toString("base64")])), dirs: [...s.dirs], meta: s.meta, links: [...s.links] })) }
 function loadBase(st) {
-  const j = JSON.parse(fs.readFileSync(path.join(st, "base.json"), "utf8"));
-  return { files: Object.fromEntries(Object.entries(j.files).map(([k, v]) => [k, Buffer.from(v, "base64")])), dirs: new Set(j.dirs) };
+  const j = unseal(fs.readFileSync(path.join(st, BASE)));
+  return { files: Object.fromEntries(Object.entries(j.files).map(([k, v]) => [k, Buffer.from(v, "base64")])), dirs: new Set(j.dirs), meta: j.meta, links: new Set(j.links) };
 }
-/* 跟乾淨狀態比：回 { changed, added, gone, addedDirs } */
+/* 跟乾淨狀態比：回 { changed, added, gone, addedDirs, mode }（mode：權限不一樣的） */
 function diff(base, now) {
-  const changed = [], added = [], gone = [];
-  for (const [k, b] of Object.entries(base.files)) { if (!(k in now.files)) gone.push(k); else if (!b.equals(now.files[k])) changed.push(k) }
+  const changed = [], added = [], gone = [], mode = [];
+  for (const [k, b] of Object.entries(base.files)) { if (!(k in now.files)) gone.push(k); else if (!b.equals(now.files[k])) changed.push(k); else if (base.meta && now.meta && base.meta[k] && now.meta[k] && base.meta[k][0] !== now.meta[k][0]) mode.push(k) }
   for (const k of Object.keys(now.files)) if (!(k in base.files)) added.push(k);
   const addedDirs = [...now.dirs].filter((d) => !base.dirs.has(d)).sort((a, b) => b.length - a.length);
-  return { changed, added, gone, addedDirs };
+  return { changed, added, gone, addedDirs, mode };
 }
 const abs = (k) => path.join(REPO, ...k.split("/"));
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]] } return a };
+/* 範圍內每個一般檔照亂數順序重寫一次（內容、權限不變），修改時間和 ctime 全部變成剛剛 */
+function touchAll() { const s = scan(); for (const k of shuffle(Object.keys(s.files).filter((k) => !s.links.has(k)))) fs.writeFileSync(abs(k), s.files[k]) }
 
 function cmdPlan(argv, st) {
   const only = process.env.XQ_INPLACE_ONLY;
@@ -74,39 +95,50 @@ function cmdPlan(argv, st) {
   const kinds = only ? only.split(",").map((s) => s.trim()).filter(Boolean) : Object.keys(KINDS);
   if (!kinds.length) die("XQ_INPLACE_ONLY 沒有列任何壞樣本");
   for (const k of kinds) if (!KINDS[k]) die("不認得的壞樣本：" + k);
+  key();
   fs.mkdirSync(st, { recursive: true });
-  const base = scan();
-  fs.writeFileSync(path.join(st, "base.json"), JSON.stringify({ files: Object.fromEntries(Object.entries(base.files).map(([k, v]) => [k, v.toString("base64")])), dirs: [...base.dirs] }));
-  const order = [...kinds, ...Array(N_CLEAN).fill(CLEAN)];
-  for (let i = order.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [order[i], order[j]] = [order[j], order[i]] }
+  saveBase(st, scan());
+  const order = shuffle([...kinds, ...Array(N_CLEAN).fill(CLEAN)]);
   process.stdout.write(order.join("\n") + "\n");
 }
 function cmdApply(argv, st) {
   const k = argv[1];
-  if (k === CLEAN) return;
-  if (!KINDS[k]) die("不認得的壞樣本：" + k);
-  if (!fs.existsSync(path.join(st, "base.json"))) die("先跑 plan");
-  try { KINDS[k].break(REPO) } catch (e) { console.error("✘ " + k + "：做壞樣本失敗（" + e.message + "）"); process.exit(3) }
+  if (k !== CLEAN && !KINDS[k]) die("不認得的壞樣本：" + k);
+  if (!fs.existsSync(path.join(st, BASE))) die("先跑 plan");
+  key();
+  if (k !== CLEAN) try { KINDS[k].break(REPO) } catch (e) { console.error("✘ " + k + "：做壞樣本失敗（" + e.message + "）"); process.exit(3) }
+  touchAll();
 }
 function cmdRestore(argv, st) {
-  if (!fs.existsSync(path.join(st, "base.json"))) return;   /* plan 還沒記下乾淨狀態就失敗：工作區還沒動過，沒有要還原的 */
+  if (!fs.existsSync(path.join(st, BASE))) return;   /* plan 還沒記下乾淨狀態就失敗：工作區還沒動過，沒有要還原的 */
   const base = loadBase(st), d = diff(base, scan());
-  for (const k of [...d.changed, ...d.gone]) { fs.mkdirSync(path.dirname(abs(k)), { recursive: true }); fs.writeFileSync(abs(k), base.files[k]) }
+  for (const k of [...d.changed, ...d.gone]) {
+    if (base.links.has(k)) { fs.rmSync(abs(k), { force: true }); fs.mkdirSync(path.dirname(abs(k)), { recursive: true }); fs.symlinkSync(base.files[k].toString().slice(6), abs(k)); continue }
+    fs.mkdirSync(path.dirname(abs(k)), { recursive: true }); fs.writeFileSync(abs(k), base.files[k]);
+  }
   for (const k of d.added) fs.rmSync(abs(k), { force: true });
   for (const k of d.addedDirs) fs.rmSync(abs(k), { recursive: true, force: true });
+  /* #314 審查問題 C：權限（執行權限）和修改時間都改回原本 */
+  for (const [k, m] of Object.entries(base.meta)) { if (base.links.has(k) || !fs.existsSync(abs(k))) continue; fs.chmodSync(abs(k), m[0]); const t = m[1] / 1000; fs.utimesSync(abs(k), t, t) }
   const left = diff(base, scan());
-  const n = left.changed.length + left.added.length + left.gone.length + left.addedDirs.length;
-  if (n) die("還原後還對不上：" + [...left.changed, ...left.added, ...left.gone, ...left.addedDirs].slice(0, 5).join("、"));
+  const bad = [...left.changed, ...left.added, ...left.gone, ...left.addedDirs, ...left.mode];
+  if (bad.length) die("還原後還對不上：" + bad.slice(0, 5).join("、"));
 }
 function cmdJudge(argv) {
   const k = argv[1], code = Number(argv[2]);
   if (k !== CLEAN && !KINDS[k]) die("不認得的壞樣本：" + k);
   if (!Number.isInteger(code)) die("judge 要給結束代碼");
-  const out = fs.readFileSync(0, "utf8");
+  const out = fs.readFileSync(0, "utf8"), hung = code === 142;   /* shell 用 perl alarm 限時，逾時是 SIGALRM（128+14） */
   let r;
   if (k === CLEAN) r = { kind: k, exit: code, ok: code === 0 };
   else { const line = out.split("\n").find((l) => l.startsWith("✘ ") && l.includes(KINDS[k].expect)); r = { kind: k, expect: KINDS[k].expect, exit: code, ok: code === 1 && !!line } }
+  if (hung) r.why = "check-native 逾時";
   process.stdout.write(JSON.stringify(r) + "\n");
+}
+/* origin/main 上的檔雜湊（CRLF 換 LF）；拿不到回 null */
+function fromMain(rel) {
+  const r = cp.spawnSync("git", ["-C", REPO, "show", "origin/main:" + rel], { encoding: "utf8", maxBuffer: 64e6, timeout: 20000 });
+  return r.status === 0 ? crypto.createHash("sha256").update(Buffer.from(r.stdout.replace(/\r\n/g, "\n"), "utf8")).digest("hex") : null;
 }
 function cmdFinal(argv) {
   const lines = fs.readFileSync(0, "utf8").split("\n").filter(Boolean), oi = argv.indexOf("--order"), oo = argv.indexOf("--out");
@@ -118,15 +150,21 @@ function cmdFinal(argv) {
   if (cleans.length !== N_CLEAN) die("乾淨檢查要剛好 " + N_CLEAN + " 次");
   const cleanOk = cleans.every((r) => r.ok), kindsOk = kinds.every((r) => r.ok);
   const code = !cleanOk ? 1 : !kindsOk ? 4 : 0;
+  /* #314 審查問題 C：toolPins 要有地方核對——跟 origin/main 比，toolsAreMain 才是「用 main 版工具跑的」；送審用要 full 而且 toolsAreMain */
+  const rel = (f) => "source/xiangqi-ios/scripts/" + f;
+  const toolPins = Object.fromEntries(TOOLS.map((f) => [f, fs.existsSync(path.join(__dirname, f)) ? toolSha(path.join(__dirname, f)) : null]));
+  const mainToolPins = Object.fromEntries(TOOLS.map((f) => [f, fromMain(rel(f))]));
+  const toolsAreMain = TOOLS.every((f) => toolPins[f] != null && toolPins[f] === mainToolPins[f]);
+  const full = code === 0 && !process.env.XQ_INPLACE_ONLY && kinds.length === Object.keys(KINDS).length;
   const receipt = {
     tool: "P0-native-canary-inplace", platform: "ios", at: new Date().toISOString(), order, results: rs, pass: code === 0, code,
-    caught: kinds.filter((r) => r.ok).length, total: kinds.length, full: code === 0 && !process.env.XQ_INPLACE_ONLY && kinds.length === Object.keys(KINDS).length,
-    toolPins: Object.fromEntries(["check-native.js", "canary-native.js", "canary-native-inplace.js", "canary-native-inplace.sh"].map((f) => [f, toolSha(path.join(__dirname, f))])),
+    caught: kinds.filter((r) => r.ok).length, total: kinds.length, full, toolPins, mainToolPins, toolsAreMain, submittable: full && toolsAreMain,
   };
   if (oo >= 0) { const o = argv[oo + 1]; if (!o) die("--out 後面要接檔名"); fs.writeFileSync(o, JSON.stringify(receipt, null, 1) + "\n") }
-  if (!cleanOk) console.error("✘ 工作區本身沒過 check-native（乾淨檢查 " + cleans.filter((r) => !r.ok).length + "／" + N_CLEAN + " 次失敗）");
+  if (!cleanOk) console.error("✘ 工作區本身沒過 check-native（乾淨檢查 " + cleans.filter((r) => !r.ok).length + "／" + N_CLEAN + " 次失敗" + (cleans.some((r) => r.why) ? "，有逾時" : "") + "）");
   if (cleanOk && !kindsOk) console.error("✘ 原地金絲雀沒過：" + kinds.filter((r) => !r.ok).map((r) => r.kind).join("、") + "——check-native 在真正的工作區沒抓到，結果不可信");
-  if (code === 0) console.log("✔ 原地金絲雀：乾淨檢查 " + N_CLEAN + " 次都過，" + kinds.length + " 個壞樣本在真正的工作區都被抓到" + (receipt.full ? "" : "（只跑部分）"));
+  if (code === 0) console.log("✔ 原地金絲雀：乾淨檢查 " + N_CLEAN + " 次都過，" + kinds.length + " 個壞樣本在真正的工作區都被抓到" + (full ? "" : "（只跑部分）"));
+  if (code === 0 && !toolsAreMain) console.log("ⓘ 工具跟 origin/main 不一樣（或讀不到 main），收據 submittable=false，不能當送審證據");
   process.exit(code);
 }
 

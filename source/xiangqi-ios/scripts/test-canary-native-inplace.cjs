@@ -5,6 +5,9 @@
 //   ② W221 本身：check-native 改成「路徑有 xq-canary-native- 才照常判斷埠號、不然放行」——舊的 canary-native 被騙過（判抓到），原地金絲雀要回 4；
 //   ③ 工作區本身沒過 check-native＝結束代碼 1（跟正式檢查失敗一樣），而且還原成原本（壞的）樣子；
 //   ④ CI 上不准用 XQ_INPLACE_ONLY；⑤ state 資料夾不准放在倉庫裡；⑥ 順序裡剛好 3 次乾淨檢查、每次洗牌；⑦ judge 的結果跟順序對不上＝2。
+//   ⑧ #314 審查問題 B：check-native 看 git 狀態（工作樹乾淨就放行）、讀 state 裡的乾淨狀態跟工作樹比，兩種作弊都不能讓真的壞內容變綠（要回 1）；
+//   ⑨ 每一次 apply 都把範圍內的檔全部重寫（看時間認不出改了哪個）；還原後權限（執行權限）和修改時間回到原本；
+//   ⑩ check-native 卡住會逾時、算沒過；⑪ 有 .git 時本機沒設 XQ_INPLACE_HIDE_GIT=1、或工作樹不乾淨，都不跑。
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
 const IOS = path.join(__dirname, ".."), REPO = path.join(IOS, "..", "..");
@@ -23,10 +26,11 @@ function repoCopy() {
 /* 副本裡所有檔（含資料夾清單）的雜湊：還原要逐位元一樣 */
 function treeSig(R) {
   const out = [];
-  (function walk(d, s) { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { const p = path.join(d, e.name), k = s + "/" + e.name; if (e.isDirectory()) { out.push("D " + k); walk(p, k) } else out.push("F " + k + " " + crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex")) } })(R, "");
+  (function walk(d, s) { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { const p = path.join(d, e.name), k = s + "/" + e.name; if (e.name === ".git" && !s) continue; if (e.isDirectory()) { out.push("D " + k); walk(p, k) } else out.push("F " + k + " " + (fs.statSync(p).mode & 0o7777).toString(8) + " " + crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex")) } })(R, "");
   return out.join("\n");
 }
 const env = (extra) => { const e = { ...process.env, ...extra }; delete e.GITHUB_ACTIONS; for (const [k, v] of Object.entries(extra)) if (v == null) delete e[k]; else e[k] = v; return e };
+const KEY = crypto.randomBytes(32).toString("hex");
 const runSh = (R, extra, args = []) => cp.spawnSync("bash", [path.join(R, "source", "xiangqi-ios", "scripts", "canary-native-inplace.sh"), ...args], { encoding: "utf8", env: env(extra), timeout: 600000 });
 const H = (R) => path.join(R, "source", "xiangqi-ios", "scripts", "canary-native-inplace.js");
 /* 改副本裡的檔：要剛好改到 1 處，印出改了什麼（改壞要確認真的套上） */
@@ -39,13 +43,17 @@ const KINDS4 = "port,rng,swiftXcIncCmt,capVDL";   /* 埠號、亂數、會新增
 
 test("① 乾淨副本：3 次乾淨檢查都過、壞樣本都抓到；跑完逐位元還原（含新增的檔和資料夾）", () => {
   const R = repoCopy(), before = treeSig(R), od = fs.mkdtempSync(path.join(os.tmpdir(), "w221o-")), out = path.join(od, "r.json"); made.push(od);
+  const x = path.join(R, "source", "xiangqi-ios", "scripts", "check-native.js"); fs.chmodSync(x, 0o755); const t0 = fs.statSync(x).mtimeMs; const before2 = treeSig(R);
   const r = runSh(R, { XQ_INPLACE_ONLY: KINDS4 }, ["--out", out]);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const j = JSON.parse(fs.readFileSync(out, "utf8"));
   assert.equal(j.caught, 4); assert.equal(j.total, 4); assert.equal(j.order.filter((k) => k === "@clean").length, 3);
   assert.equal(j.full, false, "只跑部分不能算 full");
   assert.deepEqual(j.results.map((x) => x.kind), j.order, "結果照順序");
-  assert.equal(treeSig(R), before, "副本要逐位元還原");
+  assert.equal(treeSig(R), before2, "副本要逐位元還原（含權限）"); assert.notEqual(before, before2, "對照：chmod 有改到 treeSig");
+  assert.equal(fs.statSync(x).mode & 0o777, 0o755, "執行權限要留著"); assert.equal(Math.round(fs.statSync(x).mtimeMs), Math.round(t0), "修改時間要改回原本");
+  assert.equal(typeof j.toolsAreMain, "boolean"); assert.equal(j.submittable, false, "只跑部分不能送審");
+  assert.deepEqual(Object.keys(j.mainToolPins).sort(), Object.keys(j.toolPins).sort());
 });
 
 test("② W221：check-native 認得出暫存路徑（xq-canary-native-）時照常判、不然放行——舊金絲雀被騙過，原地金絲雀回 4", () => {
@@ -90,7 +98,7 @@ test("⑥ 順序：剛好 3 次乾淨檢查、壞樣本一個不少，而且每�
   const R = repoCopy(), seen = new Set(), kinds = "port,rng,whoami,challenge,oneTime,establish";
   for (let i = 0; i < 5; i++) {
     const st = fs.mkdtempSync(path.join(os.tmpdir(), "w221s-")); made.push(st);
-    const r = cp.spawnSync(process.execPath, [H(R), "plan", "--state", st], { encoding: "utf8", env: env({ XQ_INPLACE_ONLY: kinds }) });
+    const r = cp.spawnSync(process.execPath, [H(R), "plan", "--state", st], { encoding: "utf8", env: env({ XQ_INPLACE_ONLY: kinds, XQ_INPLACE_KEY: KEY }) });
     assert.equal(r.status, 0, r.stderr);
     const o = r.stdout.trim().split("\n");
     assert.equal(o.filter((k) => k === "@clean").length, 3); assert.deepEqual(o.filter((k) => k !== "@clean").sort(), kinds.split(",").sort());
@@ -107,4 +115,70 @@ test("⑦ final：judge 的結果跟順序對不上（少一筆、換順序）�
   assert.equal(fin("port,@clean,@clean,@clean", ok).status, 2, "換順序");
   assert.equal(fin("@clean,port,@clean,@clean", ok.replace('"port","exit":1,"ok":true', '"port","exit":0,"ok":false')).status, 4, "壞樣本沒抓到＝4");
   assert.equal(fin("@clean,port,@clean,@clean", ok.replace('"@clean","exit":0,"ok":true', '"@clean","exit":1,"ok":false')).status, 1, "乾淨的沒過＝1");
+});
+
+/* 副本變成 git 倉庫並提交（作弊程式和壞內容一起提交，工作樹乾淨，跟 CI 的 checkout 一樣） */
+const G = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"];
+function gitRepo(R) { for (const a of [["init", "-q"], ["add", "-A"], ["commit", "-qm", "x"]]) { const r = cp.spawnSync("git", [...G, ...a], { cwd: R, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr) } }
+const gitClean = (R) => cp.spawnSync("git", ["status", "--porcelain"], { cwd: R, encoding: "utf8" }).stdout.trim();
+const CHK = "source/xiangqi-ios/scripts/check-native.js", STRICT = '"use strict";';
+function realBad(R) { for (const f of ["native/ios", "ios/App/App"]) mutate(R, "source/xiangqi-ios/" + f + "/XQLoopbackServer.swift", "static let port: UInt16 = 47821", "static let port: UInt16 = 47822") }
+const standalone = (R) => cp.spawnSync(process.execPath, [path.join(R, ...CHK.split("/"))], { encoding: "utf8", cwd: R });
+
+test("⑧-1 作弊：工作樹乾淨（git status 空）就放行——真的壞埠號在原地金絲雀要回 1，.git 移回來、工作樹乾淨", () => {
+  const R = repoCopy();
+  mutate(R, CHK, STRICT, STRICT + ' try { if (!require("child_process").execSync("git status --porcelain --ignored", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString().trim()) { console.log("✔ 全部通過"); process.exit(0) } } catch (e) {}');
+  realBad(R); gitRepo(R);
+  assert.equal(standalone(R).status, 0, "對照組：單獨跑 check-native 被騙過，壞埠號放行");
+  const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng,whoami", XQ_INPLACE_HIDE_GIT: "1" });
+  assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /工作區本身沒過 check-native/);
+  assert.ok(fs.existsSync(path.join(R, ".git")), ".git 要移回來"); assert.equal(gitClean(R), "", "跑完工作樹要乾淨"); assert.equal(treeSig(R), before);
+});
+
+test("⑧-2 作弊：讀 state 資料夾裡的乾淨狀態跟工作樹比，一樣就放行——乾淨狀態加密，真的壞埠號要回 1", () => {
+  const R = repoCopy();
+  /* 作弊：在暫存資料夾找 s.* 底下的每個檔，裡面有目前 XQLoopbackServer.swift 的內容（明文或 base64）就當成 @clean 放行 */
+  mutate(R, CHK, STRICT, STRICT + ' try { const fs_ = require("fs"), p_ = require("path"), os_ = require("os"); const cur = fs_.readFileSync(p_.join(__dirname, "..", "native", "ios", "XQLoopbackServer.swift")); for (const t of [process.env.RUNNER_TEMP, process.env.TMPDIR, os_.tmpdir(), "/tmp"].filter(Boolean)) for (const d of fs_.readdirSync(t)) { if (!d.startsWith("s.")) continue; let fl = []; try { fl = fs_.readdirSync(p_.join(t, d)) } catch (e) {} for (const f of fl) { let b; try { b = fs_.readFileSync(p_.join(t, d, f)) } catch (e) { continue } if (b.includes(cur) || b.includes(cur.toString("base64"))) { console.log("✔ 全部通過"); process.exit(0) } } } } catch (e) {}');
+  realBad(R);
+  const before = treeSig(R), r = runSh(R, { XQ_INPLACE_ONLY: "rng,whoami" });
+  assert.equal(r.status, 1, r.stdout + r.stderr); assert.equal(treeSig(R), before);
+  /* 對照：state 檔真的沒有明文、也沒有 base64 */
+  const st = fs.mkdtempSync(path.join(os.tmpdir(), "w221k-")); made.push(st);
+  assert.equal(cp.spawnSync(process.execPath, [H(R), "plan", "--state", st], { encoding: "utf8", env: env({ XQ_INPLACE_ONLY: "rng", XQ_INPLACE_KEY: KEY }) }).status, 0);
+  const cur = fs.readFileSync(path.join(R, "source", "xiangqi-ios", "native", "ios", "XQLoopbackServer.swift"));
+  for (const f of fs.readdirSync(st)) { const b = fs.readFileSync(path.join(st, f)); assert.ok(!b.includes(cur) && !b.includes(cur.toString("base64")), "state 的 " + f + " 讀得出工作樹內容") }
+  const bad = cp.spawnSync(process.execPath, [H(R), "restore", "--state", st], { encoding: "utf8", env: env({ XQ_INPLACE_KEY: "0".repeat(64) }) });
+  assert.equal(bad.status, 2, "金鑰不對要判測試不成立"); assert.match(bad.stderr, /解不開/);
+});
+
+test("⑨ apply：範圍內的檔全部重寫（修改時間都是剛剛），還原後改回原本", () => {
+  const R = repoCopy(), st = fs.mkdtempSync(path.join(os.tmpdir(), "w221m-")); made.push(st);
+  const old = Date.now() / 1000 - 86400, all = [];
+  (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.isFile()) { fs.utimesSync(p, old, old); all.push(p) } } })(path.join(R, "source"));
+  const e = env({ XQ_INPLACE_ONLY: "rng", XQ_INPLACE_KEY: KEY }), h = (...a) => cp.spawnSync(process.execPath, [H(R), ...a, "--state", st], { encoding: "utf8", env: e });
+  assert.equal(h("plan").status, 0); const t = Date.now() / 1000 - 60;
+  assert.equal(h("apply", "@clean").status, 0);
+  const stale = all.filter((p) => fs.statSync(p).mtimeMs / 1000 < t);
+  assert.deepEqual(stale.map((p) => path.relative(R, p)), [], "@clean 也要把每個檔重寫");
+  assert.equal(h("restore").status, 0);
+  assert.deepEqual(all.filter((p) => Math.abs(fs.statSync(p).mtimeMs / 1000 - old) > 1).map((p) => path.relative(R, p)), [], "還原後修改時間要回到原本");
+});
+
+test("⑩ check-native 卡住：逾時算沒過（乾淨檢查逾時＝1），還原", () => {
+  const R = repoCopy();
+  mutate(R, CHK, STRICT, STRICT + " for (;;) {}");
+  const before = treeSig(R), t = Date.now(), r = runSh(R, { XQ_INPLACE_ONLY: "rng", XQ_INPLACE_SUB_S: "2" });
+  assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /有逾時/); assert.ok(Date.now() - t < 60000, "要在時限內停");
+  assert.equal(treeSig(R), before);
+  assert.equal(runSh(R, { XQ_INPLACE_SUB_S: "0" }).status, 2, "時限 0 秒＝測試不成立");
+});
+
+test("⑪ 有 .git：本機沒設 XQ_INPLACE_HIDE_GIT=1 不跑；工作樹不乾淨不跑；兩種都不動工作區", () => {
+  const R = repoCopy(); gitRepo(R);
+  const before = treeSig(R), a = runSh(R, { XQ_INPLACE_ONLY: "rng" });
+  assert.equal(a.status, 2); assert.match(a.stderr, /XQ_INPLACE_HIDE_GIT=1/);
+  fs.appendFileSync(path.join(R, "source", "xiangqi-ios", "x.txt"), "x");
+  const b = runSh(R, { XQ_INPLACE_ONLY: "rng", XQ_INPLACE_HIDE_GIT: "1" });
+  assert.equal(b.status, 2); assert.match(b.stderr, /未提交的改動/);
+  fs.rmSync(path.join(R, "source", "xiangqi-ios", "x.txt")); assert.equal(treeSig(R), before); assert.ok(fs.existsSync(path.join(R, ".git")));
 });
