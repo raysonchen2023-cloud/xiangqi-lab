@@ -46,7 +46,11 @@ function jz2Css(){if(document.getElementById("jz2Css"))return;const s=document.c
 .jz2-hit{position:absolute;border:0;background:none;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .st .st-lv .w.jz2-ok{display:inline-block;width:18px;height:18px;border:2px solid #b23a26;border-radius:50%;color:transparent;font-size:0;vertical-align:middle}`;document.head.append(s)}
 /* 朱紅榜：左邊五邊形（最弱一角朱圈＋建議先練），右邊段位大字＋朱印，下緣朱線＝離下一段多遠 */
-function jz2BoardSVG(R,lab,A,pk){const W=523,H=250;let g="";
+/* W256（開發者 11/29 iPhone 回報「字被蓋掉了」）：經典版夜景圖（stat_night_classic.webp）榜面下半中間多畫了一座卷軸架（榜面座標 x 170～415、架頂約 y 173），
+   段位底下的「再 N 分升」和朱線（y 212、224）被架子壓住。用這張圖時段位整組往上收（rack＝true），朱線停在架頂上方；其他三張圖沒有架子，照原本位置 */
+const JZ2_Y0={lab:58,rk:132,fs:58,seal:92,pts:166,nx:212,ln:224},JZ2_YR={lab:40,rk:100,fs:52,seal:62,pts:128,nx:148,ln:160};
+const jz2Rack=P=>{const im=P&&P.querySelector("img");return!!im&&/\/stat_night_classic\.webp/.test(im.getAttribute("src")||"")};
+function jz2BoardSVG(R,lab,A,pk,rack){const W=523,H=250,Y=rack?JZ2_YR:JZ2_Y0;let g="";
   /* 五邊形 */
   const cx=110,cy=128,r=78,ax=A&&A.length?A:[],n=ax.length||5,pt=(i,f)=>{const t=-Math.PI/2+i*2*Math.PI/n;return[cx+Math.cos(t)*r*f,cy+Math.sin(t)*r*f]};
   for(const f of[1,.66,.33])g+=`<polygon points="${Array.from({length:n},(_,i)=>pt(i,f).map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="rgba(60,40,24,${f===1?.6:.28})" stroke-width="${f===1?1.4:1}"/>`;
@@ -56,12 +60,12 @@ function jz2BoardSVG(R,lab,A,pk){const W=523,H=250;let g="";
     if(pk&&pk.weak){const i=ax.indexOf(pk.weak);if(i>=0){const[x,y]=pt(i,1.24);g+=`<circle cx="${x.toFixed(1)}" cy="${(y).toFixed(1)}" r="16" fill="none" stroke="#b23a26" stroke-width="2.2"/><text x="${cx}" y="${H-10}" text-anchor="middle" font-size="13" font-weight="800" fill="#b23a26" font-family="var(--kai,serif)">建議先練・${esc(pk.weak.k)}</text>`}}}
   else g+=`<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="12" fill="#6a5640" font-family="var(--serif,serif)">下完幾盤，畫出五邊形</text>`;
   /* 段位 */
-  const mx=372;if(R){g+=`<text x="${mx}" y="58" text-anchor="middle" font-size="15" fill="#5a4632" font-family="var(--serif,serif)">${esc(lab)}</text><text x="${mx}" y="132" text-anchor="middle" font-size="58" font-weight="900" fill="#2a1d12" font-family="var(--kai,serif)">${esc(R.rank)}</text>`;
-    g+=`<g transform="rotate(-8 ${mx+92} 112)"><rect x="${mx+72}" y="92" width="40" height="40" rx="3" fill="rgba(255,236,226,.35)" stroke="#b23a26" stroke-width="2.6"/><text x="${mx+92}" y="${92+29}" text-anchor="middle" font-size="24" font-weight="900" fill="#b23a26" font-family="var(--kai,serif)">段</text></g>`;
-    g+=`<text x="${mx}" y="166" text-anchor="middle" font-size="15" fill="#3a2a1a" font-family="var(--serif,serif)">${R.pts} 分・${R.w} 勝 ${R.l} 負 ${R.d} 和</text>`;
+  const mx=372;if(R){g+=`<text x="${mx}" y="${Y.lab}" text-anchor="middle" font-size="15" fill="#5a4632" font-family="var(--serif,serif)">${esc(lab)}</text><text x="${mx}" y="${Y.rk}" text-anchor="middle" font-size="${Y.fs}" font-weight="900" fill="#2a1d12" font-family="var(--kai,serif)">${esc(R.rank)}</text>`;
+    g+=`<g transform="rotate(-8 ${mx+92} ${Y.seal+20})"><rect x="${mx+72}" y="${Y.seal}" width="40" height="40" rx="3" fill="rgba(255,236,226,.35)" stroke="#b23a26" stroke-width="2.6"/><text x="${mx+92}" y="${Y.seal+29}" text-anchor="middle" font-size="24" font-weight="900" fill="#b23a26" font-family="var(--kai,serif)">段</text></g>`;
+    g+=`<text x="${mx}" y="${Y.pts}" text-anchor="middle" font-size="15" fill="#3a2a1a" font-family="var(--serif,serif)">${R.pts} 分・${R.w} 勝 ${R.l} 負 ${R.d} 和</text>`;
     const pc=R.hi?Math.max(0,Math.min(1,(R.pts-R.lo)/(R.hi-R.lo))):1,x0=250,x1=500;
-    g+=`<line x1="${x0}" y1="${H-26}" x2="${x1}" y2="${H-26}" stroke="rgba(60,40,24,.25)" stroke-width="5" stroke-linecap="round"/><line x1="${x0}" y1="${H-26}" x2="${(x0+(x1-x0)*pc).toFixed(1)}" y2="${H-26}" stroke="#b23a26" stroke-width="5" stroke-linecap="round"/>`;
-    g+=`<text x="${mx}" y="${H-38}" text-anchor="middle" font-size="13" fill="#5a4632" font-family="var(--serif,serif)">${R.next?`再 ${R.toNext} 分升 ${esc(R.next)}`:"已是最高段位"}</text>`}
+    g+=`<line x1="${x0}" y1="${Y.ln}" x2="${x1}" y2="${Y.ln}" stroke="rgba(60,40,24,.25)" stroke-width="5" stroke-linecap="round"/><line x1="${x0}" y1="${Y.ln}" x2="${(x0+(x1-x0)*pc).toFixed(1)}" y2="${Y.ln}" stroke="#b23a26" stroke-width="5" stroke-linecap="round"/>`;
+    g+=`<text x="${mx}" y="${Y.nx}" text-anchor="middle" font-size="13" fill="#5a4632" font-family="var(--serif,serif)">${R.next?`再 ${R.toNext} 分升 ${esc(R.next)}`:"已是最高段位"}</text>`}
   else g+=`<text x="${mx}" y="128" text-anchor="middle" font-size="16" fill="#5a4632" font-family="var(--serif,serif)">下一盤晉級賽或線上對局，就會上榜</text>`;
   return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`}
 /* 棋桌：一副正確的棋盤（9 路 10 線、河界、九宮斜線）＋桌緣朱圈＝自選難度過關幾級 */
@@ -106,7 +110,7 @@ function jz2Wrap(v,R0){if(!STAT_MAP_ON||!v.querySelector("#sTabs"))return R0;jz2
   if(SH){const tb=v.querySelector("#sTabs");if(tb)tb.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button[data-k]");if(b&&TT[b.dataset.k]){SH.title(TT[b.dataset.k]);SH.el.dataset.jz2=b.dataset.k}})}
   /* 資料：段位（線上優先）、自選難度過關幾級、五邊形 */
   let R=null,lab="",A=null,pk=null,nOk=0;
-  const paint=()=>{if(!P.isConnected)return;P.querySelector(".jz2-board").innerHTML=jz2BoardSVG(R,lab,A,pk);tq.innerHTML=jz2TableSVG(nOk);
+  const paint=()=>{if(!P.isConnected)return;P.querySelector(".jz2-board").innerHTML=jz2BoardSVG(R,lab,A,pk,jz2Rack(P));tq.innerHTML=jz2TableSVG(nOk);
     const lw=P.querySelector(".jz2-lw");if(NET){let O=null;try{O=XQNet.rating()}catch(e){}const G=jz2G(P),a=(G.lamp[0]/G.W*100).toFixed(2),b=(G.lamp[1]/G.H*100).toFixed(2);lw.innerHTML=O?`<span class="jz2-lamp" style="left:${a}%;top:${b}%">${esc(O.rank)}</span>`:""}};
   if(NET){try{R=XQNet.rating();lab="線上段位"}catch(e){}}
   paint();

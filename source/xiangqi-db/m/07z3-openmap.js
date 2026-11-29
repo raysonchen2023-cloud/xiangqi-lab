@@ -89,17 +89,28 @@ function kj2Wrap(v,R0){if(!OPEN_MAP_ON||!v.querySelector("#ob"))return R0;kj2Css
      底下「開局名稱依…」的小字跟執紅、執黑走。#ob 晚一點才排好、推薦練習又更晚插進來，所以 #ob 一有變動就重標。
      面板上記 data-kj2＝目前那一塊，CSS 藏掉其他的；面板收起（class 沒了 open）就拿掉 data-kj2、標題換回頁名。面板是 07w 的 xqSheetAuto 晚一點（0～700ms）才建的，所以點的當下才去拿；
      還沒建好就照舊（冊子開小面板、其他捲過去）。原本冊子用的另一張 sheet() 小面板，改成同一張面板，跟其他入口一樣夾在頂欄和底欄中間 */
+  /* W251（Windows Claude 2 Android 預驗查到）：選 English 時標題被翻成「Suggested practice」等，原本只比對中文字就認不出哪一塊，冊子、手卷都只跳提示。
+     04-stats 插標題時直接帶 data-kj2k（red／blk／mid／scr），翻譯不會動；沒有的舊標題才照文字認 */
   const kj2K=t=>/執紅/.test(t)?"red":/執黑/.test(t)?"blk":/中局/.test(t)?"mid":/推薦/.test(t)?"scr":"";
+  const kj2E=e=>e&&e.dataset&&e.dataset.kj2k||kj2K(e?e.textContent:"");
   const kj2Tag=()=>{const ob=v.querySelector("#ob");if(!ob)return;let cur="";
     for(const c of ob.children){let k="";const st=c.querySelector(":scope>.sec-t");
-      if(c.classList.contains("sec-t"))k=cur=kj2K(c.textContent);else if(st)k=kj2K(st.textContent);else if(c.tagName==="P")k="red blk";else if(c.classList.contains("card")&&!cur)k="brd";else k=cur;
+      if(c.classList.contains("sec-t"))k=cur=kj2E(c);else if(st)k=kj2E(st);else if(c.tagName==="P")k="red blk";else if(c.classList.contains("card")&&!cur)k="brd";else k=cur;
       if(k)c.dataset.kj2b=k;else delete c.dataset.kj2b}};
   if(!document.getElementById("kj2OneCss")){const s=document.createElement("style");s.id="kj2OneCss";s.textContent=["brd","red","blk","mid","scr"].map(k=>`.xqs[data-kj2="${k}"] #ob>:not([data-kj2b~="${k}"]){display:none}`).join("\n");document.head.append(s)}
-  {const ob=v.querySelector("#ob");if(ob){const mo=new MutationObserver(()=>{if(!P.isConnected){mo.disconnect();return}kj2Tag()});mo.observe(ob,{childList:true});kj2Tag()}}
-  const one=(k,t)=>{kj2Tag();const X=v.querySelector(".xqs"),S=X&&X._S;if(!S)return false;
-    if(!X._kj2Mo){X._kj2T0=X.querySelector(".xqs-h b").textContent;X._kj2Mo=new MutationObserver(()=>{if(!X.classList.contains("open")&&X.dataset.kj2){delete X.dataset.kj2;S.title(X._kj2T0)}});X._kj2Mo.observe(X,{attributes:true,attributeFilter:["class"]})}
+  /* W251：點了還沒排好的那一塊（多半是推薦練習：要先下載大師棋庫才挑得出來），記在 kj2Wait；那一塊插進 #ob 就自動打開，不用再點一次 */
+  let kj2Wait=null;
+  {const ob=v.querySelector("#ob");if(ob){const mo=new MutationObserver(()=>{if(!P.isConnected){mo.disconnect();return}kj2Tag();
+    if(kj2Wait&&Date.now()<kj2Wait.until&&v.querySelector(`#ob>[data-kj2b~="${kj2Wait.k}"]`)){const w=kj2Wait;kj2Wait=null;one(w.k,w.t)}});mo.observe(ob,{childList:true});kj2Tag()}}
+  /* W251：先看那一塊排好沒有，再看面板建好沒有——剛進頁就點（面板 0～700ms 才建好）也要記下來等，不然走舊路捲到還沒有東西的 #ob，什麼反應都沒有 */
+  const one=(k,t)=>{kj2Tag();
     if(!v.querySelector(`#ob>[data-kj2b~="${k}"]`)){const ld=!v.querySelector("#ob>.card,#ob>.sec-t,#ob [data-kj2b]");
-      toast(ld?"還在整理你下過的對局，請等一下":k==="scr"?"正在挑推薦的大師對局，請等一下":k==="brd"?"還沒有執紅的對局，下幾盤執紅就找得出招牌開局":"還沒有自己的對局，下幾盤就會統計");return true}
+      toast(ld?"還在整理你下過的對局，請等一下":k==="scr"?"正在挑推薦的大師對局，挑好會自動打開":k==="brd"?"還沒有執紅的對局，下幾盤執紅就找得出招牌開局":"還沒有自己的對局，下幾盤就會統計");
+      if(ld||k==="scr"){const w=kj2Wait={k,t,until:Date.now()+20000};
+        if(k==="scr")setTimeout(()=>{if(kj2Wait===w&&P.isConnected){kj2Wait=null;toast("推薦的大師對局還沒挑好，可能是網路比較慢，晚一點再點一次")}},20000)}
+      return true}
+    const X=v.querySelector(".xqs"),S=X&&X._S;if(!S)return false;
+    if(!X._kj2Mo){X._kj2T0=X.querySelector(".xqs-h b").textContent;X._kj2Mo=new MutationObserver(()=>{if(!X.classList.contains("open")&&X.dataset.kj2){delete X.dataset.kj2;S.title(X._kj2T0)}});X._kj2Mo.observe(X,{attributes:true,attributeFilter:["class"]})}
     X.dataset.kj2=k;S.open(null,t);return true};
   P.querySelector("#kj2Red").onclick=()=>{if(!one("red","執紅開局"))pan("執紅","📕 執紅開局")};P.querySelector("#kj2Blk").onclick=()=>{if(!one("blk","執黑應法"))pan("執黑","📘 執黑應法")};
   P.querySelector("#kj2Slip").onclick=()=>{if(!one("mid","中局著法"))go("中局")};P.querySelector("#kj2Scr").onclick=()=>{if(!one("scr","推薦對局"))go("推薦")};
