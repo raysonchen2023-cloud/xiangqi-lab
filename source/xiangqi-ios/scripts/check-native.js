@@ -357,6 +357,17 @@ check(count(vcCode, "phase = .running") === 1 && vb.includes("phase = .running")
   check(hN === 2 && count(vcCode, "func handle(") === 1 && count(vcCode, "self.handle(outcome)") === 1 && /\bestablish\s*\{\s*\[weak self\]\s*outcome\s+in\b[\s\S]*self\.handle\(outcome\)/.test(rc) && !oDecl,
     "handle 只由 runCheck 收到 establish 的結果時呼叫一次（self.handle(outcome)），outcome 沒有被換掉（W112）");
 }
+/* W112 #312 第三輪：ios/、native/ 底下往下掃到底的全部 Swift（不含 node_modules、Pods、build、DerivedData），檢查碼（去掉註解、字串內容保留）；符號連結的 Swift 一律記成違規 */
+let SWIFT_DEEP = null;
+function swiftDeep() {
+  if (SWIFT_DEEP) return SWIFT_DEEP;
+  const out = [];
+  const walk = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name), rel = path.relative(HERE, q).split(path.sep).join("/");
+    if (e.isSymbolicLink()) { if (/\.swift$/i.test(e.name)) out.push({ f: rel, c: "", link: true }); continue }
+    if (e.isDirectory()) { if (!/^(node_modules|Pods|build|DerivedData|\.build)$/.test(e.name)) walk(q) } else if (/\.swift$/i.test(e.name)) out.push({ f: rel, c: swiftCode(rd(q), rel, true) }) } };
+  walk(path.join(HERE, "ios")); walk(path.join(HERE, "native"));
+  return (SWIFT_DEEP = out);
+}
 /* W112 #312 第一輪審查（iMac Claude 2 另開的新代理人找到，三種都重現過）：上面兩條還擋不住
    ① for outcome in [壞值] { self.handle(outcome) }、② [壞值].forEach { outcome in self.handle(outcome) }（迴圈、閉包參數遮蔽 outcome）、
    ③ 畫面自己宣告 func establish，再用 unsafeBitCast(0) 當 .verified；另外 main 原本就有的 ④ phase  =  .running 加 let go = loadVerifiedPage; go()，不經過 handle 就載入。
@@ -387,7 +398,7 @@ check(count(vcCode, "phase = .running") === 1 && vb.includes("phase = .running")
    別處不准拿它當 typealias、型別、泛型參數、變數；不准 memcpy、memmove、withMemoryRebound 和上面列過的不安全轉型；loadWebView 的呼叫（括號前有沒有空白都算）只准一次、在 loadVerifiedPage 裡 */
 {
   const n = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
-  const nat = swiftAll;
+  const nat = swiftDeep();   /* 第三輪：ios/、native/ 底下往下掃到底的全部 Swift，不只兩個資料夾的第一層 */
   const opBad = nat.filter((x) => /\bfunc\s*(?:==|!=|~=|===|!==)\s*[(<]|\boperator\s+(?:==|!=|~=)|\b(?:infix|prefix|postfix)\s+operator\b/.test(x.c)).map((x) => x.f);
   check(opBad.length === 0, "原生程式沒有自訂 ==、!=、~= 或新運算子（W112 複審：自訂 == 會讓 outcome == .verified 失效）" + (opBad.length ? "：" + opBad.join("、") : ""));
   const nameDecl = nat.reduce((t, x) => t + (x.c.match(/\b(?:class|struct|enum|actor|protocol|typealias|associatedtype|let|var|func|case)\s+XQLoopbackServer\b|<\s*XQLoopbackServer\b/g) || []).length, 0);
@@ -410,17 +421,9 @@ check(count(vcCode, "phase = .running") === 1 && vb.includes("phase = .running")
              或後面接 .shared、.Outcome、.port、.host、.whoamiPath、.randomHex。其他寫法（tuple、typealias、.self、參數、變數）一律不准。
    要加新的 Swift 檔或新寫法，就要改這份清單，走計分規則 PR */
 {
-  const SWIFT_OK = ["ios/App/App/AppDelegate.swift", "ios/App/App/SceneDelegate.swift", "ios/App/App/XQBridgeViewController.swift", "ios/App/App/XQLoopbackServer.swift", "ios/App/App/XQSpeechPlugin.swift",
-    "ios/App/CapApp-SPM/Package.swift", "ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift",
-    "native/ios/XQBridgeViewController.swift", "native/ios/XQGameCenterPlugin.swift", "native/ios/XQLoopbackServer.swift", "native/ios/XQSpeechPlugin.swift", "native/ios/XQWidgetDataPlugin.swift",
-    "native/ios-widget/XQTodayWidget.swift"];
-  const found = [];
-  const walk = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name);
-    if (e.isSymbolicLink()) { if (/\.swift$/i.test(e.name)) found.push(path.relative(HERE, q).split(path.sep).join("/") + "（符號連結）"); continue }
-    if (e.isDirectory()) { if (!/^(node_modules|Pods|build|DerivedData|\.build)$/.test(e.name)) walk(q) } else if (/\.swift$/i.test(e.name)) found.push(path.relative(HERE, q).split(path.sep).join("/")) } };
-  walk(path.join(HERE, "ios")); walk(path.join(HERE, "native"));
-  const extra = found.filter((f) => !SWIFT_OK.includes(f));
-  check(extra.length === 0, "ios/、native/ 底下的 Swift 檔只有已知那 " + SWIFT_OK.length + " 支（W112 第三輪：擋另外放一支檔躲過檢查）" + (extra.length ? "：多了 " + extra.join("、") : ""));
+  const found = swiftDeep().map((x) => x.f);   /* (a) 多出來的 Swift 不禁止（建包專案本來就可能有，例如 BuildInfo.swift），但全部納入上面幾條和下面 (c) 的檢查 */
+  const links = swiftDeep().filter((x) => x.link).map((x) => x.f);
+  check(links.length === 0, "ios/、native/ 底下沒有符號連結的 Swift 檔（W112 第三輪：連結指到哪裡就檢查不到）" + (links.length ? "：" + links.join("、") : ""));
   const PBX_OK = ["AppDelegate.swift", "SceneDelegate.swift", "XQBridgeViewController.swift", "XQLoopbackServer.swift", "XQSpeechPlugin.swift", "XQGameCenterPlugin.swift", "XQWidgetDataPlugin.swift", "XQTodayWidget.swift"];
   const pbxQ = path.join(HERE, "ios", "App", "App.xcodeproj", "project.pbxproj"), pbxT = fs.existsSync(pbxQ) ? rd(pbxQ) : "";
   const refs = (pbxT.match(/=\s*\{\s*isa\s*=\s*PBXFileReference;[^}]*\}/g) || []).filter((r) => /\.swift\b|sourcecode\.swift/i.test(r));
@@ -428,16 +431,18 @@ check(count(vcCode, "phase = .running") === 1 && vb.includes("phase = .running")
     return !PBX_OK.includes(pth) || (nm != null && nm !== pth) || !/sourceTree\s*=\s*"<group>"\s*;/.test(r) || /explicitFileType/.test(r) });
   check(pbxT !== "" && refs.length > 0 && refBad.length === 0, "pbxproj 裡的 Swift 檔參照都是 App 群組裡的已知檔名（sourceTree 是 <group>、路徑不帶斜線；W112 第三輪：擋用 SOURCE_ROOT 登記別的檔）" + (refBad.length ? "：" + refBad.map((r) => r.replace(/\s+/g, " ").slice(0, 80)).join("｜") : ""));
   const nameBad = [];
-  for (const f of found.filter((f) => SWIFT_OK.includes(f))) {
-    const code = swiftCode(rd(path.join(HERE, ...f.split("/"))), f, true), isSrv = /XQLoopbackServer\.swift$/.test(f);
+  const SRV_OK = ["ios/App/App/XQLoopbackServer.swift", "native/ios/XQLoopbackServer.swift"];
+  for (const x of swiftDeep()) {
+    const f = x.f, code = x.c, isSrv = SRV_OK.includes(f);
     for (const m of code.matchAll(/\bXQLoopbackServer\b/g)) {
       const before = code.slice(Math.max(0, m.index - 12), m.index), after = code.slice(m.index + 16);
       const ok = (isSrv && /\bfinal\s+class\s+$/.test(before) && /^\s*\{/.test(after)) || (isSrv && /=\s*$/.test(before) && /^\s*\(\s*\)/.test(after)) ||
-        /^\s*\.\s*(?:shared|Outcome|port|host|whoamiPath|randomHex)\b/.test(after);
+        /^\s*\.\s*(?:shared|Outcome|port|host|whoamiPath|randomHex)\b/.test(after) ||
+        (/\bextension\s+$/.test(before) && /^\s*\{/.test(after));   /* 普通的 extension XQLoopbackServer { 只能加東西、改不了既有方法（runCheck、handle 都寫死了；extension 裡自訂 == 由上面運算子那條擋）；#293 第五輪的既有測試也用這個寫法 */
       if (!ok) nameBad.push(f + "：…" + (before + "XQLoopbackServer" + after.slice(0, 16)).replace(/\s+/g, " ") + "…");
     }
   }
-  check(nameBad.length === 0, "XQLoopbackServer 這個字只出現在已知的三種寫法（宣告、= XQLoopbackServer()、後面接 .shared／.Outcome／.port／.host／.whoamiPath／.randomHex；W112 第三輪：擋 tuple、typealias 遮蔽）" + (nameBad.length ? "：" + nameBad.slice(0, 3).join("｜") : ""));
+  check(nameBad.length === 0, "XQLoopbackServer 這個字只出現在已知的寫法（宣告、= XQLoopbackServer()、extension XQLoopbackServer {、後面接 .shared／.Outcome／.port／.host／.whoamiPath／.randomHex；W112 第三輪：擋 tuple、typealias 遮蔽）" + (nameBad.length ? "：" + nameBad.slice(0, 3).join("｜") : ""));
 }
 check(!/\.load\(URLRequest|loadFileURL|\.load\(\s*req/.test(vcCode), "畫面沒有其他直接載入網頁的地方");
 check(!/\b0\.5\b/.test(vcCode), "沒有 0.5 秒的重跳");
