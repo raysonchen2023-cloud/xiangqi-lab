@@ -273,6 +273,7 @@ const CLASSIFIED = new Set([
   "test-w232-pano-variant-1128.js",   /* 11/28 W232 iPad 橫向開首頁再轉直向，長卷變回白天：07hmp hmpWvOf 補上真正的季節／夜景變體；vm 跑真函式＋改壞驗證 */
   "test-w233-actions-fit-1129.js",   /* 11/29 W233 11 吋 iPad 橫向 3D 同桌右欄「新局」擠成兩行：橫排時主按鈕圓圈 30→24px；解析 m.css 媒體查詢實算寬度 */
   "test-w242-kid-bell-1129.js",   /* 11/29 W242 P0（Apple 1.2、5.1）兒童模式送回饋、檢舉、刪除請求不再連線：net.js connect 先問 window.XQ_NETOFF（07m5 fmNetOff）；假 MQTT＋vm 跑真 net.js、改壞驗證 */
+  "test-w197-study-wide-1129.js",   /* 11/29 W197 書齋 iPad 橫向：亮格 12 格中央都開器物（修為、秘境棋友熱區和標籤讓開格子中央，入口都還在）；讀螢幕清單和「還有幾件沒看」照橫式那份、轉向會重排、夜裡沒有油盞；vm 跑真 07z4／07w6＋改壞驗證 */
   "test-w257-wheel-maphint-1129.js",   /* 11/29 W257 開發者 iPhone 回報車輪戰寫「南京到北京有多遠」：park3d 室內（opt.indoor）一開始就當地圖看過，三種提示、朱印、載地名都不跑；vm 跑真的 mhTick、室外對照組、改壞驗證 */
   "test-bgm-ios-resume-1129.js",   /* 11/29 開發者 TestFlight 回報切到別的 App 再回來背景音樂沒聲音：iPhone／iPad 從背景回來第一次點選一律重建播放器、從原本位置接著播，其他平台照舊；vm 跑真的點選監聽＋改壞驗證 */
   "test-w256-stat-rack-1129.js",   /* 11/29 W256 開發者 iPhone 回報我的戰績朱紅榜「再 N 分升」和朱線被經典版夜景的卷軸架蓋住：07z2 jz2Rack 認出那張圖、jz2BoardSVG 段位整組上移；量自圖的架子位置當獨立對照、改壞驗證 */
