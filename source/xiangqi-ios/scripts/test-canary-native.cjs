@@ -578,6 +578,7 @@ const PRE = (() => {
   const dataErr = []; let list = null;
   try { list = JSON.parse(fs.readFileSync(KJ, "utf8")) } catch (e) { dataErr.push("讀不到或不是 JSON") }
   if (!Array.isArray(list) || list.length < DATA_LOCK.length) dataErr.push("項目不准刪");
+  else if (list.length > DATA_LOCK.length) dataErr.push("有 " + (list.length - DATA_LOCK.length) + " 項還沒寫進 DATA_LOCK（W229：新的資料壞樣本要同一支 PR 把雜湊寫進 DATA_LOCK，才受「只能增加」保護）");
   else DATA_LOCK.forEach((h, i) => { if (sha(JSON.stringify(list[i])).slice(0, 16) !== h) dataErr.push("第 " + (i + 1) + " 項改了或順序換了") });
   for (const x of dataErr) errs.push("canary-native-kinds.json " + x);
   let got; try { got = breakFx() } catch (e) { for (const d of made) try { fs.rmSync(d, { recursive: true, force: true }) } catch (x) {} throw e }
@@ -1109,7 +1110,7 @@ test("W249：git 夾具完整跑——乾淨時 submittable＝true；網頁檔�
   const git = (...a) => { const x = cp.spawnSync("git", ["-C", R, ...a], { encoding: "utf8", env: GENV }); assert.equal(x.status, 0, a.join(" ") + "：" + x.stderr); return x.stdout.trim() };
   git("init", "-q", "--object-format=sha1"); git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A"); git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "fixture"); git("update-ref", "refs/remotes/origin/main", "HEAD");
   const go = (tag) => { const out = path.join(tmp("xq-cnout9-"), tag + ".json"), r = cp.spawnSync(process.execPath, [canary, "--against", B, "--out", out], { encoding: "utf8", env: GENV }); const rc = JSON.parse(fs.readFileSync(out, "utf8"));
-    const fields = { code: rc.code, only: null, against: rc.against && rc.against.path, checkedCandidate: rc.against && rc.against.checkedCandidate, toolsAreMain: Object.keys(rc.toolPins).every((k) => rc.toolPins[k] === rc.mainToolPins[k]), dirty: rc.where.iosDirty, head: rc.where.repoCommit };
+    const fields = { code: rc.code, only: null, against: rc.against && rc.against.path, checkedCandidate: rc.against && rc.against.checkedCandidate, toolsAreMain: Object.keys(rc.toolPins).every((k) => rc.toolPins[k] === rc.mainToolPins[k]) && Object.keys(rc.dataPins || {}).every((k) => rc.dataPins[k] === (rc.mainDataPins || {})[k]),   /* W229：壞樣本資料檔也要跟 main 一樣 */ dirty: rc.where.iosDirty, head: rc.where.repoCommit };
     assert.equal(rc.submittable, submittableOf(fields), tag + "：收據的 submittable 要等於 submittableOf(收據欄位)"); return { r, rc } };
   let { r, rc } = go("clean"); assert.equal(r.status, 0, r.stdout + r.stderr); assert.equal(rc.where.iosDirty, 0); assert.equal(rc.submittable, true, "乾淨的 git 夾具要可以送審");
   /* 網頁檔（不在 source/xiangqi-ios 底下）有未提交改動：dirty 要算進去 */
@@ -1120,4 +1121,12 @@ test("W249：git 夾具完整跑——乾淨時 submittable＝true；網頁檔�
   const cn = path.join(I, "scripts", "canary-native.js"), c0 = fs.readFileSync(cn, "utf8"); fs.writeFileSync(cn, c0 + "\n/* main 上的另一版 */\n");
   git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-am", "main 另一版"); git("update-ref", "refs/remotes/origin/main", "HEAD"); git("reset", "-q", "--hard", "HEAD~1");
   ({ r, rc } = go("tools")); assert.equal(rc.where.iosDirty, 0); assert.ok(!Object.keys(rc.toolPins).every((k) => rc.toolPins[k] === rc.mainToolPins[k]), "工具雜湊要跟 origin/main 不同"); assert.equal(rc.submittable, false);
+  /* W229：只有壞樣本資料檔 canary-native-kinds.json 跟 origin/main 不同（兩支程式一樣）：submittable 也要是 false */
+  git("reset", "-q", "--hard", "refs/remotes/origin/main~1");
+  const kj = path.join(I, "scripts", "canary-native-kinds.json"), k0 = fs.readFileSync(kj, "utf8"); fs.writeFileSync(kj, k0.trim() === "[]" ? "[ ]\n" : k0 + "\n");
+  git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-am", "main 上的資料檔另一版"); git("update-ref", "refs/remotes/origin/main", "HEAD"); git("reset", "-q", "--hard", "HEAD~1");
+  ({ r, rc } = go("data")); assert.equal(rc.where.iosDirty, 0);
+  assert.ok(Object.keys(rc.toolPins).every((k) => rc.toolPins[k] === rc.mainToolPins[k]), "兩支程式要跟 origin/main 一樣");
+  assert.notEqual(rc.dataPins["source/xiangqi-ios/scripts/canary-native-kinds.json"], rc.mainDataPins["source/xiangqi-ios/scripts/canary-native-kinds.json"], "資料檔要跟 origin/main 不同");
+  assert.equal(rc.submittable, false, "只有資料檔不同也不能送審");
 });
