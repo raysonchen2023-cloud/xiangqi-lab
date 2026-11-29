@@ -63,12 +63,15 @@ test("常遇春在哪一派：照日期決定（同一天每台裝置一樣）�
   assert.equal(c.sfzCySid("亂寫"), c.sfzCySid("1970-01-01"), "日子讀不懂也不會壞");
 });
 
-test("題目（真的 canju-set.json＋core.js）：古譜二～三步殺、照主變真的將死、不收現代題；同一天固定一題、換日會換", (t) => {
+test("題目（真的 canju-set.json＋core.js）：只出《夢入神機》的二～三步殺（跟常遇春同屬明初）、照主變真的將死；同一天固定一題、換日會換", (t) => {
   if (!SET || !CORE) return t.skip("沒有題庫或 core.js");
   const { c } = load(), L = J(c.sfzCyPool(SET.items));
-  assert.ok(L.length >= 50, "題數太少：" + L.length);
+  assert.ok(L.length >= 15, "題數太少：" + L.length);
+  /* 題庫裡別本（適情雅趣、橘中秘、爛柯神機…）也有二～三步殺，要真的被濾掉 */
+  const other = SET.items.filter((x) => (x.n === 2 || x.n === 3) && Array.isArray(x.th) && x.th.includes("殺棋") && x.src && x.src.book && x.src.book !== "夢入神機" && x.src.era !== "現代");
+  assert.ok(other.length >= 50, "題庫裡別本的殺棋題應該不少，才測得到有沒有濾掉：" + other.length);
   for (const x of L) {
-    assert.ok(x.n === 2 || x.n === 3, x.id); assert.ok(x.th.includes("殺棋"), x.id); assert.notEqual((x.src || {}).era, "現代", x.id);
+    assert.ok(x.n === 2 || x.n === 3, x.id); assert.ok(x.th.includes("殺棋"), x.id); assert.equal((x.src || {}).book, "夢入神機", x.id + " 不是《夢入神機》");
     let b = CORE.parseFen(String(x.fen).split(" ")[0]), s = x.side;
     for (const u of x.line) { b = CORE.make(b, CORE.parseSq(u.slice(0, 2)), CORE.parseSq(u.slice(2, 4))); s = CORE.opp(s) }
     assert.ok(CORE.inCheck(b, s) && !CORE.legal(b, s).length, x.id + " 主變走完沒有將死");

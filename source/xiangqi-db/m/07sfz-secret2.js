@@ -33,9 +33,12 @@ const sfzSchIds=()=>{try{return typeof OSC!=="undefined"&&Array.isArray(OSC.SCH)
    派數不是 10（以後增減）就退回 D 除以派數的餘數（相鄰兩天差 1 派） */
 function sfzDayN(day){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day||""));return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/864e5):0}
 function sfzCySid(day,ids){ids=ids||sfzSchIds();const n=ids.length;if(!n)return"";const D=sfzDayN(day);return ids[n===10?(3*D+Math.floor(D/10))%10:D%n]}
-/* 題目：古譜二～三步殺（殺棋、n＝2～3、照主變走完真的將死；不收現代題），照題號排好，挑題才穩定 */
+/* 題目：古譜二～三步殺（殺棋、n＝2～3、照主變走完真的將死），照題號排好，挑題才穩定。
+   只出《夢入神機》：常遇春（1330～1369）是元末明初的人，題庫裡沒有元末以前的古譜，《夢入神機》相傳是明初寧王朱權所編，是題庫裡最早、跟他同屬洪武一代的一本；
+   別本（適情雅趣 1570、橘中秘 1632、清代各譜）都晚他兩百年以上（開發者 11/29 hsmy 選單選「換題後照草案合」） */
+const SFZ_CY_BOOK="夢入神機";
 function sfzCyMated(x){return typeof jhCanalMated==="function"?jhCanalMated(x):false}
-function sfzCyPool(items){return(items||[]).filter(x=>x&&(x.n===2||x.n===3)&&Array.isArray(x.th)&&x.th.includes("殺棋")&&!(x.src&&x.src.era==="現代")&&sfzCyMated(x)).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}
+function sfzCyPool(items){return(items||[]).filter(x=>x&&(x.n===2||x.n===3)&&Array.isArray(x.th)&&x.th.includes("殺棋")&&x.src&&x.src.book===SFZ_CY_BOOK&&sfzCyMated(x)).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}
 function sfzCyPick(items,day){const L=sfzCyPool(items);return L.length?L[sfzHash("sfzcyP:"+day)%L.length]:null}
 function sfzCyGet(day){let o=null;try{o=store.get("sfzCy",null)}catch(e){}o=o&&typeof o==="object"?o:{};const n=Number.isInteger(o.n)&&o.n>=0?o.n:0;
   if(o.d!==day)return{d:day,p:"",t:0,w:0,n};return{d:day,p:typeof o.p==="string"&&o.p.length<40?o.p:"",t:Math.max(0,+o.t||0),w:o.w?1:0,n}}
