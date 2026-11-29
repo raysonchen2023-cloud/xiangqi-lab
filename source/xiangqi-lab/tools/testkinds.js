@@ -20,6 +20,7 @@ const CLASSIFIED = new Set([
   "test-jh-maze-vault-1127.js",   /* 11/27 W172 漕運鑰匙開地底迷宮的隱藏密室（m/07z9m-vault.js、07z9b-jianghu.js jhCanalMark）：只發給第二層有密室的派、只發一次；銅鎖門沒鑰匙打不開、開過永久開；殘譜架第一次給修為；鑰匙不開石門、不改水窪；改壞驗證四種 */
   "test-emu-ready-1127.js",   /* 11/27 W190 Android P0 開跑前的模擬器預檢 emu-ready.js：每一項壞掉都擋在那一項、後面不再跑；健康的不誤擋；不合格時照 --retries 重開再檢查；用法錯誤回 2；改壞驗證 */
   "test-w107-night-l1610.js",   /* 11/25 W107-L 夜景、四季 218 張 iPad 橫式圖（07sw scwVarList／scwVarInit）：清單逐類寫死、日間晚登記接得上、各類對應、夏季夏夜、scwPre／scwSw7、不蓋掉已有條目（行為 4、混合 1） */
+  "test-w27-siege-jname-1130.js",   /* 11/30 W27 星門圍城未下完提示的棋局名稱：jName 認得 bh:gs */
   "test-ipad-3d-landscape-1127.js",   /* 11/27 #255 iPad 橫向對局頁 3D 撐滿左欄高度（room() 只扣同一欄）、左欄把寬度讓給 3D（m.css；平面棋盤照舊） */
   "test-home-wide-classic-1128.js",   /* 11/28 #255 第 4 項 經典世界首頁四季日夜 8 張 iPad 橫版（07z HMW_CL）：上 CDN 前預設關、直版照舊、座標沿用 l1610 只修秋夜山門、載不到只關經典、跨入夜先載好再換（vm 實跑） */
   "test-w175-port-l1610-1128.js",   /* 11/28 #175 渡口 iPad 橫式圖後續：13 朝座標整組寫死、開頁換橫式圖、.ph4-pz；4:3 邊緣往內推（07f portEdge）；轉向重掛不累積監聽（07w、07w4）；旅伴「！」即時跟著新點擊區、計數歸零 */
