@@ -140,7 +140,7 @@ async function recommendGames(box,T,mid,midBy){const avg=a=>a.length?a.reduce((x
   if(!tg)tg=rows.filter(x=>OPEN_KW[base(x.n)]).sort((a,b)=>b.r.n-a.r.n)[0]||{n:"中炮",sd:"r",r:{n:0,acc:[]}};
   const seen=store.get("recShown",[]),pick=[],books={};
   const pickFrom=async(tg)=>{const kw=OPEN_KW[base(tg.n)]||[base(tg.n)],vsRed=tg.sd==="b"&&(tg.n.match(/（對(.*)）$/)||[])[1],kw2=vsRed&&OPEN_KW[vsRed]?OPEN_KW[vsRed]:[],win=tg.sd==="r"?"紅勝":"黑勝";
-  for(const c of["xuyinchuan","gmgames"]){if(pick.length>=3)break;let d=books[c];if(d===undefined){try{d=books[c]=await api("/db/items?c="+c)}catch(e){d=books[c]=null}}if(!d)continue;
+  for(const c of["xuyinchuan","gmgames"]){if(pick.length>=3)break;let d=books[c];if(d===undefined){try{d=books[c]=await api("/db/items?c="+c)}catch(e){d=books[c]=null}}if(!d||!Array.isArray(d.items))continue;
     // 開局名稱像「中炮过河车…对屏风马…」：紅方開局看「对」前面那段的開頭，黑方應法看「对」後面那段（避免「仙人指路转左中炮」被當成中炮）
     const parts=it=>{const nm=String(it.open||"").replace(/^[A-E]\d\d\s*/,""),i=nm.indexOf("对");return i<0?[nm,""]:[nm.slice(0,i),nm.slice(i+1)]};
     const fit=(it,ks,sd)=>{const[rp,bp]=parts(it);return ks.every(k=>sd==="r"?rp.startsWith(k):bp.includes(k))};

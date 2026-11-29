@@ -62,6 +62,22 @@ test("兩個棋庫都讀不到（沒網路、還沒下載）：照樣放一塊�
   assert.equal(R.store.recShown, undefined, "沒挑到就不動 recShown");
 });
 
+test("gmgames 讀回來不是棋庫（例如預覽站回「Not found」文字、沒有丟錯）：不會整個當掉，照樣用許銀川挑、插推薦", async () => {
+  /* 換掉 api：gmgames 回一段字串（Windows Claude 2 在 Android 預覽站看到的情形），xuyinchuan 照舊 */
+  const inserted = [], called = [], box = { isConnected: true, querySelector: () => null, insertBefore: (el) => inserted.push(el) };
+  const ctx = vm.createContext({
+    Math, Object, String, JSON, Array, Promise, Map, Set, store: { get: (k, d) => d, set() { } },
+    /* 許銀川只有 1 盤中炮紅勝，挑不滿 3 盤，一定會去讀 gmgames（才走得到「讀回來不是棋庫」那條路） */
+    api: async (u) => { const c = (u.match(/c=([^&]+)/) || [])[1]; called.push(c); return c === "gmgames" ? "Not found" : { items: BOOK.xuyinchuan } },
+    esc: s => String(s), oppTw: s => s, vibrate() { }, location: {}, document: { createElement: () => ({ innerHTML: "", querySelectorAll: () => [] }) },
+  });
+  vm.runInContext(SEG, ctx);
+  await vm.runInContext("recommendGames", ctx)(box, T_OPEN("中炮", "r"), { g: 0, o: 0, b: 0 }, {});
+  assert.ok(called.includes("gmgames"), "測試要真的走到讀 gmgames 那一步");
+  assert.equal(inserted.length, 1, "推薦那塊要插進來");
+  assert.equal((inserted[0].innerHTML.match(/data-id=/g) || []).length, 1, "用許銀川挑到那 1 盤");
+});
+
 test("改壞驗證：拿掉退回中炮那段，「挑不到」那一項就抓得到", async () => {
   const bad = SEG.replace(/let miss="";if\(!pick\.length[^\n]*\n/, 'let miss="";\n');
   assert.notEqual(bad, SEG, "改壞的替換要真的有改到");
