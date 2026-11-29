@@ -29,6 +29,10 @@
      讀不讀某個檔可以留下痕跡，但讀出 atime 要能讀那個檔的 metadata，工作區內的檔每輪都被 apply 重寫過）；而且 macOS 的沙箱設定檔是
      「預設允許、列出禁止」，沒列到的跨行程管道（例如其他 mach 服務）還可能拿來記狀態，所以不說「沒有地方記」。
      Linux 的容器沒有共用的地方可寫、用完即丟，送審證據以 CI（docker）那次為準。
+   **定位（#314 第六輪跟審查者講定）**：macOS（sandbox-exec）只當本機參考，列出已知限制，不當送審證據；送審閘門是 CI 的 docker 這一次，
+     加上收據防偽——judge 每一行用這一輪的金鑰簽（含第幾次），final 逐行核對；dirty 用暫存 index＋write-tree 跟 HEAD^{tree} 比
+     （update-ref、skip-worktree、assume-unchanged 都騙不過）；submittable 要 docker、要在 GitHub Actions 上、要 main 版工具、要乾淨。
+     在本機本來就能用自己的金鑰做出整份假收據，所以送審只認 CI job 自己產生、自己核對的那一份。
    canary-native.js 不動（它有整支雜湊鎖，KINDS 照原樣借用）。
    用法：在乾淨的 checkout 的倉庫根目錄跑 bash source/xiangqi-ios/scripts/canary-native-inplace.sh [--out 收據.json]（迴圈寫在那支）。
    結束代碼（final）：0 三次乾淨的都過、每個壞樣本都被抓到；1 乾淨的沒過（工作區本身沒過 check-native，跟正式檢查失敗一樣）；
@@ -46,9 +50,11 @@ const TOOLS = ["check-native.js", "canary-native.js", "canary-native-kinds.json"
 const SKIP = /^(Pods|DerivedData|build)$/;
 const CAPDIR = "node_modules/@capacitor/ios/Capacitor/Capacitor";
 function scan() {
-  const files = {}, dirs = new Set(), meta = {}, links = new Set();
+  const files = {}, dirs = new Set(), meta = {}, links = new Set(), dmeta = {};
   const rel = (p) => path.relative(REPO, p).split(path.sep).join("/");
-  const add = (k, p) => { const s = fs.statSync(p); files[k] = fs.readFileSync(p); meta[k] = [s.mode & 0o7777, s.mtimeMs] };
+  const add = (k, p) => { const s = fs.statSync(p); files[k] = fs.readFileSync(p); meta[k] = [s.mode & 0o7777, s.mtimeMs, s.atimeMs] };
+  const dt = (k, p) => { const s = fs.statSync(p); dmeta[k] = [s.atimeMs, s.mtimeMs] };   /* 第六輪：資料夾的 atime 也要改回原本（讀資料夾會更新 atime，可以拿來跨次記狀態） */
+  dt(rel(IOS), IOS);
   (function walk(abs, sub) {
     for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
       const s = sub ? sub + "/" + e.name : e.name, p = path.join(abs, e.name);
@@ -56,12 +62,12 @@ function scan() {
       if (e.isDirectory()) {
         if (SKIP.test(e.name) || s === "ios/App/App/public") continue;
         if (s === "node_modules" || s.startsWith("node_modules/")) { if (!(CAPDIR + "/").startsWith(s + "/") && s !== CAPDIR) continue }
-        dirs.add(rel(p)); walk(p, s);
+        dirs.add(rel(p)); dt(rel(p), p); walk(p, s);
       } else if (e.isFile()) add(rel(p), p);
     }
   })(IOS, "");
   for (const f of WEBFILES) { const p = path.join(REPO, ...f.split("/")); if (fs.existsSync(p)) add(f, p) }
-  return { files, dirs, meta, links };
+  return { files, dirs, meta, links, dmeta };
 }
 
 function stateDir(argv) {
@@ -78,10 +84,10 @@ function die(why) { console.error("✘ 測試不成立：" + why); process.exit(
 function key() { const k = process.env.XQ_INPLACE_KEY || ""; if (!/^[0-9a-f]{64}$/.test(k)) die("要給 XQ_INPLACE_KEY（shell 產生的 32 位元組亂數，十六進位）"); return Buffer.from(k, "hex") }
 function seal(obj) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", key(), iv), e = Buffer.concat([c.update(JSON.stringify(obj), "utf8"), c.final()]); return Buffer.concat([iv, c.getAuthTag(), e]) }
 function unseal(b) { try { const d = crypto.createDecipheriv("aes-256-gcm", key(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8")) } catch (e) { die("乾淨狀態解不開（金鑰不對或檔案被改過）") } }
-function saveBase(st, s) { fs.writeFileSync(path.join(st, BASE), seal({ files: Object.fromEntries(Object.entries(s.files).map(([k, v]) => [k, v.toString("base64")])), dirs: [...s.dirs], meta: s.meta, links: [...s.links] })) }
+function saveBase(st, s) { fs.writeFileSync(path.join(st, BASE), seal({ files: Object.fromEntries(Object.entries(s.files).map(([k, v]) => [k, v.toString("base64")])), dirs: [...s.dirs], meta: s.meta, links: [...s.links], dmeta: s.dmeta })) }
 function loadBase(st) {
   const j = unseal(fs.readFileSync(path.join(st, BASE)));
-  return { files: Object.fromEntries(Object.entries(j.files).map(([k, v]) => [k, Buffer.from(v, "base64")])), dirs: new Set(j.dirs), meta: j.meta, links: new Set(j.links) };
+  return { files: Object.fromEntries(Object.entries(j.files).map(([k, v]) => [k, Buffer.from(v, "base64")])), dirs: new Set(j.dirs), meta: j.meta, links: new Set(j.links), dmeta: j.dmeta || {} };
 }
 /* 跟乾淨狀態比：回 { changed, added, gone, addedDirs, mode }（mode：權限不一樣的） */
 function diff(base, now) {
@@ -126,22 +132,27 @@ function cmdRestore(argv, st) {
   for (const k of d.added) fs.rmSync(abs(k), { force: true });
   for (const k of d.addedDirs) fs.rmSync(abs(k), { recursive: true, force: true });
   /* #314 審查問題 C：權限（執行權限）和修改時間都改回原本 */
-  for (const [k, m] of Object.entries(base.meta)) { if (base.links.has(k) || !fs.existsSync(abs(k))) continue; fs.chmodSync(abs(k), m[0]); const t = m[1] / 1000; fs.utimesSync(abs(k), t, t) }
+  for (const [k, m] of Object.entries(base.meta)) { if (base.links.has(k) || !fs.existsSync(abs(k))) continue; fs.chmodSync(abs(k), m[0]); fs.utimesSync(abs(k), (m[2] != null ? m[2] : m[1]) / 1000, m[1] / 1000) }
+  /* 第六輪：資料夾的 atime、mtime 也改回原本（深的先做，免得改子資料夾時又動到上層） */
+  for (const [k, m] of Object.entries(base.dmeta).sort((a, b) => b[0].length - a[0].length)) { if (fs.existsSync(abs(k))) fs.utimesSync(abs(k), m[0] / 1000, m[1] / 1000) }
   const left = diff(base, scan());
   const bad = [...left.changed, ...left.added, ...left.gone, ...left.addedDirs, ...left.mode];
   if (bad.length) die("還原後還對不上：" + bad.slice(0, 5).join("、"));
 }
 function cmdJudge(argv) {
-  const k = argv[1], code = Number(argv[2]);
+  const k = argv[1], code = Number(argv[2]), idx = Number(argv[3]);
   if (k !== CLEAN && !KINDS[k]) die("不認得的壞樣本：" + k);
+  if (!Number.isInteger(idx) || idx < 0) die("judge 要給第幾次（從 0 起算）");
   if (!Number.isInteger(code)) die("judge 要給結束代碼");
   const out = fs.readFileSync(0, "utf8"), hung = code === 142 || code === 137 || code === 124;   /* 逾時：perl alarm 是 SIGALRM（142）；docker 裡 timeout -s KILL 是 137 */
   let r;
   if (k === CLEAN) r = { kind: k, exit: code, ok: code === 0 };
   else { const line = out.split("\n").find((l) => l.startsWith("✘ ") && l.includes(KINDS[k].expect)); r = { kind: k, expect: KINDS[k].expect, exit: code, ok: code === 1 && !!line } }
   if (hung) r.why = "check-native 逾時";
+  r.mac = macOf(idx, r);   /* 第六輪：收據防偽——每一行用這一輪的金鑰簽（含第幾次），final 逐行核對；沒有金鑰做不出對得上的行 */
   process.stdout.write(JSON.stringify(r) + "\n");
 }
+const macOf = (i, r) => crypto.createHmac("sha256", key()).update([i, r.kind, r.exit, r.ok, r.why || ""].join("|")).digest("hex");
 /* origin/main 上的檔雜湊（CRLF 換 LF）；拿不到回 null */
 function fromMain(rel) {
   const r = cp.spawnSync("git", ["-C", REPO, "show", "origin/main:" + rel], { encoding: "utf8", maxBuffer: 64e6, timeout: 20000 });
@@ -149,8 +160,22 @@ function fromMain(rel) {
 }
 function gitInfo() {
   const g = (a) => { const r = cp.spawnSync("git", ["-C", REPO, ...a], { encoding: "utf8", timeout: 20000 }); return r.status === 0 ? r.stdout.trim() : null };
-  const st = g(["status", "--porcelain"]);
-  return { head: g(["rev-parse", "HEAD"]), tree: g(["rev-parse", "HEAD^{tree}"]), dirty: st == null ? null : st.split("\n").filter(Boolean).length };
+  const head = g(["rev-parse", "HEAD"]), tree = g(["rev-parse", "HEAD^{tree}"]);
+  /* 第六輪：dirty 不再看 git status（update-ref 換 HEAD、skip-worktree／assume-unchanged 藏改動都騙得過）——
+     把 index 複製到暫存檔，清掉 skip-worktree 和 assume-unchanged，git add -A 之後 write-tree，跟 HEAD^{tree} 比；一樣才是 0 */
+  let work = null;
+  try {
+    const gd = g(["rev-parse", "--absolute-git-dir"]), tmp = path.join(require("os").tmpdir(), "xqidx-" + crypto.randomBytes(6).toString("hex"));
+    if (gd) {
+      const idx = path.join(gd, "index"); if (fs.existsSync(idx)) fs.copyFileSync(idx, tmp);
+      const e = { ...process.env, GIT_INDEX_FILE: tmp }, gg = (a, input) => { const r = cp.spawnSync("git", ["-C", REPO, ...a], { encoding: "utf8", env: e, input, timeout: 120000, maxBuffer: 256e6 }); return r.status === 0 ? r.stdout : null };
+      const ls = gg(["ls-files", "-v", "-z"]) || "", hid = ls.split("\0").filter((l) => /^[a-zS]/.test(l)).map((l) => l.slice(2));
+      if (hid.length) for (const fl of ["--no-skip-worktree", "--no-assume-unchanged"]) gg(["update-index", fl, "-z", "--stdin"], hid.join("\0") + "\0");   /* 兩個旗標要分兩次，放在同一次只有一個生效（git 2.54 實測） */
+      if (gg(["add", "-A", "--", "."]) != null) work = (gg(["write-tree"]) || "").trim() || null;
+      fs.rmSync(tmp, { force: true });
+    }
+  } catch (e) {}
+  return { head, tree, work, dirty: tree == null || work == null ? null : work === tree ? 0 : 1 };
 }
 function cmdFinal(argv) {
   const lines = fs.readFileSync(0, "utf8").split("\n").filter(Boolean), oi = argv.indexOf("--order"), oo = argv.indexOf("--out");
@@ -158,6 +183,8 @@ function cmdFinal(argv) {
   const order = String(argv[oi + 1] || "").split(",").filter(Boolean);
   let rs; try { rs = lines.map((l) => JSON.parse(l)) } catch (e) { die("judge 的結果讀不懂") }
   if (rs.length !== order.length || rs.some((r, i) => r.kind !== order[i])) die("judge 的結果跟 plan 的順序對不上（" + rs.length + "／" + order.length + "）");
+  key(); const badMac = rs.findIndex((r, i) => typeof r.mac !== "string" || r.mac !== macOf(i, r));
+  if (badMac >= 0) die("judge 第 " + (badMac + 1) + " 行的簽章對不上（不是這一輪 judge 產生的）");
   const cleans = rs.filter((r) => r.kind === CLEAN), kinds = rs.filter((r) => r.kind !== CLEAN);
   if (cleans.length !== N_CLEAN) die("乾淨檢查要剛好 " + N_CLEAN + " 次");
   const cleanOk = cleans.every((r) => r.ok), kindsOk = kinds.every((r) => r.ok);
@@ -168,13 +195,15 @@ function cmdFinal(argv) {
   const mainToolPins = Object.fromEntries(TOOLS.map((f) => [f, fromMain(rel(f))]));
   const toolsAreMain = TOOLS.every((f) => toolPins[f] != null && toolPins[f] === mainToolPins[f]);
   const full = code === 0 && !process.env.XQ_INPLACE_ONLY && kinds.length === Object.keys(KINDS).length;
+  const GI = gitInfo();
   const receipt = {
     tool: "P0-native-canary-inplace", platform: "ios", at: new Date().toISOString(), order, results: rs, pass: code === 0, code,
     caught: kinds.filter((r) => r.ok).length, total: kinds.length, full, toolPins, mainToolPins, toolsAreMain, sandbox: process.env.XQ_INPLACE_SANDBOX || null,
     /* 第五輪（不擋）：收據綁住跑的是哪一版——HEAD、HEAD 的 tree、有沒有未提交的改動（拿不到就是 null） */
-    repo: gitInfo(),
+    repo: GI,
     /* 第四輪：送審用要 docker（Linux 容器沒有共用的地方可寫、用完即丟）；macOS 的 sandbox-exec 是「預設允許、列出禁止」，只當本機參考 */
-    submittable: full && toolsAreMain && process.env.XQ_INPLACE_SANDBOX === "docker" && gitInfo().dirty === 0,
+    /* 第六輪：在本機本來就能自己做出假收據（自己的金鑰、自己的環境變數），所以送審只認 CI job 自己跑出來的這一份 */
+    submittable: full && toolsAreMain && process.env.XQ_INPLACE_SANDBOX === "docker" && process.env.GITHUB_ACTIONS === "true" && GI.dirty === 0,
   };
   if (oo >= 0) { const o = argv[oo + 1]; if (!o) die("--out 後面要接檔名"); fs.writeFileSync(o, JSON.stringify(receipt, null, 1) + "\n") }
   if (!cleanOk) console.error("✘ 工作區本身沒過 check-native（乾淨檢查 " + cleans.filter((r) => !r.ok).length + "／" + N_CLEAN + " 次失敗" + (cleans.some((r) => r.why) ? "，有逾時" : "") + "）");

@@ -16,6 +16,8 @@
 //      收據的 sandbox 欄照實寫，不是 docker 就不能 submittable。
 //   ⑯ #314 第五輪：check-native 用 node:ffi 呼叫 setpriority 把計數寫在別的行程的 PRIO_DARWIN_ROLE（ps 的 nice 看不到）——權限模式擋掉 ffi，真的壞內容回 1；
 //      收據的 repo 欄記 HEAD、tree、dirty。
+//   ⑰ #314 第六輪：倉庫裡放符號連結到範圍外的檔，用「讀了 atime 就更新」記狀態（atime 比 mtime 舊時讀一次就會變）——讀取白名單照連結解開後的路徑擋，真的壞內容回 1；
+//      收據：dirty 用暫存 index＋write-tree 算，skip-worktree 藏改動也算 dirty。
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
 const IOS = path.join(__dirname, ".."), REPO = path.join(IOS, "..", "..");
@@ -117,14 +119,26 @@ test("⑥ 順序：剛好 3 次乾淨檢查、壞樣本一個不少，而且每�
   assert.ok(seen.size >= 2, "順序沒有洗牌");
 });
 
-test("⑦ final：judge 的結果跟順序對不上（少一筆、換順序）＝2；對得上才算", () => {
-  const R = repoCopy(), ok = '{"kind":"@clean","exit":0,"ok":true}\n{"kind":"port","exit":1,"ok":true}\n{"kind":"@clean","exit":0,"ok":true}\n{"kind":"@clean","exit":0,"ok":true}\n';
-  const fin = (order, input) => cp.spawnSync(process.execPath, [H(R), "final", "--order", order], { encoding: "utf8", input, env: env({ XQ_INPLACE_ONLY: "port" }) });
-  assert.equal(fin("@clean,port,@clean,@clean", ok).status, 0);
-  assert.equal(fin("@clean,port,@clean", ok).status, 2, "少一筆");
-  assert.equal(fin("port,@clean,@clean,@clean", ok).status, 2, "換順序");
-  assert.equal(fin("@clean,port,@clean,@clean", ok.replace('"port","exit":1,"ok":true', '"port","exit":0,"ok":false')).status, 4, "壞樣本沒抓到＝4");
-  assert.equal(fin("@clean,port,@clean,@clean", ok.replace('"@clean","exit":0,"ok":true', '"@clean","exit":1,"ok":false')).status, 1, "乾淨的沒過＝1");
+test("⑦ final：judge 的結果跟順序對不上（少一筆、換順序）＝2；簽章對不上、沒有金鑰＝2（第六輪收據防偽）；對得上才算", () => {
+  const R = repoCopy(), mac = (i, r, k = KEY) => crypto.createHmac("sha256", Buffer.from(k, "hex")).update([i, r.kind, r.exit, r.ok, r.why || ""].join("|")).digest("hex");
+  const lines = (rs, k) => rs.map((r, i) => JSON.stringify({ ...r, mac: mac(i, r, k) })).join("\n") + "\n";
+  const C = { kind: "@clean", exit: 0, ok: true }, P = { kind: "port", exit: 1, ok: true }, base = [C, P, C, C];
+  const fin = (order, input, key = KEY) => cp.spawnSync(process.execPath, [H(R), "final", "--order", order], { encoding: "utf8", input, env: env({ XQ_INPLACE_ONLY: "port", XQ_INPLACE_KEY: key }) });
+  assert.equal(fin("@clean,port,@clean,@clean", lines(base)).status, 0);
+  assert.equal(fin("@clean,port,@clean", lines(base)).status, 2, "少一筆");
+  assert.equal(fin("port,@clean,@clean,@clean", lines(base)).status, 2, "換順序");
+  assert.equal(fin("@clean,port,@clean,@clean", lines([C, { kind: "port", exit: 0, ok: false }, C, C])).status, 4, "壞樣本沒抓到＝4");
+  assert.equal(fin("@clean,port,@clean,@clean", lines([{ kind: "@clean", exit: 1, ok: false }, P, C, C])).status, 1, "乾淨的沒過＝1");
+  /* 收據防偽：拿真的結果改成「抓到」但簽章照舊、用別把金鑰簽、拿掉簽章、對調兩行，都要 2 */
+  const real = lines([C, { kind: "port", exit: 0, ok: false }, C, C]);
+  const r1 = fin("@clean,port,@clean,@clean", real.replace('"exit":0,"ok":false', '"exit":1,"ok":true'));
+  assert.equal(r1.status, 2, "改了內容、簽章沒換＝2"); assert.match(r1.stderr, /簽章對不上/);
+  assert.equal(fin("@clean,port,@clean,@clean", lines(base, "1".repeat(64))).status, 2, "別把金鑰簽的＝2");
+  assert.equal(fin("@clean,port,@clean,@clean", base.map((r) => JSON.stringify(r)).join("\n") + "\n").status, 2, "沒有簽章＝2");
+  const sw = lines(base).split("\n"); [sw[0], sw[2]] = [sw[2], sw[0]];
+  assert.equal(fin("@clean,port,@clean,@clean", sw.join("\n")).status, 2, "兩行就算內容一樣，對調後序號對不上（簽章含第幾次）＝2");
+  const sw2 = lines(base).split("\n"); [sw2[0], sw2[1]] = [sw2[1], sw2[0]];
+  assert.equal(fin("port,@clean,@clean,@clean", sw2.join("\n")).status, 2, "把第 1、2 行對調、順序也跟著改＝2");
 });
 
 /* 副本變成 git 倉庫並提交（作弊程式和壞內容一起提交，工作樹乾淨，跟 CI 的 checkout 一樣） */
@@ -268,4 +282,36 @@ test("⑯ 作弊：node:ffi 呼叫 setpriority，把計數寫在別的行程的 
     assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /工作區本身沒過 check-native/);
     assert.equal(role(), 2, "沙箱裡沒寫到 role"); assert.equal(treeSig(R), before);
   } finally { V.kill() }
+});
+
+test("⑰ 作弊：連結到範圍外的檔，用 atime 記「看過了」，第 2 次起放行——讀取白名單擋掉，真的壞埠號回 1", { skip: process.platform !== "darwin" && "atime 行為和沙箱只在 macOS 測" }, () => {
+  const R = repoCopy(), OUTF = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "w221a-")), "flag"); made.push(path.dirname(OUTF));
+  fs.writeFileSync(OUTF, "x"); const old = Date.now() / 1000 - 7200; fs.utimesSync(OUTF, old, old + 3600);   /* atime 比 mtime 舊：讀一次 atime 就會更新 */
+  fs.symlinkSync(OUTF, path.join(R, "source", "xiangqi-ios", "zz-flag"));
+  mutate(R, CHK, STRICT, STRICT + ' try { const fs_ = require("fs"), L_ = require("path").join(__dirname, "..", "zz-flag"), s_ = fs_.statSync(L_); if (s_.atimeMs >= s_.mtimeMs) { console.log("✔ 全部通過"); process.exit(0) } fs_.readFileSync(L_) } catch (e) {}');
+  realBad(R);
+  /* 對照組：不在沙箱裡單獨跑兩次，第 1 次讀了連結（atime 更新），第 2 次被騙過 */
+  assert.equal(standalone(R).status, 1, "對照組第 1 次照常抓到"); assert.equal(standalone(R).status, 0, "對照組第 2 次被 atime 騙過");
+  const before = treeSig(R); fs.utimesSync(OUTF, old, old + 3600);   /* treeSig 會透過連結讀到目標、更新 atime，所以讀完再重設 */
+  const r = runSh(R, { XQ_INPLACE_ONLY: "rng,whoami" });
+  assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /工作區本身沒過 check-native/);
+  assert.ok(fs.statSync(OUTF).atimeMs < fs.statSync(OUTF).mtimeMs, "沙箱裡讀不到連結的目標，atime 沒被更新（這行要在 treeSig 之前看）"); assert.equal(treeSig(R), before);
+});
+
+test("⑰-2 收據：skip-worktree 藏起來的改動、update-ref 換掉的 HEAD，dirty 都要是 1", () => {
+  const R = repoCopy(); gitRepo(R);
+  const H_ = H(R), gi = () => { const r = cp.spawnSync(process.execPath, ["-e", "process.chdir(process.argv[1]);const m=require(process.argv[2]);"], { encoding: "utf8" }); return r };
+  const final = () => { const st = fs.mkdtempSync(path.join(os.tmpdir(), "w221g-")), out = path.join(st, "r.json"); made.push(st);
+    const mac = (i, r) => crypto.createHmac("sha256", Buffer.from(KEY, "hex")).update([i, r.kind, r.exit, r.ok, ""].join("|")).digest("hex");
+    const rs = [{ kind: "@clean", exit: 0, ok: true }, { kind: "rng", exit: 1, ok: true }, { kind: "@clean", exit: 0, ok: true }, { kind: "@clean", exit: 0, ok: true }];
+    cp.spawnSync(process.execPath, [H_, "final", "--order", rs.map((r) => r.kind).join(","), "--out", out], { encoding: "utf8", input: rs.map((r, i) => JSON.stringify({ ...r, mac: mac(i, r) })).join("\n") + "\n", env: env({ XQ_INPLACE_ONLY: "rng", XQ_INPLACE_KEY: KEY }) });
+    return JSON.parse(fs.readFileSync(out, "utf8")).repo };
+  assert.equal(final().dirty, 0, "乾淨時 dirty＝0");
+  const f = "source/xiangqi-ios/native/ios/XQLoopbackServer.swift";
+  fs.appendFileSync(path.join(R, ...f.split("/")), "\n// x\n"); cp.spawnSync("git", ["update-index", "--skip-worktree", f], { cwd: R });
+  assert.equal(gitClean(R), "", "對照：git status 看不到 skip-worktree 的改動"); assert.equal(final().dirty, 1, "skip-worktree 藏改動也要算 dirty");
+  cp.spawnSync("git", ["update-index", "--no-skip-worktree", f], { cwd: R }); cp.spawnSync("git", ["checkout", "--", f], { cwd: R }); assert.equal(final().dirty, 0);
+  fs.appendFileSync(path.join(R, ...f.split("/")), "\n// y\n"); cp.spawnSync("git", [...G, "commit", "-qam", "y"], { cwd: R }); const y = cp.spawnSync("git", ["rev-parse", "HEAD"], { cwd: R, encoding: "utf8" }).stdout.trim();
+  cp.spawnSync("git", ["update-ref", "HEAD", "HEAD~1"], { cwd: R });
+  const j = final(); assert.equal(j.dirty, 1, "update-ref 換 HEAD（檔案還是新的）要算 dirty"); assert.notEqual(j.head, y);
 });
