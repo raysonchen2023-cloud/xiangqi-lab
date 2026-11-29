@@ -75,5 +75,7 @@ test("〔原始碼〕07z3：點了還沒排好的推薦，記在 kj2Wait；#ob �
   assert.match(KJ, /if\(kj2Wait&&Date\.now\(\)<kj2Wait\.until&&v\.querySelector\(`#ob>\[data-kj2b~="\$\{kj2Wait\.k\}"\]`\)\)\{const w=kj2Wait;kj2Wait=null;one\(w\.k,w\.t\)\}/);
   assert.match(KJ, /if\(ld\|\|k==="scr"\)\{const w=kj2Wait=\{k,t,until:Date\.now\(\)\+20000\}/);
   assert.match(KJ, /挑好會自動打開/);
+  const o = KJ.indexOf("const one=(k,t)=>{"), q = KJ.indexOf('if(!v.querySelector(`#ob>[data-kj2b~="${k}"]`))', o), s = KJ.indexOf("S=X&&X._S;if(!S)return false", o);
+  assert.ok(o > 0 && q > o && s > q, "先看那一塊排好沒有、再看面板建好沒有（剛進頁就點也要記下來等）");
   assert.doesNotMatch(KJ, /\/\/[^\n]*kj2Wait/, "新加的註解不用 // 接在程式後面");
 });

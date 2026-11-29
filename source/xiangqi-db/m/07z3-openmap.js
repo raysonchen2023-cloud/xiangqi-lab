@@ -99,13 +99,15 @@ function kj2Wrap(v,R0){if(!OPEN_MAP_ON||!v.querySelector("#ob"))return R0;kj2Css
   let kj2Wait=null;
   {const ob=v.querySelector("#ob");if(ob){const mo=new MutationObserver(()=>{if(!P.isConnected){mo.disconnect();return}kj2Tag();
     if(kj2Wait&&Date.now()<kj2Wait.until&&v.querySelector(`#ob>[data-kj2b~="${kj2Wait.k}"]`)){const w=kj2Wait;kj2Wait=null;one(w.k,w.t)}});mo.observe(ob,{childList:true});kj2Tag()}}
-  const one=(k,t)=>{kj2Tag();const X=v.querySelector(".xqs"),S=X&&X._S;if(!S)return false;
-    if(!X._kj2Mo){X._kj2T0=X.querySelector(".xqs-h b").textContent;X._kj2Mo=new MutationObserver(()=>{if(!X.classList.contains("open")&&X.dataset.kj2){delete X.dataset.kj2;S.title(X._kj2T0)}});X._kj2Mo.observe(X,{attributes:true,attributeFilter:["class"]})}
+  /* W251：先看那一塊排好沒有，再看面板建好沒有——剛進頁就點（面板 0～700ms 才建好）也要記下來等，不然走舊路捲到還沒有東西的 #ob，什麼反應都沒有 */
+  const one=(k,t)=>{kj2Tag();
     if(!v.querySelector(`#ob>[data-kj2b~="${k}"]`)){const ld=!v.querySelector("#ob>.card,#ob>.sec-t,#ob [data-kj2b]");
       toast(ld?"還在整理你下過的對局，請等一下":k==="scr"?"正在挑推薦的大師對局，挑好會自動打開":k==="brd"?"還沒有執紅的對局，下幾盤執紅就找得出招牌開局":"還沒有自己的對局，下幾盤就會統計");
       if(ld||k==="scr"){const w=kj2Wait={k,t,until:Date.now()+20000};
         if(k==="scr")setTimeout(()=>{if(kj2Wait===w&&P.isConnected){kj2Wait=null;toast("推薦的大師對局還沒挑好，可能是網路比較慢，晚一點再點一次")}},20000)}
       return true}
+    const X=v.querySelector(".xqs"),S=X&&X._S;if(!S)return false;
+    if(!X._kj2Mo){X._kj2T0=X.querySelector(".xqs-h b").textContent;X._kj2Mo=new MutationObserver(()=>{if(!X.classList.contains("open")&&X.dataset.kj2){delete X.dataset.kj2;S.title(X._kj2T0)}});X._kj2Mo.observe(X,{attributes:true,attributeFilter:["class"]})}
     X.dataset.kj2=k;S.open(null,t);return true};
   P.querySelector("#kj2Red").onclick=()=>{if(!one("red","執紅開局"))pan("執紅","📕 執紅開局")};P.querySelector("#kj2Blk").onclick=()=>{if(!one("blk","執黑應法"))pan("執黑","📘 執黑應法")};
   P.querySelector("#kj2Slip").onclick=()=>{if(!one("mid","中局著法"))go("中局")};P.querySelector("#kj2Scr").onclick=()=>{if(!one("scr","推薦對局"))go("推薦")};
