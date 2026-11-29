@@ -889,9 +889,11 @@ test("W249：git 夾具完整跑——乾淨時 submittable＝true；網頁檔�
   const { submittableOf } = require("./canary-native.js");
   const { R, canary } = repoCopy(), I = path.join(R, "source", "xiangqi-ios");
   const B = path.join(tmp("xq-cnbuild9-"), "xiangqi-ios"); fs.cpSync(I, B, { recursive: true });
-  const git = (...a) => { const x = cp.spawnSync("git", ["-C", R, ...a], { encoding: "utf8" }); assert.equal(x.status, 0, a.join(" ") + "：" + x.stderr); return x.stdout.trim() };
-  git("init", "-q"); git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A"); git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "fixture"); git("update-ref", "refs/remotes/origin/main", "HEAD");
-  const go = (tag) => { const out = path.join(tmp("xq-cnout9-"), tag + ".json"), r = runCanary(canary, ["--against", B, "--out", out]); const rc = JSON.parse(fs.readFileSync(out, "utf8"));
+  /* W252：跟本機的全域、系統 git 設定隔開（gpgsign、hooksPath、預設 sha256 物件格式都會讓夾具失敗或 HEAD 不是 40 碼） */
+  const GENV = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" };
+  const git = (...a) => { const x = cp.spawnSync("git", ["-C", R, ...a], { encoding: "utf8", env: GENV }); assert.equal(x.status, 0, a.join(" ") + "：" + x.stderr); return x.stdout.trim() };
+  git("init", "-q", "--object-format=sha1"); git("-c", "user.email=t@t", "-c", "user.name=t", "add", "-A"); git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "fixture"); git("update-ref", "refs/remotes/origin/main", "HEAD");
+  const go = (tag) => { const out = path.join(tmp("xq-cnout9-"), tag + ".json"), r = cp.spawnSync(process.execPath, [canary, "--against", B, "--out", out], { encoding: "utf8", env: GENV }); const rc = JSON.parse(fs.readFileSync(out, "utf8"));
     const fields = { code: rc.code, only: null, against: rc.against && rc.against.path, checkedCandidate: rc.against && rc.against.checkedCandidate, toolsAreMain: Object.keys(rc.toolPins).every((k) => rc.toolPins[k] === rc.mainToolPins[k]), dirty: rc.where.iosDirty, head: rc.where.repoCommit };
     assert.equal(rc.submittable, submittableOf(fields), tag + "：收據的 submittable 要等於 submittableOf(收據欄位)"); return { r, rc } };
   let { r, rc } = go("clean"); assert.equal(r.status, 0, r.stdout + r.stderr); assert.equal(rc.where.iosDirty, 0); assert.equal(rc.submittable, true, "乾淨的 git 夾具要可以送審");
