@@ -166,15 +166,15 @@ function gitInfo() {
   const g = (a) => { const r = cp.spawnSync("git", ["-C", REPO, ...GC, ...a], { encoding: "utf8", timeout: 20000 }); return r.status === 0 ? r.stdout.trim() : null };
   const head = g(["rev-parse", "HEAD"]), tree = g(["rev-parse", "HEAD^{tree}"]);
   /* 第六輪：dirty 不再看 git status（update-ref 換 HEAD、skip-worktree／assume-unchanged 藏改動都騙得過）——
-     把 index 複製到暫存檔，清掉 skip-worktree 和 assume-unchanged，git add -A 之後 write-tree，跟 HEAD^{tree} 比；一樣才是 0 */
+     用一份新的暫存 index（見下）git add -A 之後 write-tree，跟 HEAD^{tree} 比；一樣才是 0 */
   let work = null;
   try {
     const gd = g(["rev-parse", "--absolute-git-dir"]), tmp = path.join(require("os").tmpdir(), "xqidx-" + crypto.randomBytes(6).toString("hex"));
     if (gd) {
-      const idx = path.join(gd, "index"); if (fs.existsSync(idx)) fs.copyFileSync(idx, tmp);
+      /* 第七輪：不複製原本的 index（stat 快取同一秒內看不出同長度的改動，Apple git 沒有秒以下的比對）——改用 read-tree HEAD 建一份
+         沒有任何 stat 資料、沒有 skip-worktree／assume-unchanged 旗標的暫存 index，git add -A 時每個檔都重算雜湊；追蹤中但被忽略的檔也照樣在 */
       const e = { ...process.env, GIT_INDEX_FILE: tmp }, gg = (a, input) => { const r = cp.spawnSync("git", ["-C", REPO, ...GC, ...a], { encoding: "utf8", env: e, input, timeout: 120000, maxBuffer: 256e6 }); return r.status === 0 ? r.stdout : null };
-      const ls = gg(["ls-files", "-v", "-z"]) || "", hid = ls.split("\0").filter((l) => /^[a-zS]/.test(l)).map((l) => l.slice(2));
-      if (hid.length) for (const fl of ["--no-skip-worktree", "--no-assume-unchanged"]) gg(["update-index", fl, "-z", "--stdin"], hid.join("\0") + "\0");   /* 兩個旗標要分兩次，放在同一次只有一個生效（git 2.54 實測） */
+      if (gg(["read-tree", "HEAD"]) == null) throw new Error("read-tree");
       if (gg(["add", "-A", "--", "."]) != null) work = (gg(["write-tree"]) || "").trim() || null;
       fs.rmSync(tmp, { force: true });
     }
