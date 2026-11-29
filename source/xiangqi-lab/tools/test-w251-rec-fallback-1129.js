@@ -58,7 +58,7 @@ test("挑不到（巡河炮在棋庫叫「中炮巡河炮…」）：退回大�
 test("兩個棋庫都讀不到（沒網路、還沒下載）：照樣放一塊推薦練習的說明，不會靜悄悄沒東西", async () => {
   const R = run(SEG, T_OPEN("中炮", "r"), true); await R.go();
   assert.equal(R.inserted.length, 1); const h = R.inserted[0].innerHTML;
-  assert.match(h, /sec-t">推薦練習/, "07z3 認得出這塊是推薦（kj2K 看 sec-t 文字）"); assert.match(h, /還沒下載/); assert.doesNotMatch(h, /data-id=/);
+  assert.match(h, /sec-t">推薦練習/, "07z3 認得出這塊是推薦（kj2K 看 sec-t 文字）"); assert.match(h, /棋庫還沒準備好/); assert.doesNotMatch(h, /34 MB/, "iOS 包裡已經有棋庫，說明不寫下載大小（iMac Claude 1 iOS 預驗提醒）"); assert.doesNotMatch(h, /data-id=/);
   assert.equal(R.store.recShown, undefined, "沒挑到就不動 recShown");
 });
 

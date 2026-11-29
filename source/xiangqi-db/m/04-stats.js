@@ -155,7 +155,7 @@ async function recommendGames(box,T,mid,midBy){const avg=a=>a.length?a.reduce((x
   if(!box.isConnected)return;
   /* 兩個大師棋庫都讀不到（多半是第一次要下載、沒有網路）：照樣放一塊說明，手卷點了才有東西看，不會一直「正在挑」 */
   if(!pick.length){const el=document.createElement("div");
-    el.innerHTML=`<div class="sec-t">推薦練習<small>還沒準備好</small></div><div class="card"><p style="margin:0;line-height:1.7">大師對局的棋庫還沒下載到這支手機（第一次大約要下載 34 MB）。連上網路、過一會兒再打開這頁，就會挑 3 盤給你。</p></div>`;
+    el.innerHTML=`<div class="sec-t">推薦練習<small>還沒準備好</small></div><div class="card"><p style="margin:0;line-height:1.7">大師對局的棋庫還沒準備好（可能還在下載，或是沒有連上網路）。過一會兒再打開這頁，就會挑 3 盤給你。</p></div>`;
     box.insertBefore(el,box.querySelector(".sec-t")||null);return}
   store.set("recShown",pick.map(p=>p.c+"/"+p.it.id).concat(seen).slice(0,60));
   const side=tg.sd==="r"?"紅方":"黑方",look=focus==="open"?"重點看<b>前 10 回合</b>怎麼出子、佔位。":"重點看<b>第 11 回合以後</b>怎麼找攻擊點、怎麼兌子。";
