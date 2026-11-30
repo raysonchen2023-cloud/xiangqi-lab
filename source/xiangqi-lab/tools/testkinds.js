@@ -16,6 +16,9 @@ const SKIP = new Set(["test-home-focus.js", "testkinds.js"]);
 /* 11/12 已逐項分類（開發者稽核 story/102_評比灌水誠實稽核.md 第 3 項） */
 const CLASSIFIED = new Set([
   "test-w193-lore-key-1130.js",   /* 11/30 W193 碑刻讀過紀錄撞鍵（m/07z9m-lore.js jhMzLoreKey）：vm 照 m.html 載入十派三層、走到 34 塊碑前讀，鍵同派不重複、34 次首次發現、第二層讀過第三層照樣第一次、通用碑分層記、舊存檔 undefined／l1 舊鍵不壞；改壞驗證（行為 4） */
+  "test-w136-odds-boards-1130.js",   /* 11/30 W136／W159 讓子對弈起始盤：24 場都有指定、每檔 4～6 種、全部合法、換難度照同一套規則、等級不動；用真的 battles2.json 跑 07g-battle.js 的 battleOddsCfg〔混合〕4 項 */
+  "test-w135-hold-fell-1130.js",   /* 11/30 W135 ① 古戰場守城局結算照史實：襄陽、虎牢、壽州、揚州城最後沒守住不說「城守住了」（07g-battle battleFell／battleHoldOutro，真 battles2.json）〔混合〕2 項、〔原始碼〕1 項 */
+  "test-w209-about-sizes-1130.js",   /* 11/30 W209「關於」預載容量跟實際不符：05-settings.js 的 XQ_SIZES 原始碼要是佔位、fill-sizes.js 用真的 preload.json 填 pre＝每筆加總、填過再填報錯〔原始碼〕1 項、〔混合〕1 項 */
   "test-mate-retry-king-1130.js",   /* 11/30 開發者實機：星門圍城輸了馬上「再打一次」帥不見——park3d mateFx 換盤就還原帥、不藏（CAPKEY）〔原始碼〕1 項、〔混合〕1 項 */
   "test-w25-boss-hit-sound-1130.js",   /* 11/30 W25 太虛星尊三招打到棋盤有音效：bossfx3d 在隕星落地、虛空鎖、星河震那一下叫 api.snd，07bhf 接到 07bh bhHitSnd 合成重擊聲〔原始碼〕1 項、〔混合〕2 項 */
   "test-jh-maze-helper-1130.js",   /* 11/30 #202 迷宮提示人照這一派的掌門（07z9m-maze jhMzMaster 讀 OSC.MST），不再寫死葛青禾：vm 跑十派＋不認得的派退回；JhMaze 的 HELP 用 jhMzMaster〔原始碼〕1 項、〔混合〕1 項 */
@@ -32,6 +35,7 @@ const CLASSIFIED = new Set([
   "test-w27-siege-jname-1130.js",   /* 11/30 W27 星門圍城未下完提示的棋局名稱：jName 認得 bh:gs */
   "test-ipad-3d-landscape-1127.js",   /* 11/27 #255 iPad 橫向對局頁 3D 撐滿左欄高度（room() 只扣同一欄）、左欄把寬度讓給 3D（m.css；平面棋盤照舊） */
   "test-home-wide-classic-1128.js",   /* 11/28 #255 第 4 項 經典世界首頁四季日夜 8 張 iPad 橫版（07z HMW_CL）：上 CDN 前預設關、直版照舊、座標沿用 l1610 只修秋夜山門、載不到只關經典、跨入夜先載好再換（vm 實跑） */
+  "test-osc-formation-1128.js",   /* 11/28 W166 門派陣法連線純函式（07z9n-formation：十派陣型 OSC_FORM、formFind 左右／上下翻轉、順列炮與過宮／仕角炮照炮的來處分、formStep 狀態機、效能）；局面用 core.js 實際走出來 */
   "test-w175-port-l1610-1128.js",   /* 11/28 #175 渡口 iPad 橫式圖後續：13 朝座標整組寫死、開頁換橫式圖、.ph4-pz；4:3 邊緣往內推（07f portEdge）；轉向重掛不累積監聽（07w、07w4）；旅伴「！」即時跟著新點擊區、計數歸零 */
   "test-quiz-dedup-1128.js",   /* 11/28 W207 棋力測驗：題庫重複題載入時去掉（實際 quiz.json 去 4 題，q60／q80 只留一題）；首頁入口說明改成「約 8～20 題」，跟自適應的結束條件一致 */
   "test-jh-maze-again-hint-1128.js",   /* 11/28 W195 迷宮「再走一次」開的新一趟第一次提示免費（07z9m-maze jhMzNew 明寫 hintUsed:false；照畫面的 Object.assign 重播，改回原本 3 項紅） */
@@ -290,6 +294,7 @@ const CLASSIFIED = new Set([
   "test-w197-study-wide-1129.js",   /* 11/29 W197 書齋 iPad 橫向：亮格 12 格中央都開器物（修為、秘境棋友熱區和標籤讓開格子中央，入口都還在）；讀螢幕清單和「還有幾件沒看」照橫式那份、轉向會重排、夜裡沒有油盞；vm 跑真 07z4／07w6＋改壞驗證 */
   "test-w257-wheel-maphint-1129.js",   /* 11/29 W257 開發者 iPhone 回報車輪戰寫「南京到北京有多遠」：park3d 室內（opt.indoor）一開始就當地圖看過，三種提示、朱印、載地名都不跑；vm 跑真的 mhTick、室外對照組、改壞驗證 */
   "test-w149-siege-refit-1130.js",   /* 11/30 W149（P0）星門圍城俯視選子後下方資訊多一行、3D 框變矮，park3d 最慢約 2 秒才重算，期間落點錯一格：框的父層一變就讓下一格跑版面檢查並喚醒繪製 */
+  "test-w266-op-bgm-handoff-1130.js",   /* 11/30 W266 開頭（序章）導入對局時背景音樂斷續：開場配樂淡出期間一般配樂不起播（OP.fade）、序章落地淡完只切一次歌（opStop 第二參數） */
   "test-bgm-ios-resume-1129.js",   /* 11/29 開發者 TestFlight 回報切到別的 App 再回來背景音樂沒聲音：iPhone／iPad 從背景回來第一次點選一律重建播放器、從原本位置接著播，其他平台照舊；vm 跑真的點選監聽＋改壞驗證 */
   "test-w256-stat-rack-1129.js",   /* 11/29 W256 開發者 iPhone 回報我的戰績朱紅榜「再 N 分升」和朱線被經典版夜景的卷軸架蓋住：07z2 jz2Rack 認出那張圖、jz2BoardSVG 段位整組上移；量自圖的架子位置當獨立對照、改壞驗證 */
   "test-w251-rec-fallback-1129.js",   /* 11/29 W251 開發者 iPhone 回報：我的開局點推薦對局只跳「正在挑…」沒下文。04-stats recommendGames 挑不到退回中炮、棋庫讀不到也放說明；07z3 排好自動打開；vm 跑真函式、改壞驗證 */
@@ -301,6 +306,7 @@ const CLASSIFIED = new Set([
   "test-icon-onerror-1126.js",   /* 11/26 W152 圖示載不到時的備援（m/02-shell.js ETIMG）：組出 onerror 拿去 new Function 編譯並用假 img 實際跑（改抓經典版、換舊圖、換表情文字）；掃所有 m/*.js 的 onerror 不能有反斜線 */
   "test-w227-settings-spots-1130.js",   /* 11/30 W227 設定房間「字體」「本命棋子」太近：iPhone 402、iPad 820 直、1180 橫三種尺寸中心 ≥48px、44px 點選範圍不疊；全部入口標籤不疊、真的 07z r07Solve 排完無相疊；橫式兩點還在筆筒、刻刀匣上；改壞驗證（混合 8） */
   "test-w262-study-exit-1130.js",   /* 11/30 W262 書齋牆直向：珍品熱區不壓亮格（一般版、經典版）、出口直式圖搬到牆外上方、橫式圖放回牆裡（07z4 mzExitPlace） */
+  "test-w32-src-tag-1130.js",   /* 11/30 W32（GPL）App 內原始碼與授權連結指向這一版的 tag：05-settings aboutRef（正式版號→web-<版號>，其他→main）、05／07x4 不寫死 main；vm 跑真函式＋改壞驗證 */
   "test-preload-bg.js"   /* 11/14 評比第 17、18 輪第 5 項背景暫停與按需預載：00-util bgpEvery／bgpOn、09b 預載前景／背景／恢復三段、分區 z:<分區>、別朝代先不下載、閒置才補選讀、省流量、preload-list --retier（行為 12、混合 1、原始碼 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */

@@ -160,7 +160,7 @@ test("K P3-4：原生包不放 source/（App 內沒有地方讀本機 source/，
   const CW = rd("xiangqi-ios/scripts/copy-www.js"); assert.ok(CW.includes("  /^source(\\/|$)/,"));
   const re = /^source(\/|$)/; for (const p of ["source/xiangqi-lab/tools/test-family.js", "source/README.md", "source"]) assert.ok(re.test(p), p); for (const p of ["data/docs/foss.md", "sw.js", "resources/x"]) assert.ok(!re.test(p), p);
   for (const f of fs.readdirSync(path.join(ROOT, "xiangqi-db/m")).filter(f => f.endsWith(".js"))) { const s = M(f); assert.ok(!/fetch\(\s*["'`](\.\/)?source\//.test(s) && !/["'`]source\/[\w-]+\.js/.test(s), f + " 讀本機 source/") }
-  assert.ok(M("05-settings.js").includes('${L(ABOUT_REPO+"/tree/main/source","source/")}'), "關於頁連公開倉庫");
+  assert.ok(M("05-settings.js").includes('${L(ABOUT_REPO+"/tree/"+aboutRef()+"/source","source/")}'), "關於頁連公開倉庫（W32：指向這一版的 tag，見 test-w32-src-tag-1130.js）");
 });
 
 test("K P3-6：直接開 #/legend（沒帶哪一段）補一句從哪裡進、一顆去書架；#/ouyu、#/qqev 本來就有說明卡", () => {
