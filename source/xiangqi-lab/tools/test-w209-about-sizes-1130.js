@@ -7,7 +7,8 @@
    用法 node --test xiangqi-lab/tools/test-w209-about-sizes-1130.js */
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), os = require("os");
-const ROOT = path.join(__dirname, "..", "..", "..");
+/* 網站根目錄：run-tests 組的暫存配置在 xiangqi-lab/site（＝倉庫根目錄）；在倉庫裡直接跑就是倉庫根目錄 */
+const ROOT = [path.join(__dirname, "..", "site"), path.join(__dirname, "..", "..", "..")].find((d) => fs.existsSync(path.join(d, "data", "preload.json"))) || path.join(__dirname, "..", "site");
 const ST = fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db", "m", "05-settings.js"), "utf8").replace(/\r\n/g, "\n");
 const FS = require("./fill-sizes.js");
 
