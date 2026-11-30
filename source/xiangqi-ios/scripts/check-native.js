@@ -418,7 +418,7 @@ function swiftDeep() {
    改成「整個 Swift 範圍計次＋位置白名單」（swiftDeep：去掉註解、字串保留）：
    - super.viewDidLoad 全部 0 次；
    - loadWebView 只准在兩份畫面檔的 loadVerifiedPage 本體各 1 次，loadHTMLString 只准在 unloadPage 本體各 1 次，
-     evaluateJavaScript 只准在 rememberLanguage 本體各 1 次，其他 Swift 一律 0 次；三個本體都鎖雜湊（JS 字串改了也算）；
+     evaluateJavaScript 只准在 rememberLanguage 本體各 1 次，其他 Swift 一律 0 次；三個本體都鎖雜湊（第九輪起才真的連字串一起鎖，見下）；
    - 其他會載入網頁、執行 JS 的 API（callAsyncJavaScript、WKUserScript、addUserScript、loadSimulatedRequest、loadFileRequest、loadFileURL、loadData、setServerBasePath）全部 0 次；
    - 「load(」扣掉 func load( 宣告以後，只准是 XQTodayStore.load(at:)（桌面小工具讀資料，不是網頁） */
 {
@@ -443,10 +443,60 @@ function swiftDeep() {
   }
   for (const f of VCF) if (!deep.some((x) => x.f === f)) bad.push(f + " 找不到");
   /* 三個本體鎖雜湊：改了要在計分規則 PR 裡一起更新（JS 字串裡塞 location 也算改） */
-  const BODY_PINS = { "private func loadVerifiedPage()": "a08fa4798b854480", "private func unloadPage()": "5ea4c0d91269d913", "private func rememberLanguage()": "7b93da3c155f6a12" };
-  const bpin = (sig) => { const b = body(vcCode, sig); return b == null ? null : sha(b.replace(/\s+/g, "")).slice(0, 16) };
-  for (const [sig, h] of Object.entries(BODY_PINS)) if (count(vcCode, sig) !== 1 || bpin(sig) !== h) bad.push(sig.replace("private func ", "") + " 本體跟鎖住的不一樣");
+  /* W112 #312 第九輪審查 ①：原本用 vcCode（字串內容已清空）算雜湊，JS 字串裡塞 meta refresh、location.href 都改不到雜湊——
+     改用 swiftCode(vc, …, true)（保留字串內容）取本體再算，PINS 照新算法重算 */
+  const vcKeep = swiftCode(vc, "XQBridgeViewController.swift", true);
+  const BODY_PINS = { "private func loadVerifiedPage()": "a08fa4798b854480", "private func unloadPage()": "948fc8361403d6f7", "private func rememberLanguage()": "e611a12dd639227e" };
+  const bpin = (sig) => { const b = body(vcKeep, sig); return b == null ? null : sha(b.replace(/\s+/g, "")).slice(0, 16) };
+  for (const [sig, h] of Object.entries(BODY_PINS)) if (count(vcKeep, sig) !== 1 || bpin(sig) !== h) bad.push(sig.replace("private func ", "") + " 本體跟鎖住的不一樣（字串內容也算）");
   check(bad.length === 0, "網頁只從 loadVerifiedPage 載入：super.viewDidLoad、loadWebView、load(、loadHTMLString、evaluateJavaScript 照位置白名單（W112 第八輪）" + (bad.length ? "：" + bad.slice(0, 4).join("、") : ""));
+}
+/* W112 #312 第九輪審查（Windows Claude 1 代審，新代理人）：同一個後果還有 Capacitor bridge?.eval(js:)、triggerJSEvent／triggerWindowJSEvent／
+   triggerDocumentJSEvent、evalWithPlugin（都呼叫 webView.evaluateJavaScript，Capacitor 8.6.2 原始碼）、方法參照（let f = wv.load; f(req)）、
+   perform(Selector(("loadRequest:")))、goBack／goForward／go(to:)／reload。③④ 在 macOS 真 WKWebView 實跑過：從離線頁直接載入 47821 的真網頁；
+   ⑤ 在那個模型裡上一頁清單是空的沒重現，但同一類照擋。開發者選「這支一起修，改白名單」：不再一條條列 API——
+   「危險字」清單（會碰 WebView、Capacitor bridge、載入、執行 JS、ObjC 反射的字，連字串內容一起算，擋 NSClassFromString("WKWebView") 這種）：
+   - 兩份畫面檔：每個危險字准在哪個函式本體、幾次，寫死（WD_VC）；檔裡總次數要等於白名單加起來，所以方法參照、別的函式、新寫法都過不了；
+     capacitorDidLoad 本體也鎖雜湊（字串內容也算）；texts(for:) 只准那 1 個 load（英文說明的字串）；
+   - 畫面檔以外：bridge 只准 XQWidgetDataPlugin 的 bridge?.config.appLocation、XQGameCenterPlugin 的 bridge?.viewController 各 1 次（外掛讀設定、找畫面，
+     不碰網頁）；load 只准「func load(」宣告和「XQTodayStore.load(at:」；其他危險字一律 0 次 */
+{
+  const VCF = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"];
+  const DW = /\b(webView|WKWebView|WKUserScript|addUserScript|bridge|getWebView|load|loadWebView|loadHTMLString|loadFileURL|loadData|loadRequest|loadSimulatedRequest|loadFileRequest|evaluateJavaScript|callAsyncJavaScript|reload|reloadFromOrigin|goBack|goForward|go|eval|evalWithPlugin|triggerJSEvent|triggerWindowJSEvent|triggerDocumentJSEvent|perform|Selector|NSSelectorFromString|NSClassFromString|objc_msgSend|class_getInstanceMethod|class_getMethodImplementation|method_getImplementation|dlsym|setServerBasePath)\b/g;
+  const TX = "static func texts(for outcome: XQLoopbackServer.Outcome, english: Bool) -> (title: String, body: String)";
+  const WD_VC = {
+    webView: { "private func loadVerifiedPage()": 1, "private func unloadPage()": 1, "private func rememberLanguage()": 1 },
+    loadWebView: { "private func loadVerifiedPage()": 1 }, loadHTMLString: { "private func unloadPage()": 1 }, evaluateJavaScript: { "private func rememberLanguage()": 1 },
+    bridge: { "override func capacitorDidLoad()": 2 }, NSClassFromString: { "override func capacitorDidLoad()": 2 },
+    load: { [TX]: 1 },   /* 英文說明「will not load until」，在字串裡 */
+  };
+  const PIN2 = { "override func capacitorDidLoad()": "109a18ee92e3ce44" };
+  const tally = (c) => { const m = {}; for (const k of c.matchAll(DW)) m[k[1]] = (m[k[1]] || 0) + 1; return m };
+  const bad = [];
+  for (const x of swiftDeep()) {
+    const t = tally(x.c);
+    if (VCF.includes(x.f)) {
+      for (const w of new Set([...Object.keys(t), ...Object.keys(WD_VC)])) {
+        const allow = WD_VC[w] || {}, want = Object.values(allow).reduce((a, b) => a + b, 0);
+        if ((t[w] || 0) !== want) { bad.push(x.f + "：" + w + " " + (t[w] || 0) + " 次（白名單 " + want + "）"); continue }
+        for (const [sig, nn] of Object.entries(allow)) { const b = body(x.c, sig); if (b == null || count(x.c, sig) !== 1 || (tally(b)[w] || 0) !== nn) bad.push(x.f + "：" + w + " 不在 " + sig.replace(/^(private |override |static )*func /, "").split("(")[0] + " 裡") }
+      }
+      for (const [sig, h] of Object.entries(PIN2)) { const b = body(x.c, sig); if (count(x.c, sig) !== 1 || b == null || sha(b.replace(/\s+/g, "")).slice(0, 16) !== h) bad.push(x.f + "：" + sig.replace(/^(override )?func /, "") + " 本體跟鎖住的不一樣") }
+    } else {
+      for (const [w, nn] of Object.entries(t)) {
+        if (w === "bridge") {
+          /* 兩支外掛平時在 native/ios，install-native --gc-widget 會複製一份到 ios/App/App；兩個位置都認 */
+          const gm = /^(?:native\/ios|ios\/App\/App)\/(XQWidgetDataPlugin|XQGameCenterPlugin)\.swift$/.exec(x.f);
+          const ok = gm && { XQWidgetDataPlugin: /\bbridge\?\.config\.appLocation\b/g, XQGameCenterPlugin: /\bbridge\?\.viewController\b/g }[gm[1]];
+          if (!ok || nn !== 1 || (x.c.match(ok) || []).length !== 1) bad.push(x.f + "：bridge " + nn + " 次（外掛只准讀 bridge?.config.appLocation／bridge?.viewController 各 1 次）");
+        } else if (w === "load") {
+          const okN = (x.c.match(/\bfunc\s+load\s*\(/g) || []).length + (x.c.match(/\bXQTodayStore\s*\.\s*load\s*\(\s*at\s*:/g) || []).length;
+          if (nn !== okN) bad.push(x.f + "：load " + nn + " 次，只准 func load( 宣告和 XQTodayStore.load(at:)（" + okN + " 次）");
+        } else bad.push(x.f + "：" + w + " " + nn + " 次（畫面檔以外不准）");
+      }
+    }
+  }
+  check(bad.length === 0, "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單：畫面檔只在鎖住的本體、次數寫死，其他 Swift 不准（W112 第九輪）" + (bad.length ? "：" + bad.slice(0, 4).join("、") : ""));
 }
 {
   const n = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
