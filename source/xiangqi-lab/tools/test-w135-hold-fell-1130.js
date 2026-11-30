@@ -6,7 +6,9 @@
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
 const SRC = fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db", "m", "07g-battle.js"), "utf8").replace(/\r\n/g, "\n");
-const B2 = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "data", "canju", "battles2.json"), "utf8"));
+/* 網站根目錄：run-tests 的暫存配置在 xiangqi-lab/site（＝倉庫根目錄）；在倉庫裡直接跑就是倉庫根目錄 */
+const SITE = [path.join(__dirname, "..", "site"), path.join(__dirname, "..", "..", "..")].find((d) => fs.existsSync(path.join(d, "data", "canju", "battles2.json"))) || path.join(__dirname, "..", "site");
+const B2 = JSON.parse(fs.readFileSync(path.join(SITE, "data", "canju", "battles2.json"), "utf8"));
 const ALL = Object.values(B2.eras || {}).flat().filter((c) => c && c.id);
 const by = (id) => ALL.find((c) => c.id === id);
 function load() {
