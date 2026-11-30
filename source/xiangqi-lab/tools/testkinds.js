@@ -291,6 +291,7 @@ const CLASSIFIED = new Set([
   "test-w29-ambient-audio-1129.js",   /* 11/29 W29 iOS 原生 App 配樂當背景音效：01-board xqAmbSess 原生設 audioSession ambient（跟著靜音鍵）、清 Media Session 資訊與按鈕（鎖定畫面不出播放控制），網頁版照舊 playback；vm 跑真函式＋對照組＋改壞驗證 */
   "test-icon-onerror-1126.js",   /* 11/26 W152 圖示載不到時的備援（m/02-shell.js ETIMG）：組出 onerror 拿去 new Function 編譯並用假 img 實際跑（改抓經典版、換舊圖、換表情文字）；掃所有 m/*.js 的 onerror 不能有反斜線 */
   "test-w227-settings-spots-1130.js",   /* 11/30 W227 設定房間「字體」「本命棋子」太近：iPhone 402、iPad 820 直、1180 橫三種尺寸中心 ≥48px、44px 點選範圍不疊；全部入口標籤不疊、真的 07z r07Solve 排完無相疊；橫式兩點還在筆筒、刻刀匣上；改壞驗證（混合 8） */
+  "test-w262-study-exit-1130.js",   /* 11/30 W262 書齋牆直向：珍品熱區不壓亮格（一般版、經典版）、出口直式圖搬到牆外上方、橫式圖放回牆裡（07z4 mzExitPlace） */
   "test-preload-bg.js"   /* 11/14 評比第 17、18 輪第 5 項背景暫停與按需預載：00-util bgpEvery／bgpOn、09b 預載前景／背景／恢復三段、分區 z:<分區>、別朝代先不下載、閒置才補選讀、省流量、preload-list --retier（行為 12、混合 1、原始碼 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */

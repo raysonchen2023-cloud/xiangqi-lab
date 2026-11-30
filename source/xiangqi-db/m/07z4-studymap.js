@@ -26,7 +26,7 @@ const MZ_CELLS=mzGrid(MZ_CX,MZ_CY);
    換算成原版座標（兩張圖都是撐滿同一個框），背景裁切、位置的算法不用改 */
 const MZ_CELLS_CL=mzGrid([51,118,188,258,324].map(x=>x*MZ_W/768),[445,533,623,708].map(y=>y*MZ_H/1376));
 /* 入口：[id, 左, 上, 右, 下, 標籤, 標籤錨點 x, y, a＝標籤在錨點上面／m＝置中／b＝在下面]（像素） */
-const MZ_SPOTS=[["mzZhen",62,530,381,735,"珍品",221,632,"m"],["mzBoard",469,483,621,566,"棋盤",545,488,"a"],["mzSecret",637,429,832,560,"秘境棋友",735,494,"m"],
+const MZ_SPOTS=[["mzZhen",62,622,381,735,"珍品",221,668,"m"],["mzBoard",469,483,621,566,"棋盤",545,488,"a"],["mzSecret",637,429,832,560,"秘境棋友",735,494,"m"],
   ["mzKifu",445,580,860,712,"棋譜",540,668,"m"],["mzXh",457,15,589,422,"消寒圖",523,64,"m"],["mzYu",610,37,896,247,"輿圖",790,96,"m"],["mzRank",637,286,870,370,"官階",753,328,"m"],
   ["mzSeal",95,800,364,875,"千秋印譜",232,798,"a"],["mzXp",367,800,434,874,"修為",390,880,"b"],["mzLetter",444,806,512,874,"園子棋友",478,798,"a"],["mzCodex",512,780,618,874,"千秋大百科",555,880,"b"],
   ["mzJar",618,790,679,866,"棋罐",648,792,"a"],["mzBox",680,815,738,866,"提示棋",690,880,"b"],["mzHist",745,885,862,1010,"棋史卡",725,1045,"m"]];   /* hspx 11/10「排版怪怪的」：棋譜標籤移到左邊那疊藍書上（原本在棋罐正上方疊成一串）、提示棋往左讓開筆筒 */   /* 棋史卡的標籤放在畫缸左邊：右下角是竹籤筒，標籤放在畫缸上會被蓋住 */
@@ -58,6 +58,11 @@ const MZ_L={W:2560,H:1600,
   plum:[1183,218,1370,768],yu:[1638,128,2386,512],smoke:[468,384],smokeH:107,dot:[1434,968]};
 if(typeof SCW!=="undefined"){const e={ready:true,f:"studymap/study_day_classic_l1610",w:2560,h:1600,safe:{l:.12,r:.12,t:.05,b:.10},fx:{mz:MZ_L}};
   SCW["studymap/study_day_classic"]=e;SCW["studymap/study_day"]=Object.assign({},e,{f:"studymap/study_day_l1610"})}
+/* W262：書齋出口直式圖放牆外上方、橫式圖放回牆裡（說明見 mzMount 掛 07sw 的地方） */
+function mzExitPlace(W){if(!W||!W.isConnected)return;const pv=W.previousElementSibling,row0=pv&&pv.classList&&pv.classList.contains("mz-exrow")?pv:null;
+  const inW=W.querySelector(":scope>.ex-spot"),inR=row0&&row0.querySelector(".ex-spot");
+  if(!W.dataset.scw){if(!inW)return;if(inR){inW.remove();return}const row=row0||document.createElement("div");if(!row0){row.className="mz-exrow";W.before(row)}inW.classList.add("mz-exout");row.append(inW);return}
+  if(inR&&!inW){inR.classList.remove("mz-exout");W.append(inR);try{if(typeof exIn==="function")exIn(inR)}catch(e){}}else if(inR)inR.remove();if(row0&&!row0.children.length)row0.remove()}
 /* 點畫裡的東西看說明（07w6 sciPage）：亮格 12 件器物照格子順序（上排左到右、中排、下排） */
 const MZ_RELIC=[["青瓷玉壺春瓶","細頸、圓肚的青瓷瓶{{yuan:，宋元以來很常見的瓶形{{ming:，明代書齋常拿來插一兩枝花}}}}。"],["甜白瓷杯","{{ming:明代永樂年間景德鎮燒的白瓷，白得像糖霜一樣，所以叫「甜白」。}}{{<ming:這是一隻潔白的瓷杯，白得像一層糖霜，摸起來溫溫潤潤的。}}","{{ming:甜白}}{{<ming:白}}瓷杯"],
   ["仿古銅鼎","照商周青銅鼎的樣子鑄的小鼎。{{ming:明代文人喜歡收藏仿古的銅器，擺在架上賞玩。}}"],["玉璧","中間有圓孔的扁圓玉器，很早就有，古人當作禮器和佩玉；放在書齋裡是一件古玩。"],
@@ -74,7 +79,7 @@ const MZ_SCI=[{n:"明式亮格櫃",nd:"{{ming:明式}}亮格櫃",t:"上面開敞
 const mzDark=()=>{const t=store.get("pageTheme","auto"),h=new Date().getHours();return t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)||(typeof xqNight==="function"?xqNight():h>=19||h<5)};   /* 11/17 開發者選單「日夜全部照實際日落」：原本固定 19～5 點，改問 00-util xqNight（跟首頁同一個判斷）；深色主題照舊 */
 let MZ_FIG=null;   /* 舞台上 3D 角色（fig3d 回傳的 {B,r}），走路角色沒出現時揮手、歡呼用 */
 function mzCss(){if(document.getElementById("mzCss"))return;const s=document.createElement("style");s.id="mzCss";s.textContent=`
-.shp-page.mz-wall{position:relative;margin:10px 0 6px;border-radius:6px;user-select:none;-webkit-user-select:none}
+.mz-exrow{display:flex;justify-content:center;margin:10px 0 -2px}.mz-exrow>.shp-spot.ex-spot.mz-exout{position:relative!important;left:auto!important;top:auto!important;transform:none!important;max-width:92%}.shp-page.mz-wall{position:relative;margin:10px 0 6px;border-radius:6px;user-select:none;-webkit-user-select:none}
 .mz-wall>img{display:block;width:100%;height:auto}
 .mz-g{position:absolute;inset:0;pointer-events:none}
 .mz-ov{position:absolute;inset:0;pointer-events:none}.mz-ov .mz-hs{pointer-events:auto}
@@ -184,6 +189,10 @@ function mzWall(v){const pad=v.querySelector(".pad"),me2=pad&&pad.querySelector(
      直拿時 07fl 走回饋 885 那條、不會問 scwSync，轉向就在這裡自己問一次（橫轉直才換得回原圖） */
   if(typeof scwMount==="function"){try{scwMount(W,{key:scwKey(src),src0:src,ids:[],apply:()=>paint()});let t=0;
     const rs=()=>{clearTimeout(t);t=setTimeout(()=>{if(!W.isConnected){removeEventListener("resize",rs);return}try{mzScwSync(document.getElementById("view"),W)}catch(e){}},200)};addEventListener("resize",rs)}catch(e){}}
+  /* W262（11/30 iMac Claude 1，開發者選「出口移到牆外上方」）：直式圖時 07w9 的出口「回時光之苑」被 exInY 往上推到第一屏下緣，壓在亮格第 8 格上；
+     直式牆上沒有兩張圖（經典版、一般版）都不壓入口的空位，所以直式圖時把出口整顆搬到牆外上方一列（.mz-exrow），橫式圖（iPad 橫向）放回牆裡照 07w9 的 [50,87]。
+     07w9 之後可能又在牆裡補一顆：牆外已經有就把新的拿掉 */
+  try{mzExitPlace(W);const mo=new MutationObserver(()=>{if(!W.isConnected){mo.disconnect();return}mzExitPlace(W)});mo.observe(W,{childList:true,attributes:true,attributeFilter:["data-scw"]})}catch(e){}
   /* 走路角色（07w）：入口是 .mz-hs（id），收滿的那一類改成歡呼；座標是原圖的，用橫式圖時不掛 */
   if(MZ_WALK_ON&&!W.dataset.scw&&typeof shwMount==="function"&&typeof SHIP_WALK_ON!=="undefined"&&SHIP_WALK_ON){try{const HS={};for(const k in SHW_MZ.HS){HS[k]=SHW_MZ.HS[k].slice();if(full[k])HS[k][3]="cheer"}
     shwMount({v,cfg:Object.assign({},SHW_MZ,{HS}),root:W,frame:W,layer:W,before:W.querySelector(".mz-hs"),sel:".mz-hs",keyOf:b=>b.id,find:h=>W.querySelector("#"+h),mem:"study"})}catch(e){}}
