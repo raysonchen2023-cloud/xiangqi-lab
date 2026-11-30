@@ -564,13 +564,14 @@ function swiftDeep() {
   const vcBad = VCF.filter((f) => { const x = swiftDeep().find((y) => y.f === f); if (!x || x.link) return true; const n0 = bad.length, c = swiftCode(rd(path.join(HERE, f)), path.basename(f)); bad.length = n0; return sha(vcNorm(c)).slice(0, 16) !== VC_PIN });
   check(vcBad.length === 0, "兩份畫面檔的程式碼整份跟鎖住的一樣（註解、縮排、字串內容不算；W112 第十五輪：名額挪不動）" + (vcBad.length ? "：" + vcBad.join("、") + "。如果是刻意改畫面檔，要在計分規則 PR 裡一起更新 VC_PIN" : ""));
 }
-/* W114（#167，#150 第四輪複審）：issue 列的繞法 #312 之後只剩 XQFlag 成員遮蔽（func／var XQFlag）放行；同一類的 takeAnswer、handleWhoami、origin、verifySession 改壞也放行。
-   跟畫面檔一樣，兩份伺服器檔整份鎖雜湊：去註解、字串保留（埠號、路徑、網址都是字串）、每行去頭尾空白、空行不算。要改伺服器檔，就在計分規則 PR 裡一起更新 SRV_PIN。
+/* W114（#167，#150 第四輪複審）：issue 列的繞法 #312 之後，XQFlag 成員遮蔽（func／var XQFlag）、takeAnswer、handleWhoami、origin、verifySession 改壞仍放行；這支補這些。
+   還沒擋的（在別的檔遮蔽系統型別、宣告運算子多載等）併 W267 宣告白名單。
+   跟畫面檔一樣，兩份伺服器檔整份鎖雜湊：去註解、字串保留（埠號、路徑、網址都是字串）、每行去頭尾空白、空行不算（字串裡的空白照原樣算）。要改伺服器檔，就在計分規則 PR 裡一起更新 SRV_PIN。
    上面那些逐條檢查照留，用來說清楚改壞的是哪一種；另外 XQFlag 這個字只准出現在伺服器檔（擋檔案層的同名函式、變數） */
 {
   const SRV_PIN = "f0f38920d3f78bec", SF = ["native/ios/XQLoopbackServer.swift", "ios/App/App/XQLoopbackServer.swift"];
   /* 埠號那一個數字不算進雜湊：埠號另有「埠號還是 47821」管，W221 的既有測試靠它驗原地金絲雀 */
-  const norm = (c) => c.replace(/(static let port: UInt16 = )\d+/, "$1PORT").split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n");
+  const norm = (c) => c.replace(/(static let port: UInt16 = )\d+/, "$1PORT").split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
   const sBad = SF.filter((f) => { const x = swiftDeep().find((y) => y.f === f); return !x || x.link || sha(norm(x.c)).slice(0, 16) !== SRV_PIN });
   check(sBad.length === 0, "兩份伺服器檔整份跟鎖住的一樣（註解、縮排不算；W114）" + (sBad.length ? "：" + sBad.join("、") + "。如果是刻意改伺服器檔，要在計分規則 PR 裡一起更新 SRV_PIN" : ""));
   const fl = swiftDeep().filter((x) => !SF.includes(x.f) && /\bXQFlag\b/.test(x.c)).map((x) => x.f);
