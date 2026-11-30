@@ -191,8 +191,34 @@ for (const [sig, h] of Object.entries(PINS)) {
   if (pinOf(sig) !== h) pinBad.push(n + "（內容改過了）");
 }
 const swiftAll = [SRC, APP].flatMap((d) => fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith(".swift")).map((f) => ({ f: path.relative(HERE, path.join(d, f)), c: swiftCode(rd(path.join(d, f)), f) })) : []);
-const extAt = swiftAll.filter((x) => /\bextension\s+XQLoopbackServer\b/.test(x.c)).map((x) => x.f);
+const extAt = swiftDeep().filter((x) => /\bextension\s+XQLoopbackServer\b/.test(x.c.replace(/\bextension\s+XQLoopbackServer\s*\{\s*\}/g, ""))).map((x) => x.f);   /* W112 #312 第四輪審查：只看第一層時，深層檔（例如 native/ios-widget）可以用 extension 的成員型別 XQFlag 蓋掉檔案層那個，verifyNow 就恆真；改成往下掃到底 */
 if (extAt.length) pinBad.push("extension XQLoopbackServer（" + extAt.join("、") + "）");
+/* W112 #312 第五輪審查（iMac Claude 2，新代理人）：extension 的型別路徑或 where 子句裡有 XQLoopbackServer 也算（帶模組名的 App.XQLoopbackServer.Outcome、
+   extension Equatable where Self == XQLoopbackServer.Outcome 都能換掉 Outcome 的 ==）；只有「extension XQLoopbackServer {}」空的放行 */
+const extHdr = swiftDeep().flatMap((x) => { const r = []; for (const m of x.c.matchAll(/\bextension\b([^{]*)\{/g)) { if (!/XQLoopbackServer/.test(m[1])) continue; if (m[1].trim() === "XQLoopbackServer") continue;   /* 單純的 extension XQLoopbackServer 交給上面的 extAt（只放行空的），這裡只管型別路徑、where */ r.push(x.f) } return r });
+if (extHdr.length) pinBad.push("extension 的型別或 where 提到 XQLoopbackServer（" + [...new Set(extHdr)].join("、") + "）");
+/* W112 #312 第五輪：① Swift 一律不准用 @_ 開頭的非公開屬性（@_implements 可以把 == 換成恆真，現在專案裡 0 處）；
+   ② Outcome 鎖住：宣告只能是「enum Outcome {」（不能加 Int 之類的原始型別，Outcome(rawValue: 0) 就不用寫 .verified）、本體雜湊鎖住，
+      專案裡不准自己宣告 init(rawValue:)；establish(completion:) 本體也鎖住。其餘繞法（typealias 再 extension 等）統一放 W263 改白名單或語法樹 */
+/* W112 #312 第六輪審查（iMac Claude 2，新代理人，swiftc 實測）：typealias XQO = XQLoopbackServer.Outcome 再寫 extension XQO: Strideable，
+   協定的預設 == 讓每個 case 都相等，不必自訂 == 也不必提 XQLoopbackServer。typealias 的右邊一律不准提到 XQLoopbackServer（現在專案裡 0 處）。
+   根本解（handle 改 if case .verified／switch，不再靠 ==）要動到既有壞樣本 vbMissing 寫死的原文，照 guard-base 拆成依序合併的 PR，放 W263 */
+const taBad = swiftDeep().filter((x) => /\btypealias\s+\w+\s*(<[^>]*>)?\s*=[^\n;]*\bXQLoopbackServer\b/.test(x.c)).map((x) => x.f);
+check(taBad.length === 0, "typealias 不准指到 XQLoopbackServer 或它裡面的型別（W112 第六輪：換個名字再 extension 加協定，用預設 == 換掉 Outcome 的比較）" + (taBad.length ? "：" + taBad.join("、") : ""));
+/* W112 #312 第七輪審查（iMac Claude 2，新代理人）：typealias 換行寫、巢狀泛型 <T: Sequence<Int>> 都躲得過單行正規式。不再補正規式，改數次數：
+   去掉註解後，「XQLoopbackServer.Outcome」（點前後可以有空白、換行）只准出現在兩份畫面檔各 3 次（handle 的參數、case error、texts(for:)），其他 Swift 一律 0 次。
+   要命名 Outcome 只能經過這個寫法（extension 本身、typealias XQLoopbackServer 再接 .Outcome 都另外有檢查），所以換行、巢狀、串接都躲不掉 */
+const OC_WANT = { "native/ios/XQBridgeViewController.swift": 3, "ios/App/App/XQBridgeViewController.swift": 3 };
+const ocCount = swiftDeep().map((x) => ({ f: x.f, n: (x.c.match(/\bXQLoopbackServer\s*\.\s*Outcome\b/g) || []).length })).filter((x) => x.n !== (OC_WANT[x.f] || 0));
+const ocMissing = Object.keys(OC_WANT).filter((k) => !swiftDeep().some((x) => x.f === k));
+check(ocCount.length === 0 && ocMissing.length === 0, "XQLoopbackServer.Outcome 只出現在兩份畫面檔各 3 次（W112 第七輪：換個名字再加協定，用預設 == 換掉比較）" + (ocCount.length || ocMissing.length ? "：" + ocCount.map((x) => x.f + " " + x.n + " 次").concat(ocMissing.map((k) => k + " 找不到")).join("、") : ""));
+const atU = swiftDeep().filter((x) => /@\s*_[A-Za-z]/.test(x.c)).map((x) => x.f);   /* 第六輪：「@ _implements」（@ 後面空白）Swift 5 只出警告照樣編得過 */
+check(atU.length === 0, "Swift 不准用 @_ 開頭的非公開屬性（@_implements 等可以換掉 ==；W112 第五輪）" + (atU.length ? "：" + atU.join("、") : ""));
+const OC_PIN = "b5cb19c8435d1144", EST_PIN = "7cfdb2b86ec02fc6", EST_SIG = "func establish(completion: @escaping (Outcome) -> Void)";
+const ocHdr = srvCode.match(/\benum\s+Outcome\b[^{]*\{/g) || [], rawInit = swiftDeep().filter((x) => /\binit\b[^(]*\(\s*rawValue\b/.test(x.c)).map((x) => x.f);
+check(ocHdr.length === 1 && /^enum\s+Outcome\s*\{$/.test(ocHdr[0]) && count(srvNC, "enum Outcome") === 1 && pinOf("enum Outcome") === OC_PIN
+  && count(srvNC, EST_SIG) === 1 && count(srvCode, EST_SIG) === 1 && pinOf(EST_SIG) === EST_PIN && rawInit.length === 0,
+  "Outcome 是鎖住的四種、沒有原始型別和 init(rawValue:)，establish 本體跟鎖住的一樣（W112 第五輪）" + (rawInit.length ? "：init(rawValue:) 在 " + rawInit.join("、") : ""));
 /* #144 第二輪審查（Windows Claude 1，新代理人）：斷詞跟 Swift 對字串邊界的認定只要差一點（例如同一行收尾的 #"""x"#、反引號 `false`）就能騙過鎖。
    這些寫法專案現在都用不到，所以「看不懂就拒絕」：多行字串 """、反引號、#/ 正規式、原始字串開頭（前面不是引號的 #"；"#" 這種字元常值不算，
    引號緊接原始字串如 "x"#"y"# 本身編不過）一律算錯。
@@ -207,13 +233,20 @@ if (extAt.length) pinBad.push("extension XQLoopbackServer（" + extAt.join("、"
   /* #150 第三輪複審：U+FEFF 這類看不見的格式字元，pinOf 的 \s 會把它去掉，Swift 卻把它當識別字的一部分（pass<FEFF>ed 跟 passed 是兩個名字，雜湊卻一樣）；
      零寬字元、軟連字號同理。跟特殊換行字元一起，整份原文直接拒絕（不改雜湊算法，PINS 不用重算） */
   const ODD_NL = /[\u2028\u2029\u0085\u000B\u000C\uFEFF\u200B-\u200F\u2060-\u2064\u00AD\u0000-\u0008\u000E-\u001F\u007F\u202A-\u202E\u2066-\u206F]/;   /* 第五輪：雙向控制字元（U+202A～202E、U+2066～206F）也一律不行 */   /* 第四輪複審順手建議：NUL 和其他 C0 控制字元（tab、換行、CR 以外）也一律不行；單獨的 CR 已被 rd() 換成換行 */   /* 第七輪審查：U+2028 這類字元 JS 跟 Swift 對「一行」的認定不同，一律不行；第八輪建議：整份原文直接檢查，不經過豁免（單獨的 \r 已被 rd() 換成換行，不用列） */
-  for (const f of [...swWalk(SRC), ...swWalk(APP)]) {
+  /* W112 #312 第四輪審查：原本只掃 native/ios、ios/App/App，深層檔（例如 ios/App/XQTodayWidget/）用 #if compiler(<1) 加 \('/*') 就能把後面的 == 藏起來。
+     改成：先照原本那行收 native/ios、ios/App/App（子條件改壞清單逐字鎖著這行），再把整個 ios/、native/ 往下掃到底、前面沒收到的補進來（跟 swiftDeep 同範圍） */
+  const oddFiles = [];
+  for (const f of [...swWalk(SRC), ...swWalk(APP)]) oddFiles.push(f);
+  const oddFirst = new Set([...swWalk(SRC), ...swWalk(APP)]);
+  for (const f of [...swWalk(path.join(HERE, "ios")), ...swWalk(path.join(HERE, "native"))]) if (!oddFirst.has(f) && !path.relative(HERE, f).split(path.sep).includes(".build")) oddFiles.push(f);   /* 第十三輪：跟 swiftDeep 一樣略過 .build（例如 CapApp-SPM/.build）；swWalk 那行被子條件改壞清單逐字鎖著，所以寫在這裡 */
+  for (const f of oddFiles) {
     const raw = rd(f), code = raw.split("\n").filter((l) => !(/^\s*\/\//.test(l) && !l.includes("*/"))).join("\n");   /* #144 第六輪審查：在 /＊ … ＊/ 裡、以 // 開頭又含 ＊/ 的行，＊/ 後面是真程式，不能豁免；第七輪：用 includes 不用正規式的「.」（「.」不比對 U+2028／U+2029） */
     const odd = ODD.filter(([re]) => re.test(code)).map(([, n]) => n);
     /* #150 複審（iMac Claude 2，新代理人）：上一版只在行首找 #if、條件裡從 ／＊ 砍到行尾，兩種都繞得過（「#if DEBUG ／＊ x ＊／ && compiler(>=99)」、行中間的「／＊ ＊／ #if compiler(>=99)」）。
        改成：原文任何位置的 #if／#elseif 都抓，條件裡有 ／＊ 一律拒絕；斷詞後的程式碼（註解、字串都拿掉了）再找一次 #if，條件要在白名單裡 */
     for (const m of code.matchAll(/#(?:if|elseif)\b([^\n]*)/g)) { if (m[1].includes("/*")) { odd.push("條件編譯的條件裡有區塊註解"); break } const cond = m[1].replace(/\/\/.*$/, "").trim(); if (!IF_OK.test(cond)) { odd.push("條件編譯 #if " + cond); break } }
-    const n0 = bad.length, tok = swiftCode(raw, path.basename(f)); bad.length = n0;   /* 只拿斷詞結果，錯誤由 swiftAll 那邊回報，這裡不重複 */
+    const n0 = bad.length, tok = swiftCode(raw, path.basename(f)), tokErr = bad.slice(n0); bad.length = n0;   /* 只拿斷詞結果，第一層的錯誤由 swiftAll 那邊回報，這裡不重複 */
+    if (tokErr.length && path.dirname(f) !== SRC && path.dirname(f) !== APP) odd.push("斷詞出錯（" + tokErr[0].replace(/^[^：]*：?/, "").slice(0, 40) + "）");   /* W112 #312 第四輪審查：深層檔沒有別處回報斷詞錯誤（swiftDeep 用 keep 模式不回報），看不懂就整份判失敗 */
     for (const m of tok.matchAll(/#(?:if|elseif)\b([^\n]*)/g)) { const cond = m[1].trim(); if (!IF_OK.test(cond)) { odd.push("條件編譯 #if " + cond + "（斷詞後）"); break } }
     /* #150 複審：Swift 沒有字元常值，單引號不會出現在程式碼裡；但在不成立的 #if 分支裡，Swift 把字串內插裡的 ' 當成成對的引號，斷詞卻當普通字元，兩邊對字串邊界的認定不同。斷詞後還看得到 ' 就拒絕 */
     if (tok.includes("'")) odd.push("單引號（斷詞後的程式碼裡）");
@@ -323,6 +356,11 @@ function pbxParse(src) {
 for (const [n, re] of [["verifyNow", /\bfunc\s+verifyNow\b/g], ["issueChallenge", /\bfunc\s+issueChallenge\b/g], ["randomHex", /\bfunc\s+randomHex\b/g]]) if ((srvCode.match(re) || []).length !== 1) pinBad.push(n + "（宣告不只一次）");
 const flagDecl = swiftAll.filter((x) => x.f.startsWith("native")).reduce((t, x) => t + (x.c.match(/\b(class|struct|enum|actor|protocol|typealias)\s+XQFlag\b/g) || []).length, 0);
 if (flagDecl !== 1) pinBad.push("XQFlag（整個專案要剛好宣告一次，現在 " + flagDecl + " 次）");
+/* W112 #312 第四輪審查：上面只數 native/ios 第一層，深層檔（native/ios-widget、ios/App/XQTodayWidget/…）的 extension 成員型別、typealias XQFlag 數不到。
+   另外往下掃到底：上面數過的 native/ios 第一層、以及跟它逐字一樣的 ios/App/App/XQLoopbackServer.swift 以外，任何檔都不准宣告 XQFlag（含 associatedtype） */
+const flagN = (x) => (x.c.match(/\b(class|struct|enum|actor|protocol|typealias|associatedtype)\s+XQFlag\b/g) || []).length;
+const flagDeep = swiftDeep().filter((x) => !/^native\/ios\/[^/]+$/.test(x.f) && x.f !== "ios/App/App/XQLoopbackServer.swift" && flagN(x) > 0).map((x) => x.f);
+if (flagDeep.length) pinBad.push("XQFlag（XQLoopbackServer.swift 以外不准宣告：" + flagDeep.join("、") + "）");
 check(pinBad.length === 0, "verifyNow 真的去問 whoami、比對這題的答案才回通過（verifyNow、issueChallenge、randomHex、XQFlag 跟鎖住的版本一樣）" + (pinBad.length ? "：" + pinBad.join("、") + "。如果是刻意改這四段，要在計分規則 PR 裡一起更新 check-native.js 的 PINS" : ""));
 const sl = body(srvCode, "private func startListening(") || "";
 check(/if exact == \.inUse \{\s*return \.inUse\s*\}/.test(sl), "位址被占用時不改綁萬用位址");
@@ -343,6 +381,223 @@ const hd = body(vcCode, "private func handle(") || "";
 const vb = body(hd, "if outcome == .verified") || "";
 check(count(vcCode, "loadVerifiedPage()") === 2 && vb.includes("loadVerifiedPage()"), "只有驗證通過（outcome == .verified）才呼叫 loadVerifiedPage");
 check(count(vcCode, "phase = .running") === 1 && vb.includes("phase = .running"), "只有驗證通過才進 running");
+/* W112（#160，#150 複審找到，main 既有）：上面只看 handle 裡面，擋不住在 viewDidLoad（或 #if DEBUG／#else 的另一邊）直接叫 handle(.verified)，正式版等於不驗證就載網頁。
+   改成在斷詞後的畫面程式碼裡把兩樣東西的位置寫死：
+   ① verified 這個字只准出現在 handle 的 if outcome == .verified、錯誤畫面文字 switch 的 case .failed, .verified: 各一次（拿掉這兩處後不准再有，擋 handle(.verified)、XQLoopbackServer.Outcome.verified、先存進變數再傳）；
+   ② handle 這個名字只准出現兩次：宣告 func handle( 和 runCheck 裡 establish 回呼的 self.handle(outcome)（擋另外呼叫、當參數傳出去）；
+   ③ runCheck 的 establish 回呼參數叫 outcome，回呼裡面沒有再宣告、指定或用 case 重新綁定 outcome（擋把 outcome 換成別的值再傳） */
+{
+  const rc = body(vcCode, "private func runCheck()") || "";
+  const vRest = vcCode.replace("if outcome == .verified", "").replace("case .failed, .verified:", "");
+  const hN = (vcCode.match(/\bhandle\b/g) || []).length;
+  const oDecl = /\b(?:let|var)\s+outcome\b|\boutcome\s*=(?!=)|\boutcome\s*:|\bcase\b/.test(rc.replace(/^[\s\S]*?\boutcome\s+in\b/, ""));   /* 只看 runCheck 回呼裡面：不准再宣告、指定 outcome，也不准用 case 重新綁定 */
+  check(count(vcCode, "if outcome == .verified") === 1 && !/\bverified\b/.test(vRest), "畫面只在 handle 的 if outcome == .verified 判斷驗證結果，沒有別的地方寫 .verified（W112：擋直接 handle(.verified)）");
+  check(hN === 2 && count(vcCode, "func handle(") === 1 && count(vcCode, "self.handle(outcome)") === 1 && /\bestablish\s*\{\s*\[weak self\]\s*outcome\s+in\b[\s\S]*self\.handle\(outcome\)/.test(rc) && !oDecl,
+    "handle 只由 runCheck 收到 establish 的結果時呼叫一次（self.handle(outcome)），outcome 沒有被換掉（W112）");
+}
+/* W112 #312 第三輪：ios/、native/ 底下往下掃到底的全部 Swift（不含 node_modules、Pods、build、DerivedData），檢查碼（去掉註解、字串內容保留）；符號連結的 Swift 一律記成違規 */
+var SWIFT_DEEP = null;   /* W112 #312 第四輪：前面的 extAt、ODD 也會叫 swiftDeep()，用 var 免得在這行之前叫到時出錯 */
+function swiftDeep() {
+  if (SWIFT_DEEP) return SWIFT_DEEP;
+  const out = [];
+  const walk = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name), rel = path.relative(HERE, q).split(path.sep).join("/");
+    if (e.isSymbolicLink()) { if (/\.swift$/i.test(e.name)) out.push({ f: rel, c: "", link: true }); continue }
+    if (e.isDirectory()) { if (!/^(node_modules|Pods|build|DerivedData|\.build)$/.test(e.name)) walk(q) } else if (/\.swift$/i.test(e.name)) out.push({ f: rel, c: swiftCode(rd(q), rel, true) }) } };
+  walk(path.join(HERE, "ios")); walk(path.join(HERE, "native"));
+  return (SWIFT_DEEP = out);
+}
+/* W112 #312 第一輪審查（iMac Claude 2 另開的新代理人找到，三種都重現過）：上面兩條還擋不住
+   ① for outcome in [壞值] { self.handle(outcome) }、② [壞值].forEach { outcome in self.handle(outcome) }（迴圈、閉包參數遮蔽 outcome）、
+   ③ 畫面自己宣告 func establish，再用 unsafeBitCast(0) 當 .verified；另外 main 原本就有的 ④ phase  =  .running 加 let go = loadVerifiedPage; go()，不經過 handle 就載入。
+   改成：runCheck 整段逐字（空白統一）寫死；handle 整段鎖雜湊（改 handle 就要一起改這裡，走計分規則 PR）；畫面檔不准自己宣告驗證函式、不准不安全轉型；
+   loadVerifiedPage、loadWebView 只准直接呼叫、不准當成值，loadVerifiedPage() 只在 handle 裡呼叫一次 */
+/* W112 #312 第八輪審查（Windows Claude 1 代審，新代理人；開發者選「這支一起修」）：同一個後果「不驗證就載入網頁」還有 4 種一行寫法躲得過，
+   swiftc 實測過（迷你模型實跑＋iOS SDK 型別檢查＋macOS WKWebView 實跑）：
+   ① 別的函式呼叫 super.viewDidLoad()（Capacitor 的 viewDidLoad 就是 super＋loadWebView）；② webView?.load(r) 參數不叫 req；
+   ③ evaluateJavaScript("location.href=…") 叫 WebView 自己導覽到 47821；④ 別的 Swift 檔（例如 SceneDelegate）轉型後呼叫 loadWebView()（它是 public final）。
+   改成「整個 Swift 範圍計次＋位置白名單」（swiftDeep：去掉註解、字串保留）：
+   - super.viewDidLoad 全部 0 次；
+   - loadWebView 只准在兩份畫面檔的 loadVerifiedPage 本體各 1 次，loadHTMLString 只准在 unloadPage 本體各 1 次，
+     evaluateJavaScript 只准在 rememberLanguage 本體各 1 次，其他 Swift 一律 0 次；三個本體都鎖雜湊（第九輪起才真的連字串一起鎖，見下）；
+   - 其他會載入網頁、執行 JS 的 API（callAsyncJavaScript、WKUserScript、addUserScript、loadSimulatedRequest、loadFileRequest、loadFileURL、loadData、setServerBasePath）全部 0 次；
+   - 「load(」扣掉 func load( 宣告以後，只准是 XQTodayStore.load(at:)（桌面小工具讀資料，不是網頁） */
+{
+  const VCF = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"];
+  const deep = swiftDeep(), bad = [], cnt = (c, re) => (c.match(re) || []).length;
+  const ALLOW = [
+    { nm: "super.viewDidLoad", re: /\bsuper\s*\.\s*viewDidLoad\b/g, sig: null },
+    { nm: "loadWebView", re: /\bloadWebView\b/g, sig: "private func loadVerifiedPage()" },
+    { nm: "loadHTMLString", re: /\bloadHTMLString\b/g, sig: "private func unloadPage()" },
+    { nm: "evaluateJavaScript", re: /\bevaluateJavaScript\b/g, sig: "private func rememberLanguage()" },
+    { nm: "其他載入／JS API", re: /\b(callAsyncJavaScript|WKUserScript|addUserScript|loadSimulatedRequest|loadFileRequest|loadFileURL|loadData|setServerBasePath)\b/g, sig: null },
+  ];
+  for (const x of deep) {
+    const vc = VCF.includes(x.f);
+    for (const a of ALLOW) {
+      const all = cnt(x.c, a.re), want = vc && a.sig ? 1 : 0;
+      if (all !== want) { bad.push(x.f + "：" + a.nm + " " + all + " 次（要 " + want + "）"); continue }
+      if (want) { const b = body(x.c, a.sig); if (b == null || count(x.c, a.sig) !== 1 || cnt(b, a.re) !== 1) bad.push(x.f + "：" + a.nm + " 不在 " + a.sig.replace("private func ", "") + " 裡") }
+    }
+    const calls = cnt(x.c, /(?<![A-Za-z0-9_])load\s*[?!]*\s*\(/g) - cnt(x.c, /\bfunc\s+load\s*\(/g), store = cnt(x.c, /\bXQTodayStore\s*\.\s*load\s*\(\s*at\s*:/g);
+    /* W112 第十三輪審查：原本抓不到 load?(…)、load!(…)（AnyObject 的可選方法），texts 的 1 個 load 名額改掉英文字串就能拿來真的載入網頁。
+       正規式認 ?、!；另外畫面檔用「字串已清空」的程式碼再數一次，load 必須 0 次，名額只能落在字串裡（字串內插 \(…) 裡的程式仍算程式，清空後看得到） */
+    if (vc) { const n = cnt(swiftCode(rd(path.join(HERE, x.f)), path.basename(x.f)), /\bload\b/g); if (n) bad.push(x.f + "：程式碼裡有 load " + n + " 次（畫面檔只准出現在英文說明的字串裡）") }
+    if (calls !== store) bad.push(x.f + "：load( 呼叫 " + calls + " 次，只准 XQTodayStore.load(at:)（" + store + " 次）");
+  }
+  for (const f of VCF) if (!deep.some((x) => x.f === f)) bad.push(f + " 找不到");
+  /* 三個本體鎖雜湊：改了要在計分規則 PR 裡一起更新（JS 字串裡塞 location 也算改） */
+  /* W112 #312 第九輪審查 ①：原本用 vcCode（字串內容已清空）算雜湊，JS 字串裡塞 meta refresh、location.href 都改不到雜湊——
+     改用 swiftCode(vc, …, true)（保留字串內容）取本體再算，PINS 照新算法重算 */
+  const vcKeep = swiftCode(vc, "XQBridgeViewController.swift", true);
+  const BODY_PINS = { "private func loadVerifiedPage()": "a08fa4798b854480", "private func unloadPage()": "948fc8361403d6f7", "private func rememberLanguage()": "e611a12dd639227e" };
+  const bpin = (sig) => { const b = body(vcKeep, sig); return b == null ? null : sha(b.replace(/\s+/g, "")).slice(0, 16) };
+  for (const [sig, h] of Object.entries(BODY_PINS)) if (count(vcKeep, sig) !== 1 || bpin(sig) !== h) bad.push(sig.replace("private func ", "") + " 本體跟鎖住的不一樣（字串內容也算）");
+  check(bad.length === 0, "網頁只從 loadVerifiedPage 載入：super.viewDidLoad、loadWebView、load(、loadHTMLString、evaluateJavaScript 照位置白名單（W112 第八輪）" + (bad.length ? "：" + bad.slice(0, 4).join("、") : ""));
+}
+/* W112 #312 第九輪審查（Windows Claude 1 代審，新代理人）：同一個後果還有 Capacitor bridge?.eval(js:)、triggerJSEvent／triggerWindowJSEvent／
+   triggerDocumentJSEvent、evalWithPlugin（都呼叫 webView.evaluateJavaScript，Capacitor 8.6.2 原始碼）、方法參照（let f = wv.load; f(req)）、
+   perform(Selector(("loadRequest:")))、goBack／goForward／go(to:)／reload。③④ 在 macOS 真 WKWebView 實跑過：從離線頁直接載入 47821 的真網頁；
+   ⑤ 在那個模型裡上一頁清單是空的沒重現，但同一類照擋。開發者選「這支一起修，改白名單」：不再一條條列 API——
+   「危險字」清單（會碰 WebView、Capacitor bridge、載入、執行 JS、ObjC 反射的字，連字串內容一起算，擋 NSClassFromString("WKWebView") 這種）：
+   - 兩份畫面檔：每個危險字准在哪個函式本體、幾次，寫死（WD_VC）；檔裡總次數要等於白名單加起來，所以方法參照、別的函式、新寫法都過不了；
+     capacitorDidLoad 本體也鎖雜湊（字串內容也算）；texts(for:) 只准那 1 個 load（英文說明的字串）；
+   - 畫面檔以外：bridge 只准 XQWidgetDataPlugin 的 bridge?.config.appLocation、XQGameCenterPlugin 的 bridge?.viewController 各 1 次（外掛讀設定、找畫面，
+     不碰網頁）；load 只准「func load(」宣告和「XQTodayStore.load(at:」；其他危險字一律 0 次 */
+{
+  const VCF = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"];
+  const DW = /\b(webView|WKWebView|WKUserScript|addUserScript|bridge|getWebView|load|loadWebView|loadHTMLString|loadFileURL|loadData|loadRequest|loadSimulatedRequest|loadFileRequest|evaluateJavaScript|callAsyncJavaScript|reload|reloadFromOrigin|goBack|goForward|go|eval|evalWithPlugin|triggerJSEvent|triggerWindowJSEvent|triggerDocumentJSEvent|perform|performSelector|Selector|selector|NSSelectorFromString|sendAction|sendActions|addTarget|action|NSInvocation|instanceMethod|NSExpression|NSPredicate|sel_registerName|sel_getUid|objc_getClass|objc_lookUpClass|class_copyMethodList|method_invoke|detachNewThreadSelector|dictionaryWithValues|setValuesForKeys|evaluate|expressionValue|filtered|NSComparisonPredicate|NSCompoundPredicate|NSClassFromString|objc_msgSend|class_getInstanceMethod|class_getMethodImplementation|method_getImplementation|dlsym|setServerBasePath)\b/g;
+  const TX = "static func texts(for outcome: XQLoopbackServer.Outcome, english: Bool) -> (title: String, body: String)";
+  const SC = "private func showCover(_ mode: XQStartupCoverView.Mode)";
+  const WD_VC = {
+    webView: { "private func loadVerifiedPage()": 1, "private func unloadPage()": 1, "private func rememberLanguage()": 1 },
+    loadWebView: { "private func loadVerifiedPage()": 1 }, loadHTMLString: { "private func unloadPage()": 1 }, evaluateJavaScript: { "private func rememberLanguage()": 1 },
+    bridge: { "override func capacitorDidLoad()": 2 }, NSClassFromString: { "override func capacitorDidLoad()": 2 },
+    load: { [TX]: 1 },   /* 英文說明「will not load until」，在字串裡 */
+    /* W112 第十輪（Windows Claude 1 審查）：用名字送訊息的 API（sendAction、Timer／addTarget 的 selector、target:action:）也能叫到 loadRequest:，
+       一律算危險字；畫面檔只准重試鈕那一處 addTarget(self, action: #selector(retryTapped), for: .touchUpInside) */
+    addTarget: { [SC]: 1 }, action: { [SC]: 1 }, selector: { [SC]: 1 },
+  };
+  /* W112 第十四輪審查：showCover 的 addTarget／action／selector 名額可以改成 addTarget(self.view, action: .init("g" + "oBack"))，按重試就回到沒驗證的頁面——本體也鎖雜湊（字串內容也算） */
+  const PIN2 = { "override func capacitorDidLoad()": "109a18ee92e3ce44", [SC]: "9d6cbd79a2806796" };
+  const tally = (c) => { const m = {}; for (const k of c.matchAll(DW)) m[k[1]] = (m[k[1]] || 0) + 1; return m };
+  const bad = [];
+  for (const x of swiftDeep()) {
+    const t = tally(x.c);
+    if (VCF.includes(x.f)) {
+      for (const w of new Set([...Object.keys(t), ...Object.keys(WD_VC)])) {
+        const allow = WD_VC[w] || {}, want = Object.values(allow).reduce((a, b) => a + b, 0);
+        if ((t[w] || 0) !== want) { bad.push(x.f + "：" + w + " " + (t[w] || 0) + " 次（白名單 " + want + "）"); continue }
+        for (const [sig, nn] of Object.entries(allow)) { const b = body(x.c, sig); if (b == null || count(x.c, sig) !== 1 || (tally(b)[w] || 0) !== nn) bad.push(x.f + "：" + w + " 不在 " + sig.replace(/^(private |override |static )*func /, "").split("(")[0] + " 裡") }
+      }
+      for (const [sig, h] of Object.entries(PIN2)) { const b = body(x.c, sig); if (count(x.c, sig) !== 1 || b == null || sha(b.replace(/\s+/g, "")).slice(0, 16) !== h) bad.push(x.f + "：" + sig.replace(/^(override )?func /, "") + " 本體跟鎖住的不一樣") }
+    } else {
+      for (const [w, nn] of Object.entries(t)) {
+        if (w === "bridge") {
+          /* 兩支外掛平時在 native/ios，install-native --gc-widget 會複製一份到 ios/App/App；兩個位置都認 */
+          const gm = /^(?:native\/ios|ios\/App\/App)\/(XQWidgetDataPlugin|XQGameCenterPlugin)\.swift$/.exec(x.f);
+          const ok = gm && { XQWidgetDataPlugin: /\bbridge\?\.config\.appLocation\b/g, XQGameCenterPlugin: /\bbridge\?\.viewController\b/g }[gm[1]];
+          if (!ok || nn !== 1 || (x.c.match(ok) || []).length !== 1) bad.push(x.f + "：bridge " + nn + " 次（外掛只准讀 bridge?.config.appLocation／bridge?.viewController 各 1 次）");
+        } else if (w === "load") {
+          const okN = (x.c.match(/\bfunc\s+load\s*\(/g) || []).length + (x.c.match(/\bXQTodayStore\s*\.\s*load\s*\(\s*at\s*:/g) || []).length;
+          if (nn !== okN) bad.push(x.f + "：load " + nn + " 次，只准 func load( 宣告和 XQTodayStore.load(at:)（" + okN + " 次）");
+        } else bad.push(x.f + "：" + w + " " + nn + " 次（畫面檔以外不准）");
+      }
+    }
+  }
+  /* W112 第十輪（Windows Claude 1 審查）：危險字是比對原文，Swift 字串裡的 Unicode 跳脫（"\u{6C}oadRequest:"、原始字串的 \#u{…}）會讓字躲掉；
+     原生程式本來就沒用到，一律不准。KVC（value(forKey:)、setValue(_:forKey:)）可以用拼出來的字串拿到 webView，也不准 */
+  for (const x of swiftDeep()) {
+    /* W112 第十二輪：NSPredicate／NSExpression 可以用隱式成員 .init(format:) 不寫型別名稱，filter(using:) 就會執行裡面的 FUNCTION(…) */
+    if (/\.\s*init\s*\(\s*format\s*:|\bfilter\s*\(\s*using\s*:/.test(x.c)) bad.push(x.f + "：不准用 .init(format:)、filter(using:)（會執行 NSPredicate／NSExpression）");
+    if (/\\#*u\{/.test(x.c)) bad.push(x.f + "：字串不准用 \\u{…} 跳脫（會躲過危險字比對）");
+    if (/\b(?:value|setValue|mutableArrayValue|mutableSetValue|mutableOrderedSetValue)\s*\(\s*(?:[^()]*,\s*)?forKey(?:Path)?\s*:|\bsetValue\s*\(/.test(x.c)) bad.push(x.f + "：不准用 KVC（value(forKey:)／setValue(…)）");
+  }
+  check(bad.length === 0, "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單：畫面檔只在鎖住的本體、次數寫死，其他 Swift 不准（W112 第九輪）" + (bad.length ? "：" + bad.slice(0, 4).join("、") : ""));
+}
+{
+  const n = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
+  const RC_PIN = "if checking { return } checking = true XQLoopbackServer.shared.establish { [weak self] outcome in guard let self = self else { return } self.checking = false self.handle(outcome) }";
+  const HD_PIN = "bebb855c07f2d9f4";
+  const rcN = n(body(vcCode, "private func runCheck()")), hdN = n(body(vcCode, "private func handle(_ outcome: XQLoopbackServer.Outcome)"));
+  check(count(vcCode, "private func runCheck()") === 1 && rcN === RC_PIN,
+    "runCheck 整段就是：沒在檢查才呼叫 XQLoopbackServer.shared.establish，回呼把 outcome 原封不動交給 self.handle(outcome)（W112 審查：擋迴圈、閉包參數遮蔽、自訂 establish）");
+  check(count(vcCode, "private func handle(_ outcome: XQLoopbackServer.Outcome)") === 1 && crypto.createHash("sha256").update(hdN).digest("hex").slice(0, 16) === HD_PIN,
+    "handle 整段跟寫死的版本一樣（空白不算；W112 審查：改 handle 就要一起改這裡的雜湊）");
+  const decl = (vcCode.match(/\bfunc\s+(?:establish|establishNow|verifyNow|takeAnswer|handleWhoami|issueChallenge)\b/g) || []).length;
+  const unsafe = /\b(?:unsafeBitCast|unsafeDowncast|withUnsafe\w*|Unsafe\w*Pointer|UnsafeRaw\w*|Unmanaged)\b/.test(vcCode);
+  check(!decl && !unsafe, "畫面檔沒有自己宣告 establish、verifyNow 這類驗證函式，也沒有 unsafeBitCast、withUnsafe…、Unmanaged（W112 審查）");
+  const bare = (vcCode.replace(/\bfunc\s+loadVerifiedPage\b/g, "").match(/\b(?:loadVerifiedPage|loadWebView)\b(?!\s*\(\s*\))/g) || []).length;
+  const lvp = (vcCode.replace(/\bfunc\s+loadVerifiedPage\s*\(\s*\)/g, "").match(/\bloadVerifiedPage\s*\(\s*\)/g) || []).length;
+  check(!bare && lvp === 1 && /\bloadVerifiedPage\s*\(\s*\)/.test(hdN),
+    "loadVerifiedPage、loadWebView 只准直接呼叫、不准當成值傳；loadVerifiedPage() 只在 handle 裡呼叫一次（W112 審查：擋 let go = loadVerifiedPage; go()）");
+}
+/* W112 #312 複審（iMac Claude 2 另開的新代理人找到，重現過）：上面還擋不住
+   ① 任何一支原生 Swift 宣告全域 func ==（永遠回 true），handle 的 outcome == .verified 就失效；
+   ② class 裡 private typealias XQLoopbackServer = 假伺服器，runCheck 字面一樣但叫到的是假的，假的再用 memcpy 改寫結果；
+   ③ loadWebView () 括號前多空白，躲過上面 count(vcCode, "loadWebView()") 的逐字計次。
+   改成：原生 Swift（native/ios、ios/App/App）都不准自訂 ==、!=、~= 或宣告新運算子；XQLoopbackServer 這個名字只准由 XQLoopbackServer.swift 的 final class 宣告一次，
+   別處不准拿它當 typealias、型別、泛型參數、變數；不准 memcpy、memmove、withMemoryRebound 和上面列過的不安全轉型；loadWebView 的呼叫（括號前有沒有空白都算）只准一次、在 loadVerifiedPage 裡 */
+{
+  const n = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
+  const nat = swiftDeep();   /* 第三輪：ios/、native/ 底下往下掃到底的全部 Swift，不只兩個資料夾的第一層 */
+  const opBad = nat.filter((x) => /\bfunc\s*(?:==|!=|~=|===|!==)\s*[(<]|\boperator\s+(?:==|!=|~=)|\b(?:infix|prefix|postfix)\s+operator\b/.test(x.c)).map((x) => x.f);
+  check(opBad.length === 0, "原生程式沒有自訂 ==、!=、~= 或新運算子（W112 複審：自訂 == 會讓 outcome == .verified 失效）" + (opBad.length ? "：" + opBad.join("、") : ""));
+  const nameDecl = nat.reduce((t, x) => t + (x.c.match(/\b(?:class|struct|enum|actor|protocol|typealias|associatedtype|let|var|func|case)\s+XQLoopbackServer\b|<\s*XQLoopbackServer\b/g) || []).length, 0);
+  const realDecl = nat.filter((x) => /XQLoopbackServer\.swift$/.test(x.f)).every((x) => count(x.c, "final class XQLoopbackServer {") === 1);
+  const srvFiles = nat.filter((x) => /XQLoopbackServer\.swift$/.test(x.f)).length;
+  check(realDecl && nameDecl === srvFiles, "XQLoopbackServer 只由 XQLoopbackServer.swift 的 final class 宣告，別處沒有同名的 typealias、型別、參數或變數（W112 複審：擋換成假伺服器）");
+  const mem = nat.filter((x) => /\b(?:memcpy|memmove|memset|withMemoryRebound|unsafeBitCast|unsafeDowncast|withUnsafe\w*|Unsafe\w*Pointer|UnsafeRaw\w*|Unmanaged)\b/.test(x.c)).map((x) => x.f);
+  check(mem.length === 0, "原生程式沒有 memcpy、memmove、withMemoryRebound、unsafeBitCast 這類直接改記憶體或不安全轉型（W112 複審）" + (mem.length ? "：" + mem.join("、") : ""));
+  const lwv = (vcCode.match(/\bloadWebView\s*\(/g) || []).length, lvpB = body(vcCode, "private func loadVerifiedPage()") || "";
+  check(lwv === 1 && /\bloadWebView\s*\(\s*\)/.test(lvpB), "loadWebView 的呼叫（括號前有沒有空白都算）只有一次，就在 loadVerifiedPage 裡（W112 複審：擋 loadWebView () 躲逐字計次）");
+  const runN = (vcCode.match(/\bphase\s*=\s*\.running\b/g) || []).length;
+  check(runN === 1 && /\bphase = \.running\b/.test(n(body(vcCode, "private func handle(_ outcome: XQLoopbackServer.Outcome)"))), "phase 設成 .running（空白怎麼寫都算）只有一次，就在 handle 驗證通過那段（W112 複審 J：擋在別處自己設 running）");
+}
+/* W112 #312 第十五輪審查（Windows Claude 1，新代理人）：最近四輪的繞法都是把「准 N 次」的名額挪去同一份檔的別處用
+   （texts 的 load、showCover 的 addTarget、case error 的 XQLoopbackServer.Outcome…）。名額只數次數先天擋不住挪位置，
+   所以兩份畫面檔的程式碼整份鎖雜湊：去掉註解、字串內容清空（內插 \(…) 裡的程式仍算）、每行去頭尾空白、空行不算，程式碼改一個字都要在計分規則 PR 裡一起更新這個值。
+   字串內容不鎖在這裡：既有測試會改畫面文字；影響載入的字串已經由 loadVerifiedPage、unloadPage、rememberLanguage、capacitorDidLoad、showCover 的本體鎖（連字串）和危險字清單管
+   上面那些逐條檢查照留，用來說清楚改壞的是哪一種 */
+{
+  const VC_PIN = "cb635c47ebbc98d4", VCF = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"];
+  const vcNorm = (c) => c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n");
+  const vcBad = VCF.filter((f) => { const x = swiftDeep().find((y) => y.f === f); if (!x || x.link) return true; const n0 = bad.length, c = swiftCode(rd(path.join(HERE, f)), path.basename(f)); bad.length = n0; return sha(vcNorm(c)).slice(0, 16) !== VC_PIN });
+  check(vcBad.length === 0, "兩份畫面檔的程式碼整份跟鎖住的一樣（註解、縮排、字串內容不算；W112 第十五輪：名額挪不動）" + (vcBad.length ? "：" + vcBad.join("、") + "。如果是刻意改畫面檔，要在計分規則 PR 裡一起更新 VC_PIN" : ""));
+}
+/* W112 #312 第三輪複審（iMac Claude 2 另開的新代理人找到）：再補正規式擋不完，改成白名單——
+   ① 用 tuple 宣告同名屬性 private let (xqPad, XQLoopbackServer) = (…)，上面「只准宣告一次」那條認不出；
+   ② Swift 檔放在 ios/App/Eq.swift（或 native/ 底下別的地方）、用 pbxproj 登記，上面 swiftAll 只看兩個資料夾，看不到。
+   改成：(a) source/xiangqi-ios 底下 ios/、native/ 的 .swift 檔（不含 node_modules、Pods、build）只准是下面這份清單；
+         (b) pbxproj 裡每一個 Swift 檔的參照（檔名 .swift 或型別 sourcecode.swift）都只准是 App 群組裡的已知檔名，sourceTree 是 <group>、路徑不帶斜線；
+         (c) 所有已知 Swift 檔裡，XQLoopbackServer 這個字每次出現，只准是三種寫法：XQLoopbackServer.swift 裡的 final class XQLoopbackServer {、同一檔的 = XQLoopbackServer()，
+             或後面接 .shared、.Outcome、.port、.host、.whoamiPath、.randomHex。其他寫法（tuple、typealias、.self、參數、變數）一律不准。
+   要加新的 Swift 檔或新寫法，就要改這份清單，走計分規則 PR */
+{
+  const found = swiftDeep().map((x) => x.f);   /* (a) 多出來的 Swift 不禁止（建包專案本來就可能有，例如 BuildInfo.swift），但全部納入上面幾條和下面 (c) 的檢查 */
+  const links = swiftDeep().filter((x) => x.link).map((x) => x.f);
+  check(links.length === 0, "ios/、native/ 底下沒有符號連結的 Swift 檔（W112 第三輪：連結指到哪裡就檢查不到）" + (links.length ? "：" + links.join("、") : ""));
+  const PBX_OK = ["AppDelegate.swift", "SceneDelegate.swift", "XQBridgeViewController.swift", "XQLoopbackServer.swift", "XQSpeechPlugin.swift", "XQGameCenterPlugin.swift", "XQWidgetDataPlugin.swift", "XQTodayWidget.swift"];
+  const pbxQ = path.join(HERE, "ios", "App", "App.xcodeproj", "project.pbxproj"), pbxT = fs.existsSync(pbxQ) ? rd(pbxQ) : "";
+  const refs = (pbxT.match(/=\s*\{\s*isa\s*=\s*PBXFileReference;[^}]*\}/g) || []).filter((r) => /\.swift\b|sourcecode\.swift/i.test(r));
+  const refBad = refs.filter((r) => { const pth = (r.match(/\bpath\s*=\s*("?)([^";]+)\1\s*;/) || [])[2] || "", nm = (r.match(/\bname\s*=\s*("?)([^";]+)\1\s*;/) || [])[2];
+    return !PBX_OK.includes(pth) || (nm != null && nm !== pth) || !/sourceTree\s*=\s*"<group>"\s*;/.test(r) || /explicitFileType/.test(r) });
+  check(pbxT !== "" && refs.length > 0 && refBad.length === 0, "pbxproj 裡的 Swift 檔參照都是 App 群組裡的已知檔名（sourceTree 是 <group>、路徑不帶斜線；W112 第三輪：擋用 SOURCE_ROOT 登記別的檔）" + (refBad.length ? "：" + refBad.map((r) => r.replace(/\s+/g, " ").slice(0, 80)).join("｜") : ""));
+  const nameBad = [];
+  const SRV_OK = ["ios/App/App/XQLoopbackServer.swift", "native/ios/XQLoopbackServer.swift"];
+  for (const x of swiftDeep()) {
+    const f = x.f, code = x.c, isSrv = SRV_OK.includes(f);
+    for (const m of code.matchAll(/\bXQLoopbackServer\b/g)) {
+      const before = code.slice(Math.max(0, m.index - 12), m.index), after = code.slice(m.index + 16);
+      const ok = (isSrv && /\bfinal\s+class\s+$/.test(before) && /^\s*\{/.test(after)) || (isSrv && /=\s*$/.test(before) && /^\s*\(\s*\)/.test(after)) ||
+        /^\s*\.\s*(?:shared|Outcome|port|host|whoamiPath|randomHex)\b/.test(after) ||
+        (/\bextension\s+$/.test(before) && /^\s*\{\s*\}/.test(after));   /* W112 #312 第四輪審查：拿掉 extension XQLoopbackServer { 的放行，只剩大括號裡什麼都沒有的 extension XQLoopbackServer {}（加不了任何成員；#293 第五輪的既有測試用這個寫法）（extension 的成員型別能遮蔽 XQFlag）；#293 第五輪那支既有測試只比對金絲雀和直接跑一致，不靠這個放行 */
+      if (!ok) nameBad.push(f + "：…" + (before + "XQLoopbackServer" + after.slice(0, 16)).replace(/\s+/g, " ") + "…");
+    }
+  }
+  /* 第十五輪盤點名額：伺服器檔的「= XQLoopbackServer()」原本沒數次數，只准 static let shared 那一處 */
+  for (const x of swiftDeep()) if (SRV_OK.includes(x.f) && ((x.c.match(/\bXQLoopbackServer\s*\(\s*\)/g) || []).length !== 1 || !/\bstatic let shared = XQLoopbackServer\(\)/.test(x.c))) nameBad.push(x.f + "：XQLoopbackServer() 只准 static let shared 那一處");
+  check(nameBad.length === 0, "XQLoopbackServer 這個字只出現在已知的寫法（宣告、= XQLoopbackServer()、空的 extension XQLoopbackServer {}、後面接 .shared／.Outcome／.port／.host／.whoamiPath／.randomHex；W112 第三輪：擋 tuple、typealias 遮蔽）" + (nameBad.length ? "：" + nameBad.slice(0, 3).join("｜") : ""));
+}
 check(!/\.load\(URLRequest|loadFileURL|\.load\(\s*req/.test(vcCode), "畫面沒有其他直接載入網頁的地方");
 check(!/\b0\.5\b/.test(vcCode), "沒有 0.5 秒的重跳");
 check(!vcCode.includes("UIAlertController") && !vcCode.includes("showRetry"), "沒有一直重跳的提示視窗（UIAlertController／showRetry）");
