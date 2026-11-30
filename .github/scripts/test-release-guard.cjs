@@ -3,7 +3,7 @@
 // 用法：node --test .github/scripts/test-release-guard.cjs
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path");
-const { judgeOne, judge, parseNameStatus, preloadMismatch, runReleaseGuard } = require("./guard-release-pr.cjs");
+const { judgeOne, judge, staleRoot, parseNameStatus, preloadMismatch, runReleaseGuard } = require("./guard-release-pr.cjs");
 const { STEPS } = require("./base-guard.cjs");
 const NUL = String.fromCharCode(0);
 
@@ -19,6 +19,9 @@ function mkCtx(o = {}) {
     info: (f) => f === "data/canju/a.json" ? { size: 10, sha12: "aaaaaaaaaaaa" } : { size: 99, sha12: "cccccccccccc" },
     preloadBad: () => o.preBad || [],
     evidenceRefs: (name) => name === "01_首頁.png",
+    /* W116：src 檔案清單與根目錄有沒有同名檔；預設只有 park3d.js（跟 src 同一份），既有主流程測試不受影響 */
+    srcList: () => o.srcList || ["park3d.js"],
+    rootHas: (f) => (o.root || ["park3d.js", "net.js"]).includes(f),
   };
 }
 const ctx = mkCtx();
@@ -110,6 +113,27 @@ test("主流程：有一個檔對不到來源回 1；全部對得到回 0；讀�
   assert.equal((await run([["M", "index.html"], ["A", "data/canju/new.json"]], { manifest: man })).code, 1);
   assert.equal((await run([["M", "index.html"], ["M", "source/xiangqi-db/m/02-shell.js"]], { manifest: man })).code, 1);
   assert.equal((await run([], { throws: true })).code, 2);
+});
+
+/* W116（2026-11-30）：1525、0528 兩次發布只重組 index.html，src 改了根目錄沒跟上、舊版上線。PR 沒改到的根目錄檔也要跟 src 一樣 */
+test("G（W116）：根目錄沒改到、跟 src 不一樣的檔要擋；PR 改到的、發布產物、根目錄沒有的、子資料夾不算", () => {
+  const c = mkCtx({ srcList: ["park3d.js", "net.js", "sw.js", "only-src.js", "sub/x.js"], root: ["park3d.js", "net.js", "sw.js", "sub/x.js"] });
+  assert.deepEqual(staleRoot([], c), ["net.js"], "net.js 跟 src 不一樣又沒改到＝忘了複製；sw.js 是發布產物（蓋版號）、only-src.js 根目錄沒有、sub/x.js 不在根目錄");
+  assert.deepEqual(staleRoot([{ status: "M", path: "net.js" }], c), [], "PR 改到的交給 B 判，不重複算");
+  assert.deepEqual(staleRoot([], mkCtx({ srcList: ["park3d.js"] })), [], "跟 src 同一份就不算");
+  const noList = { ...c }; delete noList.srcList;
+  assert.throws(() => staleRoot([], noList), /srcList/, "少了 srcList 要丟錯，不能當成沒事");
+  const noRoot = { ...c }; delete noRoot.rootHas;
+  assert.throws(() => staleRoot([], noRoot), /rootHas/, "少了 rootHas 也要丟錯");
+});
+
+test("主流程（W116）：根目錄有檔沒跟上 src 回 1，就算改到的檔都對得到來源；ctx 少了 srcList 回 2", async () => {
+  const stale = mkCtx({ srcList: ["park3d.js", "net.js"], root: ["park3d.js", "net.js"] });
+  assert.equal((await run([["M", "index.html"]], { c: stale })).code, 1, "net.js 沒跟上 src");
+  assert.equal((await run([["M", "index.html"], ["M", "net.js"]], { c: stale })).code, 1, "改到 net.js 但跟 src 不一樣，B 照樣擋");
+  assert.equal((await run([["M", "index.html"]], { c: mkCtx({ srcList: ["park3d.js", "net.js"], root: ["park3d.js"] }) })).code, 0, "根目錄沒有 net.js 就不算");
+  const bad = mkCtx(); delete bad.srcList;
+  assert.equal((await run([["M", "index.html"]], { c: bad })).code, 2, "沒辦法檢查不能回 0");
 });
 
 test("verify.yml 在發布模式跑這支、分支名不直接嵌進指令；基準版守門的發布那一組也跑這支", () => {
