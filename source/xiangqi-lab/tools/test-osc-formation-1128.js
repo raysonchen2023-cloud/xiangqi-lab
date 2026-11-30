@@ -35,13 +35,21 @@ const CASES = {
   horse: { side: "r", ok: [["b0c2", "h9g7", "a0b0"], ["h0g2", "b9c7", "i0h0"]], no: [["b0c2", "h9g7"], ["b0c2", "h9g7", "a0b0", "c6c5", "c3c4"]] },
   cross_palace: { side: "r", ok: [["h2d2", "h9g7", "h0g2"], ["b2f2", "b9c7", "b0c2"]], no: [["b2d2", "h9g7", "h0g2"], ["h2d2", "h9g7"]] },
   advisor_corner: { side: "r", ok: [["b2d2", "h9g7", "b0c2"], ["h2f2", "b9c7", "h0g2"]], no: [["h2d2", "h9g7", "b0c2"], ["b2d2", "h9g7"]] },
-  same_cannon: { side: "b", ok: [["h2e2", "h7e7", "h0g2", "h9g7"], ["b2e2", "b7e7", "b0c2", "b9c7"]], no: [["h2e2", "b7e7", "h0g2", "h9g7"], ["h2e2", "h7e7", "h0g2"]] },
+  same_cannon: { side: "b", ok: [["h2e2", "h7e7", "h0g2", "h9g7", "i0h0", "i9h9"], ["b2e2", "b7e7", "b0c2", "b9c7", "a0b0", "a9b9"]], no: [["h2e2", "b7e7", "h0g2", "h9g7", "i0h0", "i9h9"], ["h2e2", "h7e7", "h0g2", "h9g7"], ["h2e2", "h7e7", "h0g2", "i9i8"]] },
   opposite_cannon: { side: "b", ok: [["h2e2", "b7e7", "h0g2", "b9c7"], ["b2e2", "h7e7", "b0c2", "h9g7"]], no: [["h2e2", "h7e7", "h0g2", "h9g7"], ["h2e2", "b7e7", "h0g2"]] },
 };
 for (const [sid, K] of Object.entries(CASES)) test(sid + "：兩個擺成（含左右翻轉或執黑）、兩個差一點不算", () => {
   for (const m of K.ok) { const r = hit(m, K.side, sid); assert.ok(r, sid + " 應該擺成：" + m.join(" ")); assert.ok(r.pieces.length >= 2 && r.links.length >= 1, sid + " 有子有線");
     for (const [i, j] of r.links) assert.ok(r.pieces.includes(i), sid + " 連線起點在陣型裡") }
   for (const m of K.no) assert.equal(hit(m, K.side, sid), null, sid + " 不應該擺成：" + m.join(" "));
+});
+
+test("順炮：兩個車都在原位不算；車出動才算，而且畫馬—車的線（規格第 3 節）", () => {
+  const m = ["h2e2", "h7e7", "h0g2", "h9g7", "i0h0"];
+  assert.equal(hit(m, "b", "same_cannon"), null, "黑方兩個車都沒動");
+  assert.ok(hit(m, "r", "same_cannon"), "紅方的車動了");
+  const r = hit(m.concat("i9h9"), "b", "same_cannon"); assert.ok(r);
+  assert.ok(r.links.some(([i, j]) => i === at("g7") && j === at("h9")), "馬 g7—車 h9 有線");
 });
 
 test("執黑上下翻轉：紅方的中炮陣型在黑方那一側不算（side 分得清楚），黑方自己擺中炮才算", () => {

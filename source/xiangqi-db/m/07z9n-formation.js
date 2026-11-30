@@ -14,7 +14,7 @@ const OSC_FORM={
   palace_horse:{nm:["反宮馬","Palace Horses"],v:[
     {need:[["N","c2"],["N","g2"],["C","d2"]],links:[["c2","d2"],["d2","g2"]]}]},
   same_cannon:{nm:["順炮","Same-direction Cannons"],v:[
-    {need:[["C","e2"]],any:[[["N","c2"]],[["N","g2"]]],links:[["e2","c2"],["e2","g2"]],when:"same"}]},
+    {need:[["C","e2"]],any:[[["N","c2"]],[["N","g2"]]],links:[["e2","c2"],["e2","g2"],["c2","a1"],["c2","a2"],["c2","b0"],["g2","i1"],["g2","i2"],["g2","h0"]],when:"same",rookAny:["a0","i0"]}]},
   opposite_cannon:{nm:["列炮","Opposite Cannons"],v:[
     {need:[["C","e2"]],any:[[["N","c2"]],[["N","g2"]]],links:[["e2","c2"],["e2","g2"]],when:"opp"}]},
   pawn:{nm:["仙人指路","Pawn Opening"],v:[
@@ -43,6 +43,7 @@ function formFind(board,side,sid,moves){const F=OSC_FORM[sid];if(!F||!Array.isAr
     if(!V.need.every(([p,sq])=>formAt(board,sq,side,mir,p)))continue;
     const anyOk=G=>!G||G.some(g=>g.every(([p,sq])=>formAt(board,sq,side,mir,p)));if(!anyOk(V.any)||!anyOk(V.any2))continue;
     if(V.rookOut&&formAt(board,V.rookOut,side,mir,"R"))continue;   /* 起馬局：同側的車要已經動過 */
+    if(V.rookAny&&V.rookAny.every(sq=>formAt(board,sq,side,mir,"R")))continue;   /* 順炮：兩個車至少一個已經不在原位（規格第 3 節） */
     if(V.from){const ci=formIdx(V.need[0][1],side,mir);if(origin(ci)!==formIdx(V.from,side,mir))continue}   /* 過宮炮從另一側、仕角炮從同一側過來 */
     if(V.when){const me=formIdx("e2",side,false),op=formIdx("e2",side==="r"?"b":"r",false);if(board[op]!==formPc("C",side==="r"?"b":"r"))continue;
       const om=origin(me),oo=origin(op);if(om==null||oo==null)continue;
@@ -50,7 +51,7 @@ function formFind(board,side,sid,moves){const F=OSC_FORM[sid];if(!F||!Array.isAr
       const lr=i=>i%9<4?"a":"i";const same=lr(om)===lr(oo);
       if((V.when==="same")!==same)continue}
     const pieces=[],has=new Set();for(const[p,sq]of V.need.concat(...(V.any||[]),...(V.any2||[])))if(formAt(board,sq,side,mir,p)){const i=formIdx(sq,side,mir);if(!has.has(i)){has.add(i);pieces.push(i)}}
-    const links=[];for(const[a,b]of V.links){const i=formIdx(a,side,mir),j=formIdx(b,side,mir);if(has.has(i)&&(has.has(j)||board[j]===formPc("R",side)&&V.rookOut))links.push([i,j])}
+    const links=[];for(const[a,b]of V.links){const i=formIdx(a,side,mir),j=formIdx(b,side,mir);if(has.has(i)&&(has.has(j)||board[j]===formPc("R",side)&&(V.rookOut||V.rookAny)))links.push([i,j])}
     return{sid,nm:F.nm,pieces,links}}
   return null}
 /* 狀態機：prev＝上一手的結果（formFind 或 null）、cur＝這一手的、byOpp＝這一手是對方走的、seen＝這一盤響過的陣型（Set）、ply＝全盤第幾手。
