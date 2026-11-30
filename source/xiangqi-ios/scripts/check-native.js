@@ -559,6 +559,7 @@ function swiftDeep() {
    ① import 只准這幾個框架（Network、WebKit、SafariServices、CloudKit… 要用就改這份清單，走計分規則 PR）；
    ② 會連網的型別、函式一律不准（字串裡的也算，擋用名字反射）；③ contentsOf 只准小工具讀 App Group 的那一處；④ URL 只准小工具的 openURL 那一處，
    不准別的 URL 建構；⑤ 字串裡的「://」只准 App 自己的網址格式；⑥ SPM 清單（Package.swift）的網址只准 Capacitor 官方套件 */
+const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞錯誤記在外層這一個 */
 {
   const SKIP = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift", "native/ios/XQLoopbackServer.swift", "ios/App/App/XQLoopbackServer.swift"];
   const IMP_OK = ["Foundation", "UIKit", "SwiftUI", "WidgetKit", "AVFoundation", "GameKit", "Capacitor"];
@@ -592,6 +593,18 @@ function swiftDeep() {
     if (/:\/\//.test(ur) || /"(?:https?|ftps?|wss?|data|tel|mailto|sms|itms\w*)\s*:/i.test(ur)) bad.push(x.f + "：字串裡有網址");
     if (/\.\s*open\s*\(|\bopenURL\s*\(|\\\s*\.\s*openURL\b|\bLink\s*\(|\bShareLink\b|\bUIActivityViewController\b/.test(x.c)) bad.push(x.f + "：不准開別的網址或分享");
   }
+  /* 第三輪審查：泛型推論、不帶標籤的 Data.init、class_replaceMethod、.init(data:)、.open 方法參照…黑名單補不完。改成外掛、小工具、代理檔的程式碼整份鎖雜湊
+     （去註解、字串內容清空、每行去頭尾空白、空行不算；內插裡的程式照算），同名的每一份（native/、ios/App/App、ios/App/XQTodayWidget）都比；
+     要改這幾份，就在計分規則 PR 裡一起更新。pbxproj 只准登記已知檔名，清單以外的 Swift 不會編進 App；上面的黑名單照留，管還沒列進清單的新檔 */
+  const CODE_PINS = { "XQSpeechPlugin.swift": "46c878a008eca7a4", "XQGameCenterPlugin.swift": "5f9186e6b21efc15", "XQWidgetDataPlugin.swift": "63d069aeb0c69b14", "XQTodayWidget.swift": "3ae2ff1ee0e99625", "AppDelegate.swift": "57f55f9dbe91612c", "SceneDelegate.swift": "c406c06fe21ab38d", "CapApp-SPM.swift": "6a2389b9054a6089" };
+  const seenPin = new Set();
+  for (const x of swiftDeep()) {
+    const bn = path.basename(x.f); if (SKIP.includes(x.f) || x.link || !(bn in CODE_PINS)) continue;
+    seenPin.add(bn); const n0 = bad0.length, c = swiftCode(rd(path.join(HERE, x.f)), bn); bad0.length = n0;
+    const h = sha(c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n")).slice(0, 16);
+    if (h !== CODE_PINS[bn]) bad.push(x.f + "：程式碼跟鎖住的不一樣（改了要在計分規則 PR 裡更新 CODE_PINS）");
+  }
+  for (const bn of Object.keys(CODE_PINS)) if (!seenPin.has(bn)) bad.push(bn + " 找不到");
   check(bad.length === 0, "外掛、小工具不連網：import 白名單、沒有連網型別、字串裡沒有網址、不讀遠端內容（W113）" + (bad.length ? "：" + bad.slice(0, 4).join("、") : ""));
 }
 /* W112 #312 第十五輪審查（Windows Claude 1，新代理人）：最近四輪的繞法都是把「准 N 次」的名額挪去同一份檔的別處用
