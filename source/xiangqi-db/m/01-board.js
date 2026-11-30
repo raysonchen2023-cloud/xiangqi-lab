@@ -106,9 +106,16 @@ let AC=null;
 // iPhone 主畫面 App 的聲音（rootcause：切到背景／鎖螢幕回來後，AudioContext 常常顯示 running 但其實已經不出聲，resume 也救不回來）
 // 作法：1. 一進背景就把舊的 AudioContext 關掉丟掉，回來後下一次點選重新建一個（一定要在點選裡建才會被 iOS 允許出聲）
 //       2. 每次點選檢查時間有沒有在走：顯示 running 但 currentTime 停住＝壞掉了，也重建
-//       3. 新建後播一個無聲片段解鎖；audioSession 設 playback，靜音鍵打開也有聲音
+//       3. 新建後播一個無聲片段解鎖；網頁版 audioSession 設 playback，靜音鍵打開也有聲音（原生 App 改設 ambient，見下面 xqAmbSess）
+/* W29（11/29，開發者選「改：鎖定畫面不顯示」）：iOS 原生 App 裡配樂當背景音效——網頁層原本每次點選都把 audioSession 改成 playback，
+   蓋掉原生 XQSpeechPlugin 設好的 .ambient，結果靜音鍵打開還有聲音、鎖定畫面和控制中心跳出播放控制。
+   改成：原生 App（xqNat()）設 ambient（跟著靜音鍵、不算媒體播放），並把 Media Session 的資訊、按鈕都清成 null；網頁版照舊 playback。
+   原生 App 在模組載入時先設一次（早於任何配樂、音效播放）；之後每次點選 unlockAudio 再設一次（防止被改回）。網頁版只在點選時設，跟原本一樣 */
+function xqAmbSess(){try{const N=navigator,nat=typeof xqNat==="function"&&xqNat(),want=nat?"ambient":"playback";if(N.audioSession&&N.audioSession.type!==want)N.audioSession.type=want;
+  if(nat&&N.mediaSession){try{N.mediaSession.metadata=null}catch(e){}for(const k of["play","pause","stop","seekbackward","seekforward","seekto","previoustrack","nexttrack"])try{N.mediaSession.setActionHandler(k,null)}catch(e){}}}catch(e){}}
+if(typeof xqNat==="function"&&xqNat())xqAmbSess();
 const newAC=()=>{try{if(AC)AC.close()}catch(e){}AC=null;try{const C=window.AudioContext||window.webkitAudioContext;if(C){AC=new C();AC._t=performance.now();AC._ct=0}}catch(e){}};
-const unlockAudio=()=>{primeVoice();try{if(navigator.audioSession&&navigator.audioSession.type!=="playback")navigator.audioSession.type="playback"}catch(e){}
+const unlockAudio=()=>{primeVoice();xqAmbSess();
   try{const now=performance.now();
     if(!AC||AC.state==="closed")newAC();
     else if(AC.state==="running"&&AC.currentTime===AC._ct&&now-AC._t>800)newAC();   // 時間停住了：殭屍狀態
@@ -263,12 +270,19 @@ async function bgmSync(next){if(typeof OP!=="undefined"&&OP.on){if(BGM.a)BGM.a.p
   if(!BGM.a){BGM.a=new Audio();BGM.a.volume=sxmBgmVol(sxmMix());BGM.a.preload="auto";BGM.cur="";BGM.a.onended=()=>bgmSync(true);BGM.a.onplay=BGM.a.onpause=()=>bgmNow();BGM.a.onerror=()=>{const x=BGM.a&&BGM.a.error;BGM.err="media"+(x?x.code:"")}}
   bgmPick(era,L,next);const u=(BGM.u||{})[BGM.src];
   if(typeof u!=="string"){const want=BGM.src;bgmBlob(want).then(x=>{if(x&&BGM.src===want&&store.get("bgm",true))bgmSync()});return}
+  if(BGM.at){const at=BGM.at,el=BGM.a;BGM.at=0;if(BGM.cur===u||!BGM.cur){const go=()=>{try{if(at<(el.duration||1e9)-1)el.currentTime=at}catch(e){}};if(el.readyState>=1&&BGM.cur===u)go();else el.addEventListener("loadedmetadata",go,{once:true})}}   /* 切回來重建的播放器從原本的位置接著播 */
   if(BGM.cur!==u){const old=BGM.cur;BGM.cur=u;BGM.a.src=u;if(old&&old!==u&&!Object.values(BGM.u||{}).includes(old)){try{URL.revokeObjectURL(old)}catch(e){}}}
   if(BGM.a.paused){BGM.tries=(BGM.tries||0)+1;try{const p=BGM.a.play();if(p&&p.then)p.then(()=>{BGM.err="";BGM.ok=(BGM.ok||0)+1;if(!BGM.hint&&!store.get("bgmHint",false)){BGM.hint=1;try{store.set("bgmHint",true)}catch(e){}try{toast("♪ 背景音樂已開始播放，可到設定→聲音調整")}catch(e){}}},e=>{BGM.err=(e&&e.name)||"err"})}catch(e){BGM.err="throw"}}}
 /* 意見回饋 689：iPhone 還是沒背景音樂，回饋單（開發者）和設定 → 聲音附上播放器狀態，才知道卡在哪一步 */
 function bgmDiag(){try{const a=BGM.a,L=(BGM.L||{})[store.get("era","classic")]||[];return`bgm:${store.get("bgm",true)?"開":"關"}/${store.get("era","classic")}/清單${BGM.L?L.length:"未載"}/${a?(a.paused?"停":"播")+"/rs"+a.readyState+"/ns"+a.networkState+"/t"+(a.currentTime||0).toFixed(1):"無播放器"}/檔${typeof (BGM.u||{})[BGM.src]==="string"?"好":BGM.src?"載":"無"}${BGM_BASE?"CDN":"本站"}/試${BGM.tries||0}成${BGM.ok||0}${BGM.err?"/錯"+BGM.err:""}/AC:${typeof AC!=="undefined"&&AC?AC.state:"無"}/sess:${navigator.audioSession?navigator.audioSession.type:"無"}/sw:${navigator.serviceWorker&&navigator.serviceWorker.controller?"有":"無"}`}catch(e){return"bgm:診斷失敗"}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){BGM.wake=1}bgmSync()});
-for(const ev of["pointerdown","touchend"])document.addEventListener(ev,()=>{if(!store.get("bgm",true))return;if(BGM.a&&BGM.wake&&BGM.a.paused){try{BGM.a.pause()}catch(e){}BGM.a=null}BGM.wake=0;if(!BGM.a||BGM.a.paused)bgmSync()},{passive:true,capture:true});   /* 手機要先點一下畫面才准出聲；意見回饋 687：改成最先收到點選（別的按鈕擋不掉），從背景回來、音樂停著就重建播放器 */
+/* 開發者 11/29 TestFlight 回報（BGM 切 App 回來沒聲音）：iPhone／iPad 切到別的 App 再切回來，visibilitychange 那裡沒有點選就呼叫 play()，
+   iOS 常常回報成功（paused＝false、時間也在走），可是音訊工作階段還沒重新啟用，其實沒聲音；原本點畫面時只在 paused 才重建，所以一直救不回來（跟上面 AudioContext 的殭屍狀態同一種）。
+   改成：從背景回來後的第一次點選，iOS 一律丟掉舊播放器、在這次點選裡重建再播（從原本的位置接著播）；其他平台照舊只在停著時重建，不多中斷一次 */
+const bgmRebuild=(a,wake,ios)=>!!(a&&wake&&(a.paused||ios));
+for(const ev of["pointerdown","touchend"])document.addEventListener(ev,()=>{if(!store.get("bgm",true))return;
+  if(bgmRebuild(BGM.a,BGM.wake,typeof MY_KIND==="string"&&/iPhone|iPad/.test(MY_KIND))){const o=BGM.a;BGM.at=o.currentTime||0;o.onended=o.onplay=o.onpause=o.onerror=null;try{o.pause()}catch(e){}try{o.removeAttribute("src");o.load()}catch(e){}BGM.a=null}
+  BGM.wake=0;if(!BGM.a||BGM.a.paused)bgmSync()},{passive:true,capture:true});   /* 手機要先點一下畫面才准出聲；意見回饋 687：改成最先收到點選（別的按鈕擋不掉），從背景回來、音樂停著就重建播放器 */
 setTimeout(()=>{try{bgmList().then(j=>{const L=(j||{})[store.get("era","classic")]||[];if(store.get("bgm",true)&&L.length)bgmPick(store.get("era","classic"),L)})}catch(e){}},300);   /* 先把清單載好，並先選好曲子預先下載 */
 document.addEventListener("change",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.t==="bgm")setTimeout(()=>bgmSync(),60)});
 window.XQ_DRUM=(era,kind)=>{if(!store.get("gateDrum",true))return;try{unlockAudio()}catch(e){}
