@@ -15,6 +15,7 @@ const DIR = __dirname;
 const SKIP = new Set(["test-home-focus.js", "testkinds.js"]);
 /* 11/12 已逐項分類（開發者稽核 story/102_評比灌水誠實稽核.md 第 3 項） */
 const CLASSIFIED = new Set([
+  "test-canju-count-1128.js",   /* 11/28 W206 一盞茶殘局題數與解過數（m/07c-canju.js cjSetCount／cjGoal／cjSolvedN／cjSolvedRec；讀懂地圖題數、困斃說明是 W160 #313 做的）：vm 載入整支 07c 用真的題庫實跑——古譜／大師、將死／困斃照題庫算，困斃題說明寫困斃，解過只算題庫裡不看答案解開、去重不超過題庫，茶單頁實際畫出的數字，英文（行為 6、混合 1） */
   "test-w160-number-copy-1130.js",   /* 11/30 W160 數字文案：一盞茶 621＝古譜 511＋大師實戰 110、讀懂地圖題數從索引數不寫死、親手讀懂只數題庫內（不會 622／621）、困斃題不統稱將死（英文跟著）、README 18 級、測驗約 8～20 題、大師抽樣 409 盤沒關鍵手照實寫；改壞驗證 8 項都紅 */
   "test-w161-yunhe-pics-1130.js",   /* 11/30 W161／W210 雲河七星：跟正文不符的 ch01_2、ch02_2、ch04_1、ch06_3 先從 YUNHE_PICS 拿掉，其餘 38 張照舊 */
   "test-tk-pool-1128.js",   /* 11/28 W189 第二步① 同時跑測試檔的工作池 tk-pool.js（runPool、testJobs；testkinds.js 下一支才接上）：完成順序打亂照清單排回、計數跟 tally 規則一樣、同時數量上限、每支檔各自的千秋盃金鑰暫存資料夾、XQ_TEST_JOBS 只收正整數、參數不齊報錯、tapParse 規則、跟 testkinds.js runFile 跑同一支真測試檔對答案；改壞驗證 6 種（行為 8） */
