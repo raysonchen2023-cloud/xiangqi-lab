@@ -335,7 +335,7 @@ async function jhMzWorld3(box,c,S){
 /* ===== 純邏輯（測試用 vm 直接跑這一段）===== */
 /* sid＝哪一派（沒給＝中炮門）；run＝這是第幾次走；ptr＝題庫指標 {door,trap}（存檔帶進來：上一輪出到哪一題，這一輪接著出，換輪第一題不會跟上一輪最後一題一樣；沒給就用 run） */
 function jhMzNew(sid,run,ptr){const lv=jhMzLv(sid),bag={};for(const r of lv.rew)bag[r.k]=0;
-  const S={lv,sid:lv.sid,W:lv.map[0].length,H:lv.map.length,seen:new Set(),lit:new Set(),bag,doorOpen:false,plate:false,got:[],fails:{door:0,trap:0},turn:0,done:false,chests:new Set(),run:Math.max(0,Math.floor(+run||0)),pick:{door:0,trap:0},cur:{},pz:null,hintUsed:false};   /* W195（外部審核第 8 項）：明寫 hintUsed:false。「再走一次」用 Object.assign(S, jhMzNew(…)) 接新一趟，沒寫的欄位會留著上一趟的值，新一趟第一次提示就被扣貢獻 */
+  const S={lv,sid:lv.sid,W:lv.map[0].length,H:lv.map.length,seen:new Set(),lit:new Set(),bag,doorOpen:false,plate:false,got:[],fails:{door:0,trap:0},turn:0,done:false,chests:new Set(),run:Math.max(0,Math.floor(+run||0)),pick:{door:0,trap:0},cur:{},pz:null,hintUsed:false,hintOn:null,caughtBy:null,mudIn:0,mir:null,dropN:0,gateN:0,flare:null};   /* W225：各派機關的狀態（中炮二層水窪 mudIn、拐角二層銅鏡 mir、對面笑二層落幕 dropN、宮頂二層墨閘 gateN、同心二層火星 flare）也明寫初值，「再走一次」不會帶到下一趟；暗門 hBump／hOpen 由 07z9m-lore 的 jhMzReset 全新開局時清掉，石鼓 drum3 由 W196（07z9m-screen3）處理 */   /* W195（外部審核第 8 項）：明寫 hintUsed:false。「再走一次」用 Object.assign(S, jhMzNew(…)) 接新一趟，沒寫的欄位會留著上一趟的值，新一趟第一次提示就被扣貢獻 */
   /* #105 審查建議：ptr 不是物件（null、數字）就當沒給；超過 1e6 的指標當壞值（加 1 會被精度吃掉、一直出同一題） */
   const R=S.run,pp=ptr&&typeof ptr==="object"?ptr:{},okp=v=>v!=null&&v!==""&&Number.isFinite(+v)&&+v>=0&&+v<1e6;S.base={door:okp(pp.door)?Math.floor(+pp.door):R,trap:okp(pp.trap)?Math.floor(+pp.trap):R};
   jhMzReset(S,true);return S}
@@ -497,12 +497,14 @@ function jhMzMv(a,b){return"abcdefghi"[a.c]+(9-a.r)+"abcdefghi"[b.c]+(9-b.r)}
    改成：落子前先用 XQCore 規則核對紅方這一步合不合法（含走完自己被將）；不合法只提示原因、不算答錯；合法但不是正解才照原本算一次。XQCore 不在（理論上不會）就照舊全部交給 jhMzTry */
 function jhMzLegal(pcs,mv){try{if(typeof XQCore==="undefined"||!XQCore.legal)return true;const b=Array(90).fill(null);for(const q of pcs)b[q.r*9+q.c]=q.p;const f=XQCore.parseSq(mv.slice(0,2)),t=XQCore.parseSq(mv.slice(2,4));return XQCore.legal(b,"r").some(([a,z])=>a===f&&z===t)}catch(e){return true}}
 
+/* 11/26 Windows Claude 2 實走順炮門看到「葛青禾的提示」：提示人原本寫死中炮門掌門，改成照這一派的掌門（OSC.MST）；查不到才用葛青禾 */
+function jhMzMaster(sid){try{const m=OSC.MST.find(x=>x.sid===sid);if(m)return[m.nm,m.en]}catch(e){}return["葛青禾","Ge Qinghe"]}
 /* 過關那句話（W153，11/26 外部複審：第一層寫「第二、三層之後再開」，同一個視窗卻有「往下走・第二層」）：
    有下一層＝一律說石階通到下一層（各層自己寫的 say.done 多半是做第二、三層之前寫的）；沒有下一層才用該層的 say.done */
 function jhMzDoneText(LV,nx,own){if(nx){const nm=nx.lvName||["下一層","the next level"];return jhL(`石階往下通到${nm[0]}。`,`The steps lead down to ${nm[1]}.`)}
   return own||jhL("更深的地方之後再開。","Deeper levels open later.")}
 /* W87：sid＝哪一派（路由 #/jianghu/maze/<派> 帶進來；沒有＝中炮門） */
-function JhMaze(v,sid,n){jhCss();jhMzCss();const LV=jhMzLvN(sid,n||jhMzLayerOf(location.hash)),HALL="#/jianghu/hall/"+LV.sid,ZS=k=>{const a=LV.say&&LV.say[k];return a?jhL(a[0],a[1]):""},HELP=LV.helper||["葛青禾","Ge Qinghe"];
+function JhMaze(v,sid,n){jhCss();jhMzCss();const LV=jhMzLvN(sid,n||jhMzLayerOf(location.hash)),HALL="#/jianghu/hall/"+LV.sid,ZS=k=>{const a=LV.say&&LV.say[k];return a?jhL(a[0],a[1]):""},HELP=LV.helper||jhMzMaster(LV.sid);
   if(!jhMzOn()){location.hash=HALL;return{}}
   setTop(jhL(LV.title[0],LV.title[1]),"^"+HALL);if(typeof setTabs==="function")setTabs(false);
   v.className="view";document.body.classList.add("jh-on");

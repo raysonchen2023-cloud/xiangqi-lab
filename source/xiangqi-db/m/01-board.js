@@ -106,9 +106,16 @@ let AC=null;
 // iPhone 主畫面 App 的聲音（rootcause：切到背景／鎖螢幕回來後，AudioContext 常常顯示 running 但其實已經不出聲，resume 也救不回來）
 // 作法：1. 一進背景就把舊的 AudioContext 關掉丟掉，回來後下一次點選重新建一個（一定要在點選裡建才會被 iOS 允許出聲）
 //       2. 每次點選檢查時間有沒有在走：顯示 running 但 currentTime 停住＝壞掉了，也重建
-//       3. 新建後播一個無聲片段解鎖；audioSession 設 playback，靜音鍵打開也有聲音
+//       3. 新建後播一個無聲片段解鎖；網頁版 audioSession 設 playback，靜音鍵打開也有聲音（原生 App 改設 ambient，見下面 xqAmbSess）
+/* W29（11/29，開發者選「改：鎖定畫面不顯示」）：iOS 原生 App 裡配樂當背景音效——網頁層原本每次點選都把 audioSession 改成 playback，
+   蓋掉原生 XQSpeechPlugin 設好的 .ambient，結果靜音鍵打開還有聲音、鎖定畫面和控制中心跳出播放控制。
+   改成：原生 App（xqNat()）設 ambient（跟著靜音鍵、不算媒體播放），並把 Media Session 的資訊、按鈕都清成 null；網頁版照舊 playback。
+   原生 App 在模組載入時先設一次（早於任何配樂、音效播放）；之後每次點選 unlockAudio 再設一次（防止被改回）。網頁版只在點選時設，跟原本一樣 */
+function xqAmbSess(){try{const N=navigator,nat=typeof xqNat==="function"&&xqNat(),want=nat?"ambient":"playback";if(N.audioSession&&N.audioSession.type!==want)N.audioSession.type=want;
+  if(nat&&N.mediaSession){try{N.mediaSession.metadata=null}catch(e){}for(const k of["play","pause","stop","seekbackward","seekforward","seekto","previoustrack","nexttrack"])try{N.mediaSession.setActionHandler(k,null)}catch(e){}}}catch(e){}}
+if(typeof xqNat==="function"&&xqNat())xqAmbSess();
 const newAC=()=>{try{if(AC)AC.close()}catch(e){}AC=null;try{const C=window.AudioContext||window.webkitAudioContext;if(C){AC=new C();AC._t=performance.now();AC._ct=0}}catch(e){}};
-const unlockAudio=()=>{primeVoice();try{if(navigator.audioSession&&navigator.audioSession.type!=="playback")navigator.audioSession.type="playback"}catch(e){}
+const unlockAudio=()=>{primeVoice();xqAmbSess();
   try{const now=performance.now();
     if(!AC||AC.state==="closed")newAC();
     else if(AC.state==="running"&&AC.currentTime===AC._ct&&now-AC._t>800)newAC();   // 時間停住了：殭屍狀態
