@@ -402,7 +402,7 @@ function swiftDeep() {
   const out = [];
   const walk = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name), rel = path.relative(HERE, q).split(path.sep).join("/");
     if (e.isSymbolicLink()) { let dir = false; try { dir = fs.statSync(q).isDirectory() } catch (x) { dir = true }   /* W113 第六輪：資料夾（或斷掉）的連結原本默默略過，裡面的 Swift 就看不到，也記成違規 */
-      if (/\.swift$/i.test(e.name) || (dir && !/^(node_modules|Pods|build|DerivedData|\.build)$/.test(e.name))) out.push({ f: rel, c: "", link: true }); continue }
+      if (/\.swift$/i.test(e.name) || dir) out.push({ f: rel, c: "", link: true }); continue }
     if (e.isDirectory()) { if (!/^(node_modules|Pods|build|DerivedData|\.build)$/.test(e.name)) walk(q) } else if (/\.swift$/i.test(e.name)) out.push({ f: rel, c: swiftCode(rd(q), rel, true) }) } };
   walk(path.join(HERE, "ios")); walk(path.join(HERE, "native"));
   return (SWIFT_DEEP = out);
@@ -598,6 +598,9 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
      （去註解、字串內容清空、每行去頭尾空白、空行不算；內插裡的程式照算），同名的每一份（native/、ios/App/App、ios/App/XQTodayWidget）都比；
      要改這幾份，就在計分規則 PR 裡一起更新。pbxproj 只准登記已知檔名；CapApp-SPM 另外限定檔案（見下）；上面的黑名單照留，管還沒列進清單的新檔 */
   const CODE_PINS = { "XQSpeechPlugin.swift": "46c878a008eca7a4", "XQGameCenterPlugin.swift": "5f9186e6b21efc15", "XQWidgetDataPlugin.swift": "63d069aeb0c69b14", "XQTodayWidget.swift": "3ae2ff1ee0e99625", "AppDelegate.swift": "57f55f9dbe91612c", "SceneDelegate.swift": "c406c06fe21ab38d", "CapApp-SPM.swift": "6a2389b9054a6089" };
+  /* 第七輪審查：檔名要綁資料夾——XQBridgeViewController.swift 改從 XQTodayWidget 登記，就繞過畫面鎖和 CODE_PINS。已知檔名只准放在這幾個完整路徑，別處同名一律違規 */
+  const PLACE = (bn) => bn === "CapApp-SPM.swift" ? ["ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift"] : bn === "XQTodayWidget.swift" ? ["native/ios-widget/" + bn, "ios/App/XQTodayWidget/" + bn] : ["AppDelegate.swift", "SceneDelegate.swift"].includes(bn) ? ["ios/App/App/" + bn] : ["native/ios/" + bn, "ios/App/App/" + bn];
+  for (const x of swiftDeep()) { const bn = path.basename(x.f); if ((bn in CODE_PINS || SKIP.some((y) => path.basename(y) === bn)) && !PLACE(bn).includes(x.f)) bad.push(x.f + "：這個檔名不准放在這裡") }
   const seenPin = new Set();
   for (const x of swiftDeep()) {
     const bn = path.basename(x.f); if (SKIP.includes(x.f) || x.link || !(bn in CODE_PINS)) continue;
@@ -627,7 +630,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
         if (GRP.includes(o.isa)) { if (str(o.sourceTree) !== "<group>") bad.push("project.pbxproj 的群組 sourceTree 只准 <group>（" + id + "）"); if ("path" in o && !["App", "XQTodayWidget"].includes(o.path)) bad.push("project.pbxproj 的群組不准有這個路徑（" + str(o.path).slice(0, 50) + "）") } }
       const dirOf = (id) => { const seg = []; let g = up[id], n = 0; while (g && n++ < 50) { const o = O[g] || {}; if ("path" in o) seg.unshift(str(o.path)); g = up[g] } return g ? "?" : seg.join("/") };
       const okFile = (id, why) => { const o = O[id]; if (!o || o.isa !== "PBXFileReference") { bad.push("project.pbxproj " + why + "的檔不是一般檔案參照（" + id + "）"); return }
-        const fp = str(o.path), d = dirOf(id); if (!SRC_OK.includes(fp) || str(o.sourceTree) !== "<group>" || ("name" in o && o.name !== fp) || "explicitFileType" in o || o.lastKnownFileType !== "sourcecode.swift" || !["App", "XQTodayWidget"].includes(d) || !(id in up))
+        const fp = str(o.path), d = dirOf(id); if (!SRC_OK.includes(fp) || str(o.sourceTree) !== "<group>" || ("name" in o && o.name !== fp) || "explicitFileType" in o || o.lastKnownFileType !== "sourcecode.swift" || d !== (fp === "XQTodayWidget.swift" ? "XQTodayWidget" : "App") || !(id in up))
           bad.push("project.pbxproj " + why + "只准已知的 Swift 檔、放在 App 或 XQTodayWidget（" + d + "/" + fp.slice(0, 50) + "）"); };
       for (const o of Object.values(O)) if (o && o.isa === "PBXSourcesBuildPhase") { if (!Array.isArray(o.files)) { bad.push("project.pbxproj 的 Sources 看不懂"); continue }
         for (const bf of o.files) { const b = O[bf]; if (!b || b.isa !== "PBXBuildFile" || typeof b.fileRef !== "string" || "productRef" in b) { bad.push("project.pbxproj 的 Sources 有看不懂的項目（" + bf + "）"); continue } okFile(b.fileRef, "Sources ") } }
