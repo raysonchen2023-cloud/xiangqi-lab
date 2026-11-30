@@ -410,7 +410,10 @@ function swiftDeep() {
    ① for outcome in [壞值] { self.handle(outcome) }、② [壞值].forEach { outcome in self.handle(outcome) }（迴圈、閉包參數遮蔽 outcome）、
    ③ 畫面自己宣告 func establish，再用 unsafeBitCast(0) 當 .verified；另外 main 原本就有的 ④ phase  =  .running 加 let go = loadVerifiedPage; go()，不經過 handle 就載入。
    改成：runCheck 整段逐字（空白統一）寫死；handle 整段鎖雜湊（改 handle 就要一起改這裡，走計分規則 PR）；畫面檔不准自己宣告驗證函式、不准不安全轉型；
-   loadVerifiedPage、loadWebView 只准直接呼叫、不准當成值，loadVerifiedPage() 只在 handle 裡呼叫一次 */
+   loadVerifiedPage、loadWebView 只准直接呼叫、不准當成值，loadVerifiedPage() 只在 handle 裡呼叫一次
+   **範圍照實寫（#312 第八輪，hspass 照推薦收斂）**：這支擋的是工單 W112 點名的「不經過驗證就把 .verified 交給 handle」以及上面列的幾種寫法；
+   同一個後果「不驗證就載入網頁」還有 main 既有、這支沒擋的寫法：別的函式呼叫 super.viewDidLoad()、webView?.load 的參數換名字、
+   evaluateJavaScript 改 location.href、別的 Swift 檔呼叫 loadWebView()——這幾條併進 W263（改白名單或語法樹），不在這支宣稱的範圍內 */
 {
   const n = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
   const RC_PIN = "if checking { return } checking = true XQLoopbackServer.shared.establish { [weak self] outcome in guard let self = self else { return } self.checking = false self.handle(outcome) }";
