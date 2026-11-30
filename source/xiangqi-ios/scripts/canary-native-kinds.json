@@ -72,11 +72,10 @@
  {
   "name": "w112LoadOtherName",
   "files": [
-   "native/ios/XQBridgeViewController.swift",
-   "ios/App/App/XQBridgeViewController.swift"
+   "ios/App/App/SceneDelegate.swift"
   ],
-  "find": "override func viewDidLayoutSubviews() {\n        super.viewDidLayoutSubviews()",
-  "replace": "override func viewDidLayoutSubviews() {\n        super.viewDidLayoutSubviews()\n        if let u = URL(string: XQLoopbackServer.shared.origin) { let r = URLRequest(url: u); _ = webView?.load(r) }",
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = (scene as AnyObject).load(URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!))",
   "expect": "網頁只從 loadVerifiedPage 載入"
  },
  {
@@ -125,7 +124,7 @@
    "ios/App/App/XQBridgeViewController.swift"
   ],
   "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; bridge?.eval(js: \"location.href='/'\")",
+  "replace": "        retryIndex = retryDelays.count; _ = (view as AnyObject).eval?(\"x\")",
   "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
  },
  {
@@ -135,7 +134,7 @@
    "ios/App/App/XQBridgeViewController.swift"
   ],
   "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; bridge?.triggerWindowJSEvent(eventName: \"x\")",
+  "replace": "        retryIndex = retryDelays.count; _ = (view as AnyObject).triggerWindowJSEvent?(\"x\")",
   "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
  },
  {
@@ -145,7 +144,7 @@
    "ios/App/App/XQBridgeViewController.swift"
   ],
   "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; if let p = bridge?.plugin(withName: \"XQSpeech\") { bridge?.evalWithPlugin(p, js: \"location.href='/'\") }",
+  "replace": "        retryIndex = retryDelays.count; _ = (view as AnyObject).evalWithPlugin?(\"x\")",
   "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
  },
  {
@@ -155,7 +154,7 @@
    "ios/App/App/XQBridgeViewController.swift"
   ],
   "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; if let wv = webView, let u = URL(string: XQLoopbackServer.shared.origin) { let g: (URLRequest) -> WKNavigation? = wv.load; _ = g(URLRequest(url: u)) }",
+  "replace": "        retryIndex = retryDelays.count; _ = (view as AnyObject).load",
   "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
  },
  {
@@ -165,7 +164,7 @@
    "ios/App/App/XQBridgeViewController.swift"
   ],
   "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; _ = webView?.perform(Selector((\"loadRequest:\")), with: URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!))",
+  "replace": "        retryIndex = retryDelays.count; _ = view.perform(.init(\"lo\" + \"adRequest:\"))",
   "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
  },
  {
@@ -175,7 +174,7 @@
    "ios/App/App/XQBridgeViewController.swift"
   ],
   "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; _ = webView?.goBack()",
+  "replace": "        retryIndex = retryDelays.count; _ = (view as AnyObject).goBack?()",
   "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
  },
  {
@@ -185,7 +184,7 @@
    "ios/App/App/XQBridgeViewController.swift"
   ],
   "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; _ = webView?.reload()",
+  "replace": "        retryIndex = retryDelays.count; _ = (view as AnyObject).reload?()",
   "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
  },
  {
@@ -194,7 +193,7 @@
    "ios/App/App/AppDelegate.swift"
   ],
   "find": "import UIKit",
-  "replace": "import UIKit\nimport Capacitor\nfunc xqZz(_ v: CAPBridgeViewController) { v.bridge?.eval(js: \"location.href='/'\") }",
+  "replace": "import UIKit\nimport Capacitor\nfunc xqZz(_ v: CAPBridgeViewController) { _ = v.bridge }",
   "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
  },
  {
@@ -213,7 +212,7 @@
    "ios/App/App/XQBridgeViewController.swift"
   ],
   "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; UIApplication.shared.sendAction(.init(\"go\" + \"Back\"), to: view, from: nil, for: nil)",
+  "replace": "        retryIndex = retryDelays.count; UIApplication.shared.sendAction(.init(\"g\" + \"oBack\"), to: view, from: nil, for: nil)",
   "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
  },
  {
@@ -283,7 +282,7 @@
    "ios/App/App/XQBridgeViewController.swift"
   ],
   "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; _ = ([1] as NSArray).filtered(using: .init(format: \"TRUEPREDICATE\"))",
+  "replace": "        retryIndex = retryDelays.count; _ = ([1] as NSArray).filtered(using:)",
   "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
  },
  {
@@ -309,31 +308,28 @@
  {
   "name": "w112R13LoadOpt",
   "files": [
-   "native/ios/XQBridgeViewController.swift",
-   "ios/App/App/XQBridgeViewController.swift"
+   "ios/App/App/SceneDelegate.swift"
   ],
-  "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; _ = (view as AnyObject?)?.load?(URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!))",
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = (scene as AnyObject).load?(URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!))",
   "expect": "網頁只從 loadVerifiedPage 載入"
  },
  {
   "name": "w112R13LoadBang",
   "files": [
-   "native/ios/XQBridgeViewController.swift",
-   "ios/App/App/XQBridgeViewController.swift"
+   "ios/App/App/SceneDelegate.swift"
   ],
-  "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; _ = (view as AnyObject?)?.load!(URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!))",
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = (scene as AnyObject).load!(URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!))",
   "expect": "網頁只從 loadVerifiedPage 載入"
  },
  {
   "name": "w112R13LoadSpace",
   "files": [
-   "native/ios/XQBridgeViewController.swift",
-   "ios/App/App/XQBridgeViewController.swift"
+   "ios/App/App/SceneDelegate.swift"
   ],
-  "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; _ = (view as AnyObject?)?.load ? (URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!))",
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = (scene as AnyObject).load ? (URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!))",
   "expect": "網頁只從 loadVerifiedPage 載入"
  },
  {
@@ -343,7 +339,7 @@
    "ios/App/App/XQBridgeViewController.swift"
   ],
   "find": "        retryIndex = retryDelays.count",
-  "replace": "        retryIndex = retryDelays.count; _ = \"\\((view as AnyObject?)?.load?(URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!)))\"",
+  "replace": "        retryIndex = retryDelays.count; _ = \"\\((view as AnyObject).load as Any)\"",
   "expect": "網頁只從 loadVerifiedPage 載入"
  },
  {
@@ -404,5 +400,545 @@
   "find": "static let shared = XQLoopbackServer()",
   "replace": "static let shared = XQLoopbackServer()\n    static let other = XQLoopbackServer()",
   "expect": "XQLoopbackServer 這個字只出現在已知的寫法"
+ },
+ {
+  "name": "w112WordWebView",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"webView\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordWKWebView",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"WKWebView\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordWKUserScript",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"WKUserScript\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordAddUserScript",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"addUserScript\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordBridge",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"bridge\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordGetWebView",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"getWebView\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordLoad",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"load\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordLoadWebView",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"loadWebView\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordLoadHTMLString",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"loadHTMLString\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordLoadFileURL",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"loadFileURL\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordLoadData",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"loadData\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordLoadRequest",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"loadRequest\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordLoadSimulatedRequest",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"loadSimulatedRequest\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordLoadFileRequest",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"loadFileRequest\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordEvaluateJavaScript",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"evaluateJavaScript\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordCallAsyncJavaScript",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"callAsyncJavaScript\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordReload",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"reload\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordReloadFromOrigin",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"reloadFromOrigin\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordGoBack",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"goBack\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordGoForward",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"goForward\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordGo",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"go\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordEval",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"eval\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordEvalWithPlugin",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"evalWithPlugin\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordTriggerJSEvent",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"triggerJSEvent\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordTriggerWindowJSEvent",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"triggerWindowJSEvent\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordTriggerDocumentJSEvent",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"triggerDocumentJSEvent\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordPerform",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"perform\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordPerformSelector",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"performSelector\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordSelector",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"Selector\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordSelectorLc",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"selector\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordNSSelectorFromString",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"NSSelectorFromString\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordSendAction",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"sendAction\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordSendActions",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"sendActions\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordAddTarget",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"addTarget\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordAction",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"action\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordNSInvocation",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"NSInvocation\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordInstanceMethod",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"instanceMethod\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordNSExpression",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"NSExpression\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordNSPredicate",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"NSPredicate\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordSelregisterName",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"sel_registerName\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordSelgetUid",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"sel_getUid\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordObjcgetClass",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"objc_getClass\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordObjclookUpClass",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"objc_lookUpClass\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordClasscopyMethodList",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"class_copyMethodList\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordMethodinvoke",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"method_invoke\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordDetachNewThreadSelector",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"detachNewThreadSelector\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordDictionaryWithValues",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"dictionaryWithValues\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordSetValuesForKeys",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"setValuesForKeys\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordEvaluate",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"evaluate\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordExpressionValue",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"expressionValue\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordFiltered",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"filtered\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordNSComparisonPredicate",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"NSComparisonPredicate\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordNSCompoundPredicate",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"NSCompoundPredicate\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordNSClassFromString",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"NSClassFromString\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordObjcmsgSend",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"objc_msgSend\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordClassgetInstanceMethod",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"class_getInstanceMethod\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordClassgetMethodImplementation",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"class_getMethodImplementation\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordMethodgetImplementation",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"method_getImplementation\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordDlsym",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"dlsym\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112WordSetServerBasePath",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"setServerBasePath\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
  }
 ]
