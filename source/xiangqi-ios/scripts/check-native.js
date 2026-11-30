@@ -655,16 +655,28 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
 }
 /* W114（#167，#150 第四輪複審）：issue 列的繞法 #312 之後，XQFlag 成員遮蔽（func／var XQFlag）、takeAnswer、handleWhoami、origin、verifySession 改壞仍放行；這支補這些。
    還沒擋的（在別的檔遮蔽系統型別、宣告運算子多載等）併 W267 宣告白名單。
-   跟畫面檔一樣，兩份伺服器檔整份鎖雜湊：去註解、字串保留（埠號、路徑、網址都是字串）、每行去頭尾空白、空行不算（字串裡的空白照原樣算）。要改伺服器檔，就在計分規則 PR 裡一起更新 SRV_PIN。
+   跟畫面檔一樣，兩份伺服器檔整份鎖雜湊：去註解、字串保留（路徑、網址都是字串）、每行去頭尾空白、空行不算（字串裡的空白照原樣算）。要改伺服器檔，就在計分規則 PR 裡一起更新 SRV_PIN。
    上面那些逐條檢查照留，用來說清楚改壞的是哪一種；另外 XQFlag 這個字只准出現在伺服器檔（擋檔案層的同名函式、變數） */
 {
   const SRV_PIN = "f0f38920d3f78bec", SF = ["native/ios/XQLoopbackServer.swift", "ios/App/App/XQLoopbackServer.swift"];
   /* 埠號那一個數字不算進雜湊：埠號另有「埠號還是 47821」管，W221 的既有測試靠它驗原地金絲雀 */
   const norm = (c) => c.replace(/(static let port: UInt16 = )\d+/, "$1PORT").split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
-  const sBad = SF.filter((f) => { const x = swiftDeep().find((y) => y.f === f); return !x || x.link || sha(norm(x.c)).slice(0, 16) !== SRV_PIN });
+  /* #348 審查轉來：含換行的區塊註解會被當成一個空白，雜湊不變、Swift 卻當換行，所以伺服器檔原文不准有區塊註解（現在 0 處） */
+  const sBad = SF.filter((f) => { const x = swiftDeep().find((y) => y.f === f); return !x || x.link || /\/\*/.test(rd(path.join(HERE, f))) || sha(norm(x.c)).slice(0, 16) !== SRV_PIN });
   check(sBad.length === 0, "兩份伺服器檔整份跟鎖住的一樣（註解、縮排不算；W114）" + (sBad.length ? "：" + sBad.join("、") + "。如果是刻意改伺服器檔，要在計分規則 PR 裡一起更新 SRV_PIN" : ""));
   const fl = swiftDeep().filter((x) => !SF.includes(x.f) && /\bXQFlag\b/.test(x.c)).map((x) => x.f);
   check(fl.length === 0, "XQFlag 這個字只出現在伺服器檔（W114）" + (fl.length ? "：" + fl.join("、") : ""));
+}
+/* W114 第二步（#348 審查轉來，swiftc 實測成立）：別的檔宣告 struct SystemRandomNumberGenerator 就蓋掉系統的，伺服器檔的考題亂數變固定值；頂層 func ..< 也會被選中。
+   已知檔都整份鎖、pbxproj 和 CapApp-SPM 只准已知檔，所以只剩沒登記的新檔；這裡補一道：伺服器檔、畫面檔、已鎖的檔以外的任何 Swift，
+   都不准宣告、typealias、extension 伺服器檔用到的系統型別名，也不准宣告運算子 */
+{
+  const LOCKED = ["XQSpeechPlugin.swift", "XQGameCenterPlugin.swift", "XQWidgetDataPlugin.swift", "XQTodayWidget.swift", "AppDelegate.swift", "SceneDelegate.swift", "CapApp-SPM.swift", "XQLoopbackServer.swift", "XQBridgeViewController.swift", "Package.swift"];
+  const own = new Set([...srvCode.matchAll(/\b(?:class|struct|enum|actor|protocol|typealias)\s+(\w+)/g)].map((m) => m[1]));
+  const used = [...new Set(["Dictionary", "Array", "Set", "Optional", "Sequence", "Collection", "Comparable", "Equatable", "Hashable", "RandomNumberGenerator", "Int", "Bool", "Result", "Range", "ClosedRange", "String", "Character"].concat(srvCode.match(/\b[A-Z][A-Za-z0-9]+\b/g) || []))].filter((n) => !own.has(n)), U = used.length ? "(?:" + used.join("|") + ")" : "(?!)";
+  const declRe = new RegExp("\\b(?:class|struct|enum|actor|protocol|associatedtype|typealias|extension|func|var|let|case)\\s+(?:\\w+\\s*\\.\\s*)*" + U + "\\b"), opRe = /\bfunc\s*(?![\w`$(])[^\s\w]|\b(?:infix|prefix|postfix)\s+(?:func|operator)\b|\boperator\s+[^\s\w]/;
+  const bad2 = swiftDeep().filter((x) => !LOCKED.includes(path.basename(x.f)) && !x.link && (declRe.test(x.c) || opRe.test(x.c))).map((x) => x.f + "：" + (declRe.exec(x.c) || opRe.exec(x.c))[0].slice(0, 40));
+  check(used.length > 10 && bad2.length === 0, "沒鎖住的 Swift 不准宣告或擴充伺服器檔用到的系統型別、不准宣告運算子（W114 第二步）" + (bad2.length ? "：" + bad2.slice(0, 3).join("、") : ""));
 }
 /* W112 #312 第三輪複審（iMac Claude 2 另開的新代理人找到）：再補正規式擋不完，改成白名單——
    ① 用 tuple 宣告同名屬性 private let (xqPad, XQLoopbackServer) = (…)，上面「只准宣告一次」那條認不出；
