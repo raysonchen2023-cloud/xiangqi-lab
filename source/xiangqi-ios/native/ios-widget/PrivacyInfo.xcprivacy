@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  象棋千秋「今日茶單」桌面小工具（XQTodayWidget，App Extension）的隱私清單（Privacy Manifest）。
+  W54（2026-11-29，iMac Claude 1）：每個包（App 本體、小工具）各自要有一份；App 本體那份在 native/ios/PrivacyInfo.xcprivacy。
+  add-widget-target.rb 會把這份複製到 ios/App/XQTodayWidget/，並放進小工具 target 的 Copy Bundle Resources。
+  依據：XQTodayWidget.swift 只讀 App Group 容器裡主 App 寫好的 today.json、today.jpg，不連網、不收資料、不追蹤。
+  - NSPrivacyTracking＝false、沒有追蹤網域、沒有收集的資料類型。
+  - Required Reason API：目前沒有用到（沒用 UserDefaults、沒讀檔案時間、開機時間、磁碟空間、鍵盤清單）。
+    之後小工具改用這些 API，要在這裡補上理由；上傳後如果 Apple 寄 ITMS-91053「Missing API declaration」信，照信上列的 API 補進來。
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array/>
+</dict>
+</plist>
