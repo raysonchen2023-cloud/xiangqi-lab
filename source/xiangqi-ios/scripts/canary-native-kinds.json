@@ -1079,7 +1079,7 @@
    "ios/App/App/SceneDelegate.swift"
   ],
   "find": "import UIKit",
-  "replace": "import UIKit\nextension XQLoopbackServer.Outcome: CustomStringConvertible { var description: String { \"\" } }",
+  "replace": "import UIKit\nextension Equatable where Self == XQLoopbackServer.Outcome { static func xqQ() {} }",
   "expect": "verifyNow 真的去問 whoami"
  },
  {
@@ -1088,7 +1088,7 @@
    "ios/App/App/SceneDelegate.swift"
   ],
   "find": "import UIKit",
-  "replace": "import UIKit\nextension XQLoopbackServer { final class XQFlag {} }",
+  "replace": "import UIKit\nextension XQLoopbackServer { func xqN() {} }",
   "expect": "verifyNow 真的去問 whoami"
  },
  {
@@ -1099,5 +1099,14 @@
   "find": "path = XQSpeechPlugin.swift; sourceTree = \"<group>\"",
   "replace": "path = XQSpeechPlugin.swift; sourceTree = SOURCE_ROOT",
   "expect": "pbxproj 裡的 Swift 檔參照"
+ },
+ {
+  "name": "w112FlagDeep",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\nfinal class XQFlag {}",
+  "expect": "verifyNow 真的去問 whoami"
  }
 ]
