@@ -225,7 +225,7 @@ check(ocHdr.length === 1 && /^enum\s+Outcome\s*\{$/.test(ocHdr[0]) && count(srvN
    #144 第四輪審查：只套 XQLoopbackServer 不夠（XQBridgeViewController 也能藏 extension、第二個 XQFlag），改成 native/ios、ios/App/App 底下每一份 Swift（含子資料夾）。
    整行都是 // 註解、而且不含 ＊/ 的行略過（多行字串、正規式的開頭會在別的行先被擋下，所以這種行不會落在字串裡；含 ＊/ 的可能是區塊註解的結尾，後面接真程式） */
 {
-  const swWalk = (d) => !fs.existsSync(d) ? [] : fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (/^(Pods|build|DerivedData|node_modules|\.build)$/.test(e.name) ? [] : swWalk(path.join(d, e.name))) : e.name.endsWith(".swift") ? [path.join(d, e.name)] : []);
+  const swWalk = (d) => !fs.existsSync(d) ? [] : fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (/^(Pods|build|DerivedData|node_modules)$/.test(e.name) ? [] : swWalk(path.join(d, e.name))) : e.name.endsWith(".swift") ? [path.join(d, e.name)] : []);
   const ODD = [[/"""/, "多行字串 \"\"\""], [/`/, "反引號"], [/#+\//, "#/ 正規式"], [/(^|[^"])#+"/m, "原始字串 #\"…\"#"], [/\\\n/, "行尾反斜線（字串續行）"]];
   /* #150 審查：條件編譯只放行專案用到的兩種條件（#if DEBUG、#if targetEnvironment(simulator)）。compiler()／swift() 這類版本條件不成立時，Swift 整段略過、不斷詞，
      斷詞卻照讀，能藏程式；其他條件（自訂旗標、os()、canImport()…）專案用不到，一樣看不懂就拒絕。#elseif 也算 */
@@ -238,7 +238,7 @@ check(ocHdr.length === 1 && /^enum\s+Outcome\s*\{$/.test(ocHdr[0]) && count(srvN
   const oddFiles = [];
   for (const f of [...swWalk(SRC), ...swWalk(APP)]) oddFiles.push(f);
   const oddFirst = new Set([...swWalk(SRC), ...swWalk(APP)]);
-  for (const f of [...swWalk(path.join(HERE, "ios")), ...swWalk(path.join(HERE, "native"))]) if (!oddFirst.has(f)) oddFiles.push(f);
+  for (const f of [...swWalk(path.join(HERE, "ios")), ...swWalk(path.join(HERE, "native"))]) if (!oddFirst.has(f) && !path.relative(HERE, f).split(path.sep).includes(".build")) oddFiles.push(f);   /* 第十三輪：跟 swiftDeep 一樣略過 .build（例如 CapApp-SPM/.build）；swWalk 那行被子條件改壞清單逐字鎖著，所以寫在這裡 */
   for (const f of oddFiles) {
     const raw = rd(f), code = raw.split("\n").filter((l) => !(/^\s*\/\//.test(l) && !l.includes("*/"))).join("\n");   /* #144 第六輪審查：在 /＊ … ＊/ 裡、以 // 開頭又含 ＊/ 的行，＊/ 後面是真程式，不能豁免；第七輪：用 includes 不用正規式的「.」（「.」不比對 U+2028／U+2029） */
     const odd = ODD.filter(([re]) => re.test(code)).map(([, n]) => n);
