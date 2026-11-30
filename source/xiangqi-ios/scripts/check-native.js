@@ -564,7 +564,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   const SKIP = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift", "native/ios/XQLoopbackServer.swift", "ios/App/App/XQLoopbackServer.swift"];
   const IMP_OK = ["Foundation", "UIKit", "SwiftUI", "WidgetKit", "AVFoundation", "GameKit", "Capacitor"];
   const PKG = "ios/App/CapApp-SPM/Package.swift", bad = [];
-  const NETW = /\b(?:NS)?URL(?:Session|Request|Connection|Protocol|Download|Cache|Components)\w*|\bMutableURLRequest\b|\bNS(?:Mutable)?URL\b|\bNW[A-Z]\w*|\bNetService\w*|\bCF(?:Stream|Socket|HTTP|ReadStream|WriteStream|Network|FTP|Host|NetService|URL)\w*|\b(?:NS)?(?:Input|Output)Stream\b|\bStream\b|\bgetStreams\w*|\bgetaddrinfo\b|\bgethostbyname\w*|\bsocket\b|\bsendto\b|\bsendmsg\b|\bcurl\w*|\bWK[A-Z]\w*|\bUIWebView\b|\bSFSafari\w*|\bASWebAuthentication\w*|\bJSContext\b|\bAV(?!Speech|AudioSession\b|Foundation\b)[A-Z]\w*|\bAsyncImage\b|\b(?:NS)?XMLParser\b|\bCK[A-Z]\w*|\bNSUbiquitous\w*|\bMC(?:Session|Nearby|Peer)\w*|\bWCSession\b|\bUIPasteboard\b|\bNSItemProvider\b|\bdlopen\b|\bposix_spawn\w*|\bNSDataAsset\b|\bMX[A-Z]\w*|\b(?:NS)?(?:Mutable)?AttributedString\b|\bNSDataDetector\b|\bNSTextCheckingResult\b|\bwebpageURL\b/;
+  const NETW = /\b(?:NS)?URL(?:Session|Request|Connection|Protocol|Download|Cache|Components)\w*|\bMutableURLRequest\b|\bNS(?:Mutable)?URL\b|\bNW[A-Z]\w*|\bNetService\w*|\bCF(?:Stream|Socket|HTTP|ReadStream|WriteStream|Network|FTP|Host|NetService|URL)\w*|\b(?:NS)?(?:Input|Output)Stream\b|\bStream\b|\bgetStreams\w*|\bgetaddrinfo\b|\bgethostbyname\w*|\bsocket\b|\bsendto\b|\bsendmsg\b|\bcurl\w*|\bWK[A-Z]\w*|\bUIWebView\b|\bSFSafari\w*|\bASWebAuthentication\w*|\bJSContext\b|\bAV(?!Speech|AudioSession\b|Foundation\b)[A-Z]\w*|\bAsyncImage\b|\b(?:NS)?XMLParser\b|\bCK[A-Z]\w*|\bNSUbiquitous\w*|\bMC(?:Session|Nearby|Peer)\w*|\bWCSession\b|\bUIPasteboard\b|\bNSItemProvider\b|\bdlopen\b|\bposix_spawn\w*|\bCAPHttp\w*|\bHttpRequestHandler\w*|\bCapacitorHttp\w*|\bCapacitorUrlRequest\w*|\bNSDataAsset\b|\bMX[A-Z]\w*|\b(?:NS)?(?:Mutable)?AttributedString\b|\bNSDataDetector\b|\bNSTextCheckingResult\b|\bwebpageURL\b/;
   for (const x of swiftDeep()) {
     if (SKIP.includes(x.f) || x.link) continue;
     if (x.f === PKG) {
@@ -591,11 +591,11 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
       if (bp("enum XQWidgetConfig {") !== "500424a65b8cae89" || bp("enum XQTodayStore {") !== "e7722b2f5db92db3") bad.push(x.f + "：XQWidgetConfig、XQTodayStore 本體跟鎖住的不一樣（改了要在計分規則 PR 裡更新）") }
     if (/\b(?:struct|class|enum|protocol|actor|associatedtype|func|var|let)\s+(?:Data|FileManager|JSONDecoder|UIImage|String|URL|XQTodayStore\s*=|XQWidgetConfig\s*=)\b/.test(x.c)) bad.push(x.f + "：不准宣告跟系統型別同名的東西");
     if (/:\/\//.test(ur) || /"(?:https?|ftps?|wss?|data|tel|mailto|sms|itms\w*)\s*:/i.test(ur)) bad.push(x.f + "：字串裡有網址");
-    if (/\.\s*open\s*\(|\bopenURL\s*\(|\\\s*\.\s*openURL\b|\bLink\s*\(|\bShareLink\b|\bUIActivityViewController\b/.test(x.c)) bad.push(x.f + "：不准開別的網址或分享");
+    if (/\.\s*open\b|\bopenURL\s*\(|\\\s*\.\s*openURL\b|\bLink\s*\(|\bShareLink\b|\bUIActivityViewController\b/.test(x.c)) bad.push(x.f + "：不准開別的網址或分享");
   }
   /* 第三輪審查：泛型推論、不帶標籤的 Data.init、class_replaceMethod、.init(data:)、.open 方法參照…黑名單補不完。改成外掛、小工具、代理檔的程式碼整份鎖雜湊
      （去註解、字串內容清空、每行去頭尾空白、空行不算；內插裡的程式照算），同名的每一份（native/、ios/App/App、ios/App/XQTodayWidget）都比；
-     要改這幾份，就在計分規則 PR 裡一起更新。pbxproj 只准登記已知檔名，清單以外的 Swift 不會編進 App；上面的黑名單照留，管還沒列進清單的新檔 */
+     要改這幾份，就在計分規則 PR 裡一起更新。pbxproj 只准登記已知檔名；CapApp-SPM 另外限定檔案（見下）；上面的黑名單照留，管還沒列進清單的新檔 */
   const CODE_PINS = { "XQSpeechPlugin.swift": "46c878a008eca7a4", "XQGameCenterPlugin.swift": "5f9186e6b21efc15", "XQWidgetDataPlugin.swift": "63d069aeb0c69b14", "XQTodayWidget.swift": "3ae2ff1ee0e99625", "AppDelegate.swift": "57f55f9dbe91612c", "SceneDelegate.swift": "c406c06fe21ab38d", "CapApp-SPM.swift": "6a2389b9054a6089" };
   const seenPin = new Set();
   for (const x of swiftDeep()) {
@@ -605,6 +605,13 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
     if (h !== CODE_PINS[bn]) bad.push(x.f + "：程式碼跟鎖住的不一樣（改了要在計分規則 PR 裡更新 CODE_PINS）");
   }
   for (const bn of Object.keys(CODE_PINS)) if (!seenPin.has(bn)) bad.push(bn + " 找不到");
+  /* 第四輪審查：SwiftPM 會把 CapApp-SPM/Sources 底下所有程式檔編進 App（不經過 pbxproj），放一個新檔就能用 Capacitor 自帶的 HttpRequestHandler 連網，或用同名 @objc 類別冒充外掛。
+     所以 CapApp-SPM 底下的程式檔只准這兩份（.build、.swiftpm 不算） */
+  const SPM_OK = ["ios/App/CapApp-SPM/Package.swift", "ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift"], SPM_CODE = /\.(?:swift|m|mm|c|cc|cpp|cxx|h|hpp|s|S|metal|modulemap|xcframework|a)$/i;
+  const spmWalk = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name), rel = path.relative(HERE, q).split(path.sep).join("/");
+    if (/^\.(?:build|swiftpm)$/.test(e.name)) continue; if (e.isSymbolicLink()) { bad.push(rel + "：CapApp-SPM 不准放符號連結"); continue }
+    if (e.isDirectory() && !/\.xcframework$/i.test(e.name)) { spmWalk(q); continue } if (SPM_CODE.test(e.name) && !SPM_OK.includes(rel)) bad.push(rel + "：CapApp-SPM 只准 Package.swift 和 CapApp-SPM.swift 兩份程式檔") } };
+  spmWalk(path.join(HERE, "ios", "App", "CapApp-SPM"));
   check(bad.length === 0, "外掛、小工具不連網：import 白名單、沒有連網型別、字串裡沒有網址、不讀遠端內容（W113）" + (bad.length ? "：" + bad.slice(0, 4).join("、") : ""));
 }
 /* W112 #312 第十五輪審查（Windows Claude 1，新代理人）：最近四輪的繞法都是把「准 N 次」的名額挪去同一份檔的別處用
