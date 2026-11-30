@@ -61,12 +61,15 @@ test("說明文件連結：公開倉庫的 tree／blob main 換成 web-<版號>�
   assert.match(docLink("20261130-0638", "P", "https://github.com/official-pikafish/Pikafish/tree/main/src"), /href="https:\/\/github\.com\/official-pikafish\/Pikafish\/tree\/main\/src"/);
   assert.match(docLink("20261130-0638", "x", R + "-fork/tree/main/x"), /tree\/main\/x/);
   /* 真的文件：credits.md、foss.md 每一個寫死 main 的倉庫連結，換完都不剩 main */
-  const ROOT = path.join(LAB, "../.."), md = ["data/docs/credits.md", "data/docs/foss.md"].map((f) => path.join(ROOT, f)).filter((f) => fs.existsSync(f));
+  /* run-tests 把倉庫根目錄連成 xiangqi-lab/site；在公開倉庫直接 node --test 時是 ../../data/docs。兩個都找不到就判失敗，不靜默略過（#346 審查） */
+  const DOCS = [path.join(LAB, "site", "data", "docs"), path.join(LAB, "..", "..", "data", "docs")].find((d) => fs.existsSync(path.join(d, "credits.md")));
+  assert.ok(DOCS, "找不到 data/docs/credits.md（xiangqi-lab/site/data/docs 或 ../../data/docs）");
+  const md = ["credits.md", "foss.md"].map((f) => path.join(DOCS, f));
   let n = 0;
   for (const f of md) for (const m of fs.readFileSync(f, "utf8").matchAll(/\[([^\]]+)\]\((https:\/\/github\.com\/raysonchen2023-cloud\/xiangqi-lab\/[^)\s]+)\)/g)) {
     n++; assert.doesNotMatch(docLink("20261130-0638", m[1], m[2]), /xiangqi-lab\/(tree|blob)\/main\//, path.basename(f) + "：" + m[2]);
   }
-  if (md.length) assert.ok(n > 0, "文件裡沒找到任何倉庫連結，測試沒測到東西");
+  assert.ok(n >= 3, "文件裡找到的倉庫連結太少（" + n + "），測試沒測到東西");
 });
 
 test("07x4 那層的授權全文連結 R 也用 RF（#346 審查：改成 /blob/HEAD/ 要抓得到）", () => {

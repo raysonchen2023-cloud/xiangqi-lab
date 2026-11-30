@@ -167,7 +167,7 @@ function xqDocBtns(){return`<div class="xqd-g" style="margin-top:10px">${Object.
    只收安全的相對路徑（英數、%、-、_、.、/，不能有 ..）；#錨點不轉（標題 id 是流水號，對不上） */
 const xqDocKey=f=>{for(const k in XQDOC)if(XQDOC[k][0]+".md"===f)return k;return null};
 const xqDocRel=u=>/^[\w%.\-\/]+(#[^\s"'<>&]*)?$/.test(u)&&!/\.\./.test(u)&&!/^\//.test(u);
-function xqDocLink(t,u){if(/^https:\/\//.test(u))return`<a href="${aboutRefUrl(u)}" target="_blank" rel="noopener">${t}</a>`;if(!xqDocRel(u))return t;
+function xqDocLink(t,u){if(/^https:\/\//.test(u))return`<a href="${typeof aboutRefUrl==="function"?aboutRefUrl(u):u}" target="_blank" rel="noopener">${t}</a>`;if(!xqDocRel(u))return t;
   const f=u.split("#")[0],k=/\.md$/.test(f)&&!f.includes("/")?xqDocKey(f):null;
   if(setNat()&&!(k&&xqDocShow(k)))return t;   /* 11/17 審查：原生 App 只連得到能開的說明（不在 XQDOC 的檔、原生版不開的那幾份只顯示字） */
   return k?`<button type="button" class="lk" data-xqdoc="${k}">${t}</button>`:`<a href="data/docs/${u}" target="_blank" rel="noopener">${t}</a>`}
