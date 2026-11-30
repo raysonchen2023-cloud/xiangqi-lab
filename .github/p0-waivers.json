@@ -12,6 +12,18 @@
    "decidedBy": "開發者（2026-11-28 在 Windows Claude 1 那邊用選單選「這版照改，記成有期限的豁免（推薦）」）",
    "decidedAt": "2026-11-28",
    "quote": "Android 12 只驗黑洞背面、Android 16 全套；寫進 .github/p0-waivers.json，只限 26112801、寫明原因和到期日（12/5），走計分規則 PR 由 iMac Claude 2 審。代價：Android 12 的其他 3D 情境這版沒驗到；Windows Claude 2 同時修模擬器（W218 系列），下一版回到全套。約 1 小時內可以送封測（送審另外問你）。"
+  },
+  {
+   "code": "P0-3D/partial",
+   "android": "12",
+   "aabSha256": "eb7079a5516cbb8852b743680ff0d13ba3e41a4806639c8ba5a7ff1ad93dca78",
+   "build": "20261130-0638",
+   "versionCode": "26113006",
+   "expires": "2026-12-05",
+   "reason": "Android 12 模擬器（xq_p0_exp_m05）跑完整 3D 連三次斷線（11/30 17:28 系統介面無回應蓋住 App、17:36 跑到 siege-iso 斷線、17:38 跑到 cpu 斷線），都是「測試不成立」不是失敗。這版 Android 12 已驗到的：黑洞背面（w219-12real 通過）、3D 金絲雀（3d12real-canary 通過）、第二次完整跑過 pvp-red／pvp-black／simul／bhx-front／bhx-back／siege-top 六個情境；沒驗到 siege-iso、cpu 等其餘情境。Android 16 完整九情境＋金絲雀都過（3d16c、3d16c-canary）。只限 26113006，12/5 到期，下一版回到全套。模擬器斷線另由 W218 系列處理。",
+   "decidedBy": "開發者（2026-11-30 在 Windows Claude 1 那邊用選單選「先試跑完整，卡死再開豁免」）",
+   "decidedAt": "2026-11-30",
+   "quote": "先試跑完整，卡死再開豁免"
   }
  ]
 }
