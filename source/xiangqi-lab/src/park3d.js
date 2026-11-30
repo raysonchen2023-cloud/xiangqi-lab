@@ -644,6 +644,11 @@
 
   // 家具本體：EK＝朝代；X＝場景裡共用的東西（sc、M、地面高度、長椅位置、石材、鐵）
   /* 星空環景（黑洞、幻譜星門那張 360 圖：data/park/blackhole_*.webp、bh_*.webp）＝今日異象、自由擺陣、十三星系、黑洞的對局；園子、橋上、棋館、雲河鎮的環景不算 */
+  /* W70（11/22 W67 落點遮蔽掃描在黑洞第一戰正面抓到：合法落點 43 號格被右下角按鈕列 .pzoom 的 ⇅ 蓋住；開發者選「要修：按鈕讓開棋盤」）：
+     巨盤的按鈕列（↔ ⇅ 🔭 ＋ －）沿右邊往上找第一個不蓋到任何棋格交叉點的高度；都會蓋到就挑蓋到最少的，一樣少取最低的。
+     H＝畫面高；colH＝按鈕列高；colL／colR＝按鈕列左右；pts＝每個交叉點在畫面裡的位置（相對 el）；pad＝格點周圍留白；step＝每次往上幾 px；minTop＝上方要留給右上角工具列的高度。回傳 bottom（px）。 */
+  function p3PzLift(H,colH,colL,colR,pts,pad,step,minTop){const hit=b=>{const top=H-b-colH,bot=H-b;let n=0;for(const p of pts)if(p&&p.x>=colL-pad&&p.x<=colR+pad&&p.y>=top-pad&&p.y<=bot+pad)n++;return n};
+    let best=8,bn=hit(8);if(!bn)return 8;for(let b=8+step;H-b-colH>=minTop;b+=step){const n=hit(b);if(!n)return b;if(n<bn){bn=n;best=b}}return best}
   /* W219（11/28，Android 12 P0-3D 黑洞背面）：iMac 在 Android 12 模擬器記錄每一下點擊，失敗那幾輪頁面隔 600～900 ms 才收到 pointerup（主執行緒忙著跑 3D），
      之後瀏覽器就不再合成 click；十字鍵五顆鈕原本只掛 onclick，所以 ▲ 沒動、落子沒送出。慢手機上的玩家也會碰到。
      改成：同一顆鈕先收到 pointerdown、再收到同一根手指的 pointerup，就在 pointerup 當下動作；之後由觸控合成的 click（detail>0）略過一次，避免動兩次。
@@ -2460,7 +2465,7 @@
       const tip=document.createElement("span");tip.textContent="選哪顆？";tip.style.cssText="align-self:center;color:#3a2618;font-size:13px;margin-right:2px";stkMenu.append(tip);
       for(const k of own){const b=document.createElement("button");b.type="button";b.setAttribute("role","menuitem");const p=B[k];b.textContent=(NAMES[sideOf(p)]||{})[p.toUpperCase()]||p;
         b.style.cssText="min-width:40px;min-height:40px;border-radius:50%;border:2px solid #8a6a3a;background:#f7ecd2;color:"+(sideOf(p)==="r"?"#b0261c":"#222")+";font:800 18px/1 serif;cursor:pointer";
-        b.onpointerdown=b.onpointerup=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();stkClose();if(opt.onTap)opt.onTap(k)};stkMenu.append(b)}
+        p3TapBtn(b,()=>{stkClose();if(opt.onTap)opt.onTap(k)});stkMenu.append(b)   /* W223：跟十字鍵一樣 pointerup 就動作（W219） */}
       el.append(stkMenu);stkT=setTimeout(stkClose,4000);return true};
     /* 點到一顆子：背面、還沒選子、正後方疊了別的子 → 跳選單；其他情況照舊 */
     const tapPiece=(i,x,y)=>{stkClose();if(selI<0&&UNDER&&GIANT){const L=gntStack(i),B=SNAP.b||[],own=L.filter(k=>B[k]&&sideOf(B[k])===SNAP.me);   /* PR #38 審查（iMac Claude 1）：自己的子只有一顆就直接選它（就算點到的是擋在前面的對方子），兩顆以上才跳選單 */
@@ -2614,7 +2619,11 @@
         b.style.cssText="width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.82);color:#3a2a1c;font:700 20px/1 system-ui;box-shadow:0 1px 4px rgba(0,0,0,.2);padding:0;cursor:pointer";
         b.addEventListener("pointerdown",e=>e.stopPropagation());b.addEventListener("pointerup",e=>e.stopPropagation());
         b.onclick=e=>{e.stopPropagation();inEnd(false);userZ=true;if(GIANT&&f<1&&!GFOC&&!TELE)try{const r=cvs.getBoundingClientRect();gntFocus(r.left+r.width/2,r.top+r.height*.55,1e9)}catch(_){}tzoom=clamp(tzoom*(GIANT&&f<1&&tzoom<.5?.7:f),ZMIN,ZMAX)};zb.append(b)}
-      el.append(zb)}
+      el.append(zb);
+      /* W70：巨盤的按鈕列不蓋棋格（見 p3PzLift）。鏡頭會動，所以每 400ms 重算；關掉場景（stopped）就停。
+         黑洞滿版（07bh bhx-full）用 !important 把 bottom 改成 calc(var(--pz-lift,8px) + 安全區)：所以同時設 --pz-lift，並先量出別的樣式額外加的距離 ex（實際離底 − 我設的 pzB），用 H−ex 當可用高度 */
+      if(GIANT){let pzB=8;const pzT=setInterval(()=>{if(stopped){clearInterval(pzT);return}try{const r=el.getBoundingClientRect(),zr=zb.getBoundingClientRect();if(!r.height||!zr.height)return;const pts=[];for(let i=0;i<90;i++){const q=screenOf(i);if(q)pts.push({x:q.x-r.left,y:q.y-r.top})}
+        const ex=Math.max(0,Math.round(r.bottom-zr.bottom)-pzB),b=p3PzLift(r.height-ex,zr.height,zr.left-r.left,zr.right-r.left,pts,14,24,60);if(b!==pzB){pzB=b;zb.style.bottom=b+"px";zb.style.setProperty("--pz-lift",b+"px")}}catch(e){}},400)}}
     const reset=()=>{inEnd(false);if(GIANT)GFOC=null;if(TELE){yaw-=Math.round(yaw/TAU)*TAU;tyaw=0;tpitch=0;tzoom=1;return}   /* 望遠鏡裡點兩下：回 1 倍、正前方 */yaw-=Math.round(yaw/TAU)*TAU;if(GIANT){const P2=TAU/1.2;pitch-=Math.round((pitch-HOME.p)/P2)*P2}   /* 繞了好幾圈也走最近的路回正 */tyaw=0;tpitch=HOME.p;tzoom=HOME.z;userZ=false};   // 轉了好幾圈也走最近的路回正
     const spread=()=>{const a=[...ptrs.values()];return Math.max(20,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y))};
     /* ---------- 11/14 塔防固定鏡頭的手指操作（點選為主＋拖曳；不轉鏡頭、不捏合）----------
@@ -2688,7 +2697,9 @@
     /* 名城：[顯示的名字, 地圖上的標籤名]（史學顧問 11/10 核：唐改長安到揚州、五代汴州改開封、宋杭州改臨安；地圖沒有這個字的借同地的標籤位置） */
     const MH_CITY={qin:[["咸陽"],["邯鄲"]],han:[["長安"],["洛陽"]],sanguo:[["許昌"],["成都"]],weijin:[["洛陽"],["建康"]],nanbei:[["建康"],["平城"]],sui:[["大興"],["江都"]],tang:[["長安"],["揚州"]],wudai:[["開封","汴梁"],["金陵"]],song:[["汴京"],["臨安","杭州"]],yuan:[["大都"],["杭州"]],ming:[["南京"],["北京"]],qing:[["北京"],["江寧","江南"]]};
     const mhNm=c=>c[0],mhKey=c=>c[1]||c[0];
-    const MH={seen:(()=>{try{return(JSON.parse(localStorage.getItem("m_mapSeen")||"{}")||{})[EK]}catch(e){return false}})(),box:null,cur:null,curT:0,thinkT:0,did:{},endWait:0,pulse:null,cer:null,L:null};
+    /* W257（開發者 11/29 iPhone 回報「車輪戰這邊會寫上南京到北京的距離，這樣不對」）：車輪戰在江南棋館（opt.era 明朝＋opt.indoor），室內拉遠不浮出朝代大地圖（見上面 !opt.indoor&&loadImg），
+       三種提示、拉遠的朱印都沒有地圖可看。室內一開始就當「這一朝看過了」：提示、朱印、－鈕發亮、載地名全部不跑，也不寫進 m_mapSeen（不影響真的園子） */
+    const MH={seen:opt.indoor?true:(()=>{try{return(JSON.parse(localStorage.getItem("m_mapSeen")||"{}")||{})[EK]}catch(e){return false}})(),box:null,cur:null,curT:0,thinkT:0,did:{},endWait:0,pulse:null,cer:null,L:null};
     if(!MH.seen&&MH_CITY[EK])fetch("data/eramap/labels.json").then(r=>r.ok?r.json():null).then(J=>{if(J&&Array.isArray(J[EK]))MH.L=J[EK]}).catch(()=>{});
     const mhCss=()=>{if(document.getElementById("mhCss"))return;const s=document.createElement("style");s.id="mhCss";s.textContent=`
 .mh-tip{position:absolute;z-index:4;pointer-events:auto;cursor:pointer;opacity:0;transition:opacity .4s,transform .4s;font:700 13.5px/1.45 var(--serif,serif);color:#2a1f15}
@@ -2890,8 +2901,11 @@
     try{if(opt.view)setViewF(opt.view);else if(!(GIANT&&document.body.classList.contains("bh-field"))&&HFIT()&&!inStart(typeof opt.intro==="string"?opt.intro:null,false)){if(typeof opt.intro==="string")INTRO_SEEN.add(opt.intro);goTopFit(true)}}catch(e){}   /* opt.view＝玩家存過的視角（06-cpu 傳 store parkView）；沒存過的手機直式＝topfit */
     {const Q=CVQ;CVQ=null;if(Q&&Q.length){cvLeft=Q.length;const run=()=>{const t=performance.now();while(Q.length&&performance.now()-t<30){try{Q.shift()()}catch(e){}}cvLeft=Q.length;if(Q.length&&!stopped)setTimeout(run,0)};setTimeout(run,0)}}   /* 11/18 第 35 輪：巨盤 create 時排隊的程式貼圖，分段畫完（每段 30ms） */
     if(GIANT)warmRun(()=>{if(!stopped)requestAnimationFrame(frame)},4000);else requestAnimationFrame(frame);setTimeout(waitShow,80);   /* 第 35 輪：一段一支 shader，給到 4 秒 */   /* 11/18 第 34 輪：巨盤第一格畫面前先分段暖 shader（最多 1.5 秒） */
+    /* W149（P0，11/30）：星門圍城選子後，下方資訊多一行（.sg2-inf），#bbox 底邊跟著上移、3D 框變矮；原本只靠 frame 每 60 格檢查一次（省電閒置時約 2 秒），
+       這段期間畫面還是舊的 3D、標籤和觸控卻照新框算，標籤與落點圓點比 3D 棋子低一格，點下去走錯格。框（el 的父層）一變，就把 roomN 撥到下一格就輪到檢查、喚醒繪製 */
+    const roBox=typeof ResizeObserver==="function"&&el.parentElement?new ResizeObserver(()=>{if(stopped)return;roomN=59;pwPoke(400)}):null;try{if(roBox)roBox.observe(el.parentElement)}catch(e){}
     const onRs=()=>{if(el.style.display!=="none")fit()};window.addEventListener("resize",onRs);
-    function destroy(){if(stopped)return;stopped=true;try{if(!shown)document.documentElement.classList.remove("pk-veil")}catch(e){}document.removeEventListener("visibilitychange",onVis);PF.live=false;try{if(WX)WX.dispose()}catch(e){}WX=null;window.removeEventListener("resize",onRs);
+    function destroy(){if(stopped)return;stopped=true;try{if(!shown)document.documentElement.classList.remove("pk-veil")}catch(e){}document.removeEventListener("visibilitychange",onVis);PF.live=false;try{if(WX)WX.dispose()}catch(e){}WX=null;window.removeEventListener("resize",onRs);try{if(roBox)roBox.disconnect()}catch(e){}
       try{sc.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){if(m&&m.map)freeTex(m.map);m&&m.dispose&&m.dispose()}if(o.geometry)o.geometry.dispose()});for(const k in faceCache){freeTex(faceCache[k]);delete faceCache[k]}}catch(e){}
       try{rd.dispose();rd.forceContextLoss()}catch(e){}el.remove();opt.onDestroy&&opt.onDestroy()}
     // 意見回饋 244：切回平面棋盤時只藏起來、暫停繪製（不拆掉 3D 場景），再切回公園就直接顯示，不用重新載入
