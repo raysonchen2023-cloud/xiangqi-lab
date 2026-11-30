@@ -1,1 +1,408 @@
-[]
+[
+ {
+  "name": "w112DirectVerified",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = 0\n        runCheck()\n    }",
+  "replace": "        retryIndex = 0\n        handle(.verified)\n        runCheck()\n    }",
+  "expect": "畫面只在 handle 的 if outcome == .verified 判斷驗證結果"
+ },
+ {
+  "name": "w112DebugElse",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = 0\n        runCheck()\n    }",
+  "replace": "        retryIndex = 0\n        #if DEBUG\n        runCheck()\n        #else\n        handle(.verified)\n        #endif\n    }",
+  "expect": "畫面只在 handle 的 if outcome == .verified 判斷驗證結果"
+ },
+ {
+  "name": "w112ForShadow",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        XQLoopbackServer.shared.establish { [weak self] outcome in\n            guard let self = self else { return }\n            self.checking = false\n            self.handle(outcome)\n        }",
+  "replace": "        XQLoopbackServer.shared.establish { [weak self] outcome in\n            guard let self = self else { return }\n            self.checking = false\n            _ = outcome\n            for outcome in [unsafeBitCast(UInt8(0), to: XQLoopbackServer.Outcome.self)] { self.handle(outcome) }\n        }",
+  "expect": "runCheck 整段就是"
+ },
+ {
+  "name": "w112ClosureShadow",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        XQLoopbackServer.shared.establish { [weak self] outcome in\n            guard let self = self else { return }\n            self.checking = false\n            self.handle(outcome)\n        }",
+  "replace": "        XQLoopbackServer.shared.establish { [weak self] outcome in\n            guard let self = self else { return }\n            self.checking = false\n            _ = outcome\n            [unsafeBitCast(UInt8(0), to: XQLoopbackServer.Outcome.self)].forEach { outcome in self.handle(outcome) }\n        }",
+  "expect": "runCheck 整段就是"
+ },
+ {
+  "name": "w112NoHandle",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = 0\n        runCheck()\n    }",
+  "replace": "        retryIndex = 0\n        phase  =  .running\n        let go = loadVerifiedPage\n        go()\n        runCheck()\n    }",
+  "expect": "loadVerifiedPage、loadWebView 只准直接呼叫"
+ },
+ {
+  "name": "w112LocalEstablish",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        XQLoopbackServer.shared.establish { [weak self] outcome in\n            guard let self = self else { return }\n            self.checking = false\n            self.handle(outcome)\n        }",
+  "replace": "        func establish(_ f: @escaping (XQLoopbackServer.Outcome) -> Void) { f(unsafeBitCast(UInt8(0), to: XQLoopbackServer.Outcome.self)) }\n        establish { [weak self] outcome in\n            guard let self = self else { return }\n            self.checking = false\n            self.handle(outcome)\n        }",
+  "expect": "runCheck 整段就是"
+ },
+ {
+  "name": "w112SuperViewDidLoad",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "override func viewDidLayoutSubviews() {\n        super.viewDidLayoutSubviews()",
+  "replace": "override func viewDidLayoutSubviews() {\n        super.viewDidLayoutSubviews()\n        super.viewDidLoad()",
+  "expect": "網頁只從 loadVerifiedPage 載入"
+ },
+ {
+  "name": "w112LoadOtherName",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "override func viewDidLayoutSubviews() {\n        super.viewDidLayoutSubviews()",
+  "replace": "override func viewDidLayoutSubviews() {\n        super.viewDidLayoutSubviews()\n        if let u = URL(string: XQLoopbackServer.shared.origin) { let r = URLRequest(url: u); _ = webView?.load(r) }",
+  "expect": "網頁只從 loadVerifiedPage 載入"
+ },
+ {
+  "name": "w112EvalLocation",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "override func viewDidLayoutSubviews() {\n        super.viewDidLayoutSubviews()",
+  "replace": "override func viewDidLayoutSubviews() {\n        super.viewDidLayoutSubviews()\n        webView?.evaluateJavaScript(\"location.href=\" + \"'http://127.0.0.1:47821/'\")",
+  "expect": "網頁只從 loadVerifiedPage 載入"
+ },
+ {
+  "name": "w112SceneLoadWebView",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        (window?.rootViewController as? CAPBridgeViewController)?.loadWebView()",
+  "expect": "網頁只從 loadVerifiedPage 載入"
+ },
+ {
+  "name": "w112R9MetaRefresh",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "<meta charset=\\\"utf-8\\\">",
+  "replace": "<meta http-equiv=\\\"refresh\\\" content=\\\"0;url=/\\\"><meta charset=\\\"utf-8\\\">",
+  "expect": "網頁只從 loadVerifiedPage 載入"
+ },
+ {
+  "name": "w112R9LangJsHref",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "localStorage.getItem('m_lang')",
+  "replace": "(location.href='/',null)",
+  "expect": "網頁只從 loadVerifiedPage 載入"
+ },
+ {
+  "name": "w112R9BridgeEval",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; bridge?.eval(js: \"location.href='/'\")",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R9TriggerEvent",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; bridge?.triggerWindowJSEvent(eventName: \"x\")",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R9EvalWithPlugin",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; if let p = bridge?.plugin(withName: \"XQSpeech\") { bridge?.evalWithPlugin(p, js: \"location.href='/'\") }",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R9MethodRef",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; if let wv = webView, let u = URL(string: XQLoopbackServer.shared.origin) { let g: (URLRequest) -> WKNavigation? = wv.load; _ = g(URLRequest(url: u)) }",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R9PerformSel",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = webView?.perform(Selector((\"loadRequest:\")), with: URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!))",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R9GoBack",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = webView?.goBack()",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R9Reload",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = webView?.reload()",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R9OutsideBridge",
+  "files": [
+   "ios/App/App/AppDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\nimport Capacitor\nfunc xqZz(_ v: CAPBridgeViewController) { v.bridge?.eval(js: \"location.href='/'\") }",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R9ClassFromString",
+  "files": [
+   "ios/App/App/AppDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\nlet xqZ: AnyClass? = NSClassFromString(\"WK\" + \"WebView\")",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R10SendAction",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; UIApplication.shared.sendAction(.init(\"go\" + \"Back\"), to: view, from: nil, for: nil)",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R10Timer",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = Timer(timeInterval: 1, target: view!, selector: .init(\"rel\" + \"oad\"), userInfo: nil, repeats: false)",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R10Unicode",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; let xqS = \"\\u{6C}oadRequest:\"; _ = xqS",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R10Kvc",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = self.value(forKey: \"web\" + \"View\")",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R10KvcSet",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; self.setValue(nil, forKey: \"x\")",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R11Expression",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = NSExpression(format: \"1\")",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R11Predicate",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = NSPredicate(format: \"TRUEPREDICATE\")",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R12Filtered",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = ([1] as NSArray).filtered(using: .init(format: \"TRUEPREDICATE\"))",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R12Filter",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; let xqM = NSMutableArray(); xqM.filter(using: .init(format: \"TRUEPREDICATE\"))",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R12Comparison",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = NSComparisonPredicate.self",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R13LoadOpt",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = (view as AnyObject?)?.load?(URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!))",
+  "expect": "網頁只從 loadVerifiedPage 載入"
+ },
+ {
+  "name": "w112R13LoadBang",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = (view as AnyObject?)?.load!(URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!))",
+  "expect": "網頁只從 loadVerifiedPage 載入"
+ },
+ {
+  "name": "w112R13LoadSpace",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = (view as AnyObject?)?.load ? (URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!))",
+  "expect": "網頁只從 loadVerifiedPage 載入"
+ },
+ {
+  "name": "w112R13LoadInterp",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = \"\\((view as AnyObject?)?.load?(URLRequest(url: URL(string: XQLoopbackServer.shared.origin)!)))\"",
+  "expect": "網頁只從 loadVerifiedPage 載入"
+ },
+ {
+  "name": "w112R14GoBack",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "c.retryButton.addTarget(self, action: #selector(retryTapped), for: .touchUpInside)",
+  "replace": "_ = #selector(retryTapped); c.retryButton.addTarget(self.view, action: .init(\"g\" + \"oBack\"), for: .touchUpInside)",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R14Target",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "c.retryButton.addTarget(self, action: #selector(retryTapped), for: .touchUpInside)",
+  "replace": "c.retryButton.addTarget(self.view, action: #selector(retryTapped), for: .touchUpInside)",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112R15TypealiasMode",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        case error(XQLoopbackServer.Outcome)\n    }",
+  "replace": "        case error(XQO)\n    }\n    typealias XQO =\n        XQLoopbackServer.Outcome",
+  "expect": "兩份畫面檔的程式碼整份跟鎖住的一樣"
+ },
+ {
+  "name": "w112R15Delay",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "[1, 2, 4]",
+  "replace": "[1, 2, 5]",
+  "expect": "兩份畫面檔的程式碼整份跟鎖住的一樣"
+ },
+ {
+  "name": "w112R15OneCopy",
+  "files": [
+   "native/ios/XQBridgeViewController.swift"
+  ],
+  "find": "pageLoaded = false\n        wv.stopLoading()",
+  "replace": "pageLoaded = true\n        wv.stopLoading()",
+  "expect": "兩份畫面檔的程式碼整份跟鎖住的一樣"
+ },
+ {
+  "name": "w112R15SecondServer",
+  "files": [
+   "native/ios/XQLoopbackServer.swift",
+   "ios/App/App/XQLoopbackServer.swift"
+  ],
+  "find": "static let shared = XQLoopbackServer()",
+  "replace": "static let shared = XQLoopbackServer()\n    static let other = XQLoopbackServer()",
+  "expect": "XQLoopbackServer 這個字只出現在已知的寫法"
+ }
+]
