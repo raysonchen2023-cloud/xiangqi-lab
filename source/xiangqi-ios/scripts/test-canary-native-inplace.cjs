@@ -29,8 +29,14 @@
 //      這版範圍裡有連結就判 2、目標不動：㉕ 檔案連到 .git/config、㉖ node_modules 資料夾連到 .git、㉗ 檔案連到倉庫外的絕對路徑；
 //   ㉘ 第九輪（建議）：網頁檔不見了（docker -v 會在主機上建資料夾）判 2。
 "use strict";
-const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
+const test0 = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
 const IOS = path.join(__dirname, ".."), REPO = path.join(IOS, "..", "..");
+/* #314 審查（Windows Claude 1，不擋）：沒有沙箱的系統（Windows，或 macOS 沒 sandbox-exec、Linux 沒 docker）跑這支，原地金絲雀本來就判 2，
+   ①④ 這類會變成「失敗」——改成整檔跳過，並寫明原因（CI 的 Linux runner 有 docker，照常跑） */
+const has = (c) => cp.spawnSync(process.platform === "win32" ? "where" : "/bin/sh", process.platform === "win32" ? [c] : ["-c", "command -v " + c], { encoding: "utf8" }).status === 0;
+const NO_SBX = process.platform === "darwin" ? (has("sandbox-exec") ? false : "這台 macOS 找不到 sandbox-exec") : process.platform === "linux" ? (has("docker") ? false : "這台 Linux 找不到 docker") : "這個系統（" + process.platform + "）沒有支援的沙箱";
+const test = (name, opts, fn) => { if (typeof opts === "function") { fn = opts; opts = {} } return test0(name, NO_SBX ? { ...opts, skip: "沒有沙箱，整檔跳過：" + NO_SBX } : opts, fn) };
+test.after = test0.after; test.before = test0.before;
 const WEBFILES = ["source/xiangqi-db/m/07gc-native.js", "source/xiangqi-db/m/01-board.js"];
 const SKIP = /(^|[\\/])(node_modules|Pods|DerivedData|build)([\\/]|$)|^ios[\\/]App[\\/]App[\\/]public([\\/]|$)/;
 const made = [];
