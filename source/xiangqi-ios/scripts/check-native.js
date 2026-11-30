@@ -563,12 +563,14 @@ function swiftDeep() {
   const SKIP = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift", "native/ios/XQLoopbackServer.swift", "ios/App/App/XQLoopbackServer.swift"];
   const IMP_OK = ["Foundation", "UIKit", "SwiftUI", "WidgetKit", "AVFoundation", "GameKit", "Capacitor"];
   const PKG = "ios/App/CapApp-SPM/Package.swift", bad = [];
-  const NETW = /\b(?:NS)?URL(?:Session|Request|Connection|Protocol|Download|Cache|Components)\w*|\bMutableURLRequest\b|\bNS(?:Mutable)?URL\b|\bNW[A-Z]\w*|\bNetService\w*|\bCF(?:Stream|Socket|HTTP|ReadStream|WriteStream|Network|FTP|Host|NetService|URL)\w*|\b(?:NS)?(?:Input|Output)Stream\b|\bStream\b|\bgetStreams\w*|\bgetaddrinfo\b|\bgethostbyname\w*|\bsocket\b|\bsendto\b|\bsendmsg\b|\bcurl\w*|\bWK[A-Z]\w*|\bUIWebView\b|\bSFSafari\w*|\bASWebAuthentication\w*|\bJSContext\b|\bAVPlayer\w*|\bAV(?:URL)?Asset\w*|\bAsyncImage\b|\b(?:NS)?XMLParser\b|\bCK[A-Z]\w*|\bNSUbiquitous\w*|\bMC(?:Session|Nearby|Peer)\w*|\bWCSession\b|\bUIPasteboard\b|\bNSItemProvider\b|\bdlopen\b|\bposix_spawn\w*|\bNSDataAsset\b|\bMX[A-Z]\w*|\bNSAttributedString\b/;
+  const NETW = /\b(?:NS)?URL(?:Session|Request|Connection|Protocol|Download|Cache|Components)\w*|\bMutableURLRequest\b|\bNS(?:Mutable)?URL\b|\bNW[A-Z]\w*|\bNetService\w*|\bCF(?:Stream|Socket|HTTP|ReadStream|WriteStream|Network|FTP|Host|NetService|URL)\w*|\b(?:NS)?(?:Input|Output)Stream\b|\bStream\b|\bgetStreams\w*|\bgetaddrinfo\b|\bgethostbyname\w*|\bsocket\b|\bsendto\b|\bsendmsg\b|\bcurl\w*|\bWK[A-Z]\w*|\bUIWebView\b|\bSFSafari\w*|\bASWebAuthentication\w*|\bJSContext\b|\bAV(?!Speech|AudioSession\b|Foundation\b)[A-Z]\w*|\bAsyncImage\b|\b(?:NS)?XMLParser\b|\bCK[A-Z]\w*|\bNSUbiquitous\w*|\bMC(?:Session|Nearby|Peer)\w*|\bWCSession\b|\bUIPasteboard\b|\bNSItemProvider\b|\bdlopen\b|\bposix_spawn\w*|\bNSDataAsset\b|\bMX[A-Z]\w*|\b(?:NS)?(?:Mutable)?AttributedString\b|\bNSDataDetector\b|\bNSTextCheckingResult\b|\bwebpageURL\b/;
   for (const x of swiftDeep()) {
     if (SKIP.includes(x.f) || x.link) continue;
     if (x.f === PKG) {
-      const urls = x.c.match(/[A-Za-z][\w+.-]*:\/\/[^"\s)]*/g) || [];
-      if (urls.some((u) => u !== "https://github.com/ionic-team/capacitor-swift-pm.git")) bad.push(x.f + "：套件網址只准 Capacitor 官方的 capacitor-swift-pm");
+      /* 第二輪審查 A-5：原本只認有 :// 的網址，拆開拼、git@ 寫法都放行。改成每一行都要是 cap sync 產生的那幾種寫法（要加別的套件就改這份清單） */
+      const PK_LINE = [/^let package = Package\($/, /^import PackageDescription$/, /^name: "CapApp-SPM",$/, /^platforms: \[\.iOS\(\.v\d+\)\],$/, /^(?:products|dependencies|targets): \[$/, /^\.(?:library|target)\($/, /^targets: \["CapApp-SPM"\]\)$/,
+        /^\.package\(url: "https:\/\/github\.com\/ionic-team\/capacitor-swift-pm\.git", exact: "\d+\.\d+\.\d+"\),?$/, /^\.package\(name: "Capacitor\w*", path: "(?:\.\.\/){3}node_modules\/@capacitor\/[a-z-]+"\),?$/, /^\.product\(name: "\w+", package: "[\w-]+"\),?$/, /^[\])]+,?$/];
+      for (const l of x.c.split("\n").map((y) => y.trim()).filter(Boolean)) if (!PK_LINE.some((re) => re.test(l))) bad.push(x.f + "：只准 cap sync 產生的寫法（" + l.slice(0, 50) + "）");
       continue;
     }
     for (const l of x.c.split("\n")) if (/\bimport\b/.test(l) && !new RegExp("^\\s*import (?:" + IMP_OK.join("|") + ")\\s*$").test(l)) bad.push(x.f + "：import 只准 " + IMP_OK.join("、") + "（" + l.trim().slice(0, 40) + "）");
@@ -576,8 +578,17 @@ function swiftDeep() {
     const wg = x.f === "native/ios-widget/XQTodayWidget.swift" || x.f === "ios/App/XQTodayWidget/XQTodayWidget.swift";
     const co = x.c.replace(wg ? "Data(contentsOf: box.appendingPathComponent(XQWidgetConfig.dataFile))" : "\u0000", "");
     if (/\bcontentsOf\b|\bcontentsOfURL\b|\bcontents\s*\(\s*of\b/.test(co)) bad.push(x.f + "：contentsOf 只准小工具讀 App Group 那一處");
+    /* 第二輪審查 A-2：typealias UU = URL、decode([URL].self)、Optional<URL>.self、Decodable 欄位都能不寫 URL( 就拿到 URL。改成 URL 這個字只准出現在白名單的那幾行；
+       不准 typealias、type(of:)、.url(…)（UserDefaults.url(forKey:) 能從字串變 URL） */
     const ur = x.c.replace(wg ? "static let openURL = URL(string: \"xqqianqiu://canju\")" : "\u0000", "");
-    if (/\bURL\s*\??\s*(?:\.\s*init\s*)?\(|\.\s*init\s*\(\s*(?:string|fileURLWithPath|filePath|dataRepresentation|resolvingBookmarkData)\s*:|\bURL\s*\.\s*self\b/.test(ur)) bad.push(x.f + "：不准建構 URL（小工具的 openURL 那一處以外）");
+    const URL_OK = wg ? ["static let openURL = URL(string: \"xqqianqiu://canju\")", "static func container() -> URL? {"] : /\/XQWidgetDataPlugin\.swift$/.test(x.f) ? ["static func safeAsset(root: URL, rel: String) -> URL? {"] : [];
+    const ul = x.c.split("\n").map((y) => y.trim()).filter((y) => /\bURL\b/.test(y)), seenU = new Set();
+    for (const l of ul) { if (!URL_OK.includes(l) || seenU.has(l)) bad.push(x.f + "：URL 這個字只准在白名單的那幾行（" + l.slice(0, 40) + "）"); seenU.add(l) }
+    if (/\btypealias\b|\btype\s*\(\s*of\b|\.\s*url\s*\(|\.\s*init\s*\(\s*(?:string|fileURLWithPath|filePath|dataRepresentation|resolvingBookmarkData)\s*:/.test(x.c)) bad.push(x.f + "：不准 typealias、type(of:)、.url(…)、.init(string:…)");
+    /* 第二輪審查 A-4：唯一准讀檔的那一處，來源也要鎖住：小工具的 XQWidgetConfig、XQTodayStore 兩個本體（連字串）鎖雜湊，而且不准另外宣告會蓋掉系統型別的名字 */
+    if (wg) { const bp = (sig) => { const b = body(x.c, sig); return count(x.c, sig) === 1 && b != null ? sha(b.replace(/\s+/g, " ")).slice(0, 16) : "" };
+      if (bp("enum XQWidgetConfig {") !== "500424a65b8cae89" || bp("enum XQTodayStore {") !== "e7722b2f5db92db3") bad.push(x.f + "：XQWidgetConfig、XQTodayStore 本體跟鎖住的不一樣（改了要在計分規則 PR 裡更新）") }
+    if (/\b(?:struct|class|enum|protocol|actor|associatedtype|func|var|let)\s+(?:Data|FileManager|JSONDecoder|UIImage|String|URL|XQTodayStore\s*=|XQWidgetConfig\s*=)\b/.test(x.c)) bad.push(x.f + "：不准宣告跟系統型別同名的東西");
     if (/:\/\//.test(ur) || /"(?:https?|ftps?|wss?|data|tel|mailto|sms|itms\w*)\s*:/i.test(ur)) bad.push(x.f + "：字串裡有網址");
     if (/\.\s*open\s*\(|\bopenURL\s*\(|\\\s*\.\s*openURL\b|\bLink\s*\(|\bShareLink\b|\bUIActivityViewController\b/.test(x.c)) bad.push(x.f + "：不准開別的網址或分享");
   }
