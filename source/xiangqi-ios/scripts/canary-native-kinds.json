@@ -1108,5 +1108,42 @@
   "find": "import UIKit",
   "replace": "import UIKit\nfinal class XQFlag {}",
   "expect": "verifyNow 真的去問 whoami"
+ },
+ {
+  "name": "w112DeepWord",
+  "files": [
+   "native/ios-widget/XQTodayWidget.swift"
+  ],
+  "find": "import Foundation",
+  "replace": "import Foundation\nlet xqZ = \"goBack\"",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112DeepOdd",
+  "files": [
+   "native/ios-widget/XQTodayWidget.swift"
+  ],
+  "find": "import Foundation",
+  "replace": "import Foundation\n#if swift(>=99)\n#endif",
+  "expect": "verifyNow 真的去問 whoami"
+ },
+ {
+  "name": "w112DeepTok",
+  "files": [
+   "native/ios-widget/XQTodayWidget.swift"
+  ],
+  "find": "import Foundation",
+  "replace": "import Foundation\nlet xqB = (1]",
+  "expect": "verifyNow 真的去問 whoami"
+ },
+ {
+  "name": "w112HandlePin",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "NSLog(\"[XQLoopback] 回前景重驗沒過\")",
+  "replace": "NSLog(\"[XQLoopback] 回前景重驗沒過\"); retryIndex = 0",
+  "expect": "handle 整段跟寫死的版本一樣"
  }
 ]
