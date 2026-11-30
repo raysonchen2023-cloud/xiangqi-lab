@@ -335,7 +335,7 @@ async function jhMzWorld3(box,c,S){
 /* ===== 純邏輯（測試用 vm 直接跑這一段）===== */
 /* sid＝哪一派（沒給＝中炮門）；run＝這是第幾次走；ptr＝題庫指標 {door,trap}（存檔帶進來：上一輪出到哪一題，這一輪接著出，換輪第一題不會跟上一輪最後一題一樣；沒給就用 run） */
 function jhMzNew(sid,run,ptr){const lv=jhMzLv(sid),bag={};for(const r of lv.rew)bag[r.k]=0;
-  const S={lv,sid:lv.sid,W:lv.map[0].length,H:lv.map.length,seen:new Set(),lit:new Set(),bag,doorOpen:false,plate:false,got:[],fails:{door:0,trap:0},turn:0,done:false,chests:new Set(),run:Math.max(0,Math.floor(+run||0)),pick:{door:0,trap:0},cur:{},pz:null};
+  const S={lv,sid:lv.sid,W:lv.map[0].length,H:lv.map.length,seen:new Set(),lit:new Set(),bag,doorOpen:false,plate:false,got:[],fails:{door:0,trap:0},turn:0,done:false,chests:new Set(),run:Math.max(0,Math.floor(+run||0)),pick:{door:0,trap:0},cur:{},pz:null,hintUsed:false,hintOn:null,caughtBy:null,mudIn:0,mir:null,dropN:0,gateN:0,flare:null};   /* W225：各派機關的狀態（中炮二層水窪 mudIn、拐角二層銅鏡 mir、對面笑二層落幕 dropN、宮頂二層墨閘 gateN、同心二層火星 flare）也明寫初值，「再走一次」不會帶到下一趟；暗門 hBump／hOpen 由 07z9m-lore 的 jhMzReset 全新開局時清掉，石鼓 drum3 由 W196（07z9m-screen3）處理 */   /* W195（外部審核第 8 項）：明寫 hintUsed:false。「再走一次」用 Object.assign(S, jhMzNew(…)) 接新一趟，沒寫的欄位會留著上一趟的值，新一趟第一次提示就被扣貢獻 */
   /* #105 審查建議：ptr 不是物件（null、數字）就當沒給；超過 1e6 的指標當壞值（加 1 會被精度吃掉、一直出同一題） */
   const R=S.run,pp=ptr&&typeof ptr==="object"?ptr:{},okp=v=>v!=null&&v!==""&&Number.isFinite(+v)&&+v>=0&&+v<1e6;S.base={door:okp(pp.door)?Math.floor(+pp.door):R,trap:okp(pp.trap)?Math.floor(+pp.trap):R};
   jhMzReset(S,true);return S}
@@ -497,12 +497,14 @@ function jhMzMv(a,b){return"abcdefghi"[a.c]+(9-a.r)+"abcdefghi"[b.c]+(9-b.r)}
    改成：落子前先用 XQCore 規則核對紅方這一步合不合法（含走完自己被將）；不合法只提示原因、不算答錯；合法但不是正解才照原本算一次。XQCore 不在（理論上不會）就照舊全部交給 jhMzTry */
 function jhMzLegal(pcs,mv){try{if(typeof XQCore==="undefined"||!XQCore.legal)return true;const b=Array(90).fill(null);for(const q of pcs)b[q.r*9+q.c]=q.p;const f=XQCore.parseSq(mv.slice(0,2)),t=XQCore.parseSq(mv.slice(2,4));return XQCore.legal(b,"r").some(([a,z])=>a===f&&z===t)}catch(e){return true}}
 
+/* 11/26 Windows Claude 2 實走順炮門看到「葛青禾的提示」：提示人原本寫死中炮門掌門，改成照這一派的掌門（OSC.MST）；查不到才用葛青禾 */
+function jhMzMaster(sid){try{const m=OSC.MST.find(x=>x.sid===sid);if(m)return[m.nm,m.en]}catch(e){}return["葛青禾","Ge Qinghe"]}
 /* 過關那句話（W153，11/26 外部複審：第一層寫「第二、三層之後再開」，同一個視窗卻有「往下走・第二層」）：
    有下一層＝一律說石階通到下一層（各層自己寫的 say.done 多半是做第二、三層之前寫的）；沒有下一層才用該層的 say.done */
 function jhMzDoneText(LV,nx,own){if(nx){const nm=nx.lvName||["下一層","the next level"];return jhL(`石階往下通到${nm[0]}。`,`The steps lead down to ${nm[1]}.`)}
   return own||jhL("更深的地方之後再開。","Deeper levels open later.")}
 /* W87：sid＝哪一派（路由 #/jianghu/maze/<派> 帶進來；沒有＝中炮門） */
-function JhMaze(v,sid,n){jhCss();jhMzCss();const LV=jhMzLvN(sid,n||jhMzLayerOf(location.hash)),HALL="#/jianghu/hall/"+LV.sid,ZS=k=>{const a=LV.say&&LV.say[k];return a?jhL(a[0],a[1]):""},HELP=LV.helper||["葛青禾","Ge Qinghe"];
+function JhMaze(v,sid,n){jhCss();jhMzCss();const LV=jhMzLvN(sid,n||jhMzLayerOf(location.hash)),HALL="#/jianghu/hall/"+LV.sid,ZS=k=>{const a=LV.say&&LV.say[k];return a?jhL(a[0],a[1]):""},HELP=LV.helper||jhMzMaster(LV.sid);
   if(!jhMzOn()){location.hash=HALL;return{}}
   setTop(jhL(LV.title[0],LV.title[1]),"^"+HALL);if(typeof setTabs==="function")setTabs(false);
   v.className="view";document.body.classList.add("jh-on");
@@ -621,7 +623,7 @@ function JhMaze(v,sid,n){jhCss();jhMzCss();const LV=jhMzLvN(sid,n||jhMzLayerOf(l
   const shut=o=>{if(o===trapO){trapO=null;escPop()}o.remove();busy=false};
   /* W87c（飛相門解殺題，iMac Claude 1 寫題）：題目 kind:"defend"＝解殺題——紅方找唯一一步解圍，不是殺棋：不顯示「N 步殺」那行，答對說「解圍了」、答錯說「解不了圍」（派別的 say.door／say.trap 照舊優先）
      W87：題目照該派題庫挑（jhMzPuz）；多步殺一步一步走：走對、還沒將死＝棋盤上照解答走黑方那一步、再換玩家；走錯＝回到開局重來。提示點亮的是「現在」該走的那一步 */
-  const puzzle=id=>{S.hintOn=null;jhMzPtrSet(LV,jhMzEncounter(S,id));const P=jhMzPuz(S,id);if(!P)return;const L=jhMzLine(P),N=(L.length+1)>>1,DEF=P.kind==="defend",t=jhL(P.zh[0],P.en[0]),p=jhL(P.zh[1],P.en[1]);let pcs=jhMzFen(P.fen),sel=null,won=false,mzLost=false,last=null;S.pz=null;
+  const puzzle=id=>{S.hintOn=null;jhMzPtrSet(LV,jhMzEncounter(S,id));const P=jhMzPuz(S,id);if(!P)return;const L=jhMzLine(P),N=(L.length+1)>>1,DEF=P.kind==="defend",t=jhL(P.zh[0],P.en[0]),p=jhL(P.zh[1],P.en[1]);let pcs=jhMzFen(P.fen),sel=null,won=false,mzLost=false,last=null;S.pz=null;let axK=85;   /* W198：報讀棋盤現在聚焦哪一格（0～89，預設帥） */
     const o=ov(`<h2>${esc(t)}</h2><p>${esc(p)}</p>${N>1&&!DEF?`<p class="muted">${esc(jhL(`紅方先走，${N} 步殺：每一步都要將軍或逼著對方，黑方會照最頑強的方式應。`,`Red to move: mate in ${N}. Black answers with the toughest defence.`))}</p>`:""}<div class="jh-mz-bd"></div><div class="jh-mz-res" aria-live="polite">${esc(jhL("點紅方的棋子，再點要走到的位置。","Tap a red piece, then tap where it goes."))}</div>
       <div class="jh-mz-row"><button type="button" data-a="hint">${esc(jhL(HELP[0]+"的提示",HELP[1]+"'s hint"))}</button>${id==="door"?`<button type="button" data-a="back">${esc(jhL("先退開","Step back"))}</button>`:""}</div>${id==="trap"?`<div class="jh-mz-esc">${escIdle()}</div>`:""}`);
     if(id==="trap"){trapO=o;escPush();escBind()}
@@ -630,12 +632,27 @@ function JhMaze(v,sid,n){jhCss();jhMzCss();const LV=jhMzLvN(sid,n||jhMzLayerOf(l
     const apply=mv=>{const a=jhMzSq(mv.slice(0,2)),b=jhMzSq(mv.slice(2));pcs=pcs.filter(x=>!(x.c===b.c&&x.r===b.r));const me=pcs.find(x=>x.c===a.c&&x.r===a.r);if(me){me.c=b.c;me.r=b.r}last=[a,b]};
     const restart=()=>{pcs=jhMzFen(P.fen);last=null};
     const draw=()=>{const Z=40,ox=24,oy=24,Wd=ox*2+Z*8,Hd=oy*2+Z*9;
-      let s=`<svg viewBox="0 0 ${Wd} ${Hd}" role="img" aria-label="${esc(jhL("象棋殘局","Xiangqi puzzle"))}">`+jhMzGrid(Z,ox,oy);const hint=S.hintOn===id&&!won,mv=now(),a=jhMzSq(mv.slice(0,2)),b=jhMzSq(mv.slice(2));
-      for(let r=0;r<10;r++)for(let c=0;c<9;c++)s+=`<rect x="${ox+c*Z-Z/2}" y="${oy+r*Z-Z/2}" width="${Z}" height="${Z}" fill="transparent" data-c="${c}" data-r="${r}"/>`;
-      if(last)for(const q of last)s+=`<rect x="${ox+q.c*Z-Z/2+3}" y="${oy+q.r*Z-Z/2+3}" width="${Z-6}" height="${Z-6}" fill="none" stroke="#c9a466" stroke-width="2" stroke-dasharray="4 3" pointer-events="none"/>`;
+      /* W198／W128／W162（外部審核：迷宮殘局對報讀器是一張圖，90 格不能逐格聚焦落子）：比照 01-board 的報讀棋盤——
+         90 個透明格子是 role=button、有名稱（「紅方 俥，九路，第一排」，11b axmCellLabel；選取、剛走到、提示加後綴），一次只有一格 tabindex=0，
+         方向鍵移動焦點、Enter／空白鍵＝點這一格；格線、棋子、虛線框一律 aria-hidden。重畫後焦點回到剛才那一格 */
+      const fo=(()=>{const bd0=o.querySelector(".jh-mz-bd"),ae=document.activeElement;return!!(bd0&&ae&&bd0.contains(ae))})();
+      const en=typeof i18nLang==="function"&&i18nLang()==="en",SUF=typeof AX_SUF!=="undefined"?AX_SUF[en?1:0]:null;
+      const lab=(c,r)=>{const q=pcs.find(x=>x.c===c&&x.r===r),k=r*9+c;let t=typeof axmCellLabel==="function"?axmCellLabel(q?q.p:"",k):(q?q.p:"")+" "+(9-c)+"-"+(10-r);
+        if(SUF&&sel&&sel.c===c&&sel.r===r)t+=SUF[0];if(SUF&&last&&last[1].c===c&&last[1].r===r&&q)t+=SUF[5];if(hint&&q&&q.c===a.c&&q.r===a.r)t+=jhL("，提示要動這顆",", hint: move this piece");return t};
+      const hint=S.hintOn===id&&!won,mv=now(),a=jhMzSq(mv.slice(0,2)),b=jhMzSq(mv.slice(2));
+      let s=`<svg viewBox="0 0 ${Wd} ${Hd}" role="group" aria-label="${esc(jhL("象棋殘局棋盤，每一格可以點選；方向鍵移動，Enter 點選","Xiangqi puzzle board. Every square can be selected; arrow keys move, Enter selects"))}"><g aria-hidden="true">`+jhMzGrid(Z,ox,oy)+`</g>`;
+      for(let r=0;r<10;r++)for(let c=0;c<9;c++)s+=`<rect x="${ox+c*Z-Z/2}" y="${oy+r*Z-Z/2}" width="${Z}" height="${Z}" fill="transparent" data-c="${c}" data-r="${r}" role="button" tabindex="${r*9+c===axK?0:-1}" aria-label="${esc(lab(c,r))}"/>`;
+      if(last)for(const q of last)s+=`<rect aria-hidden="true" x="${ox+q.c*Z-Z/2+3}" y="${oy+q.r*Z-Z/2+3}" width="${Z-6}" height="${Z-6}" fill="none" stroke="#c9a466" stroke-width="2" stroke-dasharray="4 3" pointer-events="none"/>`;
       for(const q of pcs){const red=q.p===q.p.toUpperCase(),ch=red?JH_MZ_PN.r[q.p]:JH_MZ_PN.b[q.p],on=sel&&sel.r===q.r&&sel.c===q.c,hi=hint&&q.r===a.r&&q.c===a.c;
-        s+=`<g data-c="${q.c}" data-r="${q.r}"><circle cx="${ox+q.c*Z}" cy="${oy+q.r*Z}" r="17" fill="#f3e3c0" stroke="${on?"#2a7":hi?"#3f8f5f":red?"#b3261e":"#222"}" stroke-width="${on||hi?4:2}"/><text x="${ox+q.c*Z}" y="${oy+q.r*Z+6.5}" text-anchor="middle" font-size="19" font-weight="900" fill="${red?"#b3261e":"#1a1a1a"}" pointer-events="none">${ch}</text></g>`}
-      const bd=o.querySelector(".jh-mz-bd");bd.innerHTML=s+"</svg>";bd.querySelectorAll("[data-c]").forEach(el=>el.addEventListener("click",ev=>{ev.stopPropagation();pick(+el.dataset.c,+el.dataset.r)}))};
+        s+=`<g data-c="${q.c}" data-r="${q.r}" aria-hidden="true"><circle cx="${ox+q.c*Z}" cy="${oy+q.r*Z}" r="17" fill="#f3e3c0" stroke="${on?"#2a7":hi?"#3f8f5f":red?"#b3261e":"#222"}" stroke-width="${on||hi?4:2}"/><text x="${ox+q.c*Z}" y="${oy+q.r*Z+6.5}" text-anchor="middle" font-size="19" font-weight="900" fill="${red?"#b3261e":"#1a1a1a"}" pointer-events="none">${ch}</text></g>`}
+      const bd=o.querySelector(".jh-mz-bd");bd.innerHTML=s+"</svg>";bd.querySelectorAll("[data-c]").forEach(el=>el.addEventListener("click",ev=>{ev.stopPropagation();if(el.tagName==="rect")axK=(+el.dataset.r)*9+(+el.dataset.c);pick(+el.dataset.c,+el.dataset.r)}));
+      const sv=bd.querySelector("svg");sv.addEventListener("keydown",ev=>{const q=ev.target&&ev.target.closest&&ev.target.closest("rect[role=button]");if(!q)return;let k=(+q.dataset.r)*9+(+q.dataset.c);
+        if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();q.dispatchEvent(new MouseEvent("click",{bubbles:true}));return}
+        const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[ev.key];if(d==null)return;ev.preventDefault();
+        if((d===-1&&k%9===0)||(d===1&&k%9===8)||k+d<0||k+d>89)return;k+=d;axK=k;
+        sv.querySelectorAll("rect[role=button]").forEach(x=>x.setAttribute("tabindex",(+x.dataset.r)*9+(+x.dataset.c)===k?"0":"-1"));const n=sv.querySelector(`rect[data-c="${k%9}"][data-r="${k/9|0}"]`);if(n)n.focus()});
+      sv.addEventListener("focusin",ev=>{const q=ev.target&&ev.target.closest&&ev.target.closest("rect[role=button]");if(q)axK=(+q.dataset.r)*9+(+q.dataset.c)});
+      if(fo){const n=sv.querySelector(`rect[data-c="${axK%9}"][data-r="${axK/9|0}"]`);if(n)n.focus()}};
     const row=h=>{const r=o.querySelector(".jh-mz-row");r.innerHTML=h;return r};
     const pick=(c,r)=>{if(won||mzLost)return;   /* 11/25 審核：陷阱題第 4 次答錯、叫你回入口之後，棋盤原本還能下；再走正解按「繼續」就留在原地、保住寶物、守衛反被暈眩。判負後（mzLost；不叫 lost，下面「回到入口」那段有 const lost＝丟回箱子的寶物）不再接受落子 */const q=pcs.find(x=>x.c===c&&x.r===r);if(q&&q.p===q.p.toUpperCase()){sel={c,r};draw();return}
       if(!sel){res(jhL("先點一顆紅方的棋子。","Tap a red piece first."));return}
