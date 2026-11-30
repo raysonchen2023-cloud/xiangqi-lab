@@ -300,6 +300,7 @@ const CLASSIFIED = new Set([
   "test-w256-stat-rack-1129.js",   /* 11/29 W256 開發者 iPhone 回報我的戰績朱紅榜「再 N 分升」和朱線被經典版夜景的卷軸架蓋住：07z2 jz2Rack 認出那張圖、jz2BoardSVG 段位整組上移；量自圖的架子位置當獨立對照、改壞驗證 */
   "test-w251-rec-fallback-1129.js",   /* 11/29 W251 開發者 iPhone 回報：我的開局點推薦對局只跳「正在挑…」沒下文。04-stats recommendGames 挑不到退回中炮、棋庫讀不到也放說明；07z3 排好自動打開；vm 跑真函式、改壞驗證 */
   "test-w70-pzoom-lift-1128.js",   /* 11/28 W70 黑洞巨盤右下按鈕列蓋住落點：park3d p3PzLift 沿右邊往上讓開棋格；vm 跑真函式＋改壞驗證 */
+  "test-w93-oldwv-page-1129.js",   /* 11/29 W93 Android 原廠舊 WebView（Chrome < 80）開機安全網改顯示「請更新 Android System WebView」、不放沒用的修復鈕：vm 跑 m.html 真的安全網＋改壞驗證；行為 3、原始碼 1 */
   "test-w203-map-same-1128.js",   /* 11/28 W203 古戰場地圖兩場座標完全一樣（邯鄲）時推不開：07g-battle.js btPushApart 重疊給固定方向；vm 跑真函式＋改壞驗證 */
   "test-w158b-xfer-1128.js",   /* 11/28 W158② 換機兩端一致（按取消不用掉碼、寫完才寫回條）、產碼 5-5＝書箱認得出、兒童模式產碼要家長確認、開機 9 秒不替沒確認的那筆連線；vm 跑真模組＋改壞驗證 */
   "test-w158a-report-1128.js",   /* 11/28 W158① App Store 1.2、5.1.1：檢舉、刪除請求在線但傳輸全部失敗不說已送出（postForm 帶 rid 兩條路都失敗就丟錯），待送佇列不讓檢舉、刪除請求被擠掉、真的擠掉照實標沒送出；vm 跑真程式＋改壞驗證 */
