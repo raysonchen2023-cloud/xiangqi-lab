@@ -225,7 +225,7 @@ check(ocHdr.length === 1 && /^enum\s+Outcome\s*\{$/.test(ocHdr[0]) && count(srvN
    #144 第四輪審查：只套 XQLoopbackServer 不夠（XQBridgeViewController 也能藏 extension、第二個 XQFlag），改成 native/ios、ios/App/App 底下每一份 Swift（含子資料夾）。
    整行都是 // 註解、而且不含 ＊/ 的行略過（多行字串、正規式的開頭會在別的行先被擋下，所以這種行不會落在字串裡；含 ＊/ 的可能是區塊註解的結尾，後面接真程式） */
 {
-  const swWalk = (d) => !fs.existsSync(d) ? [] : fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (/^(Pods|build|DerivedData|node_modules)$/.test(e.name) ? [] : swWalk(path.join(d, e.name))) : e.name.endsWith(".swift") ? [path.join(d, e.name)] : []);
+  const swWalk = (d) => !fs.existsSync(d) ? [] : fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (/^(Pods|build|DerivedData|node_modules|\.build)$/.test(e.name) ? [] : swWalk(path.join(d, e.name))) : e.name.endsWith(".swift") ? [path.join(d, e.name)] : []);
   const ODD = [[/"""/, "多行字串 \"\"\""], [/`/, "反引號"], [/#+\//, "#/ 正規式"], [/(^|[^"])#+"/m, "原始字串 #\"…\"#"], [/\\\n/, "行尾反斜線（字串續行）"]];
   /* #150 審查：條件編譯只放行專案用到的兩種條件（#if DEBUG、#if targetEnvironment(simulator)）。compiler()／swift() 這類版本條件不成立時，Swift 整段略過、不斷詞，
      斷詞卻照讀，能藏程式；其他條件（自訂旗標、os()、canImport()…）專案用不到，一樣看不懂就拒絕。#elseif 也算 */
@@ -438,7 +438,10 @@ function swiftDeep() {
       if (all !== want) { bad.push(x.f + "：" + a.nm + " " + all + " 次（要 " + want + "）"); continue }
       if (want) { const b = body(x.c, a.sig); if (b == null || count(x.c, a.sig) !== 1 || cnt(b, a.re) !== 1) bad.push(x.f + "：" + a.nm + " 不在 " + a.sig.replace("private func ", "") + " 裡") }
     }
-    const calls = cnt(x.c, /(?<![A-Za-z0-9_])load\s*\(/g) - cnt(x.c, /\bfunc\s+load\s*\(/g), store = cnt(x.c, /\bXQTodayStore\s*\.\s*load\s*\(\s*at\s*:/g);
+    const calls = cnt(x.c, /(?<![A-Za-z0-9_])load\s*[?!]*\s*\(/g) - cnt(x.c, /\bfunc\s+load\s*\(/g), store = cnt(x.c, /\bXQTodayStore\s*\.\s*load\s*\(\s*at\s*:/g);
+    /* W112 第十三輪審查：原本抓不到 load?(…)、load!(…)（AnyObject 的可選方法），texts 的 1 個 load 名額改掉英文字串就能拿來真的載入網頁。
+       正規式認 ?、!；另外畫面檔用「字串已清空」的程式碼再數一次，load 必須 0 次，名額只能落在字串裡（字串內插 \(…) 裡的程式仍算程式，清空後看得到） */
+    if (vc) { const n = cnt(swiftCode(rd(path.join(HERE, x.f)), path.basename(x.f)), /\bload\b/g); if (n) bad.push(x.f + "：程式碼裡有 load " + n + " 次（畫面檔只准出現在英文說明的字串裡）") }
     if (calls !== store) bad.push(x.f + "：load( 呼叫 " + calls + " 次，只准 XQTodayStore.load(at:)（" + store + " 次）");
   }
   for (const f of VCF) if (!deep.some((x) => x.f === f)) bad.push(f + " 找不到");
