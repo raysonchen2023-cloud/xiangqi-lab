@@ -111,7 +111,7 @@ function aboutUsage(el){try{if(!navigator.storage||!navigator.storage.estimate){
   navigator.storage.estimate().then(e=>{el.textContent=szMB(e.usage||0)}).catch(()=>{el.textContent="查不到"})}catch(e){el.textContent="查不到"}}
 /* 開發者 11/11 選規劃書方案 10：關於與開源授權。非商業計畫、Pikafish GPL-3.0（引擎原始碼與改過的檔案在公開倉庫 pikafish-src/）、
    pikafish.nnue 照 NNUE-License（不得未經許可商用）、其他第三方元件與字型的授權、資料存在哪裡。著作權措辭照 README（不能整包宣告保留一切權利，會跟 GPL 牴觸） */
-const ABOUT_REPO="https://github.com/raysonchen2023-cloud/xiangqi-lab"; /* W32（GPL）：原始碼連結指向這一版的 tag（發布時 CI 打 web-<版號>），開發中或版號不像正式版才指 main */ function aboutRef(){const b=window.XQ_BUILD;return typeof b==="string"&&/^\d{8}-\d{4}$/.test(b)?"web-"+b:"main"}
+const ABOUT_REPO="https://github.com/raysonchen2023-cloud/xiangqi-lab"; /* W32（GPL）：原始碼連結指向這一版的 tag（發布時 CI 打 web-<版號>），開發中或版號不像正式版才指 main */ function aboutRef(){const b=window.XQ_BUILD;return typeof b==="string"&&/^\d{8}-\d{4}$/.test(b)?"web-"+b:"main"} /* #346 審查：說明文件裡寫死 main 的公開倉庫連結，顯示時也換成這一版的 tag */ function aboutRefUrl(u){const m=String(u).match(/^(https:\/\/github\.com\/raysonchen2023-cloud\/xiangqi-lab\/(?:tree|blob)\/)main\//);return m?m[1]+aboutRef()+"/"+String(u).slice(m[0].length):u}
 function aboutLicSheet(){const L=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`,R=ABOUT_REPO+"/blob/"+aboutRef()+"/";
   sheet("📜 關於與開源授權",b=>{b.innerHTML=`<div style="line-height:1.85;font-size:15px">
     <p style="margin:0 0 10px">《象棋千秋》是一個推廣中國象棋的<b>免費、非商業</b>學習計畫：不收費、沒有內購、沒有廣告。</p>
@@ -167,7 +167,7 @@ function xqDocBtns(){return`<div class="xqd-g" style="margin-top:10px">${Object.
    只收安全的相對路徑（英數、%、-、_、.、/，不能有 ..）；#錨點不轉（標題 id 是流水號，對不上） */
 const xqDocKey=f=>{for(const k in XQDOC)if(XQDOC[k][0]+".md"===f)return k;return null};
 const xqDocRel=u=>/^[\w%.\-\/]+(#[^\s"'<>&]*)?$/.test(u)&&!/\.\./.test(u)&&!/^\//.test(u);
-function xqDocLink(t,u){if(/^https:\/\//.test(u))return`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;if(!xqDocRel(u))return t;
+function xqDocLink(t,u){if(/^https:\/\//.test(u))return`<a href="${aboutRefUrl(u)}" target="_blank" rel="noopener">${t}</a>`;if(!xqDocRel(u))return t;
   const f=u.split("#")[0],k=/\.md$/.test(f)&&!f.includes("/")?xqDocKey(f):null;
   if(setNat()&&!(k&&xqDocShow(k)))return t;   /* 11/17 審查：原生 App 只連得到能開的說明（不在 XQDOC 的檔、原生版不開的那幾份只顯示字） */
   return k?`<button type="button" class="lk" data-xqdoc="${k}">${t}</button>`:`<a href="data/docs/${u}" target="_blank" rel="noopener">${t}</a>`}

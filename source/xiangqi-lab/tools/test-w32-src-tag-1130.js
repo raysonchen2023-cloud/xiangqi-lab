@@ -39,6 +39,41 @@ test("連結不寫死 main：05-settings、07x4 的原始碼與授權連結都�
   assert.equal((X.match(/RP\+"\/tree\/"\+RF\+"\/pikafish-src"/g) || []).length, 2, "07x4 中英兩段 pikafish-src 連結");
 });
 
+/* #346 審查：說明文件（credits.md、foss.md）裡的 [文字](https://github.com/…/tree|blob/main/…) 經過 xqDocLink 顯示時也要換成這一版的 tag */
+function grabFn(src, head) {
+  const i = src.indexOf(head); assert.ok(i >= 0, "找不到 " + head);
+  let d = 0, j = src.indexOf("{", i);
+  for (; j < src.length; j++) { if (src[j] === "{") d++; else if (src[j] === "}" && --d === 0) break }
+  return src.slice(i, j + 1);
+}
+const docLink = (build, t, u) => {
+  const ctx = { window: build === undefined ? {} : { XQ_BUILD: build }, xqDocRel: () => false };
+  vm.createContext(ctx);
+  vm.runInContext([grabFn(S, "function aboutRef(){"), grabFn(S, "function aboutRefUrl(u){"), grabFn(S, "function xqDocLink(t,u){")].join("\n") + ";this.r=xqDocLink(" + JSON.stringify(t) + "," + JSON.stringify(u) + ")", ctx);
+  return ctx.r;
+};
+
+test("說明文件連結：公開倉庫的 tree／blob main 換成 web-<版號>，別的網址不動", () => {
+  const R = "https://github.com/raysonchen2023-cloud/xiangqi-lab";
+  assert.match(docLink("20261130-0638", "source", R + "/tree/main/source"), new RegExp('href="' + R + '/tree/web-20261130-0638/source"'));
+  assert.match(docLink("20261130-0638", "LICENSE", R + "/blob/main/LICENSE"), new RegExp('href="' + R + '/blob/web-20261130-0638/LICENSE"'));
+  assert.match(docLink("__BUILD__", "LICENSE", R + "/blob/main/LICENSE"), new RegExp('href="' + R + '/blob/main/LICENSE"'));
+  assert.match(docLink("20261130-0638", "P", "https://github.com/official-pikafish/Pikafish/tree/main/src"), /href="https:\/\/github\.com\/official-pikafish\/Pikafish\/tree\/main\/src"/);
+  assert.match(docLink("20261130-0638", "x", R + "-fork/tree/main/x"), /tree\/main\/x/);
+  /* 真的文件：credits.md、foss.md 每一個寫死 main 的倉庫連結，換完都不剩 main */
+  const ROOT = path.join(LAB, "../.."), md = ["data/docs/credits.md", "data/docs/foss.md"].map((f) => path.join(ROOT, f)).filter((f) => fs.existsSync(f));
+  let n = 0;
+  for (const f of md) for (const m of fs.readFileSync(f, "utf8").matchAll(/\[([^\]]+)\]\((https:\/\/github\.com\/raysonchen2023-cloud\/xiangqi-lab\/[^)\s]+)\)/g)) {
+    n++; assert.doesNotMatch(docLink("20261130-0638", m[1], m[2]), /xiangqi-lab\/(tree|blob)\/main\//, path.basename(f) + "：" + m[2]);
+  }
+  if (md.length) assert.ok(n > 0, "文件裡沒找到任何倉庫連結，測試沒測到東西");
+});
+
+test("07x4 那層的授權全文連結 R 也用 RF（#346 審查：改成 /blob/HEAD/ 要抓得到）", () => {
+  assert.match(X, /,R=RP\+"\/blob\/"\+RF\+"\/"/);
+  for (const bad of ['R=RP+"/blob/HEAD/"', 'R=RP+"/blob/main/"']) assert.doesNotMatch(X.replace(/,R=RP\+"\/blob\/"\+RF\+"\/"/, "," + bad), /,R=RP\+"\/blob\/"\+RF\+"\/"/);
+});
+
 test("改壞驗證：aboutRef 改成一律回 main、或不檢查版號格式，上面的判斷要抓得到", () => {
   const fn = grab(S);
   const allMain = fn.replace(/return [\s\S]*\}$/, 'return "main"}');
