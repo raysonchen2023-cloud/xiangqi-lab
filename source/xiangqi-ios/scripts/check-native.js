@@ -553,6 +553,16 @@ function swiftDeep() {
   const runN = (vcCode.match(/\bphase\s*=\s*\.running\b/g) || []).length;
   check(runN === 1 && /\bphase = \.running\b/.test(n(body(vcCode, "private func handle(_ outcome: XQLoopbackServer.Outcome)"))), "phase 設成 .running（空白怎麼寫都算）只有一次，就在 handle 驗證通過那段（W112 複審 J：擋在別處自己設 running）");
 }
+/* W112 #312 第十五輪審查（Windows Claude 1，新代理人）：最近四輪的繞法都是把「准 N 次」的名額挪去同一份檔的別處用
+   （texts 的 load、showCover 的 addTarget、case error 的 XQLoopbackServer.Outcome…）。名額只數次數先天擋不住挪位置，
+   所以兩份畫面檔整份鎖雜湊：去掉註解、字串保留、每行去頭尾空白、空行不算，其他改一個字都要在計分規則 PR 裡一起更新這個值。
+   上面那些逐條檢查照留，用來說清楚改壞的是哪一種 */
+{
+  const VC_PIN = "b4c13fbca13a1168", VCF = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"];
+  const vcNorm = (c) => c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n");
+  const vcBad = VCF.filter((f) => { const x = swiftDeep().find((y) => y.f === f); return !x || x.link || sha(vcNorm(x.c)).slice(0, 16) !== VC_PIN });
+  check(vcBad.length === 0, "兩份畫面檔整份跟鎖住的一樣（註解、縮排不算；W112 第十五輪：名額挪不動）" + (vcBad.length ? "：" + vcBad.join("、") + "。如果是刻意改畫面檔，要在計分規則 PR 裡一起更新 VC_PIN" : ""));
+}
 /* W112 #312 第三輪複審（iMac Claude 2 另開的新代理人找到）：再補正規式擋不完，改成白名單——
    ① 用 tuple 宣告同名屬性 private let (xqPad, XQLoopbackServer) = (…)，上面「只准宣告一次」那條認不出；
    ② Swift 檔放在 ios/App/Eq.swift（或 native/ 底下別的地方）、用 pbxproj 登記，上面 swiftAll 只看兩個資料夾，看不到。
@@ -583,6 +593,8 @@ function swiftDeep() {
       if (!ok) nameBad.push(f + "：…" + (before + "XQLoopbackServer" + after.slice(0, 16)).replace(/\s+/g, " ") + "…");
     }
   }
+  /* 第十五輪盤點名額：伺服器檔的「= XQLoopbackServer()」原本沒數次數，只准 static let shared 那一處 */
+  for (const x of swiftDeep()) if (SRV_OK.includes(x.f) && ((x.c.match(/\bXQLoopbackServer\s*\(\s*\)/g) || []).length !== 1 || !/\bstatic let shared = XQLoopbackServer\(\)/.test(x.c))) nameBad.push(x.f + "：XQLoopbackServer() 只准 static let shared 那一處");
   check(nameBad.length === 0, "XQLoopbackServer 這個字只出現在已知的寫法（宣告、= XQLoopbackServer()、空的 extension XQLoopbackServer {}、後面接 .shared／.Outcome／.port／.host／.whoamiPath／.randomHex；W112 第三輪：擋 tuple、typealias 遮蔽）" + (nameBad.length ? "：" + nameBad.slice(0, 3).join("｜") : ""));
 }
 check(!/\.load\(URLRequest|loadFileURL|\.load\(\s*req/.test(vcCode), "畫面沒有其他直接載入網頁的地方");
