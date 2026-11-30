@@ -15,9 +15,11 @@ const DIR = __dirname;
 const SKIP = new Set(["test-home-focus.js", "testkinds.js"]);
 /* 11/12 已逐項分類（開發者稽核 story/102_評比灌水誠實稽核.md 第 3 項） */
 const CLASSIFIED = new Set([
+  "test-jh-maze-helper-1130.js",   /* 11/30 #202 迷宮提示人照這一派的掌門（07z9m-maze jhMzMaster 讀 OSC.MST），不再寫死葛青禾：vm 跑十派＋不認得的派退回；JhMaze 的 HELP 用 jhMzMaster〔原始碼〕1 項、〔混合〕1 項 */
   "test-canju-count-1128.js",   /* 11/28 W206 一盞茶殘局題數與解過數（m/07c-canju.js cjSetCount／cjGoal／cjSolvedN／cjSolvedRec；讀懂地圖題數、困斃說明是 W160 #313 做的）：vm 載入整支 07c 用真的題庫實跑——古譜／大師、將死／困斃照題庫算，困斃題說明寫困斃，解過只算題庫裡不看答案解開、去重不超過題庫，茶單頁實際畫出的數字，英文（行為 6、混合 1） */
   "test-w160-number-copy-1130.js",   /* 11/30 W160 數字文案：一盞茶 621＝古譜 511＋大師實戰 110、讀懂地圖題數從索引數不寫死、親手讀懂只數題庫內（不會 622／621）、困斃題不統稱將死（英文跟著）、README 18 級、測驗約 8～20 題、大師抽樣 409 盤沒關鍵手照實寫；改壞驗證 8 項都紅 */
   "test-w161-yunhe-pics-1130.js",   /* 11/30 W161／W210 雲河七星：跟正文不符的 ch01_2、ch02_2、ch04_1、ch06_3 先從 YUNHE_PICS 拿掉，其餘 38 張照舊 */
+  "test-jh-screen3-again-1128.js",   /* 11/28 W196 屏風馬第三層「再走一次」石鼓回到原本方向（07z9m-screen3.js 包住 jhMzReset）：照畫面真實做法 Object.assign(S, jhMzNew) 開新一趟、被拖回入口照舊、其他層不受影響、密室包裝照樣有效；改壞驗證 3 種（行為 4、原始碼 1） */
   "test-tk-pool-1128.js",   /* 11/28 W189 第二步① 同時跑測試檔的工作池 tk-pool.js（runPool、testJobs；testkinds.js 下一支才接上）：完成順序打亂照清單排回、計數跟 tally 規則一樣、同時數量上限、每支檔各自的千秋盃金鑰暫存資料夾、XQ_TEST_JOBS 只收正整數、參數不齊報錯、tapParse 規則、跟 testkinds.js runFile 跑同一支真測試檔對答案；改壞驗證 6 種（行為 8） */
   "test-jh-maze-a11y-1128.js",   /* 11/28 W198／W128／W162 迷宮殘局報讀棋盤（07z9m-maze.js draw）：90 格 role=button、名稱各不相同、一次一格 tabindex=0、選取／剛走到／提示後綴、格線棋子虛線框 aria-hidden；方向鍵、Enter；屏風馬女塾 ‹ › 名稱（07z9c-screen.js）；改壞驗證 5 種（行為 3、原始碼 2） */
   "test-ship-map-l1610-1128.js",   /* 11/28 #255 第 2 項 星槎主畫面 iPad 橫向橫式圖 ship_map_l1610（07f SHPM_L1610、shpLKind、shpLMount；07w shipWalk 照 shpWalkCfg）：條目 ready:false、量好的點寫死、13／11 吋不被裁、路網連通、真的 07sw scwKind 判斷、載不到等 CDN 再退回、晚掛標籤換位置、改壞驗證（行為 7、原始碼 1、混合 1） */
