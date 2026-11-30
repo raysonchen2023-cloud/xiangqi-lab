@@ -149,6 +149,10 @@ var XQNet=(function(){
      不能邀請、隨機配對、報名千秋盃、傳表情，別人的邀請一律婉拒。轉移碼、匿名答題、意見回饋通知照常 */
   const ban=id=>{try{return!!id&&typeof window.XQ_BANNED==="function"&&!!window.XQ_BANNED(id)}catch(e){return false}};
   const selfBan=()=>{try{return typeof window.XQ_SELFBANNED==="function"&&!!window.XQ_SELFBANNED()}catch(e){return false}};
+  /* W242（11/29，P0，Apple 1.2、5.1）：兒童模式或家長關掉線上大廳（07m5 把 fmNetOff 掛成 window.XQ_NETOFF）時完全不連線。
+     以前只擋「開 App 就連」（02-shell NET_KIDOFF）；送意見回饋、檢舉、刪除請求的 bell()、putRetained、qSub 都會 want＝true 再 connect()，
+     一連上就帶著玩家編號連到伺服器、每 30 秒送在線狀態。改成 connect() 每次現問：關著就不連、want 歸零；家長同一次使用中把大廳打開就照常連 */
+  const netOff=()=>{try{return typeof window.XQ_NETOFF==="function"&&!!window.XQ_NETOFF()}catch(e){return false}};
   /* 回饋 851：選「稱號」的人（XQ_PUBNAME 有回東西）對外不送城市 */
   const titled=()=>{try{return!!pubNm(window.meInfo?meInfo():{})}catch(e){return false}};
   /* 回饋 850（線上聊天只能用快捷語）：收到的文字只顯示快捷語清單裡的原句（m/07x4-lobbysafe.js 的 XQ_CHAT_OK 對 EMOTES）；舊版送來的自由文字不顯示 */
@@ -288,7 +292,7 @@ var XQNet=(function(){
     clearTimeout(pendT);if(auto)pendT=setTimeout(()=>{if(pending&&pending.gid===gid){pending=null;tryMatch()}},8000);return gid}
   /* W53：開 App 一律從主伺服器（URLS[0]）開始；沒連上就斷換下一個。只有 IPv6 的網路連主伺服器會很快失敗，下一次就換到備援 */
   function mqNext(){if(URLS.length>1)urlI=(urlI+1)%URLS.length}
-  function connect(){if(cli||!want)return;const m=me();
+  function connect(){if(cli||!want)return;if(netOff()){want=false;clearTimeout(retryT);return}const m=me();
     cli=mqtt(URLS[urlI],{clientId:"xq"+m.id.slice(0,12)+Math.random().toString(36).slice(2,8),keepalive:30,will:{topic:`${ROOT}/u/${m.id}`,payload:"",retain:true},user:MQA.user,pass:MQA.pass});
     /* 回饋 854：連上時不再一律訂整份名單（u/+），改由 syncRoster 看頁面決定；sys/+、cup/+ 用萬用字元合併（專用伺服器每條連線最多 10 個訂閱）。
        30 秒的計時器還在（判對方離線太久），但在線狀態要有變化或滿 30 分鐘才真的送 */
