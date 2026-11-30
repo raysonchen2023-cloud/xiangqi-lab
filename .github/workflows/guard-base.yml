@@ -16,7 +16,9 @@ permissions:
 jobs:
   guard-base:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # 11/30 開發者選單選「調高上限到 60 分」：改到 check-native.js 等守門程式時，要換回 main 版再整套跑一次，
+    # 光 iOS 金絲雀的改壞測試就 30 多分鐘，#312 兩次都在 40 分鐘被取消（已跑完的全過）。只放寬時間，不動任何判斷。
+    timeout-minutes: 60
     steps:
       # fork 開的 PR 直接紅燈（PR #43 審查 A，複審更正）：pull_request_target 會自動跑 fork 的 PR 程式，等於繞過 pull_request 對 fork
       # 「第一次貢獻要核准」，所以 fork 不能跑 PR 程式；但也不能用 job 層的 if 跳過——必要檢查遇到「被跳過」會當成通過，
