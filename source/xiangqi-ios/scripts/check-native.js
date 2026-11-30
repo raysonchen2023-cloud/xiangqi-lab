@@ -462,13 +462,17 @@ function swiftDeep() {
      不碰網頁）；load 只准「func load(」宣告和「XQTodayStore.load(at:」；其他危險字一律 0 次 */
 {
   const VCF = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"];
-  const DW = /\b(webView|WKWebView|WKUserScript|addUserScript|bridge|getWebView|load|loadWebView|loadHTMLString|loadFileURL|loadData|loadRequest|loadSimulatedRequest|loadFileRequest|evaluateJavaScript|callAsyncJavaScript|reload|reloadFromOrigin|goBack|goForward|go|eval|evalWithPlugin|triggerJSEvent|triggerWindowJSEvent|triggerDocumentJSEvent|perform|Selector|NSSelectorFromString|NSClassFromString|objc_msgSend|class_getInstanceMethod|class_getMethodImplementation|method_getImplementation|dlsym|setServerBasePath)\b/g;
+  const DW = /\b(webView|WKWebView|WKUserScript|addUserScript|bridge|getWebView|load|loadWebView|loadHTMLString|loadFileURL|loadData|loadRequest|loadSimulatedRequest|loadFileRequest|evaluateJavaScript|callAsyncJavaScript|reload|reloadFromOrigin|goBack|goForward|go|eval|evalWithPlugin|triggerJSEvent|triggerWindowJSEvent|triggerDocumentJSEvent|perform|performSelector|Selector|selector|NSSelectorFromString|sendAction|sendActions|addTarget|action|NSInvocation|instanceMethod|NSClassFromString|objc_msgSend|class_getInstanceMethod|class_getMethodImplementation|method_getImplementation|dlsym|setServerBasePath)\b/g;
   const TX = "static func texts(for outcome: XQLoopbackServer.Outcome, english: Bool) -> (title: String, body: String)";
+  const SC = "private func showCover(_ mode: XQStartupCoverView.Mode)";
   const WD_VC = {
     webView: { "private func loadVerifiedPage()": 1, "private func unloadPage()": 1, "private func rememberLanguage()": 1 },
     loadWebView: { "private func loadVerifiedPage()": 1 }, loadHTMLString: { "private func unloadPage()": 1 }, evaluateJavaScript: { "private func rememberLanguage()": 1 },
     bridge: { "override func capacitorDidLoad()": 2 }, NSClassFromString: { "override func capacitorDidLoad()": 2 },
     load: { [TX]: 1 },   /* 英文說明「will not load until」，在字串裡 */
+    /* W112 第十輪（Windows Claude 1 審查）：用名字送訊息的 API（sendAction、Timer／addTarget 的 selector、target:action:）也能叫到 loadRequest:，
+       一律算危險字；畫面檔只准重試鈕那一處 addTarget(self, action: #selector(retryTapped), for: .touchUpInside) */
+    addTarget: { [SC]: 1 }, action: { [SC]: 1 }, selector: { [SC]: 1 },
   };
   const PIN2 = { "override func capacitorDidLoad()": "109a18ee92e3ce44" };
   const tally = (c) => { const m = {}; for (const k of c.matchAll(DW)) m[k[1]] = (m[k[1]] || 0) + 1; return m };
@@ -495,6 +499,12 @@ function swiftDeep() {
         } else bad.push(x.f + "：" + w + " " + nn + " 次（畫面檔以外不准）");
       }
     }
+  }
+  /* W112 第十輪（Windows Claude 1 審查）：危險字是比對原文，Swift 字串裡的 Unicode 跳脫（"\u{6C}oadRequest:"、原始字串的 \#u{…}）會讓字躲掉；
+     原生程式本來就沒用到，一律不准。KVC（value(forKey:)、setValue(_:forKey:)）可以用拼出來的字串拿到 webView，也不准 */
+  for (const x of swiftDeep()) {
+    if (/\\#*u\{/.test(x.c)) bad.push(x.f + "：字串不准用 \\u{…} 跳脫（會躲過危險字比對）");
+    if (/\b(?:value|setValue|mutableArrayValue|mutableSetValue|mutableOrderedSetValue)\s*\(\s*(?:[^()]*,\s*)?forKey(?:Path)?\s*:|\bsetValue\s*\(/.test(x.c)) bad.push(x.f + "：不准用 KVC（value(forKey:)／setValue(…)）");
   }
   check(bad.length === 0, "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單：畫面檔只在鎖住的本體、次數寫死，其他 Swift 不准（W112 第九輪）" + (bad.length ? "：" + bad.slice(0, 4).join("、") : ""));
 }
