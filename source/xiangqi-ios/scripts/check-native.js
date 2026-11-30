@@ -564,6 +564,17 @@ function swiftDeep() {
   const vcBad = VCF.filter((f) => { const x = swiftDeep().find((y) => y.f === f); if (!x || x.link) return true; const n0 = bad.length, c = swiftCode(rd(path.join(HERE, f)), path.basename(f)); bad.length = n0; return sha(vcNorm(c)).slice(0, 16) !== VC_PIN });
   check(vcBad.length === 0, "兩份畫面檔的程式碼整份跟鎖住的一樣（註解、縮排、字串內容不算；W112 第十五輪：名額挪不動）" + (vcBad.length ? "：" + vcBad.join("、") + "。如果是刻意改畫面檔，要在計分規則 PR 裡一起更新 VC_PIN" : ""));
 }
+/* W114（#167，#150 第四輪複審）：issue 列的繞法 #312 之後只剩 XQFlag 成員遮蔽（func／var XQFlag）放行；同一類的 takeAnswer、handleWhoami、origin、verifySession 改壞也放行。
+   跟畫面檔一樣，兩份伺服器檔整份鎖雜湊：去註解、字串保留（埠號、路徑、網址都是字串）、每行去頭尾空白、空行不算。要改伺服器檔，就在計分規則 PR 裡一起更新 SRV_PIN。
+   上面那些逐條檢查照留，用來說清楚改壞的是哪一種；另外 XQFlag 這個字只准出現在伺服器檔（擋檔案層的同名函式、變數） */
+{
+  const SRV_PIN = "7a94d7a1d8668884", SF = ["native/ios/XQLoopbackServer.swift", "ios/App/App/XQLoopbackServer.swift"];
+  const norm = (c) => c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n");
+  const sBad = SF.filter((f) => { const x = swiftDeep().find((y) => y.f === f); return !x || x.link || sha(norm(x.c)).slice(0, 16) !== SRV_PIN });
+  check(sBad.length === 0, "兩份伺服器檔整份跟鎖住的一樣（註解、縮排不算；W114）" + (sBad.length ? "：" + sBad.join("、") + "。如果是刻意改伺服器檔，要在計分規則 PR 裡一起更新 SRV_PIN" : ""));
+  const fl = swiftDeep().filter((x) => !SF.includes(x.f) && /\bXQFlag\b/.test(x.c)).map((x) => x.f);
+  check(fl.length === 0, "XQFlag 這個字只出現在伺服器檔（W114）" + (fl.length ? "：" + fl.join("、") : ""));
+}
 /* W112 #312 第三輪複審（iMac Claude 2 另開的新代理人找到）：再補正規式擋不完，改成白名單——
    ① 用 tuple 宣告同名屬性 private let (xqPad, XQLoopbackServer) = (…)，上面「只准宣告一次」那條認不出；
    ② Swift 檔放在 ios/App/Eq.swift（或 native/ 底下別的地方）、用 pbxproj 登記，上面 swiftAll 只看兩個資料夾，看不到。
