@@ -553,6 +553,36 @@ function swiftDeep() {
   const runN = (vcCode.match(/\bphase\s*=\s*\.running\b/g) || []).length;
   check(runN === 1 && /\bphase = \.running\b/.test(n(body(vcCode, "private func handle(_ outcome: XQLoopbackServer.Outcome)"))), "phase 設成 .running（空白怎麼寫都算）只有一次，就在 handle 驗證通過那段（W112 複審 J：擋在別處自己設 running）");
 }
+/* W113（#164，#150 第三輪複審找到，main 既有）：外掛、小工具的「沒有網路程式」三條看的是字串清空後的程式碼，字串裡的網址看不到，也不擋 Data(contentsOf:) 這類
+   不經過 URLSession 的連網方式。那三條的原文被金絲雀的子條件清單逐字鎖著，照留；這裡另加一條，看「去註解、字串保留」的內容，範圍是伺服器檔、兩份畫面檔（整份鎖）以外
+   ios/、native/ 底下的每一份 Swift：
+   ① import 只准這幾個框架（Network、WebKit、SafariServices、CloudKit… 要用就改這份清單，走計分規則 PR）；
+   ② 會連網的型別、函式一律不准（字串裡的也算，擋用名字反射）；③ contentsOf 只准小工具讀 App Group 的那一處；④ URL 只准小工具的 openURL 那一處，
+   不准別的 URL 建構；⑤ 字串裡的「://」只准 App 自己的網址格式；⑥ SPM 清單（Package.swift）的網址只准 Capacitor 官方套件 */
+{
+  const SKIP = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift", "native/ios/XQLoopbackServer.swift", "ios/App/App/XQLoopbackServer.swift"];
+  const IMP_OK = ["Foundation", "UIKit", "SwiftUI", "WidgetKit", "AVFoundation", "GameKit", "Capacitor"];
+  const PKG = "ios/App/CapApp-SPM/Package.swift", bad = [];
+  const NETW = /\b(?:NS)?URL(?:Session|Request|Connection|Protocol|Download|Cache|Components)\w*|\bMutableURLRequest\b|\bNS(?:Mutable)?URL\b|\bNW[A-Z]\w*|\bNetService\w*|\bCF(?:Stream|Socket|HTTP|ReadStream|WriteStream|Network|FTP|Host|NetService|URL)\w*|\b(?:NS)?(?:Input|Output)Stream\b|\bStream\b|\bgetStreams\w*|\bgetaddrinfo\b|\bgethostbyname\w*|\bsocket\b|\bsendto\b|\bsendmsg\b|\bcurl\w*|\bWK[A-Z]\w*|\bUIWebView\b|\bSFSafari\w*|\bASWebAuthentication\w*|\bJSContext\b|\bAVPlayer\w*|\bAV(?:URL)?Asset\w*|\bAsyncImage\b|\b(?:NS)?XMLParser\b|\bCK[A-Z]\w*|\bNSUbiquitous\w*|\bMC(?:Session|Nearby|Peer)\w*|\bWCSession\b|\bUIPasteboard\b|\bNSItemProvider\b|\bdlopen\b|\bposix_spawn\w*|\bNSDataAsset\b|\bMX[A-Z]\w*|\bNSAttributedString\b/;
+  for (const x of swiftDeep()) {
+    if (SKIP.includes(x.f) || x.link) continue;
+    if (x.f === PKG) {
+      const urls = x.c.match(/[A-Za-z][\w+.-]*:\/\/[^"\s)]*/g) || [];
+      if (urls.some((u) => u !== "https://github.com/ionic-team/capacitor-swift-pm.git")) bad.push(x.f + "：套件網址只准 Capacitor 官方的 capacitor-swift-pm");
+      continue;
+    }
+    for (const l of x.c.split("\n")) if (/\bimport\b/.test(l) && !new RegExp("^\\s*import (?:" + IMP_OK.join("|") + ")\\s*$").test(l)) bad.push(x.f + "：import 只准 " + IMP_OK.join("、") + "（" + l.trim().slice(0, 40) + "）");
+    const m = NETW.exec(x.c); if (m) bad.push(x.f + "：不准用 " + m[0]);
+    const wg = x.f === "native/ios-widget/XQTodayWidget.swift" || x.f === "ios/App/XQTodayWidget/XQTodayWidget.swift";
+    const co = x.c.replace(wg ? "Data(contentsOf: box.appendingPathComponent(XQWidgetConfig.dataFile))" : "\u0000", "");
+    if (/\bcontentsOf\b|\bcontentsOfURL\b|\bcontents\s*\(\s*of\b/.test(co)) bad.push(x.f + "：contentsOf 只准小工具讀 App Group 那一處");
+    const ur = x.c.replace(wg ? "static let openURL = URL(string: \"xqqianqiu://canju\")" : "\u0000", "");
+    if (/\bURL\s*\??\s*(?:\.\s*init\s*)?\(|\.\s*init\s*\(\s*(?:string|fileURLWithPath|filePath|dataRepresentation|resolvingBookmarkData)\s*:|\bURL\s*\.\s*self\b/.test(ur)) bad.push(x.f + "：不准建構 URL（小工具的 openURL 那一處以外）");
+    if (/:\/\//.test(ur) || /"(?:https?|ftps?|wss?|data|tel|mailto|sms|itms\w*)\s*:/i.test(ur)) bad.push(x.f + "：字串裡有網址");
+    if (/\.\s*open\s*\(|\bopenURL\s*\(|\\\s*\.\s*openURL\b|\bLink\s*\(|\bShareLink\b|\bUIActivityViewController\b/.test(x.c)) bad.push(x.f + "：不准開別的網址或分享");
+  }
+  check(bad.length === 0, "外掛、小工具不連網：import 白名單、沒有連網型別、字串裡沒有網址、不讀遠端內容（W113）" + (bad.length ? "：" + bad.slice(0, 4).join("、") : ""));
+}
 /* W112 #312 第十五輪審查（Windows Claude 1，新代理人）：最近四輪的繞法都是把「准 N 次」的名額挪去同一份檔的別處用
    （texts 的 load、showCover 的 addTarget、case error 的 XQLoopbackServer.Outcome…）。名額只數次數先天擋不住挪位置，
    所以兩份畫面檔的程式碼整份鎖雜湊：去掉註解、字串內容清空（內插 \(…) 裡的程式仍算）、每行去頭尾空白、空行不算，程式碼改一個字都要在計分規則 PR 裡一起更新這個值。
@@ -695,7 +725,7 @@ for (const [f, s] of Object.entries(files)) {
   else {
     const w = rd(wf), wc = swiftCode(w, "XQTodayWidget.swift");
     check(/@main\s+struct XQWidgetBundle: WidgetBundle/.test(wc) && wc.includes(".supportedFamilies([.systemSmall, .systemMedium])"), "小工具：有 @main、小中兩種尺寸");
-    check(w.includes("static let openURL = URL(string: \"" + SCHEME + "://canju\")") && wc.includes(".widgetURL(XQWidgetConfig.openURL)"), "小工具：點了開 " + SCHEME + "://canju");
+    check(w.includes("static let openURL = URL(string: \"xqqianqiu://canju\")") && wc.includes(".widgetURL(XQWidgetConfig.openURL)"), "小工具：點了開 " + SCHEME + "://canju");
     check(!/URLSession|URLRequest|https?:\/\//.test(wc), "小工具：沒有網路程式");
     check(!/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(w), "XQTodayWidget.swift 沒有控制字元");
     for (const k of ["dataFile = \"today.json\"", "imageFile = \"today.jpg\""]) check(w.includes(k) && wd.includes(k), "小工具和 XQWidgetData 的檔名一樣：" + k);
