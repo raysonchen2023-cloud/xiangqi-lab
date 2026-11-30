@@ -462,7 +462,7 @@ function swiftDeep() {
      不碰網頁）；load 只准「func load(」宣告和「XQTodayStore.load(at:」；其他危險字一律 0 次 */
 {
   const VCF = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"];
-  const DW = /\b(webView|WKWebView|WKUserScript|addUserScript|bridge|getWebView|load|loadWebView|loadHTMLString|loadFileURL|loadData|loadRequest|loadSimulatedRequest|loadFileRequest|evaluateJavaScript|callAsyncJavaScript|reload|reloadFromOrigin|goBack|goForward|go|eval|evalWithPlugin|triggerJSEvent|triggerWindowJSEvent|triggerDocumentJSEvent|perform|performSelector|Selector|selector|NSSelectorFromString|sendAction|sendActions|addTarget|action|NSInvocation|instanceMethod|NSExpression|NSPredicate|sel_registerName|sel_getUid|objc_getClass|objc_lookUpClass|class_copyMethodList|method_invoke|detachNewThreadSelector|dictionaryWithValues|setValuesForKeys|NSClassFromString|objc_msgSend|class_getInstanceMethod|class_getMethodImplementation|method_getImplementation|dlsym|setServerBasePath)\b/g;
+  const DW = /\b(webView|WKWebView|WKUserScript|addUserScript|bridge|getWebView|load|loadWebView|loadHTMLString|loadFileURL|loadData|loadRequest|loadSimulatedRequest|loadFileRequest|evaluateJavaScript|callAsyncJavaScript|reload|reloadFromOrigin|goBack|goForward|go|eval|evalWithPlugin|triggerJSEvent|triggerWindowJSEvent|triggerDocumentJSEvent|perform|performSelector|Selector|selector|NSSelectorFromString|sendAction|sendActions|addTarget|action|NSInvocation|instanceMethod|NSExpression|NSPredicate|sel_registerName|sel_getUid|objc_getClass|objc_lookUpClass|class_copyMethodList|method_invoke|detachNewThreadSelector|dictionaryWithValues|setValuesForKeys|evaluate|expressionValue|filtered|NSComparisonPredicate|NSCompoundPredicate|NSClassFromString|objc_msgSend|class_getInstanceMethod|class_getMethodImplementation|method_getImplementation|dlsym|setServerBasePath)\b/g;
   const TX = "static func texts(for outcome: XQLoopbackServer.Outcome, english: Bool) -> (title: String, body: String)";
   const SC = "private func showCover(_ mode: XQStartupCoverView.Mode)";
   const WD_VC = {
@@ -503,6 +503,8 @@ function swiftDeep() {
   /* W112 第十輪（Windows Claude 1 審查）：危險字是比對原文，Swift 字串裡的 Unicode 跳脫（"\u{6C}oadRequest:"、原始字串的 \#u{…}）會讓字躲掉；
      原生程式本來就沒用到，一律不准。KVC（value(forKey:)、setValue(_:forKey:)）可以用拼出來的字串拿到 webView，也不准 */
   for (const x of swiftDeep()) {
+    /* W112 第十二輪：NSPredicate／NSExpression 可以用隱式成員 .init(format:) 不寫型別名稱，filter(using:) 就會執行裡面的 FUNCTION(…) */
+    if (/\.\s*init\s*\(\s*format\s*:|\bfilter\s*\(\s*using\s*:/.test(x.c)) bad.push(x.f + "：不准用 .init(format:)、filter(using:)（會執行 NSPredicate／NSExpression）");
     if (/\\#*u\{/.test(x.c)) bad.push(x.f + "：字串不准用 \\u{…} 跳脫（會躲過危險字比對）");
     if (/\b(?:value|setValue|mutableArrayValue|mutableSetValue|mutableOrderedSetValue)\s*\(\s*(?:[^()]*,\s*)?forKey(?:Path)?\s*:|\bsetValue\s*\(/.test(x.c)) bad.push(x.f + "：不准用 KVC（value(forKey:)／setValue(…)）");
   }
