@@ -640,7 +640,7 @@ function bhxResume(){try{if(!store.get("bhxFresh",0)||store.get("bhxLand",null))
   const xu=!!(P&&P.journey===BHX_ID);if(xu&&!P.result)return false;bhxBack(true);
   if(xu)setTimeout(bhxAfter,300);else{try{opPre()}catch(e){}setTimeout(bhxIntro,300)}return true}catch(e){return false}}
 function bhxLandNew(){try{if(!store.get("bhXuDone",null)||store.get("bhxLand",null)||!store.get("bhxPick",null))return false}catch(e){return false}
-  store.set("bhxLand",Date.now());store.set("bhxFresh",0);try{opStop(2)}catch(e){}try{if(typeof bgmForce==="function")setTimeout(()=>bgmForce("bh_2.mp3"),2300)}catch(e){}try{if(typeof shipEra==="function")shipEra("classic")}catch(e){}   /* 降落：第 3 首淡出，接〈星盤初醒〉（開發者選沿用） */if(typeof titleClose==="function")titleClose();location.hash="#/adventure";setTimeout(()=>{try{prologue()}catch(e){}},700);return true}
+  store.set("bhxLand",Date.now());store.set("bhxFresh",0);try{opStop(2,"bh_2.mp3")}catch(e){}try{if(typeof shipEra==="function")shipEra("classic")}catch(e){}   /* 降落：第 3 首淡出，接〈星盤初醒〉（開發者選沿用） */if(typeof titleClose==="function")titleClose();location.hash="#/adventure";setTimeout(()=>{try{prologue()}catch(e){}},700);return true}
 /* ===== 序章配樂與開場電影（開發者 11/12：三首定稿〈天河初裂〉〈星樞試局〉〈七星歸槎〉；「音樂飽和感夠，切曲會降低震撼，希望增加動畫篇幅」「這是遊戲最一開頭，要讓玩家馬上進入體驗、感受全新的魅力」；
    開發者選：第 1 首整首約 90 秒當開場動畫、手指可以撥星光；時間軸參考 ChatGPT 137 號（story/chatgpt_app/137_開場配樂銜接_ChatGPT回覆.md），段落照三首實測的音量曲線對拍）=====
    配樂：自己一組播放器（兩個 Audio 輪替、各接一個 GainNode 做淡入淡出；iPhone 改不了 audio.volume，所以用自己的 AudioContext），播的時候一般背景音樂暫停（01-board bgmSync 看 OP.on）。
@@ -660,7 +660,7 @@ function opBlob(n){const rel="data/bgm/blackhole/"+OP_F[n];if(OP.u[rel])return P
   return OP.u[rel]=fetch(base+rel,base?{mode:"cors",credentials:"omit"}:undefined).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>OP.u[rel]=URL.createObjectURL(b)).catch(()=>{delete OP.u[rel];return null})}
 function opPre(){try{bhxPreImg()}catch(e){}if(!opOn())return;for(const n of[1,2,3])opBlob(n)}
 /* 播第 n 首：從 at 秒開始、fade 秒淡入，舊的那首同時淡出（交叉淡化）；一定要在點選當下叫（iPhone） */
-function opPlay(n,o){o=o||{};const at=o.at||0,fade=o.fade==null?.3:o.fade;OP.on=true;opTick();OP.n=n;OP.loop=o.loop||null;OP.vol=o.vol==null?1:o.vol;OP.t0=performance.now()-at*1000;OP.hold=null;
+function opPlay(n,o){o=o||{};const at=o.at||0,fade=o.fade==null?.3:o.fade;OP.on=true;OP.fade=false;OP.fid=(OP.fid||0)+1;opTick();OP.n=n;OP.loop=o.loop||null;OP.vol=o.vol==null?1:o.vol;OP.t0=performance.now()-at*1000;OP.hold=null;
   try{if(typeof BGM!=="undefined"&&BGM.a)BGM.a.pause()}catch(e){}
   const old=OP.ch[OP.cur];if(old){opRamp(old,0,Math.max(.4,fade));const oa=old.a;setTimeout(()=>{if(OP.ch[OP.cur]!==old)try{oa.pause()}catch(e){}},(Math.max(.4,fade)+.15)*1000)}
   if(!opOn()){OP.cur=-1;return}const ac=opAC();try{if(ac&&ac.state!=="running")ac.resume()}catch(e){}
@@ -674,8 +674,16 @@ function opSeek(t){OP.t0=performance.now()-t*1000;const c=OP.ch[OP.cur];if(c)try
 function opVol(v,d){OP.vol=v;opRamp(OP.ch[OP.cur],v,d==null?1:d)}
 /* 11/16 OpenAI 審查：軟跳——先 0.06 秒壓到幾乎無聲、跳過去、再 0.14 秒拉回原音量（iPhone 的 HTMLAudio 直接跳秒會啪一聲） */
 function opSoftSeek(t){const c=OP.ch[OP.cur];opRamp(c,.03,.06);setTimeout(()=>{try{if(OP.on){opSeek(t);opRamp(OP.ch[OP.cur],OP.vol==null?1:OP.vol,.14)}}catch(e){}},70)}
-function opStop(d){if(!OP.on)return;OP.on=false;OP.loop=null;const c=OP.ch[OP.cur];if(c){opRamp(c,0,d==null?1:d);const a=c.a;setTimeout(()=>{try{a.pause()}catch(e){}},((d==null?1:d)+.15)*1000)}
-  setTimeout(()=>{try{if(typeof bgmSync==="function")bgmSync()}catch(e){}},((d==null?1:d)+.3)*1000)}
+/* W266（開發者 11/30「音樂會在開頭導入局的時候，會有點斷續的不協調感」）：
+   ① OP.on 一淡出就變 false（opTick、go 靠它停），但聲音還要 d 秒才淡完；01-board 的點畫面喚醒會在這段期間先開一般配樂，兩首疊在一起。
+      → 淡出期間記 OP.fade，bgmSync 照樣擋；淡完先清 OP.fade 才起播。
+   ② 序章落地原本 opStop 淡完叫一次 bgmSync，又另外 2.3 秒 bgmForce("bh_2.mp3")，兩個計時器差不多同時到＝切兩次歌。
+      → nx＝淡完要接的指定配樂，由這裡淡完時只切一次；開場配樂沒在播就直接指定（跟原本一樣不漏黑洞曲）。
+   OP.fid：淡出中又開始播別首（opPlay）時，舊的計時器到了不動作。 */
+function opStop(d,nx){const D=d==null?1:d;
+  if(!OP.on){if(nx&&typeof bgmForce==="function")try{bgmForce(nx)}catch(e){}return}
+  OP.on=false;OP.loop=null;OP.fade=true;const id=OP.fid=(OP.fid||0)+1;const c=OP.ch[OP.cur];if(c){opRamp(c,0,D);const a=c.a;setTimeout(()=>{try{a.pause()}catch(e){}},(D+.15)*1000)}
+  setTimeout(()=>{if(OP.fid!==id)return;OP.fade=false;try{if(nx&&typeof bgmForce==="function")bgmForce(nx);else if(typeof bgmSync==="function")bgmSync()}catch(e){}},(D+.3)*1000)}
 /* 區段循環（選星等很久、序局一直沒下）：播到 loop[1] 秒就跳回 loop[0]；切到背景就暫停，回來接著播 */
 function opTick(){if(OP.iv)return;const nx=typeof requestAnimationFrame==="function"?requestAnimationFrame:f=>setTimeout(f,120);const step=()=>{if(!OP.on){OP.iv=null;OP.lp=0;return}const t=opTime();if(OP.loop&&t>=OP.loop[1]&&!OP.lp){OP.lp=1;opSoftSeek(OP.loop[0]);setTimeout(()=>{OP.lp=0},120)}OP.iv=nx(step)};OP.iv=nx(step)}   /* 11/16 OpenAI 審查：跟畫面同步檢查、軟跳回循環起點 */   /* 播的時候才計時（程式一載入就開計時器，測試環境會一直不結束） */
 if(typeof document!=="undefined"){document.addEventListener("visibilitychange",()=>{const c=OP.ch[OP.cur];if(!OP.on||!c)return;if(document.hidden){try{c.a.pause()}catch(e){}}else{try{if(OP.ac&&OP.ac.state!=="running")OP.ac.resume()}catch(e){}const p=c.a.play();if(p&&p.catch)p.catch(()=>{OP.need=true})}});
