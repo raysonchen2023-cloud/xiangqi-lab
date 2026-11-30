@@ -120,7 +120,7 @@ fs.copyFileSync(path.join(ROOT,"xiangqi-wasm","Pikafish","src","uci.cpp"),path.j
 fs.copyFileSync(path.join(ROOT,"xiangqi-wasm","build-wsl.sh"),path.join(SITE,"pikafish-src","build-wsl.sh"));
 fs.writeFileSync(path.join(SITE,"README.md"),`# 象棋千秋（離線版）
 
-手機也能離線使用的中國象棋 App：挑戰 Pikafish（八個難度）、雙人對戰、明清古譜研究與 Pikafish 分析。
+手機也能離線使用的中國象棋 App：挑戰 Pikafish（18 級，新手～專3・全力）、雙人對戰、明清古譜研究與 Pikafish 分析。
 網址：${APP_URL}
 
 ## 著作權與授權
