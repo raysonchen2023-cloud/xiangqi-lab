@@ -315,6 +315,60 @@ const PORT_SPOT={_:[[25,58],[73,50],[50,30]],classic:[[22,56],[76,57],[44,36]],q
   nanbei:[[33,57],[80,62],[62,40]],sui:[[20,67],[79,63],[49,44]],tang:[[25,60],[70,68],[42,40]],wudai:[[28,46],[75,58],[64,33]],song:[[25,62],[72,67],[55,40]],yuan:[[30,63],[67,62],[46,43]],ming:[[27,59],[80,67],[47,36]],qing:[[34,59],[65,52],[45,38]]};
 /* 意見回饋 712（開發者 11/6）：渡口圖上當朝的歷史景點 [名字, 左%, 上%, 介紹]，照 Gemini 畫進每張圖的東西量的；點了 15% 機率先撿到那一朝的珍品（relicDrop，跟園子點長卷一樣），沒撿到就看介紹。開發者 11/8：改走 07v-relicdrop.js 的 relicSightDrop（5%、每個景點每天抽一次、分等級；RELIC_DROP_ON 關掉就退回這裡的舊規則） */
 const PORT_SIGHT={"qin":[["萬里長城",32,22,"秦始皇統一六國後，派蒙恬把燕、趙、秦原本各自修的長城連起來，西起臨洮、東到遼東，用來擋匈奴。秦長城多用黃土一層層夯實，山上就地堆石塊，沒有磚砌的城垛和敵樓；我們常看到的磚長城，大多是明朝修的。"],["烽火台",82,26,"長城沿線每隔一段路就有一座烽火台。白天燒柴冒煙、晚上點火，敵人一來，一台接一台傳下去，邊關的消息很快就能傳到遠方。"],["秦直道",75,36,"秦始皇命大將蒙恬修的軍用大道，從咸陽北邊的雲陽一路往北通到九原（今天內蒙古包頭一帶），長七百多公里，又寬又直，大軍可以很快開到北方邊境。"]],"han":[["漢代烽燧",17,27,"漢朝在河西走廊和往西域的路上修了許多烽燧，也就是守望台，士兵在上面守望、傳遞軍情。考古學家在這些遺址挖出大量木簡，叫「漢簡」，記下了戍守士兵的日常生活。"],["玉門關",86,27,"漢武帝時設在敦煌西北的關口，是河西走廊通往西域的大門。相傳西域的美玉從這裡運進中原，所以叫玉門關。漢代的關城是黃土夯成的方形小城，出了關就是大漠，是絲綢之路上的重要關卡。"]],"sanguo":[["火燒戰船",38,28,"曹操的戰船首尾相連，吳將黃蓋假裝投降，帶著裝滿乾柴、澆了油的船衝向曹營，順著東南風點火，戰船燒成一片。這就是有名的「火燒赤壁」。"],["赤壁",80,24,"西元 208 年，孫權和劉備的聯軍在長江赤壁一帶大敗曹操。這一仗之後，魏、蜀、吳三分天下的局面慢慢成形。"],["北岸營寨",86,46,"曹操大軍駐紮在長江北岸，孫劉聯軍在南岸。北方來的士兵不習慣坐船打仗，軍中又流行疾病，這些都是曹軍戰敗的原因。"]],"weijin":[["竹林",12,28,"魏晉之際，嵇康、阮籍、山濤等七位名士常在竹林下喝酒、彈琴、談天說理，被稱為「竹林七賢」。他們不愛官場的規矩，嚮往自然自在的生活。"],["曲水",42,31,"東晉永和九年（353 年），王羲之和朋友在蘭亭的溪邊玩「曲水流觴」：酒杯順著彎彎的溪水漂，停在誰面前，誰就要作詩。王羲之為這些詩寫的序，就是有名的〈蘭亭集序〉。"]],"nanbei":[["棲霞山千佛崖",24,30,"南京棲霞山的石窟，從南朝開始在山崖上鑿佛龕，最大的一龕是無量壽佛，兩旁站著菩薩。北方有雲岡、龍門那樣的大石窟，南方的石窟很少，棲霞山是南朝留下來最重要的一處，就在長江邊上。"],["山寺佛塔",56,23,"南朝的皇帝和貴族很信佛，梁武帝甚至幾次捨身出家。杜牧寫「南朝四百八十寺」，說的就是當年建康城一帶寺廟林立的樣子。"],["長江",72,75,"南北朝時，南方和北方的政權大致隔著長江、淮河對峙了一百多年。長江又寬又急，北方的大軍很難渡江南下。"]],"sui":[["隋煬帝的龍舟",24,31,"運河開通後，隋煬帝坐著四層高的大龍舟南下江都（今天的揚州）巡遊，跟隨的船隊前後連綿兩百多里。這樣勞民傷財，也是隋朝很快滅亡的原因之一。"],["大運河",62,22,"隋煬帝動員上百萬民工，以洛陽為中心開鑿運河，北到涿郡、南到餘杭，把海河、黃河、淮河、長江、錢塘江五大水系連在一起。從此南方的糧食可以用船運到北方。"]],"tang":[["長安城門",28,16,"唐代的長安是當時世界上最大的城市之一，四周有高大的城牆。城裡的大街像棋盤一樣橫平豎直，劃分成一百多個「坊」。"],["大雁塔",79,14,"玄奘從天竺取經回來後，在長安的慈恩寺建了這座塔，收藏他帶回來的經書和佛像。新考上的進士會到塔下題名，叫「雁塔題名」。"],["西市",88,33,"長安有東市和西市。西市靠近絲綢之路的起點，西域來的胡商很多，賣珠寶、香料、胡餅。據說我們說「買東西」，就是從逛東市、西市來的。"]],"wudai":[["遠方的戰火",15,18,"五代只有短短五十多年，中原就換了後梁、後唐、後晉、後漢、後周五個朝代，戰爭幾乎沒有停過。遠方常常看得見村子被戰火燒起的黑煙，百姓只好扶老攜幼逃難。"],["荒村",12,56,"連年打仗，許多百姓離開家鄉逃難，田地荒廢、村子成了廢墟。直到宋太祖趙匡胤建立宋朝，天下才慢慢安定下來。"]],"song":[["雷峰塔",30,17,"吳越國王錢俶在西湖邊建的塔，因為蓋在雷峰上而得名。後來流傳的《白蛇傳》裡，白娘子就被法海壓在雷峰塔下。"],["斷橋",32,24,"西湖白堤東頭的石拱橋。冬天下雪後，橋面向陽的雪先融化，遠看橋像斷了一樣，叫「斷橋殘雪」，南宋時就列入西湖十景。《白蛇傳》裡許仙和白娘子也在這裡相遇。"],["元宵花燈",88,38,"宋朝的元宵節非常熱鬧，臨安城家家掛燈，街上有燈山、煙火和舞隊，一連好幾夜。辛棄疾寫「東風夜放花千樹」，寫的就是元宵夜的燈火。"]],"yuan":[["蒙古包",29,44,"蒙古人跟著水草放牧遷徙，住的是可以拆開、搬走的圓形氈帳。元朝人叫它「穹廬」或「氈帳」，「蒙古包」是清朝以後才有的叫法。元朝的皇帝每年夏天也會到草原上的上都避暑。"],["站赤",87,46,"元朝在全國設了一千多處驛站，蒙古話叫「站赤」。官員和信使拿著牌子，就能在驛站換馬、吃住，消息可以從大都一路傳到很遠的地方。馬可・波羅的遊記也寫到這套驛站制度。"]],"ming":[["馬頭牆",12,30,"徽州民居的白牆高出屋頂，一層一層像昂起的馬頭，所以叫馬頭牆。房子挨得很近，高牆可以擋住火勢，又叫「封火牆」。明朝徽商在外做生意致富，回鄉蓋起這樣的大宅。"],["石牌坊",68,29,"徽州的村口常立著石牌坊，表彰考上功名的讀書人，或是孝順、守節的人。歙縣棠樾村有一整排的牌坊群。"],["黃山",78,16,"徽州境內的名山，以奇松、怪石、雲海出名。明朝的旅行家徐霞客兩次登上黃山，留下了遊記。"]],"qing":[["文峰塔",86,18,"揚州城南古運河邊的八角七層寶塔，明朝萬曆十年（1582 年）建造。塔名「文峰」，是希望地方文風興盛、多出讀書人。運河上的船老遠就能看到它，像是揚州的路標。"],["瘦西湖",22,20,"揚州城西北細長的湖，兩岸是鹽商修的園林。乾隆皇帝南巡時來過，湖上有五座亭子的五亭橋（1757 年）和像寶瓶一樣的白塔（1784 年），都是乾隆年間鹽商出錢修的。"],["漕運糧船",84,82,"清朝每年要從江南用船把幾百萬石糧食，經過大運河運到北京，叫「漕運」。揚州正好在運河和長江交會的地方，糧船、鹽商都聚在這裡，城市非常繁華。"]]};
+/* W107-L 第 3 批：渡口 iPad 橫向專用橫式圖（07sw SCW），只有全彩版：data/shipmap/port_<朝>_f_l1610.webp（13 張，每朝構圖不同，各一套座標）。
+   座標是 output/w107-ipad/l1610/shipmap/port_l1610.json（Windows Claude 1 量，%）：spot＝三扇門（PORT_SPOT 同順序）、sight＝景點（PORT_SIGHT 同順序）、
+   walk＝路網（節點照新圖的路重排，熱點名照原本）、pier＝碼頭盡頭（PH4_PIER 同格式）、poPh＝船艙的千秋石桌。
+   明：json 提醒 home-i1 會擦到內湖，iMac 照標註圖在石堤頂的沙路中段加一個 m1，改成 home-m1-i1。
+   用橫式圖時：直接用全彩圖、不跑下船上色過場（07p portColor）、不掛照直圖座標做的風（07r）和船艙 WebGL（07n）；渡口主人（07w4）、碼頭標籤照條目 */
+const PORT_L1610={"classic":{"spot":[[24,52],[80,50],[52,28]],"walk":{"N":{"home":[80,84],"pl":[64,80],"cen":[57,77],"c1":[47,74],"br1":[56,63],"br2":[47,56],"br3":[40,56],"l1":[33,55],"lp":[24,55],"s1":[33,48],"s2":[39,41],"ar":[46,34],"in1":[60,63],"in2":[67,62],"in3":[73,59],"inn":[78,55]},"E":"home-pl pl-cen cen-c1 c1-br1 cen-br1 br1-br2 br2-br3 br3-l1 l1-lp l1-s1 s1-s2 s2-ar br1-in1 in1-in2 in2-in3 in3-inn","HS":{"poPark":["lp",23,48,"wave"],"poInn":["inn",80,45,"bow"],"poArena":["ar",54,22,"cheer"],"poPh":["cen",53,67,"bow"]}},"pier":{"N":{"st1":[76,88],"pier":[72,95]},"E":"home-st1 st1-pier","at":[18,74],"boat":[12,84]},"poPh":[53,66]},"qin":{"spot":[[26,62],[76,68],[52,46]],"walk":{"N":{"home":[51,68],"p1":[53,62],"park":[27,64],"i1":[65,70],"inn":[75,70],"battle":[57,54],"arena":[53,48],"s2":[66,44]},"E":"home-p1 p1-park home-i1 i1-inn p1-battle battle-arena battle-s2","HS":{"poPark":["park",26,57,"wave"],"poInn":["inn",77,62,"bow"],"poArena":["arena",51,40,"cheer"],"poBattle":["battle",58,50,"wave"],"ps0":["park",34,15,"wave"],"ps1":["s2",73,26,"wave"],"ps2":["s2",66,42,"wave"]}},"pier":{"N":{"pq1":[48,76],"pier":[33,86]},"E":"home-pq1 pq1-pier","at":[18,84],"boat":[12,92]},"sight":[[34,15],[73,26.5],[66,42]]},"han":{"spot":[[34,68],[71,78],[48,46]],"walk":{"N":{"home":[44,76],"c":[47,62],"park":[35,72],"i1":[58,76],"inn":[68,80],"battle":[50,56],"arena":[48,50],"n0":[26,33],"n1":[70,32]},"E":"home-c c-park home-i1 c-i1 i1-inn c-battle battle-arena c-n0 arena-n1","HS":{"poPark":["park",34,63,"wave"],"poInn":["inn",74,68,"bow"],"poArena":["arena",49,38,"cheer"],"poBattle":["battle",52,52,"wave"],"ps0":["n0",23,26,"wave"],"ps1":["n1",76,24,"wave"]}},"pier":{"N":{"pier":[37,81]},"E":"home-pier","at":[20,74],"boat":[14,84]},"sight":[[23,27],[76,25]]},"sanguo":{"spot":[[35,64],[76,74],[55,38]],"walk":{"N":{"home":[47,74],"c":[50,64],"park":[37,68],"i1":[65,72],"inn":[72,78],"battle":[60,58],"arena":[54,50],"n1":[44,47],"n2":[62,45]},"E":"home-c c-park home-i1 c-i1 i1-inn c-battle battle-i1 c-n1 n1-arena arena-n2","HS":{"poPark":["park",36,62,"wave"],"poInn":["inn",79,65,"bow"],"poArena":["arena",54,40,"cheer"],"poBattle":["battle",62,52,"wave"],"ps0":["n1",45,26,"wave"],"ps1":["n2",81,23,"wave"],"ps2":["battle",66,56,"wave"]}},"pier":{"N":{"pq1":[44,77],"pier":[36,85]},"E":"home-pq1 pq1-pier","at":[18,82],"boat":[12,88]},"sight":[[45,26.5],[81,23],[66,56.5]]},"weijin":{"spot":[[36,52],[83,72],[73,38]],"walk":{"N":{"home":[47,68],"c":[42,60],"park":[37,57],"n0":[28,52],"i1":[62,62],"battle":[66,57],"arena":[74,43],"inn":[82,74]},"E":"home-c c-park c-n0 home-i1 i1-battle battle-arena i1-inn","HS":{"poPark":["park",33,50,"wave"],"poInn":["inn",85,60,"bow"],"poArena":["arena",72,28,"cheer"],"poBattle":["battle",66,53,"wave"],"ps0":["n0",16,28,"wave"],"ps1":["c",51,40,"wave"]}},"pier":{"N":{"pq1":[44,72],"pier":[32,85]},"E":"home-pq1 pq1-pier","at":[20,78],"boat":[16,86]},"sight":[[16,28],[51,40]]},"nanbei":{"spot":[[37,66],[76,72],[60,48]],"walk":{"N":{"home":[52,69],"c":[48,60],"park":[38,67],"i1":[65,70],"inn":[74,74],"battle":[55,55],"arena":[58,50],"n0":[33,40],"n1":[70,40]},"E":"home-c c-park home-i1 i1-inn c-battle battle-arena c-n0 arena-n1","HS":{"poPark":["park",36,58,"wave"],"poInn":["inn",82,57,"bow"],"poArena":["arena",62,38,"cheer"],"poBattle":["battle",57,52,"wave"],"ps0":["n0",27,26,"wave"],"ps1":["n1",71,30,"wave"],"ps2":["i1",69,85,"wave"]}},"pier":{"N":{"pq1":[46,78],"pier":[33,88]},"E":"home-pq1 pq1-pier","at":[16,86],"boat":[11,92]},"sight":[[27,27],[71,30],[69,85]]},"sui":{"spot":[[25,66],[86,70],[63,52]],"walk":{"N":{"home":[44,78],"park":[30,75],"i1":[70,78],"inn":[84,76],"br":[56,68],"battle":[60,60],"arena":[62,55],"n1":[48,58]},"E":"home-park home-i1 i1-inn home-br br-battle battle-arena br-n1","HS":{"poPark":["park",24,64,"wave"],"poInn":["inn",86,60,"bow"],"poArena":["arena",64,44,"cheer"],"poBattle":["battle",62,57,"wave"],"ps0":["n1",29,36,"wave"],"ps1":["n1",56,34,"wave"]}},"pier":{"N":{"pq1":[40,86],"pier":[30,92]},"E":"home-pq1 pq1-pier","at":[18,84],"boat":[14,90]},"sight":[[29,37],[56,34]]},"tang":{"spot":[[22,62],[75,74],[46,54]],"walk":{"N":{"home":[43,72],"c":[45,64],"park":[24,66],"i1":[62,72],"inn":[72,80],"battle":[47,60],"arena":[46,56],"n0":[30,42],"n1":[63,52]},"E":"home-c c-park home-i1 i1-inn c-battle battle-arena battle-n0 i1-n1","HS":{"poPark":["park",20,54,"wave"],"poInn":["inn",78,62,"bow"],"poArena":["arena",48,48,"cheer"],"poBattle":["battle",44,56,"wave"],"ps0":["n0",32,28,"wave"],"ps1":["n1",82,17,"wave"],"ps2":["n1",80,42,"wave"]}},"pier":{"N":{"pq1":[40,80],"pier":[30,86]},"E":"home-pq1 pq1-pier","at":[16,78],"boat":[10,84]},"sight":[[32.5,28],[82,17],[80,42]]},"wudai":{"spot":[[40,40],[72,60],[63,34]],"walk":{"N":{"home":[43,64],"c":[52,52],"park":[42,44],"i1":[62,60],"inn":[70,64],"battle":[57,44],"arena":[62,40],"n0":[29,58]},"E":"home-c c-park home-i1 i1-inn c-battle battle-arena home-n0","HS":{"poPark":["park",36,36,"wave"],"poInn":["inn",74,50,"bow"],"poArena":["arena",63,22,"cheer"],"poBattle":["battle",58,40,"wave"],"ps0":["park",39,17,"wave"],"ps1":["n0",22,50,"wave"]}},"pier":{"N":{"pq1":[38,72],"pier":[26,84]},"E":"home-pq1 pq1-pier","at":[16,78],"boat":[12,86]},"sight":[[39,17],[22,50]]},"song":{"spot":[[28,64],[75,82],[58,54]],"walk":{"N":{"home":[40,78],"c":[48,68],"park":[30,66],"i1":[62,78],"inn":[72,84],"battle":[55,62],"arena":[56,58],"n1":[74,60]},"E":"home-c c-park home-i1 i1-inn c-battle battle-arena c-n1 i1-n1","HS":{"poPark":["park",27,55,"wave"],"poInn":["inn",76,68,"bow"],"poArena":["arena",59,44,"cheer"],"poBattle":["battle",56,58,"wave"],"ps0":["park",30.6,16,"wave"],"ps1":["park",39,34,"wave"],"ps2":["n1",83,50,"wave"]}},"pier":{"N":{"pq1":[34,80],"pier":[26,86]},"E":"home-pq1 pq1-pier","at":[16,82],"boat":[10,88]},"sight":[[30.6,16],[39,34],[83,52]]},"yuan":{"spot":[[35,66],[68,66],[51,44]],"walk":{"N":{"home":[48,80],"c":[52,64],"park":[38,68],"i1":[60,72],"inn":[66,68],"battle":[56,52],"arena":[52,47],"n1":[72,44]},"E":"home-c c-park home-i1 i1-inn c-battle battle-arena battle-n1","HS":{"poPark":["park",36,58,"wave"],"poInn":["inn",75,50,"bow"],"poArena":["arena",54,36,"cheer"],"poBattle":["battle",57,49,"wave"],"ps0":["arena",39,42,"wave"],"ps1":["n1",80,37,"wave"]}},"pier":{"N":{"pq1":[46,82],"pier":[40,88]},"E":"home-pq1 pq1-pier","at":[18,80],"boat":[11,86]},"sight":[[39,42.5],[80,37]]},"ming":{"spot":[[22,64],[79,80],[50,46]],"walk":{"N":{"home":[34,72],"c":[36,62],"park":[25,67],"battle":[45,55],"arena":[50,53],"p1":[62,53],"br":[72,50],"m1":[46.5,76.5],"i1":[62,80],"inn":[78,86]},"E":"home-c c-park c-battle battle-arena arena-p1 p1-br home-m1 m1-i1 i1-inn","HS":{"poPark":["park",24,60,"wave"],"poInn":["inn",80,70,"bow"],"poArena":["arena",50,46,"cheer"],"poBattle":["battle",47,52,"wave"],"ps0":["c",31,40,"wave"],"ps1":["br",64,44,"wave"],"ps2":["br",73,17,"wave"]}},"pier":{"N":{"pq1":[30,76],"pier":[30,82]},"E":"home-pq1 pq1-pier","at":[16,84],"boat":[13,86]},"sight":[[31,40],[64,44],[73,17]]},"qing":{"spot":[[42,70],[74,62],[54,48]],"walk":{"N":{"home":[48,78],"c":[55,68],"park":[44,72],"i1":[64,66],"inn":[74,64],"battle":[56,56],"arena":[55,50],"n1":[66,40]},"E":"home-c home-park c-park c-i1 i1-inn c-battle battle-arena arena-n1","HS":{"poPark":["park",43,63,"wave"],"poInn":["inn",80,52,"bow"],"poArena":["arena",56,42,"cheer"],"poBattle":["battle",57,54,"wave"],"ps0":["n1",84,18,"wave"],"ps1":["park",21,30,"wave"],"ps2":["home",84,84,"wave"]}},"pier":{"N":{"pq1":[50,84],"pier":[58,88]},"E":"home-pq1 pq1-pier","at":[16,86],"boat":[10,90]},"sight":[[84,18],[21,30],[84,84]]}};
+const PORT_L1610_H=[.09,72,.0018];   /* 橫式圖的人物身高（iMac 在瀏覽器量：近處約圖高 9%） */
+/* #171 Windows Claude 1 量（output/w107-ipad/l1610/shipmap/sw7_port_l1610.json）：橫式圖的落葉樹冠（2560×1600 像素）。13 朝都跟直圖一樣整張下（m:out），地點 rg 照直圖；
+   直圖有 tr 的唐宋元明清 5 朝才圈，其他朝 tr:null（不能沿用直圖 768×1376 的樹冠）。07sw scwSw7 照條目 sw7 換掉直圖那一份、補上 W／H */
+const PORT_L1610_TR={"tang":[[[1885,372],[1910,356],[1960,352],[2010,355],[2050,360],[2050,388],[1885,390]],[[2150,362],[2180,352],[2230,355],[2240,370],[2150,376]]],"song":[[[0,540],[100,535],[200,495],[280,468],[350,490],[420,520],[480,560],[560,610],[650,625],[720,680],[790,680],[850,730],[905,795],[870,845],[790,860],[700,840],[600,830],[520,875],[420,870],[330,890],[220,900],[120,895],[0,880]],[[595,540],[610,510],[640,498],[680,505],[690,530],[680,545],[600,548]],[[1300,540],[1310,505],[1340,485],[1380,490],[1410,500],[1410,545]]],"yuan":[[[610,840],[660,790],[720,760],[790,720],[860,715],[920,750],[960,780],[990,830],[1000,900],[960,930],[900,920],[850,890],[780,900],[720,920],[660,920],[610,900]]],"ming":[[[1300,520],[1320,470],[1360,445],[1400,455],[1425,490],[1420,560],[1300,560]],[[1800,580],[1810,540],[1850,520],[1890,535],[1895,590]],[[2080,590],[2100,540],[2160,500],[2240,480],[2300,500],[2340,540],[2340,590]],[[2230,900],[2260,800],[2330,730],[2420,720],[2500,700],[2560,700],[2560,900]]],"qing":[[[0,420],[60,370],[150,350],[250,360],[330,390],[370,450],[360,560],[250,580],[100,580],[0,560]],[[740,520],[760,450],[810,430],[860,450],[880,500],[870,560],[750,560]],[[880,470],[900,400],[970,370],[1050,390],[1060,470]],[[480,900],[520,820],[600,790],[660,700],[760,640],[880,650],[960,700],[1050,750],[1150,790],[1230,870],[1245,960],[1160,1010],[1050,1000],[950,990],[850,1000],[700,960],[560,950],[490,940]],[[2260,800],[2290,690],[2350,610],[2420,575],[2480,600],[2540,640],[2560,660],[2560,960],[2430,960],[2300,900]]]};
+if(typeof SCW!=="undefined")for(const k in PORT_L1610){const T=PORT_L1610[k],S={poPark:T.spot[0],poInn:T.spot[1],poArena:T.spot[2]};
+  if(T.poPh)S.poPh=T.poPh;else S.poBattle=[T.spot[2][0],Math.min(90,T.spot[2][1]+9)];
+  SCW["shipmap/port_"+k+"_f"]={ready:true,f:"shipmap/port_"+k+"_f_l1610",w:2560,h:1600,S,exit:null,safe:{l:.12,r:.12,t:.05,b:.10},
+    walk:{W:2560,H:1600,el:38,home:"home",look0:[50,60],h:PORT_L1610_H,N:Object.assign({},T.walk.N,T.pier.N),E:T.walk.E+" "+T.pier.E,HS:Object.assign({},T.walk.HS,{poBoard:["pier",T.pier.boat[0],T.pier.boat[1],"wave"]})},
+    fx:{sight:T.sight||[],pier:T.pier},sw7:{m:"out",tr:PORT_L1610_TR[k]||null,fg:null,sky:null}}}
+/* 掛上 07sw：開頁照 scwPre 選圖；換圖時重放景點、碼頭標籤和點選區（07w4 ph4Pier 晚一點才加），藏起直圖座標的風、WebGL */
+function portScwStop(P,img){if(typeof P._pcStop==="function")P._pcStop();if(typeof SPX!=="undefined"&&SPX&&SPX.el===P)SPX.el=null;
+  P.querySelectorAll(":scope>.pc-col,:scope>.pw-gl,:scope>.pfx-gl").forEach(e=>e.remove());P.classList.remove("pc-run","pc-in","pw-on","pfx-on");
+  img.style.filter="";img.style.visibility="";P.querySelectorAll(".shp-spot,.po-sight").forEach(b=>b.style.translate="")}
+/* #175 第 3 項（4:3 iPad 橫向）：07fl 用 cover 把 16:10 的橫式圖左右裁掉，靠邊的景點（清朝景點 2 超出 1～14px）、渡口主人的 3D 畫布（超出 8～24px）會跑到畫面外。
+   量看得到的範圍（頁框的父層 #view），超出的就用 translate 往內推回來，留 6px；主人的畫布、點擊區、泡泡一起推同樣的距離。.ph4 本身是 0×0（畫布是裡面絕對定位的 canvas），所以量 canvas（iMac Claude 2 預驗抓到）。直圖（沒有 data-scw）一律清掉。純量測，不改 07fl */
+function portEdge(P){if(!P||!P.isConnected)return;const V=P.parentNode;if(!V||!V.getBoundingClientRect)return;const on=!!P.dataset.scw,vr=V.getBoundingClientRect(),M=6;
+  const dx=r=>r.width?(r.left<vr.left+M?vr.left+M-r.left:r.right>vr.right-M?vr.right-M-r.right:0):0;
+  for(const b of P.querySelectorAll(":scope>.po-sight,:scope>.shp-spot,:scope>#poBoard")){b.style.translate="";if(!on)continue;const d=dx(b.getBoundingClientRect());if(d)b.style.translate=Math.round(d)+"px 0"}
+  const G=[...P.querySelectorAll(":scope>.ph4,:scope>.ph4-hit,:scope>.ph4-say")];G.forEach(e=>e.style.translate="");const host=P.querySelector(":scope>.ph4");
+  if(on&&host){const cv=host.querySelector&&host.querySelector("canvas"),d=dx((cv||host).getBoundingClientRect());if(d)G.forEach(e=>e.style.translate=Math.round(d)+"px 0")}}
+function portScw(v,k){const P=v&&v.querySelector(".shp-page.cq"),img=P&&P.querySelector(":scope>img");if(!img||typeof scwPre!=="function")return;
+  const full=typeof PORTF_ON!=="undefined"&&PORTF_ON&&typeof PORTF_ERAS!=="undefined"&&PORTF_ERAS.includes(k),src0="data/shipmap/port_"+k+(full?"_f":"")+".webp",pre=scwPre(v,src0);
+  if(pre.k){img.src=pre.src;P.dataset.scw=pre.k;P.classList.add("scw-l")}
+  if(!document.getElementById("portScwCss")){const st=document.createElement("style");st.id="portScwCss";st.textContent=".shp-page.scw-l .pw-gl,.shp-page.scw-l .pfx-gl,.shp-page.scw-l .shp-gldev{display:none!important}.shp-page.scw-l>.shp-cap{padding-left:calc(16px + var(--pcL,0px))}";document.head.append(st)}
+  /* 4:3 iPad 橫向：07fl 把橫式圖往左推（style.marginLeft 負值）裁掉左邊，標題條照裁掉的寬度往內縮；不改 07fl（工單範圍，審查 #165 第七輪） */
+  if(window.MutationObserver&&!P._pcLmo){const fit=()=>{const ml=parseFloat(P.style.marginLeft)||0,v2=P.dataset.scw?Math.max(0,-ml)+"px":"0px";if(P.style.getPropertyValue("--pcL")!==v2)P.style.setProperty("--pcL",v2)};
+    P._pcLmo=new MutationObserver(fit);P._pcLmo.observe(P,{attributes:true,attributeFilter:["style","data-scw"]});fit()}   /* 直向時掛好的風、WebGL，轉成橫式時藏起來 */
+  const place=()=>{const e=typeof scwCur==="function"?scwCur(P):null,X=e&&e.fx;
+    /* 直向時開始播的上色過場、風、船艙 WebGL 都是照直圖量的：換成橫式圖就整個收掉，底圖恢復可見（審查 #165 第二輪第 1、2 項） */
+    if(X)portScwStop(P,img);
+    /* 景點、碼頭標籤走 07sw scwPut：會清掉 07t3 ttL 記的舊位置（不然 ttFill 又放回直圖的 %），轉回直向時還原原位 */
+    P.querySelectorAll(".po-sight").forEach(b=>{const s=X&&X.sight[+b.dataset.ps];scwPut(b,s||null)});
+    const A=X?X.pier:(typeof PH4_PIER!=="undefined"?PH4_PIER[k]:null),b=P.querySelector("#poBoard"),z=P.querySelector(".ph4-pz");
+    if(b)scwPut(b,X?X.pier.at:null);if(A&&z){const q=A.N.pier;z.style.left=(q[0]-9)+"%";z.style.top=(q[1]-4.5)+"%"}
+    setTimeout(()=>portEdge(P),0);   /* #175 第 3 項 */
+    /* 渡口主人（07w4）的站位只在掛上時算一次：轉向換了圖就拿掉重掛（3D 迴圈看到框不在了會自己釋放；審查 #165 第 2 項） */
+    /* 07w5 偶遇（信、小人）開頁時照當時的路網找位置：轉向換了圖就叫它重放（審查 #165 第五輪） */
+    /* 轉回直向：風、船艙 WebGL 只在開頁時掛，轉成橫式時 portScwStop 收掉了，這裡重掛回來（審查 #165 第六輪） */
+    if(P._fxL===true&&!X)setTimeout(()=>{try{if(!P.isConnected||P.dataset.scw)return;if(typeof portFx==="function")portFx(v,k);if(typeof portWindCore==="function")portWindCore(v,k);   /* 只掛風本身，不叫外面那幾層包裝 */
+      if(typeof pcIfx==="function")pcIfx().then(()=>{try{if(P.isConnected&&!P.dataset.scw&&typeof ifxSeen==="function")ifxSeen(img)}catch(e){}})}catch(e){}},0);P._fxL=!!X;   /* 墨粒子：開頁就是橫式圖、或上色過場中轉向時 pcSet 沒跑，fx-map 沒補上 _f 的對照，這裡補上再掛一次（審查 #165 第七輪） */
+    if(P._oyL!=null&&P._oyL!==!!X&&typeof P._oyRe==="function")setTimeout(()=>{try{if(P.isConnected&&P._oyRe)P._oyRe()}catch(e){}},0);P._oyL=!!X;
+    if(P.dataset.ph4&&P._ph4L!=null&&P._ph4L!==!!X&&typeof ph4Mount==="function"){P.querySelectorAll(":scope>.ph4,:scope>.ph4-hit,:scope>.ph4-say").forEach(e=>e.remove());delete P.dataset.ph4;const V=P.parentNode;setTimeout(()=>{try{if(P.isConnected)ph4Mount(V,k)}catch(e){}},0)}};
+  /* #175 第 3 項：07fl 推圖（style）、轉向（data-scw）、主人（07w4）晚一點才掛上來時，都量一次邊緣 */
+  if(window.MutationObserver&&!P._pcEmo){P._pcEmo=new MutationObserver(es=>{if(es.some(e=>e.type==="attributes"||[...e.addedNodes].some(n=>n.classList&&n.classList.contains("ph4"))))setTimeout(()=>portEdge(P),50)});P._pcEmo.observe(P,{attributes:true,attributeFilter:["style","data-scw"],childList:true})}
+  P._portPlace=place;
+  if(typeof scwMount==="function"&&typeof SHW_PORT!=="undefined"&&SHW_PORT[k]){const C=shwCfg(SHW_PORT[k],SHW_PSX[k]);if(Array.isArray(C.h))C.h=[C.h[0]*SHW_PORT_K,C.h[1],C.h[2]*SHW_PORT_K];
+    scwMount(P,{key:scwKey(src0),src0,ids:["poPark","poInn","poArena","poBattle","poPh"],pfx:"port:"+k,cfg0:C,apply:place});if(pre.k)P._scwW="l"}
+  place()}
 function portSight(k,i){const s=(PORT_SIGHT[k]||[])[i];if(!s)return;vibrate(5);(typeof relicSightDrop==="function"?relicSightDrop("p",k,s[0]):relicDrop(k,.15)).then(got=>{if(got)return;const T=SHIP_STOP[k]||{};sheet("📍 "+s[0],b=>{b.innerHTML=`<div class="muted" style="margin:-4px 0 8px">${esc(eraLabel(k))}・${esc(T.place||"")}</div><p style="line-height:1.8;margin:0;font-size:16px">${esc(s[3])}</p>`})}).catch(()=>{})}
 function Port(v){const k=shipHere(),T=SHIP_STOP[k]||SHIP_STOP.classic,Ls=SHIP_LESSON[k]||{},ap=shipAppr(),AS=typeof arenaStamps==="function"?arenaStamps():{},A=ARENA[k]||{},lrn=shipLearned(k);
   setTop("⚓ "+portName(k),"^#/adventure");   /* hspx 11/11：標題列右上的 ⛵ 拿掉，回星槎走圖上的「⛵ 上星槎／回星槎」（07w4 PH4_PIER） */setTabs(false);v.className="view";
@@ -326,7 +380,7 @@ function Port(v){const k=shipHere(),T=SHIP_STOP[k]||SHIP_STOP.classic,Ls=SHIP_LE
     <button class="btn ghost" id="poShip" style="width:100%;margin-top:12px">⛵ 回星槎</button></div>`;
   const on=(q,fn)=>{const e=v.querySelector(q);if(e)e.onclick=()=>{vibrate(5);fn()}};
   on("#poPark",()=>walk("park",()=>shipPark(k)));on("#poInn",()=>shipInn(k));shpOn(v,"#poPh",()=>{location.hash="#/ship/phantom"});on("#poArena",()=>shipArena(k));on("#poBattle",()=>{location.hash="#/battle"});on("#poShip",()=>goUp("#/adventure"));on("#poSeal",()=>sealEraSheet(k));v.querySelectorAll("[data-ps]").forEach(b=>b.onclick=()=>portSight(k,+b.dataset.ps));
-  jResume(v.querySelector("#poRes"));shpFit(v);if(typeof portColor==="function")portColor(v,k);if(typeof portFx==="function")portFx(v,k);if(typeof portWind==="function")portWind(v,k);   /* 意見回饋 765：船艙圖的 WebGL 動態（07n-portfx.js）；769：12 朝渡口換上色圖、下船時顏色暈開（07p-portcolor.js） */
+  jResume(v.querySelector("#poRes"));try{portScw(v,k)}catch(e){}shpFit(v);if(typeof portColor==="function")portColor(v,k);if(typeof portFx==="function")portFx(v,k);if(typeof portWind==="function")portWind(v,k);   /* 意見回饋 765：船艙圖的 WebGL 動態（07n-portfx.js）；769：12 朝渡口換上色圖、下船時顏色暈開（07p-portcolor.js） */
   if(typeof v7Try==="function")v7Try(v,"port");return{}}
 
 /* ---------- 想換成雲河七星：開新旅程，存到空的那一格（沒有空格就到開頭畫面挑） ---------- */
@@ -347,12 +401,37 @@ const SHIP_PZ_SPOT=[[17,42],[80,37],[64,85]];
 const PZ_TL=[320,582],PZ_TR=[697,737],PZ_BL=[65,853],PZ_BR=[453,1065];
 const pzP=(u,v)=>{const s=u/8,t=v/9;return[(1-s)*(1-t)*PZ_TL[0]+s*(1-t)*PZ_TR[0]+(1-s)*t*PZ_BL[0]+s*t*PZ_BR[0],(1-s)*(1-t)*PZ_TL[1]+s*(1-t)*PZ_TR[1]+(1-s)*t*PZ_BL[1]+s*t*PZ_BR[1]]};
 const PZ_CN={r:"車",n:"馬",b:"象",a:"士",k:"將",c:"砲",p:"卒",R:"俥",N:"傌",B:"相",A:"仕",K:"帥",C:"炮",P:"兵"};
-function pzSvg(fen){const L=[];String(fen||"").split(" ")[0].split("/").forEach((row,v)=>{let u=0;for(const c of row){if(/\d/.test(c)){u+=+c;continue}if(PZ_CN[c])L.push([u,v,c]);u++}});
-  L.sort((a,b)=>pzP(a[0],a[1])[1]-pzP(b[0],b[1])[1]);const rx=21.4,ry=17.6,th=6.7;
+function pzSvg(fen){pzSvg.last=fen;const L=[];String(fen||"").split(" ")[0].split("/").forEach((row,v)=>{let u=0;for(const c of row){if(/\d/.test(c)){u+=+c;continue}if(PZ_CN[c])L.push([u,v,c]);u++}});
+  L.sort((a,b)=>pzP(a[0],a[1])[1]-pzP(b[0],b[1])[1]);const rx=21.4,ry=17.6,th=6.7,z=pzZ();   /* W107-L：橫式圖的棋盤在圖上比較寬（四角換了），棋子照棋盤寬放大；直圖 z＝1 輸出不變 */
   return L.map(([u,v,c])=>{const[x,y]=pzP(u,v),red=c===c.toUpperCase(),sd=red?"#78100a":"#080808",tp=red?"#d6221a":"#1d1d1d",hi=red?"#ff7864":"#787878",tc=red?"#ffecd6":"#e8e8e4";
-    return`<g><ellipse cx="${x+4.6}" cy="${y+th+4.6}" rx="${rx}" ry="${ry}" fill="rgba(0,0,0,.28)"/><ellipse cx="${x}" cy="${y+th}" rx="${rx}" ry="${ry}" fill="${sd}"/><rect x="${x-rx}" y="${y}" width="${rx*2}" height="${th}" fill="${sd}"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${tp}" stroke="${sd}" stroke-width="2"/><ellipse cx="${x}" cy="${y}" rx="${rx*.78}" ry="${ry*.78}" fill="none" stroke="${hi}" stroke-width="1.4"/><text x="${x}" y="${y+8.6}" text-anchor="middle" font-size="25" font-family="var(--serif),serif" font-weight="700" fill="${tc}">${PZ_CN[c]}</text></g>`}).join("")}
-function ShipPz(v){setTop("♟ 千秋殘局","#/adventure");setTabs(false);v.className="view";const k=shipHere(),T=SHIP_STOP[k]||{};
-  v.innerHTML=`<div class="shp-page" id="pzPage"><img src="data/shipmap/page_canju.webp" alt="星槎石桌"><svg class="pz-svg" viewBox="0 0 768 1376" preserveAspectRatio="xMidYMid meet" id="pzSvg"></svg><div class="shp-cap"><b>♟ 千秋殘局・${esc(shipShort(k))}</b><small id="pzCap">${esc(T.place||"")}</small></div><div id="pzSpots"></div><button class="btn pz-go" id="pzGo" style="display:none">♟ 開始下棋</button></div><div id="pzMore"></div>`;
+    return`<g${z!==1?` transform="translate(${x} ${y}) scale(${z}) translate(${-x} ${-y})"`:""}><ellipse cx="${x+4.6}" cy="${y+th+4.6}" rx="${rx}" ry="${ry}" fill="rgba(0,0,0,.28)"/><ellipse cx="${x}" cy="${y+th}" rx="${rx}" ry="${ry}" fill="${sd}"/><rect x="${x-rx}" y="${y}" width="${rx*2}" height="${th}" fill="${sd}"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${tp}" stroke="${sd}" stroke-width="2"/><ellipse cx="${x}" cy="${y}" rx="${rx*.78}" ry="${ry*.78}" fill="none" stroke="${hi}" stroke-width="1.4"/><text x="${x}" y="${y+8.6}" text-anchor="middle" font-size="25" font-family="var(--serif),serif" font-weight="700" fill="${tc}">${PZ_CN[c]}</text></g>`}).join("")}
+/* W107-L 第 4 批（審查 #168 第 1 項）：石桌棋盤頁 iPad 橫向用橫式圖 page_canju_l1610。四角、三團星光是 ship_pages_l1610.json 的 page_canju（Windows Claude 1 依透視重畫棋盤、量格線交點），
+   星光照橫式圖上三團金點的位置。這頁是長捲動頁（沒有 cq，不走 07fl 滿版），自己聽 resize 換圖：pzUse 原地換掉 PZ_TL/TR/BL/BR、SHIP_PZ_SPOT 的值（07o 續局也讀同一份），換回直圖還原 */
+const PZ_L1610={TL:[1164,686],TR:[1718,836],BL:[798,1028],BR:[1367,1285],spot:[[21,60],[83,40],[84,73]]},PZ_KEY="shipmap/page_canju",PZ_SRC0="data/shipmap/page_canju.webp";
+const PZ_T0={TL:PZ_TL.slice(),TR:PZ_TR.slice(),BL:PZ_BL.slice(),BR:PZ_BR.slice(),spot:SHIP_PZ_SPOT.map(x=>x.slice())};
+function pzUse(wide){const F=wide?PZ_L1610:PZ_T0;[[PZ_TL,F.TL],[PZ_TR,F.TR],[PZ_BL,F.BL],[PZ_BR,F.BR]].forEach(([a,b])=>{a[0]=b[0];a[1]=b[1]});F.spot.forEach((p,i)=>{SHIP_PZ_SPOT[i]=p.slice()})}
+const pzZ=()=>{const d=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),z=d(PZ_TL,PZ_TR)/d(PZ_T0.TL,PZ_T0.TR);return Math.abs(z-1)<1e-6?1:+z.toFixed(4)};
+const pzVB=wide=>wide?[2560,1600]:[768,1376];
+/* 換圖：底圖、svg 的 viewBox 和比例、星光位置、已擺上的棋子（pzSvg.last）都換成 k 那一套；橫式圖載不到退回直圖（記 SCW_BAD，這次開 App 不再試） */
+function pzSet(v,k){const pg=v&&v.querySelector("#pzPage");if(!pg)return;const img=pg.querySelector(":scope>img"),svg=pg.querySelector("#pzSvg"),wide=!!k;
+  pzUse(wide);pg.dataset.scw=k||"";pg.classList.toggle("scw-l",wide);const[W,H]=pzVB(wide);
+  const src=wide&&typeof scwSrc==="function"?scwSrc(SCW[PZ_KEY]):PZ_SRC0;if(img&&img.getAttribute("src")!==src){img.onerror=wide?()=>pzFail(v,img):null;if(img.dataset)delete img.dataset.cdnTry;img._scwCdn="";img.src=src}   /* 換網址就清掉 00-util 的 cdnTry，新網址載不到時它才會再去 CDN 補抓（直圖 page_canju 只在 CDN） */
+  if(svg){svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.style.aspectRatio=W+"/"+H;if(svg.innerHTML&&pzSvg.last!=null)svg.innerHTML=pzSvg(pzSvg.last)}
+  pg.querySelectorAll("#pzSpots .shp-spot").forEach(b=>{const p=SHIP_PZ_SPOT[+b.dataset.i];if(p&&typeof scwPut==="function")scwPut(b,p)})}   /* 走 07sw scwPut：清掉 00-util xqTop0 記的舊 top（不然轉回直向 top 又被放回橫式的值） */
+/* 橫式圖載不到（照 07sw scwFail，審查 #168 第二輪）：00-util 的擷取監聽先把 src 改成 XQ_CDN、設 cdnTry，同一次事件才輪到這裡——這時候還在等 CDN 那次，不能退回（會蓋掉補抓）；
+   記住正在等的網址，CDN 那次也失敗（同一個網址再錯一次）才記 SCW_BAD、退回直圖 */
+function pzFail(v,im){const u=String(im.getAttribute("src")||im.src||"");
+  if(im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&im._scwCdn!==u){im._scwCdn=u;return}
+  if(typeof SCW_BAD!=="undefined")SCW_BAD[PZ_KEY]=1;pzSet(v,"")}
+/* 開頁就是橫式圖：掛上載不到退回 */
+function pzMountErr(v,pre){const im=v.querySelector("#pzPage>img");if(pre.k&&im)im.onerror=()=>pzFail(v,im)}
+function pzScw(v){const pre=typeof scwPre==="function"?scwPre(v,PZ_SRC0):{src:PZ_SRC0,k:""};pzUse(!!pre.k);
+  let t=0;const rs=()=>{clearTimeout(t);t=setTimeout(()=>{const pg=v.querySelector("#pzPage");if(!v.isConnected||!pg){removeEventListener("resize",rs);return}
+    const k=typeof scwPick==="function"?scwPick(v,null,PZ_KEY):"";if(k!==(pg.dataset.scw||""))pzSet(v,k)},150)};
+  if(v._pzRs)removeEventListener("resize",v._pzRs);v._pzRs=rs;addEventListener("resize",rs);return pre}   /* 重開這頁先拿掉上一次的監聽，不累積 */
+function ShipPz(v){setTop("♟ 千秋殘局","#/adventure");setTabs(false);v.className="view";const k=shipHere(),T=SHIP_STOP[k]||{},pzPre=pzScw(v),[pzW,pzH]=pzVB(!!pzPre.k);
+  v.innerHTML=`<div class="shp-page${pzPre.k?" scw-l":""}" id="pzPage" data-scw="${pzPre.k}"><img src="${pzPre.src}" alt="星槎石桌"><svg class="pz-svg" viewBox="0 0 ${pzW} ${pzH}" style="aspect-ratio:${pzW}/${pzH}" preserveAspectRatio="xMidYMid meet" id="pzSvg"></svg><div class="shp-cap"><b>♟ 千秋殘局・${esc(shipShort(k))}</b><small id="pzCap">${esc(T.place||"")}</small></div><div id="pzSpots"></div><button class="btn pz-go" id="pzGo" style="display:none">♟ 開始下棋</button></div><div id="pzMore"></div>`;
+  pzMountErr(v,pzPre);
   shipBank().then(()=>{if(!v.isConnected)return;const Lz=(shipPuzzles(k)||[]).slice(0,3),B=SHIP_BANK.D.byId,sp=v.querySelector("#pzSpots"),more=v.querySelector("#pzMore"),svg=v.querySelector("#pzSvg"),cap=v.querySelector("#pzCap"),go=v.querySelector("#pzGo");
     if(!Lz.length){sp.innerHTML=`<div class="shp-pznone">🧩 這一站的千秋殘局還在準備中</div>`;return}
     sp.innerHTML=Lz.map((id,i)=>{const P=B[id]||{},r=shipRec(k,id),nm=(typeof shipSlotName==="function"?shipSlotName(k,i,P):"")||`第 ${i+1} 題`,[x,y]=SHIP_PZ_SPOT[i]||[50,50];
@@ -374,12 +453,34 @@ function ShipPz(v){setTop("♟ 千秋殘局","#/adventure");setTabs(false);v.cla
     more.innerHTML=`<p class="muted shp-pzhint">點石桌旁的星光看那一題，石桌上就換成那一盤；${Lz.every(id=>shipRec(k,id))?"再按下面的按鈕":"再按「開始下棋」"}・● 自己解開　◐ 用過提示　★ 還沒解</p>`+(X.length?`<div class="items" style="padding:0">${X.map(id=>{const P=B[id]||{};return`<button class="item" data-pz="${esc(id)}"><span class="lb">🔥</span><span class="tx"><b>選做・${esc(String((P.src||{}).title||"").replace(/^.*・/,""))}</b><span>不計點、不給修為</span></span><span class="muted">›</span></button>`}).join("")}</div>`:"");
     more.querySelectorAll("[data-pz]").forEach(b=>b.onclick=()=>{vibrate(5);location.hash=shipHref(k,b.dataset.pz)})})}
 
+/* W107-L 第 4 批：星槎船上各頁 iPad 橫向專用橫式圖（07sw SCW）：起航、書架、棋話一頁、行囊、幻影指導局（page_canju）。
+   座標是 output/w107-ipad/l1610/shipmap/ship_pages_l1610.json（Windows Claude 1 量，%）：入口照原表的 id；card＝說明卡（.shs-card）的位置、board＝棋話木牌（.shl-board）的位置。
+   石桌棋盤頁 #/ship/pz 是長捲動頁（.shp-page 沒有 cq），自己換圖（上面 pzScw／pzSet）；同一張 page_canju 的幻影指導局頁有圖框，換圖、說明卡照 json。行囊的「突發事件」(bgQq) json 沒給，照舊原位 */
+const SHP_L1610={"page_sail":{"S":{"ssGo":[67,78],"ssBack":[67,78],"ssDb":[67,78],"ssFin":[67,88],"ssUp":[26,80]},"card":{"left":"40%","right":"6%","top":"8%","maxHeight":"36%"}},"page_shelf":{"S":{"sb1":[30,28],"sb2":[73,60],"sb3":[37,63]}},"page_lesson":{"S":{"slDemo":[24,78],"slHist":[75,79],"slRead":[51,84]},"board":{"left":"36%","width":"29%","top":"31%","height":"30%"}},"page_bag":{"S":{"bgDiff":[26,41],"bgCx":[73,39],"bgMe":[29,70],"bgSave":[76,71]}},"page_canju":{"S":{},"card":{"left":"70%","right":"4%","top":"10%","maxHeight":"40%"}}};
+if(typeof SCW!=="undefined")for(const pg in SHP_L1610)SCW["shipmap/"+pg]={ready:true,f:"shipmap/"+pg+"_l1610",w:2560,h:1600,S:SHP_L1610[pg].S,exit:null,safe:{l:.12,r:.12,t:.05,b:.10},fx:{card:SHP_L1610[pg].card||null,board:SHP_L1610[pg].board||null}};
+/* 大字模式（m.css html[data-fz=l/xl/xxl/max] .shl-board：寬 58%、高度跟著字長、top 是中心再 translateY(-50%)）：橫式木牌照同一個做法——以量好的板面中心為準、寬度放大 58/45，
+   top 寫中心、高度交回 CSS（不然 style 的 top 是上緣，又被 translateY 往上推半個自身高度；審查 #168 第 2 項）。字級在 m.css 照 --fz 放大 */
+function shpBoardFz(o){const fz=typeof document!=="undefined"&&document.documentElement&&document.documentElement.dataset?document.documentElement.dataset.fz||"":"";
+  if(!/^(l|xl|xxl|max)$/.test(fz))return o;const n=s=>parseFloat(s),L=n(o.left),W=n(o.width),T=n(o.top),H=n(o.height);if(![L,W,T,H].every(isFinite))return o;
+  const w=Math.min(96,W*58/45),c=L+W/2;return{left:Math.max(2,Math.min(98-w,c-w/2)).toFixed(2)+"%",width:w.toFixed(2)+"%",top:(T+H/2).toFixed(2)+"%",height:""}}
+/* 掛上 07sw：開頁照 scwPre 選圖；說明卡、木牌的位置照條目（橫式圖時寫在 style，換回原圖清掉交回 CSS；字級在 m.css .shp-page.scw-l 縮） */
+function shpScw(v,pg){const P=v&&v.querySelector(".shp-page.cq"),img=P&&P.querySelector(":scope>img");if(!img||typeof scwPre!=="function"||!SHP_L1610[pg])return;
+  const src0="data/shipmap/"+pg+".webp",pre=scwPre(v,src0);if(pre.k){img.src=pre.src;P.dataset.scw=pre.k;P.classList.add("scw-l")}
+  const place=()=>{const e=typeof scwCur==="function"?scwCur(P):null,X=e&&e.fx,put=(el,o)=>{if(!el)return;for(const k of["left","right","top","width","height","maxHeight"])el.style[k]=o&&o[k]!=null?o[k]:""};
+    put(P.querySelector(".shs-card"),X&&X.card);put(P.querySelector(".shl-board"),X&&X.board&&shpBoardFz(X.board))};
+  if(typeof scwMount==="function")scwMount(P,{key:scwKey(src0),src0,ids:Object.keys(SHP_L1610[pg].S),apply:place});place()}
 /* 意見回饋 709（開發者 11/6）：星槎其他入口也各開一頁滿版水墨圖（圖 768×1376，規格 tools/art_shippages.json），圖上的金色入口位置用百分比，照圖量的。
    右下角有固定的小助手圖示，入口不放那裡。shpPage(圖, 標題, 小字, 入口[[id,左%,上%,大字,小字,class]], 疊在圖上的 HTML) */
 function shpPage(img,cap,sub,spots,over){return`<div class="shp-page cq"><img src="data/shipmap/${img}.webp" alt="">${over||""}<div class="shp-cap"><b>${cap}</b><small>${sub}</small></div>${spots.map(([id,x,y,b,sm,cl])=>`<button class="shp-spot${cl?" "+cl:""}" id="${id}" style="left:${x}%;top:${y}%"><b>${b}</b>${sm?`<small>${sm}</small>`:""}</button>`).join("")}</div>`}
 const shpOn=(v,q,fn)=>{const e=v.querySelector(q);if(e)e.onclick=()=>{vibrate(5);fn()}};
 /* 入口按鈕靠圖邊時往裡推，不超出圖（字長短不一，例如擂主名字） */
-function shpFit(v){requestAnimationFrame(()=>{const P=v.querySelector(".shp-page.cq");if(!P||P.dataset.hmc)return;const R=P.getBoundingClientRect();if(!R.width)return;P.querySelectorAll(".shp-spot,.po-sight").forEach(b=>{const r=b.getBoundingClientRect(),m=6;let d=0;if(r.left<R.left+m)d=R.left+m-r.left;else if(r.right>R.right-m)d=R.right-m-r.right;if(d)b.style.left="calc("+b.style.left+" + "+Math.round(d)+"px)"})})}
+/* #255（11/27 iPad 13 吋橫向星槎書架）：07fl 把橫式圖往左推裁掉左邊時，標題條（.shp-cap）的「船艙書架」被切掉一半。照渡口（portScw，審查 #165 第七輪）的 --pcL 同一招套到星槎船上每一頁：
+   照 style.marginLeft 負值算 --pcL、標題條往內縮；直圖是 0。渡口已經掛過（P._pcLmo）就不重掛；不改 07fl（工單範圍） */
+function shpCapL(P){try{if(!P||P._pcLmo||!window.MutationObserver)return;
+  if(!document.getElementById("shpCapCss")){const st=document.createElement("style");st.id="shpCapCss";st.textContent=".shp-page.scw-l>.shp-cap{padding-left:calc(16px + var(--pcL,0px))}";document.head.append(st)}
+  const fit=()=>{const ml=parseFloat(P.style.marginLeft)||0,v2=P.dataset.scw?Math.max(0,-ml)+"px":"0px";if(P.style.getPropertyValue("--pcL")!==v2)P.style.setProperty("--pcL",v2)};
+  P._pcLmo=new MutationObserver(fit);P._pcLmo.observe(P,{attributes:true,attributeFilter:["style","data-scw"]});fit()}catch(e){}}
+function shpFit(v){try{shpCapL(v.querySelector(".shp-page.cq"))}catch(e){}requestAnimationFrame(()=>{const P=v.querySelector(".shp-page.cq");if(!P||P.dataset.hmc)return;const R=P.getBoundingClientRect();if(!R.width)return;P.querySelectorAll(".shp-spot,.po-sight").forEach(b=>{const r=b.getBoundingClientRect(),m=6;let d=0;if(r.left<R.left+m)d=R.left+m-r.left;else if(r.right>R.right-m)d=R.right-m-r.right;if(d)b.style.left="calc("+b.style.left+" + "+Math.round(d)+"px)"})})}
 /* 棋話一頁 #/ship/lesson（意見回饋 732：原名「這站棋理」）：船頭、說書人的燈籠和木牌；木牌上寫棋理卡，三團星光＝看示範棋局、這一朝的棋、讀這一章 */
 function ShipLesson(v){setTop("📘 棋話一頁","#/adventure");setTabs(false);v.className="view";const k=shipHere(),_ls=(()=>{try{const L=store.get("shipLessonSeen",{})||{};if(!L[k]){L[k]=Date.now();store.set("shipLessonSeen",L)}}catch(e){}})(),T=SHIP_STOP[k]||{},Ls=SHIP_LESSON[k]||{},ap=shipAppr(),lrn=shipLearned(k),H=typeof HIST!=="undefined"?HIST[k]:null,ch=SHIP_PLAN[k]&&SHIP_PLAN[k].ch,Wo=shipWho(k,Ls.openBy),Wd=shipWho(k,Ls.doneBy);
   const board=`<div class="shl-board"><b>${esc(Ls.t||T.img||"")}${lrn?" ✅":""}</b>${(Ls.x||[]).map(x=>`<p>${esc(x)}</p>`).join("")}${Ls.k?`<p class="shl-k">口訣：${esc(Ls.k)}</p>`:""}</div>`;
@@ -393,7 +494,7 @@ function ShipLesson(v){setTop("📘 棋話一頁","#/adventure");setTabs(false);
     ${lrn&&typeof qpCardHTML==="function"?qpCardHTML(k):""}
     ${lrn&&Ls.theme?`<button class="lk" id="slTheme">想多練？主題訓練・${esc(Ls.theme)} 10 題 ›</button>`:""}</div>`;
   shpOn(v,"#slDemo",()=>shipDemo(k));shpOn(v,"#slHist",()=>{if(typeof histCard==="function")histCard(k)});shpOn(v,"#slRead",()=>{SHIP_RD_BACK="#/ship/lesson";location.hash="#/ship/read/"+k});
-  shpOn(v,"#slTheme",()=>{location.hash="#/theme/"+encodeURIComponent(Ls.theme)});shpOn(v,"#qpReplay",()=>{if(typeof qpPlay==="function")qpPlay(k)});shpFit(v);
+  shpOn(v,"#slTheme",()=>{location.hash="#/theme/"+encodeURIComponent(Ls.theme)});shpOn(v,"#qpReplay",()=>{if(typeof qpPlay==="function")qpPlay(k)});try{shpScw(v,"page_lesson")}catch(e){}shpFit(v);
   try{if(typeof lsnShipAdd==="function")lsnShipAdd(v,k)}catch(e){}   /* ChatGPT 改善單 I01：有棋理體驗的站（07z7-lesson.js LSN_SET）多一顆「動手試這一頁棋理」 */
   return{}}
 /* 書架 #/ship/shelf：船艙書架特寫，三本書＝石桌往事、紙譜新局（第一集都過了才開）、雲河七星合集 */
@@ -403,14 +504,14 @@ function ShipShelf(v){setTop("📚 書架","#/adventure");setTabs(false);v.class
     ["sb2",SHELF_SPOT[1][0],SHELF_SPOT[1][1],(b1?"📜":"🔒")+" 第二集・紙譜新局",b1?"明朝隆慶・過了 "+p2+"／"+J2.length+" 關":"第一集 "+J.length+" 關都過了才會打開",b1?"":"lk"],
     ["sb3",SHELF_SPOT[2][0],SHELF_SPOT[2][1],"🌌 雲河七星・合集","第 1～14 章・全書"]],SHELF_EN_CSS);
   shpOn(v,"#sb1",()=>{location.hash="#/shelf/1"});shpOn(v,"#sb2",()=>{if(!book1Done()&&!(typeof DEVUNLOCK==="function"&&DEVUNLOCK()))return toast("🔒 讀完第一集、36 關都過了，第二集就會打開");location.hash="#/shelf/2"});
-  shpOn(v,"#sb3",()=>{SHIP_RD_BACK="#/ship/shelf";location.hash="#/ship/read"});shpFit(v);setTimeout(()=>{if(v.isConnected)shpFit(v)},700);return{}}
+  shpOn(v,"#sb3",()=>{SHIP_RD_BACK="#/ship/shelf";location.hash="#/ship/read"});try{shpScw(v,"page_shelf")}catch(e){}shpFit(v);setTimeout(()=>{if(v.isConnected)shpFit(v)},700);return{}}
 const SHELF_SPOT=[[31,36],[66,57],[31,80]];
 /* 11/17 第 4 輪 D P2-5：英文書名比中文長一倍，標籤不換行（.shp-spot nowrap）就超出畫面、副標被刪節號切掉；英文時三本書的標籤可換行（最寬 62%），翻譯完（約半秒後）再貼邊一次 */
 const SHELF_EN_CSS=`<style>html[lang^=en] :is(#sb1,#sb2,#sb3){white-space:normal;max-width:62%;width:max-content;text-align:center}html[lang^=en] :is(#sb1,#sb2,#sb3) :is(b,small){white-space:normal;line-height:1.25}</style>`;
 /* 行囊 #/ship/bag：羅盤＝航行難度、包袱＝棋童資料、木箱＝存檔與讀檔（意見回饋 735：人物與年表只留在《石桌往事》書末附錄，卷軸不再是入口；BAG_SPOT[1] 現在放 📚 千秋大百科 #/codex，07i-codex.js） */
 function ShipBag(v){setTop("🎒 行囊","#/adventure");setTabs(false);v.className="view";const B=BAG_SPOT;
   v.innerHTML=shpPage("page_bag","🎒 行囊","旅途帶著走的東西",[["bgDiff",B[0][0],B[0][1],"🎚 航行難度",esc(diffOf().n)+"・隨時可換"],["bgMe",B[2][0],B[2][1],"🎒 棋童資料","棋盤・棋譜・棋友"],...(typeof Codex==="function"?[["bgCx",B[1][0],B[1][1],"📚 千秋大百科","所有收藏的總目錄"]]:[]),["bgSave",B[3][0],B[3][1],"💾 存檔與讀檔",curSlot()?"第 "+curSlot()+" 格":"3 格存檔"],...(typeof qqPending==="function"&&qqPending().length?[["bgQq",50,60,"🌀 雲河怪事",qqPending().length+" 件還沒了結","hot"]]:[])]);
-  shpOn(v,"#bgDiff",()=>diffSheet(()=>{if(v.isConnected)ShipBag(v)}));shpOn(v,"#bgMe",()=>{location.hash="#/profile"});shpOn(v,"#bgSave",()=>saveSheet());shpOn(v,"#bgQq",()=>qqPendingSheet());shpOn(v,"#bgCx",()=>{location.hash="#/codex"});shpFit(v);return{}}   /* 千秋穿梭突發事件（07h-qqev.js）：押走、扣著的東西 */
+  shpOn(v,"#bgDiff",()=>diffSheet(()=>{if(v.isConnected)ShipBag(v)}));shpOn(v,"#bgMe",()=>{location.hash="#/profile"});shpOn(v,"#bgSave",()=>saveSheet());shpOn(v,"#bgQq",()=>qqPendingSheet());shpOn(v,"#bgCx",()=>{location.hash="#/codex"});try{shpScw(v,"page_bag")}catch(e){}shpFit(v);return{}}   /* 千秋穿梭突發事件（07h-qqev.js）：押走、扣著的東西 */
 const BAG_SPOT=[[28,50],[73,47],[26,77],[73,71]];
 /* 意見回饋 856（開發者 11/10「一直按起航就破關」）→ 開發者「只解千秋殘局太簡單，1 小時就破關」→ Gemini 66 定案「星槎歷練清單 5 選 3」：
    航線最前面那一站（第 3 站起）列 5 件事，完成 3 件才能起航：解局（這站 2 題千秋殘局）、對弈（這一朝贏 1 盤，或下滿 3 盤 20 手以上的棋）、
@@ -461,7 +562,7 @@ function ShipSail(v){setTop("⛵ 起航",null,[["🏠",()=>goHome(),"回首頁"]
   else{cap="⛵ 起航";sub=ap?"說書人的學徒":"";card=ap?`<b>📜 十三站都能去</b><p>說書人的學徒不用照順序起航；回星槎頁，在航線上點想去的那一站。</p>`:`<b>還沒選角色</b><p>回星槎頁，從頭開始這段旅程。</p>`;sp=[["ssBack",sx,sy,"🌌 看航線","回星槎頁"]]}
   if(shipFinaleOpen()){const fd=shipLearned("finale");sp.push(["ssFin",FIN_SPOT[0],FIN_SPOT[1],"♟ 千秋歸位",fd?"✅ 石桌已補全":"終章・七人共局",fd?"":"hot"]);card+=fd?`<p class="muted">✅ 石桌已補全：七顆棋子都歸位了。</p>`:`<p class="shp-say">說書人：「歸位以前，再陪老朽看一局？」</p>`}   /* 終章（元件 C）：13 站都學會才出現 */
   if(!sp.some(s=>s[0]==="ssBack"))sp.push(["ssUp",UP_SPOT[0],UP_SPOT[1],"⛵ 回星槎",""]);
-  v.innerHTML=shpPage("page_sail",cap,sub,sp,`<div class="shs-card">${card}</div>`+SHS_NOBOT);
+  v.innerHTML=shpPage("page_sail",cap,sub,sp,`<div class="shs-card">${card}</div>`+SHS_NOBOT);try{shpScw(v,"page_sail")}catch(e){}
   shpOn(v,"#ssUp",()=>goUp("#/adventure"));shpOn(v,"#ssFin",()=>{location.hash="#/ship/lv/finale/xl-finale"});shpOn(v,"#ssGo",()=>shipSailGo(()=>goUp("#/adventure")));shpOn(v,"#ssDb",()=>{location.hash="#/db"});shpOn(v,"#ssBack",()=>goUp("#/adventure"));if(allIn&&typeof chdEndBind==="function")chdEndBind(v);shpFit(v);return{}}
 const SAIL_SPOT=[52,72],FIN_SPOT=[52,86],UP_SPOT=[20,86];
 const SHIP_PG={lesson:ShipLesson,shelf:ShipShelf,bag:ShipBag,sail:ShipSail};
@@ -587,10 +688,45 @@ try{document.addEventListener("change",e=>{const t=e.target;if(!t||t.id!=="shpTi
 function shpGyroTry(){return new Promise(ok=>{const f=e=>{if(e.beta==null)return;clearTimeout(t);removeEventListener("deviceorientation",f);ok(true)},
   t=setTimeout(()=>{removeEventListener("deviceorientation",f);ok(false)},1200);addEventListener("deviceorientation",f)})}   /* 電腦或沒有陀螺儀的手機收不到資料，就提示改用拖動 */
 
+/* #255 第 2 項（開發者 11/27 iPad 實機：「星槎的頭尾都被切斷，重繪製一張橫向的」）：iPad 橫向時星槎主畫面改用橫式圖 ship_map_l1610（2560×1600，Windows Claude 1 出圖，#255 最後一則留言）。
+   座標是 iMac Claude 2 在瀏覽器量的圖的 %（hs 入口標籤、late 別的模組晚掛的標籤、walk 走路節點；身高照圖上石桌比原圖大約 1.2 倍）。
+   判斷照 07sw scwKind（可用寬 ÷ 可用高 > 1.04、短邊 ≥ 600）；轉向跨過門檻就整頁重畫（走路角色、入口、視差層都照新的那張重掛）。
+   橫式圖上不掛 WebGL 立體視差（sm2_* 圖層和深度圖都是照 896×1200 做的，照渡口 PORT_L1610 的做法），07w6 物件說明先關（.shp-in 標 data-scw，座標是原圖像素）。
+   登記在 07sw 的 SCW：07w7 的天氣照它找到原本的 shipMap（固定顏色 fix 照舊），開發用開關、SCW_CDN、載不到記 SCW_BAD 都照 07sw。
+   橫式圖跟其他 l1610 一樣不進公開倉庫，發布時上 CDN；載不到（同源 404 → 00-util 改 CDN 也失敗）就退回原圖重畫 */
+const SHP_LKEY="shipmap/ship_map";
+const SHPM_L1610={f:"shipmap/ship_map_l1610",w:2560,h:1600,
+  hs:{parks:[19,27],lesson:[75,17],pz:[51,52],shelf:[33,47],read:[36,64],bag:[46,80],sail:[16,84],port:[70,75]},late:{"lk-w":[48.5,55],"ex-set":[59,41],"ex-home":[66,93]},
+  walk:{W:2560,H:1600,el:35,h:[.105,67,.0012],home:"home",look0:[52,72],
+    N:{home:[58,68],pz:[52,67.5],bag:[49,71.5],read:[44,68.5],shelf:[40,62],parks:[39,58],d1:[42,76],sail:[30,73],g1:[62,68],port:[66.5,74],r1:[63,58],r2:[69,50],r3:[73,40.5],lesson:[74,31.5]},
+    E:"home-pz pz-bag bag-read read-shelf shelf-parks read-d1 d1-sail home-g1 pz-g1 g1-port g1-r1 r1-r2 r2-r3 r3-lesson",
+    HS:{pz:["pz",51,58,"bow"],bag:["bag",46,76,"wave"],read:["read",38,68,"bow"],shelf:["shelf",37,53,"wave"],parks:["parks",22,33,"wave"],sail:["sail",19,80,"cheer"],port:["port",72,80,"wave"],lesson:["lesson",75,24,"bow"]}}};
+/* ready:false＝圖還沒上 CDN：只有開發用開關（localStorage xqScwDev=1）才用；發布時 Windows Claude 1 把 ship_map_l1610.webp 上 CDN 的同一個 PR 改成 true（照 07sw 條目的 ready、07z HMW_CL_CDN） */
+if(typeof SCW!=="undefined")SCW[SHP_LKEY]={ready:true,f:SHPM_L1610.f,w:SHPM_L1610.w,h:SHPM_L1610.h,S:{},exit:null,safe:{l:.06,r:.06,t:.04,b:.06},walk:SHPM_L1610.walk,fx:null,sw7:{}};
+/* 現在可用的寬高（框 M 還沒放進去時照視窗估：頂欄約 56、底部選單約 64）→ "l1610"／"" */
+function shpLKind(M){if(typeof scwEntry!=="function"||typeof scwKind!=="function"||!scwEntry(SHP_LKEY))return"";const de=document.documentElement,vw=de.clientWidth||innerWidth,vh=de.clientHeight||innerHeight;
+  if(!M||!M.isConnected)return scwKind(vw,vh-120,vw,vh);
+  const tb=document.getElementById("tabbar"),r=M.getBoundingClientRect(),bot=tb&&tb.offsetParent!==null&&tb.getBoundingClientRect().height?tb.getBoundingClientRect().top:innerHeight;
+  return scwKind(r.width,Math.max(320,Math.round(bot-r.top)),vw,vh)}
+/* 07w shipWalk 問這裡：橫式圖時用橫式圖的走路設定 */
+function shpWalkCfg(M){return M&&M.dataset&&M.dataset.shpL?SHPM_L1610.walk:null}
+/* 開頁後：橫式圖載不到就退回原圖（等 00-util 的 CDN 補抓也失敗才退，照 07sw scwFail）；07w8 爛柯懸棋掛上來時換到橫式圖的石桌 */
+function shpLMount(v,paint){const M=v.querySelector(".shp-map.full");if(!M||!M.dataset.shpL)return;const im=M.querySelector("img.shp-base"),hl=M.querySelector(".shp-hl");
+  /* 8 個入口換到橫式圖的位置（Voyage 模板照舊寫原圖的 %，test-toast-pass-1117 等既有測試看它；07sp、07x 推回畫面內照舊從這裡的位置算） */
+  M.querySelectorAll(".shp-hl>[data-hs]").forEach(b=>{const p=SHPM_L1610.hs[b.dataset.hs];if(p){b.style.left=p[0]+"%";b.style.top=p[1]+"%"}});
+  if(im){const bad=()=>{const u=String(im.getAttribute("src")||"");if(im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&im._scwCdn!==u){im._scwCdn=u;return}
+      if(typeof SCW_BAD!=="undefined")SCW_BAD[SHP_LKEY]=1;v._shpL="";if(v.isConnected&&M.isConnected)paint()};
+    im.onerror=bad;if(im.complete&&!im.naturalWidth&&im.getAttribute("src"))bad()}
+  /* 別的模組晚一點掛進 .shp-hl、照原圖 % 擺的：07w8 爛柯懸棋 .lk-w、07w9 天字客房 .ex-set、回首頁 .ex-home（這兩個檔不改，掛上來時換到橫式圖的位置） */
+  if(hl){const put=()=>{for(const c in SHPM_L1610.late){const w=hl.querySelector(":scope>."+c);if(w&&w.dataset.shpL!=="1"){w.dataset.shpL="1";w.style.left=SHPM_L1610.late[c][0]+"%";w.style.top=SHPM_L1610.late[c][1]+"%"}}};
+    put();if(window.MutationObserver)new MutationObserver(put).observe(hl,{childList:true})}}
+
 /* 意見回饋 726（開發者 11/7）：星槎圖滿版——圖（3:4）蓋滿頂欄到底部選單之間，左右多出來的裁掉；入口照圖的百分比放在 .shp-in 裡，裁到邊的入口往內推，一律看得到 */
 function shpMapFit(v){requestAnimationFrame(()=>{const M=v.querySelector&&v.querySelector(".shp-map.full");if(!M||!M.isConnected)return;const I=M.querySelector(".shp-in");
+  {const V=M.closest(".view"),k=shpLKind(M);if(V&&V._shpPaint&&k!==(M.dataset.shpL||"")){V._shpL=k;V._shpPaint();try{if(typeof exSync==="function")exSync()}catch(e){}return}}   /* #255：轉向跨過門檻＝整頁照另一張圖重畫；07w9 的天字客房、回首頁只在換頁時放，重畫完叫它再放一次 */
+  const IW=M.dataset.shpL?SHPM_L1610.w:896,IH=M.dataset.shpL?SHPM_L1610.h:1200;
   const tb=document.getElementById("tabbar"),r=M.getBoundingClientRect(),bot=tb&&tb.offsetParent!==null&&tb.getBoundingClientRect().height?tb.getBoundingClientRect().top:innerHeight;
-  const W=r.width,H=Math.max(320,Math.round(bot-r.top));M.style.height=H+"px";const s=Math.max(W/896,H/1200),w=896*s,h=1200*s;
+  const W=r.width,H=Math.max(320,Math.round(bot-r.top));M.style.height=H+"px";const s=Math.max(W/IW,H/IH),w=IW*s,h=IH*s;
   Object.assign(I.style,{width:w+"px",height:h+"px",left:Math.round((W-w)/2)+"px",top:Math.round((H-h)/2)+"px"});
   const R=M.getBoundingClientRect(),m=8,capH=(M.querySelector(".shp-cap")||{}).offsetHeight||0;I.querySelectorAll(".shp-hs").forEach(b=>{b.style.marginLeft="";b.style.marginTop="";const q=b.getBoundingClientRect();let dx=0,dy=0;
     if(q.left<R.left+m)dx=R.left+m-q.left;else if(q.right>R.right-m)dx=R.right-m-q.right;if(q.top<R.top+capH+m)dy=R.top+capH+m-q.top;else if(q.bottom>R.bottom-m)dy=R.bottom-m-q.bottom;
@@ -599,8 +735,9 @@ function shpMapFit(v){requestAnimationFrame(()=>{const M=v.querySelector&&v.quer
 /* ---------- 星槎頁 #/adventure ---------- */
 function Voyage(v){setTop("⛵ 雲河星槎","#/");setTabs(true,"#/");v.className="view";if(typeof bhDockLate==="function")bhDockLate();   /* 11/16：偏航打完沒按回航、從左上角回來，補跑到站（07bh） */
   const paint=()=>{const ap=shipAppr(),D=shipDocked(),k=shipHere(),T=SHIP_STOP[k],O=ap?SHIP_ROUTE:shipOrder(),I=xpInfo(),nx=ap?null:shipNextStop();
+    if(v._shpL===undefined)v._shpL=shpLKind(null);const LE=v._shpL&&typeof scwEntry==="function"?scwEntry(SHP_LKEY):null;if(!LE)v._shpL="";   /* #255 iPad 橫向用橫式圖 */
     v.innerHTML=`<div class="pad shp">
-      <div class="shp-map full"><div class="shp-in"><img class="shp-base" src="data/shipmap/ship_map.webp?v=${SHP_IMGV}" alt="雲河星槎">${shpPxHtml()}<div class="px-sw px-hw"><div class="shp-hl"><button class="shp-hs" data-hs="parks" style="left:13%;top:37%">🪨 千秋石枰</button><button class="shp-hs" data-hs="lesson" style="left:80%;top:17%">📘 棋話一頁</button><button class="shp-hs${shipLearned(k)?"":" hot"}" data-hs="pz" style="left:50%;top:43%${typeof shipMoreGold==="function"?shipMoreGold(k):""}">♟ 千秋殘局${shipLearned(k)?(typeof shipMoreHs==="function"?shipMoreHs(k):" ✓"):""}</button><button class="shp-hs" data-hs="shelf" style="left:22%;top:53%">📚 書架</button><button class="shp-hs" data-hs="read" style="left:33%;top:73%">📖 讀這一章</button><button class="shp-hs" data-hs="bag" style="left:52%;top:79%">🎒 行囊</button><button class="shp-hs${shipLearned(k)&&nx?" hot":""}" data-hs="sail" style="left:17%;top:85%">⛵ 起航</button><button class="shp-hs" data-hs="port" style="left:80%;top:73%">⚓ 下船</button></div></div></div><div class="hc shp-cap"><b>⛵ ${esc(shipShort(k))}・${esc(T.place)}</b><small>🀄 Lv ${I.L}・《千秋棋話》${shipPages()}／13 頁・停靠 ${D.length}／13・🎚 ${esc(diffOf().n)}</small></div></div>
+      <div class="shp-map full${LE?" shp-l":""}"${LE?' data-shp-l="l1610"':""}><div class="shp-in"${LE?' data-scw="l1610"':""}><img class="shp-base" src="${LE?scwSrc(LE):"data/shipmap/ship_map.webp?v="+SHP_IMGV}" alt="雲河星槎">${LE?"":shpPxHtml()}<div class="px-sw px-hw"><div class="shp-hl"><button class="shp-hs" data-hs="parks" style="left:13%;top:37%">🪨 千秋石枰</button><button class="shp-hs" data-hs="lesson" style="left:80%;top:17%">📘 棋話一頁</button><button class="shp-hs${shipLearned(k)?"":" hot"}" data-hs="pz" style="left:50%;top:43%${typeof shipMoreGold==="function"?shipMoreGold(k):""}">♟ 千秋殘局${shipLearned(k)?(typeof shipMoreHs==="function"?shipMoreHs(k):" ✓"):""}</button><button class="shp-hs" data-hs="shelf" style="left:22%;top:53%">📚 書架</button><button class="shp-hs" data-hs="read" style="left:33%;top:73%">📖 讀這一章</button><button class="shp-hs" data-hs="bag" style="left:52%;top:79%">🎒 行囊</button><button class="shp-hs${shipLearned(k)&&nx?" hot":""}" data-hs="sail" style="left:17%;top:85%">⛵ 起航</button><button class="shp-hs" data-hs="port" style="left:80%;top:73%">⚓ 下船</button></div></div></div><div class="hc shp-cap"><b>⛵ ${esc(shipShort(k))}・${esc(T.place)}</b><small>🀄 Lv ${I.L}・《千秋棋話》${shipPages()}／13 頁・停靠 ${D.length}／13・🎚 ${esc(diffOf().n)}</small></div></div>
       ${ap?`<div class="card shp-ap"><b>📜 你是說書人的學徒</b><p class="muted">十三站都能去，各站的主場角色不會跟你說話。想用雲河七星的眼睛走一趟？開新的旅程會存到另一格，這段旅程不會被蓋掉。</p><button class="btn" id="spNew" style="width:100%">⚔ 開新的旅程</button></div>`:""}
       <div class="shp-route-x" hidden>${O.map((e,i)=>{const dk=D.includes(e),on=e===k,ok=shipLearned(e),isN=e===nx;return`<button class="shp-st${dk?" dk":" lk"}${on?" on":""}${ok?" ok":""}${isN?" nx":""}" data-st="${e}"><i>${dk?esc((ARENA[e]||{}).seal||"棋"):isN?"⛵":"🔒"}</i><span>${i+1}・${esc(shipShort(e))}</span></button>`}).join("")}</div>
       ${mainDoneHTML()}<div id="spRes"></div>
@@ -617,7 +754,7 @@ function Voyage(v){setTop("⛵ 雲河星槎","#/");setTabs(true,"#/");v.classNam
     on("#spNew",shipNewJourney);on("#spPort",()=>shipPort(k));on("#spParks",()=>{location.hash="#/journey/park"});
     if(typeof chdHomeMark==="function")chdHomeMark(v,k);   /* 意見回饋 774 故國舊夢：家鄉那一站的「🏠 故鄉」小標記 */
     if(typeof shipWalk==="function")shipWalk(v,k);   /* 開發者 11/8：玩家角色在甲板上走到入口再開（07w-shipwalk.js） */
-    shpMapFit(v);shpPx(v.querySelector(".shp-map.full"));if(!Voyage.rs){Voyage.rs=1;addEventListener("resize",()=>{const w=document.querySelector(".shp-map.full");if(w)shpMapFit(w.closest(".view")||document)})}
+    v._shpPaint=paint;shpLMount(v,paint);shpMapFit(v);shpPx(v.querySelector(".shp-map.full"));if(!Voyage.rs){Voyage.rs=1;addEventListener("resize",()=>{const w=document.querySelector(".shp-map.full");if(w)shpMapFit(w.closest(".view")||document)})}
     v.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{const e=b.dataset.st;if(!D.includes(e)){vibrate(8);return toast(e===nx?"⛵ 圖上的「起航」就能開往"+shipShort(e):eraLockMsg(e))}vibrate(5);if(e===k)return;shipGoTo(e,()=>{if(v.isConnected)paint()})});   /* 意見回饋 697：航線換站＝換朝代（era 跟著換），播千秋穿梭 */
     {const r=v.querySelector("#spRoute .on");if(r)try{r.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}}
     mainDoneBind(v);jResume(v.querySelector("#spRes"));if(typeof v7Try==="function")v7Try(v,"ship")};   /* 七星來訪（07j-visit.js）：沒選的六位偶爾來串門子 */
@@ -662,12 +799,13 @@ const yunheKLon=()=>store.get("yunheKL",true)!==false;
 function yunheKLW(W,L){if(!L||!L.length)return W;return p=>{p=String(p);const M=[];L.forEach(s=>{const j=s?p.indexOf(s):-1;if(j>=0)M.push([j,s.length])});if(!M.length)return W(p);
   M.sort((a,b)=>a[0]-b[0]);let o="",k=0;for(const[j,n]of M){if(j<k)continue;if(j>k)o+=W(p.slice(k,j));o+='<strong class="kl">'+W(p.slice(j,j+n))+"</strong>";k=j+n}return o+(k<p.length?W(p.slice(k)):"")}}
 /* 意見回饋 728：《雲河七星》合集的章節插畫。[原版第幾段之前, 圖檔, 圖說]；第一人稱版段數不同，照比例換算位置 */
-const YUNHE_PICS={classic:[[3,"ch01_1","齊轍跌進渭水，星槎上伸下一隻溫暖的手"],[58,"ch01_2","七碗熱茶：七個孩子第一次見面"],[152,"ch01_3","石桌邊的一小段刻痕，泛起極淡的微光"]],
-  qin:[[2,"ch02_1","黃土坡上，秦直道正一夯一夯鋪開"],[64,"ch02_2","齊轍削木楔，小梅抱著木板蹲在一旁"],[119,"ch02_3","腰牌擱在掌心，齊轍重新看棋盤"]],
+/* W161／W210（11/30，hspass 照保守的推薦）：ch01_2、ch02_2、ch04_1、ch06_3 四張圖畫了正文沒有的情節（七人喝茶、小梅、燕子撿博棋、花兒），先拿掉；重畫要開發者決定出圖用量，畫好再放回。對照報告 output/a11y/W210_W161_雲河七星正文摘要插圖對照_1128.md */
+const YUNHE_PICS={classic:[[3,"ch01_1","齊轍跌進渭水，星槎上伸下一隻溫暖的手"],[152,"ch01_3","石桌邊的一小段刻痕，泛起極淡的微光"]],
+  qin:[[2,"ch02_1","黃土坡上，秦直道正一夯一夯鋪開"],[119,"ch02_3","腰牌擱在掌心，齊轍重新看棋盤"]],
   han:[[37,"ch03_1","風沙撲來，驚馬在乾河道邊停住"],[85,"ch03_2","小梅按住桌沿，等心裡的急躁過去"],[101,"ch03_3","紅柳旁的窄門前，老驛騎替馬拍沙"]],
-  sanguo:[[27,"ch04_1","江煙裡，燕子替人拾起散落的博棋和竹箸"],[46,"ch04_2","船樓上，方庭望見舉七星旗的小道童"],[98,"ch04_3","方庭按著金鎖，看清桌上的牽制"]],
+  sanguo:[[46,"ch04_2","船樓上，方庭望見舉七星旗的小道童"],[98,"ch04_3","方庭按著金鎖，看清桌上的牽制"]],
   weijin:[[44,"ch05_1","雨後溪漲，對岸竹蔭下有人擺著博局"],[89,"ch05_2","燕子把白披帛搭在發冷的孩子肩上"],[127,"ch05_3","燕子收起披帛，靜靜守住這一局"]],
-  nanbei:[[16,"ch06_1","茶棚塌了半邊，燕子摸著柱上的身高痕"],[48,"ch06_2","歪柳下，老兵遞來一封輾轉多時的信"],[116,"ch06_3","燕子把信交給花兒，空出手按著桌沿"]],
+  nanbei:[[16,"ch06_1","茶棚塌了半邊，燕子摸著柱上的身高痕"],[48,"ch06_2","歪柳下，老兵遞來一封輾轉多時的信"]],
   sui:[[33,"ch07_1","船外，隋代河渠剛挖開，滿是濕泥"],[48,"ch07_2","小梅一把抓住溪兒，兩人在泥地上站穩"],[111,"ch07_3","溪兒坐穩了，才伸手下這一步"]],
   tang:[[19,"ch08_1","西市街口，駝鈴聲裡走過一隊胡商"],[52,"ch08_2","皮帶攤前，連城伸手扶住翻倒的舊盾"],[110,"ch08_3","連城看清全局，才把手放回桌邊"]],
   wudai:[[34,"ch09_1","戰後的淮南，塌牆邊長出新芽"],[51,"ch09_2","花兒不出聲，把披肩放在乾石上"],[98,"ch09_3","說書人把燈移近，花兒慢慢放鬆手"]],
@@ -776,7 +914,7 @@ function ShipPhantom(v){setTop("🀄 千秋石桌","#/port");setTabs(false);v.cl
   else{const k=S.lastK,C=k&&S.cards[k];card=gh+'<b>幻影</b><p class="shp-say">「'+(C?'記住這句口訣：「'+esc((SHIP_LESSON[k]||{}).k||"")+'」。帶回'+esc(shipShort(k))+'，再試一次吧！':'石桌上的紅子，要等七位旅伴都走過自己的路，才會全部回來。卡住的時候，再來找我。')+'」</p></div></div>'+(C?'<div class="row" style="gap:8px;margin-top:8px"><button class="btn" id="phBack">⛵ 回'+esc(shipShort(k))+'再試一次</button></div>':'')}
   const solid=phSolid().filter(s=>s>=1).length;
   card+='<p style="margin:10px 0 0"><b>歸位之兆</b>　石桌上的紅子：'+solid+'／7</p>'+phTableHTML()+'<p class="muted" style="font-size:12.5px;margin:2px 0 0">每學會一站、每次跟幻影練過，紅子就更清楚一點；七顆都回來，就是「千秋歸位」的時候。</p>';
-  v.innerHTML=shpPage("page_canju","🀄 千秋石桌","青石園・幻影指導局",[],'<div class="shs-card">'+card+'</div>'+SHS_NOBOT);
+  v.innerHTML=shpPage("page_canju","🀄 千秋石桌","青石園・幻影指導局",[],'<div class="shs-card">'+card+'</div>'+SHS_NOBOT);try{shpScw(v,"page_canju")}catch(e){}
   if(glow!=null){const e=v.querySelectorAll(".ph-pc")[glow];if(e)e.classList.add("glow");const T=phGet();delete T.glow;store.set("phState",T)}
   const pl=v.querySelector("#phPlay");if(pl)pl.onclick=async()=>{vibrate(5);pl.disabled=true;let id=null;try{id=await phPick(N)}catch(e){}if(!id){pl.disabled=false;toast("題目還在載入，再按一次");return}location.hash="#/canju/ph/"+N.k+"/"+id};
   const bk=v.querySelector("#phBack");if(bk)bk.onclick=()=>{const k=S.lastK,id=S.lastId;vibrate(5);try{shipEra(k)}catch(e){}setTimeout(()=>{location.hash=id?shipHref(k,id):"#/ship/pz"},60)};

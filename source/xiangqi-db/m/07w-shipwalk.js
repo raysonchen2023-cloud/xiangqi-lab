@@ -175,22 +175,25 @@ function shwHop(S,a,b,u,h0,h1){S.hy=h0+(h1-h0)*u;if(shwRM()){S.x=a[0]+(b[0]-a[0]
   if(u<p0){const k=u/p0;S.x=a[0];S.y=a[1];S.sq=[1+.12*k,1-.16*k];S.hy=h0}
   else if(u<p1){const v=(u-p0)/(p1-p0),s=Math.sin(Math.PI*v),hA=2.2+Math.abs(b[1]-a[1])*.35;S.x=a[0]+(b[0]-a[0])*v;S.y=a[1]+(b[1]-a[1])*v-hA*s;S.sq=[1-.08*s,1+.12*s];S.hy=h0+(h1-h0)*v}
   else{const k=(u-p1)/(1-p1),s=Math.sin(Math.PI*k);S.x=b[0];S.y=b[1];S.sq=[1+.1*s,1-.12*s];S.hy=h1}}
-/* 星槎主畫面（07f-ship.js 的 Voyage 呼叫） */
+/* 星槎主畫面（07f-ship.js 的 Voyage 呼叫）。#255：iPad 橫向用橫式圖時，走路設定照 07f shpWalkCfg（SHPM_L1610.walk，2560×1600） */
 function shipWalk(v,k){if(!SHIP_WALK_ON)return;const M=v.querySelector(".shp-map.full"),hl=M&&M.querySelector(".shp-hl");if(!hl)return;
-  shwMount({v,cfg:SHW_SHIP,root:M,frame:M.querySelector(".shp-in"),layer:hl,before:hl.firstChild,sel:"[data-hs]",keyOf:b=>b.dataset.hs,find:h=>v.querySelector(`[data-hs="${h}"]`),mem:"ship"})}
+  shwMount({v,cfg:(typeof shpWalkCfg==="function"&&shpWalkCfg(M))||SHW_SHIP,root:M,frame:M.querySelector(".shp-in"),layer:hl,before:hl.firstChild,sel:"[data-hs]",keyOf:b=>b.dataset.hs,find:h=>v.querySelector(`[data-hs="${h}"]`),mem:"ship"})}
 /* 渡口、驛站：滿版圖 .shp-page.cq（圖寬 100%，框＝圖的大小），入口是 .shp-spot（id）和 .po-sight（渡口 data-ps、驛站 id） */
 function shwPage(v,cfg,mem,gate){const P=v&&v.querySelector(".shp-page.cq");if(!P||!cfg)return;
   const kOf=b=>b.id||(b.dataset.ps!=null?"ps"+b.dataset.ps:""),fd=h=>/^ps\d+$/.test(h)?P.querySelector(`[data-ps="${h.slice(2)}"]`):P.querySelector("#"+h);
   shwMount({v,cfg,root:P,frame:P,layer:P,before:P.querySelector(".shp-spot,.po-sight"),sel:".shp-spot,.po-sight",keyOf:kOf,find:fd,mem,gate})}
 const SHW_PORT_K=1.35;   /* 開發者 11/8：渡口的角色原本約圖高 3～4%，放大 1.35 倍 */
-function shwPort(v,k){if(!SHW_PORT_ON||!SHW_PORT[k])return;const C=shwCfg(SHW_PORT[k],SHW_PSX[k]);if(Array.isArray(C.h))C.h=[C.h[0]*SHW_PORT_K,C.h[1],C.h[2]*SHW_PORT_K];shwPage(v,C,"port:"+k,()=>{const P=v.querySelector(".shp-page.cq");return!!P&&!P.classList.contains("pc-run")&&!document.querySelector(".walkc")})}   /* 07p 下船過場（pc-run）、步行小卡（.walkc）播完才出現 */
+function shwPort(v,k){if(!SHW_PORT_ON||!SHW_PORT[k])return;let C=shwCfg(SHW_PORT[k],SHW_PSX[k]);if(Array.isArray(C.h))C.h=[C.h[0]*SHW_PORT_K,C.h[1],C.h[2]*SHW_PORT_K];
+  {const P=v&&v.querySelector(".shp-page.cq"),e=P&&typeof scwCur==="function"?scwCur(P):null;if(e&&e.walk&&P._scw){C=scwWalkCfg(P._scw,e);P._scwW="l"}}   /* W107-L：開頁就是渡口橫式圖時用條目的路網（換圖時 07sw scwWalk 重掛） */
+  shwPage(v,C,"port:"+k,()=>{const P=v.querySelector(".shp-page.cq");return!!P&&!P.classList.contains("pc-run")&&!document.querySelector(".walkc")})}   /* 07p 下船過場（pc-run）、步行小卡（.walkc）播完才出現 */
 function shwYz(v,k){if(!SHW_YZ_ON||!SHW_YZ[k])return;shwPage(v,Object.assign({},SHW_PG0,SHW_YZ[k]),"yz:"+k,()=>!document.querySelector(".walkc"))}
 if(typeof portWind==="function"){const f0=portWind;portWind=function(v,k){const r=f0.apply(this,arguments);try{shwPort(v,k)}catch(e){}return r}}
 if(typeof yzInn==="function"){const f0=yzInn;yzInn=function(v,k){const r=f0.apply(this,arguments);try{shwYz(v,k)}catch(e){}return r}}
 function shwMount(o){if(shwRM()||!o.root||!o.frame||o.root.dataset.shw)return;o.root.dataset.shw="1";shwCss();o.root.classList.add("shw-iso");
   const C=o.cfg,box=document.createElement("div");box.className="shw";box.setAttribute("aria-hidden","true");box.innerHTML='<i class="shw-sh"></i>';o.layer.insertBefore(box,o.before&&o.before.parentNode===o.layer?o.before:o.layer.firstChild);
   const S={o,C,v:o.v,M:o.root,I:o.frame,box,ready:false,pass:false,go:null,at:shwSavedAt(C,o.mem)};
-  o.root.addEventListener("click",e=>shwClick(S,e),true);
+  /* #175 第 1 項：同一個頁框重掛（iPad 轉向）時先拿掉上一次的點擊監聽，不然每轉一次多一個，舊的 S 也還在收點擊 */
+  if(o.root._shwClk)o.root.removeEventListener("click",o.root._shwClk,true);o.root._shwClk=e=>shwClick(S,e);o.root.addEventListener("click",o.root._shwClk,true);
   shwLoad(S).then(()=>{try{if(WALK_BOT_MERGE&&o.characterActions!==false)shwBotHook(S)}catch(e){}}).catch(()=>{box.remove();S.ready=false;document.body.classList.remove("shw-on")})}
 function shwSavedAt(C,mem){
   const at=SHW_MEM[mem];
@@ -270,7 +273,7 @@ const SHW_XT={};
 function shwExitOn(){const b=document.querySelector("#topbar #back");return!!(b&&!b.hidden&&b.getClientRects().length)}
 function shwExitCfg(o){if(!SHW_EXIT_ON||!o||!o.cfg||!o.mem)return o;const m=o.mem,K=SHW_EXITS;let X=K[m];if(X===undefined)X=K[m.split(":")[0]+":*"];if(X===false)return o;
   const C=o.cfg,hP=C.N&&C.N[C.home];if(!hP)return o;if(!X){if(hP[1]<85)return o;X={out:[hP[0],108],r:[hP[0]-10,hP[1]-1,hP[0]+10,100]}}
-  if(X.boat){const A=typeof PH4_PIER!=="undefined"&&PH4_PIER[m.split(":")[1]];if(!A||!A.boat)return o;X=Object.assign({},X,{out:A.boat})}
+  if(X.boat){const k=m.split(":")[1],L=C.W===2560&&typeof PORT_L1610!=="undefined"&&PORT_L1610[k],A=L?L.pier:typeof PH4_PIER!=="undefined"&&PH4_PIER[k];if(!A||!A.boat)return o;X=Object.assign({},X,{out:A.boat})}   /* W107-L：渡口橫式圖（路網 W＝2560）走出去要上橫式圖的那條船（07f PORT_L1610，審查 #165 第 1 項）；不然站點是橫式的碼頭、船卻是直圖的，漢版會走進水裡 */
   let n=C.home,N=C.N,E=C.E;if(typeof X.at==="string"){if(!N[X.at])return o;n=X.at}else if(X.at){n="_x";N=Object.assign({},N,{_x:X.at});E=E+" "+(X.ln||C.home).split(" ").filter(k=>N[k]&&k!=="_x").map(k=>k+"-_x").join(" ")}
   return Object.assign({},o,{cfg:Object.assign({},C,{N,E,_e:null}),X:{n,out:X.out,r:X.r}})}
 const SHW_XR=[];   /* 各頁出口點區（給 07t3 籤筒讓位用）：{f:圖框, r:[左,上,右,下]%} */
@@ -319,7 +322,7 @@ function shwBreath(S){if(!SHW_BR_ON||shwRM())return;const C=S.C,L=S.o.layer,I=S.
     L.insertBefore(e,S.box.parentNode===L?S.box:L.firstChild);setTimeout(()=>e.remove(),1500+(dl||0))};
   M.classList.add("shw-brfirst");setTimeout(()=>M.classList.remove("shw-brfirst"),4800);
   setTimeout(()=>{if(!document.hidden)keys().forEach((h,i)=>glow(h,i*140))},500);
-  let last=Date.now(),i=0,nx=0;M.addEventListener("pointerdown",()=>{last=Date.now()},true);
+  let last=Date.now(),i=0,nx=0;if(M._shwPd)M.removeEventListener("pointerdown",M._shwPd,true);M._shwPd=()=>{last=Date.now()};M.addEventListener("pointerdown",M._shwPd,true);   /* #175 第 1 項：重掛時換掉上一次的，不累積 */
   const it=(typeof bgpEvery==="function"?bgpEvery:setInterval)(()=>{if(!S.box.isConnected||!M.isConnected){(typeof bgpStop==="function"?bgpStop:clearInterval)(it);return}const now=Date.now();if(document.hidden||S.go||now-last<20000||now<nx)return;
     const K=keys();if(!K.length)return;glow(K[i++%K.length]);nx=now+7000},1000)}
 {const f1=shwStay;shwStay=function(S){f1(S);try{if(!S.o.br0){S.o.br0=1;shwBreath(S)}}catch(e){}}}

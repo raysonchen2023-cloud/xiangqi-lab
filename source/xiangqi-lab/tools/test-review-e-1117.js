@@ -6,7 +6,7 @@ const assert = require("node:assert/strict"), test = skipMissing(require("node:t
 /* 公開副本沒有 iOS 專案（xiangqi-ios）、文件原稿（xiangqi-db/art/docs）、英文外掛字典（只放 CDN）：讀不到這幾類檔時標成略過、寫原因；其他錯誤照樣失敗（1144 公開證據補） */
 function skipMissing(t0) {
   const why = p => { const s = String(p || "").split(String.fromCharCode(92)).join("/");
-    return /xiangqi-ios/.test(s) ? "沒有 xiangqi-ios（公開副本不含）" : /xiangqi-db\/art\/docs/.test(s) ? "沒有 xiangqi-db/art/docs 文件原稿（公開副本不含）" : /i18n-en\.json/.test(s) ? "沒有 xiangqi-db/i18n-en.json（只放 CDN）" : "" };
+    return /xiangqi-ios[\\/](www([\\/]|$)|ios[\\/]App[\\/]App[\\/](public([\\/]|$)|capacitor\.config\.json))/.test(s) ? "沒有 iOS 建置產物 xiangqi-ios/www、ios/App/App/public、capacitor.config.json（cap sync 產生，.gitignore 不進倉庫）" : /xiangqi-ios[\\/]appstore/.test(s) ? "沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦）" : /xiangqi-ios/.test(s) ? "沒有 xiangqi-ios（公開副本不含）" : /xiangqi-db\/art\/docs/.test(s) ? "沒有 xiangqi-db/art/docs 文件原稿（公開副本不含）" : /i18n-en\.json/.test(s) ? "沒有 xiangqi-db/i18n-en.json（只放 CDN）" : "" };
   const w = (name, opt, fn) => { if (typeof opt === "function") { fn = opt; opt = undefined }
     const run = async t => { try { return await fn(t) } catch (e) { const r = e && e.code === "ENOENT" ? why(e.path) : ""; if (r) { t.skip(r); return } throw e } };
     return opt ? t0(name, opt, run) : t0(name, run) };
@@ -68,10 +68,16 @@ test("2 玩家登記：原生版沒選過＝不送、自己打開才送；網頁
 });
 
 // ---------- 3. 設定：進階、證據類文件 ----------
-test("3 設定：原生版說明文件只留隱私、家長、授權、棋規、聯絡支援；網頁版全部照舊", () => {
+test("3 設定：原生版說明文件只開白名單（至少隱私、家長、授權、棋規、聯絡支援，進階與證據類不開）；網頁版全部照舊", () => {
   const A = docKit(true, UA_APP), W = docKit(false), Aua = docKit(false, UA_APP);
-  assert.deepEqual(btnKeys(A.xqDocBtns()), ["privacy", "family", "credits", "rules", "support"]);
-  assert.deepEqual(btnKeys(Aua.xqDocBtns()), ["privacy", "family", "credits", "rules", "support"], "只看 UA 也認得出原生 App");
+  /* 11/28 W52：按鈕＝XQDOC 裡列在 XQDOC_NAT 的那幾顆，不寫死整份清單；原本五顆一定要在，XQDOC_NATNO 一定不在 */
+  const natBtns = Object.keys(A.XQDOC).filter(k => A.XQDOC_NAT.includes(k));
+  assert.deepEqual(btnKeys(A.xqDocBtns()), natBtns);
+  assert.deepEqual(btnKeys(Aua.xqDocBtns()), natBtns, "只看 UA 也認得出原生 App");
+  for (const k of ["privacy", "family", "credits", "rules", "support"]) assert.ok(natBtns.includes(k), "原生版設定少了 " + k);
+  /* #297 審查：禁止清單寫死在測試裡（XQDOC_NATNO 正式程式沒有地方讀）；白名單每一筆都要是真的文件、在原生版打得開 */
+  for (const k of ["release", "evidence", "funnel", "android", "a11y"]) assert.ok(!natBtns.includes(k), "原生版設定不該出現 " + k);
+  for (const k of A.XQDOC_NAT) { assert.ok(k in A.XQDOC, "XQDOC_NAT 的 " + k + " 不在 XQDOC 裡（拼錯？）"); assert.equal(A.xqDocShow(k), true, "XQDOC_NAT 的 " + k + " 在原生版打不開") }
   assert.deepEqual(btnKeys(W.xqDocBtns()), Object.keys(W.XQDOC));
   for (const k of ["release", "evidence", "funnel", "android", "a11y"]) { assert.equal(A.xqDocShow(k), false, k); assert.equal(W.xqDocShow(k), true, k) }
   assert.match(A.xqDocLink("版本", "release-notes.md"), /^版本$/, "原生版：連到不開的文件只留字");

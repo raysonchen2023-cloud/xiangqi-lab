@@ -69,7 +69,8 @@ function sciShow(D,x,night,P,I){if(typeof vibrate==="function")vibrate(5);const 
    ②再次進到看過提示的頁面，還有沒看過的，就說一次「這頁還有 N 件東西沒看過，點點畫裡的東西吧」，每頁一天最多一次。
    話走 07w 的 xq-bot-said 泡泡（只有走路角色的頁面看得到；沒有角色的面板頁就不說、也不算今天說過）；圖上不加任何記號 */
 function sciMark(D,x){const L=store.get("sciLook",{})||{},m=L[D.k]||{};if(m[x.n])return false;m[x.n]=1;L[D.k]=m;store.set("sciLook",L);return true}
-function sciLeft(D,P,I){const m=(store.get("sciLook",{})||{})[D.k]||{};return[...new Set(sciLive(D,P,I).map(x=>x.n))].filter(n=>!m[n]).length}
+function sciLeft(D,P,I){if(P&&P._sci&&P._sci.D===D&&P._sci.cur)D=P._sci.cur();   /* W197：換成橫式圖時，照橫式那份清單算還有幾件沒看 */
+  const m=(store.get("sciLook",{})||{})[D.k]||{};return[...new Set(sciLive(D,P,I).map(x=>x.n))].filter(n=>!m[n]).length}
 let SCI_SAY=["",0];   /* 小帥說完這句的 4 秒內，其他閒聊（bot3d 的隨口一句）先不蓋掉它：在 window 上用捕獲先攔（同一個目標上捕獲的監聽先跑） */
 addEventListener("xq-bot-said",e=>{if(Date.now()<SCI_SAY[1]&&String(e.detail||"")!==SCI_SAY[0])e.stopImmediatePropagation()},true);
 function sciSay(t){if(!document.body.classList.contains("shw-on"))return false;SCI_SAY=[t,Date.now()+4000];try{window.dispatchEvent(new CustomEvent("xq-bot-said",{detail:t}))}catch(e){return false}return true}
@@ -94,26 +95,32 @@ function sciHint(P,I,D){const seen=store.get("sciSeen",{})||{};if(seen[D.k]){sci
   const later=()=>setTimeout(wait,900);if(I.complete&&I.naturalWidth)later();else I.addEventListener("load",later,{once:true})}
 /* P＝圖的框（座標 100% 的那一層，入口和角色都在裡面），I＝圖。滿版頁是 .shp-page.cq＞img；名冊抽屜、換手機、書案面板是各自的框＞img */
 function sciMount(P,I,D){if(!SCENE_INFO_ON||!P||!I||!D||!D.it||P.dataset.sci)return;P.dataset.sci="1";sciCss();
-  const W=D.W||768,H=D.H||1376;
-  const pt=e=>{const r=I.getBoundingClientRect();if(!r.width||!r.height)return null;return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
-  const off=()=>{try{return!!(D.off&&D.off(P))}catch(e){return false}};
+  /* W165（11/26 外部複審：書齋橫放後點不開器物）：頁面另外給了橫式圖用的 D.wide＝{W,H,it}（橫式圖像素）時，換成橫式圖就改用它；沒給的頁面照舊先不跳 */
+  const cur=()=>P.dataset.scw&&D.wide?Object.assign({},D,D.wide):D;
+  const pt=e=>{const r=I.getBoundingClientRect(),C=cur(),W=C.W||768,H=C.H||1376;if(!r.width||!r.height)return null;return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
+  const off=()=>{if(P.dataset.scw&&!D.wide)return true;try{return!!(D.off&&D.off(P))}catch(e){return false}};   /* W107-L：換成 iPad 橫向專用圖（07sw）時座標不是原圖像素，先不跳說明（照首頁寬版） */
   const onImg=t=>!!t&&!!t.closest&&P.contains(t)&&!t.closest("button,a,input,select,textarea,label,[role=button],[tabindex],.v7")&&!P.classList.contains("pc-run")&&!off();
-  P._sci={D,I,pt,onImg};
-  P.addEventListener("click",e=>{if(e.__sci||e.defaultPrevented||!onImg(e.target))return;const p=pt(e);if(!p||p[0]<0||p[1]<0||p[0]>W||p[1]>H)return;const h=sciHit(D,P,I,p);if(!h)return;
-    sciShow(D,h.x,sciNight(I),P,I)});   /* 回饋 833（開發者 11/9）：點物件時不再描金邊框，直接跳說明卡 */
+  P._sci={D,I,pt,onImg,cur};
+  P.addEventListener("click",e=>{if(e.__sci||e.defaultPrevented||!onImg(e.target))return;const C=cur(),p=pt(e);if(!p||p[0]<0||p[1]<0||p[0]>(C.W||768)||p[1]>(C.H||1376))return;const h=sciHit(C,P,I,p);if(!h)return;
+    sciShow(C,h.x,sciNight(I),P,I)});   /* 回饋 833（開發者 11/9）：點物件時不再描金邊框，直接跳說明卡 */
   /* 電腦滑鼠移到物件上換成手指游標（手機沒有游標，不影響） */
-  P.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const p=onImg(e.target)?pt(e):null,on=!!(p&&sciHit(D,P,I,p));if(P.dataset.sciCur!==(on?"1":"")){P.dataset.sciCur=on?"1":"";P.style.cursor=on?"pointer":""}});
+  P.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const p=onImg(e.target)?pt(e):null,on=!!(p&&sciHit(cur(),P,I,p));if(P.dataset.sciCur!==(on?"1":"")){P.dataset.sciCur=on?"1":"";P.style.cursor=on?"pointer":""}});
   /* 讀螢幕的人：一排看不見的按鈕（同名的只列一次），一樣開小卡（只開現在看得到的那一件） */
-  const nm=[...new Set((D.it||[]).filter(x=>sciEraOk(x)).map(x=>x.n))],sr=document.createElement("div");sr.className="sci-sr";sr.innerHTML=`<span>畫裡可以點的東西：</span>`+nm.map((n,i)=>`<button type="button" data-i="${i}">${esc(sciEraText(((D.it||[]).find(y=>y.n===n)||{}).nd||n))}</button>`).join("");P.append(sr);
-  sr.onclick=e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();const n=nm[+b.dataset.i],L=sciLive(D,P,I),x=L.find(y=>y.n===n);if(x)sciShow(D,x,sciNight(I),P,I)};
+  /* W197（11/27 外部唯讀審核第 10 項：書齋橫放、夜裡，這排列了 16 項、含橫式圖已經沒有的油盞，可是點得到的只有 12 件）：清單照 cur()（給了橫式座標、又換成橫式圖時用橫式那份），
+     換成橫式圖或換回直向（P 的 data-scw 變了）就重排一次；點了也照 cur() 開 */
+  let nm=[];const sr=document.createElement("div");sr.className="sci-sr";
+  const srFill=()=>{const C=cur();nm=[...new Set((C.it||[]).filter(x=>sciEraOk(x)).map(x=>x.n))];sr.dataset.scw=P.dataset.scw&&D.wide?"1":"";sr.innerHTML=`<span>畫裡可以點的東西：</span>`+nm.map((n,i)=>`<button type="button" data-i="${i}">${esc(sciEraText(((C.it||[]).find(y=>y.n===n)||{}).nd||n))}</button>`).join("")};
+  srFill();P.append(sr);
+  if(D.wide&&typeof MutationObserver==="function"){const mo=new MutationObserver(()=>{if(!P.isConnected){mo.disconnect();return}if(sr.dataset.scw!==(P.dataset.scw?"1":""))srFill()});mo.observe(P,{attributes:true,attributeFilter:["data-scw"]})}
+  sr.onclick=e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();const C=cur(),n=nm[+b.dataset.i],L=sciLive(C,P,I),x=L.find(y=>y.n===n);if(x)sciShow(C,x,sciNight(I),P,I)};
   sciHint(P,I,D)}
 /* 07w 在框上用捕獲攔點選：點到桌面（TB）＝走到桌上、點出口那一塊＝走出去，都會擋掉後面的點選，桌上的東西（茶碾、筆架……）就跳不出卡。
    這裡在 07w 的 shwClick 前面先看一眼（不改 07w，也不擋它）：點到登記的物件就先跳卡（記 e.__sci，框上的處理就不再跳一次），07w 照舊讓角色走過去。
    出口那一塊、角色正在入口前做小動作（再點＝直接開入口）、程式自己按的 click 都不跳卡，讓 07w 先 */
 function sciPre(S,e){const P=S&&S.I,Z=P&&P._sci;if(!Z||S.pass||e.__sci||!S.ready)return;const g=S.go;if(g&&!g.free&&g.act>=0)return;if(!Z.onImg(e.target))return;
-  const p=Z.pt(e),W=Z.D.W||768,H=Z.D.H||1376;if(!p||p[0]<0||p[1]<0||p[0]>W||p[1]>H)return;
+  const C=Z.cur?Z.cur():Z.D,p=Z.pt(e),W=C.W||768,H=C.H||1376;if(!p||p[0]<0||p[1]<0||p[0]>W||p[1]>H)return;
   const X=S.o&&S.o.X;if(X&&X.r&&typeof shwExitOn==="function"&&shwExitOn()){const x=p[0]/W*100,y=p[1]/H*100;if(x>=X.r[0]&&x<=X.r[2]&&y>=X.r[1]&&y<=X.r[3])return}
-  const h=sciHit(Z.D,P,Z.I,p);if(!h)return;e.__sci=1;sciShow(Z.D,h.x,sciNight(Z.I),P,Z.I)}
+  const h=sciHit(C,P,Z.I,p);if(!h)return;e.__sci=1;sciShow(C,h.x,sciNight(Z.I),P,Z.I)}   /* W165：跟 click 一樣照 cur()，給了橫式座標時用橫式 */
 if(typeof shwClick==="function"){const f0=shwClick;shwClick=function(S,e){try{sciPre(S,e)}catch(x){}return f0.apply(this,arguments)}}
 function sciPage(v,D){const P=v&&v.querySelector(".shp-page.cq"),I=P&&P.querySelector(":scope>img");sciMount(P,I,D)}
 /* 自動接：07w6b-scenedata.js 的 SCI_REG（[{re:圖網址的正規式, img:找圖的選擇器（不寫＝.shp-page.cq>img）, D:登記資料}]）。

@@ -11,7 +11,7 @@ const assert = require("node:assert/strict"), test = skipMissing(require("node:t
 /* 公開副本沒有 iOS 專案（xiangqi-ios）、文件原稿（xiangqi-db/art/docs）、英文外掛字典（只放 CDN）：讀不到這幾類檔時標成略過、寫原因；其他錯誤照樣失敗（1144 公開證據補） */
 function skipMissing(t0) {
   const why = p => { const s = String(p || "").split(String.fromCharCode(92)).join("/");
-    return /xiangqi-ios/.test(s) ? "沒有 xiangqi-ios（公開副本不含）" : /xiangqi-db\/art\/docs/.test(s) ? "沒有 xiangqi-db/art/docs 文件原稿（公開副本不含）" : /i18n-en\.json/.test(s) ? "沒有 xiangqi-db/i18n-en.json（只放 CDN）" : "" };
+    return /xiangqi-ios[\\/](www([\\/]|$)|ios[\\/]App[\\/]App[\\/](public([\\/]|$)|capacitor\.config\.json))/.test(s) ? "沒有 iOS 建置產物 xiangqi-ios/www、ios/App/App/public、capacitor.config.json（cap sync 產生，.gitignore 不進倉庫）" : /xiangqi-ios[\\/]appstore/.test(s) ? "沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦）" : /xiangqi-ios/.test(s) ? "沒有 xiangqi-ios（公開副本不含）" : /xiangqi-db\/art\/docs/.test(s) ? "沒有 xiangqi-db/art/docs 文件原稿（公開副本不含）" : /i18n-en\.json/.test(s) ? "沒有 xiangqi-db/i18n-en.json（只放 CDN）" : "" };
   const w = (name, opt, fn) => { if (typeof opt === "function") { fn = opt; opt = undefined }
     const run = async t => { try { return await fn(t) } catch (e) { const r = e && e.code === "ENOENT" ? why(e.path) : ""; if (r) { t.skip(r); return } throw e } };
     return opt ? t0(name, opt, run) : t0(name, run) };
@@ -264,8 +264,13 @@ test("E-2：原生版文件只開白名單（tour、family、privacy、credits�
   assert.equal(A.xqDocLink("連線與資料架構", "architecture.md"), "連線與資料架構");
   assert.match(W.xqDocLink("連線與資料架構", "architecture.md"), /data-xqdoc="architecture"/);
   assert.match(A.xqDocLink("棋規", "rules.md"), /data-xqdoc="rules"/);
-  /* 設定裡的按鈕照舊五顆 */
-  assert.deepEqual([...A.xqDocBtns().matchAll(/data-xqdoc="([^"]+)"/g)].map(m => m[1]), ["privacy", "family", "credits", "rules", "support"]);
+  /* 設定裡的按鈕＝XQDOC 裡列在 XQDOC_NAT 的那幾顆（11/28 W52：不寫死整份清單，之後加文件不用改這支；原本五顆一定要在） */
+  const btns = [...A.xqDocBtns().matchAll(/data-xqdoc="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(btns, Object.keys(A.XQDOC).filter(k => A.XQDOC_NAT.includes(k)));
+  for (const k of ["privacy", "family", "credits", "rules", "support"]) assert.ok(btns.includes(k), "原生版設定少了 " + k);
+  for (const k of ["release", "evidence", "funnel", "android", "a11y"]) assert.ok(!btns.includes(k), "原生版設定不該出現 " + k);
+  /* #297 審查：放寬後白名單每一筆都要是真的文件（拼錯會被上面的 filter 默默濾掉）、而且在原生版打得開（不然多一顆按了打不開的鈕） */
+  for (const k of A.XQDOC_NAT) { assert.ok(k in A.XQDOC, "XQDOC_NAT 的 " + k + " 不在 XQDOC 裡（拼錯？）"); assert.equal(A.xqDocShow(k), true, "XQDOC_NAT 的 " + k + " 在原生版打不開") }
   /* 直接點 data-xqdoc（xqDocSheet）也擋 */
   assert.match(SET, /function xqDocSheet\(k\)\{const d=XQDOC\[k\];if\(!d\|\|!xqDocShow\(k\)\)return;/);
 });

@@ -9,13 +9,13 @@ const assert = require("node:assert/strict"), test = skipMissing(require("node:t
 const ROOT = path.join(__dirname, "..", "..");
 /* 11/18 公開證據（0319）：公開副本（ROOT 有 STAGE-MANIFEST.json）沒有 xiangqi-ios、xiangqi-lab/site、xiangqi-lab/src 的支援／隱私頁、xiangqi-db/art/docs、xiangqi-db/i18n-en.json（只放 CDN）。
    site 的檔、文件原稿、支援／隱私頁退回倉庫根目錄那一份（跟線上同一份：../、../data/docs/、../support.html）；還是找不到的子測試照實標略過、寫原因。開發者電腦上（沒有 STAGE-MANIFEST.json）照常跑，缺檔照樣失敗 */
-const PUB = fs.existsSync(path.join(ROOT, "STAGE-MANIFEST.json")) || !fs.existsSync(path.join(ROOT, "xiangqi-ios"));   /* 公開副本的 run-tests 會把 source/ 抄到暫存資料夾再跑（那裡沒有 STAGE-MANIFEST.json），沒有 xiangqi-ios 也算公開副本 */
+const PUB = fs.existsSync(path.join(ROOT, "STAGE-MANIFEST.json")) || process.env.XQ_PUBLIC_COPY === "1";   /* 公開副本：倉庫的 source/run-tests.js 會設 XQ_PUBLIC_COPY=1（W69 盤點高 7：以前用「沒有 xiangqi-ios」判斷，run-tests 複製 iOS 後就判錯） */
 function alt(p) { p = String(p); if (!PUB || fs.existsSync(path.join(ROOT, p))) return p;
   for (const [re, to] of [[/^xiangqi-lab\/site\//, "../"], [/^xiangqi-db\/art\/docs(\/|$)/, "../data/docs$1"], [/^xiangqi-lab\/src\/(support|privacy)\.html$/, "../$1.html"]]) if (re.test(p)) { const q = p.replace(re, to); if (fs.existsSync(path.join(ROOT, q))) return q }
   return p }
 function skipMissing(t0) {
   const why = p => { const s = String(p || "").split(String.fromCharCode(92)).join("/");
-    return /xiangqi-ios/.test(s) ? "沒有 xiangqi-ios（公開副本不含）" : /i18n-en\.json/.test(s) ? "沒有 xiangqi-db/i18n-en.json（只放 CDN）" : /xiangqi-db\/art\/docs/.test(s) ? "沒有 xiangqi-db/art/docs 文件原稿（公開副本不含）" : /xiangqi-lab\/(site|src)\//.test(s) ? "沒有 " + s.slice(s.indexOf("xiangqi-lab/")) + "（公開副本不含）" : /docs-internal/.test(s) ? "沒有內部台帳（公開副本不含）" : "" };
+    return /xiangqi-ios[\\/](www([\\/]|$)|ios[\\/]App[\\/]App[\\/](public([\\/]|$)|capacitor\.config\.json))/.test(s) ? "沒有 iOS 建置產物 xiangqi-ios/www、ios/App/App/public、capacitor.config.json（cap sync 產生，.gitignore 不進倉庫）" : /xiangqi-ios[\\/]appstore/.test(s) ? "沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦）" : /xiangqi-ios/.test(s) ? "沒有 xiangqi-ios（公開副本不含）" : /i18n-en\.json/.test(s) ? "沒有 xiangqi-db/i18n-en.json（只放 CDN）" : /xiangqi-db\/art\/docs/.test(s) ? "沒有 xiangqi-db/art/docs 文件原稿（公開副本不含）" : /xiangqi-lab\/(site|src)\//.test(s) ? "沒有 " + s.slice(s.indexOf("xiangqi-lab/")) + "（公開副本不含）" : /docs-internal/.test(s) ? "沒有內部台帳（公開副本不含）" : "" };
   const w = (name, opt, fn) => { if (typeof opt === "function") { fn = opt; opt = undefined }
     const run = async t => { try { return await fn(t) } catch (e) { const r = PUB && e && e.code === "ENOENT" ? why(e.path) : ""; if (r) { t.skip(r); return } throw e } };
     return opt ? t0(name, opt, run) : t0(name, run) };
@@ -44,12 +44,18 @@ test("P1：內部台帳另放 xiangqi-db/docs-internal/credits-internal.md，不
 test("P1：App 內顯示的每份文件（原生版白名單＋網頁版的素材與授權）經過 xqDocClean／xqDocVar 後沒有內部用字；~~刪除線~~ 整行不顯示", () => {
   const SET = M("05-settings.js"), G = M("07gc-native.js");
   const code = SET.slice(SET.indexOf("const XQDOC="), SET.indexOf("function xqDocSheet(")).replace(/\{const s=document\.createElement\("style"\)[^\n]*\n/, "");
-  const kit = nat => new Function("esc", "provDoc", "window", "navigator", code + ";return{XQDOC_NAT,xqDocVar}")(s => s, s => s, { XQ_NATIVE: nat }, { userAgent: "x" });
+  const kit = nat => new Function("esc", "provDoc", "window", "navigator", code + ";return{XQDOC,XQDOC_NAT,xqDocShow,xqDocVar}")(s => s, s => s, { XQ_NATIVE: nat }, { userAgent: "x" });
+  /* 11/28 W52：不寫死整份清單（之後加文件不用改這支）；原本五份一定要在，原生版不開的那幾份一定不在。
+     #297 審查：這幾條放在下面讀文件之前——白名單拼錯時讀檔會 ENOENT，公開副本的 skipMissing 會把整項判成略過，檢查就跑不到 */
+  const NK = kit(true), NAT = NK.XQDOC_NAT;
+  for (const k of ["credits", "family", "privacy", "rules", "support"]) assert.ok(NAT.includes(k), "原生版白名單少了 " + k);
+  /* #297 審查：禁止清單寫死在測試裡（XQDOC_NATNO 正式程式沒有地方讀，拿它來比等於拿被測的程式自己比） */
+  for (const k of ["release", "evidence", "funnel", "android", "a11y"]) assert.ok(!NAT.includes(k), "原生版白名單不該有 " + k);
+  for (const k of NAT) { assert.ok(k in NK.XQDOC, "XQDOC_NAT 的 " + k + " 不在 XQDOC 裡（拼錯？）"); assert.equal(NK.xqDocShow(k), true, "XQDOC_NAT 的 " + k + " 在原生版打不開") }
   const ctx = {}; vm.createContext(ctx); vm.runInContext(between(G, "const XQDOC_DROP=", "try{if(typeof xqDocVar===\"function\"&&!xqDocVar.__gcn)") + ";this.c=xqDocClean", ctx);
   for (const [nat, list] of [[true, kit(true).XQDOC_NAT], [false, ["credits"]]]) { const K = kit(nat);
     for (const f of list) { const o = K.xqDocVar(ctx.c(rd("xiangqi-db/art/docs/" + f + ".md")), nat), L = o.split("\n").filter(l => BAD.test(l)); assert.deepEqual(L, [], (nat ? "原生 " : "網頁 ") + f) } }
   assert.equal(ctx.c("1. 甲\n2. ~~做完了~~（已確認）\n3. 乙"), "1. 甲\n3. 乙", "劃掉的那一項整行不顯示");
-  assert.deepEqual([...kit(true).XQDOC_NAT].sort(), ["credits", "family", "privacy", "rules", "support"]);
 });
 
 /* ---------- 語音：拿掉音檔、改系統語音 ---------- */

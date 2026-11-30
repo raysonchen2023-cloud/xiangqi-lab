@@ -4,9 +4,9 @@
 
 ## 散佈狀況
 
-**到 2026-11-23 為止，iOS 版沒有對外散佈過：** 沒有 TestFlight，也沒有上 App Store。所有 iOS 建置都只用開發簽章，裝在開發者自己的 iPhone 和模擬器上做驗收。
+**2026-11-26 起有第一個 TestFlight 建置：** `20261126-0626`（建置號 1），只給 TestFlight 內部測試群組，還沒上 App Store、沒有外部測試。從這一版起 GPL 的原始碼提供義務開始，下表每一版都要寫「TestFlight 建置號」和對應的公開提交。
 
-正式散佈要等 Apple Developer 付費會員啟用。從第一個 TestFlight 建置開始，每一版都要在下表補上「TestFlight 建置號」和對應的公開提交。
+在那之前的建置都只用開發簽章，裝在開發者自己的 iPhone 和模擬器上做驗收，沒有對外散佈。
 
 ## 開發者 iPhone 裝過的版本
 
@@ -19,10 +19,35 @@
 | `20261121-0133` | 無（開發簽章） | `fff2b9f` | `4ca2ded`（未公開） | 同上；另外原生線修正當時還沒進網頁 |
 | `20261121-0643` | 無（開發簽章） | `2ca12e1` | 本資料夾（`9d821d3` 起） | 可以：照當時的 REBUILD.md（`9d821d3`），index.html 逐位元相同 |
 | `20261122-0804` | 無（開發簽章） | `6f85af4`（標籤 `web-20261122-0804`） | 本資料夾 | 可以：照當時的 REBUILD.md 從標籤建，index.html 是 `0b3d774b…` |
-| **`20261123-1652`** | 無（開發簽章，候選驗收中） | **`c1ecf3f`**（標籤 `web-20261123-1652`） | **`58e0de2`** | **可以**：候選包照 [REBUILD.md](REBUILD.md) 從標籤建，index.html 是 `7b899589…` |
+| `20261123-1652` | 無（開發簽章） | `c1ecf3f`（標籤 `web-20261123-1652`） | `58e0de2` | 可以：照當時的 REBUILD.md 從標籤建，index.html 是 `7b899589…` |
+| **`20261126-0626`** | **1**（2026-11-26 上傳，TestFlight 內部） | **`8cf6464`**（標籤 `web-20261126-0626`） | **`8cf6464`**（同一個標籤） | **可以**：照 [REBUILD.md](REBUILD.md) 從標籤建，index.html 是 `234487ab…` |
+| `20261127-1641` | 2（只封存，**沒有上傳**，沒有對外散佈） | `96fc4f3`（標籤 `web-20261127-1641`） | `96fc4f3`（同一個標籤） | 可以：照當時的 REBUILD.md 從標籤建，index.html 是 `a1abcf24…` |
+| **`20261128-1712`** | **3**（2026-11-28 上傳，TestFlight 內部） | **`c9c6839`**（標籤 `web-20261128-1712`） | **`c9c6839`**（同一個標籤） | **可以**：照 [REBUILD.md](REBUILD.md) 從標籤建，index.html 是 `6fcee49e…`；ipa SHA-256 `5d918aac…` |
+| **`20261130-0638`** | **4**（2026-11-30 上傳，TestFlight 內部） | **`1c5f4be`**（標籤 `web-20261130-0638`） | **`1c5f4be`**（同一個標籤） | **可以**：照 [REBUILD.md](REBUILD.md) 從標籤建，index.html 是 `e7be2945…`；ipa SHA-256 `9d85f987…`。4 個 data 檔用 CDN 版，見下面「建置 4 的 data 檔」 |
 
 - `4ca2ded` 是開發者本機的原生線提交，沒有推到公開倉庫。原生線的程式修正已經在 `2ca12e1`（20261121-0643）合進公開網頁，所以 0643 起不再依賴它。
 - 0643 以前的版本都沒有對外散佈，GPL 的原始碼提供義務還沒開始。缺口留在這裡記錄，不另外補。
+
+## 建置 4 的 data 檔（W42）
+
+建置 4 的包照 REBUILD.md「跟 CDN 不同的檔依 cdn-manifest 從 CDN 拿」，有 4 個 data 檔用的是 CDN 版，跟標籤 `web-20261130-0638` 裡的檔不同：
+| 檔 | 包裡（CDN 版）sha1 | 標籤裡的 sha1 |
+| --- | --- | --- |
+| data/docs/ai-levels.md | `96870f79` | `e7def34a` |
+| data/docs/blitz.md | `9d97e5bf` | `3f0f0650` |
+| data/fixes.json | `c7214561` | `2bc2de02` |
+| data/quiz-calib.json | `3f2f6d84` | `04e3889e` |
+
+這 4 個是資料檔，不是程式；建置 3 也是同樣情況。W42「公開倉庫與 CDN data 不一致」排在送 App Store 正式審查前補齊，讓標籤、CDN、安裝包三邊一致。
+
+## 0626 重建核對（TestFlight 建置 1）
+
+2026-11-27 iMac Claude 1 拿上傳的 `App.ipa` 和建包目錄，跟標籤 `web-20261126-0626` 的 `source/xiangqi-ios` 比：
+- `App.ipa`：SHA-256 `bf2677b16f17eec0142202ac08b60ae14590e35595c2c7b1ea86453da9d6f1da`；`CFBundleVersion` 1、`CFBundleShortVersionString` 1.0。
+- 包裡 `public/index.html` 的 SHA-256 `234487ab5c58c91544931db83cd30ff5084f221144b8b04b17503327acb454ca`（`XQ_BUILD="20261126-0626"`），跟建包目錄的 `www` 相同。
+- 原生部分（`ios/App/App`、`project.pbxproj`、`native/`、`patches/`、`capacitor.config.json`）跟標籤相同，只差兩處，都不是原始碼：
+  - `project.pbxproj` 的 `DEVELOPMENT_TEAM`：公開版刻意留空，建包時填開發者自己的 Team（見 REBUILD.md「簽章要自己填」）。
+  - `ios/App/App/capacitor.config.json`、`config.xml`：`npx cap sync` 產生，已列在 `ios/.gitignore`。
 
 ## 0643 重建核對
 

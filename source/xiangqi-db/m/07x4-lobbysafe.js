@@ -122,12 +122,13 @@ function lbsReport(p){if(!p||!p.id)return;const R=store.get("lbRep",{})||{},last
         chat.length?"對方最近的聊天：\n"+chat.join("\n"):"",also?"（檢舉的人同時封鎖了他）":""].filter(Boolean).join("\n");
       lbsMineAdd(rid,lbnShow(p),Date.now());   /* R05：「我的檢舉」只存畫面上顯示的名字（不合格的、兒童在看的都是稱號） */
       let ok=false;try{const info=await feedbackInfo();ok=await sendRecord(Object.assign({},info,{type:"🚩 檢舉",text,contact:"",rid}))}catch(err){ok=false;try{lbsMineSet(rid,"lost")}catch(e){}}   /* rid 不在 FEEDBACK_FORM.entries 裡，postForm 不會送出這一格，只拿來在 fbQueue 裡認出是哪一筆 */
-      const R3=store.get("lbRep",{})||{};R3[p.id]=Date.now();for(const k in R3)if(Date.now()-R3[k]>864e5)delete R3[k];store.set("lbRep",R3);
-      closeSheet();if(also)lbsBlock(p);setTimeout(()=>lbsReportDone(rid,ok),280)}})}   /* 開發者 11/11 選 ChatGPT UI-13、大廳規劃書案 01：表單送不回收件確認，所以只說「從手機送出」，不說「已收到」；沒網路時真的排在手機裡（fbQueue，開 App、恢復連線時補送） */
+      let st=ok?"sent":"q";try{if(!ok)st=lbsMineState(lbsMine().find(x=>x.rid===rid))}catch(e){}   /* W158①：回條照「我的檢舉」的實際狀態講；沒送出（lost）不記 30 分鐘防重複，讓他可以馬上再檢舉一次 */
+      if(st!=="lost"){const R3=store.get("lbRep",{})||{};R3[p.id]=Date.now();for(const k in R3)if(Date.now()-R3[k]>864e5)delete R3[k];store.set("lbRep",R3)}
+      closeSheet();if(also)lbsBlock(p);setTimeout(()=>lbsReportDone(rid,st),280)}})}   /* 開發者 11/11 選 ChatGPT UI-13、大廳規劃書案 01：表單送不回收件確認，所以只說「從手機送出」，不說「已收到」；沒網路時真的排在手機裡（fbQueue，開 App、恢復連線時補送） */
 /* 送出後的回條：給編號、說現在是排隊中還是已從手機送出 */
-function lbsReportDone(rid,ok){lbsCss();
+function lbsReportDone(rid,st){lbsCss();st=st===true?"sent":st==="sent"||st==="lost"?st:"q";   /* W158①：st＝sent／q／lost（舊呼叫傳 true／false 也接） */
   modal(`<div class="em">🚩</div><h2 style="margin-bottom:4px">檢舉編號</h2><div class="lbs-rid" style="font-size:24px;font-weight:900;margin:0 0 8px">${esc(rid)}</div>
-    <p style="text-align:left;line-height:1.75;font-size:14.5px;margin:6px 0">${ok?"✅ <b>已從手機送出</b>：手機已把檢舉送出去。":"📮 <b>排隊中</b>：現在送不出去，檢舉先存在這支手機，有網路會自動補送。"}開發者處理好以後，「🚩 我的檢舉」會標成「🛠 已處理」。</p>
+    <p style="text-align:left;line-height:1.75;font-size:14.5px;margin:6px 0">${st==="sent"?"✅ <b>已從手機送出</b>：手機已把檢舉送出去。開發者處理好以後，「🚩 我的檢舉」會標成「🛠 已處理」。":st==="lost"?"⚠ <b>沒送出</b>：這筆檢舉沒有送出去，也沒有排進待送清單，請再檢舉一次。":"📮 <b>還沒送出</b>：現在送不出去，檢舉先存在這支手機，連上網路會自動再試。送出後，「🚩 我的檢舉」會更新狀態。"}</p>
     <p class="muted" style="font-size:13px;margin:4px 0">如果要詢問進度，告訴開發者這個編號。對方不會知道是誰檢舉的。</p>`,[["知道了",null],["看我的檢舉",()=>lbsMineSheet(),true]])}
 
 /* ---------- 回饋 841：資料卡加按鈕（包一層 oppCard；07x3-rostermap.js 的名帖外觀也包在裡面） ---------- */
@@ -374,7 +375,7 @@ if(typeof Lobby==="function"){const f0=Lobby;Lobby=function(v){const was=window.
 function lbsParentOffPage(v){setTop("線上大廳",false);setTabs(true,"#/lobby");
   if(typeof fmKid==="function"&&fmKid()){   /* 評比第 4 輪 P20：兒童模式（07m5-family.js）——不跟陌生人互動，同桌對弈照常 */
     v.innerHTML=`<div class="pad"><div class="card" style="text-align:center;padding:26px 18px;margin-top:14px;line-height:1.8"><div style="font-size:44px">👧</div>
-      <h2 style="font-family:var(--serif);margin:6px 0 8px">兒童模式：線上大廳關著</h2><p style="margin:0 0 6px">兒童模式不跟陌生人互動：線上大廳、千秋盃、觀戰都不開，資料也不送出去。</p>
+      <h2 style="font-family:var(--serif);margin:6px 0 8px">兒童模式：線上大廳關著</h2><p style="margin:0 0 6px">兒童模式不跟陌生人互動：線上大廳、千秋盃、觀戰都不開，也不送使用資料（意見回饋只送文字，換手機要家長驗證）。</p>
       <p style="margin:0 0 6px">想跟家人朋友下棋，可以用<b>同桌對弈</b>（同一支手機兩個人輪流下）；挑戰電腦、石桌往事、殘局、棋譜都照常可以玩。</p>
       <p class="muted" style="font-size:13.5px;margin:0 0 14px">想打開，請家長到「設定房間的 🔒 系統・隱私・家長 → 👪 家長與護眼 → 👧 兒童模式」。</p>
       <button class="btn" id="lbpPvp">👥 同桌對弈</button><button class="btn ghost" id="lbpSet" style="margin-top:8px">⚙ 到設定</button><button class="btn ghost" id="lbpHome" style="margin-top:8px">回首頁</button></div></div>`;
@@ -394,7 +395,7 @@ function lbsIntro(again){lbsCss();try{store.set("lbIntro",+store.get("lbIntro",0
     <p>💬 <b>只能用快捷語</b>：大廳和對局裡不能打字，大家都只能用 App 內建的快捷語和表情。</p>
     <p>🙈 <b>不要給個資</b>：名字預設用系統給的「稱號」。不要把真名、學校、電話、住址、LINE、照片告訴任何人，也不要跟陌生人約到 App 外面。</p>
     <p>🚩 <b>不舒服就檢舉、封鎖</b>：點對方的名字，資料卡最下面有「🚩 檢舉」「🚫 封鎖」。對方不會知道是誰檢舉的；封鎖後他的邀請、表情、聊天都不會出現。下棋時不想下了，可以直接認輸離開。</p>
-    <p>👪 <b>家長可以關掉大廳</b>：「設定房間的 🔒 系統・隱私・家長 → 👪 家長與護眼」可以關閉線上大廳，或打開「👧 兒童模式」（不跟陌生人互動、資料不送出、提醒休息）。</p></div>
+    <p>👪 <b>家長可以關掉大廳</b>：「設定房間的 🔒 系統・隱私・家長 → 👪 家長與護眼」可以關閉線上大廳，或打開「👧 兒童模式」（不跟陌生人互動、不送使用資料、提醒休息）。</p></div>
     <p class="muted" style="font-size:12.5px;margin:4px 0 0">${again?"":"這張說明只會自動跳一次；"}之後可以在「設定房間的 🔒 系統・隱私・家長 → 🛡 大廳安全須知」再看。</p>`,[["我知道了",null]])}
 if(typeof Lobby==="function"){const f2=Lobby;Lobby=function(v){const r=f2.apply(this,arguments);
   try{if(!store.get("lbIntro",0)&&!window.XQ_SELFBANNED())setTimeout(()=>{try{if(/^#\/lobby/.test(location.hash)&&!store.get("lbIntro",0)&&!window.XQ_SELFBANNED())lbsIntro(false)}catch(e){}},700)}catch(e){}return r}}
@@ -493,7 +494,7 @@ if(typeof aboutLicSheet==="function"&&!aboutLicSheet.__xq){const lic0=aboutLicSh
 if(typeof xfSend==="function"&&!xfSend.__ask){const f0=xfSend;xfSend=function(){const en=typeof i18nLang==="function"&&i18nLang()==="en",a=arguments,self=this;
     return new Promise(res=>{modal(en?`<div class="em">🎒</div><h2>Create a transfer code?</h2><p data-noi18n style="text-align:left;line-height:1.7">Your whole save and game library will be encrypted with a 10-character transfer code and held on the online lobby server for <b>30 minutes</b>. Enter the code on the new phone within 30 minutes; the copy on the server is deleted as soon as the new phone receives it, or when you cancel the code. <b>The save on this phone stays here.</b></p>`
       :`<div class="em">🎒</div><h2>產生轉移碼？</h2><p style="text-align:left;line-height:1.7">會把這支手機的整份存檔和棋譜庫，用一組 10 碼的轉移碼加密，暫放在線上大廳的伺服器 <b>30 分鐘</b>。請在 30 分鐘內到新手機輸入；新手機收下、或你按「作廢這組碼」，伺服器上那一份就刪掉。<b>這支手機上的存檔照樣留著。</b></p>`,
-      [[en?"Create code":"產生轉移碼",()=>res(f0.apply(self,a))],[en?"Cancel":"取消",()=>res(null),true]])})};xfSend.__ask=1}
+      [[en?"Create code":"產生轉移碼",()=>{if(typeof xf4KidOff==="function"&&xf4KidOff()){if(typeof fmGate!=="function"){toast(typeof XF4_KIDMSG==="string"?XF4_KIDMSG:"兒童模式要先通過家長確認，才能產生轉移碼。");return res(null)}fmGate("兒童模式：轉移碼會把整份存檔加密後暫放到線上伺服器，請家長先答一題。",()=>{xf4PgOk();res(f0.apply(self,a))});return}res(f0.apply(self,a))}],[en?"Cancel":"取消",()=>res(null),true]])})};xfSend.__ask=1}   /* W158②：兒童模式（或家長關掉大廳）產生轉移碼要先過家長確認題（07m5 fmGate），答對才 xf4PgOk()，xf4Upload 沒有這個許可就不上傳 */
 /* 11/17 iMac I P2：驛路文牒整張圖照畫面縮放，文牒上的「隱私說明 ›」縮到約 6～8pt。07s4 不改（reps 管）：在文牒的標題列（.hq-h，不跟著縮放）補一顆正常大小的「🔒 隱私說明」（15px、44 高），點了一樣開 xqPrivSum */
 try{setInterval(()=>{try{if(!/^#\/settings/.test(location.hash||""))return;document.querySelectorAll(".hq-pn .hq-h").forEach(h=>{if(h.querySelector(".xq-hq-pv"))return;const b=document.createElement("button");b.type="button";b.className="xq-hq-pv";
     b.textContent=(typeof i18nLang==="function"&&i18nLang()==="en")?"🔒 Privacy":"🔒 隱私說明";b.style.cssText="margin-left:auto;min-height:44px;padding:0 12px;border:1.5px solid #8a2a18;border-radius:99px;background:rgba(255,248,236,.9);color:#8a2a18;font:800 15px/1.2 var(--serif,serif);cursor:pointer";
