@@ -22,7 +22,7 @@ const I18N_PN={K:"General",A:"Advisor",E:"Elephant",H:"Horse",R:"Chariot",C:"Can
 const I18N_NUM={"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
 const I18N_MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* 字典：鍵＝畫面上的繁中（不含前後圖示、全形驚嘆號問號等，那些 i18nText 會自己處理）；值＝英文 */
-const I18N_EN={
+const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have no items to lend, so losing costs nothing","借走 2 件寶物，7 天後寄回驛站":"Borrows 2 items; sent back to the inn in 7 days","被借走了（7 天後寄回驛站）":"borrowed (sent back to the inn in 7 days)","東西先借放在我這兒。":"I'll keep these items for now — you'll get them back.","你身上沒有寶物，什麼都沒借走":"You have no items; nothing was borrowed","看答案就算沒擋住，寇首會把東西借走。確定？":"Viewing the answer counts as not holding them off, and the leader will borrow your items. Sure?","被借走、被扣著的東西一定回得來：親手贖回，或時間到了自動歸還。修為永遠不會被扣。":"Borrowed or held items always come back: win them back yourself, or they return automatically in time. Your XP is never taken.","借放在":"Lent to",   /* W51（11/28）攔路棋客的「押」改成「借」：沒有真錢、一定歸還（App Store 年齡分級問卷「模擬賭博」答沒有） */
   /* 11/17 iMac H P3-10、J P1-1：灰色悔棋的說明（跟 I18N_KEY 的 undo.cpuNo 同一句）、開發者才看得到的講解說明、一般玩家連不到電腦時的訊息 */
   "挑戰電腦不能悔棋（要比真實力）；擂台、石桌往事的對局可以悔棋":"No undo against the computer (it's a true test of strength); arena and Stone Table Tales games allow undo",
   "還沒有可以悔的棋：走過一步以後才能悔棋":"Nothing to undo yet: you can undo after you've made a move",
@@ -517,7 +517,7 @@ const I18N_EN={
   "過場鼓聲":"Transition drums","進園子、上擂台、千秋穿梭時，敲一段那個朝代戰場上的鼓和鑼":"Plays that dynasty's battlefield drums and gongs when entering the garden or the arena, or time-traveling","背景音樂":"Background music","關":"Off","開":"On",
   "男聲":"Male voice","女聲":"Female voice","慢":"Slow","快":"Fast","語音報「吃」「將軍」":"Voice calls for captures and checks","吃子喊「吃！」、將軍喊「將軍！」；點一下可以試聽；可調語速":"Calls \"Capture!\" on captures and \"Check!\" on checks; tap to preview; speed adjustable",
   "語速":"Speed","將軍特效":"Check effect","被將軍或將對方軍時，棋盤上蓋「將軍！」字樣":"Stamps \"Check!\" on the board when either side gives check","吃子特效":"Capture effect","吃子時被吃的那格蓋一個水墨「吃」字":"Stamps an ink capture mark on the captured square",
-  "這個瀏覽器不支援語音辨識":"this browser doesn't support speech recognition","開局名稱動畫":"Opening name animation","走出中炮、仙人指路、屏風馬…時，棋盤上展開卷軸寫出開局名":"When you play Central Cannon, Pawn Opening, Screen Horses and so on, a scroll unrolls on the board with the opening's name",
+  "這個瀏覽器不支援語音辨識":"this browser doesn't support speech recognition","麥克風或語音辨識沒有被允許，可以直接點棋盤下棋；要用聲控，請到裝置設定裡允許":"Microphone or speech recognition isn't allowed. You can tap the board to move; to use voice, allow it in your device settings","語音辨識要連網，現在連不上；可以直接點棋盤下棋":"Speech recognition needs the internet and can't connect right now. You can tap the board to move","沒聽到聲音，再按一次 🎤":"Didn't hear anything. Tap 🎤 to try again","找不到可以用的麥克風，可以直接點棋盤下棋":"No microphone is available. You can tap the board to move","語音辨識沒成功，可以直接點棋盤下棋":"Speech recognition didn't work. You can tap the board to move","無法開始聲控，可以直接點棋盤下棋":"Couldn't start voice input. You can tap the board to move","沒聽到棋步，已取消聲控":"No move heard, voice input cancelled","已取消聲控，可以直接點棋盤下棋":"Voice input cancelled. You can tap the board to move","開局名稱動畫":"Opening name animation","走出中炮、仙人指路、屏風馬…時，棋盤上展開卷軸寫出開局名":"When you play Central Cannon, Pawn Opening, Screen Horses and so on, a scroll unrolls on the board with the opening's name",
   "測試背景音樂":"Test background music","重置":"Reset","小帥回到預設位置了":"Xiao Shuai is back in the default position","小人出來了！點它會表演":"The buddy is out! Tap it to see a trick","會匿名記錄卡住的地方":"Will anonymously record where you get stuck",
   "不再記錄卡住的地方":"No longer recording where you get stuck","跟電腦下完會匿名送出對局評分":"Game scores will be sent anonymously after games against the computer","不再送出對局評分":"No longer sending game scores","會匿名送出學習進度":"Will send learning progress anonymously",
   "不再送出學習進度":"No longer sending learning progress","已打開：每天最多送一次匿名健康摘要（卡頓與錯誤統計）":"On: sends an anonymous health summary at most once a day (stutter and error stats)","已關閉：還沒送出的也一起丟掉":"Off: anything not yet sent is discarded too",
@@ -989,6 +989,8 @@ const I18N_AGUARD=[];   /* 11/17 第 20 輪 D N4：剩下的四個（回星槎�
 const I18N_XSD_PC={帥:"General",將:"General",仕:"Advisor",士:"Advisor",相:"Elephant",象:"Elephant",俥:"Chariot",車:"Chariot",傌:"Horse",馬:"Horse",炮:"Cannon",包:"Cannon",兵:"Soldier",卒:"Soldier"};   /* 暗棋動態句的棋子名（字典裡的棋子名是 WXF 記譜字母，不適合整句） */
 const i18nXsdPc=(c,p)=>(c?(c==="紅"?"Red ":"Black "):"")+(I18N_XSD_PC[p]||p);
 const I18N_PAT=[
+  [/^借走 (.+)——(.+)就還；7 天後寄回驛站$/,(m,T)=>{const a=T(m[1]),b=T(m[2]);return a==null||b==null?null:"Borrows "+a+" — "+b+"; sent back to the inn in 7 days"}],   /* W51：攔路棋客輸了借走的東西 */
+  [/^(.+?)借走了(.+)$/,(m,T)=>{const a=T(m[1]),b=T(m[2].trim());return a==null||b==null?null:a+" has borrowed "+b}],   /* W51：珍品冊「誰借走了什麼」 */
   [/^再 (\d+) 分升「(.+?)」・(\d+) 勝 (\d+) 負 (\d+) 和$/,(m,T)=>{const r=T(m[2]);return r==null?null:m[1]+" pts to "+r+" · "+m[3]+"W "+m[4]+"L "+m[5]+"D"}],   /* 11/17 測試員 D Z5：晉級等級卡那一行整句翻（分段翻時段位名後面多一個引號） */
   [/^(常遇到|少遇到|很難得遇到)・遇過 (\d+)／(\d+)$/,m=>({"常遇到":"Often met","少遇到":"Seldom met","很難得遇到":"Very rarely met"})[m[1]]+" · met "+m[2]+"/"+m[3]],   /* 11/17 測試員 D Y13：羈絆冊的稀有度說明 */
   [/^\+(\d+) 修為（今日第一次練習 \+(\d+)）$/,m=>"+"+m[1]+" XP (first practice today +"+m[2]+")"],   /* 11/17 測試員 D Y5：練習完成的修為小籤 */
@@ -1054,6 +1056,7 @@ const I18N_PAT=[
   [/^要不要去(.+?)挑個剛好的對手，再來一盤？$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Want to find a well-matched opponent at the "+r+" and play again?"}],
   [/^這盤有點可惜。要不要去(.+?)練功房，挑剛好的級數再戰？$/,(m,T)=>{const r=T(m[1]);return r==null?null:"So close. Want to pick the right level in the "+r+" Practice room and try again?"}],
   [/^用\s*(\d+)\s*張悔棋符，退回你的上一步？（現在有\s*(\d+)\s*張）$/,m=>"Use "+m[1]+" undo token to take back your last move? (You have "+m[2]+")"],
+  [/^(\d+) 步之內(將死|困斃)對方(：走到對方沒有棋可走)?（對方每步都會用最頑強的應法）$/,m=>(m[2]==="困斃"?"Stalemate the opponent within "+m[1]+" moves: leave them no legal move (in xiangqi this wins)":"Checkmate the opponent within "+m[1]+" moves")+" (the opponent always plays the most stubborn defense)"],   /* W160：一盞茶多步題的題目說明（07c cjTask），困斃題不再寫成將死 */
   [/^免費悔棋：退回你的上一步？（(?:這個難度不限次數|這盤還有\s*(\d+)\s*次)）$/,m=>"Free undo: take back your last move? ("+(m[1]?m[1]+" left this game":"unlimited at this difficulty")+")"],
   [/^([紅黑])方\s*([帥將仕士相象傌馬俥車炮砲兵卒])$/,m=>(m[1]==="紅"?"Red ":"Black ")+I18N_PN[I18N_PL[m[2]]]],
   [/^選了([紅黑])([帥將仕士相象傌馬俥車炮砲兵卒])$/,m=>"Selected "+(m[1]==="紅"?"Red ":"Black ")+I18N_PN[I18N_PL[m[2]]]],
