@@ -276,6 +276,7 @@ const CLASSIFIED = new Set([
   "test-w232-pano-variant-1128.js",   /* 11/28 W232 iPad 橫向開首頁再轉直向，長卷變回白天：07hmp hmpWvOf 補上真正的季節／夜景變體；vm 跑真函式＋改壞驗證 */
   "test-w233-actions-fit-1129.js",   /* 11/29 W233 11 吋 iPad 橫向 3D 同桌右欄「新局」擠成兩行：橫排時主按鈕圓圈 30→24px；解析 m.css 媒體查詢實算寬度 */
   "test-w242-kid-bell-1129.js",   /* 11/29 W242 P0（Apple 1.2、5.1）兒童模式送回饋、檢舉、刪除請求不再連線：net.js connect 先問 window.XQ_NETOFF（07m5 fmNetOff）；假 MQTT＋vm 跑真 net.js、改壞驗證 */
+  "test-w55-voice-deny-1130.js",   /* 11/30 W55（iMac P-7）聲控走棋權限被拒、沒網路等錯誤：提示說清楚可以直接點棋盤、不丟錯誤碼、不重試，英文字典有翻譯；vm 跑真 voiceMove＋改壞驗證 */
   "test-w197-study-wide-1129.js",   /* 11/29 W197 書齋 iPad 橫向：亮格 12 格中央都開器物（修為、秘境棋友熱區和標籤讓開格子中央，入口都還在）；讀螢幕清單和「還有幾件沒看」照橫式那份、轉向會重排、夜裡沒有油盞；vm 跑真 07z4／07w6＋改壞驗證 */
   "test-w257-wheel-maphint-1129.js",   /* 11/29 W257 開發者 iPhone 回報車輪戰寫「南京到北京有多遠」：park3d 室內（opt.indoor）一開始就當地圖看過，三種提示、朱印、載地名都不跑；vm 跑真的 mhTick、室外對照組、改壞驗證 */
   "test-w149-siege-refit-1130.js",   /* 11/30 W149（P0）星門圍城俯視選子後下方資訊多一行、3D 框變矮，park3d 最慢約 2 秒才重算，期間落點錯一格：框的父層一變就讓下一格跑版面檢查並喚醒繪製 */
