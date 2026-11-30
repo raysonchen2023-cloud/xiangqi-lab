@@ -477,7 +477,8 @@ function swiftDeep() {
        一律算危險字；畫面檔只准重試鈕那一處 addTarget(self, action: #selector(retryTapped), for: .touchUpInside) */
     addTarget: { [SC]: 1 }, action: { [SC]: 1 }, selector: { [SC]: 1 },
   };
-  const PIN2 = { "override func capacitorDidLoad()": "109a18ee92e3ce44" };
+  /* W112 第十四輪審查：showCover 的 addTarget／action／selector 名額可以改成 addTarget(self.view, action: .init("g" + "oBack"))，按重試就回到沒驗證的頁面——本體也鎖雜湊（字串內容也算） */
+  const PIN2 = { "override func capacitorDidLoad()": "109a18ee92e3ce44", [SC]: "9d6cbd79a2806796" };
   const tally = (c) => { const m = {}; for (const k of c.matchAll(DW)) m[k[1]] = (m[k[1]] || 0) + 1; return m };
   const bad = [];
   for (const x of swiftDeep()) {
