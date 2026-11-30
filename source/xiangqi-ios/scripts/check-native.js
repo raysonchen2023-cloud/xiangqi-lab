@@ -555,13 +555,14 @@ function swiftDeep() {
 }
 /* W112 #312 第十五輪審查（Windows Claude 1，新代理人）：最近四輪的繞法都是把「准 N 次」的名額挪去同一份檔的別處用
    （texts 的 load、showCover 的 addTarget、case error 的 XQLoopbackServer.Outcome…）。名額只數次數先天擋不住挪位置，
-   所以兩份畫面檔整份鎖雜湊：去掉註解、字串保留、每行去頭尾空白、空行不算，其他改一個字都要在計分規則 PR 裡一起更新這個值。
+   所以兩份畫面檔的程式碼整份鎖雜湊：去掉註解、字串內容清空（內插 \(…) 裡的程式仍算）、每行去頭尾空白、空行不算，程式碼改一個字都要在計分規則 PR 裡一起更新這個值。
+   字串內容不鎖在這裡：既有測試會改畫面文字；影響載入的字串已經由 loadVerifiedPage、unloadPage、rememberLanguage、capacitorDidLoad、showCover 的本體鎖（連字串）和危險字清單管
    上面那些逐條檢查照留，用來說清楚改壞的是哪一種 */
 {
-  const VC_PIN = "b4c13fbca13a1168", VCF = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"];
+  const VC_PIN = "cb635c47ebbc98d4", VCF = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"];
   const vcNorm = (c) => c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n");
-  const vcBad = VCF.filter((f) => { const x = swiftDeep().find((y) => y.f === f); return !x || x.link || sha(vcNorm(x.c)).slice(0, 16) !== VC_PIN });
-  check(vcBad.length === 0, "兩份畫面檔整份跟鎖住的一樣（註解、縮排不算；W112 第十五輪：名額挪不動）" + (vcBad.length ? "：" + vcBad.join("、") + "。如果是刻意改畫面檔，要在計分規則 PR 裡一起更新 VC_PIN" : ""));
+  const vcBad = VCF.filter((f) => { const x = swiftDeep().find((y) => y.f === f); if (!x || x.link) return true; const n0 = bad.length, c = swiftCode(rd(path.join(HERE, f)), path.basename(f)); bad.length = n0; return sha(vcNorm(c)).slice(0, 16) !== VC_PIN });
+  check(vcBad.length === 0, "兩份畫面檔的程式碼整份跟鎖住的一樣（註解、縮排、字串內容不算；W112 第十五輪：名額挪不動）" + (vcBad.length ? "：" + vcBad.join("、") + "。如果是刻意改畫面檔，要在計分規則 PR 裡一起更新 VC_PIN" : ""));
 }
 /* W112 #312 第三輪複審（iMac Claude 2 另開的新代理人找到）：再補正規式擋不完，改成白名單——
    ① 用 tuple 宣告同名屬性 private let (xqPad, XQLoopbackServer) = (…)，上面「只准宣告一次」那條認不出；
