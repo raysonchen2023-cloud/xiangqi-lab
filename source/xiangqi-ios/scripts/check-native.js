@@ -410,10 +410,44 @@ function swiftDeep() {
    ① for outcome in [壞值] { self.handle(outcome) }、② [壞值].forEach { outcome in self.handle(outcome) }（迴圈、閉包參數遮蔽 outcome）、
    ③ 畫面自己宣告 func establish，再用 unsafeBitCast(0) 當 .verified；另外 main 原本就有的 ④ phase  =  .running 加 let go = loadVerifiedPage; go()，不經過 handle 就載入。
    改成：runCheck 整段逐字（空白統一）寫死；handle 整段鎖雜湊（改 handle 就要一起改這裡，走計分規則 PR）；畫面檔不准自己宣告驗證函式、不准不安全轉型；
-   loadVerifiedPage、loadWebView 只准直接呼叫、不准當成值，loadVerifiedPage() 只在 handle 裡呼叫一次
-   **範圍照實寫（#312 第八輪，hspass 照推薦收斂）**：這支擋的是工單 W112 點名的「不經過驗證就把 .verified 交給 handle」以及上面列的幾種寫法；
-   同一個後果「不驗證就載入網頁」還有 main 既有、這支沒擋的寫法：別的函式呼叫 super.viewDidLoad()、webView?.load 的參數換名字、
-   evaluateJavaScript 改 location.href、別的 Swift 檔呼叫 loadWebView()——這幾條併進 W263（改白名單或語法樹），不在這支宣稱的範圍內 */
+   loadVerifiedPage、loadWebView 只准直接呼叫、不准當成值，loadVerifiedPage() 只在 handle 裡呼叫一次 */
+/* W112 #312 第八輪審查（Windows Claude 1 代審，新代理人；開發者選「這支一起修」）：同一個後果「不驗證就載入網頁」還有 4 種一行寫法躲得過，
+   swiftc 實測過（迷你模型實跑＋iOS SDK 型別檢查＋macOS WKWebView 實跑）：
+   ① 別的函式呼叫 super.viewDidLoad()（Capacitor 的 viewDidLoad 就是 super＋loadWebView）；② webView?.load(r) 參數不叫 req；
+   ③ evaluateJavaScript("location.href=…") 叫 WebView 自己導覽到 47821；④ 別的 Swift 檔（例如 SceneDelegate）轉型後呼叫 loadWebView()（它是 public final）。
+   改成「整個 Swift 範圍計次＋位置白名單」（swiftDeep：去掉註解、字串保留）：
+   - super.viewDidLoad 全部 0 次；
+   - loadWebView 只准在兩份畫面檔的 loadVerifiedPage 本體各 1 次，loadHTMLString 只准在 unloadPage 本體各 1 次，
+     evaluateJavaScript 只准在 rememberLanguage 本體各 1 次，其他 Swift 一律 0 次；三個本體都鎖雜湊（JS 字串改了也算）；
+   - 其他會載入網頁、執行 JS 的 API（callAsyncJavaScript、WKUserScript、addUserScript、loadSimulatedRequest、loadFileRequest、loadFileURL、loadData、setServerBasePath）全部 0 次；
+   - 「load(」扣掉 func load( 宣告以後，只准是 XQTodayStore.load(at:)（桌面小工具讀資料，不是網頁） */
+{
+  const VCF = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"];
+  const deep = swiftDeep(), bad = [], cnt = (c, re) => (c.match(re) || []).length;
+  const ALLOW = [
+    { nm: "super.viewDidLoad", re: /\bsuper\s*\.\s*viewDidLoad\b/g, sig: null },
+    { nm: "loadWebView", re: /\bloadWebView\b/g, sig: "private func loadVerifiedPage()" },
+    { nm: "loadHTMLString", re: /\bloadHTMLString\b/g, sig: "private func unloadPage()" },
+    { nm: "evaluateJavaScript", re: /\bevaluateJavaScript\b/g, sig: "private func rememberLanguage()" },
+    { nm: "其他載入／JS API", re: /\b(callAsyncJavaScript|WKUserScript|addUserScript|loadSimulatedRequest|loadFileRequest|loadFileURL|loadData|setServerBasePath)\b/g, sig: null },
+  ];
+  for (const x of deep) {
+    const vc = VCF.includes(x.f);
+    for (const a of ALLOW) {
+      const all = cnt(x.c, a.re), want = vc && a.sig ? 1 : 0;
+      if (all !== want) { bad.push(x.f + "：" + a.nm + " " + all + " 次（要 " + want + "）"); continue }
+      if (want) { const b = body(x.c, a.sig); if (b == null || count(x.c, a.sig) !== 1 || cnt(b, a.re) !== 1) bad.push(x.f + "：" + a.nm + " 不在 " + a.sig.replace("private func ", "") + " 裡") }
+    }
+    const calls = cnt(x.c, /(?<![A-Za-z0-9_])load\s*\(/g) - cnt(x.c, /\bfunc\s+load\s*\(/g), store = cnt(x.c, /\bXQTodayStore\s*\.\s*load\s*\(\s*at\s*:/g);
+    if (calls !== store) bad.push(x.f + "：load( 呼叫 " + calls + " 次，只准 XQTodayStore.load(at:)（" + store + " 次）");
+  }
+  for (const f of VCF) if (!deep.some((x) => x.f === f)) bad.push(f + " 找不到");
+  /* 三個本體鎖雜湊：改了要在計分規則 PR 裡一起更新（JS 字串裡塞 location 也算改） */
+  const BODY_PINS = { "private func loadVerifiedPage()": "a08fa4798b854480", "private func unloadPage()": "5ea4c0d91269d913", "private func rememberLanguage()": "7b93da3c155f6a12" };
+  const bpin = (sig) => { const b = body(vcCode, sig); return b == null ? null : sha(b.replace(/\s+/g, "")).slice(0, 16) };
+  for (const [sig, h] of Object.entries(BODY_PINS)) if (count(vcCode, sig) !== 1 || bpin(sig) !== h) bad.push(sig.replace("private func ", "") + " 本體跟鎖住的不一樣");
+  check(bad.length === 0, "網頁只從 loadVerifiedPage 載入：super.viewDidLoad、loadWebView、load(、loadHTMLString、evaluateJavaScript 照位置白名單（W112 第八輪）" + (bad.length ? "：" + bad.slice(0, 4).join("、") : ""));
+}
 {
   const n = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
   const RC_PIN = "if checking { return } checking = true XQLoopbackServer.shared.establish { [weak self] outcome in guard let self = self else { return } self.checking = false self.handle(outcome) }";
