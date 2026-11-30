@@ -612,6 +612,22 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
     if (/^\.(?:build|swiftpm)$/.test(e.name)) continue; if (e.isSymbolicLink()) { bad.push(rel + "：CapApp-SPM 不准放符號連結"); continue }
     if (e.isDirectory() && !/\.xcframework$/i.test(e.name)) { spmWalk(q); continue } if (SPM_CODE.test(e.name) && !SPM_OK.includes(rel)) bad.push(rel + "：CapApp-SPM 只准 Package.swift 和 CapApp-SPM.swift 兩份程式檔") } };
   spmWalk(path.join(HERE, "ios", "App", "CapApp-SPM"));
+  /* 第五輪審查：pbxproj 的群組 path 可以把「白名單檔名」的檔指到 ../../../src、build、node_modules，上面的掃描全看不到。
+     所以群組不准帶 path（只准 App、XQTodayWidget 這兩個資料夾名）、sourceTree 只准 <group>；projectDirPath 要空、不准同步資料夾群組；
+     先拿掉註解再看，isa、path、name、sourceTree 的鍵不准加引號（加了別處的正規式會看漏） */
+  { const pf = path.join(HERE, "ios", "App", "App.xcodeproj", "project.pbxproj"), raw = fs.existsSync(pf) ? rd(pf) : "", pt = raw.replace(/\/\*[\s\S]*?\*\//g, " ");
+    if (!/^\/\/ !\$\*UTF8\*\$!/.test(raw)) bad.push("project.pbxproj 不是 Xcode 的文字格式");
+    if (/"(?:isa|path|name|sourceTree|lastKnownFileType|explicitFileType|fileRef|children|projectDirPath)"\s*=/.test(pt) || /\bisa\s*=(?!\s*\w+\s*;)/.test(pt)) bad.push("project.pbxproj 的鍵不准加引號、isa 只准單純的名字");
+    if (/\bPBXFileSystem\w*/.test(pt)) bad.push("project.pbxproj 不准用同步資料夾群組");
+    const dp = pt.match(/\bprojectDirPath\s*=\s*([^;]*);/g) || []; if (dp.length !== 1 || !/=\s*""\s*;/.test(dp[0])) bad.push("project.pbxproj 的 projectDirPath 要空");
+    const grp = pt.match(/\{[^{}]*\bisa\s*=\s*(?:PBXGroup|PBXVariantGroup|XCVersionGroup)\s*;[^{}]*\}/g) || [], nG = (pt.match(/\bisa\s*=\s*(?:PBXGroup|PBXVariantGroup|XCVersionGroup)\s*;/g) || []).length;
+    if (!grp.length || grp.length !== nG) bad.push("project.pbxproj 的群組看不懂");
+    for (const g of grp) { const gp = [...g.matchAll(/\bpath\s*=\s*("?)([^";]*)\1\s*;/g)].map((m) => m[2].trim()), st = [...g.matchAll(/\bsourceTree\s*=\s*("?)([^";]*)\1\s*;/g)].map((m) => m[2].trim());
+      if (gp.length > 1 || (gp.length && !["App", "XQTodayWidget"].includes(gp[0]))) bad.push("project.pbxproj 的群組不准有這個路徑（" + gp.join("、").slice(0, 60) + "）");
+      if (st.length !== 1 || st[0] !== "<group>") bad.push("project.pbxproj 的群組 sourceTree 只准 <group>") }
+    for (const r of pt.match(/\{[^{}]*\bisa\s*=\s*PBXFileReference\s*;[^{}]*\}/g) || []) if (/\.swift\b|sourcecode\.swift/i.test(r)) { const fp = (r.match(/\bpath\s*=\s*("?)([^";]*)\1\s*;/) || [])[2] || "", st = (r.match(/\bsourceTree\s*=\s*("?)([^";]*)\1\s*;/) || [])[2] || "";
+      if (!/^\w+\.swift$/.test(fp.trim()) || st.trim() !== "<group>") bad.push("project.pbxproj 的 Swift 檔只准單純檔名、sourceTree <group>（" + fp.slice(0, 50) + "）") }
+  }
   check(bad.length === 0, "外掛、小工具不連網：import 白名單、沒有連網型別、字串裡沒有網址、不讀遠端內容（W113）" + (bad.length ? "：" + bad.slice(0, 4).join("、") : ""));
 }
 /* W112 #312 第十五輪審查（Windows Claude 1，新代理人）：最近四輪的繞法都是把「准 N 次」的名額挪去同一份檔的別處用
