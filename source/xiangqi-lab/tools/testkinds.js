@@ -30,7 +30,7 @@ const CLASSIFIED = new Set([
   "test-quiz-dedup-1128.js",   /* 11/28 W207 棋力測驗：題庫重複題載入時去掉（實際 quiz.json 去 4 題，q60／q80 只留一題）；首頁入口說明改成「約 8～20 題」，跟自適應的結束條件一致 */
   "test-jh-maze-again-hint-1128.js",   /* 11/28 W195 迷宮「再走一次」開的新一趟第一次提示免費（07z9m-maze jhMzNew 明寫 hintUsed:false；照畫面的 Object.assign 重播，改回原本 3 項紅） */
   "test-w33-native-nodev-1128.js",   /* 11/28 W33（App Store 2.3.1）：原生 App 打不開開發者模式——存檔寫成 devMode 也一樣（vm 實跑 DEVMODE／DEVUNLOCK／DEVTOOLS，網頁版對照組）；設定頁開關只在網頁離線版、#/fbadmin 原生回首頁、devMode 只在登入回呼設 true */
-  "test-jh-maze-again-state-1128.js",   /* 11/28 W225 迷宮「再走一次」不帶上一趟的機關狀態（jhMzNew 明寫 flare、mir、mudIn、dropN、gateN、caughtBy、hintOn 初值）；通用守門：07z9m-*.js 寫進 S 的欄位都要有初值或寫明另有地方重設 */   /* 11/28 W195 迷宮「再走一次」開的新一趟第一次提示免費（07z9m-maze jhMzNew 明寫 hintUsed:false；照畫面的 Object.assign 重播，改回原本 3 項紅） */
+  "test-jh-maze-again-state-1128.js",   /* 11/28 W225 迷宮「再走一次」不帶上一趟的機關狀態（jhMzNew 明寫 flare、mir、mudIn、dropN、gateN、caughtBy、hintOn 初值）；通用守門：07z9m-*.js 寫進 S 的欄位都要有初值或寫明另有地方重設 */
   "test-bhx-pad-turn-1128.js",   /* 11/28 黑洞序局：「輪到你」標籤照搖桿上緣擺、不壓 ▲（Android 12 P0-3D bhx-back）；英文十字鍵用字（落子＝Move、三句提示） */
   "test-w131b-hub-fill.js",   /* 11/26 W131b iPad 直向：對戰、學習大廳的朝代殘影（.cy）算可以裁，大廳照樣填滿寬度、不留模糊底 */
   "test-w107-hall-l1610.js",   /* 11/25 W107-L 第 5 批：江湖會館十派門內頁（07z9b／07z9l／07z9c／07z9m）iPad 橫向橫式圖：十派條目與量好的點、jhHallUse 整套換與還原、迷宮入口位置（行為 3、原始碼 1） */
