@@ -401,7 +401,8 @@ function swiftDeep() {
   if (SWIFT_DEEP) return SWIFT_DEEP;
   const out = [];
   const walk = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name), rel = path.relative(HERE, q).split(path.sep).join("/");
-    if (e.isSymbolicLink()) { if (/\.swift$/i.test(e.name)) out.push({ f: rel, c: "", link: true }); continue }
+    if (e.isSymbolicLink()) { let dir = false; try { dir = fs.statSync(q).isDirectory() } catch (x) { dir = true }   /* W113 第六輪：資料夾（或斷掉）的連結原本默默略過，裡面的 Swift 就看不到，也記成違規 */
+      if (/\.swift$/i.test(e.name) || (dir && !/^(node_modules|Pods|build|DerivedData|\.build)$/.test(e.name))) out.push({ f: rel, c: "", link: true }); continue }
     if (e.isDirectory()) { if (!/^(node_modules|Pods|build|DerivedData|\.build)$/.test(e.name)) walk(q) } else if (/\.swift$/i.test(e.name)) out.push({ f: rel, c: swiftCode(rd(q), rel, true) }) } };
   walk(path.join(HERE, "ios")); walk(path.join(HERE, "native"));
   return (SWIFT_DEEP = out);
@@ -612,21 +613,26 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
     if (/^\.(?:build|swiftpm)$/.test(e.name)) continue; if (e.isSymbolicLink()) { bad.push(rel + "：CapApp-SPM 不准放符號連結"); continue }
     if (e.isDirectory() && !/\.xcframework$/i.test(e.name)) { spmWalk(q); continue } if (SPM_CODE.test(e.name) && !SPM_OK.includes(rel)) bad.push(rel + "：CapApp-SPM 只准 Package.swift 和 CapApp-SPM.swift 兩份程式檔") } };
   spmWalk(path.join(HERE, "ios", "App", "CapApp-SPM"));
-  /* 第五輪審查：pbxproj 的群組 path 可以把「白名單檔名」的檔指到 ../../../src、build、node_modules，上面的掃描全看不到。
-     所以群組不准帶 path（只准 App、XQTodayWidget 這兩個資料夾名）、sourceTree 只准 <group>；projectDirPath 要空、不准同步資料夾群組；
-     先拿掉註解再看，isa、path、name、sourceTree 的鍵不准加引號（加了別處的正規式會看漏） */
-  { const pf = path.join(HERE, "ios", "App", "App.xcodeproj", "project.pbxproj"), raw = fs.existsSync(pf) ? rd(pf) : "", pt = raw.replace(/\/\*[\s\S]*?\*\//g, " ");
-    if (!/^\/\/ !\$\*UTF8\*\$!/.test(raw)) bad.push("project.pbxproj 不是 Xcode 的文字格式");
-    if (/"(?:isa|path|name|sourceTree|lastKnownFileType|explicitFileType|fileRef|children|projectDirPath)"\s*=/.test(pt) || /\bisa\s*=(?!\s*\w+\s*;)/.test(pt)) bad.push("project.pbxproj 的鍵不准加引號、isa 只准單純的名字");
-    if (/\bPBXFileSystem\w*/.test(pt)) bad.push("project.pbxproj 不准用同步資料夾群組");
-    const dp = pt.match(/\bprojectDirPath\s*=\s*([^;]*);/g) || []; if (dp.length !== 1 || !/=\s*""\s*;/.test(dp[0])) bad.push("project.pbxproj 的 projectDirPath 要空");
-    const grp = pt.match(/\{[^{}]*\bisa\s*=\s*(?:PBXGroup|PBXVariantGroup|XCVersionGroup)\s*;[^{}]*\}/g) || [], nG = (pt.match(/\bisa\s*=\s*(?:PBXGroup|PBXVariantGroup|XCVersionGroup)\s*;/g) || []).length;
-    if (!grp.length || grp.length !== nG) bad.push("project.pbxproj 的群組看不懂");
-    for (const g of grp) { const gp = [...g.matchAll(/\bpath\s*=\s*("?)([^";]*)\1\s*;/g)].map((m) => m[2].trim()), st = [...g.matchAll(/\bsourceTree\s*=\s*("?)([^";]*)\1\s*;/g)].map((m) => m[2].trim());
-      if (gp.length > 1 || (gp.length && !["App", "XQTodayWidget"].includes(gp[0]))) bad.push("project.pbxproj 的群組不准有這個路徑（" + gp.join("、").slice(0, 60) + "）");
-      if (st.length !== 1 || st[0] !== "<group>") bad.push("project.pbxproj 的群組 sourceTree 只准 <group>") }
-    for (const r of pt.match(/\{[^{}]*\bisa\s*=\s*PBXFileReference\s*;[^{}]*\}/g) || []) if (/\.swift\b|sourcecode\.swift/i.test(r)) { const fp = (r.match(/\bpath\s*=\s*("?)([^";]*)\1\s*;/) || [])[2] || "", st = (r.match(/\bsourceTree\s*=\s*("?)([^";]*)\1\s*;/) || [])[2] || "";
-      if (!/^\w+\.swift$/.test(fp.trim()) || st.trim() !== "<group>") bad.push("project.pbxproj 的 Swift 檔只准單純檔名、sourceTree <group>（" + fp.slice(0, 50) + "）") }
+  /* 第五、六輪審查：pbxproj 的群組 path 可以把「白名單檔名」的檔指到 ../../../src、build、node_modules，上面的掃描全看不到；用正規式讀，名字放一個 } 又騙得過。
+     改用 pbxParse 讀成物件：群組只准不帶 path、或 path 是 App／XQTodayWidget，sourceTree 只准 <group>；projectDirPath 要空、不准同步資料夾群組；
+     Sources 建置階段的每一個檔（Swift 或不是）都要是已知檔名、單純檔名、實際落在 ios/App/App 或 ios/App/XQTodayWidget；沒進 Sources 但看起來是 Swift 的參照也一樣查 */
+  { const pf = path.join(HERE, "ios", "App", "App.xcodeproj", "project.pbxproj"); let P = null; try { P = pbxParse(rd(pf)) } catch (e) { bad.push("project.pbxproj 看不懂：" + e.message) }
+    if (P) {
+      const SRC_OK = ["AppDelegate.swift", "SceneDelegate.swift", "XQBridgeViewController.swift", "XQLoopbackServer.swift", "XQSpeechPlugin.swift", "XQGameCenterPlugin.swift", "XQWidgetDataPlugin.swift", "XQTodayWidget.swift"];
+      const O = P.objects || {}, GRP = ["PBXGroup", "PBXVariantGroup", "XCVersionGroup"], up = {}, str = (v) => typeof v === "string" ? v : "";
+      for (const [id, o] of Object.entries(O)) if (o && Array.isArray(o.children)) for (const c of o.children) { if (c in up) bad.push("project.pbxproj 的 " + c + " 掛在兩個群組底下"); up[c] = id }
+      const proj = O[str(P.rootObject)] || {}; if (proj.isa !== "PBXProject" || str(proj.projectDirPath) !== "" || str(proj.projectRoot) !== "") bad.push("project.pbxproj 的 projectDirPath、projectRoot 要空");
+      for (const [id, o] of Object.entries(O)) { if (!o || typeof o.isa !== "string") { bad.push("project.pbxproj 有沒有 isa 的物件 " + id); continue }
+        if (/^PBXFileSystem/.test(o.isa)) bad.push("project.pbxproj 不准用同步資料夾群組");
+        if (GRP.includes(o.isa)) { if (str(o.sourceTree) !== "<group>") bad.push("project.pbxproj 的群組 sourceTree 只准 <group>（" + id + "）"); if ("path" in o && !["App", "XQTodayWidget"].includes(o.path)) bad.push("project.pbxproj 的群組不准有這個路徑（" + str(o.path).slice(0, 50) + "）") } }
+      const dirOf = (id) => { const seg = []; let g = up[id], n = 0; while (g && n++ < 50) { const o = O[g] || {}; if ("path" in o) seg.unshift(str(o.path)); g = up[g] } return g ? "?" : seg.join("/") };
+      const okFile = (id, why) => { const o = O[id]; if (!o || o.isa !== "PBXFileReference") { bad.push("project.pbxproj " + why + "的檔不是一般檔案參照（" + id + "）"); return }
+        const fp = str(o.path), d = dirOf(id); if (!SRC_OK.includes(fp) || str(o.sourceTree) !== "<group>" || ("name" in o && o.name !== fp) || "explicitFileType" in o || o.lastKnownFileType !== "sourcecode.swift" || !["App", "XQTodayWidget"].includes(d) || !(id in up))
+          bad.push("project.pbxproj " + why + "只准已知的 Swift 檔、放在 App 或 XQTodayWidget（" + d + "/" + fp.slice(0, 50) + "）"); };
+      for (const o of Object.values(O)) if (o && o.isa === "PBXSourcesBuildPhase") { if (!Array.isArray(o.files)) { bad.push("project.pbxproj 的 Sources 看不懂"); continue }
+        for (const bf of o.files) { const b = O[bf]; if (!b || b.isa !== "PBXBuildFile" || typeof b.fileRef !== "string" || "productRef" in b) { bad.push("project.pbxproj 的 Sources 有看不懂的項目（" + bf + "）"); continue } okFile(b.fileRef, "Sources ") } }
+      for (const [id, o] of Object.entries(O)) if (o && o.isa === "PBXFileReference" && (/\.swift$/i.test(str(o.path)) || /\.swift$/i.test(str(o.name)) || /swift/i.test(str(o.lastKnownFileType) + str(o.explicitFileType)))) okFile(id, "Swift 參照 ");
+    }
   }
   check(bad.length === 0, "外掛、小工具不連網：import 白名單、沒有連網型別、字串裡沒有網址、不讀遠端內容（W113）" + (bad.length ? "：" + bad.slice(0, 4).join("、") : ""));
 }
