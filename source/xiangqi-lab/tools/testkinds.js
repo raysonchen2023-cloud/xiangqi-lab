@@ -128,6 +128,7 @@ const CLASSIFIED = new Set([
   "test-jh-feixiang-1122.js",   /* 11/22 W48-S8 飛相門「築堤擺陣形」（擺陣，193 第 5 節）：三級子數與步數、出題局面合法且同一天固定、最少步數由模組 IDA* 與測試另寫的雙向 BFS 兩套對得上、走法不吃子帥不動、提示最近的子、每天一次修為（行為 6、原始碼 1） */
   "test-jh-xianren-1122.js",   /* 11/22 W48-S7 仙人指路門「探路猜陣勢」（推測，193 第 4 節）：課程第 7～16 課主線合法且布局分類跟黑方第一步動的子一致、三級選項組成、同一天固定、答錯指出第一個分岔、提示最特別的一步、每天一次修為與探路紀錄（行為 5、原始碼 1） */
   "test-check-3d-1122.js",   /* 11/22 W67 封測 P0-3D 真實觸控檢查 xiangqi-android/scripts/check-3d.js 的判斷規則（九個情境、挑候選與安全區、黑洞只試正解、起點點在棋子身上、黑洞背面十字鍵、鏡頭停穩、座標換算、只看棋譜、WebView 位置、用法錯誤結束碼 2；流程盤點第 4、6 項：已知問題要在 .github/p0-known.json 且沒過期、合法落點被蓋住就不算過、同桌紅黑先驗上緣落點；行為 13） */
+  "test-check-3d-eye-1130.js",   /* 11/30 W264 P0-3D check-3d 每個情境開局前把護眼／休息提醒計時歸零（EYE_RESET、eyeResetOk）：vm 載入真的 07m5-family.js，過門檻不歸零會跳護眼卡、歸零後不跳（含關掉重開接著算、卡已跳出、60 分鐘休息卡）；改壞版本反測會紅；〔混合〕1 項看 run() 開局前呼叫順序 */
   "test-android-roadmap.js",   /* 11/13 第 14 輪 F3 Android 路線圖＋可重現驗證包：verify-all.js、xiangqi-android 骨架檢查、F-Droid 草稿、make-www（行為 8、混合 1）；11/13 骨架檢查 native.swclient（行為 +1） */
   "test-fdroid-evidence.js",   /* 11/13 第 13 輪 F2 F-Droid 可建置證據：pikafish-verify.js、release-verify.js（行為 8、原始碼 1） */
   "test-daily.js",   /* 11/13 第 13 輪 F1 每日同題＋無雷分享（m/07dq-daily.js；行為 11、原始碼 2）；第 14 輪 X4 題庫改版名冊＋邊界（行為 +13） */
