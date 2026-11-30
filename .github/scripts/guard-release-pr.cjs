@@ -13,6 +13,8 @@
 //        data/banlist.json＝停權名單，公開倉庫沒有正本，放行但標「要逐行看」
 //     F. 刪除 data/ 的檔：放行，但標「會影響 P0-IMG（安裝包素材），要確認」
 //     其他一律擋：source/ 的程式、.github/、releases/、README、對不到來源的根目錄檔與 data 檔——這些要走功能 PR
+//     G. （W116，2026-11-30）根目錄跟 src 同名、這個 PR **沒改到**的檔，也要跟 src 一樣：1525、0528 兩次發布只重組 index.html，
+//        src 的 local.js、net.js、park3d.js、privacy.html、zh.js 改了，根目錄沒跟上，舊版照樣上線（#174 才補）。上面 B 只管 PR 改到的檔，管不到「忘了複製」
 // 用法：node .github/scripts/guard-release-pr.cjs [比較基準，預設 origin/main] [--manifest <cdn-manifest.json>]
 // 結束代碼：0＝每個檔都對得到來源；1＝有對不到的；2＝用法或環境錯誤；3＝改到 data／engine 卻抓不到 CDN 清單（缺驗）
 "use strict";
@@ -44,6 +46,14 @@ function judgeOne(c, ctx) {
 }
 function judge(changes, ctx) { return changes.map((c) => ({ ...c, ...judgeOne(c, ctx) })) }
 
+/* G（W116）：src 每個檔，根目錄有同名檔、這個 PR 沒改到、又不是發布產物（sw.js 會蓋版號）→ 要跟 src 逐字相同，不然就是忘了複製。
+   PR 改到的由 judgeOne 的 B 判；根目錄沒有的（src 專用）不管。ctx.srcList、ctx.rootHas 一定要有：少了就丟錯（回 2），不當成沒事 */
+function staleRoot(changes, ctx) {
+  if (typeof ctx.srcList !== "function" || typeof ctx.rootHas !== "function") throw new Error("ctx 少了 srcList／rootHas，沒辦法檢查根目錄有沒有跟上 src");
+  const touched = new Set(changes.map((c) => c.path));
+  return ctx.srcList().filter((f) => !f.includes("/") && !touched.has(f) && !PRODUCTS.some((r) => r.test(f)) && ctx.rootHas(f) && !ctx.srcSame(f)).sort();
+}
+
 /* preload.json 每一筆 [網址, 大小, 雜湊前 8 碼, …]：倉庫有那個檔就比大小與 SHA-1 前 8 碼；只在 CDN 就比大小與 CDN 的 SHA-1 前 12 碼開頭 8 碼。回傳對不上的網址 */
 function preloadMismatch(pre, info, manifest) {
   const bad = [];
@@ -71,14 +81,18 @@ async function runReleaseGuard({ base = "origin/main", git, getManifest, makeCtx
   const needCdn = changes.some((c) => /^(data|engine)\//.test(c.path) && c.status !== "D");
   const manifest = needCdn ? await getManifest() : null;
   if (needCdn && !manifest) { log("△ 抓不到 CDN 的 cdn-manifest.json：這個發布 PR 改到 data／engine，沒辦法核對（缺驗）"); return 3 }
-  const R = judge(changes, makeCtx(manifest || {})), bad = R.filter((x) => !x.ok);
+  const ctx = makeCtx(manifest || {}), R = judge(changes, ctx), bad = R.filter((x) => !x.ok);
+  let stale;
+  try { stale = staleRoot(changes, ctx) } catch (e) { log("✘ " + e.message); return 2 }
   log(`發布 PR 改到 ${R.length} 個檔（比較基準 ${base}）：`);
   for (const x of R) log(`  ${x.ok ? "✔" : "✘"} ${x.status} ${x.path}｜${x.why}`);
+  for (const f of stale) log(`  ✘ 沒改 ${f}｜根目錄這份跟 source/xiangqi-lab/src/${f} 不一樣，發布 PR 沒有從 src 複製過來（W116）`);
   log(bad.length ? `✘ ${bad.length} 個檔對不到來源：發布 PR 只能放發布產物與對得到來源的網站檔` : "✔ 每個改到的檔都對得到來源");
-  return bad.length ? 1 : 0;
+  log(stale.length ? `✘ ${stale.length} 個根目錄檔沒跟上 src：發布時要把 source/xiangqi-lab/src 的同名檔複製到根目錄` : "✔ 根目錄跟 src 同名的檔都跟上了");
+  return bad.length || stale.length ? 1 : 0;
 }
 
-module.exports = { PRODUCTS, judgeOne, judge, parseNameStatus, preloadMismatch, runReleaseGuard };
+module.exports = { PRODUCTS, judgeOne, judge, staleRoot, parseNameStatus, preloadMismatch, runReleaseGuard };
 if (require.main !== module) return;
 
 const args = process.argv.slice(2), mi = args.indexOf("--manifest");
@@ -98,6 +112,8 @@ const makeCtx = (manifest) => ({
   manifest,
   srcHas: (f) => exists("source/xiangqi-lab/src/" + f),
   srcSame: (f) => exists(f) && read(f).equals(read("source/xiangqi-lab/src/" + f)),
+  srcList: () => fs.readdirSync("source/xiangqi-lab/src", { withFileTypes: true }).filter((d) => d.isFile()).map((d) => d.name),
+  rootHas: (f) => exists(f) && fs.statSync(f).isFile(),
   artHas: (r) => exists("source/xiangqi-db/art/" + r),
   artSame: (r) => exists("data/" + r) && read("data/" + r).equals(read("source/xiangqi-db/art/" + r)),
   info,
