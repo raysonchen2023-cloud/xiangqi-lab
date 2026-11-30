@@ -940,5 +940,164 @@
   "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
   "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = \"setServerBasePath\"",
   "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112DeclVerify",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "    private func removeCover() {",
+  "replace": "    private func verifyNow() {}\n\n    private func removeCover() {",
+  "expect": "畫面檔沒有自己宣告"
+ },
+ {
+  "name": "w112Handle",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; let xqH = handle; _ = xqH",
+  "expect": "handle 只由 runCheck"
+ },
+ {
+  "name": "w112LoadWebViewSpace",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; loadWebView ()",
+  "expect": "loadWebView 的呼叫（括號前"
+ },
+ {
+  "name": "w112PhaseRunning",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; phase  =  .running",
+  "expect": "phase 設成 .running"
+ },
+ {
+  "name": "w112LoadVerifiedBody",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "Date.distantPast",
+  "replace": "Date()",
+  "expect": "網頁只從 loadVerifiedPage 載入"
+ },
+ {
+  "name": "w112CapBody",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "[\"XQGameCenterPlugin\", \"XQWidgetDataPlugin\"]",
+  "replace": "[\"XQGameCenterPlugin\", \"XQWidgetDataPlugin\", \"XQOther\"]",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單"
+ },
+ {
+  "name": "w112Typealias",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\ntypealias XQO = XQLoopbackServer.Outcome",
+  "expect": "typealias 不准指到 XQLoopbackServer"
+ },
+ {
+  "name": "w112OutcomeElsewhere",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\nlet xqO: XQLoopbackServer.Outcome? = nil",
+  "expect": "XQLoopbackServer.Outcome 只出現在兩份畫面檔"
+ },
+ {
+  "name": "w112AtUnderscore",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\n@_silgen_name(\"xq\") func xq()",
+  "expect": "Swift 不准用 @_ 開頭"
+ },
+ {
+  "name": "w112CustomEq",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\nstruct XQE {}\nfunc == (a: XQE, b: XQE) -> Bool { true }",
+  "expect": "原生程式沒有自訂 =="
+ },
+ {
+  "name": "w112Memcpy",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\nfunc xqM(_ a: UnsafeMutableRawPointer, _ b: UnsafeRawPointer) { memcpy(a, b, 1) }",
+  "expect": "原生程式沒有 memcpy"
+ },
+ {
+  "name": "w112NameDecl",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\nlet XQLoopbackServer = 1",
+  "expect": "XQLoopbackServer 只由 XQLoopbackServer.swift"
+ },
+ {
+  "name": "w112NameForm",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\nlet xqT: Any = XQLoopbackServer.self",
+  "expect": "XQLoopbackServer 這個字只出現在已知的寫法"
+ },
+ {
+  "name": "w112RawInit",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\nstruct XQR { init(rawValue: Int) {} }",
+  "expect": "Outcome 是鎖住的四種"
+ },
+ {
+  "name": "w112ExtHeader",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\nextension XQLoopbackServer.Outcome: CustomStringConvertible { var description: String { \"\" } }",
+  "expect": "verifyNow 真的去問 whoami"
+ },
+ {
+  "name": "w112ExtMember",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\nextension XQLoopbackServer { final class XQFlag {} }",
+  "expect": "verifyNow 真的去問 whoami"
+ },
+ {
+  "name": "w112PbxSourceRoot",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "path = XQSpeechPlugin.swift; sourceTree = \"<group>\"",
+  "replace": "path = XQSpeechPlugin.swift; sourceTree = SOURCE_ROOT",
+  "expect": "pbxproj 裡的 Swift 檔參照"
  }
 ]
