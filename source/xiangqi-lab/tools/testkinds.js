@@ -15,6 +15,7 @@ const DIR = __dirname;
 const SKIP = new Set(["test-home-focus.js", "testkinds.js"]);
 /* 11/12 已逐項分類（開發者稽核 story/102_評比灌水誠實稽核.md 第 3 項） */
 const CLASSIFIED = new Set([
+  "test-w135-hold-fell-1130.js",   /* 11/30 W135 ① 古戰場守城局結算照史實：襄陽、虎牢、壽州、揚州城最後沒守住不說「城守住了」（07g-battle battleFell／battleHoldOutro，真 battles2.json）〔混合〕2 項、〔原始碼〕1 項 */
   "test-w209-about-sizes-1130.js",   /* 11/30 W209「關於」預載容量跟實際不符：05-settings.js 的 XQ_SIZES 原始碼要是佔位、fill-sizes.js 用真的 preload.json 填 pre＝每筆加總、填過再填報錯〔原始碼〕1 項、〔混合〕1 項 */
   "test-mate-retry-king-1130.js",   /* 11/30 開發者實機：星門圍城輸了馬上「再打一次」帥不見——park3d mateFx 換盤就還原帥、不藏（CAPKEY）〔原始碼〕1 項、〔混合〕1 項 */
   "test-w25-boss-hit-sound-1130.js",   /* 11/30 W25 太虛星尊三招打到棋盤有音效：bossfx3d 在隕星落地、虛空鎖、星河震那一下叫 api.snd，07bhf 接到 07bh bhHitSnd 合成重擊聲〔原始碼〕1 項、〔混合〕2 項 */

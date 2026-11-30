@@ -355,11 +355,16 @@ function battleFight(k,i,c){BATTLE_PLAN_OK[k+":"+i]=1;if(battleMode(c)==="puzzle
 /* 打下旗艦戰役：歷史小卡 */
 function battleHistHTML(c){const F=c&&c.flag;if(!F)return"";return`<div class="em">📜</div><h2>歷史上其實是這樣</h2><p style="line-height:1.85;text-align:left">${esc(F.hist)}</p>${F.src?`<p class="muted" style="font-size:12px;text-align:left">出處：${esc(F.src)}</p>`:""}`}
 /* 守城：星槎小關的 relay 自由段（敵軍先動；走滿 N 步、不被將死、仕相不能丟） */
+/* W135 ①（外部審核：襄陽、虎牢、壽州、揚州寫城破或出降，結算卻統一顯示「城守住了！」）：史實上城最後沒守住的守城戰，結算照實說。
+   資料可以在卡上寫 fell:1（data/canju/battles*.json 走發布）；資料還沒補之前先認這四場的 id */
+const BT_FELL=new Set(["weijin_21","nanbei_11","wudai_25","yuan_17"]);
+const battleFell=c=>!!(c&&(c.fell||BT_FELL.has(c.id)));
+function battleHoldOutro(c,wall){return wall&&battleFell(c)?`${c.name}・這一局你撐住了！史實上這座城最後還是沒守住。${c.lesson}。`:`${c.name}・${wall?"城守住了":"撐住了"}！${c.lesson}。`}
 function battleHold(v,k,i,c,B){const H=battleHoldCfg(B,c),cards=B.eras[k];if(!H){v.innerHTML='<div class="pad"><div class="card muted">這一場的守城局面還在準備。</div></div>';return}
   const kt=battleKeepTxt(H.keep),dn=diffNow(),wall=!(c.play&&c.play.nm);let res=null;
   const G={name:c.name,intro:`${c.trick}：${c.line}`,skill:`${c.lesson}——${wall?"守城":c.play.nm}：先護住帥，仕、相連在一起，不讓敵軍找到破口`,pass:`敵軍先動。撐過 ${H.n} 步：不被將死，${kt}一顆都不能丟`,star3:"一次就撐過、不用提示",rules:{maxMistakes3:0,maxMistakes2:1},
     steps:[{t:"relay",say:H.say||"",start:{fen:H.fen,turn:H.turn||"b"},human:"r",segs:[{who:"you",name:"你",n:H.n,keep:H.keep||[],opp:{ai:H.ai},hint:`${(c.play&&c.play.say)||"守住城牆"}：撐過 ${H.n} 步，${kt}不能丟（被將死也不行）。`,fail:(wall?"城牆破了。":"陣腳亂了。")+"先護住帥，再把仕、相連在一起，再守一次。"}]}],
-    outro:`${c.name}・${wall?"城守住了":"撐住了"}！${c.lesson}。`};
+    outro:battleHoldOutro(c,wall)};
   jLevel(v,{id:"bt:"+k+":"+battleKey(k,c.id)+":"+dn,name:c.name},{G,rk:"jRunB",icon:"⚔",back:"#/battle",title:`${eraLabel(k)}・${c.name}・${battleHoldNm(c)}`,
     done:(stars,R)=>{res=battleMark(k,i,"hold:"+c.play.pos,{hint:!!(R&&R.hint)});return stars},
     line:()=>res?`⚔ 已攻下 ${res.n}／${res.all}${res.h?"（用過提示，空心旗）":""}${res.full?"・🏅 "+battleTitleOf(k):""}`:"",
