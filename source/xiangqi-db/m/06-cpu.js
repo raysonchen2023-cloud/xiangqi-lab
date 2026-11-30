@@ -13,6 +13,7 @@ function vcMatch(alts,board,legal){const C=window.XQCore;if(!C)return[];const ca
   return[...hits.values()]}
 const vcOK=()=>!!(window.SpeechRecognition||window.webkitSpeechRecognition);let VC_REC=null,VC_END=null;const vcCancel=()=>{const f=VC_END;VC_REC=null;VC_END=null;if(f)f()};
 // ctx()：回傳 {board,legal,play(f,t)}，或 {why:"還沒輪到你"}
+const VC_MSG={deny:"麥克風或語音辨識沒有被允許，可以直接點棋盤下棋；要用聲控，請到裝置設定裡允許",net:"語音辨識要連網，現在連不上；可以直接點棋盤下棋",quiet:"沒聽到聲音，再按一次 🎤",mic:"找不到可以用的麥克風，可以直接點棋盤下棋",fail:"語音辨識沒成功，可以直接點棋盤下棋",start:"無法開始聲控，可以直接點棋盤下棋"};
 function voiceMove(ctx){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast("這個瀏覽器不支援語音辨識（iPhone 請用 Safari 或主畫面 App，並在設定開啟 Siri 與聽寫）");
   const c0=ctx();if(!c0||c0.why)return toast(c0&&c0.why||"現在不能走棋");
   if(VC_REC){vcCancel();return}   // 意見回饋 202：聆聽中再按一次 🎤 就取消
@@ -27,9 +28,12 @@ function voiceMove(ctx){const R=window.SpeechRecognition||window.webkitSpeechRec
     if(hit.length===1){vibrate(15);toast("🎤 "+hit[0].cn);c.play(hit[0].f,hit[0].t)}
     else if(hit.length>1)modal(`<div class="em">🎤</div><h2>是哪一步？</h2><p class="muted">聽到「${esc(alts[0]||"")}」</p>`,hit.slice(0,4).map(h=>[h.cn,()=>c.play(h.f,h.t)]).concat([["取消",null,true]]));
     else toast(`聽到「${alts[0]||""}」，找不到這一步，再說一次`)};
-  r.onerror=e=>{if(VC_REC!==r)return end();end();if(e.error==="not-allowed"||e.error==="service-not-allowed")toast("要允許使用麥克風才能聲控走棋");else if(e.error==="no-speech")toast("沒聽到聲音，再按一次 🎤");else if(e.error!=="aborted")toast("語音辨識失敗："+e.error)};
+  /* W55（iMac P-7，11/30）：權限被拒、沒網路時，提示要說清楚「可以直接點棋盤下棋」和怎麼打開，不丟原始錯誤碼（network 之類）；英文在 07i18n I18N_EN。
+     聲控本來就是按一次聽一次，出錯就收起提示、不重試，觸控落子不受影響 */
+  r.onerror=e=>{if(VC_REC!==r)return end();end();const k=e&&e.error;
+    if(k==="not-allowed"||k==="service-not-allowed")toast(VC_MSG.deny);else if(k==="network")toast(VC_MSG.net);else if(k==="no-speech")toast(VC_MSG.quiet);else if(k==="audio-capture")toast(VC_MSG.mic);else if(k!=="aborted")toast(VC_MSG.fail)};
   r.onend=()=>{if(!got)end()};
-  try{r.start();vibrate(8)}catch(e){end();toast("無法開始錄音")}}
+  try{r.start();vibrate(8)}catch(e){end();toast(VC_MSG.start)}}
 const vcOn=()=>store.get("voiceMove",true);
 // 公園 3D 棋盤（意見回饋 212）：第一人稱坐在公園石桌前下棋，小帥坐在對面長椅上；右上角 🌳 切換，選擇會記住
 // 我的小帥造型（棋子、朝代、官階）：線上大廳會廣播，對手在公園 3D 棋盤上看到的就是你的小帥

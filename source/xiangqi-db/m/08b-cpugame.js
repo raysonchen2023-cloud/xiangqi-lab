@@ -102,7 +102,7 @@ function CpuGame(v,practicePage,mode){
       `<div class="bagg">
         <div class="bagt"><div class="bag-ic">💡</div><div class="bag-nm">提示棋</div><div class="bag-n">${hn}<small>顆</small></div><div class="bag-d">指出關鍵的那顆子</div>
           <button class="btn" id="bgH">使用</button><div class="bag-w">${esc(why(hn,myTurn,"輪到你才能用"))}</div></div>
-        <div class="bagt"><div class="bag-ic">↶</div><div class="bag-nm">悔棋符</div><div class="bag-n">${fr<0?"不限":un}<small>${fr<0?"":"張"}</small></div><div class="bag-d">${fr?"這盤有免費悔棋（航行難度）":"退回你的上一步"}</div>
+        <div class="bagt"><div class="bag-ic">↶</div><div class="bag-nm">悔棋符</div><div class="bag-n">${fr<0?"不限":un}<small>${fr<0?"":"張"}</small></div><div class="bag-d">${fr?(typeof sfzUndoNote==="function"&&sfzUndoNote(st))||"這盤有免費悔棋（航行難度）":"退回你的上一步"}</div>
           <button class="btn" id="bgU">使用</button><div class="bag-w">${esc(why(un,mine,"你還沒走棋"))}</div></div></div>
       <p class="muted" style="font-size:12.5px;margin:10px 0 0">💡 用過提示棋或悔棋的那盤不算進我的棋力（輸贏照常算）。線上對戰、挑戰電腦（晉級賽、練功房）不能用寶物。</p>`;   /* 意見回饋 609：不寫掉落規則 */
       const bh=b.querySelector("#bgH"),bu=b.querySelector("#bgU");

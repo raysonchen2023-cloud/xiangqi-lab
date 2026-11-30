@@ -105,14 +105,14 @@ function Openings(v){
         mid[k]++;const mb=midBy[name]||(midBy[name]={g:0,o:0,b:0});mb[k]++}}
     const pct=(a,n)=>n?Math.round(a*100/n):0,avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
     const tbl=(sd,title)=>{const rows=Object.entries(T[sd]).sort((a,b)=>b[1].n-a[1].n);if(!rows.length)return"";const tot=rows.reduce((s,[,r])=>s+r.n,0);
-      return`<div class="sec-t">${title}<small>${tot} 盤</small></div><div class="card op-card">`+rows.map(([nm,r])=>{const a=avg(r.acc),mb=midBy[nm],mn=mb?mb.g+mb.o+mb.b:0;
+      return`<div class="sec-t" data-kj2k="${sd==="r"?"red":"blk"}">${title}<small>${tot} 盤</small></div><div class="card op-card">`+rows.map(([nm,r])=>{const a=avg(r.acc),mb=midBy[nm],mn=mb?mb.g+mb.o+mb.b:0;
         return`<div class="op-row"><div class="op-h"><b>${esc(nm)}</b><span class="muted">${r.n} 盤・${pct(r.n,tot)}%</span></div>
           <div class="op-bar"><i style="width:${pct(r.n,tot)}%"></i></div>
           <div class="op-m"><span><b class="w">${r.w}</b> 勝 <b class="l">${r.l}</b> 負 <b>${r.d}</b> 和</span>${a!=null?`<span>開局準確度 <b style="color:${gradeFor(a)[2]}">${a}</b></span>`:""}${mn?`<span>中局正招 ${pct(mb.g,mn)}%</span>`:""}</div></div>`}).join("")+"</div>"};
     const mn=mid.g+mid.o+mid.b,fav=Object.entries(T.r).sort((a,b)=>b[1].n-a[1].n)[0];
     box.innerHTML=(fav?`<div class="card" style="line-height:1.7">你執紅最常下 <b>${esc(fav[0])}</b>（${fav[1].n} 盤）。${Object.keys(T.r).length<=1&&fav[1].n>=5?"可以試試其他開局，例如飛相局或仙人指路，讓對手比較難準備。":""}</div>`:"")+
       tbl("r","執紅：我的開局")+tbl("b","執黑：我怎麼應")+
-      `<div class="sec-t">中局的著法<small>${mn} 步</small></div><div class="card">`+(mn?
+      `<div class="sec-t" data-kj2k="mid">中局的著法<small>${mn} 步</small></div><div class="card">`+(mn?
       `<div class="op-stack"><i class="g" style="width:${pct(mid.g,mn)}%"></i><i class="o" style="width:${pct(mid.o,mn)}%"></i><i class="b" style="width:${pct(mid.b,mn)}%"></i></div>
        <div class="op-leg"><span><i class="g"></i>正招（妙著、正著）${pct(mid.g,mn)}%</span><span><i class="o"></i>次好（穩著、緩著）${pct(mid.o,mn)}%</span><span><i class="b"></i>失誤（失著、敗著）${pct(mid.b,mn)}%</span></div>
        <p class="muted" style="margin:8px 0 0;line-height:1.6">中局＝第 11 回合以後、還沒進入殘局的部分。${pct(mid.b,mn)>=15?"失誤偏多，可以到「🔁 錯棋重練」把下錯的步再練一次。":pct(mid.g,mn)>=60?"大部分都跟 Pikafish 的首選一樣，很穩！":""}</p>`
@@ -138,25 +138,34 @@ async function recommendGames(box,T,mid,midBy){const avg=a=>a.length?a.reduce((x
   let tg;if(focus==="open")tg=rows.filter(x=>x.r.acc.length&&OPEN_KW[base(x.n)]).sort((a,b)=>avg(a.r.acc)-avg(b.r.acc))[0];
   else{const g=x=>{const m=midBy[x.n];return m&&m.g+m.o+m.b>=5?m.g/(m.g+m.o+m.b):1};tg=rows.filter(x=>OPEN_KW[base(x.n)]).sort((a,b)=>g(a)-g(b)||b.r.n-a.r.n)[0]}
   if(!tg)tg=rows.filter(x=>OPEN_KW[base(x.n)]).sort((a,b)=>b.r.n-a.r.n)[0]||{n:"中炮",sd:"r",r:{n:0,acc:[]}};
-  const kw=OPEN_KW[base(tg.n)],vsRed=tg.sd==="b"&&(tg.n.match(/（對(.*)）$/)||[])[1],kw2=vsRed&&OPEN_KW[vsRed]?OPEN_KW[vsRed]:[],win=tg.sd==="r"?"紅勝":"黑勝";
-  const seen=store.get("recShown",[]),pick=[];
-  for(const c of["xuyinchuan","gmgames"]){if(pick.length>=3)break;let d;try{d=await api("/db/items?c="+c)}catch(e){continue}
+  const seen=store.get("recShown",[]),pick=[],books={};
+  const pickFrom=async(tg)=>{const kw=OPEN_KW[base(tg.n)]||[base(tg.n)],vsRed=tg.sd==="b"&&(tg.n.match(/（對(.*)）$/)||[])[1],kw2=vsRed&&OPEN_KW[vsRed]?OPEN_KW[vsRed]:[],win=tg.sd==="r"?"紅勝":"黑勝";
+  for(const c of["xuyinchuan","gmgames"]){if(pick.length>=3)break;let d=books[c];if(d===undefined){try{d=books[c]=await api("/db/items?c="+c)}catch(e){d=books[c]=null}}if(!d||!Array.isArray(d.items))continue;
     // 開局名稱像「中炮过河车…对屏风马…」：紅方開局看「对」前面那段的開頭，黑方應法看「对」後面那段（避免「仙人指路转左中炮」被當成中炮）
     const parts=it=>{const nm=String(it.open||"").replace(/^[A-E]\d\d\s*/,""),i=nm.indexOf("对");return i<0?[nm,""]:[nm.slice(0,i),nm.slice(i+1)]};
     const fit=(it,ks,sd)=>{const[rp,bp]=parts(it);return ks.every(k=>sd==="r"?rp.startsWith(k):bp.includes(k))};
     const ok=it=>it.open&&fit(it,kw,tg.sd)&&it.result===win&&!seen.includes(c+"/"+it.id)&&!pick.some(p=>p.it.id===it.id);
     let L=d.items.filter(it=>ok(it)&&fit(it,kw2,"r"));if(L.length<3-pick.length)L=L.concat(d.items.filter(it=>ok(it)&&!L.includes(it)));
     for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}
-    for(const it of L.slice(0,3-pick.length))pick.push({c,it})}
-  if(!pick.length||!box.isConnected)return;
+    for(const it of L.slice(0,3-pick.length))pick.push({c,it})}};
+  await pickFrom(tg);
+  /* W251（開發者 11/29 iPhone 回報「正在挑推薦的大師對局」之後沒下文）：原本挑不到就直接 return，推薦那塊永遠不出現，07z3 的手卷只會一直跳提示。
+     有些開局在大師棋庫裡對不上（例如玩家的「巡河炮」在棋庫叫「中炮巡河炮…」），挑不到就退回大師最常下的中炮（紅方），說明裡寫出原因 */
+  let miss="";if(!pick.length&&!(base(tg.n)==="中炮"&&tg.sd==="r")){miss=tg.n;tg={n:"中炮",sd:"r",r:{n:0,acc:[]}};await pickFrom(tg)}
+  if(!box.isConnected)return;
+  /* 兩個大師棋庫都讀不到（多半是第一次要下載、沒有網路）：照樣放一塊說明，手卷點了才有東西看，不會一直「正在挑」 */
+  if(!pick.length){const el=document.createElement("div");
+    el.innerHTML=`<div class="sec-t" data-kj2k="scr">推薦練習<small>還沒準備好</small></div><div class="card"><p style="margin:0;line-height:1.7">大師對局的棋庫還沒準備好（可能還在下載，或是沒有連上網路）。過一會兒再打開這頁，就會挑 3 盤給你。</p></div>`;
+    box.insertBefore(el,box.querySelector(".sec-t")||null);return}
   store.set("recShown",pick.map(p=>p.c+"/"+p.it.id).concat(seen).slice(0,60));
   const side=tg.sd==="r"?"紅方":"黑方",look=focus==="open"?"重點看<b>前 10 回合</b>怎麼出子、佔位。":"重點看<b>第 11 回合以後</b>怎麼找攻擊點、怎麼兌子。";
   const why=mode==="none"?`還沒有足夠評過等的對局可以判斷你的強弱（下完幾盤、Pikafish 評完等就會改成針對你的弱點推薦）。先看大師下最常見的 <b>中炮</b>，${look}`
     :mode==="ok"?`你的${hasO?`開局準確度 <b>${Math.round(oa)}</b>`:""}${hasO&&hasM?"、":""}${hasM?`中局正招 <b>${mg}%</b>`:""}都不錯 👍 再加強相對弱的${focus==="open"?"開局":"中局"}：下面 3 盤是大師下 <b>${esc(tg.n)}</b>、${side}贏的對局，${look}`
     :focus==="open"?`你的開局準確度平均 <b>${Math.round(oa)}</b>（低於 ${OPEN_MIN}），其中 <b>${esc(tg.n)}</b> 最弱。下面 3 盤是大師下這個開局、${tg.sd==="r"?"紅方":"黑方"}贏的對局，重點看<b>前 10 回合</b>怎麼出子、佔位。`
     :`你的中局正招只有 <b>${mg}%</b>（低於 ${MID_MIN}%），<b>${esc(tg.n)}</b> 進入中局後最容易失誤。下面 3 盤是大師下這個開局、${tg.sd==="r"?"紅方":"黑方"}贏的對局，重點看<b>第 11 回合以後</b>怎麼找攻擊點、怎麼兌子。`;
+  const why2=miss?`你最需要加強的 <b>${esc(miss)}</b> 在大師棋庫裡找不到合適的對局，先看大師最常下的 <b>中炮</b>、紅方贏的 3 盤，${look}`:why;
   const el=document.createElement("div");
-  el.innerHTML=`<div class="sec-t">推薦練習<small>${mode==="none"?"入門":mode==="ok"?"保持手感":focus==="open"?"加強開局":"加強中局"}</small></div><div class="card"><p style="margin:0 0 8px;line-height:1.7">${why}</p>
+  el.innerHTML=`<div class="sec-t" data-kj2k="scr">推薦練習<small>${mode==="none"?"入門":mode==="ok"?"保持手感":focus==="open"?"加強開局":"加強中局"}</small></div><div class="card"><p style="margin:0 0 8px;line-height:1.7">${why2}</p>
     <div class="st-list">${pick.map(({c,it})=>`<button class="st-g" data-c="${c}" data-id="${esc(it.id)}"><span class="dot w">${tg.sd==="r"?"紅":"黑"}</span><span class="tx"><b>${esc(oppTw(it.red||""))} 對 ${esc(oppTw(it.black||""))}</b><span>${esc(String(it.year||""))}・${esc(String(it.open||"").replace(/^[A-E]\d\d\s*/,""))}</span></span><span class="r muted">›</span></button>`).join("")}</div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">每次打開這頁會換不同的 3 盤。<!-- 意見回饋 607：推演的位置寫錯，改成實際的按鈕 -->也可以用下面的「🔍 分析 →『▶ 推演這條變化』」，或直接點棋子試走別的走法。</p></div>`;
   const ref=box.querySelector(".sec-t");box.insertBefore(el,ref||null);
@@ -623,10 +632,8 @@ function redoPowerHTML(){const R=redoPower();
    Pikafish 找關鍵手，難度跟棋力測驗同一把尺）。玩家的 θ＝棋力測驗的 IRT（必要），再合併對電腦的 Glicko、一盞茶殘局棋力（各自換到同一把尺、加上換算誤差）。
    P(看懂)＝Φ((θ−b＋1 級)/√((1.702/a)²＋σ_b²))：「看懂」比「自己想到」容易一級（先這樣假設，等連猜資料校正）；σ_b＝難度還沒校正的不確定。
    百分比＝(已親手讀懂的＋其他每盤的 P)÷全部；區間＝θ±1.28se 代進去（比例對 θ 單調）。後台每天用大家的匿名作答校正（store calib 的 read／readShift）。
-   特級大師對局是抽樣代表全庫（索引裡的 n 盤），古譜殘局、妙棋精選是全部題目。 */
+   特級大師對局是抽樣代表全庫（索引裡的 n 盤），一盞茶殘局（古譜＋大師實戰）、妙棋精選是全部題目。 */
 let RD_P=null;
-/* W206（11/28 外部唯讀審核第 20 項）：一盞茶殘局不是全部古譜（有 110 題是特級大師實戰）——題數、古譜／大師各幾題照題庫實際算（07c-canju.js cjSetCount），題庫還沒載好就只寫名稱不寫數字 */
-function rdCjFill(el){try{if(typeof cjData!=="function"||typeof cjSetCount!=="function")return;cjData().then(D=>{const s=el&&el.querySelector&&el.querySelector("#rdCjN");if(s&&s.isConnected!==false)s.textContent=cjCountTxt(cjSetCount(D))}).catch(()=>{})}catch(e){}}
 const readIdx=()=>RD_P||(RD_P=fetch("data/lines/read-index.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(()=>{RD_P=null;return null}));
 const rdP=(th,b,I)=>PHI((th-b)/Math.sqrt(Math.pow(1.702/((I&&I.a)||1.2),2)+Math.pow((I&&I.sigB)||.5,2)));
 /* 對電腦的等級分 → 段位序號（TL_LV18 內插；第 13 級以後是專業段，對到測驗的專1、專2） → θ */
@@ -645,7 +652,7 @@ function readShare(r){try{if(!r||!r.length||!window.XQNet||!XQNet.shareIRT)retur
   for(let i=0;i<r.length;i+=40)XQNet.shareIRT({t:"rd",v:2,aid,th:T?+T.th.toFixed(2):null,r:r.slice(i,i+40)})}catch(e){}}
 /* 已親手讀懂：猜著法這盤猜了 5 步以上、猜中一半以上；一盞茶不看答案解開；妙棋精選連猜三步都一次猜中（有心得） */
 /* 意見回饋 737 第二期：store "rdLog"（存檔清單 05b-save.js 有它）＝實際讀過、答過哪些棋譜，只存 id，不存棋譜：
-   o＝{書: "id,id,…"} 棋譜頁打開過的盤；g＝{書: "id:猜中:猜了,…"} 猜著法每盤最好的一次；m＝{"2026-11":[特級大師%,古譜殘局%,妙棋%]} 每月一筆讀懂比例。
+   o＝{書: "id,id,…"} 棋譜頁打開過的盤；g＝{書: "id:猜中:猜了,…"} 猜著法每盤最好的一次；m＝{"2026-11":[特級大師%,一盞茶殘局%,妙棋%]} 每月一筆讀懂比例。
    特級大師對局的 id（gm01234）存成 36 進位數字（gm01234→"yi"），一盤約 4 個字；每本書最多記 5000 盤 */
 const RDL={MAX:5000,k:(c,id)=>c==="gmgames"&&/^gm[0-9]+$/.test(id)?(+id.slice(2)).toString(36):String(id).replace(/[,:]/g,"_"),id:(c,k)=>c==="gmgames"&&!/^gm/.test(k)?"gm"+String(parseInt(k,36)).padStart(5,"0"):k};
 const rdLog=()=>{const L=store.get("rdLog",null)||{};L.v=1;L.o=L.o||{};L.g=L.g||{};L.m=L.m||{};return L};
@@ -668,11 +675,20 @@ function readCalc(I,th,G){const CAL=store.get("calib",null)||{},CR=CAL.read||{},
   const cjPct=t=>I.cj.items.reduce((a,[id,d])=>{if(M.cj.has(id))return a+1;const c=CR[id],r=cjR(t);return a+(c&&isFinite(c.b)?1/(1+Math.exp(-.68*((r-5.15)/.818-c.b))):1/(1+Math.exp(-(r-d-sh("cj")*.818)/1.2)))},0)/I.cj.N;   /* 殘局棋力 r：自己解過 5 題以上就用 App 裡的 r，否則從 θ 換（r＝5.15＋0.818θ） */
   const brPct=t=>I.br.items.reduce((a,[id,b])=>{const c=CR[id];return a+(M.br.has(id)?1:rdP(t,(c&&isFinite(c.b)?c.b:b+sh("br"))-off,I))},0)/I.br.N;
   const phPct=(k,t)=>{const L=(I.gm.ph||{})[k]||[];return L.length>=20?L.reduce((a,b)=>a+rdP(t,b+sh("gm"),I),0)/L.length:null};
+  /* W160（11/26 外部複審）：store "cj".solved 也記星槎、珍品藏局、古法殘局、輿圖等不在一盞茶題庫裡的題，
+     「已經親手讀懂」只數一盞茶題庫（I.cj.items）裡的題，不然會出現「621 題裡…已經親手讀懂 622 題」 */
+  {const ids=new Set(((I.cj&&I.cj.items)||[]).map(x=>x[0]));M.cj=new Set([...M.cj].filter(id=>ids.has(id)))}
   return{M,gmPct,cjPct,brPct,phPct,gmB}}
+/* W160（11/26 外部複審）：題數一律從 read-index.json 數，不寫死。一盞茶殘局＝古譜＋大師實戰（題號 gm 開頭的是「大師收官」，取自特級大師對局）；
+   特級大師對局的抽樣盤有些找不到關鍵手（g[2]<0），難度先用同一個預設值，說明裡照實寫幾盤 */
+const rdCjMix=I=>{const L=(I&&I.cj&&I.cj.items)||[],gm=L.filter(x=>/^gm/.test(x[0])).length;return{N:L.length,gm,old:L.length-gm}};
+const rdNoKey=I=>((I&&I.gm&&I.gm.games)||[]).filter(g=>!(g[2]>=0)).length;
+function rdIntroTx(I){if(!I||!I.gm||!I.cj||!I.br)return"特級大師對局、一盞茶殘局（古譜和大師實戰）、妙棋精選";const c=rdCjMix(I);
+  return`${I.gm.N.toLocaleString()} 盤特級大師對局、${c.N.toLocaleString()} 題一盞茶殘局（古譜 ${c.old}、大師實戰 ${c.gm}）、${I.br.N.toLocaleString()} 手妙棋`}
 async function readMap(el,G){if(!el)return;const T=readTheta(G);
-  if(!T){el.innerHTML=`<div class="sec-t">📚 棋譜庫讀懂地圖</div><div class="card" style="line-height:1.7"><div style="font-size:15px"><b>你看得懂多少大師的棋？</b></div>
-      <p class="muted" style="margin:6px 0 0">31,531 盤特級大師對局、<span id="rdCjN">一盞茶殘局（古譜和大師實戰）</span>、484 手妙棋，你大概看得懂幾成？<b>做一次棋力測驗（大約 3 分鐘）就能算出來。</b></p>
-      <button class="btn" id="rdQ" style="width:100%;margin-top:10px">🧩 去做棋力測驗</button></div>`;el.querySelector("#rdQ").onclick=()=>{vibrate(5);location.hash="#/quiz"};rdCjFill(el);return}
+  if(!T){const I0=await readIdx();if(!el.isConnected)return;el.innerHTML=`<div class="sec-t">📚 棋譜庫讀懂地圖</div><div class="card" style="line-height:1.7"><div style="font-size:15px"><b>你看得懂多少大師的棋？</b></div>
+      <p class="muted" style="margin:6px 0 0">${rdIntroTx(I0)}，你大概看得懂幾成？<b>做一次棋力測驗（大約 3 分鐘）就能算出來。</b></p>
+      <button class="btn" id="rdQ" style="width:100%;margin-top:10px">🧩 去做棋力測驗</button></div>`;el.querySelector("#rdQ").onclick=()=>{vibrate(5);location.hash="#/quiz"};return}
   const I=await readIdx();if(!el.isConnected)return;if(!I||!I.gm||!I.gm.games||!I.gm.games.length){el.innerHTML="";return}
   const C=readCalc(I,T.th,G),z=1.28*T.se,lo=T.th-z,hi=T.th+z,P0=x=>Math.round(x*100),N0=x=>{const r=x>=1000?100:x>=100?10:1;return(Math.round(x/r)*r).toLocaleString()};   /* 盤數只說到百位：抽樣估的，不假裝精準到個位 */
   const wide=T.se>.6,row=(ic,nm,N,unit,f,mine,verb,tip)=>{const v=f(T.th),a=f(lo),b=f(hi),mineP=Math.min(100,mine*100/N);
@@ -696,7 +712,7 @@ async function readMap(el,G){if(!el)return;const T=readTheta(G);
       <div class="muted" style="font-size:12.5px">「讀懂」＝看得懂那盤棋最關鍵的一手在做什麼。${wide?"<b>資料還少，先參考（虛線＝還在觀察）</b>":""}</div>
       ${row("🏆","特級大師對局",I.gm.N,"盤",C.gmPct,C.M.gm.size,"看得懂主要手段",nOpen?`打開讀過 ${nOpen.toLocaleString()} 盤`:"")}
       ${ph?`<div style="margin:2px 0 6px"><small class="muted">關鍵那一手自己想得到：</small> ${ph}</div>`:""}
-      ${row("🍵","一盞茶殘局",I.cj.N,"題",C.cjPct,C.M.cj.size,"不用提示就解得開")}
+      ${row("🍵","一盞茶殘局",I.cj.N,"題",C.cjPct,C.M.cj.size,"不用提示就解得開",(c=>`古譜 ${c.old}・大師實戰 ${c.gm}`)(rdCjMix(I)))}
       ${row("💎","妙棋精選",I.br.N,"手",C.brPct,C.M.br.size,"看得懂妙在哪裡")}
       ${up>=50?`<p style="margin:10px 0 4px;font-size:14.5px">🎯 再升一段，特級大師對局還能多看懂約 <b>${N0(up)}</b> 盤</p>`:""}
       ${cand.length?`<button class="btn" id="rdGo" style="width:100%;margin-top:6px">📖 挑一盤剛好看得懂的大師對局</button>`:""}
@@ -704,7 +720,7 @@ async function readMap(el,G){if(!el)return;const T=readTheta(G);
       <details style="margin-top:6px"><summary class="muted" style="font-size:13px">這個數字怎麼算？</summary><p class="muted" style="font-size:12.5px;line-height:1.7;margin:6px 0 0">
         Pikafish 先找出每盤棋的「關鍵手」（大師走的就是最好、而且比第二好的著法多一兵以上，要想幾步才看得出來），用要想多深、差多少算出難度，跟棋力測驗是同一把尺。
         你的棋力（棋力測驗為主，殘局、對電腦的紀錄也算）越高、那一手越簡單，看懂的機會越大；把每一盤的機會加起來就是百分比。括號是大概的範圍：測驗做越多、範圍越窄。
-        特級大師對局是從全部 ${I.gm.N.toLocaleString()} 盤抽 ${I.gm.n.toLocaleString()} 盤算的；大家匿名的猜著法、連猜結果（只有題號和對錯）每天會拿來校正難度。</p></details></div>`;
+        特級大師對局是從全部 ${I.gm.N.toLocaleString()} 盤抽 ${I.gm.n.toLocaleString()} 盤算的${(k=>k?`（其中 ${k.toLocaleString()} 盤 Pikafish 找不到關鍵手，難度先用同一個預設值，約占 ${Math.round(k*100/Math.max(1,I.gm.games.length))}%）`:"")(rdNoKey(I))}；大家匿名的猜著法、連猜結果（只有題號和對錯）每天會拿來校正難度。</p></details></div>`;
   const go=el.querySelector("#rdGo");if(go)go.onclick=()=>{vibrate(5);const[g]=cand[Math.floor(Math.random()*cand.length)];
     try{const r=store.get("recent",[]).filter(x=>!(x.c==="gmgames"&&x.id===g[0]));r.unshift({c:"gmgames",id:g[0],title:"特級大師對局",book:"特級大師對局",ply:g[2]});store.set("recent",r.slice(0,10))}catch(e){}
     toast("停在這盤最關鍵的那一手前面，想想看大師下一步怎麼走");location.hash="#/db/gmgames/"+encodeURIComponent(g[0])}}

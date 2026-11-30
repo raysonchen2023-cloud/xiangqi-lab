@@ -36,16 +36,15 @@ function cjDay(t){const d=new Date((t==null?Date.now():t)-4*36e5);return d.getFu
 const cjDN=k=>Math.round(Date.parse(k+"T12:00:00Z")/864e5);
 const cjLv=d=>CJ0.LV.find(x=>d<=x[0])[1];
 /* W206（11/28 外部唯讀審核第 20 項）：題數、題型照題庫實際算，不寫死。
-   古譜＝不是《特級大師對局》的題（511）、大師實戰＝《特級大師對局》（110）；殺棋題（n≥2、不是古譜校錯）分「將死」和「困斃」（kill／th 標了困斃，或手擺題的 stale）。
+   古譜＝不是《特級大師對局》的題（511）、大師實戰＝《特級大師對局》（110）；殺棋題（n≥2、不是古譜校錯）分「將死」和「困斃」（題庫 kill＝"困斃"，跟 W160 的 cjTask 一致）。
    「解過」＝一盞茶題庫（D.items）裡、不看答案解開的題，以題號去重：星槎手擺題（ship-set，只在 byId）、看答案走完的都不算，解過數不會超過題庫。 */
 const cjIsGm=P=>((P&&P.src)||{}).book==="特級大師對局";
-const cjIsStale=P=>!!P&&(!!P.stale||P.kill==="困斃"||(P.th||[]).includes("困斃"));
+const cjIsStale=P=>!!P&&P.kill==="困斃";   /* 跟 W160 的 cjTask 同一個判斷（題庫 kill＝"困斃"） */
 function cjGoal(P){if(P.task)return"task";if(P.t==="古譜校錯")return"fix";if(P.n===1)return"keep";return cjIsStale(P)?"stale":"mate"}
 function cjSetCount(D){const L=(D&&D.items)||[],o={n:L.length,gu:0,gm:0,mate:0,stale:0};for(const P of L){if(cjIsGm(P))o.gm++;else o.gu++;const g=cjGoal(P);if(g==="mate")o.mate++;else if(g==="stale")o.stale++}return o}
 const cjSolvedRec=(o,perfect,ans)=>({at:Date.now(),p:perfect?1:0,a:ans&&!(o&&!o.a)?1:0});   /* 以前不看答案解開過，這次看答案也還算解過 */
 const cjSolvedOk=(S,id)=>{const x=S&&S.solved&&S.solved[id];return!!x&&!x.a};
 const cjSolvedN=(D,S,f)=>((D&&D.items)||[]).filter(x=>(!f||f(x))&&cjSolvedOk(S,x.id)).length;
-const cjCountTxt=C=>`${C.n} 題一盞茶殘局（${C.gu} 題古譜、${C.gm} 題大師實戰）`;
 function cjInitR(){const RK=["新手","入門1","入門2","入門3","業1","業2","業3","業4","業5","業6","業7","業8","業9","專1","專2"],qb=store.get("quizBest",null),i=qb?RK.indexOf(qb.rank):-1;return i>=0?Math.round((2+i*.45)*10)/10:3}
 function cjState(){const S=store.get("cj",null)||{};if(!(S.r>0))S.r=cjInitR();S.st=S.st||{n:0,last:"",best:0,fz:"",days:0,relics:0};S.solved=S.solved||{};S.seen=S.seen||[];if(cjGuard(S))cjSave(S);return S}
 /* 🛡 護天符（Gemini 評估、開發者 11/8 核准；像 Duolingo 的連勝凍結）：每連續 7 天得 1 張，最多存 2 張（st.gd）。
@@ -122,7 +121,7 @@ function cjSrc(P,long){const s=P.src||{};if(s.book==="特級大師對局"){const
   return`《${esc(s.book)}》〈${esc(s.title)}〉${long&&s.no?" "+esc(s.no):""}${long&&s.part?"・"+esc(s.part):""}`}
 const cjEra=P=>(P.src||{}).era?`<span class="cj-era">${esc(P.src.era)}</span>`:"";
 function cjTask(P){if(P.task)return P.task;if(P.t==="古譜校錯")return`古譜這裡走了「${P.book.cn}」。Pikafish 認為這步可以更好——你找得到嗎？`;
-  if(P.n===1)return P.t==="大師收官"?"大師當年在這裡只有一步能保住勝勢，找出來":"只有一步能保住勝勢，找出來";if(cjGoal(P)==="stale")return`${P.n} 步之內困斃對方：不用將死，讓對方一步都不能走（對方每步都會用最頑強的應法）`;return`${P.n} 步之內將死對方（對方每步都會用最頑強的應法）`}   /* W206：困斃題不寫「將死」 */
+  if(P.n===1)return P.t==="大師收官"?"大師當年在這裡只有一步能保住勝勢，找出來":"只有一步能保住勝勢，找出來";return P.kill==="困斃"?`${P.n} 步之內困斃對方：走到對方沒有棋可走（對方每步都會用最頑強的應法）`:`${P.n} 步之內將死對方（對方每步都會用最頑強的應法）`}   /* W160（11/26 外部複審）：多步題有 10 題是困斃（題庫 kill＝"困斃"），不能統稱將死 */
 const cjWhy=(P,c)=>c==="x"?(P.n===1?"對方還有棋可走，緩過氣來了。":`對方緩過氣來，${P.n} 步之內收不下來了。`):c&&c[0]==="m"?`對方反過來 ${c.slice(1)} 回合就能殺你。`:c==="l"?"局面反而變差了。":c==="d"?"這樣只能和棋。":c==="w"?(P.n===1?"還有優勢，但贏不下來了。":"還算不錯，但讓對方的將逃掉了。"):"這步不在解答裡。";
 const cjSplit=s=>String(s||"").match(/.{4}/g)||[];
 function cjW(N){if(!N._w){N._w={};for(const e of String(N.w||"").split(";")){if(!e)continue;const[u,c,l]=e.split(" ");N._w[u]={c,line:cjSplit(l)}}}return N._w}

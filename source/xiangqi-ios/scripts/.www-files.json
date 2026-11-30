@@ -1,6 +1,6 @@
 {
- "commit": "96fc4f322ebde87a75280db9d4d7087deda646fb",
- "siteVersion": "20261127-1641",
+ "commit": "1c5f4bea6ebdd684f27722cf0cc6b02785c19747",
+ "siteVersion": "20261130-0638",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -139,8 +139,8 @@
    "d852280ab093"
   ],
   "data/canju/battles2.json": [
-   151142,
-   "50f00f0d29c8"
+   152394,
+   "a5aa787694bd"
   ],
   "data/canju/canju-set.json": [
    1410258,
@@ -171,8 +171,8 @@
    "40abf9306d49"
   ],
   "data/canju/tags.json": [
-   117738,
-   "6053613fc92b"
+   120094,
+   "d56fcde07911"
   ],
   "data/canju/women-set.json": [
    13213,
@@ -259,8 +259,8 @@
    "c41e557afe04"
   ],
   "data/docs/architecture.md": [
-   92723,
-   "64dc86dd14b4"
+   95730,
+   "69d9059c7dff"
   ],
   "data/docs/blitz.md": [
    15172,
@@ -283,8 +283,8 @@
    "d6eafdc5d202"
   ],
   "data/docs/evidence.md": [
-   589774,
-   "db74387225a7"
+   750073,
+   "962e06bc16a9"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -319,48 +319,48 @@
    "110f8453fbb2"
   ],
   "data/docs/family.md": [
-   8639,
-   "52c842179463"
+   9557,
+   "d587b3ffe3d4"
   ],
   "data/docs/focus-modes.md": [
    7205,
    "0248230390a2"
   ],
   "data/docs/foss.md": [
-   43140,
-   "d7d54c40d34e"
+   43554,
+   "3eed8a400793"
   ],
   "data/docs/funnel.md": [
    6900,
    "07f6140d9b9f"
   ],
   "data/docs/history.md": [
-   27402,
-   "cb1e58f4b945"
+   27744,
+   "3edda3ef7c6a"
   ],
   "data/docs/i18n.md": [
    21018,
    "38b6c6b0a074"
   ],
   "data/docs/limits.md": [
-   8903,
-   "ba65091ef1f9"
+   9289,
+   "eabbd208df66"
   ],
   "data/docs/power.md": [
    11810,
    "2558285a75fb"
   ],
   "data/docs/privacy.md": [
-   29336,
-   "b2af522a273e"
+   31054,
+   "b523f6aaeac4"
   ],
   "data/docs/recordings.md": [
    10120,
    "b833dfb40a05"
   ],
   "data/docs/release-notes.md": [
-   4700,
-   "42570e0f424b"
+   4691,
+   "e95e8e2c0043"
   ],
   "data/docs/resume-state.md": [
    31108,
@@ -403,8 +403,8 @@
    "e825d5d81418"
   ],
   "data/eramap/places.json": [
-   35063,
-   "f2b468f5842b"
+   35069,
+   "0ee0281f28bf"
   ],
   "data/eramap/realms.json": [
    49190,
@@ -1188,7 +1188,7 @@
   ],
   "data/preload.json": [
    206103,
-   "498cb0180bfc"
+   "c832dcd19900"
   ],
   "data/pset/eras.json": [
    111,
@@ -1227,8 +1227,8 @@
    "f64530c7e766"
   ],
   "data/relics/relics.json": [
-   63903,
-   "f63ade2c26bf"
+   64083,
+   "406a55f853d8"
   ],
   "data/rostermap/mf_card.webp": [
    7018,
@@ -1979,8 +1979,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   7846914,
-   "29f9bf1e46f9"
+   7933777,
+   "efdf81820c12"
   ],
   "jsQR.min.js": [
    130594,
@@ -2047,8 +2047,8 @@
    "4c61afaf0fbf"
   ],
   "net.js": [
-   165426,
-   "8929fe3195d0"
+   166119,
+   "577b34e7e560"
   ],
   "opencc-cn2t.js": [
    1060190,
@@ -2059,8 +2059,8 @@
    "af08a4669afd"
   ],
   "park3d.js": [
-   484432,
-   "27a4d92d285f"
+   488760,
+   "942b49cef259"
   ],
   "pikafish-src/build-pinned.sh": [
    4148,
@@ -2603,12 +2603,12 @@
    "2d06c1f823f3"
   ],
   "release.json": [
-   7290,
-   "5b24a136d6b7"
+   7364,
+   "1f49e5c287c1"
   ],
   "sw.js": [
    15559,
-   "18cc1294166e"
+   "72605b64ef16"
   ],
   "three-shim.mjs": [
    2170,
@@ -5250,6 +5250,10 @@
    83716,
    "3bd9264fee44"
   ],
+  "data/docs/report.md": [
+   5310,
+   "18c631db35f3"
+  ],
   "data/eramap/classic.webp": [
    410380,
    "2ed703caa215"
@@ -5662,9 +5666,17 @@
    202138,
    "8861a6eaf0b3"
   ],
+  "data/homemap/home_classic_autumn_l1610.webp": [
+   1318802,
+   "f036bab69e35"
+  ],
   "data/homemap/home_classic_autumn_night.webp": [
    93366,
    "6e2df0bc2a44"
+  ],
+  "data/homemap/home_classic_autumn_night_l1610.webp": [
+   727896,
+   "13e825088de7"
   ],
   "data/homemap/home_classic_autumn_night_pano_l.webp": [
    118992,
@@ -5694,9 +5706,17 @@
    201642,
    "8e2e7df3ecd6"
   ],
+  "data/homemap/home_classic_spring_l1610.webp": [
+   1163852,
+   "3d8295109c9f"
+  ],
   "data/homemap/home_classic_spring_night.webp": [
    109616,
    "59b18284f5ce"
+  ],
+  "data/homemap/home_classic_spring_night_l1610.webp": [
+   767546,
+   "8969b13298b2"
   ],
   "data/homemap/home_classic_spring_night_pano_l.webp": [
    122080,
@@ -5718,9 +5738,17 @@
    201642,
    "8e2e7df3ecd6"
   ],
+  "data/homemap/home_classic_summer_l1610.webp": [
+   1215532,
+   "3c270238bc56"
+  ],
   "data/homemap/home_classic_summer_night.webp": [
    104440,
    "0d58c53b0a76"
+  ],
+  "data/homemap/home_classic_summer_night_l1610.webp": [
+   490238,
+   "6c1aca2b2ef7"
   ],
   "data/homemap/home_classic_summer_night_pano_l.webp": [
    116104,
@@ -5742,9 +5770,17 @@
    201700,
    "da31d3567c5f"
   ],
+  "data/homemap/home_classic_winter_l1610.webp": [
+   1150564,
+   "14615293f8f2"
+  ],
   "data/homemap/home_classic_winter_night.webp": [
    90688,
    "0478503bbed4"
+  ],
+  "data/homemap/home_classic_winter_night_l1610.webp": [
+   697168,
+   "69f6b79a0646"
   ],
   "data/homemap/home_classic_winter_night_pano_l.webp": [
    112328,
@@ -8423,8 +8459,8 @@
    "25fb200fa1f9"
   ],
   "data/i18n-en.json": [
-   986349,
-   "b02af2ec8238"
+   1002912,
+   "14aa95bf554b"
   ],
   "data/icons/classic/adventure.webp": [
    5650,
@@ -18007,8 +18043,8 @@
    "61df174492f5"
   ],
   "data/relics/han__han_wuzhu.webp": [
-   69184,
-   "e4125c853e9f"
+   67318,
+   "8e13560a58c7"
   ],
   "data/relics/ming__ming_baochuan.webp": [
    61582,
@@ -18043,8 +18079,8 @@
    "5b214d93ac36"
   ],
   "data/relics/ming__ming_yongle.webp": [
-   36578,
-   "29a88bed6f1b"
+   68318,
+   "a7b9176875ba"
   ],
   "data/relics/ming__ming_zisha.webp": [
    20040,
@@ -18087,16 +18123,16 @@
    "4fe3979fa512"
   ],
   "data/relics/nanbei__nanbei_yongtong.webp": [
-   59576,
-   "f7490c1bfcb4"
+   79194,
+   "5ce81a2b07a1"
   ],
   "data/relics/qin__qin_bamboo.webp": [
    59094,
    "c8c7cba14f4f"
   ],
   "data/relics/qin__qin_banliang.webp": [
-   75554,
-   "663ccdc91499"
+   83378,
+   "62e513f5583e"
   ],
   "data/relics/qin__qin_chariot.webp": [
    54610,
@@ -18155,8 +18191,8 @@
    "4099702478c1"
   ],
   "data/relics/qing__qing_qianlong.webp": [
-   52592,
-   "56afab5077d0"
+   74032,
+   "a31cf12afd84"
   ],
   "data/relics/qing__qing_rouxingshi.webp": [
    58676,
@@ -18207,12 +18243,12 @@
    "b0c029607d26"
   ],
   "data/relics/sanguo__sanguo_zhibai.webp": [
-   71314,
-   "cb29ab36eafd"
+   72044,
+   "b77f83ff3cf5"
   ],
   "data/relics/song__song_chongning.webp": [
-   37814,
-   "014fc809dbfc"
+   52176,
+   "21fe9dab54e6"
   ],
   "data/relics/song__song_cuju.webp": [
    50090,
@@ -18275,16 +18311,16 @@
    "9af63599732f"
   ],
   "data/relics/sui__sui_wuzhu.webp": [
-   58374,
-   "3ef3d0aebf21"
+   46760,
+   "cd62985b9ebd"
   ],
   "data/relics/sui__sui_youchun.webp": [
    42396,
    "6525e0bde484"
   ],
   "data/relics/sui__sui_zhaozhou.webp": [
-   40158,
-   "ab971a50961b"
+   16340,
+   "0d057fa8c16a"
   ],
   "data/relics/sui__sui_zodiacmirror.webp": [
    70862,
@@ -18295,8 +18331,8 @@
    "a432ed1a61a4"
   ],
   "data/relics/tang__tang_kaiyuan.webp": [
-   54146,
-   "b46f62758849"
+   73474,
+   "2859ff6703f8"
   ],
   "data/relics/tang__tang_mirror.webp": [
    73498,
@@ -18407,12 +18443,12 @@
    "63c18a375799"
   ],
   "data/relics/wudai__wudai_zhouyuan.webp": [
-   69020,
-   "e970c86b2246"
+   72750,
+   "6065a3e6e017"
   ],
   "data/relics/yuan__yuan_baochao.webp": [
-   47888,
-   "20a55b4fb04a"
+   63620,
+   "956f94342855"
   ],
   "data/relics/yuan__yuan_bow.webp": [
    33358,
@@ -18993,6 +19029,10 @@
   "data/shipmap/ship_map.webp": [
    253944,
    "bcfd286f721f"
+  ],
+  "data/shipmap/ship_map_l1610.webp": [
+   1129152,
+   "db4aaf8c3219"
   ],
   "data/simul/simul_b10.webp": [
    22162,
@@ -20363,8 +20403,8 @@
    "9ee8f3fb74d3"
   ],
   "native-build.json": [
-   4097,
-   "3a1116c0f6e6"
+   4098,
+   "80f652e79897"
   ]
  }
 }
