@@ -401,7 +401,8 @@ function swiftDeep() {
   if (SWIFT_DEEP) return SWIFT_DEEP;
   const out = [];
   const walk = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name), rel = path.relative(HERE, q).split(path.sep).join("/");
-    if (e.isSymbolicLink()) { if (/\.swift$/i.test(e.name)) out.push({ f: rel, c: "", link: true }); continue }
+    if (e.isSymbolicLink()) { let dir = false; try { dir = fs.statSync(q).isDirectory() } catch (x) { dir = true }   /* W113 第六輪：資料夾（或斷掉）的連結原本默默略過，裡面的 Swift 就看不到，也記成違規 */
+      if (/\.swift$/i.test(e.name) || dir) out.push({ f: rel, c: "", link: true }); continue }
     if (e.isDirectory()) { if (!/^(node_modules|Pods|build|DerivedData|\.build)$/.test(e.name)) walk(q) } else if (/\.swift$/i.test(e.name)) out.push({ f: rel, c: swiftCode(rd(q), rel, true) }) } };
   walk(path.join(HERE, "ios")); walk(path.join(HERE, "native"));
   return (SWIFT_DEEP = out);
@@ -552,6 +553,91 @@ function swiftDeep() {
   check(lwv === 1 && /\bloadWebView\s*\(\s*\)/.test(lvpB), "loadWebView 的呼叫（括號前有沒有空白都算）只有一次，就在 loadVerifiedPage 裡（W112 複審：擋 loadWebView () 躲逐字計次）");
   const runN = (vcCode.match(/\bphase\s*=\s*\.running\b/g) || []).length;
   check(runN === 1 && /\bphase = \.running\b/.test(n(body(vcCode, "private func handle(_ outcome: XQLoopbackServer.Outcome)"))), "phase 設成 .running（空白怎麼寫都算）只有一次，就在 handle 驗證通過那段（W112 複審 J：擋在別處自己設 running）");
+}
+/* W113（#164，#150 第三輪複審找到，main 既有）：外掛、小工具的「沒有網路程式」三條看的是字串清空後的程式碼，字串裡的網址看不到，也不擋 Data(contentsOf:) 這類
+   不經過 URLSession 的連網方式。那三條的原文被金絲雀的子條件清單逐字鎖著，照留；這裡另加一條，看「去註解、字串保留」的內容，範圍是伺服器檔、兩份畫面檔（整份鎖）以外
+   ios/、native/ 底下的每一份 Swift：
+   ① import 只准這幾個框架（Network、WebKit、SafariServices、CloudKit… 要用就改這份清單，走計分規則 PR）；
+   ② 會連網的型別、函式一律不准（字串裡的也算，擋用名字反射）；③ contentsOf 只准小工具讀 App Group 的那一處；④ URL 只准小工具的 openURL 那一處，
+   不准別的 URL 建構；⑤ 字串裡的「://」只准 App 自己的網址格式；⑥ SPM 清單（Package.swift）的網址只准 Capacitor 官方套件 */
+const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞錯誤記在外層這一個 */
+{
+  const SKIP = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift", "native/ios/XQLoopbackServer.swift", "ios/App/App/XQLoopbackServer.swift"];
+  const IMP_OK = ["Foundation", "UIKit", "SwiftUI", "WidgetKit", "AVFoundation", "GameKit", "Capacitor"];
+  const PKG = "ios/App/CapApp-SPM/Package.swift", bad = [];
+  const NETW = /\b(?:NS)?URL(?:Session|Request|Connection|Protocol|Download|Cache|Components)\w*|\bMutableURLRequest\b|\bNS(?:Mutable)?URL\b|\bNW[A-Z]\w*|\bNetService\w*|\bCF(?:Stream|Socket|HTTP|ReadStream|WriteStream|Network|FTP|Host|NetService|URL)\w*|\b(?:NS)?(?:Input|Output)Stream\b|\bStream\b|\bgetStreams\w*|\bgetaddrinfo\b|\bgethostbyname\w*|\bsocket\b|\bsendto\b|\bsendmsg\b|\bcurl\w*|\bWK[A-Z]\w*|\bUIWebView\b|\bSFSafari\w*|\bASWebAuthentication\w*|\bJSContext\b|\bAV(?!Speech|AudioSession\b|Foundation\b)[A-Z]\w*|\bAsyncImage\b|\b(?:NS)?XMLParser\b|\bCK[A-Z]\w*|\bNSUbiquitous\w*|\bMC(?:Session|Nearby|Peer)\w*|\bWCSession\b|\bUIPasteboard\b|\bNSItemProvider\b|\bdlopen\b|\bposix_spawn\w*|\bCAPHttp\w*|\bHttpRequestHandler\w*|\bCapacitorHttp\w*|\bCapacitorUrlRequest\w*|\bNSDataAsset\b|\bMX[A-Z]\w*|\b(?:NS)?(?:Mutable)?AttributedString\b|\bNSDataDetector\b|\bNSTextCheckingResult\b|\bwebpageURL\b/;
+  for (const x of swiftDeep()) {
+    if (SKIP.includes(x.f) || x.link) continue;
+    if (x.f === PKG) {
+      /* 第二輪審查 A-5：原本只認有 :// 的網址，拆開拼、git@ 寫法都放行。改成每一行都要是 cap sync 產生的那幾種寫法（要加別的套件就改這份清單） */
+      const PK_LINE = [/^let package = Package\($/, /^import PackageDescription$/, /^name: "CapApp-SPM",$/, /^platforms: \[\.iOS\(\.v\d+\)\],$/, /^(?:products|dependencies|targets): \[$/, /^\.(?:library|target)\($/, /^targets: \["CapApp-SPM"\]\)$/,
+        /^\.package\(url: "https:\/\/github\.com\/ionic-team\/capacitor-swift-pm\.git", exact: "\d+\.\d+\.\d+"\),?$/, /^\.package\(name: "Capacitor\w*", path: "(?:\.\.\/){3}node_modules\/@capacitor\/[a-z-]+"\),?$/, /^\.product\(name: "\w+", package: "[\w-]+"\),?$/, /^[\])]+,?$/];
+      for (const l of x.c.split("\n").map((y) => y.trim()).filter(Boolean)) if (!PK_LINE.some((re) => re.test(l))) bad.push(x.f + "：只准 cap sync 產生的寫法（" + l.slice(0, 50) + "）");
+      continue;
+    }
+    for (const l of x.c.split("\n")) if (/\bimport\b/.test(l) && !new RegExp("^\\s*import (?:" + IMP_OK.join("|") + ")\\s*$").test(l)) bad.push(x.f + "：import 只准 " + IMP_OK.join("、") + "（" + l.trim().slice(0, 40) + "）");
+    const m = NETW.exec(x.c); if (m) bad.push(x.f + "：不准用 " + m[0]);
+    const wg = x.f === "native/ios-widget/XQTodayWidget.swift" || x.f === "ios/App/XQTodayWidget/XQTodayWidget.swift";
+    const co = x.c.replace(wg ? "Data(contentsOf: box.appendingPathComponent(XQWidgetConfig.dataFile))" : "\u0000", "");
+    if (/\bcontentsOf\b|\bcontentsOfURL\b|\bcontents\s*\(\s*of\b/.test(co)) bad.push(x.f + "：contentsOf 只准小工具讀 App Group 那一處");
+    /* 第二輪審查 A-2：typealias UU = URL、decode([URL].self)、Optional<URL>.self、Decodable 欄位都能不寫 URL( 就拿到 URL。改成 URL 這個字只准出現在白名單的那幾行；
+       不准 typealias、type(of:)、.url(…)（UserDefaults.url(forKey:) 能從字串變 URL） */
+    const ur = x.c.replace(wg ? "static let openURL = URL(string: \"xqqianqiu://canju\")" : "\u0000", "");
+    const URL_OK = wg ? ["static let openURL = URL(string: \"xqqianqiu://canju\")", "static func container() -> URL? {"] : /\/XQWidgetDataPlugin\.swift$/.test(x.f) ? ["static func safeAsset(root: URL, rel: String) -> URL? {"] : [];
+    const ul = x.c.split("\n").map((y) => y.trim()).filter((y) => /\bURL\b/.test(y)), seenU = new Set();
+    for (const l of ul) { if (!URL_OK.includes(l) || seenU.has(l)) bad.push(x.f + "：URL 這個字只准在白名單的那幾行（" + l.slice(0, 40) + "）"); seenU.add(l) }
+    if (/\btypealias\b|\btype\s*\(\s*of\b|\.\s*url\s*\(|\.\s*init\s*\(\s*(?:string|fileURLWithPath|filePath|dataRepresentation|resolvingBookmarkData)\s*:/.test(x.c)) bad.push(x.f + "：不准 typealias、type(of:)、.url(…)、.init(string:…)");
+    /* 第二輪審查 A-4：唯一准讀檔的那一處，來源也要鎖住：小工具的 XQWidgetConfig、XQTodayStore 兩個本體（連字串）鎖雜湊，而且不准另外宣告會蓋掉系統型別的名字 */
+    if (wg) { const bp = (sig) => { const b = body(x.c, sig); return count(x.c, sig) === 1 && b != null ? sha(b.replace(/\s+/g, " ")).slice(0, 16) : "" };
+      if (bp("enum XQWidgetConfig {") !== "500424a65b8cae89" || bp("enum XQTodayStore {") !== "e7722b2f5db92db3") bad.push(x.f + "：XQWidgetConfig、XQTodayStore 本體跟鎖住的不一樣（改了要在計分規則 PR 裡更新）") }
+    if (/\b(?:struct|class|enum|protocol|actor|associatedtype|func|var|let)\s+(?:Data|FileManager|JSONDecoder|UIImage|String|URL|XQTodayStore\s*=|XQWidgetConfig\s*=)\b/.test(x.c)) bad.push(x.f + "：不准宣告跟系統型別同名的東西");
+    if (/:\/\//.test(ur) || /"(?:https?|ftps?|wss?|data|tel|mailto|sms|itms\w*)\s*:/i.test(ur)) bad.push(x.f + "：字串裡有網址");
+    if (/\.\s*open\b|\bopenURL\s*\(|\\\s*\.\s*openURL\b|\bLink\s*\(|\bShareLink\b|\bUIActivityViewController\b/.test(x.c)) bad.push(x.f + "：不准開別的網址或分享");
+  }
+  /* 第三輪審查：泛型推論、不帶標籤的 Data.init、class_replaceMethod、.init(data:)、.open 方法參照…黑名單補不完。改成外掛、小工具、代理檔的程式碼整份鎖雜湊
+     （去註解、字串內容清空、每行去頭尾空白、空行不算；內插裡的程式照算），同名的每一份（native/、ios/App/App、ios/App/XQTodayWidget）都比；
+     要改這幾份，就在計分規則 PR 裡一起更新。pbxproj 只准登記已知檔名；CapApp-SPM 另外限定檔案（見下）；上面的黑名單照留，管還沒列進清單的新檔 */
+  const CODE_PINS = { "XQSpeechPlugin.swift": "46c878a008eca7a4", "XQGameCenterPlugin.swift": "5f9186e6b21efc15", "XQWidgetDataPlugin.swift": "63d069aeb0c69b14", "XQTodayWidget.swift": "3ae2ff1ee0e99625", "AppDelegate.swift": "57f55f9dbe91612c", "SceneDelegate.swift": "c406c06fe21ab38d", "CapApp-SPM.swift": "6a2389b9054a6089" };
+  /* 第七輪審查：檔名要綁資料夾——XQBridgeViewController.swift 改從 XQTodayWidget 登記，就繞過畫面鎖和 CODE_PINS。已知檔名只准放在這幾個完整路徑，別處同名一律違規 */
+  const PLACE = (bn) => bn === "CapApp-SPM.swift" ? ["ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift"] : bn === "XQTodayWidget.swift" ? ["native/ios-widget/" + bn, "ios/App/XQTodayWidget/" + bn] : ["AppDelegate.swift", "SceneDelegate.swift"].includes(bn) ? ["ios/App/App/" + bn] : ["native/ios/" + bn, "ios/App/App/" + bn];
+  for (const x of swiftDeep()) { const bn = path.basename(x.f); if ((bn in CODE_PINS || SKIP.some((y) => path.basename(y) === bn)) && !PLACE(bn).includes(x.f)) bad.push(x.f + "：這個檔名不准放在這裡") }
+  const seenPin = new Set();
+  for (const x of swiftDeep()) {
+    const bn = path.basename(x.f); if (SKIP.includes(x.f) || x.link || !(bn in CODE_PINS)) continue;
+    seenPin.add(bn); const n0 = bad0.length, c = swiftCode(rd(path.join(HERE, x.f)), bn); bad0.length = n0;
+    const h = sha(c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n")).slice(0, 16);
+    if (h !== CODE_PINS[bn]) bad.push(x.f + "：程式碼跟鎖住的不一樣（改了要在計分規則 PR 裡更新 CODE_PINS）");
+  }
+  for (const bn of Object.keys(CODE_PINS)) if (!seenPin.has(bn)) bad.push(bn + " 找不到");
+  /* 第四輪審查：SwiftPM 會把 CapApp-SPM/Sources 底下所有程式檔編進 App（不經過 pbxproj），放一個新檔就能用 Capacitor 自帶的 HttpRequestHandler 連網，或用同名 @objc 類別冒充外掛。
+     所以 CapApp-SPM 底下的程式檔只准這兩份（.build、.swiftpm 不算） */
+  const SPM_OK = ["ios/App/CapApp-SPM/Package.swift", "ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift"], SPM_CODE = /\.(?:swift|m|mm|c|cc|cpp|cxx|h|hpp|s|S|metal|modulemap|xcframework|a)$/i;
+  const spmWalk = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name), rel = path.relative(HERE, q).split(path.sep).join("/");
+    if (/^\.(?:build|swiftpm)$/.test(e.name)) continue; if (e.isSymbolicLink()) { bad.push(rel + "：CapApp-SPM 不准放符號連結"); continue }
+    if (e.isDirectory() && !/\.xcframework$/i.test(e.name)) { spmWalk(q); continue } if (SPM_CODE.test(e.name) && !SPM_OK.includes(rel)) bad.push(rel + "：CapApp-SPM 只准 Package.swift 和 CapApp-SPM.swift 兩份程式檔") } };
+  spmWalk(path.join(HERE, "ios", "App", "CapApp-SPM"));
+  /* 第五、六輪審查：pbxproj 的群組 path 可以把「白名單檔名」的檔指到 ../../../src、build、node_modules，上面的掃描全看不到；用正規式讀，名字放一個 } 又騙得過。
+     改用 pbxParse 讀成物件：群組只准不帶 path、或 path 是 App／XQTodayWidget，sourceTree 只准 <group>；projectDirPath 要空、不准同步資料夾群組；
+     Sources 建置階段的每一個檔（Swift 或不是）都要是已知檔名、單純檔名、實際落在 ios/App/App 或 ios/App/XQTodayWidget；沒進 Sources 但看起來是 Swift 的參照也一樣查 */
+  { const pf = path.join(HERE, "ios", "App", "App.xcodeproj", "project.pbxproj"); let P = null; try { P = pbxParse(rd(pf)) } catch (e) { bad.push("project.pbxproj 看不懂：" + e.message) }
+    if (P) {
+      const SRC_OK = ["AppDelegate.swift", "SceneDelegate.swift", "XQBridgeViewController.swift", "XQLoopbackServer.swift", "XQSpeechPlugin.swift", "XQGameCenterPlugin.swift", "XQWidgetDataPlugin.swift", "XQTodayWidget.swift"];
+      const O = P.objects || {}, GRP = ["PBXGroup", "PBXVariantGroup", "XCVersionGroup"], up = {}, str = (v) => typeof v === "string" ? v : "";
+      for (const [id, o] of Object.entries(O)) if (o && Array.isArray(o.children)) for (const c of o.children) { if (c in up) bad.push("project.pbxproj 的 " + c + " 掛在兩個群組底下"); up[c] = id }
+      const proj = O[str(P.rootObject)] || {}; if (proj.isa !== "PBXProject" || str(proj.projectDirPath) !== "" || str(proj.projectRoot) !== "") bad.push("project.pbxproj 的 projectDirPath、projectRoot 要空");
+      for (const [id, o] of Object.entries(O)) { if (!o || typeof o.isa !== "string") { bad.push("project.pbxproj 有沒有 isa 的物件 " + id); continue }
+        if (/^PBXFileSystem/.test(o.isa)) bad.push("project.pbxproj 不准用同步資料夾群組");
+        if (GRP.includes(o.isa)) { if (str(o.sourceTree) !== "<group>") bad.push("project.pbxproj 的群組 sourceTree 只准 <group>（" + id + "）"); if ("path" in o && !["App", "XQTodayWidget"].includes(o.path)) bad.push("project.pbxproj 的群組不准有這個路徑（" + str(o.path).slice(0, 50) + "）") } }
+      const dirOf = (id) => { const seg = []; let g = up[id], n = 0; while (g && n++ < 50) { const o = O[g] || {}; if ("path" in o) seg.unshift(str(o.path)); g = up[g] } return g ? "?" : seg.join("/") };
+      const okFile = (id, why) => { const o = O[id]; if (!o || o.isa !== "PBXFileReference") { bad.push("project.pbxproj " + why + "的檔不是一般檔案參照（" + id + "）"); return }
+        const fp = str(o.path), d = dirOf(id); if (!SRC_OK.includes(fp) || str(o.sourceTree) !== "<group>" || ("name" in o && o.name !== fp) || "explicitFileType" in o || o.lastKnownFileType !== "sourcecode.swift" || d !== (fp === "XQTodayWidget.swift" ? "XQTodayWidget" : "App") || !(id in up))
+          bad.push("project.pbxproj " + why + "只准已知的 Swift 檔、放在 App 或 XQTodayWidget（" + d + "/" + fp.slice(0, 50) + "）"); };
+      for (const o of Object.values(O)) if (o && o.isa === "PBXSourcesBuildPhase") { if (!Array.isArray(o.files)) { bad.push("project.pbxproj 的 Sources 看不懂"); continue }
+        for (const bf of o.files) { const b = O[bf]; if (!b || b.isa !== "PBXBuildFile" || typeof b.fileRef !== "string" || "productRef" in b) { bad.push("project.pbxproj 的 Sources 有看不懂的項目（" + bf + "）"); continue } okFile(b.fileRef, "Sources ") } }
+      for (const [id, o] of Object.entries(O)) if (o && o.isa === "PBXFileReference" && (/\.swift$/i.test(str(o.path)) || /\.swift$/i.test(str(o.name)) || /swift/i.test(str(o.lastKnownFileType) + str(o.explicitFileType)))) okFile(id, "Swift 參照 ");
+    }
+  }
+  check(bad.length === 0, "外掛、小工具不連網：import 白名單、沒有連網型別、字串裡沒有網址、不讀遠端內容（W113）" + (bad.length ? "：" + bad.slice(0, 4).join("、") : ""));
 }
 /* W112 #312 第十五輪審查（Windows Claude 1，新代理人）：最近四輪的繞法都是把「准 N 次」的名額挪去同一份檔的別處用
    （texts 的 load、showCover 的 addTarget、case error 的 XQLoopbackServer.Outcome…）。名額只數次數先天擋不住挪位置，
