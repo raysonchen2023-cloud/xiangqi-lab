@@ -725,7 +725,7 @@ for (const [f, s] of Object.entries(files)) {
   else {
     const w = rd(wf), wc = swiftCode(w, "XQTodayWidget.swift");
     check(/@main\s+struct XQWidgetBundle: WidgetBundle/.test(wc) && wc.includes(".supportedFamilies([.systemSmall, .systemMedium])"), "小工具：有 @main、小中兩種尺寸");
-    check(w.includes("static let openURL = URL(string: \"xqqianqiu://canju\")") && wc.includes(".widgetURL(XQWidgetConfig.openURL)"), "小工具：點了開 " + SCHEME + "://canju");
+    check(w.includes("static let openURL = URL(string: \"" + SCHEME + "://canju\")") && wc.includes(".widgetURL(XQWidgetConfig.openURL)"), "小工具：點了開 " + SCHEME + "://canju");
     check(!/URLSession|URLRequest|https?:\/\//.test(wc), "小工具：沒有網路程式");
     check(!/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(w), "XQTodayWidget.swift 沒有控制字元");
     for (const k of ["dataFile = \"today.json\"", "imageFile = \"today.jpg\""]) check(w.includes(k) && wd.includes(k), "小工具和 XQWidgetData 的檔名一樣：" + k);
