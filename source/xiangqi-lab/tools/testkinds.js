@@ -15,6 +15,7 @@ const DIR = __dirname;
 const SKIP = new Set(["test-home-focus.js", "testkinds.js"]);
 /* 11/12 已逐項分類（開發者稽核 story/102_評比灌水誠實稽核.md 第 3 項） */
 const CLASSIFIED = new Set([
+  "test-mate-retry-king-1130.js",   /* 11/30 開發者實機：星門圍城輸了馬上「再打一次」帥不見——park3d mateFx 換盤就還原帥、不藏（CAPKEY）〔原始碼〕1 項、〔混合〕1 項 */
   "test-w25-boss-hit-sound-1130.js",   /* 11/30 W25 太虛星尊三招打到棋盤有音效：bossfx3d 在隕星落地、虛空鎖、星河震那一下叫 api.snd，07bhf 接到 07bh bhHitSnd 合成重擊聲〔原始碼〕1 項、〔混合〕2 項 */
   "test-jh-maze-helper-1130.js",   /* 11/30 #202 迷宮提示人照這一派的掌門（07z9m-maze jhMzMaster 讀 OSC.MST），不再寫死葛青禾：vm 跑十派＋不認得的派退回；JhMaze 的 HELP 用 jhMzMaster〔原始碼〕1 項、〔混合〕1 項 */
   "test-canju-count-1128.js",   /* 11/28 W206 一盞茶殘局題數與解過數（m/07c-canju.js cjSetCount／cjGoal／cjSolvedN／cjSolvedRec；讀懂地圖題數、困斃說明是 W160 #313 做的）：vm 載入整支 07c 用真的題庫實跑——古譜／大師、將死／困斃照題庫算，困斃題說明寫困斃，解過只算題庫裡不看答案解開、去重不超過題庫，茶單頁實際畫出的數字，英文（行為 6、混合 1） */
