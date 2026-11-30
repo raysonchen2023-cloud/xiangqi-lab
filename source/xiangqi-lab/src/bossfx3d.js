@@ -6,6 +6,7 @@
      caoBase       草書招名圖的資料夾（預設跟 base 一樣）
      poke(ms)      特效播放中每一格叫一次，請 park3d 不要進省電慢速（App＝park3d pwPoke）
      bossScale()   魔王整體縮放 {x,y,z}（App＝黑將那顆棋子的縮放：序局將死時跟著消融）
+     snd(k, s)     （11/30 W25）魔法打到棋盤那一下叫一次：k＝"meteor"｜"lock"｜"river"、s＝強度 0～1（App＝07bh 的 bhHitSnd 合成重擊聲）
    play(k, o, {cao:false}) 跳過草書招名（設定「戰鬥演出：簡化」） */
 /* 以下是 11/13 試看版原本的說明：
    流程照 2D 試看頁（preview_tpl.html）：施法（浮起、前傾、胸前玉牌發光、台詞泡泡）→ 草書招式名稱（寫出 1 秒、停 1 秒、化墨 0.5 秒）
@@ -229,6 +230,7 @@
       s.animate([{transform: "translate(-50%,-50%)", opacity: 1}, {transform: "translate(-50%,-160%)", opacity: 0}], {duration: 1100, easing: "ease-out", fill: "forwards"})
         .finished.then(() => { LBL.delete(L); d.remove(); }).catch(() => { LBL.delete(L); d.remove(); });
     }
+    function snd(k, v){ try { if (typeof api.snd === "function") api.snd(k, v); } catch (e) {} }   /* W25：打到棋盤的音效交給 App，模組只管時間點 */
     function shake(px){
       const c = api.canvas || api.el.querySelector("canvas");
       if (!c || !c.animate) return;
@@ -548,7 +550,7 @@
       tw(550, e => { const k = (.4 + 3.6 * e) * g * big; ring.scale.set(k, k, 1); ring.material.opacity = .9 * (1 - e); }, {e: "out"}).then(() => kill(ring));
       hitL.position.copy(tgt); hitL.position.y += 1;
       tw(650, e => { hitL.intensity = 4.5 * (1 - e); }, {e: "out"});
-      shake(o.big ? 10 : 6);
+      shake(o.big ? 10 : 6); snd("meteor", o.big ? 1 : .75);
       mark("隕星落地");
       const hit0 = (o.kill || []).map(([c, r]) => ({c, r, g: api.piece(c, r)}));
       if (DBG) console.log("[bossFx] 化墨目標", hit0.map(h => `(${h.c},${h.r})${h.g ? "找到棋子 " + h.g.userData.p : "找不到棋子"}`).join("、") || "（沒有）");
@@ -597,7 +599,7 @@
         if (pc) { const S = swap(pc); locked.push(S); tw(260, e => { S.U.g.value = e; }); }
         num(P(c, r, 1.35), "鎖住一回合");
       }));
-      shake(4);
+      shake(4); snd("lock", .45);
       const t0 = now();
       const spin = loop(t => { for (const p of parts) if (p.isMesh) p.rotation.z = ((t - t0) / 4000) * TAU; });
       tip("被鎖的棋子下回合不能動");
@@ -633,7 +635,7 @@
       const wave = new T.Mesh(WAVEG, wm); wave.renderOrder = 10;
       wave.position.set(mid.x, mid.y - .02, mid.z); wave.scale.set(w, .001, 1);
       root.add(wave);
-      shake(9);
+      shake(9); snd("river", .9);
       await tw(650, (e, p) => {
         const k = p < .55 ? 1.05 * EZ.out(p / .55) : 1.05 - .15 * ((p - .55) / .45);
         wave.scale.y = Math.max(.001, h * k); wm.opacity = Math.min(1, p / .55);

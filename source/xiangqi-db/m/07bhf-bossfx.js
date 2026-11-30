@@ -6,6 +6,8 @@
                         3D 黑洞巨盤開著、魔王在場才播，回 Promise<true>；平面棋盤、還沒載好、正在播別招 → Promise<false>。App 沒有 2D 版魔法，平面棋盤維持現狀（什麼都不播）。
                         opt（選填）：turn()＝紫墨警告圈出現後等玩家走一步的 Promise（沒給就停 1.6 秒）；remove(list)＝化墨播完把 [[c,r]…] 的子真的拿掉（沒給＝棋子放回來，不改盤面）；tip(text)＝狀態字
      bhfxParkEx(st)     疊在 07bh bhParkEx 後面：魔王要上場時給 park3d ex.bhBoss＝{k:"taixu"}（黑將照常是一顆棋子、只藏外觀，魔王站在黑將的位置往黑方底線退 .45 格）
+     W25（11/30）：三招打到棋盤那一下（隕星落地、虛空鎖鎖上、星河震波）照 bossfx3d 的 snd(k,s) 播 07bh 的 bhHitSnd 合成重擊聲（11/12 開發者要「氣勢非常強」做的那一個），
+       走「棋子音效」音量、靜音就不響。11/21 開發者 iPhone 實機回報「太虛星尊放招打到棋盤時沒有音效」
      bhfxSync(st)       07bh bhTick 每次叫：魔王該上場就（第一次才）載 bossfx3d.js、data/bhtd/b_taixu.glb、data/bhtd/fx 與 cao 的魔法圖，建特效；不該上場就收掉
      bhfxBossOn(st)     魔王在不在場：現在只有開發者測試台的開關（dvtTaixu）。之後做太虛星尊關卡，在這裡加那一關的判斷、在那一關的放招時機叫 bhfxPlay
    現在能看到的入口：設定 → 進階 → 🧪 開發者測試台「👑 太虛星尊魔法 3D」（bhfxTry；只有開發者模式）。
@@ -68,7 +70,7 @@ function bhfxSync(st){if(st&&typeof bhIs==="function"&&bhIs(st))BHFX_ST=st;const
   if(bhfxXuWant(st)&&BHFX_XUID!==st.id)bhfxXu(st,BHFX)}   /* 序局：開場示威（每盤一次） */
 function bhfxMake(me){const A=me.A,T=A.T,DIR=new T.Vector3();
   const fx=XQBossFx3D.create({T,scene:A.scene,camera:A.camera,el:A.el,canvas:A.canvas,cell:A.cell,gs:A.gs,piece:A.piece,fxParent:A.board,mirrorGroup:A.mirror,poke:A.poke,
-    glb:u=>window.XQGLB(u),base:BHFX_AS.fx,caoBase:BHFX_AS.cao,bossGlb:BHFX_AS.glb,bossYaw:-Math.PI/2,bossH:(A.pieceH||1.55)*2.5,   /* 2.5 倍高、模型原檔正面朝 +x 要轉 −90° 才面向紅方（試看頁 11/13 驗過） */
+    glb:u=>window.XQGLB(u),snd:(k,v)=>{try{if(typeof bhHitSnd==="function")bhHitSnd(v)}catch(e){}},base:BHFX_AS.fx,caoBase:BHFX_AS.cao,bossGlb:BHFX_AS.glb,bossYaw:-Math.PI/2,bossH:(A.pieceH||1.55)*2.5,   /* 2.5 倍高、模型原檔正面朝 +x 要轉 −90° 才面向紅方（試看頁 11/13 驗過） */
     /* 黑將那顆棋子的本地座標（倒影那一次它被搬進鏡像群組，本地座標不變；用世界座標會拿到鏡像那一點），往黑方底線退 .45 格；高度固定站在棋盤面 */
     bossAt:out=>{const k=A.find("k");if(!k||!k.visible)return null;   /* 將死消融完 park3d 把黑將藏起來：魔王也一起消失 */const[c0,r0]=bhfxSpot(4,1);DIR.copy(A.cell(c0,r0)).sub(A.cell(4,1));out.set(k.position.x+DIR.x,A.top,k.position.z+DIR.z);return out},
     bossTurn:()=>A.flip()?Math.PI:0,bossScale:()=>{const k=A.find("k");return k?k.scale:null},   /* 黑將平常縮放 1；序局將死時從頭往下消融，魔王跟著 */
