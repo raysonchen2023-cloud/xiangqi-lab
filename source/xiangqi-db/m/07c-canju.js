@@ -246,15 +246,16 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
     if(Z){$("#cjH").innerHTML=`<b>🏺 ${esc(Z.it.name)}的藏局〈${esc(Z.it.cjName||P.src.title||"")}〉</b>・${esc(P.t)}・${cjLv(P.d)}　${cjEra(P)}<span class="muted">${cjSrc(P)}</span>`;return}
     const sl=slotOf(),tm=sl?null:cjThMode(P),nm=sl?CJ0.SLOT[sl.slot][0]+"・":tm?"主題「"+esc(tm)+"」・":"自由練習・";$("#cjH").innerHTML=`<b>${nm}${esc(P.t)}</b>・${cjLv(P.d)}　${cjEra(P)}<span class="muted">${cjSrc(P)}</span>`}
   function acts(){const H=typeof hintInfo==="function"?hintInfo():{left:0,bonus:0,full:false},n=H.left+(H.bonus||0);
-    const hl=R.hl===0?"提示（免費）":R.hl===1?`提示棋（剩 ${n}）`:R.hl===2&&!H.full?`再一顆：落點（剩 ${n}）`:"已全部提示";
+    const hl=R.hl===0?"提示（免費）":gift()?"軍師提示（送 1 次）":R.hl===1?`提示棋（剩 ${n}）`:R.hl===2&&!H.full?`再一顆：落點（剩 ${n}）`:"已全部提示";
     const a=[["hint","💡",hl,hint],["ans","👁","看答案",reveal]];const sl=slotOf();if(sl&&sl.slot==="pot")a.push(["skip","⏭","跳過一壺",skipPot]);actionBar($("#acts"),a)}
   function show(){busy=false;sel=-1;head();stat(`${C.PLAYER[me]}走・第 ${step+1}／${P.n} 步`);note((Z&&step===0&&!R.hl&&Z.it.bridge?"🏺 "+Z.it.bridge+"\n":"")+cjTask(P)+(R.hl?"\n💡 "+hintTxt():""));acts();draw()}
   const key=()=>Object.keys(node.o)[0];
   function hintTxt(){const u=key();if(step<(P.hint||[]).length&&R.path.every((x,i)=>x===P.line[i*2]))return P.hint[step];return cjHint1(cjFeat(C,b,me,u),P)}
+  const gift=()=>!!(XM&&XM.gift&&!R.gift&&R.hl===1);   /* W202 古戰場軍師三策第一次就選對：送 1 次提示（圈關鍵子），不花提示棋、不算空心旗；但這一題就不算完美 */
   function hint(){if(busy||!node)return;const u=key(),[f,t]=sq(u);
     if(R.hl===0){R.hl=1;R.hm=Math.max(R.hm||0,1);cjSx(R,step,"h",1);save();note(cjTask(P)+"\n💡 "+hintTxt());acts();return}
     if(R.hl>=3||(R.hl===2&&typeof hintInfo==="function"&&hintInfo().full))return toast("這一步已經全部提示了");
-    if(typeof useHint!=="function")return toast("提示棋還不能用");const H=useHint();if(!H)return;R.hintUsed=true;
+    const G=gift();if(!G&&typeof useHint!=="function")return toast("提示棋還不能用");const H=G?{full:false}:useHint();if(!H)return;if(G)R.gift=1;else R.hintUsed=true;
     if(R.hl===1&&!H.full){R.hl=2;hk=[f];stat("💡 藍框這顆子就是關鍵（再一顆提示棋會指出落點）")}else{R.hl=3;hk=[f,t];stat("💡 藍框：要動的子和要去的位置")}R.hm=Math.max(R.hm||0,R.hl);cjSx(R,step,"h",R.hl);save();acts();draw()}
   /* 卡關主動提示（stuckNudge）：這題走錯滿 3 次、還沒亮過那顆子，就免費亮出來（算用了提示）；擋寇那題（XM.noNudge）走錯 3 次就輸了，不用；XM.nudgeN＝改成走錯幾次就亮（07q-buddy.js 旅伴闖禍、驛站飛書用 2） */
   function stuck(){if(!node||busy||R.ng||R.ans||(R.mist|0)<((XM&&XM.nudgeN)||STUCK_N)||(XM&&XM.noNudge))return;R.ng=1;if((R.hl|0)>=2){save();return}
@@ -286,9 +287,9 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
   function skipPot(){if(busy)return;const S2=cjState(),x=(S2.list||[]).find(y=>y.id===id);if(!x)return;x.st="skip";let hit=null;if(cjCleared(S2.list))hit=cjStreakHit(S2);cjSave(S2);store.set("cjRun",null);tok++;
     location.hash="#/canju";if(hit)setTimeout(()=>cjAfterClear(hit,S2,D),500)}
   /* 意見回饋 737：匿名送出時附上解這題「之前」的殘局棋力換成測驗那把尺的 θ（r＝5.15＋0.818θ，cjInitR 的起點公式），後台校正題目難度用 */
-  async function finish(){tok++;busy=true;node=null;S=cjState();const perfect=!R.ans&&R.mist===0&&!R.hintUsed,first=!S.solved[id],ms=Date.now()-(R.t0||Date.now());
+  async function finish(){tok++;busy=true;node=null;S=cjState();const perfect=!R.ans&&R.mist===0&&!R.hintUsed&&!R.gift,first=!S.solved[id],ms=Date.now()-(R.t0||Date.now());
     S.solved[id]=cjSolvedRec(S.solved[id],perfect,R.ans);S.seen=S.seen.filter(x=>x!==id).concat(id).slice(-800);
-    const r0=S.r;{const sc=R.ans?0:(R.mist?.5:1)*(R.hintUsed?.6:1),p=1/(1+Math.exp(-(S.r-P.d)/1.2));S.r=Math.max(1,Math.min(10,Math.round((S.r+.35*(sc-p))*100)/100))}
+    const r0=S.r;{const sc=R.ans?0:(R.mist?.5:1)*(R.hintUsed||R.gift?.6:1),p=1/(1+Math.exp(-(S.r-P.d)/1.2));S.r=Math.max(1,Math.min(10,Math.round((S.r+.35*(sc-p))*100)/100))}
     if(!R.ans&&!(XM&&XM.noXP)&&typeof addXP==="function")addXP(5,"殘局","cj:"+id);   /* 意見回饋 685：星槎的選做題（熱身、七星同局圖鑑）不給修為 */
     let ins="";if(perfect&&first&&typeof insightN==="function"){const c=insightN()+1;store.set("insightN",c);if(c%5===0){store.set("hintBonus",(store.get("hintBonus",0)||0)+1);ins="🎁 攢滿 5 個心得，換到 1 顆提示棋"}else ins=`💡 有心得（${c%5}／5，攢滿 5 個換 1 顆提示棋）`}
     let hit=null;const sl=!Z&&!HS&&!XM&&S.day===cjDay()?(S.list||[]).find(x=>x.id===id):null;if(sl&&sl.st!=="done"){sl.st="done";sl.res={p:perfect?1:0,a:R.ans?1:0};if(cjCleared(S.list))hit=cjStreakHit(S)}
@@ -311,7 +312,7 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
   function card(o){if(!here())return;stat(o.perfect?"★ 完美解開":R.ans?"👁 答案看完了":"✔ 解開了");actionBar($("#acts"),[["card",XM?XM.icon||"🍵":Z?"🏺":HS?"📜":"🍵","解完卡",()=>card(o)],["next","›",nxL(),next,true]]);
     const s=P.src||{},trap=P.trap;
     sheet(R.ans?"📖 答案看完了":o.perfect?"🍵 完美解開！":"🍵 解開了！",bx=>{bx.innerHTML=`<div class="cj-card">
-      <p><b>${esc(P.t)}</b>・${cjLv(P.d)}　${o.perfect?"★ 完美":R.ans?"看了答案（沒有修為、心得）":`走錯 ${R.mist} 次${R.hintUsed?"・用了提示棋":""}`}${R.slow?`・找到 ${R.slow} 次較慢的殺法`:""}</p>
+      <p><b>${esc(P.t)}</b>・${cjLv(P.d)}　${o.perfect?"★ 完美":R.ans?"看了答案（沒有修為、心得）":`走錯 ${R.mist} 次${R.hintUsed?"・用了提示棋":R.gift?"・用了軍師提示":""}`}${R.slow?`・找到 ${R.slow} 次較慢的殺法`:""}</p>
       <p>${cjEra(P)}${cjSrc(P,true)}${s.year&&s.book!=="特級大師對局"?`（${esc(s.year)}${s.by?"・"+esc(s.by):""}）`:""}</p>
       ${P.kill?`<p>殺法：<b>${esc(P.kill)}</b></p>`:""}
       ${(P.th||[]).length?`<p class="muted" style="font-size:13px">主題：${P.th.map(esc).join("、")}</p>`:""}

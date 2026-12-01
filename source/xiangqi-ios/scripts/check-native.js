@@ -671,7 +671,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
    已知檔都整份鎖、pbxproj 和 CapApp-SPM 只准已知檔，所以只剩沒登記的新檔；這裡補一道：伺服器檔、畫面檔、已鎖的檔以外的任何 Swift，
    都不准宣告、typealias 伺服器檔用到的系統型別名，不准出現 extension，也不准宣告運算子。
    伺服器檔沒寫出名字、實際依賴的型別和協定也列進去（#349 審查③，swiftc 實測：extension FixedWidthInteger 改寫 random(in:using:) 讓考題亂數變固定值、extension IPv4Address 改寫 rawValue 讓本機位址判斷永遠成立）。
-   這份是手列的，不保證列全；頂層小寫函式（例如 min）沒有擋——都留給 W267 */
+   這份是手列的，不保證列全；列不全的由下面 W267 A（沒鎖住的檔不准有任何程式）擋 */
 {
   /* #349 審查①：豁免要看完整路徑，不能只看檔名（叫 Package.swift 的檔放在 ios/App/App 也免查） */
   const LOCKED = ["XQSpeechPlugin.swift", "XQGameCenterPlugin.swift", "XQWidgetDataPlugin.swift", "XQLoopbackServer.swift", "XQBridgeViewController.swift"].flatMap((n) => ["native/ios/" + n, "ios/App/App/" + n])
@@ -721,7 +721,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
              或後面接 .shared、.Outcome、.port、.host、.whoamiPath、.randomHex。其他寫法（tuple、typealias、.self、參數、變數）一律不准。
    要加新的 Swift 檔或新寫法，就要改這份清單，走計分規則 PR */
 {
-  const found = swiftDeep().map((x) => x.f);   /* (a) 多出來的 Swift 不禁止（建包專案本來就可能有，例如 BuildInfo.swift），但全部納入上面幾條和下面 (c) 的檢查 */
+  const found = swiftDeep().map((x) => x.f);   /* (a) 多出來的 Swift 檔不禁止，但只能是空的或只有註解（W267 A；例如 BuildInfo.swift），而且全部納入上面幾條和下面 (c) 的檢查 */
   const links = swiftDeep().filter((x) => x.link).map((x) => x.f);
   check(links.length === 0, "ios/、native/ 底下沒有符號連結的 Swift 檔（W112 第三輪：連結指到哪裡就檢查不到）" + (links.length ? "：" + links.join("、") : ""));
   const PBX_OK = ["AppDelegate.swift", "SceneDelegate.swift", "XQBridgeViewController.swift", "XQLoopbackServer.swift", "XQSpeechPlugin.swift", "XQGameCenterPlugin.swift", "XQWidgetDataPlugin.swift", "XQTodayWidget.swift"];
