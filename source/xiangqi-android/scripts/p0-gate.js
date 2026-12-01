@@ -19,7 +19,7 @@
 //     紅項 0、沒確認的黃項 0、結束代碼 0、金絲雀（候選包自己做的四種壞樣本）都抓到；不能豁免。放行參數與確認過的黃項由 aabDiffInfo() 帶出、印在結果裡
 // 例外（W69 流程盤點第 5 項，開發者 11/23 選「寫進倉庫豁免檔」）：
 //   只有 WAIVABLE 列的四種能豁免，而且要寫在倉庫的 .github/p0-waivers.json（走 PR、iMac Claude 2 逐行審）；
-//   每筆要綁同一個 AAB 的 SHA-256、寫原因（≥4 字）、決定人、決定日期（YYYY-MM-DD）。別處轉述的決定一律不算。
+//   每筆要綁同一個 AAB 的 SHA-256、寫原因（≥4 字）、決定人、決定日期（YYYY-MM-DD）、到期日 expires（YYYY-MM-DD，臺灣日期，到期當天仍有效；W269，開發者 12/1 選「沒填視為無效」）。別處轉述的決定一律不算。
 //   AAB 不符、版號不符、缺報告、沒通過、沒綁 APK、交兩份——這些不能豁免。
 // 用法：node scripts/p0-gate.js --aab <要送審的.aab> --build <網頁版號 YYYYMMDD-HHMM> [--waivers <檔，預設倉庫 .github/p0-waivers.json>] --reports <報告…>
 // 結束代碼：0＝可以送審；1＝不行（列出原因）；2＝用法錯誤
@@ -37,8 +37,18 @@ const WAIVABLE = ["P0-IMG/cdn", "P0-UPD/old-worker", "P0-3D/partial", "P0-3D/rou
 const HEX64 = /^[0-9a-f]{64}$/;
 const verOf = (j) => j.tool === "P0-IMG" ? j.siteVersion : j.tool === "P0-UPD" ? (j.new && j.new.build) : j.build;
 
-/* 一筆豁免要齊全才算數（純函式） */
-function validWaiver(w, aabSha) {
+/* 一筆豁免要齊全才算數（today＝臺灣今天的 YYYY-MM-DD，自我測試可以注入；命令列一律用現在） */
+const twToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const isDay = (d) => { if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false; const t = new Date(d + "T00:00:00Z"); return !isNaN(t) && t.toISOString().slice(0, 10) === d };
+/* W269：到期日的問題（沒問題回空字串）。沒填、不是真的日期、已過期，都不算數 */
+function expiryProblem(w, today = twToday()) {
+  if (w.expires === undefined || w.expires === null || w.expires === "") return "沒填到期日 expires";
+  if (!isDay(w.expires)) return "到期日 expires 不是 YYYY-MM-DD 的日期";
+  if (!isDay(today)) return "今天的日期不對，無法判斷到期";
+  return w.expires < today ? `到期日 ${w.expires} 已過（臺灣今天 ${today}）` : "";
+}
+function validWaiver(w, aabSha, today) { return filledWaiver(w, aabSha) && expiryProblem(w, today) === "" }
+function filledWaiver(w, aabSha) {
   return !!w && typeof w === "object" && WAIVABLE.includes(w.code) && HEX64.test(String(w.aabSha256 || "")) && w.aabSha256 === aabSha &&
     String(w.reason || "").trim().length >= 4 && String(w.decidedBy || "").trim().length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(w.decidedAt || ""));
 }
@@ -241,11 +251,13 @@ function gate(aabSha, build, reports, waivers = [], opts = {}) {
   /* PR #66 審查建議：同一個 Android 版本，金絲雀和正式報告要測同一個 APK（apkSha256 一樣） */
   for (const v of ANDROID_3D) { const f = apk3d.get("f" + v), c = apk3d.get("c" + v); if (f && c && f !== c) add(`P0-3D 金絲雀（Android ${v}）：測的 APK（${c.slice(0, 12)}）跟正式報告（${f.slice(0, 12)}）不是同一個`) }
   for (const v of ANDROID_3D) if (!seen.has(`P0-3D 金絲雀（Android ${v}）`)) add(`缺 Android ${v} 的 P0-3D 金絲雀（check-3d.js --self-test，同一個 AAB）：沒證明 3D 檢查抓得到 W02`);
-  const ok3 = (waivers || []).filter((w) => validWaiver(w, aabSha));
+  const ok3 = (waivers || []).filter((w) => validWaiver(w, aabSha, opts.today));
+  /* W269：只差到期日的豁免（同一包），在擋住的那一條後面列出原因 */
+  const lapsed = (waivers || []).filter((w) => filledWaiver(w, aabSha) && !validWaiver(w, aabSha, opts.today));
   const problems = [], waived = [];
   for (const f of found) {
-    const w = f.code && ok3.find((x) => x.code === f.code && (!f.android || !x.android || String(x.android) === f.android));
-    if (w) waived.push(`${f.msg}——已豁免：${w.reason}（${w.decidedBy}，${w.decidedAt}）`); else problems.push(f.msg);
+    const hit = (x) => x.code === f.code && (!f.android || !x.android || String(x.android) === f.android), w = f.code && ok3.find(hit), late = f.code && lapsed.find(hit);
+    if (w) waived.push(`${f.msg}——已豁免：${w.reason}（${w.decidedBy}，${w.decidedAt}）`); else problems.push(f.msg + (late ? `；有豁免但不算數：${expiryProblem(late, opts.today)}` : ""));
   }
   return { ok: problems.length === 0, problems, waived, notes };
 }
@@ -367,5 +379,5 @@ async function main() {
   for (const p of r.problems) console.log("✘ " + p);
   console.log("✘ 不能送審"); process.exit(1);
 }
-module.exports = { probeCdn, GATE_CDN, gate, aabDiffInfo, recomputeDiff, recomputeFromFiles, prepareDiff, deepFreeze, aabDiffReceipt, validWaiver, onlyCdnDown, TOOLS, ANDROID_3D, ROUNDS_3D, WAIVABLE };
+module.exports = { probeCdn, GATE_CDN, gate, aabDiffInfo, recomputeDiff, recomputeFromFiles, prepareDiff, deepFreeze, aabDiffReceipt, validWaiver, expiryProblem, onlyCdnDown, TOOLS, ANDROID_3D, ROUNDS_3D, WAIVABLE };
 if (require.main === module) main().catch((e) => { console.error("✘ " + (e && e.message)); process.exit(2) });
