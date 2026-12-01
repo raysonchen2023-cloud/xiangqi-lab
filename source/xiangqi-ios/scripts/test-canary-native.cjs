@@ -979,24 +979,38 @@ function blindLine(src, expect) {
   const lines = src.split("\n"), hits = lines.map((l, i) => [l, i]).filter(([l]) => /^\s*check\(/.test(l) && l.includes(JSON.stringify(expect).slice(1, -1)));
   return hits.map(([, i]) => i);
 }
-/* #369 審查 F1、F2：#361 建議 1、2 的兩條規則沒有資料樣本（新規則不跟樣本同一支），直接在副本放檔跑 check-native；再把規則拿掉，同一個檔要變成放行 */
-test("W267 C：點開頭資料夾的 .swift、ios/ 兩層的別的專案／工作區／套件設定都要紅；規則拿掉就抓不到（#369 審查）", () => {
+/* #369 審查 F1、F2：#361 建議 1、2 的兩條規則沒有資料樣本（新規則不跟樣本同一支），直接在副本放檔跑 check-native；再把子條件一個一個改壞，對應的檔要變成放行。
+   複審：檔案內容用別條規則不擋的字（放 x 會被 W267 A、Swift 語言版本那幾條先擋），而且只看 ✘ 那行、要有 W267 C 和檔名（✔ 那行也會印 W267 C，比對整段輸出恆真） */
+test("W267 C：點開頭資料夾的 .swift、ios/ 兩層的別的專案／工作區／套件設定都要紅；子條件改壞就抓不到（#369 審查）", () => {
   const { R, check } = repoCopy(), ios = path.join(R, "source", "xiangqi-ios"), orig = fs.readFileSync(check, "utf8");
-  const go = () => cp.spawnSync(process.execPath, [check], { encoding: "utf8", timeout: 120000 });
-  const put = (f, c) => { const p = path.join(ios, ...f.split("/")); fs.mkdirSync(path.dirname(p), { recursive: true }); assert.ok(!fs.existsSync(p), f + "：副本裡本來沒有"); fs.writeFileSync(p, c); return () => { let top = f.split("/"); while (top.length > 1 && !had.has(top.slice(0, -1).join("/"))) top = top.slice(0, -1); fs.rmSync(path.join(ios, ...top), { recursive: true, force: true }) } };
+  const go = () => { const r = cp.spawnSync(process.execPath, [check], { encoding: "utf8", timeout: 120000 }); return { status: r.status, red: (r.stdout + "\n" + r.stderr).split("\n").filter((l) => /^\s*✘/.test(l)) } };
   const had = new Set(); (function walk(d, rel) { had.add(rel); for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) walk(path.join(d, e.name), rel ? rel + "/" + e.name : e.name) })(ios, "");
-  const clean = go(); assert.equal(clean.status, 0, "對照：乾淨的副本要過 " + clean.stdout.slice(-300));
-  const DOT = [["ios/App/CapApp-SPM/Sources/CapApp-SPM/.hid/a.swift", "// x\n"], ["ios/App/CapApp-SPM/Sources/.build/a.swift", "// x\n"]];
-  const TWO = ["ios/App.xcodeproj/project.pbxproj", "ios/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/mirrors.json", "ios/app2.XCODEPROJ/project.pbxproj", "ios/App/B.xcodeproj/project.pbxproj", "ios/App/App.xcworkspace/contents.xcworkspacedata",
-    "ios/.swiftpm/configuration/mirrors.json", "ios/App/.swiftpm/configuration/mirrors.json", "ios/App/debug.xcconfig", "ios/B.xcconfig", "ios/App/Package.swift", "ios/Package@swift-6.0.swift", "ios/App/Package.resolved", "ios/Podfile", "ios/App/Podfile.lock", "ios/App/W.xcsettings"].map((f) => [f, "x\n"]);
-  const bad = (f, c, why) => { const un = put(f, c); try { const r = go(); assert.notEqual(r.status, 0, f + "：" + why); assert.match(r.stdout + r.stderr, /W267 C/, f + "：要由 W267 C 這一條抓到") } finally { un() } };
-  for (const [f, c] of [...DOT, ...TWO]) bad(f, c, "要紅");
+  const put = (f, c) => { const p = path.join(ios, ...f.split("/")); assert.ok(!fs.existsSync(p), f + "：副本裡本來沒有"); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, c); return () => { let top = f.split("/"); while (top.length > 1 && !had.has(top.slice(0, -1).join("/"))) top = top.slice(0, -1); fs.rmSync(path.join(ios, ...top), { recursive: true, force: true }) } };
+  const clean = go(); assert.equal(clean.status, 0, "對照：乾淨的副本要過 " + clean.red.join("\n")); assert.deepEqual(clean.red, []);
+  /* [檔, 內容, ✘ 那行要有的名字] */
+  const S = {
+    dot: ["ios/App/CapApp-SPM/Sources/.build/a.swift", "// x\n", "CapApp-SPM/Sources/.build/a.swift"],
+    proj: ["ios/App.xcodeproj/project.pbxproj", "// x\n", "ios/App.xcodeproj"], projMirrors: ["ios/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/mirrors.json", "{}\n", "ios/App.xcodeproj"],
+    projB: ["ios/App/B.xcodeproj/project.pbxproj", "// x\n", "ios/App/B.xcodeproj"], projCase: ["ios/app2.XCODEPROJ/project.pbxproj", "// x\n", "ios/app2.XCODEPROJ"],
+    ws: ["ios/App/App.xcworkspace/contents.xcworkspacedata", "<Workspace/>\n", "ios/App/App.xcworkspace"], spm: ["ios/.swiftpm/configuration/mirrors.json", "{}\n", "ios/.swiftpm"], spmApp: ["ios/App/.swiftpm/configuration/mirrors.json", "{}\n", "ios/App/.swiftpm"],
+    cfgApp: ["ios/App/debug.xcconfig", "// c\n", "ios/App/debug.xcconfig"], cfg: ["ios/B.xcconfig", "// c\n", "ios/B.xcconfig"], pkg: ["ios/App/Package.swift", "// x\n", "ios/App/Package.swift"], pkgVer: ["ios/Package@swift-6.0.swift", "// x\n", "ios/Package@swift-6.0.swift"],
+    resolved: ["ios/App/Package.resolved", "{}\n", "ios/App/Package.resolved"], pod: ["ios/Podfile", "# x\n", "ios/Podfile"], podLock: ["ios/App/Podfile.lock", "# x\n", "ios/App/Podfile.lock"], settings: ["ios/App/W.xcsettings", "<plist/>\n", "ios/App/W.xcsettings"]
+  };
+  const hit = (r, name) => r.red.some((l) => l.includes("W267 C") && l.includes(name));
+  for (const [f, c, name] of Object.values(S)) { const un = put(f, c); try { const r = go(); assert.notEqual(r.status, 0, f + "：要紅"); assert.ok(hit(r, name), f + "：✘ 那行要有 W267 C 和 " + name + "；實際 " + r.red.join("\n")) } finally { un() } }
   assert.equal(go().status, 0, "放的檔都收乾淨了");
-  const MUTS = [["!/(?:^|\\/)\\./.test(r) && ", "", DOT[1]], ["rel === \"ios/App\" && e === \"App.xcodeproj\"", "e === \"App.xcodeproj\"", TWO[0]], ["[[path.join(HERE, \"ios\"), \"ios\"], [path.join(HERE, \"ios\", \"App\"), \"ios/App\"]]", "[]", TWO[3]]];
-  for (const [from, to, [f, c]] of MUTS) {
-    assert.equal(orig.split(from).length - 1, 1, "要改的原文剛好一處：" + from);
-    fs.writeFileSync(check, orig.split(from).join(to)); const un = put(f, c);
-    try { assert.equal(go().status, 0, "改壞之後同一個檔要抓不到（不然這項測的不是這條規則）：" + f) } finally { un(); fs.writeFileSync(check, orig) }
+  const EXT = "\\.(?:xcodeproj|xcworkspace|xcconfig|xcsettings)$";
+  const MUTS = [
+    ["點開頭", "!/(?:^|\\/)\\./.test(r) && ", "", "dot"], ["App.xcodeproj 限定那一層", "rel === \"ios/App\" && e === \"App.xcodeproj\"", "e === \"App.xcodeproj\"", "proj"],
+    ["不看 ios/ 那層", "[path.join(HERE, \"ios\"), \"ios\"], ", "", "spm"], ["不看 ios/App 那層", ", [path.join(HERE, \"ios\", \"App\"), \"ios/App\"]", "", "spmApp"],
+    ["漏 xcodeproj", EXT, EXT.replace("xcodeproj|", ""), "projB"], ["漏 xcworkspace", EXT, EXT.replace("xcworkspace|", ""), "ws"], ["漏 xcconfig", EXT, EXT.replace("xcconfig|", ""), "cfg"], ["漏 xcsettings", EXT, EXT.replace("|xcsettings", ""), "settings"],
+    ["分大小寫", "|^Podfile/i.test(e)", "|^Podfile/.test(e)", "projCase"], ["漏 .swiftpm", "|^\\.swiftpm$|^Package(", "|^Package(", "spm"], ["漏 Package.swift", "|^Package(?:@.*)?\\.swift$", "", "pkg"], ["漏帶版本的 Package", "|^Package(?:@.*)?\\.swift$", "|^Package\\.swift$", "pkgVer"],
+    ["漏 Package.resolved", "|^Package\\.resolved$|^Podfile", "|^Podfile", "resolved"], ["漏 Podfile", "|^Podfile/i.test(e)", "/i.test(e)", "pod"], ["Podfile 要完全相同", "|^Podfile/i.test(e)", "|^Podfile$/i.test(e)", "podLock"], ["debug.xcconfig 豁免不限層", "!(rel === \"ios\" && e === \"debug.xcconfig\")", "e !== \"debug.xcconfig\"", "cfgApp"]
+  ];
+  for (const [what, from, to, k] of MUTS) {
+    assert.equal(orig.split(from).length - 1, 1, what + "：要改的原文剛好一處"); assert.notEqual(from, to, what);
+    const [f, c] = S[k]; fs.writeFileSync(check, orig.split(from).join(to)); const un = put(f, c);
+    try { const r = go(); assert.equal(r.status, 0, what + "：改壞之後 " + f + " 要抓不到（不然這項測的不是這個子條件）；實際 " + r.red.join("\n")) } finally { un(); fs.writeFileSync(check, orig) }
   }
 });
 

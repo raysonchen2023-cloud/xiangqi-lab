@@ -113,7 +113,7 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -de
 ```
 
 - 只想確認能不能編，可以用模擬器且不簽章：`-configuration Debug -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO`。
-- **簽章要自己填：** 專案裡的 `DEVELOPMENT_TEAM` 是空的。請在 Xcode → Signing & Capabilities 選你自己的 Team，必要時改 Bundle Identifier。（check-native 的 W267 B 把 project.pbxproj 整份鎖住，只放行建置號、版號、專案層的開發團隊；Xcode 的 Signing 畫面寫在目標層，自己改過簽章或 Bundle Identifier 之後這一條會紅，是預期的。送審前要在建包專案直接跑一次 `node scripts/check-native.js`，因為金絲雀的 `--against` 看不到 xcuserdata，也看不到路徑任一段是 output、dd、Pods、DerivedData 或 build 開頭的檔（例如 App.xcodeproj/build）；跑之前先核對建包專案的 check-native.js 跟 main 版逐位元相同；「App.xcodeproj、CapApp-SPM 裡只有現有那幾種檔」這條紅了，先看列出的檔是不是自己放的，Xcode 介面自己留下的就移走再跑。）用免費 Apple ID 就能簽開發版，裝到你自己的 iPhone。
+- **簽章要自己填：** 專案裡的 `DEVELOPMENT_TEAM` 是空的。請在 Xcode → Signing & Capabilities 選你自己的 Team，必要時改 Bundle Identifier。（check-native 的 W267 B 把 project.pbxproj 整份鎖住，只放行建置號、版號、專案層的開發團隊；Xcode 的 Signing 畫面寫在目標層，自己改過簽章或 Bundle Identifier 之後這一條會紅，是預期的。送審前要在建包專案直接跑一次 `node scripts/check-native.js`，因為金絲雀的 `--against` 看不到 xcuserdata，也看不到放在名字是 output、dd、Pods、DerivedData、node_modules、capacitor-cordova-ios-plugins、www、build 開頭或 .xcarchive 結尾的資料夾裡的檔（例如 App.xcodeproj/build）、.ipa、ios/App/App/public；跑之前先核對建包專案的 check-native.js 跟 main 版逐位元相同；「App.xcodeproj、CapApp-SPM 裡只有現有那幾種檔」這條紅了，先看列出的檔是不是自己放的，Xcode 介面自己留下的就移走再跑。）用免費 Apple ID 就能簽開發版，裝到你自己的 iPhone。
 
 ## 四、已知差異
 
