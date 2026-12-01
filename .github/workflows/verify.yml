@@ -25,7 +25,8 @@ jobs:
   selftest-ios:
     name: 自我測試與 iOS 金絲雀
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # 12/1 hspass（開發者可改）：壞樣本變多，平常 26～38 分，#353 有一次在 40 分鐘被取消（完整驗證已過、不是檢查失敗）。只放寬時間，不動任何判斷。
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
