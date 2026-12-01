@@ -712,6 +712,22 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   sw(path.join(HERE, "ios")); sw(path.join(HERE, "native"));
   check(scm.length === 0, "ios/、native/ 沒有 .xcscheme（scheme 能在建置前後跑腳本；W267 B）" + (scm.length ? "：" + scm.slice(0, 3).join("、") : ""));
 }
+/* W267 C：App.xcodeproj、CapApp-SPM 裡只准現有這幾種檔（.swift 由上面 W267 A 管），多一個都不准，連結也不准。
+   實測（Xcode 27.2）：project.xcworkspace/xcshareddata/swiftpm/configuration/mirrors.json 會讓套件改從別的來源抓，WorkspaceSettings.xcsettings 會改建置設定，兩個都在建置前看不出來；
+   命令列解析套件、讀設定不會自己多產生檔。xcuserdata 只准 Xcode 開過專案會留下的三種（介面狀態、scheme 清單、中斷點） */
+{
+  const pj = path.join(HERE, "ios", "App", "App.xcodeproj"), kd = path.join(HERE, "ios", "App", "CapApp-SPM");
+  const OK = [
+    /^App\.xcodeproj\/project\.pbxproj$/, /^App\.xcodeproj\/project\.xcworkspace\/xcshareddata\/IDEWorkspaceChecks\.plist$/, /^App\.xcodeproj\/project\.xcworkspace\/xcshareddata\/swiftpm\/Package\.resolved$/,
+    /^App\.xcodeproj\/project\.xcworkspace\/xcuserdata\/[^/]+\.xcuserdatad\/UserInterfaceState\.xcuserstate$/,
+    /^(?:App\.xcodeproj|App\.xcodeproj\/project\.xcworkspace|CapApp-SPM\/\.swiftpm\/xcode|CapApp-SPM\/\.swiftpm\/xcode\/package\.xcworkspace)\/xcuserdata\/[^/]+\.xcuserdatad\/(?:xcschemes\/xcschememanagement\.plist|xcdebugger\/Breakpoints_v2\.xcbkptlist)$/,
+    /^CapApp-SPM\/(?:\.gitignore|Package\.swift|README\.md)$/, /(?:^|\/)\.DS_Store$/
+  ];
+  const odd = [], wk = (d, rel) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = rel + "/" + e.name;
+    if (e.isDirectory()) wk(path.join(d, e.name), r); else if (!e.isFile() || !(OK.some((x) => x.test(r)) || (/^CapApp-SPM\/Sources\//.test(r) && /\.swift$/i.test(r)))) odd.push(r) } };
+  for (const [d, rel] of [[pj, "App.xcodeproj"], [kd, "CapApp-SPM"]]) { if (fs.lstatSync(d, { throwIfNoEntry: false })?.isSymbolicLink()) odd.push(rel); else wk(d, rel) }
+  check(odd.length === 0, "App.xcodeproj、CapApp-SPM 裡只有現有那幾種檔（套件鏡像、工作區設定會換掉建出來的東西；W267 C）" + (odd.length ? "：" + odd.slice(0, 3).join("、") : ""));
+}
 /* W112 #312 第三輪複審（iMac Claude 2 另開的新代理人找到）：再補正規式擋不完，改成白名單——
    ① 用 tuple 宣告同名屬性 private let (xqPad, XQLoopbackServer) = (…)，上面「只准宣告一次」那條認不出；
    ② Swift 檔放在 ios/App/Eq.swift（或 native/ 底下別的地方）、用 pbxproj 登記，上面 swiftAll 只看兩個資料夾，看不到。
