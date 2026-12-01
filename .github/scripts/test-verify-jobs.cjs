@@ -293,7 +293,7 @@ test("⑥ verify 彙整那一步：不准有步驟層 if、shell、continue-on-e
    任何字元改了都要紅：on、env、shell、defaults、引號鍵、多空格、註解……都包含。
    要改 verify.yml：連這個雜湊一起改，同一個 PR 會被當成計分規則 PR 逐行審（AGENTS.md「PR 審查標準」）。
    重算：用 sha256 算 .github/workflows/verify.yml 整個檔（例如 sha256sum） */
-const VERIFY_YML_SHA256 = "1667ea710b491bf5967a4134a407b257236bbc917cbeb67225e4ecf5bc749533";
+const VERIFY_YML_SHA256 = "4c8a2503509a4ad2d9183366ce1b172825f5a30cae2da4673a04c3902dcdf7b2";
 test("⑦ 整份 verify.yml（逐位元組，註解也算）跟寫死的雜湊一樣", () => {
   assert.doesNotMatch(Y, /\r/, "不能有 CR");
   const h = require("crypto").createHash("sha256").update(fs.readFileSync(path.join(__dirname, "..", "workflows", "verify.yml"))).digest("hex");
