@@ -4,6 +4,8 @@
 # ★ 要付費 Apple Developer Program 帳號審核通過後才跑（App Group、Game Center 免費 Personal Team 不能用，跑了會簽不過）。
 # ★ 一定要先備份 project.pbxproj（這支會檢查 24 小時內有沒有備份，沒有就不動）。
 #
+# ★ check-native 的 W267 B 把 project.pbxproj 整份鎖住：--gc-widget 裝完那份認得，這支跑完（新目標的 id 是亂數）會紅，要進倉庫時走計分規則 PR 更新雜湊。
+#
 # 用法（iMac，在 xiangqi-ios 資料夾）：
 #   cp ios/App/App.xcodeproj/project.pbxproj ios/App/App.xcodeproj/project.pbxproj.bak-$(date +%m%d-%H%M)
 #   gem install xcodeproj --user-install          # 第一次才要（或 sudo gem install xcodeproj）

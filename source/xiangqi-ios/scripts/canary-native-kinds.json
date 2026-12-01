@@ -1145,5 +1145,278 @@
   "find": "NSLog(\"[XQLoopback] 回前景重驗沒過\")",
   "replace": "NSLog(\"[XQLoopback] 回前景重驗沒過\"); retryIndex = 0",
   "expect": "handle 整段跟寫死的版本一樣"
+ },
+ {
+  "name": "w113NewImport",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "import Network\n",
+  "expect": "外掛、小工具不連網：import 只准白名單的框架（W113）"
+ },
+ {
+  "name": "w113NewNetw",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "let xqA = NWConnection.self\n",
+  "expect": "外掛、小工具不連網：沒有連網的型別、函式（字串裡的也算）（W113）"
+ },
+ {
+  "name": "w113NewNetwStr",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "let xqA = \"URLSession\"\n",
+  "expect": "外掛、小工具不連網：沒有連網的型別、函式（字串裡的也算）（W113）"
+ },
+ {
+  "name": "w113NewContentsOf",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "let xqA = String(contentsOf: xqC)\n",
+  "expect": "外掛、小工具不連網：contentsOf 只准小工具讀 App Group 那一處（W113）"
+ },
+ {
+  "name": "w113NewContentsParen",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "let xqA = xqB.contents ( of: xqC)\n",
+  "expect": "外掛、小工具不連網：contentsOf 只准小工具讀 App Group 那一處（W113）"
+ },
+ {
+  "name": "w113NewUrl",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "func xqA(_ u: URL) { }\n",
+  "expect": "外掛、小工具不連網：URL 這個字只准在白名單的那幾行（W113）"
+ },
+ {
+  "name": "w113NewAlias",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "typealias XqA = Int\n",
+  "expect": "外掛、小工具不連網：不准 typealias、type(of:)、.url(…)、.init(string:…)（W113）"
+ },
+ {
+  "name": "w113NewTypeOf",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "let xqA = type(of: 1)\n",
+  "expect": "外掛、小工具不連網：不准 typealias、type(of:)、.url(…)、.init(string:…)（W113）"
+ },
+ {
+  "name": "w113NewDotUrl",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "let xqA = UserDefaults.standard.url(forKey: \"a\")\n",
+  "expect": "外掛、小工具不連網：不准 typealias、type(of:)、.url(…)、.init(string:…)（W113）"
+ },
+ {
+  "name": "w113NewInit",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "let xqA: XqT = .init(string: \"a\")\n",
+  "expect": "外掛、小工具不連網：不准 typealias、type(of:)、.url(…)、.init(string:…)（W113）"
+ },
+ {
+  "name": "w113NewShadow",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "struct FileManager { }\n",
+  "expect": "外掛、小工具不連網：不准宣告跟系統型別同名的東西（W113）"
+ },
+ {
+  "name": "w113NewStrUrl",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "let xqA = \"xqq://leak\"\n",
+  "expect": "外掛、小工具不連網：字串裡沒有網址（W113）"
+ },
+ {
+  "name": "w113NewStrTel",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "let xqA = \"tel:1\"\n",
+  "expect": "外掛、小工具不連網：字串裡沒有網址（W113）"
+ },
+ {
+  "name": "w113NewOpen",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "func xqA(_ a: UIApplication) { a.open(1) }\n",
+  "expect": "外掛、小工具不連網：不開別的網址、不分享（W113）"
+ },
+ {
+  "name": "w113NewShare",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "let xqA = ShareLink.self\n",
+  "expect": "外掛、小工具不連網：不開別的網址、不分享（W113）"
+ },
+ {
+  "name": "w113NewSpm",
+  "file": "ios/App/CapApp-SPM/Sources/CapApp-SPM/XqNew.swift",
+  "content": "// a\n",
+  "expect": "外掛、小工具不連網：CapApp-SPM 只有兩份程式檔（W113）"
+ },
+ {
+  "name": "w113NewSpmC",
+  "file": "ios/App/CapApp-SPM/Sources/CapApp-SPM/xqnew.c",
+  "content": "int a;\n",
+  "expect": "外掛、小工具不連網：CapApp-SPM 只有兩份程式檔（W113）"
+ },
+ {
+  "name": "w113NewPlace",
+  "file": "ios/App/App/CapApp-SPM.swift",
+  "content": "// a\n",
+  "expect": "外掛、小工具不連網：已知檔名只放在規定的路徑（W113）"
+ },
+ {
+  "name": "w113PinSpeech",
+  "files": [
+   "native/ios/XQSpeechPlugin.swift",
+   "ios/App/App/XQSpeechPlugin.swift"
+  ],
+  "find": "import UIKit",
+  "replace": "import UIKit\nlet xqCode = 1",
+  "expect": "外掛、小工具不連網：外掛、小工具、代理檔的程式碼整份跟鎖住的一樣（W113）"
+ },
+ {
+  "name": "w113PinSpmCode",
+  "files": [
+   "ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift"
+  ],
+  "find": "public let isCapacitorApp = true",
+  "replace": "public let isCapacitorApp = true\npublic let xq = 1",
+  "expect": "外掛、小工具不連網：外掛、小工具、代理檔的程式碼整份跟鎖住的一樣（W113）"
+ },
+ {
+  "name": "w113PinWidget",
+  "files": [
+   "native/ios-widget/XQTodayWidget.swift"
+  ],
+  "find": "\"group.",
+  "replace": "\"group.evil.",
+  "expect": "外掛、小工具不連網：小工具 XQWidgetConfig、XQTodayStore 本體跟鎖住的一樣（W113）"
+ },
+ {
+  "name": "w113PkgLine",
+  "files": [
+   "ios/App/CapApp-SPM/Package.swift"
+  ],
+  "find": "    targets: [\n",
+  "replace": "    targets: [\n        .binaryTarget(name: \"a\", path: \"b\"),\n",
+  "expect": "外掛、小工具不連網：Package.swift 只有 cap sync 產生的寫法（W113）"
+ },
+ {
+  "name": "w113PbxPath",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "path = App;",
+  "replace": "path = Evil;",
+  "expect": "外掛、小工具不連網：project.pbxproj 的群組、Sources 只准已知的檔（W113）"
+ },
+ {
+  "name": "w113PbxDir",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "projectDirPath = \"\";",
+  "replace": "projectDirPath = \"..\";",
+  "expect": "外掛、小工具不連網：project.pbxproj 的群組、Sources 只准已知的檔（W113）"
+ },
+ {
+  "name": "w114ShStruct",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "struct SystemRandomNumberGenerator { }\n",
+  "expect": "沒鎖住的 Swift 不准宣告伺服器檔用到的系統型別、不准 extension、不准宣告運算子（W114 第二步）"
+ },
+ {
+  "name": "w114ShMulti",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "let xqA = 0, Date = 1\n",
+  "expect": "沒鎖住的 Swift 不准宣告伺服器檔用到的系統型別、不准 extension、不准宣告運算子（W114 第二步）"
+ },
+ {
+  "name": "w114ShTuple",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "let (xqZ, Date) = (0, 1)\n",
+  "expect": "沒鎖住的 Swift 不准宣告伺服器檔用到的系統型別、不准 extension、不准宣告運算子（W114 第二步）"
+ },
+ {
+  "name": "w114ShExt",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "extension XqZ { }\n",
+  "expect": "沒鎖住的 Swift 不准宣告伺服器檔用到的系統型別、不准 extension、不准宣告運算子（W114 第二步）"
+ },
+ {
+  "name": "w114ShOp",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "func ..< (a: Int, b: Int) -> Int { 0 }\n",
+  "expect": "沒鎖住的 Swift 不准宣告伺服器檔用到的系統型別、不准 extension、不准宣告運算子（W114 第二步）"
+ },
+ {
+  "name": "w114ShPath",
+  "file": "ios/App/App/Package.swift",
+  "content": "struct Date { }\n",
+  "expect": "沒鎖住的 Swift 不准宣告伺服器檔用到的系統型別、不准 extension、不准宣告運算子（W114 第二步）"
+ },
+ {
+  "name": "w267AAtC",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "@c(swift_stdlib_random)\npublic func xqA() { }\n",
+  "expect": "沒鎖住的 Swift 檔不准有任何程式（W267 A）"
+ },
+ {
+  "name": "w267AFunc",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "func min(_ a: Int) -> Int { a }\n",
+  "expect": "沒鎖住的 Swift 檔不准有任何程式（W267 A）"
+ },
+ {
+  "name": "w267ABlock",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "/* a */ let xqA = 1\n",
+  "expect": "沒鎖住的 Swift 檔不准有任何程式（W267 A）"
+ },
+ {
+  "name": "w267ACr",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "// a\rlet xqA = 1\n",
+  "expect": "沒鎖住的 Swift 檔不准有任何程式（W267 A）"
+ },
+ {
+  "name": "w267ASameName",
+  "file": "ios/App/App/XQTodayWidget.swift",
+  "content": "let xqA = 1\n",
+  "expect": "沒鎖住的 Swift 檔不准有任何程式（W267 A）"
+ },
+ {
+  "name": "w267AUpper",
+  "file": "ios/App/App/XqNew.SWIFT",
+  "content": "let xqA = 1\n",
+  "expect": "沒鎖住的 Swift 檔不准有任何程式（W267 A）"
+ },
+ {
+  "name": "w267ADeep",
+  "file": "ios/App/App/a/b/XqNew.swift",
+  "content": "let xqA = 1\n",
+  "expect": "沒鎖住的 Swift 檔不准有任何程式（W267 A）"
+ },
+ {
+  "name": "w267ASpm",
+  "file": "ios/App/CapApp-SPM/Sources/CapApp-SPM/XqNew.swift",
+  "content": "let xqA = 1\n",
+  "expect": "沒鎖住的 Swift 檔不准有任何程式（W267 A）"
+ },
+ {
+  "name": "w114SrvPin",
+  "files": [
+   "native/ios/XQLoopbackServer.swift",
+   "ios/App/App/XQLoopbackServer.swift"
+  ],
+  "find": "challenges.removeValue(forKey: c)",
+  "replace": "challenges.removeValue(forKey: c) ?? \"x\"",
+  "expect": "兩份伺服器檔整份跟鎖住的一樣（註解、縮排不算；W114）"
+ },
+ {
+  "name": "w114SrvBlockComment",
+  "files": [
+   "native/ios/XQLoopbackServer.swift",
+   "ios/App/App/XQLoopbackServer.swift"
+  ],
+  "find": "import Foundation\n",
+  "replace": "import Foundation\n/* a\n */\n",
+  "expect": "兩份伺服器檔整份跟鎖住的一樣（註解、縮排不算；W114）"
+ },
+ {
+  "name": "w114Flag",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "func XQFlag() { }\n",
+  "expect": "XQFlag 這個字只出現在伺服器檔（W114）"
  }
 ]
