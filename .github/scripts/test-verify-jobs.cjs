@@ -362,5 +362,15 @@ test("⑨ 原生金絲雀測試拆兩個工作：同一個樣式，一邊跳過�
   assert.equal(P[0][2], P[1][2], "兩邊要同一個樣式");
   const names = [...fs.readFileSync(path.join(__dirname, "..", "..", "source", "xiangqi-ios", "scripts", "test-canary-native.cjs"), "utf8").matchAll(/^test\("((?:[^"\\]|\\.)*)"/gm)].map((m) => m[1]);
   assert.ok(names.length >= 30, "讀不到測試名稱：" + names.length);
-  assert.equal(names.filter((n) => new RegExp(P[0][2]).test(n)).length, 1, "樣式要剛好對到一項測試");
+  const src = fs.readFileSync(path.join(__dirname, "..", "..", "source", "xiangqi-ios", "scripts", "test-canary-native.cjs"), "utf8");
+  /* 測試改名後 name-pattern 配不到會變成 0 項也綠、skip-pattern 變成整套再跑一次；所以樣式要剛好配到一項，而且每一項都讀得到名稱：
+     除了開頭 test("…") 這一種寫法，不准有 it／describe／suite／test.only／test.skip、子測試 t.test（名稱樣式對子測試的算法不一樣），不准用單引號或反引號當名稱 */
+  assert.equal((src.match(/^(?:test|it|describe|suite|before|after)\b/gm) || []).filter((x) => /^(?:it|describe|suite)$/.test(x)).length, 0, "不准用 it／describe／suite");
+  assert.equal((src.match(/^test\(/gm) || []).length, names.length, "每個 test( 都要是 test(\"名稱\"：讀到的名稱數要等於 test( 的數量");
+  assert.equal((src.match(/^\s*(?:await\s+)?(?:t|s|ctx)\.test\(/gm) || []).length, 0, "不准有子測試");
+  assert.doesNotMatch(src, /^test\.(?:only|skip|todo)\b/m, "不准 test.only／skip／todo");
+  const hit = names.filter((n) => new RegExp(P[0][2]).test(n));
+  assert.equal(hit.length, 1, "樣式要剛好配到一項測試，配到 " + hit.length + " 項（測試改名了就要改 verify.yml 的樣式）");
+  assert.equal(names.filter((n) => !new RegExp(P[0][2]).test(n)).length + hit.length, names.length, "兩半加起來要等於全部");
+  assert.equal(new Set(names).size, names.length, "測試名稱不能重複");
 });
