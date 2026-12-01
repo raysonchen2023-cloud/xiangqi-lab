@@ -43,3 +43,17 @@ test("改壞驗證：拿掉 animCut 那句，角色又會跑回 13", () => {
   const c = world(true, bad); c.chk({ gid: "cpu:1" }); oldAnim(c); c.chk({ gid: "cpu:2" });
   assert.equal(place(c), 13);
 });
+
+test("mateFx 還在等吃子播完就換了一盤：不動新一盤的將，照樣回報 done（結算視窗不會卡住）", () => {
+  const i = S.indexOf("const mateFx=o=>{"), j = S.indexOf("const tea=!!o.tea", i), w = S.indexOf("const wait=()=>{if(CAPBUSY>0", i), e = S.indexOf("};", S.indexOf("wait();return true", w));
+  assert.ok(i > 0 && j > i && w > j && e > w);
+  const run = (src, change) => {
+    const T = []; const c = vm.createContext({ CAPKEY: "1", CAPBUSY: 1, CAPB_T: 0, performance: { now: () => 10 }, setTimeout: (f) => T.push(f), pieces: { 4: { parent: {} } }, hit: 0, n: 0, o: null });
+    vm.runInContext(src, c); vm.runInContext("mateFx({sq:4,done:function(){n++}})", c);
+    if (change) c.CAPKEY = "2"; c.CAPBUSY = 0; while (T.length) T.shift()();
+    return [c.hit, c.n];
+  };
+  const src = (S.slice(i, j) + "hit++;done()};" + S.slice(w, e) + "};").replace("const mateFx", "var mateFx");
+  assert.deepEqual(run(src, false), [1, 1], "同一盤照舊播"); assert.deepEqual(run(src, true), [0, 1], "換了一盤不播、仍回報 done");
+  const bad = src.replace("if(CAPKEY!==k0){done();return}", ""); assert.notEqual(bad, src); assert.equal(run(bad, true)[0], 1, "改壞驗證");
+});

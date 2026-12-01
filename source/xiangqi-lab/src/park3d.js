@@ -1991,7 +1991,8 @@
        等吃子特效播完 → 九宮八個宮點拉星線到將腳下、一條條收進去 → 將頭上浮出星盤環、轉 2.5 圈「喀」一聲停正 → 將從頭往下消融成茶霧（青綠＋金）／星砂 → 茶霧盤旋，跳對話框（done）。
        o＝{sq 被將死的將（帥）在哪一格, tea 序局, cam 要不要運鏡, snd(事件) 音效：start/lock/tea/dust, done()}；將消融後藏起來，盤面換了（下一盤、復盤）才放回來 */
     const mateFx=o=>{o=o||{};let fired=false;const done=()=>{if(fired)return;fired=true;try{o.done&&o.done()}catch(e){}},snd=k=>{try{o.snd&&o.snd(k)}catch(e){}};
-      const go=()=>{const g=pieces[o.sq];if(!g||!g.parent){done();return}
+      const k0=CAPKEY;   /* W277：還在等吃子播完，玩家就重開了一盤：不要拿新一盤的將來消融 */
+      const go=()=>{if(CAPKEY!==k0){done();return}const g=pieces[o.sq];if(!g||!g.parent){done();return}
         const tea=!!o.tea,M=tea?GMATE.tea:GMATE.norm,TM=M.tm,[kx,kz]=pos(o.sq),G=GS,s0=g.scale.x||1,HH=GNT_H*s0*(g.userData&&g.userData.txHid&&GBOSS&&GBOSS.h>0?GBOSS.h:1);FXTS=1;   /* 11/14 太虛星尊（黑將外觀藏著、魔王 bossfx3d 跟著這顆將的縮放一起消融）：星盤環、茶霧照魔王的高度（ex.bhBoss.h 倍） */
         const gk=CAPKEY,stale=()=>CAPKEY!==gk,back=()=>{g.visible=true;g.scale.setScalar(s0)};   /* 11/30 開發者實機：星門圍城輸了馬上「再打一次」，新局畫好後舊的消融才播完、把新局的帥藏起來（新局第一步前都看不到帥）。換了一盤（gid／開局不同）就把帥還原、不藏 */
         const hide=()=>{if(stale()){back();return}const an=gntFx(new T.Object3D());an.position.set(kx,TOP,kz);if(GFOC===g)GFOC=an;g.visible=false;g.scale.setScalar(s0);MATED={g,s0,k:LBK,an}};   /* 將藏起來後鏡頭還盯著那一格（gntOn 看不到藏起來的子會鬆開對焦、畫面跳走） */
