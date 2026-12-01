@@ -342,6 +342,9 @@ async function xf4Seal(K,u,aad){const iv=crypto.getRandomValues(new Uint8Array(1
 async function xf4Open(K,s,aad){const u=xfUnB64(String(s));if(u.length<28)throw new Error("太短");return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:u.subarray(0,12),additionalData:aad},K.key,u.subarray(12)))}
 function xf4UsedAll(){let o=null;try{o=JSON.parse(localStorage.getItem(XF4_USED)||"null")}catch(e){}const t=Date.now(),r={};if(o&&typeof o==="object")for(const k in o)if(/^[0-9a-f]{32}$/.test(k)&&+o[k]>t)r[k]=+o[k];return r}
 /* 舊手機：同 xfUpload（回 {K,exp,n,kb,games}），另外記 xq_xfOut 等回條。code 要是 10 碼（xf4Code 產生） */
+const XF4_NOKEEP="伺服器現在存不下這份資料，這組轉移碼不能用，存檔還在這支手機上。請晚點再按一次產生轉移碼，或改用「匯出成檔案」";
+/* W291（12/2）：發布是 QoS 0，伺服器的保留訊息滿了也不報錯，原本會假報「上傳好了」、新手機卻找不到。上傳完重新訂閱、把說明讀回來一字不差才算成功；最多讀兩次，讀不到、不一樣都算失敗 */
+async function xf4Back(K,meta){for(let k=0;k<2;k++){let m=null;try{m=await XQNet.getRetained(K.topic("m"),k?8000:6000)}catch(e){}if(m===meta)return true}return false}
 async function xf4Upload(code){const c=xfNorm(code);if(c.length!==XF4_LEN)throw new Error("轉移碼要 10 碼");
   const kid=xf4KidOff(),pg=kid&&XF4_PGT>Date.now();XF4_PGT=0;if(kid&&!pg)throw new Error(XF4_KIDMSG);
   const K=await xf4Keys(c);let games={};try{games=await xfGamesAll()}catch(e){}
@@ -357,6 +360,7 @@ async function xf4Upload(code){const c=xfNorm(code);if(c.length!==XF4_LEN)throw 
   if(L===undefined){XF4_PASS.delete(K.id);
     for(let i=0;i<n;i++)if(!await xf2Put(K.topic(i),parts[i])){xfWipe(K,n);throw new Error("上傳到一半斷線了，已上傳的部分已經清掉，請再按一次產生轉移碼")}
     if(!await xf2Put(K.topic("m"),meta)){xfWipe(K,n);throw new Error("連不上線上伺服器，等一下再試")}
+    if(!await xf4Back(K,meta)){xfWipe(K,n);throw new Error(XF4_NOKEEP)}
   }else{if(!L){XF4_PASS.delete(K.id);throw new Error(XF4_NOPASS)}
     let ok=true,left=false;
     try{for(let i=0;i<n&&ok;i++)ok=await xf2Put(K.topic(i),parts[i],L);

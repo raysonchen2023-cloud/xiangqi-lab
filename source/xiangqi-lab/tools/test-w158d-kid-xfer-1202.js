@@ -29,7 +29,7 @@ function mk(W, o) {
     sheet: (t, f) => { ui.B = mkB(); ui.shP = f(ui.B) } } });
   vm.runInContext(cut(src.SET, "/* XFER:BEGIN", "/* XFER:END */") + "\n" + cut(src.SET, "async function xfSend(", "\n/* 意見回饋 491（開發者）") + "\n"
     + cut(src.SAVE, "/* XFER2:BEGIN", "},9000);", true)
-    + "\nxfGamesAll=async()=>({});globalThis.__X={xfSend,xf4Upload,xf4Fetch,xf4Commit,xf4Wipe,xf4PgOk,xf4PassOk,xf2Check,XF4_PASS,XF4_KIDMSG,XF4_KIDRECV,XF4_LEFT,XF4_NOPASS};", P.ctx, { filename: "05-settings+05b-save(W158d)" });
+    + "\nxfGamesAll=async()=>({});globalThis.__X={xfSend,xf4Upload,xf4Fetch,xf4Commit,xf4Wipe,xf4PgOk,xf4PassOk,xf2Check,XF4_PASS,XF4_KIDMSG,XF4_KIDRECV,XF4_LEFT,XF4_NOPASS,XF4_NOKEEP};", P.ctx, { filename: "05-settings+05b-save(W158d)" });
   return { W, P, X: P.ctx.__X, ui, cfg, storage, sock: () => P.sockets.length, live: () => W.B.connsOf(P).length, out: () => JSON.parse(storage.getItem("xq_xfOut") || "null"), tag: P.tag };
 }
 /* 等一個 promise：假時鐘往前推（每次 step 毫秒），最多 max 毫秒 */
@@ -160,4 +160,30 @@ test("改壞驗證：做壞的版本要被上面的情境抓到", async () => {
     ["斷線不記 x:1", scDrop, bad("SAVE", "note({x:1});", "")],
   ];
   for (const [why, sc, src] of cases) await assert.rejects(sc(src), e => e instanceof assert.AssertionError || /^(連不上線上伺服器|上傳到一半斷線了)/.test(e.message), why);
+});
+
+/* ---------- W291（12/2）：伺服器保留訊息滿了（EMQX 上限），發布照樣不報錯 ---------- */
+const full = W => { W.B.retained.set = function (k, v) { if (this.has(k)) Map.prototype.set.call(this, k, v); return this } };
+const NORMAL = { kid: false, net: true };
+async function scFull(src) {
+  const W = mkWorld(), A = mk(W, { cfg: NORMAL, src }); full(W);
+  assert.equal(await fails(W, A.X.xf4Upload(CODE)), A.X.XF4_NOKEEP, "存不住要回報失敗");
+  assert.equal(A.out(), null, "沒成功就不記 xq_xfOut"); await W.S.run(5000); assert.deepEqual(xs(W), []);
+}
+test("W291 一般模式：存得住才回成功，而且新手機真的收得到", async () => {
+  const W = mkWorld(), A = mk(W, { cfg: NORMAL }), U = await wait(W, A.X.xf4Upload(CODE)); assert.ok(U.K.id); assert.ok(A.out());
+  const N = mk(W, { cfg: NORMAL, id: "new0000000000000000b", storage: memStorage([]) }); const P = await wait(W, N.X.xf4Fetch(CODE)); assert.equal(P.D.data.m_xp, "1234");
+});
+test("W291 一般模式：伺服器滿了存不住，要回報失敗、不留紀錄", () => scFull());
+test("W291 一般模式：讀回逾時、讀回內容不一樣，都算失敗", async () => {
+  for (const back of [null, '{"v":4}']) { const W = mkWorld(), A = mk(W, { cfg: NORMAL }); A.P.net.getRetained = () => Promise.resolve(back); assert.equal(await fails(W, A.X.xf4Upload(CODE)), A.X.XF4_NOKEEP); assert.equal(A.out(), null) }
+});
+test("W291 兒童模式窄連線：伺服器滿了也不會說成功", async () => {
+  const W = mkWorld(), A = mk(W); full(W); A.X.xf4PgOk(); const m = await fails(W, A.X.xf4Upload(CODE)); assert.match(m, /斷線|連不上|存不下/); assert.equal(A.X.xf4PassOk("0".repeat(20)), ""); onlyX(A, [...new Set(W.B.log.filter(l => l.from === A.tag).map(l => l.topic.slice(X.length).split("/")[0]))]);
+});
+test("W291 改壞驗證：拿掉讀回核對，滿了還會說成功", async () => {
+  const bad = SRC0.SAVE.replace("if(!await xf4Back(K,meta)){xfWipe(K,n);throw new Error(XF4_NOKEEP)}", ""); assert.notEqual(bad, SRC0.SAVE);
+  await assert.rejects(scFull({ SAVE: bad }), assert.AssertionError);
+  const any = SRC0.SAVE.replace("if(m===meta)return true", "if(m)return true"); assert.notEqual(any, SRC0.SAVE);
+  const W = mkWorld(), A = mk(W, { cfg: NORMAL, src: { SAVE: any } }); A.P.net.getRetained = () => Promise.resolve('{"v":4}'); assert.ok((await wait(W, A.X.xf4Upload(CODE))).K, "只看有沒有收到，不一樣也會放行");
 });

@@ -852,6 +852,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "這組轉移碼已經過期或作廢，這支手機沒有被改動。請在舊手機重新產生":"This transfer code has expired or was cancelled. Nothing on this phone was changed. Create a new code on the old phone.",
   "連不上線上伺服器，這支手機沒有被改動。等一下再輸入一次轉移碼":"Can't reach the online server. Nothing on this phone was changed. Enter the transfer code again in a moment.",
   "兒童模式要先通過家長確認，才能產生轉移碼。":"In Kids Mode, a parent check is needed before creating a transfer code.",
+  "伺服器現在存不下這份資料，這組轉移碼不能用，存檔還在這支手機上。請晚點再按一次產生轉移碼，或改用「匯出成檔案」":"The server cannot store this data right now, so this transfer code will not work. Your saves are still on this phone. Please create a code again later, or export your saves to a file instead.",
   "家長確認已經過期，請再按一次產生轉移碼、重新答題。":"The parent check has expired. Tap Create code again and answer a new question.",
   "連不上線上伺服器，這組轉移碼還沒作廢：到期限就會失效，這支手機連上時會再清一次。":"Can't reach the online server, so this transfer code has not been cancelled yet. It stops working when it expires, and this phone will try to clear it again once it connects.",
   "上傳到一半斷線了，已上傳的部分還沒清掉（已經加密，沒有轉移碼解不開），下次打開 App 會再清一次。請再按一次產生轉移碼":"The connection dropped during the upload and the uploaded part could not be cleared yet (it is encrypted and cannot be opened without the code). The app will try to clear it again next time it opens. Please create a new code.",
