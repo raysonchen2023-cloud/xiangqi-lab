@@ -113,11 +113,15 @@ const ttCapX=(W,w)=>Math.max(0,-Math.round((W-w)/2));
 /* 11/17 第 21 輪 71：意見回饋頁（青銅匭）的「招諫」口畫在圖寬 96% 左右，393×852、430×932 補滿到底時左右各裁 23／27px 把口裁掉 → 這一頁最多只放大到「左右各裁掉圖寬 3.3%」（口的右緣約 96%，再留一點邊），圖下多出來的一點空白照留 */
 const TT_FBP_EDGE=.033;   /* 跟 marginLeft 同一個取整，左緣剛好對齊 */
 function ttFill(){const V=document.getElementById("view");if(!V)return;const P=V.querySelector(".shp-page.cq");if(!P){V.classList.remove("tt-fillx");try{r07Off(V)}catch(e){}return}const im=P.querySelector(":scope>img");if(!im)return;
+  /* W282（12/2 iPad 視窗 375×1032 盤點：場景頁下方約 22% 是底紋）：原本最多放大 25%，窄而很高的視窗（375 寬、可用高約 896，要放大 33%）超過就整個不放大。
+     可用高超過寬的 2.2 倍（iPhone 整個螢幕才 2.16～2.18 倍，扣掉頂欄更少，iPhone 直向永遠不進來）、圖又是 768×1376 這種直式圖時，上限放寬到 1.38（左右各裁 13.8%）；
+     再高的視窗放大到上限為止，底下剩的照留（再放大，畫在兩側的器物會被裁掉）。回傳要補到的高度，0＝不放大 */
+  const to=(W,H,av)=>!W||av-H<2?0:av<=H*1.25?av:av>W*2.2&&H>=W*1.7?Math.min(av,Math.floor(H*1.38)):0;
   const go=()=>{if(!P.isConnected)return;P.style.width="";P.style.marginLeft="";P.style.maxWidth="";P.style.removeProperty("--ttCx");V.classList.remove("tt-fillx");P.querySelectorAll(".shp-spot,.po-sight").forEach(b=>{if(b.dataset.ttL!=null)b.style.left=b.dataset.ttL});
     if(!TABTUBE_ON)return;const vr=V.getBoundingClientRect(),pr=P.getBoundingClientRect(),av=vr.top+V.clientHeight-(parseFloat(getComputedStyle(V).paddingBottom)||0)-pr.top,nw=im.naturalWidth||768,nh=im.naturalHeight||1376,W=pr.width,H=W*nh/nw;
     try{if(r07Wide(V,P,vr,pr,nw,nh))return}catch(e){}   /* v5 改善單 R07：寬螢幕、橫放的矮螢幕另外排（見 r07Wide）；手機直向不會進去 */
-    if(!W||av-H<2||av>H*1.25)return;const set=h=>{let w=Math.round(h*nw/nh);if(P.classList&&P.classList.contains("fbp-page")){const cap=Math.floor(W/(1-2*TT_FBP_EDGE));if(w>cap)w=cap}Object.assign(P.style,{maxWidth:"none",width:w+"px",marginLeft:Math.round((W-w)/2)+"px"});P.style.setProperty("--ttCx",ttCapX(W,w)+"px")};V.classList.add("tt-fillx");set(av);
-    {const ex=V.scrollHeight-V.clientHeight;if(ex>0&&ex<40)set(av-ex)}   /* 圖下還有一點邊距（.pad 之類）就扣掉，免得多出幾 px 可以捲 */
+    const hh=to(W,H,av);if(!hh)return;const set=h=>{let w=Math.round(h*nw/nh);if(P.classList&&P.classList.contains("fbp-page")){const cap=Math.floor(W/(1-2*TT_FBP_EDGE));if(w>cap)w=cap}Object.assign(P.style,{maxWidth:"none",width:w+"px",marginLeft:Math.round((W-w)/2)+"px"});P.style.setProperty("--ttCx",ttCapX(W,w)+"px")};V.classList.add("tt-fillx");set(hh);
+    {const ex=V.scrollHeight-V.clientHeight;if(ex>0&&ex<40)set(hh-ex)}   /* 圖下還有一點邊距（.pad 之類）就扣掉，免得多出幾 px 可以捲 */
     requestAnimationFrame(()=>{const ox=parseFloat(P.style.left)||0;P.querySelectorAll(".shp-spot,.po-sight").forEach(b=>{if(b.classList.contains("hmp-side"))return;if(b.dataset.ttL==null)b.dataset.ttL=b.style.left;const q=b.getBoundingClientRect(),m=6,ql=q.left-ox,qr=q.right-ox;let d=0;if(ql<vr.left+m)d=vr.left+m-ql;else if(qr>vr.right-m)d=vr.right-m-qr;if(d)b.style.left="calc("+b.dataset.ttL+" + "+Math.round(d)+"px)"})})};   /* 11/14 首頁三屏長卷（07hmp）：鏡頭是 P 的 style.left，量的時候扣掉；左右兩屏的標籤（.hmp-side）不推 */
   if(im.complete&&im.naturalWidth)go();else im.addEventListener("load",go,{once:true})}
 /* v5 改善單 R07（桌面／矮螢幕）：評測 1440×900 首頁內容約 2586px 高、844×390 場景頁約 1518px——滿版圖照畫面寬度放，寬螢幕就變成要先往下捲一大片背景才找得到入口。
