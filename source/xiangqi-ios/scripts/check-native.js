@@ -669,7 +669,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
 }
 /* W114 第二步（#348 審查轉來，swiftc 實測成立）：別的檔宣告 struct SystemRandomNumberGenerator 就蓋掉系統的，伺服器檔的考題亂數變固定值；頂層 func ..< 也會被選中。
    已知檔都整份鎖、pbxproj 和 CapApp-SPM 只准已知檔，所以只剩沒登記的新檔；這裡補一道：伺服器檔、畫面檔、已鎖的檔以外的任何 Swift，
-   都不准宣告、typealias、extension 伺服器檔用到的系統型別名，也不准宣告運算子。
+   都不准宣告、typealias 伺服器檔用到的系統型別名，不准出現 extension，也不准宣告運算子。
    伺服器檔沒寫出名字、實際依賴的型別和協定也列進去（#349 審查③，swiftc 實測：extension FixedWidthInteger 改寫 random(in:using:) 讓考題亂數變固定值、extension IPv4Address 改寫 rawValue 讓本機位址判斷永遠成立）。
    這份是手列的，不保證列全；頂層小寫函式（例如 min）沒有擋——都留給 W267 */
 {
@@ -677,14 +677,16 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   const LOCKED = ["XQSpeechPlugin.swift", "XQGameCenterPlugin.swift", "XQWidgetDataPlugin.swift", "XQLoopbackServer.swift", "XQBridgeViewController.swift"].flatMap((n) => ["native/ios/" + n, "ios/App/App/" + n])
     .concat("native/ios-widget/XQTodayWidget.swift", "ios/App/XQTodayWidget/XQTodayWidget.swift", "ios/App/App/AppDelegate.swift", "ios/App/App/SceneDelegate.swift", "ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift", "ios/App/CapApp-SPM/Package.swift");
   const own = new Set([...srvCode.matchAll(/\b(?:class|struct|enum|actor|protocol|typealias)\s+(\w+)/g)].map((m) => m[1]));
-  const used = [...new Set(["Dictionary", "Array", "Set", "Optional", "Sequence", "Collection", "Comparable", "Equatable", "Hashable", "RandomNumberGenerator", "Int", "Bool", "Result", "Range", "ClosedRange", "String", "Character", "IPv4Address", "IPv6Address", "FixedWidthInteger", "BinaryInteger", "UnsignedInteger", "SignedInteger", "Numeric", "AdditiveArithmetic", "Strideable", "StringProtocol", "Substring", "DefaultStringInterpolation", "CharacterSet", "DispatchTime", "DispatchTimeoutResult", "POSIXErrorCode", "BidirectionalCollection", "RangeExpression", "LosslessStringConvertible"].concat(srvCode.match(/\b[A-Z][A-Za-z0-9]+\b/g) || []))].filter((n) => !own.has(n)), U = used.length ? "(?:" + used.join("|") + ")" : "(?!)";
+  const used = [...new Set(["Dictionary", "Array", "Set", "Optional", "Sequence", "Collection", "Comparable", "Equatable", "Hashable", "RandomNumberGenerator", "Int", "Bool", "Result", "Range", "ClosedRange", "String", "Character", "IPv4Address", "IPv6Address", "FixedWidthInteger", "BinaryInteger", "UnsignedInteger", "SignedInteger", "Numeric", "AdditiveArithmetic", "Strideable", "StringProtocol", "Substring", "DefaultStringInterpolation", "CharacterSet", "DispatchTime", "DispatchTimeoutResult", "POSIXErrorCode", "BidirectionalCollection", "RangeExpression", "LosslessStringConvertible", "CUnsignedChar", "CUnsignedShort", "uint8_t", "in_port_t", "UTF8", "CodeUnit", "IntegerLiteralType", "StringLiteralType", "BooleanLiteralType", "URLResponse", "RangeReplaceableCollection", "RandomAccessCollection", "MutableCollection", "DataProtocol", "ContiguousBytes", "Double", "DispatchQoS", "ArraySlice", "Slice", "IteratorProtocol", "CustomStringConvertible", "StringInterpolationProtocol", "ExpressibleByIntegerLiteral", "ExpressibleByStringLiteral", "ExpressibleByArrayLiteral", "ExpressibleByBooleanLiteral", "RawRepresentable", "NSObject", "NSObjectProtocol", "NSString"].concat(srvCode.match(/\b[A-Z][A-Za-z0-9]+\b/g) || []))].filter((n) => !own.has(n)), U = used.length ? "(?:" + used.join("|") + ")" : "(?!)";
   const declRe = new RegExp("\\b(?:class|struct|enum|actor|protocol|associatedtype|typealias|extension|func|var|let|case)\\s+(?:\\w+\\s*\\.\\s*)*" + U + "\\b"), opRe = /\bfunc\s*(?![\w`$(])[^\s\w]|\b(?:infix|prefix|postfix)\s+(?:func|operator)\b|\boperator\s+[^\s\w]/;
   /* #349 審查②：let／var 一次宣告多個名字（let a = 0, Date = 1）、tuple 解構（let (z, Date) = …，也可以接在逗號後面）。tuple 找到配對的括號，裡面出現任何一個名字就算 */
   const nameRe = new RegExp("\\b" + U + "\\b"), multiRe = new RegExp(",\\s*`?" + U + "`?\\s*(?::|=(?!=))");
-  const tupleHit = (c) => { for (const m of c.matchAll(/(?:\b(?:let|var)|,)\s*\(/g)) { let k = m.index + m[0].length, d = 1; const a = k; for (; k < c.length && d; k++) d += c[k] === "(" ? 1 : c[k] === ")" ? -1 : 0; if (/^\s*(?::|=(?!=))/.test(c.slice(k, k + 200)) && nameRe.test(c.slice(a, k))) return c.slice(m.index, k) } return null };
-  const declHit = (c) => { const m = declRe.exec(c) || opRe.exec(c) || multiRe.exec(c); return m ? m[0] : tupleHit(c) };
+  const tupleHit = (c) => { for (const m of c.matchAll(/(?:\b(?:let|var)|,)\s*\(/g)) { let k = m.index + m[0].length, d = 1; const a = k; for (; k < c.length && d; k++) d += c[k] === "(" ? 1 : c[k] === ")" ? -1 : 0; if (/^\s*(?::|=(?!=))/.test(c.slice(k)) && nameRe.test(c.slice(a, k))) return c.slice(m.index, k) } return null };
+  /* #349 第二輪審查：系統的別名列不完（CUnsignedChar、UTF8.CodeUnit、Swift::UInt8、u_char…，swiftc 實測前三種都能讓亂數變固定值），
+     試過「只准 extension 同一檔自己宣告的型別」，字串或正規式裡寫 struct u_char 就騙過，所以沒鎖住的檔一律不准出現 extension 這個字（現在沒有這種檔；要用就走計分規則 PR） */
+  const declHit = (c) => { const m = declRe.exec(c) || opRe.exec(c) || multiRe.exec(c) || /\bextension\b[^\n]{0,30}/.exec(c); return m ? m[0] : tupleHit(c) };
   const bad2 = swiftDeep().filter((x) => !LOCKED.includes(x.f) && !x.link).map((x) => [x.f, declHit(x.c)]).filter((y) => y[1]).map((y) => y[0] + "：" + y[1].slice(0, 40));
-  check(used.length > 10 && bad2.length === 0, "沒鎖住的 Swift 不准宣告或擴充伺服器檔用到的系統型別、不准宣告運算子（W114 第二步）" + (bad2.length ? "：" + bad2.slice(0, 3).join("、") : ""));
+  check(used.length > 10 && bad2.length === 0, "沒鎖住的 Swift 不准宣告伺服器檔用到的系統型別、不准 extension、不准宣告運算子（W114 第二步）" + (bad2.length ? "：" + bad2.slice(0, 3).join("、") : ""));
 }
 /* W112 #312 第三輪複審（iMac Claude 2 另開的新代理人找到）：再補正規式擋不完，改成白名單——
    ① 用 tuple 宣告同名屬性 private let (xqPad, XQLoopbackServer) = (…)，上面「只准宣告一次」那條認不出；
