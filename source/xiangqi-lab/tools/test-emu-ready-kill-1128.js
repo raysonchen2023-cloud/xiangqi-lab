@@ -67,3 +67,41 @@ test("改壞驗證：拿掉強制結束、名字只比前綴、不看執行檔�
   assert.equal(chkPick(load(["/(^|[\\\\/])(emulator|qemu-system[\\w.-]*)(\\.exe)?$/i.test(String(p.name || \"\"))", "true"])), false, "不看執行檔名");
   assert.equal(await chkStuck(load(['        if (pids.length) return { ok: false, msg: "舊的模擬器程序關不掉', '        if (false) return { ok: false, msg: "舊的模擬器程序關不掉'])), false, "關不掉照樣開");
 });
+
+/* ---- 12/1 補（Windows Claude 1；11/30 實測發現）：別台還開著、可用記憶體不足就不開新的；收掉卡在這台的 adb ---- */
+const dx = (o) => { const D = deps({ pidsSeq: [[]] }); Object.assign(D.d, o(D)); return D };
+async function chkOther(M) {
+  const D = dx(() => ({ otherEmus: () => [{ pid: 21, name: "emulator.exe", avd: "xq_a16" }] })), r = await M.makeRestart(RO, D.d)();
+  if (!(r.ok === false && /別的模擬器/.test(r.msg) && /21 xq_a16/.test(r.msg) && D.spawned === 0)) return false;
+  const F = dx(() => ({ otherEmus: () => { throw new Error("壞") } })), r2 = await M.makeRestart(RO, F.d)(); if (!(r2.ok === false && F.spawned === 0)) return false;
+  const G = dx(() => ({ otherEmus: () => [] })), r3 = await M.makeRestart(RO, G.d)(); return r3.ok === true && G.spawned === 1;
+}
+async function chkMem(M) {
+  const D = dx(() => ({ freeMemGB: () => 1.4 })), r = await M.makeRestart(RO, D.d)(); if (!(r.ok === false && /1\.4 GB/.test(r.msg) && D.spawned === 0)) return false;
+  for (const v of [M.MIN_FREE_GB, 12.2, null]) { const G = dx(() => ({ freeMemGB: () => v })), q = await M.makeRestart(RO, G.d)(); if (!(q.ok === true && G.spawned === 1)) return false }
+  return true;
+}
+async function chkAdb(M) {
+  const D = dx(() => ({ adbPids: (s) => { assert.equal(s, RO.serial); return [31, 32] } })), r = await M.makeRestart(RO, D.d)();
+  if (!(r.ok === true && D.killed.join() === "31,32" && D.spawned === 1)) return false;
+  const P = [{ pid: "31", name: "adb.exe", cmd: "adb.exe -s emulator-5580 shell echo ok" }, { pid: "32", name: "adb.exe", cmd: "C:\\sdk\\adb.exe -s \"emulator-5580\" emu kill" }, { pid: "33", name: "adb.exe", cmd: "adb.exe -s emulator-55800 shell" },
+    { pid: "34", name: "adb.exe", cmd: "adb -L tcp:5037 fork-server server --reply-fd 1" }, { pid: "35", name: "node.exe", cmd: "node x -s emulator-5580 " }, { pid: "36", name: "adb", cmd: "adb -s emulator-5554 logcat" }];
+  return M.adbPidsFrom(P, "emulator-5580").join() === "31,32";
+}
+function chkPickOther(M) {
+  const P = [...PROCS, { pid: "41", name: "emulator.exe", cmd: "emulator.exe @xq_a16 -port 5584" }, { pid: "42", name: "emulator.exe", cmd: "emulator.exe -list-avds" }, { pid: "43", name: "qemu-system-x86_64.exe", cmd: "qemu-system-x86_64.exe -port 5590" }];
+  return M.otherEmusFrom(P, AVD).map((p) => p.pid).sort((a, b) => a - b).join() === "13,15,41,43";
+}
+test("別的模擬器還開著：不開新的、說是哪一台；查不到程序也不開；沒有別台才開", async () => { assert.ok(await chkOther(load())); assert.ok(chkPickOther(load())) });
+test("可用記憶體不到下限：不開新的；剛好、夠、量不到（macOS）照常開", async () => { assert.ok(await chkMem(load())) });
+test("收掉卡在這台序號的 adb（別台、adb server、不是 adb 的程序不收），再開新的", async () => { assert.ok(await chkAdb(load())) });
+test("〔原始碼〕realAdb 逾時用 SIGKILL 收掉 adb", () => {
+  assert.match(SRC, /killSignal: "SIGKILL"/);
+});
+test("改壞驗證（12/1 補）：不看別台、不看記憶體、不收 adb、adb 序號只比前綴，上面都要抓得到", async () => {
+  assert.equal(await chkOther(load(["      if (o.length) return { ok: false, msg: \"還有別的", "      if (false) return { ok: false, msg: \"還有別的"])), false);
+  assert.equal(await chkMem(load(["m !== null && m < MIN_FREE_GB", "false"])), false);
+  assert.equal(await chkAdb(load(["try { d.killPids(a) } catch (e) { }", ""])), false);
+  assert.equal(await chkAdb(load(['"\\"?(?:\\\\s|$)");', '"");'])), false, "序號只比前綴");
+  assert.equal(chkPickOther(load(["p.avd !== avd && (p.avd || p.any)", "p.avd !== avd && p.avd"])), false);
+});
