@@ -705,10 +705,10 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   check(PBX_FULL.includes(ph), "project.pbxproj 整份跟鎖住的一樣（只放行建置號、版號、開發團隊；W267 B）" + (PBX_FULL.includes(ph) ? "" : "：現在是 " + ph + "，刻意改要更新 PBX_FULL"));
   check(kh === PKG_FULL, "Package.swift 整份跟鎖住的一樣（W267 B）" + (kh === PKG_FULL ? "" : "：現在是 " + kh + "，刻意改要更新 PKG_FULL"));
   check(rh === RES_FULL, "Package.resolved 整份跟鎖住的一樣（W267 B）" + (rh === RES_FULL ? "" : "：現在是 " + rh + "，刻意改要更新 RES_FULL"));
-  /* scheme 可以在建置前後跑腳本（PreActions／PostActions），現在一個都沒有（Xcode 自動產生的不存檔），所以不准有；不跟連結走、連結本身也算；網頁副本 public、建置產物 build／DerivedData（第三方套件自帶 scheme）不看。
+  /* scheme 可以在建置前後跑腳本（PreActions／PostActions），現在一個都沒有（Xcode 自動產生的不存檔），所以不准有；不跟連結走、連結本身也算；網頁副本 public、建置產物 build／DerivedData、node_modules（第三方套件自帶 scheme）不看，但專案、工作區、CapApp-SPM 裡面的照看（#356 複審）。
      送審金絲雀的 --against 略過 xcuserdata，所以送審前要在建包專案直接跑一次 check-native */
   const scm = [], sw = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name), rel = path.relative(HERE, q).split(path.sep).join("/");
-    if (/\.xcscheme$/i.test(e.name) || (/\.xcodeproj$|\.xcworkspace$|^xcschemes$|^xcshareddata$|^xcuserdata$/i.test(e.name) && e.isSymbolicLink())) scm.push(rel); else if (e.isDirectory() && rel !== "ios/App/App/public" && !/^(node_modules|build|DerivedData)$/.test(e.name)) sw(q) } };
+    if (/\.xcscheme$/i.test(e.name) || (/\.xcodeproj$|\.xcworkspace$|^xcschemes$|^xcshareddata$|^xcuserdata$/i.test(e.name) && e.isSymbolicLink())) scm.push(rel); else if (e.isDirectory() && rel !== "ios/App/App/public" && (!/^(node_modules|build|DerivedData)$/.test(e.name) || /\.(?:xcodeproj|xcworkspace)(?:\/|$)|^ios\/App\/CapApp-SPM(?:\/|$)/i.test(rel))) sw(q) } };
   sw(path.join(HERE, "ios")); sw(path.join(HERE, "native"));
   check(scm.length === 0, "ios/、native/ 沒有 .xcscheme（scheme 能在建置前後跑腳本；W267 B）" + (scm.length ? "：" + scm.slice(0, 3).join("、") : ""));
 }
