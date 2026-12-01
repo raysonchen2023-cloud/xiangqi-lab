@@ -683,8 +683,9 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   const nameRe = new RegExp("\\b" + U + "\\b"), multiRe = new RegExp(",\\s*`?" + U + "`?\\s*(?::|=(?!=))");
   const tupleHit = (c) => { for (const m of c.matchAll(/(?:\b(?:let|var)|,)\s*\(/g)) { let k = m.index + m[0].length, d = 1; const a = k; for (; k < c.length && d; k++) d += c[k] === "(" ? 1 : c[k] === ")" ? -1 : 0; if (/^\s*(?::|=(?!=))/.test(c.slice(k)) && nameRe.test(c.slice(a, k))) return c.slice(m.index, k) } return null };
   /* #349 第二輪審查：系統的別名列不完（CUnsignedChar、UTF8.CodeUnit、Swift::UInt8、u_char…，swiftc 實測前三種都能讓亂數變固定值），
-     試過「只准 extension 同一檔自己宣告的型別」，字串或正規式裡寫 struct u_char 就騙過，所以沒鎖住的檔一律不准出現 extension 這個字（現在沒有這種檔；要用就走計分規則 PR） */
-  const declHit = (c) => { const m = declRe.exec(c) || opRe.exec(c) || multiRe.exec(c) || /\bextension\b[^\n]{0,30}/.exec(c); return m ? m[0] : tupleHit(c) };
+     試過「只准 extension 同一檔自己宣告的型別」，字串或正規式裡寫 struct u_char 就騙過，所以沒鎖住的檔一律不准出現 extension 這個字（現在沒有這種檔；要用就走計分規則 PR）。
+     唯一放行 extension XQLoopbackServer {}：大括號裡是空的、沒有協定，什麼都加不進去；#293 的既有測試拿它當無害樣本 */
+  const declHit = (c) => { const m = declRe.exec(c) || opRe.exec(c) || multiRe.exec(c) || /\bextension\b[^\n]{0,30}/.exec(c.replace(/\bextension\s+XQLoopbackServer\s*\{\s*\}/g, " ")); return m ? m[0] : tupleHit(c) };
   const bad2 = swiftDeep().filter((x) => !LOCKED.includes(x.f) && !x.link).map((x) => [x.f, declHit(x.c)]).filter((y) => y[1]).map((y) => y[0] + "：" + y[1].slice(0, 40));
   check(used.length > 10 && bad2.length === 0, "沒鎖住的 Swift 不准宣告伺服器檔用到的系統型別、不准 extension、不准宣告運算子（W114 第二步）" + (bad2.length ? "：" + bad2.slice(0, 3).join("、") : ""));
 }
