@@ -702,6 +702,13 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   const pn = fs.existsSync(pf) ? rd(pf).replace(/(CURRENT_PROJECT_VERSION = )\d+;/g, "$1N;").replace(/(DEVELOPMENT_TEAM = )(?:""|[A-Z0-9]{10});/g, "$1T;") : "";
   check(sha(pn).slice(0, 16) === PBX_FULL, "project.pbxproj 整份跟鎖住的一樣（只放行建置號、開發團隊；W267 B）");
   check(fs.existsSync(kf) && sha(rd(kf)).slice(0, 16) === PKG_FULL, "Package.swift 整份跟鎖住的一樣（W267 B）");
+  const rf = path.join(HERE, "ios", "App", "App.xcodeproj", "project.xcworkspace", "xcshareddata", "swiftpm", "Package.resolved");
+  check(fs.existsSync(rf) && sha(rd(rf)).slice(0, 16) === "18ee47d01e7d5755", "Package.resolved 整份跟鎖住的一樣（W267 B）");
+  /* scheme 可以在建置前後跑腳本（PreActions／PostActions），現在一個都沒有（Xcode 自動產生的不存檔），所以不准有；不跟連結走、連結本身也算，網頁副本 public 不看 */
+  const scm = [], sw = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name), rel = path.relative(HERE, q).split(path.sep).join("/");
+    if (/\.xcscheme$/i.test(e.name) || (/\.xcodeproj$|\.xcworkspace$|^xcschemes$|^xcshareddata$|^xcuserdata$/i.test(e.name) && e.isSymbolicLink())) scm.push(rel); else if (e.isDirectory() && rel !== "ios/App/App/public" && e.name !== "node_modules") sw(q) } };
+  sw(path.join(HERE, "ios")); sw(path.join(HERE, "native"));
+  check(scm.length === 0, "ios/、native/ 沒有 .xcscheme（scheme 能在建置前後跑腳本；W267 B）" + (scm.length ? "：" + scm.slice(0, 3).join("、") : ""));
 }
 /* W112 #312 第三輪複審（iMac Claude 2 另開的新代理人找到）：再補正規式擋不完，改成白名單——
    ① 用 tuple 宣告同名屬性 private let (xqPad, XQLoopbackServer) = (…)，上面「只准宣告一次」那條認不出；
