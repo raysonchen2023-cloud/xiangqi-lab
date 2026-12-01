@@ -1410,9 +1410,15 @@ body:has(> .modal) > .toast,body:has(#view .ex-spot) > .toast{bottom:auto;top:ca
 @media (orientation:landscape) and (max-height:600px){.pkname{left:10px;top:56px;transform:none}.pk2d{left:10px}.pkview{right:10px}}   /* 橫向時整頁已經讓開左邊安全區（動態島），3D 裡的按鈕不用再讓一次 */
 .pk2d.pulse{animation:pk2dPulse .9s ease-in-out 4}
 @keyframes pk2dPulse{50%{transform:scale(1.1);box-shadow:0 0 0 7px rgba(200,150,30,.5)}}
-.pk2d-tip{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:58px;z-index:7;max-width:min(260px,calc(100% - 20px));box-sizing:border-box;padding:8px 11px;border-radius:10px;background:#fffaf0;color:#3a2618;border:1.5px solid #c8961e;font-size:13.5px;line-height:1.55;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;transition:opacity .4s}
+.pk2d-tip{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:58px;z-index:7;max-width:min(260px,calc(100% - 72px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));box-sizing:border-box;padding:8px 11px;border-radius:10px;background:#fffaf0;color:#3a2618;border:1.5px solid #c8961e;font-size:13.5px;line-height:1.55;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;transition:opacity .4s}
 .pk2d-tip::after{content:"";position:absolute;left:28px;top:100%;border:7px solid transparent;border-top-color:#c8961e}
 .pk2d-tip.out{opacity:0}
+/* W121-④（12/2）：提示的寬度讓開右下 ＋／－ 那一排（點選範圍離框右緣 56px，再留 6px；原本窄螢幕會蓋到 ＋）。
+   橫向矮螢幕「▦ 平面棋盤」在左上（上面 A18），提示跟著放到按鈕正下方、箭頭朝上；黑洞第一戰滿版（bhx-full）按鈕還在左下，不套 */
+@media (orientation:landscape) and (max-height:600px){
+  body:not(.bhx-full) .pk2d-tip{left:10px;top:58px;bottom:auto}
+  body:not(.bhx-full) .pk2d-tip::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#c8961e}
+}
 .pk-hinting .pk2d-tip{visibility:hidden}
 .pk3d-back{flex:none;display:flex;justify-content:flex-end;padding:0 10px;margin:2px 0}
 .pk3d-back[hidden]{display:none}
