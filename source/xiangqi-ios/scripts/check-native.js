@@ -695,6 +695,23 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   const bad3 = swiftDeep().filter((x) => !LOCKED.includes(x.f) && !x.link && !plain(x.f)).map((x) => x.f);
   check(bad3.length === 0, "沒鎖住的 Swift 檔不准有任何程式（W267 A）" + (bad3.length ? "：" + bad3.slice(0, 3).join("、") : ""));
 }
+/* W267 B：project.pbxproj、Package.swift、Package.resolved 整份鎖。上面逐條查群組、Sources、Swift 設定的照留；這條管還沒想到的（建置腳本、建置規則、Frameworks、同步群組、遠端套件…）。
+   project.pbxproj 只放行三種值：建置號（數字）、版號（1.0、1.0.1 這種）、專案層的開發團隊（空字串或 10 碼）；只接受兩份內容：現在這份、install-native.js --gc-widget 裝完那份（加的 id 是固定推出來的）。
+   小工具目標（add-widget-target.rb，id 是亂數）真的要進倉庫時，走計分規則 PR 一起更新。換了專案檔、套件，走計分規則 PR 把下面印出來的雜湊填進去 */
+{
+  const PBX_FULL = ["5954e8b54844431b", "6134ee9fae0496bd"], PKG_FULL = "a7ae546ecaf94a29", RES_FULL = "18ee47d01e7d5755", pj = path.join(HERE, "ios", "App", "App.xcodeproj"), pf = path.join(pj, "project.pbxproj"), kf = path.join(HERE, "ios", "App", "CapApp-SPM", "Package.swift"), rf = path.join(pj, "project.xcworkspace", "xcshareddata", "swiftpm", "Package.resolved");
+  const pn = fs.existsSync(pf) ? rd(pf).replace(/(CURRENT_PROJECT_VERSION = )\d+;/g, "$1<建置號>;").replace(/(MARKETING_VERSION = )\d+(?:\.\d+){1,2};/g, "$1<版號>;").replace(/(DEVELOPMENT_TEAM = )(?:""|[A-Z0-9]{10});/g, "$1<團隊>;") : "";
+  const h16 = (t) => sha(t).slice(0, 16), of = (f) => fs.existsSync(f) ? h16(rd(f)) : "檔案不在", ph = h16(pn), kh = of(kf), rh = of(rf);
+  check(PBX_FULL.includes(ph), "project.pbxproj 整份跟鎖住的一樣（只放行建置號、版號、開發團隊；W267 B）" + (PBX_FULL.includes(ph) ? "" : "：現在是 " + ph + "，刻意改要更新 PBX_FULL"));
+  check(kh === PKG_FULL, "Package.swift 整份跟鎖住的一樣（W267 B）" + (kh === PKG_FULL ? "" : "：現在是 " + kh + "，刻意改要更新 PKG_FULL"));
+  check(rh === RES_FULL, "Package.resolved 整份跟鎖住的一樣（W267 B）" + (rh === RES_FULL ? "" : "：現在是 " + rh + "，刻意改要更新 RES_FULL"));
+  /* scheme 可以在建置前後跑腳本（PreActions／PostActions），現在一個都沒有（Xcode 自動產生的不存檔），所以不准有；不跟連結走、連結本身也算；網頁副本 public、建置產物 build／DerivedData（第三方套件自帶 scheme）不看。
+     送審金絲雀的 --against 略過 xcuserdata，所以送審前要在建包專案直接跑一次 check-native */
+  const scm = [], sw = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name), rel = path.relative(HERE, q).split(path.sep).join("/");
+    if (/\.xcscheme$/i.test(e.name) || (/\.xcodeproj$|\.xcworkspace$|^xcschemes$|^xcshareddata$|^xcuserdata$/i.test(e.name) && e.isSymbolicLink())) scm.push(rel); else if (e.isDirectory() && rel !== "ios/App/App/public" && !/^(node_modules|build|DerivedData)$/.test(e.name)) sw(q) } };
+  sw(path.join(HERE, "ios")); sw(path.join(HERE, "native"));
+  check(scm.length === 0, "ios/、native/ 沒有 .xcscheme（scheme 能在建置前後跑腳本；W267 B）" + (scm.length ? "：" + scm.slice(0, 3).join("、") : ""));
+}
 /* W112 #312 第三輪複審（iMac Claude 2 另開的新代理人找到）：再補正規式擋不完，改成白名單——
    ① 用 tuple 宣告同名屬性 private let (xqPad, XQLoopbackServer) = (…)，上面「只准宣告一次」那條認不出；
    ② Swift 檔放在 ios/App/Eq.swift（或 native/ 底下別的地方）、用 pbxproj 登記，上面 swiftAll 只看兩個資料夾，看不到。
