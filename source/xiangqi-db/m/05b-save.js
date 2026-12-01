@@ -236,7 +236,7 @@ const xf2Hex=async s=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-
 const xf2Wait=ms=>new Promise(r=>setTimeout(r,ms));
 const xf2Ah=code=>xf2Hex("xqlab-xfer-ack:"+xfNorm(code));
 const xf2Hm=t=>{const d=new Date(+t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
-async function xf2Put(t,s){for(let k=0;k<XF2_TRY;k++){if(await XQNet.putRetained(t,s))return true;if(k<XF2_TRY-1)await xf2Wait(800*(k+1))}return false}
+async function xf2Put(t,s,L){for(let k=0;k<XF2_TRY;k++){if(await(L?L.put(t,s):XQNet.putRetained(t,s)))return true;if(L&&L.over())return false;if(k<XF2_TRY-1)await xf2Wait(800*(k+1))}return false}
 /* 舊手機：同 xfUpload（回 {K,exp,n,kb,games}），另外記 xq_xfOut 等回條 */
 async function xf2Upload(code){const K=await xfKeys(code);let games={};try{games=await xfGamesAll()}catch(e){}
   const dump=XQSave.dump();delete dump.xq_xfOut;delete dump.xq_xfMoved;delete dump.xqTtsBad;   /* 11/18：「這支手機的系統語音不可靠」只記本機，不跟存檔走 */
@@ -270,11 +270,13 @@ async function xf2Download(code,prog){const K=await xfKeys(code);let m=null;for(
 async function xf2Check(){let O=null;try{O=JSON.parse(localStorage.getItem("xq_xfOut")||"null")}catch(e){}
   if(!O||typeof O.id!=="string"||!/^[0-9a-f]{20}$/.test(O.id)){try{localStorage.removeItem("xq_xfOut")}catch(e){}return{st:"none"}}
   const drop=()=>{try{localStorage.removeItem("xq_xfOut")}catch(e){}};if(Date.now()>(+O.exp||0)+XF2_ACK_TTL){drop();return{st:"gone"}}
-  const t=`${XQNet.root()}/x/${O.id}/m`,m=await XQNet.getRetained(t,6000);let M=null;try{M=m?JSON.parse(m):null}catch(e){}
-  if(M&&M.done&&M.ah===O.ah){drop();try{localStorage.setItem("xq_xfMoved",JSON.stringify({at:+M.done||Date.now()}))}catch(e){}XQNet.putRetained(t,"");return{st:"moved",at:+M.done||Date.now()}}
-  if(M&&(typeof M.iv==="string"||typeof M.c==="string")&&Date.now()<=+M.exp)return{st:"pending",exp:+M.exp};   /* v4 的說明是 {v:4,n,exp,c}（c＝加密過的說明），沒有 iv */
-  if(!m&&!(XQNet.status&&XQNet.status()==="up"))return{st:"unknown"};
-  drop();return{st:"gone"}}
+  const L=typeof xf4Link==="function"?xf4Link(O.id):undefined;if(L===null)return{st:"unknown"};   /* W158②＋W242：兒童模式走窄連線（只有家長確認過的這一筆），其他照舊 */
+  try{const t=`${XQNet.root()}/x/${O.id}/m`,m=await(L?L.get(t,6000):XQNet.getRetained(t,6000));let M=null;try{M=m?JSON.parse(m):null}catch(e){}
+  if(M&&M.done&&M.ah===O.ah){if(L){await L.put(t,"");await xf2Wait(1000)}drop();try{localStorage.setItem("xq_xfMoved",JSON.stringify({at:+M.done||Date.now()}))}catch(e){}if(L)xf4Drop(O.id);else XQNet.putRetained(t,"");return{st:"moved",at:+M.done||Date.now()}}
+  if(!(L&&O.x)&&M&&(typeof M.iv==="string"||typeof M.c==="string")&&Date.now()<=+M.exp)return{st:"pending",exp:+M.exp};   /* v4 的說明是 {v:4,n,exp,c}（c＝加密過的說明），沒有 iv */
+  if(!m&&!(L?L.up():XQNet.status&&XQNet.status()==="up"))return{st:"unknown"};
+  if(L&&(M||O.x)){if(!await xf4WipeBy(L,O.id,O.n))return{st:"unknown"}}if(L)xf4Drop(O.id);   /* 過期沒人收、或上傳到一半沒清乾淨：這支手機自己清掉 */
+  drop();return{st:"gone"}}finally{if(L)L.close()}}
 /* XFER2:END */
 /* 舊手機：碼還有效時每 45 秒查一次回條；之後只在打開 App 時查一次（24 小時內）。看到回條跳「進度已經轉到新手機」 */
 let XF2_T=null;
@@ -303,11 +305,32 @@ const XF4_OLD="這是舊版的 8 碼轉移碼，已經停用。請在舊手機�
       xf4Download（舊介面：下載＝馬上用掉）照舊給測試、工具用，裡面就是 xf4Fetch＋xf4Commit。
    ② 兒童模式、或家長關掉線上大廳（xf4KidOff，直接讀 store 的 fmCfg，跟 02-shell NET_KIDOFF 同一套判斷）：產生轉移碼要先過家長確認題（07x4 包 xfSend 那層叫 fmGate，
       答對才 xf4PgOk()，2 分鐘內有效、用一次就收掉）；xf4Upload 沒有這個許可就不上傳。xq_xfOut 記 pg:1＝家長確認過；
-      開機 9 秒、每 45 秒查回條（xf2Watch）時，兒童模式下沒有 pg 的那筆直接清掉、不連線。 */
+      開機 9 秒、每 45 秒查回條（xf2Watch）時，兒童模式下沒有 pg 的那筆直接清掉、不連線。
+   W158②＋W242（12/2）：W242 讓 net.js 在兒童模式一律不連，上面這條路也跟著斷了。改走 net.js 的 xfOpen（XFPASS 區段，獨立的窄連線，只碰 x/<這組碼的 id>/…）：
+   ① 許可在 XF4_PASS（id → {m, u}）：xf4Upload 用掉家長那一次確認後給 "up"（3 分鐘），傳完讀回說明核對、斷線，降成 "clean"（到期限後 2 分鐘）；失敗就收回。
+   ② "clean" 只能讀說明、送空的：查回條、清回條、過期清掉、按作廢。重開 App 後靠 xq_xfOut 的 pg:1（家長確認過）到期限後 24 小時；沒有 pg 照舊不連。
+   ③ 沒清乾淨的（斷線）xq_xfOut 記 x:1，45 秒後、下次打開 App 再清；都沒清到就由 tools/mqtt-prune.js 清（過期 10 分鐘、或只剩分段）。
+   ④ 兒童模式下「輸入轉移碼」不在說明文件的三個例外裡：不連線，馬上說要家長先關兒童模式（XF4_KIDRECV）。 */
 let XF4_PGT=0;
 const XF4_ACKQ="xq_xfAckQ",XF4_KIDMSG="兒童模式要先通過家長確認，才能產生轉移碼。";
 function xf4KidOff(){try{if(typeof store==="undefined"||!store||typeof store.get!=="function")return false;const c=store.get("fmCfg",null)||{};return c.kid===true||c.net===false}catch(e){return false}}
 function xf4PgOk(){XF4_PGT=Date.now()+120000}
+const XF4_PASS=new Map(),XF4_PASSMS=180000,XF4_NOPASS="家長確認已經過期，請再按一次產生轉移碼、重新答題。",XF4_NOWIPE="連不上線上伺服器，這組轉移碼還沒作廢：到期限就會失效，這支手機連上時會再清一次。",
+  XF4_LEFT="上傳到一半斷線了，已上傳的部分還沒清掉（已經加密，沒有轉移碼解不開），下次打開 App 會再清一次。請再按一次產生轉移碼",
+  XF4_KIDRECV="兒童模式開著（或家長關掉線上大廳）時，這支手機不連線，收不了轉移碼。請家長先到「設定 → 👪 家長與護眼」關掉兒童模式、打開線上大廳，再輸入一次；這組轉移碼沒有用掉。";
+/* net.js xfOpen 每次都問這個：這個 id 現在有沒有許可 */
+function xf4PassOk(id){try{const p=XF4_PASS.get(id),now=Date.now();if(p){if(p.u>now)return p.m;XF4_PASS.delete(id)}
+  const O=JSON.parse(localStorage.getItem("xq_xfOut")||"null");return O&&O.id===id&&O.pg===1&&now<=(+O.exp||0)+XF2_ACK_TTL?"clean":""}catch(e){return""}}
+window.XQ_XFPASS=xf4PassOk;
+/* undefined＝一般模式（照舊走 XQNet.putRetained／getRetained）；null＝兒童模式、沒有許可；其他＝窄連線 */
+function xf4Link(id){return xf4KidOff()&&typeof XQNet.xfOpen==="function"?XQNet.xfOpen(id):undefined}
+function xf4Drop(id){XF4_PASS.delete(id);try{const O=JSON.parse(localStorage.getItem("xq_xfOut")||"null");if(O&&O.id===id)localStorage.removeItem("xq_xfOut")}catch(e){}}
+/* 用窄連線清掉分段和說明；送完等一下再斷線（伺服器每秒約收 10 則） */
+async function xf4WipeBy(L,id,n){const T=k=>`${XQNet.root()}/x/${id}/${k}`,N=Math.min(500,Math.max(0,n|0)),a=[L.put(T("m"),"")];for(let i=0;i<N;i++)a.push(L.put(T(i),""));
+  const r=(await Promise.all(a)).every(Boolean);if(r)await xf2Wait(Math.min(20000,1000+N*100));return r&&L.up()}
+/* 家長確認過的那筆：按作廢、滿 30 分鐘（05-settings xfSend 叫的 xfWipe） */
+async function xf4Wipe(K,n){const L=xf4Link(K.id);if(L===undefined)return xfWipe(Object.assign({},K,{wipe:null}),n);if(!L)return[false];
+  try{const r=await xf4WipeBy(L,K.id,n);if(r)xf4Drop(K.id);return[r]}finally{L.close()}}
 const xf4Hx=u=>Array.from(u,x=>x.toString(16).padStart(2,"0")).join("");
 function xf4Code(){const a=[],N=XF_ABC.length,lim=256-256%N;while(a.length<XF4_LEN)for(const x of crypto.getRandomValues(new Uint8Array(16)))if(x<lim&&a.length<XF4_LEN)a.push(XF_ABC[x%N]);return a.join("")}
 async function xf4Keys(code){const te=new TextEncoder(),c=xfNorm(code),base=await crypto.subtle.importKey("raw",te.encode(c),"PBKDF2",false,["deriveBits"]);
@@ -327,11 +350,25 @@ async function xf4Upload(code){const c=xfNorm(code);if(c.length!==XF4_LEN)throw 
   if(n>500)throw new Error("資料太大，轉移碼帶不動：請改用「匯出成檔案」");
   const exp=Date.now()+XF_TTL,sid=xf4Hx(crypto.getRandomValues(new Uint8Array(16))),parts=[];
   for(let i=0;i<n;i++)parts.push(await xf4Seal(K,zip.subarray(i*XF4_PB,(i+1)*XF4_PB),xf4Aad("p",n,exp,sid,i)));
-  for(let i=0;i<n;i++)if(!await xf2Put(K.topic(i),parts[i])){xfWipe(K,n);throw new Error("上傳到一半斷線了，已上傳的部分已經清掉，請再按一次產生轉移碼")}
   const meta=JSON.stringify({v:4,n,exp,c:await xf4Seal(K,te.encode(JSON.stringify({sid,gz:!!window.CompressionStream,at:Date.now()})),xf4Aad("m",n,exp))});
-  if(!await xf2Put(K.topic("m"),meta)){xfWipe(K,n);throw new Error("連不上線上伺服器，等一下再試")}
-  try{localStorage.setItem("xq_xfOut",JSON.stringify(Object.assign({id:K.id,ah:K.ah,exp,at:Date.now()},pg?{pg:1}:{})))}catch(e){}
-  try{if(typeof xf2Watch==="function")xf2Watch()}catch(e){}
+  const note=x=>{try{localStorage.setItem("xq_xfOut",JSON.stringify(Object.assign({id:K.id,ah:K.ah,exp,at:Date.now()},pg?{pg:1,n}:{},x)))}catch(e){}};
+  if(pg)XF4_PASS.set(K.id,{m:"up",u:Date.now()+XF4_PASSMS});
+  const L=pg?xf4Link(K.id):undefined;
+  if(L===undefined){XF4_PASS.delete(K.id);
+    for(let i=0;i<n;i++)if(!await xf2Put(K.topic(i),parts[i])){xfWipe(K,n);throw new Error("上傳到一半斷線了，已上傳的部分已經清掉，請再按一次產生轉移碼")}
+    if(!await xf2Put(K.topic("m"),meta)){xfWipe(K,n);throw new Error("連不上線上伺服器，等一下再試")}
+  }else{if(!L){XF4_PASS.delete(K.id);throw new Error(XF4_NOPASS)}
+    let ok=true,left=false;
+    try{for(let i=0;i<n&&ok;i++)ok=await xf2Put(K.topic(i),parts[i],L);
+      if(ok)ok=await xf2Put(K.topic("m"),meta,L);
+      if(ok){ok=false;for(let k=0;k<2&&!ok&&!L.over();k++)ok=await L.get(K.topic("m"),30000)===meta}   /* QoS 0 沒有回執：讀回說明（最後送的）＝前面的分段伺服器都收到了，才斷線、才算成功 */
+      if(!ok&&L.ever())left=!await xf4WipeBy(L,K.id,n);
+    }finally{L.close();XF4_PASS.delete(K.id)}
+    if(!ok){if(left){note({x:1});clearTimeout(XF2_T);XF2_T=setTimeout(xf2Watch,45000)}
+      throw new Error(left?XF4_LEFT:L.ever()?"上傳到一半斷線了，已上傳的部分已經清掉，請再按一次產生轉移碼":"連不上線上伺服器，等一下再試")}
+    XF4_PASS.set(K.id,{m:"clean",u:exp+120000});K.wipe=k=>xf4Wipe(K,k)}
+  note();
+  try{if(L){clearTimeout(XF2_T);XF2_T=setTimeout(xf2Watch,45000)}else if(typeof xf2Watch==="function")xf2Watch()}catch(e){}   /* 窄連線剛斷：45 秒後才查第一次回條 */
   return{K,exp,n,kb:Math.ceil(parts.reduce((a,p)=>a+p.length,0)/1024),games:Object.values(games).reduce((a,l)=>a+l.length,0)}}
 /* 舊介面：下載＝馬上用掉（測試、工具用；畫面改走 xf4Fetch → 按取代 → xf4Commit） */
 async function xf4Download(code,prog){const P=await xf4Fetch(code,prog);P.D.data[XF4_USED]=xf4UsedWith(P);await xf4Commit(P);return P.D}   /* 存檔取代（XQSave.load 會清 localStorage）後也記得收過 */
@@ -340,6 +377,7 @@ async function xf4Download(code,prog){const P=await xf4Fetch(code,prog);P.D.data
 async function xf4Fetch(code,prog){const c=xfNorm(code);
   if(c.length===8)throw new Error(XF4_OLD);
   if(c.length!==XF4_LEN)throw new Error("轉移碼是 10 碼");
+  if(xf4KidOff())throw new Error(XF4_KIDRECV);   /* 12/2：兒童模式不連線，不要空等 16 秒再說「找不到這組轉移碼」 */
   const K=await xf4Keys(c),lost="找不到這組轉移碼：可能打錯、過期，或已經用過了",fake="說明對不上：轉移碼不對，或資料已經被換掉了。請在舊手機重新產生轉移碼";
   let m=null;for(let k=0;k<2&&!m;k++)m=await XQNet.getRetained(K.topic("m"),k?6000:10000);if(!m)throw new Error(lost);
   let M=null;try{M=JSON.parse(m)}catch(e){}
@@ -391,7 +429,7 @@ async function xf4Recv(){if(!OFF||!window.XQNet||!window.XQSave||!crypto.subtle)
       const D=P.D,n=Object.keys(D&&D.data||{}).length;if(!n)return msg("收到的資料是空的");const ng=Object.values(D.games||{}).reduce((a,l)=>a+(Array.isArray(l)?l.length:0),0);
       modal(`<div class="em">📱</div><h2>用舊手機的資料取代這支手機？</h2><p class="muted">收到 ${n} 筆資料${ng?`、${ng} 盤棋譜`:""}（${new Date(D.at).toLocaleString()} 產生）。</p><p class="muted">這支手機原本的修為、戰績和設定會被換掉；棋譜是合併，這支手機原有的不會刪。這支手機會保留自己的裝置代號。</p><p class="muted">按「取代並重新開啟」、資料寫好以後，這組轉移碼才會用掉；按「取消」不會用掉，期限內還能再輸入。</p>`,
         [["取代並重新開啟",()=>xf4Apply(P,msg)],["取消",()=>{msg("已取消：這組轉移碼沒有用掉，期限內還能再輸入。")},true]])}})}
-async function xf4Apply(P,msg){const say=t=>{try{if(msg)msg(t)}catch(e){}toast(t)};let st="unknown";try{st=await xf4Still(P)}catch(e){}
+async function xf4Apply(P,msg){const say=t=>{try{if(msg)msg(t)}catch(e){}toast(t)};if(xf4KidOff())return say(XF4_KIDRECV);let st="unknown";try{st=await xf4Still(P)}catch(e){}
   if(st==="used")return say("這組轉移碼已經轉到另一支手機，這支手機沒有被改動。要再搬一次，請在舊手機重新產生");
   if(st==="gone")return say("這組轉移碼已經過期或作廢，這支手機沒有被改動。請在舊手機重新產生");
   if(st!=="ok")return say("連不上線上伺服器，這支手機沒有被改動。等一下再輸入一次轉移碼");
