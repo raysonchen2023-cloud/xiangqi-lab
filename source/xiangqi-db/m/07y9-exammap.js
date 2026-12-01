@@ -21,22 +21,24 @@ function ex2Css(){if(document.getElementById("ex2Css"))return;const s=document.c
 .ex2-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .ex2-board{position:absolute}
 .ex2-board svg{display:block;width:100%;height:100%}
+.ex2-board .ex2-rk{position:absolute;left:0;top:max(0px,calc(var(--xflT,0px) - 34.8%))}
 .ex2-night .ex2-board{filter:brightness(.92) sepia(.15)}
 .ex2-page .shp-spot.ex2-tag b{white-space:nowrap}
 .ex2-page .shp-spot.ex2-small{padding:2px 9px}.ex2-page .shp-spot.ex2-small b{font-size:12px}
 .ex2-paper{background:url(data/exammap/ex_paper.webp?v=${EX2_IMGV}) center/100% 100% no-repeat !important;border:0 !important;box-shadow:0 3px 10px rgba(60,40,20,.25) !important;padding:44px 26px 34px !important;color:#2a1d12}
 .ex2-paper .muted{color:#6a5640 !important}.ex2-paper .card{background:rgba(255,250,238,.55) !important}
 .ex2-paper b[style*="font-size:18px"]{color:#b23a26}`;document.head.append(s)}
+/* W280（12/2）：iPad 直向填滿寬度會裁掉圖的上面（07fl --xflT＝裁掉幾 px），級名那一排原本跟著被裁、頁面又不能捲；級名另放一層 ex2-rk，榜的上緣被裁掉多少就往下移多少（榜上緣在榜高的 134/385＝34.8% 上方），永遠從看得到的榜面上緣寫起 */
 /* 十五格題名榜：級名直寫；目前那一級蓋「吾」印；80% 範圍用朱筆括號；破紀錄在印外加朱圈 */
 function ex2BoardSVG(W0,H0){const W=W0||558,H=H0||385,n=15,cw=W/n,qt=store.get("quizTheta",null),best=store.get("quizBest",null);
   const tier=th=>Math.max(0,Math.min(n-1,Math.round(th/.55+7)));
   let g="";for(let i=1;i<n;i++)g+=`<line x1="${(i*cw).toFixed(1)}" y1="6" x2="${(i*cw).toFixed(1)}" y2="${H-6}" stroke="rgba(60,40,24,.55)" stroke-width="1.1"/>`;
-  g+=EX2_RK.map((r,i)=>`<text x="${(i*cw+cw/2).toFixed(1)}" y="26" style="writing-mode:vertical-rl;text-orientation:upright" text-anchor="start" font-size="17" font-weight="800" letter-spacing="1" fill="#2a1d12" font-family="var(--kai,serif)">${esc(r)}</text>`).join("");
+  const rk=EX2_RK.map((r,i)=>`<text x="${(i*cw+cw/2).toFixed(1)}" y="26" style="writing-mode:vertical-rl;text-orientation:upright" text-anchor="start" font-size="17" font-weight="800" letter-spacing="1" fill="#2a1d12" font-family="var(--kai,serif)">${esc(r)}</text>`).join("");
   if(qt&&isFinite(qt.th)){const ti=tier(qt.th),lo=tier(qt.th-1.28*(qt.se||1)),hi=tier(qt.th+1.28*(qt.se||1)),x=ti*cw+cw/2,y=H-92,rec=best&&best.at&&qt.at&&Math.abs(best.at-qt.at)<5000;
     g+=`<path d="M${(lo*cw+5).toFixed(1)} ${H-30}q0 14 10 14H${((hi+1)*cw-15).toFixed(1)}q10 0 10 -14" fill="none" stroke="#b23a26" stroke-width="2.4" stroke-linecap="round"/>`;
     g+=`<g transform="rotate(-8 ${x.toFixed(1)} ${y})"><rect x="${(x-15).toFixed(1)}" y="${y-15}" width="30" height="30" rx="2" fill="rgba(255,236,226,.35)" stroke="#b23a26" stroke-width="2.4"/><text x="${x.toFixed(1)}" y="${y+7}" text-anchor="middle" font-size="20" font-weight="900" fill="#b23a26" font-family="var(--kai,serif)">吾</text></g>`;
     if(rec)g+=`<circle cx="${x.toFixed(1)}" cy="${y}" r="27" fill="none" stroke="#b23a26" stroke-width="2" stroke-dasharray="150 10" opacity=".9"/>`}
-  return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`}
+  return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg><svg class="ex2-rk" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${rk}</svg>`}
 /* 題源：古譜的年代（書院跨時代收藏，不是宋版） */
 function ex2Books(){sheet("📚 題源",b=>{b.innerHTML=`<div style="line-height:1.85;font-size:15px">
   <p>書院案頭收著幾部棋譜（跨時代的收藏，不是宋版）：</p>
