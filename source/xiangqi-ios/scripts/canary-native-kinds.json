@@ -1496,5 +1496,24 @@
   "file": "ios/App/App/xq/App.XcScheme",
   "content": "<Scheme/>\n",
   "expect": "ios/、native/ 沒有 .xcscheme（scheme 能在建置前後跑腳本；W267 B）"
+ },
+ {
+  "name": "w114SrvPinOk",
+  "files": [
+   "native/ios/XQLoopbackServer.swift",
+   "ios/App/App/XQLoopbackServer.swift"
+  ],
+  "find": "let lo = Data([127, 0, 0, 1])",
+  "replace": "let lo = Data([127, 0, 0, 1]); _ = lo",
+  "expect": "兩份伺服器檔整份跟鎖住的一樣（註解、縮排不算；W114）"
+ },
+ {
+  "name": "w113PbxEmptyGroup",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "name = Products;",
+  "replace": "name = Products;\n\t\t\tpath = Evil;",
+  "expect": "外掛、小工具不連網：project.pbxproj 的群組、Sources 只准已知的檔（W113）"
  }
 ]

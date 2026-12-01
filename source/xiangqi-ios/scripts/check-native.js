@@ -721,7 +721,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
              或後面接 .shared、.Outcome、.port、.host、.whoamiPath、.randomHex。其他寫法（tuple、typealias、.self、參數、變數）一律不准。
    要加新的 Swift 檔或新寫法，就要改這份清單，走計分規則 PR */
 {
-  const found = swiftDeep().map((x) => x.f);   /* (a) 多出來的 Swift 檔不禁止，但只能是空的或只有註解（W267 A；例如 BuildInfo.swift），而且全部納入上面幾條和下面 (c) 的檢查 */
+  const found = swiftDeep().map((x) => x.f);   /* (a) 多出來的 Swift 檔不禁止，但只能是空的、只有註解、或空的 extension XQLoopbackServer {}（W267 A；例如 BuildInfo.swift），而且全部納入上面幾條和下面 (c) 的檢查 */
   const links = swiftDeep().filter((x) => x.link).map((x) => x.f);
   check(links.length === 0, "ios/、native/ 底下沒有符號連結的 Swift 檔（W112 第三輪：連結指到哪裡就檢查不到）" + (links.length ? "：" + links.join("、") : ""));
   const PBX_OK = ["AppDelegate.swift", "SceneDelegate.swift", "XQBridgeViewController.swift", "XQLoopbackServer.swift", "XQSpeechPlugin.swift", "XQGameCenterPlugin.swift", "XQWidgetDataPlugin.swift", "XQTodayWidget.swift"];
