@@ -5,10 +5,10 @@ const assert = require("node:assert/strict"), test = require("node:test"), fs = 
 const S = fs.readFileSync(path.join(__dirname, "../src/park3d.js"), "utf8").replace(/\r\n/g, "\n");
 const one = (re) => { const m = [...S.matchAll(re)]; assert.equal(m.length, 1, "剛好一處：" + re); return m[0][0] };
 const CUT = one(/const animCut=\(\)=>\{for\(let n=0;[^\n]*\};/g).replace("const ", "var ");
-const KEY = one(/\{const ck=\(ex\.gid\|\|""\)\+"\|"\+\(ex\.start\|\|""\);const cut=[^;]*;if\(ck!==CAPKEY\)\{[^}]*\}if\(cut\)animCut\(\);/g) + "}";
+const KEY = "{const ck=(ex.gid||\"\")+\"|\"+(ex.start||\"\");" + one(/if\(ck!==CAPKEY\)\{CAPKEY=ck;CAPPK=null\}/g) + one(/if\(ANIMK!==CAPKEY\)\{[^{}]*\}/g) + "}";
 function world(giant, src) {
   const c = vm.createContext({ console });
-  vm.runInContext("var anims=[],CAPBUSY=0,prevB=null,prevLast=null,CAPKEY=null,CAPPK=null,GIANT=" + giant + ";" + CUT + "\nvar chk=function(ex)" + (src || KEY), c);
+  vm.runInContext("var anims=[],CAPBUSY=0,prevB=null,prevLast=null,CAPKEY=null,CAPPK=null,ANIMK=null,GIANT=" + giant + ";" + CUT + "\nvar chk=function(ex)" + (src || KEY), c);
   return c;
 }
 /* 上一盤：角色 g 正從 22 走到 13（吃子動畫兩段，第一段結束才接第二段） */
@@ -39,7 +39,7 @@ test("動畫丟例外、收尾一直再接動畫，都不會卡住", () => {
 });
 
 test("改壞驗證：拿掉 animCut 那句，角色又會跑回 13", () => {
-  const bad = KEY.replace("if(cut)animCut();", ""); assert.notEqual(bad, KEY);
+  const bad = KEY.replace("animCut();", ";"); assert.notEqual(bad, KEY);
   const c = world(true, bad); c.chk({ gid: "cpu:1" }); oldAnim(c); c.chk({ gid: "cpu:2" });
   assert.equal(place(c), 13);
 });
