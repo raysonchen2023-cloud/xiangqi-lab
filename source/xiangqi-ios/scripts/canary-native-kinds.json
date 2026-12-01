@@ -1287,8 +1287,8 @@
   "files": [
    "ios/App/CapApp-SPM/Package.swift"
   ],
-  "find": "    targets: [",
-  "replace": "    targets: [\n        .binaryTarget(name: \"a\", path: \"b\"),",
+  "find": "    targets: [\n",
+  "replace": "    targets: [\n        .binaryTarget(name: \"a\", path: \"b\"),\n",
   "expect": "外掛、小工具不連網：Package.swift 只有 cap sync 產生的寫法（W113）"
  },
  {
@@ -1392,5 +1392,31 @@
   "file": "ios/App/CapApp-SPM/Sources/CapApp-SPM/XqNew.swift",
   "content": "let xqA = 1\n",
   "expect": "沒鎖住的 Swift 檔不准有任何程式（W267 A）"
+ },
+ {
+  "name": "w114SrvPin",
+  "files": [
+   "native/ios/XQLoopbackServer.swift",
+   "ios/App/App/XQLoopbackServer.swift"
+  ],
+  "find": "challenges.removeValue(forKey: c)",
+  "replace": "challenges.removeValue(forKey: c) ?? \"x\"",
+  "expect": "兩份伺服器檔整份跟鎖住的一樣（註解、縮排不算；W114）"
+ },
+ {
+  "name": "w114SrvBlockComment",
+  "files": [
+   "native/ios/XQLoopbackServer.swift",
+   "ios/App/App/XQLoopbackServer.swift"
+  ],
+  "find": "import Foundation\n",
+  "replace": "import Foundation\n/* a\n */\n",
+  "expect": "兩份伺服器檔整份跟鎖住的一樣（註解、縮排不算；W114）"
+ },
+ {
+  "name": "w114Flag",
+  "file": "ios/App/App/XqNew.swift",
+  "content": "func XQFlag() { }\n",
+  "expect": "XQFlag 這個字只出現在伺服器檔（W114）"
  }
 ]
