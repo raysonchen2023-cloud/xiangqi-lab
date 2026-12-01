@@ -4,7 +4,9 @@
 // 用法：node --test xiangqi-lab/tools/test-w140-relic-text-1129.js
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("fs"), path = require("path");
-const ROOT = path.join(__dirname, "../../..");
+/* 網站根目錄：run-tests.js 的擺法是 xiangqi-lab/site，直接在倉庫裡跑就是倉庫根目錄 */
+const ROOT = [path.join(__dirname, "..", "site"), path.join(__dirname, "../../..")].find((d) => fs.existsSync(path.join(d, "data", "relics", "relics.json")));
+assert.ok(ROOT, "找不到網站的 data/relics/relics.json");
 const R = JSON.parse(fs.readFileSync(path.join(ROOT, "data/relics/relics.json"), "utf8"));
 const P = JSON.parse(fs.readFileSync(path.join(ROOT, "data/eramap/places.json"), "utf8"));
 const all = [];
