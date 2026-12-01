@@ -689,6 +689,14 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   const bad2 = swiftDeep().filter((x) => !LOCKED.includes(x.f) && !x.link).map((x) => [x.f, declHit(x.c)]).filter((y) => y[1]).map((y) => y[0] + "：" + y[1].slice(0, 40));
   check(used.length > 10 && bad2.length === 0, "沒鎖住的 Swift 不准宣告伺服器檔用到的系統型別、不准 extension、不准宣告運算子（W114 第二步）" + (bad2.length ? "：" + bad2.slice(0, 3).join("、") : ""));
 }
+/* W267 B：project.pbxproj 和 Package.swift 整份鎖。上面逐條查群組、Sources、Swift 設定的照留；這條管還沒想到的（建置腳本、建置規則、Frameworks、同步群組、遠端套件…）。
+   project.pbxproj 只放行兩種值：建置號（數字）、開發團隊（空字串或 10 碼）。要改專案檔或套件，走計分規則 PR 一起更新雜湊 */
+{
+  const PBX_FULL = "a870b2f4dbb2827b", PKG_FULL = "a7ae546ecaf94a29", pf = path.join(HERE, "ios", "App", "App.xcodeproj", "project.pbxproj"), kf = path.join(HERE, "ios", "App", "CapApp-SPM", "Package.swift");
+  const pn = fs.existsSync(pf) ? rd(pf).replace(/(CURRENT_PROJECT_VERSION = )\d+;/g, "$1N;").replace(/(DEVELOPMENT_TEAM = )(?:""|[A-Z0-9]{10});/g, "$1T;") : "";
+  check(sha(pn).slice(0, 16) === PBX_FULL, "project.pbxproj 整份跟鎖住的一樣（只放行建置號、開發團隊；W267 B）");
+  check(fs.existsSync(kf) && sha(rd(kf)).slice(0, 16) === PKG_FULL, "Package.swift 整份跟鎖住的一樣（W267 B）");
+}
 /* W112 #312 第三輪複審（iMac Claude 2 另開的新代理人找到）：再補正規式擋不完，改成白名單——
    ① 用 tuple 宣告同名屬性 private let (xqPad, XQLoopbackServer) = (…)，上面「只准宣告一次」那條認不出；
    ② Swift 檔放在 ios/App/Eq.swift（或 native/ 底下別的地方）、用 pbxproj 登記，上面 swiftAll 只看兩個資料夾，看不到。
