@@ -1,8 +1,8 @@
 {
- "version": "20261201-2144",
- "checkedAt": "2026-12-01T13:44:07.071Z",
- "html": "523bc5b76bcf",
- "sw": "c1da1558cfc7",
+ "version": "20261201-2304",
+ "checkedAt": "2026-12-01T15:04:22.073Z",
+ "html": "62391180b0cf",
+ "sw": "b898e50e4f71",
  "scripts": 6,
  "modules": {
   "00-util.js": "9d70f2fd8353",
