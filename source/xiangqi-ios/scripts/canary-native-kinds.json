@@ -1418,5 +1418,102 @@
   "file": "ios/App/App/XqNew.swift",
   "content": "func XQFlag() { }\n",
   "expect": "XQFlag 這個字只出現在伺服器檔（W114）"
+ },
+ {
+  "name": "w267BShell",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "/* Begin PBXSourcesBuildPhase section */",
+  "replace": "/* Begin PBXShellScriptBuildPhase section */\n\t\tAAAAAAAAAAAAAAAAAAAAAAAA /* x */ = {isa = PBXShellScriptBuildPhase; buildActionMask = 2147483647; files = (\n\t\t); runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/sh; shellScript = \"true\"; };\n/* End PBXShellScriptBuildPhase section */\n\n/* Begin PBXSourcesBuildPhase section */",
+  "expect": "project.pbxproj 整份跟鎖住的一樣（只放行建置號、版號、開發團隊；W267 B）"
+ },
+ {
+  "name": "w267BTeam",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "DEVELOPMENT_TEAM = \"\";",
+  "replace": "DEVELOPMENT_TEAM = ABCDE12345; OTHER_LDFLAGS = \"-u x\";",
+  "expect": "project.pbxproj 整份跟鎖住的一樣（只放行建置號、版號、開發團隊；W267 B）"
+ },
+ {
+  "name": "w267BTeamLong",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "DEVELOPMENT_TEAM = \"\";",
+  "replace": "DEVELOPMENT_TEAM = ABCDE123456;",
+  "expect": "project.pbxproj 整份跟鎖住的一樣（只放行建置號、版號、開發團隊；W267 B）"
+ },
+ {
+  "name": "w267BVersion",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "MARKETING_VERSION = 1.0;",
+  "replace": "MARKETING_VERSION = 1;",
+  "expect": "project.pbxproj 整份跟鎖住的一樣（只放行建置號、版號、開發團隊；W267 B）"
+ },
+ {
+  "name": "w267BVersionSneak",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "MARKETING_VERSION = 1.0;",
+  "replace": "MARKETING_VERSION = 1.0; OTHER_LDFLAGS = \"-u x\";",
+  "expect": "project.pbxproj 整份跟鎖住的一樣（只放行建置號、版號、開發團隊；W267 B）"
+ },
+ {
+  "name": "w267BBuildNo",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "CURRENT_PROJECT_VERSION = 1;",
+  "replace": "CURRENT_PROJECT_VERSION = \"1 x\";",
+  "expect": "project.pbxproj 整份跟鎖住的一樣（只放行建置號、版號、開發團隊；W267 B）"
+ },
+ {
+  "name": "w267BPkg",
+  "files": [
+   "ios/App/CapApp-SPM/Package.swift"
+  ],
+  "find": "    targets: [",
+  "replace": "    targets: [ ",
+  "expect": "Package.swift 整份跟鎖住的一樣（W267 B）"
+ },
+ {
+  "name": "w267BResolved",
+  "files": [
+   "ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+  ],
+  "find": "\"version\" : \"8.6.2\"",
+  "replace": "\"version\" : \"8.6.3\"",
+  "expect": "Package.resolved 整份跟鎖住的一樣（W267 B）"
+ },
+ {
+  "name": "w267BScheme",
+  "file": "ios/App/App/xq/App.XcScheme",
+  "content": "<Scheme/>\n",
+  "expect": "ios/、native/ 沒有 .xcscheme（scheme 能在建置前後跑腳本；W267 B）"
+ },
+ {
+  "name": "w114SrvPinOk",
+  "files": [
+   "native/ios/XQLoopbackServer.swift",
+   "ios/App/App/XQLoopbackServer.swift"
+  ],
+  "find": "let lo = Data([127, 0, 0, 1])",
+  "replace": "let lo = Data([127, 0, 0, 1]); _ = lo",
+  "expect": "兩份伺服器檔整份跟鎖住的一樣（註解、縮排不算；W114）"
+ },
+ {
+  "name": "w113PbxEmptyGroup",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "name = Products;",
+  "replace": "name = Products;\n\t\t\tpath = Evil;",
+  "expect": "外掛、小工具不連網：project.pbxproj 的群組、Sources 只准已知的檔（W113）"
  }
 ]
