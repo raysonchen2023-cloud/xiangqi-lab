@@ -1,6 +1,6 @@
 {
- "commit": "1c5f4bea6ebdd684f27722cf0cc6b02785c19747",
- "siteVersion": "20261130-0638",
+ "commit": "3faeae4f99812fad8460261398a98bc48502b998",
+ "siteVersion": "20261201-2304",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -43,8 +43,8 @@
    "5a84ec5e31e6"
   ],
   "bossfx3d.js": [
-   47839,
-   "4a80405c0dc5"
+   48243,
+   "cbffee10d5ec"
   ],
   "bot3d.js": [
    147975,
@@ -139,8 +139,8 @@
    "d852280ab093"
   ],
   "data/canju/battles2.json": [
-   152394,
-   "a5aa787694bd"
+   153226,
+   "0d86e1982e8a"
   ],
   "data/canju/canju-set.json": [
    1410258,
@@ -243,8 +243,8 @@
    "aa3e501beb7a"
   ],
   "data/docs/a11y.md": [
-   40426,
-   "f0882e899139"
+   40646,
+   "4d7198eeb4ae"
   ],
   "data/docs/ai-assets.md": [
    12931,
@@ -267,24 +267,24 @@
    "9d97e5bfaebc"
   ],
   "data/docs/coach.md": [
-   15883,
-   "396a14a85dde"
+   16106,
+   "002f7d7d2d92"
   ],
   "data/docs/colorblind.md": [
    25875,
    "c81972c36eb1"
   ],
   "data/docs/credits.md": [
-   18330,
-   "baf4e6d26c99"
+   19299,
+   "18a1e7bee9bd"
   ],
   "data/docs/daily.md": [
-   16931,
-   "d6eafdc5d202"
+   17097,
+   "f7d9d609a65f"
   ],
   "data/docs/evidence.md": [
-   750073,
-   "962e06bc16a9"
+   767176,
+   "931f031f90f4"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -328,7 +328,7 @@
   ],
   "data/docs/foss.md": [
    43554,
-   "3eed8a400793"
+   "a8fecb0c49b1"
   ],
   "data/docs/funnel.md": [
    6900,
@@ -435,8 +435,8 @@
    "183f2dbc396d"
   ],
   "data/fixes.json": [
-   441995,
-   "c72145611e5c"
+   503785,
+   "2bc2de02b0cb"
   ],
   "data/flags.json": [
    570,
@@ -667,8 +667,8 @@
    "4a7e818f571e"
   ],
   "data/inkfx/fx-map.json": [
-   25926,
-   "a61fe863fa38"
+   25842,
+   "2f5a062c1646"
   ],
   "data/journey/char_agula_young_idle.webp": [
    30980,
@@ -819,8 +819,8 @@
    "84e11906dcfc"
   ],
   "data/loading/ld01_liubo.webp": [
-   93280,
-   "15ec2e9a9192"
+   90712,
+   "7171bf4dfce4"
   ],
   "data/loading/ld02_mengchang.webp": [
    188604,
@@ -1187,8 +1187,8 @@
    "f5a1a7b4bca1"
   ],
   "data/preload.json": [
-   206103,
-   "c832dcd19900"
+   206101,
+   "7193acefe856"
   ],
   "data/pset/eras.json": [
    111,
@@ -1204,7 +1204,7 @@
   ],
   "data/quiz-calib.json": [
    290,
-   "3f2f6d84edbd"
+   "78217ee8f996"
   ],
   "data/quiz.json": [
    379980,
@@ -1979,8 +1979,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   7933777,
-   "efdf81820c12"
+   7965480,
+   "beb03116b815"
   ],
   "jsQR.min.js": [
    130594,
@@ -2059,8 +2059,8 @@
    "af08a4669afd"
   ],
   "park3d.js": [
-   488760,
-   "942b49cef259"
+   489203,
+   "8a10367a6d3b"
   ],
   "pikafish-src/build-pinned.sh": [
    4148,
@@ -2603,12 +2603,12 @@
    "2d06c1f823f3"
   ],
   "release.json": [
-   7364,
-   "1f49e5c287c1"
+   7663,
+   "084ddfcaa89a"
   ],
   "sw.js": [
    15559,
-   "72605b64ef16"
+   "b898e50e4f71"
   ],
   "three-shim.mjs": [
    2170,
@@ -8459,8 +8459,8 @@
    "25fb200fa1f9"
   ],
   "data/i18n-en.json": [
-   1002912,
-   "14aa95bf554b"
+   1004114,
+   "e7fca3b5aa43"
   ],
   "data/icons/classic/adventure.webp": [
    5650,
@@ -18611,8 +18611,8 @@
    "1b21629a450e"
   ],
   "data/shipmap/novel/ch01_2.webp": [
-   154378,
-   "b040ca10cfb9"
+   104238,
+   "126e17246fe1"
   ],
   "data/shipmap/novel/ch01_3.webp": [
    124482,
@@ -18623,8 +18623,8 @@
    "3d8488d3164c"
   ],
   "data/shipmap/novel/ch02_2.webp": [
-   142916,
-   "08de53e3d6d4"
+   106702,
+   "5ee5d9811440"
   ],
   "data/shipmap/novel/ch02_3.webp": [
    122038,
@@ -18643,8 +18643,8 @@
    "b1475d1c0564"
   ],
   "data/shipmap/novel/ch04_1.webp": [
-   161784,
-   "62a08c51278b"
+   87698,
+   "4dd351331768"
   ],
   "data/shipmap/novel/ch04_2.webp": [
    134022,
@@ -18675,8 +18675,8 @@
    "dcf8237b46ef"
   ],
   "data/shipmap/novel/ch06_3.webp": [
-   132588,
-   "762a3739bf0d"
+   60790,
+   "9d038823033c"
   ],
   "data/shipmap/novel/ch07_1.webp": [
    189680,
@@ -20404,7 +20404,7 @@
   ],
   "native-build.json": [
    4098,
-   "80f652e79897"
+   "ff017376994f"
   ]
  }
 }
