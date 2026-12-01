@@ -727,7 +727,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
     if (e.isDirectory()) wk(path.join(d, e.name), r); else if (!e.isFile() || !(OK.some((x) => x.test(r)) || (/^CapApp-SPM\/Sources\//.test(r) && !/(?:^|\/)\./.test(r) && /\.swift$/i.test(r)))) odd.push(r) } };
   /* ios/、ios/App/ 這兩層也不准別的專案、工作區、套件設定（.swiftpm 的 mirrors.json、Podfile、第二個 .xcodeproj…），比對不分大小寫 */
   for (const [d, rel] of [[path.join(HERE, "ios"), "ios"], [path.join(HERE, "ios", "App"), "ios/App"]]) { if (!fs.existsSync(d)) continue;
-    for (const e of fs.readdirSync(d)) if (e !== "App.xcodeproj" && /\.(?:xcodeproj|xcworkspace|xcconfig|xcsettings)$|^\.swiftpm$|^Package(?:@.*)?\.swift$|^Package\.resolved$|^Podfile/i.test(e) && !(rel === "ios" && e === "debug.xcconfig")) odd.push(rel + "/" + e) }
+    for (const e of fs.readdirSync(d)) if (!(rel === "ios/App" && e === "App.xcodeproj") && /\.(?:xcodeproj|xcworkspace|xcconfig|xcsettings)$|^\.swiftpm$|^Package(?:@.*)?\.swift$|^Package\.resolved$|^Podfile/i.test(e) && !(rel === "ios" && e === "debug.xcconfig")) odd.push(rel + "/" + e) }
   for (const [d, rel] of [[pj, "App.xcodeproj"], [kd, "CapApp-SPM"]]) { if (fs.lstatSync(d, { throwIfNoEntry: false })?.isSymbolicLink()) odd.push(rel); else wk(d, rel) }
   check(odd.length === 0, "App.xcodeproj、CapApp-SPM 裡只有現有那幾種檔（套件鏡像、工作區設定會換掉建出來的東西；W267 C）" + (odd.length ? "：" + odd.slice(0, 3).join("、") : ""));
 }

@@ -979,6 +979,27 @@ function blindLine(src, expect) {
   const lines = src.split("\n"), hits = lines.map((l, i) => [l, i]).filter(([l]) => /^\s*check\(/.test(l) && l.includes(JSON.stringify(expect).slice(1, -1)));
   return hits.map(([, i]) => i);
 }
+/* #369 審查 F1、F2：#361 建議 1、2 的兩條規則沒有資料樣本（新規則不跟樣本同一支），直接在副本放檔跑 check-native；再把規則拿掉，同一個檔要變成放行 */
+test("W267 C：點開頭資料夾的 .swift、ios/ 兩層的別的專案／工作區／套件設定都要紅；規則拿掉就抓不到（#369 審查）", () => {
+  const { R, check } = repoCopy(), ios = path.join(R, "source", "xiangqi-ios"), orig = fs.readFileSync(check, "utf8");
+  const go = () => cp.spawnSync(process.execPath, [check], { encoding: "utf8", timeout: 120000 });
+  const put = (f, c) => { const p = path.join(ios, ...f.split("/")); fs.mkdirSync(path.dirname(p), { recursive: true }); assert.ok(!fs.existsSync(p), f + "：副本裡本來沒有"); fs.writeFileSync(p, c); return () => { let top = f.split("/"); while (top.length > 1 && !had.has(top.slice(0, -1).join("/"))) top = top.slice(0, -1); fs.rmSync(path.join(ios, ...top), { recursive: true, force: true }) } };
+  const had = new Set(); (function walk(d, rel) { had.add(rel); for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) walk(path.join(d, e.name), rel ? rel + "/" + e.name : e.name) })(ios, "");
+  const clean = go(); assert.equal(clean.status, 0, "對照：乾淨的副本要過 " + clean.stdout.slice(-300));
+  const DOT = [["ios/App/CapApp-SPM/Sources/CapApp-SPM/.hid/a.swift", "// x\n"], ["ios/App/CapApp-SPM/Sources/.build/a.swift", "// x\n"]];
+  const TWO = ["ios/App.xcodeproj/project.pbxproj", "ios/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/mirrors.json", "ios/app2.XCODEPROJ/project.pbxproj", "ios/App/B.xcodeproj/project.pbxproj", "ios/App/App.xcworkspace/contents.xcworkspacedata",
+    "ios/.swiftpm/configuration/mirrors.json", "ios/App/.swiftpm/configuration/mirrors.json", "ios/App/debug.xcconfig", "ios/B.xcconfig", "ios/App/Package.swift", "ios/Package@swift-6.0.swift", "ios/App/Package.resolved", "ios/Podfile", "ios/App/Podfile.lock", "ios/App/W.xcsettings"].map((f) => [f, "x\n"]);
+  const bad = (f, c, why) => { const un = put(f, c); try { const r = go(); assert.notEqual(r.status, 0, f + "：" + why); assert.match(r.stdout + r.stderr, /W267 C/, f + "：要由 W267 C 這一條抓到") } finally { un() } };
+  for (const [f, c] of [...DOT, ...TWO]) bad(f, c, "要紅");
+  assert.equal(go().status, 0, "放的檔都收乾淨了");
+  const MUTS = [["!/(?:^|\\/)\\./.test(r) && ", "", DOT[1]], ["rel === \"ios/App\" && e === \"App.xcodeproj\"", "e === \"App.xcodeproj\"", TWO[0]], ["[[path.join(HERE, \"ios\"), \"ios\"], [path.join(HERE, \"ios\", \"App\"), \"ios/App\"]]", "[]", TWO[3]]];
+  for (const [from, to, [f, c]] of MUTS) {
+    assert.equal(orig.split(from).length - 1, 1, "要改的原文剛好一處：" + from);
+    fs.writeFileSync(check, orig.split(from).join(to)); const un = put(f, c);
+    try { assert.equal(go().status, 0, "改壞之後同一個檔要抓不到（不然這項測的不是這條規則）：" + f) } finally { un(); fs.writeFileSync(check, orig) }
+  }
+});
+
 test("check-native.js 每一條判斷改成恆真，對應的壞樣本都要回 4（檢查失靈），不會被當成通過", () => {
   const { canary, check } = repoCopy(), orig = fs.readFileSync(check, "utf8");
   let tried = 0; const blinded = new Set();
