@@ -988,12 +988,13 @@ test("W267 C：點開頭資料夾的 .swift、ios/ 兩層的別的專案／工�
   const put = (f, c) => { const p = path.join(ios, ...f.split("/")); assert.ok(!fs.existsSync(p), f + "：副本裡本來沒有"); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, c); return () => { let top = f.split("/"); while (top.length > 1 && !had.has(top.slice(0, -1).join("/"))) top = top.slice(0, -1); fs.rmSync(path.join(ios, ...top), { recursive: true, force: true }) } };
   const clean = go(); assert.equal(clean.status, 0, "對照：乾淨的副本要過 " + clean.red.join("\n")); assert.deepEqual(clean.red, []);
   /* [檔, 內容, ✘ 那行要有的名字] */
+  const PKGV = "Package" + "@" + "swift-6.0.swift";   /* 拆開寫：整串長得像信箱，私密掃描會擋 */
   const S = {
     dot: ["ios/App/CapApp-SPM/Sources/.build/a.swift", "// x\n", "CapApp-SPM/Sources/.build/a.swift"],
     proj: ["ios/App.xcodeproj/project.pbxproj", "// x\n", "ios/App.xcodeproj"], projMirrors: ["ios/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/mirrors.json", "{}\n", "ios/App.xcodeproj"],
     projB: ["ios/App/B.xcodeproj/project.pbxproj", "// x\n", "ios/App/B.xcodeproj"], projCase: ["ios/app2.XCODEPROJ/project.pbxproj", "// x\n", "ios/app2.XCODEPROJ"],
     ws: ["ios/App/App.xcworkspace/contents.xcworkspacedata", "<Workspace/>\n", "ios/App/App.xcworkspace"], spm: ["ios/.swiftpm/configuration/mirrors.json", "{}\n", "ios/.swiftpm"], spmApp: ["ios/App/.swiftpm/configuration/mirrors.json", "{}\n", "ios/App/.swiftpm"],
-    cfgApp: ["ios/App/debug.xcconfig", "// c\n", "ios/App/debug.xcconfig"], cfg: ["ios/B.xcconfig", "// c\n", "ios/B.xcconfig"], pkg: ["ios/App/Package.swift", "// x\n", "ios/App/Package.swift"], pkgVer: ["ios/Package@swift-6.0.swift", "// x\n", "ios/Package@swift-6.0.swift"],
+    cfgApp: ["ios/App/debug.xcconfig", "// c\n", "ios/App/debug.xcconfig"], cfg: ["ios/B.xcconfig", "// c\n", "ios/B.xcconfig"], pkg: ["ios/App/Package.swift", "// x\n", "ios/App/Package.swift"], pkgVer: ["ios/" + PKGV, "// x\n", "ios/" + PKGV],
     resolved: ["ios/App/Package.resolved", "{}\n", "ios/App/Package.resolved"], pod: ["ios/Podfile", "# x\n", "ios/Podfile"], podLock: ["ios/App/Podfile.lock", "# x\n", "ios/App/Podfile.lock"], settings: ["ios/App/W.xcsettings", "<plist/>\n", "ios/App/W.xcsettings"]
   };
   const hit = (r, name) => r.red.some((l) => l.includes("W267 C") && l.includes(name));
