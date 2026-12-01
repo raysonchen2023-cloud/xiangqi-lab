@@ -1654,3 +1654,6 @@ body.bh-field #cgStuck button{pointer-events:auto}
 /* W126（開發者 11/26）：iPhone 版在 iPadOS 26 相容視窗裡，左上紅黃綠視窗鈕蓋住頂欄最左邊的返回鈕、首頁星晷；00-util xqIpCompat 判斷到才加 xq-ipcompat，頂欄左邊多留 76px（視窗鈕約 70pt 寬）。
    寫成 html.xq-ipcompat body #topbar＋!important，才蓋得過門派等頁面 html body.bh-field #topbar 自己的內距 */
 html.xq-ipcompat body #topbar{padding-left:76px!important}
+/* W199（12/2）：改成原生 iPad 後，窄視窗（寬不到 500）的安全區上緣是 75px，頂欄本來就在視窗鈕下面，再留 76px 會把「晉級賽／練功房」擠到切字。
+   上緣不到 70px（相容視窗，視窗鈕疊在頂欄上）照舊留 76px，70px 以上退回 6px */
+html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*99),76px)!important}
