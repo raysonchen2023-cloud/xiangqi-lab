@@ -688,6 +688,12 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   const declHit = (c) => { const m = declRe.exec(c) || opRe.exec(c) || multiRe.exec(c) || /\bextension\b[^\n]{0,30}/.exec(c.replace(/\bextension\s+XQLoopbackServer\s*\{\s*\}/g, " ")); return m ? m[0] : tupleHit(c) };
   const bad2 = swiftDeep().filter((x) => !LOCKED.includes(x.f) && !x.link).map((x) => [x.f, declHit(x.c)]).filter((y) => y[1]).map((y) => y[0] + "：" + y[1].slice(0, 40));
   check(used.length > 10 && bad2.length === 0, "沒鎖住的 Swift 不准宣告伺服器檔用到的系統型別、不准 extension、不准宣告運算子（W114 第二步）" + (bad2.length ? "：" + bad2.slice(0, 3).join("、") : ""));
+  /* W267 A（白名單根本解）：前面每輪都是再列一種壞寫法、每輪都找到新的（@c(swift_stdlib_random) 開 -O 能讓亂數全 0、小寫頂層函式、反射…）。
+     改成沒鎖住的 Swift 檔看原文逐行：只准空行、整行 // 註解、空的 extension XQLoopbackServer {}（#293 既有測試的無害樣本），也就是什麼程式都不能有。
+     看原文不看去註解的結果，註解騙法沒有用；不准控制字元（Tab 除外）、\u0085、\u2028、\u2029、BOM。要加新的 Swift 檔就登記到上面的 LOCKED 和雜湊鎖，走計分規則 PR。上面那條名單留著當第二層 */
+  const plain = (f) => rd(path.join(HERE, f)).replace(/\r\n/g, "\n").split("\n").every((l) => !/[\u0000-\u0008\u000a-\u001f\u007f\u0085\u2028\u2029\ufeff]/.test(l) && /^[ \t]*(?:\/\/.*|extension XQLoopbackServer \{ ?\}[ \t]*)?$/.test(l));
+  const bad3 = swiftDeep().filter((x) => !LOCKED.includes(x.f) && !x.link && !plain(x.f)).map((x) => x.f);
+  check(bad3.length === 0, "沒鎖住的 Swift 檔不准有任何程式（W267 A）" + (bad3.length ? "：" + bad3.slice(0, 3).join("、") : ""));
 }
 /* W112 #312 第三輪複審（iMac Claude 2 另開的新代理人找到）：再補正規式擋不完，改成白名單——
    ① 用 tuple 宣告同名屬性 private let (xqPad, XQLoopbackServer) = (…)，上面「只准宣告一次」那條認不出；
