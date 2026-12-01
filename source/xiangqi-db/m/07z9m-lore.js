@@ -14,8 +14,13 @@ function jhMzLoreGet(){let o=null;try{o=store.get(JH_MZ_LORE_KEY,null)}catch(e){
 function jhMzLoreSeen(sid){const o=jhMzLoreGet()[sid];return o&&typeof o==="object"?o:{}}
 /* 地圖上第幾個 L（由上到下、由左到右）＝lore 的第幾件 */
 function jhMzLoreIdx(S,x,y){let n=0;const M=S.lv.map;for(let j=0;j<M.length;j++)for(let i=0;i<M[j].length;i++){if(M[j][i]!=="L")continue;if(i===x&&j===y)return n;n++}return -1}
+/* W193（11/30）收藏的鍵：有 id 用 id；沒 id 的（第二層以後有幾派碑文沒寫 id、地圖 L 比 lore 多出來的通用碑）用「層＋序號」：
+   第一層照舊 "l"+序號（舊存檔的通用碑紀錄還認得），第二層以後 "L"+層+"_"+序號，同派不同層不再撞鍵。
+   修之前沒 id 的碑全記在 "undefined"、第二三層的通用碑都記在 "l"+序號：這些舊鍵沒有碑對得到，就當沒讀過，不拋錯、不刪 */
+function jhMzLoreKey(lv,it,i){if(it&&typeof it.id==="string"&&it.id)return it.id;const n=lv&&lv.layer>=2?Math.floor(lv.layer):1;return n>=2?"L"+n+"_"+i:"l"+i}
 function jhMzLoreItem(S,x,y){const i=jhMzLoreIdx(S,x,y);if(i<0)return null;const L=S.lv.lore||[];
-  return L[i]||{id:"l"+i,kind:"stele",title:["風化的石碑","A weathered stele"],body:["碑上的字被歲月磨得看不清了，只剩幾道深深的刻痕。","Time has worn the carving away; only a few deep grooves remain."]}}
+  const b=L[i]||{kind:"stele",title:["風化的石碑","A weathered stele"],body:["碑上的字被歲月磨得看不清了，只剩幾道深深的刻痕。","Time has worn the carving away; only a few deep grooves remain."]};
+  return Object.assign({},b,{id:jhMzLoreKey(S.lv,b,i)})}
 /* 讀一件：第一次讀才記進收藏；回傳是不是第一次 */
 function jhMzLoreRead(S,it){const all=jhMzLoreGet(),m=all[S.lv.sid]&&typeof all[S.lv.sid]==="object"?all[S.lv.sid]:{};const first=!m[it.id];
   if(first){m[it.id]=Date.now();all[S.lv.sid]=m;try{store.set(JH_MZ_LORE_KEY,all)}catch(e){}}return first}
