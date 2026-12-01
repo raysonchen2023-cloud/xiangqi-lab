@@ -712,7 +712,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   sw(path.join(HERE, "ios")); sw(path.join(HERE, "native"));
   check(scm.length === 0, "ios/、native/ 沒有 .xcscheme（scheme 能在建置前後跑腳本；W267 B）" + (scm.length ? "：" + scm.slice(0, 3).join("、") : ""));
 }
-/* W267 C：App.xcodeproj、CapApp-SPM 裡只准現有這幾種檔（.swift 由上面 W267 A 管），多一個都不准，連結也不准。
+/* W267 C：App.xcodeproj、CapApp-SPM 裡只准現有這幾種檔（.swift 由上面 W267 A 管；點開頭的資料夾 A 不看，所以 C 不放行），多一個都不准，連結也不准。
    實測（Xcode 27.2）：project.xcworkspace/xcshareddata/swiftpm/configuration/mirrors.json 會讓套件改從別的來源抓，WorkspaceSettings.xcsettings 會改建置設定，兩個都在建置前看不出來；
    命令列解析套件、讀設定不會自己多產生檔。xcuserdata 只准 Xcode 開過專案會留下的三種（介面狀態、scheme 清單、中斷點） */
 {
@@ -724,7 +724,10 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
     /^CapApp-SPM\/(?:\.gitignore|Package\.swift|README\.md)$/, /(?:^|\/)\.DS_Store$/
   ];
   const odd = [], wk = (d, rel) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = rel + "/" + e.name;
-    if (e.isDirectory()) wk(path.join(d, e.name), r); else if (!e.isFile() || !(OK.some((x) => x.test(r)) || (/^CapApp-SPM\/Sources\//.test(r) && /\.swift$/i.test(r)))) odd.push(r) } };
+    if (e.isDirectory()) wk(path.join(d, e.name), r); else if (!e.isFile() || !(OK.some((x) => x.test(r)) || (/^CapApp-SPM\/Sources\//.test(r) && !/(?:^|\/)\./.test(r) && /\.swift$/i.test(r)))) odd.push(r) } };
+  /* ios/、ios/App/ 這兩層也不准別的專案、工作區、套件設定（.swiftpm 的 mirrors.json、Podfile、第二個 .xcodeproj…），比對不分大小寫 */
+  for (const [d, rel] of [[path.join(HERE, "ios"), "ios"], [path.join(HERE, "ios", "App"), "ios/App"]]) { if (!fs.existsSync(d)) continue;
+    for (const e of fs.readdirSync(d)) if (e !== "App.xcodeproj" && /\.(?:xcodeproj|xcworkspace|xcconfig|xcsettings)$|^\.swiftpm$|^Package(?:@.*)?\.swift$|^Package\.resolved$|^Podfile/i.test(e) && !(rel === "ios" && e === "debug.xcconfig")) odd.push(rel + "/" + e) }
   for (const [d, rel] of [[pj, "App.xcodeproj"], [kd, "CapApp-SPM"]]) { if (fs.lstatSync(d, { throwIfNoEntry: false })?.isSymbolicLink()) odd.push(rel); else wk(d, rel) }
   check(odd.length === 0, "App.xcodeproj、CapApp-SPM 裡只有現有那幾種檔（套件鏡像、工作區設定會換掉建出來的東西；W267 C）" + (odd.length ? "：" + odd.slice(0, 3).join("、") : ""));
 }
