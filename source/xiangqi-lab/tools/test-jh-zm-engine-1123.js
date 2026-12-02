@@ -89,6 +89,7 @@ test("反宮馬門：palace_horse_06 例題 b（炮二平五 砲8平6…第 2 �
   const ex = D.lessons.find((l) => l.id === "palace_horse_06").ex.find((e) => e.id === "b");
   assert.ok(ex, "palace_horse_06 例 b 要在");
   if ((ex.pre || []).join(" ") === OLD.join(" ")) assert.ok(R.JH_FG_SKIP.includes("palace_horse_06/b"), "舊走序還在資料裡，就要列在 JH_FG_SKIP");
+  assert.deepEqual(R.JH_FG_SKIP.filter((x) => x !== "palace_horse_06/b"), [], "略過清單不能多出別的例題（多一筆就會把正常的課藏起來）");
   const vm2 = { window: { XQCore: C }, store: { get: () => null, set() {} } }; vm.createContext(vm2); vm.runInContext(rd("xiangqi-db/m/07z9g-fanggong.js") + ";this.L=jhFgLines(" + JSON.stringify(D) + ")", vm2);
   const lines = J(vm2.L);
   assert.ok(lines.length > 30, "其他主線照舊");
@@ -96,8 +97,10 @@ test("反宮馬門：palace_horse_06 例題 b（炮二平五 砲8平6…第 2 �
   /* 改壞驗證：略過清單拿掉、而資料還是舊走序時，舊走序會跑進主線 */
   if ((ex.pre || []).join(" ") === OLD.join(" ")) {
     const vm3 = { window: { XQCore: C }, store: { get: () => null, set() {} } }; vm.createContext(vm3);
-    vm.runInContext(rd("xiangqi-db/m/07z9g-fanggong.js").replace('new Set(["palace_horse_06/b"])', "new Set([])") + ";this.L=jhFgLines(" + JSON.stringify(D) + ")", vm3);
-    assert.ok(J(vm3.L).some((m) => m.slice(0, 5).join(" ") === OLD.join(" ")), "改壞驗證：沒有略過時舊走序會出現");
+    const src0 = rd("xiangqi-db/m/07z9g-fanggong.js"), src3 = src0.replace('new Set(["palace_horse_06/b"])', "new Set([])");
+    assert.notEqual(src3, src0, "改壞驗證的前提：07z9g-fanggong.js 裡找得到略過清單那一句");
+    vm.runInContext(src3 + ";this.L=jhFgLines(" + JSON.stringify(D) + ")", vm3);
+    assert.ok(J(vm3.L).some((m) => m.slice(0, 5).join(" ") === OLD.join(" ")), "改壞驗證失效：把略過清單清空後，舊走序應該跑進主線卻沒有（上面「不能出現在主線」那項可能抓不到東西）");
   }
 });
 
