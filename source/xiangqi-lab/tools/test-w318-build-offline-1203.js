@@ -71,6 +71,31 @@ test("③〔原始碼〕build-variant.js：離線步驟的位置、缺檔就停�
   assert.ok(!/\b(stage|path|dir)\s*:/.test(recLine) && !/:\s*ST\b/.test(recLine), "build-record 不記素材資料夾的本機路徑");
 });
 
+/* ④ 小包變體（例如 mini-26120301）的 settings.gradle、app/build.gradle 沒有離線段，套變體時會蓋掉共用建置鏈的。
+   run-tests.js 的暫存複本不帶 xiangqi-android-variants，所以這裡不讀變體資料夾，改用「共用建置鏈的檔拿掉含 xqOffline 的行」模擬小包變體 */
+test("④ 變體蓋掉 Gradle 離線開關要擋：共用建置鏈兩檔都有；拿掉離線段（像小包變體）就缺；只缺一檔也抓得到", () => {
+  const { offlineGradleMissing } = require(path.join(AND, "build-variant.js"));
+  const SRC = path.join(AND, "..", "android");
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), "w318g-"));
+  const noOff = (s) => s.split("\n").filter((l) => !/xqOffline/.test(l)).join("\n");
+  try {
+    const mk = (name, strip) => {
+      const d = path.join(T, name);
+      fs.mkdirSync(path.join(d, "app"), { recursive: true });
+      for (const g of ["settings.gradle", "app/build.gradle"]) { const s = fs.readFileSync(path.join(SRC, g), "utf8"); fs.writeFileSync(path.join(d, g), strip.includes(g) ? noOff(s) : s) }
+      return d;
+    };
+    assert.ok(/xqOffline/.test(fs.readFileSync(path.join(SRC, "settings.gradle"), "utf8")) && /xqOffline/.test(fs.readFileSync(path.join(SRC, "app", "build.gradle"), "utf8")), "前提：共用建置鏈兩檔都有離線開關");
+    assert.deepEqual(offlineGradleMissing(mk("base", [])), [], "共用建置鏈兩檔都有 xqOffline");
+    assert.deepEqual(offlineGradleMissing(mk("mini", ["settings.gradle", "app/build.gradle"])), ["settings.gradle", "app/build.gradle"], "像小包變體那樣兩檔都蓋掉：兩檔都缺");
+    assert.deepEqual(offlineGradleMissing(mk("half", ["app/build.gradle"])), ["app/build.gradle"], "只蓋掉 build.gradle：只報這一檔");
+    assert.deepEqual(offlineGradleMissing(path.join(T, "沒有這個資料夾")), ["settings.gradle", "app/build.gradle"], "檔案不在也算缺");
+  } finally { fs.rmSync(T, { recursive: true, force: true }) }
+  const i = BV.indexOf('fs.cpSync(path.join(VAR, "android")'), j = BV.indexOf("offlineGradleMissing(path.join(AND"), k = BV.indexOf('"npm.cmd" : "npm", ["ci"');
+  assert.ok(i > 0 && j > i && k > j, "套完變體就檢查，在 npm ci 之前");
+  assert.match(BV.slice(j - 40, j + 400), /if \(O\.offlineStage\) for \(const g of offlineGradleMissing\(path\.join\(AND, "android"\)\)\) die\(/, "只有離線整包才擋、缺了就停");
+});
+
 test("改壞驗證：gradleArgs 拿掉離線參數會被①抓到", () => {
   const src = BV.slice(BV.indexOf("function gradleArgs("), BV.indexOf("\n}", BV.indexOf("function gradleArgs(")) + 2);
   const bad = src.replace('.concat(O.offlineStage ? ["-PxqOffline=true"] : [])', "");

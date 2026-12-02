@@ -43,6 +43,11 @@ function cdnStale(wwwSha1, manFiles, need) {
   const L = []; for (const [f, h] of wwwSha1) { const m = manFiles[f]; if (need.has(f) && m && m[1] && !h.startsWith(m[1])) L.push({ f, was: h.slice(0, 12), cdn: m[1] }) } return L;
 }
 /* gradlew 的參數（純函式，測試用）：離線整包多一個 -PxqOffline=true，Gradle 才掛 xq_bgm／xq_models／xq_games／xq_art 四個素材包 */
+/* W318：套完變體後，離線整包要的兩個 Gradle 檔還有沒有 xqOffline 開關；回傳缺的檔（相對 android/） */
+function offlineGradleMissing(androidDir) {
+  return ["settings.gradle", "app/build.gradle"].filter((g) => { const f = path.join(androidDir, g); return !fs.existsSync(f) || !/xqOffline/.test(fs.readFileSync(f, "utf8")) });
+}
+
 function gradleArgs(O, signingPath) {
   return ["--no-daemon", "bundleRelease", "-PxqVersionCode=" + O.code, "-PxqVersionName=" + O.name]
     .concat(O.offlineStage ? ["-PxqOffline=true"] : [])
@@ -78,6 +83,9 @@ async function main() {
   fs.rmSync(AND, { recursive: true, force: true });
   fs.cpSync(path.join(WEB, "source", "xiangqi-android"), AND, { recursive: true });
   fs.cpSync(path.join(VAR, "android"), path.join(AND, "android"), { recursive: true });
+  /* W318：變體的 settings.gradle／app/build.gradle 會蓋掉共用建置鏈的；小包變體（例如 mini-26120301）沒有離線開關，
+     蓋過去之後 -PxqOffline=true 不起作用，素材分好了也掛不進 AAB，建出來還是小包。離線整包一開始就擋下 */
+  if (O.offlineStage) for (const g of offlineGradleMissing(path.join(AND, "android"))) die(`離線整包：套完變體 ${O.variant} 後 ${g} 沒有 xqOffline 開關（-PxqOffline=true 會沒作用）。變體不要放這個檔（用共用建置鏈的），或把共用建置鏈的離線段補進去`, 2);
 
   console.log("== 3. 原生版網頁");
   sh(WIN ? "npm.cmd" : "npm", ["ci", "--no-audit", "--no-fund"], { cwd: AND, step: "npm ci" });
@@ -126,5 +134,5 @@ async function main() {
   fs.writeFileSync(path.join(W, "out", "build-record.json"), JSON.stringify(rec, null, 1) + "\n");
   console.log(`✔ ${aab}\n  SHA-256 ${rec.aabSha256}\n  網頁 ${O.tag}（${commit.slice(0, 7)}），換成 CDN 現行版 ${rec.cdnReplaced ? rec.cdnReplaced.length : "（沒做）"} 個檔\n  下一步：aab-to-apk.js 產 APK → P0 三項都帶 --aab-sha ${rec.aabSha256.slice(0, 12)}… → p0-gate.js`);
 }
-module.exports = { cdnStale, needSet, gradleArgs };
+module.exports = { cdnStale, needSet, gradleArgs, offlineGradleMissing };
 if (require.main === module) main().catch(e => die(e.stack || String(e)));
