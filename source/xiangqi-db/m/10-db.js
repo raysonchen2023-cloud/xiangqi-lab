@@ -57,8 +57,9 @@ function Library(v,c0){
     if(DEVREMOTE())empty("🏆","還沒有大師對局<br>從電腦同步到手機，沒網路也能看",["☁ 從電腦同步",()=>syncSheet()]);else empty("🏆","這裡還沒有大師對局",null)}   /* 11/17 iMac J P1-1：「從電腦同步」是開發者連電腦用的，一般玩家不顯示 */
   async function load(c){libState.c=c;store.set("libC",c);const bk=books.find(b=>b.key===c);grp=bk?grpOf(bk):grp||"old";paintCols();v.scrollTop=0;
     v.querySelector("#items").innerHTML='<div class="lib-empty">載入中…</div>';v.querySelector("#more").innerHTML="";
-    try{data=await api("/db/items?c="+encodeURIComponent(c))}catch(e){data=null;empty("⚠",esc(e.message));return}
-    if(libState.c!==c)return;
+    /* W314：快速切冊時晚到的那一冊不能蓋掉畫面資料——先放區域變數，確認還是同一冊才指定給 data；失敗時也一樣，換冊了就不顯示錯誤 */
+    let got;try{got=await api("/db/items?c="+encodeURIComponent(c))}catch(e){if(libState.c!==c)return;data=null;empty("⚠",esc(e.message));return}
+    if(libState.c!==c)return;data=got;
     const hasP=data.items.some(x=>x.red||x.black);{const pf=v.querySelector("#pf");if(!pf)return;pf.hidden=!hasP}if(!hasP)libState.player="";filter()}
   /* W260（玩家意見：找特定棋手或年份要點太多下；開發者 12/02 選單選「年代晶片」「棋手面板加搜尋、常看置頂」）：
      這一冊有兩個以上年代才顯示一排年代晶片；點一下篩、再點一下取消；換到沒有那個年代的冊子自動清掉 */
