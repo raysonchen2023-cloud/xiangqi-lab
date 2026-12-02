@@ -1,15 +1,16 @@
-/* W214 第一支（12/02）驛站附殘局的信（m/07yzl-letter.js）：開發者 12/02 選單選「信＝永久收藏，因果錄＝每日（建議）」。
-   每朝一封信（第一支 3 封：漢、三國、宋），到那一朝的驛站就收到；信附一題照戰役棋理挑的殘局，不看答案解開才讀得到下半封，收進信匣。
+/* W214 第一支、第二支（12/02）驛站附殘局的信（m/07yzl-letter.js）：開發者 12/02 選單選「信＝永久收藏，因果錄＝每日（建議）」。
+   每朝一封信（第一支 3 封：漢、三國、宋；第二支加秦、唐，共 5 封），到那一朝的驛站就收到；信附一題照戰役棋理挑的殘局，不看答案解開才讀得到下半封，收進信匣。
    07yzl-letter.js 整支在 vm 裡跑；07d-garden.js 的 ERA_PRE_XQ 用真的那一行，題庫、戰役、標籤用真的 data/canju/*.json；
    存檔、吐司、驛站畫面（yzInn）、信箱（yzMail）、殘局頁外掛（cjXMode）用假的記下呼叫。
    殘局頁「看答案不呼叫 mark、解開或看答案都呼叫 fin」照 07c-canju.js finish 的寫法模擬（那兩行用原始碼比對確認還在，標〔混合〕）。
+   朝代字型只收 fonts/charset.txt 的字（build-site.js 會查整份 m.html，註解也算），這一檔的字都要在裡面。
    最後一項是改壞驗證：把程式改壞幾種，同一套檢查都要抓得到。
    用法：node --test xiangqi-lab/tools/test-w214-letter-1202.js（或在倉庫根目錄 node source/run-tests.js test-w214-letter-1202.js） */
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
 const ROOT = path.join(__dirname, "..", "..");
 const rd = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
-const SRC = rd("xiangqi-db/m/07yzl-letter.js"), GARDEN = rd("xiangqi-db/m/07d-garden.js"), CANJU = rd("xiangqi-db/m/07c-canju.js"), HTML = rd("xiangqi-db/m.html");
+const SRC = rd("xiangqi-db/m/07yzl-letter.js"), CHARSET = new Set([...rd("xiangqi-db/fonts/charset.txt")]), GARDEN = rd("xiangqi-db/m/07d-garden.js"), CANJU = rd("xiangqi-db/m/07c-canju.js"), HTML = rd("xiangqi-db/m.html");
 const dataP = (f) => [path.join(ROOT, "xiangqi-lab", "site", "data", "canju", f), path.join(ROOT, "..", "data", "canju", f)].find((p) => fs.existsSync(p));
 const readJ = (f) => { const p = dataP(f); return p ? JSON.parse(fs.readFileSync(p, "utf8")) : null };
 const SET = readJ("canju-set.json"), BAT = readJ("battles.json"), TAGS = readJ("tags.json");
@@ -18,7 +19,8 @@ const CORE = COREP ? require(COREP) : null;
 const PRE = (GARDEN.split("\n").find((l) => l.startsWith("const ERA_PRE_XQ=")) || "");
 const J = (x) => JSON.parse(JSON.stringify(x));
 const CJK = /[\u3400-\u9fff\uf900-\ufaff]/;   /* 中日韓漢字（含相容區）；用跳脫碼寫，免得編輯器把相容字換成一般字、範圍跨到代理字元 */
-const ERAS = { classic: "青石園", qin: "秦朝", han: "漢朝", sanguo: "三國", weijin: "魏晉", song: "宋朝", ming: "明朝" };
+const ERAS = { classic: "青石園", qin: "秦朝", han: "漢朝", sanguo: "三國", weijin: "魏晉", tang: "唐朝", wudai: "五代", song: "宋朝", ming: "明朝" };
+const PRE_SONG = ["qin", "han", "sanguo", "tang"];   /* 宋以前、有信的朝代：要有「信裡的棋是今天的象棋」說明 */
 
 function load(o = {}, src = SRC) {
   const mem = Object.assign({}, o.store || {}), calls = { toast: [], inn: [], mail: [], x0: [], timer: [] };
@@ -46,7 +48,7 @@ const strip = (h) => String(h).replace(/<[^>]*>/g, "");
 function chkData(src = SRC) {
   const { c } = load({}, src), L = J(c.YL_LETTERS), SRCS = J(c.YL_SRC);
   assert.deepEqual(SRCS, ["史實", "演義／小說", "虛構"]);
-  assert.deepEqual(J(c.YL_ORDER), ["han", "sanguo", "song"]);
+  assert.deepEqual(J(c.YL_ORDER), ["qin", "han", "sanguo", "tang", "song"]);
   assert.ok(PRE, "07d-garden.js 找不到 ERA_PRE_XQ 那一行");
   for (const k of c.YL_ORDER) {
     const x = L[k];
@@ -63,15 +65,15 @@ function chkData(src = SRC) {
     assert.match(x.ref, /《[^》]+》/, k + " 根據要寫書名");
   }
   /* 宋以前的朝代有「信裡的棋是今天的象棋」說明（照 ERA_PRE_XQ）；宋朝沒有 */
-  for (const k of ["han", "sanguo"]) { const t = c.ylXqNote(k); assert.ok(t && t.includes(c.ERA_PRE_XQ[k]) && t.includes("今天的象棋"), k + " 沒有說明") }
+  for (const k of PRE_SONG) { const t = c.ylXqNote(k); assert.ok(t && t.includes(c.ERA_PRE_XQ[k]) && t.includes("今天的象棋"), k + " 沒有說明") }
   assert.equal(c.ylXqNote("song"), "");
 }
 function chkArrive(src = SRC) {
   const { c, mem, calls } = load({}, src);
-  for (const k of ["classic", "qin", "weijin", "ming"]) visit(c, k);
-  assert.equal(Object.keys(c.ylAll()).length, 0, "沒到漢、三國、宋的驛站，卻收到信");
+  for (const k of ["classic", "weijin", "wudai", "ming"]) visit(c, k);
+  assert.equal(Object.keys(c.ylAll()).length, 0, "沒到有信的朝代（秦、漢、三國、唐、宋）的驛站，卻收到信");
   assert.equal(calls.toast.length, 0);
-  assert.deepEqual(J(calls.inn), ["classic", "qin", "weijin", "ming"], "原本的 yzInn 照樣呼叫");
+  assert.deepEqual(J(calls.inn), ["classic", "weijin", "wudai", "ming"], "原本的 yzInn 照樣呼叫");
   visit(c, "han");
   assert.deepEqual(Object.keys(c.ylAll()), ["han"], "到了漢朝驛站只收到漢朝那一封");
   assert.equal(calls.toast.length, 1); assert.match(calls.toast[0], /漢朝/);
@@ -79,6 +81,11 @@ function chkArrive(src = SRC) {
   visit(c, "han"); visit(c, "han");
   assert.equal(Object.keys(c.ylAll()).length, 1, "再去不會多一封"); assert.equal(calls.toast.length, 1, "吐司只有第一次"); assert.equal(mem.ylLetter.han.g, g, "收到時間不會被蓋掉");
   visit(c, "sanguo"); assert.deepEqual(Object.keys(c.ylAll()).sort(), ["han", "sanguo"]); assert.equal(calls.toast.length, 2);
+  /* 第二支的兩封：到秦、唐的驛站各收一封，再去不重複 */
+  visit(c, "qin"); visit(c, "tang"); visit(c, "qin"); visit(c, "tang");
+  assert.deepEqual(Object.keys(c.ylAll()).sort(), ["han", "qin", "sanguo", "tang"]); assert.equal(calls.toast.length, 4);
+  assert.match(calls.toast[2], /秦朝/); assert.match(calls.toast[3], /唐朝/);
+  visit(c, "song"); assert.equal(c.ylGotN(), 5, "五封都收得到");
 }
 function chkSolve(src = SRC) {
   const { c, mem, loc } = load({}, src);
@@ -104,9 +111,16 @@ function chkSolve(src = SRC) {
   assert.equal(finishSim(c.cjXMode("yl/han"), false).first, false); assert.equal(mem.ylLetter.han.s, s);
   /* 別封沒有連帶解開 */
   visit(c, "song"); assert.ok(!c.ylDone("song")); assert.ok(!c.ylLetterHTML("song").includes(c.YL_LETTERS.song.b));
+  /* 第二支的秦、唐：看答案不算，不看答案解開才讀得到下半封 */
+  for (const k of ["qin", "tang"]) {
+    const T = c.YL_LETTERS[k]; assert.ok(c.cjXMode("yl/" + k).err, k + " 沒收到就能解");
+    visit(c, k); const X = c.cjXMode("yl/" + k); assert.equal(X.id, T.pz); assert.equal(X.noXP, true);
+    finishSim(X, true); assert.ok(!c.ylDone(k) && !c.ylLetterHTML(k).includes(T.b), k + " 看答案就讀到下半封");
+    finishSim(c.cjXMode("yl/" + k), false); assert.ok(c.ylDone(k) && c.ylLetterHTML(k).includes(T.b), k + " 解開了讀不到下半封");
+  }
 }
 function chkOldSave(src = SRC) {
-  for (const bad of [undefined, null, "壞掉", 7, [], { han: "x" }, { han: { g: "abc" } }, { han: { g: -5, s: 9 } }, { qin: { g: 1 } }]) {
+  for (const bad of [undefined, null, "壞掉", 7, [], { han: "x" }, { han: { g: "abc" } }, { han: { g: -5, s: 9 } }, { weijin: { g: 1 } }]) {
     const { c, mem } = load({ store: bad === undefined ? {} : { ylLetter: bad } }, src);
     assert.deepEqual(J(c.ylAll()), {}, "舊存檔 " + JSON.stringify(bad) + " 應該當作沒有信");
     assert.equal(c.ylGotN(), 0); assert.ok(c.cjXMode("yl/han").err);
@@ -115,7 +129,7 @@ function chkOldSave(src = SRC) {
   }
 }
 
-test("3 封信資料完整：上下半封都有、src 三選一、根據那行有書名、演義和虛構有標、英文摘要沒混中文；宋以前有「信裡的棋是今天的象棋」說明（真的 ERA_PRE_XQ）", () => chkData());
+test("5 封信資料完整（秦、漢、三國、唐、宋）：上下半封都有、src 三選一、根據那行有書名、演義和虛構有標、英文摘要沒混中文；宋以前有「信裡的棋是今天的象棋」說明（真的 ERA_PRE_XQ）", () => chkData());
 
 test("附的殘局（真的 canju-set.json、battles.json、tags.json）：題號找得到、紅先、照主變三步殺；那場戰役在那一朝、道理對得上、題目標籤符合 lessons 的那一組", (t) => {
   if (!SET || !BAT || !TAGS || !CORE) { const why = "找不到 " + [!SET && "data/canju/canju-set.json", !BAT && "data/canju/battles.json", !TAGS && "data/canju/tags.json", !CORE && "core.js"].filter(Boolean).join("、"); console.log("跳過：" + why); return t.skip(why) }
@@ -124,7 +138,7 @@ test("附的殘局（真的 canju-set.json、battles.json、tags.json）：題�
   for (const k of c.YL_ORDER) {
     const L = c.YL_LETTERS[k], P = byId[L.pz];
     assert.ok(P, k + " 的題號 " + L.pz + " 不在 canju-set.json");
-    assert.ok(!seen.has(L.pz), "三封信用了同一題"); seen.add(L.pz);
+    assert.ok(!seen.has(L.pz), "兩封信用了同一題"); seen.add(L.pz);
     assert.equal(P.side, "r"); assert.ok(Array.isArray(P.line) && P.line.length === 5, k + " 主變不是三步");
     let b = CORE.parseFen(String(P.fen).split(" ")[0]), sd = P.side;
     for (const u of P.line) { b = CORE.make(b, CORE.parseSq(u.slice(0, 2)), CORE.parseSq(u.slice(2, 4))); sd = CORE.opp(sd) }
@@ -162,6 +176,11 @@ test("接線：yzInn、yzMail、cjXMode 包一層會叫原本的；別的殘局�
   for (const f of ["07m-yizhan.js", "07e-garden2.js", "07q-buddy.js", "07sfz-secret2.js", "05b-save.js"]) assert.ok(at(f) > 0 && at(f) < at("07yzl-letter.js"), f + " 要排在前面");
 });
 
+test("字型：07yzl-letter.js 的漢字（信文、註解都算）都在朝代字型 fonts/charset.txt 裡（build-site.js 查整份 m.html）", () => {
+  const miss = [...new Set([...SRC].filter((ch) => CJK.test(ch) && !CHARSET.has(ch)))];
+  assert.deepEqual(miss, [], "朝代字型缺字：" + miss.join(""));
+});
+
 test("英文：信的內文是標「English summary」的摘要、按鈕和根據都是英文，畫面字不混中文", () => {
   const { c } = load({ en: true });
   for (const k of c.YL_ORDER) {
@@ -174,7 +193,7 @@ test("英文：信的內文是標「English summary」的摘要、按鈕和根�
 });
 
 /* 改壞驗證：每一種都要先確認真的改到（印出改了什麼），再確認對應的檢查會失敗；原本的程式同一套檢查要過（對照組） */
-test("改壞驗證：收信不檢查朝代、重複收信、看答案也算解開、下半封不檢查解開、沒收到也能解、舊存檔不防壞，對應的檢查都要抓到", () => {
+test("改壞驗證：收信不檢查朝代、重複收信、看答案也算解開、下半封不檢查解開、沒收到也能解、舊存檔不防壞、宋以前少了說明、秦和唐那封少了根據，對應的檢查都要抓到", () => {
   const M = [
     ["收信不檢查朝代", "function ylInn(v,k){const got=ylArrive(k);", "function ylInn(v,k){YL_ORDER.forEach(ylArrive);const got=ylArrive(k);", chkArrive],
     ["重複收信", "if(A[k])return false;A[k]={g:Date.now(),s:0}", "A[k]={g:Date.now(),s:0}", chkArrive],
@@ -183,6 +202,8 @@ test("改壞驗證：收信不檢查朝代、重複收信、看答案也算解�
     ["沒收到也能解", "if(!ylGot(k))return{err:", "if(false)return{err:", chkSolve],
     ["舊存檔不防壞", "if(!o||typeof o!==\"object\"||Array.isArray(o))return R;", "", chkOldSave],
     ["宋以前少了說明", "const t=typeof ERA_PRE_XQ!==\"undefined\"&&ERA_PRE_XQ[k];", "const t=\"\";", chkData],
+    ["秦那封少了根據", "ref:\"寄信的戍卒阿石是虛構的人物；大澤鄉起兵的經過照《史記．陳涉世家》。\",", "ref:\"\",", chkData],
+    ["唐那封少了根據", "ref:\"寄信的步卒阿松是虛構的人物；雪夜入蔡州的經過照《資治通鑑》卷二百四十〈唐紀五十六〉。\",", "ref:\"\",", chkData],
   ];
   for (const fn of [chkData, chkArrive, chkSolve, chkOldSave]) assert.doesNotThrow(() => fn(SRC), "對照組（原本的程式）" + fn.name + " 要過");
   for (const [nm, a, b, fn] of M) {

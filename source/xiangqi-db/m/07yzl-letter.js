@@ -1,14 +1,15 @@
-/* ================= 📮 驛站附殘局的信（W214 第一支，12/02；前綴 yl）=================
+/* ================= 📮 驛站附殘局的信（W214 第一支、第二支，12/02；前綴 yl）=================
    開發者 12/02 選單選「信＝永久收藏，因果錄＝每日（建議）」：每朝一封信，到那一朝的驛站就收得到；信附一題照戰役棋理挑的殘局，
    不看答案解開才讀得到下半封，收進信匣。不是每日任務、不給修為；跟 W179 說書人因果錄（每日任務鏈）分開，這一檔不做每日、不做任務鏈、不跟茶單或漕運連動。
    第一支先做 3 封：漢（井陘之戰）、三國（赤壁之戰）、宋（郾城之戰）。挑這三朝：都有古戰場（data/canju/battles.json），
    而且一朝一種出處——漢＝虛構小兵講《史記》、三國＝《三國演義》的人物（明寫是小說）、宋＝虛構小兵講《宋史》，三種標記的寫法都試到。
+   第二支（開發者 12/02 選「秦、唐放第二支，寄信人用虛構小人物」）加 2 封：秦（大澤鄉起兵，虛構戍卒講《史記》）、唐（李愬雪夜入蔡州，虛構步卒講《資治通鑑》），共 5 封。
    收信：innSheet()（07-legend.js）畫完呼叫 yzInn(v,k)；這一檔包一層 yzInn：k＝那一朝就收到（store "ylLetter"[朝代].g），第一次收到吐司一次。
      驛站圖下的清單（YZ_NOLIST_ON 藏著）補一段「📮 附殘局的信」；看得到的入口是滿版圖上的「📮 這一朝的信」：包一層 yzMail，信箱小窗最上面補一段（照 07q-buddy.js bdMailInject 的做法）。
    讀信：上半封＋「♟ 解開附的殘局，讀下半封」→ #/canju/yl/<朝代>（包一層 07e-garden2.js 的 cjXMode，回傳殘局頁的 XM）。
      不看答案解開才算（07c-canju.js finish 只在沒看答案時呼叫 XM.mark）；看答案不算、可以再解。不給修為（XM.noXP），這裡也不定義 XM.fin（fin 看答案也會叫）。
      解開後「回驛站讀下半封」：回 #/journey/inn，驛站畫完自動打開那封信（記憶體 ylPend）。
-   信匣：信箱小窗那一段裡「📜 信匣（已收 n／3）」，列出收到的信、哪封下半封還沒讀。07d-garden.js 的 gardenInn 在藏著的清單裡，所以放在驛站信箱（不改 07d）。
+   信匣：信箱小窗那一段裡「📜 信匣（已收 n／5）」，列出收到的信、哪封下半封還沒讀。07d-garden.js 的 gardenInn 在藏著的清單裡，所以放在驛站信箱（不改 07d）。
    存檔 store "ylLetter"＝{朝代:{g 收到時間, s 解開時間（0＝還沒）}}；解題進度 store "cjRunYl"。兩個都跟旅程走（這一檔自己補進 05b 的 JOURNEY_KEYS／JK，不改 05b-save.js）。
    英文：照 07sfz-secret2.js 用 ylL(中, 英)；信的內文英文先用簡短摘要，標「English summary」（現有女棋手的信沒有英文，這裡至少給摘要）。
    宋以前的朝代：信裡的棋是旅人帶去教的今天的象棋，照 07d-garden.js ERA_PRE_XQ 寫說明（eraXqNote 原句寫「教她」，寄信人不一定是女性，所以照同一份資料另寫一句）。
@@ -16,22 +17,31 @@
 const ylEn=()=>typeof i18nLang==="function"&&i18nLang()==="en";
 const ylL=(zh,en)=>ylEn()?en:zh;
 const ylEsc=s=>typeof esc==="function"?esc(s):String(s);
-const ylEra=k=>ylEn()?({han:"the Han",sanguo:"the Three Kingdoms",song:"the Song"})[k]||k:(typeof eraLabel==="function"?eraLabel(k):k);
+const ylEra=k=>ylEn()?({qin:"the Qin",han:"the Han",sanguo:"the Three Kingdoms",tang:"the Tang",song:"the Song"})[k]||k:(typeof eraLabel==="function"?eraLabel(k):k);
 /* 存檔鍵跟著存檔格走（05b-save.js 的 JOURNEY_KEYS 與讀檔白名單 JK；不改 05b-save.js） */
 try{if(typeof JOURNEY_KEYS!=="undefined")for(const key of ["m_ylLetter","m_cjRunYl"])if(!JOURNEY_KEYS.includes(key)){JOURNEY_KEYS.push(key);if(typeof JK!=="undefined"&&JK.add)JK.add(key)}}catch(e){}
 
-/* ---------- 三封信 ----------
+/* ---------- 五封信（照朝代先後排）----------
    src＝「史實」「演義／小說」「虛構」三選一；ref＝信末小字寫的根據。a＝上半封、b＝下半封（解開附的殘局才讀得到）；enA／enB＝英文摘要。
    pz＝附的殘局（canju-set.json 的題號，Pikafish 驗過的現有題，不新增題目）；battle、lesson＝那場戰役和 battles.json lessons 的道理；tags＝這題在 tags.json 對上的那一組標籤；why＝為什麼挑這題。 */
 const YL_SRC=["史實","演義／小說","虛構"];
-const YL_ORDER=["han","sanguo","song"];
+const YL_ORDER=["qin","han","sanguo","tang","song"];
 const YL_LETTERS={
-  han:{from:"阿祿",fromEn:"A-Lu",who:"韓信麾下的輕騎",src:"虛構",
+  qin:{from:"阿石",fromEn:"A-Shi",who:"大澤鄉的戍卒",src:"虛構",
+    ref:"寄信的戍卒阿石是虛構的人物；大澤鄉起兵的經過照《史記．陳涉世家》。",
+    refEn:"A-Shi is fictional; the uprising follows the Records of the Grand Historian (Hereditary House of Chen She).",
+    battle:"大澤鄉起兵",year:"前 209 年",battleEn:"Dazexiang Uprising",yearEn:"209 BC",lesson:"專攻弱點、小兵破大子",tags:["兵卒","殺棋"],pz:"lk084",
+    why:"《爛柯神機》〈捐軀成義〉，三步連將殺：兵先進一步當炮架將軍，黑士來擋，兵再吃掉士，最後俥沉底將死。大澤鄉起兵是九百名戍卒先動手，後面才有好幾萬人跟上；題目標籤有兵卒、殺棋，對上 battles.json「專攻弱點、小兵破大子」的第一組，題名「捐軀成義」又合陳勝說的「死即舉大名耳」。難度 3。",
+    a:"旅人，見字如面。我是阿石，跟九百個戍卒一起被派去漁陽守邊，走到大澤鄉，碰上大雨，路都斷了，怎麼算都趕不上日子。秦的法令，誤了期限，全部要斬。屯長陳勝、吳廣兩個人，這幾天常湊在一起說話。前兩天有人買魚回來煮，在魚肚子裡找到一塊帛，上面寫著「陳勝王」。你教我的那種棋，我擺了一盤，附在後面。",
+    b:"解開了吧？小兵先頂上去，後面的俥才殺得進來。那天吳廣故意說要逃走，押送的軍官氣得打他，軍官的劍滑出鞘來，吳廣一把搶過去把他殺了，陳勝也幫著殺了另一個。陳勝對大家說：「王侯將相寧有種乎！」大家都說聽他的。我們打下大澤鄉，一路打過去，到陳縣的時候，已經有好幾萬人了。",
+    enA:"A-Shi, one of 900 conscripts sent to guard the frontier at Yuyang, writes from Dazexiang (209 BC): heavy rain washed out the roads, they would arrive late, and under Qin law that meant death. A cloth reading \"Chen Sheng shall be king\" turned up inside a fish. He has attached a puzzle.",
+    enB:"Wu Guang provoked the escorting officers, seized a sword and killed one; Chen Sheng killed the other. Chen Sheng asked whether kings and generals were born to it, and the men followed him. By the time they reached Chen they were tens of thousands. The pawn goes first; the rest follow."},
+  han:{from:"阿祿",fromEn:"A-Lu",who:"韓信手下的輕騎",src:"虛構",
     ref:"寄信的輕騎阿祿是虛構的人物；井陘之戰的經過照《史記．淮陰侯列傳》。",
     refEn:"A-Lu is fictional; the battle follows the Records of the Grand Historian (Biography of Han Xin).",
     battle:"井陘之戰",year:"前 204 年",battleEn:"Battle of Jingxing",yearEn:"204 BC",lesson:"調虎離山",tags:["棄子","一子攻雙"],pz:"sq077c8",
     why:"《適情雅趣》〈雙蝶翻風〉後段，三步連將殺：先捨一俥，把對方的車引到四路，再用另一俥吃掉它將死。井陘之戰韓信故意丟下旗鼓，把趙軍引出營，再奪空營；題目標籤有棄子、一子攻雙，對上 battles.json「調虎離山」的第一組。難度 3。",
-    a:"旅人，見字如面。我是韓將軍麾下的輕騎阿祿。半夜傳令，將軍挑了兩千騎，每人發一面漢軍的紅旗，從小路上山，躲著盯住趙軍的營。將軍交代：趙軍看見我們退，一定全營出來追，那時就衝進去，拔掉趙旗，插上我們的紅旗。將軍還說：「今日破趙會食。」將領們都不信，只應了聲好。你教我的那種棋，我照這一仗擺了一盤，附在後面。",
+    a:"旅人，見字如面。我是韓將軍手下的輕騎阿祿。半夜傳令，將軍挑了兩千騎，每人發一面漢軍的紅旗，從小路上山，躲著盯住趙軍的營。將軍交代：趙軍看見我們退，一定全營出來追，那時就衝進去，拔掉趙旗，插上我們的紅旗。將軍還說：「今日破趙會食。」將領們都不信，只應了聲好。你教我的那種棋，我照這一仗擺了一盤，附在後面。",
     b:"解開了吧？先捨一子，把守營的引出來。天亮前，一萬人出井陘口，背著河水擺陣，趙軍望見哈哈大笑。將軍打了一陣，故意丟下旗鼓退到河邊，趙軍果然整營出來搶。我們兩千騎趁機衝進空營，拔掉趙旗，插上兩千面紅旗。趙軍回頭一看，以為趙王和將領都被抓了，陣腳就亂了。將軍那句話，我到今天還記得。",
     enA:"A Han cavalryman writes about the night before the Battle of Jingxing (204 BC): Han Xin sent 2,000 riders, each carrying a red Han banner, to hide in the hills and wait for the Zhao army to leave its camp. He has attached a puzzle.",
     enB:"At dawn Han Xin fought, then dropped his flags and drums and fell back to the river. Zhao emptied its camp to chase him; the hidden riders took the camp and raised 2,000 red banners, and the Zhao army broke. Lure the defender away first."},
@@ -52,7 +62,16 @@ const YL_LETTERS={
     a:"旅人：我是岳家軍的一名步卒，拿的是麻札刀。金兵的騎兵披著重甲衝過來，官軍以前常常擋不住。這回在郾城，岳將軍交代我們：拿著麻札刀衝進馬陣裡，不要抬頭看，只管砍馬腳。小兵對大馬，聽起來像去送死。你教我的那幾招殘局，營裡沒事時我常擺；這一盤也是小兵打頭陣，附在後面，你解解看。",
     b:"解開了吧？第一步就要捨得兵。那天我們低著頭往馬陣裡鑽，只管砍馬腳，大家一起往前殺，金軍大敗。聽說金軍主帥兀朮大哭，說起兵以來都靠這支騎兵打勝仗，這下全完了。後來將軍對大家說：「直抵黃龍府，與諸君痛飲爾！」這句話，我這輩子都記得。",
     enA:"A foot soldier in Yue Fei's army writes from Yancheng (1140): Yue Fei ordered the infantry to charge the armored Jin cavalry with long blades, not look up, and strike only at the horses' legs. He has attached a puzzle.",
-    enB:"The Jin cavalry was routed, and their commander Wuzhu wept that the force behind all his victories was finished. Later Yue Fei told his men they would drink together at Huanglong. Give up a pawn first; the small piece takes the king."}};
+    enB:"The Jin cavalry was routed, and their commander Wuzhu wept that the force behind all his victories was finished. Later Yue Fei told his men they would drink together at Huanglong. Give up a pawn first; the small piece takes the king."},
+  tang:{from:"阿松",fromEn:"A-Song",who:"李愬手下的步卒",src:"虛構",
+    ref:"寄信的步卒阿松是虛構的人物；雪夜入蔡州的經過照《資治通鑑》卷二百四十〈唐紀五十六〉。",
+    refEn:"A-Song is fictional; the night march follows the Comprehensive Mirror to Aid in Government (chapter 240, Tang Annals 56).",
+    battle:"李愬雪夜入蔡州",year:"817 年",battleEn:"Li Su's Snowy Night Raid on Caizhou",yearEn:"817",lesson:"避實擊虛、直攻中宮",tags:["一子攻雙"],pz:"lk204c6",
+    why:"《爛柯神機》〈雪夜擒濟〉後段，三步殺：第一步帥六平五不將軍，先悄悄堵住黑將的退路；再用俥將軍，黑馬回來擋，兵吃掉馬將死（殺法「小兵擒王」）。李愬趁雪夜繞過淮西的重兵，直接打進蔡州捉吳元濟；題目標籤有一子攻雙，對上 battles.json「避實擊虛、直攻中宮」的第四組；題名〈雪夜擒濟〉看起來就是說李愬雪夜擒吳元濟（古譜沒寫明，是我們的推測）。難度 4.5。",
+    a:"旅人，見字如面。我是李愬將軍手下的步卒阿松。那天風雪很大，將軍下令出發，誰也不知道要去哪裡，將軍只說：「往東走！」走了六十里，夜裡到張柴村，把守村的兵都殺了。歇了一會兒又出發，將領們問去哪裡，將軍說：「進蔡州，捉吳元濟！」將領們聽了，臉色都變了。你教我的那種棋，我照這一夜擺了一盤，附在後面。",
+    b:"解開了吧？帥先悄悄站好，最後一擊直取中宮。那夜雪越下越大，又走了七十里才到蔡州城下。城邊有個養鵝鴨的池子，將軍叫人去打鵝鴨，用叫聲蓋住行軍的聲音。前鋒在城牆上挖坑爬上去，守門的兵還在睡，全殺了，只留下打更的，叫他照常打更。城門一開，大軍就進城了。有人去報吳元濟，他還躺著，笑說只是幾個囚犯作亂。",
+    enA:"A-Song, a foot soldier under Li Su, writes about a night of heavy snow in 817: no one knew where they were going until, past Zhangchai village, Li Su told his officers they would take Caizhou and capture Wu Yuanji. The officers went pale. He has attached a puzzle.",
+    enB:"After seventy more li they reached Caizhou. Li Su had the geese and ducks of a nearby pond stirred up to cover the noise. The vanguard climbed the wall, the sleeping gate guards were killed and the night watchman kept beating his clapper as usual. Wu Yuanji, told of it in bed, laughed it off. Set the trap quietly, then strike the palace."}};
 
 /* ---------- 存檔 ---------- */
 const ylNum=x=>{const n=Number(x);return Number.isFinite(n)&&n>0?n:0};
