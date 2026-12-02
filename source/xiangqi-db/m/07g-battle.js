@@ -88,6 +88,8 @@ function battleVolSeals(k,vo,S){S=S||battleSeals()[k]||{};return(BATTLE_CARDS[k]
 const battleHref=(k,i,c)=>battleMode(c)==="puzzle"&&!(c&&c.flag)?"#/canju/b/"+k+"/"+i:"#/battle/"+k+"/"+i;   /* 旗艦戰役（方案 C）一律先到 #/battle/<朝代>/<第幾張> 的軍師獻策 */
 /* 方案 C 軍師獻策：這次打開 App 選對過哪幾場（選對才照原本的玩法開打；battlePlan 存每場第一次選對的時間和選錯幾次） */
 const BATTLE_PLAN_OK={};
+/* W202（12/1 開發者選單「看第幾次選對」）：第幾次選對決定開局優勢。這次打開 App 還沒選對前選錯幾次記在這裡（離開這一頁再回來不歸零） */
+const BATTLE_PLAN_MS={};
 /* 打完這一場，下一步去哪：先找後面開著、還沒蓋印的，再找前面的；都打完回 -1 */
 function battleNextIdx(k,i){const N=(BATTLE_CARDS[k]||[]).length,S=battleSeals()[k]||{};for(let j=1;j<N;j++){const x=(i+j)%N;if(!S[x]&&battleOpen(k,x,S))return x}return-1}
 /* 星槎 SHIP_PLAN 在任何難度用到的題都不拿來當戰役題（不然換個難度就撞題） */
@@ -112,8 +114,31 @@ async function battlePicks(k){const{B,T,D}=await battleData(),dn=diffNow(),key=k
       if(id){mine.add(id);used.add(id)}out[i]=id})}
   return BATTLE_PK[key]||[]}
 /* 守城、讓子在這個航行難度的設定 */
-function battleHoldCfg(B,c){const H=(B.holds||{})[c.play.pos];if(!H)return null;const d=diffNow()-1;return{...H,n:(H.n||[])[d]||H.n[0]||8,ai:(H.ai||[])[d]||H.ai[0]||3}}
-function battleOddsCfg(B,c){const O=(B.odds||{})[c.play.bk];if(!O)return null;const d=diffNow()-1;return{...O,cut:(O.cut||[])[d]||"",rm:(O.rm||[])[d]||[],lv:(O.lv||[])[d]||1}}
+function battleHoldCfg(B,c){const H=(B.holds||{})[c.play.pos];if(!H)return null;const d=diffNow()-1,r={...H,n:(H.n||[])[d]||H.n[0]||8,ai:(H.ai||[])[d]||H.ai[0]||3};return typeof battleEdgeHold==="function"?battleEdgeHold(r,c):r}
+/* W136／W159（外部審核：24 場讓子對弈只有三種初盤）：同一檔讓子備好幾種起始盤，價值相近（11/30 用 Pikafish 量，分數見 test-w136-odds-boards-1130.js），
+   每一場照 BT_ODDS_IX 固定配一種。電腦等級、哪個難度用哪一檔照資料不動：資料在「聽書」讓輕一檔（m 用 s 檔、l 用 m 檔），這裡用同一個編號去取，換難度還是同一套規則 */
+const BT_ODDS_BD={s:[["a3","i3"],["c3","g3"],["a3","c3"],["a3","g3"],["a3","e3"],["c3","e3"]],
+  m:[["b0"],["h0"],["b0","a3","i3"],["h0","a3","i3"],["b0","a3","g3"],["h0","c3","g3"]],
+  l:[["b0","h0"],["b0","h0","a3","i3"],["b0","h0","a3","g3"],["b0","h0","c3","g3"]]};
+const BT_ODDS_IX={han_25:0,sanguo_11:1,sui_16:2,sui_23:3,tang_16:4,tang_25:5,wudai_3:3,yuan_5:1,qing_1:2,
+  qin_5:0,weijin_4:1,nanbei_16:2,sui_22:3,tang_18:4,song_9:5,
+  han_7:0,han_5:1,sanguo_3:2,nanbei_8:3,sui_6:0,sui_24:1,tang_1:2,song_19:3,yuan_14:1};
+/* 資料的讓法是哪一檔：兩個兵＝s、一個傌＝m、兩個傌＝l；認不得（資料換了）回 null，照資料原樣 */
+function btOddsTier(rm){const n=(rm||[]).filter(x=>/^[bh]0$/.test(x)).length,p=(rm||[]).filter(x=>/^[acegi]3$/.test(x)).length;if(n+p!==(rm||[]).length)return null;return n===2&&!p?"l":n===1&&!p?"m":!n&&p===2?"s":null}
+function btOddsCut(rm){const n=rm.filter(x=>/^[bh]0$/.test(x)).length,p=rm.length-n;return[n?["","一個傌","兩個傌"][n]:"",p?"兩個兵":""].filter(Boolean).join("、")}
+function battleOddsCfg(B,c){const O=(B.odds||{})[c.play.bk];if(!O)return null;const d=diffNow()-1,r={...O,cut:(O.cut||[])[d]||"",rm:(O.rm||[])[d]||[],lv:(O.lv||[])[d]||1},t=btOddsTier(r.rm),ix=BT_ODDS_IX[c.id];
+  if(t&&ix!=null){const L=BT_ODDS_BD[t];r.rm=L[ix%L.length].slice();r.cut=btOddsCut(r.rm)}return typeof battleEdgeOdds==="function"?battleEdgeOdds(r,c):r}
+/* W202 軍師三策的開局優勢（旗艦 19 場才有）：第一次就選對＝1（得計）、第二次＝0（照原樣）、第三次＝-1（失機）。照第一次選對那次算，之後重選不改；
+   舊存檔沒有 miss＝照原樣。讓子：電腦低／高 1 級（已經是第 1 級就改成還你一個兵）；守城：少／多撐 2 步（最少 4 步）；殘局題：第一次就選對送 1 次提示、不算空心旗 */
+function battleEdge(c){try{if(!c||!c.flag)return 0;const k=String(c.id).replace(/_\d+$/,""),o=((store.get("battlePlan",{})||{})[k]||{})[battleKey(k,c.id)];if(!o||typeof o.miss!=="number")return 0;return o.miss<=0?1:o.miss>=2?-1:0}catch(e){return 0}}
+function battleEdgeHold(r,c){const e=battleEdge(c);return e?{...r,n:Math.max(4,r.n-2*e)}:r}
+function battleEdgeOdds(r,c){const e=battleEdge(c);if(!e)return r;const lv=Math.max(1,Math.min(18,r.lv-e));if(lv!==r.lv)return{...r,lv};
+  const p=e>0?r.rm.findIndex(x=>/^[acegi]3$/.test(x)):-1;if(p<0)return r;const rm=r.rm.filter((x,j)=>j!==p),n=rm.filter(x=>/^[bh]0$/.test(x)).length,q=rm.length-n;
+  return{...r,rm,cut:[n?["","一個傌","兩個傌"][n]:"",q?["","一個兵","兩個兵"][q]:""].filter(Boolean).join("、")}}
+/* 選完（或之前選對過）告訴玩家得到什麼 */
+function battleEdgeTxt(c,B){const e=battleEdge(c),m=battleMode(c);if(!e)return"";if(m==="puzzle")return e>0?"🎁 第一次就選對：這一題送你 1 次提示，用了也不算空心旗":"";
+  if(m==="hold")return e>0?"🎁 第一次就選對：敵軍被你料中，少撐 2 步":"⏳ 選到第三次才對，錯過時機：多撐 2 步";
+  const o=(B&&B.odds||{})[c.play.bk],lv=o&&(o.lv||[])[diffNow()-1]||1;return e>0?(lv>1?"🎁 第一次就選對：敵軍被你料中，電腦低 1 級":"🎁 第一次就選對：敵軍被你料中，還你一個兵"):"⏳ 選到第三次才對，錯過時機：電腦高 1 級"}
 const battleKeepTxt=keep=>(keep||[]).map(p=>({A:"仕",B:"相",R:"俥",N:"傌",C:"炮",P:"兵"})[p]||p).join("、");
 /* ---------- 朝代戰役地圖（SVG；座標都是地圖圖上的百分比，跟 park3d 的疆域、地名同一套）---------- */
 /* 11/17 測試員 D 第 7 輪 P2-6：地圖是 SVG，07i18n 不翻 SVG 裡的字（地名、戰役名、無障礙名稱一直是中文）→ 英文時在這裡先查字典；翻不出回 null（照原文）。中文照舊不動 */
@@ -340,14 +365,15 @@ function battleCouncil(v,k,i,c,B){battleMig();const F=c.flag,old=((store.get("ba
     v.innerHTML=`<div class="pad bt-cn"><div class="lvh"><b>⭐ ${esc(c.name)}・軍師獻策</b><span>${esc(c.year||"")}</span></div><div class="card lvsay">${esc(F.open)}</div>
       ${pv?'<div class="boardbox" id="btCB" style="max-width:280px;margin:0 auto 4px"></div><p class="muted" style="text-align:center;font-size:12px;margin:0 0 8px">選對計策，就從這個局面開打</p>':""}
       <p style="margin:6px 2px"><b>三位軍師各獻一策，你採用哪一策？</b></p><div class="lvch">${F.opts.map((o,j)=>`<button class="btn ghost bt-cn-o" data-o="${j}"><b>${esc(o.who)}</b>「${esc(String(o.say).replace(/^「|」$/g,""))}」</button>`).join("")}</div>
-      <div id="btRp"></div>${old?'<button class="btn ghost" id="btSkip" style="width:100%;margin-top:8px">⚔ 直接開打（之前選對過了）</button>':""}</div>`;
-    if(pv){try{const bd=Board(()=>{});v.querySelector("#btCB").append(bd.svg);bd.draw(pv.b,{flip:pv.flip})}catch(e){}}
-    let miss=0;const rp=v.querySelector("#btRp");
+      <div id="btRp"></div>${old&&battleEdgeTxt(c,B)?`<p class="muted" style="text-align:center;font-size:13px;margin:8px 0 0">${battleEdgeTxt(c,B)}</p>`:""}${old?'<button class="btn ghost" id="btSkip" style="width:100%;margin-top:8px">⚔ 直接開打（之前選對過了）</button>':""}</div>`;
+    let bd=null;if(pv){try{bd=Board(()=>{});v.querySelector("#btCB").append(bd.svg);bd.draw(pv.b,{flip:pv.flip})}catch(e){}}
+    const mk=k+":"+c.id;let miss=BATTLE_PLAN_MS[mk]|0;const rp=v.querySelector("#btRp");
     v.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const o=F.opts[+b.dataset.o];
-      if(!o.ok){miss++;b.disabled=true;vibrate([20,40,20]);rp.innerHTML=`<div class="card lvsay lvno">💭 ${esc(o.re)}<br><span class="muted">這一策在當時行不通，再選一次。</span></div>`;return}
+      if(!o.ok){miss++;BATTLE_PLAN_MS[mk]=miss;b.disabled=true;vibrate([20,40,20]);rp.innerHTML=`<div class="card lvsay lvno">💭 ${esc(o.re)}<br><span class="muted">這一策在當時行不通，再選一次。</span></div>`;return}
       vibrate(15);v.querySelectorAll("[data-o]").forEach(z=>z.disabled=true);b.classList.remove("ghost");
-      const A=store.get("battlePlan",{})||{},E=A[k]||(A[k]={}),q=battleKey(k,c.id);E[q]=E[q]?{...E[q],last:Date.now(),miss:Math.min(E[q].miss|0,miss)}:{at:Date.now(),miss};store.set("battlePlan",A);
-      rp.innerHTML=`<div class="card lvsay">✅ ${esc(o.re)}</div><button class="btn" id="btFight" style="width:100%">⚔ 照這一策開打</button>`;rp.querySelector("#btFight").onclick=()=>battleFight(k,i,c);rp.scrollIntoView({behavior:"smooth",block:"nearest"})});
+      const A=store.get("battlePlan",{})||{},E=A[k]||(A[k]={}),q=battleKey(k,c.id);E[q]=E[q]?{...E[q],last:Date.now()}:{at:Date.now(),miss};store.set("battlePlan",A);delete BATTLE_PLAN_MS[mk];
+      const eg=battleEdgeTxt(c,B);if(bd&&battleMode(c)==="odds")try{const p2=battleStartPos(B,k,i,c);if(p2)bd.draw(p2.b,{flip:p2.flip})}catch(e){}
+      rp.innerHTML=`<div class="card lvsay">✅ ${esc(o.re)}${eg?`<br><b>${eg}</b>`:""}</div><button class="btn" id="btFight" style="width:100%">⚔ 照這一策開打</button>`;rp.querySelector("#btFight").onclick=()=>battleFight(k,i,c);rp.scrollIntoView({behavior:"smooth",block:"nearest"})});
     {const sk=v.querySelector("#btSkip");if(sk)sk.onclick=()=>battleFight(k,i,c)}})}
 /* 殘局題的開局（題目資料在 battleData 的 D 裡） */
 function battleCouncilPos(k,i){try{const id=(BATTLE_PK[k+"|"+diffNow()]||[])[i],P=id&&BATTLE_D&&BATTLE_D.byId[id];return P&&P.fen?{b:window.XQCore.parseFen(P.fen),flip:P.side==="b"}:null}catch(e){return null}}
@@ -355,11 +381,16 @@ function battleFight(k,i,c){BATTLE_PLAN_OK[k+":"+i]=1;if(battleMode(c)==="puzzle
 /* 打下旗艦戰役：歷史小卡 */
 function battleHistHTML(c){const F=c&&c.flag;if(!F)return"";return`<div class="em">📜</div><h2>歷史上其實是這樣</h2><p style="line-height:1.85;text-align:left">${esc(F.hist)}</p>${F.src?`<p class="muted" style="font-size:12px;text-align:left">出處：${esc(F.src)}</p>`:""}`}
 /* 守城：星槎小關的 relay 自由段（敵軍先動；走滿 N 步、不被將死、仕相不能丟） */
+/* W135 ①（外部審核：襄陽、虎牢、壽州、揚州寫城破或出降，結算卻統一顯示「城守住了！」）：史實上城最後沒守住的守城戰，結算照實說。
+   資料可以在卡上寫 fell:1（data/canju/battles*.json 走發布）；資料還沒補之前先認這四場的 id */
+const BT_FELL=new Set(["weijin_21","nanbei_11","wudai_25","yuan_17"]);
+const battleFell=c=>!!(c&&(c.fell||BT_FELL.has(c.id)));
+function battleHoldOutro(c,wall){return wall&&battleFell(c)?`${c.name}・這一局你撐住了！史實上這座城最後還是沒守住。${c.lesson}。`:`${c.name}・${wall?"城守住了":"撐住了"}！${c.lesson}。`}
 function battleHold(v,k,i,c,B){const H=battleHoldCfg(B,c),cards=B.eras[k];if(!H){v.innerHTML='<div class="pad"><div class="card muted">這一場的守城局面還在準備。</div></div>';return}
   const kt=battleKeepTxt(H.keep),dn=diffNow(),wall=!(c.play&&c.play.nm);let res=null;
   const G={name:c.name,intro:`${c.trick}：${c.line}`,skill:`${c.lesson}——${wall?"守城":c.play.nm}：先護住帥，仕、相連在一起，不讓敵軍找到破口`,pass:`敵軍先動。撐過 ${H.n} 步：不被將死，${kt}一顆都不能丟`,star3:"一次就撐過、不用提示",rules:{maxMistakes3:0,maxMistakes2:1},
     steps:[{t:"relay",say:H.say||"",start:{fen:H.fen,turn:H.turn||"b"},human:"r",segs:[{who:"you",name:"你",n:H.n,keep:H.keep||[],opp:{ai:H.ai},hint:`${(c.play&&c.play.say)||"守住城牆"}：撐過 ${H.n} 步，${kt}不能丟（被將死也不行）。`,fail:(wall?"城牆破了。":"陣腳亂了。")+"先護住帥，再把仕、相連在一起，再守一次。"}]}],
-    outro:`${c.name}・${wall?"城守住了":"撐住了"}！${c.lesson}。`};
+    outro:battleHoldOutro(c,wall)};
   jLevel(v,{id:"bt:"+k+":"+battleKey(k,c.id)+":"+dn,name:c.name},{G,rk:"jRunB",icon:"⚔",back:"#/battle",title:`${eraLabel(k)}・${c.name}・${battleHoldNm(c)}`,
     done:(stars,R)=>{res=battleMark(k,i,"hold:"+c.play.pos,{hint:!!(R&&R.hint)});return stars},
     line:()=>res?`⚔ 已攻下 ${res.n}／${res.all}${res.h?"（用過提示，空心旗）":""}${res.full?"・🏅 "+battleTitleOf(k):""}`:"",
@@ -368,7 +399,7 @@ function battleHold(v,k,i,c,B){const H=battleHoldCfg(B,c),cards=B.eras[k];if(!H)
 function battleOdds(v,k,i,c,B){const O=battleOddsCfg(B,c);if(!O){v.innerHTML='<div class="pad"><div class="card muted">這一場的讓子設定還在準備。</div></div>';return}
   setTop("⚔ "+c.name,"^#/battle");const nm=(typeof FINE_NM!=="undefined"&&FINE_NM[O.lv-1])||"";
   v.innerHTML=`<div class="pad"><div class="card lvsay">${esc(c.trick)}：${esc(c.line)}</div>
-    <div class="card" style="font-size:14px;line-height:1.85">⚖ <b>讓子對弈</b>${c.play.force?`・${esc(c.play.force)}`:""}<br>🎁 你執紅，扮演兵少的一方：先拿掉${esc(O.cut)}<br>⚔ 對手：第 ${O.lv} 級「${esc(nm)}」電腦（🎚 ${esc(diffOf().n)}）<br>🎯 贏這一盤就算攻下；和棋、輸棋都可以再下<br>📘 道理：${esc(c.lesson)}</div>
+    <div class="card" style="font-size:14px;line-height:1.85">⚖ <b>讓子對弈</b>${c.play.force?`・${esc(c.play.force)}`:""}<br>🎁 你執紅，扮演兵少的一方：先拿掉${esc(O.cut)}<br>⚔ 對手：第 ${O.lv} 級「${esc(nm)}」電腦（🎚 ${esc(diffOf().n)}）<br>🎯 贏這一盤就算攻下；和棋、輸棋都可以再下<br>📘 道理：${esc(c.lesson)}${battleEdgeTxt(c,B)?"<br>"+battleEdgeTxt(c,B):""}</div>
     <button class="btn" id="btGo" style="width:100%;margin-top:10px">開始對局</button><button class="btn ghost" id="btBk" style="width:100%;margin-top:6px">回古戰場</button></div>`;
   v.querySelector("#btGo").onclick=()=>battleOddsStart(k,i,false);v.querySelector("#btBk").onclick=()=>goUp("#/battle")}
 function battleOddsStart(k,i,force){battleData().then(({B})=>{const c=((B.eras||{})[k]||[])[i],O=c&&battleOddsCfg(B,c);if(!O)return toast("找不到這一場的讓子設定");const id="bt:"+k+":"+battleKey(k,c.id),dx=typeof diffDx==="function"?Math.round(+diffDx()||0):0;
@@ -390,7 +421,7 @@ function battleXM(k,i){const back=()=>"#/battle";if(eraLocked(k))return{err:eraL
   const pk=BATTLE_PK[k+"|"+diffNow()];if(!pk||!pk[i])return{err:"這一張戰役卡要從古戰場頁打開（換了難度也要回去再點一次）。",back};
   if(!battleOpen(k,i))return{err:"照年代一場一場打：先打下前一場。",back};battleAtSet(k,i);
   const c=battleCard(k,i)||{name:"戰役",lesson:""},cards=BATTLE_CARDS[k]||[];
-  return{id:pk[i],rk:"cjRunB",back,top:"⚔ 古戰場",icon:"⚔",ans:"看答案這一場就不算打下來，也不能插旗，確定？",
+  return{id:pk[i],rk:"cjRunB",back,gift:battleEdge(c)>0,top:"⚔ 古戰場",icon:"⚔",ans:"看答案這一場就不算打下來，也不能插旗，確定？",
     head:P=>`<b>⚔ ${esc(c.name)}</b>・${esc(c.year||"")}・道理：${esc(c.lesson)}・${cjLv(P.d)}　<span class="muted">${cjSrc(P)}</span><div class="shp-psay">🗡 ${esc(c.trick||"")}：${esc(c.line||"")}</div>`,
     mark:o=>battleMark(k,i,pk[i],o),done:(o,ans)=>battleDoneHTML(k,i,o,ans)+(typeof chdEggDone==="function"?chdEggDone(k,i,pk[i],o,ans):""),   /* 意見回饋 774 本命定乾坤（07q-chardiff.js）：本命子絕殺解鎖歷史彩蛋卡 */
     next:()=>{const j=battleNextIdx(k,i);return j>=0&&cards[j]?battleHref(k,j,cards[j]):null},nextL:()=>battleNextIdx(k,i)>=0?"下一場":"回古戰場"}}
