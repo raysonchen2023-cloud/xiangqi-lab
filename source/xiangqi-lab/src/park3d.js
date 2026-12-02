@@ -2632,11 +2632,11 @@
       if(GIANT){let pzB=8;const pzT=setInterval(()=>{if(stopped){clearInterval(pzT);return}try{const r=el.getBoundingClientRect(),zr=zb.getBoundingClientRect();if(!r.height||!zr.height)return;const pts=[];for(let i=0;i<90;i++){const q=screenOf(i);if(q)pts.push({x:q.x-r.left,y:q.y-r.top})}
         const ex=Math.max(0,Math.round(r.bottom-zr.bottom)-pzB),b=p3PzLift(r.height-ex,zr.height,zr.left-r.left,zr.right-r.left,pts,14,24,60);if(b!==pzB){pzB=b;zb.style.bottom=b+"px";zb.style.setProperty("--pz-lift",b+"px")}}catch(e){}},400)}
       /* W239（11/29 黑洞第一戰正面 412×846：60 號格被左下「▦ 平面棋盤」.pk2d 蓋住）：左下鈕也照 p3PkUp 往上讓，跟 W70 的迴圈分開跑。.pk2d 由 06-cpu 掛在外層（不在 el 裡），
-         各處樣式的 bottom 都是「原本的距離＋var(--pk2d-up)」，這裡只算多抬幾 px（u），設在鈕的父層（提示泡泡 .pk2d-tip 一起抬）；鈕在上半部（橫向 top:10px）或收進 .pk-control-dock 就不動；關掉場景清掉變數 */
-      if(GIANT){let pkU=0,pkH=null;const pkT=setInterval(()=>{if(stopped){clearInterval(pkT);if(pkH)pkH.style.removeProperty("--pk2d-up");return}try{const r=el.getBoundingClientRect();if(!r.height)return;
+         要抬時鈕和提示泡泡 .pk2d-tip 加 .pk2d-up（m.css、07bh 另有 .pk2d-up 規則：原本的距離＋var(--pk2d-up)），這裡只算多抬幾 px（u），設在鈕的父層；每輪都同步 class（提示泡泡會晚出現）；鈕在上半部（橫向 top:10px）或收進 .pk-control-dock 就不動；關掉場景清掉變數 */
+      if(GIANT){let pkU=0,pkH=null;const pkC=on=>{if(pkH)for(const t of pkH.querySelectorAll(".pk2d,.pk2d-tip"))t.classList.toggle("pk2d-up",on)};const pkT=setInterval(()=>{if(stopped){clearInterval(pkT);if(pkH){pkC(false);pkH.style.removeProperty("--pk2d-up")}return}try{const r=el.getBoundingClientRect();if(!r.height)return;
         const k=[...document.querySelectorAll(".pk2d")].find(x=>!x.hidden&&x.offsetParent&&!x.closest(".pk-control-dock"));if(!k)return;const kr=k.getBoundingClientRect();let u=0;
         if(kr.height&&kr.top+pkU>r.top+r.height/2){const pts=[];for(let i=0;i<90;i++){const q=screenOf(i);if(q)pts.push({x:q.x-r.left,y:q.y-r.top})}const g0=Math.round(r.bottom-kr.bottom)-pkU;u=p3PkUp(r.height,g0,kr.height,kr.left-r.left,kr.right-r.left,pts)}
-        if(u!==pkU){pkU=u;pkH=k.parentElement;pkH.style.setProperty("--pk2d-up",u+"px")}}catch(e){}},400)}}
+        if(u!==pkU){pkU=u;pkH=k.parentElement;pkH.style.setProperty("--pk2d-up",u+"px")}pkC(pkU>0)}catch(e){}},400)}}
     const reset=()=>{inEnd(false);if(GIANT)GFOC=null;if(TELE){yaw-=Math.round(yaw/TAU)*TAU;tyaw=0;tpitch=0;tzoom=1;return}   /* 望遠鏡裡點兩下：回 1 倍、正前方 */yaw-=Math.round(yaw/TAU)*TAU;if(GIANT){const P2=TAU/1.2;pitch-=Math.round((pitch-HOME.p)/P2)*P2}   /* 繞了好幾圈也走最近的路回正 */tyaw=0;tpitch=HOME.p;tzoom=HOME.z;userZ=false};   // 轉了好幾圈也走最近的路回正
     const spread=()=>{const a=[...ptrs.values()];return Math.max(20,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y))};
     /* ---------- 11/14 塔防固定鏡頭的手指操作（點選為主＋拖曳；不轉鏡頭、不捏合）----------

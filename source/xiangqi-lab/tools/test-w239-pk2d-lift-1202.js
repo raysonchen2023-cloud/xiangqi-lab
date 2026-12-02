@@ -1,5 +1,5 @@
 // W239（11/29 Windows Claude 2 驗 #288 時量到）：黑洞第一戰正面 412×846，60 號格被左下「▦ 平面棋盤」（.pk2d）蓋住。
-// 修法比照 W70：巨盤每 400ms 量一次，左下鈕蓋到格點就往上讓（park3d.js p3PkUp，設 --pk2d-up）；各處 .pk2d／.pk2d-tip 的 bottom 都加上這個變數。
+// 修法比照 W70：巨盤每 400ms 量一次，左下鈕蓋到格點就往上讓（park3d.js p3PkUp，設 --pk2d-up、鈕和提示加 .pk2d-up）；舊樣式不動，另加 .pk2d-up 覆寫規則。
 // 這裡用 vm 跑真的 p3PzLift＋p3PkUp，配假的格點驗；再檢查掛點與樣式；最後做改壞驗證。
 // 用法：node --test xiangqi-lab/tools/test-w239-pk2d-lift-1202.js
 "use strict";
@@ -34,17 +34,30 @@ test("離底距離不同（bh-full 56px）也照實際位置算", () => {
 });
 
 test("掛點：巨盤另開 400ms 迴圈呼叫 p3PkUp、設在父層的 --pk2d-up；收進 dock 或在上半部不動；關掉場景清掉變數", () => {
-  assert.ok(P3.includes('if(GIANT){let pkU=0,pkH=null;const pkT=setInterval(()=>{if(stopped){clearInterval(pkT);if(pkH)pkH.style.removeProperty("--pk2d-up");return}'));
+  assert.ok(P3.includes('if(GIANT){let pkU=0,pkH=null;') && P3.includes('const pkT=setInterval(()=>{if(stopped){clearInterval(pkT);'));
   assert.ok(P3.includes("u=p3PkUp(r.height,g0,kr.height,kr.left-r.left,kr.right-r.left,pts)"));
   assert.ok(P3.includes('pkH=k.parentElement;pkH.style.setProperty("--pk2d-up",u+"px")'));
   assert.ok(P3.includes('!x.closest(".pk-control-dock")') && P3.includes("kr.top+pkU>r.top+r.height/2"));
 });
 
-test("樣式：.pk2d 與 .pk2d-tip 每個設 bottom 的地方都加上 var(--pk2d-up)", () => {
+test("掛點：鈕和提示泡泡同步 .pk2d-up（要抬才加），關掉場景拿掉", () => {
+  assert.ok(P3.includes('const pkC=on=>{if(pkH)for(const t of pkH.querySelectorAll(".pk2d,.pk2d-tip"))t.classList.toggle("pk2d-up",on)}'));
+  assert.ok(P3.includes("pkC(pkU>0)}catch(e){}},400)") && P3.includes('if(pkH){pkC(false);pkH.style.removeProperty("--pk2d-up")}'));
+});
+
+test("樣式：舊規則不動，另加 .pk2d-up 覆寫規則（四處 bottom 都加 var(--pk2d-up)），選擇器比原規則更具體", () => {
   const V = " + var(--pk2d-up,0px)";
-  assert.ok(CSS.includes("bottom:calc(10px" + V + ");") && CSS.includes("bottom:calc(58px" + V + ");"));
-  assert.ok(BH.includes("bottom:calc(56px" + V + ")!important"));
-  assert.ok(BH.includes("bottom:calc(10px + ${B}" + V + ")!important") && BH.includes("bottom:calc(58px + ${B}" + V + ")!important"));
+  assert.ok(CSS.includes("\n.pk2d.pk2d-up{bottom:calc(10px" + V + ")}\n") && CSS.includes("\n.pk2d-tip.pk2d-up{bottom:calc(58px" + V + ")}\n"));
+  assert.ok(BH.includes("\nbody.bh-full .pk2d.pk2d-up{bottom:calc(56px" + V + ")!important}\n"));
+  assert.ok(BH.includes("\nbody.bhx-full .view.fixed>#bbox .pk2d.pk2d-up{bottom:calc(10px + ${B}" + V + ")!important}"));
+  assert.ok(BH.includes("\nbody.bhx-full .view.fixed>#bbox .pk2d-tip.pk2d-up{bottom:calc(58px + ${B}" + V + ")!important}\n"));
+  /* 覆寫規則要排在原規則後面（同具體度時後者贏；這裡具體度本來就較高，排後面是雙保險） */
+  assert.ok(CSS.indexOf(".pk2d.pk2d-up{") > CSS.indexOf("\n.pk2d{") && CSS.indexOf(".pk2d-tip.pk2d-up{") > CSS.indexOf("\n.pk2d-tip{"));
+  assert.ok(BH.indexOf("body.bh-full .pk2d.pk2d-up{") > BH.indexOf("body.bh-full .pk2d{"));
+  assert.ok(BH.indexOf("#bbox .pk2d.pk2d-up{") > BH.indexOf("#bbox .pk2d{") && BH.indexOf("#bbox .pk2d-tip.pk2d-up{") > BH.indexOf("#bbox .pk2d-tip{"));
+  /* 舊規則一字不改（W121、W70 等舊測試逐字比對這幾行） */
+  assert.ok(CSS.includes("\n.pk2d{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:10px;"));
+  assert.ok(BH.includes("body.bhx-full .view.fixed>#bbox .pk2d-tip{bottom:calc(58px + ${B})!important}"));
 });
 
 test("改壞驗證：少了 g0 換算，或忘了減 8，結果就錯", () => {
