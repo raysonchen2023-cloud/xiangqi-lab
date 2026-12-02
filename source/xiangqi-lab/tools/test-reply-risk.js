@@ -115,17 +115,20 @@ function loadLocal(data,eng){const timers=[];
   ctx.window=ctx;vm.createContext(ctx);vm.runInContext(CORE_SRC,ctx,{filename:"core.js"});vm.runInContext(LOCAL_SRC,ctx,{filename:"local.js"});
   return{ctx,api:(u,b)=>ctx.XQ.api(u,b),timers,
     runAnalyze:async()=>{const t=timers.filter(x=>x.fn.name==="analyzePlay");timers.length=0;assert.ok(t.length,"要排背景評等");await t[t.length-1].fn()}}}
+/* W189（12/3）：等背景存檔改成連續讓 setImmediate 跑 200 輪——假 IndexedDB 只用 setImmediate、沙盒裡的 setTimeout 是假的，所以跑完就一定存好，不靠牆上時間。
+   原本固定等 20ms，#392 測試平行跑、CI 機器忙時偶爾還沒存完就檢查（本機把 20 改 0 必定重現第 21 項失敗）。 */
+const drain=async(n=200)=>{for(let i=0;i<n;i++)await new Promise(r=>setImmediate(r))};
 test("下完才評好的步、缺 PV 之後重評好的步，都補進存起來的棋譜（gamePatch）；缺 PV 會再排一次重評",async()=>{
   const data=new Map();let round=1;
   const P=loadLocal(data,async(req,opt,mpv)=>{if(mpv===2)return{best:"h0g2",lines:[L("h0g2",40),L("b0c2",35)]};return round===1?{best:"a0a1",lines:[],nopv:true}:{best:"h7e7",lines:[L("h7e7",150)]}});
   await P.api("/play/new",{human:"r",lx:3});const s0=await P.api("/play/move",{f:sq("h2"),t:sq("e2")});const id=s0.id;
-  await P.api("/play/resign",{});await new Promise(r=>setTimeout(r,20));
+  await P.api("/play/resign",{});await drain();
   let rec=data.get("games:play").find(g=>g.id===id);assert.equal(rec.moves[0].q,undefined,"認輸那一刻這步還沒評");
-  await P.runAnalyze();await new Promise(r=>setTimeout(r,20));
+  await P.runAnalyze();await drain();
   rec=data.get("games:play").find(g=>g.id===id);assert.equal(rec.moves[0].q,undefined,"缺 PV：保持未評，不寫成正著");
   assert.equal((await P.api("/db/items?c=play")).items[0].pend,1,"清單寫還有 1 步沒評");
   assert.ok(P.timers.some(x=>x.fn.name==="analyzePlay"&&x.ms===5000),"缺 PV 的步 5 秒後再評一次");
-  round=2;await P.runAnalyze();await new Promise(r=>setTimeout(r,20));
+  round=2;await P.runAnalyze();await drain();
   rec=data.get("games:play").find(g=>g.id===id);assert.equal(rec.moves[0].q,"失著");assert.equal(rec.moves[0].loss,190);
   assert.deepEqual(J(rec.moves[0].rr),{m:"h7e7",c:"砲8平5",x:null,k:false,mt:null});
   assert.equal((await P.api("/db/items?c=play")).items[0].pend,undefined,"評完清單就不再寫");

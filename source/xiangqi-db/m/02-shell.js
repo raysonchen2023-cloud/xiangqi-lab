@@ -587,28 +587,17 @@ if(OFF&&window.XQNet){if(!NET_KIDOFF)XQNet.start();   /* #185 審查：只擋「
 
 // ================= 分享：讓別的手機也裝象棋千秋 =================
 const APP_HOME="https://raysonchen2023-cloud.github.io/xiangqi-lab/";
-// 開發者模式：電腦網頁一律是；手機要在 設定→進階 自己打開。掃過電腦 QR code 的玩家也只是玩家，看不到「電腦」相關的字
-/* D1（App Store 2.3.1 隱藏功能；開發者選「原生版關掉」）：原生 App（iOS、Android）一律不是開發者模式——設定頁早就沒有開關（OFF&&!setNat()），
-   但「換手機」搬存檔時若帶來 devMode:true 還是會生效（測試台、全部解鎖試玩都靠它），所以原生版直接不看存檔。手機網頁照舊可以登入打開 */
-const DEVMODE=()=>!OFF||(!(typeof setNat==="function"&&setNat())&&!!store.get("devMode",false));
+/* 開發者模式（W33，App Store 2.3.1 隱藏功能；開發者 11/20 在 Windows 定案「網頁、Android、iOS 三版都移除」）：
+   發布出去的三版（GitHub Pages 網頁、Android、iOS）都由 build-site.js 設 XQ_OFFLINE=true，一律不是開發者模式；
+   只有本機開發伺服器的 /m（OFF=false）是。手機上沒有登入入口、沒有設定頁開關，存檔裡帶 devMode:true（換手機搬過來、手動改 localStorage）也不生效。
+   跟著關掉的：意見回饋管理、連線電腦、開發者測試台入口、🔓 全部解鎖試玩（DEVUNLOCK）、🛠 頁面小工具（DEVTOOLS）。 */
+const DEVMODE=()=>!OFF;
 /* 11/16 開發者「除了意見回饋欄的按鈕，其他都要讓開發者的視角和玩家一樣，要看開發者的內容要到開發者測試台」（選單：測試台加總開關、本機也跟玩家一樣、自我檢查提示收進測試台紀錄）：
    DEVMODE 只管意見回饋管理、測試台入口和玩家看不到的差別（不送匿名資料等）；會改變畫面的特例改看開發者測試台（07dv）的兩個開關，預設都關＝跟玩家一樣。
    DEVUNLOCK＝「🔓 全部解鎖試玩」（觀星臺、西市、第二集、星門圍城全部關卡、故事預覽、下架的章…）；DEVTOOLS＝「🛠 頁面上顯示開發者小工具」；devNote＝自我檢查沒過時記一筆（測試台「自我檢查紀錄」，最多 30 筆） */
 const DEVUNLOCK=()=>DEVMODE()&&!!store.get("dvtUnlock",false);
 const DEVTOOLS=()=>DEVMODE()&&!!store.get("dvtTools",false);
 function devNote(t){try{const L=store.get("devLog",[]),A=Array.isArray(L)?L:[];A.push([Date.now(),String(t)]);store.set("devLog",A.slice(-30))}catch(e){}}
-// 開發者登入：在 App 裡檢查（只放「帳號＋密碼」的雜湊值，不放明碼）。這只是畫面開關；
-// 回饋資料放在 Google 的意見回饋管理頁，只有登入開發者 Google 帳號才打得開，那才是真正的保護。
-const DEV_HASH="81c6d32f5f50f465602de00d0b4896216b2f5ccb497c57809486282d9cca0779";
-async function devHash(u,p){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("xqlab-dev:"+u+":"+p));return[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-function devLogin(ok){sheet("🔒 開發者登入",b=>{const inp='width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;margin:4px 0 10px;-webkit-user-select:text;user-select:text';
-  b.innerHTML=`<p class="muted">開發者模式要輸入帳號和密碼。一般玩家不用打開。</p>
-    <input id="du" placeholder="帳號" autocomplete="username" autocapitalize="off" style="${inp}"><input id="dp" type="password" placeholder="密碼" autocomplete="current-password" style="${inp}">
-    <p id="de" style="color:var(--red);min-height:1.4em;margin:0 0 6px"></p><button class="btn" id="dg">登入</button>`;
-  const go=async()=>{const u=b.querySelector("#du").value.trim(),p=b.querySelector("#dp").value;if(!u||!p)return;
-    let h="";try{h=await devHash(u,p)}catch(e){}
-    if(h===DEV_HASH){closeSheet();ok()}else{b.querySelector("#de").textContent="帳號或密碼不對";b.querySelector("#dp").value="";vibrate([30,40,30])}};
-  b.querySelector("#dg").onclick=go;b.querySelector("#dp").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>b.querySelector("#du").focus(),300)})}
 // 意見回饋管理頁（Google Apps Script，存取權「只有我自己」）：用瀏覽器打開，要登入開發者的 Google 帳號
 const FB_ADMIN_URL="https://script.google.com/macros/s/AKfycbxlSyGWkr3Kmfp9fiTmrFyhg3x6D50gJBlo3cM0LwxAJikyN9oHTZBTkxBYJSvIx7RZVg/exec";
 function openFbAdmin(){const w=window.open(FB_ADMIN_URL,"_blank");if(!w)location.href=FB_ADMIN_URL}

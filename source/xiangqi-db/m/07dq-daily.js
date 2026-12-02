@@ -64,9 +64,10 @@ function dqBestId(ids,k,no){let best=null,bh=0;for(const id of ids){if(no&&no.ha
 /* 第 2 版規則從名冊檔來（W208）：n＝名冊檔的 nr。格式不對或沒有＝null（一律第 1 版）。換了就清快取 */
 function dqSetNR(n){const ok=n&&typeof n==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(String(n.from))&&Number.isInteger(n.days)&&n.days>=2&&n.days<=366,v=ok?{from:n.from,days:n.days}:null;
   const o=DQ.RNR;if(!(o&&v&&o.from===v.from&&o.days===v.days)&&(o||v)){DQ.RNR=v;DQ._c=null}return DQ.RNR}
-/* 網頁執行時載入名冊檔的 nr（每日同題頁開題前呼叫）；載不到回傳 null、照第 1 版，下次再試 */
-function dqLoadNR(){if(DQ._np)return DQ._np;if(typeof fetch!=="function")return Promise.resolve(DQ.RNR);
-  return DQ._np=fetch(DQ.ROSTER).then(r=>r.ok?r.json():Promise.reject(new Error("名冊 "+r.status))).then(R=>dqSetNR(R&&R.nr)).catch(()=>{DQ._np=null;return DQ.RNR})}
+/* 網頁執行時載入名冊檔的 nr（每日同題頁開題前呼叫）；載不到回傳 null、照第 1 版，下次再試。
+   DQ._nt＝這支手機這次開 App 已經試著載過一次（載到、載不到都算）：dqXM 靠它判斷題號對不上是真的對不上，還是名冊還沒載（W288②） */
+function dqLoadNR(){if(DQ._np)return DQ._np;if(typeof fetch!=="function"){DQ._nt=1;return Promise.resolve(DQ.RNR)}
+  return DQ._np=fetch(DQ.ROSTER).then(r=>r.ok?r.json():Promise.reject(new Error("名冊 "+r.status))).then(R=>{DQ._nt=1;return dqSetNR(R&&R.nr)}).catch(()=>{DQ._nt=1;DQ._np=null;return DQ.RNR})}
 /* 那一天的題號：只看名冊和日期（不看題庫檔、存檔、匿名碼）。名冊檔的 nr.from 以前用第 1 版、那天起用第 2 版；沒有 nr 一律第 1 版 */
 function dqPickId(k){const N=DQ.RNR;return N&&k>=N.from?dqPickNR(k):dqPickV1(k)}
 /* 第 1 版（跟第 13 輪一樣，nr.from 以前的日子照這個，不准變）：同份量雜湊最小的；前 NOREP 天同份量「第一順位」的題跳過。
@@ -183,7 +184,10 @@ function dqCardBind(v){const b=v&&v.querySelector&&v.querySelector("#dqGo");if(b
 
 /* ---------- 解題畫面設定（07c-canju.js CanjuPlay 的 XM）：id＝"dq/<日期>/<題號>" ---------- */
 function dqXM(id){const m=/^dq\/(\d{4}-\d{2}-\d{2})\/(.+)$/.exec(String(id||""));if(!m)return null;const k=m[1],pid=m[2],back=()=>"#/canju",bad=dqBad(k);if(bad)return{err:bad,back};
-  if(pid!==dqPickId(k))return{err:"這個網址的題目跟那一天的每日同題對不上（網址可能複製不完整或被改過）。",back:()=>"#/daily/"+k};   /* 第 14 輪：不能拿別題記成那天的成績 */
+  if(pid!==dqPickId(k)){   /* 第 14 輪：不能拿別題記成那天的成績 */
+    /* W288②：直接打開 #/canju/dq/… 時名冊的 nr 可能還沒載（只有每日同題頁會先載），nr.from 以後的題號會被誤判對不上：先載名冊、還在這一頁就重畫一次再比 */
+    if(!DQ._nt){const H=typeof location!=="undefined"?location.hash:"";dqLoadNR().then(()=>{if(location.hash===H&&typeof route==="function")route()});return{err:"題目準備中…",back}}
+    return{err:"這個網址的題目跟那一天的每日同題對不上（網址可能複製不完整或被改過）。",back:()=>"#/daily/"+k}}
   const re=!!dqRec(k),sl=DQ.SLOT[dqSlot(k)],res="#/daily/"+k,late=k!==dqToday();
   return{id:pid,rk:DQ.RK,back,top:"🌏 每日同題",icon:"🌏",
     ans:re?"這是再解一次，看答案不會改成績，確定？":"看答案就算這一天放棄了（成績記成「看了答案」，一樣可以分享），確定？",
