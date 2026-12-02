@@ -95,7 +95,7 @@ function line(r) {
   if (!r) return "測試房清理：沒有執行";
   if (r.error) return "△ 測試房清理失敗：" + r.error;
   if (r.skipped) return "測試房清理：" + r.skipped;
-  return `測試房清理：${r.root} 玩家 ${r.id}（App forget ${r.forgot ? "有" : "沒有"}、伺服器上原本有 ${(r.hadOnServer || []).length} 則）；整台保留訊息 ${r.server.total} 則（測試 ${r.server.test}、正式 ${r.server.live}）` + (r.notice ? "\n" + r.notice : "");
+  return `測試房清理：${r.root} 玩家 ${r.id}（App forget ${r.forgot ? "有" : "沒有"}、電腦補清時還在的 ${(r.hadOnServer || []).length} 則）；整台保留訊息 ${r.server.total} 則（測試 ${r.server.test}、正式 ${r.server.live}）` + (r.notice ? "\n" + r.notice : "");
 }
 module.exports = { isTestRoot, topicsFor, summarize, cleanAfterRun, line, mqttKit, WARN, LIMIT, LIVE_PREFIX };
 
