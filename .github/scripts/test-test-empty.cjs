@@ -67,6 +67,9 @@ test("testkinds.js 實跑：一支 0 項的測試檔要判失敗（結束代碼 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xq-empty-"));
   try {
     fs.copyFileSync(path.join(ROOT, "source", "xiangqi-lab", "tools", "testkinds.js"), path.join(tmp, "testkinds.js"));
+    /* W189②（#392 第一輪審查）：testkinds.js 直接執行時要改用同資料夾的 tk-pool.js 同時跑，暫存資料夾也要有這支；
+       tk-pool.js 只用 Node 內建模組（#265 起就在 main），不用再帶別的檔 */
+    fs.copyFileSync(path.join(ROOT, "source", "xiangqi-lab", "tools", "tk-pool.js"), path.join(tmp, "tk-pool.js"));
     const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
     const runTk = () => cp.spawnSync(process.execPath, [path.join(tmp, "testkinds.js")], { cwd: tmp, env, encoding: "utf8" });
     fs.writeFileSync(path.join(tmp, "test-ok.js"), 'require("node:test")("有跑", () => {});\n');
