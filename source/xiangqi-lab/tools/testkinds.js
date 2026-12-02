@@ -392,6 +392,7 @@ const CLASSIFIED = new Set([
   "test-w330-slip-en-1203.js",   /* 12/03 W330 英文介面「我的開局」：中局著法紙籤（SVG 在翻譯跳過名單裡）照語言出字、04-stats 沒評過等的兩句字典補上；實跑 kj2SlipSVG 中英、i18nText 翻原句、改壞驗證（行為 5） */
   "test-w298-mnt-avoid-1203.js",   /* 12/3 W298 iPad 橫向關鍵步講解卡被小帥蓋：07z9o mntCard 建卡標 data-bot-avoid（vm 跑真 mntCard）、bot3d KO_T 認這個屬性〔原始碼〕、改壞驗證 1 種 */
   "test-w316-pikafish-credit-1203.js",   /* 12/03 W316 Pikafish 回信後署名照原信：關於頁中文（05、07x4）、英文（07x4）引擎介紹都連 pikafish.org；〔原始碼〕＋改壞驗證（換回 main 的 05 或 07x4 各紅 2 項） */
+  "test-w300-relic-n-1203.js",   /* 12/3 W300 還沒收杜虎符時秦朝珍品開箱卡 n／N 的 N 少 1：07v relicSightDrop、07c cjRelic、07q bdGift 分母在第一個 await 後重讀完整清單；vm 跑真程式＋真 relics.json、改壞驗證 3 種 */
   "test-w32-src-tag-1130.js",   /* 11/30 W32（GPL）App 內原始碼與授權連結指向這一版的 tag：05-settings aboutRef（正式版號→web-<版號>，其他→main）、05／07x4 不寫死 main；vm 跑真函式＋改壞驗證 */
   "test-w320-last-game-1203.js",   /* 12/03 W320 首頁一鍵「📊 看上一盤」賽後報告（AppConsoleLab 封測報告 PDCA）：下過電腦才出現、開最新那盤（openReport＋#/db/play/<編號>）、沒下過或讀取失敗不出現、英文介面；vm 跑真函式＋改壞驗證 */
   "test-w326-canju-note-en-1203.js",   /* 12/3 W326 英文介面解題頁走錯說明逐行翻：07c cjNoteEn 換標籤、全形空白切段交給真的 i18nText（07i18n 純函式區段），中文不動，改壞驗證 */
