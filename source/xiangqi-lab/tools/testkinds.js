@@ -48,6 +48,7 @@ const CLASSIFIED = new Set([
   "test-check-3d-eye-1130.js",   /* 11/30 W264 P0-3D check-3d 每個情境開局前把護眼／休息提醒計時歸零（EYE_RESET、eyeResetOk）：vm 載入真的 07m5-family.js，過門檻不歸零會跳護眼卡、歸零後不跳（含關掉重開接著算、卡已跳出、60 分鐘休息卡）；改壞版本反測會紅；〔混合〕1 項看 run() 開局前呼叫順序 */
   "test-check-flags-1123.js",   /* 11/23 W76 遠端開關真的關得掉：check-flags.js 照代號表一個一個關（冷啟、回前景），再試讀不到；全開時入口就不在、不認得的代號＝測不成立；行為 7、原始碼 1 */
   "test-check-flags-stale-1128.js",   /* 11/28 W76 實跑：check-flags ④ 冷啟到接上攔截之間 App 已讀到真開關檔、蓋掉上一次的「關」→ 接上攔截後、reload 前寫回；沒套上＝測不成立；原始碼 3 */
+  "test-check-flags-stale2-1203.js",   /* 12/3 W289 check-flags ④：staleJudge 實跑（沒套上＝不成立、App 沒存 xqFlags＝不通過、沒沿用＝不通過）＋原始碼鎖讀不到兩段流程；改壞驗證 5 種 */
   "test-classic-sky.js",   /* 11/13 開發者 iPhone 經典世界：環景毛筆擦掉、Gemini 水墨雲（載不到退回 canvas）、俯視圖七星全標名、經典不放大筆架立牌（行為 9、原始碼 3） */
   "test-clock-pv.js",
   "test-coach.js",
@@ -87,6 +88,7 @@ const CLASSIFIED = new Set([
   "test-fdroid-evidence.js",   /* 11/13 第 13 輪 F2 F-Droid 可建置證據：pikafish-verify.js、release-verify.js（行為 8、原始碼 1） */
   "test-figview-ghost-1115.js",   /* 11/15 開發者「這個也要一致用有透明度的設定」「13 星系的幻影棋手一樣」：點對手頭像開的 3D 檢視視窗裡，幻影棋客半透明、慢慢呼吸（m/06-cpu.js fig3d 的 FGH／fgGhost，跟 park3d oppGhost 同一組數字）；別的角色不受影響（行為 5、原始碼 2） */
   "test-flags-1123.js",   /* 11/23 W72 遠端開關（開發者選單「先做遠端開關，分版先盤點」）：沒列＝開、設定檔到了就關、離線用上一次的、從沒抓到就全開、格式不對不採用、請求不帶身分不走快取 */
+  "test-flags-vm-1203.js",   /* 12/3 W289 遠端開關 00f-flags.js 用 vm 實跑：存下「關」重開仍關、從沒抓到全開、壞清單整份不採用、60 秒內不重抓、舊回應晚到不採用；改壞驗證 5 種 */
   "test-focus-modes.js",   /* 11/13 第 12 輪 F4 純淨畫面、X10 老闆鍵＋中斷恢復（行為 15、原始碼 2） */
   "test-foss-audit.js",   /* 11/12 第 11 輪 F2 漏斗報告（行為 11、原始碼 1）、X7 開源授權檢查（行為 7、原始碼 1）、X3 匿名健康摘要（行為 12、原始碼 2） */
   "test-galaxy.js",
