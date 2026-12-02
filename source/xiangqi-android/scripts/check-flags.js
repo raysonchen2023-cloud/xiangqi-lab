@@ -65,6 +65,16 @@ function verdict(rows, { unknown = [], routeOk = true } = {}) {
   return rows.every((r) => r.ok) ? 0 : 1;
 }
 
+/* ④「讀不到・沿用上一次」怎麼判（純函式；W289，#287 第三輪審查建議）。沒問題回 null，否則回 { invalid, problem }：
+   setOff＝上一次的「關」App 有沒有套上；saved＝套上後讀到的 localStorage.xqFlags；stillOff＝讀不到開關檔、重開後還是關著。
+   沒套上＝這段不成立（2）；套上了卻沒存進 xqFlags＝App 的錯（重開讀不到開關檔就失效），判不通過（1），不能算不成立 */
+function staleJudge(code, setOff, saved, stillOff) {
+  if (!setOff) return { invalid: true, problem: "上一次的「關」沒套上：這段不成立" };
+  if (!saved || !String(saved).includes(JSON.stringify(code))) return { invalid: false, problem: "App 套上了「關」卻沒存進 xqFlags：重開讀不到開關檔時就會失效" };
+  if (!stillOff) return { invalid: false, problem: "讀不到時沒沿用上一次的「關」" };
+  return null;
+}
+
 /* 在頁面上依序開畫面、看選擇器 */
 function stepJs(step, waitMs) {
   const sels = [...(step.has || []), ...(step.not || [])];
@@ -185,8 +195,9 @@ async function main() {
     ro.flags = "fail"; await cold(false, saved || undefined);
     R.staleFlags = { savedOff: saved, readBeforeRestore: beforeRestore };   /* 寫回前讀到的值跟 saved 不同＝App 在接上攔截前已讀到真網址 */
     let row = await runSteps(k, "讀不到・沿用上一次", plan.off);
-    if (!setOff || !saved || !String(saved).includes(JSON.stringify(k))) { row.invalid = true; row.ok = false; row.problems.unshift("上一次的「關」沒套上或沒存進 xqFlags：這段不成立") }
-    else if (!(await flagIs(k, false, 5000))) { row.ok = false; row.problems.unshift("讀不到時沒沿用上一次的「關」") }
+    const stillOff = setOff && !!saved && String(saved).includes(JSON.stringify(k)) ? await flagIs(k, false, 5000) : false;
+    const sj = staleJudge(k, setOff, saved, stillOff);
+    if (sj) { row.ok = false; if (sj.invalid) row.invalid = true; row.problems.unshift(sj.problem) }
     R.rows.push(row); save(); console.log(`[${k}] 讀不到・沿用上一次 ${row.ok ? "✔" : "✘ " + row.problems.join("；")}`);
     await cold(true);
     row = await runSteps(k, "讀不到・從沒抓到過", plan.on);
@@ -203,5 +214,5 @@ async function main() {
     : code === 1 ? `✘ W76 不通過：${bad.join("、")}` : `△ W76 測不成立：${bad.join("、")}（看 flags.json）`);
   process.exit(code);
 }
-module.exports = { planFor, judgeStep, verdict, stepJs };
+module.exports = { planFor, judgeStep, verdict, stepJs, staleJudge };
 if (require.main === module) main();
