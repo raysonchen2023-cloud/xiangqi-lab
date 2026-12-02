@@ -77,23 +77,25 @@ try{if(typeof rsTouch==="function"&&!rsTouch.gp){const r0=rsTouch;rsTouch=functi
 
 /* ---------- 顯靈的書頁 ---------- */
 const gpLite=()=>{try{return(typeof blzOn==="function"&&blzOn())||(typeof focusOn==="function"&&focusOn())}catch(e){return false}};
-/* 放哪裡（照 01-board sndPillAt 的避讓做法）：候選位置依序是 ①棋盤左邊空白 ②棋盤右邊空白 ③工具列正上方 ④右下角 ⑤工具列正下方 ⑥對手資訊列上；
+/* 放哪裡（照 01-board sndPillAt 的避讓做法）：候選位置依序是 ①棋盤左邊空白 ②棋盤右邊空白 ③工具列正上方 ④右下角 ⑤著法條左下角（避開小帥） ⑥工具列正下方 ⑦對手資訊列上；
    先找完全不碰頂欄、雙方資訊、棋盤、狀態列、著法條、工具列、小帥的；沒有就放寬成可以蓋著法條的空白處（不碰雙方資訊）；再沒有就放寬成可以蓋雙方資訊列；
-   棋盤、狀態列、工具列（主要按鈕）一律不蓋。書頁本身不接手指（pointer-events:none），點畫面任何地方就收，點的那一下照樣傳給棋盤 */
+   棋盤、狀態列、工具列（主要按鈕）一律不蓋，都找不到就回 null（gpShow 改橫書扁頁或吐司）。書頁本身不接手指（pointer-events:none），點畫面任何地方就收，點的那一下照樣傳給棋盤 */
 function gpPlace(p){const vw=innerWidth,vh=innerHeight,r=p.getBoundingClientRect(),w=r.width,h=r.height;if(!w||!h)return;
   const R=s=>{const e=document.querySelector(s);if(!e||!e.getClientRects().length)return null;const b=e.getBoundingClientRect();return b.width>1&&b.height>1?b:null};
   const Q=L=>L.map(R).filter(Boolean),CORE=["#topbar","#bbox","#stat","#acts"],T1=Q(CORE.concat(["#pTop","#pBot","#strip",".evline",".xqbot"])),T2=Q(CORE.concat(["#pTop","#pBot",".evline",".xqbot"])),T3=Q(CORE);
-  const Bx=R("#bbox"),A=R("#acts"),T=R("#pTop"),C=[];
-  if(Bx)C.push([Bx.left-w-8,Bx.top+8],[Bx.right+8,Bx.top+8]);if(A)C.push([A.left+A.width/2-w/2,A.top-h-8]);C.push([vw-w-12,vh-h-12]);if(A)C.push([A.left+A.width/2-w/2,A.bottom+8]);if(T)C.push([T.right-w-8,T.top],[T.left+8,T.top]);
+  const Bx=R("#bbox"),A=R("#acts"),T=R("#pTop"),St=R("#strip"),C=[];
+  if(Bx)C.push([Bx.left-w-8,Bx.top+8],[Bx.right+8,Bx.top+8]);if(A)C.push([A.left+A.width/2-w/2,A.top-h-8]);C.push([vw-w-12,vh-h-12]);if(St)C.push([St.left+8,St.bottom-h-8]);if(A)C.push([A.left+A.width/2-w/2,A.bottom+8]);if(T)C.push([T.right-w-8,T.top],[T.left+8,T.top]);
   const inV=([x,y])=>x>=4&&y>=4&&x+w<=vw-4&&y+h<=vh-4,hit=(L,[x,y])=>L.some(q=>y<q.bottom&&y+h>q.top&&x<q.right&&x+w>q.left);
-  const pick=[T1,T2,T3].reduce((got,L)=>got||C.find(c=>inV(c)&&!hit(L,c)),null)||[Math.max(4,vw-w-12),Math.max(4,T?T.top:80)];
-  p.style.left=Math.round(pick[0])+"px";p.style.top=Math.round(pick[1])+"px";return pick}
+  const pick=[T1,T2,T3].reduce((got,L)=>got||C.find(c=>inV(c)&&!hit(L,c)),null);
+  if(pick){p.style.left=Math.round(pick[0])+"px";p.style.top=Math.round(pick[1])+"px"}return pick}
 function gpShow(e){const say=gpSayText(e);try{if(typeof axSay==="function")axSay(say)}catch(x){}
   if(gpLite()||typeof document==="undefined"||!document.body){if(typeof toast==="function")toast("📜 "+say);return}
   gpCss();document.querySelectorAll(".gp-page").forEach(x=>x.remove());
   const p=document.createElement("div");p.className="gp-page"+(gpEn()?" en":"");p.setAttribute("aria-hidden","true");p.dataset.nomvt="1";
   p.innerHTML=`<div class="gp-h">${gpEsc(gpL("📜 古譜顯靈","📜 Classic revealed"))}</div><div class="gp-t">《${gpEsc(gpBook(e))}》・${gpEsc(gpTitle(e))}</div><div class="gp-d">${gpEsc(gpIntro(e))}</div>`;
-  document.body.append(p);gpPlace(p);
+  document.body.append(p);
+  /* 直式手機放不下直書的那一頁（不蓋棋盤、狀態列、工具列就沒地方）：改成橫書扁頁再找一次；還是放不下，就只出一行吐司 */
+  if(!gpPlace(p)){p.classList.add("flat");if(!gpPlace(p)){p.remove();if(typeof toast==="function")toast("📜 "+say);return null}}
   let t=0;const kill=()=>{clearTimeout(t);removeEventListener("pointerdown",kill,true);removeEventListener("hashchange",kill);p.classList.add("out");setTimeout(()=>p.remove(),400)};
   t=setTimeout(kill,3000);addEventListener("hashchange",kill);setTimeout(()=>{if(p.isConnected)addEventListener("pointerdown",kill,true)},60);return p}
 function gpCss(){if(typeof document==="undefined"||document.getElementById("gpCss"))return;const s=document.createElement("style");s.id="gpCss";s.textContent=`
@@ -102,7 +104,8 @@ function gpCss(){if(typeof document==="undefined"||document.getElementById("gpCs
 .gp-page.out{opacity:0}
 .gp-h{font-size:12px;color:#8a3b12;font-weight:700;letter-spacing:.1em}
 .gp-t{writing-mode:vertical-rl;max-height:150px;font-size:15px;font-weight:800;line-height:1.5;letter-spacing:.06em;color:#2b1d12}
-.gp-page.en .gp-t{writing-mode:horizontal-tb;max-height:none;font-size:14.5px;text-align:center}
+.gp-page.en .gp-t,.gp-page.flat .gp-t{writing-mode:horizontal-tb;max-height:none;font-size:14.5px;text-align:center}
+.gp-page.flat{max-width:min(360px,calc(100vw - 16px));gap:3px;padding:7px 12px}
 .gp-d{font-size:12px;line-height:1.55;color:#5c4a32;text-align:left}
 @keyframes gpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.gp-page{animation:none}}
