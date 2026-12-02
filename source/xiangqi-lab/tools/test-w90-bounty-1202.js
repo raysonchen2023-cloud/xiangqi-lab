@@ -39,7 +39,8 @@ function load(o = {}, src = SRC) {
   const STUB = `
 function zmGet(){return OSC.zmNorm(store.get("zm",null),["x_bing"])}
 function zmGameEnd(st,P){const m=OSC.mst(P&&P.id);if(!m||!st||!st.result)return false;const C=store.get("zmCur",null),rl=C&&C.id===m.id?C.rl:OSC.zmRlv(zmGet(),m);
-  const res=st.result.w===st.human?"w":st.result.w?"l":"d",z=zmGet();OSC.zmEnd(z,"x_bing",m,res,rl);store.set("zm",z);return true}
+  const res=st.result.w===st.human?"w":st.result.w?"l":"d",z=zmGet();OSC.zmEnd(z,"x_bing",m,res,rl);store.set("zm",z);
+  const cl=store.get("oscClaim",{})||{},xp=OSC.zmReward(cl,m,res,1);store.set("oscClaim",cl);if(xp)addXP(xp,"十派掌門","zm:"+st.id);return true}
 function zmAgainArgs(j,dx){const m=OSC.mst(j);if(!m)return null;const rl=OSC.zmRlv(zmGet(),m);store.set("zmCur",{id:m.id,rl,c:"x_bing"});return zmArgs(m,rl,dx)}
 `;
   vm.runInContext(OSCSRC + ";this.OSC=OSC;\n" + ZMARGS + "\n" + CY + "\n" + STUB + "\n" + src, c);
@@ -132,11 +133,11 @@ test("一天一次修為：同一天同一個懸賞贏兩次只給一次（鍵�
 
 test("輸、和、中途離開（接著下原本那一盤）、一般掌門盤、偽造別派的懸賞都不給修為", () => {
   const b = load().c.btyPick(day0)[0];
-  for (const w of ["opp", null]) { const A = load(); A.c.btyStart(b.sid, b.kind); finish(A, w); assert.equal(A.calls.xp.length, 0, "結果 " + w); assert.ok(!A.mem.sfzBty, "沒記領過") }
-  { const A = load({ fresh: false }); A.c.btyStart(b.sid, b.kind); assert.ok(!("bty" in A.mem.zmCur), "接著下原本那一盤：拿掉 bty"); finish(A, "me"); assert.equal(A.calls.xp.length, 0) }
-  { const A = load(), m = A.c.OSC.MST.find((x) => x.sid === b.sid); A.mem.zmCur = { id: m.id, rl: 10, c: "x_bing" }; finish(A, "me"); assert.equal(A.calls.xp.length, 0, "一般掌門盤") }
+  for (const w of ["opp", null]) { const A = load(); A.c.btyStart(b.sid, b.kind); finish(A, w); assert.equal(A.calls.xp.filter((x) => /^bty:/.test(x[1])).length, 0, "結果 " + w); assert.ok(!A.mem.sfzBty, "沒記領過") }
+  { const A = load({ fresh: false }); A.c.btyStart(b.sid, b.kind); assert.ok(!("bty" in A.mem.zmCur), "接著下原本那一盤：拿掉 bty"); finish(A, "me"); assert.equal(A.calls.xp.filter((x) => /^bty:/.test(x[1])).length, 0) }
+  { const A = load(), m = A.c.OSC.MST.find((x) => x.sid === b.sid); A.mem.zmCur = { id: m.id, rl: 10, c: "x_bing" }; finish(A, "me"); assert.equal(A.calls.xp.filter((x) => /^bty:/.test(x[1])).length, 0, "一般掌門盤") }
   { const A = load(), other = ids10().find((s) => !A.c.btyPick(day0).some((x) => x.sid === s)), m = A.c.OSC.MST.find((x) => x.sid === other);
-    A.mem.zmCur = { id: m.id, rl: 10, c: "x_bing", bty: day0 + "|zs|" + other }; finish(A, "me"); assert.equal(A.calls.xp.length, 0, "那一天沒掛在這一派");
+    A.mem.zmCur = { id: m.id, rl: 10, c: "x_bing", bty: day0 + "|zs|" + other }; finish(A, "me"); assert.equal(A.calls.xp.filter((x) => /^bty:/.test(x[1])).length, 0, "那一天沒掛在這一派");
     assert.equal(A.c.btyStart(other, "zs"), null, "沒掛懸賞的派開不了"); assert.equal(A.calls.start.length, 0) }
 });
 
@@ -146,6 +147,15 @@ test("讓子盤不動掌門強度（zm.adj 還原成開局前）；一般掌門�
   assert.ok(!A.mem.zm.adj || A.mem.zm.adj[m.id] === undefined, "懸賞盤贏了不調強"); assert.equal(A.mem.zm.r.x_bing[m.id].w, 1, "戰績照記");
   A.mem.zm.adj = { [m.id]: 12 }; A.c.btyStart(b.sid, b.kind); finish(A, "opp", "g2"); assert.equal(A.mem.zm.adj[m.id], 12, "懸賞盤輸了不調弱");
   A.mem.zmCur = { id: m.id, rl: 12, c: "x_bing" }; finish(A, "me", "g3"); assert.equal(A.mem.zm.adj[m.id], 13, "一般掌門盤照舊");
+});
+
+test("懸賞盤不算第一勝（開發者 12/02 選單）：懸賞盤贏了不給、也不記帳號第一勝 +30；之後一般掌門盤贏照樣拿到 +30", () => {
+  const A = load(), b = A.c.btyPick(day0)[0], m = A.c.OSC.MST.find((x) => x.sid === b.sid);
+  A.c.btyStart(b.sid, b.kind); finish(A, "me");
+  assert.ok(!A.calls.xp.some((x) => /^zm:/.test(x[1])), "懸賞盤不給第一勝 +30"); assert.ok(!(A.mem.oscClaim || {})["zm:" + m.id], "也不寫 claim");
+  assert.equal(A.calls.xp.filter((x) => /^bty:/.test(x[1])).length, 1, "懸賞自己的修為照給");
+  A.mem.zmCur = { id: m.id, rl: 10, c: "x_bing" }; finish(A, "me", "g9");
+  assert.deepEqual(A.calls.xp.filter((x) => /^zm:/.test(x[1])).map((x) => x[0]), [30], "一般掌門盤贏照樣 +30");
 });
 
 test("再下一盤：今天的懸賞照樣讓子、zmCur 補回 bty；換了日子就照一般掌門盤", () => {
@@ -199,7 +209,8 @@ test("改壞驗證：挑選改成固定、不避開常遇春、修為不去重�
       for (const side of ["r", "b"]) for (let pc = 0; pc < 4; pc++) { const f = A.c.btyFen(side, pc), b = f ? CORE.parseFen(f) : []; if (!f || !b.includes("k") || !b.includes("K") || b.filter(Boolean).length !== 31) return "盤面不合法" }
       const b = A.c.btyPick(day0)[0], m = A.c.OSC.MST.find((x) => x.sid === b.sid);
       const L = load({}, src); L.c.btyStart(b.sid, b.kind); finish(L, "opp"); if (L.calls.xp.length) return "輸了也給";
-      A.c.btyStart(b.sid, b.kind); finish(A, "me"); A.c.btyStart(b.sid, b.kind); finish(A, "me"); if (A.calls.xp.length !== 1) return "修為不去重";
+      A.c.btyStart(b.sid, b.kind); finish(A, "me"); A.c.btyStart(b.sid, b.kind); finish(A, "me"); if (A.calls.xp.filter((x) => /^bty:/.test(x[1])).length !== 1) return "修為不去重";
+      { const F = load({}, src); F.c.btyStart(b.sid, b.kind); finish(F, "me"); if (F.calls.xp.some((x) => /^zm:/.test(x[1])) || (F.mem.oscClaim || {})["zm:" + m.id]) return "第一勝沒擋" }
       if (A.mem.zm.adj && A.mem.zm.adj[m.id] !== undefined) return "強度沒還原";
       return "";
     } catch (e) { return "例外：" + e.message }
@@ -212,6 +223,7 @@ test("改壞驗證：挑選改成固定、不避開常遇春、修為不去重�
     [["if(st.result.w!==st.human)return 0;", ""], "輸了也給"],
     [['const BTY_PC=[["n",0,1],', 'const BTY_PC=[["k",0,4],'], "盤面不合法"],
     [["if(Number.isInteger(prev))z.adj[m.id]=prev;else delete z.adj[m.id];store.set(\"zm\",z)", ""], "強度沒還原"],
+    [["if(C&&C.bty&&m&&C.id===m.id)return 0", "if(0)return 0"], "第一勝沒擋"],
   ];
   for (const row of M) {
     const want = row[row.length - 1]; let s = SRC;

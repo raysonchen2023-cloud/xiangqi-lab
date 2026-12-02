@@ -100,6 +100,9 @@ try{if(typeof zmGameEnd==="function"&&!zmGameEnd.bty){const g0=zmGameEnd;zmGameE
     if(r&&C&&C.bty)try{const m=OSC.mst(P&&P.id);if(m&&C.id===m.id){const prev=z0&&z0.adj?z0.adj[m.id]:undefined,z=store.get("zm",null);
       if(z&&z.adj){if(Number.isInteger(prev))z.adj[m.id]=prev;else delete z.adj[m.id];store.set("zm",z)}btyEnd(st,P,C)}}catch(e){}
     return r};zmGameEnd.bty=1}}catch(e){}
+/* 開發者 12/02 選單選「懸賞盤不算第一勝」：帳號第一次贏這位掌門的 +30（07z9-school 的 OSC.zmReward，oscClaim 的 zm:<id>）只在一般掌門盤給。
+   懸賞盤（zmCur 帶 bty）回 0、也不寫 claim，之後在一般掌門盤贏照樣拿得到；懸賞自己的修為另外由 btyEnd 給 */
+try{if(typeof OSC!=="undefined"&&typeof OSC.zmReward==="function"&&!OSC.zmReward.bty){const w0=OSC.zmReward;OSC.zmReward=function(claim,m){try{const C=store.get("zmCur",null);if(C&&C.bty&&m&&C.id===m.id)return 0}catch(e){}return w0.apply(this,arguments)};OSC.zmReward.bty=1}}catch(e){}
 /* 再下一盤：上一盤是今天的懸賞就照樣讓子；換了日子（或懸賞不在了）就照一般掌門盤 */
 try{if(typeof zmAgainArgs==="function"&&!zmAgainArgs.bty){const a0=zmAgainArgs;zmAgainArgs=function(j,dx){let C=null;try{C=store.get("zmCur",null)}catch(e){}const r=a0.apply(this,arguments);
     try{const b=r&&C&&C.bty?btyParse(C.bty):null,m=b?OSC.mst(j):null;if(b&&m&&C.id===m.id&&b.sid===m.sid&&b.day===btyDay()){const B=btyToday(b.day).find(x=>x.sid===b.sid&&x.kind===b.kind),fen=B&&btyFen(btyLoser(B,m),B.pc);
