@@ -1,0 +1,59 @@
+{
+ "schema": "xq-android-variant/1",
+ "name": "mini-26120301",
+ "nameNote": "資料夾名暫定；建包當天由 Windows Claude 1 定，改名時 name 跟著改",
+ "derivedFrom": "mini-26112601",
+ "kind": "封測小包（約 100 MB）",
+ "versionName": "待定（建包當天由 Windows Claude 1 定）",
+ "versionCode": "待定（建包當天由 Windows Claude 1 定）",
+ "siteVersion": "待定（建包當天由 Windows Claude 1 定）",
+ "webCommit": "待定（建包當天由 Windows Claude 1 定）",
+ "base": "source/xiangqi-android",
+ "androidNativeFixes": [
+  "retire-pwa-cache-recheck",
+  "no-cold-start-webview-prompt",
+  "local-3d-board-controls-docked",
+  "home-assets-bundled",
+  "cdn-fallback-cache",
+  "closed-test-mini",
+  "cdn-fallback-split-parts",
+  "purge-sw-registrations-before-webview",
+  "retire-old-app-cache-without-migration-page",
+  "android-back-to-web-history",
+  "live-lists-from-site"
+ ],
+ "native": {
+  "android/app/build.gradle": "23f05d0573ed09817991130afcd87ea3af0b3d39087ac7658a170e732186b801",
+  "android/app/src/main/assets/capacitor.config.json": "d13eedae7e03645771f70893e739c3fba13b5cac95137ed8bab8c0786357e971",
+  "android/app/src/main/java/com/raysonchen/xiangqiqianqiu/MainActivity.java": "b4b5e0c862a46bdb823087d1fcfb060f5b84e04fe8ba159b08116792b0bdf010",
+  "android/app/src/main/java/com/raysonchen/xiangqiqianqiu/XQCdnFallback.java": "e81d1ac2fe77f5dcc95fa2633faf5ae8af846f4edaf6463d4303f92c664fc4df",
+  "android/app/src/main/java/com/raysonchen/xiangqiqianqiu/XQWebViewClient.java": "6b88b5d8e624f049f9ae061e136df4fd0f9e320e3978122d6bd9002a4165dd7b",
+  "android/settings.gradle": "d21530a3cc825c432fb616556ab36a226c4e8ffbc839a5c0f7d3f164e54454fa"
+ },
+ "sameAsBase": 60,
+ "notInThisBuild": [
+  "android/xq_art/build.gradle",
+  "android/xq_bgm/build.gradle",
+  "android/xq_games/build.gradle",
+  "android/xq_models/build.gradle"
+ ],
+ "missing": {},
+ "webRemove": [
+  "data/docs/evidence",
+  "data/docs/evidence.md"
+ ],
+ "webRemoveNote": "封測小包：公開證據頁不放進安裝包。data/docs/evidence 資料夾之外，也拿掉 data/docs/evidence.md（驗證紀錄 634 KB；aab-diff 規定證據頁、驗證紀錄不能進安裝包，任何放行參數都不放過；W91 週四變體要加的就是這個檔）；scripts/build-variant.js 照這個欄位拿掉",
+ "web": {
+  "index.html.patch": {
+   "sha256": "32263efce015368e5ff36a2a6253f7eb5bd28c8c5dd6c5ff484e462bb33cda14",
+   "appliesTo": "61d7fc0c7c38b1cf478ed925e76a6366ca23a0bf:index.html",
+   "hunks": 6,
+   "note": "沿用 mini-26112601 的補丁（逐位元相同）；appliesTo 是舊 webCommit，建包當天要照新的 webCommit 重新核對（build-variant.js 會先 git apply --check，套不上就照新 index.html 重做並更新 sha256、appliesTo、hunks）"
+  },
+  "swFrom": "source/xiangqi-android/scripts/native-sw.js（make-www.js 產生）",
+  "xq-native-migration.html": "174ac94c307c58005e524acea5aa4e2232da825a3488149f3dad57b2340a1ed9"
+ },
+ "aab": {
+  "note": "還沒建包（W293，2026-12-02 開的變體）。原生差異跟 mini-26112601 只差 XQCdnFallback.java：LIVE 名單（XQOfflineAssets.LIVE）改在 inPackage 之前判斷、向正式網站 SITE 抓，抓不到用快取，再沒有交給安裝包那份。versionName、versionCode、siteVersion、webCommit 建包當天填"
+ }
+}
