@@ -34,7 +34,16 @@ function jhFgWalk(seq){const C=window.XQCore;let b=C.parseFen(C.START.split(" ")
 /* 11/24 Pikafish 盤整 P2：初級 42 條主線只有 10 種前 6 步（17 條一模一樣），一輪 3 題常重複——先照「前 n 步」去重，同一輪也不出一樣的（avoid） */
 function jhFgPool(lines,n,avoid){const seen=new Set(),pool=[];for(const l of lines){if(l.length<n)continue;const k=l.slice(0,n).join(" ");if(!seen.has(k)){seen.add(k);pool.push(l)}}
   const rest=avoid&&avoid.size?pool.filter(l=>!avoid.has(l.slice(0,n).join(" "))):pool;return rest.length?rest:pool}
-function jhFgMake(lines,L,seed,avoid){const C=window.XQCore,pool=jhFgPool(lines,L.n,avoid);if(!pool.length)return null;
+/* W86b：前 n 步不同還不夠——初級 10 種前 6 步的前 4 步只有 2 種（左右對稱各 5 種），三題常只差第 5、6 步、要玩家排的黑方三步還一模一樣。
+   同一輪已出的題（used：整題的步序）之後，從候選裡再挑「要玩家排的那幾步」跟「前 n−1 步」都沒出過的，而且不讓三題的前 4 步全部一樣；
+   湊不到就依序放寬：先只要求「要玩家排的那幾步」沒出過、再只要求「前 n−1 步」沒出過，都湊不到才照舊 */
+function jhFgFar(pool,L,used){if(!used||!used.size)return pool;
+  const U=[...used].map(k=>k.split(" ")),kA=m=>m.filter((u,i)=>i<L.n&&(L.both||i%2===1)).join(" "),kP=m=>m.slice(0,L.n-1).join(" "),k4=m=>m.slice(0,4).join(" ");
+  const A=new Set(U.map(kA)),P=new Set(U.map(kP)),H=new Set(U.map(k4)),one=U.length>1&&H.size===1;
+  const a=l=>!A.has(kA(l)),p=l=>!P.has(kP(l)),h=l=>!one||!H.has(k4(l));
+  for(const f of[l=>a(l)&&p(l)&&h(l),l=>a(l)&&h(l),l=>p(l)&&h(l),l=>h(l)]){const o=pool.filter(f);if(o.length)return o}
+  return pool}
+function jhFgMake(lines,L,seed,avoid){const C=window.XQCore,pool=jhFgFar(jhFgPool(lines,L.n,avoid),L,avoid);if(!pool.length)return null;
   const line=pool[jhFgIdx(jhFgHash("fg:"+seed),pool.length)],seq=line.slice(0,L.n),{nt}=jhFgWalk(seq);
   const slots=seq.map((u,i)=>L.both||i%2===1?i:-1).filter(i=>i>=0);
   let cards=slots.map(i=>({u:seq[i],nt:nt[i],side:i%2?"b":"r"}));
