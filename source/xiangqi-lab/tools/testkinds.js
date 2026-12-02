@@ -374,6 +374,7 @@ const CLASSIFIED = new Set([
   "test-w330-slip-en-1203.js",   /* 12/03 W330 英文介面「我的開局」：中局著法紙籤（SVG 在翻譯跳過名單裡）照語言出字、04-stats 沒評過等的兩句字典補上；實跑 kj2SlipSVG 中英、i18nText 翻原句、改壞驗證（行為 5） */
   "test-w298-mnt-avoid-1203.js",   /* 12/3 W298 iPad 橫向關鍵步講解卡被小帥蓋：07z9o mntCard 建卡標 data-bot-avoid（vm 跑真 mntCard）、bot3d KO_T 認這個屬性〔原始碼〕、改壞驗證 1 種 */
   "test-w32-src-tag-1130.js",   /* 11/30 W32（GPL）App 內原始碼與授權連結指向這一版的 tag：05-settings aboutRef（正式版號→web-<版號>，其他→main）、05／07x4 不寫死 main；vm 跑真函式＋改壞驗證 */
+  "test-w320-last-game-1203.js",   /* 12/03 W320 首頁一鍵「📊 看上一盤」賽後報告（AppConsoleLab 封測報告 PDCA）：下過電腦才出現、開最新那盤（openReport＋#/db/play/<編號>）、沒下過或讀取失敗不出現、英文介面；vm 跑真函式＋改壞驗證 */
   "test-w33-native-nodev-1128.js",   /* 11/28 W33（App Store 2.3.1）：原生 App 打不開開發者模式——存檔寫成 devMode 也一樣（vm 實跑 DEVMODE／DEVUNLOCK／DEVTOOLS，網頁版對照組）；設定頁開關只在網頁離線版、#/fbadmin 原生回首頁、devMode 只在登入回呼設 true */
   "test-w51-qqev-words-1128.js",   /* 11/28 W51 攔路棋客「押」改「借」：畫面字串沒有押賭、內建字典有英文、句型實跑、改壞驗證 */
   "test-w54-widget-privacy-1129.js",   /* 11/29 W54 小工具（XQTodayWidget）自己的隱私清單：不追蹤、不收資料、用到的 Required Reason API 都有申報；add-widget-target.rb 複製並放進小工具 target 的資源；改壞驗證 */

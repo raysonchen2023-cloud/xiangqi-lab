@@ -6,6 +6,14 @@ function standaloneOnlineWarn(v){if(OFF||!(matchMedia("(display-mode: standalone
   const c=document.createElement("div");c.className="card";c.style.cssText="margin:12px;border-color:var(--warn)";
   c.innerHTML=`<b>⚠ 這個主畫面圖示會失效</b><p class="muted" style="margin:6px 0">它記住的是電腦這次的臨時網址，電腦程式一重開就連不上。請改裝「象棋千秋」正式版：按下面按鈕，在 Safari 打開後選「加入主畫面」，再把這個舊圖示刪掉。正式版會自己找到電腦的新網址。</p><button class="btn" id="gh">打開正式版（已帶好連線設定）</button>`;
   v.prepend(c);c.querySelector("#gh").onclick=async()=>{let u=APP_HOME;try{const r=await api("/remote");u=(r.urls||[]).find(x=>x.includes("#connect="))||u}catch(e){}location.href=u}}
+/* W320（AppConsoleLab 封測報告 PDCA，開發者 12/03 選做）：首頁一鍵「看上一盤」的賽後報告。
+   只有這支手機對電腦下完過才出現；讀人機對局最新那一盤（local.js 存檔往清單尾端加、讀出來反過來排，items[0] 就是最後下完的），
+   照 08b-cpugame.js review() 的做法記 openReport 再開那一盤，棋譜頁會自動打開賽後報告。 */
+function hmLastFill(v){if(typeof api!=="function")return;
+  api("/db/items?c=play").then(d=>{const it=d&&d.items&&d.items[0],box=v.querySelector("#hLast");if(!it||!it.id||!box||!v.isConnected)return;
+    const en=typeof i18nLang==="function"&&i18nLang()==="en",opp=it.red==="你"?it.black:it.black==="你"?it.red:(it.black||it.red||"");
+    box.innerHTML=`<button class="card row" id="hLastGo" style="display:flex;align-items:center;width:100%;margin:8px 0 0;padding:10px 12px;gap:10px;font:inherit;color:inherit;text-align:left;min-height:44px"><span style="font-size:22px" aria-hidden="true">📊</span><span style="flex:1;min-width:0"><b>${en?"Report on your last game":"看上一盤的賽後報告"}</b><small class="muted" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc([opp?(en?"vs ":"對 ")+opp:"",it.result||""].filter(Boolean).join("・"))}</small></span><b class="go" aria-hidden="true">›</b></button>`;
+    box.querySelector("#hLastGo").onclick=()=>{if(typeof vibrate==="function")vibrate(5);store.set("openReport","play/"+it.id);location.hash="#/db/play/"+encodeURIComponent(it.id)}}).catch(()=>{})}
 function Home(v,hub){   /* hub：沒有＝首頁三張大卡；"battle"＝對戰頁；"learn"＝學習頁（開發者看 Gemini UI／UX 審閱後決定） */
   const RI=DEVREMOTE()?XQ.remoteInfo():null;  // 這支手機連過主人的電腦嗎
   const standalone=isStandalone();   /* 11/16：原生 App（UA 有 XQQianqiuApp）也算已安裝，不顯示加到主畫面卡，同 07z-homemap */
@@ -21,7 +29,7 @@ function Home(v,hub){   /* hub：沒有＝首頁三張大卡；"battle"＝對戰
       <button class="tile hubc hb" data-go="#/cpu"><span class="hi">♟</span><span class="tx"><span class="t">直接下棋</span><span class="s" id="hCpu">挑戰電腦・接著下未完的一盤</span></span><b class="go">下棋 ›</b></button>
       <button class="tile hubc hl" data-go="#/hub/learn"><span class="hi">📚</span><span class="tx"><span class="t">學棋解題</span><span class="s">新手訓練・錯棋重練・每日殘局</span></span><b class="go">練習 ›</b></button>
       <button class="tile hubc hl" data-go="#/db"><span class="hi">📜</span><span class="tx"><span class="t">古譜研究</span><span class="s">古譜・大師名局・我的對局與複盤</span></span><b class="go">研究 ›</b></button>
-    </div><div class="hero strips">${T("k2","#/hub/battle","👥","與人對弈","hNet","線上棋友・同桌對弈・每週比賽")}</div>`:""}
+    </div><div class="hero strips">${T("k2","#/hub/battle","👥","與人對弈","hNet","線上棋友・同桌對弈・每週比賽")}</div><div id="hLast"></div>`:""}
     ${!hub&&!store.get("campSeen",false)&&!Object.keys(store.get("record",{})).length?`<button class="card instc" data-go="#/camp"><span class="ii">🔰</span><span class="tx"><b>第一次下象棋？</b><small>${CAMP.length} 堂小課・一課一步</small></span><b class="go">›</b></button>`:""}
     ${!hub&&OFF?`<details class="card home-explore"><summary style="cursor:pointer;font-weight:700;min-height:44px;align-content:center">故事與探索（選看）</summary><p class="muted">想換個心情時再出發；下棋與研究不需要先完成故事。</p>${typeof homePathHTML==="function"?homePathHTML():typeof homeRecHTML==="function"?homeRecHTML():typeof shipHomeHTML==="function"?shipHomeHTML():`<button class="tile strip" data-go="#/adventure"><span class="tx"><span class="t">雲河星槎</span><span class="s">故事、戰役與角色探索</span></span><b class="go">›</b></button>`}</details>`:""}
    ${!hub&&OFF&&typeof canjuCardHTML==="function"&&typeof homePathHTML!=="function"?canjuCardHTML():""}
@@ -57,6 +65,7 @@ ${OFF?(()=>{const n=Object.keys(arenaStamps()).length,t=arenaTitle();return`<but
     const hc=v.querySelector("#hConn");if(hc)hc.onclick=connectSheet}
   const hi=v.querySelector("#hInst");if(hi)hi.onclick=()=>installGuide(true);{const h2=v.querySelector("#hInst2");if(h2)h2.onclick=()=>{vibrate(5);installGuide(true)}}
   v.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{vibrate(5);location.hash=b.dataset.go});
+  try{if(!hub)hmLastFill(v)}catch(e){}   /* W320：下過電腦才出「📊 看上一盤」 */
   try{if(!hub&&OFF)canjuCardBind(v)}catch(e){}   /* 一盞茶殘局：首頁「今日茶單」小卡更新文字 */
   try{if(!hub&&OFF){if(typeof homePathBind==="function")homePathBind(v);else if(typeof homeRecBind==="function")homeRecBind(v)}}catch(e){}   /* Gemini 評估 11/8：🛤 首頁路線圖（07l-homepath.js），取代 ⭐ 今日推薦、星槎大卡、今日茶單小卡；沒有那個檔就照舊 */
   {const hl=v.querySelector("#hLegend");if(hl){const t=hl.closest(".tile");if(t)t.onclick=()=>{vibrate(5);location.hash="#/adventure"}}}
