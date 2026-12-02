@@ -1006,7 +1006,7 @@ test("W267 C：點開頭資料夾的 .swift、ios/ 兩層的別的專案／工�
   /* [檔, 內容, ✘ 那行要有的名字] */
   const PKGV = "Package" + "@" + "swift-6.0.swift";   /* 拆開寫：整串長得像信箱，私密掃描會擋 */
   const S = {
-    dot: ["ios/App/CapApp-SPM/Sources/.build/a.swift", "// x\n", "CapApp-SPM/Sources/.build/a.swift"],
+    dot: ["ios/App/CapApp-SPM/Sources/.swiftpm/a.swift", "// x\n", "CapApp-SPM/Sources/.swiftpm/a.swift"],   /* W246／W114：原本放 .build/，但 .build 也歸 W246「略過的資料夾不准有 Swift」管，改壞「點開頭」照樣被 W246 抓到；.hidden/ 這類又會被 W113 CapApp-SPM 只准兩份程式檔抓到。.swiftpm/ 是 W113 跳過、W246 不管的點開頭資料夾，只有這一條管得到 */   /* W246／W114：原本放 .build/，但 .build 也是 W246「略過的資料夾不准有 Swift」管的，改壞「點開頭」那條時照樣被 W246 抓到；換成 W246 不管的點開頭資料夾，才真的只測這一條 */
     proj: ["ios/App.xcodeproj/project.pbxproj", "// x\n", "ios/App.xcodeproj"], projMirrors: ["ios/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/mirrors.json", "{}\n", "ios/App.xcodeproj"],
     projB: ["ios/App/B.xcodeproj/project.pbxproj", "// x\n", "ios/App/B.xcodeproj"], projCase: ["ios/app2.XCODEPROJ/project.pbxproj", "// x\n", "ios/app2.XCODEPROJ"],
     ws: ["ios/App/App.xcworkspace/contents.xcworkspacedata", "<Workspace/>\n", "ios/App/App.xcworkspace"], spm: ["ios/.swiftpm/configuration/mirrors.json", "{}\n", "ios/.swiftpm"], spmApp: ["ios/App/.swiftpm/configuration/mirrors.json", "{}\n", "ios/App/.swiftpm"],
