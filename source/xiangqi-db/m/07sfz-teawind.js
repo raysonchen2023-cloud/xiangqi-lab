@@ -75,7 +75,7 @@ function twNoteText(T){return twL(`🌬 今日聽風：${twSchNm(T.s)}・得到�
 function twCardNote(T){if(typeof document==="undefined"||!document)return;const c=document.querySelector(".cj-card");if(!c||c.querySelector(".tw-note"))return;twCss();
   const p=document.createElement("p");p.className="tw-note";p.setAttribute("role","status");p.textContent=twNoteText(T);const row=c.querySelector(".cj-row");if(row)c.insertBefore(p,row);else c.append(p)}
 function twAfterSolve(){const T=twGrant();if(!T)return null;try{toast(twL(`🌬 今日聽風・${twSchNm(T.s)}：借勢帖到手！`,`🌬 Today's wind · ${twSchNm(T.s)}: Borrowed Wind pass received!`))}catch(e){}
-  for(const ms of[900,2600])try{setTimeout(()=>{try{twCardNote(T)}catch(e){}},ms)}catch(e){}return T}
+  for(const ms of[900,2600])try{setTimeout(()=>{try{twCardNote(T)}catch(e){}try{if(typeof document!=="undefined"&&document&&document.querySelector(".cj-wrap"))twDeco(document)}catch(e){}},ms)}catch(e){}return T}
 try{if(typeof addXP==="function"&&!addXP.tw){const x0=addXP;addXP=function(n,why,key){const r=x0.apply(this,arguments);try{if(/^cj:/.test(String(key||"")))setTimeout(()=>{try{twAfterSolve()}catch(e){}},0)}catch(e){}return r};addXP.tw=1}}catch(e){}
 
 /* ---------- 茶單頁：一壺那一格標「今日聽風」、多一張借勢帖小卡 ---------- */
