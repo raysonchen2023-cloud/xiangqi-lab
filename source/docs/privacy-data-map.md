@@ -130,8 +130,8 @@ App 裡放的是公開的低權限帳號，訊息沒有端對端加密；連線�
 | 9 | 隱私清單「概略位置」 | 宣告 | 玩家手選城市、預設不顯示；不用 GPS、IP（1-1） | 維持宣告（D1，11/29 開發者決定） |
 | 10 | 隱私清單 檔頭註解 | 依據寫 `xiangqi-db/story/上架_隱私資料盤點.md`、`site/data/docs/privacy.md`（11-12 核對版）、`xiangqi-ios/appstore/app-privacy.md` | 前兩個路徑在公開倉庫不存在；第三個只在開發者電腦 | ✔ 改指向這份總表（兩份 xcprivacy 一起改，資料類型不動） |
 | 11 | 隱私清單 vs App Store 填答草稿 | 一致（10 類） | W34（#281，11/29 開發者選「照 W50，拿掉照片」）再補效能資料（PerformanceData，不連結）、其他聯絡資訊（OtherUserContactInfo），共 12 類 | App Store Connect「App 隱私權」要補這兩類（只有開發者能登入） |
-| 12 | `privacy.html` 不涵蓋 Android | 適用範圍只寫 App Store 的 App 和網頁版 | Android 封測版在 Google Play；Google Play 要的隱私權政策網址也要涵蓋 Android | → 建議另開工單（見第 4 節） |
-| 13 | `privacy.md` 在 Android 上顯示的是 App 版文字 | App 版段落寫「從 App Store 下載」「圖片、音樂都在安裝包裡」「Apple 的 Siri 與聽寫」「裝置設定 → 象棋千秋」 | `xqDocVar()`（`05-settings.js:157`）只分網頁版／原生版；Android 封測小包用到才從 CDN 下載，語音辨識是 Google | → 建議另開工單（要加 Android 標記、改 `xqDocVar`，屬程式改動） |
+| 12 | `privacy.html` 不涵蓋 Android | 適用範圍只寫 App Store 的 App 和網頁版 | Android 封測版在 Google Play；Google Play 要的隱私權政策網址也要涵蓋 Android | ✔ W240（12/2）：適用範圍加 Google Play 封閉測試的 Android App；下載和更新、裝置裡的素材、麥克風和相機權限、每日提醒／Game Center／小工具各補 Android 的寫法（依據：小包 `XQCdnFallback.java`、`AndroidManifest.xml`、`xiangqi-android/package.json`） |
+| 13 | `privacy.md` 在 Android 上顯示的是 App 版文字 | App 版段落寫「從 App Store 下載」「圖片、音樂都在安裝包裡」「Apple 的 Siri 與聽寫」「裝置設定 → 象棋千秋」 | `xqDocVar()`（`05-settings.js:157`）只分網頁版／原生版；Android 封測小包用到才從 CDN 下載，語音辨識是 Google | ✔ W241（12/2）：`xqDocVar` 加 `android-only`、`ios-only`，平台由 `xqDocPlat` 判斷（`Capacitor.getPlatform()` → `XQNative` → UA）；正本 privacy.md、family.md 的 iOS 段落改標 `ios-only`，交發布 PR 同步 |
 | 15 | `privacy.html`、`privacy.md` 兒童模式、家長關大廳 | 「打開 App 時也不連線上大廳伺服器」 | 開 App 不連是對的；W242 以前送出意見回饋、檢舉、刪除請求後會連上並保持到 App 關掉（1-1） | ✔ W242（#296）修好：送出時也不連；政策寫「送出時也不會連上」 |
 | 14 | 商店填報 | 倉庫裡沒有 App Store「App 隱私權」、Google Play「資料安全」的填報紀錄 | — | → 第 4 節列建議內容；草稿 `app-privacy.md` 只在開發者電腦 |
 
@@ -185,7 +185,7 @@ App 裡放的是公開的低權限帳號，訊息沒有端對端加密；連線�
 - 玩家可以要求刪除：是（App 內「申請刪除我在伺服器上的資料」、信箱）。
 - 收集的類型：個人資訊 → 名稱、電子郵件、電話（同 D2）；位置 → 大概位置（同 D1）；App 活動 → App 互動、其他使用者產生的內容（檢舉、快捷語）；App 資訊與效能 → 診斷；裝置或其他 ID；訊息 → 不勾（沒有自由文字聊天）；相片和影片 → 同 D3。
 - 選擇性：玩家登記、三種匿名統計、健康摘要在 App 版預設關，可填「使用者可以選擇是否提供」；線上大廳的名字、代號、棋步是功能必要。
-- 隱私權政策網址：`privacy.html` 目前沒寫 Android（不一致 #12），送 Play 正式版前要補。
+- 隱私權政策網址：`privacy.html` 12/2 起涵蓋 Android 封閉測試版（不一致 #12，W240）；轉成正式版、改成一整包離線版時，「下載和更新」那段要跟著改。
 
 ## 5. 這次改了什麼
 
