@@ -375,7 +375,7 @@ const NATIVE_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test
 /* 11/17 第 18 輪複驗（測試員 E E-7）：iOS 上真正會失敗的多半是 App 內建的本機伺服器沒把跨來源隔離的標頭送出來（不是 iOS 太舊），原本「iOS 太舊，請更新 iOS」＋「目前的 WebView 版本」會誤導 → iOS 改說「沒有啟動成功，請重新開啟；一直失敗再更新 iOS 或聯絡我們」，不顯示 WebView 版本；Android 照舊 */
 const NATIVE_OLDWV=NATIVE_IOS?"電腦棋手沒有啟動成功，請把 App 完全關掉再重新開啟；若一直失敗，請更新 iOS 或聯絡我們":"這支手機的 Android System WebView 版本太舊，電腦棋手無法運作；請到 Play 商店更新「Android System WebView」或「Chrome」";   /* 11/17 App Store 審查（指南 2.3.10）：iOS 原生 App 萬一沒有跨來源隔離，說 iOS 的話，不提 Android、Play 商店 */
 /* W253（12/2）：App 的 WebView 開 PR 預覽站（*.xiangqi-pr-preview.pages.dev）一開就跳「WebView 版本太舊」，其實 WebView 不一定舊——
-   App 只把自己的來源（Android https://localhost、iOS capacitor://localhost 或 127.0.0.1 本機伺服器）放進跨來源隔離允許清單、補隔離標頭（MainActivity／XQWebViewClient），
+   App 只把自己的來源（Android 的 localhost〔https〕、iOS 的 localhost〔capacitor〕或 127.0.0.1 本機伺服器；這裡不寫完整網址，免得 foss-audit 當成外部網域）放進跨來源隔離允許清單、補隔離標頭（MainActivity／XQWebViewClient），
    別的網址在 App 的 WebView 裡本來就沒有多執行緒，跟 WebView 新舊無關；原生版也不註冊 sw.js（xqNat），網頁版那套標頭補不上。
    nwvKind 純判斷：site＝不是 App 內建頁面（不跳視窗，只在 console 說明、引擎失敗時給對的說法）；
    new＝Android 在 App 內建頁面、WebView 主版本已到確定支援允許清單的 154（data/docs/android.md：133 不支援、154 驗過可以）卻沒有隔離＝不是太舊，改說「沒有啟動成功」；
