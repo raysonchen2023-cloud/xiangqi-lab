@@ -633,7 +633,8 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "題庫要先下載才能玩（連上網路再打開一次）。":"The puzzles must be downloaded first (connect to the internet and open this again).","現在解":"Solve now","卡住了嗎？我把第一步要動的那顆子框起來了，想想它能走到哪裡！":"Stuck? I've framed the piece that moves first. Think about where it can go!",
   "珍品藏局":"Treasure puzzles","古法殘局":"Classical endgames","找不到這件珍品的藏局（資料可能更新了）。":"Can't find this treasure's puzzle (the data may have been updated).","還沒找到這件珍品，撿到了才能解它藏著的殘局。":"You haven't found this treasure yet; pick it up to unlock its hidden endgame.",
   "回去":"Go back","回珍品冊":"Back to the treasure album","回今日茶單":"Back to today's menu","找不到這一題（題庫可能更新了）。":"Can't find this puzzle (the puzzle set may have been updated).","免費":"free","已全部提示":"All hints given",
-  "看答案":"Show answer","🔒 隱私・家長":"🔒 Privacy","隱私・家長":"Privacy","看示範":"See demo","👀 看示範":"👀 See demo","跳過一壺":"Skip the pot","這一步已經全部提示了":"All hints for this move have been given","提示棋還不能用":"Hint tokens can't be used yet","藍框這顆子就是關鍵（再一顆提示棋會指出落點）":"The piece in the blue frame is the key (another hint token shows the destination)",
+  "看答案":"Show answer","🔒 隱私・家長":"🔒 Privacy","隱私・家長":"Privacy","看示範":"See demo","👀 看示範":"👀 See demo","跳過一壺":"Skip the pot","這一步已經全部提示了":"All hints for this move have been given","提示棋還不能用":"Hint tokens can't be used yet",
+  /* W178 一盞茶／每日同題「🔭 試走 3 步」 */"試走還不能用":"Trial moves aren't available yet","試走":"Try it","自由走一步，看 Pikafish 怎麼應":"Make any move and see how Pikafish answers","結束試走、回到題目":"End trial, back to the puzzle","回到題目":"Back to the puzzle","將死！試走結束":"Checkmate! Trial over","困斃！試走結束":"Stalemate! Trial over","Pikafish 在想…":"Pikafish is thinking…","Pikafish 這次算不出來（要連上網路或等引擎載好）":"Pikafish couldn't answer this time (go online or wait for the engine to load)","被將死了，試走結束":"You were checkmated — trial over","被困斃了，試走結束":"You were stalemated — trial over","藍框這顆子就是關鍵（再一顆提示棋會指出落點）":"The piece in the blue frame is the key (another hint token shows the destination)",
   "藍框：要動的子和要去的位置":"Blue frame: the piece to move and where it goes","藍框這顆子就是這一步要動的":"The piece in the blue frame is the one to move","守住了！按「下一步」看後續":"Held! Tap \"Next\" to see what follows","對了！按「下一步」看後續":"Correct! Tap \"Next\" to see what follows",
   "守住了":"Held","對了":"Correct","困斃！對方一步都動不了":"Stalemate! The opponent can't move at all","好棋":"Good move","這步也能贏":"This move also wins","就是古譜原來那一手":"exactly the move from the old manual","對方的反駁":"Opponent's refutation",
   "直接看局面":"look at the position directly","退回重想":"Go back and rethink","收回了，這一步不算走錯":"Taken back; this move doesn't count as a mistake","自動播完":"Autoplay to end","看答案這題就沒有修為和心得，珍品也不會打上「已解」，確定？":"Viewing the answer means no XP or insight for this puzzle, and the treasure won't be marked \"Solved\". Continue?",
@@ -996,6 +997,13 @@ const I18N_XSD_PC={帥:"General",將:"General",仕:"Advisor",士:"Advisor",相:"
 const i18nXsdPc=(c,p)=>(c?(c==="紅"?"Red ":"Black "):"")+(I18N_XSD_PC[p]||p);
 const I18N_PAT=[
   [/^(\d{4}) 年代$/,m=>m[1]+"s"],   /* W260 棋譜庫年代晶片：1960 年代 → 1960s */
+  /* W178 一盞茶／每日同題「🔭 試走 3 步」 */
+  [/^試走 (\d+) 步（−(\d+) 修為・剩 (\d+) 次）$/,m=>"Try "+m[1]+" moves (−"+m[2]+" XP, "+m[3]+" left)"],
+  [/^這一題的試走用完了（每題 (\d+) 次）$/,m=>"No trials left for this puzzle ("+m[1]+" per puzzle)"],
+  [/^這一級的修為不到 (\d+)，還不能試走（不會扣到掉級）$/,m=>"Less than "+m[1]+" XP left in this level, so you can't try yet (it never drops your level)"],
+  [/^試走 (\d+) 步：扣 (\d+) 修為（這一題還能試 (\d+) 次）。從現在的局面自由走 \1 步，看 Pikafish 怎麼應，不算進解題；用過這一題就算用了提示、不算完美。確定？$/,m=>"Try "+m[1]+" moves: costs "+m[2]+" XP ("+m[3]+" trials left for this puzzle). Play any "+m[1]+" moves from here and see how Pikafish answers; it doesn't count toward solving, but this puzzle will count as hinted and can't be perfect. Continue?"],
+  [/^🔭 試走：(紅方|黑方)走・第 (\d+)／(\d+) 步（不算進解題）$/,m=>"🔭 Trial: "+(m[1]==="紅方"?"Red":"Black")+" to move · move "+m[2]+"/"+m[3]+" (doesn't count)"],
+  [/^🔭 試走結束（走了 (\d+) 步）$/,m=>"🔭 Trial over ("+m[1]+" moves)"],
   [/^題目來自《適情雅趣》《橘中秘》、清代殘局譜與特級大師實戰，每題都由 Pikafish 深算驗證過。目前題庫 (\d+) 題（古譜 (\d+) 題、大師實戰 (\d+) 題；殺棋題 (\d+) 題要將死、(\d+) 題要困斃），你解過 (\d+) 題（看答案的不算）。$/,m=>"Puzzles come from Shiqing Yaqu, Juzhong Mi, Qing-dynasty endgame manuals and grandmaster games, each deeply verified by Pikafish. The set has "+m[1]+" puzzles ("+m[2]+" from old manuals, "+m[3]+" from grandmaster games; among the mating puzzles, "+m[4]+" end in checkmate and "+m[5]+" in stalemate). You have solved "+m[6]+" (viewing the answer doesn't count)."],   /* W206：一盞茶茶單頁「怎麼玩」的題數句 */
   [/^借走 (.+)——(.+)就還；7 天後寄回驛站$/,(m,T)=>{const a=T(m[1]),b=T(m[2]);return a==null||b==null?null:"Borrows "+a+" — "+b+"; sent back to the inn in 7 days"}],   /* W51：攔路棋客輸了借走的東西 */
   [/^(.+?)借走了(.+)$/,(m,T)=>{const a=T(m[1]),b=T(m[2].trim());return a==null||b==null?null:a+" has borrowed "+b}],   /* W51：珍品冊「誰借走了什麼」 */
