@@ -349,6 +349,7 @@ const CLASSIFIED = new Set([
   "test-w266-op-bgm-handoff-1130.js",   /* 11/30 W266 開頭（序章）導入對局時背景音樂斷續：開場配樂淡出期間一般配樂不起播（OP.fade）、序章落地淡完只切一次歌（opStop 第二參數） */
   "test-w27-siege-jname-1130.js",   /* 11/30 W27 星門圍城未下完提示的棋局名稱：jName 認得 bh:gs */
   "test-w275-sizes-order-1201.js",   /* 12/1 W275 fill-sizes.js 欄位順序：all 在最後，跟 check-build.js 的忽略規則對得上 */
+  "test-w276-odds-s7-1202.js",   /* 12/2 W276 讓子 s 檔第 7 種起始盤給順昌：資料 bk m／s 兩種都千秋 ≥16、聽書 ≥10，順昌的盤不跟別場重複且合法，其他 23 場的盤一個不變；真 battles2.json 跑 battleOddsCfg＋改壞驗證〔混合〕4 項 */
   "test-w277-giant-anim-cut-1202.js",   /* 12/2 W277 黑洞巨盤走完立刻重開，上一盤動畫把重用的角色放回舊格：park3d animCut；vm 跑真的 animCut 與換盤判斷、改壞驗證 */
   "test-w280-quiz-ranks-1202.js",   /* 12/2 W280 13 吋 iPad 直向題名榜級名被裁掉：07y9 級名另放一層 ex2-rk，被裁多少往下移多少；vm 跑真 ex2BoardSVG、照 CSS 實算、改壞驗證 */
   "test-w281-scene-portrait-1202.js",   /* 12/2 W281 棋力測驗角色起點離開「回學室」標籤；W282 窄而很高的視窗直式場景圖補滿高度，iPhone 尺寸釘住 */
