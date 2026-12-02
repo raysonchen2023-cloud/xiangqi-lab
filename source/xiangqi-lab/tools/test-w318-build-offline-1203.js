@@ -96,6 +96,48 @@ test("④ 變體蓋掉 Gradle 離線開關要擋：共用建置鏈兩檔都有�
   assert.match(BV.slice(j - 40, j + 400), /if \(O\.offlineStage\) for \(const g of offlineGradleMissing\(path\.join\(AND, "android"\)\)\) die\(/, "只有離線整包才擋、缺了就停");
 });
 
+/* ⑤ 離線整包變體 offline-26120302（資料夾名暫定）：開發者電腦／公開倉庫的 source/ 底下，或 run-tests 暫存配置裡掛在 xiangqi-lab/site（＝倉庫根目錄）底下；都沒有就失敗（不略過） */
+const OFF = "offline-26120302", MINI = "mini-26120301", LAB = path.join(__dirname, "..");
+const VARS = [path.join(AND, "..", "..", "xiangqi-android-variants"), path.join(LAB, "site", "source", "xiangqi-android-variants")].find((d) => fs.existsSync(path.join(d, OFF)));
+const BASE_A = [path.join(AND, "..", "android"), path.join(LAB, "site", "source", "xiangqi-android", "android")].find((d) => fs.existsSync(path.join(d, "settings.gradle")));
+const sha256 = (f) => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+/* 照 build-variant.js 的順序：先放共用建置鏈的兩個 Gradle 檔，再用變體 android/ 底下有的檔蓋上去 */
+const applyVariant = (T, v) => {
+  for (const g of ["settings.gradle", "app/build.gradle"]) { fs.mkdirSync(path.dirname(path.join(T, g)), { recursive: true }); fs.copyFileSync(path.join(BASE_A, g), path.join(T, g)) }
+  fs.cpSync(path.join(VARS, v, "android"), T, { recursive: true });
+  return T;
+};
+
+test("⑤ 離線變體：原生差異跟 mini-26120301 逐位元相同、不放兩個 Gradle 檔、manifest 雜湊對得上、證據頁照樣拿掉", () => {
+  assert.ok(VARS, "找得到 " + OFF + " 變體"); assert.ok(BASE_A, "找得到共用建置鏈 android/");
+  const VM = JSON.parse(fs.readFileSync(path.join(VARS, OFF, "VARIANT-MANIFEST.json"), "utf8"));
+  const V0 = JSON.parse(fs.readFileSync(path.join(VARS, MINI, "VARIANT-MANIFEST.json"), "utf8"));
+  assert.equal(VM.name, OFF); assert.equal(VM.derivedFrom, MINI);
+  for (const g of ["android/settings.gradle", "android/app/build.gradle"]) {
+    assert.ok(!fs.existsSync(path.join(VARS, OFF, g)), g + " 不能放（會蓋掉離線開關）");
+    assert.ok(!(g in VM.native), "manifest 也不列 " + g);
+  }
+  assert.deepEqual(Object.keys(VM.native).sort(), Object.keys(V0.native).filter((k) => !/\.gradle$/.test(k)).sort(), "原生檔＝mini-26120301 去掉兩個 Gradle 檔");
+  for (const [k, h] of Object.entries(VM.native)) {
+    assert.equal(sha256(path.join(VARS, OFF, k)), h, "manifest 雜湊對得上：" + k);
+    assert.equal(h, sha256(path.join(VARS, MINI, k)), "跟 mini-26120301 逐位元相同：" + k);
+  }
+  for (const f of ["index.html.patch", "xq-native-migration.html"]) assert.equal(sha256(path.join(VARS, OFF, "web-overlay", f)), sha256(path.join(VARS, MINI, "web-overlay", f)), "web-overlay 跟 mini-26120301 相同：" + f);
+  assert.deepEqual(VM.notInThisBuild, [], "四個素材包這次都要掛上");
+  assert.ok(VM.webRemove.includes("data/docs/evidence") && VM.webRemove.includes("data/docs/evidence.md"), "證據頁、驗證紀錄照樣不放進安裝包");
+  assert.match(VM.build.command, /--variant offline-26120302 .*--offline-stage /, "建包指令要帶 --offline-stage");
+});
+
+test("⑤ 套完變體後的 Gradle：離線變體兩檔都有 xqOffline；換成 mini-26120301 兩檔都缺（build-variant.js 會停）", () => {
+  assert.ok(VARS && BASE_A);
+  const { offlineGradleMissing } = require(path.join(AND, "build-variant.js"));
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), "w318v-"));
+  try {
+    assert.deepEqual(offlineGradleMissing(applyVariant(path.join(T, "off"), OFF)), [], OFF + " 套完兩檔都有離線開關");
+    assert.deepEqual(offlineGradleMissing(applyVariant(path.join(T, "mini"), MINI)), ["settings.gradle", "app/build.gradle"], MINI + " 套完兩檔都缺");
+  } finally { fs.rmSync(T, { recursive: true, force: true }) }
+});
+
 test("改壞驗證：gradleArgs 拿掉離線參數會被①抓到", () => {
   const src = BV.slice(BV.indexOf("function gradleArgs("), BV.indexOf("\n}", BV.indexOf("function gradleArgs(")) + 2);
   const bad = src.replace('.concat(O.offlineStage ? ["-PxqOffline=true"] : [])', "");
