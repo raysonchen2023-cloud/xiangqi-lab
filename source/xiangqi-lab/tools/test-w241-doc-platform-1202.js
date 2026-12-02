@@ -56,7 +56,7 @@ test("直接傳平台字串也照同一套：false／\"android\"／\"ios\"", () 
   assert.deepEqual(seen(K.xqDocVar(DOC, "android")), ["app-only", "android-only"]);
   assert.deepEqual(seen(K.xqDocVar(DOC, "ios")), ["app-only", "ios-only"]);
 });
-test("平台判斷照既有寫法：Capacitor.getPlatform() 優先，再看 XQNative，最後看 UA；認不出來時兩種平台段落都不顯示", () => {
+test("平台判斷照既有寫法：Capacitor.getPlatform() 優先，再看 XQNative，最後看 UA（有 Android 是 Android，其他當 iOS）", () => {
   const P = (window, ua) => kit({ window, ua }).xqDocPlat();
   /* Capacitor 說的算（就算 UA 對不上） */
   assert.equal(P({ Capacitor: { getPlatform: () => "android" } }, UA_IOS), "android");
@@ -66,10 +66,15 @@ test("平台判斷照既有寫法：Capacitor.getPlatform() 優先，再看 XQNa
   assert.equal(P({ Capacitor: { getPlatform: () => { throw new Error("x") } }, XQNative: { platform: "ios" } }, "x"), "ios");
   /* 都沒有 → UA */
   assert.equal(P({}, UA_AND), "android"); assert.equal(P({}, UA_IOS), "ios"); assert.equal(P({}, UA_IPAD), "ios");
-  assert.equal(P({}, "XQQianqiuApp/1"), "");
-  /* 認不出平台的原生：app-only 照顯示，android-only、ios-only 都不顯示、web-only 也不顯示 */
+  assert.equal(P({}, "XQQianqiuApp/1"), "ios");
+  /* Capacitor 丟錯、沒有 XQNative，UA 有 Android：照 UA */
+  assert.equal(P({ Capacitor: { getPlatform: () => { throw new Error("x") } } }, UA_AND), "android");
+  /* 認不出平台的原生（UA 沒有 Android）：當 iOS，跟改版前原生版看到的一樣 */
   const K = kit({ window: { XQ_NATIVE: true }, ua: "XQQianqiuApp/1" }); assert.equal(K.setNat(), true);
-  assert.deepEqual(seen(K.xqDocVar(DOC, K.setNat())), ["app-only"]);
+  assert.deepEqual(seen(K.xqDocVar(DOC, K.setNat())), ["app-only", "ios-only"]);
+  /* 舊測試只抽出 xqDocVar（沒有 xqDocPlat）時傳 true：也當 iOS */
+  const only = vm.runInNewContext(between(S, "function xqDocVar(", "function xqDocBtns(") + ";xqDocVar");
+  assert.deepEqual(seen(only(DOC, true)), ["app-only", "ios-only"]); assert.deepEqual(seen(only(DOC, false)), ["web-only"]);
   /* 舊的呼叫法 xqDocVar(t,true) 在 Android 環境也會認出 Android */
   assert.deepEqual(seen(kit(ENV.android).xqDocVar(DOC, true)), ["app-only", "android-only"]);
   assert.deepEqual(seen(kit(ENV.ios).xqDocVar(DOC, true)), ["app-only", "ios-only"]);

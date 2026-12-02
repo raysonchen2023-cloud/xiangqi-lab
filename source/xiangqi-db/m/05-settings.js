@@ -152,8 +152,8 @@ const XQDOC={privacy:["privacy","🔒 隱私與資料使用"],family:["family","
    ① 原生版設定的說明文件按鈕只留隱私、家長、授權、棋規、聯絡支援（XQDOC_NAT）；測試證據、新手數字、版本與差異、Android、無障礙證據（XQDOC_NATNO）原生版不開，別份文件連過去的也只顯示字（xqDocLink）。
    ② 文件裡用 web-only、app-only 兩種 HTML 註解標記包起來的段落：web-only 只給網頁版看、app-only 只給原生 App 看（xqDocVar；標記獨佔一行時連那一行一起拿掉，表格、清單不會斷開）。
       12/2 W241：再加 android-only、ios-only 兩種——原生 Android 只顯示 android-only、原生 iOS 只顯示 ios-only，網頁版兩種都不顯示；app-only 照舊兩邊都顯示。
-      是不是原生照舊由呼叫端傳 setNat()；原生時平台照既有寫法判斷（xqDocPlat）：Capacitor.getPlatform()（iOS native-bridge.js 的 XQNative.platform 也是用它）→ Android 的 MainActivity 注入的 XQNative.android → UA 有 Android／iPhone、iPad、iPod、Macintosh；
-      都認不出來時 android-only、ios-only 兩種都不顯示（不猜）。nat 也可以直接傳 "android"／"ios"（測試用）。
+      是不是原生照舊由呼叫端傳 setNat()；原生時平台照既有寫法判斷（xqDocPlat）：Capacitor.getPlatform()（iOS native-bridge.js 的 XQNative.platform 也是用它）→ Android 的 MainActivity 注入的 XQNative.android → UA 有 Android 就是 Android、其他當 iOS（跟 Android 小包「新版由 Google Play／App Store 更新」同一個分法）；
+      只傳 nat＝true、又沒有 xqDocPlat 可用時（舊測試只抽出 xqDocVar）也當 iOS，跟改版前原生版看到的一樣。nat 也可以直接傳 "android"／"ios"。
       標記各自計數（巢狀、多出來的結束標記都不會提早結束別種段落；沒關好的照舊藏到文件結尾）。
    ③ 原生版玩家登記預設關（store repOff 沒選過＝關；選過的照他選的），隱私卡片最上面寫明；進階（開發者模式登入）、老闆鍵開關不出現；震動說明改原生的說法。網頁版全部照舊 */
 function setNat(){try{return typeof xqNat==="function"?xqNat():!!window.XQ_NATIVE||String(navigator.userAgent||"").indexOf("XQQianqiuApp/")>=0}catch(e){return false}}
@@ -161,8 +161,8 @@ const XQDOC_NAT=["privacy","family","credits","rules","support"],XQDOC_NATNO=["r
 /* 11/17 第 18 輪複驗（測試員 E E-2）：原本是黑名單（XQDOC_NATNO），rules.md 裡 data-xqdoc="architecture" 的鈕在原生版還打得開被藏起來的「連線與資料」→ 原生版改成白名單 XQDOC_NATOK：不在名單裡的連結只留文字、直接點也不開 */const XQDOC_NATOK=["tour","family","privacy","credits","rules","support"];const xqDocShow=k=>!setNat()||XQDOC_NATOK.includes(k);/* 11/17 第 19 輪 E19-1（2.1）：原生版白名單只擋打開，按鈕還畫出來（語言視窗的「英文介面說明」、選級數的「各級怎麼下」、聲音頁的「音效設計」按了沒反應）→ 全站統一：原生版不在 XQDOC_NATOK 的 [data-xqdoc] 一律藏起來（各模組另外也用 xqDocShow 不畫） */function xqDocNatCss(){try{if(!setNat()||typeof document==="undefined"||document.getElementById("xqDocNat"))return;const s=document.createElement("style");s.id="xqDocNat";s.textContent="[data-xqdoc]"+XQDOC_NATOK.map(k=>':not([data-xqdoc="'+k+'"])').join("")+"{display:none!important}";(document.head||document.documentElement).append(s)}catch(e){}}xqDocNatCss();try{addEventListener("DOMContentLoaded",xqDocNatCss);addEventListener("load",xqDocNatCss)}catch(e){}
 function xqDocPlat(){try{const W=typeof window!=="undefined"?window:{},C=W.Capacitor,N=W.XQNative;let p="";try{p=C&&typeof C.getPlatform==="function"?String(C.getPlatform()||""):""}catch(e){p=""}
   if(p==="android"||p==="ios")return p;if(N&&N.android)return"android";if(N&&(N.platform==="android"||N.platform==="ios"))return N.platform;
-  const u=String((typeof navigator!=="undefined"&&navigator.userAgent)||"");return/Android/.test(u)?"android":/iPhone|iPad|iPod|Macintosh/.test(u)?"ios":""}catch(e){return""}}
-function xqDocVar(t,nat){const P=nat===true?(typeof xqDocPlat==="function"&&xqDocPlat())||true:nat,H={"web-only":!!P,"app-only":!P,"android-only":P!=="android","ios-only":P!=="ios"},M=new RegExp("<!-"+"-(/?)(web-only|app-only|android-only|ios-only)-"+"->","g"),c={},out=[];let sk=false;
+  return/Android/i.test(String((typeof navigator!=="undefined"&&navigator.userAgent)||""))?"android":"ios"}catch(e){return"ios"}}
+function xqDocVar(t,nat){const P=nat===true?(typeof xqDocPlat==="function"&&xqDocPlat())||"ios":nat,H={"web-only":!!P,"app-only":!P,"android-only":P!=="android","ios-only":P!=="ios"},M=new RegExp("<!-"+"-(/?)(web-only|app-only|android-only|ios-only)-"+"->","g"),c={},out=[];let sk=false;
   for(const l of String(t||"").split("\n")){let r="",i=0,m,had=false;M.lastIndex=0;
     while((m=M.exec(l))){had=true;if(!sk)r+=l.slice(i,m.index);i=m.index+m[0].length;c[m[2]]=Math.max(0,(c[m[2]]||0)+(m[1]?-1:1));sk=Object.keys(c).some(k=>H[k]&&c[k]>0)}
     if(!sk)r+=l.slice(i);if(had){if(r.trim())out.push(r)}else if(!sk)out.push(l)}
