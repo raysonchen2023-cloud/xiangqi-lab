@@ -31,6 +31,16 @@ function chkCap(M) {
     v({ decidedAt: "2099-12-20", expires: "2099-12-31" }, "2026-12-05") === false &&   /* 寫未來的決定日繞上限 */
     v({ expires: "9999-12-31" }, "2026-12-05") === false;
 }
+/* 決定日不是真的日期（#414 審查）：今天選得比壞日期「晚」，不會被「決定日在未來」先擋掉，只能靠決定日格式那一行擋；
+   到期日也落在「溢位後的日期＋14 天」以內，拿掉格式檢查就會被放行。丟例外也算沒放行（try 包成 false） */
+function chkDay(M) {
+  const v = (o, today) => { try { return M.validWaiver(W(o), A, today) } catch (e) { return "例外" } };
+  return v({ decidedAt: "2026-02-28", expires: "2026-03-10" }, "2026-03-05") === true &&   /* 對照組：真的日期可以 */
+    v({ decidedAt: "2026-02-31", expires: "2026-03-10" }, "2026-03-05") === false &&   /* 2 月沒有 31 日 */
+    v({ decidedAt: "2026-13-01", expires: "2027-01-12" }, "2027-01-10") === false &&   /* 沒有 13 月 */
+    v({ decidedAt: "2026-12-1", expires: "2026-12-10" }, "2026-12-05") === false &&    /* 少一碼 */
+    v({ decidedAt: "", expires: "2026-12-10" }, "2026-12-05") === false && v({ decidedAt: undefined, expires: "2026-12-10" }, "2026-12-05") === false;
+}
 function chkCapMsg(M) {
   const p = (o, today) => M.expiryProblem(W(o), today);
   return /到期日 2026-12-16 超過決定日 2026-12-01 起 14 天（最晚 2026-12-15）/.test(p({ expires: "2026-12-16" }, "2026-12-05")) &&
@@ -64,6 +74,7 @@ function chkNine(M) {
 }
 
 test("① 到期日最晚決定日＋14 天（跨年、閏年都照日曆算）；決定日在臺灣今天之後不算", () => { assert.ok(chkCap(load())) });
+test("① 決定日不是真的日期（2026-02-31、2026-13-01、少一碼、空白）：豁免無效", () => { assert.ok(chkDay(load())) });
 test("① 原因寫出超過上限的兩個日期、決定日在未來；沒問題回空字串", () => { assert.ok(chkCapMsg(load())) });
 test("① 閘門：上限外、決定日在未來的豁免不放行，擋住的那一條寫原因", () => { assert.ok(chkCapGate(load())) });
 test("② 寫 full 的 P0-3D 報告：逐項結果每一輪都要九個情境；少一項、只跑八個、沒有逐項結果都擋，partial 豁免也放不了", () => { assert.ok(chkNine(load())) });
@@ -73,11 +84,12 @@ test("倉庫裡的豁免檔：每一筆在決定當天都符合 14 天上限", (
   const M = load(); for (const it of JSON.parse(fs.readFileSync(f, "utf8")).items) assert.equal(M.expiryProblem(it, it.decidedAt), "", it.code);
 });
 
-test("改壞驗證：拿掉上限、上限算錯一天、不擋未來的決定日、不查 full 報告的九情境，都要抓得到", () => {
+test("改壞驗證：拿掉上限、上限算錯一天、不擋未來的決定日、不檢查決定日格式、不查 full 報告的九情境，都要抓得到", () => {
   assert.equal(chkCap(load(["if (w.expires > last) return", "if (false) return"])), false, "拿掉上限");
   assert.equal(chkCap(load(["if (w.expires > last) return", "if (w.expires > addDays(last, 1)) return"])), false, "多放一天");
   assert.equal(chkCap(load(["const MAX_WAIVER_DAYS = 14;", "const MAX_WAIVER_DAYS = 15;"])), false, "上限改 15 天");
   assert.equal(chkCap(load(["if (w.decidedAt > today) return", "if (false) return"])), false, "不擋未來的決定日");
+  assert.equal(chkDay(load(["if (!isDay(w.decidedAt)) return", "if (false) return"])), false, "不檢查決定日格式");
   assert.equal(chkCapGate(load(["if (w.expires > last) return", "if (false) return"])), false, "閘門也要擋");
   assert.equal(chkNine(load(["if (!rs.list || rs.list.join() !== SCENARIOS_3D.join()) add(", "if (!rs.list) add("])), false, "只看有沒有清單");
   assert.equal(chkNine(load(["if (!rs.list || rs.list.join() !== SCENARIOS_3D.join()) add(", "if (false) add("])), false, "不查");
