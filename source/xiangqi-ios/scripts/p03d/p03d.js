@@ -268,9 +268,9 @@ async function runOne(k, R) {
   const info = await jsj(`return {b:typeof XQ_BUILD!=="undefined"?XQ_BUILD:null,w:innerWidth,h:innerHeight,dpr:devicePixelRatio,ua:navigator.userAgent,me:(()=>{try{return (JSON.parse(localStorage.getItem("xq_me")||"null")||{}).id||null}catch(e){return null}})()}`);
   log("App：" + JSON.stringify(info));
   /* 核對模擬器上實際跑的是不是要驗的那個包（p0-3d.sh 會傳 P03D_EXPECT_BUILD） */
-  if (process.env.P03D_EXPECT_BUILD && info.b !== process.env.P03D_EXPECT_BUILD) { log("✘ App 執行時的 XQ_BUILD 是 " + info.b + "，要驗的包是 " + process.env.P03D_EXPECT_BUILD + "：測試不成立"); logAttempt(unfit("XQ_BUILD 不符：" + info.b)); process.exit(2); }
+  if (process.env.P03D_EXPECT_BUILD && info.b !== process.env.P03D_EXPECT_BUILD) { log("✘ App 執行時的 XQ_BUILD 是 " + info.b + "，要驗的包是 " + process.env.P03D_EXPECT_BUILD + "：測試不成立"); await netForget(); await stopServer(); logAttempt(unfit("XQ_BUILD 不符：" + info.b)); process.exit(2); }   /* #399 審查：提早結束也先清 h/、u/ */
   /* W291：p0-3d.sh 會傳這台模擬器固定的測試玩家編號（fresh-app.sh 預寫的 xq_me）；不是那個編號＝預寫沒生效，會在測試房多留一組 h/、u/：測試不成立 */
-  if (process.env.P03D_EXPECT_ME && info.me !== process.env.P03D_EXPECT_ME) { log("✘ App 的玩家編號是 " + info.me + "，不是預寫的測試編號 " + process.env.P03D_EXPECT_ME + "：測試不成立（W291）"); logAttempt(unfit("玩家編號不符：" + info.me)); process.exit(2); }
+  if (process.env.P03D_EXPECT_ME && info.me !== process.env.P03D_EXPECT_ME) { log("✘ App 的玩家編號是 " + info.me + "，不是預寫的測試編號 " + process.env.P03D_EXPECT_ME + "：測試不成立（W291）"); await netForget(); await stopServer(); logAttempt(unfit("玩家編號不符：" + info.me)); process.exit(2); }   /* #399 審查：提早結束也先清 h/、u/ */
   startServer(); await waitServer(); log("XCUITest 觸控伺服就緒");
   /* 玩家狀態只建一次；之後八個情境整組連跑 ROUNDS 輪，任一輪沒過就停（不再「重跑到過」） */
   const P = {}; await runOne("prep", P);
