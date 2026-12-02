@@ -1515,5 +1515,47 @@
   "find": "name = Products;",
   "replace": "name = Products;\n\t\t\tpath = Evil;",
   "expect": "外掛、小工具不連網：project.pbxproj 的群組、Sources 只准已知的檔（W113）"
+ },
+ {
+  "name": "w267CMirrors",
+  "file": "ios/App/CapApp-SPM/.swiftpm/configuration/mirrors.json",
+  "content": "{}\n",
+  "expect": "App.xcodeproj、CapApp-SPM 裡只有現有那幾種檔（套件鏡像、工作區設定會換掉建出來的東西；W267 C）"
+ },
+ {
+  "name": "w267CResolved",
+  "file": "ios/App/CapApp-SPM/Package.resolved",
+  "content": "{}\n",
+  "expect": "App.xcodeproj、CapApp-SPM 裡只有現有那幾種檔（套件鏡像、工作區設定會換掉建出來的東西；W267 C）"
+ },
+ {
+  "name": "w267CUser",
+  "file": "ios/App/CapApp-SPM/.swiftpm/xcode/xcuserdata/a.xcuserdatad/WorkspaceSettings.xcsettings",
+  "content": "<plist/>\n",
+  "expect": "App.xcodeproj、CapApp-SPM 裡只有現有那幾種檔（套件鏡像、工作區設定會換掉建出來的東西；W267 C）"
+ },
+ {
+  "name": "w267CDsStore",
+  "file": "ios/App/CapApp-SPM/.DS_Store.json",
+  "content": "{}\n",
+  "expect": "App.xcodeproj、CapApp-SPM 裡只有現有那幾種檔（套件鏡像、工作區設定會換掉建出來的東西；W267 C）"
+ },
+ {
+  "name": "w267CNotUserd",
+  "file": "ios/App/CapApp-SPM/.swiftpm/xcode/xcuserdata/a/xcschemes/xcschememanagement.plist",
+  "content": "<plist/>\n",
+  "expect": "App.xcodeproj、CapApp-SPM 裡只有現有那幾種檔（套件鏡像、工作區設定會換掉建出來的東西；W267 C）"
+ },
+ {
+  "name": "w267CHeader",
+  "file": "ios/App/CapApp-SPM/Sources/CapApp-SPM/xqnew.json",
+  "content": "{}\n",
+  "expect": "App.xcodeproj、CapApp-SPM 裡只有現有那幾種檔（套件鏡像、工作區設定會換掉建出來的東西；W267 C）"
+ },
+ {
+  "name": "w267BSchemeWs",
+  "file": "ios/App/App/xq.xcworkspace/build/App.xcscheme",
+  "content": "<Scheme/>\n",
+  "expect": "ios/、native/ 沒有 .xcscheme（scheme 能在建置前後跑腳本；W267 B）"
  }
 ]
