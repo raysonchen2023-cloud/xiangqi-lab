@@ -457,11 +457,11 @@ function Viewer(v,c,id){
       const paint=()=>{const a=AN&&AN.k===k?AN:null;
         b.innerHTML=a?(a.dead?`<p>${PLAYER[pos.side]}沒有合法著法（被將死或困斃）。</p>`:`${a.cached?'<p class="muted">📁 之前存的分析，不用重算</p>':""}<div class="anl">${a.lines.map((l,i)=>`<div class="ln"><b>${i+1}. ${esc(l.cn)}</b>　<span class="pill">${evt(l.vr)}</span><div class="pv">${esc(l.pv.join(" "))}</div><div class="muted" style="font-size:11px">往後算 ${l.depth||"?"} 步（約 ${Math.round((l.depth||0)/2)} 回合）</div><button class="pill" data-play="${i}" style="margin-top:6px;border-color:var(--accent);color:var(--accent);font-weight:700;padding:5px 12px">▶ 推演這條變化（${l.pv.length} 步）</button></div>`).join("")}</div>`)
           :'<p class="muted" style="text-align:center;padding:20px">Pikafish 思考中…（約 1.5 秒）</p>';
-        b.insertAdjacentHTML("beforeend",`<div class="opt" style="margin-top:12px"><button id="re">🔄 重新分析</button><button id="gr">📊 評等這條著法</button></div>
+        b.insertAdjacentHTML("beforeend",`<div class="opt" style="margin-top:12px"><button id="re">🔄 重新分析</button><button id="gr">📊 評等這條著法</button>${typeof otrGo==="function"?'<button id="otr">🌳 展開成樹</button>':""}</div>
           ${anDev()?'<div class="opt"><button id="ec">💬 請 Claude 講解</button><button id="eg">💬 請 GPT 講解</button></div><div id="llm" style="white-space:pre-wrap;font-size:14px"></div>':""}
           <p class="muted" style="font-size:12px">分數是紅方視角，1.0 約等於一個兵。${anDev()?"講解會用到你的 Claude 或 ChatGPT 額度，分析和評等不會。":""}</p>`);
         b.querySelectorAll("[data-play]").forEach(x=>x.onclick=()=>{closeSheet();playLine(+x.dataset.play)});
-        b.querySelector("#re").onclick=()=>run(true);b.querySelector("#gr").onclick=()=>{closeSheet();gradeLine()};
+        b.querySelector("#re").onclick=()=>run(true);{const t=b.querySelector("#otr");if(t)t.onclick=()=>{closeSheet();otrGo(pos.board,pos.side)}}b.querySelector("#gr").onclick=()=>{closeSheet();gradeLine()};   /* 12/03 W321：「🌳 展開成樹」帶目前局面進開局樹（m/10e-otree.js） */
         {const ec=b.querySelector("#ec"),eg=b.querySelector("#eg");if(ec)ec.onclick=()=>explain("claude");if(eg)eg.onclick=()=>explain("gpt")}};
       const run=async fresh=>{if(fresh)AN=null;paint();try{const d=await api("/an/engine",{...pos,ms:1500,multipv:3,fresh:!!fresh});AN={k,...d};show();if($("#sheet"))paint()}catch(e){toast(e.message)}};
       const explain=async who=>{const box=b.querySelector("#llm");box.textContent=(who==="gpt"?"GPT":"Claude")+" 講解中…（大約半分鐘到幾分鐘）";

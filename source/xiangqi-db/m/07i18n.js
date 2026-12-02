@@ -1554,6 +1554,13 @@ Object.assign(I18N_EN,{"電腦棋手沒有啟動成功":"The computer opponent d
   "要等電腦棋手啟動成功才能用：完整棋力的電腦棋手、擂台、棋局分析與提示。":"Available once the computer opponent starts: the full-strength computer opponent, the arena, game analysis and hints.",
   "要等更新才能用：完整棋力的電腦棋手、擂台、棋局分析與提示。":"Available after the update: the full-strength computer opponent, the arena, game analysis and hints.",
   "目前的 WebView 版本":"Current WebView version","這個版本不再跳出":"Don't show again for this version"});
+Object.assign(I18N_EN,{"開局樹":"Opening tree","開局樹・比較走法":"Opening tree: compare moves","展開成樹":"Grow a tree",   /* 12/03 W321 開局樹（m/10e-otree.js 樹頁；入口在 10d-coach.js 局面還原、10-db.js 分析底單） */
+  "輪到紅方走":"Red to move","輪到黑方走":"Black to move","走到哪裡":"Path so far","分數是電腦算的參考，差不多的走法都可以下":"The scores are the computer's estimate; moves that score about the same are all fine to play",
+  "點一種走法，看對方怎麼應":"Tap a move to see how the opponent can answer","再往下請按「從這裡和電腦下」或「開檢討頁」":"To go deeper, tap \"Play the computer from here\" or \"Open review\"",
+  "從這裡和電腦下":"Play the computer from here","開檢討頁":"Open review","重新分析（算久一點）":"Analyze again (think longer)","詳細":"Details","翻轉":"Flip","⇅ 翻轉":"⇅ Flip",
+  "紅方被將死了":"Red is checkmated","黑方被將死了":"Black is checkmated","紅方無子可動（困斃）":"Red has no legal move (stalemate)","黑方無子可動（困斃）":"Black has no legal move (stalemate)",
+  "電腦思考中…（約 1.5 秒）":"The computer is thinking… (about 1.5 seconds)","電腦沒有給出走法，請按「重新分析」。":"The computer gave no moves. Please tap \"Analyze again\".",
+  "這個局面讀不懂，或不合規則。先到「♟ 局面還原」擺一個局面。":"This position can't be read or breaks the rules. Set one up in \"♟ Set up position\" first.","去局面還原":"Go to Set up position"});
 /* #I18N-PURE-END */
 /* 目前語言：store "lang" 只有 "en" 才是英文；其他（沒設定）＝中文，繁簡照 zh.js。函式宣告會提前，設定頁比這個檔先畫也叫得到（只用 store，不碰這個檔的 const） */
 function i18nLang(){try{return store.get("lang",null)==="en"?"en":"zh"}catch(e){return"zh"}}
