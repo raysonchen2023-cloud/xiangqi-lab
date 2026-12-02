@@ -1402,7 +1402,7 @@ body:has(> .modal) > .toast,body:has(#view .ex-spot) > .toast{bottom:auto;top:ca
 .tmx-bub.out{opacity:0;pointer-events:none}   /* 11/12 第 11 輪觸控測試：淡出中的提示泡泡（例如出口旁「要回去，點這裡」）看不見了還會擋住底下出口標籤的點選範圍 */
 .tmx-bub.far::after{display:none}
 .chip .q[data-tq]{text-decoration:underline dotted 1px;text-underline-offset:3px;cursor:help}
-.pk2d{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:10px;z-index:6;border:none;border-radius:99px;padding:7px 14px;min-height:38px;font:inherit;font-size:14px;font-weight:800;color:#3a2618;background:rgba(255,248,232,.94);box-shadow:0 2px 8px rgba(0,0,0,.32);cursor:pointer}
+.pk2d{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + var(--pk2d-up,0px));z-index:6;border:none;border-radius:99px;padding:7px 14px;min-height:38px;font:inherit;font-size:14px;font-weight:800;color:#3a2618;background:rgba(255,248,232,.94);box-shadow:0 2px 8px rgba(0,0,0,.32);cursor:pointer}
 /* 11/12 開發者 iPhone 橫向實拍（第 5 輪截圖 A18）：橫向時棋盤最下排貼到 3D 畫面底，左下角的「▦ 平面棋盤」蓋到傌、相、仕；橫向改放左上角 */
 @media (orientation:landscape) and (max-height:600px){.pk2d{top:10px;bottom:auto}}
 /* 11/12 開發者 iPhone 橫向實拍（第 6 輪截圖 18）：「▦ 平面棋盤」移到左上後蓋到置中的場景名，橫向時場景名改排在它下面、靠左 */
@@ -1410,7 +1410,7 @@ body:has(> .modal) > .toast,body:has(#view .ex-spot) > .toast{bottom:auto;top:ca
 @media (orientation:landscape) and (max-height:600px){.pkname{left:10px;top:56px;transform:none}.pk2d{left:10px}.pkview{right:10px}}   /* 橫向時整頁已經讓開左邊安全區（動態島），3D 裡的按鈕不用再讓一次 */
 .pk2d.pulse{animation:pk2dPulse .9s ease-in-out 4}
 @keyframes pk2dPulse{50%{transform:scale(1.1);box-shadow:0 0 0 7px rgba(200,150,30,.5)}}
-.pk2d-tip{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:58px;z-index:7;max-width:min(260px,calc(100% - 72px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));box-sizing:border-box;padding:8px 11px;border-radius:10px;background:#fffaf0;color:#3a2618;border:1.5px solid #c8961e;font-size:13.5px;line-height:1.55;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;transition:opacity .4s}
+.pk2d-tip{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(58px + var(--pk2d-up,0px));z-index:7;max-width:min(260px,calc(100% - 72px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));box-sizing:border-box;padding:8px 11px;border-radius:10px;background:#fffaf0;color:#3a2618;border:1.5px solid #c8961e;font-size:13.5px;line-height:1.55;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;transition:opacity .4s}
 .pk2d-tip::after{content:"";position:absolute;left:28px;top:100%;border:7px solid transparent;border-top-color:#c8961e}
 .pk2d-tip.out{opacity:0}
 /* W121-④（12/2）：提示的寬度讓開右下 ＋／－ 那一排（點選範圍離框右緣 56px，再留 6px；原本窄螢幕會蓋到 ＋）。

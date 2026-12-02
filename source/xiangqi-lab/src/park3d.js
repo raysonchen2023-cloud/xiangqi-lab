@@ -649,6 +649,8 @@
      H＝畫面高；colH＝按鈕列高；colL／colR＝按鈕列左右；pts＝每個交叉點在畫面裡的位置（相對 el）；pad＝格點周圍留白；step＝每次往上幾 px；minTop＝上方要留給右上角工具列的高度。回傳 bottom（px）。 */
   function p3PzLift(H,colH,colL,colR,pts,pad,step,minTop){const hit=b=>{const top=H-b-colH,bot=H-b;let n=0;for(const p of pts)if(p&&p.x>=colL-pad&&p.x<=colR+pad&&p.y>=top-pad&&p.y<=bot+pad)n++;return n};
     let best=8,bn=hit(8);if(!bn)return 8;for(let b=8+step;H-b-colH>=minTop;b+=step){const n=hit(b);if(!n)return b;if(n<bn){bn=n;best=b}}return best}
+  /* W239：左下「▦ 平面棋盤」要多抬幾 px 才不蓋格點。g0＝沒抬時離底多遠（各處樣式不同），換算成 p3PzLift 的「離底 8px 起算」再減回去；回傳 0＝不用抬 */
+  function p3PkUp(H,g0,kh,kl,kr,pts){return p3PzLift(H-g0+8,kh,kl,kr,pts,14,24,60)-8}
   /* W219（11/28，Android 12 P0-3D 黑洞背面）：iMac 在 Android 12 模擬器記錄每一下點擊，失敗那幾輪頁面隔 600～900 ms 才收到 pointerup（主執行緒忙著跑 3D），
      之後瀏覽器就不再合成 click；十字鍵五顆鈕原本只掛 onclick，所以 ▲ 沒動、落子沒送出。慢手機上的玩家也會碰到。
      改成：同一顆鈕先收到 pointerdown、再收到同一根手指的 pointerup，就在 pointerup 當下動作；之後由觸控合成的 click（detail>0）略過一次，避免動兩次。
@@ -2628,7 +2630,13 @@
       /* W70：巨盤的按鈕列不蓋棋格（見 p3PzLift）。鏡頭會動，所以每 400ms 重算；關掉場景（stopped）就停。
          黑洞滿版（07bh bhx-full）用 !important 把 bottom 改成 calc(var(--pz-lift,8px) + 安全區)：所以同時設 --pz-lift，並先量出別的樣式額外加的距離 ex（實際離底 − 我設的 pzB），用 H−ex 當可用高度 */
       if(GIANT){let pzB=8;const pzT=setInterval(()=>{if(stopped){clearInterval(pzT);return}try{const r=el.getBoundingClientRect(),zr=zb.getBoundingClientRect();if(!r.height||!zr.height)return;const pts=[];for(let i=0;i<90;i++){const q=screenOf(i);if(q)pts.push({x:q.x-r.left,y:q.y-r.top})}
-        const ex=Math.max(0,Math.round(r.bottom-zr.bottom)-pzB),b=p3PzLift(r.height-ex,zr.height,zr.left-r.left,zr.right-r.left,pts,14,24,60);if(b!==pzB){pzB=b;zb.style.bottom=b+"px";zb.style.setProperty("--pz-lift",b+"px")}}catch(e){}},400)}}
+        const ex=Math.max(0,Math.round(r.bottom-zr.bottom)-pzB),b=p3PzLift(r.height-ex,zr.height,zr.left-r.left,zr.right-r.left,pts,14,24,60);if(b!==pzB){pzB=b;zb.style.bottom=b+"px";zb.style.setProperty("--pz-lift",b+"px")}}catch(e){}},400)}
+      /* W239（11/29 黑洞第一戰正面 412×846：60 號格被左下「▦ 平面棋盤」.pk2d 蓋住）：左下鈕也照 p3PkUp 往上讓，跟 W70 的迴圈分開跑。.pk2d 由 06-cpu 掛在外層（不在 el 裡），
+         各處樣式的 bottom 都是「原本的距離＋var(--pk2d-up)」，這裡只算多抬幾 px（u），設在鈕的父層（提示泡泡 .pk2d-tip 一起抬）；鈕在上半部（橫向 top:10px）或收進 .pk-control-dock 就不動；關掉場景清掉變數 */
+      if(GIANT){let pkU=0,pkH=null;const pkT=setInterval(()=>{if(stopped){clearInterval(pkT);if(pkH)pkH.style.removeProperty("--pk2d-up");return}try{const r=el.getBoundingClientRect();if(!r.height)return;
+        const k=[...document.querySelectorAll(".pk2d")].find(x=>!x.hidden&&x.offsetParent&&!x.closest(".pk-control-dock"));if(!k)return;const kr=k.getBoundingClientRect();let u=0;
+        if(kr.height&&kr.top+pkU>r.top+r.height/2){const pts=[];for(let i=0;i<90;i++){const q=screenOf(i);if(q)pts.push({x:q.x-r.left,y:q.y-r.top})}const g0=Math.round(r.bottom-kr.bottom)-pkU;u=p3PkUp(r.height,g0,kr.height,kr.left-r.left,kr.right-r.left,pts)}
+        if(u!==pkU){pkU=u;pkH=k.parentElement;pkH.style.setProperty("--pk2d-up",u+"px")}}catch(e){}},400)}}
     const reset=()=>{inEnd(false);if(GIANT)GFOC=null;if(TELE){yaw-=Math.round(yaw/TAU)*TAU;tyaw=0;tpitch=0;tzoom=1;return}   /* 望遠鏡裡點兩下：回 1 倍、正前方 */yaw-=Math.round(yaw/TAU)*TAU;if(GIANT){const P2=TAU/1.2;pitch-=Math.round((pitch-HOME.p)/P2)*P2}   /* 繞了好幾圈也走最近的路回正 */tyaw=0;tpitch=HOME.p;tzoom=HOME.z;userZ=false};   // 轉了好幾圈也走最近的路回正
     const spread=()=>{const a=[...ptrs.values()];return Math.max(20,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y))};
     /* ---------- 11/14 塔防固定鏡頭的手指操作（點選為主＋拖曳；不轉鏡頭、不捏合）----------

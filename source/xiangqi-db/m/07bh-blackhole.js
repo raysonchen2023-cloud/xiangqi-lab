@@ -96,7 +96,7 @@ body.bh-full #stat{top:calc(var(--bhTop,56px) + 6px);left:50%;transform:translat
 body.bh-full #acts{top:calc(var(--bhTop,56px) + 6px);right:calc(6px + env(safe-area-inset-right,0px));left:auto!important;width:auto!important;flex-direction:column;gap:2px;padding:4px!important;border-radius:14px;background:rgba(10,10,30,.62)!important;border:0!important}
 body.bh-full #acts button{min-width:54px;font-size:11px!important;color:#f1e7cf!important;padding:3px 2px!important}
 body.bh-full #strip,body.bh-full .evline,body.bh-full .rule-note,body.bh-full .pkname,body.bh-full .pk3d-back{display:none!important}body.bh-full .pkview{top:auto!important;right:auto!important;bottom:106px!important;left:10px!important}
-body.bh-full .pk2d{top:auto!important;bottom:56px!important;left:10px!important}
+body.bh-full .pk2d{top:auto!important;bottom:calc(56px + var(--pk2d-up,0px))!important;left:10px!important}
 body.bh-full .pzoom{right:calc(84px + env(safe-area-inset-right,0px))!important}
 body.bh-full .gs-pop{right:calc(128px + env(safe-area-inset-right,0px))!important}
 body.bh-full .gpad{left:auto!important;right:calc(130px + env(safe-area-inset-right,0px))!important;bottom:8px!important;transform:none!important}}`;document.head.append(s)}
@@ -551,8 +551,8 @@ body.bhx-full .view.fixed>#bbox>svg{width:100%!important;height:100%!important;m
 body.bhx-full .view.fixed>#bbox .pzoom{right:calc(8px + ${R})!important;bottom:calc(var(--pz-lift,8px) + ${B})!important}   /* W70：--pz-lift 由 park3d p3PzLift 設（按鈕列往上讓開棋格），沒設＝8px 照舊 */
 body.bhx-full .view.fixed>#bbox .gpad{bottom:calc(10px + ${B})!important}
 body.bhx-full .view.fixed>#bbox .pkview{top:calc(10px + ${T})!important;right:calc(10px + ${R})!important;bottom:auto!important;left:auto!important}
-body.bhx-full .view.fixed>#bbox .pk2d{top:auto!important;bottom:calc(10px + ${B})!important;left:calc(10px + ${L})!important}
-body.bhx-full .view.fixed>#bbox .pk2d-tip{bottom:calc(58px + ${B})!important}
+body.bhx-full .view.fixed>#bbox .pk2d{top:auto!important;bottom:calc(10px + ${B} + var(--pk2d-up,0px))!important;left:calc(10px + ${L})!important}
+body.bhx-full .view.fixed>#bbox .pk2d-tip{bottom:calc(58px + ${B} + var(--pk2d-up,0px))!important}   /* W239：--pk2d-up 由 park3d 巨盤設（左下鈕往上讓開棋格），提示泡泡跟著抬 */
 body.bhx-full .pk3d-back{position:fixed!important;left:calc(10px + ${L});bottom:calc(10px + ${B});margin:0!important;padding:0!important;z-index:45}
 body.bhx-full .pk3d-back button{margin:0!important;padding:6px 14px!important;min-height:44px;border-radius:99px;background:rgba(255,248,232,.94)!important;color:#3a2618!important}
 body.bhx-full.bhx-me .view.fixed>#bbox{box-shadow:inset 0 0 0 2px rgba(255,214,120,.42),inset 0 0 26px rgba(255,214,120,.22)}
