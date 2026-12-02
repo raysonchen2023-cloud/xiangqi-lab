@@ -27,7 +27,7 @@ async function xfGamesPut(G){const ks=Object.keys(G||{}).filter(k=>/^\w{1,20}$/.
       add.forEach(g=>{if(g.id)seen.add(g.id)});n+=add.length;if(add.length)s.put(cur.concat(add),"games:"+k)}});
     t.oncomplete=()=>ok();t.onerror=t.onabort=()=>no(t.error||new Error("存不進棋譜庫"))})}finally{try{db.close()}catch(e){}}return n}
 /* 清掉伺服器上這組碼的資料（發空的保留訊息）；n＝分段數 */
-function xfWipe(K,n){const a=[];for(let i=0;i<n;i++)a.push(XQNet.putRetained(K.topic(i),""));a.push(XQNet.putRetained(K.topic("m"),""));return Promise.all(a)}
+function xfWipe(K,n){if(K.wipe)return K.wipe(n);const a=[];for(let i=0;i<n;i++)a.push(XQNet.putRetained(K.topic(i),""));a.push(XQNet.putRetained(K.topic("m"),""));return Promise.all(a)}
 /* 舊手機：打包（localStorage＋三格存檔＋棋譜庫）→ 壓縮 → 加密 → 分段上傳。回 {K,exp,n,kb,games}；中途失敗會把已上傳的清掉再丟錯 */
 async function xfUpload(code){const K=await xfKeys(code);let games={};try{games=await xfGamesAll()}catch(e){}
   const raw=new TextEncoder().encode(JSON.stringify({v:2,at:Date.now(),data:(d=>{delete d.xqTtsBad;return d})(XQSave.dump()),slots:await slotAll(),games})),zip=await xfZip(raw),iv=crypto.getRandomValues(new Uint8Array(12));
@@ -55,7 +55,7 @@ async function xfSend(){if(!OFF||!window.XQNet||!window.XQSave||!crypto.subtle)r
       setTimeout(()=>xfWipe(U.K,U.n),XF_TTL);
       b.innerHTML=`<p>在新手機打開象棋千秋 →「設定 → 🎒 換手機 → 新手機・輸入轉移碼」<!-- 11/17 iMac 測試員 G P3-5：設定改成房間，換手機在書箱「🎒 換手機」，點右半「新手機・輸入轉移碼」 -->，輸入：</p><div style="font:900 34px/1.3 ui-monospace,monospace;letter-spacing:.12em;text-align:center;margin:12px 0;color:var(--accent)">${shown}</div>
         <p class="muted" style="font-size:13px">30 分鐘內有效（到 ${new Date(U.exp).toLocaleTimeString().slice(0,-3)}），新手機收到後就失效。這支手機的資料不會被刪掉。資料大小約 ${U.kb} KB${U.games?`，含 ${U.games} 盤棋譜`:""}。新手機會用它自己的裝置代號，這支手機保留原本的。</p><button class="btn ghost" id="xfX" style="width:100%">作廢這組碼</button>`;
-      b.querySelector("#xfX").onclick=()=>{xfWipe(U.K,U.n);toast("這組轉移碼已作廢");closeSheet()}}
+      b.querySelector("#xfX").onclick=()=>{const w=xfWipe(U.K,U.n);if(U.K.wipe)w.then(r=>toast(r.every(Boolean)?"這組轉移碼已作廢":XF4_NOWIPE));else toast("這組轉移碼已作廢");closeSheet()}}
     catch(e){b.innerHTML=`<p>⚠ ${esc(e.message||String(e))}</p>`}})}
 async function xfRecv(){if(!OFF||!window.XQNet||!window.XQSave||!crypto.subtle)return toast("這個瀏覽器不支援轉移碼");
   sheet("📱 輸入轉移碼",b=>{b.innerHTML='<p>輸入舊手機上顯示的 10 碼轉移碼：</p><input id="xfC" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="ABCDE-23456" style="width:100%;font:900 26px ui-monospace,monospace;letter-spacing:.12em;text-align:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit"><button class="btn" id="xfGo" style="width:100%;margin-top:10px">下載資料</button><p class="muted" id="xfM" style="font-size:13px"></p>';
@@ -151,13 +151,20 @@ const XQDOC={privacy:["privacy","🔒 隱私與資料使用"],family:["family","
 /* 11/17 App Store 審查（測試員 E，開發者選）：setNat()＝原生 App（00-util 的 xqNat；沒有 xqNat 的舊組合自己看 XQ_NATIVE、UA 的 XQQianqiuApp/）。
    ① 原生版設定的說明文件按鈕只留隱私、家長、授權、棋規、聯絡支援（XQDOC_NAT）；測試證據、新手數字、版本與差異、Android、無障礙證據（XQDOC_NATNO）原生版不開，別份文件連過去的也只顯示字（xqDocLink）。
    ② 文件裡用 web-only、app-only 兩種 HTML 註解標記包起來的段落：web-only 只給網頁版看、app-only 只給原生 App 看（xqDocVar；標記獨佔一行時連那一行一起拿掉，表格、清單不會斷開）。
+      12/2 W241：再加 android-only、ios-only 兩種——原生 Android 只顯示 android-only、原生 iOS 只顯示 ios-only，網頁版兩種都不顯示；app-only 照舊兩邊都顯示。
+      是不是原生照舊由呼叫端傳 setNat()；原生時平台照既有寫法判斷（xqDocPlat）：Capacitor.getPlatform()（iOS native-bridge.js 的 XQNative.platform 也是用它）→ Android 的 MainActivity 注入的 XQNative.android → UA 有 Android 就是 Android、其他當 iOS（跟 Android 小包「新版由 Google Play／App Store 更新」同一個分法）；
+      只傳 nat＝true、又沒有 xqDocPlat 可用時（舊測試只抽出 xqDocVar）也當 iOS，跟改版前原生版看到的一樣。nat 也可以直接傳 "android"／"ios"。
+      標記各自計數（巢狀、多出來的結束標記都不會提早結束別種段落；沒關好的照舊藏到文件結尾）。
    ③ 原生版玩家登記預設關（store repOff 沒選過＝關；選過的照他選的），隱私卡片最上面寫明；進階（開發者模式登入）、老闆鍵開關不出現；震動說明改原生的說法。網頁版全部照舊 */
 function setNat(){try{return typeof xqNat==="function"?xqNat():!!window.XQ_NATIVE||String(navigator.userAgent||"").indexOf("XQQianqiuApp/")>=0}catch(e){return false}}
 const XQDOC_NAT=["privacy","family","credits","rules","support"],XQDOC_NATNO=["release","evidence","funnel","android","a11y"];
 /* 11/17 第 18 輪複驗（測試員 E E-2）：原本是黑名單（XQDOC_NATNO），rules.md 裡 data-xqdoc="architecture" 的鈕在原生版還打得開被藏起來的「連線與資料」→ 原生版改成白名單 XQDOC_NATOK：不在名單裡的連結只留文字、直接點也不開 */const XQDOC_NATOK=["tour","family","privacy","credits","rules","support"];const xqDocShow=k=>!setNat()||XQDOC_NATOK.includes(k);/* 11/17 第 19 輪 E19-1（2.1）：原生版白名單只擋打開，按鈕還畫出來（語言視窗的「英文介面說明」、選級數的「各級怎麼下」、聲音頁的「音效設計」按了沒反應）→ 全站統一：原生版不在 XQDOC_NATOK 的 [data-xqdoc] 一律藏起來（各模組另外也用 xqDocShow 不畫） */function xqDocNatCss(){try{if(!setNat()||typeof document==="undefined"||document.getElementById("xqDocNat"))return;const s=document.createElement("style");s.id="xqDocNat";s.textContent="[data-xqdoc]"+XQDOC_NATOK.map(k=>':not([data-xqdoc="'+k+'"])').join("")+"{display:none!important}";(document.head||document.documentElement).append(s)}catch(e){}}xqDocNatCss();try{addEventListener("DOMContentLoaded",xqDocNatCss);addEventListener("load",xqDocNatCss)}catch(e){}
-function xqDocVar(t,nat){const H=nat?"web-only":"app-only",M=new RegExp("<!-"+"-(/?)(web-only|app-only)-"+"->","g"),out=[];let sk=false;
+function xqDocPlat(){try{const W=typeof window!=="undefined"?window:{},C=W.Capacitor,N=W.XQNative;let p="";try{p=C&&typeof C.getPlatform==="function"?String(C.getPlatform()||""):""}catch(e){p=""}
+  if(p==="android"||p==="ios")return p;if(N&&N.android)return"android";if(N&&(N.platform==="android"||N.platform==="ios"))return N.platform;
+  return/Android/i.test(String((typeof navigator!=="undefined"&&navigator.userAgent)||""))?"android":"ios"}catch(e){return"ios"}}
+function xqDocVar(t,nat){const P=nat===true?(typeof xqDocPlat==="function"&&xqDocPlat())||"ios":nat,H={"web-only":!!P,"app-only":!P,"android-only":P!=="android","ios-only":P!=="ios"},M=new RegExp("<!-"+"-(/?)(web-only|app-only|android-only|ios-only)-"+"->","g"),c={},out=[];let sk=false;
   for(const l of String(t||"").split("\n")){let r="",i=0,m,had=false;M.lastIndex=0;
-    while((m=M.exec(l))){had=true;if(!sk)r+=l.slice(i,m.index);i=m.index+m[0].length;if(m[2]===H)sk=!m[1]}
+    while((m=M.exec(l))){had=true;if(!sk)r+=l.slice(i,m.index);i=m.index+m[0].length;c[m[2]]=Math.max(0,(c[m[2]]||0)+(m[1]?-1:1));sk=Object.keys(c).some(k=>H[k]&&c[k]>0)}
     if(!sk)r+=l.slice(i);if(had){if(r.trim())out.push(r)}else if(!sk)out.push(l)}
   return out.join("\n")}
 function xqDocBtns(){return`<div class="xqd-g" style="margin-top:10px">${Object.keys(XQDOC).filter(k=>!setNat()||XQDOC_NAT.includes(k)).map(k=>`<button type="button" class="btn ghost" data-xqdoc="${k}" style="font-size:13.5px;padding:8px 6px">${XQDOC[k][1]}</button>`).join("")}</div>`}
