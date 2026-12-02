@@ -20,7 +20,7 @@ function chkValid(M) {
 }
 /* 閘門：一份只跑 1 輪的 P0-3D 報告會引出可豁免的 P0-3D/rounds；看豁免有沒有放行、擋住的那一條有沒有寫原因 */
 const REP = [{ file: "3d.json", json: { tool: "P0-3D", android: "12", aabSha256: A, build: "20261201-1200", rounds: 1, roundsPassed: 1, pass: true } }];
-const gate = (M, ws) => { const r = M.gate(A, "20261201-1200", REP, ws.map((o) => W({ code: "P0-3D/rounds", ...o })), { today: T }); return { ok: r.waived.filter((p) => /連續 2 輪/.test(p)).length, stop: r.problems.filter((p) => /連續 2 輪/.test(p)), all: r.problems.join("\n"), keys: Object.keys(r).join() } };
+const gate = (M, ws) => { const r = M.gate(A, "20261201-1200", REP, ws.map((o) => W({ code: "P0-3D/rounds", android: "12", ...o })), { today: T }); return { ok: r.waived.filter((p) => /連續 2 輪/.test(p)).length, stop: r.problems.filter((p) => /連續 2 輪/.test(p)), all: r.problems.join("\n"), keys: Object.keys(r).join() } };
 function chkGate(M) {
   const a = gate(M, [{}]), b = gate(M, [{ expires: "2026-12-04" }]), c = gate(M, [{ expires: null }]), d = gate(M, []), e = gate(M, [{ expires: "2026-12-04" }, {}]);
   const other = gate(M, [{ expires: "2026-12-04", aabSha256: B }]), andr = gate(M, [{ expires: "2026-12-04", android: "16" }]);

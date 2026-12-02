@@ -1,33 +1,12 @@
 {
- "note": "P0 送審豁免（W69 流程盤點第 5 項，開發者 2026-11-23 選「寫進倉庫豁免檔」）。p0-gate.js 只認這一份；別處轉述的決定一律不算。只能豁免 P0-IMG/cdn、P0-UPD/old-worker、P0-3D/partial、P0-3D/rounds 四種；每筆要綁要送審 AAB 的 aabSha256（64 碼小寫）、寫 reason（≥4 字）、decidedBy（哪位開發者、在哪位 Claude 那邊說的）、decidedAt（YYYY-MM-DD）；P0-3D 的可加 android（12／16）只豁免那一個版本。新增要走 PR、iMac Claude 2 逐行審，並附開發者原話。",
+ "note": "P0 送審豁免（W69 流程盤點第 5 項，開發者 2026-11-23 選「寫進倉庫豁免檔」）。p0-gate.js 只認這一份；別處轉述的決定一律不算。只能豁免 P0-IMG/cdn、P0-UPD/old-worker、P0-3D/partial、P0-3D/rounds 四種；每筆要綁要送審 AAB 的 aabSha256（64 碼小寫）、寫 reason（≥4 字）、decidedBy（哪位開發者、在哪位 Claude 那邊說的）、decidedAt（YYYY-MM-DD）；P0-3D 的兩種（partial、rounds）必填 android（\"12\" 或 \"16\"），只豁免那一個版本；P0-3D/partial 另外必填 scenarios（准只跑哪些情境，例如 [\"bhx-back\"]），報告每一輪實際跑過的情境要跟它剛好一樣，少跑、多跑、換別的都擋；沒寫 android、scenarios 的豁免無效（W235）。新增要走 PR、iMac Claude 2 逐行審，並附開發者原話。",
  "items": [
   {
    "code": "P0-3D/partial",
    "android": "12",
-   "aabSha256": "95a90b6f0793e2d30f2f3db4e0ef3b29d45a558cd173db5f5a1f3744c8befa12",
-   "build": "20261128-1712",
-   "versionCode": "26112801",
-   "expires": "2026-12-05",
-   "reason": "Android 12 模擬器（WebView 91）跑完整 3D 會在 cpu 情境卡死（11/28 連兩次 CDP 逾時、shell 不回應；上一版 1641 也一樣），這版 Android 12 只驗 W219 黑洞背面（--only bhx-back），Android 16 跑完整九情境＋金絲雀；只限 26112801，12/5 到期，下一版回到全套。代價：Android 12 的其他 3D 情境這版沒驗到。模擬器問題由 Windows Claude 2 同時修（W218 系列）。",
-   "decidedBy": "開發者（2026-11-28 在 Windows Claude 1 那邊用選單選「這版照改，記成有期限的豁免（推薦）」）",
-   "decidedAt": "2026-11-28",
-   "quote": "Android 12 只驗黑洞背面、Android 16 全套；寫進 .github/p0-waivers.json，只限 26112801、寫明原因和到期日（12/5），走計分規則 PR 由 iMac Claude 2 審。代價：Android 12 的其他 3D 情境這版沒驗到；Windows Claude 2 同時修模擬器（W218 系列），下一版回到全套。約 1 小時內可以送封測（送審另外問你）。"
-  },
-  {
-   "code": "P0-3D/partial",
-   "android": "12",
-   "aabSha256": "eb7079a5516cbb8852b743680ff0d13ba3e41a4806639c8ba5a7ff1ad93dca78",
-   "build": "20261130-0638",
-   "versionCode": "26113006",
-   "expires": "2026-12-05",
-   "reason": "Android 12 模擬器（xq_p0_exp_m05，每次都重開模擬器）跑完整 3D 三次（2026-11-30 臺灣時間），結束代碼都是 2（測試不成立）；看得到判定的情境沒有 ✘，但②的 cpu、inn 判定沒留下，不能確定（下面補跑第 1 輪 ✔ 只是旁證）：① 17:28 一開始就量不到 WebView（系統介面 com.android.systemui 跳出「沒有回應」蓋住 App，截圖 a12-screen-1730.png）；② 17:36 依序跑 cpu→inn→pvp-red→pvp-black→simul→bhx-front→bhx-back→siege-top 後，在 siege-iso 斷線（device offline）——這一輪沒有 summary.json，主控台只留下後六項 ✔，cpu、inn 的判定沒留下，不算正式證據；③ 17:38 一開始跑 cpu 就斷線。17:44、17:55 另外只跑 cpu、inn 兩次：第一次測試不成立；第二次第 1 輪 cpu ✔、inn ✔，第 2 輪量不到 WebView 測試不成立，也沒有 summary.json，不算正式證據。正式證據只有 w219-12real/summary.json：bhx-back 兩輪 pass:true、總結 pass:true，綁本 AAB；金絲雀 3d12real-canary 通過。Android 12 沒有正式驗到的情境：cpu、inn、pvp-red、pvp-black、simul、bhx-front、siege-top、siege-iso（八個）。代價：Android 12 這版 3D 九個情境只正式驗到一個（bhx-back），其餘八個若在 Android 12 上壞掉，這版不會被閘門擋下。這是連續第二版 Android 12 P0-3D/partial 豁免（上一版 26112801 也是），模擬器斷線另由 W218 系列處理。Android 16 完整九情境＋金絲雀通過（3d16c、3d16c-canary）。只限 26113006，12/5 到期（expires 目前沒有程式效力，另開 W269），下一版回到全套。",
-   "decidedBy": "開發者（2026-11-30 在 Windows Claude 1 那邊用選單選「先試跑完整，卡死再開豁免」）",
-   "decidedAt": "2026-11-30",
-   "quote": "先試跑完整，卡死再開豁免"
-  },
-  {
-   "code": "P0-3D/partial",
-   "android": "12",
+   "scenarios": [
+    "bhx-back"
+   ],
    "aabSha256": "0ac795a351e158dc95bae62170203893e0406085df199a5b9dd553de7be4df65",
    "build": "20261202-0947",
    "versionCode": "26120201",
