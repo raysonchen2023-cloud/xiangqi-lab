@@ -257,6 +257,7 @@ const BHX_MATE_MS=4500;
 function bhxLock(){if(document.getElementById("bhxLock"))return;const d=document.createElement("div");d.id="bhxLock";d.setAttribute("aria-hidden","true");d.title="點一下繼續";
   d.style.cssText="position:fixed;inset:0;z-index:8999;background:transparent;cursor:pointer;touch-action:none";
   for(const t of["click","pointerdown","touchstart"])d.addEventListener(t,e=>{e.preventDefault();e.stopPropagation();if(t==="click")try{modalSkip()}catch(x){}},{capture:true,passive:false});
+  d.addEventListener("touchend",e=>{e.preventDefault();e.stopPropagation();try{modalSkip()}catch(x){}},{capture:true,passive:false});   /* W285：iOS（Android 也一樣）touchstart 被 preventDefault 後不會再補發 click，點一下跳不過 → 手指放開（touchend）就跳過；touchend 也 preventDefault，不會再補一個 click 點到剛跳出來的結果卡 */
   document.body.append(d);setTimeout(bhxUnlock,20000)}
 function bhxUnlock(){const d=document.getElementById("bhxLock");if(d)d.remove()}
 function bhMateFx(st,k){try{if(!bhIs(st)||typeof PARK==="undefined"||!PARK||!PARK.v||typeof PARK.v.mateFx!=="function")return false;const xu=st.journey===BHX_ID,lp=st.board[k];
