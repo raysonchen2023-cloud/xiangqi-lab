@@ -161,7 +161,8 @@ input,select{font:inherit;font-size:16px;color:inherit}
       只套有棋盤的頁（:has(> #bbox)）；不支援 :has 或容器查詢的舊 WebView 照原本的直式排法。3D 模式的園子畫面也在左欄（#bbox 裡）。 */
 @media (orientation:portrait) and (min-width:700px){.view.fixed .boardbox svg{max-width:min(860px,100%)}}
 @media (orientation:landscape) and (min-width:900px) and (min-height:600px){
-  .view.fixed:has(> #bbox){container-type:size;display:grid;grid-template-columns:auto minmax(320px,1fr);grid-auto-rows:min-content;align-content:start;column-gap:16px;padding-left:12px;padding-right:12px}
+  /* W63（12/02 iPhone Duo 內螢幕）：左右內距要加上系統安全區；Duo 內螢幕右邊要讓 84pt 給時間、Wi-Fi，寫死 12px 會讓「第 3 級」晶片被蓋、點了打開控制中心。iPad 橫放安全區是 0，不變 */
+  .view.fixed:has(> #bbox){container-type:size;display:grid;grid-template-columns:auto minmax(320px,1fr);grid-auto-rows:min-content;align-content:start;column-gap:16px;padding-left:calc(12px + env(safe-area-inset-left,0px));padding-right:calc(12px + env(safe-area-inset-right,0px))}
   .view.fixed:has(> #bbox)>*{grid-column:2;min-width:0}
   .view.fixed:has(> #bbox)>#bbox{grid-column:1;grid-row:1 / span 30;align-self:start;padding:6px 0;height:calc(100cqh - 12px);width:calc((100cqh - 24px) * 560 / 620)}
   .view.fixed:has(> #bbox)>#bbox svg{height:100%;width:100%;max-width:none;max-height:none}
@@ -1382,6 +1383,9 @@ html[data-hicon] .tabbar button.on{box-shadow:inset 0 -3px 0 currentColor}
 .sheet:has(> .sh-x) .sh-t{padding-right:52px}
 /* 問題 8：確認框被 00-util mdTop 抬到地圖、大面板上面時，提示泡泡（toast）也跟著在最上面，不會被確認框的暗幕蓋住 */
 body:has(> .modal) > .toast{z-index:9995}
+/* W121-8（真人視角第二輪）：提示原本固定在底部（bottom 90px）。①確認框開著時會蓋住框裡的主按鈕（例：大廳斷網時「沒有網路了」蓋住取暱稱的「確定」、安全須知的「我知道了」）；
+   ②場景頁左下的出口（↩ 回…）和小帥泡泡也在底部，三個疊在一起。這兩種情況提示改到畫面上方（避開頂欄，含時辰鐘模式有離線牌子時多出的那一條） */
+body:has(> .modal) > .toast,body:has(#view .ex-spot) > .toast{bottom:auto;top:calc(var(--safeT,0px) + 100px)}
 /* 問題 8：園子的手勢提示（06-cpu parkUi 加 .pk-hinting）出來的那幾秒，park3d 的小紙條（.mh-tip）先藏著，一次只出一個 */
 .pk-hinting .mh-tip{visibility:hidden!important;pointer-events:none!important}
 /* 11/11 模擬玩家問題 2：有走路角色的場景頁，圖上出口標籤（07w9 .ex-spot 原本 z-index 4）要在角色和角色的透明按鈕（.shw-me z 150）上面，
@@ -1407,9 +1411,15 @@ body:has(> .modal) > .toast{z-index:9995}
 @media (orientation:landscape) and (max-height:600px){.pkname{left:10px;top:56px;transform:none}.pk2d{left:10px}.pkview{right:10px}}   /* 橫向時整頁已經讓開左邊安全區（動態島），3D 裡的按鈕不用再讓一次 */
 .pk2d.pulse{animation:pk2dPulse .9s ease-in-out 4}
 @keyframes pk2dPulse{50%{transform:scale(1.1);box-shadow:0 0 0 7px rgba(200,150,30,.5)}}
-.pk2d-tip{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:58px;z-index:7;max-width:min(260px,calc(100% - 20px));box-sizing:border-box;padding:8px 11px;border-radius:10px;background:#fffaf0;color:#3a2618;border:1.5px solid #c8961e;font-size:13.5px;line-height:1.55;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;transition:opacity .4s}
+.pk2d-tip{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:58px;z-index:7;max-width:min(260px,calc(100% - 72px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));box-sizing:border-box;padding:8px 11px;border-radius:10px;background:#fffaf0;color:#3a2618;border:1.5px solid #c8961e;font-size:13.5px;line-height:1.55;box-shadow:0 4px 12px rgba(0,0,0,.25);pointer-events:none;transition:opacity .4s}
 .pk2d-tip::after{content:"";position:absolute;left:28px;top:100%;border:7px solid transparent;border-top-color:#c8961e}
 .pk2d-tip.out{opacity:0}
+/* W121-④（12/2）：提示的寬度讓開右下 ＋／－ 那一排（點選範圍離框右緣 56px，再留 6px；原本窄螢幕會蓋到 ＋）。
+   橫向矮螢幕「▦ 平面棋盤」在左上（上面 A18），提示跟著放到按鈕正下方、箭頭朝上；黑洞第一戰滿版（bhx-full）按鈕還在左下，不套 */
+@media (orientation:landscape) and (max-height:600px){
+  body:not(.bhx-full) .pk2d-tip{left:10px;top:58px;bottom:auto}
+  body:not(.bhx-full) .pk2d-tip::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#c8961e}
+}
 .pk-hinting .pk2d-tip{visibility:hidden}
 .pk3d-back{flex:none;display:flex;justify-content:flex-end;padding:0 10px;margin:2px 0}
 .pk3d-back[hidden]{display:none}

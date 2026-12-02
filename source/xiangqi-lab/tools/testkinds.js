@@ -45,6 +45,7 @@ const CLASSIFIED = new Set([
   "test-cdn-route-1123.js",   /* 11/23 W74～W76（開發者看外部評論後選「步驟 7 移到網頁上線前」「P0 加回退與開關測項」）：cdn-route.js 把 CDN／遠端開關改向，check-scenes --cdn-to／--flags-file／--flags-fail；探測檔讀不到＝測不成立；#74 實跑後補包外檔讀取輪（攔到 0 個 CDN 請求／驗不到包外檔＝2、空資料夾＝1；包裡要比內容；另挑 2～20 MB 包外大檔、至少驗到 3 個；讀取輪背景開跑、短呼叫取回、每檔記時間；包裡有沒有讀 --apk 的檔案清單）；行為 16、原始碼 2 */
   "test-censer-3d-1125.js",   /* 11/25 開發者 iPad 截圖「香爐看起來沒有平放在桌子上、會飄起來」：石桌香爐從往後仰的 2D 立牌換成 3D 青瓷三足爐（src/park3d.js censer3d），三隻腳踩桌面、不出桌緣、不進棋盤木框、白煙從香頭起 */
   "test-check-3d-1122.js",   /* 11/22 W67 封測 P0-3D 真實觸控檢查 xiangqi-android/scripts/check-3d.js 的判斷規則（九個情境、挑候選與安全區、黑洞只試正解、起點點在棋子身上、黑洞背面十字鍵、鏡頭停穩、座標換算、只看棋譜、WebView 位置、用法錯誤結束碼 2；流程盤點第 4、6 項：已知問題要在 .github/p0-known.json 且沒過期、合法落點被蓋住就不算過、同桌紅黑先驗上緣落點；行為 13） */
+  "test-check-3d-eye-1130.js",   /* 11/30 W264 P0-3D check-3d 每個情境開局前把護眼／休息提醒計時歸零（EYE_RESET、eyeResetOk）：vm 載入真的 07m5-family.js，過門檻不歸零會跳護眼卡、歸零後不跳（含關掉重開接著算、卡已跳出、60 分鐘休息卡）；改壞版本反測會紅；〔混合〕1 項看 run() 開局前呼叫順序 */
   "test-check-flags-1123.js",   /* 11/23 W76 遠端開關真的關得掉：check-flags.js 照代號表一個一個關（冷啟、回前景），再試讀不到；全開時入口就不在、不認得的代號＝測不成立；行為 7、原始碼 1 */
   "test-check-flags-stale-1128.js",   /* 11/28 W76 實跑：check-flags ④ 冷啟到接上攔截之間 App 已讀到真開關檔、蓋掉上一次的「關」→ 接上攔截後、reload 前寫回；沒套上＝測不成立；原始碼 3 */
   "test-classic-sky.js",   /* 11/13 開發者 iPhone 經典世界：環景毛筆擦掉、Gemini 水墨雲（載不到退回 canvas）、俯視圖七星全標名、經典不放大筆架立牌（行為 9、原始碼 3） */
@@ -66,6 +67,7 @@ const CLASSIFIED = new Set([
   "test-docs-md.js",   /* 11/12 晚上逐項分類（第 8 輪證據頁） */
   "test-emu-ready-1127.js",   /* 11/27 W190 Android P0 開跑前的模擬器預檢 emu-ready.js：每一項壞掉都擋在那一項、後面不再跑；健康的不誤擋；不合格時照 --retries 重開再檢查；用法錯誤回 2；改壞驗證 */
   "test-emu-ready-kill-1128.js",   /* 11/28 W218 emu-ready --restart-avd 遇到卡死的模擬器：emu kill 後這個 AVD 的程序還在就強制結束、關不掉不開新的；挑程序只挑剛好這個 AVD 的 emulator／qemu-system；改壞驗證 4 種（行為 5） */
+  "test-emu-ready-avd-1202.js",   /* 12/02 W296 emu-ready --restart-avd 核對這個埠跑的 AVD（emu avd name）：錯台或讀不到就交給重開、--expect-android 版本不符就擋；重開時等原本那台結束、不強制結束；讀不到版本、名稱多尾巴或大小寫不同、版本前綴相同都要擋；改壞驗證 6 種（行為 14） */
   "test-engine-budget-pgn.js",   /* 11/15 引擎預算敏感度 PGN 版 tools/engine-budget-pgn.js（用 App 匯出的帶評語棋譜重做＋手機評語 vs 電腦各檔；自編棋譜與假的評估函式，不啟動引擎；行為 8、原始碼 1） */
   "test-engine-ios-threads.js",   /* 11/25 iPad Air 4 實機 Pikafish 多執行緒記憶體越界、電腦不回棋：真正原因是共享記憶體算到一半加大，iPhone／iPad 一開始就給 384 MB、執行緒恢復最多 4 條（src/engine.js）。6 項行為（vm 載入 engine.js、看記憶體大小、建不起 384 MB 的退路和送出的 setoption） */
   "test-engine-start.js",   /* 11/13 hspx P0 章回棋路殘局開局送錯局面給引擎（不合法著法 g3g4／c3c4、電腦卡住） */
@@ -207,6 +209,7 @@ const CLASSIFIED = new Set([
   "test-p0-canary-1123.js",   /* 11/23 AGENTS.md「P0 出口驗證要難作假」：P0 工具鎖定 tool-pin.js（報告記工具雜湊、閘門比 origin/main）、三項金絲雀（破圖拿掉首頁素材／改雜湊／CDN 404、更新檢查假視窗、3D 自我反測遮罩）、閘門收 Android 12／16 金絲雀；行為 36、混合 2、原始碼 6 */
   "test-p0-regress.js",   /* 11/13 三個 P0 發布版完整流程回歸 tools/qa/p0-regress.js 的純函式（行為 12、原始碼 1） */
   "test-p0-waiver-expires-1201.js",   /* 12/1 W269 P0 豁免的 expires 有程式效力：沒填、不是日期、過期都不算數 */
+  "test-p0-waiver-scope-1202.js",   /* 12/2 W235 P0 豁免的範圍：P0-3D 要寫 android 且跟報告相同、partial 要寫 scenarios 且跟實際跑的剛好一樣、code 不同不放行、今天的日期不吃環境變數 */
   "test-pad-pointerup-1128.js",   /* 11/28 W219 黑洞背面十字鍵在 Android 12 慢機 pointerup 晚到、沒有 click：park3d.js p3TapBtn 改成 pointerup 就動作、略過之後的合成 click，鍵盤照舊；vm 跑真函式九種事件順序＋改壞驗證 */
   "test-park-firstflat.js",
   "test-park-garden-1115.js",   /* 11/15 開發者園子三個回報（park3d.js）：俯視時遮篷屋脊墨線收掉、香爐挪到棋盤木框外、幻影棋客半透明（行為 1、混合 1、原始碼 2） */
@@ -307,6 +310,9 @@ const CLASSIFIED = new Set([
   "test-w107-thememap-l1610.js",   /* 11/25 W107-L 第 1 批：主題訓練頁（07y3）iPad 橫向橫式圖：條目、8 塊牌順序、小牌與小動作從 tmq 算、走路、天氣範圍（行為 4、原始碼 1） */
   "test-w108-sel-glow-1125.js",   /* 11/25 W108 玩家回饋：選中的棋子底下加柔和光暈（主題強調色、不擋點擊、不動畫；01-board.js；原始碼 3） */
   "test-w109-home-cdn.js",   /* 11/25 W109 首頁寬版圖同源 404 時先等 00-util 的 CDN 補抓、CDN 也失敗才退回原圖（07z hmwFail；載入 07z 和 00-util 真正的監聽，行為 3、〔混合〕2） */
+  "test-w121-pk2d-tip-1202.js",   /* 12/2 W121-④ 3D 點偏提示（.pk2d-tip）不壓右下 ＋／－ 和「▦ 平面棋盤」、橫向放按鈕下面、選到棋子就收：解析 m.css 實算位置、vm 跑真 pkSwUi／pkSwTap、改壞驗證 */
+  "test-w121-toast-place-1130.js",   /* 11/30 W121-8 真人視角第二輪：有確認框或場景頁有出口時，提示改到上方，不蓋框裡主按鈕和左下出口（m.css）；只比對 CSS，畫面證據在 PR 描述 */
+  "test-w122-grade-tap-1202.js",   /* 12/2 W122 評等教學在手機直向不出現：第一次點評等字出完整說明一次（tmxTap），之後照舊；vm 跑真的 tmxBub、tmxFirst、點擊監聽，三種直向版面算位置、改壞驗證 */
   "test-w126-ipcompat.js",   /* 11/26 W126 iPhone 版在 iPadOS 26 相容視窗裡頂欄讓出視窗鈕（00-util xqIpCompatOf、m.css #topbar 左內距）〔行為 2：vm 跑判斷與 resize 重算；原始碼 1：CSS 規則〕 */
   "test-w131b-hub-fill.js",   /* 11/26 W131b iPad 直向：對戰、學習大廳的朝代殘影（.cy）算可以裁，大廳照樣填滿寬度、不留模糊底 */
   "test-w134-maze-joy.js",   /* 11/26 W134 開發者「重新設計地底迷宮的方向鍵」選虛擬搖桿：推的方向對到格子方向（平面上下左右、斜俯視四個斜角）、死區、換方向黏性、橫畫面放右下；迷宮頁掛上搖桿、方向鈕與鍵盤照舊 */
@@ -319,7 +325,10 @@ const CLASSIFIED = new Set([
   "test-w158c-kidtext-1128.js",   /* 11/28 W158③ 兒童模式說明文字跟實際行為一致（不連線上大廳、不送使用資料；換手機要家長驗證、公開檔案照常下載），中英文都在內建字典 */
   "test-w158d-kid-xfer-1202.js",   /* 12/2 W158②＋W242 兒童模式家長確認後的換手機上傳：net.js xfOpen 窄連線只碰自己的 x/<id>，許可有時限、用完就收、別的功能借不到，收完或過期會清；vm 跑真 net.js＋轉移碼程式、改壞驗證 */
   "test-w160-number-copy-1130.js",   /* 11/30 W160 數字文案：一盞茶 621＝古譜 511＋大師實戰 110、讀懂地圖題數從索引數不寫死、親手讀懂只數題庫內（不會 622／621）、困斃題不統稱將死（英文跟著）、README 18 級、測驗約 8～20 題、大師抽樣 409 盤沒關鍵手照實寫；改壞驗證 8 項都紅 */
+  "test-w129-wenshi-1202.js",   /* 12/02 W129 文史：北周載入卡「帝制」照《周書》、唐代前院老樹補《太平廣記》「係」異文、魏晉那句《象經》跟今天象棋不同 */
   "test-w161-yunhe-pics-1130.js",   /* 11/30 W161／W210 雲河七星：跟正文不符的 ch01_2、ch02_2、ch04_1、ch06_3 先從 YUNHE_PICS 拿掉，其餘 38 張照舊 */
+  "test-w170-teawind-1202.js",   /* 12/2 W170 茶館聽風・借勢帖（m/07sfz-teawind.js）：vm 跑今日聽風挑派（照 07z9b jhWind 真程式、同一天一樣、跨日會換）、一壺不看答案解開才發帖（一天一張）、24 小時邊界、包 hintInfo／useHint 只在那一派掌門盤或踢館免費一次（OSC、JH_KICK 真程式）、英文與旁白；接線用原始碼比對（標〔原始碼〕）；改壞驗證 6 種 */
+  "test-w174-siege-elite-1202.js",   /* 12/2 W174 星門圍城強敵關第一支（m/07bhg-elite.js）：vm 對照 main 的行為，第 5／10／15／20 關強將、伏兵、急援、鐵壁，伏兵盤面用 core.js 驗、開局吐司與英文、改壞驗證 5 種（行為 8、原始碼 1） */
   "test-w175-port-l1610-1128.js",   /* 11/28 #175 渡口 iPad 橫式圖後續：13 朝座標整組寫死、開頁換橫式圖、.ph4-pz；4:3 邊緣往內推（07f portEdge）；轉向重掛不累積監聽（07w、07w4）；旅伴「！」即時跟著新點擊區、計數歸零 */
   "test-w193-lore-key-1130.js",   /* 11/30 W193 碑刻讀過紀錄撞鍵（m/07z9m-lore.js jhMzLoreKey）：vm 照 m.html 載入十派三層、走到 34 塊碑前讀，鍵同派不重複、34 次首次發現、第二層讀過第三層照樣第一次、通用碑分層記、舊存檔 undefined／l1 舊鍵不壞；改壞驗證（行為 4） */
   "test-w197-study-wide-1129.js",   /* 11/29 W197 書齋 iPad 橫向：亮格 12 格中央都開器物（修為、秘境棋友熱區和標籤讓開格子中央，入口都還在）；讀螢幕清單和「還有幾件沒看」照橫式那份、轉向會重排、夜裡沒有油盞；vm 跑真 07z4／07w6＋改壞驗證 */
@@ -327,30 +336,41 @@ const CLASSIFIED = new Set([
   "test-w202-plan-edge-1201.js",   /* 12/1 W202 古戰場軍師三策第幾次選對的開局優勢（07g battleEdge／battleEdgeHold／battleEdgeOdds，真的 battles2.json；假畫面實跑 battleCouncil）、07c 送 1 次提示；守城 53、讓子 24 場五檔都不同 */
   "test-w203-map-same-1128.js",   /* 11/28 W203 古戰場地圖兩場座標完全一樣（邯鄲）時推不開：07g-battle.js btPushApart 重疊給固定方向；vm 跑真函式＋改壞驗證 */
   "test-w209-about-sizes-1130.js",   /* 11/30 W209「關於」預載容量跟實際不符：05-settings.js 的 XQ_SIZES 原始碼要是佔位、fill-sizes.js 用真的 preload.json 填 pre＝每筆加總、填過再填報錯〔原始碼〕1 項、〔混合〕1 項 */
+  "test-w214-letter-1202.js",   /* 12/2 W214 驛站附殘局的信第一支、第二支（m/07yzl-letter.js）：vm 跑 5 封信資料（秦、漢、三國、唐、宋；src 三選一、根據、宋以前說明用真的 ERA_PRE_XQ）、附題用真的 canju-set／battles／tags＋core.js 驗、收信只在那一朝、看答案不算解開、舊存檔、朝代字型缺字、英文、接線；改壞驗證 9 種（混合 1、行為 9） */
   "test-w227-settings-spots-1130.js",   /* 11/30 W227 設定房間「字體」「本命棋子」太近：iPhone 402、iPad 820 直、1180 橫三種尺寸中心 ≥48px、44px 點選範圍不疊；全部入口標籤不疊、真的 07z r07Solve 排完無相疊；橫式兩點還在筆筒、刻刀匣上；改壞驗證（混合 8） */
   "test-w232-pano-variant-1128.js",   /* 11/28 W232 iPad 橫向開首頁再轉直向，長卷變回白天：07hmp hmpWvOf 補上真正的季節／夜景變體；vm 跑真函式＋改壞驗證 */
   "test-w233-actions-fit-1129.js",   /* 11/29 W233 11 吋 iPad 橫向 3D 同桌右欄「新局」擠成兩行：橫排時主按鈕圓圈 30→24px；解析 m.css 媒體查詢實算寬度 */
+  "test-w241-doc-platform-1202.js",   /* 12/2 W241 說明文件加 android-only、ios-only 標記：Android App 不再顯示 Apple／App Store 的寫法；05-settings xqDocPlat（Capacitor.getPlatform → XQNative → UA）、xqDocVar 各標記分開計數；vm 跑真函式，網頁／Android／iOS、巢狀、沒關好、改壞驗證（行為 7、原始碼 1） */
   "test-w242-kid-bell-1129.js",   /* 11/29 W242 P0（Apple 1.2、5.1）兒童模式送回饋、檢舉、刪除請求不再連線：net.js connect 先問 window.XQ_NETOFF（07m5 fmNetOff）；假 MQTT＋vm 跑真 net.js、改壞驗證 */
+  "test-w245-master-goal-1202.js",   /* 12/2 W245 開局門派 22 課全過：掌門卡移到課程列表下方、加「課修完了：下一步挑戰掌門」、按鈕整列寬放大，沒修完照舊；vm 跑真 oscHome、照 CSS 實算、改壞驗證 */
   "test-w25-boss-hit-sound-1130.js",   /* 11/30 W25 太虛星尊三招打到棋盤有音效：bossfx3d 在隕星落地、虛空鎖、星河震那一下叫 api.snd，07bhf 接到 07bh bhHitSnd 合成重擊聲〔原始碼〕1 項、〔混合〕2 項 */
   "test-w251-rec-fallback-1129.js",   /* 11/29 W251 開發者 iPhone 回報：我的開局點推薦對局只跳「正在挑…」沒下文。04-stats recommendGames 挑不到退回中炮、棋庫讀不到也放說明；07z3 排好自動打開；vm 跑真函式、改壞驗證 */
+  "test-w255-spot-jitter-1129.js",   /* 11/29 W255 TestFlight 回饋：藏譜石窟貼邊標籤左右跳。07t3 ttSpotIn 同一份原位、同一個邊界、同步還原→量→推；ttFill、r07Push、07f shpFit 都叫它。vm 跑假版面 */
   "test-w256-stat-rack-1129.js",   /* 11/29 W256 開發者 iPhone 回報我的戰績朱紅榜「再 N 分升」和朱線被經典版夜景的卷軸架蓋住：07z2 jz2Rack 認出那張圖、jz2BoardSVG 段位整組上移；量自圖的架子位置當獨立對照、改壞驗證 */
   "test-w257-wheel-maphint-1129.js",   /* 11/29 W257 開發者 iPhone 回報車輪戰寫「南京到北京有多遠」：park3d 室內（opt.indoor）一開始就當地圖看過，三種提示、朱印、載地名都不跑；vm 跑真的 mhTick、室外對照組、改壞驗證 */
   "test-w262-study-exit-1130.js",   /* 11/30 W262 書齋牆直向：珍品熱區不壓亮格（一般版、經典版）、出口直式圖搬到牆外上方、橫式圖放回牆裡（07z4 mzExitPlace） */
   "test-w266-op-bgm-handoff-1130.js",   /* 11/30 W266 開頭（序章）導入對局時背景音樂斷續：開場配樂淡出期間一般配樂不起播（OP.fade）、序章落地淡完只切一次歌（opStop 第二參數） */
   "test-w27-siege-jname-1130.js",   /* 11/30 W27 星門圍城未下完提示的棋局名稱：jName 認得 bh:gs */
   "test-w275-sizes-order-1201.js",   /* 12/1 W275 fill-sizes.js 欄位順序：all 在最後，跟 check-build.js 的忽略規則對得上 */
+  "test-w276-odds-s7-1202.js",   /* 12/2 W276 讓子 s 檔第 7 種起始盤給順昌：資料 bk m／s 兩種都千秋 ≥16、聽書 ≥10，順昌的盤不跟別場重複且合法，其他 23 場的盤一個不變；真 battles2.json 跑 battleOddsCfg＋改壞驗證〔混合〕4 項 */
   "test-w277-giant-anim-cut-1202.js",   /* 12/2 W277 黑洞巨盤走完立刻重開，上一盤動畫把重用的角色放回舊格：park3d animCut；vm 跑真的 animCut 與換盤判斷、改壞驗證 */
   "test-w280-quiz-ranks-1202.js",   /* 12/2 W280 13 吋 iPad 直向題名榜級名被裁掉：07y9 級名另放一層 ex2-rk，被裁多少往下移多少；vm 跑真 ex2BoardSVG、照 CSS 實算、改壞驗證 */
+  "test-w281-scene-portrait-1202.js",   /* 12/2 W281 棋力測驗角色起點離開「回學室」標籤；W282 窄而很高的視窗直式場景圖補滿高度，iPhone 尺寸釘住 */
   "test-w29-ambient-audio-1129.js",   /* 11/29 W29 iOS 原生 App 配樂當背景音效：01-board xqAmbSess 原生設 audioSession ambient（跟著靜音鍵）、清 Media Session 資訊與按鈕（鎖定畫面不出播放控制），網頁版照舊 playback；vm 跑真函式＋對照組＋改壞驗證 */
   "test-w291-test-room-1202.js",   /* 12/02 W291③ Android 測試工具跑完清掉自己在測試房留的 h/、u/ 保留訊息、數整台伺服器總數（xiangqi-android/scripts/test-room.js；行為 8、原始碼 1） */
+  "test-w293-live-site-1202.js",   /* 12/2 W293 Android 小包 LIVE 名單（fixes、banlist、daily-roster、preload、big-books）改向正式網站抓：新變體 mini-26120301 的 XQCdnFallback 在 inPackage 之前判斷 LIVE、用 SITE 不用 CDN；照 Java 判斷順序組路由實跑、舊變體對照組、變體雜湊、改壞驗證〔原始碼〕1 項、〔混合〕4 項 */
+  "test-w297-xfer-old-cold-1202.js",   /* 12/2 W297 換手機舊機關著、冷開機第一次讀回條在連上前逾時被誤判作廢：05b-save xf2Check 連上後再讀一次；vm 跑真函式、假 XQNet，改壞驗證 */
   "test-w32-src-tag-1130.js",   /* 11/30 W32（GPL）App 內原始碼與授權連結指向這一版的 tag：05-settings aboutRef（正式版號→web-<版號>，其他→main）、05／07x4 不寫死 main；vm 跑真函式＋改壞驗證 */
   "test-w33-native-nodev-1128.js",   /* 11/28 W33（App Store 2.3.1）：原生 App 打不開開發者模式——存檔寫成 devMode 也一樣（vm 實跑 DEVMODE／DEVUNLOCK／DEVTOOLS，網頁版對照組）；設定頁開關只在網頁離線版、#/fbadmin 原生回首頁、devMode 只在登入回呼設 true */
   "test-w51-qqev-words-1128.js",   /* 11/28 W51 攔路棋客「押」改「借」：畫面字串沒有押賭、內建字典有英文、句型實跑、改壞驗證 */
   "test-w54-widget-privacy-1129.js",   /* 11/29 W54 小工具（XQTodayWidget）自己的隱私清單：不追蹤、不收資料、用到的 Required Reason API 都有申報；add-widget-target.rb 複製並放進小工具 target 的資源；改壞驗證 */
   "test-w55-voice-deny-1130.js",   /* 11/30 W55（iMac P-7）聲控走棋權限被拒、沒網路等錯誤：提示說清楚可以直接點棋盤、不丟錯誤碼、不重試，英文字典有翻譯；vm 跑真 voiceMove＋改壞驗證 */
+  "test-w63-duo-safe-1202.js",   /* 12/02 W63 iPhone Duo 內螢幕：寬版對局頁左右內距＝12px＋安全區（行為 1、改壞驗證 1） */
   "test-w66-cdn-recheck-1126.js",   /* 11/26 W66 P0-IMG check-aab-assets.js 問 CDN：全部問完後沒確認到的低並行再問一輪（askCdn）；只有 404／410 算 ✘、還是連不上照樣 △（行為 2、原始碼 1） */
   "test-w70-pzoom-lift-1128.js",   /* 11/28 W70 黑洞巨盤右下按鈕列蓋住落點：park3d p3PzLift 沿右邊往上讓開棋格；vm 跑真函式＋改壞驗證 */
   "test-w89-mentor-1124.js",   /* 11/24 W89 開發者選 Gemini 文案 2「掌門覆盤」：關鍵步由主修門派掌門（沒拜師用隨行夥伴）講一句，十派四組中英台詞、輸棋不嘲諷（m/07z9o-mentor.js；行為 5、原始碼 1） */
+  "test-w89-reader-else-1202.js",   /* 12/2 W89 後續：10-db 檢討頁一般步說明框的 else 被掌門那一行接走；vm 跑真的那一段、改壞驗證 */
+  "test-w90-bounty-1202.js",   /* 12/2 W90 第一支十州棋館懸賞（m/07sfz-bounty.js）：vm 跑每天 1～2 個懸賞照日期決定、避開常遇春那一派、讓子盤面用 core.js 驗、每個懸賞一天一次修為、輸和離開不給、讓子盤不動掌門強度、再下一盤；山門小卡含英文；接線用原始碼比對（標〔原始碼〕）；改壞驗證 6 種 */
   "test-w92-oldwv-fallback-1124.js",   /* 11/24 W92 舊 WebView 沒有多執行緒時對局改用 Magellan：vm 跑 02-shell 降級那一段；local.js 那一行用原始碼比對（標〔原始碼〕） */
   "test-w93-oldwv-page-1129.js",   /* 11/29 W93 Android 原廠舊 WebView（Chrome < 80）開機安全網改顯示「請更新 Android System WebView」、不放沒用的修復鈕：vm 跑 m.html 真的安全網＋改壞驗證；行為 3、原始碼 1 */
   "test-watcher-sway-1115.js",   /* 11/15 開發者線上觀戰截圖「紅圈處會一直旋轉」：圍觀小人待機時身體不再左右晃（從上面看腰帶那根深色直條像蹺蹺板一直轉），改成只有頭微微歪（src/park3d.js 每格動作）（原始碼 3） */

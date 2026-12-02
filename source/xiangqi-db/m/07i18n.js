@@ -663,6 +663,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "已連上電腦。同步後存在這支手機裡，沒網路也能看。":"Connected to the computer. Synced games are stored on this phone and viewable offline.","現在沒有連上電腦，只能管理已經同步的資料。":"Not connected to a computer; you can only manage already synced data.",
   "怎麼連線":"How to connect","還沒同步":"Not synced","重新同步":"Sync again","同步到手機":"Sync to phone","同步完成":"Sync complete","從這支手機刪除這個資料夾？":"Delete this folder from this phone?","這步還沒評等（按 📊 賽後報告，Pikafish 會補算，再顯示藍色建議箭頭）":"This move isn't rated yet (tap 📊 Post-game report and Pikafish will rate it, then show the blue suggestion arrows)",
   "妙著：就是 Pikafish 的首選，而且是不容易找到的好棋，沒有更好的走法。":"Brilliant: Pikafish's top choice and a hard-to-find good move; there's nothing better.","正著：跟 Pikafish 的首選一樣，沒有更好的走法（所以沒有藍色箭頭）。":"Best: same as Pikafish's top choice; there's nothing better (so no blue arrow).",
+  "看不清楚？按上面「▦ 平面棋盤」，棋子比較大。":"Hard to see? Tap \"▦ 2D board\" above for bigger pieces.",
   "想知道為什麼不好？按下面 🔍 分析，看對方最好怎麼應。":"Want to know why it's bad? Tap 🔍 Analysis below to see the opponent's best reply.","另一條":"Another line","白色":"White","黑色":"Black","灰色":"Gray","紅色":"Red","棕色":"Brown","橘色":"Orange",
   "黃色":"Yellow","綠色":"Green","青色":"Cyan","藍色":"Blue","紫色":"Purple","矛形箭頭":"Spear arrow","毛筆箭頭":"Brush arrow","彩帶箭頭":"Ribbon arrow","連珠箭頭":"Dotted arrow","建議走法（藍色直線箭頭，標 1、2、3）":"Suggested moves (blue straight arrows, numbered 1, 2, 3)",
   "棋局資訊":"Game info","開局":"Opening","分析":"Analysis","回到最新":"Back to latest","這步不合法":"Illegal move","自己改走":"Try my own move","自由走棋":"Free play","這條變化沒有可以推演的著法":"This line has no moves to play out","按 ▶ 或往左滑，一步一步看":"Tap ▶ or swipe left to step through",
@@ -1520,6 +1521,10 @@ Object.assign(I18N_EN,{"電腦棋手還不能下":"The computer opponent can't p
   "現在照樣能用：同桌對弈、殘局、古譜與大師對局、測驗、線上對弈。":"You can still use: two players on one device, endgame puzzles, classic manuals and master games, quizzes, and online play.","重新整理":"Refresh","星樞思考中…":"Star Pivot is thinking…","🔊 打開聲音":"🔊 Sound on","🔇 關掉聲音":"🔇 Sound off","這一戰用不到寶物":"No items are needed in this battle",   /* 11/18 黑洞第一戰滿版（07bh bhxFullSync／bhxFullMenu） */"電腦棋手沒有啟動成功，請把 App 完全關掉再重新開啟":"The computer opponent didn't start. Please fully close the app and open it again",   /* 11/18 src/local.js 原生 App 沒有多執行緒時的備用句 */
   "設為隨行":"Set as companion","隨行中":"Your companion","隨行":"Companion",
   "下棋、解題、黑洞過關得到的修為，一半自動分給隊上每一位，另一半變成星輝，由你分給想練的人。黑洞裡全隊已學會的招都會帶上場；「隨行」是首頁上跟著你的那一位；來串門子的人也會找他說話。":"Half of the XP you earn from games, puzzles and Black Hole stages goes to everyone on the team automatically; the other half becomes Starshine for you to give to whoever you want to train. In the Black Hole, every skill your team has learned comes along. Your \"companion\" is the one who follows you on the home screen; visitors talk to them too."});
+Object.assign(I18N_EN,{"強敵關":"Elite stage",   /* 12/02 W174：星門圍城強敵關的開局吐司（m/07bhg-elite.js 強敵屬性的 say，前面的 ⚔ 照圖示規則留著） */
+  "強敵關：強將——敵方棋子等級 +3":"Elite stage: Veteran Foes (enemy pieces are 3 levels higher)","強敵關：伏兵——敵方開局多一隻車":"Elite stage: Ambush (the enemy starts with an extra chariot)",
+  "強敵關：伏兵——敵方開局多一隻馬":"Elite stage: Ambush (the enemy starts with an extra horse)","強敵關：伏兵——敵方開局多一隻砲":"Elite stage: Ambush (the enemy starts with an extra cannon)",
+  "強敵關：急援——星門援軍每波提早 1 回合":"Elite stage: Rapid Reinforcements (every star gate wave arrives 1 round earlier)","強敵關：鐵壁——敵方將帥體力 ×1.5":"Elite stage: Iron Wall (the enemy general has 1.5 times the health)"});
 /* #I18N-PURE-END */
 /* 目前語言：store "lang" 只有 "en" 才是英文；其他（沒設定）＝中文，繁簡照 zh.js。函式宣告會提前，設定頁比這個檔先畫也叫得到（只用 store，不碰這個檔的 const） */
 function i18nLang(){try{return store.get("lang",null)==="en"?"en":"zh"}catch(e){return"zh"}}
