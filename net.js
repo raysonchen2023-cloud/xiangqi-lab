@@ -966,9 +966,31 @@ var XQNet=(function(){
   window.addEventListener("online",()=>{if(cli&&cli.kill)cli.kill();netBack()});
   window.addEventListener("pageshow",kick);
 
+  /* ================= XFPASS：兒童模式換手機的窄連線（W158②＋W242，12/2） =================
+     W242 讓 connect() 在兒童模式（或家長關掉大廳）一律不連，連「家長答對確認題後產生轉移碼」也連不上。這裡不放寬 connect()，另外開一條只做這件事的連線：
+     ① 有沒有許可每次都現問 window.XQ_XFPASS(id)（m/05b-save.js xf4PassOk）："up"＝家長剛確認、這一次上傳；"clean"＝家長確認過的那一筆，只能讀說明、清掉（只准送空的）；
+        其他＝沒有許可，xfOpen 回 null、不開連線。開著的時候許可沒了、或滿 XF_LIFE（3 分鐘），馬上斷線
+     ② 跟大廳的 cli、want、重連、遺囑、心跳計時完全分開：沒有遺囑、客戶端代號是亂數（不帶玩家編號），不訂收件匣／系統／千秋盃／名單，不送在線狀態、戰績摘要、排隊中的資料
+     ③ 只准 ROOT/x/<這個 id>/m 和 /<段號> 的發布；只准訂 /m（讀回核對、看回條）。送回饋、檢舉、大廳、觀戰拿不到這個物件，走的還是 cli（照舊不連） */
+  const XF_LIFE=180000,xfPass=id=>{try{const v=typeof window.XQ_XFPASS==="function"?window.XQ_XFPASS(id):"";return v==="up"||v==="clean"?v:""}catch(e){return""}};
+  function xfOpen(id){if(typeof id!=="string"||!/^[0-9a-f]{20}$/.test(id)||!xfPass(id))return null;
+    const pre=`${ROOT}/x/${id}/`,end=Date.now()+XF_LIFE,wait={};let c=null,u=0,over=false,ever=false,rt=null,kt=null;
+    const close=()=>{if(over)return;over=true;clearTimeout(rt);clearTimeout(kt);const x=c;c=null;if(x&&x.end)x.end();for(const t of Object.keys(wait))wait[t](null)};
+    const ok=t=>{if(!over&&(Date.now()>=end||!xfPass(id)))close();return!over&&typeof t==="string"&&t.startsWith(pre)&&/^(m|\d{1,3})$/.test(t.slice(pre.length))},up=()=>!!(c&&c.up);
+    const dial=()=>{rt=null;if(c||!ok(pre+"m"))return;
+      c=mqtt(URLS[u],{clientId:"xqx"+Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,"0")).join(""),keepalive:30,user:MQA.user,pass:MQA.pass});
+      c.onup=()=>{if(!ok(pre+"m"))return;ever=true;const ts=Object.keys(wait);if(ts.length)c.sub(ts)};
+      c.onmsg=(t,s)=>{if(wait[t])wait[t](s)};
+      c.ondown=was=>{c=null;if(!was)u=(u+1)%URLS.length;if(!over)rt=setTimeout(dial,3000)}};
+    kt=setTimeout(close,XF_LIFE);dial();
+    return{close,up,ever:()=>ever,over:()=>over,
+      put:(t,s)=>new Promise(res=>{let k=0;const go=()=>{if(!ok(t)||(s!==""&&xfPass(id)!=="up"))return res(false);if(up())return res(!!c.pub(t,s,true));if(k++<25)setTimeout(go,400);else res(false)};go()}),
+      get:(t,ms)=>new Promise(res=>{if(!ok(t)||t!==pre+"m")return res(null);let to=null;const done=v=>{clearTimeout(to);delete wait[t];if(up())c.unsub([t]);res(v||null)};
+        to=setTimeout(()=>done(null),ms||8000);wait[t]=done;if(up())c.sub([t])})}}
+
   return{
     on,start(){want=true;connect()},
-    root:()=>ROOT,
+    root:()=>ROOT,xfOpen,
     putRetained(topic,s){return new Promise(res=>{let k=0;const go=()=>{if(cli&&cli.up){cli.pub(topic,s,true);res(true)}else if(k++<25){if(!want){want=true;connect()}setTimeout(go,400)}else res(false)};go()})},
     getRetained(topic,ms){return new Promise(res=>{let t=null,g=null;const done=v=>{clearTimeout(t);clearTimeout(g);delete W[topic];try{if(cli&&cli.up)cli.unsub([topic])}catch(e){}res(v||null)};
       t=setTimeout(()=>done(null),ms||8000);W[topic]=done;if(!want){want=true;connect()}const go=()=>{if(cli&&cli.up)cli.sub([topic]);else g=setTimeout(go,400)};go()})},refresh:()=>presence(),
