@@ -111,13 +111,20 @@ test("名牌位置（#403 預驗：3D 遠景名牌蓋住棋子）：3D 遠景不
       assert.ok(g.y <= p.y - r, "名牌底邊在子的上緣（或更上面），不壓子：格距 " + cell);
     }
     const d = f(p, 36, false); assert.equal(d.ay, "-50%"); assert.ok(Math.abs(d.y - (300 - 36 * 0.62)) < 1e-9, "2D 照舊");
+    /* 拉近後棋子跑出 3D 畫布（#403 第二輪：秦叔寶畫在 x 741，畫布只到 652），名牌不能浮到資訊欄上 */
+    const box = { left: 0, right: 652, top: 60, bottom: 700 };
+    assert.ok(f({ x: 400, y: 300 }, 61, true, box), "畫布裡照放");
+    for (const q of [{ x: 741, y: 300 }, { x: -5, y: 300 }, { x: 400, y: 40 }, { x: 400, y: 720 }]) assert.equal(f(q, 61, true, box), null, "畫布外不放：" + JSON.stringify(q));
+    assert.ok(f({ x: 741, y: 300 }, 36, false, box), "2D 不看畫布範圍");
   };
   ok(place());
   const bad = (a, b) => { assert.equal(SRC.split(a).length, 2, "改壞點要剛好一處：" + a); return SRC.replace(a, () => b) };
   const fails = (src) => { try { ok(place(src)); return false } catch (e) { return true } };
   assert.ok(fails(bad("if(cell<BCST_3D_MIN)return null;", "")), "改壞：遠景照放");
   assert.ok(fails(bad('return{x:p.x,y:p.y-cell*.5,ay:"-100%"}', 'return{x:p.x,y:p.y-cell*.62,ay:"-50%"}')), "改壞：3D 用 2D 的擺法（名牌下半壓到子）");
-  assert.ok(SRC.includes("const a=bcstXY(40),c=bcstXY(41),cell=") && SRC.includes("const g=bcstPlace(bcstXY(+el.dataset.sq),cell,d3);if(!g){el.style.display=\"none\";continue}"), "〔原始碼〕疊層每一幀都經過 bcstPlace");
+  assert.ok(fails(bad("if(box&&!(p.x>=box.left&&p.x<=box.right&&p.y>=box.top&&p.y<=box.bottom))return null;", "")), "改壞：畫布外照放");
+  assert.ok(SRC.includes("const a=bcstXY(40),c=bcstXY(41),cell=") && SRC.includes("const g=bcstPlace(bcstXY(+el.dataset.sq),cell,d3,box);if(!g){el.style.display=\"none\";continue}"), "〔原始碼〕疊層每一幀都經過 bcstPlace");
+  assert.ok(SRC.includes("let box=null;if(d3){try{box=PARK.v.el.getBoundingClientRect()}catch(e){}}"), "〔原始碼〕3D 時把畫布範圍傳進去");
 });
 
 test("掛點：07-legend.js relay 的 draw 呼叫 bcstRelay；m.html 在 07g-battle 後面載入 07g2-bcst；共用檔沒有別的改動痕跡", () => {
