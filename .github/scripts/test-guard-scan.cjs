@@ -51,6 +51,16 @@ test("守門：根目錄的 AGENTS.md（給 Codex 的審查規則，W70）→ �
     assert.match(r.stdout, new RegExp("\\n  " + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\n|$)"), name);
   }
 });
+test("守門：根目錄的 LICENSE-ASSETS.md（素材授權與作者標示，W274）→ 通過；只准這一個固定檔名，換大小寫、副檔名、放到網站資料夾都擋", () => {
+  const ok = guard(repo(({ put }) => { put("LICENSE-ASSETS.md", "# 素材授權\n"); put("source/a.js", "改了\n"); }));
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /✔ 沒有動到會直接上線的網站檔/);
+  for (const name of ["license-assets.md", "LICENSE-ASSETS.md.bak", "LICENSE-ASSETS.mdx", "LICENSE-ASSETS.html", "data/LICENSE-ASSETS.md", "engine/LICENSE-ASSETS.md", "x-LICENSE-ASSETS.md", "LICENSE", "LICENSE.md"]) {
+    const r = guard(repo(({ put }) => put(name, "x\n")));
+    assert.equal(r.status, 1, name + "：" + r.stdout);
+    assert.match(r.stdout, new RegExp("\\n  " + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\n|$)"), name);
+  }
+});
 test("私密掃描補強：PR 改到的 source/ 以外的檔有私鑰 → 擋下；乾淨 → 通過；沒改檔 → 略過", () => {
   const key = "-----BEGIN " + "RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA" + "x".repeat(60) + "\n-----END " + "RSA PRIVATE KEY-----\n";
   const bad = scan(repo(({ put }) => put("releases/筆記.txt", key)));
