@@ -683,6 +683,33 @@ function overlayFrom(R0, list, against, done, budget) {
 /* #293 第四輪（不擋）：收據記建包專案的版號與建置號 */
 const buildOf = (root) => { try { const s = fs.readFileSync(path.join(root, "ios", "App", "App.xcodeproj", "project.pbxproj"), "utf8"), g = (k) => [...new Set([...s.matchAll(new RegExp(k + " = ([^;]+);", "g"))].map((m) => m[1].trim()))]; return { marketing: g("MARKETING_VERSION"), project: g("CURRENT_PROJECT_VERSION") } } catch (e) { return null } };
 const tilde = (p) => { const h = os.homedir(); return h && (p === h || p.startsWith(h + path.sep)) ? "~" + p.slice(h.length) : p };   /* #293 複審（不擋）：收據不寫使用者名稱 */
+/* W295（12/2 建置 6 實際碰到）：建包專案的 project.pbxproj 填了開發團隊（10 碼）和建置號（例如 6），check-native 的 W267 B 本來就只放行這兩種值不同；
+   但 find 寫死標籤原文值（DEVELOPMENT_TEAM = "";、CURRENT_PROJECT_VERSION = 1;）的壞樣本，在 --against 的副本裡找不到要改的那段，判「做壞樣本失敗」。
+   做法：只在 --against、只在某個壞樣本照原樣做不出來時，重新複製那個壞樣本的副本，把 project.pbxproj 的這兩種欄位照出現順序換回工作樹（標籤）那一份的值，再做一次：
+   - 只換這兩種 key；兩份的出現次數要一樣，每個值都要是 check-native 放行的寫法（團隊：空字串或 10 碼大寫英數；建置號：純數字），有一個不是就不換；
+   - 換完把兩種欄位的值都抹成同一個記號，要跟換之前抹出來的一模一樣（只動到值，沒動到別的字）；
+   - 第一次要換時，先拿乾淨副本照樣換一份給 check-native 跑（對照組），要全過，證明換值本身不會讓 check-native 失敗，壞樣本是被它自己的改動抓到的；
+   - 收據 against.normalized 記哪幾個壞樣本換了、每種欄位換了幾處（不記團隊的值），against.normControl 記對照組的結果。
+   乾淨副本、讀檔紀錄、checkedCandidate 都不換，check-native 檢查的仍是建包專案那一份；不帶 --against 時完全不換 */
+const PBX_REL = "ios/App/App.xcodeproj/project.pbxproj";
+const PBX_NORM = [["DEVELOPMENT_TEAM", "^(?:\"\"|[A-Z0-9]{10})$"], ["CURRENT_PROJECT_VERSION", "^[0-9]+$"]];
+function pbxNorm(R, ref) {
+  const p = path.join(R, "source", "xiangqi-ios", ...PBX_REL.split("/"));
+  if (typeof ref !== "string" || !fs.existsSync(p) || fs.lstatSync(p).isSymbolicLink() || !fs.lstatSync(p).isFile()) return null;
+  const s = fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n"), r = ref.replace(/\r\n/g, "\n"), changed = {};
+  const reOf = (key) => new RegExp("(?<![A-Za-z0-9_])(" + key + " = )([^;\\n]*);", "g");
+  let t = s;
+  for (const [key, okSrc] of PBX_NORM) {
+    const ok = new RegExp(okSrc), a = [...t.matchAll(reOf(key))].map((m) => m[2]), b = [...r.matchAll(reOf(key))].map((m) => m[2]);
+    if (!a.length || a.length !== b.length || !a.every((v) => ok.test(v)) || !b.every((v) => ok.test(v))) return null;
+    let i = 0; t = t.replace(reOf(key), (m, k) => k + b[i++] + ";");
+    changed[key] = a.filter((v, j) => v !== b[j]).length;
+  }
+  const mask = (x) => PBX_NORM.reduce((y, [key]) => y.replace(reOf(key), "$1<值>;"), x);
+  if (t === s || mask(t) !== mask(s)) return null;
+  fs.writeFileSync(p, t);
+  return changed;
+}
 /* W249：送審用收據的判斷抽成純函式，每個條件不成立都要回 false（自我測試逐一驗） */
 function submittableOf(o) { return !!(o && o.code === 0 && o.only == null && o.against && o.checkedCandidate === true && o.toolsAreMain === true && o.dirty === 0 && typeof o.head === "string" && /^[0-9a-f]{40}$/.test(o.head)) }
 const MAX_ROUNDS = 32;
@@ -761,11 +788,21 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null
       const hid = hiddenSwift(against); if (hid.length) return unfit("建包專案有 check-native 會掃到、金絲雀卻不複製的 .swift：" + hid.slice(0, 3).join("、"));   /* #293 第四輪③ */
     }
     if (against) log("ⓘ check-native 讀的 " + overlaid.length + " 個路徑都改用建包專案的版本；跟工作樹不一樣的：" + (diff.length ? diff.map((x) => x.f).join("、") : "沒有"));
-    const results = [];
+    const results = [], normalized = [], pbxRef = against && fs.existsSync(path.join(IOS, ...PBX_REL.split("/"))) ? fs.readFileSync(path.join(IOS, ...PBX_REL.split("/")), "utf8") : null; let normControl = null;   /* W295 */
     for (const k of want) {
       const K = KINDS[k], R = path.join(base, k);
       fs.cpSync(R0, R, { recursive: true });
-      try { K.break(R) } catch (e) { results.push({ kind: k, caught: false, unfit: true, why: "做壞樣本失敗：" + e.message }); log("✘ " + k + "：做壞樣本失敗（" + e.message + "）"); continue }
+      let made = null; try { K.break(R) } catch (e) { made = e }
+      if (made && against) {   /* W295：照原樣做不出來，才換 project.pbxproj 的開發團隊、建置號再做一次（說明見 pbxNorm） */
+        fs.rmSync(R, { recursive: true, force: true }); fs.cpSync(R0, R, { recursive: true });
+        const n = pbxNorm(R, pbxRef);
+        if (n) {
+          if (normControl == null) { const N = path.join(base, "_norm-clean"); fs.cpSync(R0, N, { recursive: true }); const ok = pbxNorm(N, pbxRef), r = ok ? check(N) : null; normControl = !ok ? "換不了" : hung(r) ? "卡住" : r.status === 0 ? true : "結束代碼 " + r.status; fs.rmSync(N, { recursive: true, force: true }) }
+          if (normControl !== true) made = new Error("project.pbxproj 換回工作樹的開發團隊、建置號之後，乾淨的副本沒過 check-native（" + normControl + "）");
+          else { try { K.break(R); made = null; normalized.push({ kind: k, file: PBX_REL, changed: n }); log("ⓘ " + k + "：project.pbxproj 的開發團隊、建置號換回工作樹的值才做得出來") } catch (e) { made = e } }
+        }
+      }
+      if (made) { results.push({ kind: k, caught: false, unfit: true, why: "做壞樣本失敗：" + made.message }); log("✘ " + k + "：做壞樣本失敗（" + made.message + "）"); continue }
       const r = check(R);
       if (hung(r)) { results.push({ kind: k, caught: false, unfit: true, why: "check-native.js 卡住" }); log("✘ " + k + "：check-native.js 卡住"); fs.rmSync(R, { recursive: true, force: true }); continue }
       const err = String(r.stderr), line = err.split("\n").find((l) => l.startsWith("✘ ") && l.includes(K.expect));
@@ -793,7 +830,7 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null
       where: { ios: tilde(fs.realpathSync(IOS)), repoCommit: head, iosDirty: dirty },
       readSet,
       skipped,   /* 讀檔紀錄裡 check-native 有碰到、但不複製也不比對的路徑（ios/App/App/public、www、node_modules 等） */
-      against: against ? { path: tilde(against), build: buildOf(against), compared: readSet.filter((x) => x.same != null).length, outside: readSet.filter((x) => x.outside).map((x) => x.f), worktreeSame: diff.length === 0, worktreeDiff: diff.map((x) => x.f), taken: overlaid, checkedCandidate: readSet.every((x) => x.checkedCandidate !== false) } : null,
+      against: against ? { path: tilde(against), build: buildOf(against), compared: readSet.filter((x) => x.same != null).length, outside: readSet.filter((x) => x.outside).map((x) => x.f), worktreeSame: diff.length === 0, worktreeDiff: diff.map((x) => x.f), taken: overlaid, checkedCandidate: readSet.every((x) => x.checkedCandidate !== false), normalized, normControl } : null,   /* W295 */
     };
     return { code, receipt };
   } finally { fs.rmSync(base, { recursive: true, force: true }) }
