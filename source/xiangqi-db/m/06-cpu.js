@@ -492,17 +492,21 @@ function pkSwUi(host){try{if(!host)return;const tb=pkSwTb(),on=parkOn(),on3=on&&
     b.onclick=e=>{e.stopPropagation();vibrate(5);const t=pkSwTb();if(t)t.click()};if(getComputedStyle(host).position==="static")host.style.position="relative";
     if(dock)dock.prepend(b);else host.append(b)}
   if(b)b.hidden=!(on3&&tb);if(!(on3&&tb)){const tp=host.querySelector(".pk2d-tip");if(tp)tp.remove()}
+  /* W121-④（12/2）：已經選到自己的棋子＝提示教的事做到了，馬上收掉；不然大棋盤的搖桿（park3d .gpad）出來會被它蓋住 */
+  {const L=PARK&&PARK.last;if(on3&&L&&L.o&&L.o.sel>=0){const tp=host.querySelector(".pk2d-tip");if(tp)tp.remove();if(b)b.classList.remove("pulse")}}
   const vw=host.closest(".view"),st=vw&&vw.querySelector("#stat");let r=vw&&vw.querySelector(".pk3d-back");const fl=!on&&!PARK_OFF&&!focusOn()&&!!tb&&!!st;
   /* 11/12 開發者「「回園子」這三個字用其他方式表示」：車輪戰在茶肆棋館、不是園子，改成跟「▦ 平面棋盤」成對的「🧊 3D 場景」 */
   if(fl&&!r){r=document.createElement("div");r.className="pk3d-back";r.innerHTML='<button type="button" aria-label="切回 3D 場景下棋"><span aria-hidden="true">🧊</span> 3D 場景</button>';
     r.querySelector("button").onclick=()=>{vibrate(5);const t=pkSwTb();if(t)t.click()};(vw.querySelector(".rule-note")||st).after(r)}
   if(r)r.hidden=!fl}catch(e){}}
 let PKSW_T=0;
+/* W121-④：橫向矮螢幕「▦ 平面棋盤」在左上、提示在它下面（m.css 同一個條件），提示的字改成「按上面」 */
+const pkSwLow=()=>{try{return matchMedia("(orientation:landscape) and (max-height:600px)").matches&&!document.body.classList.contains("bhx-full")}catch(e){return false}};
 function pkSwTap(ex,i){const L0=PARK&&PARK.last,s0=L0&&L0.o&&L0.o.sel>=0?L0.o.sel:-1;ex.tap(i);
   try{const L1=PARK&&PARK.last;if(!L1||L1===L0||i===s0||(L1.o&&(L1.o.sel>=0||L1.o.pre))||(L0&&L0.o&&L0.o.pre))return;   /* 第 13 輪 F4：排好預走、或點一下取消預走，都不算點偏（不冒「先點你的棋子」） */
     const n=+store.get("pkSwMiss",0)||0,host=PARK.host,b=host&&host.querySelector(".pk2d");if(n>=3||Date.now()-PKSW_T<8000||!b||b.hidden)return;
     PKSW_T=Date.now();store.set("pkSwMiss",n+1);let tp=host.querySelector(".pk2d-tip");if(tp)tp.remove();
-    tp=document.createElement("div");tp.className="pk2d-tip";tp.setAttribute("role","status");tp.innerHTML=(/^en/.test((document.documentElement||{}).lang||"")?"先點你的棋子，再點綠點走過去。":"先點<b>你的棋子</b>，再點<b>綠點</b>走過去。")+"<br>看不清楚？按下面「▦ 平面棋盤」，棋子比較大。";host.append(tp);   /* 11/17 測試員 D 第 7 輪 P2-3：英文時第一句不拆成 <b> 好幾段（翻譯器一段一段查，拆開就翻不出來），整句交給字典；中文照舊粗體 */
+    tp=document.createElement("div");tp.className="pk2d-tip";tp.setAttribute("role","status");tp.innerHTML=(/^en/.test((document.documentElement||{}).lang||"")?"先點你的棋子，再點綠點走過去。":"先點<b>你的棋子</b>，再點<b>綠點</b>走過去。")+"<br>看不清楚？按下面「▦ 平面棋盤」，棋子比較大。";if(pkSwLow())tp.innerHTML=tp.innerHTML.replace("按下面","按上面");host.append(tp);   /* 11/17 測試員 D 第 7 輪 P2-3：英文時第一句不拆成 <b> 好幾段（翻譯器一段一段查，拆開就翻不出來），整句交給字典；中文照舊粗體 */
     b.classList.remove("pulse");void b.offsetWidth;b.classList.add("pulse");setTimeout(()=>{tp.classList.add("out");b.classList.remove("pulse");setTimeout(()=>tp.remove(),450)},5000)}catch(e){}}
 // 意見回饋 241：在公園裡按鈕換成「▦」（回棋盤模式），在棋盤模式是「🌳」（去公園）
 const parkIcon=()=>parkOn()?"▦":"🌳",parkLabel=()=>parkOn()?"回棋盤模式":"去園子下棋（3D）";
