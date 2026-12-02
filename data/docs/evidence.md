@@ -2,10 +2,10 @@
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-46776796005-1（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-02 08:12:41（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 4140 項＝**通過 3993**、**失敗 0**、**略過 147**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1009 個檔，樹雜湊 SHA-256 `2db21da0c469507af3f2c2fad8182f59dcbac0e116847f2ca6644c89eb6acc7b`），對應的發布版：`20261202-0809`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-46780246402-1（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-02 08:36:26（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 4148 項＝**通過 4001**、**失敗 0**、**略過 147**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1010 個檔，樹雜湊 SHA-256 `167a2e2cd1fcebcc47633c07cf7a1ed4f5bcb3a19e8b2b096b8ab1a7f47c49d9`），對應的發布版：`20261202-0809`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -164,8 +164,8 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 2548 項（通過 2541、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
-| 混合 | 154 項（通過 152、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
+| 行為 | 2555 項（通過 2548、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 混合 | 155 項（通過 153、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
 | 原始碼比對 | 384 項（通過 378、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 922、略過 132） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
 
@@ -817,6 +817,7 @@
 | test-cdn-svg-1117.js | — | 0 | 0 | 0 | 4 | 4／4 |
 | test-censer-3d-1125.js | — | 4 | 0 | 1 |  | 5／5 |
 | test-check-3d-1122.js | — | 13 | 0 | 0 |  | 13／13 |
+| test-check-3d-eye-1130.js | — | 7 | 1 | 0 |  | 8／8 |
 | test-check-flags-1123.js | — | 7 | 0 | 1 |  | 8／8 |
 | test-check-flags-stale-1128.js | — | 0 | 0 | 3 |  | 3／3 |
 | test-clock-pv.js | 棋鐘邊界（+1／0／−1 ms）、悔棋加秒、重開；引擎缺 PV 保持未評 | 43 | 0 | 0 |  | 43／43 |
@@ -1845,6 +1846,17 @@
 - ✔ 〔行為〕成不成功只看棋譜：原本長度之後多出 f、t 相符的那一步才算
 - ✔ 〔行為〕WebView 位置：從 uiautomator dump 讀 bounds（兩種屬性順序都讀得到），沒有就回 null
 - ✔ 〔行為〕用法錯誤：沒給 --build 就結束碼 2，不能被當成通過
+
+### test-check-3d-eye-1130.js
+
+- ✔ 〔行為〕① 不歸零：護眼計時過門檻時，App 自己的 fmTry 會跳出護眼卡（這個測試環境真的觸發得到）
+- ✔ 〔行為〕② 執行 check-3d 的 EYE_RESET：計時歸零、讀回來是 0、eyeResetOk 通過，之後 fmTry 不跳護眼卡
+- ✔ 〔行為〕② 關掉重開：store 裡的護眼計時已過門檻（5 分鐘內接著算），EYE_RESET 後不跳卡
+- ✔ 〔行為〕② 開局前護眼卡已經跳出來：EYE_RESET 用 App 的 fmClose 關掉，讀回來 card＝false
+- ✔ 〔行為〕② 一般玩家連玩 60 分鐘的休息卡（fm-ses）也一起歸零
+- ✔ 〔行為〕eyeResetOk：App 沒有護眼計時、沒歸零、存檔沒歸零、休息計時沒歸零、卡片還在，都判失敗
+- ✔ 〔行為〕③ 反測：EYE_RESET 拿掉歸零那步（照 check-3d.js 原始碼改壞後載入），fmTry 照樣跳護眼卡、eyeResetOk 判失敗
+- ✔ 〔混合〕④ run() 在 ready() 之後、開局 START 之前執行 EYE_RESET，歸零失敗就丟錯；summary.json 寫 eyeReset；拿掉那一步這項會紅
 
 ### test-check-flags-1123.js
 
