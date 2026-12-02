@@ -80,7 +80,7 @@ function ylLetterHTML(k){const L=YL_LETTERS[k];if(!L||!ylGot(k))return"";const o
     <p class="muted yl-ref" style="font-size:12px;line-height:1.6;margin:10px 0 0">〔${ylEsc(ylSrcTag(L))}〕${ylEsc(ylL(L.ref,L.refEn))}</p></div>`}
 /* 打開一封信 */
 function ylOpen(k,after){const L=YL_LETTERS[k];if(!L||!ylGot(k)||typeof sheet!=="function")return;
-  sheet(ylL(`📮 ${L.from}寄自${ylEra(k)}的信`,`📮 A letter from ${ylEra(k)}`),b=>{b.innerHTML=ylLetterHTML(k)+`<div class="cj-row" style="margin-top:10px"><button class="btn ghost" id="ylBox">${ylEsc(ylL(`📜 信匣（已收 ${ylGotN()}／${YL_ORDER.length}）`,`📜 Letter box (${ylGotN()}/${YL_ORDER.length})`))}</button><button class="btn" id="ylOk">${ylEsc(ylL("收好","Keep it"))}</button></div>`;
+  sheet(ylL(`📮 ${L.from}寄自${ylEra(k)}的信`,`📮 A letter from ${ylEra(k)}`),b=>{b.innerHTML=ylLetterHTML(k)+`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" id="ylBox" style="flex:1">${ylEsc(ylL(`📜 信匣（已收 ${ylGotN()}／${YL_ORDER.length}）`,`📜 Letter box (${ylGotN()}/${YL_ORDER.length})`))}</button><button class="btn" id="ylOk" style="flex:1">${ylEsc(ylL("收好","Keep it"))}</button></div>`;
     const g=b.querySelector("#ylGo");if(g)g.onclick=()=>{if(typeof vibrate==="function")vibrate(5);if(typeof closeSheet==="function")closeSheet();location.hash="#/canju/yl/"+k};
     b.querySelector("#ylBox").onclick=()=>{if(typeof closeSheet==="function")closeSheet();setTimeout(ylBox,260)};
     b.querySelector("#ylOk").onclick=()=>{if(typeof closeSheet==="function")closeSheet();if(after)setTimeout(after,260)}})}
