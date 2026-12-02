@@ -99,6 +99,27 @@ test("守城：不在古戰場頁、或這一場沒冠名，都不動作；過�
   assert.match(x.battleHoldOutro(c, true), /^城守住了！信陵君/); assert.equal(x.battleHoldOutro(other, true), "城守住了！");
 });
 
+test("名牌位置（#403 預驗：3D 遠景名牌蓋住棋子）：3D 遠景不放；拉近後名牌整塊在子的上緣之上、不壓子；2D 照舊", () => {
+  const place = (src) => load(src).x("bcstPlace"), MIN = load().x("BCST_3D_MIN");
+  const ok = (f) => {
+    const p = { x: 100, y: 300 };
+    assert.equal(f(null, 50, true), null); assert.equal(f(null, 50, false), null);
+    for (const cell of [18, 24, 30, MIN - 1]) assert.equal(f(p, cell, true), null, "3D 遠景（格距 " + cell + "）不放");
+    for (const cell of [MIN, 50, 70, 90]) {
+      const g = f(p, cell, true), r = cell * 0.4;   /* 3D 棋子半徑約 0.4 格 */
+      assert.equal(g.x, 100); assert.equal(g.ay, "-100%", "3D 以底邊對齊");
+      assert.ok(g.y <= p.y - r, "名牌底邊在子的上緣（或更上面），不壓子：格距 " + cell);
+    }
+    const d = f(p, 36, false); assert.equal(d.ay, "-50%"); assert.ok(Math.abs(d.y - (300 - 36 * 0.62)) < 1e-9, "2D 照舊");
+  };
+  ok(place());
+  const bad = (a, b) => { assert.equal(SRC.split(a).length, 2, "改壞點要剛好一處：" + a); return SRC.replace(a, () => b) };
+  const fails = (src) => { try { ok(place(src)); return false } catch (e) { return true } };
+  assert.ok(fails(bad("if(cell<BCST_3D_MIN)return null;", "")), "改壞：遠景照放");
+  assert.ok(fails(bad('return{x:p.x,y:p.y-cell*.5,ay:"-100%"}', 'return{x:p.x,y:p.y-cell*.62,ay:"-50%"}')), "改壞：3D 用 2D 的擺法（名牌下半壓到子）");
+  assert.ok(SRC.includes("const a=bcstXY(40),c=bcstXY(41),cell=") && SRC.includes("const g=bcstPlace(bcstXY(+el.dataset.sq),cell,d3);if(!g){el.style.display=\"none\";continue}"), "〔原始碼〕疊層每一幀都經過 bcstPlace");
+});
+
 test("掛點：07-legend.js relay 的 draw 呼叫 bcstRelay；m.html 在 07g-battle 後面載入 07g2-bcst；共用檔沒有別的改動痕跡", () => {
   assert.ok(LEG.includes('const draw=extra=>{bd.draw(pos.b,{flip,last:lastMv,...(extra||{})});try{if(typeof bcstRelay==="function")bcstRelay(st,pos.b,lastMv)}catch(e){}};'));
   const i = HTML.indexOf("//#include m/07g-battle.js"), j = HTML.indexOf("//#include m/07g2-bcst.js"); assert.ok(i >= 0 && j > i);

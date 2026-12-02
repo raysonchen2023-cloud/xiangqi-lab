@@ -62,16 +62,20 @@ function bcstGet(){try{return typeof store!=="undefined"?store.get("bcstHold",nu
 function bcstXY(sq){try{const bb=document.getElementById("bbox");if(bcst3d())return PARK.v.screenOf(sq);
     const sv=bb&&bb.querySelector("svg");if(!sv)return null;const r=sv.getBoundingClientRect();if(!r.width)return null;const k=Math.min(r.width/560,r.height/620),ox=r.left+(r.width-560*k)/2,oy=r.top+(r.height-620*k)/2;return{x:ox+(40+sq%9*60)*k,y:oy+(40+(sq/9|0)*60)*k}}catch(e){return null}}
 function bcstCss(){if(document.getElementById("bcstCss"))return;const s=document.createElement("style");s.id="bcstCss";
-  s.textContent="#bcstOv{position:fixed;inset:0;pointer-events:none;z-index:41;overflow:hidden}.pk-veil #bcstOv{visibility:hidden}#bcstOv .bcst{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;line-height:1.25;padding:1px 6px;border-radius:9px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.35);opacity:.92;transition:transform .28s ease}#bcstOv .bcst.r{background:#b3261e;color:#fff}#bcstOv .bcst.b{background:#1f3a5f;color:#fff}";
+  s.textContent="#bcstOv{position:fixed;inset:0;pointer-events:none;z-index:41;overflow:hidden}.pk-veil #bcstOv{visibility:hidden}#bcstOv .bcst{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;line-height:1.25;padding:1px 6px;border-radius:9px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.35);opacity:.92;transition:transform .28s ease}#bcstOv.d3 .bcst{font-size:11px;padding:0 5px}#bcstOv .bcst.r{background:#b3261e;color:#fff}#bcstOv .bcst.b{background:#1f3a5f;color:#fff}";
   document.head.append(s)}
+/* 名牌放哪裡（12/2 #403 預驗：3D 遠景棋子只有十幾 px，12px 名牌整個蓋住黑砲、紅俥、帥）。
+   2D：照舊，名牌中心在子上方 0.62 格。3D：格距 < BCST_3D_MIN（遠景）先不放，免得蓋住棋子；拉近後名牌整塊放在子的上緣之上（底邊在子中心上方半格），字小一號。回傳 null＝不顯示 */
+const BCST_3D_MIN=40;
+function bcstPlace(p,cell,d3){if(!p)return null;if(d3){if(cell<BCST_3D_MIN)return null;return{x:p.x,y:p.y-cell*.5,ay:"-100%"}}return{x:p.x,y:p.y-cell*.62,ay:"-50%"}}
 function bcstRun(){if(!BCST_RAF&&typeof requestAnimationFrame==="function")BCST_RAF=requestAnimationFrame(bcstFrame)}
 function bcstFrame(){BCST_RAF=0;const S=BCST_S;if(!S)return;const ok=S.mode==="odds"?/^#\/journey\/play/:/^#\/battle\//;
   if(!ok.test(location.hash||"")||!document.getElementById("bbox")){bcstOff();return}
   let o=document.getElementById("bcstOv");if(!o){bcstCss();o=document.createElement("div");o.id="bcstOv";o.setAttribute("aria-hidden","true");document.body.append(o)}
   const L=[];S.ids.forEach((x,q)=>{if(x)L.push([q,x])});const key=L.map(([q,x])=>q+":"+x.q).join(",")+(bcstEn()?"|en":"");
   if(key!==BCST_MK){BCST_MK=key;o.innerHTML=L.map(([q,x])=>`<div class="bcst ${x.red?"r":"b"}" data-sq="${q}">${esc(bcstT(x.nm))}</div>`).join("")}
-  const a=bcstXY(40),c=bcstXY(41),cell=a&&c?Math.max(18,Math.min(90,Math.hypot(c.x-a.x,c.y-a.y))):36;
-  for(const el of o.children){const p=bcstXY(+el.dataset.sq);if(!p){el.style.display="none";continue}el.style.display="";el.style.transform=`translate(${p.x}px,${p.y-cell*.62}px) translate(-50%,-50%)`}
+  const a=bcstXY(40),c=bcstXY(41),cell=a&&c?Math.max(18,Math.min(90,Math.hypot(c.x-a.x,c.y-a.y))):36,d3=bcst3d();o.classList.toggle("d3",d3);
+  for(const el of o.children){const g=bcstPlace(bcstXY(+el.dataset.sq),cell,d3);if(!g){el.style.display="none";continue}el.style.display="";el.style.transform=`translate(${g.x}px,${g.y}px) translate(-50%,${g.ay})`}
   BCST_RAF=requestAnimationFrame(bcstFrame)}
 function bcstOff(){BCST_S=null;BCST_MK="";if(BCST_RAF&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(BCST_RAF);BCST_RAF=0;try{const o=document.getElementById("bcstOv");if(o)o.remove()}catch(e){}}
 /* 包既有函式（照 07u-women.js、07z9c-screen.js 的寫法；所有 function 宣告都先提升，這裡包得到） */
