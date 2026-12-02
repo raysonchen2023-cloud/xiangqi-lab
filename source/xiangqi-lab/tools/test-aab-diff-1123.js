@@ -824,3 +824,59 @@ test("#102 第六、七輪：端到端真跑 p0-gate.js——好包（帶非空�
   assert.ok(Object.isFrozen(re) && Object.isFrozen(re.red) && Object.isFrozen(re.canary));
   assert.throws(() => { "use strict"; re.red.length = 0 }); assert.ok(re.red.length > 0);
 });
+
+/* W91b（#102 第二、三輪審查不擋的建議）：檔名先正規化再比對；不該進包的檔新版每個檔都查；說明文件不論位置都報 */
+test("W91b：normName 正規化——反斜線換成 /、合併連續 //、去掉 ./ 與 ..、去掉開頭的 / 與 ./；正常檔名不變", () => {
+  const cases = [["data/docs//verification-log.txt", "data/docs/verification-log.txt"], ["data/./docs/evidence/x.png", "data/docs/evidence/x.png"],
+    ["data\\docs\\evidence\\x.png", "data/docs/evidence/x.png"], ["data\\\\docs//./x.md", "data/docs/x.md"], ["./a/../b", "b"], ["/x//y", "x/y"],
+    [P + "index.html", P + "index.html"], ["BundleConfig.pb", "BundleConfig.pb"]];
+  for (const [i, o] of cases) assert.equal(AD.normName(i), o, JSON.stringify(i));
+});
+test("W91b：路徑變形（連續 //、/./、反斜線、..、大小寫混用）的驗證紀錄、證據、AGENTS.md 都紅；放行參數放不掉", () => {
+  const A = idx(W91), bad = [P + "data/docs//verification-log.txt", P + "data/./docs/evidence/x.png", P + "data\\docs\\evidence\\y.png", P + "data/x/../AGENTS.md",
+    P + "data\\docs\\Verification-Log.TXT", P + "DATA/DOCS//EVIDENCE/z.png", P + "data//CLAUDE.md", P + "data/./releases/a.md", "base\\root\\agents.md"];
+  const B0 = Object.assign({}, W91); for (const f of bad) B0[f] = "z".repeat(300);
+  const B = idx(B0);
+  for (const opts of [{}, { expectAdded: /./ }]) {
+    const r = AD.diffIndex(A, B, opts), red = new Set(r.red.map((x) => x.f));
+    for (const f of bad) assert.ok(red.has(f), JSON.stringify(f) + " 要紅（參數 " + Object.keys(opts) + "）");
+    for (const f of bad) assert.ok(!r.yellow.some((y) => y.f === f) && !r.allowed.some((y) => y.f === f), JSON.stringify(f) + " 紅了就不再列黃或放行");
+  }
+});
+test("W91b：路徑變形的金鑰檔、debug 檔也照樣紅；GPL 重建紀錄只有原名 build.log 才免，變形路徑不免", () => {
+  const A = idx(W91), bad = [P + ".git\\config", P + "data\\evidence\\a.png", P + "pikafish-src/full/rebuild-evidence//build.log", P + "pikafish-src\\full\\rebuild-evidence\\build.log", P + "x/.ssh\\id"];
+  const B0 = Object.assign({}, W91); for (const f of bad) B0[f] = "q".repeat(100);
+  const red = new Set(AD.diffIndex(A, idx(B0), { expectAdded: /./ }).red.map((x) => x.f));
+  for (const f of bad) assert.ok(red.has(f), JSON.stringify(f) + " 要紅");
+});
+test("W91b：路徑變形的首頁素材拿掉——--expect-removed 照樣放不掉", () => {
+  const H = P + "data//homemap/x.webp", A = idx(Object.assign({}, W91, { [H]: Buffer.alloc(3000, 4) })), B = idx(W91);
+  const r = AD.diffIndex(A, B, { expectRemoved: /homemap/ });
+  assert.ok(r.red.some((x) => x.f === H && /首頁素材/.test(x.why)), JSON.stringify(r.red));
+});
+test("W91b：檔名不正規、其他規則又沒判紅的（例如 data//park/new.webp）→ 黃，可用確認碼確認；正常檔名不會因此亮黃", () => {
+  const A = idx(W91), n = P + "data//park/new.webp", B = idx(Object.assign({}, W91, { [n]: Buffer.alloc(800, 2) }));
+  const r = AD.diffIndex(A, B), y = r.yellow.find((x) => x.f === n && /檔名不正規/.test(x.why));
+  assert.ok(y, JSON.stringify(r.yellow)); assert.equal(r.red.length, 0);
+  assert.ok(!AD.diffIndex(A, B, { ack: new Set([y.ack]) }).yellow.some((x) => x.f === n), "確認過就不再擋");
+  const ok = AD.diffIndex(A, idx(Object.assign({}, W91, { [P + "data/park/new.webp"]: Buffer.alloc(800, 2) })));
+  assert.ok(!ok.yellow.some((x) => /檔名不正規/.test(x.why)), "正常檔名不報");
+});
+test("W91b：不該進包的檔新版每個都查——舊版就帶著、新版內容改了或沒改，都紅（比照金鑰規則），不是只查新增的", () => {
+  const docs = [P + "AGENTS.md", P + "data/AGENTS.md", "base/root/AGENTS.md", P + "data/docs/verification-log.txt", P + "data/x/verification-log-2.txt",
+    P + "verification-log.html", P + "evidence.html", "base/root/evidence.html", P + "data/docs/evidence/s.png", P + "data//docs/Evidence/t.png", P + "data\\AGENTS.md"];
+  const old = Object.assign({}, W91); for (const f of docs) old[f] = "v1".repeat(200);
+  const same = Object.assign({}, old, { [P + "core.js"]: "var b=2;".repeat(40) }), changed = Object.assign({}, same); for (const f of docs) changed[f] = "v2".repeat(300);
+  for (const [nm, nw] of [["內容沒改", same], ["內容改了", changed]]) {
+    const r = AD.diffIndex(idx(old), idx(nw), { expectAdded: /./, expectShrunk: /./ }), red = new Map(r.red.map((x) => [x.f, x.why]));
+    for (const f of docs) { assert.ok(red.has(f), nm + "：" + JSON.stringify(f) + " 要紅"); assert.match(red.get(f), /新版還帶著/) }
+  }
+});
+test("W91b：根目錄的 verification-log.html、evidence.html 新增也紅；一般檔（data/evidence-items.json 這類不在根目錄的、privacy.html、docs/privacy.md）不報", () => {
+  for (const f of [P + "verification-log.html", P + "evidence.html", P + "Evidence.HTML", "base/root/evidence.html", "evidence.html", P + "data/verification-log.json"]) assert.ok(AD.NEW_SUSPECT.test(f), f);
+  for (const f of [P + "privacy.html", P + "data/docs/privacy.md", P + "data/evidence-items.json", P + "data/park/evidence.webp", P + "support.html"]) assert.ok(!AD.NEW_SUSPECT.test(f), f + " 不該報");
+});
+test("W91b：命令列實跑——新版帶著反斜線路徑的證據圖，結束代碼 1，報告列出原名", () => {
+  const n = P + "data\\docs\\evidence\\x.png", a = makeZip("w91b-a.zip", W91), b = makeZip("w91b-b.zip", Object.assign({}, W91, { [n]: Buffer.alloc(500, 5) }));
+  const c = run(a, b, "--expect-added=."); assert.equal(c.status, 1, c.stdout + c.stderr); assert.ok(c.stdout.includes(n), "報告列出 zip 裡的原名");
+});

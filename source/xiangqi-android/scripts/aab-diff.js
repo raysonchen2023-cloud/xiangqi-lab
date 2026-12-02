@@ -146,23 +146,32 @@ const HOME_RE = /^base\/assets\/public\/data\/homemap\//;
 /* #102 第十輪複審（高）：只認 homemap/ 漏了 P0-IMG 首頁離線必要素材名單上的另外 52 張（各朝代的 icons 三張、canying 一張）。
    改成 homemap/ 底下，或在 bundle-home-assets.js 的 required 名單上（跟 P0-IMG 同一份；工具鎖定 AAB-DIFF 也鎖這支，名單被改小會被擋） */
 const HOME_REQUIRED = new Set(require("./bundle-home-assets.js").required.map((r) => "base/assets/public/data/" + r));
-const isHome = (n) => HOME_RE.test(n) || HOME_REQUIRED.has(n);
-const NEW_SUSPECT =/(^|\/)data\/docs\/(verification-log[^/]*|evidence([^/]*|\/.*))$|(^|\/)(AGENTS|CLAUDE)\.md$|(^|\/)releases\//i;
+/* W91b（#102 第二、三輪審查不擋的建議）：檔名先正規化再比對——反斜線換成 /、合併連續 //、去掉 ./ 與 ..（照 POSIX 規則）、去掉開頭的 / 與 ./。
+   原本 data/docs//verification-log.txt、data/./docs/evidence/x.png、data\docs\evidence\x.png 都不報。
+   規則一律原名、正規化後的名字各比一次，有一個中就算（大小寫不分的規則本身帶 i 旗標）；報告與確認碼照舊用 zip 裡的原名 */
+function normName(n) {
+  const s = path.posix.normalize(String(n).replace(/\\/g, "/")).replace(/^(\.\/|\/)+/, "");
+  return s === "." ? "" : s;
+}
+const hit = (re, n) => re.test(n) || re.test(normName(n));
+const isHome = (n) => { const m = normName(n); return HOME_RE.test(n) || HOME_RE.test(m) || HOME_REQUIRED.has(n) || HOME_REQUIRED.has(m) };
+/* W91b：verification-log* 不論在哪一層；網頁根目錄（base/assets/public/）、APK 根目錄（base/root/）、包的根目錄的 evidence*（例如 evidence.html）也算 */
+const NEW_SUSPECT = /(^|\/)verification-log[^/]*$|(^|\/)data\/docs\/evidence([^/]*|\/.*)$|^(base\/assets\/public\/|base\/root\/)?evidence[^/]*$|(^|\/)(AGENTS|CLAUDE)\.md$|(^|\/)releases\//i;
 const TOOL_PINS = require("./tool-pin.js").pinsFor("AAB-DIFF");   /* 啟動就先算：記的是實際被載入、跑這一次的那一份 */
 
 /* 比對兩份索引；opts.expectRemoved／expectAdded＝正規式（列在裡面的檔可以從新版拿掉／新增，不算紅，但會列在報告裡） */
 function diffIndex(A, B, opts = {}) {
   const red = [], yellow = [], allowed = [], noted = [], info = { removed: 0, added: 0, changed: 0, same: 0 };
   let ta = 0, tb = 0;
-  for (const n of B.keys()) if (SECRET_RE.test(n)) red.push({ f: n, why: (A.has(n) ? "新版還帶著" : "新版多了") + "可能含金鑰／帳號／本機設定的檔（任何放行參數、確認清單都不放過）" });
+  for (const n of B.keys()) if (hit(SECRET_RE, n)) red.push({ f: n, why: (A.has(n) ? "新版還帶著" : "新版多了") + "可能含金鑰／帳號／本機設定的檔（任何放行參數、確認清單都不放過）" });
   /* #102 第九輪複審（中）：說明文件、驗證紀錄、證據頁、releases/ 原本只看「新增」的——舊版本來就帶著、新版繼續帶就完全不報（26112301 漏的就是這一類），
      新增的配窄的 --expect-added 也能放行。改成新版每個檔都看，帶著就紅，任何放行參數、確認清單都不放過 */
-    else if (NEW_SUSPECT.test(n)) red.push({ f: n, why: (A.has(n) ? "新版還帶著" : "新版多了") + "驗證紀錄、證據頁、說明文件或 releases/（網頁版或倉庫才放，不能進安裝包；任何放行參數都不放過）" });
+    else if (hit(NEW_SUSPECT, n)) red.push({ f: n, why: (A.has(n) ? "新版還帶著" : "新版多了") + "驗證紀錄、證據頁、說明文件或 releases/（網頁版或倉庫才放，不能進安裝包；任何放行參數都不放過）" });
   for (const [n, a] of A) {
     ta += a.size; const b = B.get(n);
     /* #102 第九輪複審（高）：首頁素材比照金鑰檔，拿掉一律紅，--expect-removed 放不過（原本只靠金絲雀，而金絲雀只測排序第一的那張，窄的參數就避開了）。
        舊版帶著、新版拿掉的說明文件類是好事：不算紅，列在「照規則不算」給人看 */
-    if (!b) { info.removed++; if (isHome(n)) red.push({ f: n, why: "新版少了首頁素材（舊版 " + a.size + " 位元組；首頁素材任何放行參數都不放過）" }); else if (NEW_SUSPECT.test(n)) noted.push({ f: n, why: "拿掉了不該進安裝包的說明文件或驗證紀錄（舊版帶著）" }); else if (opts.expectRemoved && opts.expectRemoved.test(n)) allowed.push({ f: n, crc: "removed:" + (a.crc >>> 0).toString(16), why: "預期拿掉（--expect-removed）" }); else red.push({ f: n, why: "新版少了這個檔（舊版 " + a.size + " 位元組）" }); continue }
+    if (!b) { info.removed++; if (isHome(n)) red.push({ f: n, why: "新版少了首頁素材（舊版 " + a.size + " 位元組；首頁素材任何放行參數都不放過）" }); else if (hit(NEW_SUSPECT, n)) noted.push({ f: n, why: "拿掉了不該進安裝包的說明文件或驗證紀錄（舊版帶著）" }); else if (opts.expectRemoved && opts.expectRemoved.test(n)) allowed.push({ f: n, crc: "removed:" + (a.crc >>> 0).toString(16), why: "預期拿掉（--expect-removed）" }); else red.push({ f: n, why: "新版少了這個檔（舊版 " + a.size + " 位元組）" }); continue }
     if (a.crc === b.crc && a.size === b.size) { info.same++; continue }
     info.changed++;
     if (a.size > 0 && b.size === 0) red.push({ f: n, why: "原本有內容（" + a.size + " 位元組），新版變成 0 位元組" });
@@ -180,17 +189,20 @@ function diffIndex(A, B, opts = {}) {
     tb += b.size; if (A.has(n)) continue;
     info.added++;
     const ok = opts.expectAdded && opts.expectAdded.test(n);
-    if (SECRET_RE.test(n)) { /* 上面已經對新版每個檔判紅 */ }
-    else if (DEBUG_RE.test(n)) { if (DEBUG_OK.test(n)) noted.push({ f: n, why: "照規則不算 debug（建置工具的檔或 GPL 重建紀錄）" }); else red.push({ f: n, why: "新版多了 debug／開發用的檔（任何放行參數都不放過）" }) }   /* #102 第九輪複審（中）：原本配窄的 --expect-added（例如 data/core.js.map）就能放行；只有 DEBUG_OK 列的才免 */
+    if (hit(SECRET_RE, n)) { /* 上面已經對新版每個檔判紅 */ }
+    else if (hit(DEBUG_RE, n)) { if (DEBUG_OK.test(n) && normName(n) === n) noted.push({ f: n, why: "照規則不算 debug（建置工具的檔或 GPL 重建紀錄）" }); else red.push({ f: n, why: "新版多了 debug／開發用的檔（任何放行參數都不放過）" }) }   /* #102 第九輪複審（中）：原本配窄的 --expect-added（例如 data/core.js.map）就能放行；只有 DEBUG_OK 列的才免 */
     else if (b.size === 0 && ZERO_STUB.test(n)) yellow.push({ f: n, why: "Capacitor 產生的空殼檔（本來就是 0 位元組），請人確認一次" });
     else if (b.size === 0 && (MEDIA_RE.test(n) || CODE_RE.test(n) || /^base\/assets\/public\/data\//.test(n))) red.push({ f: n, why: "新增的素材或程式檔是 0 位元組" });
     else if (b.size === 0) yellow.push({ f: n, why: "新增的檔是 0 位元組，請人確認" });
-    else if (NEW_SUSPECT.test(n)) { /* 上面已經對新版每個檔判紅（#102 第九輪） */ }
+    else if (hit(NEW_SUSPECT, n)) { /* 上面已經對新版每個檔判紅（#102 第九輪） */ }
     else if (!NEW_OK.test(n)) {
       if (ok) allowed.push({ f: n, crc: (b.crc >>> 0).toString(16) + ":" + b.size, why: "預期新增（--expect-added）" });
       else yellow.push({ f: n, why: "新增的檔不在現行包本來就有的位置（例如根目錄多了說明文件、releases/），請人確認" }) }
     if (b.size > 20 * MB) yellow.push({ f: n, why: "新增超過 20 MB 的單檔（" + (b.size / MB).toFixed(1) + " MB）" });
   }
+  /* W91b：zip 裡的檔名本身不正規（反斜線、連續 //、./、..）：Android 不會當成同一個路徑，素材可能其實沒到位；沒被上面判紅的一律亮黃，請人確認 */
+  const redSet = new Set(red.map((x) => x.f));
+  for (const n of B.keys()) if (normName(n) !== n && !redSet.has(n)) yellow.push({ f: n, why: "檔名不正規（正規化後是 " + normName(n) + "：反斜線、連續 //、./ 或 ..），請人確認" });
   if (ta > 0 && tb > ta * 1.2) yellow.push({ f: "（整包）", why: "壓縮前總大小增加 " + ((tb / ta - 1) * 100).toFixed(0) + "%（" + (ta / MB).toFixed(0) + " → " + (tb / MB).toFixed(0) + " MB）" });
   /* 第三輪審查：--expect-removed=. 之類一次全放也會回 0。有放行就至少算黃（--strict 時擋），放行超過 ALLOW_MAX 個直接算紅（參數寫太寬） */
   /* 第七輪審查：超過 ALLOW_MAX 原本判紅又不能確認，正常的大改版沒路轉綠；改成黃，確認碼綁住整份放行清單（每筆檔名＋內容），報告寫明參數可能太寬 */
@@ -325,4 +337,4 @@ if (require.main === module) {
   console.log(md);
   process.exit(code);
 }
-module.exports = { CANARY_KINDS, readEntry, versionCodeOf, readZipIndex, diffIndex, checkInputs, renderMd, parseArgs, canaryRun, sha256File, DEBUG_RE, DEBUG_OK, SECRET_RE, MEDIA_RE, CODE_RE, AAB_MUST, NEW_OK, NEW_SUSPECT };
+module.exports = { CANARY_KINDS, readEntry, versionCodeOf, readZipIndex, diffIndex, checkInputs, renderMd, parseArgs, canaryRun, sha256File, DEBUG_RE, DEBUG_OK, SECRET_RE, MEDIA_RE, CODE_RE, AAB_MUST, NEW_OK, NEW_SUSPECT, normName };
