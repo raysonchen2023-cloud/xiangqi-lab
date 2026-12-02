@@ -66,3 +66,51 @@ test("〔原始碼〕改壞驗證：拿掉一張出處、只寫書名、待查�
   d = cp(); find(d, "qin_6").histSrc = "《史記．孫子吳起列傳》\r";
   assert.ok(check(d, PENDING).some((m) => m.startsWith("qin_6：") && m.includes("控制字元")));
 });
+
+/* 開發者 12/02 選單「每張卡都顯示出處」：07g-battle.js 的 btHistHtml 真的跑起來（vm），不是只比對原始碼字串 */
+const vm = require("vm");
+const SRC07G = fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db", "m", "07g-battle.js"), "utf8");
+const SRC00 = fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db", "m", "00-util.js"), "utf8");
+function loadHist(src07g) {
+  const fn = (src, name) => { const a = src.indexOf("function " + name + "("); assert.ok(a >= 0, "找不到 " + name); const b = src.indexOf("\nfunction ", a + 1); return src.slice(a, b < 0 ? undefined : b) };
+  const escLine = SRC00.split("\n").find((l) => l.startsWith("const esc="));
+  assert.ok(escLine, "00-util.js 的 esc 寫法變了，請一起改這項");
+  const ctx = {}; vm.createContext(ctx);
+  vm.runInContext(escLine + "\n" + fn(src07g, "btHistHtml") + "\nthis.btHistHtml=btHistHtml;", ctx);
+  return ctx.btHistHtml;
+}
+test("〔行為〕卡片畫面：只有出處的卡多一行「出處：…」；有史實的照舊收在展開段落裡；旗艦戰役不重複；會跳脫 HTML", () => {
+  const H = loadHist(SRC07G);
+  const src = "《史記．白起王翦列傳》";
+  const only = H({ id: "x", histSrc: src });
+  assert.match(only, /<small class="muted bt2-src"[^>]*>出處：《史記．白起王翦列傳》<\/small>/);
+  const withHist = H({ id: "y", hist: "史實一段", histSrc: src });
+  assert.match(withHist, /<details class="bt2-hist">[\s\S]*史實一段[\s\S]*出處：《史記．白起王翦列傳》[\s\S]*<\/details>/);
+  assert.doesNotMatch(withHist, /bt2-src/, "有史實的卡不能再多一行，出處只出現一次");
+  assert.equal(H({ id: "z", flag: { src } , histSrc: src }), "", "旗艦戰役的出處在打過後「歷史上其實是這樣」那段，這裡不重複");
+  assert.equal(H({ id: "w" }), "", "沒有出處就什麼都不印");
+  assert.doesNotMatch(H({ id: "e", histSrc: "<img onerror=x>" }), /<img/, "出處要跳脫");
+});
+test("〔行為〕300 張卡逐張跑 btHistHtml：非旗艦、非待查的卡畫面上都看得到「出處：」，旗艦卡都不印", () => {
+  const H = loadHist(SRC07G), miss = [];
+  for (const c of Object.values(B.eras).flat()) {
+    const h = H(c);
+    if (c.flag) { assert.equal(h, "", c.id + "：旗艦卡不該在卡片印出處"); continue }
+    if (PENDING[c.id]) continue;
+    if (!h.includes("出處：")) miss.push(c.id);
+  }
+  assert.deepEqual(miss, [], "畫面上看不到出處的卡");
+});
+test("接線：battleField2 卡片用 btHistHtml，不再自己組史實段落", () => {
+  const a = SRC07G.indexOf("function battleField2("), b = SRC07G.indexOf("\nfunction ", a + 1);
+  const body = SRC07G.slice(a, b);
+  assert.match(body, /\$\{btHistHtml\(c\)\}/);
+  assert.doesNotMatch(body, /<summary>📜 史實<\/summary>/, "「📜 史實」段落只在 btHistHtml 組一次（旗艦卡打過後的「歷史上其實是這樣」是另一段，照舊在這裡）");
+  assert.match(body, /c\.flag\.src\?`<p class="muted">出處：/, "旗艦卡的出處照舊在「歷史上其實是這樣」那段");
+});
+test("改壞驗證：只有出處那條拿掉，「300 張都看得到出處」那項要紅", () => {
+  const mut = SRC07G.replace('return c.histSrc?`<small', 'return false?`<small');
+  assert.notEqual(mut, SRC07G, "突變沒套上：原始碼寫法變了，請一起改這項");
+  const H = loadHist(mut);
+  assert.equal(H({ id: "x", histSrc: "《史記．項羽本紀》" }), "", "拿掉後只有出處的卡就看不到");
+});
