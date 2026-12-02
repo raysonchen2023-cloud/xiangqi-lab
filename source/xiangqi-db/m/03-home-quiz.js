@@ -8,12 +8,13 @@ function standaloneOnlineWarn(v){if(OFF||!(matchMedia("(display-mode: standalone
   v.prepend(c);c.querySelector("#gh").onclick=async()=>{let u=APP_HOME;try{const r=await api("/remote");u=(r.urls||[]).find(x=>x.includes("#connect="))||u}catch(e){}location.href=u}}
 /* W320（AppConsoleLab 封測報告 PDCA，開發者 12/03 選做）：首頁一鍵「看上一盤」的賽後報告。
    只有這支手機對電腦下完過才出現；讀人機對局最新那一盤（local.js 存檔往清單尾端加、讀出來反過來排，items[0] 就是最後下完的），
-   照 08b-cpugame.js review() 的做法記 openReport 再開那一盤，棋譜頁會自動打開賽後報告。 */
-function hmLastFill(v){if(typeof api!=="function")return;
-  api("/db/items?c=play").then(d=>{const it=d&&d.items&&d.items[0],box=v.querySelector("#hLast");if(!it||!it.id||!box||!v.isConnected)return;
+   照 08b-cpugame.js review() 的做法記 openReport 再開那一盤，棋譜頁會自動打開賽後報告。
+   第二個入口：對電腦的開新局選單（08b newSheet）也叫這支，bid＝空位編號、inSheet＝點了先關選單 */
+function hmLastFill(v,bid,inSheet){if(typeof api!=="function")return;
+  api("/db/items?c=play").then(d=>{const it=d&&d.items&&d.items[0],box=v.querySelector("#"+(bid||"hLast"));if(!it||!it.id||!box||!v.isConnected)return;
     const en=typeof i18nLang==="function"&&i18nLang()==="en",opp=it.red==="你"?it.black:it.black==="你"?it.red:(it.black||it.red||"");
     box.innerHTML=`<button class="card row" id="hLastGo" style="display:flex;align-items:center;width:100%;margin:8px 0 0;padding:10px 12px;gap:10px;font:inherit;color:inherit;text-align:left;min-height:44px"><span style="font-size:22px" aria-hidden="true">📊</span><span style="flex:1;min-width:0"><b>${en?"Report on your last game":"看上一盤的賽後報告"}</b><small class="muted" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc([opp?(en?"vs ":"對 ")+opp:"",it.result||""].filter(Boolean).join("・"))}</small></span><b class="go" aria-hidden="true">›</b></button>`;
-    box.querySelector("#hLastGo").onclick=()=>{if(typeof vibrate==="function")vibrate(5);store.set("openReport","play/"+it.id);location.hash="#/db/play/"+encodeURIComponent(it.id)}}).catch(()=>{})}
+    box.querySelector("#hLastGo").onclick=()=>{if(typeof vibrate==="function")vibrate(5);if(inSheet&&typeof closeSheet==="function")closeSheet();store.set("openReport","play/"+it.id);location.hash="#/db/play/"+encodeURIComponent(it.id)}}).catch(()=>{})}
 function Home(v,hub){   /* hub：沒有＝首頁三張大卡；"battle"＝對戰頁；"learn"＝學習頁（開發者看 Gemini UI／UX 審閱後決定） */
   const RI=DEVREMOTE()?XQ.remoteInfo():null;  // 這支手機連過主人的電腦嗎
   const standalone=isStandalone();   /* 11/16：原生 App（UA 有 XQQianqiuApp）也算已安裝，不顯示加到主畫面卡，同 07z-homemap */
