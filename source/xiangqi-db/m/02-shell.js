@@ -374,13 +374,23 @@ function coiWarn(st){try{COI_ST=st||COI_ST;if(!OFF)return;const o={web:!/XQQianq
 const NATIVE_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 /* 11/17 第 18 輪複驗（測試員 E E-7）：iOS 上真正會失敗的多半是 App 內建的本機伺服器沒把跨來源隔離的標頭送出來（不是 iOS 太舊），原本「iOS 太舊，請更新 iOS」＋「目前的 WebView 版本」會誤導 → iOS 改說「沒有啟動成功，請重新開啟；一直失敗再更新 iOS 或聯絡我們」，不顯示 WebView 版本；Android 照舊 */
 const NATIVE_OLDWV=NATIVE_IOS?"電腦棋手沒有啟動成功，請把 App 完全關掉再重新開啟；若一直失敗，請更新 iOS 或聯絡我們":"這支手機的 Android System WebView 版本太舊，電腦棋手無法運作；請到 Play 商店更新「Android System WebView」或「Chrome」";   /* 11/17 App Store 審查（指南 2.3.10）：iOS 原生 App 萬一沒有跨來源隔離，說 iOS 的話，不提 Android、Play 商店 */
+/* W253（12/2）：App 的 WebView 開 PR 預覽站（*.xiangqi-pr-preview.pages.dev）一開就跳「WebView 版本太舊」，其實 WebView 不一定舊——
+   App 只把自己的來源（Android 的 localhost〔https〕、iOS 的 localhost〔capacitor〕或 127.0.0.1 本機伺服器；這裡不寫完整網址，免得 foss-audit 當成外部網域）放進跨來源隔離允許清單、補隔離標頭（MainActivity／XQWebViewClient），
+   別的網址在 App 的 WebView 裡本來就沒有多執行緒，跟 WebView 新舊無關；原生版也不註冊 sw.js（xqNat），網頁版那套標頭補不上。
+   nwvKind 純判斷：site＝不是 App 內建頁面（不跳視窗，只在 console 說明、引擎失敗時給對的說法）；
+   new＝Android 在 App 內建頁面、WebView 主版本已到確定支援允許清單的 154（data/docs/android.md：133 不支援、154 驗過可以）卻沒有隔離＝不是太舊，改說「沒有啟動成功」；
+   modal＝照舊跳原本的說明（iOS、或 WebView 低於 154）。判斷「太舊」看版本號，不只看引擎有沒有啟動 */
+const NWV_OK=154,NWV_SITE="這個網址不是 App 內建的頁面（例如 PR 預覽站），App 只替內建頁面開多執行緒，電腦棋手在這裡不能用；要驗電腦棋手請用 Chrome 開這個網址",NWV_FAIL="電腦棋手沒有啟動成功，請把 App 完全關掉再重新開啟；若一直失敗，請聯絡我們";
+function nwvKind(ua,host,ios){if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(String(host==null?"localhost":host)))return"site";if(ios)return"modal";const v=+((String(ua||"").match(/Chrome\/(\d+)/)||[])[1]||0);return v>=NWV_OK?"new":"modal"}
+function nwvNote(k){try{console.warn("[engine] "+(k==="site"?NWV_SITE:NWV_FAIL))}catch(e){}if(k==="new")toast("⚠ "+NWV_FAIL)}
 if(OFF&&/XQQianqiuApp\//.test(navigator.userAgent)&&(!self.crossOriginIsolated||typeof SharedArrayBuffer==="undefined")){
-  if(window.XQEngine){const no=()=>Promise.reject(new Error(NATIVE_OLDWV));XQEngine.load=no;XQEngine.search=no;XQEngine.prefetch=no}
+  const NWV_K=nwvKind(navigator.userAgent,typeof location!=="undefined"&&location?location.hostname:null,NATIVE_IOS);
+  if(window.XQEngine){const no=()=>Promise.reject(new Error(NWV_K==="site"?NWV_SITE:NWV_K==="new"?NWV_FAIL:NATIVE_OLDWV));XQEngine.load=no;XQEngine.search=no;XQEngine.prefetch=no}
   /* W92（11/24 Windows Claude 2 在 Android 16 模擬器 WebView 133 上發現）：Pikafish 是多執行緒版、要 SharedArrayBuffer，舊 WebView 沒有就載不起來。
      改成對局時先請備用的 Magellan（varengine，純 JS、不要多執行緒）走棋（local.js 看 XQ_ENG_FALLBACK）；棋力較弱，提示與棋局分析照舊要更新才能用 */
   try{window.XQ_ENG_FALLBACK=1}catch(e){}
   const wv=(navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]||"",mute=store.get("oldWvMute","")===wv;let tries=0;
-  const show=()=>{if(document.querySelector("#preov,.modal,#sheet.show")&&++tries<30)return setTimeout(show,3000);if(mute){toast("⚠ "+NATIVE_OLDWV);return}
+  const show=()=>{if(NWV_K!=="modal"){nwvNote(NWV_K);return}if(document.querySelector("#preov,.modal,#sheet.show")&&++tries<30)return setTimeout(show,3000);if(mute){toast("⚠ "+NATIVE_OLDWV);return}
     modal(`<div class="em">📱</div><h2>${NATIVE_IOS?"電腦棋手沒有啟動成功":"電腦棋手需要更新手機元件"}</h2><p style="text-align:left">${esc(NATIVE_OLDWV)}。</p><p class="muted" style="text-align:left">${NATIVE_IOS?"聯絡方式在設定房間「🔒 系統・隱私・家長」的「📮 聯絡與支援」。":"更新好以後，把 App 完全關掉再打開就能用。"}<br>現在照樣能用：同桌對弈（兩人在這支手機輪流下）、殘局、古譜與大師對局、測驗、線上對弈；挑戰電腦先改用備用的簡易棋手陪你下（棋力比較弱）。<br>${NATIVE_IOS?"要等電腦棋手啟動成功才能用":"要等更新才能用"}：完整棋力的電腦棋手、擂台、棋局分析與提示。</p>${wv&&!NATIVE_IOS?`<p class="muted">目前的 WebView 版本：${esc(wv)}</p>`:""}`,[["知道了",null],["這個版本不再跳出",()=>store.set("oldWvMute",wv),true]])};
   setTimeout(show,2500)}
 if(OFF&&window.XQEngine){let bar=null;const NAT=typeof xqNat==="function"&&xqNat();
