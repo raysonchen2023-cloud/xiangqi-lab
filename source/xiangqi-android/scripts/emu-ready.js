@@ -11,12 +11,14 @@
 //   online     指定的裝置在線（adb get-state 是 device）
 //   shell      15 秒內 shell 回得了 ok（11/23 Android 12 卡死時 get-state 還是 device、之後每一步都逾時，跟 check-3d 的 responsive() 同一個判法）
 //   emulator   是模擬器（跟 check-3d 同一支 device-guard.js；--allow-real-device 才准實體手機）；排在 shell 後面，卡死才不會被誤判成實體手機
+//   avd        讀出這個埠跑的 AVD 名稱（emu avd name）和 Android 版本；帶 --restart-avd 時要是那一台（不是就交給重開），
+//              帶 --expect-android 時版本要一樣（W296：原本健康的別台會被直接沿用）
 //   boot       開機完成（sys.boot_completed＝1）
 //   webview    系統有可用的 WebView（dumpsys webviewupdate 的 Current WebView package 有名稱和版本；套件被停用就沒有）
 //   apk        帶 --aab-apk 時：手機上裝的 App 就是送審 AAB 產生的 APK（跟 check-3d 同一支 apk-bind.js）
 //   cdp        啟動 App，經 adb forward 連上 WebView 的 CDP，執行得了 1+1，而且頁面載入完成（有 XQ_BUILD）；帶 --build 時版號要一樣
 // 用法：node scripts/emu-ready.js [--serial emulator-5554] [--aab-apk <aab-apk.json>] [--build <YYYYMMDD-HHMM>] [--port 9333]
-//         [--restart-avd <AVD 名稱> [--retries 2] [--emulator <emulator 執行檔>]] [--allow-real-device] [--out <預檢結果.json>]
+//         [--restart-avd <AVD 名稱> [--retries 2] [--emulator <emulator 執行檔>]] [--expect-android <版本，例如 12>] [--allow-real-device] [--out <預檢結果.json>]
 //   --restart-avd：不合格時自動重開這台模擬器再檢查一次（最多 --retries 次）。重開會關掉正在跑的模擬器，
 //   照 AGENTS.md「開、關模擬器前先問同機另一位」：跑之前先確認沒有別人在用這台。沒帶就只檢查、不重開。
 // 結束代碼：0＝就緒，可以開跑；1＝不就緒（列出是哪一項、為什麼）；2＝用法錯誤
@@ -28,7 +30,7 @@ const AB = require("./apk-bind.js");
 const PKG = "com.raysonchen.xiangqiqianqiu";
 /* shell 排在 emulator 前面：模擬器卡死時讀不到 ro.kernel.qemu 等屬性，device-guard.js 會把讀不到當空字串、判成「不是模擬器」，
    變成「重開也不會好」而不重開（11/27 在 emulator-5580 用 emu avd pause 實測發現）。先確認 shell 回得了，再判是不是模擬器 */
-const STEPS = ["adb", "online", "shell", "emulator", "boot", "webview", "apk", "cdp"];
+const STEPS = ["adb", "online", "shell", "emulator", "avd", "boot", "webview", "apk", "cdp"];
 
 /* 純函式：把每一項的結果整理成結論。results＝[{ step, ok, msg }]，照 STEPS 的順序、遇到不過的就停 */
 function verdict(results) {
@@ -57,6 +59,18 @@ async function checkOnce(opt, env) {
   if (!add("shell", sh.ok && sh.s === "ok", sh.ok ? (sh.s === "ok" ? "" : "shell 回的不是 ok：" + sh.s.slice(0, 80)) : (sh.timedOut ? "15 秒內 shell 沒回應（模擬器卡死）" : "shell 失敗：" + lastLine(sh.s).slice(0, 120)))) return out;
   const g = checkDevice((...a) => { const r = run(["-s", opt.serial, ...a], 15000); if (!r.ok) throw new Error(r.s); return r.s }, opt.allowReal);
   if (!add("emulator", g.ok, g.message, false)) return out;
+  /* W296（12/02）：--restart-avd 指定了 AVD，就核對這個埠上跑的是不是那一台（adb emu avd name）；不是、或讀不到，就判不就緒、交給重開
+     （重開會先 emu kill 這個埠、開指定的那台）。原本只看「健康不健康」，驗 0947 時腳本從 Android 16 換 Android 12，
+     健康的 16 被直接沿用、結束代碼 0，後面的「Android 12」報告其實是在 16 上跑的。
+     另外一律讀出 AVD 名稱與 Android 版本寫在這一步；帶 --expect-android 時版本不符就擋（AVD 對了版本卻不對，重開也不會好） */
+  const an = run(["-s", opt.serial, "emu", "avd", "name"], 15000);
+  const avdName = an.ok ? (an.s.split(/\r?\n/).map((x) => x.trim()).find((x) => x && x !== "OK") || "") : "";
+  const rl = run(["-s", opt.serial, "shell", "getprop", "ro.build.version.release"], 15000);
+  const release = rl.ok ? rl.s : "";
+  const info = "AVD「" + (avdName || "讀不到") + "」、Android " + (release || "讀不到");
+  if (opt.avd && avdName !== opt.avd) { add("avd", false, (avdName ? "這個埠跑的是 AVD「" + avdName + "」" : "讀不到這個埠跑的 AVD 名稱（emu avd name）") + "，不是要的「" + opt.avd + "」"); return out }
+  if (opt.expectAndroid && release !== opt.expectAndroid) { add("avd", false, info + "，不是要的 Android " + opt.expectAndroid + "（AVD 對了版本卻不對，重開也不會好）", false); return out }
+  add("avd", true, info + (opt.avd ? "，就是要的那一台" : "（沒帶 --restart-avd，不核對是哪一台）"));
   const bt = run(["-s", opt.serial, "shell", "getprop", "sys.boot_completed"], 15000);
   if (!add("boot", bt.ok && bt.s === "1", bt.ok ? (bt.s === "1" ? "" : "還沒開機完成（sys.boot_completed＝「" + bt.s + "」）") : "讀不到開機狀態：" + bt.s.slice(0, 120))) return out;
   /* 看系統實際在用的 WebView（dumpsys webviewupdate 的 Current WebView package），不只看套件裝了沒：套件被停用時版本照樣讀得到 */
@@ -97,8 +111,8 @@ async function checkReady(opt, env) {
 
 /* ---------- 命令列 ---------- */
 function parseArgs(argv) {
-  const VAL = ["--serial", "--aab-apk", "--build", "--port", "--restart-avd", "--retries", "--emulator", "--out"], FLAG = ["--allow-real-device"];
-  const o = { serial: process.env.ANDROID_SERIAL || "emulator-5554", aabApk: null, build: null, port: 9333, avd: null, retries: 2, emulator: null, allowReal: false, out: null };
+  const VAL = ["--serial", "--aab-apk", "--build", "--port", "--restart-avd", "--retries", "--emulator", "--out", "--expect-android"], FLAG = ["--allow-real-device"];
+  const o = { serial: process.env.ANDROID_SERIAL || "emulator-5554", aabApk: null, build: null, port: 9333, avd: null, retries: 2, emulator: null, allowReal: false, out: null, expectAndroid: null };
   const given = new Set();
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -109,8 +123,9 @@ function parseArgs(argv) {
     given.add(a);
     if (a === "--serial") o.serial = v; else if (a === "--aab-apk") o.aabApk = v; else if (a === "--build") o.build = v;
     else if (a === "--port") o.port = Number(v); else if (a === "--restart-avd") o.avd = v; else if (a === "--retries") o.retries = Number(v);
-    else if (a === "--emulator") o.emulator = v; else if (a === "--out") o.out = v;
+    else if (a === "--emulator") o.emulator = v; else if (a === "--out") o.out = v; else if (a === "--expect-android") o.expectAndroid = v;
   }
+  if (o.expectAndroid !== null && !/^\d+(\.\d+){0,2}$/.test(o.expectAndroid)) return { err: "--expect-android 要是 Android 版本號（例如 12、16）" };
   if (!Number.isInteger(o.port) || o.port < 1024 || o.port > 65535) return { err: "--port 要是 1024～65535 的整數" };
   if (!Number.isInteger(o.retries) || o.retries < 0 || o.retries > 5) return { err: "--retries 要是 0～5 的整數" };
   if (o.build && !/^\d{8}-\d{4}$/.test(o.build)) return { err: "--build 要是 YYYYMMDD-HHMM" };
@@ -183,7 +198,9 @@ function makeRestart(opt, d) {
     let avds;
     try { avds = d.listAvds(exe) } catch (e) { return { ok: false, msg: "列不出 AVD：" + lastLine(e.message || e).slice(0, 120) + "。沒有關掉模擬器" } }
     if (!avds.includes(opt.avd)) return { ok: false, msg: "找不到 AVD「" + opt.avd + "」（列得到的：" + (avds.join("、") || "沒有") + "；AVD 不在預設位置時要設 ANDROID_AVD_HOME）。沒有關掉模擬器" };
-    d.log("↻ 重開模擬器 " + opt.avd + "（" + opt.serial + "）");
+    /* W296：先記下這個埠原本跑的 AVD；跟要開的不同時（例如 Android 16 換 Android 12），emu kill 之後要等它的程序結束 */
+    let cur = ""; try { cur = String(d.adb(["-s", opt.serial, "emu", "avd", "name"], 10000)).split(/\r?\n/).map((x) => x.trim()).find((x) => x && x !== "OK") || "" } catch (e) { }
+    d.log("↻ 重開模擬器 " + opt.avd + "（" + opt.serial + (cur && cur !== opt.avd ? "，原本跑的是 " + cur : "") + "）");
     try { d.adb(["-s", opt.serial, "emu", "kill"], 30000) } catch (e) { }
     for (let i = 0; i < 30; i++) { await d.sleep(1000); try { if (String(d.adb(["-s", opt.serial, "get-state"], 5000)).trim() !== "device") break } catch (e) { break } }
     /* W218（11/28）：卡死的模擬器 emu kill 關不掉，程序還在，新開的會被「同一個 AVD 不能開兩台」擋下。
@@ -195,6 +212,12 @@ function makeRestart(opt, d) {
         try { d.killPids(pids) } catch (e) { }
         for (let i = 0; i < 10; i++) { await d.sleep(1000); try { pids = d.avdPids(opt.avd) } catch (e) { } if (!pids.length) break }
         if (pids.length) return { ok: false, msg: "舊的模擬器程序關不掉（" + pids.join("、") + "），沒有開新的；請手動結束後再跑" };
+      }
+      /* W296：這個埠原本跑的是別的 AVD，emu kill 之後等它的程序結束（最多約 20 秒），不然下面會把它當成「別台模擬器開著」擋下；
+         等不到就不開新的。不強制結束：那台不是這次指定的 AVD，可能是別人的 */
+      if (cur && cur !== opt.avd && /^[\w.-]+$/.test(cur)) {
+        let left = []; for (let i = 0; i < 20; i++) { try { left = d.avdPids(cur) } catch (e) { left = []; break } if (!left.length) break; await d.sleep(1000) }
+        if (left.length) return { ok: false, msg: "這個埠原本跑的 AVD「" + cur + "」emu kill 之後程序還在（" + left.join("、") + "），沒有開新的；請確認沒有別人在用再手動結束" };
       }
     }
     /* W218（11/30 實測）：這台序號卡住的 adb 先收掉（只收指名這台的，別台和 adb server 不碰）；別的模擬器還開著、或可用記憶體不夠，都不開新的 */
