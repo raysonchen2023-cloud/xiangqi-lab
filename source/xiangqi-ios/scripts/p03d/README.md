@@ -14,10 +14,10 @@ source/xiangqi-ios/scripts/p03d/p0-3d.sh <候選 App.app 路徑> [情境…]
 - 不給情境時全跑：`cpu inn pvp simul bhx-front bhx-back siege-top siege-iso`。
 - 步驟：
   1. 抹掉模擬器、系統語言設繁中、裝包。
-  2. 預寫測試房 `xq_netRoot=xq_test`、冷啟。
+  2. 預寫測試房 `xq_netRoot=xq_test` 和這台模擬器固定的測試玩家編號 `xq_me`（W291）、冷啟。
   3. 建 P03D 觸控伺服。
   4. 跑 `p03d.js`。
-  5. **跑完再抹掉模擬器**。
+  5. **跑完再抹掉模擬器**：先收尾清測試房（`XQNet.forget()`），再關 App、關機、抹掉。
 - 結束代碼 0 表示全過。
 - **連續 2 輪（W69 流程盤點第 5 項，開發者 11/23 選「連續 2 輪」，照 Android PR #58）**：
   - 玩家狀態建一次，八個情境整組連跑 `P03D_ROUNDS` 輪（預設 2），**每一輪都全過才算過**；任一輪沒過就停，結束代碼 1。
@@ -41,7 +41,7 @@ source/xiangqi-ios/scripts/p03d/p0-3d.sh <候選 App.app 路徑> [情境…]
 | `p03d.js` | 驅動：玩家狀態、進場、挑著法、等鏡頭停、點選子和落點、讀棋譜。 |
 | `p0-3d.sh` | 包裝：乾淨模擬器、建置、跑、抹掉。 |
 | `rounds.js` | 連續 N 輪與嘗試紀錄的判斷（純函式，`test-p03d.cjs` 測）。 |
-| `fresh-app.sh` | 抹掉模擬器、開機、裝包，第一次開啟前預寫測試房 `xq_netRoot=xq_test`。 |
+| `fresh-app.sh` | 抹掉模擬器、開機、裝包，第一次開啟前預寫測試房 `xq_netRoot=xq_test` 和固定的測試玩家編號 `xq_me`（W291）。 |
 
 ## 判斷（照 Android）
 
@@ -86,6 +86,18 @@ source/xiangqi-ios/scripts/p03d/p0-3d.sh <候選 App.app 路徑> [情境…]
 - 總結會寫出哪些情境的選子用了退路 `cgPlay.tap`。
 - 前置和就緒前移除的遮罩（`#tCont`、`.modal`、`#preov`）都寫進 log 和 `result.json` 的 `removed`。
 - 挑著法時依情境名稱分散，不會每個情境都走同一步。
+
+## 不在測試房留保留訊息（W291）
+
+12/2 EMQX 的保留訊息滿了（上限 2000、永不過期），測試房 `xqlab-test-xq_test/v1` 佔 1745 則，大多是戰績摘要 `h/<玩家編號>` 和在線 `u/<玩家編號>`。來源是這支工具：每次全新安裝，App 都產生新的玩家編號，一連上測試房就留下這兩則。
+
+- **固定編號（一定生效）**：`fresh-app.sh` 預寫 `xq_me`＝`p03dtest`＋SHA-256(`p03d:`＋UDID) 前 12 碼（`node rounds.js meid <UDID>`）。
+  - 同一台模擬器每次同一個編號，伺服器上只會覆蓋自己那一則；不同台編號不同，不會互相蓋。
+  - 上一次留下的 `h/`、`u/` 不影響結果：App 不會從伺服器讀回自己的戰績，自己的 `u/` 連上時就換成這次的。
+  - `p03d.js` 先核對 App 的編號是不是預寫的那個，不是就「測試不成立」（結束代碼 2）。
+- **收尾清理（盡量）**：`p03d.js` 結束前（含例外結束）呼叫 `XQNet.forget()`，送空的 `h/`、`u/` 保留訊息；結果記在 `result.json` 的 `netForget`，**不影響過不過**。App 沒連線時清不到，就靠固定編號。
+- **抹掉前先關 App**：`forget` 之後 App 若還訂著自己的 `u/`，會馬上補回在線狀態；`p0-3d.sh` 先 `simctl terminate`、等 3 秒，讓伺服器照遺囑清掉 `u/`，再關機、抹掉。
+- 已經留在伺服器上的舊訊息要另外清，要開發者授權。
 
 ## 限制
 
