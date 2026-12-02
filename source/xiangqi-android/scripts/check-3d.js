@@ -6,7 +6,7 @@
 //   所以這支一律用 adb shell input tap 送「真實觸控」，起點、落點都點，成不成功只看 App 的棋譜有沒有多出那一步。
 // 九個情境（同發版回歸驗收規則「封測 P0 永久測項」）：一般電腦 cpu、驛站 inn、同桌紅方 pvp-red、同桌翻面後黑方 pvp-black、
 //   車輪戰三桌 simul、黑洞正面 bhx-front、黑洞背面 bhx-back、星門圍城俯視 siege-top、星門圍城斜看 siege-iso
-// 每個情境：關掉 App 重開 → 確認版號、在測試房 xq_test → 用 App 自己的函式開局（不走 UI）→ 等 3D 就緒、鏡頭停穩
+// 每個情境：關掉 App 重開 → 確認版號、在測試房 xq_test → 護眼／休息提醒計時歸零（W264，見 EYE_RESET）→ 用 App 自己的函式開局（不走 UI）→ 等 3D 就緒、鏡頭停穩
 //   → 從合法著法挑「起點與落點都在畫面安全區、落點是空格」的候選 → 真實觸控點起點（點在棋子身上，見 bodyPoint），確認 PARK.last.o.sel 選中
 //   → 選子後鏡頭可能換角度，落點重新等停穩再量；黑洞背面落點改按十字鍵＋落子（見 padPresses）
 //   （選不到就換下一個候選，最多 4 個，報告記下選不到的子）→ 量落點被誰蓋住（elementFromPoint）
@@ -108,7 +108,25 @@ function selfTestOk(a, b) {
 }
 /* 每一輪都全過才算過（已知問題照清單放行）；rounds＝每一輪的結果陣列（純函式） */
 const roundPass = (results) => results.length > 0 && results.every((r) => r.pass === true || (r.pass === null && !!r.known));
-module.exports = { priorAttempts, roundPass, selfTestOk, siegeView, SCENARIOS, SAFE, PREFER, ONLY, BODY_TRIES, BODY, inSafe, inTop, bodyPoint, padPresses, knownFor, covered, chooseMoves, settled, toDevice, moved, webViewBounds };
+/* W264（11/30）：App 的護眼提醒（m/07m5-family.js：畫面亮著又有操作的時間 FM_E.acc 累積到 FM_E.due＝30 分鐘，安全時機跳 .fm-card.fm-eye）
+   和一般玩家連玩 60 分鐘的休息提醒（store fmSes，跳 .fm-card.fm-ses），計時都存在 store、關掉重開 5 分鐘內會接著算。
+   這支連跑九情境兩輪很久，11/30 實跑 siege-top 撞上護眼卡片，35 個合法落點被判「被蓋住」——是 App 的休息卡，不是 3D 問題。
+   做法：每個情境開局前，用 App 自己的計時物件與函式（FM_E、fmSaveE、fmSesGet、fmClose）把兩個計時歸零；開局前就已經跳出來的護眼／休息卡用 fmClose 關掉。
+   不是略過、也不是已知問題：其他元件蓋住落點照樣判失敗；歸零失敗（找不到計時、歸零後讀回來不是 0、卡片還在）這個情境直接判失敗。
+   回傳讀回來的值，由 eyeResetOk 核對；每個情境的結果記在 eyeReset，summary.json 的 eyeReset 記做法與是不是每個情境都歸零成功 */
+const EYE_RESET = `(()=>{if(typeof FM_E!=="object"||!FM_E||typeof fmSaveE!=="function"||typeof FM_EYE_MIN!=="number"||typeof fmSesGet!=="function"||typeof fmClose!=="function")return {present:false};
+  const now=Date.now();FM_E.acc=0;FM_E.due=FM_EYE_MIN*6e4;FM_E.done=0;FM_E.last=now;fmSaveE();store.set("fmEyeSn",false);
+  store.set("fmSes",{d:fmDayOf(now),acc:0,at:now,due:0,gen:0});
+  const o=document.getElementById("fmOv");if(o&&o.querySelector(".fm-eye,.fm-ses"))fmClose();
+  const s=fmSesGet(now),sv=store.get("fmEye",null),o2=document.getElementById("fmOv");
+  return {present:true,acc:FM_E.acc,due:FM_E.due,min:FM_EYE_MIN*6e4,sesAcc:+s.acc||0,saved:sv?{acc:sv.acc,due:sv.due}:null,card:!!(o2&&o2.querySelector(".fm-eye,.fm-ses"))}})()`;
+/* 歸零有沒有成功（純函式）：App 有護眼計時、讀回來累積是 0、門檻至少 30 分鐘、存檔也是 0、休息計時是 0、沒有護眼／休息卡開著 */
+function eyeResetOk(r) {
+  return !!r && r.present === true && r.acc === 0 && typeof r.min === "number" && r.min > 0 && r.due >= r.min && r.sesAcc === 0 && !!r.saved && r.saved.acc === 0 && r.card === false;
+}
+/* 報告用：每一個有跑到開局的情境都歸零成功才是 true（純函式） */
+const eyeResetAll = (results) => results.length > 0 && results.every((r) => eyeResetOk(r.eyeReset));
+module.exports = { priorAttempts, roundPass, selfTestOk, siegeView, EYE_RESET, eyeResetOk, eyeResetAll, SCENARIOS, SAFE, PREFER, ONLY, BODY_TRIES, BODY, inSafe, inTop, bodyPoint, padPresses, knownFor, covered, chooseMoves, settled, toDevice, moved, webViewBounds };
 if (require.main !== module) return;
 
 /* ---- 實機流程 ---- */
@@ -285,6 +303,9 @@ async function run(name, inject) {
   if (!online()) throw new Unfit(O.serial + " 不在線（模擬器當掉或 adb 斷線）");
   try {
     c = await ready(); const off = bounds(); R.webView = off;
+    /* W264：開局前把護眼、休息提醒的計時歸零（見 EYE_RESET），歸零失敗這個情境就不算過 */
+    R.eyeReset = await c.ev(EYE_RESET);
+    if (!eyeResetOk(R.eyeReset)) throw Error("開局前護眼／休息提醒計時沒歸零成功：" + JSON.stringify(R.eyeReset));
     /* 星門圍城自己記視角（store gsvView，沒選過＝平面），封測玩家狀態下沒選過：開局前先選好 3D 視角，不然 3D 永遠不會就緒（11/23 第一次實跑發現） */
     if (kind === "siege") await c.ev(`gsvSetView(${JSON.stringify(siegeView(name))})`);
     await c.ev(START[kind === "pvp" ? "pvp" : kind]);
@@ -371,6 +392,8 @@ async function run(name, inject) {
   S.attempt = pa.before + 1; S.failedBefore = pa.failedBefore;
   fs.appendFileSync(AF, JSON.stringify({ at: S.at, aabSha256: S.aabSha256, android: S.android, build: S.build, full: S.full, rounds: S.rounds || 0, roundsPassed: S.roundsPassed || 0, pass: !!S.pass }) + "\n");
   if (S.failedBefore) console.log(`⚠ 這個 AAB 在 Android ${S.android} 之前失敗過 ${S.failedBefore} 次（第 ${S.attempt} 次嘗試）：報告照實記下，送審閘門會列出`);
+  /* W264：報告寫明有做護眼／休息計時歸零，以及是不是每個情境都歸零成功 */
+  S.eyeReset = { how: "每個情境開局前用 App 的 FM_E／fmSaveE／fmSesGet／fmClose 把護眼與休息提醒計時歸零，已跳出的護眼／休息卡關掉（W264）", all: eyeResetAll(S.results) };
   fs.writeFileSync(path.join(O.out, "summary.json"), JSON.stringify(S, null, 2));
   console.log((S.pass ? "✔ 通過" : "✘ 沒過") + "：" + S.results.length + " 項" + (S.full ? "（九情境完整）" : "（只跑部分情境：送審不能用）") + "，報告 " + path.join(O.out, "summary.json"));
   process.exit(S.pass ? 0 : 1);
