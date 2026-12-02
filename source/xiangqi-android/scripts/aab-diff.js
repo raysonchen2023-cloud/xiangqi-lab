@@ -10,7 +10,9 @@
    紅：舊版有、新版沒有（不在 --expect-removed）；原本有內容、新版變成 0 位元組；
        1 KB 以上的檔（BUNDLE-METADATA/、META-INF/ 除外）縮到原本 10% 以下；
        程式、結構、引擎與 3D 模型檔（html、js、json、css、dex、so、pb、xml、arsc、wasm、nnue、glb、gltf）64 位元組以上、縮到 60% 以下（不在 --expect-shrunk）；
-       新版多了 debug 類檔案（不在 --expect-added；只有 BUNDLE-METADATA/ 和 GPL 重建紀錄 build.log 不算，會列在報告裡）；
+       js、css、html 被截斷：縮到原本 10% 以下，或縮到 64 位元組以下而且不到原本一半（W91d；任何參數都不放過）；
+       首頁素材只要比舊版小（W91d；任何參數都不放過）；
+       新版帶著 debug 類檔案，不管舊版有沒有（W91d；只有原名的 BUNDLE-METADATA/ 和 GPL 重建紀錄 build.log 不算，新增的會列在報告裡；任何參數都不放過）；
        新版裡有可能含金鑰的檔（.env、.pem、.key、.p8、.jks、id_rsa、google-services.json、key.properties、.dev.vars、.git/、.ssh/…，加備份副檔名也算；舊版就帶著也算；任何參數都不放過）；
        新增 0 位元組的素材、程式或 data 檔；zip 裡有重複檔名（回 2）。
    黃：程式檔、素材縮到 90% 以下；其他 1 KB 以上的檔縮到 60% 以下；放行超過 50 個（報告特別標出）；新增其他 0 位元組的檔；整包壓縮前總大小增加超過 20%；單檔變成 5 倍以上而且超過 1 MB；新增超過 20 MB 的單檔；有任何檔照參數放行。
@@ -156,7 +158,15 @@ function normName(n) {
 const hit = (re, n) => re.test(n) || re.test(normName(n));
 const isHome = (n) => { const m = normName(n); return HOME_RE.test(n) || HOME_RE.test(m) || HOME_REQUIRED.has(n) || HOME_REQUIRED.has(m) };
 /* W91b：verification-log* 不論在哪一層；網頁根目錄（base/assets/public/）、APK 根目錄（base/root/）、包的根目錄的 evidence*（例如 evidence.html）也算 */
-const NEW_SUSPECT = /(^|\/)verification-log[^/]*$|(^|\/)data\/docs\/evidence([^/]*|\/.*)$|^(base\/assets\/public\/|base\/root\/)?evidence[^/]*$|(^|\/)(AGENTS|CLAUDE)\.md$|(^|\/)releases\//i;
+/* W91d（#102 第十輪複審不修的第三項）：說明文件的檔名變體（AGENTS.bak.md、agents-notes.md、CLAUDE_old.txt）也算——檔名以 AGENTS 或 CLAUDE 開頭、副檔名 .md 或 .txt，不分大小寫、不論在哪一層 */
+const NEW_SUSPECT = /(^|\/)verification-log[^/]*$|(^|\/)data\/docs\/evidence([^/]*|\/.*)$|^(base\/assets\/public\/|base\/root\/)?evidence[^/]*$|(^|\/)(AGENTS|CLAUDE)[^/]*\.(md|txt)$|(^|\/)releases\//i;
+/* W91d（第十輪複審不修的第四項）：js、css、html 被截斷（截到 1 位元組這類）一律紅，--expect-shrunk 放不過。
+   門檻：縮到原本 10% 以下（跟一般檔的 SHRINK_RED 同一個比例），或縮到 64 位元組以下而且不到原本一半（SHRINK_MIN_CODE；真包最小的非空程式檔 775 位元組）。
+   正常改版不會讓程式檔一次少九成，也不會只剩幾十位元組；json 不列（資料清單可能真的清空） */
+const TRUNC_RE = /\.(html?|m?js|css)$/i, TRUNC_RATIO = 0.1, TRUNC_MIN = 64;
+const truncated = (a, b) => b.size < a.size && (b.size < a.size * TRUNC_RATIO || (b.size < TRUNC_MIN && b.size < a.size * 0.5));
+/* W91d（第十輪複審不修的第二項）：debug 類檔新版每個都查；只有原名（正規化後跟原名相同）而且在 DEBUG_OK 裡的才免 */
+const isDebug = (n) => hit(DEBUG_RE, n) && !(DEBUG_OK.test(n) && normName(n) === n);
 const TOOL_PINS = require("./tool-pin.js").pinsFor("AAB-DIFF");   /* 啟動就先算：記的是實際被載入、跑這一次的那一份 */
 
 /* 比對兩份索引；opts.expectRemoved／expectAdded＝正規式（列在裡面的檔可以從新版拿掉／新增，不算紅，但會列在報告裡） */
@@ -167,18 +177,23 @@ function diffIndex(A, B, opts = {}) {
   /* #102 第九輪複審（中）：說明文件、驗證紀錄、證據頁、releases/ 原本只看「新增」的——舊版本來就帶著、新版繼續帶就完全不報（26112301 漏的就是這一類），
      新增的配窄的 --expect-added 也能放行。改成新版每個檔都看，帶著就紅，任何放行參數、確認清單都不放過 */
     else if (hit(NEW_SUSPECT, n)) red.push({ f: n, why: (A.has(n) ? "新版還帶著" : "新版多了") + "驗證紀錄、證據頁、說明文件或 releases/（網頁版或倉庫才放，不能進安裝包；任何放行參數都不放過）" });
+    /* W91d：原本只查新增的 debug 檔，舊版本來就帶著、新版繼續帶就不報；改成比照金鑰規則 */
+    else if (isDebug(n)) red.push({ f: n, why: (A.has(n) ? "新版還帶著" : "新版多了") + " debug／開發用的檔（任何放行參數都不放過）" });
   for (const [n, a] of A) {
     ta += a.size; const b = B.get(n);
     /* #102 第九輪複審（高）：首頁素材比照金鑰檔，拿掉一律紅，--expect-removed 放不過（原本只靠金絲雀，而金絲雀只測排序第一的那張，窄的參數就避開了）。
        舊版帶著、新版拿掉的說明文件類是好事：不算紅，列在「照規則不算」給人看 */
-    if (!b) { info.removed++; if (isHome(n)) red.push({ f: n, why: "新版少了首頁素材（舊版 " + a.size + " 位元組；首頁素材任何放行參數都不放過）" }); else if (hit(NEW_SUSPECT, n)) noted.push({ f: n, why: "拿掉了不該進安裝包的說明文件或驗證紀錄（舊版帶著）" }); else if (opts.expectRemoved && opts.expectRemoved.test(n)) allowed.push({ f: n, crc: "removed:" + (a.crc >>> 0).toString(16), why: "預期拿掉（--expect-removed）" }); else red.push({ f: n, why: "新版少了這個檔（舊版 " + a.size + " 位元組）" }); continue }
+    if (!b) { info.removed++; if (isHome(n)) red.push({ f: n, why: "新版少了首頁素材（舊版 " + a.size + " 位元組；首頁素材任何放行參數都不放過）" }); else if (hit(NEW_SUSPECT, n)) noted.push({ f: n, why: "拿掉了不該進安裝包的說明文件或驗證紀錄（舊版帶著）" }); else if (isDebug(n)) noted.push({ f: n, why: "拿掉了 debug／開發用的檔（舊版帶著）" }); else if (opts.expectRemoved && opts.expectRemoved.test(n)) allowed.push({ f: n, crc: "removed:" + (a.crc >>> 0).toString(16), why: "預期拿掉（--expect-removed）" }); else red.push({ f: n, why: "新版少了這個檔（舊版 " + a.size + " 位元組）" }); continue }
     if (a.crc === b.crc && a.size === b.size) { info.same++; continue }
     info.changed++;
     if (a.size > 0 && b.size === 0) red.push({ f: n, why: "原本有內容（" + a.size + " 位元組），新版變成 0 位元組" });
+    /* W91d（第十輪複審不修的第一項）：首頁素材原本縮到 60%～90% 只算黃、90% 以上不報，確認後就過。改成只要比舊版小就紅，任何放行參數、確認清單都不放過。
+       依據：首頁素材在 26112023 到 26113006 共 8 個真包之間一個都沒變過；要重新壓縮首頁素材，得先改這條規則（計分規則 PR） */
+    else if (isHome(n) && b.size < a.size) { const pct = Math.round(b.size / a.size * 100); red.push({ f: n, why: "首頁素材" + (b.size < a.size * SHRINK_CODE ? "大幅縮小" : "變小") + "（" + a.size + " → " + b.size + " 位元組，剩 " + pct + "%），可能被換成壞圖或 LFS 指標檔（首頁素材只要變小就紅，任何放行參數都不放過）" }) }
+    else if (!SHRINK_SKIP.test(n) && TRUNC_RE.test(n) && truncated(a, b)) red.push({ f: n, why: "程式檔被截斷（" + a.size + " → " + b.size + " 位元組，剩 " + Math.round(b.size / a.size * 100) + "%；縮到 10% 以下或 64 位元組以下，任何放行參數都不放過）" });
     else if (!SHRINK_SKIP.test(n) && a.size >= (CODE_RE.test(n) || MEDIA_RE.test(n) ? SHRINK_MIN_CODE : SHRINK_MIN) && b.size < a.size * SHRINK_CODE) {   /* 第三輪審查：套到整包。第四輪審查：只看比例，不用「小於 1 KB」的絕對門檻（1098→1000 位元組原本誤報紅） */
       const pct = Math.round(b.size / a.size * 100), hard = b.size < a.size * SHRINK_RED || CODE_RE.test(n);
-      if (isHome(n)) red.push({ f: n, why: "首頁素材大幅縮小（" + a.size + " → " + b.size + " 位元組，剩 " + pct + "%），可能被換成壞圖或 LFS 指標檔（首頁素材任何放行參數都不放過）" });
-      else if (opts.expectShrunk && opts.expectShrunk.test(n)) allowed.push({ f: n, crc: (b.crc >>> 0).toString(16) + ":" + b.size, why: "預期大幅縮小（--expect-shrunk）：" + a.size + " → " + b.size + " 位元組（" + pct + "%）" });
+      if (opts.expectShrunk && opts.expectShrunk.test(n)) allowed.push({ f: n, crc: (b.crc >>> 0).toString(16) + ":" + b.size, why: "預期大幅縮小（--expect-shrunk）：" + a.size + " → " + b.size + " 位元組（" + pct + "%）" });
       else if (hard) red.push({ f: n, why: "大幅縮小（" + a.size + " → " + b.size + " 位元組，剩 " + pct + "%），可能被截斷、換成壞圖或指標檔" });
       else yellow.push({ f: n, why: "縮小到 " + pct + "%（" + a.size + " → " + b.size + " 位元組），請人確認" }) }
     else if (!SHRINK_SKIP.test(n) && FIXED_BIN.test(n) && b.size !== a.size) yellow.push({ f: n, why: "建置時不會變的引擎／3D 檔大小變了（" + a.size + " → " + b.size + " 位元組），請人確認" });
@@ -190,7 +205,7 @@ function diffIndex(A, B, opts = {}) {
     info.added++;
     const ok = opts.expectAdded && opts.expectAdded.test(n);
     if (hit(SECRET_RE, n)) { /* 上面已經對新版每個檔判紅 */ }
-    else if (hit(DEBUG_RE, n)) { if (DEBUG_OK.test(n) && normName(n) === n) noted.push({ f: n, why: "照規則不算 debug（建置工具的檔或 GPL 重建紀錄）" }); else red.push({ f: n, why: "新版多了 debug／開發用的檔（任何放行參數都不放過）" }) }   /* #102 第九輪複審（中）：原本配窄的 --expect-added（例如 data/core.js.map）就能放行；只有 DEBUG_OK 列的才免 */
+    else if (hit(DEBUG_RE, n)) { if (!isDebug(n)) noted.push({ f: n, why: "照規則不算 debug（建置工具的檔或 GPL 重建紀錄）" }) }   /* 其餘 debug 檔上面已經對新版每個檔判紅（W91d；#102 第九輪起放行參數放不過） */
     else if (b.size === 0 && ZERO_STUB.test(n)) yellow.push({ f: n, why: "Capacitor 產生的空殼檔（本來就是 0 位元組），請人確認一次" });
     else if (b.size === 0 && (MEDIA_RE.test(n) || CODE_RE.test(n) || /^base\/assets\/public\/data\//.test(n))) red.push({ f: n, why: "新增的素材或程式檔是 0 位元組" });
     else if (b.size === 0) yellow.push({ f: n, why: "新增的檔是 0 位元組，請人確認" });
@@ -226,7 +241,7 @@ function checkInputs(A, B, pathA, pathB) {
 }
 
 /* W91 金絲雀（AGENTS.md「P0 出口驗證要難作假」：壞樣本從實際的候選包做、跟正式比對走同一條判斷路徑 diffIndex，參數與確認清單也一樣）：
-   ①刪一個首頁素材 ②把一個根目錄的 js 縮成 0 位元組 ③多帶一個 .jks——都要變紅；④多一個沒確認過的 AGENTS.md——要變黃（--strict 擋）。
+   ①刪一個首頁素材 ②把一個根目錄的 js 縮成 0 位元組 ③多帶一個 .jks——都要變紅；④多一個沒確認過的根目錄說明檔（W91d 起 AGENTS*.md 算硬規則紅，改用 stray-canary-*.md）——要變黃（--strict 擋）。
    參數放太寬（例如 --expect-removed=.）會讓①不紅，金絲雀就判失靈。回傳 { home, zeroJs, jks, yellow: {f, ok}, ok } */
 const CANARY_KINDS = ["home", "zeroJs", "jks", "yellow", "shrink", "debug", "media"];
 function canaryRun(A, B, opts = {}) {
@@ -246,7 +261,7 @@ function canaryRun(A, B, opts = {}) {
      檔名後綴照新版整份清單算（同一個包每次一樣、可重現），撞名就再換 */
   const z = require("zlib"), tag = (z.crc32([...B.keys()].sort().join("\n")) >>> 0).toString(16), fresh = (pre, ext) => { for (let i = 0; i < 50; i++) { const f = pre + tag + (i ? "-" + i : "") + ext; if (!A.has(f) && !B.has(f)) return f } return null };
   run("jks", fresh("base/assets/public/upload-canary-", ".jks"), (M, f) => M.set(f, { size: 2048, csize: 2000, crc: 0x1234abcd }), "red");
-  run("yellow", fresh("base/assets/public/AGENTS-canary-", ".md"), (M, f) => M.set(f, { size: 4096, csize: 1500, crc: 0x5a5a5a5a }), "yellow");
+  run("yellow", fresh("base/assets/public/stray-canary-", ".md"), (M, f) => M.set(f, { size: 4096, csize: 1500, crc: 0x5a5a5a5a }), "yellow");
   /* #102 第八輪複審（中）：前四種都沒走「縮小」和「新增 debug 檔」這兩條放行路徑。--expect-shrunk=. 加一筆確認，首頁圖換成 Git LFS 指標檔（約 130 位元組，封測出過的 P0）也能過。
      shrink：把一張首頁素材縮成 131 位元組，必須紅；debug：多帶一個新的 .map，必須紅。--expect-shrunk／--expect-added 只要蓋到首頁素材或 debug 檔，金絲雀就失靈、報告 pass:false */
   /* #102 第九輪：首頁素材改由硬規則擋（HOME_RE，任何放行參數都不放過），上面的 home 金絲雀證明那條硬規則還活著。
@@ -332,7 +347,7 @@ if (require.main === module) {
   Object.assign(r, { tool: "AAB-DIFF", args: P.raw, strict: P.strict, oldName: P.pos[0].split(/[\\/]/).pop(), newName: P.pos[1].split(/[\\/]/).pop(), oldSha256, newSha256,
     oldCode: P.opt["old-code"] || null, newCode: P.opt["new-code"] || null, oldCodeManifest, newCodeManifest, canary, exitCode: code, pass: code === 0 && P.strict === true && canary.ok === true, toolPins: TOOL_PINS });
   const md = renderMd(r, r.oldName, r.newName, P.raw) + "\n\n## 金絲雀（從這個候選包做的壞樣本，同一套參數與確認清單）：" + (canary.ok ? "✔ 都抓到" : "✘ 沒抓到，這次比對不可信") + "\n" +
-    CANARY_KINDS.map((k) => "- " + { home: "刪一個首頁素材→紅", zeroJs: "一個 js 縮成 0 位元組→紅", jks: "多帶一個 .jks→紅", yellow: "多一個沒確認的 AGENTS.md→黃", shrink: "一張非首頁素材縮成 131 位元組（像 LFS 指標檔）→紅", debug: "多帶一個 .map→紅", media: "刪一張非首頁素材→紅" }[k] + "：" + (canary[k].ok ? "✔" : "✘") + "（" + (canary[k].f || canary[k].why) + "）").join("\n");
+    CANARY_KINDS.map((k) => "- " + { home: "刪一個首頁素材→紅", zeroJs: "一個 js 縮成 0 位元組→紅", jks: "多帶一個 .jks→紅", yellow: "多一個沒確認的根目錄說明檔（.md）→黃", shrink: "一張非首頁素材縮成 131 位元組（像 LFS 指標檔）→紅", debug: "多帶一個 .map→紅", media: "刪一張非首頁素材→紅" }[k] + "：" + (canary[k].ok ? "✔" : "✘") + "（" + (canary[k].f || canary[k].why) + "）").join("\n");
   try { if (P.opt.json) fs.writeFileSync(P.opt.json, JSON.stringify(r, null, 1) + "\n"); if (P.opt.md) fs.writeFileSync(P.opt.md, md + "\n") } catch (e) { no("寫不出報告：" + e.message) }
   console.log(md);
   process.exit(code);

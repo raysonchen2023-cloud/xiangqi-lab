@@ -122,13 +122,15 @@ test("沒驗到不能算通過：檔案不存在、不是 zip、空 zip、參數
 /* ---- 第二輪審查（iMac Claude 1，71c1dba）：非素材截斷、參數白名單、5 種放水的邊界 ---- */
 const KB = 1024, big = (n, v) => Buffer.alloc(n, v);
 
-test("非素材檔被截斷（index.html、core.js、json、dex）：base/assets/public/ 底下任何檔從 1 KB 以上縮成原本 10% 以下就是紅；--expect-shrunk 可放行並列在報告", () => {
-  const old = Object.assign({}, BASE, { [P + "index.html"]: big(20 * KB, 60), [P + "core.js"]: big(30 * KB, 61), [P + "data/a.json"]: big(8 * KB, 62), "base/dex/classes.dex": big(40 * KB, 63) });
-  const nw = Object.assign({}, old, { [P + "index.html"]: big(50, 60), [P + "core.js"]: big(2 * KB, 61), [P + "data/a.json"]: big(7 * KB, 62), "base/dex/classes.dex": big(0, 63) });
+test("非素材檔被截斷（index.html、core.js、json、dex）：base/assets/public/ 底下任何檔從 1 KB 以上縮成原本 10% 以下就是紅；--expect-shrunk 可放行並列在報告（W91d 起 js、css、html 縮到 10% 以下不能放行）", () => {
+  /* W91d：原本 core.js 30 KB→2 KB（7%）配 --expect-shrunk 可以放行；改成 js、css、html 縮到 10% 以下一律紅。放行改用 app.js 30 KB→6 KB（20%）示範 */
+  const old = Object.assign({}, BASE, { [P + "index.html"]: big(20 * KB, 60), [P + "core.js"]: big(30 * KB, 61), [P + "app.js"]: big(30 * KB, 64), [P + "data/a.json"]: big(8 * KB, 62), "base/dex/classes.dex": big(40 * KB, 63) });
+  const nw = Object.assign({}, old, { [P + "index.html"]: big(50, 60), [P + "core.js"]: big(2 * KB, 61), [P + "app.js"]: big(6 * KB, 64), [P + "data/a.json"]: big(7 * KB, 62), "base/dex/classes.dex": big(0, 63) });
   const r = AD.diffIndex(AD.readZipIndex(makeZip("tr-a.zip", old)), AD.readZipIndex(makeZip("tr-b.zip", nw)));
-  assert.deepEqual(r.red.map((x) => x.f).sort(), ["base/dex/classes.dex", P + "core.js", P + "index.html"].sort(), "json 只縮到 7/8 不算；dex 變 0 位元組也是紅");
-  const r2 = AD.diffIndex(AD.readZipIndex(makeZip("tr-a2.zip", old)), AD.readZipIndex(makeZip("tr-b2.zip", nw)), { expectShrunk: /core\.js$/ });
-  assert.ok(!r2.red.some((x) => /core\.js$/.test(x.f))); assert.ok(r2.allowed.some((x) => /core\.js$/.test(x.f)), "放行的列在報告");
+  assert.deepEqual(r.red.map((x) => x.f).sort(), ["base/dex/classes.dex", P + "app.js", P + "core.js", P + "index.html"].sort(), "json 只縮到 7/8 不算；dex 變 0 位元組也是紅");
+  const r2 = AD.diffIndex(AD.readZipIndex(makeZip("tr-a2.zip", old)), AD.readZipIndex(makeZip("tr-b2.zip", nw)), { expectShrunk: /(core|app)\.js$/ });
+  assert.ok(!r2.red.some((x) => /app\.js$/.test(x.f))); assert.ok(r2.allowed.some((x) => /app\.js$/.test(x.f)), "縮到 20%：放行的列在報告");
+  assert.ok(r2.red.some((x) => /core\.js$/.test(x.f) && /程式檔被截斷/.test(x.why)), "W91d：縮到 7% 配窄的 --expect-shrunk 也放不過"); assert.ok(!r2.allowed.some((x) => /core\.js$/.test(x.f)));
 });
 
 test("縮小門檻的邊界：剛好 10% 以下算紅、10% 以上不算；原本不到 1 KB 的小檔不套用", () => {
@@ -376,7 +378,8 @@ test("報告路徑用硬連結指到輸入的 AAB 也拒絕；zip 裡有重複�
 
 test("第六輪審查①：放行參數與整包的確認碼綁住內容——沿用舊的 --expect-shrunk 和 --ack，這版 core.js 被截得更短就要再擋", () => {
   const old = Object.assign({}, BASE, { [P + "core.js"]: Buffer.alloc(20000, 1) });
-  const v1 = Object.assign({}, old, { [P + "core.js"]: Buffer.alloc(9000, 1) }), v2 = Object.assign({}, old, { [P + "core.js"]: Buffer.alloc(100, 1) });
+  /* W91d：v2 原本截到 100 位元組（0.5%），現在那種直接紅、不走放行；改成 3000 位元組（15%），仍是「這版截得更短」 */
+  const v1 = Object.assign({}, old, { [P + "core.js"]: Buffer.alloc(9000, 1) }), v2 = Object.assign({}, old, { [P + "core.js"]: Buffer.alloc(3000, 1) });
   const A = AD.readZipIndex(makeZip("a6-a.zip", old)), o = { expectShrunk: /core[.]js$/ };
   const r1 = AD.diffIndex(A, AD.readZipIndex(makeZip("a6-b.zip", v1)), o), k1 = r1.yellow.find((y) => y.f === "（放行參數）").ack;
   const r2 = AD.diffIndex(A, AD.readZipIndex(makeZip("a6-c.zip", v2)), Object.assign({ ack: new Set([k1]) }, o));
@@ -879,4 +882,62 @@ test("W91b：根目錄的 verification-log.html、evidence.html 新增也紅；�
 test("W91b：命令列實跑——新版帶著反斜線路徑的證據圖，結束代碼 1，報告列出原名", () => {
   const n = P + "data\\docs\\evidence\\x.png", a = makeZip("w91b-a.zip", W91), b = makeZip("w91b-b.zip", Object.assign({}, W91, { [n]: Buffer.alloc(500, 5) }));
   const c = run(a, b, "--expect-added=."); assert.equal(c.status, 1, c.stdout + c.stderr); assert.ok(c.stdout.includes(n), "報告列出 zip 裡的原名");
+});
+
+/* W91d（#102 第十輪複審「這個 PR 不修」的四項）：首頁素材變小就紅、debug 檔新版每個都查、說明文件檔名變體、程式檔截斷放不過 */
+test("W91d①：首頁素材只要比舊版小就紅（95%、70%、59%、131 位元組都紅），--expect-shrunk=.、--ack 都放不過；變大、同大小不報；名單上的 icons 也算", () => {
+  const H = P + "data/homemap/home.webp", IC = P + "data/icons/qin/feedback.webp", A = idx(Object.assign({}, W91, { [IC]: Buffer.alloc(4000, 1) }));
+  for (const [f, n] of [[H, 3800], [H, 2800], [H, 2360], [H, 131], [IC, 3999], [IC, 2000]]) {
+    const B = idx(Object.assign({}, W91, { [IC]: Buffer.alloc(4000, 1), [f]: Buffer.alloc(n, 5) }));
+    const r0 = AD.diffIndex(A, B), keys = new Set(r0.yellow.map((y) => y.ack));
+    const r = AD.diffIndex(A, B, { expectShrunk: /./, expectRemoved: /./, expectAdded: /./, ack: keys }), h = r.red.find((x) => x.f === f);
+    assert.ok(h && /首頁素材[^，]*縮小|首頁素材變小/.test(h.why) && /任何放行參數都不放過/.test(h.why), f + " 縮成 " + n + " 位元組要紅：" + JSON.stringify(r.red));
+    assert.ok(!r.allowed.some((x) => x.f === f) && !r.acked.some((x) => x.f === f), f + " 不能被放行或確認");
+  }
+  for (const n of [4000, 4001, 9000]) {
+    const r = AD.diffIndex(A, idx(Object.assign({}, W91, { [IC]: Buffer.alloc(4000, 1), [H]: Buffer.alloc(n, 6) })));
+    assert.ok(!r.red.some((x) => x.f === H), "首頁素材 " + n + " 位元組（沒變小）不算紅");
+  }
+});
+test("W91d②：debug 類檔新版每個都查——舊版就帶著、新版繼續帶（內容沒改或改了）都紅，放行參數放不過；原名的 BUNDLE-METADATA/、build.log 照舊免；舊版帶著、新版拿掉不算紅", () => {
+  const BL = P + "pikafish-src/full/rebuild-evidence/build.log", PM = "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map";
+  const dbg = [P + "data/core.js.map", P + "debug.log", P + "tools/test-x.js", P + "data/a.bak", P + "x/.DS_Store", P + "pikafish-src/full/rebuild-evidence//build.log"];
+  const old = Object.assign({}, W91, { [BL]: "gpl", [PM]: "pm" }); for (const f of dbg) old[f] = "d1".repeat(100);
+  const same = Object.assign({}, old, { [P + "core.js"]: "var c=3;".repeat(40) }), changed = Object.assign({}, same); for (const f of dbg) changed[f] = "d2".repeat(150);
+  for (const [nm, nw] of [["內容沒改", same], ["內容改了", changed]]) {
+    const r = AD.diffIndex(idx(old), idx(nw), { expectAdded: /./, expectShrunk: /./, expectRemoved: /./ }), red = new Map(r.red.map((x) => [x.f, x.why]));
+    for (const f of dbg) { assert.ok(red.has(f), nm + "：" + JSON.stringify(f) + " 要紅"); assert.match(red.get(f), /新版還帶著 debug／開發用的檔（任何放行參數都不放過）/) }
+    assert.ok(!red.has(BL) && !red.has(PM), nm + "：原名的 build.log、BUNDLE-METADATA 照舊免");
+  }
+  const gone = Object.assign({}, old); for (const f of dbg) delete gone[f]; gone[P + "core.js"] = "var d=4;".repeat(40);
+  const rg = AD.diffIndex(idx(old), idx(gone));
+  assert.equal(rg.red.length, 0, "拿掉 debug 檔不算紅：" + JSON.stringify(rg.red)); for (const f of dbg) assert.ok(rg.noted.some((x) => x.f === f), f + " 列在「照規則不算」");
+});
+test("W91d③：說明文件檔名變體（AGENTS.bak.md、agents-notes.md、CLAUDE_old.txt，不分大小寫、哪一層都算）新增或舊版就帶著都紅；README.md、agent.md、claude 圖檔不報", () => {
+  const v = [P + "AGENTS.bak.md", P + "data/agents-notes.md", "base/root/CLAUDE_old.txt", P + "data/docs/Claude.TXT", "agents.md", P + "data/x/AGENTS-v2.MD"];
+  for (const f of v) assert.ok(AD.NEW_SUSPECT.test(f), f);
+  for (const f of [P + "README.md", P + "data/docs/agent.md", P + "data/story/claude.webp", P + "data/docs/agents.html", P + "data/docs/my-agents.md"]) assert.ok(!AD.NEW_SUSPECT.test(f), f + " 不該報");
+  const half = v.slice(0, 3), old = Object.assign({}, W91); for (const f of half) old[f] = "o".repeat(300);
+  const nw = Object.assign({}, old, { [P + "core.js"]: "var e=5;".repeat(40) }); for (const f of v) nw[f] = "n".repeat(300);
+  const r = AD.diffIndex(idx(old), idx(nw), { expectAdded: /./ }), red = new Set(r.red.map((x) => x.f));
+  for (const f of v) assert.ok(red.has(f), JSON.stringify(f) + " 要紅");
+  for (const f of v) assert.ok(!r.allowed.some((x) => x.f === f) && !r.yellow.some((x) => x.f === f), f + " 紅了就不再列黃或放行");
+});
+test("W91d④：js、css、html 截到 1 位元組、縮到 10% 以下、或縮到 64 位元組以下而且不到一半，一律紅，窄的 --expect-shrunk 放不過；縮到 10%～60% 照舊可以放行；json 不套用", () => {
+  const F = { [P + "core.js"]: 20000, [P + "m.css"]: 1000, [P + "a.html"]: 100, [P + "b.mjs"]: 70, [P + "c.js"]: 2000, [P + "d.js"]: 100, [P + "data/e.json"]: 20000 };
+  const N = { [P + "core.js"]: 1, [P + "m.css"]: 63, [P + "a.html"]: 40, [P + "b.mjs"]: 30, [P + "c.js"]: 250, [P + "d.js"]: 60, [P + "data/e.json"]: 1 };
+  const o = Object.assign({}, W91), n = Object.assign({}, W91); let i = 20;
+  for (const f in F) { o[f] = Buffer.alloc(F[f], i); n[f] = Buffer.alloc(N[f], i); i++ }
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), A = idx(o), B = idx(n);
+  for (const f of [P + "core.js", P + "m.css", P + "a.html", P + "b.mjs"]) {
+    const r = AD.diffIndex(A, B, { expectShrunk: new RegExp(esc(f.slice(P.length)) + "$") }), h = r.red.find((x) => x.f === f);
+    assert.ok(h && /程式檔被截斷/.test(h.why), f + " 要紅：" + JSON.stringify(r.red)); assert.ok(!r.allowed.some((x) => x.f === f), f + " 不能放行");
+  }
+  const r = AD.diffIndex(A, B, { expectShrunk: /(c\.js|e\.json)$/ });
+  assert.ok(r.allowed.some((x) => x.f === P + "c.js"), "c.js 縮到 12.5%：照舊可以放行"); assert.ok(r.allowed.some((x) => x.f === P + "data/e.json"), "json 不套用截斷硬規則");
+  assert.ok(!r.red.some((x) => x.f === P + "d.js"), "d.js 100→60（60%，沒到一半）不算截斷"); assert.ok(r.yellow.some((x) => x.f === P + "d.js"), "d.js 照舊是程式檔縮小的黃項");
+});
+test("W91d：金絲雀 yellow 改用 stray-canary-*.md（AGENTS*.md 已是硬規則紅）——照樣是黃、檔名新舊兩包都沒有", () => {
+  const A = idx(W91), c = AD.canaryRun(A, new Map(A));
+  assert.match(c.yellow.f, /^base\/assets\/public\/stray-canary-[0-9a-f]+\.md$/); assert.equal(c.yellow.ok, true); assert.ok(!AD.NEW_SUSPECT.test(c.yellow.f)); assert.equal(c.ok, true);
 });
