@@ -391,9 +391,11 @@ if(OFF&&/XQQianqiuApp\//.test(navigator.userAgent)&&(!self.crossOriginIsolated||
   /* W92（11/24 Windows Claude 2 在 Android 16 模擬器 WebView 133 上發現）：Pikafish 是多執行緒版、要 SharedArrayBuffer，舊 WebView 沒有就載不起來。
      改成對局時先請備用的 Magellan（varengine，純 JS、不要多執行緒）走棋（local.js 看 XQ_ENG_FALLBACK）；棋力較弱，提示與棋局分析照舊要更新才能用 */
   try{window.XQ_ENG_FALLBACK=1}catch(e){}
-  const wv=(navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]||"",mute=store.get("oldWvMute","")===wv;let tries=0;
+  /* W324（12/03）：「這個版本不再跳出」記的鍵。原本只用 WebView 版號 wv，iOS 的 UA 沒有 Chrome/，wv 是空字串，跟 store 預設的空字串一比就成立，
+     iOS 第一次失敗也只出吐司、完整說明永遠看不到。改成：iOS 用「iOS 系統版本／App 版號」，Android 用 WebView 版號（讀不到改用 App 版號）；鍵是空字串時不算按過 */
+  const wv=(navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]||"",XB=typeof XQ_BUILD==="string"?XQ_BUILD:"",wvKey=NATIVE_IOS?"ios:"+((navigator.userAgent.match(/OS (\d+(?:_\d+)*) like Mac/)||[])[1]||"")+"/"+XB:wv||(XB?"b:"+XB:""),mute=!!wvKey&&store.get("oldWvMute","")===wvKey;let tries=0;
   const show=()=>{if(NWV_K!=="modal"){nwvNote(NWV_K);return}if(document.querySelector("#preov,.modal,#sheet.show")&&++tries<30)return setTimeout(show,3000);if(mute){toast("⚠ "+NATIVE_OLDWV);return}
-    modal(`<div class="em">📱</div><h2>${NATIVE_IOS?"電腦棋手沒有啟動成功":"電腦棋手需要更新手機元件"}</h2><p style="text-align:left">${esc(NATIVE_OLDWV)}。</p><p class="muted" style="text-align:left">${NATIVE_IOS?"聯絡方式在設定房間「🔒 系統・隱私・家長」的「📮 聯絡與支援」。":"更新好以後，把 App 完全關掉再打開就能用。"}<br>現在照樣能用：同桌對弈（兩人在這支手機輪流下）、殘局、古譜與大師對局、測驗、線上對弈；挑戰電腦先改用備用的簡易棋手陪你下（棋力比較弱）。<br>${NATIVE_IOS?"要等電腦棋手啟動成功才能用":"要等更新才能用"}：完整棋力的電腦棋手、擂台、棋局分析與提示。</p>${wv&&!NATIVE_IOS?`<p class="muted">目前的 WebView 版本：${esc(wv)}</p>`:""}`,[["知道了",null],["這個版本不再跳出",()=>store.set("oldWvMute",wv),true]])};
+    modal(`<div class="em">📱</div><h2>${NATIVE_IOS?"電腦棋手沒有啟動成功":"電腦棋手需要更新手機元件"}</h2><p style="text-align:left">${esc(NATIVE_OLDWV)}。</p><p class="muted" style="text-align:left">${NATIVE_IOS?"聯絡方式在設定房間「🔒 系統・隱私・家長」的「📮 聯絡與支援」。":"更新好以後，把 App 完全關掉再打開就能用。"}<br>現在照樣能用：同桌對弈（兩人在這支手機輪流下）、殘局、古譜與大師對局、測驗、線上對弈；挑戰電腦先改用備用的簡易棋手陪你下（棋力比較弱）。<br>${NATIVE_IOS?"要等電腦棋手啟動成功才能用":"要等更新才能用"}：完整棋力的電腦棋手、擂台、棋局分析與提示。</p>${wv&&!NATIVE_IOS?`<p class="muted">目前的 WebView 版本：${esc(wv)}</p>`:""}`,[["知道了",null],["這個版本不再跳出",()=>store.set("oldWvMute",wvKey),true]])};
   setTimeout(show,2500)}
 if(OFF&&window.XQEngine){let bar=null;const NAT=typeof xqNat==="function"&&xqNat();
   XQEngine.onProgress((got,total)=>{if(!bar){keepAwake("engine",()=>!!bar);bar=document.createElement("div");bar.className="toast";if(/^#[/](cpu|arena|pvp|quiz|watch|journey[/]play|redo[/]play|legend)([/]|$)/.test(location.hash))bar.style.display="none";   /* QA P2-6：下棋、讀故事時不蓋引擎下載進度 */

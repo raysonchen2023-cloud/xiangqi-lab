@@ -63,7 +63,8 @@ async function scene(code, o) {
   return { out, modals: r.modals.length, toasts: r.toasts.length };
 }
 const SCENES = {
-  "iOS App（預設：iOS 沒有 WebView 版號，只出吐司）": { ua: UA_IOS },
+  "iOS App（預設：第一次失敗跳視窗，W324）": { ua: UA_IOS },
+  "iOS App（按過這個版本不再跳出，W324）": { ua: UA_IOS, mem: { oldWvMute: "ios:18_1/" } },
   "iOS App（視窗）": { ua: UA_IOS, mem: { oldWvMute: "其他版本" } },
   "Android App WebView 133（太舊，視窗）": { ua: UA_AND("133.0.6943.137") },
   "Android App WebView 133（按過這個版本不再跳出）": { ua: UA_AND("133.0.6943.137"), mem: { oldWvMute: "133.0.6943.137" } },
@@ -99,7 +100,8 @@ test("每個情境真的有東西顯示（假環境有觸發到該走的路）",
   const n = {};
   for (const [name, o] of Object.entries(SCENES)) { const s = await scene(block(SHELL), o); n[name] = [s.modals, s.toasts] }
   assert.deepEqual(n, {
-    "iOS App（預設：iOS 沒有 WebView 版號，只出吐司）": [0, 1],
+    "iOS App（預設：第一次失敗跳視窗，W324）": [1, 0],
+    "iOS App（按過這個版本不再跳出，W324）": [0, 1],
     "iOS App（視窗）": [1, 0],
     "Android App WebView 133（太舊，視窗）": [1, 0],
     "Android App WebView 133（按過這個版本不再跳出）": [0, 1],
@@ -128,16 +130,23 @@ test("英文模式：iOS、Android、預覽站、網頁版各情境的視窗標�
 });
 
 /* 中文模式基準：origin/main（改之前，81771f22）的 02-shell.js 用同一套假資料跑出來的字，JSON 的 SHA-256 */
-const ZH_BASE = "877553f2f605a2e0d60968caee72991c2ea6b600ce7ce2664e16d1fd2d958a0e";
+/* 12/03 W324 起：iOS 預設情境刻意改成跳視窗、另補「按過不再跳出」情境，這兩個不算進雜湊（W324 自己的測試管）；
+   其他情境仍然跟改之前（c0cdf1f4 的 02-shell.js，W254 沒動這檔）逐字相同 */
+const ZH_SKIP = new Set(["iOS App（預設：第一次失敗跳視窗，W324）", "iOS App（按過這個版本不再跳出，W324）"]);
+const ZH_BASE = "f87254c9759ee25159f7ddb792e65d1d39608c3f0b025781c2fbd0d2896ceef8";
 async function zhDigest(code) {
   const all = {};
-  for (const [name, o] of Object.entries(SCENES)) all[name] = (await scene(code, o)).out;
+  for (const [name, o] of Object.entries(SCENES)) if (!ZH_SKIP.has(name)) all[name] = (await scene(code, o)).out;
   return { all, h: crypto.createHash("sha256").update(JSON.stringify(all)).digest("hex") };
 }
 test("中文模式：視窗、吐司、錯誤訊息跟改之前逐字相同（02-shell.js 這段沒動，中文不經字典）", async () => {
   const { all, h } = await zhDigest(block(SHELL));
   assert.equal(h, ZH_BASE, "中文輸出跟改之前不同：" + JSON.stringify(all).slice(0, 400));
   assert.ok(JSON.stringify(all).includes("電腦棋手需要更新手機元件") && JSON.stringify(all).includes("這個版本不再跳出"));
+  const a = await scene(block(SHELL), SCENES["iOS App（預設：第一次失敗跳視窗，W324）"]), b = await scene(block(SHELL), SCENES["iOS App（視窗）"]);
+  assert.deepEqual(a.out, b.out, "W324：iOS 第一次失敗跳出的視窗要跟原本 iOS 視窗逐字相同");
+  const m = await scene(block(SHELL), SCENES["iOS App（按過這個版本不再跳出，W324）"]);
+  assert.ok(m.out.some(([k, v]) => k === "吐司" && /^⚠ /.test(v)), "W324：按過不再跳出後只出吐司");
 });
 
 test("改壞驗證：從字典拿掉 iOS 說明、Android 標題、「這個版本不再跳出」、預覽站那句，對應情境就留中文（測試會紅）", async () => {

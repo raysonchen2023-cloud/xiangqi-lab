@@ -367,6 +367,7 @@ const CLASSIFIED = new Set([
   "test-w245-master-goal-1202.js",   /* 12/2 W245 開局門派 22 課全過：掌門卡移到課程列表下方、加「課修完了：下一步挑戰掌門」、按鈕整列寬放大，沒修完照舊；vm 跑真 oscHome、照 CSS 實算、改壞驗證 */
   "test-w25-boss-hit-sound-1130.js",   /* 11/30 W25 太虛星尊三招打到棋盤有音效：bossfx3d 在隕星落地、虛空鎖、星河震那一下叫 api.snd，07bhf 接到 07bh bhHitSnd 合成重擊聲〔原始碼〕1 項、〔混合〕2 項 */
   "test-w251-rec-fallback-1129.js",   /* 11/29 W251 開發者 iPhone 回報：我的開局點推薦對局只跳「正在挑…」沒下文。04-stats recommendGames 挑不到退回中炮、棋庫讀不到也放說明；07z3 排好自動打開；vm 跑真函式、改壞驗證 */
+  "test-w324-ios-oldwv-key-1203.js",   /* 12/3 W324 iOS 電腦棋手啟動失敗時完整說明視窗永遠不跳（「不再跳出」的鍵用 WebView 版號，iOS 是空字串）：改成 iOS 用系統版本／App 版號、Android 用 WebView 版號（讀不到改用 App 版號）、空鍵不算按過；vm 跑 02-shell 真的那段、真的按「這個版本不再跳出」再重開，改壞驗證 */
   "test-w254-oldwv-en-1203.js",   /* 12/03 W254 英文模式電腦棋手啟動失敗視窗（02-shell NATIVE_OLDWV／NWV_SITE／NWV_FAIL／coiWarn）：07i18n 字典新增詞條；vm 實跑 02-shell 那段（iOS、Android 舊／新 WebView、預覽站、網頁版）＋07i18n 純函式逐個文字節點翻，不留中文；中文跟改之前雜湊相同；改壞驗證 4 種（行為 4、原始碼 1） */
   "test-w255-spot-jitter-1129.js",   /* 11/29 W255 TestFlight 回饋：藏譜石窟貼邊標籤左右跳。07t3 ttSpotIn 同一份原位、同一個邊界、同步還原→量→推；ttFill、r07Push、07f shpFit 都叫它。vm 跑假版面 */
   "test-w256-stat-rack-1129.js",   /* 11/29 W256 開發者 iPhone 回報我的戰績朱紅榜「再 N 分升」和朱線被經典版夜景的卷軸架蓋住：07z2 jz2Rack 認出那張圖、jz2BoardSVG 段位整組上移；量自圖的架子位置當獨立對照、改壞驗證 */
