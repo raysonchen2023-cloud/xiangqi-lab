@@ -250,6 +250,9 @@ function oscCss(){if(document.getElementById("oscCss"))return;const s=document.c
 .osc-zm .osc-op{display:block;margin:2px 0 0;font-size:13px;color:var(--muted)}   /* 11/18 測試員驗 1545（P3）：英文掌門卡名字和頭銜黏成「Fang YanbingMaster of the…」——.osc-op 原本只在門派卡（.osc-sc）有左邊距；掌門卡改成頭銜自己一行 */
 .osc-zm p{margin:4px 0;line-height:1.6;font-size:14px}
 .osc-zm-mine{border:2px solid var(--accent)}
+.osc-zm-big{flex-wrap:wrap}   /* W245（12/2）課修完：挑戰掌門的按鈕整列寬、字放大 */
+.osc-zm-big>.osc-row{flex:1 0 100%;margin-top:0}
+.osc-zm-big>.osc-row .btn{font-size:18px;min-height:56px}
 .osc-bar{font-size:13px;color:var(--muted);text-align:center;padding:2px 10px;line-height:1.5;overflow-wrap:anywhere}
 `;document.head.append(s)}
 
@@ -331,11 +334,11 @@ function oscHome(v,c){oscCss();const P=typeof ptyGet==="function"?ptyGet():null;
       if(!open){h+=`<p class="osc-sub">🔒 ${pn==="進階"?(bs?oscL("完成入門六課後開放：同一派的局面，紅方換十種走法，各自怎麼應對。","Opens after the six Basics lessons: the same school's position, with Red trying ten different moves, and how to answer each."):oscL("完成入門六課後開放：同一個開局，對方換十種應法，各自怎麼應對。","Opens after the six Basics lessons: the same opening, with ten different replies by the opponent, and how to handle each.")):(bs?oscL("入門和進階都完成後開放：換你執紅，學面對這一派時怎麼應。","Opens after Basics and Advanced: you play Red and learn how to face this school."):oscL("入門和進階都完成後開放：換你執黑，面對紅方六種開局，走本派的路。","Opens after Basics and Advanced: you play Black against six Red openings and follow your school's path."))}</p>`;continue}
       for(let n=a;n<=z;n++){if(n===a||OSC.stage(n,sid)!==OSC.stage(n-1,sid))if(pn==="入門")h+=`<div class="osc-sub">${esc(oscT(OSC.stage(n,sid)))}</div>`;const st=OSC.state(o,c,sid,n),cur=n===nx;
         h+=`<button type="button" class="osc-l${st==="locked"?" lk":""}${cur?" cur":""}" data-n="${n}" ${st==="locked"?'aria-disabled="true"':""}><span class="ic">${st==="passed"?"✓":st==="open"?"▶":"🔒"}</span><span class="tx">${n}${oscL("　"," ")}${esc(oscTitleE(sid,n))}<small>${esc(G(n))}${st==="passed"?oscL("・可以回看、重練"," · review or redo any time"):st==="locked"?oscL("・完成上一課才開"," · opens after the previous lesson"):""}</small></span></button>`}}
-    h+=nx?`<p class="osc-goal">${oscL("這次目標：","Current goal: ")}${esc(G(nx))}</p><button class="btn" id="oscGo">${OSC.count(o,c,sid)||(R.l[OSC.lid(sid,nx)]||{}).cur?oscL("繼續這一課","Continue this lesson"):oscL("開始第一課","Start Lesson 1")}${oscL("：",": ")}${esc(oscTitleE(sid,nx))}</button>`:`<p class="osc-goal">${oscL(`三個階段 ${OSC.NL} 課都完成了。任何一課都能回去重練。`,`All ${OSC.NL} lessons in the three stages are done. You can redo any lesson.`)}</p>`;
+    h+=nx?`<p class="osc-goal">${oscL("這次目標：","Current goal: ")}${esc(G(nx))}</p><button class="btn" id="oscGo">${OSC.count(o,c,sid)||(R.l[OSC.lid(sid,nx)]||{}).cur?oscL("繼續這一課","Continue this lesson"):oscL("開始第一課","Start Lesson 1")}${oscL("：",": ")}${esc(oscTitleE(sid,nx))}</button>`:`<p class="osc-goal">${oscL(`三個階段 ${OSC.NL} 課都完成了。任何一課都能回去重練。`,`All ${OSC.NL} lessons in the three stages are done. You can redo any lesson.`)}</p><p class="osc-goal osc-zm-goal">${oscL("🏯 課修完了：下一步挑戰掌門","🏯 All lessons done. Next: challenge the master")}</p>${zmHomeHTML(c,sid,true)}`;   /* W245：課全修完，掌門卡移到課程列表下方、放大；還沒修完照舊在最下面 */
     const FW=oscFellows(sid);
     h+=`<div class="osc-row">${look?"":`<button class="btn ghost" id="oscLook">${oscL(`帶${esc(oscTa(c))}去拜師（設為隨行）`,`Take ${esc(oscTaE(c))} to train (set as companion)`)}</button>`}<button class="btn ghost" id="oscSw">${oscL("轉修其他派","Switch school")}</button></div>
       <p class="osc-sub">${esc(oscL(FW[0],FW[1]))}${oscL("基礎課隨時能上，不用等棋友出現。"," Lessons are open any time; no need to wait for them to show up.")}</p>
-      ${zmHomeHTML(c,sid)}
+      ${nx?zmHomeHTML(c,sid):""}
       <p class="osc-free">${oscL("修行不花體力、不扣修為；錯了退回重想就好。","Training costs no stamina or XP. If you go wrong, just step back and rethink.")}</p></div>`;
     v.innerHTML=h;const go=n=>{try{vibrate(5)}catch(e){}location.hash=`#/school/${c}/${OSC.lid(sid,n)}`};
     v.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{try{vibrate(5)}catch(e){}const m=OSC.mst(b.dataset.zm);if(m)zmStart(m,c)});   /* 十派掌門：用這一頁的角色挑戰 */
@@ -454,12 +457,12 @@ function zmGameEnd(st,P){const m=zmAct(P&&P.id)&&OSC.mst(P.id);if(!m||!st||!st.r
   const res=st.result.w===st.human?"w":st.result.w?"l":"d",z=zmGet();OSC.zmEnd(z,c,m,res,rl);store.set("zm",z);
   let xp=0;try{const cl=store.get("oscClaim",{})||{};xp=OSC.zmReward(cl,m,res,Date.now());store.set("oscClaim",cl)}catch(e){}if(xp&&typeof addXP==="function")try{addXP(xp,oscL("十派掌門","Ten School Masters"),"zm:"+st.id)}catch(e){}
   stillHere(1500,()=>{try{toast(zmSay(m,res==="w"?m.lose:res==="l"?m.win:"這盤和得好，改天再分高下。"))}catch(e){}},()=>{const q=store.get("jPending",null);return!q||q.game===st.id});return true}   /* W120：戰績、修為當下就記，掌門那句話 1.5 秒後、還在原頁、沒開新的一盤才說 */
-function zmCardHTML(m,z,c,mine){const S=oscSchE(m.sid),R=c?OSC.zmRec(z,c,m.id):null,rl=OSC.zmRlv(z,m),ms=OSC.mside(m),rk=esc(oscT(OSC.RNK[rl]||"")),cn=c?esc(oscNmE(c)):"";
-  return`<div class="card osc-zm${mine?" osc-zm-mine":""}"><img src="${zmImg(m)}" alt="" onerror="this.remove()"><div class="tx">
+function zmCardHTML(m,z,c,mine,big){const S=oscSchE(m.sid),R=c?OSC.zmRec(z,c,m.id):null,rl=OSC.zmRlv(z,m),ms=OSC.mside(m),rk=esc(oscT(OSC.RNK[rl]||"")),cn=c?esc(oscNmE(c)):"";
+  return`<div class="card osc-zm${mine?" osc-zm-mine":""}${big?" osc-zm-big":""}"><img src="${zmImg(m)}" alt="" onerror="this.remove()"><div class="tx">
     <b>${esc(oscL(m.nm,m.en))}</b><span class="osc-op">${oscL(`${esc(S.nm)}掌門・慣用${esc(S.op)}`,`Master of the ${esc(S.nm)} · plays ${esc(S.op)}`)}</span>${mine?`<span class="osc-tag osc-rec">${oscL("你的掌門","Your master")}</span>`:""}
     <p class="osc-sub">${oscL(`${esc(m.who)}（${m.age} 歲）`,`${esc(oscT(m.who))} (age ${m.age})`)}</p><p>${oscL(`「${esc(m.say)}」`,`"${esc(oscT(m.say))}"`)}</p>
     <p class="osc-sub">${oscL(`掌門執${ms==="r"?"紅、你執黑":"黑、你執紅"}・目前強度 ${rk}${R&&R.n?`・${cn}下過 ${R.n} 盤：勝 ${R.w}・和 ${R.d}・負 ${R.l}`:""}`,`Master plays ${ms==="r"?"Red, you play Black":"Black, you play Red"} · current strength ${rk}${R&&R.n?` · ${cn} played ${R.n}: won ${R.w} · drew ${R.d} · lost ${R.l}`:""}`)}</p>
-    <div class="osc-row"><button class="btn${mine?"":" ghost"}" data-zm="${m.id}">${oscL(`🏯 挑戰${esc(m.nm)}`,`🏯 Challenge ${esc(m.en)}`)}</button></div></div></div>`}
+    ${big?"</div>":""}<div class="osc-row"><button class="btn${mine?"":" ghost"}" data-zm="${m.id}">${oscL(`🏯 挑戰${esc(m.nm)}`,`🏯 Challenge ${esc(m.en)}`)}</button></div>${big?"":"</div>"}</div>`}
 /* 十派掌門頁 #/school/masters：修行角色＝首頁隨行的那位；自家掌門排第一 */
 function oscMasters(v){oscCss();setTop(oscL("🏯 十派掌門","🏯 Ten School Masters"),"#/school");setTabs(false);
   const draw=()=>{const P=typeof ptyGet==="function"?ptyGet():null,c=P&&PTY.has(P,P.look)?P.look:"",o=oscGet(),my=c?OSC.act(o,c):"",z=zmGet(),beat=OSC.zmBeaten(z).length,cn=c?esc(oscNmE(c)):"";
@@ -469,8 +472,8 @@ function oscMasters(v){oscCss();setTop(oscL("🏯 十派掌門","🏯 Ten School
       ${L.map(m=>zmCardHTML(m,z,c,m.sid===my)).join("")}<p class="osc-free">${oscL("掌門與門派是遊戲創作；「掌門」是帶頭教棋的人，不代表天下最強。","Masters and schools are game fiction. A \"master\" is the one who leads the teaching, not the strongest player in the world.")}</p></div>`;
     v.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{try{vibrate(5)}catch(e){}const m=OSC.mst(b.dataset.zm);if(m)zmStart(m)})};
   draw();return{}}
-/* 修行頁上的自家掌門一區（oscHome 呼叫） */
-function zmHomeHTML(c,sid){const m=OSC.MST.find(x=>x.sid===sid);if(!m)return"";return`<div class="osc-st">${oscL("十派掌門","Ten School Masters")}</div>${zmCardHTML(m,zmGet(),c,true)}<button class="btn ghost" id="oscZmAll">${oscL("也挑戰其他九派的掌門 ›","Challenge the other nine masters too ›")}</button>`}
+/* 修行頁上的自家掌門一區（oscHome 呼叫）；done＝課全修完（W245）：按鈕放大 */
+function zmHomeHTML(c,sid,done){const m=OSC.MST.find(x=>x.sid===sid);if(!m)return"";return`<div class="osc-st">${oscL("十派掌門","Ten School Masters")}</div>${zmCardHTML(m,zmGet(),c,true,done)}<button class="btn ghost" id="oscZmAll">${oscL("也挑戰其他九派的掌門 ›","Challenge the other nine masters too ›")}</button>`}
 /* 千秋大百科（07i-codex.js 的 CODEX）加一類：大百科的字照全站翻譯器翻（字典有這幾句） */
 try{if(typeof CODEX!=="undefined"&&Array.isArray(CODEX)&&!CODEX.some(x=>x.id==="zm"))CODEX.push({id:"zm",g:"book",ic:"🏯",nm:"十派掌門",
   say:"雲河棋會十派各有一位掌門。任何一位已加入隊伍的七星都能挑戰；每位掌門第一次被你贏，修為 +30（順風時更多）。",v:()=>{const x=OSC.zmBeaten(zmGet()).length;return{x,y:OSC.MST.length,u:oscL("位","masters"),s:oscL(`贏過 ${x} 位掌門`,`Beat ${x} masters`)}},go:()=>{location.hash="#/school/masters"}})}catch(e){}
