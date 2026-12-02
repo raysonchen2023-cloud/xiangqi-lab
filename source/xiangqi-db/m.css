@@ -161,7 +161,8 @@ input,select{font:inherit;font-size:16px;color:inherit}
       只套有棋盤的頁（:has(> #bbox)）；不支援 :has 或容器查詢的舊 WebView 照原本的直式排法。3D 模式的園子畫面也在左欄（#bbox 裡）。 */
 @media (orientation:portrait) and (min-width:700px){.view.fixed .boardbox svg{max-width:min(860px,100%)}}
 @media (orientation:landscape) and (min-width:900px) and (min-height:600px){
-  .view.fixed:has(> #bbox){container-type:size;display:grid;grid-template-columns:auto minmax(320px,1fr);grid-auto-rows:min-content;align-content:start;column-gap:16px;padding-left:12px;padding-right:12px}
+  /* W63（12/02 iPhone Duo 內螢幕）：左右內距要加上系統安全區；Duo 內螢幕右邊要讓 84pt 給時間、Wi-Fi，寫死 12px 會讓「第 3 級」晶片被蓋、點了打開控制中心。iPad 橫放安全區是 0，不變 */
+  .view.fixed:has(> #bbox){container-type:size;display:grid;grid-template-columns:auto minmax(320px,1fr);grid-auto-rows:min-content;align-content:start;column-gap:16px;padding-left:calc(12px + env(safe-area-inset-left,0px));padding-right:calc(12px + env(safe-area-inset-right,0px))}
   .view.fixed:has(> #bbox)>*{grid-column:2;min-width:0}
   .view.fixed:has(> #bbox)>#bbox{grid-column:1;grid-row:1 / span 30;align-self:start;padding:6px 0;height:calc(100cqh - 12px);width:calc((100cqh - 24px) * 560 / 620)}
   .view.fixed:has(> #bbox)>#bbox svg{height:100%;width:100%;max-width:none;max-height:none}

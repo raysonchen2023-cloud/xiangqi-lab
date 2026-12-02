@@ -271,7 +271,9 @@ async function xf2Check(){let O=null;try{O=JSON.parse(localStorage.getItem("xq_x
   if(!O||typeof O.id!=="string"||!/^[0-9a-f]{20}$/.test(O.id)){try{localStorage.removeItem("xq_xfOut")}catch(e){}return{st:"none"}}
   const drop=()=>{try{localStorage.removeItem("xq_xfOut")}catch(e){}};if(Date.now()>(+O.exp||0)+XF2_ACK_TTL){drop();return{st:"gone"}}
   const L=typeof xf4Link==="function"?xf4Link(O.id):undefined;if(L===null)return{st:"unknown"};   /* W158②＋W242：兒童模式走窄連線（只有家長確認過的這一筆），其他照舊 */
-  try{const t=`${XQNet.root()}/x/${O.id}/m`,m=await(L?L.get(t,6000):XQNet.getRetained(t,6000));let M=null;try{M=m?JSON.parse(m):null}catch(e){}
+  try{const t=`${XQNet.root()}/x/${O.id}/m`,isUp=()=>L?L.up():!!(XQNet.status&&XQNet.status()==="up");let m=await(L?L.get(t,6000):XQNet.getRetained(t,6000));
+  if(!m&&isUp())m=await(L?L.get(t,6000):XQNet.getRetained(t,6000));   /* W297（12/2）：冷開機時第一次讀常在連上之前就逾時（getRetained 逾時也回空），回條明明在卻被當成作廢、清掉紀錄。讀不到而現在已連上，就再讀一次：連上後訂閱會立刻收到保留訊息，兩次都空才算確定沒有 */
+  let M=null;try{M=m?JSON.parse(m):null}catch(e){}
   if(M&&M.done&&M.ah===O.ah){if(L){await L.put(t,"");await xf2Wait(1000)}drop();try{localStorage.setItem("xq_xfMoved",JSON.stringify({at:+M.done||Date.now()}))}catch(e){}if(L)xf4Drop(O.id);else XQNet.putRetained(t,"");return{st:"moved",at:+M.done||Date.now()}}
   if(!(L&&O.x)&&M&&(typeof M.iv==="string"||typeof M.c==="string")&&Date.now()<=+M.exp)return{st:"pending",exp:+M.exp};   /* v4 的說明是 {v:4,n,exp,c}（c＝加密過的說明），沒有 iv */
   if(!m&&!(L?L.up():XQNet.status&&XQNet.status()==="up"))return{st:"unknown"};
