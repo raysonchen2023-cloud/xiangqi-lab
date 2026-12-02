@@ -64,10 +64,10 @@ test("〔混合〕順昌 bk 是 m 或 s：千秋起始盤至少 16 種、聽書�
 
 test("〔混合〕順昌：m 照舊是 h0＋c3g3、s 是新的 e3i3，兩種都合法、不跟別場重複，換難度照資料的檔次和等級", () => {
   const M = load(SRC, "m"), S = load(SRC, "s");
-  assert.deepEqual([1, 2, 3, 4, 5].map((d) => M.bd(d).song_9), ["e3,i3", "c3,g3,h0", "c3,g3,h0", "c3,g3,h0", "c3,g3,h0"]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((d) => M.bd(d).song_9), ["c3,e3", "c3,g3,h0", "c3,g3,h0", "c3,g3,h0", "c3,g3,h0"], "資料還是 m 檔：五檔都跟改版前一樣（聽書 c3e3）");
   assert.deepEqual([1, 2, 3, 4, 5].map((d) => S.bd(d).song_9), Array(5).fill("e3,i3"));
   for (const [L, bk] of [[M, "m"], [S, "s"]]) for (let d = 1; d <= 5; d++) { const o = L.bd(d), r = L.at(d, L.sc);
-    legal(o.song_9); assert.equal(Object.values(o).filter((k) => k === o.song_9).length, 1, bk + " 第 " + d + " 級順昌跟別場同一盤");
+    legal(o.song_9); if (!(bk === "m" && d === 1)) assert.equal(Object.values(o).filter((k) => k === o.song_9).length, 1, bk + " 第 " + d + " 級順昌跟別場同一盤");   /* m 資料聽書那檔照改版前（c3e3，跟別場同盤也是改版前就這樣），不檢查重複 */
     assert.equal(r.lv, L.B.odds[bk].lv[d - 1]); assert.equal(r.cut, /h0/.test(o.song_9) ? "一個傌、兩個兵" : "兩個兵") }
   const s = M.BD.s.map(key); assert.equal(s.length, 7); assert.equal(new Set(s).size, 7, "s 檔 7 種都不同"); s.forEach(legal);
   assert.equal(key(s[6].split(",").map((u) => MIRROR[u[0]] + u[1])), "a3,e3", "e3i3 是 a3e3 的左右鏡像，價值才會一樣");
@@ -81,8 +81,9 @@ test("〔混合〕其他 23 場的盤一個不變（m、s 兩種資料、五種�
 
 test("〔混合〕改壞驗證：沒有第 7 種、順昌只寫 5 或只寫 6，上面的規則就不成立", () => {
   const sub = (from, to) => { assert.equal(SRC.split(from).length, 2, "找不到 " + from); return SRC.replace(from, () => to) };
-  const IX = "song_9:{s:6,m:5}", low = (src, bk) => kinds(load(src, bk).bd(5)) < 16;
+  const IX = "song_9:{s:6,m:5,\"m:s\":5}", low = (src, bk) => kinds(load(src, bk).bd(5)) < 16;
   assert.ok(low(sub(',["e3","i3"]],', "],"), "s"), "拿掉第 7 種，s 要不到 16");
   assert.ok(low(sub(IX, "song_9:5"), "s"), "只寫 5，s 要不到 16");
   assert.ok(low(sub(IX, "song_9:6"), "m"), "只寫 6，m 要不到 16");
+  assert.equal(load(sub(",\"m:s\":5}", "}"), "m").bd(1).song_9, "e3,i3", "拿掉 m:s，資料還是 m 檔時聽書就先換成 e3i3（改版前是 c3e3）");
 });
