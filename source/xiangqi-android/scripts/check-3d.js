@@ -383,7 +383,11 @@ async function run(name, inject) {
     const bd = AB.bind(rb.rec, ia.sha, "手機上實際安裝的 APK"); if (!bd.ok) throw new Unfit(bd.msg);
     BIND = bd.fields; CUR.aabSha256 = BIND.aabSha256; console.log(`✔ 手機上的 App 就是從送審 AAB（${BIND.aabSha256.slice(0, 12)}）產生的 APK`);
   } else console.log("⚠ 沒帶 --aab-apk：這份報告沒綁送審 AAB，p0-gate.js 不收");
-  const S = { tool: "P0-3D", build: O.build, serial: O.serial, android: adb("shell", "getprop", "ro.build.version.release"),
+  /* W308（12/03，W296 第二支）：報告記下這一輪實際跑在哪一台 AVD、哪一版 Android（0947 那份「Android 12」其實跑在 16 上，事後才查出來）；
+     android 照舊給 p0-gate 用，androidRelease 是同一個 getprop 的原字串，avdName 讀 adb emu avd name（實體手機讀不到就空字串） */
+  const REL = adb("shell", "getprop", "ro.build.version.release");
+  const AVD = (() => { try { return adb("emu", "avd", "name").split(/\r?\n/).map((x) => x.trim()).find((x) => x && x !== "OK") || "" } catch (e) { return "" } })();
+  const S = { tool: "P0-3D", build: O.build, serial: O.serial, android: REL, androidRelease: REL, avdName: AVD,
     webview: (adb("shell", "dumpsys", "package", "com.google.android.webview").match(/versionName=(\S+)/) || [])[1] || "", at: new Date().toISOString(),
     ...BIND, known: KNOWN.map((x) => x.id + "≤" + x.until),
     knownFile: { path: O.known || "（沒有）", sha256: KNOWN_RAW ? require("crypto").createHash("sha256").update(KNOWN_RAW).digest("hex") : null, fromRepo: KNOWN_FROM_REPO },
