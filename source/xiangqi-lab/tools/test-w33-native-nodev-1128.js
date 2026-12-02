@@ -1,7 +1,8 @@
 // W33（P1，App Store 審查準則 2.3.1：不能有隱藏或沒寫明的功能）：原生 App（iOS、Android）裡打不開開發者模式，鎖住現況。
 // 原生版判定：window.XQ_NATIVE 或 User-Agent 含 XQQianqiuApp/（00-util xqNat、05-settings setNat）。
-// ① DEVMODE／DEVUNLOCK／DEVTOOLS 在原生一律 false，就算存檔被寫成 devMode、dvtUnlock、dvtTools 都是 true（vm 實跑 02-shell 的原文）；網頁版照舊可以打開（對照組）。
-// ② 設定頁「進階・開發者模式」開關只在網頁離線版出現；③ #/fbadmin（意見回饋管理）原生直接回首頁；④ 只有一個地方會把 devMode 設成 true，而且在開發者登入的回呼裡。
+// 12/02 第二步（網頁那一半；開發者 11/20 定案「網頁、Android、iOS 三版都移除」）：發布的三版（XQ_OFFLINE=true）一律不是開發者模式，只有本機開發伺服器 /m（OFF=false）是。
+// ① DEVMODE／DEVUNLOCK／DEVTOOLS 在原生、手機網頁發布版一律 false，就算存檔被寫成 devMode、dvtUnlock、dvtTools 都是 true（vm 實跑 02-shell 的原文）；本機 /m 照舊是（對照組）。
+// ② 設定頁沒有「開發者模式」開關；③ #/fbadmin（意見回饋管理）原生直接回首頁；④ 整個 m/ 沒有開發者登入（devLogin、DEV_HASH），也沒有地方把 devMode 設成 true。
 // 用法 node --test xiangqi-lab/tools/test-w33-native-nodev-1128.js
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
@@ -25,25 +26,32 @@ test("原生 App：存檔把 devMode、dvtUnlock、dvtTools 都寫成 true，開
   }
 });
 
-test("對照組：網頁離線版存檔打開時照舊是開發者模式（測試真的有跑到那段判斷）", () => {
+test("手機網頁發布版（XQ_OFFLINE=true）：存檔把三個都寫成 true，開發者模式和小工具也打不開", () => {
   const R = env({});
+  assert.deepEqual({ ...R }, { DEVMODE: false, DEVUNLOCK: false, DEVTOOLS: false });
+});
+
+test("對照組：本機開發伺服器 /m（OFF=false）照舊是開發者模式，測試台兩個開關照存檔（測試真的有跑到那段判斷）", () => {
+  const R = env({ off: false });
   assert.deepEqual({ ...R }, { DEVMODE: true, DEVUNLOCK: true, DEVTOOLS: true });
 });
 
-test("設定頁「進階・開發者模式」開關只在網頁離線版出現（原生版不畫）", () => {
-  assert.ok(SET.includes(`\${OFF&&!(typeof setNat==="function"&&setNat())?'<div class="sec-t" data-sm-title="進階" data-i18n="set.section.advanced">進階</div><div class="card"><label class="row" style="justify-content:space-between"><span><b>開發者模式</b>`));
-  assert.equal((SET.match(/<b>開發者模式<\/b>/g) || []).length, 1, "開關只有這一處");
+test("設定頁沒有「開發者模式」開關，也沒有只給開發者的項目（意見回饋管理、連線電腦、測試台、重置虛擬玩家）", () => {
+  assert.equal((SET.match(/<b>開發者模式<\/b>/g) || []).length, 0);
+  assert.ok(!SET.includes('id="dm"'), "開關 #dm 拿掉了");
+  assert.ok(!SET.includes('data-sm-title="進階"'), "進階卡片拿掉了");
+  for (const id of ["fa", "cn", "dvt", "rb"]) assert.ok(!SET.includes('id="' + id + '"'), "設定頁不畫 #" + id);
 });
 
 test("#/fbadmin（意見回饋管理）原生 App 直接回首頁", () => {
   assert.match(SHELL, /if\(p\[0\]==="fbadmin"\)\{if\(typeof xqNat==="function"&&xqNat\(\)\)\{navReplace\("#\/"\);return\}return screen=FbAdmin\(v\)\}/);
 });
 
-test("整個 m/ 只有一個地方把 devMode 設成 true，而且在開發者登入（devLogin）的回呼裡", () => {
+test("整個 m/ 沒有開發者登入（devLogin、DEV_HASH），也沒有地方把 devMode 設成 true", () => {
   const hits = [];
   for (const f of fs.readdirSync(path.join(__dirname, "../../xiangqi-db/m")).filter((f) => f.endsWith(".js"))) {
-    const s = M(f); for (const m of s.matchAll(/store\.set\("devMode",\s*true\)/g)) hits.push([f, s.slice(Math.max(0, m.index - 40), m.index)]);
+    const s = M(f);
+    for (const re of [/store\.set\("devMode",\s*true\)/g, /\bdevLogin\b/g, /\bDEV_HASH\b/g, /\bdevHash\b/g]) for (const m of s.matchAll(re)) hits.push([f, m[0]]);
   }
-  assert.equal(hits.length, 1, JSON.stringify(hits));
-  assert.equal(hits[0][0], "05-settings.js"); assert.match(hits[0][1], /devLogin\(\(\)=>\{$/);
+  assert.deepEqual(hits, []);
 });
