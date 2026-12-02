@@ -28,7 +28,7 @@ function env(dev, extra = {}) {
       if (a === "get-state") return "device";
       if (a === "shell echo ok") return "ok";
       if (a === "emu avd name") { if (E.dev.avd === null) throw new Error("error: could not connect to TCP port"); return E.dev.avd + "\r\nOK" }
-      if (a === "shell getprop ro.build.version.release") return E.dev.release;
+      if (a === "shell getprop ro.build.version.release") { if (E.dev.release === null) throw new Error("error: closed"); return E.dev.release }
       if (a.startsWith("shell getprop ro.")) return a.endsWith("ro.kernel.qemu") ? "1" : "";
       if (a === "shell getprop sys.boot_completed") return "1";
       if (a === "shell dumpsys webviewupdate") return "  Current WebView package (name, version): (com.google.android.webview, 136.0.7103.125)\n";
@@ -147,4 +147,46 @@ test("突變：重開時不等原本那台結束，「原本那台一直在」�
   const M = load(mut), D = rdeps(A16.avd, [[31452]]);
   const r = await M.makeRestart({ serial: "emulator-5580", avd: A12.avd, emulator: null }, D.d)();
   assert.equal(D.spawned, 1, "拿掉等待後會直接開新的——表示上面的測試真的在測這條"); assert.equal(r.ok, true);
+});
+
+/* 12/02 #402 第一輪審查（iMac Claude 2 另開代理人）：下面三種放寬，原本 13 項照樣全過。補行為測試，各配一個突變確認真的擋得到 */
+test("--expect-android 12，卻讀不到 Android 版本（getprop 失敗）：不能放行，擋在 avd、重開也不會好", async () => {
+  const M = load(), R = await M.checkOnce({ ...OPT, avd: A12.avd, expectAndroid: "12" }, env({ avd: A12.avd, release: null }));
+  const v = M.verdict(R); assert.equal(v.ready, false); assert.equal(v.failed, "avd"); assert.equal(v.retryable, false); assert.match(v.why, /讀不到/);
+});
+
+test("--restart-avd 要完全同名：多了尾巴（_play）或大小寫不同都不算同一台", async () => {
+  const M = load();
+  for (const avd of ["xq_p0_exp_m05_play", "XQ_P0_EXP_M05", "xq_p0_exp_m0"]) {
+    const v = M.verdict(await M.checkOnce({ ...OPT, avd: A12.avd }, env({ avd, release: "12" })));
+    assert.equal(v.failed, "avd", "要擋：" + avd); assert.equal(v.retryable, true);
+  }
+});
+
+test("--expect-android 要完全相等：1 對 16、12 對 12.1、16 對 1 都不算", async () => {
+  const M = load();
+  for (const [want, got] of [["1", "16"], ["12", "12.1"], ["16", "1"]]) {
+    const v = M.verdict(await M.checkOnce({ ...OPT, avd: "xq_odd", expectAndroid: want }, env({ avd: "xq_odd", release: got })));
+    assert.equal(v.failed, "avd", "要 " + want + "、實際 " + got + " 要擋"); assert.equal(v.retryable, false);
+  }
+});
+
+function mutate(from, to) { const m = SRC.replace(from, to); assert.notEqual(m, SRC, "突變沒套上：原始碼寫法變了，請一起改這項"); return load(m) }
+test("突變：讀不到版本時放行（release && …），上面「讀不到 Android 版本」那項必須抓得到", async () => {
+  const M = mutate("if (opt.expectAndroid && release !== opt.expectAndroid) {", "if (opt.expectAndroid && release && release !== opt.expectAndroid) {");
+  const R = await M.checkOnce({ ...OPT, avd: A12.avd, expectAndroid: "12" }, env({ avd: A12.avd, release: null }));
+  assert.equal(M.verdict(R).ready, true, "放寬後會誤判就緒——表示上面的測試真的在測這條");
+});
+
+test("突變：AVD 名稱改用 includes、或不分大小寫，上面「要完全同名」那項必須抓得到", async () => {
+  const from = "if (opt.avd && avdName !== opt.avd) {";
+  const Mi = mutate(from, "if (opt.avd && !avdName.includes(opt.avd)) {");
+  assert.equal(Mi.verdict(await Mi.checkOnce({ ...OPT, avd: A12.avd }, env({ avd: "xq_p0_exp_m05_play", release: "12" }))).ready, true);
+  const Ml = mutate(from, "if (opt.avd && avdName.toLowerCase() !== opt.avd.toLowerCase()) {");
+  assert.equal(Ml.verdict(await Ml.checkOnce({ ...OPT, avd: A12.avd }, env({ avd: "XQ_P0_EXP_M05", release: "12" }))).ready, true);
+});
+
+test("突變：版本改用 startsWith，上面「要完全相等」那項必須抓得到", async () => {
+  const M = mutate("if (opt.expectAndroid && release !== opt.expectAndroid) {", "if (opt.expectAndroid && !release.startsWith(opt.expectAndroid)) {");
+  assert.equal(M.verdict(await M.checkOnce({ ...OPT, avd: "xq_odd", expectAndroid: "1" }, env({ avd: "xq_odd", release: "16" }))).ready, true);
 });
