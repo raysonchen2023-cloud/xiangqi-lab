@@ -1106,6 +1106,10 @@ html[data-theme=dark] .prov-hist{color:#7FC79A}html[data-theme=dark] .prov-legen
 .bt-selr{display:none;stroke:#1d4f7a}.bt-mk.sel .bt-selr{display:block;animation:btPulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @media (min-width:820px){.bt2{height:calc(100dvh - 64px)}.bt2-map{right:min(420px,42%)}.bt2-sh,.bt2-sh.full{left:auto;right:0;top:0;bottom:0;width:min(420px,42%);height:auto;border-radius:0;box-shadow:-3px 0 14px rgba(40,25,10,.22)}
   .bt2-hd{display:none}.bt2-bd{padding-top:14px}.bt2-bar{right:auto;max-width:calc(58% - 84px)}.bt2-info{right:calc(min(420px,42%) + 10px)}.bt2-lst{left:12px;transform:none}.bt2.sh .bt2-lst{display:block}.bt2-vt{right:calc(min(420px,42%) + 10px)}.bt2-pic{max-height:none}}
+/* W107-B：iPad 直放（寬 ≥820 的直式）不套上面的右側抽屜，排回手機那套上下排（07g-battle.js btWide 只看方向）；寬 ≥600 的直式戰役圖放大 */
+@media (min-width:820px) and (orientation:portrait){.bt2{height:calc(100dvh - 56px)}.bt2-map{right:0}.bt2-sh,.bt2-sh.full{left:0;right:0;top:auto;bottom:0;width:auto;height:60%;border-radius:18px 18px 0 0;box-shadow:0 -4px 18px rgba(40,25,10,.32)}.bt2-sh.full{height:calc(100% - 8px)}
+  .bt2-hd{display:flex}.bt2-bd{padding-top:0}.bt2-bar{right:64px;max-width:none}.bt2-info{right:10px}.bt2-lst{left:50%;transform:translateX(-50%)}.bt2.sh .bt2-lst{display:none}.bt2-vt{right:10px}}
+@media (min-width:600px) and (orientation:portrait){.bt2-pic{max-height:36vh}.bt2-sh.full .bt2-pic{max-height:none}}
 
 /* 意見回饋 726：星槎圖滿版（shpMapFit 算高度和裁切） */
 .shp.pad{padding-top:0}
