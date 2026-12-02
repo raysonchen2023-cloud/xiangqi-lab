@@ -1,6 +1,6 @@
 {
  "ref": "origin/main",
- "madeAt": "2026-12-02T00:09:04.532Z",
+ "madeAt": "2026-12-02T00:35:32.849Z",
  "files": {
   "xiangqi-db/m/00-util.js": "local=live",
   "xiangqi-db/m/01-board.js": "local=live",
@@ -646,5 +646,5 @@
    }
   ]
  },
- "baseCommit": "ad21751674c27259db1a9fc63b5d72806afec0f0"
+ "baseCommit": "304f8a130f959f69e7a9615a02d4fc4f1785a3b6"
 }
