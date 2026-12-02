@@ -27,6 +27,11 @@ const BREAK_SEGS = {"stmt:#!/usr/bin/env node":"4949218de757741f","stmt:\"use st
 /* #262 第六輪：canary-native-kinds.json 已有的每一項（JSON.stringify 後的 SHA-256 前 16 碼）照順序寫死，只准往後加 */
 const DATA_LOCK = ["a8e544714d280f31","5b80c3aec287cc0b","9b42712def4752b9","4f4bdf42a4e0a086","4c344e05dd9b27a7","eb089cf354188637","f39600b74cffd24a","eff191b287beca9e","6536fd07277df693","cdb2c049f03c022d","c8f2df12d8ddc812","c1d1fe44e9661a7c","a76ad10319fa12c3","73013ad836bab8de","101663c0cdcc6c4f","e1f11d34fb96a399","f58880a1894a72e9","9ca5a0c0e4044107","e629b895d0dc00ac","8acccbb53950f5ad","6618a1fd03c788ba","9b6f5b3b2d337066","b3b718746d5883fe","75c5bfa51fad6862","e7c025011ad21af1","fa4ffde47adcc865","2f5079fd9f454e18","ac8b0dd43e320841","2b3277370fc6631d","46c1e3701ca23ac4","a5f72c7944c7b570","b38b6289b1d53591","410c0b7cc297857e","27ded7229c0fbec2","2a530693e8101ccc","f0dba07b6537096b","ca18c5aaf4d08f30","693acfed708862e5","fc58f60693f6f019","65d03dee459c5039","2300e635ceab4b7a","dd61a2c9ff5a925e","3412b18a671bb785","4cea3c19da4977b8","4bbe42028c761422","fc9f35ff448f76cb","096b3265eeb0efe3","e258de04134eefcb","6a317a2c689affa2","7c0a682c83c8a2b4","cb2c9edaea48feda","4f2a8ccc7e10f32d","ab0329ff2db5de40","adcf0f9aa7941450","e141c77b0cb41b00","c90ba7012d596d59","29baf10c344a6fd0","423cfe14e455a5d3","3545344b628c36e0","66599fe6d0e9f490","ea11950fbc961218","9b88c20ac1716e8b","2cbb5fc44729174d","38ff7fcb9f156203","c5fa571686964b3f","a61e3c2ef2dc9300","5131c215eadab704","039cec9515671ec8","0119e132e37159bd","7c7cd3191c523b65","5170fe34b0c7089b","7c364ac985c82a9b","effad66915f6c43d","7cb1e0d0a50b467e","2c52b4e54d0a27da","d906540ef0fbeb4e","a0700f2699aaf081","ff364aaeaf69a1b2","8d2bbad5ac2f0858","38d3e7cf290606ec","ef21a896ad3a25cf","2f048e18deebc780","ac5b52b653a42d72","75b321c9eac81005","57fe54531e902c5d","e10f3061fa87fba0","3eebf43f04468e83","dd4c93db0f2420fc","d33e153ab48d2a09","decaa1c5c1a16e90","9c496a9ef8afaa37","ad2b46c38a681146","69b1c7e617e51711","4f0fdeb3bc6c3998","9658fda358ed9141","ceb39ba14eb769e7","1ad9b425f1f1d8a0","aa047a4f4a1e79fc","03ffc4f994de7442","fd3f5339c0dbbac4","9e9e3468c6c45662","643495faefa7c7f9","9ef1fe58126f82d2","b460b2a571910905","cf34db18d5dbfc9c","5364cd433e716d7a","037f175eb5b6dadb","d2b9b5e486b79cc3","19608baab994f5b7","83339d04471835bd","63f723f289cc72dc","9d56ee85e9bac2fb","8edee773be5e7454","2eba2e6a62535c95","07415b6272d6ffec","f95fc43474922a5a","b652d8914d3c497b","037eef07dcdeb7eb","3180add9fa72d295","a5e837f8c5d7af2a","373fc891201ec87b","996e9ea2478a1399","ce7d881a196b76ea","b624340a72838a60","fa58ec44592602d7","542fd83541e4418a","c705e8c5338be718","d26422526183a44e","9f9a768d3cf4f622","084170cd2cbf1fc7","7e443e3c3fa9304a","17312eebcb6d6fa8","131f59e2fd6f8477","8f0f9ce23976916c","292a8ce29350f17c","0cdcdbc9ba81c30c","f4182e2871c3e9cc","7ffa01838a31aa7b","b71b73465e63bafc","20d0e76ff9f7892f","215f71d20dbdb078","938e6238fdcba90b","f4433006bc5dcad7","9a4d13e7dd09bb28","cba1bfa8b617dc11","ff935ac56b88a9a8","448151f21318d7a8","29dd340aec131e51","7cdd3292f5f4abd6","a1384911a3d25a0e","6ca28fb4e5b77f0f","1723b23b208606d9","e17cfa5d6be560fa","58213507ea3c0699","d19b00acc8fe7c75","727c3f80e0531853","45b600594adaea64","f411d231b22805cd","91b9b3b4e09dd5df","0fc30626fd21b903","e324ab69d37db1e1","00a9aeb4a8858678","298dfbe2d28f13c3","1b5d5a2d87e759f2","0b83c61e97cd42f3","c09d17cb825f7c88","b1a9c7f0c9a0cb20","12b3ecf44348a7b4","1127f42a8e081a2f","83312fedd056b0e8","97f5249468955d93","ca3519ed550eff65","cbea39c06ab19260","bbe80a00ef944f02","924849f49b067e0a"];
 const CANARY_SHA = "d85810c4c6650a5c";   /* W113 第二步（新增檔型資料壞樣本）；原本 ac1ce40c510af9af，#350 先收下這一份，這支合併就只剩這一組 */
+/* W295 依序合併第 1 步：下一版 canary-native.js（分支 w295/canary-pbx-against：--against 時 project.pbxproj 的開發團隊、建置號換回工作樹的值才做得出來的壞樣本，換了再做）整支的雜湊，和跟現在不同的段落。
+   guard-base 會把本檔換回 main 版，只有一個雜湊的話，任何改 canary-native.js 的 PR 都會紅；所以照 #350 的做法，先在這裡寫死「剛好那一份」，下一支 PR 才換。
+   整支雜湊對得上才用這一組，其他內容照舊只認 CANARY_SHA；換完那支 PR 就把這一組升成唯一的一組 */
+const CANARY_NEXT = {"sha": "3fd5943cca1b14b0", "segs": {"top:PBX_REL": "6c7124f96c5f8e5b", "top:PBX_NORM": "0c4a494a59520b25", "top:pbxNorm": "19da220f67a62d5a", "top:run": "4af59133bfddcb6b"}};
+const lockFor = (whole) => (whole === CANARY_NEXT.sha ? { sha: CANARY_NEXT.sha, segs: { ...BREAK_SEGS, ...CANARY_NEXT.segs } } : { sha: CANARY_SHA, segs: BREAK_SEGS });
 /* W187 第三版（#262 第二輪審查：寫死文字擋不完，edit 這類名字可以在載入時被換掉）：再加「行為鎖」。
    子行程對每個壞樣本，用系統 cp 複製一份乾淨的專案、實際跑它的 break，再用系統 diff 記下改了、多了、少了哪些檔：原本有的檔只記改掉、加上的那幾行，新建的檔用 shasum 記整份內容，
    每種取一個雜湊寫死在 BREAK_FX，只能增加。不管名字怎麼被換掉，只要改法的實際效果變了就會紅 */
@@ -667,10 +672,11 @@ const PRE = (() => {
   const u2028 = [CANARY, CHECK, KJ, __filename].filter((f) => /[\u2028\u2029]/.test(fs.readFileSync(f, "utf8"))).map((f) => path.basename(f));
   if (u2028.length) errs.push("有 U+2028 或 U+2029：" + u2028.join("、"));
   const whole = sha(raw.replace(/\r\n?/g, "\n")).slice(0, 16);
-  if (whole !== CANARY_SHA) errs.push("canary-native.js 改了（整支原檔比對，含註解）");
+  const LK = lockFor(whole);
+  if (whole !== LK.sha) errs.push("canary-native.js 改了（整支原檔比對，含註解）");
   const now = breakSegs(raw, noComments, sha);
-  for (const [k, hh] of Object.entries(BREAK_SEGS)) if (now.segs[k] !== hh) errs.push("寫死的段落不見了或改了：" + k);
-  for (const k of Object.keys(now.segs)) if (!(k in BREAK_SEGS)) errs.push("canary-native.js 多了一段程式：" + k);
+  for (const [k, hh] of Object.entries(LK.segs)) if (now.segs[k] !== hh) errs.push("寫死的段落不見了或改了：" + k);
+  for (const k of Object.keys(now.segs)) if (!(k in LK.segs)) errs.push("canary-native.js 多了一段程式：" + k);
   const dataErr = []; let list = null;
   try { list = JSON.parse(fs.readFileSync(KJ, "utf8")) } catch (e) { dataErr.push("讀不到或不是 JSON") }
   if (Array.isArray(list)) for (const x of dataLockErrs(list, DATA_LOCK, lockMode(fs.readFileSync(__filename, "utf8"), sha), sha)) dataErr.push(x); else if (!dataErr.length) dataErr.push("不是陣列");
@@ -843,21 +849,31 @@ test("W229①：lockMode 用 git 夾具分出 verify／guard／strict；沒有 g
 });
 
 test("整支 canary-native.js 的壞樣本改法、輔助函式、執行流程都寫死，不准新增程式；新壞樣本只能加在 canary-native-kinds.json（W187，#262 第五輪）", () => {
+  const LK = lockFor(PRE.whole);
   const now = PRE.now;   /* #262 第七輪：用載入金絲雀之前切好的段落 */
-  for (const [k, hh] of Object.entries(BREAK_SEGS)) {
+  for (const [k, hh] of Object.entries(LK.segs)) {
     assert.ok(k in now.segs, "寫死的段落不見了或改了開頭（W187）：" + k);
     assert.equal(now.segs[k], hh, "寫死的段落改了：壞樣本改法、輔助函式或金絲雀執行流程變了，原本要抓的判斷可能被別條頂替（W187）：" + k);
   }
   const dup = (a) => [...new Set(a.filter((x, i) => a.indexOf(x) !== i))];
   assert.deepEqual(dup(now.topNames), [], "頂層同一個名字宣告兩次：後面的會蓋掉前面寫死的那個（W187，#262 審查 Fredecl）");
   assert.deepEqual(dup(now.kindNames), [], "KINDS 裡同一個壞樣本名字出現兩次：後面的會蓋掉前面（W187）");
-  for (const k of Object.keys(now.segs)) assert.ok(k in BREAK_SEGS, "canary-native.js 多了一段程式：#262 第五輪起程式碼整支寫死、不准新增，新壞樣本請加在 canary-native-kinds.json（純資料）；真的要改程式就是計分規則 PR，連這裡的雜湊一起改（W187）：" + k);
+  for (const k of Object.keys(now.segs)) assert.ok(k in LK.segs, "canary-native.js 多了一段程式：#262 第五輪起程式碼整支寫死、不准新增，新壞樣本請加在 canary-native-kinds.json（純資料）；真的要改程式就是計分規則 PR，連這裡的雜湊一起改（W187）：" + k);
   /* 段落只在第 0 欄切開，縮排的續行、空白壓縮後一樣的寫法（例如字串裡多一個空格）可能看不出來，所以整支再算一個雜湊：
      只去掉註解、CRLF 換 LF、刪掉去註解後的空白行，其他一個字都不動 */
   /* #262 第六輪：不先去註解（noComments 把 // 算到 \n 為止，JS 卻把 U+2028／U+2029 也當換行，註解後面接 U+2028 的程式會被執行、卻被當成註解去掉），整支原檔只換 LF 就算雜湊，註解也一起寫死 */
-  assert.equal(PRE.whole, CANARY_SHA, "canary-native.js 改了（整支原檔比對，含註解）：#262 第五輪起整支寫死，新壞樣本請加在 canary-native-kinds.json（W187）");
+  assert.equal(PRE.whole, LK.sha, "canary-native.js 改了（整支原檔比對，含註解）：#262 第五輪起整支寫死，新壞樣本請加在 canary-native-kinds.json（W187）");
   const DATA_NAMES = new Set(PRE.list.map((d) => d.name)), segK = Object.keys(now.segs).filter((k) => k.startsWith("kind:")).map((k) => k.slice(5));
   for (const k of Object.keys(KINDS)) assert.ok((KINDS[k].data === true && DATA_NAMES.has(k)) || segK.includes(k) || segK.some((g) => g.startsWith("…") && k.startsWith(g.slice(1))), "切段沒有涵蓋這個壞樣本，寫死不到它的改法（W187）：" + k);
+});
+
+test("下一版金絲雀的鎖：只有整支雜湊剛好對上才用，其他內容一律只認現在這一版（W295 依序合併第 1 步，照 #350）", () => {
+  assert.match(CANARY_NEXT.sha, /^[0-9a-f]{16}$/); assert.notEqual(CANARY_NEXT.sha, CANARY_SHA);
+  for (const v of Object.values(CANARY_NEXT.segs)) assert.match(v, /^[0-9a-f]{16}$/);
+  assert.deepEqual(Object.keys(CANARY_NEXT.segs).filter((k) => !(k in BREAK_SEGS)).sort(), ["top:PBX_NORM", "top:PBX_REL", "top:pbxNorm"], "下一版只准多這三段（W295）");
+  assert.deepEqual(lockFor(CANARY_SHA), { sha: CANARY_SHA, segs: BREAK_SEGS });
+  for (const x of ["", undefined, "0000000000000000", CANARY_NEXT.sha.slice(0, 15), CANARY_NEXT.sha + "0"]) { const l = lockFor(x); assert.equal(l.sha, CANARY_SHA, String(x)); assert.equal(l.segs, BREAK_SEGS); assert.notEqual(x, l.sha) }
+  assert.deepEqual(lockFor(CANARY_NEXT.sha), { sha: CANARY_NEXT.sha, segs: { ...BREAK_SEGS, ...CANARY_NEXT.segs } });
 });
 
 test("新壞樣本只能是 canary-native-kinds.json 的純資料：路徑跳不出副本、格式不對就不載入，正常的照樣被抓到（W187，#262 第五輪）", () => {
