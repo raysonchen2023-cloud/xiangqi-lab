@@ -8,6 +8,8 @@
 #   2. 建 P03D（XCUITest 觸控伺服，本資料夾的 P03D.xcodeproj）
 #   3. node p03d/p03d.js：玩家狀態 → 一般電腦、驛站、同桌紅黑（含翻面黑方）、車輪戰三桌、黑洞正背面、星門圍城俯視／斜視
 #   4. 跑完再抹掉模擬器（進場用 JS 改過存檔，不能留給下一位當玩家狀態）
+#   W291：測試房不留保留訊息——fresh-app.sh 預寫這台模擬器固定的測試玩家編號（同一則覆蓋），p03d.js 先核對編號、收尾呼叫 XQNet.forget()，
+#         抹掉前先關 App（連線斷掉，伺服器照遺囑清在線 u/）
 # 證據：$P03D_OUTDIR/p03d-<時間>/（log.txt、result.json、每步三張截圖）。結束代碼 0＝全過。
 # 只能跑模擬器的 Debug 包（Release 包的 WebView 不能用 Web Inspector 檢查）。只用模擬器、一次一台；不分發、不推 git。正式 P0-3D 要在「實際待送審的候選包」上跑（寫、建、驗分開：建包的人不跑自己的包）。
 set -uo pipefail
@@ -28,6 +30,8 @@ die(){ echo "✘ $1：測試不成立" | tee -a $OUT/run.txt; node $HERE/rounds.
 XB=$(grep -ao 'XQ_BUILD="[0-9-]*"' $APP/public/index.html | head -1 | cut -d'"' -f2)
 XS=$(shasum -a 256 $APP/public/index.html | cut -c1-64)
 [ -n "$XB" ] || die "包裡讀不到 XQ_BUILD"
+ME=$(node $HERE/rounds.js meid $U); [ -n "$ME" ] || die "算不出測試玩家編號（W291）"
+echo "測試玩家編號：$ME" | tee -a $OUT/run.txt
 echo "包內 XQ_BUILD：$XB" | tee -a $OUT/run.txt
 echo "index.html SHA-256：$XS" | tee -a $OUT/run.txt
 # 1. 乾淨模擬器
@@ -45,8 +49,9 @@ cd $HERE
 DD=${P03D_DD:-${TMPDIR:-/tmp}/p03d-dd}   # XCUITest 建置資料夾放暫存目錄，不留在倉庫裡
 xcodebuild -project P03D.xcodeproj -scheme P03DUITests -destination "platform=iOS Simulator,id=$U" -derivedDataPath $DD build-for-testing > $OUT/p03d-build.log 2>&1 || die "P03D 建置失敗（見 p03d-build.log）"
 # 3. 跑
-P03D_DD=$DD P03D_UDID=$U P03D_OUT=$OUT P03D_ATTEMPTS=$ATT P03D_IOS=$IOSV P03D_EXPECT_BUILD=$XB P03D_EXPECT_SHA=$XS node p03d.js "$@"; RC=$?
-# 4. 抹掉
+P03D_DD=$DD P03D_UDID=$U P03D_OUT=$OUT P03D_ATTEMPTS=$ATT P03D_IOS=$IOSV P03D_EXPECT_BUILD=$XB P03D_EXPECT_SHA=$XS P03D_EXPECT_ME=$ME node p03d.js "$@"; RC=$?
+# 4. 抹掉（W291：先關 App、等 3 秒，讓伺服器照遺囑清掉在線 u/，再關機）
+xcrun simctl terminate $U com.raysonchen.xiangqiqianqiu.dev >/dev/null 2>&1; sleep 3
 xcrun simctl shutdown $U >/dev/null 2>&1; xcrun simctl erase $U
 echo "模擬器已抹掉（$U）" | tee -a $OUT/run.txt
 echo "證據：$OUT"
