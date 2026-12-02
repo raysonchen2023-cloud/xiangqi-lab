@@ -12,7 +12,9 @@ const EX2_RK=["新手","入門1","入門2","入門3","業1","業2","業3","業4"
 const EX2_BOARD=[106,134,664,519];   /* 榜面（左、上、右、下，像素 768×1376） */
 /* [id, 原本的按鈕, 卷子位置, 標籤位置（中間那份放高一排，免得三個標籤疊在一起）, 標籤] */
 const EX2_SCROLL=[["ex2S0","#go",385,718,372,652,"我是新手"],["ex2S1","#go3",462,712,462,598,"從上次開始"],["ex2S2","#go2",548,722,558,652,"我會下棋"]];   /* 11/10 開發者「排版很醜很歪」：我是新手、我會下棋往中間靠，各自對齊底下那卷 */
-const SHW_EX2={el:40,h:[.09,92,.003],look0:[50,60],home:"home",N:{home:[50,97],altar:[50,83]},E:"home-altar",
+/* W281（12/2）：起點原本在 [50,97]，頭剛好在「回學室」標籤（[50,87]）底下；13 吋 iPad 直向圖下緣裁到 88% 左右，整個人都看不到。
+   起點挪到右邊地板（小桌和右邊凳子中間，腳在 87.5%），離標籤夠遠、13 吋也看得到；進出的路照舊走中間（07w SHW_EXITS 的 ex2） */
+const SHW_EX2={el:40,h:[.09,92,.003],look0:[50,60],home:"home",N:{home:[77,87.5],altar:[50,83]},E:"home-altar",
   HS:{ex2S0:["altar",50,64,"bow"],ex2S1:["altar",50,64,"bow"],ex2S2:["altar",50,64,"bow"],ex2Book:["altar",25,50,"idle"]}};
 const ex2Pc=(x,y)=>[(x/7.68).toFixed(2),(y/13.76).toFixed(2)];
 const ex2Dark=()=>{const t=store.get("pageTheme","auto"),h=new Date().getHours();return t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)||(typeof xqNight==="function"?xqNight():h>=19||h<5)};   /* 11/17 開發者選單「日夜全部照實際日落」：原本固定 19～5 點，改問 00-util xqNight（跟首頁同一個判斷）；深色主題照舊 */
