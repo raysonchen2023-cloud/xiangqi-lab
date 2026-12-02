@@ -310,6 +310,7 @@ const CLASSIFIED = new Set([
   "test-w109-home-cdn.js",   /* 11/25 W109 首頁寬版圖同源 404 時先等 00-util 的 CDN 補抓、CDN 也失敗才退回原圖（07z hmwFail；載入 07z 和 00-util 真正的監聽，行為 3、〔混合〕2） */
   "test-w121-pk2d-tip-1202.js",   /* 12/2 W121-④ 3D 點偏提示（.pk2d-tip）不壓右下 ＋／－ 和「▦ 平面棋盤」、橫向放按鈕下面、選到棋子就收：解析 m.css 實算位置、vm 跑真 pkSwUi／pkSwTap、改壞驗證 */
   "test-w121-toast-place-1130.js",   /* 11/30 W121-8 真人視角第二輪：有確認框或場景頁有出口時，提示改到上方，不蓋框裡主按鈕和左下出口（m.css）；只比對 CSS，畫面證據在 PR 描述 */
+  "test-w122-grade-tap-1202.js",   /* 12/2 W122 評等教學在手機直向不出現：第一次點評等字出完整說明一次（tmxTap），之後照舊；vm 跑真的 tmxBub、tmxFirst、點擊監聽，三種直向版面算位置、改壞驗證 */
   "test-w126-ipcompat.js",   /* 11/26 W126 iPhone 版在 iPadOS 26 相容視窗裡頂欄讓出視窗鈕（00-util xqIpCompatOf、m.css #topbar 左內距）〔行為 2：vm 跑判斷與 resize 重算；原始碼 1：CSS 規則〕 */
   "test-w131b-hub-fill.js",   /* 11/26 W131b iPad 直向：對戰、學習大廳的朝代殘影（.cy）算可以裁，大廳照樣填滿寬度、不留模糊底 */
   "test-w134-maze-joy.js",   /* 11/26 W134 開發者「重新設計地底迷宮的方向鍵」選虛擬搖桿：推的方向對到格子方向（平面上下左右、斜俯視四個斜角）、死區、換方向黏性、橫畫面放右下；迷宮頁掛上搖桿、方向鈕與鍵盤照舊 */
@@ -337,6 +338,7 @@ const CLASSIFIED = new Set([
   "test-w233-actions-fit-1129.js",   /* 11/29 W233 11 吋 iPad 橫向 3D 同桌右欄「新局」擠成兩行：橫排時主按鈕圓圈 30→24px；解析 m.css 媒體查詢實算寬度 */
   "test-w241-doc-platform-1202.js",   /* 12/2 W241 說明文件加 android-only、ios-only 標記：Android App 不再顯示 Apple／App Store 的寫法；05-settings xqDocPlat（Capacitor.getPlatform → XQNative → UA）、xqDocVar 各標記分開計數；vm 跑真函式，網頁／Android／iOS、巢狀、沒關好、改壞驗證（行為 7、原始碼 1） */
   "test-w242-kid-bell-1129.js",   /* 11/29 W242 P0（Apple 1.2、5.1）兒童模式送回饋、檢舉、刪除請求不再連線：net.js connect 先問 window.XQ_NETOFF（07m5 fmNetOff）；假 MQTT＋vm 跑真 net.js、改壞驗證 */
+  "test-w245-master-goal-1202.js",   /* 12/2 W245 開局門派 22 課全過：掌門卡移到課程列表下方、加「課修完了：下一步挑戰掌門」、按鈕整列寬放大，沒修完照舊；vm 跑真 oscHome、照 CSS 實算、改壞驗證 */
   "test-w25-boss-hit-sound-1130.js",   /* 11/30 W25 太虛星尊三招打到棋盤有音效：bossfx3d 在隕星落地、虛空鎖、星河震那一下叫 api.snd，07bhf 接到 07bh bhHitSnd 合成重擊聲〔原始碼〕1 項、〔混合〕2 項 */
   "test-w251-rec-fallback-1129.js",   /* 11/29 W251 開發者 iPhone 回報：我的開局點推薦對局只跳「正在挑…」沒下文。04-stats recommendGames 挑不到退回中炮、棋庫讀不到也放說明；07z3 排好自動打開；vm 跑真函式、改壞驗證 */
   "test-w255-spot-jitter-1129.js",   /* 11/29 W255 TestFlight 回饋：藏譜石窟貼邊標籤左右跳。07t3 ttSpotIn 同一份原位、同一個邊界、同步還原→量→推；ttFill、r07Push、07f shpFit 都叫它。vm 跑假版面 */
