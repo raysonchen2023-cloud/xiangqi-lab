@@ -16,14 +16,14 @@ const SRC_U = [pick(/^const XQ_CDN=/), pick(/^function xqNat\(\)/), pick(/^const
 const L1610 = ["ld01_liubo", "ld02_mengchang", "ld03_hongou", "ld04_hanxin", "ld05_beizhou", "ld06_baoying", "ld07_dangju", "ld08_songding", "ld09_nansong", "ld10_mingpu"].map(n => "data/loading/" + n + "_l1610.webp");
 
 /* 假的手機：w×h 畫面、rand 決定從第幾張開始 */
-function env(SRC, w, h, rand = 0) {
+function env(SRC, w, h, rand = 0, cdn = true) {
   let now = 0, H = null; const Q = [];
   const mth = Object.create(Math); mth.random = () => rand;
   const loc = { href: "https://x.test/m/x.html", origin: "https://x.test", pathname: "/m/x.html", hash: "#/" };
   const ctx = vm.createContext({ Math: mth, String, Object, URL, JSON, location: loc, navigator: { userAgent: "" }, window: {},
     setTimeout: (f, ms) => { Q.push({ at: now + (+ms || 0), f }); return Q.length }, clearTimeout: () => { },
     addEventListener: (t, f) => { if (t === "error") H = f }, innerWidth: w, innerHeight: h, bgpHid: () => false, bgpOn: () => () => { } });
-  vm.runInContext(SRC_U, ctx); vm.runInContext(SRC, ctx);
+  vm.runInContext(SRC_U, ctx); vm.runInContext(SRC, ctx); vm.runInContext("LD_L_CDN=" + !!cdn, ctx);   /* 開關打開＝圖已上 CDN 的情況；關著的情況另有一項測試 */
   const cls = () => { const s = new Set(); return { add: x => s.add(x), remove: x => s.delete(x), contains: x => s.has(x) } };
   const mk = () => ({ tagName: "IMG", dataset: {}, _src: "", n: 0, onload: null, onerror: null, classList: cls(), getAttribute(k) { return k === "src" ? this._src : null },
     get src() { return this._src }, set src(v) { this._src = v; this.n++ }, get currentSrc() { return this._src } });
@@ -126,4 +126,12 @@ test("改壞驗證：每一種改壞都讓至少一個情境失敗（對照組�
     console.log("改壞「" + name + "」：" + a + " → " + (b || "（刪掉）") + "；紅的情境 " + red.length + " 個：" + red.join("、"));
     assert.ok(red.length > 0, "改壞「" + name + "」測試卻全過");
   }
+});
+
+test("圖上 CDN 前（LD_L_CDN 預設 false）：iPad 橫放也照舊用直式圖，一整圈都不去要 _l1610；原始碼預設就是 false", () => {
+  assert.match(LD_SRC, /\nlet LD_L_CDN=false;\n/, "預設關著，發布時圖到位才改 true");
+  const E = env(LD_SRC, ...IPAD_L, 0, false); E.start(); const got = [];
+  for (let n = 0; n < 10; n++) { const a = E.im[n % 2]; got.push(a.src); E.load(a); E.runTo(E.now() + 5200) }
+  assert.equal(got[0], "data/loading/ld01_liubo.webp");
+  assert.ok(got.every((s) => !/_l1610/.test(s)), "沒有任何一張要橫式圖：" + got.join(","));
 });
