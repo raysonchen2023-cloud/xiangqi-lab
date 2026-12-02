@@ -58,9 +58,9 @@ function run(kind, src, c) {
   const p = cp.spawnSync(process.execPath, [RUNNER, srcFile, T[kind], ...args], { encoding: "utf8", timeout: 60000,
     env: { ...process.env, ADB: "xq-fake-adb", W308_CASE: JSON.stringify({ qemu: kind === "3d" ? "1\n" : "", ...c }) } });
   const f = path.join(out, kind === "3d" ? "summary.json" : "upgrade.json");
-  if (!fs.existsSync(f)) return { status: p.status, rep: null, err: p.stderr };
-  const j = JSON.parse(fs.readFileSync(f, "utf8"));
-  return { status: p.status, rep: kind === "3d" ? j : j.device || null, raw: j, err: p.stderr };
+  /* 沒寫出報告＝rep 是 null，呼叫的地方會判紅（不是略過） */
+  const j = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null;
+  return { status: p.status, rep: j ? (kind === "3d" ? j : j.device || null) : null, raw: j, err: p.stderr };
 }
 const pick = (r) => r && { android: r.android, androidRelease: r.androidRelease, avdName: r.avdName };
 /* 這份原始碼四種情況都對才算過 */
