@@ -3,7 +3,10 @@
    開發者 12/2 選單選「開局提示一次（建議）」：對那一派掌門或踢館時，第一次用提示（圈出一步建議著，跟對局的提示棋同一套）不扣提示棋；用了就沒，24 小時內沒用就失效。不加修為。
    ① 今日聽風：十州棋館的順風（07z9b jhWind）每 4 小時、照天氣換一組；這裡要「一天一派、各裝置一樣」，所以照那一天正午、晴天的那一組順風派
       （jhWindPick("sun", 當天本地正午)，不看各裝置停靠的朝代、地區天氣），再用日期雜湊挑一派。日子照茶單的 cjDay（早上 4 點換日）。
-   ② 壓軸題＝今日茶單的一壺（07c-canju list 第三格 pot）。不改一壺怎麼挑題；只在茶單頁一壺那一格、解完卡上標「今日聽風：○○門」。
+   ② 壓軸題＝今日茶單的一壺（07c-canju list 第三格 pot）。茶單頁一壺那一格、解完卡上標「今日聽風：○○門」。
+      W170②（12/03，開發者 12/2 選單拆出的第二支）：一壺改從那一派的殺法標籤挑——07c cjToday 挑一壺時先問 twPotPool，候選題只留帶那一派殺法（題目 th）的；
+      殺法照十州漕運 JH_CANAL 各州的 th（起馬＝臥槽馬、掛角馬、馬殺；飛相＝雙車錯、車殺；中炮＝重炮、炮殺、悶宮；仙人指路＝小兵擒王），
+      順炮、列炮沒有自己的一州，照中炮那一組（都是炮的開局）；其他派沒有殺法、或候選題一題都不剩，就照原本的挑法。當天已排好的茶單不重排。
    ③ 發帖：今天的一壺不看答案解開（茶單存檔 list 的 pot：st＝done、res.a＝0；跳過＝skip、看答案＝res.a＝1 都不發），發一張那一派的借勢帖。
       開始時間＝解開那一刻（cj.solved[題號].at），24 小時內有效；同一天只發一張（用掉了也不再發）。新的一張會蓋掉前一天還沒用完的那張。
    ④ 用帖：對局頁（#/journey/play）這一盤是那一派掌門盤（jPending.id＝inn:zm_<派>），或踢館那一派（zmCur.kick 的 b；踢館開的也是 b 派掌門盤）時，
@@ -12,7 +15,7 @@
       開局吐司說明「借勢帖：這一盤第一次提示不用提示棋」，用到時吐司「借勢帖：這一次提示不用提示棋」。
    ⑤ 看得到：茶單頁多一張小卡（今日聽風哪一派、手上有沒有帖、還剩多久、去十州棋館）；十州棋館那一派的山門小卡多一行。
    存檔：store "twTie"＝{d 發帖那天（cjDay）, s 派, t 開始時間, u 用掉的時間（0＝還沒用）, g 用在哪一盤}；跟旅程走（這一檔自己補進 05b 的 JOURNEY_KEYS／JK，不改 05b-save.js）。
-   不改：07c-canju.js、07z9b-jianghu.js、07z9-school.js、07-legend.js、01-board.js、07g-battle.js、05b-save.js、data/。
+   不改：07c-canju.js（W170② 只在 cjToday 挑一壺那裡加 twPotPool 掛鉤）以外的地方、07z9b-jianghu.js、07z9-school.js、07-legend.js、01-board.js、07g-battle.js、05b-save.js、data/。
    包一層、只包一次（.tw 記號）：CanjuDaily、addXP（茶單解題 cj:<題號> 那一次之後檢查要不要發帖）、hintInfo、useHint、jhKickHTML／jhKickBind。
    include 在 m.html 07sfz-secret2.js 後面（W90 的 07sfz-bounty.js 合進來以後，排在它後面）。 */
 const twEn=()=>typeof i18nLang==="function"&&i18nLang()==="en";
@@ -27,6 +30,10 @@ const twHash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i)
 /* 那一天正午（本地時間組出來，jhWindDay、getHours 讀回來一定是那一天、12 點，跟手機時區無關）、晴天的那一組順風派 */
 function twWindIds(day){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day||""));if(!m||typeof jhWindPick!=="function")return[];
   try{const L=jhWindPick("sun",new Date(+m[1],+m[2]-1,+m[3],12));return Array.isArray(L)?L:[]}catch(e){return[]}}
+/* W170②：那一派的殺法標籤；一壺的候選題只留帶這些標籤的（沒有標籤、一題都不剩就回 null，07c 照原樣挑） */
+const TW_TH_AS={same_cannon:"central",opposite_cannon:"central"};
+function twTh(sid){try{const L=typeof JH_CANAL!=="undefined"&&Array.isArray(JH_CANAL)?JH_CANAL:[],c=L.find(x=>x&&x.sid===(TW_TH_AS[sid]||sid));return c&&Array.isArray(c.th)?c.th.slice():[]}catch(e){return[]}}
+function twPotPool(pool,day){const th=twTh(twSid(day));if(!th.length||!Array.isArray(pool))return null;const L=pool.filter(x=>x&&Array.isArray(x.th)&&x.th.some(t=>th.includes(t)));return L.length?L:null}
 /* 今日聽風：那幾派裡照日期雜湊挑一派（同一天各裝置一樣） */
 function twSid(day){const L=twWindIds(day);return L.length?L[twHash("tw:"+day)%L.length]:""}
 const twSchNm=sid=>{try{const S=typeof jhSch==="function"?jhSch(sid):null;return S&&S.nm||sid}catch(e){return sid}};

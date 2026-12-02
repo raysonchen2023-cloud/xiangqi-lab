@@ -355,6 +355,7 @@ const CLASSIFIED = new Set([
   "test-w170-teacard-1202.js",   /* 12/2 W170 第二支 借勢帖・開局前「這派的應法」小卡（m/07sfz-teacard.js）：vm 跑真的 OSC、jhIntelSch、JH_KICK、core.js、npc-book 與課本，跳不跳（那一派帖＋掌門盤或踢館、同一盤一次）、十派主修副修與十組踢館的開局名和兩步跟資料一致、不扣提示棋不改掌門、中英文與旁白（行為 5）；接線（原始碼 1）；改壞驗證 5 種 */
   "test-w170-teawind-1202.js",   /* 12/2 W170 茶館聽風・借勢帖（m/07sfz-teawind.js）：vm 跑今日聽風挑派（照 07z9b jhWind 真程式、同一天一樣、跨日會換）、一壺不看答案解開才發帖（一天一張）、24 小時邊界、包 hintInfo／useHint 只在那一派掌門盤或踢館免費一次（OSC、JH_KICK 真程式）、英文與旁白；接線用原始碼比對（標〔原始碼〕）；改壞驗證 6 種 */
   "test-w170-redraw-1203.js",   /* 12/3 W170 補：解完發帖後茶單頁還開著，900／2600 毫秒重畫借勢帖小卡（07sfz-teawind twAfterSolve→twDeco）；茶單頁不在不畫；改壞驗證 */
+  "test-w170-finale-tags-1203.js",   /* 12/3 W170② 茶單一壺改從今日聽風那一派的殺法標籤挑：07c cjToday 一壺掛鉤 twPotPool、07sfz-teawind twTh（JH_CANAL 的 th，順炮列炮照中炮）；真的 cjToday＋canju-set，改壞驗證 */
   "test-w174-siege-elite-1202.js",   /* 12/2 W174 星門圍城強敵關第一支（m/07bhg-elite.js）：vm 對照 main 的行為，第 5／10／15／20 關強將、伏兵、急援、鐵壁，伏兵盤面用 core.js 驗、開局吐司與英文、改壞驗證 5 種（行為 8、原始碼 1） */
   "test-w239-pk2d-lift-1202.js",   /* 12/2 W239：巨盤左下「平面棋盤」鈕往上讓開格點（park3d p3PkUp、--pk2d-up） */
   "test-w167-ghost-1202.js",   /* 12/2 W167 第一支古譜顯靈（m/07gp-ghost.js）：vm 用真的三本古譜跑索引（只收標準開局、局數獨立重算）、挑法（最長→書序→局號）、第 6～12 手才顯靈且一盤一次、不啟用的盤、沒輸才收 gpSeen、評註（comments）不准出現；接線用原始碼比對（標〔原始碼〕）；改壞驗證 6 種 */
