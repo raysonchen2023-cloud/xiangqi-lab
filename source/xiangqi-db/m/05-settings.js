@@ -27,7 +27,7 @@ async function xfGamesPut(G){const ks=Object.keys(G||{}).filter(k=>/^\w{1,20}$/.
       add.forEach(g=>{if(g.id)seen.add(g.id)});n+=add.length;if(add.length)s.put(cur.concat(add),"games:"+k)}});
     t.oncomplete=()=>ok();t.onerror=t.onabort=()=>no(t.error||new Error("存不進棋譜庫"))})}finally{try{db.close()}catch(e){}}return n}
 /* 清掉伺服器上這組碼的資料（發空的保留訊息）；n＝分段數 */
-function xfWipe(K,n){const a=[];for(let i=0;i<n;i++)a.push(XQNet.putRetained(K.topic(i),""));a.push(XQNet.putRetained(K.topic("m"),""));return Promise.all(a)}
+function xfWipe(K,n){if(K.wipe)return K.wipe(n);const a=[];for(let i=0;i<n;i++)a.push(XQNet.putRetained(K.topic(i),""));a.push(XQNet.putRetained(K.topic("m"),""));return Promise.all(a)}
 /* 舊手機：打包（localStorage＋三格存檔＋棋譜庫）→ 壓縮 → 加密 → 分段上傳。回 {K,exp,n,kb,games}；中途失敗會把已上傳的清掉再丟錯 */
 async function xfUpload(code){const K=await xfKeys(code);let games={};try{games=await xfGamesAll()}catch(e){}
   const raw=new TextEncoder().encode(JSON.stringify({v:2,at:Date.now(),data:(d=>{delete d.xqTtsBad;return d})(XQSave.dump()),slots:await slotAll(),games})),zip=await xfZip(raw),iv=crypto.getRandomValues(new Uint8Array(12));
@@ -55,7 +55,7 @@ async function xfSend(){if(!OFF||!window.XQNet||!window.XQSave||!crypto.subtle)r
       setTimeout(()=>xfWipe(U.K,U.n),XF_TTL);
       b.innerHTML=`<p>在新手機打開象棋千秋 →「設定 → 🎒 換手機 → 新手機・輸入轉移碼」<!-- 11/17 iMac 測試員 G P3-5：設定改成房間，換手機在書箱「🎒 換手機」，點右半「新手機・輸入轉移碼」 -->，輸入：</p><div style="font:900 34px/1.3 ui-monospace,monospace;letter-spacing:.12em;text-align:center;margin:12px 0;color:var(--accent)">${shown}</div>
         <p class="muted" style="font-size:13px">30 分鐘內有效（到 ${new Date(U.exp).toLocaleTimeString().slice(0,-3)}），新手機收到後就失效。這支手機的資料不會被刪掉。資料大小約 ${U.kb} KB${U.games?`，含 ${U.games} 盤棋譜`:""}。新手機會用它自己的裝置代號，這支手機保留原本的。</p><button class="btn ghost" id="xfX" style="width:100%">作廢這組碼</button>`;
-      b.querySelector("#xfX").onclick=()=>{xfWipe(U.K,U.n);toast("這組轉移碼已作廢");closeSheet()}}
+      b.querySelector("#xfX").onclick=()=>{const w=xfWipe(U.K,U.n);if(U.K.wipe)w.then(r=>toast(r.every(Boolean)?"這組轉移碼已作廢":XF4_NOWIPE));else toast("這組轉移碼已作廢");closeSheet()}}
     catch(e){b.innerHTML=`<p>⚠ ${esc(e.message||String(e))}</p>`}})}
 async function xfRecv(){if(!OFF||!window.XQNet||!window.XQSave||!crypto.subtle)return toast("這個瀏覽器不支援轉移碼");
   sheet("📱 輸入轉移碼",b=>{b.innerHTML='<p>輸入舊手機上顯示的 10 碼轉移碼：</p><input id="xfC" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="ABCDE-23456" style="width:100%;font:900 26px ui-monospace,monospace;letter-spacing:.12em;text-align:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit"><button class="btn" id="xfGo" style="width:100%;margin-top:10px">下載資料</button><p class="muted" id="xfM" style="font-size:13px"></p>';
