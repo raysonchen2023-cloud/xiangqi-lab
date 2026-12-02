@@ -132,7 +132,7 @@ function battleOddsCfg(B,c){const O=(B.odds||{})[c.play.bk];if(!O)return null;co
   if(t&&ix!=null){const L=BT_ODDS_BD[t];r.rm=L[ix%L.length].slice();r.cut=btOddsCut(r.rm)}return typeof battleEdgeOdds==="function"?battleEdgeOdds(r,c):r}
 /* W202 軍師三策的開局優勢（旗艦 19 場才有）：第一次就選對＝1（得計）、第二次＝0（照原樣）、第三次＝-1（失機）。照第一次選對那次算，之後重選不改；
    舊存檔沒有 miss＝照原樣。讓子：電腦低／高 1 級（已經是第 1 級就改成還你一個兵）；守城：少／多撐 2 步（最少 4 步）；殘局題：第一次就選對送 1 次提示、不算空心旗 */
-function battleEdge(c){try{if(!c||!c.flag)return 0;const k=String(c.id).replace(/_\d+$/,""),o=((store.get("battlePlan",{})||{})[k]||{})[battleKey(k,c.id)];if(!o||typeof o.miss!=="number")return 0;return o.miss<=0?1:o.miss>=2?-1:0}catch(e){return 0}}
+function battleEdge(c){try{if(!c||!c.flag)return 0;const k=String(c.id).replace(/_\d+$/,""),o=((store.get("battlePlan",{})||{})[k]||{})[battleKey(k,c.id)];if(!o||o.v!==2||typeof o.miss!=="number")return 0;return o.miss<=0?1:o.miss>=2?-1:0}catch(e){return 0}}   /* W288①：W202 之前的程式重進同一場、選對時會用 Math.min 把 miss 壓成 0，舊紀錄的 miss 不可信，會被當成第一次就選對 → 只認 W202 起寫入、帶 v:2 的紀錄 */
 function battleEdgeHold(r,c){const e=battleEdge(c);return e?{...r,n:Math.max(4,r.n-2*e)}:r}
 function battleEdgeOdds(r,c){const e=battleEdge(c);if(!e)return r;const lv=Math.max(1,Math.min(18,r.lv-e));if(lv!==r.lv)return{...r,lv};
   const p=e>0?r.rm.findIndex(x=>/^[acegi]3$/.test(x)):-1;if(p<0)return r;const rm=r.rm.filter((x,j)=>j!==p),n=rm.filter(x=>/^[bh]0$/.test(x)).length,q=rm.length-n;
@@ -373,7 +373,7 @@ function battleCouncil(v,k,i,c,B){battleMig();const F=c.flag,old=((store.get("ba
     v.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const o=F.opts[+b.dataset.o];
       if(!o.ok){miss++;BATTLE_PLAN_MS[mk]=miss;b.disabled=true;vibrate([20,40,20]);rp.innerHTML=`<div class="card lvsay lvno">💭 ${esc(o.re)}<br><span class="muted">這一策在當時行不通，再選一次。</span></div>`;return}
       vibrate(15);v.querySelectorAll("[data-o]").forEach(z=>z.disabled=true);b.classList.remove("ghost");
-      const A=store.get("battlePlan",{})||{},E=A[k]||(A[k]={}),q=battleKey(k,c.id);E[q]=E[q]?{...E[q],last:Date.now()}:{at:Date.now(),miss};store.set("battlePlan",A);delete BATTLE_PLAN_MS[mk];
+      const A=store.get("battlePlan",{})||{},E=A[k]||(A[k]={}),q=battleKey(k,c.id);E[q]=E[q]?{...E[q],last:Date.now()}:{at:Date.now(),miss,v:2};store.set("battlePlan",A);delete BATTLE_PLAN_MS[mk];
       const eg=battleEdgeTxt(c,B);if(bd&&battleMode(c)==="odds")try{const p2=battleStartPos(B,k,i,c);if(p2)bd.draw(p2.b,{flip:p2.flip})}catch(e){}
       rp.innerHTML=`<div class="card lvsay">✅ ${esc(o.re)}${eg?`<br><b>${eg}</b>`:""}</div><button class="btn" id="btFight" style="width:100%">⚔ 照這一策開打</button>`;rp.querySelector("#btFight").onclick=()=>battleFight(k,i,c);rp.scrollIntoView({behavior:"smooth",block:"nearest"})});
     {const sk=v.querySelector("#btSkip");if(sk)sk.onclick=()=>battleFight(k,i,c)}})}
