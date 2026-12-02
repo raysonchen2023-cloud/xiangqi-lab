@@ -11,11 +11,24 @@ const LD_Q=[["ld01_liubo","戰國・六博與象棋","菎蔽象棋，有六簙�
   ["ld05_beizhou","北周・武帝制《象經》","帝制象經成，集百僚講說。","《周書・武帝紀》"],["ld06_baoying","唐・寶應象棋","天馬斜飛度三止，上將橫行擊四方。","唐 牛僧孺《玄怪錄・岑順》（字依《全唐詩》）"],
   ["ld07_dangju","唐・旁觀者清","當局稱迷，傍觀見審。","《舊唐書・元行沖傳》"],["ld08_songding","北宋・象棋定型","車馬尚存周戰法，偏裨兼備漢官名。","北宋 程顥《象戲》"],
   ["ld09_nansong","南宋・臨安棋待詔","寧失一子，不失一先。","棋諺"],["ld10_mingpu","明・刻書坊刻棋譜","一著不慎，滿盤皆輸。","俗諺"]];
+/* W115（12/2）載入畫面滿版：iPad 橫向時直式載入圖（cover）只看得到中間一條，10 張另有橫式 data/loading/<名>_l1610.webp（2560×1600）。
+   判斷照首頁 07z hmwKind 的橫版那一段：畫面寬 ÷ 高 > 1.04 而且短邊 ≥ 600（手機橫放照舊直式圖）；每換一張照當下的畫面大小選，轉向後下一張就換。
+   橫式圖跟其他 l1610 一樣不進公開倉庫，發布時上 CDN；載不到（同源 404 → 00-util 改 CDN 也失敗）就退回這張的直式圖，這次開 App 這張不再試橫式（LD_BAD）。
+   00-util 的擷取監聽會先把 src 改成 CDN、記 cdnTry，同一次事件接著輪到這裡的 onerror：src 已指向 CDN 而且這次換圖還沒等過＝先等 CDN 那次的結果（照 07z hmwFail）。
+   兩張 img 輪流用，換圖前清掉 cdnTry，每張新圖都還有一次 CDN 補抓。純計算 ldKind／ldSrc，自動測試 xiangqi-lab/tools/test-w115-ld-landscape-1202.js 用 vm 跑 */
+const LD_SQ=1.04,LD_LMIN=600,LD_BAD={};
+const ldKind=(w,h)=>w>0&&h>0&&w/h>LD_SQ&&Math.min(w,h)>=LD_LMIN?"l1610":"";
+const ldSrc=(id,k)=>"data/loading/"+id+(k?"_"+k:"")+".webp";
+function ldNow(){try{return ldKind(innerWidth,innerHeight)}catch(e){return""}}
 function ldShow(ov){const im=ov.querySelectorAll(".ld-img img"),tt=ov.querySelector(".ld-tt"),qt=ov.querySelector(".ld-qt"),sr=ov.querySelector(".ld-src"),Q=ov.querySelector(".ld-q");
   let i=Math.floor(Math.random()*LD_Q.length),k=0;
   const go=()=>{if(!ov.isConnected)return;if(bgpHid()){const off=bgpOn(h=>{if(!h){off();go()}});return}const [id,t,q,s]=LD_Q[i%LD_Q.length],a=im[k],b=im[1-k];
     const on=()=>{if(!ov.isConnected)return;a.classList.add("on");b.classList.remove("on");Q.classList.remove("on");setTimeout(()=>{tt.textContent=t;qt.textContent=q;sr.textContent="── "+s;Q.classList.add("on")},350);k=1-k;i++;setTimeout(go,5200)};
-    a.onload=on;a.onerror=()=>{i++;setTimeout(go,400)};a.src="data/loading/"+id+".webp"};go()}
+    let L=LD_BAD[id]?"":ldNow();const set=()=>{if(a.dataset)delete a.dataset.cdnTry;a._ldCdn="";a.src=ldSrc(id,L)};
+    a.onload=on;a.onerror=()=>{const u=String((a.getAttribute&&a.getAttribute("src"))||a.src||"");
+      if(a.dataset&&a.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&a._ldCdn!==u){a._ldCdn=u;return}   /* 00-util 剛改成 CDN：等那次結果 */
+      if(L){LD_BAD[id]=1;L="";set();return}   /* 橫式圖載不到：退回這張的直式圖 */
+      i++;setTimeout(go,400)};set()};go()}
 /* 回饋 845（開發者 11/9 選：折衷先載）：開 App 只先載「進首頁和第一盤棋需要的」——preload.json 每一項第四格是層級（0＝首批；"<朝代>"＝目前在那一朝才算首批；1＝背景，
    由 xiangqi-lab/tools/preload-list.js 照資料夾規則算），載完就進首頁。其餘在背景慢慢下載：下棋時、App 在背景時、某一頁正在等圖時都暫停，頂端一條細線顯示進度。
    玩家走進一頁而那頁要的圖還沒下載到（preload.json 的 pages 規則＋目前朝代的首批）：只為那一頁蓋水墨暈開的等待畫面，優先下載，好了才進（preGate，02-shell.js 的 route() 呼叫）。
