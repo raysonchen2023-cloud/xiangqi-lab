@@ -10,7 +10,7 @@
    紅：舊版有、新版沒有（不在 --expect-removed）；原本有內容、新版變成 0 位元組；
        1 KB 以上的檔（BUNDLE-METADATA/、META-INF/ 除外）縮到原本 10% 以下；
        程式、結構、引擎與 3D 模型檔（html、js、json、css、dex、so、pb、xml、arsc、wasm、nnue、glb、gltf）64 位元組以上、縮到 60% 以下（不在 --expect-shrunk）；
-       js、css、html 被截斷：縮到原本 10% 以下，或縮到 64 位元組以下而且不到原本一半（W91d；任何參數都不放過）；
+       程式、結構、引擎與 3D 模型檔（上一行那幾類，json 除外）被截斷：縮到原本 10% 以下，或縮到 64 位元組以下而且不到原本一半（W91d；任何參數都不放過）；
        首頁素材只要比舊版小（W91d；任何參數都不放過）；
        新版帶著 debug 類檔案，不管舊版有沒有（W91d；只有原名的 BUNDLE-METADATA/ 和 GPL 重建紀錄 build.log 不算，新增的會列在報告裡；任何參數都不放過）；
        新版裡有可能含金鑰的檔（.env、.pem、.key、.p8、.jks、id_rsa、google-services.json、key.properties、.dev.vars、.git/、.ssh/…，加備份副檔名也算；舊版就帶著也算；任何參數都不放過）；
@@ -160,10 +160,11 @@ const isHome = (n) => { const m = normName(n); return HOME_RE.test(n) || HOME_RE
 /* W91b：verification-log* 不論在哪一層；網頁根目錄（base/assets/public/）、APK 根目錄（base/root/）、包的根目錄的 evidence*（例如 evidence.html）也算 */
 /* W91d（#102 第十輪複審不修的第三項）：說明文件的檔名變體（AGENTS.bak.md、agents-notes.md、CLAUDE_old.txt）也算——檔名以 AGENTS 或 CLAUDE 開頭、副檔名 .md 或 .txt，不分大小寫、不論在哪一層 */
 const NEW_SUSPECT = /(^|\/)verification-log[^/]*$|(^|\/)data\/docs\/evidence([^/]*|\/.*)$|^(base\/assets\/public\/|base\/root\/)?evidence[^/]*$|(^|\/)(AGENTS|CLAUDE)[^/]*\.(md|txt)$|(^|\/)releases\//i;
-/* W91d（第十輪複審不修的第四項）：js、css、html 被截斷（截到 1 位元組這類）一律紅，--expect-shrunk 放不過。
+/* W91d（第十輪複審不修的第四項）：程式檔被截斷（截到 1 位元組這類）一律紅，--expect-shrunk 放不過。
+   #387 第一輪審查：原本只認 js、css、html，dex、so、wasm 截到 1 位元組配窄的 --expect-shrunk 照樣放行；改成 CODE_RE 裡 json 以外的各類（html、js、css、dex、so、pb、xml、arsc、wasm、nnue、glb、gltf），直接從 CODE_RE 推，以後 CODE_RE 加種類也會跟著套。
    門檻：縮到原本 10% 以下（跟一般檔的 SHRINK_RED 同一個比例），或縮到 64 位元組以下而且不到原本一半（SHRINK_MIN_CODE；真包最小的非空程式檔 775 位元組）。
    正常改版不會讓程式檔一次少九成，也不會只剩幾十位元組；json 不列（資料清單可能真的清空） */
-const TRUNC_RE = /\.(html?|m?js|css)$/i, TRUNC_RATIO = 0.1, TRUNC_MIN = 64;
+const TRUNC_RE = { test: (n) => CODE_RE.test(n) && !/\.json$/i.test(n) }, TRUNC_RATIO = 0.1, TRUNC_MIN = 64;
 const truncated = (a, b) => b.size < a.size && (b.size < a.size * TRUNC_RATIO || (b.size < TRUNC_MIN && b.size < a.size * 0.5));
 /* W91d（第十輪複審不修的第二項）：debug 類檔新版每個都查；只有原名（正規化後跟原名相同）而且在 DEBUG_OK 裡的才免 */
 const isDebug = (n) => hit(DEBUG_RE, n) && !(DEBUG_OK.test(n) && normName(n) === n);
