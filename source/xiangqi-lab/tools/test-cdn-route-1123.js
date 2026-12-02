@@ -312,7 +312,8 @@ test("〔原始碼〕工具寫死的網址跟 App 一樣（App 改了網址、�
   const M = path.join(__dirname, "..", "..", "xiangqi-db", "m");
   const flags = fs.readFileSync(path.join(M, "00f-flags.js"), "utf8"), util = fs.readFileSync(path.join(M, "00-util.js"), "utf8");
   assert.equal(/XQ_FLAGS_URL="([^"]+)"/.exec(flags)[1], FLAGS_URL, "開關檔網址");
-  assert.equal(/const XQ_CDN="([^"]+)"/.exec(util)[1], CDN, "CDN 網址");
+  assert.equal(/XQ_CDN_LIVE="([^"]+)"/.exec(util)[1], CDN, "CDN 網址（W312：正式 CDN 改記在 XQ_CDN_LIVE；XQ_CDN 只在預覽網域換成預覽站自己）");
+  assert.ok(/return"https:\/\/xiangqi-cdn\.pages\.dev\/"\}\)\(\),XQ_CDN_LIVE=/.test(util), "XQ_CDN 不在預覽網域時是同一個正式 CDN");
   const gap = Number(/now-XQ_FLAGS_AT<(\d+)/.exec(flags)[1]), fg = Number(/arg\("--fg-wait", (\d+)\)/.exec(fs.readFileSync(path.join(AND, "check-flags.js"), "utf8"))[1]);
   assert.ok(fg * 1000 > gap, `回前景等待 ${fg} 秒要超過 App 不重抓的 ${gap / 1000} 秒`);
 });

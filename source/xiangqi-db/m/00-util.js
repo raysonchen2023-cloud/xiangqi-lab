@@ -2,7 +2,10 @@
 /* 11/10 開發者「照建議做」：GitHub 只留程式、引擎和首批檔，其餘 data/ 只放 Cloudflare CDN（story/GitHub部署太大_研究_1110.md）。
    有 service worker 時 sw.js 本來就先走 CDN；沒有 service worker 的瀏覽器（例如 LINE 內建瀏覽器、無痕視窗）直接向 GitHub 要檔，拿不到就自動改向 CDN 要一次：
    ①圖片、聲音載入失敗（error 事件，捕獲階段）換成 CDN 網址；②fetch 到 404 再問 CDN。只處理同源的 data/、engine/ 路徑，網址後面的 ?v= 不帶 */
-const XQ_CDN="https://xiangqi-cdn.pages.dev/";
+/* W312（12/03）：PR 預覽站（*.xiangqi-pr-preview.pages.dev）上，頁面用 XQ_CDN 直接組網址的圖、音樂不經過 service worker，一律打正式 CDN，PR 改的圖在預覽站看不到。
+   預覽站改成 XQ_CDN＝預覽站自己（分支的真檔）；預覽站沒有的（大檔只放 CDN）由下面兩段補救改向正式 CDN（XQ_CDN_LIVE）要。只看網域，正式站、App 完全不變（兩個值一樣）。
+   兩個常數寫在同一行：有些測試只抽 XQ_CDN 定義那一行出來跑（註解裡不要寫出整句定義，測試用字串找開頭會找到註解） */
+const XQ_CDN=(()=>{try{if(typeof location!=="undefined"&&/(^|\.)xiangqi-pr-preview\.pages\.dev$/.test(location.hostname))return new URL("./",location.href).href}catch(e){}return"https://xiangqi-cdn.pages.dev/"})(),XQ_CDN_LIVE="https://xiangqi-cdn.pages.dev/";
 /* 11/17 App Store 審查（測試員 E）：xqNat()＝原生 App（iOS 的 native-bridge.js 設 window.XQ_NATIVE，或 UA 帶 XQQianqiuApp/），各模組共用這一個判斷。
    2.5.2 原生版不從網路下載可執行的程式碼：原生版只替 data/（圖、聲音、資料）向 CDN 補抓，engine/（wasm、引擎 js）一律只用安裝包裡的；網頁版照舊 data/、engine/ 都補 */
 /* 11/17 iMac 測試員 J P1-2（準則 2.1）：分享出去的連結（教練作業、分享局面、邀朋友…）的網址開頭。原生版的頁面在 http://127.0.0.1:47822（XQLoopback）或 capacitor://localhost，
@@ -19,8 +22,8 @@ function xqIpCompat(){try{return xqIpCompatOf(navigator.userAgent,navigator.maxT
 if(typeof document!=="undefined"&&document.documentElement){const f=()=>{try{document.documentElement.classList.toggle("xq-ipcompat",xqIpCompat())}catch(e){}};f();addEventListener("resize",f)}
 const xqCdnRel=u=>{try{const x=new URL(u,location.href);if(x.origin!==location.origin)return"";const b=location.pathname.replace(/[^/]*$/,""),p=x.pathname.startsWith(b)?decodeURI(x.pathname.slice(b.length)):"";return(xqNat()?/^data\//:/^(data|engine)\//).test(p)?p:""}catch(e){return""}};
 /* 11/17 iMac 模擬器 P0：第一次造訪 service worker 還沒接管時，棋盤的棋子、底圖是 SVG <image>（tagName 小寫 image），以前不在名單裡，全部變成「?」；SVG 的換 href */
-addEventListener("error",e=>{const t=e.target;if(!t||!t.tagName||(t.dataset&&t.dataset.cdnTry))return;const svg=String(t.tagName).toLowerCase()==="image";if(!svg&&!/^(IMG|AUDIO|SOURCE|VIDEO)$/.test(t.tagName))return;const r=xqCdnRel(svg?(t.getAttribute("href")||t.getAttribute("xlink:href")||""):(t.currentSrc||t.src||""));if(!r)return;t.dataset.cdnTry="1";if(svg)t.setAttribute("href",XQ_CDN+r);else t.src=XQ_CDN+r},true);
-{const f0=window.fetch;if(f0)window.fetch=function(i,o){return f0.apply(this,arguments).then(res=>{if(res&&res.status===404){const r=xqCdnRel(typeof i==="string"?i:i&&i.url||"");if(r)return f0.call(window,XQ_CDN+r,{mode:"cors",credentials:"omit"}).then(x=>x.ok?x:res,()=>res)}return res})}}
+addEventListener("error",e=>{const t=e.target;if(!t||!t.tagName||(t.dataset&&t.dataset.cdnTry))return;const svg=String(t.tagName).toLowerCase()==="image";if(!svg&&!/^(IMG|AUDIO|SOURCE|VIDEO)$/.test(t.tagName))return;const r=xqCdnRel(svg?(t.getAttribute("href")||t.getAttribute("xlink:href")||""):(t.currentSrc||t.src||""));if(!r)return;t.dataset.cdnTry="1";if(svg)t.setAttribute("href",XQ_CDN_LIVE+r);else t.src=XQ_CDN_LIVE+r},true);
+{const f0=window.fetch;if(f0)window.fetch=function(i,o){return f0.apply(this,arguments).then(res=>{if(res&&res.status===404){const r=xqCdnRel(typeof i==="string"?i:i&&i.url||"");if(r)return f0.call(window,XQ_CDN_LIVE+r,{mode:"cors",credentials:"omit"}).then(x=>x.ok?x:res,()=>res)}return res})}}
 /* 評比第 17、18 輪第 5 項（開發者 11/14 選）：App 切到背景（document.hidden、pagehide）時，App 自己能停的計時器、動畫、預載都停下來，回前景再接著。
    bgpHid()＝現在在背景；bgpOn(fn)＝切背景／回前景時叫 fn(在背景?)，回傳取消函式；bgpEvery(fn,ms)＝背景會自動停的 setInterval（回前景重新起算，不補背景期間的拍子），bgpStop(id) 停掉。
    線上對局心跳、棋鐘（net.js、local.js、各對局頁的鐘）不用這個，照舊跑 */
