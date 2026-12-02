@@ -1538,6 +1538,18 @@ Object.assign(I18N_EN,{"強敵關":"Elite stage",   /* 12/02 W174：星門圍城
   "強敵關：強將——敵方棋子等級 +3":"Elite stage: Veteran Foes (enemy pieces are 3 levels higher)","強敵關：伏兵——敵方開局多一隻車":"Elite stage: Ambush (the enemy starts with an extra chariot)",
   "強敵關：伏兵——敵方開局多一隻馬":"Elite stage: Ambush (the enemy starts with an extra horse)","強敵關：伏兵——敵方開局多一隻砲":"Elite stage: Ambush (the enemy starts with an extra cannon)",
   "強敵關：急援——星門援軍每波提早 1 回合":"Elite stage: Rapid Reinforcements (every star gate wave arrives 1 round earlier)","強敵關：鐵壁——敵方將帥體力 ×1.5":"Elite stage: Iron Wall (the enemy general has 1.5 times the health)"});
+/* 12/03 W254：原生 App 電腦棋手啟動失敗（02-shell.js NATIVE_OLDWV 那段的視窗、吐司，以及 XQEngine 退回的錯誤訊息被 local.js／toast 顯示時），iOS、Android 兩種說法；網址不是 App 內建頁面（NWV_SITE）、WebView 夠新卻沒隔離（NWV_FAIL）也一起。「知道了」原本就有 */
+Object.assign(I18N_EN,{"電腦棋手沒有啟動成功":"The computer opponent didn't start","電腦棋手需要更新手機元件":"The computer opponent needs a phone update",
+  "電腦棋手沒有啟動成功，請把 App 完全關掉再重新開啟；若一直失敗，請更新 iOS 或聯絡我們":"The computer opponent didn't start. Please fully close the app and open it again. If it keeps failing, update iOS or contact us",
+  "這支手機的 Android System WebView 版本太舊，電腦棋手無法運作；請到 Play 商店更新「Android System WebView」或「Chrome」":"This phone's Android System WebView is too old for the computer opponent to run; update \"Android System WebView\" or \"Chrome\" in the Play Store",
+  "電腦棋手沒有啟動成功，請把 App 完全關掉再重新開啟；若一直失敗，請聯絡我們":"The computer opponent didn't start. Please fully close the app and open it again. If it keeps failing, contact us",
+  "這個網址不是 App 內建的頁面（例如 PR 預覽站），App 只替內建頁面開多執行緒，電腦棋手在這裡不能用；要驗電腦棋手請用 Chrome 開這個網址":"This address isn't one of the app's built-in pages (for example, a PR preview site). The app only turns on multi-threading for its built-in pages, so the computer opponent can't play here. To test the computer opponent, open this address in Chrome",
+  "聯絡方式在設定房間「🔒 系統・隱私・家長」的「📮 聯絡與支援」。":"You can find how to reach us in Settings room \"🔒 System · Privacy · Parents\" under \"📮 Contact and support\".",
+  "更新好以後，把 App 完全關掉再打開就能用。":"After updating, fully close the app and open it again to play.",
+  "現在照樣能用：同桌對弈（兩人在這支手機輪流下）、殘局、古譜與大師對局、測驗、線上對弈；挑戰電腦先改用備用的簡易棋手陪你下（棋力比較弱）。":"You can still use: pass and play (two players take turns on this phone), endgame puzzles, classic manuals and master games, quizzes, and online play. Against the computer, a simpler backup opponent plays you for now (it's weaker).",
+  "要等電腦棋手啟動成功才能用：完整棋力的電腦棋手、擂台、棋局分析與提示。":"Available once the computer opponent starts: the full-strength computer opponent, the arena, game analysis and hints.",
+  "要等更新才能用：完整棋力的電腦棋手、擂台、棋局分析與提示。":"Available after the update: the full-strength computer opponent, the arena, game analysis and hints.",
+  "目前的 WebView 版本":"Current WebView version","這個版本不再跳出":"Don't show again for this version"});
 /* #I18N-PURE-END */
 /* 目前語言：store "lang" 只有 "en" 才是英文；其他（沒設定）＝中文，繁簡照 zh.js。函式宣告會提前，設定頁比這個檔先畫也叫得到（只用 store，不碰這個檔的 const） */
 function i18nLang(){try{return store.get("lang",null)==="en"?"en":"zh"}catch(e){return"zh"}}
