@@ -11,13 +11,17 @@ const SITE = [path.join(__dirname, "..", "site"), path.join(__dirname, "..", "..
 assert.ok(SITE, "找不到網站的 data/relics/relics.json");
 const rdj = (p) => JSON.parse(fs.readFileSync(path.join(SITE, p), "utf8"));
 const SRC = rd("xiangqi-db/m/07v2-hufu.js"), BTL = rd("xiangqi-db/m/07g-battle.js"), DROP = rd("xiangqi-db/m/07v-relicdrop.js"), LEG = rd("xiangqi-db/m/07-legend.js");
-const CANJU = rd("xiangqi-db/m/07c-canju.js"), HTML = rd("xiangqi-db/m.html");
+const CANJU = rd("xiangqi-db/m/07c-canju.js"), BUDDY = rd("xiangqi-db/m/07q-buddy.js"), HTML = rd("xiangqi-db/m.html");
 const RELICS = rdj("data/relics/relics.json"), B1 = rdj("data/canju/battles.json"), B2 = rdj("data/canju/battles2.json");
 const J = (x) => JSON.parse(JSON.stringify(x));
 const between = (src, a, b) => { const i = src.indexOf(a), k = src.indexOf(b, i + 1); assert.ok(i >= 0 && k > i, "找不到 " + a); return src.slice(i, k) };
 const LEGR = between(LEG, "const relicEra=", "/* 意見回饋 644");   /* relicsData／RELICS_P／relicsMine／RELIC_RK／relicImg */
 const MARK = between(BTL, "function battleMark(k,i,id,o)", "function battleDoneHTML(");   /* battleMark＋battleMarkId（真的） */
 const QIN_ALL = RELICS.qin.map((x) => x.id);
+const CJR = between(CANJU, "async function cjRelic(", "const cjAllRelics=");   /* 07c cjRelic（真的） */
+const BDG = between(BUDDY, "async function bdGift(", "function bdMlXM(");   /* 07q bdGift（真的）；放在 07v2 後面載入，跟 m.html 一樣靠函式宣告提前 */
+const BDFAKE = "const BD_ML={qin:{c:\"x\",gift:[\"qin\",\"qin_chariot\"]}},BD_KN={},BD_XP={gift:30};function bdSt(){return store.get(\"buddy\",null)||{ev:{},ml:{qin:{s:1}},kn:{}}}const bdSave=S=>store.set(\"buddy\",S);const bdGiftReady=M=>!!M&&!M.g;const bdCan=()=>true;const bdNk=()=>\"燕子\";const bdKnReady=()=>false;const bdSay=()=>\"\";\n";
+const NOT_HUFU = (e) => e.filter((x) => x !== "qin_hufu");
 
 function load(o = {}, src = SRC) {
   const mem = Object.assign({}, J(o.store || {})), calls = { toast: [], modal: [], fx: [], xp: [], fetch: 0 };
@@ -39,8 +43,8 @@ function load(o = {}, src = SRC) {
   vm.createContext(c);
   const pre = LEGR + "\nconst BTL_Y_ON=true;let BATTLE_CARDS=" + JSON.stringify(B2.eras) + ";const BTL_VN=[\"\",\"一\",\"二\",\"三\",\"四\",\"五\"];\n" +
     "const battleSealsId=()=>store.get(\"battleSeal\",{})||{};function battleSealSave(A){store.set(\"battleSeal\",A)}function battleLegacy(){return{}}\n" +
-    MARK + "\nasync function relicBook(){return \"book\"}\n" + DROP + "\n";
-  vm.runInContext(pre + src + "\n;this.__P=()=>RELICS_P;", c);
+    MARK + "\nasync function relicBook(){return \"book\"}\n" + DROP + "\n" + CJR + "\n";
+  vm.runInContext(pre + src + "\n" + BDFAKE + BDG + "\n;this.__P=()=>RELICS_P;", c);
   const G = (n) => vm.runInContext(n, c);
   return { c, G, mem, calls, note };
 }
@@ -129,6 +133,57 @@ const CHK = {
       assert.deepEqual(J(E.mem.relics.qin), QIN_ALL, "已經收的人收藏不變");
     })();
   },
+  /* 6. 補發：舊存檔只有戰役印有 qin_3 → 補左半（不跳吐司、不跳卡）；兩場都有 → 合符、只加一次、只跳一次 */
+  backfill(src) {
+    return (async () => {
+      const E = load({ store: { relics: { qin: ["qin_bamboo"] }, battleSeal: { qin: { qin_3: { at: 123, h: 0 } } } } }, src);
+      await E.c.relicBook();
+      assert.deepEqual(E.mem.hfHalf ? J(E.mem.hfHalf) : null, { L: 123 }, "只有長平之戰的印要補左半（時間照戰役印）");
+      assert.equal(E.calls.modal.length + E.calls.toast.length, 0, "補一半不跳卡、不跳吐司");
+      E.mem.battleSeal = { qin: { qin_3: { at: 123 }, qin_9: { at: 456 } } };
+      await E.c.relicBook(); await E.c.relicBook(); E.c.hfSync(); E.c.battleMarkId("qin", "qin_5", "x", {});
+      assert.deepEqual(J(E.mem.relics.qin), ["qin_bamboo", "qin_hufu"], "兩場都有要合符、只加一次");
+      assert.equal(E.calls.modal.length, 1, "同一份存檔只跳一次合符卡");
+      /* 只打過長平之戰的舊存檔，打下邯鄲之戰那一刻直接合符 */
+      const E2 = load({ store: { battleSeal: { qin: { qin_3: { at: 9 } } } } }, src);
+      E2.c.battleMarkId("qin", "qin_9", "x", {});
+      assert.ok((E2.mem.relics.qin || []).includes("qin_hufu"), "打下另一場要直接合符"); assert.equal(E2.calls.modal.length, 1);
+      assert.ok(!E2.calls.toast.some((t) => /再攻下/.test(t)), "不該再叫玩家去攻下已經打過的長平之戰");
+      /* 舊存檔已經有杜虎符、兩場也都打過：不跳 */
+      const E3 = load({ store: { relics: { qin: ["qin_hufu"] }, battleSeal: { qin: { qin_3: { at: 1 }, qin_9: { at: 2 } } } } }, src);
+      await E3.c.relicBook(); E3.c.hfSync();
+      assert.equal(E3.calls.modal.length, 0); assert.deepEqual(J(E3.mem.relics.qin), ["qin_hufu"]);
+    })();
+  },
+  /* 7. 07c cjRelic：還沒收的人拿不到杜虎符；已經收的照舊 */
+  cjRelic(src) {
+    return (async () => {
+      const E = load({ rand: () => 0, store: { relics: { qin: NOT_HUFU(QIN_ALL) } } }, src);
+      const r = await E.c.cjRelic("qin", { quiet: 1 });
+      assert.ok(r && r.it && r.it.id !== "qin_hufu", "cjRelic 給了杜虎符");
+      assert.ok(!E.mem.relics.qin.includes("qin_hufu") && r.era !== "qin", "秦朝只剩杜虎符，應該改給別朝");
+      assert.ok((await E.c.__P()).qin.some((x) => x.id === "qin_hufu"), "跑完要換回原本的資料");
+      /* 已經收的人：全部收齊時指名藏局，杜虎符那一局照樣挑得到 */
+      const all = {}; for (const e of Object.keys(RELICS)) if (Array.isArray(RELICS[e])) all[e] = RELICS[e].map((x) => x.id);
+      const sol = {}; for (const x of RELICS.qin) if (x.id !== "qin_hufu") sol[x.id] = { at: 1 };
+      const E2 = load({ rand: () => 0, store: { relics: all, relicSolved: sol } }, src);
+      const r2 = await E2.c.cjRelic("qin", { quiet: 1 });
+      assert.ok(r2 && r2.named && r2.it.id === "qin_hufu", "已經收的人不受影響：" + JSON.stringify(r2 && r2.it && r2.it.id));
+    })();
+  },
+  /* 8. 07q bdGift：還沒收的人回禮拿不到杜虎符；已經收的照舊 */
+  bdGift(src) {
+    return (async () => {
+      const E = load({ rand: () => 0, store: { relics: { qin: NOT_HUFU(QIN_ALL) } } }, src);
+      const r = await E.c.bdGift("qin");
+      assert.ok(r && !r.it, "秦朝只剩杜虎符時，回禮要改成修為：" + JSON.stringify(r && r.it && r.it.id));
+      assert.ok(!E.mem.relics.qin.includes("qin_hufu"), "bdGift 給了杜虎符");
+      const own = NOT_HUFU(QIN_ALL).filter((x) => x !== "qin_crossbow").concat("qin_hufu");
+      const E2 = load({ rand: () => 0, store: { relics: { qin: own } } }, src);
+      const r2 = await E2.c.bdGift("qin");
+      assert.ok(r2 && r2.it && r2.it.id === "qin_crossbow", "已經收的人照舊拿別的");
+    })();
+  },
 };
 
 test("5. 兩場戰役 id 在 data/canju/battles.json eras.qin 找得到（年代：戰國晚期、秦國參戰）；執行時讀的 battles2.json 也有，名字對得上", () => {
@@ -153,6 +208,10 @@ test("2. 兩半都有 → relics.qin 有 qin_hufu，只加一次；跳一張合�
 test("3. 舊存檔已有 qin_hufu：不收回、不跳卡、hfHalf 視為已合", () => CHK.legacy());
 test("4. 景點掉寶：還沒收的人候選裡沒有 qin_hufu（含烽火台緣分表），跑完換回原本資料", () => CHK.drop());
 test("4b. 景點掉寶：已經收的人照舊", () => CHK.dropOwned());
+
+test("6. 補發：照戰役印補半符；兩場都打過直接合符，只加一次、只跳一次；已有杜虎符不跳", () => CHK.backfill());
+test("7. 07c cjRelic（一盞茶 7 天、古戰場集滿）：還沒收的人拿不到杜虎符，已經收的照舊", () => CHK.cjRelic());
+test("8. 07q bdGift（驛站飛書回禮）：還沒收的人拿不到杜虎符，已經收的照舊", () => CHK.bdGift());
 
 test("合符小卡：繁中、英文都有；只寫「戰國時代的秦國」不寫年份；竊符救趙寫清楚是魏國的兵符；按鈕有字（旁白名稱）", () => {
   for (const en of [false, true]) {
@@ -184,12 +243,14 @@ test("珍品冊：還沒合符時杜虎符那一格下面多一行半符現況�
 
 test("接線：只包一次、存檔鍵跟旅程走；m.html 載入順序在 07g、07v、07u、07-legend 之後〔原始碼＋行為〕", () => {
   const E = load(); assert.ok(E.G("JOURNEY_KEYS").includes("m_hfHalf") && E.G("JK").has("m_hfHalf"));
-  const f = E.G("battleMarkId"), s = E.G("relicSightDrop"), b = E.G("relicBook");
+  const f = E.G("battleMarkId"), s = E.G("relicSightDrop"), b = E.G("relicBook"), cr = E.G("cjRelic"), bg = E.G("bdGift");
+  assert.ok(f.hf && s.hf && b.hf && cr.hf && bg.hf, "五個都要包到（bdGift 在後面載入，靠函式宣告提前）");
   vm.runInContext("{\n" + SRC + "\n}", E.c);   /* 再載入一次（包在區塊裡，常數不衝突） */
-  assert.equal(E.G("battleMarkId"), f, "battleMarkId 不能包兩次"); assert.equal(E.G("relicSightDrop"), s); assert.equal(E.G("relicBook"), b);
+  assert.equal(E.G("battleMarkId"), f, "battleMarkId 不能包兩次"); assert.equal(E.G("relicSightDrop"), s); assert.equal(E.G("relicBook"), b); assert.equal(E.G("cjRelic"), cr); assert.equal(E.G("bdGift"), bg);
   assert.equal(E.G("JOURNEY_KEYS").filter((k) => k === "m_hfHalf").length, 1, "存檔鍵只補一次");
   const at = (m) => { const i = HTML.indexOf("//#include m/" + m + "\n"); assert.ok(i >= 0, "m.html 沒有 " + m); return i };
-  const me = at("07v2-hufu.js"); for (const m of ["07-legend.js", "07g-battle.js", "07u-women.js", "07v-relicdrop.js"]) assert.ok(at(m) < me, m + " 要在 07v2-hufu.js 前面");
+  const me = at("07v2-hufu.js"); for (const m of ["07-legend.js", "07c-canju.js", "07g-battle.js", "07u-women.js", "07v-relicdrop.js"]) assert.ok(at(m) < me, m + " 要在 07v2-hufu.js 前面");
+  const sc = (m) => HTML.lastIndexOf("<script>", at(m)); assert.equal(sc("07q-buddy.js"), sc("07v2-hufu.js"), "07q-buddy 跟 07v2 要在同一個 script，函式宣告才會提前");
   assert.equal(HTML.split("//#include m/07v2-hufu.js").length, 2, "只載入一次");
   assert.ok(!SRC.includes("\r") && !/\\/.test(SRC), "〔原始碼〕不能有 CRLF、反斜線");
   assert.ok(!SRC.includes("//"), "〔原始碼〕不用 // 註解（會吃掉同一行後面的程式）");
@@ -202,6 +263,10 @@ test("改壞驗證：每種改壞都要讓對應的檢查失敗；原版當對�
     ["合符時清掉原有收藏", "M[HF_ERA]=L.concat(HF_ID)", "M[HF_ERA]=[HF_ID]", "merge"],
     ["舊存檔的杜虎符不認得", "return Array.isArray(M[HF_ERA])&&M[HF_ERA].includes(HF_ID)}", "return false}", "legacy"],
     ["舊存檔照樣跳卡", "if(!s)return null;if(hfOwned())return null;", "if(!s)return null;", "legacy"],
+    ["不補發", "function hfSync(){if(hfOwned())return null;", "function hfSync(){return null;", "backfill"],
+    ["補發兩次", "function hfSync(){if(hfOwned())return null;", "function hfSync(){", "backfill"],
+    ["cjRelic 沒擋", "cjRelic=function(){return hfNoHufuCall(cr0,this,arguments)}", "cjRelic=function(){return cr0.apply(this,arguments)}", "cjRelic"],
+    ["bdGift 沒擋", "bdGift=function(){return hfNoHufuCall(bg0,this,arguments)}", "bdGift=function(){return bg0.apply(this,arguments)}", "bdGift"],
     ["景點掉寶沒拿掉杜虎符", "&&!hfOwned()){P0=relicsData();RELICS_P=", "&&false){P0=relicsData();RELICS_P=", "drop"],
   ];
   for (const k of Object.keys(CHK)) await CHK[k](SRC);   /* 對照組 */

@@ -13,6 +13,13 @@
       所以 07v 的等級抽選、烽火台緣分表（RLD_LINK 找不到這件就跳過）、收齊判斷都看不到杜虎符。已經收的人照舊（不換）。不改 07v-relicdrop.js。
       副作用：還沒收杜虎符的人在景點撿到秦朝珍品時，開箱卡上的「秦的珍品 n／N」N 會少 1（N 是 07v 從同一份資料算的）。
    ⑥ 珍品冊：包 07-legend.js relicBook 一層，杜虎符那一格還沒合符時，格子下面多一行「左半 ✔／右半 ？・攻下○○之戰得另一半」，格子的旁白也寫上。
+   ⑦ 補發（開發者 12/2 選單「照戰役印自動補發」）：更新前就打下長平、邯鄲的存檔，照 battleSealsId()（07g）裡已攻下的 qin_3／qin_9 補上半符（hfSync）；
+      兩場都打過的直接合符、跳一次小卡（合了以後 relics 裡就有杜虎符，同一份存檔不會再跳）。已經有杜虎符的照舊算已合、不跳。
+      不在載入時跑（那時存檔格、戰役資料可能還沒好），改在包住的函式被叫到時先跑一次：battleMarkId、relicBook、relicSightDrop、cjRelic、bdGift。補一半時不跳吐司（珍品冊那一行看得到）。
+   ⑧ 其他給珍品的路也擋掉（開發者 12/2 選單「也擋掉，只能合符」）：07c-canju.js 的 cjRelic（一盞茶連續 7 天、古戰場一卷集滿）、07q-buddy.js 的 bdGift（驛站飛書回禮），
+      第一個 await 也都是 relicsData()，用跟⑤同一個暫換 RELICS_P 的做法（hfNoHufuCall），還沒收杜虎符的人拿不到；已經收的不受影響。不改 07c、07q。
+      07q-buddy.js 載入在這一檔後面，但 m.html 的程式是同一個 script，函式宣告會先提上來，這裡包得到；07q 裡叫 bdGift 都是照名字叫，叫到的是包過的。
+      ⑤⑧ 的副作用一樣：開箱卡「n／N」的 N 在還沒收杜虎符時少 1（07v、07c cjRelic、07q bdGift 都從同一份資料算）。
    存檔：hfHalf 跟旅程走（自己補進 05b 的 JOURNEY_KEYS／JK，不改 05b-save.js）。
    英文：這一檔的字都用 hfL(中, 英) 直接給兩種。
    include 在 m.html 07v-relicdrop.js 後面（要在 07-legend relicBook／RELICS_P、07g battleMarkId、07u-women 的包裝、07v relicSightDrop 之後）。 */
@@ -35,10 +42,16 @@ function hfState(){if(hfOwned())return{L:true,R:true,m:true};const H=hfGet();ret
 /* 攻下哪一場對應哪一半；別場、別朝回傳 "" */
 const hfSide=(k,cid)=>k!==HF_ERA?"":cid===HF_HALF.L?"L":cid===HF_HALF.R?"R":"";
 
-/* battleMarkId 叫完以後：記半符、兩半都有就合符 */
+/* 補發：照戰役印補上已攻下那幾場的半符；兩半都有就合符（合過的存檔 hfOwned 為真，直接跳過） */
+function hfSync(){if(hfOwned())return null;let A={};try{A=(typeof battleSealsId==="function"?battleSealsId():null)||{}}catch(e){}
+  const E=A[HF_ERA]&&typeof A[HF_ERA]==="object"?A[HF_ERA]:{},H=hfGet();let ch=0;
+  for(const s of["L","R"])if(!H[s]&&E[HF_HALF[s]]){H[s]=+E[HF_HALF[s]].at>0?+E[HF_HALF[s]].at:Date.now();ch=1}
+  if(ch)hfSet(H);if(H.L&&H.R)return hfMerge();return ch?{back:1}:null}
+/* battleMarkId 叫完以後：記半符、兩半都有就合符（另一半先照戰役印補） */
 function hfOnMark(k,cid){const s=hfSide(k,cid);if(!s)return null;if(hfOwned())return null;const H=hfGet();if(H[s])return null;
   H[s]=Date.now();hfSet(H);
-  if(H[hfOther(s)])return hfMerge();
+  const y=hfSync();if(y&&y.merged)return y;
+  if(hfGet()[hfOther(s)])return hfMerge();
   try{toast(hfL(`🐯 得到杜虎符的${s==="L"?"左":"右"}半！再攻下${HF_NM[hfOther(s)][0]}，就能合符。`,`🐯 You got the ${s==="L"?"left":"right"} half of the Du Tiger Tally! Take ${HF_NM[hfOther(s)][1]} for the other half.`))}catch(e){}
   return{half:s}}
 /* 合符：杜虎符加進 relics.qin（只加一次），記合符時間，跳小卡 */
@@ -64,12 +77,17 @@ function hfBookNote(){const S=hfState();if(S.m)return"";const ok=s=>S[s]?"✔":"
 /* 景點掉寶用的資料：秦朝拿掉杜虎符（不動原本那一份） */
 function hfNoHufu(R){if(!R||typeof R!=="object"||!Array.isArray(R[HF_ERA]))return R;return Object.assign({},R,{[HF_ERA]:R[HF_ERA].filter(x=>!x||x.id!==HF_ID)})}
 
+/* 叫原函式的那一刻（先補發），還沒收杜虎符就把 RELICS_P 暫換成拿掉杜虎符的副本；原函式同步叫完 relicsData() 就換回來 */
+function hfNoHufuCall(f0,self,args){let P0=null,sw=false;try{hfSync()}catch(e){}
+  try{if(typeof relicsData==="function"&&!hfOwned()){P0=relicsData();RELICS_P=Promise.resolve(P0).then(hfNoHufu);sw=true}}catch(e){}
+  try{return f0.apply(self,args)}finally{if(sw)try{RELICS_P=P0}catch(e){}}}
+
 /* ---------- 接線：都是包一層、只包一次 ---------- */
-try{if(typeof battleMarkId==="function"&&!battleMarkId.hf){const bm0=battleMarkId;battleMarkId=function(k,cid){const r=bm0.apply(this,arguments);try{hfOnMark(k,cid)}catch(e){}return r};battleMarkId.hf=1}}catch(e){}
-try{if(typeof relicSightDrop==="function"&&!relicSightDrop.hf){const sd0=relicSightDrop;relicSightDrop=function(){let P0=null,sw=false;
-    try{if(typeof relicsData==="function"&&!hfOwned()){P0=relicsData();RELICS_P=Promise.resolve(P0).then(hfNoHufu);sw=true}}catch(e){}
-    try{return sd0.apply(this,arguments)}finally{if(sw)try{RELICS_P=P0}catch(e){}}};relicSightDrop.hf=1}}catch(e){}
-try{if(typeof relicBook==="function"&&!relicBook.hf){const rb0=relicBook;relicBook=async function(){const r=await rb0.apply(this,arguments);
+try{if(typeof battleMarkId==="function"&&!battleMarkId.hf){const bm0=battleMarkId;battleMarkId=function(k,cid){const r=bm0.apply(this,arguments);try{if(!hfOnMark(k,cid))hfSync()}catch(e){}return r};battleMarkId.hf=1}}catch(e){}
+try{if(typeof relicSightDrop==="function"&&!relicSightDrop.hf){const sd0=relicSightDrop;relicSightDrop=function(){return hfNoHufuCall(sd0,this,arguments)};relicSightDrop.hf=1}}catch(e){}
+try{if(typeof cjRelic==="function"&&!cjRelic.hf){const cr0=cjRelic;cjRelic=function(){return hfNoHufuCall(cr0,this,arguments)};cjRelic.hf=1}}catch(e){}
+try{if(typeof bdGift==="function"&&!bdGift.hf){const bg0=bdGift;bdGift=function(){return hfNoHufuCall(bg0,this,arguments)};bdGift.hf=1}}catch(e){}
+try{if(typeof relicBook==="function"&&!relicBook.hf){const rb0=relicBook;relicBook=async function(){try{hfSync()}catch(e){}const r=await rb0.apply(this,arguments);
     try{const t=hfBookNote(),btn=t&&document.querySelector(`#sheet [data-rl="${HF_ERA}|${HF_ID}"]`),g=btn&&btn.parentElement;
       if(btn&&g){btn.setAttribute("aria-label",t);const p=document.createElement("p");p.className="muted hf-note";p.style.cssText="font-size:12.5px;margin:4px 0 0";p.textContent=t;g.after(p)}}catch(e){}
     return r};relicBook.hf=1}}catch(e){}
