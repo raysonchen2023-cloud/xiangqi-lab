@@ -20,6 +20,8 @@
 // 例外（W69 流程盤點第 5 項，開發者 11/23 選「寫進倉庫豁免檔」）：
 //   只有 WAIVABLE 列的四種能豁免，而且要寫在倉庫的 .github/p0-waivers.json（走 PR、iMac Claude 2 逐行審）；
 //   每筆要綁同一個 AAB 的 SHA-256、寫原因（≥4 字）、決定人、決定日期（YYYY-MM-DD）、到期日 expires（YYYY-MM-DD，臺灣日期，到期當天仍有效；W269，開發者 12/1 選「沒填視為無效」）。別處轉述的決定一律不算。
+//   P0-3D 的兩種（partial、rounds）還要寫 android（"12" 或 "16"），只豁免那一個版本；partial 另外要寫 scenarios（例如 ["bhx-back"]），
+//   報告每一輪實際跑過的情境要跟它剛好一樣——少跑、多跑、換別的都擋（W235，2026-12-02）。沒寫 android／scenarios 的豁免視為無效；報告沒寫 android 的也擋。
 //   AAB 不符、版號不符、缺報告、沒通過、沒綁 APK、交兩份——這些不能豁免。
 // 用法：node scripts/p0-gate.js --aab <要送審的.aab> --build <網頁版號 YYYYMMDD-HHMM> [--waivers <檔，預設倉庫 .github/p0-waivers.json>] --reports <報告…>
 // 結束代碼：0＝可以送審；1＝不行（列出原因）；2＝用法錯誤
@@ -34,20 +36,66 @@ const PROBE_RE = /^data\/__xq_p0_canary_[0-9a-f]{12}\.webp$/;   /* 金絲雀③�
 
 const TOOLS = ["P0-IMG", "P0-UPD", "P0-3D", "AAB-DIFF"], ANDROID_3D = ["12", "16"], ROUNDS_3D = 2;
 const WAIVABLE = ["P0-IMG/cdn", "P0-UPD/old-worker", "P0-3D/partial", "P0-3D/rounds"];
+/* W235：這兩種要分 Android 版本；九個情境閘門自己寫死（不讀 check-3d.js 匯出的名單，萬一那邊少了一個，閘門不能跟著放寬；test-p0-waiver-scope-1202 核對兩邊一樣） */
+const ANDROID_BOUND = ["P0-3D/partial", "P0-3D/rounds"];
+const SCENARIOS_3D = ["cpu", "inn", "pvp-red", "pvp-black", "simul", "bhx-front", "bhx-back", "siege-top", "siege-iso"];
 const HEX64 = /^[0-9a-f]{64}$/;
 const verOf = (j) => j.tool === "P0-IMG" ? j.siteVersion : j.tool === "P0-UPD" ? (j.new && j.new.build) : j.build;
 
 /* 一筆豁免要齊全才算數（today＝臺灣今天的 YYYY-MM-DD，自我測試可以注入；命令列一律用現在） */
 const twToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const isDay = (d) => { if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false; const t = new Date(d + "T00:00:00Z"); return !isNaN(t) && t.toISOString().slice(0, 10) === d };
-/* W269：到期日的問題（沒問題回空字串）。沒填、不是真的日期、已過期，都不算數 */
+/* W269：到期日的問題（沒問題回空字串）。沒填、不是真的日期、已過期，都不算數。
+   W289（開發者 12/2 選單選「決定日起 14 天」）：到期日最晚是決定日＋14 天；決定日寫在臺灣今天之後的也不算（不然寫未來的決定日就能繞過上限） */
+const MAX_WAIVER_DAYS = 14;
+const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400e3).toISOString().slice(0, 10);
 function expiryProblem(w, today = twToday()) {
   if (w.expires === undefined || w.expires === null || w.expires === "") return "沒填到期日 expires";
   if (!isDay(w.expires)) return "到期日 expires 不是 YYYY-MM-DD 的日期";
   if (!isDay(today)) return "今天的日期不對，無法判斷到期";
+  if (!isDay(w.decidedAt)) return "決定日 decidedAt 不是 YYYY-MM-DD 的日期，無法核對到期日上限";
+  if (w.decidedAt > today) return `決定日 ${w.decidedAt} 在臺灣今天 ${today} 之後`;
+  const last = addDays(w.decidedAt, MAX_WAIVER_DAYS);
+  if (w.expires > last) return `到期日 ${w.expires} 超過決定日 ${w.decidedAt} 起 ${MAX_WAIVER_DAYS} 天（最晚 ${last}）`;
   return w.expires < today ? `到期日 ${w.expires} 已過（臺灣今天 ${today}）` : "";
 }
-function validWaiver(w, aabSha, today) { return filledWaiver(w, aabSha) && expiryProblem(w, today) === "" }
+function validWaiver(w, aabSha, today) { return filledWaiver(w, aabSha) && expiryProblem(w, today) === "" && scopeProblem(w) === "" }
+/* W235：豁免範圍的問題（沒問題回空字串）。P0-3D 的要寫 android，partial 還要寫 scenarios */
+function scopeProblem(w) {
+  if (!ANDROID_BOUND.includes(w.code)) return "";
+  if (w.android === undefined || w.android === null || w.android === "") return "沒寫 android（P0-3D 的豁免要寫是哪一個 Android 版本）";
+  if (!ANDROID_3D.includes(w.android)) return `android 要是字串 ${ANDROID_3D.join(" 或 ")}`;
+  if (w.code !== "P0-3D/partial") return "";
+  const s = w.scenarios;
+  if (!Array.isArray(s) || !s.length) return "沒寫 scenarios（P0-3D/partial 的豁免要寫准只跑哪些情境）";
+  if (!s.every((x) => SCENARIOS_3D.includes(x))) return "scenarios 有不認得的情境";
+  return new Set(s).size === s.length ? "" : "scenarios 有重複的情境";
+}
+/* W235：P0-3D 報告實際跑過哪些情境（照 results 逐項算，不看 --only 寫什麼）。每一輪都要跑同一組、每一項都要過（已知問題照清單），
+   否則回 { why }；可以就回 { list }（照九情境的順序） */
+function ranScenarios(json) {
+  const R = json && json.results, n = json && json.rounds;
+  if (!Array.isArray(R) || !R.length) return { why: "報告沒有逐項結果（results），不知道實際跑了哪些情境" };
+  if (!Number.isInteger(n) || n < 1 || n > 9) return { why: "報告的 rounds 不是 1～9 的整數" };
+  const by = new Map();
+  for (const r of R) {
+    if (!r || !SCENARIOS_3D.includes(r.name) || !Number.isInteger(r.round) || r.round < 1 || r.round > n) return { why: "報告的逐項結果有不認得的情境或輪數" };
+    if (!(r.pass === true || (r.pass === null && !!r.known))) return { why: `報告的逐項結果裡 ${r.name} 第 ${r.round} 輪沒過` };
+    const s = by.get(r.round) || new Set(); by.set(r.round, s);
+    if (s.has(r.name)) return { why: `報告的逐項結果裡 ${r.name} 第 ${r.round} 輪出現兩次` };
+    s.add(r.name);
+  }
+  const key = (s) => SCENARIOS_3D.filter((x) => s && s.has(x)).join("、"), first = key(by.get(1));
+  for (let i = 1; i <= n; i++) if (!by.has(i) || key(by.get(i)) !== first) return { why: "報告每一輪跑的情境不一樣" };
+  return { list: first.split("、") };
+}
+/* 這筆 partial 豁免寫的情境，跟報告實際跑的要剛好一樣（少跑等於驗得比講好的少，多跑、換別的也不是當初豁免的那一次） */
+function ranProblem(w, ran) {
+  if (w.code !== "P0-3D/partial") return "";
+  if (!ran || !ran.list) return (ran && ran.why) || "不知道報告實際跑了哪些情境";
+  const want = SCENARIOS_3D.filter((x) => Array.isArray(w.scenarios) && w.scenarios.includes(x));
+  return want.join() === ran.list.join() ? "" : `豁免寫只跑 ${want.join("、")}，報告實際跑的是 ${ran.list.join("、")}`;
+}
 function filledWaiver(w, aabSha) {
   return !!w && typeof w === "object" && WAIVABLE.includes(w.code) && HEX64.test(String(w.aabSha256 || "")) && w.aabSha256 === aabSha &&
     String(w.reason || "").trim().length >= 4 && String(w.decidedBy || "").trim().length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(w.decidedAt || ""));
@@ -123,7 +171,7 @@ async function probeCdn(fetchFn = fetch, base = GATE_CDN, rnd = () => require("c
 /* opts.mainSha(路徑)＝origin/main 那一版去掉 CR 的 SHA-256（tool-pin.js 的 normSha）；沒給＝讀不到 main，每份報告都過不了工具鎖定 */
 function gate(aabSha, build, reports, waivers = [], opts = {}) {
   const found = [], notes = [], seen = new Map();
-  const add = (msg, code = null, android = null) => found.push({ msg: argShow(msg), code, android });   /* #102 第九輪：問題訊息裡的檔名、確認碼來自報告或安裝包，印出前跳脫控制字元 */
+  const add = (msg, code = null, android = null, ran = null) => found.push({ msg: argShow(msg), code, android, ran });   /* #102 第九輪：問題訊息裡的檔名、確認碼來自報告或安裝包，印出前跳脫控制字元 */
   const mainSha = typeof opts.mainSha === "function" ? opts.mainSha : () => null;
   const apk3d = new Map();   /* "f12"／"c12" → apkSha256 */
   for (const { file, json } of reports) {
@@ -133,6 +181,7 @@ function gate(aabSha, build, reports, waivers = [], opts = {}) {
     const av = t === "P0-3D" ? String(json.android || "").split(".")[0] : "";
     const canary3d = t === "P0-3D" && json.selfTest === true;
     const key = t === "P0-3D" ? `P0-3D${canary3d ? " 金絲雀" : ""}（Android ${av || "?"}）` : t;
+    if (t === "P0-3D" && !av) add(`${key}：報告沒有寫 Android 版本（android），不知道是在哪一版上跑的：不能送審，也不能豁免`);   /* W235 */
     /* 工具鎖定（2026-11-23）：報告要記跑它的工具雜湊，而且要等於 origin/main 那一版；不能豁免 */
     for (const p of TP.checkPins(t, json.toolPins, mainSha)) add(`${key}：${p}`);
     /* W91（11/24，開發者「要不要把 aab-diff 列進 P0-IMG」）：新舊 AAB 產物比對（aab-diff.js --strict --json）一份；不能豁免。
@@ -237,7 +286,12 @@ function gate(aabSha, build, reports, waivers = [], opts = {}) {
     if (t === "P0-UPD" && !(json.canary && json.canary.dialog === true)) add("P0-UPD：金絲雀（假的「有新版本」視窗）沒被抓到：這支更新檢查可能失靈，結果不可信");
     if (t === "P0-UPD" && json.oldWorker !== true) add("P0-UPD：用 --no-old-worker 跑的不算（封測 P0 規則：舊 Worker 要實際接管過；流程盤點第 5 項）", "P0-UPD/old-worker");
     if (t === "P0-3D") {
-      if (json.full !== true) add(`${key}：不是完整跑（full＝${json.full}；--only、--self-test 的不算）`, "P0-3D/partial", av);
+      if (json.full !== true) add(`${key}：不是完整跑（full＝${json.full}；--only、--self-test 的不算）`, "P0-3D/partial", av, ranScenarios(json));
+      else {
+        /* W289（#375 複審建議）：寫 full 的報告，逐項結果也要每一輪都跑滿九個情境；對不上就是報告本身有問題，不能豁免 */
+        const rs = ranScenarios(json);
+        if (!rs.list || rs.list.join() !== SCENARIOS_3D.join()) add(`${key}：報告寫完整跑，逐項結果卻不是每一輪九個情境都跑過（${rs.why || "實際只跑 " + rs.list.join("、")}）`);
+      }
       if (!(json.knownFile && json.knownFile.fromRepo === true)) add(`${key}：已知問題清單不是倉庫的 .github/p0-known.json（knownFile.fromRepo≠true）`);
       if (!(Number(json.rounds) >= ROUNDS_3D && json.roundsPassed === json.rounds))
         add(`${key}：要同一次執行連續 ${ROUNDS_3D} 輪全過（rounds＝${json.rounds}、roundsPassed＝${json.roundsPassed}；失敗後重跑到過的不算）`, "P0-3D/rounds", av);
@@ -252,12 +306,17 @@ function gate(aabSha, build, reports, waivers = [], opts = {}) {
   for (const v of ANDROID_3D) { const f = apk3d.get("f" + v), c = apk3d.get("c" + v); if (f && c && f !== c) add(`P0-3D 金絲雀（Android ${v}）：測的 APK（${c.slice(0, 12)}）跟正式報告（${f.slice(0, 12)}）不是同一個`) }
   for (const v of ANDROID_3D) if (!seen.has(`P0-3D 金絲雀（Android ${v}）`)) add(`缺 Android ${v} 的 P0-3D 金絲雀（check-3d.js --self-test，同一個 AAB）：沒證明 3D 檢查抓得到 W02`);
   const ok3 = (waivers || []).filter((w) => validWaiver(w, aabSha, opts.today));
-  /* W269：只差到期日的豁免（同一包），在擋住的那一條後面列出原因 */
+  /* W269：只差到期日的豁免（同一包），在擋住的那一條後面列出原因；W235：沒寫 android、沒寫 scenarios、跑的情境對不上的也列 */
   const lapsed = (waivers || []).filter((w) => filledWaiver(w, aabSha) && !validWaiver(w, aabSha, opts.today));
   const problems = [], waived = [];
   for (const f of found) {
-    const hit = (x) => x.code === f.code && (!f.android || !x.android || String(x.android) === f.android), w = f.code && ok3.find(hit), late = f.code && lapsed.find(hit);
-    if (w) waived.push(`${f.msg}——已豁免：${w.reason}（${w.decidedBy}，${w.decidedAt}）`); else problems.push(f.msg + (late ? `；有豁免但不算數：${expiryProblem(late, opts.today)}` : ""));
+    /* W235：要分 Android 版本的，豁免和報告都要寫、而且一樣；沒寫 android 的豁免只用來說明為什麼不算數 */
+    const sameAndroid = (x) => !ANDROID_BOUND.includes(f.code) || (!!f.android && x.android === f.android);
+    const noAndroid = (x) => ANDROID_BOUND.includes(f.code) && !ANDROID_3D.includes(x.android);
+    const hit = (x) => x.code === f.code && sameAndroid(x), w = f.code && ok3.find((x) => hit(x) && ranProblem(x, f.ran) === "");
+    const whys = (x) => [expiryProblem(x, opts.today), scopeProblem(x)].filter(Boolean).join("、") || ranProblem(x, f.ran);
+    const late = f.code && [...lapsed, ...ok3].filter((x) => x.code === f.code && (sameAndroid(x) || noAndroid(x))).map(whys).join("；");
+    if (w) waived.push(`${f.msg}——已豁免：${w.reason}（${w.decidedBy}，${w.decidedAt}；到期 ${w.expires}）`); else problems.push(f.msg + (late ? `；有豁免但不算數：${argShow(late)}` : ""));
   }
   return { ok: problems.length === 0, problems, waived, notes };
 }
@@ -379,5 +438,5 @@ async function main() {
   for (const p of r.problems) console.log("✘ " + p);
   console.log("✘ 不能送審"); process.exit(1);
 }
-module.exports = { probeCdn, GATE_CDN, gate, aabDiffInfo, recomputeDiff, recomputeFromFiles, prepareDiff, deepFreeze, aabDiffReceipt, validWaiver, expiryProblem, onlyCdnDown, TOOLS, ANDROID_3D, ROUNDS_3D, WAIVABLE };
+module.exports = { probeCdn, GATE_CDN, MAX_WAIVER_DAYS, gate, aabDiffInfo, recomputeDiff, recomputeFromFiles, prepareDiff, deepFreeze, aabDiffReceipt, validWaiver, expiryProblem, scopeProblem, ranScenarios, ranProblem, SCENARIOS_3D, ANDROID_BOUND, onlyCdnDown, TOOLS, ANDROID_3D, ROUNDS_3D, WAIVABLE };
 if (require.main === module) main().catch((e) => { console.error("✘ " + (e && e.message)); process.exit(2) });

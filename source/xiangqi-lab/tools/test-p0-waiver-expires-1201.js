@@ -14,13 +14,14 @@ const W = (o = {}) => { const w = { code: "P0-IMG/cdn", aabSha256: A, reason: "C
 
 function chkValid(M) {
   const v = (o, today) => M.validWaiver(W(o), A, today);
-  return v({}, T) === true && v({}, "2026-12-04") === true && v({}, "2026-12-06") === false && v({ expires: "2027-01-01" }, T) === true && v({ expires: "2025-12-31" }, T) === false &&
+  return v({}, T) === true && v({}, "2026-12-04") === true && v({}, "2026-12-06") === false && v({ expires: "2026-12-15" }, T) === true && v({ expires: "2025-12-31" }, T) === false &&
     [null, "", undefined, 20261205, "2026/12/05", "2026-12-5", "2026-02-30", "2026-13-01", "2026-12-05 ", "9999", "永久", true].every((e) => v({ expires: e }, T) === false) &&
+    v({ decidedAt: "2026-11-30", expires: "2026-11-31" }, "2026-11-30") === false &&   /* W289：不存在的日期落在 14 天上限內，也要擋 */
     M.validWaiver(W(), B, T) === false && v({ reason: "可" }, T) === false;
 }
 /* 閘門：一份只跑 1 輪的 P0-3D 報告會引出可豁免的 P0-3D/rounds；看豁免有沒有放行、擋住的那一條有沒有寫原因 */
 const REP = [{ file: "3d.json", json: { tool: "P0-3D", android: "12", aabSha256: A, build: "20261201-1200", rounds: 1, roundsPassed: 1, pass: true } }];
-const gate = (M, ws) => { const r = M.gate(A, "20261201-1200", REP, ws.map((o) => W({ code: "P0-3D/rounds", ...o })), { today: T }); return { ok: r.waived.filter((p) => /連續 2 輪/.test(p)).length, stop: r.problems.filter((p) => /連續 2 輪/.test(p)), all: r.problems.join("\n"), keys: Object.keys(r).join() } };
+const gate = (M, ws) => { const r = M.gate(A, "20261201-1200", REP, ws.map((o) => W({ code: "P0-3D/rounds", android: "12", ...o })), { today: T }); return { ok: r.waived.filter((p) => /連續 2 輪/.test(p)).length, stop: r.problems.filter((p) => /連續 2 輪/.test(p)), all: r.problems.join("\n"), keys: Object.keys(r).join() } };
 function chkGate(M) {
   const a = gate(M, [{}]), b = gate(M, [{ expires: "2026-12-04" }]), c = gate(M, [{ expires: null }]), d = gate(M, []), e = gate(M, [{ expires: "2026-12-04" }, {}]);
   const other = gate(M, [{ expires: "2026-12-04", aabSha256: B }]), andr = gate(M, [{ expires: "2026-12-04", android: "16" }]);

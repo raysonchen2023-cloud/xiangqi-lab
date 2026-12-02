@@ -984,7 +984,8 @@ function tmxPawn(l){return pawnAbout(l)}   /* 兵數換算統一用 00-util.js p
 /* 評比循環第 1 輪（AI 模擬玩家第二輪問題 3）：評等字只講「這一步比最好的走法少多少」，不再說「局面明顯變差」「很可能因此輸棋」（那是整盤誰好，會跟局面句打架）。
    沒有 loss 時寫固定區間（跟 core.js gradeLoss、05-settings qNow 的 30／60／150／400 分界一致）；有 ev、by 就接一句 evLink「不過走完整盤還是紅方稍好…」 */
 const TMX_RNG={穩著:"0.3～0.6 個兵",緩著:"0.6～1.5 個兵",失著:"1.5～4 個兵",敗著:"4 個兵以上"};
-const TMX_PW="「幾個兵」是 Pikafish 把局面好壞換算成兵的價值，不是盤上棋子的數目。";
+const TMX_PW="「幾個兵」是 Pikafish 把局面好壞換算成兵的價值，不是盤上棋子的數目。",
+  TMX_PW_EN='"Pawns" is how Pikafish converts how good a position is into pawn value, not the number of pieces on the board.';
 function tmxPlain(q,loss,ev,by){const l=+loss,L=loss!=null&&loss!==""&&isFinite(l)&&l>=30&&l<2000&&!(q==="失著"&&l<=150)&&!(q==="敗著"&&l<=400)?tmxPawn(l):"";   /* 跟殺棋有關的評等（05-settings mxGrade）loss 不照兵算，就不寫幾個兵 */
   const R=TMX_RNG[q],x={妙著:"好棋！只有這步最好，其他走法都差很多",正著:"最好的走法（或跟最好的幾乎一樣）",穩著:"不錯，只比最好的走法差一點點",
     緩著:`不算錯，但有更好的走法：這步比最好的走法少了${L||" "+R}的價值`,失著:`走錯了：這步比最好的走法少了${L||" "+R}的價值`,
@@ -1032,6 +1033,13 @@ function tmxFirst(box){if(typeof bhtlHush==="function"&&bhtlHush())return;   /* 
   if(!best)return;const g=best.dataset.tq;
   const pw=best.dataset.tl!=null&&["緩著","失著","敗著"].includes(g)&&!store.get("tmxPw",false);   /* 第一次講到「幾個兵」補一句：不是棋子數（AI 模擬玩家第二輪：小凱把兵的價值當成棋子數） */
   if(tmxBub(best,`${esc(tmxPlain(g,best.dataset.tl,best.dataset.te,best.dataset.tb))}${best.dataset.tr?"<br>⚠ "+esc(best.dataset.tr):""}<small>${pw?esc(TMX_PW)+"<br>":""}著法條上的評等字，點一下可以再看說明</small>`,7000,TMX_AV)){seen.push(g);store.set("tmxSeen",seen);if(pw)store.set("tmxPw",true);TMX_T=Date.now()}}
+/* W122（12/2）：手機直向（平板直向也是）著法條夾在狀態列和工具列中間，上下的空隙都比泡泡矮，tmxFirst 一律不跳（W121-5），教學等於從沒出現過。
+   開發者 11/25 選「第一次點評等時出現」：還沒看過任何評等教學的人，第一次點評等字就出完整說明（多「點一下可以再看說明」），之後照舊只講白話；
+   「幾個兵」不是棋子數那句沿用 tmxPw，第一次講到才補一次。點過的字記進 tmxSeen，畫面放得下時不再自己跳一次 */
+function tmxTap(q){const g=q.dataset.tq,en=tmxEn(),seen=store.get("tmxSeen",[])||[],full=!seen.length,pw=q.dataset.tl!=null&&["緩著","失著","敗著"].includes(g)&&!store.get("tmxPw",false),D=q.dataset,
+    b=esc((en?tmxPlainEn:tmxPlain)(g,D.tl,D.te,D.tb))+(D.tr?"<br>⚠ "+esc(en?tmxT(D.tr):D.tr):""),
+    x=[pw?esc(en?TMX_PW_EN:TMX_PW):"",full?(en?"Tap a rating word on the move bar to see its explanation":"著法條上的評等字，點一下可以再看說明"):""].filter(Boolean).join("<br>");
+  if(!tmxBub(q,b+(x?"<small>"+x+"</small>":""),x?8000:6000))return;if(!seen.includes(g)){seen.push(g);store.set("tmxSeen",seen)}if(pw)store.set("tmxPw",true)}
 /* ChatGPT 評審 11/11（失著的具體後果）：失著、敗著才講「這手讓對方下一手可以吃你的車（車8進3）」；只看分析線存的 rr（05-settings mflRisk），沒有就不說。
    著法條沒有盤面，這裡不重驗（rr 本來就是 core.js classifyRaw 用規則算的）；檢討頁說明另外帶盤面重驗 */
 function tmxRisk(q,m){try{return(q==="失著"||q==="敗著")&&m&&m.rr&&typeof mflRisk==="function"?mflRisk(null,m.by,m,m):""}catch(e){return""}}
@@ -1040,7 +1048,7 @@ function tmxMove(c,m,i){vibrate(5);let s="";try{MVT_RE.lastIndex=0;if(m.cn&&MVT_
   tmxBub(c,`<b>第 ${i+1} 步　${esc(m.cn||"")}</b>${s?"<br>"+esc(s):""}${g?"<br>"+esc(g):""}${tr?"<br>⚠ "+esc(tr):""}`,7000)}
 if(typeof renderStrip==="function"){const f0=renderStrip;renderStrip=function(box,moves,curIdx,onPick){const r=f0.apply(this,arguments);try{tmxStrip(box,moves,onPick)}catch(e){}return r}}
 document.addEventListener("click",e=>{const t=e.target;if(!t||!t.closest)return;
-  const q=t.closest(".chip .q[data-tq]");if(q){e.preventDefault();e.stopPropagation();vibrate(5);TMX_T=Date.now();tmxBub(q,tmxEn()?esc(tmxPlainEn(q.dataset.tq,q.dataset.tl,q.dataset.te,q.dataset.tb))+(q.dataset.tr?"<br>⚠ "+esc(tmxT(q.dataset.tr)):""):esc(tmxPlain(q.dataset.tq,q.dataset.tl,q.dataset.te,q.dataset.tb))+(q.dataset.tr?"<br>⚠ "+esc(q.dataset.tr):""),6000);return}
+  const q=t.closest(".chip .q[data-tq]");if(q){e.preventDefault();e.stopPropagation();vibrate(5);TMX_T=Date.now();tmxTap(q);return}
   const r=t.closest(".rp-q > span");if(r){const g=TMX_QS.find(k=>r.textContent.includes(k));if(g){vibrate(5);tmxBub(r,esc(tmxEn()?tmxPlainEn(g):tmxPlain(g)),6000)}}},true);
 /* ③ 記譜提示：畫面上（不在泡泡、吐司裡）第一次出現看得到的 .mvt，等 1.5 秒（過場、蓋章動畫先收）再指著它講一次 */
 const tmxVis=el=>{if(!el||!el.offsetParent||el.closest(".tmx-bub"))return false;const r=el.getBoundingClientRect();if(!(r.width>0&&r.top>=50&&r.bottom<=innerHeight-60&&r.left>=0&&r.right<=innerWidth))return false;return !tmxClipped(el,r)};

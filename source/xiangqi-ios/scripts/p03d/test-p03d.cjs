@@ -114,3 +114,72 @@ test("P03D 測試專案：只有一支 XCUITest、用 bundle id 點 App（不動
   assert.match(T, /XCUIApplication\(bundleIdentifier: bundle\)/);
   assert.match(T, /p\.tap\(\)/);
 });
+
+/* W291（12/2 EMQX 保留訊息滿了，測試房 1745 則，大多是每次全新安裝留下的 h/、u/）：測試不在測試房多留保留訊息 */
+test("W291 rounds.js：每台模擬器固定一個測試玩家編號（20 個英數字、明顯是測試、不同台不同、不放 UDID 原文）", () => {
+  const { meId } = require(path.join(D, "rounds.js"));
+  const U1 = "01234567-89AB-CDEF-0123-456789ABCDEF", U2 = "FEDCBA98-7654-3210-FEDC-BA9876543210";
+  const a = meId(U1);
+  assert.match(a, /^p03dtest[0-9a-f]{12}$/);
+  assert.match(a, /^[A-Za-z0-9]{20}$/, "跟 App 的 meInfo 產生的編號同格式（英數字、最多 20 個）");
+  assert.equal(meId(U1), a, "同一台每次都一樣（伺服器上只覆蓋同一則）");
+  assert.equal(meId(U1.toLowerCase()), a, "大小寫不影響");
+  assert.notEqual(meId(U2), a, "不同台不同，兩台同時跑不會互相蓋");
+  assert.ok(!a.includes("0123456789ab"), "不把 UDID 原文放上公開頻道");
+  for (const v of [undefined, "", "x", "01234567-89AB-CDEF-0123-456789ABCDE", "01234567-89AB-CDEF-0123-456789ABCDEFG", "\"; rm"]) assert.equal(meId(v), null, "格式不對回 null：" + v);
+  const cli = (...a) => require("child_process").spawnSync(process.execPath, [path.join(D, "rounds.js"), "meid", ...a], { encoding: "utf8" });
+  assert.equal(cli(U1).stdout, a, "命令列跟函式一樣");
+  assert.equal(cli().stdout, "", "沒給 UDID 什麼都不印（呼叫端擋）");
+  assert.equal(cli("x").stdout, "");
+});
+
+test("W291 fresh-app.sh：裝包後第一次開啟前，預寫 xq_netRoot 和固定的 xq_me（實跑預寫的那段 Python）", () => {
+  const S = rd("fresh-app.sh");
+  assert.match(S, /\nME=\$\(node \$\{0:A:h\}\/rounds\.js meid "\$U"\)\n\[ -n "\$ME" \] \|\| \{ [^\n]*exit 1; \}\n/, "算不出編號就停");
+  assert.ok(S.indexOf("\nME=") < S.indexOf("simctl erase"), "先算編號再抹掉模擬器");
+  assert.match(S, /python3 -I - "\$W" http 127\.0\.0\.1 \$PORT "\$ME" <<'PY'/);
+  const py = S.slice(S.indexOf("<<'PY'\n") + 7, S.indexOf("\nPY\n"));
+  const os = require("os"), cp = require("child_process"), W = fs.mkdtempSync(path.join(os.tmpdir(), "p03d-fresh-"));
+  const ME = require(path.join(D, "rounds.js")).meId("01234567-89AB-CDEF-0123-456789ABCDEF");
+  const r = cp.spawnSync("python3", ["-I", "-", W, "http", "127.0.0.1", "47821", ME], { input: py, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const rd2 = cp.spawnSync("python3", ["-I", "-c", "import sys,sqlite3,glob,json\nf=glob.glob(sys.argv[1]+'/Default/*/*/LocalStorage/localstorage.sqlite3')\nprint(json.dumps({k:v.decode('utf-16-le') for k,v in sqlite3.connect(f[0]).execute('select key,value from ItemTable')}) if len(f)==1 else 'n='+str(len(f)))", W], { encoding: "utf8" });
+  assert.equal(rd2.status, 0, rd2.stderr);
+  const kv = JSON.parse(rd2.stdout);
+  assert.equal(JSON.parse(kv.xq_netRoot), "xq_test", "測試房照舊");
+  assert.deepEqual(JSON.parse(kv.xq_me), { id: ME, name: "" }, "xq_me 是固定的測試編號、名字留空（跟全新安裝一樣）");
+  const bad = cp.spawnSync("python3", ["-I", "-", fs.mkdtempSync(path.join(os.tmpdir(), "p03d-fresh-")), "http", "127.0.0.1", "47821", "abc"], { input: py, encoding: "utf8" });
+  assert.notEqual(bad.status, 0, "編號不是 p03dtest 開頭的格式就不寫");
+});
+
+test("W291 p0-3d.sh、p03d.js：核對 App 用的是預寫的編號、收尾清保留訊息、抹掉前先關 App", () => {
+  const S = rd("p0-3d.sh"), J = rd("p03d.js");
+  assert.match(S, /\nME=\$\(node \$HERE\/rounds\.js meid \$U\); \[ -n "\$ME" \] \|\| die "/, "算不出編號＝測試不成立（走 die，有嘗試紀錄）");
+  assert.ok(S.indexOf("\ndie(){") < S.indexOf("\nME="), "die() 先定好");
+  assert.match(S, / P03D_EXPECT_ME=\$ME node p03d\.js /, "把預期編號傳給 p03d.js");
+  assert.match(S, /\nxcrun simctl terminate \$U com\.raysonchen\.xiangqiqianqiu\.dev >\/dev\/null 2>&1; sleep 3\nxcrun simctl shutdown \$U >\/dev\/null 2>&1; xcrun simctl erase \$U\n/, "跑完先關 App 再關機、抹掉");
+  assert.match(J, /if \(process\.env\.P03D_EXPECT_ME && info\.me !== process\.env\.P03D_EXPECT_ME\) \{[^\n]*logAttempt\(unfit\([^\n]*process\.exit\(2\); \}/, "App 的編號不是預寫的＝測試不成立、結束代碼 2");
+  assert.ok(J.indexOf("P03D_EXPECT_ME && info.me") < J.indexOf("startServer(); await waitServer();"), "核對在開始點之前");
+  assert.match(J, /localStorage\.getItem\("xq_me"\)/, "編號直接讀存檔（不呼叫 meInfo，免得沒有時順手產生一個）");
+  assert.match(J, /XQNet\.forget\(\)/);
+  assert.match(J, /const NF = await netForget\(\);\n  await stopServer\(\);/, "正常收尾：關觸控伺服前清");
+  assert.match(J, /logAttempt\(unfit\(e\.message\)\); await netForget\(\); await stopServer\(\); process\.exit\(2\);/, "例外結束也清");
+  assert.match(J, /results: R, netForget: NF \};/, "清理結果寫進 result.json");
+  assert.match(J, /results: R, netForget: NF \}, null, 1\)\);/, "反測的 result.json 也寫");
+  assert.doesNotMatch(J, /const pass = [^\n]*(NF|netForget)/, "清理不影響過不過（不能拿來放寬）");
+  /* 實跑 netForget（換掉 wir.js 的 evaluate）：連上才呼叫 forget；連線中等它連上；沒連線、出錯都不丟例外 */
+  const body = J.slice(J.indexOf("async function netForget()"), J.indexOf("\n}\n", J.indexOf("async function netForget()")) + 2);
+  const run = async (seq) => {
+    const calls = [], logs = [];
+    const js = async (expr) => { calls.push(expr); if (/XQNet\.forget/.test(expr)) return true; const v = seq.shift(); if (v instanceof Error) throw v; return v; };
+    const fn = new Function("js", "sleep", "log", body + "\nreturn netForget;")(js, async () => { }, (s) => logs.push(s));
+    return { r: await fn(), forgot: calls.some((c) => /XQNet\.forget/.test(c)), logs };
+  };
+  return (async () => {
+    let x = await run(["up"]); assert.deepEqual(x.r, { ok: true, status: "up" }); assert.ok(x.forgot);
+    x = await run(["connecting", "connecting", "up"]); assert.equal(x.r.ok, true, "連線中等到連上再清"); assert.ok(x.forgot);
+    x = await run(["off"]); assert.equal(x.r.ok, false); assert.equal(x.forgot, false, "沒連線不呼叫 forget");
+    x = await run(Array(12).fill("connecting")); assert.equal(x.r.ok, false); assert.equal(x.forgot, false, "10 秒還沒連上就不等了");
+    x = await run([new Error("Web Inspector 斷了")]); assert.equal(x.r.ok, false); assert.match(x.r.err, /斷了/, "出錯不丟例外");
+  })();
+});
