@@ -77,7 +77,7 @@ const YL_LETTERS={
 const ylNum=x=>{const n=Number(x);return Number.isFinite(n)&&n>0?n:0};
 /* 舊存檔沒有這個鍵、或內容壞掉：當作一封都還沒收到 */
 function ylAll(){let o=null;try{o=store.get("ylLetter",null)}catch(e){}const R={};if(!o||typeof o!=="object"||Array.isArray(o))return R;
-  for(const k of YL_ORDER){const x=o[k];if(x&&typeof x==="object"&&ylNum(x.g))R[k]={g:ylNum(x.g),s:ylNum(x.s)}}return R}
+  for(const k of YL_ORDER){const x=o[k];if(x&&typeof x==="object"&&ylNum(x.g))R[k]={g:ylNum(x.g),s:ylNum(x.s),r:ylNum(x.r)}}return R}
 const ylSave=A=>{try{store.set("ylLetter",A)}catch(e){}};
 const ylGot=k=>!!ylAll()[k];
 const ylDone=k=>{const x=ylAll()[k];return!!(x&&x.s)};
@@ -85,6 +85,8 @@ const ylGotN=()=>Object.keys(ylAll()).length;
 /* 到 k 那一朝的驛站：那一朝有信、還沒收過才收；回傳 true＝這次新收到 */
 function ylArrive(k){if(!YL_LETTERS[k])return false;const A=ylAll();if(A[k])return false;A[k]={g:Date.now(),s:0};ylSave(A);return true}
 /* 不看答案解開（07c finish 在看答案時不呼叫 mark）：記解開時間；已經解開過就不改 */
+/* 讀過下半封：在下半封小窗按「收好」或「信匣」才算（12/2 #401 預驗：驛站掉寶 innDrop 會把自動打開的信換掉，不能一打開就算讀完） */
+function ylRead(k){const A=ylAll();if(!A[k]||!A[k].s||A[k].r)return;A[k].r=Date.now();ylSave(A)}
 function ylMark(k){const A=ylAll();if(!A[k])return{first:false};const first=!A[k].s;if(first){A[k].s=Date.now();ylSave(A)}return{first}}
 
 /* ---------- 信的內容 ---------- */
@@ -101,12 +103,12 @@ function ylLetterHTML(k){const L=YL_LETTERS[k];if(!L||!ylGot(k))return"";const o
 function ylOpen(k,after){const L=YL_LETTERS[k];if(!L||!ylGot(k)||typeof sheet!=="function")return;
   sheet(ylL(`📮 ${L.from}寄自${ylEra(k)}的信`,`📮 A letter from ${ylEra(k)}`),b=>{b.innerHTML=ylLetterHTML(k)+`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" id="ylBox" style="flex:1">${ylEsc(ylL(`📜 信匣（已收 ${ylGotN()}／${YL_ORDER.length}）`,`📜 Letter box (${ylGotN()}/${YL_ORDER.length})`))}</button><button class="btn" id="ylOk" style="flex:1">${ylEsc(ylL("收好","Keep it"))}</button></div>`;
     const g=b.querySelector("#ylGo");if(g)g.onclick=()=>{if(typeof vibrate==="function")vibrate(5);if(typeof closeSheet==="function")closeSheet();location.hash="#/canju/yl/"+k};
-    b.querySelector("#ylBox").onclick=()=>{if(typeof closeSheet==="function")closeSheet();setTimeout(ylBox,260)};
-    b.querySelector("#ylOk").onclick=()=>{if(typeof closeSheet==="function")closeSheet();if(after)setTimeout(after,260)}})}
+    b.querySelector("#ylBox").onclick=()=>{if(ylDone(k)){ylRead(k);if(ylPend===k)ylPend=""}if(typeof closeSheet==="function")closeSheet();setTimeout(ylBox,260)};
+    b.querySelector("#ylOk").onclick=()=>{if(ylDone(k)){ylRead(k);if(ylPend===k)ylPend=""}if(typeof closeSheet==="function")closeSheet();if(after)setTimeout(after,260)}})}
 /* 信匣：收到的信、哪封還沒讀完；還沒收到的只寫要去哪一朝的驛站 */
 function ylRowsHTML(only){const A=ylAll();return YL_ORDER.filter(k=>!only||k===only).map(k=>{const L=YL_LETTERS[k],x=A[k];
   if(!x)return only?"":`<div class="item" style="opacity:.5"><span class="lb">？</span><span class="tx"><b>${ylEsc(ylL(`寄自${ylEra(k)}的信`,`A letter from ${ylEra(k)}`))}</b><span>${ylEsc(ylL(`到${ylEra(k)}的驛站才收得到`,`Arrives at the inn of ${ylEra(k)}`))}</span></span></div>`;
-  return`<button class="item" data-ylo="${k}"><span class="lb" style="font-size:22px">${x.s?"📜":"💌"}</span><span class="tx"><b>${ylEsc(ylL(`${L.from}的信・寄自${ylEra(k)}`,`${L.fromEn}, from ${ylEra(k)}`))}</b><span>${ylEsc(x.s?ylL("讀完了","Read"):ylL("下半封還沒讀：要解附的殘局","Second half unread: solve the puzzle"))}</span></span><span class="muted">›</span></button>`}).join("")}
+  return`<button class="item" data-ylo="${k}"><span class="lb" style="font-size:22px">${x.s?"📜":"💌"}</span><span class="tx"><b>${ylEsc(ylL(`${L.from}的信・寄自${ylEra(k)}`,`${L.fromEn}, from ${ylEra(k)}`))}</b><span>${ylEsc(x.s&&x.r?ylL("讀完了","Read"):x.s?ylL("下半封解開了：點這裡讀","Second half unlocked: tap to read"):ylL("下半封還沒讀：要解附的殘局","Second half unread: solve the puzzle"))}</span></span><span class="muted">›</span></button>`}).join("")}
 function ylBind(box,after){box.querySelectorAll("[data-ylo]").forEach(y=>y.onclick=()=>{if(typeof vibrate==="function")vibrate(5);const k=y.dataset.ylo;if(typeof closeSheet==="function")closeSheet();setTimeout(()=>ylOpen(k,after),260)});
   box.querySelectorAll("[data-ylbox]").forEach(y=>y.onclick=()=>{if(typeof vibrate==="function")vibrate(5);if(typeof closeSheet==="function")closeSheet();setTimeout(ylBox,260)})}
 function ylBox(){if(typeof sheet!=="function")return;const n=ylGotN(),N=YL_ORDER.length;
@@ -121,7 +123,7 @@ function ylInn(v,k){const got=ylArrive(k);
   if(got&&typeof toast==="function")toast(ylL(`📮 收到一封寄自${ylEra(k)}的信，附了一題殘局（點「📮 這一朝的信」打開）`,`📮 A letter from ${ylEra(k)} arrived, with a puzzle attached (tap "📮 Letters")`));
   try{const pad=v&&v.querySelector&&v.querySelector(".pad");if(pad&&!pad.querySelector(".yl-inn")){const d=document.createElement("div");d.className="yl-inn";d.innerHTML=ylSecHTML(k);const gb=pad.querySelector("#gardenBox");if(gb)gb.before(d);else pad.append(d);ylBind(d)}
     const sp=YL_LETTERS[k]&&ylGot(k)&&!ylDone(k)&&v&&v.querySelector&&v.querySelector("#yzMail small");if(sp&&!sp.dataset.yl){sp.dataset.yl="1";sp.textContent+=ylL("・♟ 附殘局的信","・♟ puzzle letter")}}catch(e){}
-  if(ylPend){const p=ylPend;ylPend="";if(ylGot(p))setTimeout(()=>ylOpen(p),500)}
+  if(ylPend){const p=ylPend;if(ylGot(p))setTimeout(()=>ylOpen(p),500);else ylPend=""}   /* 讀過才清 ylPend：被掉寶換掉，下次進驛站還會再開 */
   return got}
 /* 信箱小窗（yzMail 是同步畫的）：最上面補一段 */
 function ylMailInject(k){const b=typeof document!=="undefined"&&document.querySelector("#sheet .sh-b");if(!b||b.querySelector(".yl-mail"))return;

@@ -161,6 +161,18 @@ test("〔混合〕解題：沒收到不能解；看答案不寫解開時間、�
   chkSolve();
 });
 
+test("讀過才算讀完（#401 預驗：驛站掉寶會把自動打開的信換掉）：解開後信匣寫「點這裡讀」；回驛站自動開信、沒讀過不清待開，下次進驛站再開；按收好才記讀過、改寫「讀完了」", () => {
+  const { c, mem, calls } = load({ store: { ylLetter: { han: { g: 1000, s: 0 } } } });
+  const XM = c.cjXMode("yl/han"); finishSim(XM, false); XM.next();
+  assert.equal(c.ylPend, "han");
+  const rows0 = strip(c.ylRowsHTML("han")); assert.ok(!rows0.includes("讀完了"), "解開還沒讀就寫讀完了"); assert.match(rows0, /點這裡讀/);
+  visit(c, "han"); assert.equal(c.ylPend, "han", "第一次進驛站就清掉待開（被掉寶換掉就再也不會自己出來）");
+  visit(c, "han"); assert.ok(calls.timer.filter((ms) => ms === 500).length >= 2, "下次進驛站要再自動開");
+  c.ylRead("han"); assert.ok(mem.ylLetter.han.r > 0, "讀過沒記"); assert.match(strip(c.ylRowsHTML("han")), /讀完了/);
+  const r = mem.ylLetter.han.r; c.ylRead("han"); assert.equal(mem.ylLetter.han.r, r, "讀過時間被改");
+  /* 原始碼：收好、信匣兩顆鈕在解開後才記讀過、清待開 */
+  assert.equal((SRC.match(/if\(ylDone\(k\)\)\{ylRead\(k\);if\(ylPend===k\)ylPend=""\}/g) || []).length, 2, "收好、信匣鈕沒接 ylRead");
+});
 test("舊存檔（沒有 ylLetter、或內容壞掉）不壞：當作一封都沒收到，照樣收得到信", () => chkOldSave());
 
 test("接線：yzInn、yzMail、cjXMode 包一層會叫原本的；別的殘局前綴照舊交給原本的 cjXMode；存檔鍵 m_ylLetter、m_cjRunYl 補進 JOURNEY_KEYS／JK 各一次；m.html 排在 07m、07e、07q、07sfz 後面", () => {
