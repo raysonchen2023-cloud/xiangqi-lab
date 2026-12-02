@@ -317,6 +317,7 @@ const CLASSIFIED = new Set([
   "test-w122-grade-tap-1202.js",   /* 12/2 W122 評等教學在手機直向不出現：第一次點評等字出完整說明一次（tmxTap），之後照舊；vm 跑真的 tmxBub、tmxFirst、點擊監聽，三種直向版面算位置、改壞驗證 */
   "test-w115-ld-landscape-1202.js",   /* 12/2 W115 載入畫面滿版：iPad 橫向載入卡改用 data/loading/<名>_l1610.webp、載不到先等 CDN 再退回直式圖；vm 跑真 ldShow＋00-util CDN 補抓、改壞驗證 */
   "test-w126-ipcompat.js",   /* 11/26 W126 iPhone 版在 iPadOS 26 相容視窗裡頂欄讓出視窗鈕（00-util xqIpCompatOf、m.css #topbar 左內距）〔行為 2：vm 跑判斷與 resize 重算；原始碼 1：CSS 規則〕 */
+  "test-w127-hguard-no-1202.js",   /* 12/2 W127 仕角炮、過宮炮第 4 課「跳馬護中兵」走了別的棋：七路的馬腿被自己六路的炮塞住時，回饋改說只有三路的馬護得到、哪顆子塞住（m/07z9-school.js oscHgNo；vm 跑真函式＋真 core.js＋真課程資料，行為 5、原始碼 1；改壞驗證 5 項都紅） */
   "test-w131b-hub-fill.js",   /* 11/26 W131b iPad 直向：對戰、學習大廳的朝代殘影（.cy）算可以裁，大廳照樣填滿寬度、不留模糊底 */
   "test-w134-maze-joy.js",   /* 11/26 W134 開發者「重新設計地底迷宮的方向鍵」選虛擬搖桿：推的方向對到格子方向（平面上下左右、斜俯視四個斜角）、死區、換方向黏性、橫畫面放右下；迷宮頁掛上搖桿、方向鈕與鍵盤照舊 */
   "test-w135-hold-fell-1130.js",   /* 11/30 W135 ① 古戰場守城局結算照史實：襄陽、虎牢、壽州、揚州城最後沒守住不說「城守住了」（07g-battle battleFell／battleHoldOutro，真 battles2.json）〔混合〕2 項、〔原始碼〕1 項 */
