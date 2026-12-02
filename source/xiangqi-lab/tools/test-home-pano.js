@@ -124,7 +124,7 @@ test("〔原始碼〕接點：07z 開頁呼叫 hmpInit、縮放傳 ext、換寬�
   assert.match(SRC_Z, /zmPage\(v,typeof hmpZoomOpt==="function"\?hmpZoomOpt\(P\):null\)/);
   assert.match(SRC_Z, /if\(typeof hmpSet==="function"\)hmpSet\(P,k\)\}catch\(e\)\{\}[^\n]*\n  hmwWalk\(P,k\)\}/, "hmpSet 要在重掛走路角色之前");
   assert.match(SRC_Z, /function hmClamp\(P\)\{[^\n]*ox=parseFloat\(P\.style&&P\.style\.left\)\|\|0[^\n]*hmp-side/);
-  const T3 = M("m/07t3-tabtube.js"); assert.match(T3, /const ox=parseFloat\(P\.style\.left\)\|\|0;P\.querySelectorAll\("\.shp-spot,\.po-sight"\)\.forEach\(b=>\{if\(b\.classList\.contains\("hmp-side"\)\)return;/);
+  const T3 = M("m/07t3-tabtube.js"); assert.match(T3, /function ttSpotIn\(V,P,ox\)\{[^\n]*\n\s*P\.querySelectorAll\("\.shp-spot,\.po-sight"\)\.forEach\(b=>\{if\(b\.classList\.contains\("hmp-side"\)\)return;/); assert.match(T3, /ttSpotIn\(V,P,parseFloat\(P\.style\.left\)\|\|0\)/);   /* W255 起 07t3 的推標籤收進 ttSpotIn（略過 .hmp-side、量的時候扣鏡頭 ox）；行為測試在 test-w255-spot-jitter-1129.js */
   const W = M("m/07w-shipwalk.js"); assert.match(W, /xr=S\.C\.xr\|\|\[0,100\];if\(!\(p\[0\]>=xr\[0\]&&p\[0\]<=xr\[1\]/); assert.match(W, /Math\.min\(C\.dmax\|\|1\.2,/);
   const X = M("m/07x-zoom.js"); assert.match(X, /tx=cl\(tx,B\.W-s\*\(B\.ox\+B\.ew\+B\.er\),-s\*\(B\.ox-B\.el\)\)/); assert.match(X, /zmAttach\(W,P,o\|\|undefined\)/);
   const H = M("m.html"), i = s => H.indexOf("//#include m/" + s);
