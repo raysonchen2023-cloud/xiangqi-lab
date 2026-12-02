@@ -1,5 +1,5 @@
 {
- "note": "P0 送審豁免（W69 流程盤點第 5 項，開發者 2026-11-23 選「寫進倉庫豁免檔」）。p0-gate.js 只認這一份；別處轉述的決定一律不算。只能豁免 P0-IMG/cdn、P0-UPD/old-worker、P0-3D/partial、P0-3D/rounds 四種；每筆要綁要送審 AAB 的 aabSha256（64 碼小寫）、寫 reason（≥4 字）、decidedBy（哪位開發者、在哪位 Claude 那邊說的）、decidedAt（YYYY-MM-DD）；P0-3D 的兩種（partial、rounds）必填 android（\"12\" 或 \"16\"），只豁免那一個版本；P0-3D/partial 另外必填 scenarios（准只跑哪些情境，例如 [\"bhx-back\"]），報告每一輪實際跑過的情境要跟它剛好一樣，少跑、多跑、換別的都擋；沒寫 android、scenarios 的豁免無效（W235）。新增要走 PR、iMac Claude 2 逐行審，並附開發者原話。",
+ "note": "P0 送審豁免（W69 流程盤點第 5 項，開發者 2026-11-23 選「寫進倉庫豁免檔」）。p0-gate.js 只認這一份；別處轉述的決定一律不算。只能豁免 P0-IMG/cdn、P0-UPD/old-worker、P0-3D/partial、P0-3D/rounds 四種；每筆要綁要送審 AAB 的 aabSha256（64 碼小寫）、寫 reason（≥4 字）、decidedBy（哪位開發者、在哪位 Claude 那邊說的）、decidedAt（YYYY-MM-DD，不能在臺灣今天之後）、expires（YYYY-MM-DD，臺灣日期，到期當天仍有效；沒填無效（W269），最晚是 decidedAt＋14 天（開發者 2026-12-02 選單選「決定日起 14 天」，W289））；P0-3D 的兩種（partial、rounds）必填 android（\"12\" 或 \"16\"），只豁免那一個版本；P0-3D/partial 另外必填 scenarios（准只跑哪些情境，例如 [\"bhx-back\"]），報告每一輪實際跑過的情境要跟它剛好一樣，少跑、多跑、換別的都擋；沒寫 android、scenarios 的豁免無效（W235）。新增要走 PR、iMac Claude 2 逐行審，並附開發者原話。",
  "items": [
   {
    "code": "P0-3D/partial",
