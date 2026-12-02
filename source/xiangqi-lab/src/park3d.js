@@ -1991,11 +1991,13 @@
        等吃子特效播完 → 九宮八個宮點拉星線到將腳下、一條條收進去 → 將頭上浮出星盤環、轉 2.5 圈「喀」一聲停正 → 將從頭往下消融成茶霧（青綠＋金）／星砂 → 茶霧盤旋，跳對話框（done）。
        o＝{sq 被將死的將（帥）在哪一格, tea 序局, cam 要不要運鏡, snd(事件) 音效：start/lock/tea/dust, done()}；將消融後藏起來，盤面換了（下一盤、復盤）才放回來 */
     const mateFx=o=>{o=o||{};let fired=false;const done=()=>{if(fired)return;fired=true;try{o.done&&o.done()}catch(e){}},snd=k=>{try{o.snd&&o.snd(k)}catch(e){}};
-      const go=()=>{const g=pieces[o.sq];if(!g||!g.parent){done();return}
+      const k0=CAPKEY;   /* W277：還在等吃子播完，玩家就重開了一盤：不要拿新一盤的將來消融 */
+      const go=()=>{if(CAPKEY!==k0){done();return}const g=pieces[o.sq];if(!g||!g.parent){done();return}
         const tea=!!o.tea,M=tea?GMATE.tea:GMATE.norm,TM=M.tm,[kx,kz]=pos(o.sq),G=GS,s0=g.scale.x||1,HH=GNT_H*s0*(g.userData&&g.userData.txHid&&GBOSS&&GBOSS.h>0?GBOSS.h:1);FXTS=1;   /* 11/14 太虛星尊（黑將外觀藏著、魔王 bossfx3d 跟著這顆將的縮放一起消融）：星盤環、茶霧照魔王的高度（ex.bhBoss.h 倍） */
-        const hide=()=>{const an=gntFx(new T.Object3D());an.position.set(kx,TOP,kz);if(GFOC===g)GFOC=an;g.visible=false;g.scale.setScalar(s0);MATED={g,s0,k:LBK,an}};   /* 將藏起來後鏡頭還盯著那一格（gntOn 看不到藏起來的子會鬆開對焦、畫面跳走） */
+        const gk=CAPKEY,stale=()=>CAPKEY!==gk,back=()=>{g.visible=true;g.scale.setScalar(s0)};   /* 11/30 開發者實機：星門圍城輸了馬上「再打一次」，新局畫好後舊的消融才播完、把新局的帥藏起來（新局第一步前都看不到帥）。換了一盤（gid／開局不同）就把帥還原、不藏 */
+        const hide=()=>{if(stale()){back();return}const an=gntFx(new T.Object3D());an.position.set(kx,TOP,kz);if(GFOC===g)GFOC=an;g.visible=false;g.scale.setScalar(s0);MATED={g,s0,k:LBK,an}};   /* 將藏起來後鏡頭還盯著那一格（gntOn 看不到藏起來的子會鬆開對焦、畫面跳走） */
         snd("start");pwPoke(9000);
-        if(RDM){anims.push({t:0,d:.9,rt:1,f:p=>g.scale.set(s0,s0*Math.max(.01,1-p),s0),end:()=>{hide();done()}});return}
+        if(RDM){anims.push({t:0,d:.9,rt:1,f:p=>{if(stale())back();else g.scale.set(s0,s0*Math.max(.01,1-p),s0)},end:()=>{hide();done()}});return}
         if(o.cam!==false)cineGo(M.k,{lp:g.userData.p});
         const gold=0xFFD98A,c1=tea?0x7FE6CF:0x8FA8FF,row=Math.floor(o.sq/9),r0=row<5?0:7,L=[];
         for(let r=r0;r<r0+3;r++)for(let c=3;c<6;c++){const i=r*9+c;if(i!==o.sq){const[x,z]=pos(i);L.push({x,z,m:fxLine([[x,TOP+.05,z],[kx,TOP+.05,kz]],0xFFE6A0,0)})}}
@@ -2019,7 +2021,7 @@
               A.scale.setScalar(Math.max(.01,ease(k))*(1+pul));A.rotation.z=TAU*2.5*(1-Math.pow(1-u,3));A.children.forEach(c=>{c.material.opacity=Math.min(1,c.userData.op0*fo*bl)})}
             if(s>=lk&&!said.lk){said.lk=1;snd("lock")}
             if(s>=d0&&!said.ds){said.ds=1;snd(tea?"tea":"dust")}
-            if(s>=d0&&g.visible){const u=ease(clamp((s-d0)/(d1-d0),0,1));g.scale.set(s0*(1+.06*u),s0*Math.max(.01,1-u),s0*(1+.06*u));if(u>=1)hide()}   /* 從頭往下消融（棋子原點在腳底） */
+            if(stale()){if(!g.visible||g.scale.y!==s0)back()}else if(s>=d0&&g.visible){const u=ease(clamp((s-d0)/(d1-d0),0,1));g.scale.set(s0*(1+.06*u),s0*Math.max(.01,1-u),s0*(1+.06*u));if(u>=1)hide()}   /* 從頭往下消融（棋子原點在腳底） */
             const B=geo.attributes.position.array,fo=s<TM.end?1:Math.max(0,1-(s-TM.end)/(END-TM.end));
             for(let i=0;i<N;i++){const q=D[i];if(s<q.b){B[i*3+1]=-99;continue}if(!q.h)q.h=TOP+HH*Math.max(.05,1-ease(clamp((q.b-d0)/(d1-d0),0,1)));const tt=s-q.b;let a,r,y;
               if(tea){a=q.a+tt*2.4*q.v;r=q.r+Math.min(.9,tt*.38)*G;y=q.h+tt*.5*q.v+.08*Math.sin(tt*3+q.a)}else{a=q.a+tt*.6;r=q.r+tt*.9*q.v*G;y=q.h+tt*.3*q.v}
@@ -2171,6 +2173,9 @@
     let BKEY=null;
     const bkeySwap=k=>{if(k===BKEY)return;const was=BKEY;BKEY=k;if(was===null)return;try{if(TDP&&TDP.drag)tdDragEnd(true)}catch(e){}TDP=null;
       for(let n=0;n<12&&anims.length;n++){const cur=anims;anims=[];for(const a of cur)try{a.f(1);a.end&&a.end()}catch(e){}}CAPBUSY=0;prevB=null;prevLast=null};
+    /* W277（12/2）：黑洞巨盤走完立刻重開一盤，上一盤的吃子動畫還在跑。角色是從物件池（gntPool）拿回來重用的，動畫會把新一盤的子又放回上一盤走到的那一格：
+       看起來站在別格、點它選不到。換了一盤（gid 變了）就把進行中的動畫當場收尾，再整盤擺好；非巨盤照舊 */
+    let ANIMK=null;const animCut=()=>{for(let n=0;n<12&&anims.length;n++){const cur=anims;anims=[];for(const a of cur)try{a.f(1);a.end&&a.end()}catch(e){}}CAPBUSY=0;prevB=null;prevLast=null};
     // 提示記號
     const markG=new T.Group();sc.add(markG);
     const disc=(i,col,r,op)=>{const m=new T.Mesh(new T.CircleGeometry(r,32),new T.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}));m.rotation.x=-PI/2;const[x,z]=pos(i);m.position.set(x,TOP+.012,z);markG.add(m);return m};
@@ -2351,7 +2356,7 @@
     const gntPad=o=>{const sel=o.sel!=null&&o.sel>=0?o.sel:-1,T2=Array.isArray(o.targets)?o.targets.slice():[];
       if(sel<0||!T2.length){padSel=-1;padCur=-1;padT=[];if(PAD)PAD.style.display="none";padRing.visible=padBeam.visible=false;return}
       padUI();PAD.style.display="grid";if(sel!==padSel){padSel=sel;padCur=sel}padT=T2;padShow()};
-    function draw(board,o,ex){o=o||{};ex=ex||{};drawn=true;GALL=!!ex.allStars;gxSet(ex.gx);BLZ=!!ex.blitz;LBK=(board||[]).join(",");{const ck=(ex.gid||"")+"|"+(ex.start||"");if(ck!==CAPKEY){CAPKEY=ck;CAPPK=null}CAPPK=capPeak(CAPPK,board);CAPBS=capBase(ex.start||null,CAPPK)}if(MATED&&LBK!==MATED.k){MATED.g.visible=true;MATED.g.scale.setScalar(MATED.s0);if(GFOC===MATED.an)GFOC=null;sc.remove(MATED.an);MATED=null}if(GIANT){const bk=ex.bhBoss&&ex.bhBoss.k?ex.bhBoss:null,bkk=bk?bk.k+"|"+(bk.s||1):"";if(bkk!==GBOSSK){GBOSSK=bkk;GBOSS=bk;prevB=null}}if(GIANT)tdSet(ex.tdCam||null,ex.tdFx!=null?ex.tdFx:null);   /* 11/14 塔防固定鏡頭（07bht-td.js bhtdParkEx） */if(GIANT){const R=ex.result||null;if(R!==gntRes){gntRes=R;if(R)setTimeout(()=>{for(const g of Object.values(pieces))if(g&&g.userData&&g.userData.B)gntAct(g,R==="r"?"cheer":R==="b"?"bow":"idle",4200)},600)}}try{const dk=[(board||[]).join(","),o.sel,(o.targets||[]).join(" "),o.last?o.last.f+"-"+o.last.t:"",o.check,o.flip?1:0,ex.thinking?1:0,ex.result||"",(ex.hint||[]).join(" "),o.pre?o.pre.f+">"+o.pre.t:"",o.pmOpp?o.pmOpp.f+">"+o.pmOpp.t:""].join("|");if(dk!==PW.dk){PW.dk=dk;pwPoke(1500)}}catch(e){pwPoke(1500)}   /* 11/11 省電：App 每 1.5 秒輪詢都會呼叫 draw，盤面真的有變才算「畫面在動」 */const nf=!!o.flip;
+    function draw(board,o,ex){o=o||{};ex=ex||{};drawn=true;GALL=!!ex.allStars;gxSet(ex.gx);BLZ=!!ex.blitz;LBK=(board||[]).join(",");{const ck=(ex.gid||"")+"|"+(ex.start||"");if(ck!==CAPKEY){CAPKEY=ck;CAPPK=null}CAPPK=capPeak(CAPPK,board);CAPBS=capBase(ex.start||null,CAPPK)}if(ANIMK!==CAPKEY){if(GIANT&&ANIMK!==null)animCut();ANIMK=CAPKEY}if(MATED&&LBK!==MATED.k){MATED.g.visible=true;MATED.g.scale.setScalar(MATED.s0);if(GFOC===MATED.an)GFOC=null;sc.remove(MATED.an);MATED=null}if(GIANT){const bk=ex.bhBoss&&ex.bhBoss.k?ex.bhBoss:null,bkk=bk?bk.k+"|"+(bk.s||1):"";if(bkk!==GBOSSK){GBOSSK=bkk;GBOSS=bk;prevB=null}}if(GIANT)tdSet(ex.tdCam||null,ex.tdFx!=null?ex.tdFx:null);   /* 11/14 塔防固定鏡頭（07bht-td.js bhtdParkEx） */if(GIANT){const R=ex.result||null;if(R!==gntRes){gntRes=R;if(R)setTimeout(()=>{for(const g of Object.values(pieces))if(g&&g.userData&&g.userData.B)gntAct(g,R==="r"?"cheer":R==="b"?"bow":"idle",4200)},600)}}try{const dk=[(board||[]).join(","),o.sel,(o.targets||[]).join(" "),o.last?o.last.f+"-"+o.last.t:"",o.check,o.flip?1:0,ex.thinking?1:0,ex.result||"",(ex.hint||[]).join(" "),o.pre?o.pre.f+">"+o.pre.t:"",o.pmOpp?o.pmOpp.f+">"+o.pmOpp.t:""].join("|");if(dk!==PW.dk){PW.dk=dk;pwPoke(1500)}}catch(e){pwPoke(1500)}   /* 11/11 省電：App 每 1.5 秒輪詢都會呼叫 draw，盤面真的有變才算「畫面在動」 */const nf=!!o.flip;
       {const lk=JSON.stringify(ex.look?[ex.look.k,ex.look.img,!!ex.look.gly,ex.look.pset,ex.look.pieces&&ex.look.pieces.r,ex.look.grid,!!ex.look.hc,!!ex.look.cb]:null);   /* 11/13：高對比／色弱模式切換也要重畫棋面（PKCB） */if(lk!==lookKey){lookKey=lk;LOOK=ex.look||null;
         if(LOOK){let n=0;const L0=[LOOK.img,LOOK.pieces&&LOOK.pieces.r,LOOK.pieces&&LOOK.pieces.b,...(LOOK.pset?PSRC(LOOK.pset):[])],done=()=>{if(++n>=L0.length&&LOOK===ex.look)refreshLook()};L0.forEach(src=>{if(!src||loadImg(src,done))done()})}
         refreshLook()}}

@@ -1993,9 +1993,10 @@
     const mateFx=o=>{o=o||{};let fired=false;const done=()=>{if(fired)return;fired=true;try{o.done&&o.done()}catch(e){}},snd=k=>{try{o.snd&&o.snd(k)}catch(e){}};
       const go=()=>{const g=pieces[o.sq];if(!g||!g.parent){done();return}
         const tea=!!o.tea,M=tea?GMATE.tea:GMATE.norm,TM=M.tm,[kx,kz]=pos(o.sq),G=GS,s0=g.scale.x||1,HH=GNT_H*s0*(g.userData&&g.userData.txHid&&GBOSS&&GBOSS.h>0?GBOSS.h:1);FXTS=1;   /* 11/14 太虛星尊（黑將外觀藏著、魔王 bossfx3d 跟著這顆將的縮放一起消融）：星盤環、茶霧照魔王的高度（ex.bhBoss.h 倍） */
-        const hide=()=>{const an=gntFx(new T.Object3D());an.position.set(kx,TOP,kz);if(GFOC===g)GFOC=an;g.visible=false;g.scale.setScalar(s0);MATED={g,s0,k:LBK,an}};   /* 將藏起來後鏡頭還盯著那一格（gntOn 看不到藏起來的子會鬆開對焦、畫面跳走） */
+        const gk=CAPKEY,stale=()=>CAPKEY!==gk,back=()=>{g.visible=true;g.scale.setScalar(s0)};   /* 11/30 開發者實機：星門圍城輸了馬上「再打一次」，新局畫好後舊的消融才播完、把新局的帥藏起來（新局第一步前都看不到帥）。換了一盤（gid／開局不同）就把帥還原、不藏 */
+        const hide=()=>{if(stale()){back();return}const an=gntFx(new T.Object3D());an.position.set(kx,TOP,kz);if(GFOC===g)GFOC=an;g.visible=false;g.scale.setScalar(s0);MATED={g,s0,k:LBK,an}};   /* 將藏起來後鏡頭還盯著那一格（gntOn 看不到藏起來的子會鬆開對焦、畫面跳走） */
         snd("start");pwPoke(9000);
-        if(RDM){anims.push({t:0,d:.9,rt:1,f:p=>g.scale.set(s0,s0*Math.max(.01,1-p),s0),end:()=>{hide();done()}});return}
+        if(RDM){anims.push({t:0,d:.9,rt:1,f:p=>{if(stale())back();else g.scale.set(s0,s0*Math.max(.01,1-p),s0)},end:()=>{hide();done()}});return}
         if(o.cam!==false)cineGo(M.k,{lp:g.userData.p});
         const gold=0xFFD98A,c1=tea?0x7FE6CF:0x8FA8FF,row=Math.floor(o.sq/9),r0=row<5?0:7,L=[];
         for(let r=r0;r<r0+3;r++)for(let c=3;c<6;c++){const i=r*9+c;if(i!==o.sq){const[x,z]=pos(i);L.push({x,z,m:fxLine([[x,TOP+.05,z],[kx,TOP+.05,kz]],0xFFE6A0,0)})}}
@@ -2019,7 +2020,7 @@
               A.scale.setScalar(Math.max(.01,ease(k))*(1+pul));A.rotation.z=TAU*2.5*(1-Math.pow(1-u,3));A.children.forEach(c=>{c.material.opacity=Math.min(1,c.userData.op0*fo*bl)})}
             if(s>=lk&&!said.lk){said.lk=1;snd("lock")}
             if(s>=d0&&!said.ds){said.ds=1;snd(tea?"tea":"dust")}
-            if(s>=d0&&g.visible){const u=ease(clamp((s-d0)/(d1-d0),0,1));g.scale.set(s0*(1+.06*u),s0*Math.max(.01,1-u),s0*(1+.06*u));if(u>=1)hide()}   /* 從頭往下消融（棋子原點在腳底） */
+            if(stale()){if(!g.visible||g.scale.y!==s0)back()}else if(s>=d0&&g.visible){const u=ease(clamp((s-d0)/(d1-d0),0,1));g.scale.set(s0*(1+.06*u),s0*Math.max(.01,1-u),s0*(1+.06*u));if(u>=1)hide()}   /* 從頭往下消融（棋子原點在腳底） */
             const B=geo.attributes.position.array,fo=s<TM.end?1:Math.max(0,1-(s-TM.end)/(END-TM.end));
             for(let i=0;i<N;i++){const q=D[i];if(s<q.b){B[i*3+1]=-99;continue}if(!q.h)q.h=TOP+HH*Math.max(.05,1-ease(clamp((q.b-d0)/(d1-d0),0,1)));const tt=s-q.b;let a,r,y;
               if(tea){a=q.a+tt*2.4*q.v;r=q.r+Math.min(.9,tt*.38)*G;y=q.h+tt*.5*q.v+.08*Math.sin(tt*3+q.a)}else{a=q.a+tt*.6;r=q.r+tt*.9*q.v*G;y=q.h+tt*.3*q.v}

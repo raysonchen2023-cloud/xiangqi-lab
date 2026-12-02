@@ -799,13 +799,13 @@ const yunheKLon=()=>store.get("yunheKL",true)!==false;
 function yunheKLW(W,L){if(!L||!L.length)return W;return p=>{p=String(p);const M=[];L.forEach(s=>{const j=s?p.indexOf(s):-1;if(j>=0)M.push([j,s.length])});if(!M.length)return W(p);
   M.sort((a,b)=>a[0]-b[0]);let o="",k=0;for(const[j,n]of M){if(j<k)continue;if(j>k)o+=W(p.slice(k,j));o+='<strong class="kl">'+W(p.slice(j,j+n))+"</strong>";k=j+n}return o+(k<p.length?W(p.slice(k)):"")}}
 /* 意見回饋 728：《雲河七星》合集的章節插畫。[原版第幾段之前, 圖檔, 圖說]；第一人稱版段數不同，照比例換算位置 */
-/* W161／W210（11/30，hspass 照保守的推薦）：ch01_2、ch02_2、ch04_1、ch06_3 四張圖畫了正文沒有的情節（七人喝茶、小梅、燕子撿博棋、花兒），先拿掉；重畫要開發者決定出圖用量，畫好再放回。對照報告 output/a11y/W210_W161_雲河七星正文摘要插圖對照_1128.md */
-const YUNHE_PICS={classic:[[3,"ch01_1","齊轍跌進渭水，星槎上伸下一隻溫暖的手"],[152,"ch01_3","石桌邊的一小段刻痕，泛起極淡的微光"]],
-  qin:[[2,"ch02_1","黃土坡上，秦直道正一夯一夯鋪開"],[119,"ch02_3","腰牌擱在掌心，齊轍重新看棋盤"]],
+/* W161／W210（11/30）：ch01_2、ch02_2、ch04_1、ch06_3 原圖畫了正文沒有的情節，照正文重畫（Gemini，開發者 11/30 看過「w210 ok」）放回，圖說也照正文改。對照報告 output/a11y/W210_W161_雲河七星正文摘要插圖對照_1128.md */
+const YUNHE_PICS={classic:[[3,"ch01_1","齊轍跌進渭水，星槎上伸下一隻溫暖的手"],[58,"ch01_2","雲河遠處浮出幾點亮光，齊轍跟著說書人望過去"],[152,"ch01_3","石桌邊的一小段刻痕，泛起極淡的微光"]],
+  qin:[[2,"ch02_1","黃土坡上，秦直道正一夯一夯鋪開"],[64,"ch02_2","齊轍抬頭，看見乾地上那道舊轍通向前路"],[119,"ch02_3","腰牌擱在掌心，齊轍重新看棋盤"]],
   han:[[37,"ch03_1","風沙撲來，驚馬在乾河道邊停住"],[85,"ch03_2","小梅按住桌沿，等心裡的急躁過去"],[101,"ch03_3","紅柳旁的窄門前，老驛騎替馬拍沙"]],
-  sanguo:[[46,"ch04_2","船樓上，方庭望見舉七星旗的小道童"],[98,"ch04_3","方庭按著金鎖，看清桌上的牽制"]],
+  sanguo:[[27,"ch04_1","朱紅男孩坐在長凳上喘口氣，說書人遞來溫水"],[46,"ch04_2","船樓上，方庭望見舉七星旗的小道童"],[98,"ch04_3","方庭按著金鎖，看清桌上的牽制"]],
   weijin:[[44,"ch05_1","雨後溪漲，對岸竹蔭下有人擺著博局"],[89,"ch05_2","燕子把白披帛搭在發冷的孩子肩上"],[127,"ch05_3","燕子收起披帛，靜靜守住這一局"]],
-  nanbei:[[16,"ch06_1","茶棚塌了半邊，燕子摸著柱上的身高痕"],[48,"ch06_2","歪柳下，老兵遞來一封輾轉多時的信"]],
+  nanbei:[[16,"ch06_1","茶棚塌了半邊，燕子摸著柱上的身高痕"],[48,"ch06_2","歪柳下，老兵遞來一封輾轉多時的信"],[116,"ch06_3","燕子把信按在懷裡，抬眼看向艙門"]],
   sui:[[33,"ch07_1","船外，隋代河渠剛挖開，滿是濕泥"],[48,"ch07_2","小梅一把抓住溪兒，兩人在泥地上站穩"],[111,"ch07_3","溪兒坐穩了，才伸手下這一步"]],
   tang:[[19,"ch08_1","西市街口，駝鈴聲裡走過一隊胡商"],[52,"ch08_2","皮帶攤前，連城伸手扶住翻倒的舊盾"],[110,"ch08_3","連城看清全局，才把手放回桌邊"]],
   wudai:[[34,"ch09_1","戰後的淮南，塌牆邊長出新芽"],[51,"ch09_2","花兒不出聲，把披肩放在乾石上"],[98,"ch09_3","說書人把燈移近，花兒慢慢放鬆手"]],
@@ -814,8 +814,8 @@ const YUNHE_PICS={classic:[[3,"ch01_1","齊轍跌進渭水，星槎上伸下一�
   ming:[[33,"ch12_1","方庭在矮桌旁坐下，先把書看清楚"],[70,"ch12_2","「城子，這次換我來。」"],[107,"ch12_3","庫房裡，說書人摸著拓片上的水波紋"]],
   qing:[[6,"ch13_1","雪落揚州碼頭，溪兒認出老船工"],[68,"ch13_2","溪兒和管事對坐，先把整盤棋看一遍"],[107,"ch13_3","青石擦過旗角，斷開的舊絲接上了"]],
   finale:[[20,"ch14_1","七雙眼睛圍著桌邊，誰也不催誰"],[25,"ch14_2","青石嵌回缺槽，桌上的光連成一片"],[125,"ch14_3","連城跟上商隊，回頭用力揮手"]]};
-/* 換過圖的插圖（同檔名）帶版本，手機才會重抓：11/10 第 4、5 章的圍棋改成六博 */
-const YUNHE_PICV={ch04_1:"1110",ch05_1:"1110"};
+/* 換過圖的插圖（同檔名）帶版本，手機才會重抓：11/10 第 4、5 章的圍棋改成六博；11/30 W210 重畫四張 */
+const YUNHE_PICV={ch01_2:"1130",ch02_2:"1130",ch04_1:"1130",ch06_3:"1130",ch05_1:"1110"};
 function yunhePics(k,n0,n){const L=YUNHE_PICS[k]||[],P={};L.forEach(([a,f,cap])=>{const j=Math.min(n-1,Math.max(0,Math.round(a*n/Math.max(1,n0))));P[j]=(P[j]||"")+`<figure class="shp-fig"><img src="data/shipmap/novel/${f}.webp${YUNHE_PICV[f]?"?v="+YUNHE_PICV[f]:""}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`});return P}
 function ShipRead(v,k,at){setTabs(false);v.className="view";v.innerHTML='<div class="pad muted">正文載入中…</div>';setTop("📖 雲河七星",k?SHIP_RD_BACK||"#/ship/read":"#/adventure");
   Promise.all([yunheData(),yunhePov(),k?rdAidQ():null,k?yunheKL():null]).then(([N,PV,RA,KL])=>{if(!v.isConnected)return;   /* RA＝閱讀輔助（07-legend.js：百字精華、名詞小辭典），載不到是 null */const R=store.get("shipRead",{})||{},kz=c=>Math.round(c.paras.join("").length/100)/10,M=yunheMine(PV),org=yunheOrig(),me=M?WX_CHARS[myChar()]:null,meN=me?(me.nk||me.n):"";

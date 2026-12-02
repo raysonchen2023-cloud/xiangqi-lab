@@ -83,6 +83,12 @@
 // 安全網：打開 4 秒後畫面還是空的（更新到一半、程式出錯），顯示「修復」按鈕：清掉 App 快取重新下載（引擎、棋譜、戰績都不會刪）
 (function(){var err="",t0=Date.now();window.addEventListener("error",function(e){err=String(e.message||"")});
   var chk=function(){var v=document.getElementById("view");if(!v||v.children.length)return;if(document.getElementById("preov")||(!err&&Date.now()-t0<15000))return setTimeout(chk,2000);   /* 開發者：4 秒白畫面「修復並重開」不穩定（手機慢、載入畫面還在時會誤判） */
+    /* W93（開發者選「做：顯示更新提示頁」）：Android 的 System WebView 太舊（Chrome 80 以前看不懂 ?. 等語法，App 根本跑不起來），「修復並重新開啟」沒有用，
+       改成請玩家到 Play 商店更新 Android System WebView；版面撐滿寬度。這一段一定要用舊瀏覽器看得懂的寫法（不用箭頭函式、const、樣板字串） */
+    var ua=String((window.navigator&&navigator.userAgent)||""),cm=/Chrome\/(\d+)/.exec(ua);
+    if(/Android/.test(ua)&&cm&&+cm[1]<80){var en=!/^zh/i.test(String((window.navigator&&navigator.language)||""));
+      v.innerHTML='<div style="box-sizing:border-box;width:100%;max-width:520px;margin:0 auto;padding:24px;text-align:center"><div style="font-size:44px">📲</div><h2>'+(en?"Please update Android System WebView":"需要更新 Android System WebView")+'</h2><p style="font-size:15px;line-height:1.6">'+(en?"This phone's Android System WebView is too old (Chrome "+cm[1]+"), so the app cannot start. Open the Play Store, search for &ldquo;Android System WebView&rdquo;, update it, then reopen the app.":"這支手機的 Android System WebView 版本太舊（Chrome "+cm[1]+"），App 打不開。請到 Play 商店搜尋「Android System WebView」更新，再重新開啟 App。")+'</p><p style="color:#888;font-size:12px">'+err.replace(/[<>&]/g,"")+'</p></div>';
+      return}
     v.innerHTML='<div style="padding:24px;text-align:center"><div style="font-size:44px">🔧</div><h2>畫面沒有載入成功</h2><p style="color:#888;font-size:13px">'+err.replace(/[<>&]/g,"")+'</p><button id="xqFix" style="font-size:17px;padding:12px 22px;border-radius:12px;background:#B5452B;color:#fff">修復並重新開啟</button></div>';
     document.getElementById("xqFix").onclick=function(){var go=function(){location.replace(location.pathname+"#/");setTimeout(function(){location.reload()},50)};
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
@@ -184,6 +190,7 @@
 //#include m/07z9-school.js
 //#include m/07z9b-jianghu.js
 //#include m/07z9n-jhgate.js
+//#include m/07z9n-formation.js
 //#include m/07z9o-mentor.js
 //#include m/07z9e-shijiao.js
 //#include m/07z9c-screen.js

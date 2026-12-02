@@ -122,8 +122,8 @@ function parseArgs(argv) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ADB = process.env.ADB || "adb";
 function realAdb(args, ms) {
-  try { return cp.execFileSync(ADB, args, { encoding: "utf8", timeout: ms, maxBuffer: 30e6, stdio: ["ignore", "pipe", "pipe"] }) }
-  catch (e) { if (e && (e.code === "ETIMEDOUT" || e.signal === "SIGTERM")) e.timedOut = true; throw e }
+  try { return cp.execFileSync(ADB, args, { encoding: "utf8", timeout: ms, killSignal: "SIGKILL", maxBuffer: 30e6, stdio: ["ignore", "pipe", "pipe"] }) }   /* 逾時就強制收掉這個 adb（W218：卡死時 adb 程序會累積） */
+  catch (e) { if (e && (e.code === "ETIMEDOUT" || e.signal === "SIGTERM" || e.signal === "SIGKILL")) e.timedOut = true; throw e }
 }
 
 function realEnv(opt) {
@@ -186,6 +186,27 @@ function makeRestart(opt, d) {
     d.log("↻ 重開模擬器 " + opt.avd + "（" + opt.serial + "）");
     try { d.adb(["-s", opt.serial, "emu", "kill"], 30000) } catch (e) { }
     for (let i = 0; i < 30; i++) { await d.sleep(1000); try { if (String(d.adb(["-s", opt.serial, "get-state"], 5000)).trim() !== "device") break } catch (e) { break } }
+    /* W218（11/28）：卡死的模擬器 emu kill 關不掉，程序還在，新開的會被「同一個 AVD 不能開兩台」擋下。
+       emu kill 之後，命令列帶著 -avd <這個 AVD> 的模擬器程序還在就強制結束（只動這個 AVD，別的 AVD 不碰），結束不掉就不開新的 */
+    if (typeof d.avdPids === "function") {
+      let pids = []; try { pids = d.avdPids(opt.avd) } catch (e) { return { ok: false, msg: "查不到 AVD「" + opt.avd + "」的模擬器程序：" + lastLine(e.message || e).slice(0, 120) + "。沒有開新的" } }
+      if (pids.length) {
+        d.log("↻ emu kill 之後 AVD「" + opt.avd + "」的模擬器程序還在（" + pids.join("、") + "），強制結束");
+        try { d.killPids(pids) } catch (e) { }
+        for (let i = 0; i < 10; i++) { await d.sleep(1000); try { pids = d.avdPids(opt.avd) } catch (e) { } if (!pids.length) break }
+        if (pids.length) return { ok: false, msg: "舊的模擬器程序關不掉（" + pids.join("、") + "），沒有開新的；請手動結束後再跑" };
+      }
+    }
+    /* W218（11/30 實測）：這台序號卡住的 adb 先收掉（只收指名這台的，別台和 adb server 不碰）；別的模擬器還開著、或可用記憶體不夠，都不開新的 */
+    if (typeof d.adbPids === "function") { let a = []; try { a = d.adbPids(opt.serial) } catch (e) { } if (a.length) { d.log("↻ 收掉卡在 " + opt.serial + " 的 adb 程序 " + a.length + " 個"); try { d.killPids(a) } catch (e) { } } }
+    if (typeof d.otherEmus === "function") {
+      let o = []; try { o = d.otherEmus(opt.avd) } catch (e) { return { ok: false, msg: "查不到別的模擬器程序：" + lastLine(e.message || e).slice(0, 120) + "。沒有開新的" } }
+      if (o.length) return { ok: false, msg: "還有別的模擬器開著（" + o.map((p) => p.pid + " " + (p.avd || p.name)).join("、") + "），一台機器一次只開一台，沒有開新的；請先問同機另一位再關掉" };
+    }
+    if (typeof d.freeMemGB === "function") {
+      const m = d.freeMemGB();
+      if (m !== null && m < MIN_FREE_GB) return { ok: false, msg: "可用記憶體只剩 " + m.toFixed(1) + " GB（至少要 " + MIN_FREE_GB + " GB），沒有開新的" };
+    }
     const child = d.spawn(exe, ["-avd", opt.avd, "-port", port, "-no-snapshot-load"]);
     if (child.error) return { ok: false, msg: "開不了模擬器（" + exe + "）：" + child.error };
     for (let i = 0; i < 150; i++) {   /* 最多 5 分鐘等開機 */
@@ -197,6 +218,34 @@ function makeRestart(opt, d) {
   };
 }
 
+/* W218：程序清單 [{pid, name, cmd}] 裡，挑出這個 AVD 的模擬器。-avd 後面要剛好是這個名字（xq_a12 不會配到 xq_a12_play），
+   執行檔要是 emulator 或 qemu-system（不會誤殺 bash、PowerShell 這些剛好在命令列提到 AVD 名字的程序） */
+const EMU_NAME = /(^|[\\/])(emulator|qemu-system[\w.-]*)(\.exe)?$/i;
+/* 模擬器開機要的可用記憶體（11/30 Android 12 的 qemu 佔 5.8 GB）；用環境變數 XQ_EMU_MIN_FREE_GB 可以改 */
+const MIN_FREE_GB = Number(process.env.XQ_EMU_MIN_FREE_GB) > 0 ? Number(process.env.XQ_EMU_MIN_FREE_GB) : 6;
+/* 別台模擬器：執行檔是 emulator／qemu-system，命令列的 AVD（-avd 名字或 @名字）不是這一台 */
+function otherEmusFrom(procs, avd) {
+  return procs.filter((p) => EMU_NAME.test(String(p.name || ""))).map((p) => { const m = /(?:^|\s)(?:-avd\s+"?|@)([\w.-]+)"?(?=\s|$)/.exec(String(p.cmd || "")); return { pid: Number(p.pid), name: String(p.name || ""), avd: m ? m[1] : "", any: /\s-(avd|port|ports)\s|\s@/.test(" " + String(p.cmd || "")) } })
+    .filter((p) => p.avd !== avd && (p.avd || p.any) && Number.isInteger(p.pid) && p.pid > 0 && p.pid !== process.pid);
+}
+/* 卡在這台序號的 adb 用戶端程序（要帶 -s <這台>；adb server 的命令列是 fork-server，不會配到） */
+function adbPidsFrom(procs, serial) {
+  const re = new RegExp("\\s-s\\s+\"?" + String(serial).replace(/[.*+?^${}()|[\]\\]/g, (ch) => "\\" + ch) + "\"?(?:\\s|$)");
+  return procs.filter((p) => /(^|[\\/])adb(\.exe)?$/i.test(String(p.name || "")) && re.test(" " + String(p.cmd || "")) && !/fork-server/.test(String(p.cmd || ""))).map((p) => Number(p.pid)).filter((n) => Number.isInteger(n) && n > 0 && n !== process.pid);
+}
+function avdPidsFrom(procs, avd) {
+  const re = new RegExp("(^|\\s)-avd\\s+\"?" + String(avd).replace(/[.*+?^${}()|[\]\\]/g, (ch) => "\\" + ch) + "\"?(\\s|$)");
+  return procs.filter((p) => /(^|[\\/])(emulator|qemu-system[\w.-]*)(\.exe)?$/i.test(String(p.name || "")) && re.test(String(p.cmd || ""))).map((p) => Number(p.pid)).filter((n) => Number.isInteger(n) && n > 0 && n !== process.pid);
+}
+/* 列出程序：Windows 用 PowerShell 的 Win32_Process（要有命令列），其他系統用 ps */
+function listProcs() {
+  if (process.platform === "win32") {
+    const out = cp.execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'emulator|qemu-system|^adb' } | ForEach-Object { '' + $_.ProcessId + [char]9 + $_.Name + [char]9 + $_.CommandLine }"], { encoding: "utf8", timeout: 30000 });
+    return String(out).split(/\r?\n/).filter(Boolean).map((l) => { const [pid, name, ...rest] = l.split("\t"); return { pid, name, cmd: rest.join("\t") } });
+  }
+  const out = cp.execFileSync("ps", ["-axo", "pid=,comm=,args="], { encoding: "utf8", timeout: 30000 });
+  return String(out).split(/\r?\n/).map((l) => l.trim().match(/^(\d+)\s+(\S+)\s+(.*)$/)).filter(Boolean).map((m) => ({ pid: m[1], name: m[2], cmd: m[3] }));
+}
 function realRestartDeps() {
   const home = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || "";
   return {
@@ -204,6 +253,11 @@ function realRestartDeps() {
     exists: (f) => { try { return fs.statSync(f).isFile() } catch (e) { return false } },
     listAvds: (exe) => String(cp.execFileSync(exe, ["-list-avds"], { encoding: "utf8", timeout: 30000 })).split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !/^(INFO|WARNING|ERROR)\b/.test(s)),
     adb: realAdb, sleep, log: (s) => console.log(s),
+    avdPids: (avd) => avdPidsFrom(listProcs(), avd),
+    adbPids: (serial) => adbPidsFrom(listProcs(), serial),
+    otherEmus: (avd) => otherEmusFrom(listProcs(), avd),
+    freeMemGB: () => process.platform === "win32" ? os.freemem() / 2 ** 30 : null,   /* macOS 的 freemem 不算可回收的快取，會誤擋，只在 Windows 看 */
+    killPids: (pids) => { for (const p of pids) { try { process.kill(p, "SIGKILL") } catch (e) { } } },
     spawn: (exe, args) => {
       const logf = path.join(os.tmpdir(), "xq-emu-ready-emulator-" + process.pid + ".log");
       let exited = false, error = "";
@@ -240,4 +294,4 @@ if (require.main === module) {
   }).catch((e) => { console.error("✘ 預檢本身出錯：" + (e && e.stack || e)); process.exit(1) });
 }
 
-module.exports = { STEPS, verdict, checkOnce, checkReady, parseArgs, makeRestart };
+module.exports = { STEPS, verdict, checkOnce, checkReady, parseArgs, makeRestart, avdPidsFrom, adbPidsFrom, otherEmusFrom, MIN_FREE_GB };
