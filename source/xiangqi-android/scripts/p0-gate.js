@@ -182,6 +182,14 @@ function gate(aabSha, build, reports, waivers = [], opts = {}) {
     const canary3d = t === "P0-3D" && json.selfTest === true;
     const key = t === "P0-3D" ? `P0-3D${canary3d ? " 金絲雀" : ""}（Android ${av || "?"}）` : t;
     if (t === "P0-3D" && !av) add(`${key}：報告沒有寫 Android 版本（android），不知道是在哪一版上跑的：不能送審，也不能豁免`);   /* W235 */
+    /* W308（12/03，W296 第二支）：0947 那份「Android 12」3D 報告其實跑在 16 上。報告要記系統實際版本 androidRelease（getprop 原字串）和 AVD 名稱 avdName，
+       androidRelease 的主版號要跟 android 一樣；缺了或不符都擋、不能豁免（code 是 null）。Android 的 P0 一律在模擬器上跑，avdName 不能是空的 */
+    if (t === "P0-3D" && av) {
+      const rel = typeof json.androidRelease === "string" ? json.androidRelease.trim() : "";
+      if (!rel) add(`${key}：報告沒有寫系統實際版本（androidRelease），不能確定真的跑在 Android ${av} 上（W308）：不能送審，也不能豁免`);
+      else if (rel.split(".")[0] !== av) add(`${key}：報告寫 Android ${av}，系統實際版本（androidRelease）卻是 ${rel}，不是跑在 Android ${av} 上（W308）：不能送審，也不能豁免`);
+      if (typeof json.avdName !== "string" || !json.avdName.trim()) add(`${key}：報告沒有寫 AVD 名稱（avdName），查不出是哪一台模擬器跑的（W308）：不能送審，也不能豁免`);
+    }
     /* 工具鎖定（2026-11-23）：報告要記跑它的工具雜湊，而且要等於 origin/main 那一版；不能豁免 */
     for (const p of TP.checkPins(t, json.toolPins, mainSha)) add(`${key}：${p}`);
     /* W91（11/24，開發者「要不要把 aab-diff 列進 P0-IMG」）：新舊 AAB 產物比對（aab-diff.js --strict --json）一份；不能豁免。
