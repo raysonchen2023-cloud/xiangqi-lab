@@ -36,11 +36,27 @@ test("對照組：本機開發伺服器 /m（OFF=false）照舊是開發者模�
   assert.deepEqual({ ...R }, { DEVMODE: true, DEVUNLOCK: true, DEVTOOLS: true });
 });
 
-test("設定頁沒有「開發者模式」開關，也沒有只給開發者的項目（意見回饋管理、連線電腦、測試台、重置虛擬玩家）", () => {
+test("設定頁沒有「開發者模式」開關；意見回饋管理、測試台入口只畫在本機 /m（!OFF 分支），發布版看不到", () => {
   assert.equal((SET.match(/<b>開發者模式<\/b>/g) || []).length, 0);
   assert.ok(!SET.includes('id="dm"'), "開關 #dm 拿掉了");
-  assert.ok(!SET.includes('data-sm-title="進階"'), "進階卡片拿掉了");
-  for (const id of ["fa", "cn", "dvt", "rb"]) assert.ok(!SET.includes('id="' + id + '"'), "設定頁不畫 #" + id);
+  assert.equal((SET.match(/data-sm-title="進階"/g) || []).length, 1, "進階段落只剩本機 /m 那一處");
+  for (const id of ["cn", "rb"]) assert.ok(!SET.includes('id="' + id + '"'), "設定頁不畫 #" + id);
+  const i = SET.indexOf("${!OFF?'<div class=\"sec-t\" id=\"devSec\""), j = SET.indexOf("</div>':\"\"}", i);
+  assert.ok(i > 0 && j > i, "開發者段落用 !OFF 包住");
+  for (const id of ["fa", "dvt"]) {
+    const all = [...SET.matchAll(new RegExp('id="' + id + '"', "g"))].map((m) => m.index);
+    assert.equal(all.length, 1, "#" + id + " 只畫一處"); assert.ok(all[0] > i && all[0] < j, "#" + id + " 在 !OFF 分支裡");
+  }
+  // 行為：把那段模板當成函式跑，本機 /m 有入口、發布版沒有
+  const seg = SET.slice(i + 2, j + "</div>':\"\"".length);
+  const run = (OFF) => new Function("OFF", "return (" + seg + ")")(OFF);
+  assert.match(run(false), /id="dvt"/); assert.match(run(false), /id="fa"/);
+  assert.equal(run(true), "");
+});
+
+test("DEVMODE 鎖死成 ()=>!OFF（不看存檔、網址參數或其他開關）", () => {
+  assert.equal((SHELL.match(/const DEVMODE=/g) || []).length, 1);
+  assert.match(SHELL, /\nconst DEVMODE=\(\)=>!OFF;\n/);
 });
 
 test("#/fbadmin（意見回饋管理）原生 App 直接回首頁", () => {
