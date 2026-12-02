@@ -67,10 +67,12 @@ function tapParse(out, file) {
   if (res.length === 1 && res[0].ok && !res[0].skip && !res[0].todo && res[0].name === file) return [];
   return res;
 }
-/* 非同步跑一支測試檔：參數、cwd、maxBuffer 跟 testkinds.js 的 runFile 一樣；跑失敗時只取 stdout（跟 runFile 的 catch 一樣）。env 給每支檔自己的環境變數 */
-function runFileAsync(file, env = process.env, cwd = __dirname) {
+/* 非同步跑一支測試檔：參數、cwd、maxBuffer 跟 testkinds.js 的 runFile 一樣；跑失敗時只取 stdout（跟 runFile 的 catch 一樣）。env 給每支檔自己的環境變數。
+   W189 第③步（12/02，#392 複審建議）：runFile 用 execFileSync 沒指定 stdio，子程序的 stderr 會直接印到父程序的 stderr（測試失敗的堆疊、警告都靠它看）；
+   execFile 只會收進緩衝區，不轉出就整段不見。這裡每支檔跑完把它的 stderr 整段寫到 errOut（預設 process.stderr），一支檔一段、不會跟別支交錯 */
+function runFileAsync(file, env = process.env, cwd = __dirname, errOut = process.stderr) {
   const cp = require("child_process");
   return new Promise((res) => cp.execFile(process.execPath, ["--test", "--test-reporter=tap", file], { cwd, encoding: "utf8", maxBuffer: 64e6, env },
-    (err, stdout) => res(tapParse(String(stdout || ""), file))));
+    (err, stdout, stderr) => { if (stderr && errOut) errOut.write(String(stderr)); res(tapParse(String(stdout || ""), file)) }));
 }
 module.exports = { runPool, testJobs, tapParse, runFileAsync };
