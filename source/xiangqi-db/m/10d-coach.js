@@ -511,13 +511,13 @@ function PosRestore(v,sub){posRCss();if(typeof setTabs==="function")setTabs(fals
     ${shared?`<div class="card" id="prQ" role="status"><b>🔗 別人分享的局面</b><div style="font-size:14px;line-height:1.7;margin-top:2px">輪到<b>${PLAYER[ck.side]}</b>走${ck.side==="b"?"（棋盤已翻轉，黑方在下面）":""}。${ck.ok?"可以直接請電腦分析，或從這裡和電腦下。":"這個局面有地方不合規則，見上面的說明。"}</div>${D.fen&&D.fen!==ck.fen?'<button class="btn ghost" id="prMine" style="width:100%;margin-top:8px">↺ 換回我上次擺的局面</button>':""}</div>`:QF?'<div class="card" role="alert" style="color:var(--red,#b22)">分享網址裡的局面讀不懂，先顯示你上次擺的局面。</div>':""}
     <div class="pr-bd" id="prB"></div><div class="pr-pal" id="prP"></div>
     <div class="opt" style="justify-content:center"><button data-sd="r">紅先</button><button data-sd="b">黑先</button><button id="prS">標準開局</button><button id="prX">清空（留帥將）</button><button id="prFl">⇅ 翻轉</button></div>
-    <div class="card"><button class="btn" id="prV" style="width:100%">📖 開檢討頁・請電腦分析</button><button class="btn ghost" id="prG" style="width:100%;margin-top:8px">🤖 和電腦從這個局面下</button>
+    <div class="card"><button class="btn" id="prV" style="width:100%">📖 開檢討頁・請電腦分析</button>${typeof otrGo==="function"?'<button class="btn ghost" id="prT" style="width:100%;margin-top:8px">🌳 開局樹・比較走法</button>':""}<button class="btn ghost" id="prG" style="width:100%;margin-top:8px">🤖 和電腦從這個局面下</button>
       <p class="muted" style="font-size:12px;line-height:1.6;margin:8px 0 0">和電腦下是練習：不算戰績、不影響段位。擺子：先點下面的棋子再點棋盤；選「✋ 移動」可以點一顆棋子再點目的地；點同一種棋子在同一格會拿掉。</p></div></div>`;
   const ta=v.querySelector("#prF"),E=v.querySelector("#prE"),bd=Board(i=>tap(i));v.querySelector("#prB").append(bd.svg);
   const pal=v.querySelector("#prP"),TOOLS=[["","✋ 移動"],..."KABNRCP".split("").map(p=>[p,C.NAMES.r[p]]),..."kabnrcp".split("").map(p=>[p,C.NAMES.b[p.toUpperCase()]]),["x","🧽 擦掉"]];
   function upd(keepText,edit){const fen=C.fen(b,side);if(!keepText)ta.value=fen;ck=fenChk(fen);if(edit)mine=true;if(mine)store.set("posRDraft",{fen});
     E.innerHTML=ck.errs.length?`<ul class="pr-err">${ck.errs.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p class="pr-ok">✔ 局面合法・輪到${PLAYER[side]}走${ck.warns.length?"<br><span class=\"muted\">"+esc(ck.warns.join("；"))+"</span>":""}</p>`;
-    v.querySelectorAll("[data-sd]").forEach(x=>x.classList.toggle("on",x.dataset.sd===side));v.querySelector("#prV").disabled=v.querySelector("#prG").disabled=!ck.ok;
+    v.querySelectorAll("[data-sd]").forEach(x=>x.classList.toggle("on",x.dataset.sd===side));v.querySelector("#prV").disabled=v.querySelector("#prG").disabled=!ck.ok;{const t=v.querySelector("#prT");if(t)t.disabled=!ck.ok}
     pal.innerHTML=TOOLS.map(([k,l])=>`<button data-t="${k}" class="${k===tool?"on ":""}${k&&k!=="x"&&C.sideOf(k)==="r"?"r":k===""||k==="x"?"t":""}" aria-label="${k===""||k==="x"?l:(C.sideOf(k)==="r"?"紅":"黑")+l}">${l}</button>`).join("");
     pal.querySelectorAll("[data-t]").forEach(x=>x.onclick=()=>{tool=x.dataset.t;sel=-1;upd(true)});
     bd.draw(b,{flip,sel,targets:[],check:ck.ok&&C.inCheck(b,side)?b.indexOf(side==="r"?"K":"k"):-1})}
@@ -531,7 +531,7 @@ function PosRestore(v,sub){posRCss();if(typeof setTabs==="function")setTabs(fals
   v.querySelector("#prS").onclick=()=>{b=C.parseFen(C.START);side="r";sel=-1;upd(false,true)};
   v.querySelector("#prX").onclick=()=>{const K0=b.indexOf("K"),k0=b.indexOf("k"),K=K0>=0?K0:85;let k=k0>=0?k0:4;if(K%9===k%9)k=k%9===4?k-1:k-k%9+4;b=b.map(()=>null);b[K]="K";b[k]="k";sel=-1;upd(false,true)};
   v.querySelector("#prFl").onclick=()=>{flip=!flip;upd(true)};
-  v.querySelector("#prV").onclick=()=>{if(ck.ok)posRGo(b,side,"view")};v.querySelector("#prG").onclick=()=>{if(ck.ok)posRGo(b,side,"play")};
+  v.querySelector("#prV").onclick=()=>{if(ck.ok)posRGo(b,side,"view")};v.querySelector("#prG").onclick=()=>{if(ck.ok)posRGo(b,side,"play")};{const t=v.querySelector("#prT");if(t)t.onclick=()=>{if(ck.ok)otrGo(b,side)}}   /* 12/03 W321 開局樹入口（m/10e-otree.js） */
   upd();return{}}
 /* 和電腦下（練習）：電腦用 /an/engine 選著法；入門＝從前幾條裡挑差不多好的、高手＝最好的那步 */
 const POSR_LV=[{nm:"入門",ms:150,n:4,gap:250},{nm:"中等",ms:500,n:3,gap:60},{nm:"高手",ms:1500,n:1,gap:0}];
