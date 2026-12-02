@@ -9,6 +9,14 @@
    事件照共用程式的約定回傳 {ev, msg:[zh,en]} 或 {ev, card:{title,body}}（畫面上顯示 msg、開卡片由共用程式處理）。 */
 const JH_MZ_LORE_KEY="jhMzLore";
 const JH_MZ_LORE_KIND={stele:["碑刻","Stele"],slip:["殘簡","Bamboo slip"],doc:["文書","Document"]};
+/* W171①（12/03，開發者 11/27 選「碑刻卡片多一段說書人講解」）：讀到碑刻、殘簡、文書時，碑文後面接一段說書人講解，把史料跟象棋、本派棋理串起來；
+   不碰大師對局、不鎖任何東西。資料是 JH_MZ_LORE_TELL[sid][鍵]＝[中文,英文]，鍵跟收藏紀錄同一個（jhMzLoreKey）。每一段都要過史學顧問複核才填進來；
+   沒填的件照舊只顯示碑文。講解是我們自己寫的字，照樣跳脫後才放進卡片 */
+const JH_MZ_LORE_TELL={};
+function jhMzLoreTell(sid,id){const m=JH_MZ_LORE_TELL[sid],t=m&&typeof m==="object"&&Object.prototype.hasOwnProperty.call(m,id)?m[id]:null;
+  return Array.isArray(t)&&t.length===2&&typeof t[0]==="string"&&typeof t[1]==="string"&&t[0].trim()&&t[1].trim()?t:null}
+function jhMzLoreTellHtml(t,en){const e=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+  return `<div class="jh-mz-tell" style="margin-top:10px;padding-top:8px;border-top:1px dashed rgba(128,128,128,.5)"><b>${en?"The storyteller says":"說書人講"}</b><br>${e(t[en?1:0])}</div>`}
 /* 收藏：{派:{id:第一次讀到的時間}} */
 function jhMzLoreGet(){let o=null;try{o=store.get(JH_MZ_LORE_KEY,null)}catch(e){}return o&&typeof o==="object"&&!Array.isArray(o)?o:{}}
 function jhMzLoreSeen(sid){const o=jhMzLoreGet()[sid];return o&&typeof o==="object"?o:{}}
@@ -30,7 +38,8 @@ function jhMzLoreStep(S,dx,dy,c,prev){const nx=S.player.x+dx,ny=S.player.y+dy;
     if(!S.hBump[k]){S.hBump[k]=1;return{ev:"bump",msg:["這面牆敲起來空空的，好像後面還有路。再推一次看看。","This wall sounds hollow, as if there is a way behind it. Push again."]}}
     S.grid[ny][nx]=".";(S.hOpen||(S.hOpen=[])).push(k);return{ev:"secret",msg:["牆往後一沉，露出一條暗道。","The wall sinks back and reveals a hidden passage."]}}
   if(c==="L"){const it=jhMzLoreItem(S,nx,ny);if(!it)return{ev:"wall"};const first=jhMzLoreRead(S,it),K=JH_MZ_LORE_KIND[it.kind]||JH_MZ_LORE_KIND.stele;
-    return{ev:"lore",id:it.id,first,card:{title:[`${K[0]}・${it.title[0]}`,`${K[1]} · ${it.title[1]}`],body:[it.body[0]+(it.src?`（出處：${it.src}）`:""),it.body[1]]},
+    const tl=jhMzLoreTell(S.lv.sid,it.id);
+    return{ev:"lore",id:it.id,first,card:{title:[`${K[0]}・${it.title[0]}`,`${K[1]} · ${it.title[1]}`],body:[it.body[0]+(it.src?`（出處：${it.src}）`:"")+(tl?jhMzLoreTellHtml(tl,0):""),it.body[1]+(tl?jhMzLoreTellHtml(tl,1):"")]},
       msg:first?[`收進「${K[0]}」了。`,`Added to your ${K[1].toLowerCase()} collection.`]:null}}
   return typeof prev==="function"?prev(S,dx,dy,c):null}
 /* 包住每一派：H、L 擋路；H 擋視線；L 不擋視線（碑不高） */
