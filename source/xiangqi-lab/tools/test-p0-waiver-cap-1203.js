@@ -73,11 +73,32 @@ function chkNine(M) {
     nineLine(run(M, rep({ full: false, results: only8 }), [], T)).length === 0;   /* 不是 full 的走「不是完整跑」那一條，不重複列 */
 }
 
+/* #414 複審建議①：只跑一輪、只有八情境、又帶 rounds 豁免，也要被「九情境」擋下（不能只在兩輪以上才查） */
+function chkRounds1(M) {
+  const R1 = rep({ rounds: 1, roundsPassed: 1, results: items(NINE.slice(0, 8), 1) });
+  const r = run(M, R1, [W({ expires: "2026-12-05" })], "2026-12-03");
+  return nineLine(r).length === 1 && r.ok === false;
+}
+/* W269 後續②：豁免要比對 code（不在可豁免清單的代碼不算數） */
+function chkCode(M) {
+  const v = (o) => M.validWaiver(W(o), A, "2026-12-03");
+  return v({}) === true && v({ code: "P0-UPD/不存在" }) === false && v({ code: "" }) === false && v({ code: undefined }) === false;
+}
+/* W269 後續②：沒給 today 時用臺灣日期（UTC 17:30＝臺灣隔天 01:30）；到期日 12/03 在臺灣 12/04 已過 */
+function chkTw(M) {
+  const real = Date.now; Date.now = () => Date.parse("2026-12-03T17:30:00Z");
+  try { return M.validWaiver(W({ decidedAt: "2026-12-01", expires: "2026-12-03" }), A) === false && M.validWaiver(W({ decidedAt: "2026-12-01", expires: "2026-12-04" }), A) === true }
+  finally { Date.now = real }
+}
+
 test("① 到期日最晚決定日＋14 天（跨年、閏年都照日曆算）；決定日在臺灣今天之後不算", () => { assert.ok(chkCap(load())) });
 test("① 決定日不是真的日期（2026-02-31、2026-13-01、少一碼、空白）：豁免無效", () => { assert.ok(chkDay(load())) });
 test("① 原因寫出超過上限的兩個日期、決定日在未來；沒問題回空字串", () => { assert.ok(chkCapMsg(load())) });
 test("① 閘門：上限外、決定日在未來的豁免不放行，擋住的那一條寫原因", () => { assert.ok(chkCapGate(load())) });
 test("② 寫 full 的 P0-3D 報告：逐項結果每一輪都要九個情境；少一項、只跑八個、沒有逐項結果都擋，partial 豁免也放不了", () => { assert.ok(chkNine(load())) });
+
+test("② 只跑一輪、只有八情境、帶 rounds 豁免：九情境照樣擋（#414 複審建議）", () => { assert.ok(chkRounds1(load())) });
+test("豁免要比對代碼；沒給 today 時用臺灣日期（W269 後續②）", () => { assert.ok(chkCode(load())); assert.ok(chkTw(load())) });
 
 test("倉庫裡的豁免檔：每一筆在決定當天都符合 14 天上限", () => {
   const f = [path.join(__dirname, "..", "..", "..", ".github", "p0-waivers.json"), path.join(__dirname, "..", "site", ".github", "p0-waivers.json")].find((x) => fs.existsSync(x)); assert.ok(f, "找不到 .github/p0-waivers.json");
@@ -93,4 +114,7 @@ test("改壞驗證：拿掉上限、上限算錯一天、不擋未來的決定�
   assert.equal(chkCapGate(load(["if (w.expires > last) return", "if (false) return"])), false, "閘門也要擋");
   assert.equal(chkNine(load(["if (!rs.list || rs.list.join() !== SCENARIOS_3D.join()) add(", "if (!rs.list) add("])), false, "只看有沒有清單");
   assert.equal(chkNine(load(["if (!rs.list || rs.list.join() !== SCENARIOS_3D.join()) add(", "if (false) add("])), false, "不查");
+  assert.equal(chkRounds1(load(["if (!rs.list || rs.list.join() !== SCENARIOS_3D.join()) add(", "if (json.rounds >= 2 && (!rs.list || rs.list.join() !== SCENARIOS_3D.join())) add("])), false, "只在兩輪以上才查");
+  assert.equal(chkCode(load(["WAIVABLE.includes(w.code) && ", ""])), false, "不比對代碼");
+  assert.equal(chkTw(load(["new Date(Date.now() + 8 * 3600e3)", "new Date(Date.now())"])), false, "今天不用臺灣日期");
 });
