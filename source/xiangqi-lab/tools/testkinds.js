@@ -424,6 +424,7 @@ const CLASSIFIED = new Set([
   "test-w318-dumpsys-bounds-1204.js",   /* 12/04 W318 P0-3D 在 Android 12 量 WebView 位置的備援：uiautomator dump 回 could not get idle state（3D 一直重繪）時，check-3d.js 改用 dumpsys activity top 的視圖樹算，只看本 App、照縮排累加祖先位移；本 App 沒有視圖樹不往下量、寬高 0 不算、報告記量法（行為 6，含改壞驗證） */
   "test-w173-relic-glow-1203.js",   /* 12/03 W173（開發者 12/2 選單：只做靈韻特效，不換棋子材質）：07-legend.js ryEraOn 照 relicSolved 的珍品 id 朝代開頭判斷、ryFx 可關、壞存檔不丟錯；01-board.js kaijuFx 有靈韻才多 .ryg 光圈和「🏺 珍品靈韻」；設定開關、m.css、英文字典〔原始碼〕；relics.json 每件 id 都是朝代開頭（行為 3、原始碼 1） */
   "test-w179-yinguo-1203.js",   /* 12/3 W179 說書人因果錄（m/07yzy-yinguo.js）：vm 跑每天從已開放的玩法挑 3 件（同一天固定、沒開放的不挑、遠端開關）、三件都完成才送修為 20 一天一次、各玩法完成的保守定義、英文；接線〔混合〕1 項、原始碼〔原始碼〕1 項；改壞驗證 13 種（行為 6、混合 1、原始碼 1） */
+  "test-w71e-maze-1203.js",   /* 12/03 W71e ②④⑤（#97 審查低-1、低-3、低-4）中炮門地底迷宮：每個箱子記住給過哪一種（丟回原箱再開同一種、先開別箱拿沒給過的）、起點→跳上踏板→石門整條用 jhMzStep 走得通、暗匪暈倒被推開直接放到不滑過中間格（行為 4） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
