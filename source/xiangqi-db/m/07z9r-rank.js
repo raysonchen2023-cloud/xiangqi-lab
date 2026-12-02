@@ -73,7 +73,7 @@ function rkRankOf(sid){if(!rkJoined(sid))return-1;return Math.min(RK_TH.length-1
 /* 照累計補升（升了就不降）。回傳 {from,to}；沒升回 null。quiet＝只記不吐司、不開卡 */
 function rkCheck(sid,quiet){if(!rkJoined(sid))return null;const o=rkObj("rkRank"),from=Math.min(RK_TH.length-1,rkNum(o[sid])),to=rkLvOf(rkEarned(sid));
   if(!(to>from))return null;o[sid]=to;try{store.set("rkRank",o)}catch(e){}
-  if(!quiet){try{toast(rkL(`🏮 升為${rkSchNm(sid)}${RK_NM[to][0]}`,`🏮 You are now a ${RK_NM[to][1].toLowerCase()} of the ${rkSchNm(sid)}`))}catch(e){}
+  if(!quiet){try{toast(rkL(`🏮 升為${rkSchNm(sid)}${RK_NM[to][0]}`,`🏮 You are now ${/^[aeiou]/i.test(RK_NM[to][1])?"an":"a"} ${RK_NM[to][1].toLowerCase()} of the ${rkSchNm(sid)}`))}catch(e){}
     try{setTimeout(()=>{try{rkCard(sid,to)}catch(e){}},700)}catch(e){}}
   return{from,to}}
 const rkSchNm=sid=>{try{const S=typeof jhSch==="function"?jhSch(sid):null;return S&&S.nm||sid}catch(e){return sid}};
