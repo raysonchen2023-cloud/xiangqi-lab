@@ -11,6 +11,7 @@
        1 KB 以上的檔（BUNDLE-METADATA/、META-INF/ 除外）縮到原本 10% 以下；
        程式、結構、引擎與 3D 模型檔（html、js、json、css、dex、so、pb、xml、arsc、wasm、nnue、glb、gltf）64 位元組以上、縮到 60% 以下（不在 --expect-shrunk）；
        程式、結構、引擎與 3D 模型檔（上一行那幾類，json 除外）被截斷：縮到原本 10% 以下，或縮到 64 位元組以下而且不到原本一半（W91d；任何參數都不放過）；
+       json 從 2 位元組以上縮到 2 位元組以下（#387 複審；任何參數都不放過）；
        首頁素材只要比舊版小（W91d；任何參數都不放過）；
        新版帶著 debug 類檔案，不管舊版有沒有（W91d；只有原名的 BUNDLE-METADATA/ 和 GPL 重建紀錄 build.log 不算，新增的會列在報告裡；任何參數都不放過）；
        新版裡有可能含金鑰的檔（.env、.pem、.key、.p8、.jks、id_rsa、google-services.json、key.properties、.dev.vars、.git/、.ssh/…，加備份副檔名也算；舊版就帶著也算；任何參數都不放過）；
@@ -162,10 +163,12 @@ const isHome = (n) => { const m = normName(n); return HOME_RE.test(n) || HOME_RE
 const NEW_SUSPECT = /(^|\/)verification-log[^/]*$|(^|\/)data\/docs\/evidence([^/]*|\/.*)$|^(base\/assets\/public\/|base\/root\/)?evidence[^/]*$|(^|\/)(AGENTS|CLAUDE)[^/]*\.(md|txt)$|(^|\/)releases\//i;
 /* W91d（第十輪複審不修的第四項）：程式檔被截斷（截到 1 位元組這類）一律紅，--expect-shrunk 放不過。
    #387 第一輪審查：原本只認 js、css、html，dex、so、wasm 截到 1 位元組配窄的 --expect-shrunk 照樣放行；改成 CODE_RE 裡 json 以外的各類（html、js、css、dex、so、pb、xml、arsc、wasm、nnue、glb、gltf），直接從 CODE_RE 推，以後 CODE_RE 加種類也會跟著套。
-   門檻：縮到原本 10% 以下（跟一般檔的 SHRINK_RED 同一個比例），或縮到 64 位元組以下而且不到原本一半（SHRINK_MIN_CODE；真包最小的非空程式檔 775 位元組）。
-   正常改版不會讓程式檔一次少九成，也不會只剩幾十位元組；json 不列（資料清單可能真的清空） */
+   門檻：縮到原本 10% 以下（跟一般檔的 SHRINK_RED 同一個比例），或縮到 64 位元組以下而且不到原本一半（SHRINK_MIN_CODE）。#387 複審更正依據：真包裡有 20 位元組的 base/res/drawable/abc_ratingbar_*.xml，原本寫「最小的非空程式檔 775 位元組」不對；這些小 xml 新舊版一樣大，目前門檻下沒有誤報。
+   正常改版不會讓程式檔一次少九成，也不會只剩幾十位元組。json 不套比例門檻（資料清單可能真的清空），但清空至少是 [] 或 {}（2 位元組），
+   真包最小的 json 是 capacitor.plugins.json 3 位元組；所以 json 從 2 位元組以上縮到 2 以下（1 位元組）一律紅（#387 複審，開發者選單選「json 小於 2 位元組就紅」）。0 位元組另由「變成 0 位元組」那條判紅 */
 const TRUNC_RE = { test: (n) => CODE_RE.test(n) && !/\.json$/i.test(n) }, TRUNC_RATIO = 0.1, TRUNC_MIN = 64;
 const truncated = (a, b) => b.size < a.size && (b.size < a.size * TRUNC_RATIO || (b.size < TRUNC_MIN && b.size < a.size * 0.5));
+const JSON_TRUNC_MIN = 2, jsonTruncated = (n, a, b) => /\.json$/i.test(n) && a.size >= JSON_TRUNC_MIN && b.size < JSON_TRUNC_MIN;
 /* W91d（第十輪複審不修的第二項）：debug 類檔新版每個都查；只有原名（正規化後跟原名相同）而且在 DEBUG_OK 裡的才免 */
 const isDebug = (n) => hit(DEBUG_RE, n) && !(DEBUG_OK.test(n) && normName(n) === n);
 const TOOL_PINS = require("./tool-pin.js").pinsFor("AAB-DIFF");   /* 啟動就先算：記的是實際被載入、跑這一次的那一份 */
@@ -191,7 +194,7 @@ function diffIndex(A, B, opts = {}) {
     /* W91d（第十輪複審不修的第一項）：首頁素材原本縮到 60%～90% 只算黃、90% 以上不報，確認後就過。改成只要比舊版小就紅，任何放行參數、確認清單都不放過。
        依據：首頁素材在 26112023 到 26113006 共 8 個真包之間一個都沒變過；要重新壓縮首頁素材，得先改這條規則（計分規則 PR） */
     else if (isHome(n) && b.size < a.size) { const pct = Math.round(b.size / a.size * 100); red.push({ f: n, why: "首頁素材" + (b.size < a.size * SHRINK_CODE ? "大幅縮小" : "變小") + "（" + a.size + " → " + b.size + " 位元組，剩 " + pct + "%），可能被換成壞圖或 LFS 指標檔（首頁素材只要變小就紅，任何放行參數都不放過）" }) }
-    else if (!SHRINK_SKIP.test(n) && TRUNC_RE.test(n) && truncated(a, b)) red.push({ f: n, why: "程式檔被截斷（" + a.size + " → " + b.size + " 位元組，剩 " + Math.round(b.size / a.size * 100) + "%；縮到 10% 以下或 64 位元組以下，任何放行參數都不放過）" });
+    else if (!SHRINK_SKIP.test(n) && ((TRUNC_RE.test(n) && truncated(a, b)) || jsonTruncated(n, a, b))) red.push({ f: n, why: "程式檔被截斷（" + a.size + " → " + b.size + " 位元組，剩 " + Math.round(b.size / a.size * 100) + "%；縮到 10% 以下或 64 位元組以下、json 縮到 2 位元組以下，任何放行參數都不放過）" });
     else if (!SHRINK_SKIP.test(n) && a.size >= (CODE_RE.test(n) || MEDIA_RE.test(n) ? SHRINK_MIN_CODE : SHRINK_MIN) && b.size < a.size * SHRINK_CODE) {   /* 第三輪審查：套到整包。第四輪審查：只看比例，不用「小於 1 KB」的絕對門檻（1098→1000 位元組原本誤報紅） */
       const pct = Math.round(b.size / a.size * 100), hard = b.size < a.size * SHRINK_RED || CODE_RE.test(n);
       if (opts.expectShrunk && opts.expectShrunk.test(n)) allowed.push({ f: n, crc: (b.crc >>> 0).toString(16) + ":" + b.size, why: "預期大幅縮小（--expect-shrunk）：" + a.size + " → " + b.size + " 位元組（" + pct + "%）" });

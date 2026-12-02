@@ -936,10 +936,10 @@ test("W91d④：js、css、html 截到 1 位元組、縮到 10% 以下、或縮�
     assert.ok(h && /程式檔被截斷/.test(h.why), f + " 要紅：" + JSON.stringify(r.red)); assert.ok(!r.allowed.some((x) => x.f === f), f + " 不能放行");
   }
   const r = AD.diffIndex(A, B, { expectShrunk: /(c\.js|e\.json)$/ });
-  assert.ok(r.allowed.some((x) => x.f === P + "c.js"), "c.js 縮到 12.5%：照舊可以放行"); assert.ok(r.allowed.some((x) => x.f === P + "data/e.json"), "json 不套用截斷硬規則");
+  assert.ok(r.allowed.some((x) => x.f === P + "c.js"), "c.js 縮到 12.5%：照舊可以放行"); assert.ok(r.red.some((x) => x.f === P + "data/e.json" && /程式檔被截斷/.test(x.why)) && !r.allowed.some((x) => x.f === P + "data/e.json"), "#387 複審：json 20000→1 位元組要紅、不能放行");
   assert.ok(!r.red.some((x) => x.f === P + "d.js"), "d.js 100→60（60%，沒到一半）不算截斷"); assert.ok(r.yellow.some((x) => x.f === P + "d.js"), "d.js 照舊是程式檔縮小的黃項");
 });
-test("#387 第一輪審查：CODE_RE 裡 json 以外的每一類（dex、so、wasm、pb、xml、arsc、nnue、glb、gltf、htm、mjs…）截到 1 位元組，窄的 --expect-shrunk 都放不過；種類直接從 CODE_RE 拆出來，CODE_RE 以後加種類也會被這項測到", () => {
+test("#387 第一輪審查與複審：CODE_RE 裡每一類（dex、so、wasm、pb、xml、arsc、nnue、glb、gltf、htm、mjs、json…）截到 1 位元組，窄的 --expect-shrunk 都放不過；json 縮到 2 位元組照舊可放行；種類直接從 CODE_RE 拆出來，CODE_RE 以後加種類也會被這項測到", () => {
   const m = /^\\\.\((.+)\)\$$/.exec(AD.CODE_RE.source); assert.ok(m, "CODE_RE 的寫法變了，請一起改這項測試：" + AD.CODE_RE.source);
   const kinds = [];
   for (let k of m[1].split("|")) {
@@ -955,15 +955,22 @@ test("#387 第一輪審查：CODE_RE 裡 json 以外的每一類（dex、so、wa
   const A = idx(o), B = idx(n), esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   for (const k of kinds) {
     const f = where(k), r = AD.diffIndex(A, B, { expectShrunk: new RegExp(esc(f) + "$") }), h = r.red.find((x) => x.f === f);
-    if (k === "json") { assert.ok(r.allowed.some((x) => x.f === f), "json 不套截斷硬規則，窄的 --expect-shrunk 照舊放行：" + JSON.stringify(h)); continue }
     assert.ok(h && /程式檔被截斷/.test(h.why), f + " 截到 1 位元組要紅（程式檔被截斷）：" + JSON.stringify(h)); assert.ok(!r.allowed.some((x) => x.f === f), f + " 不能放行");
   }
   /* 寬的參數（.）也一樣放不過；dex 縮到 12.5%（沒到 10%）照舊可以放行 */
   const r2 = AD.diffIndex(A, B, { expectShrunk: /./ });
-  for (const k of ["dex", "so", "wasm", "glb"]) assert.ok(r2.red.some((x) => x.f === where(k) && /程式檔被截斷/.test(x.why)), k + " 配 --expect-shrunk=. 也要紅");
+  for (const k of ["dex", "so", "wasm", "glb", "json"]) assert.ok(r2.red.some((x) => x.f === where(k) && /程式檔被截斷/.test(x.why)), k + " 配 --expect-shrunk=. 也要紅");
   const o3 = Object.assign({}, W91, { "base/dex/classes9.dex": Buffer.alloc(2000, 3) }), n3 = Object.assign({}, W91, { "base/dex/classes9.dex": Buffer.alloc(250, 3) });
   const r3 = AD.diffIndex(idx(o3), idx(n3), { expectShrunk: /classes9\.dex$/ });
   assert.ok(r3.allowed.some((x) => x.f === "base/dex/classes9.dex"), "dex 縮到 12.5%：照舊可以放行"); assert.ok(!r3.red.some((x) => x.f === "base/dex/classes9.dex"));
+  /* #387 複審：json 的 2 位元組邊界——20000→2（清空成 []）可放行、2→1 紅、3→2 不紅；capacitor.config.json 481→1 配寬參數也紅 */
+  const J = (s) => Buffer.alloc(s, 7), o4 = Object.assign({}, W91, { [P + "j/a.json"]: J(20000), [P + "j/b.json"]: J(2), [P + "j/c.json"]: J(3), "base/assets/capacitor.config.json": J(481) }),
+    n4 = Object.assign({}, W91, { [P + "j/a.json"]: J(2), [P + "j/b.json"]: J(1), [P + "j/c.json"]: J(2), "base/assets/capacitor.config.json": J(1) });
+  const r4 = AD.diffIndex(idx(o4), idx(n4), { expectShrunk: /./ }), red4 = (f) => r4.red.find((x) => x.f === f && /程式檔被截斷/.test(x.why));
+  assert.ok(!red4(P + "j/a.json") && r4.allowed.some((x) => x.f === P + "j/a.json"), "json 20000→2：不算截斷，照舊可放行");
+  assert.ok(red4(P + "j/b.json") && !r4.allowed.some((x) => x.f === P + "j/b.json"), "json 2→1：紅");
+  assert.ok(!red4(P + "j/c.json"), "json 3→2：不算截斷");
+  assert.ok(red4("base/assets/capacitor.config.json") && !r4.allowed.some((x) => x.f === "base/assets/capacitor.config.json"), "capacitor.config.json 481→1 配 --expect-shrunk=. 也要紅");
 });
 test("W91d：金絲雀 yellow 改用 stray-canary-*.md（AGENTS*.md 已是硬規則紅）——照樣是黃、檔名新舊兩包都沒有", () => {
   const A = idx(W91), c = AD.canaryRun(A, new Map(A));
