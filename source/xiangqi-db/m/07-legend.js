@@ -282,6 +282,9 @@ function addXP(n,why,key,opt){if(!n)return;   /* 11/25 W119：opt.chipDelay＝�
   const b=xpInfo(),x=b.total+n+bonus;store.set("xp",x);const a=xpInfo(x);try{if(typeof ptyOnXp==="function")ptyOnXp(n+bonus)}catch(e){}   /* 11/15 七星改版：修為加多少，全隊自動拿一半、另一半進星輝（07pty-party.js） */
   const show=()=>{if(a.L>b.L){vibrate([20,40,20,40,60]);xpChip(`🎉 修行升級！Lv ${a.L}・${a.title}${a.title!==b.title?"（新稱號）":""}`,true)}else xpChip(`+${n+bonus} 修為${bonus?"（今日第一次練習 +20）":""}`)};
   if(opt&&opt.chipDelay>0)setTimeout(show,opt.chipDelay);else show()}
+/* W178（開發者 12/2 選單）：花修為。只扣「這一級多出來的部分」（xpInfo().rest），不夠就不扣、回 false，所以等級不會掉；
+   不經 addXP（不送每日 +20、不分給夥伴，07dgl 的加成也不碰），也不退夥伴已經分到的。目前只有一盞茶／每日同題的「🔭 試走 3 步」用（07c-canju.js） */
+function xpSpend(n){n=n|0;if(n<=0)return false;const I=xpInfo();if(I.rest<n)return false;store.set("xp",I.total-n);return true}
 function xpSheet(){const I=xpInfo();sheet("🀄 棋道修行",b=>{b.innerHTML=`<div style="text-align:center"><div style="font-size:40px;font-weight:900;font-family:var(--serif)">Lv ${I.L}</div><div style="font-size:18px"><b>${I.title}</b></div>
     ${I.need?`<div class="st-bar" style="margin:8px 0 2px"><i style="width:${Math.round(I.rest*100/I.need)}%"></i></div><div class="muted">${I.rest} / ${I.need} 修為（累積 ${I.total}）</div>`:'<div class="muted">已到最高等級</div>'}</div>
     <div style="text-align:left;font-size:14px;line-height:1.75;margin-top:14px">
@@ -925,7 +928,7 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
     /* 回饋 838（開發者 11/9 選：全模式中斷接續）：接香做到第幾段、盤面（f 局面、tn 輪誰、lm 上一手），自由段另外記這一段走了幾步、這一段開始時的局面（fr），關掉 App 再打開從同一個局面接著下（守城、攔路棋客都在這裡） */
     const FN=b=>C.fen(b,"r").split(" ")[0],rsv=o=>{if(X.siSet)X.siSet({t:"relay",si,f:FN(pos.b),tn:pos.turn,lm:lastMv,...(o||{})})};
     let RS=X.siGet&&X.siGet("relay");if(RS){try{pos={b:C.parseFen(RS.f),turn:RS.tn==="b"?"b":"r"};lastMv=RS.lm||null;si=RS.si|0}catch(e){RS=null}}
-    const draw=extra=>bd.draw(pos.b,{flip,last:lastMv,...(extra||{})});
+    const draw=extra=>{bd.draw(pos.b,{flip,last:lastMv,...(extra||{})});try{if(typeof bcstRelay==="function")bcstRelay(st,pos.b,lastMv)}catch(e){}};   /* W168：古戰場守城的名牌、吃子旁白（m/07g2-bcst.js） */
     const mv=(f,t)=>{pos={b:C.make(pos.b,f,t),turn:pos.turn==="r"?"b":"r"};lastMv={f,t};draw()};
     const over=()=>C.legal(pos.b,pos.turn).length===0;
     draw();note(st.say||"");setTimeout(seg,600);

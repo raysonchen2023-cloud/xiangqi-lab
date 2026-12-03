@@ -268,3 +268,11 @@ test("自我測試跑 runGuard 不碰真的暫存資料夾：別的程序正在�
 test("整支測試跑的期間，真的 fs 一次都沒刪到 base-assert-count*（PR #69 複審：前面的測試先刪掉、後面比清單會看不出來）", () => {
   assert.deepEqual(REAL_DEL.filter((p) => /^base-assert-count/.test(path.basename(p))), []);
 });
+
+/* W189 第③步第二支：tk-pool.js（testkinds.js 用來同時跑測試檔的工作池）也算判斷紅綠的程式；只比對檔名完整、不誤收相似名字 */
+test("W189：tk-pool.js 算守門程式；相似檔名、測試檔不算", () => {
+  assert.ok(isGuard("source/xiangqi-lab/tools/tk-pool.js"), "tk-pool.js 要守");
+  for (const f of ["source/xiangqi-lab/tools/test-tk-pool-1128.js", "source/xiangqi-lab/tools/tk-pool.js.bak", "source/xiangqi-lab/tools/tk-pool2.js", "source/xiangqi-lab/tk-pool.js",
+    "source/xiangqi-lab/tools/tkXpool.js", "x/source/xiangqi-lab/tools/tk-pool.js"]) assert.ok(!isGuard(f), f);
+  assert.deepEqual(guardChanged(["source/xiangqi-lab/tools/tk-pool.js", "README.md"]), ["source/xiangqi-lab/tools/tk-pool.js"]);
+});

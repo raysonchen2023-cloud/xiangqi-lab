@@ -282,9 +282,13 @@ async function xf2Check(){let O=null;try{O=JSON.parse(localStorage.getItem("xq_x
 /* XFER2:END */
 /* 舊手機：碼還有效時每 45 秒查一次回條；之後只在打開 App 時查一次（24 小時內）。看到回條跳「進度已經轉到新手機」 */
 let XF2_T=null;
+/* W302（12/3）：舊機冷開機讀到回條時，開頭畫面（body.xqt-on）或載入畫面（#preov）常常還開著，提示直接疊在上面不好讀 →
+   跟加到主畫面、季節小籤一樣，等這兩個都關掉才跳（每 1.5 秒看一次）；沒有開頭畫面時照舊馬上跳 */
+function xf2Moved(at){let busy=false;try{busy=document.body.classList.contains("xqt-on")||!!document.getElementById("preov")}catch(e){}if(busy){setTimeout(()=>xf2Moved(at),1500);return}   /* 讀不到畫面狀態＝當成沒有開頭畫面，照舊馬上跳 */
+  modal(`<div class="em">📱</div><h2>進度已經轉到新手機</h2><p class="muted">新手機在 ${fmtAt(at)} 收下了這支手機的進度（修為、戰績、存檔、棋譜）。之後請用新手機玩：這支手機的進度不會再跟新手機同步，兩支一起玩會各記各的。這支手機的資料沒有被刪掉。</p>`,[["知道了",null]])}
 function xf2Watch(){clearTimeout(XF2_T);XF2_T=null;let O=null;try{O=JSON.parse(localStorage.getItem("xq_xfOut")||"null")}catch(e){}if(!O||!window.XQNet)return;
   if(xf4KidOff()&&!O.pg){try{localStorage.removeItem("xq_xfOut")}catch(e){}return}   /* W158②：兒童模式（或家長關掉大廳）下，沒有經過家長確認的那筆不連線、直接清掉（xf4KidOff 在下面 XFER4 區段） */
-  xf2Check().then(r=>{if(r.st==="moved"){modal(`<div class="em">📱</div><h2>進度已經轉到新手機</h2><p class="muted">新手機在 ${fmtAt(r.at)} 收下了這支手機的進度（修為、戰績、存檔、棋譜）。之後請用新手機玩：這支手機的進度不會再跟新手機同步，兩支一起玩會各記各的。這支手機的資料沒有被刪掉。</p>`,[["知道了",null]]);return}
+  xf2Check().then(r=>{if(r.st==="moved"){xf2Moved(r.at);return}
     if(r.st==="pending"||(r.st==="unknown"&&Date.now()<=(+O.exp||0)))XF2_T=setTimeout(xf2Watch,45000)}).catch(()=>{XF2_T=setTimeout(xf2Watch,45000)})}
 if(typeof xfUpload==="function"&&typeof xfDownload==="function"){xfUpload=xf2Upload;xfDownload=xf2Download}
 /* ---------- 📱 轉移碼 v4（紅藍隊 r15 R03＝威脅模型 I5，11/13；測試 xiangqi-lab/tools/test-xfer4.js、重現 review_loop/rounds/r15/redblue/repro-xfer-topic-bruteforce-v4.js）----------

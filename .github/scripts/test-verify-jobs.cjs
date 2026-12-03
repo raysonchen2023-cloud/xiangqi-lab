@@ -1,7 +1,7 @@
 // verify.yml 拆成同時跑的工作（W183，開發者 11/27 選「改成同時跑」）的自我測試。
 // 用法：node --test .github/scripts/test-verify-jobs.cjs
 // 鎖住四件事：
-//   ① 每一條檢查指令（拆開前的 24 條；W272 把整支原生金絲雀那條換成跳過、只跑兩條；W221 把單獨的 check-native 換成原地金絲雀、加它的自我測試，共 26 條）一條不少、各只出現一次，放在該放的工作（清單寫死在這裡，不從 verify.yml 讀，改 verify.yml 改不到基準）；
+//   ① 每一條檢查指令（拆開前的 24 條；W272 把整支原生金絲雀那條換成跳過、只跑兩條；W221 把單獨的 check-native 換成原地金絲雀、加它的自我測試；W69 高 7（#62）加略過白名單本身，共 27 條）一條不少、各只出現一次，放在該放的工作（清單寫死在這裡，不從 verify.yml 讀，改 verify.yml 改不到基準）；
 //   ② 分支保護的必要檢查叫 verify：verify 工作要 needs 四個工作、if: always()（被略過的必要檢查會被當成通過）；
 //   ③ 除了 verify 的 always()，沒有工作層的 if、沒有 continue-on-error（不准改成條件式略過或失敗照過）；
 //   ④ 實跑 verify 的彙整指令：四個都 success 才結束代碼 0，失敗、取消、略過、空值都要 1；
@@ -45,6 +45,7 @@ const FULL = [
   "node .github/scripts/check-fake-skip.cjs",
   "node .github/scripts/check-zero-assert.cjs \"$RUNNER_TEMP/assert-count\" verify-ci.txt",
   "node .github/scripts/check-test-skips.cjs verify-ci.txt",
+  "node .github/scripts/check-skip-allow.cjs --base \"origin/$BASE_REF\"",   /* W69 流程盤點高 7（#62）：略過白名單本身，每條寫缺哪個檔、只減不增 */
   "node .github/scripts/check-test-todos.cjs tally-ci.json --base \"origin/$BASE_REF\"",
   "node .github/scripts/check-test-empty.cjs tally-ci.json",
   "node .github/scripts/check-test-classified.cjs \"origin/$BASE_REF\"",
@@ -68,7 +69,7 @@ const SELF0 = SELFTEST_IOS[0];
 const same = (x, r) => x === r || (r === SELF0 && x.startsWith(r + " ") && /^( \.github\/scripts\/test-[a-z0-9-]+\.cjs)+$/.test(x.slice(r.length)));
 const runsOf = (s) => s.split("\n").filter((l) => /^\s+run: /.test(l)).map((l) => l.replace(/^\s+run: /, ""));
 
-test("① 26 條檢查指令都在、各只出現一次，放在該放的工作", () => {
+test("① 27 條檢查指令都在、各只出現一次，放在該放的工作", () => {
   const J = jobs(Y);
   assert.deepEqual(Object.keys(J).sort(), ["full", "native-inplace", "selftest-ios", "selftest-ios-2", "verify"], "工作只能有這五個");
   const all = runsOf(Y);
@@ -245,6 +246,11 @@ const STEP_IF = [
     null
   ],
   [
+    "run:node .github/scripts/check-skip-allow.cjs --base \"origin/$BASE_REF\"",
+    null,
+    null
+  ],
+  [
     "run:node .github/scripts/check-test-todos.cjs tally-ci.json --base \"origin/$BASE_REF\"",
     null,
     null
@@ -324,7 +330,7 @@ test("⑥ verify 彙整那一步：不准有步驟層 if、shell、continue-on-e
    任何字元改了都要紅：on、env、shell、defaults、引號鍵、多空格、註解……都包含。
    要改 verify.yml：連這個雜湊一起改，同一個 PR 會被當成計分規則 PR 逐行審（AGENTS.md「PR 審查標準」）。
    重算：用 sha256 算 .github/workflows/verify.yml 整個檔（例如 sha256sum） */
-const VERIFY_YML_SHA256 = "5aa4c7c6faff70210de7bea3e19a95a14d0ef0a0f92e9be79bccddea062c3f72";
+const VERIFY_YML_SHA256 = "21c52b98414047225f9d895a1d021fcb5af6c26a065fbe528a9a0de6574b2687";
 test("⑦ 整份 verify.yml（逐位元組，註解也算）跟寫死的雜湊一樣", () => {
   assert.doesNotMatch(Y, /\r/, "不能有 CR");
   const h = require("crypto").createHash("sha256").update(fs.readFileSync(path.join(__dirname, "..", "workflows", "verify.yml"))).digest("hex");

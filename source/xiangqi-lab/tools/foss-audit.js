@@ -58,6 +58,7 @@ const HOSTS = [
   [/^(www\.google\.com|gemini\.google\.com)$/, "外連按鈕（玩家按了才開，非自由網路服務）", "link"],
   [/^ntfy\.sh$/, "開發者模式找電腦位址（ntfy，自由軟體服務；玩家用不到）", "net"],
   [/^github\.com$/, "說明連結", "link"],
+  [/^pikafish\.org$/, "說明連結（Pikafish 官網；W316 照 Pikafish 團隊 12/03 回信的署名方式，在關於頁列出）", "link"],
   [/^www\.w3\.org$/, "XML 命名空間（不是連線）", "ns"],
   [/jsdelivr\.(com|net)$/, "jsQR 檔頭的註解（不是連線）", "ns"],
   [/^www\.cccs\.org\.tw$/, "棋規出處連結（中華民國象棋文化協會）", "link"],
