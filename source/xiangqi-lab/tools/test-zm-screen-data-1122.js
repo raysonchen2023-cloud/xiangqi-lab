@@ -16,7 +16,7 @@ const rdj = (p) => { const f = path.join(ART, p); return fs.existsSync(f) ? { ra
 const E = rdj("screen-errata.json"), A = rdj("screen-abacus.json");
 /* W86（12/03）：網站 data/zmhall/ 已上線後，正本要先在功能 PR 改（功能 PR 不能改 data/），網站那份由下一次發布 PR 帶（發布 PR 守門 C 條：data 要跟正本逐字相同才放行）。
    所以兩份不同時不再直接紅；網站那份照樣跑下面每一項逐題檢查（ES、AS 第二筆），線上那份壞掉一樣抓得到 */
-const rdw = (p, art) => { const f = path.join(SITE, "data", "zmhall", p); if (!fs.existsSync(f)) return null; const raw = fs.readFileSync(f, "utf8"); return art && raw === art.raw ? null : { raw, j: JSON.parse(raw) } };
+const rdw = (p, art) => { const f = path.join(SITE, "data", "zmhall", p), raw = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : null; return raw == null || (art && raw === art.raw) ? null : { raw, j: JSON.parse(raw) } };
 const WE = rdw("screen-errata.json", E), WA = rdw("screen-abacus.json", A);
 const ES = [["正本", E]].concat(WE ? [["網站", WE]] : []), AS = [["正本", A]].concat(WA ? [["網站", WA]] : []);
 const S = JSON.parse(fs.readFileSync(path.join(SITE, "data", "opening-school", "screen.json"), "utf8"));
