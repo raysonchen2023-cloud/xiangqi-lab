@@ -1,5 +1,5 @@
 /* W151 後續（12/03 Windows Claude 1）：反宮馬 palace_horse_06 例題 b 的資料已在發布 20261203-1526 換成新走序
-   （炮二平五 馬8進7 傌二進三 卒7進1 俥一平二，先跳右馬護中卒），07z9g-fanggong.js 的 JH_FG_SKIP 不再需要把它拿掉。
+   （炮二平五 馬8進7 傌二進三 砲2平4 俥一平二，先跳右馬護中卒），07z9g-fanggong.js 的 JH_FG_SKIP 不再需要把它拿掉。
    檢查：
    ① 略過清單清空。
    ② 用網站成品的 palace_horse.json 跑 jhFgLines：新走序那條真的進主線，舊的漏中卒走序不在。
