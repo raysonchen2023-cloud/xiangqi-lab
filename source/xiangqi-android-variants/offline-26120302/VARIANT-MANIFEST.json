@@ -29,8 +29,12 @@
   "android/app/src/main/java/com/raysonchen/xiangqiqianqiu/XQWebViewClient.java": "6b88b5d8e624f049f9ae061e136df4fd0f9e320e3978122d6bd9002a4165dd7b"
  },
  "nativeNote": "原生差異跟 mini-26120301 逐位元相同（MainActivity、XQWebViewClient、XQCdnFallback、capacitor.config.json），只是不放 settings.gradle、app/build.gradle：那兩檔在 mini-26120301 沒有 xqOffline 段，放了會蓋掉共用建置鏈的離線開關。離線時 XQOfflineAssets 先攔（手機裡有就回本機），XQCdnFallback 遇到安裝包裡有的檔直接交給本機伺服器、不下載；只有留在線上的檔（data/evidence/）和 LIVE 名單才上網",
- "sameAsBase": 67,
- "sameAsBaseNote": "共用建置鏈 source/xiangqi-android/android/ 的 git 追蹤檔 70 份，扣掉這個變體覆蓋的 3 份；四個 xq_*/build.gradle 這次有掛上（-PxqOffline=true）",
+ "gradleProperties": {
+  "android/gradle.properties": "7697dcc1ceec061f64a0aaff1176dd6372a691b341131264a9f9409b766f3c2b"
+ },
+ "gradlePropertiesNote": "12/04 W318：離線整包合 1 GB 素材包時 signReleaseBundle 在 Gradle 1536m 下失敗。build-variant.js 的 Android 專案從網頁 tag 複製，source/ 那份改 6g（353fee29）要下一個 tag 才吃得到，所以這個變體自帶一份蓋上去：取 web-20261203-1526 的 gradle.properties，只把 org.gradle.jvmargs 改成 -Xmx6g（跟 353fee29 改完的 source 版逐位元相同）。不列在 native：native 照舊只放跟 mini-26120301 逐位元相同的原生差異",
+ "sameAsBase": 66,
+ "sameAsBaseNote": "共用建置鏈 source/xiangqi-android/android/ 的 git 追蹤檔 70 份，扣掉這個變體覆蓋的 4 份（3 份原生差異＋gradle.properties）；四個 xq_*/build.gradle 這次有掛上（-PxqOffline=true）",
  "notInThisBuild": [],
  "missing": {},
  "webRemove": [

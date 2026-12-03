@@ -369,6 +369,7 @@ const CLASSIFIED = new Set([
   "test-w297-xfer-old-cold-1202.js",   /* 12/2 W297 換手機舊機關著、冷開機第一次讀回條在連上前逾時被誤判作廢：05b-save xf2Check 連上後再讀一次；vm 跑真函式、假 XQNet，改壞驗證 */
   "test-w318-build-offline-1203.js",   /* 12/03 W318 Google Play 正式版離線整包：build-variant.js --offline-stage（沒給時 gradlew 參數逐值不變、給了才 -PxqOffline=true、分包在 capacitor sync 之前、缺檔就停、不記本機路徑）＋make-offline-packs 實跑分四包、切塊接回；套完變體 Gradle 沒有 xqOffline 就停；離線變體 offline-26120302 跟 mini-26120301 原生逐位元相同、不放兩個 Gradle 檔；改壞驗證 */
   "test-inkfx-layer-cdn-1203.js",   /* 12/03 W283 上線前 W74 抓到：分層圖不在包裡時本機 404，00-util 改抓 CDN 那一次以前沒人等、整組被拿掉；ifxLayerWait 實跑載好、已載好、CDN 補抓成功、沒換、CDN 也 404 五種＋layers 改用它＋改壞驗證（混合 1、行為 2） */
+  "test-w318-offline-gprop-1204.js",   /* 12/04 W318 重建離線整包 signReleaseBundle 又失敗：Android 專案從網頁 tag 複製，source 的 6g 吃不到；離線變體自帶 android/gradle.properties（只差 jvmargs -Xmx6g），manifest gradleProperties 雜湊、套變體後是 6g（行為 2） */
   "test-w318-offline-never-1204.js",   /* 12/04 W318 驗離線整包 AAB-DIFF 抓到紅項：verification-log.txt 從 CDN manifest 分進 xq_art；make-offline-packs 的 ONLINE_ONLY 補驗證紀錄、證據頁、AGENTS／CLAUDE 說明、releases/，實跑 makePacks 五種檔都留在線上、一般圖照進 xq_art，改壞驗證（行為 1） */
   "test-w318-offline-dup-1203.js",   /* 12/03 W318 預演抓到離線整包 bundletool 拒絕「base 與 xq_art 都有同一檔」：make-offline-packs 給 www 就把 www/ 已有的（--home-art 首頁素材）留基本模組；實跑 makePacks 四種情境＋CLI --www＋build-variant 有傳 www（混合 1、行為 4） */
   "test-w298-mnt-avoid-1203.js",   /* 12/3 W298 iPad 橫向關鍵步講解卡被小帥蓋：07z9o mntCard 建卡標 data-bot-avoid（vm 跑真 mntCard）、bot3d KO_T 認這個屬性〔原始碼〕、改壞驗證 1 種 */
