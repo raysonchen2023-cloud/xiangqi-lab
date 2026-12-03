@@ -1163,6 +1163,7 @@ const NB_RULE = {
   W113: ["check(!hits[k],", "外掛、小工具不連網：", true],
   SWV: ["check(svN > 0 && swBad.length === 0,", "Swift 語言版本全是 5.0", true],
   PBX: ["check(PBX_FULL.includes(ph),", "project.pbxproj 整份跟鎖住的一樣", false],
+  HID: ["check(hid.length === 0,", "略過的資料夾（build、Pods、DerivedData、node_modules、.build）裡不准有 Swift", true],
 };
 function nativeBox() {
   const { R, check } = repoCopy(), ios = path.join(R, "source", "xiangqi-ios"), orig = fs.readFileSync(check, "utf8");
@@ -1244,6 +1245,34 @@ test("W246：原生資料夾多一支有程式的 Swift（native/ios、native/io
   pass("W246 對照：只有註解", [["native/ios/XQExtra.swift", null, "// x\n\n"]]);
   pass("W246 對照：空的 extension", [["native/XQExtra.swift", null, "extension XQLoopbackServer {}\n"]]);
   console.log("W246：" + S.length + " 個位置、" + done() + " 個子條件改壞，都變成抓不到");
+});
+test("W246（#431 規則）：略過的資料夾（build、Pods、DerivedData、node_modules、.build，含更深層、大寫副檔名）裡的 Swift 都要紅；CapApp-SPM/.build 放行；名單、往下傳、豁免路徑、native、/i 改壞就抓不到", () => {
+  /* #461 審查（iMac Claude 2）：check-native.js 這條「略過的資料夾裡不准有 Swift」原本沒有任何測試，改成恆真三支新測試照樣全綠。
+     swiftDeep 會跳過這幾種資料夾，所以樣本只會被這一條擋（W267 A 看不到），muts 每個只改這條的一個子條件 */
+  const { run, pass, done } = nativeBox();
+  const SK = String.raw`const sk = inSkip || /^(node_modules|Pods|build|DerivedData|\.build)$/`;
+  const DROP = (nm, to) => ["名單少了 " + nm, "HID", [[SK, String.raw`const sk = inSkip || /^(` + to + ")$/"]]];
+  const NOBUILD = DROP("build", String.raw`node_modules|Pods|DerivedData|\.build`), NOPODS = DROP("Pods", String.raw`node_modules|build|DerivedData|\.build`);
+  const NODD = DROP("DerivedData", String.raw`node_modules|Pods|build|\.build`), NONM = DROP("node_modules", String.raw`Pods|build|DerivedData|\.build`);
+  const NODOT = DROP(".build", "node_modules|Pods|build|DerivedData");
+  const DOWN = ["略過資料夾底下更深層不往下傳", "HID", [[SK, SK.replace("inSkip || ", "")]]];
+  const EXEMPT = ["豁免比對太寬（任何 .build 都放行）", "HID", [['if (rel === "ios/App/CapApp-SPM/.build") continue;', 'if (rel.endsWith("/.build")) continue;']]];
+  const NATIVE = ["native/ 不看", "HID", [['walkH(path.join(HERE, "native"), false);', ""]]];
+  const CASEI = ["副檔名分大小寫", "HID", [[String.raw`sk && /\.swift$/i.test(e.name)`, String.raw`sk && /\.swift$/.test(e.name)`]]];
+  const S = [
+    ["native/ios/build/XQExtra.swift", [NOBUILD, NATIVE]],
+    ["ios/App/App/Pods/XQExtra.swift", [NOPODS]],
+    ["native/DerivedData/x/XQExtra.swift", [NODD, DOWN, NATIVE]],
+    ["ios/App/node_modules/XQExtra.swift", [NONM]],
+    ["native/ios-widget/.build/XQExtra.SWIFT", [NODOT, EXEMPT, CASEI, NATIVE]],
+    ["ios/App/App/build/deep/more/XQExtra.swift", [NOBUILD, DOWN]],
+  ];
+  for (const [f, muts] of S) run({ name: "W246 略過資料夾 " + f, edits: [[f, null, NB_EXTRA]], file: f, tags: ["HID"], muts });
+  /* 對照：略過資料夾裡不是 .swift 的檔放行。
+     ios/App/CapApp-SPM/.build 這條的豁免不能拿來當放行對照：那裡的任何新檔都會被 W267 C（CapApp-SPM 只准現有那幾種檔）擋下，豁免在實務上被它蓋過；
+     豁免只驗「不能放太寬」（上面 EXEMPT：改成任何 .build 都放行，native/ios-widget/.build 的樣本就抓不到） */
+  pass("W246 對照：略過資料夾裡的非 Swift 檔", [["native/ios/build/XQExtra.txt", null, NB_EXTRA]]);
+  console.log("W246 略過資料夾：" + S.length + " 個樣本、" + done() + " 個子條件改壞，都變成抓不到");
 });
 test("W263：載入網頁的三種寫法（.load ( 加空白、URLRequest 放變數、別支 Swift 呼叫 loadWebView）都要紅；負責的規則子條件改壞就抓不到", () => {
   const { run, done } = nativeBox();
