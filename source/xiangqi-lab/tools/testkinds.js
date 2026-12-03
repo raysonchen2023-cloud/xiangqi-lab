@@ -280,6 +280,7 @@ const CLASSIFIED = new Set([
   "test-stat-policy.js",
   "test-stats-kill.js",
   "test-still-here-1125.js",   /* 11/25 W120 延遲執行稽核中、低約 40 處：m/00-util.js 共用 stillHere(ms,fn,ok)（到時還在原頁、ok 成立才做），各處接上；七星加入過場換頁時記下來到安全頁補播。5 項行為（vm 跑 stillHere）、1 項〔原始碼〕 */
+  "test-stk-emu-web-1203.js",   /* 12/03 W336：Android 模擬器的 Chrome 開正式站不送卡住紀錄（網頁版問 userAgentData 機型），真機與沒有 userAgentData 的瀏覽器照舊 */
   "test-stk-testenv-1124.js",   /* 11/24 開發者「開工單從程式上擋」：測試流量（本機、區網、預覽站、測試房、iOS／Android 模擬器）不送卡住紀錄，正式站與真機照舊（m/05b-save.js stkTestEnv、XQBridgeViewController XQSim/1；行為 2、原始碼 1） */
   "test-story0.js",   /* 11/12 晚上逐項分類（第 8 輪證據頁） */
   "test-style-loop.js",

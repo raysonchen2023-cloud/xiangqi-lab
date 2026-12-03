@@ -706,9 +706,14 @@ const STK={sid:"",t0:Date.now(),p:[],e:[],pg:"",h:"",pgT:Date.now(),act:Date.now
    測試流量一律不記、不送：網頁版只有正式站（APP_HOME 的網址）才送——本機、區網、預覽站都不送；開了測試房（xq_netRoot）不送；
    原生 App 在模擬器不送（iOS 模擬器由 XQBridgeViewController 在識別字串加 XQSim/1；Android 模擬器的機型是 sdk_gphone…／Android SDK built for…）。真機照舊 */
 function stkTestEnv(){try{if(localStorage.getItem("xq_netRoot")!=null)return true;const ua=String(navigator.userAgent||""),nat=typeof xqNat==="function"?xqNat():!!window.XQ_NATIVE;
+  if(/sdk_gphone|Android SDK built for/i.test(String(stkTestEnv.mdl||"")))return true;
   if(nat)return/XQSim\/|sdk_gphone|Android SDK built for|\bEmulator\b/i.test(ua);
   return String(location.origin||"")!==new URL(typeof APP_HOME==="string"?APP_HOME:"https://raysonchen2023-cloud.github.io/").origin}catch(e){return true}}
 function stkOn(){try{return!store.get("stkOff",false)&&!navigator.webdriver&&!stkTestEnv()&&(!(typeof DEVMODE==="function"&&DEVMODE())||fnTest())}catch(e){return false}}
+/* W336（12/03 開發者手機 18:46 收到假的「3 分鐘沒動」：我們在 Android 模擬器的 Chrome 開正式站）：Chrome 的精簡識別字串不帶機型（只寫 Android 10; K），
+   網頁版要另外問 userAgentData 的機型；這是非同步的，啟動時問一次存在 stkTestEnv.mdl。live 包要 3 分鐘後才送、送前 stkSend 會再問 stkOn，來得及擋下。
+   沒有 userAgentData 的瀏覽器（Safari、Firefox）照舊，真機機型（Pixel 9 等）照舊送 */
+try{const d=navigator.userAgentData;if(d&&typeof d.getHighEntropyValues==="function")d.getHighEntropyValues(["model"]).then(v=>{stkTestEnv.mdl=String(v&&v.model||"")}).catch(()=>{})}catch(e){}
 const stkSec=()=>Math.round((Date.now()-STK.t0)/1000);
 /* usePlace 沒對照的頁會回英文路徑，補常見的中文名 */
 const STK_PN={feedback:"意見回饋",lobby:"線上大廳",pvp:"同桌對弈",cpu:"挑戰電腦",camp:"新手訓練營",hub:"書院／茶樓",settings:"設定",db:"棋譜庫",quiz:"測驗",guess:"猜著法",me:"我的角色",today:"今日推薦",stats:"戰績",openings:"開局",redo:"錯棋重練",terms:"規則碑林",canju:"殘局",cup:"千秋盃",cpuroom:"練功房",arena:"擂台",theme:"主題練習",gm:"大師對局",simul:"車輪戰"};
