@@ -80,9 +80,12 @@ function yzCss(){if(document.getElementById("yzCss"))return;const s=document.cre
   document.head.append(s)}
 /* 有幾封沒讀的信：k＝classic 算全部，其他只算寄自那一朝的 */
 function yzUnread(k){try{const M=npcBonds();return npcLetters().filter(n=>(k==="classic"||n.era===k)&&!(M[n.id]||{}).r).length}catch(e){return 0}}
-function yzMail(k){const M=npcBonds(),L=npcLetters().filter(n=>k==="classic"||n.era===k);
-  sheet(k==="classic"?"📮 信箱":"📮 寄自"+eraLabel(k)+"的信",b=>{b.innerHTML=(typeof chdMailRow==="function"?chdMailRow(k):"")/* 意見回饋 774 故國舊夢：角色寄不出去的信 */+(L.length?`<div class="items" style="padding:0">${L.map(n=>`<button class="item" data-yzm="${esc(n.id)}"><span class="lb" style="font-size:22px">💌</span><span class="tx"><b>${esc(n.name)}的信${M[n.id]&&M[n.id].r?"":" 🆕"}</b><span>寄自${esc(eraLabel(n.era))}</span></span><span class="muted">›</span></button>`).join("")}</div>`
-      :typeof chdMailRow==="function"&&chdMailRow(k)?"":`<p class="muted" style="line-height:1.7;margin:0">${k==="classic"?"還沒有信。園子裡的女棋手羈絆到第 3 級，她會寫信寄來這裡。":"還沒有寄自"+esc(eraLabel(k))+"的信。這一朝的女棋手羈絆到第 3 級，她的信會先送到這裡。"}</p>`)+(k==="classic"?"":`<button class="btn ghost" id="yzAll" style="width:100%;margin-top:10px">📮 看全部的信</button>`);
+/* W307（12/03）：英文介面信箱裡夾了朝代名的句子（標題、還沒有信的說明）整段對不上英文字典，整句留中文 → 這裡直接照語言給英文；朝代英文名用 08b 的 CG_ERA_EN */
+const yzEn=()=>typeof i18nLang==="function"&&i18nLang()==="en";
+const yzEraEn=k=>(typeof CG_ERA_EN!=="undefined"&&CG_ERA_EN[k])||k;
+function yzMail(k){const M=npcBonds(),L=npcLetters().filter(n=>k==="classic"||n.era===k),en=yzEn();
+  sheet(k==="classic"?(en?"📮 Mailbox":"📮 信箱"):(en?"📮 Letters from the "+yzEraEn(k):"📮 寄自"+eraLabel(k)+"的信"),b=>{b.innerHTML=(typeof chdMailRow==="function"?chdMailRow(k):"")/* 意見回饋 774 故國舊夢：角色寄不出去的信 */+(L.length?`<div class="items" style="padding:0">${L.map(n=>`<button class="item" data-yzm="${esc(n.id)}"><span class="lb" style="font-size:22px">💌</span><span class="tx"><b>${esc(n.name)}的信${M[n.id]&&M[n.id].r?"":" 🆕"}</b><span>寄自${esc(eraLabel(n.era))}</span></span><span class="muted">›</span></button>`).join("")}</div>`
+      :typeof chdMailRow==="function"&&chdMailRow(k)?"":`<p class="muted" style="line-height:1.7;margin:0">${en?(k==="classic"?"No letters yet. When your bond with a woman player in the garden reaches level 3, she will write to you here.":"No letters from the "+esc(yzEraEn(k))+" yet. When your bond with this dynasty's woman player reaches level 3, her letters will arrive here first."):(k==="classic"?"還沒有信。園子裡的女棋手羈絆到第 3 級，她會寫信寄來這裡。":"還沒有寄自"+esc(eraLabel(k))+"的信。這一朝的女棋手羈絆到第 3 級，她的信會先送到這裡。")}</p>`)+(k==="classic"?"":`<button class="btn ghost" id="yzAll" style="width:100%;margin-top:10px">${en?"📮 See all letters":"📮 看全部的信"}</button>`);
     if(typeof chdMailBind==="function")chdMailBind(b);b.querySelectorAll("[data-yzm]").forEach(y=>y.onclick=()=>{const n=PARK_NPC.find(z=>z.id===y.dataset.yzm);closeSheet();if(n)setTimeout(()=>npcMail(n,()=>route()),260)});
     const a=b.querySelector("#yzAll");if(a)a.onclick=()=>{closeSheet();setTimeout(()=>yzMail("classic"),260)}})}
 /* 旅人、秘境棋友：把清單上原本的按鈕複製到小窗，點了轉給原本的按鈕 */
