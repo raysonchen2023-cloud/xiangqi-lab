@@ -1,15 +1,18 @@
 # 小螢幕觸控壓力測試
 
+最後核對：2026 年 12 月 3 日（第九節和「〇」逐項表裡會過時的「第 N 行」位置拿掉，改寫成在哪個檔的哪一段；鎖住修正的測試 test-touch-fixes.js 現在是 12 項（行為 5、混合 2、原始碼 5），比第 11 輪多 1 項原始碼檢查，照實改；註明第 10～12 輪的原始結果、截圖和 test-home-focus.js 放在開發者電腦上、不在公開倉庫，公開倉庫的腳本和測試路徑另外寫出。各輪量到的數字是當時的紀錄，不重量；文中的選擇器、函式、腳本參數對照程式重新核對都還在，首頁隱藏小物件 `.cy` 到現在仍沒改，內容沒變）。
+
 日期：2026-11-12（第 10 輪量測；同日第 11 輪修正後重跑）；2026-11-13 第 12 輪（左撇子單手模式＋剩下的小目標）
 受測版本：第 10 輪 20261112-1320（本機 http://localhost:8803/xiangqi-lab/，與線上同版的副本）；第 11 輪「修正前」是改 App 前的本機組裝版、「修正後」是改完的本機組裝版（本機 http://localhost:8820/xiangqi-lab/，還沒發布）
 回應：第 9 輪外部評審 ChatGPT「補小螢幕操作壓力測試：邊緣按鈕、單手熱區、誤觸復原、手勢衝突。證據：自動化點選座標矩陣＋失敗案例截圖。」
 
 相關檔案：
-- 腳本：`xiangqi-lab/tools/qa/touch-stress.js`（可重跑，用法寫在檔頭；檔名不是 test- 開頭，不會被一般測試套件執行）
+- 腳本：`xiangqi-lab/tools/qa/touch-stress.js`（公開倉庫在 `source/xiangqi-lab/tools/qa/touch-stress.js`；可重跑，用法寫在檔頭；檔名不是 test- 開頭，不會被一般測試套件執行）
+- 下面三輪的原始結果、統計表和截圖都放在開發者電腦上的評比紀錄（`xiangqi-db/tools/review_loop/rounds/…`），不在公開倉庫；數字已寫進本頁的表。
 - 第 10 輪原始結果：`xiangqi-db/tools/review_loop/rounds/r10/touch-stress.json`、自動產生的統計表 `touch-stress-tables.md`；截圖在 `r10/shots/`（A10-touch-matrix.png、B20～B25-touch-*.png）
 - 第 11 輪修正後結果：`xiangqi-db/tools/review_loop/rounds/r11/touch-stress.json`、`touch-stress-tables.md`；截圖在 `r11/shots/`：A20-touch-before-after.png（前後對照）、B30～B35-touch-after-*.png（失敗案例框線）、B36-touch-after-matrix.png（座標矩陣）
-- 鎖住修正的測試：`xiangqi-lab/tools/test-touch-fixes.js`（node --test，不開瀏覽器；行為 5、混合 2、原始碼 4）
-- 第 12 輪結果：`xiangqi-db/tools/review_loop/rounds/r12/touch-stress.json`、`tables.md`；截圖在 `r12/shots/`：A22-lefty-thumb.png（左撇子模式前後＋左右手熱區）、B50～B56（一般模式）、B57～B59（左撇子模式）；測試 `xiangqi-lab/tools/test-lefty.js`（行為 10、原始碼 2）
+- 鎖住修正的測試：`xiangqi-lab/tools/test-touch-fixes.js`（node --test，不開瀏覽器；第 11 輪加的時候是行為 5、混合 2、原始碼 4，現在是 12 項：行為 5、混合 2、原始碼 5；公開倉庫用 `node source/run-tests.js test-touch-fixes.js` 跑）
+- 第 12 輪結果：`xiangqi-db/tools/review_loop/rounds/r12/touch-stress.json`、`tables.md`；截圖在 `r12/shots/`：A22-lefty-thumb.png（左撇子模式前後＋左右手熱區）、B50～B56（一般模式）、B57～B59（左撇子模式）；測試 `xiangqi-lab/tools/test-lefty.js`（行為 10、原始碼 2；公開倉庫用 `node source/run-tests.js test-lefty.js` 跑）
 
 第 10 輪只做測試與記錄；第 11 輪照第九節的建議修了 App，修法與前後數字在「〇、第 11 輪修正」；第 12 輪做了左撇子單手模式、修剩下的小目標，見「〇之一」。第一～八節是第 10 輪的原始量測，留著當「修正前」的紀錄。
 
@@ -188,7 +191,7 @@
 | 15 | 看譜頁頂欄 5 顆圖示間距 0 | 0 | 4px | m.css `#topRight{gap:4px}` |
 | 16 | 同機對下底欄 6 顆間距 0 | 0 | **沒改** | 不在這一輪範圍；認輸有確認框 |
 | 17 | Pro Max 星槎「🌀 立體」壓到 Home 條 | 安全區內 1 個 | 0 個 | m.css `.shp-gy` 的 bottom、left 加 `env(safe-area-inset-*)`（`.shp-gldev` 一起）；另用透明 `::before` 把點選範圍撐到約 46 高 |
-| — | 同機對下認輸確認框「黑方（黑方）確定認輸？」 | 名字重複 | 「黑方確定認輸？」；有取名字才加括號 | 09b-preload.js 第 172 行（位置確認無誤） |
+| — | 同機對下認輸確認框「黑方（黑方）確定認輸？」 | 名字重複 | 「黑方確定認輸？」；有取名字才加括號 | 09b-preload.js：同機對下底欄「認輸」鍵的確認框 |
 | — | 設定系統面板「收起 ✕」`.xqs-h button` | 34×34 | 44×44 | 07w-shipwalk.js |
 | — | 星槎「🛏 天字客房」 | 觸控 97×30（和「千秋殘局」上下貼齊，R07 切開後太矮） | 觸控 44 以上 | 07w9-exits.js `SHIP_SET` 54,37 → 54,35.5 |
 | — | 出口旁的第一次提示泡泡「要回去，點這裡」 | 淡出（透明）時還擋住出口上半部 | 淡出就不接點選 | m.css `.tmx-bub.out{pointer-events:none}`（重跑時發現的） |
@@ -208,7 +211,7 @@
 - 首頁真點選矩陣（SE，112 點）：一點同時觸發兩個 onclick 仍是 **0 次**；有反應 92 點（換頁 28、跳視窗 8、浮層 21、畫面改變 35）。
 - 棋盤偏移點選：48／54 選對、0 次誤走棋，跟第 10 輪一樣（沒選到的 6 次仍是最下排往右下斜 12px，這輪沒處理）。
 - 誤觸復原、手勢衝突：結果跟第 10 輪相同；同機對下認輸確認框現在寫「黑方確定認輸？」。
-- 全部 node 測試（test-*.js，除了會開瀏覽器的 test-home-focus.js）909 項全過；新加的 test-touch-fixes.js 11 項。
+- 全部 node 測試（test-*.js，除了會開瀏覽器的 test-home-focus.js；這支只在開發者電腦上，不在公開倉庫）909 項全過；新加的 test-touch-fixes.js 11 項。
 
 前後對照截圖：`xiangqi-db/tools/review_loop/rounds/r11/shots/A20-touch-before-after.png`（上：大師對局清單；下：棋譜庫・藏譜石窟）。
 
@@ -487,19 +490,19 @@
    套用前先處理第 3 點的重疊，否則放大的範圍會互相蓋住。
 2. **場景頁的出口標籤不能掉出畫面**（07w9-exits.js）：放出口時把標籤的下緣限制在 `innerHeight - max(12px, env(safe-area-inset-bottom)) - 標籤高`；或在矮螢幕保留頂欄返回鍵：
    `@media (max-height:700px){body.xq-exit #back{display:inline-flex!important}}`
-3. **重疊的目標拉開**：設定場景 `#smBrush`／`#smKnife`（07s2-setmap.js 的座標表，把 smBrush 往左下挪約 4%）；棋譜庫三捆 `.lb-box`（10b-libmap.js 第 53 行附近）合成一個按鈕再開選單，或把三個位置拉開並 `min-width:44px;min-height:44px`；大師對局清單的「匯入棋譜／局面還原」卡片不要蓋在「搜尋」燈上（10c-deskmap.js）。
-4. **面板關閉鍵**：`.lb-pn-h button{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}`（10b-libmap.js 第 61 行）；系統面板的 `.xqs-h button`（07w-shipwalk.js 第 379 行，現在 34×34）同樣補到 44。
-5. **大師對局清單列高**：`@media (pointer:coarse){.sj-row{--sj-rh:44px}}`（10c-deskmap.js 第 38 行；一頁會少幾列，翻頁數變多），翻頁與「棋手」鍵 `min-height:44px`。
-6. **角色與提示泡泡合併成一個目標**：`.shw-hint{pointer-events:none}`（07w-shipwalk.js 第 436 行；點泡泡就等於點角色，兩者是同一個動作），角色按鈕 `.shw-me{min-width:44px}`。
-7. **首頁隱藏小物件** `.cy`（07y-hubmap.js 第 194 行）：`min-width:44px;min-height:44px`，並避開「月亮」的範圍。
-8. **對局頁的小控制項**：`.chips .chip{min-height:44px}`、「本局棋規」那個 `summary` 與「🧊 3D 場景」`min-height:44px`；`#topRight{gap:4px}`（m.css 第 27 行，現在 gap:0）。
-9. **底部安全區**：`.shp-gy{bottom:calc(10px + env(safe-area-inset-bottom,0px));left:calc(10px + env(safe-area-inset-left,0px))}`（m.css 第 1089 行）。
+3. **重疊的目標拉開**：設定場景 `#smBrush`／`#smKnife`（07s2-setmap.js 的座標表，把 smBrush 往左下挪約 4%）；棋譜庫三捆 `.lb-box`（10b-libmap.js 書樓三捆的樣式）合成一個按鈕再開選單，或把三個位置拉開並 `min-width:44px;min-height:44px`；大師對局清單的「匯入棋譜／局面還原」卡片不要蓋在「搜尋」燈上（10c-deskmap.js）。
+4. **面板關閉鍵**：`.lb-pn-h button{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}`（10b-libmap.js 大師對局清單面板標題列的樣式）；系統面板的 `.xqs-h button`（07w-shipwalk.js 系統面板標題列的樣式，當時 34×34）同樣補到 44。
+5. **大師對局清單列高**：`@media (pointer:coarse){.sj-row{--sj-rh:44px}}`（10c-deskmap.js 大師對局清單的樣式；一頁會少幾列，翻頁數變多），翻頁與「棋手」鍵 `min-height:44px`。
+6. **角色與提示泡泡合併成一個目標**：`.shw-hint{pointer-events:none}`（07w-shipwalk.js 星槎角色提示泡泡的樣式；點泡泡就等於點角色，兩者是同一個動作），角色按鈕 `.shw-me{min-width:44px}`。
+7. **首頁隱藏小物件** `.cy`（07y-hubmap.js 隱藏小物件的樣式）：`min-width:44px;min-height:44px`，並避開「月亮」的範圍。
+8. **對局頁的小控制項**：`.chips .chip{min-height:44px}`、「本局棋規」那個 `summary` 與「🧊 3D 場景」`min-height:44px`；`#topRight{gap:4px}`（m.css 頂欄右側按鈕群的樣式，當時 gap:0）。
+9. **底部安全區**：`.shp-gy{bottom:calc(10px + env(safe-area-inset-bottom,0px));left:calc(10px + env(safe-area-inset-left,0px))}`（m.css 星槎「🌀 立體」鍵的樣式）。
 10. **「系統・隱私・家長」**（07s2-setmap.js `smLock`）往畫面內移，讓整個標籤看得到。
 11. **單手**：頂端角落的「返回」「更多 ⋯」「✕」是一般 App 慣例，不一定要改；可以考慮讓面板支援「往下滑收起」，或在底部也放一個收起鍵。首頁「雲河星槎」在上 1/3，若是主要動線可考慮在下方也給入口。
-12. 文字小瑕疵：同機對下認輸確認框「黑方（黑方）」——名字和方名相同時不要再加括號（09b-preload.js 第 172 行）。
+12. 文字小瑕疵：同機對下認輸確認框「黑方（黑方）」——名字和方名相同時不要再加括號（09b-preload.js 同機對下底欄「認輸」鍵的確認框）。
 
 ---
 
 ## 十、怎麼重跑
 
-在專案根目錄執行 `node xiangqi-lab/tools/qa/touch-stress.js`（三種尺寸約 15 分鐘）；`--size se` 只跑 iPhone SE、`--no-tap` 只做靜態量測、`--no3d` 不載 3D、`--url` 換受測網址；第 11 輪重跑用 `--outdir xiangqi-db/tools/review_loop/rounds/r11 --shot-tag after`（結果寫到 r11、截圖叫 B30～B36-touch-after-*.png，不蓋掉第 10 輪的）。第 12 輪用 `--outdir xiangqi-db/tools/review_loop/rounds/r12 --shot-tag after --shot-num 50 --lefty`（截圖 B50～B59、A22；`--lefty` 另外量左撇子模式，三種尺寸約 20 分鐘；`--pages cpu,pvp` 只量幾頁、`--only-lefty` 只跑左撇子那段，除錯用）。腳本只開一個瀏覽器，跑完一定關閉；需要本機伺服器在跑（預設 http://localhost:8803/xiangqi-lab/）。
+在專案根目錄執行 `node xiangqi-lab/tools/qa/touch-stress.js`（公開倉庫是 `node source/xiangqi-lab/tools/qa/touch-stress.js`；腳本從開發者電腦上固定的位置載入 Playwright，在別的電腦要先自己裝 Playwright、改掉檔頭載入它的那一行；三種尺寸約 15 分鐘）；`--size se` 只跑 iPhone SE、`--no-tap` 只做靜態量測、`--no3d` 不載 3D、`--url` 換受測網址；第 11 輪重跑用 `--outdir xiangqi-db/tools/review_loop/rounds/r11 --shot-tag after`（結果寫到 r11、截圖叫 B30～B36-touch-after-*.png，不蓋掉第 10 輪的）。第 12 輪用 `--outdir xiangqi-db/tools/review_loop/rounds/r12 --shot-tag after --shot-num 50 --lefty`（截圖 B50～B59、A22；`--lefty` 另外量左撇子模式，三種尺寸約 20 分鐘；`--pages cpu,pvp` 只量幾頁、`--only-lefty` 只跑左撇子那段，除錯用）。腳本只開一個瀏覽器，跑完一定關閉；需要本機伺服器在跑（預設 http://localhost:8803/xiangqi-lab/）。
