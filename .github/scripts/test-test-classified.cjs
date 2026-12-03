@@ -113,7 +113,7 @@ function cli(src, git) {
   fs.mkdirSync(tools, { recursive: true });
   fs.writeFileSync(path.join(tools, "testkinds.js"), '"use strict";\n' + src + "\n");
   if (git) {
-    const g = (...a) => { const r = cp.spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...a], { cwd: repo, encoding: "utf8" }); assert.equal(r.status, 0, "git " + a[0] + "：" + r.stderr) };
+    const g = (...a) => { const r = cp.spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...a], { cwd: repo, encoding: "utf8" }); assert.equal(r.status, 0, "git " + a[0] + "：" + r.stderr) };
     g("init", "-q"); g("add", "-A"); g("commit", "-qm", "t");
   }
   return cp.spawnSync(process.execPath, [SCRIPT, "HEAD"], { cwd: repo, encoding: "utf8", timeout: 15000 });
