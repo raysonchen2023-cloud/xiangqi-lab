@@ -19,8 +19,9 @@ const jhFgHash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0)
 const jhFgIdx=(h,n)=>{h^=h>>>16;h=Math.imul(h,0x45d9f3b);h^=h>>>16;h=Math.imul(h,0x45d9f3b);h^=h>>>16;return Math.floor((h>>>0)/4294967296*n)};
 const jhFgDay=()=>typeof jhWindDay==="function"?jhWindDay(new Date()):new Date().toISOString().slice(0,10);
 /* W73（11/23 Windows Claude 1 用 Pikafish 驗出）：palace_horse_06 例題 b 的前置步序「炮二平五 砲8平6 傌二進三…」第 2 手就漏中卒
-   （紅方炮五進四吃掉後 +402），玩家不該照這條背；課程資料在 data/（網站成品，要走發布 PR），這裡先不出這條 */
-const JH_FG_SKIP=new Set(["palace_horse_06/b"]);
+   （紅方炮五進四吃掉後 +402），玩家不該照這條背；課程資料在 data/（網站成品，要走發布 PR），當時先不出這條。
+   W151（12/03 發布 20261203-1526）：資料已換成先跳右馬護中卒的走法（h2e2 h9g7 h0g2 b7d7 i0h0），這一例恢復出題，清單清空；機制留著給之後要暫時拿掉的例題用 */
+const JH_FG_SKIP=new Set([]);
 /* 課程主線：每個例題 pre ＋ 一路照提示著法（h）與回應（r）走到底；去掉重複；JH_FG_SKIP 列的例題不出 */
 function jhFgLines(D){const out=[],seen=new Set();
   for(const L of (D&&D.lessons)||[])for(const ex of L.ex||[]){if(JH_FG_SKIP.has(L.id+"/"+ex.id))continue;const mv=[...(ex.pre||[])];let n=ex.root;
