@@ -17,7 +17,8 @@ const GUARD = [
   /^\.github\/scripts\/[^/]+\.cjs$/,
   /^source\/run-tests\.js$/,
   /^source\/check-build\.js$/,
-  /^source\/xiangqi-lab\/tools\/(testkinds|verify-all|make-evidence|oss-scan|release-sync-check|release-verify|pikafish-verify)\.js$/,
+  /* W189 第③步第二支：testkinds.js 從 #392 起用 tk-pool.js 同時跑測試檔、收集結果，它也決定紅綠（斷言計數、0 項判斷照它排回的順序），一起守 */
+  /^source\/xiangqi-lab\/tools\/(testkinds|tk-pool|verify-all|make-evidence|oss-scan|release-sync-check|release-verify|pikafish-verify)\.js$/,
   /^source\/xiangqi-ios\/scripts\/check-native\.js$/,   /* PR #45（W69③）：verify.yml 跑 check-native，它的結束碼決定紅綠 */
   /^source\/xiangqi-ios\/scripts\/p03d\/test-p03d\.cjs$/,   /* PR #45（W69①）：iOS P0-3D 腳本的自我檢查；換回 main 版去檢查 PR 版的 p03d.js，PR 同時放寬兩邊也擋得到 */
   /^source\/xiangqi-ios\/scripts\/test-canary-www\.cjs$/,   /* iOS P0-IMG 金絲雀的自我檢查（2026-11-23）：換回 main 版去檢查 PR 版的 check-www.js／canary-www.js，PR 同時放寬兩邊也擋得到 */
@@ -71,6 +72,7 @@ const STEPS = (base, mode) => mode === "release" ? [
   ["假略過檢查", ["node", ".github/scripts/check-fake-skip.cjs"]],
   ["斷言次數檢查", ["node", ".github/scripts/check-zero-assert.cjs", ASSERT_DIR, "base-verify.txt"]],   /* W69 第 10 項 */
   ["略過稽核", ["node", ".github/scripts/check-test-skips.cjs", "base-verify.txt"]],
+  ["略過白名單本身", ["node", ".github/scripts/check-skip-allow.cjs", "--base", base]],   /* W69 流程盤點高 7：每條寫缺哪個檔、只能減不能增 */
   ["todo 稽核", ["node", ".github/scripts/check-test-todos.cjs", "base-tally.json", "--base", base]],   /* W69 流程盤點第 9 項：預期失敗也要在白名單、白名單只能減 */
   ["0 項檢查", ["node", ".github/scripts/check-test-empty.cjs", "base-tally.json"]],   /* W69 流程盤點第 18 項：0 項的檔、沒跑到的檔都紅燈 */
   ["新測試要分類", ["node", ".github/scripts/check-test-classified.cjs", base]],
@@ -86,6 +88,7 @@ const STEPS = (base, mode) => mode === "release" ? [
   ["完整驗證", ["node", "source/xiangqi-lab/tools/verify-all.js", "--skip", "release-verify", "--out", "base-verify.txt", "--tally-out", "base-tally.json"]],
   ["斷言次數檢查", ["node", ".github/scripts/check-zero-assert.cjs", ASSERT_DIR, "base-verify.txt"]],   /* W69 第 10 項 */
   ["略過稽核", ["node", ".github/scripts/check-test-skips.cjs", "base-verify.txt"]],
+  ["略過白名單本身", ["node", ".github/scripts/check-skip-allow.cjs", "--base", base]],   /* W69 流程盤點高 7：每條寫缺哪個檔、只能減不能增 */
   ["todo 稽核", ["node", ".github/scripts/check-test-todos.cjs", "base-tally.json", "--base", base]],   /* W69 流程盤點第 9 項：預期失敗也要在白名單、白名單只能減 */
   ["0 項檢查", ["node", ".github/scripts/check-test-empty.cjs", "base-tally.json"]],   /* W69 流程盤點第 18 項：0 項的檔、沒跑到的檔都紅燈 */
   ["新測試要分類", ["node", ".github/scripts/check-test-classified.cjs", base]],

@@ -117,7 +117,7 @@ function aboutLicSheet(){const L=(u,t)=>`<a href="${u}" target="_blank" rel="noo
     <p style="margin:0 0 10px">《象棋千秋》是一個推廣中國象棋的<b>免費、非商業</b>學習計畫：不收費、沒有內購、沒有廣告。</p>
     <p style="margin:0 0 10px">《象棋千秋》© 2026 陳泓昇。程式碼（包括寫在程式裡的介面文字、場景小故事和對白）依 GNU GPL 第 3 版或更新版（GPL-3.0-or-later）授權，原始碼公開：${L(ABOUT_REPO+"/tree/"+aboutRef()+"/source","source/")}、${L(R+"LICENSE","授權全文")}。自製的圖片、音樂、3D 模型和長篇劇情依 CC BY-NC-SA 4.0 授權（${L(R+"LICENSE-ASSETS.md","說明")}）；特級大師小傳照原來源的條件。下面這些別人做的元件，照它們各自的授權使用。</p>
     <div class="sec-t" style="margin-top:6px">象棋引擎 Pikafish</div>
-    <p style="margin:0 0 6px">電腦下棋和複盤分析用的是開源引擎 Pikafish（版本 Pikafish-2026-09-06），編成 WebAssembly 在手機裡跑，授權是 GNU GPL 第 3 版。</p>
+    <p style="margin:0 0 6px">電腦下棋和複盤分析用的是開源引擎 Pikafish（官網 ${L("https://pikafish.org","pikafish.org")}，版本 Pikafish-2026-09-06），編成 WebAssembly 在手機裡跑，授權是 GNU GPL 第 3 版。</p>
     <p style="margin:0 0 6px">照 GPL 的規定，我們改過的引擎原始碼和建置方法都公開：${L(ABOUT_REPO+"/tree/"+aboutRef()+"/pikafish-src","pikafish-src（改過的檔案＋建置腳本）")}；原版原始碼：${L("https://github.com/official-pikafish/Pikafish","official-pikafish/Pikafish")}；授權全文：${L(R+"LICENSE-Pikafish-GPL3.txt","GPL-3.0")}。</p>
     <p style="margin:0 0 10px">引擎的神經網路權重（pikafish.nnue）照 Pikafish 的 ${L(R+"NNUE-License.md","NNUE 授權")}：只能合法使用、未經許可不得商用。《象棋千秋》不做商業用途。</p>
     <div class="sec-t">其他開源元件</div>
@@ -456,7 +456,7 @@ function Settings(v){
       toast("電腦沒有回覆：虛擬玩家的程式可能沒在跑")}catch(e){toast(e.message)}},"重置")}
   {const ab=v.querySelector("#askB");if(ab)ab.onclick=()=>askSheet();const bh=v.querySelector("#botHome");if(bh)bh.onclick=()=>{store.set("botPos",null);if(BOT){BOT.stop();BOT=null}syncBot();toast("小帥回到預設位置了")}}{const bt=v.querySelector("#botT");if(bt)bt.onchange=()=>{store.set("bot3d",bt.checked);syncBot();if(bt.checked)toast("小人出來了！點它會表演")};const sz=v.querySelector("#botSz"),szv=v.querySelector("#botSzV");if(sz)sz.oninput=()=>{store.set("botSize",+sz.value);szv.textContent=Math.round(sz.value*100)+"%";if(BOT&&BOT.setScale)BOT.setScale(+sz.value)}}{const sk=v.querySelector("#stkS");if(sk){sk.checked=!store.get("stkOff",false);sk.onchange=()=>{store.set("stkOff",!sk.checked);if(!sk.checked){try{XQNet.dropIRT("stk")}catch(e){}try{STK.p=[];STK.e=[]}catch(e){}}vibrate(5);toast(sk.checked?"會匿名記錄卡住的地方":"不再記錄卡住的地方")}}}   /* 卡關訊號開關（開發者 11/11 核准，預設開） */
   {const ca=v.querySelector("#cpaS");if(ca){ca.checked=!store.get("cpuAnonOff",false);ca.onchange=()=>{store.set("cpuAnonOff",!ca.checked);if(!ca.checked)try{XQNet.dropIRT("cpu")}catch(e){}vibrate(5);toast(ca.checked?"跟電腦下完會匿名送出對局評分":"不再送出對局評分")}}}   /* 對局評分開關（開發者 11/11 照三方審查開始收 t:"cpu"，預設開；另開一個、不跟卡關訊號共用，理由寫在 05b-save.js 的 cpa 段） */
-  {const lr=v.querySelector("#lrnS");if(lr){lr.checked=!store.get("learnAnonOff",false);lr.onchange=()=>{store.set("learnAnonOff",!lr.checked);if(!lr.checked)try{XQNet.dropIRT(lrnAnonType)}catch(e){}vibrate(5);toast(lr.checked?"會匿名送出學習進度":"不再送出學習進度")}}}{const sd=v.querySelector("#srvDelB");if(sd)sd.onclick=()=>{vibrate(5);srvDelAsk()};const wb=v.querySelector("#wipeB");if(wb)wb.onclick=()=>{vibrate(5);wipeAsk()};const hb=v.querySelector("#healB");if(hb)hb.onclick=()=>{vibrate(5);if(typeof healShow==="function")healShow()};const tl=v.querySelector("#teleSw");if(tl){tl.checked=!!store.get("teleOptIn",false);tl.onchange=()=>{vibrate(5);store.set("teleOptIn",tl.checked);if(!tl.checked&&typeof tlmDrop==="function")tlmDrop();toast(tl.checked?"已打開：每天最多送一次匿名健康摘要（卡頓與錯誤統計）":"已關閉：還沒送出的也一起丟掉")}}   /* 第 11 輪 X3：可選的匿名回報（05d-telemetry.js 讀 teleOptIn，預設關） */}   /* 學習進度開關、申請刪除伺服器資料（開發者 11/11 核准資料保留期限；lrnAnon* 在 05b-save.js，srvDel* 在本檔「申請刪除伺服器資料」段） */
+  {const lr=v.querySelector("#lrnS");if(lr){lr.checked=!store.get("learnAnonOff",false);lr.onchange=()=>{store.set("learnAnonOff",!lr.checked);if(!lr.checked)try{XQNet.dropIRT(lrnAnonType)}catch(e){}vibrate(5);toast(lr.checked?"會匿名送出學習進度":"不再送出學習進度")}}}{const sd=v.querySelector("#srvDelB");if(sd){sd.onclick=()=>{vibrate(5);srvDelAsk()};if(SRV_DEL_BUSY)srvDelBtn(true)}const wb=v.querySelector("#wipeB");if(wb)wb.onclick=()=>{vibrate(5);wipeAsk()};const hb=v.querySelector("#healB");if(hb)hb.onclick=()=>{vibrate(5);if(typeof healShow==="function")healShow()};const tl=v.querySelector("#teleSw");if(tl){tl.checked=!!store.get("teleOptIn",false);tl.onchange=()=>{vibrate(5);store.set("teleOptIn",tl.checked);if(!tl.checked&&typeof tlmDrop==="function")tlmDrop();toast(tl.checked?"已打開：每天最多送一次匿名健康摘要（卡頓與錯誤統計）":"已關閉：還沒送出的也一起丟掉")}}   /* 第 11 輪 X3：可選的匿名回報（05d-telemetry.js 讀 teleOptIn，預設關） */}   /* 學習進度開關、申請刪除伺服器資料（開發者 11/11 核准資料保留期限；lrnAnon* 在 05b-save.js，srvDel* 在本檔「申請刪除伺服器資料」段） */
   {const rp=v.querySelector("#repS");if(rp){rp.checked=!store.get("repOff",typeof setNat==="function"&&setNat());rp.onchange=()=>{store.set("repOff",!rp.checked);vibrate(5);toast(rp.checked?"會送玩家登記給開發者":"不再送玩家登記")}}}{const cs=v.querySelector("#myCityS");if(cs)cs.onchange=()=>{store.set("myCity",cs.value);fetchCity();if(window.XQNet&&XQNet.refresh)XQNet.refresh();toast(cs.value?"大廳會顯示「"+cs.value+"」":"大廳不顯示城市")}}(v.querySelector("#nm")||{}).onclick=()=>{vibrate(5);stab="look";store.set("setTab","look");showTab();setTimeout(()=>{const x=v.querySelector("#nmLook");if(x)x.scrollIntoView({block:"center",behavior:"smooth"})},60)};   /* 意見回饋 498：名字只在「外觀 → 我的角色」改 */(v.querySelector("#fb")||{}).onclick=()=>feedbackSheet();{const au=v.querySelector("#aUpd");if(au)au.onclick=()=>{vibrate(5);updCheck(au)}}{const al=v.querySelector("#aLic");if(al)al.onclick=()=>{vibrate(5);aboutLicSheet()}}{const ue=v.querySelector("#aUse");if(ue)aboutUsage(ue)}{const ft=v.querySelector("#fbTop");if(ft)ft.onclick=()=>{vibrate(5);feedbackSheet()}}{const fx=v.querySelector("#fxh");if(fx)fx.onclick=()=>fixHistory()}{const a2=v.querySelector("#a2h");if(a2)a2.onclick=()=>{vibrate(5);installGuide(true)}}(v.querySelector("#sh")||{}).onclick=shareSheet;const cn=v.querySelector("#cn");if(cn)cn.onclick=connectSheet;const fa=v.querySelector("#fa");if(fa)fa.onclick=()=>location.hash="#/fbadmin";{const dv=v.querySelector("#dvt");if(dv)dv.onclick=()=>{if(typeof dvtSheet==="function")dvtSheet()}}if(typeof epSetBind==="function")epSetBind(v);
   paint();return{}}
 
@@ -495,11 +495,15 @@ async function srvDelSend(now){now=now||Date.now();const id=meInfo().id,have=new
   if(ok){const L=srvDelList(),x=L.find(q=>q.rid===rid);if(x){x.st="sent";store.set("srvDelReq",L)}}
   return{rid,id,ok,forgot}}
 /* ---------- 申請刪除伺服器資料：以上 ---------- */
-function srvDelAsk(){modal(`<div class="em">🗑</div><h2>申請刪除伺服器上的資料？</h2><p style="text-align:left">開發者收到後會刪掉：</p><ul style="text-align:left;margin:0 0 8px;padding-left:1.3em;font-size:14px;line-height:1.6"><li>意見回饋試算表裡，這支手機送過的意見回饋、檢舉和玩家登記（用裝置代號找）</li><li>線上大廳伺服器上你的戰績摘要和對局棋譜（上線狀態和戰績摘要，手機現在就先清）</li></ul><p class="muted" style="font-size:13px;text-align:left">匿名資料（卡住的地方、對局評分、學習進度）沒有名字和裝置代號，對不到你，所以不需要、也沒辦法刪，會照期限自動刪掉。這筆刪除請求本身會留一年，當作處理紀錄。別人手機上存的對局紀錄刪不到。手機裡的進度不會動（要刪請用隱私說明最下面的「刪除這支手機的全部資料」）。送出後也會關掉「📨 送出玩家登記」。</p>`,[["送出申請",()=>setTimeout(srvDelGo,120)],["先不要",null,true]])}
-async function srvDelGo(){let r;try{r=await srvDelSend()}catch(e){return toast("送不出去："+(e&&e.message||e))}
+function srvDelAsk(){if(SRV_DEL_BUSY)return toast("🗑 刪除申請送出中…");modal(`<div class="em">🗑</div><h2>申請刪除伺服器上的資料？</h2><p style="text-align:left">開發者收到後會刪掉：</p><ul style="text-align:left;margin:0 0 8px;padding-left:1.3em;font-size:14px;line-height:1.6"><li>意見回饋試算表裡，這支手機送過的意見回饋、檢舉和玩家登記（用裝置代號找）</li><li>線上大廳伺服器上你的戰績摘要和對局棋譜（上線狀態和戰績摘要，手機現在就先清）</li></ul><p class="muted" style="font-size:13px;text-align:left">匿名資料（卡住的地方、對局評分、學習進度）沒有名字和裝置代號，對不到你，所以不需要、也沒辦法刪，會照期限自動刪掉。這筆刪除請求本身會留一年，當作處理紀錄。別人手機上存的對局紀錄刪不到。手機裡的進度不會動（要刪請用隱私說明最下面的「刪除這支手機的全部資料」）。送出後也會關掉「📨 送出玩家登記」。</p>`,[["送出申請",()=>setTimeout(srvDelGo,120)],["先不要",null,true]])}
+async function srvDelGo(){if(SRV_DEL_BUSY)return toast("🗑 刪除申請送出中…");SRV_DEL_BUSY=true;srvDelBtn(true);try{toast("🗑 刪除申請送出中…")}catch(e){}
+  let r;try{r=await srvDelSend()}catch(e){return toast("送不出去："+(e&&e.message||e))}finally{SRV_DEL_BUSY=false;srvDelBtn(false)}
   const s=document.getElementById("srvDelSt");if(s)s.textContent=srvDelLine();const rp=document.getElementById("repS");if(rp)rp.checked=false;
   let k=r.ok?"sent":"q";try{if(!r.ok)k=srvDelState(srvDelList().find(x=>x.rid===r.rid))||"q"}catch(e){}   /* W158①：照實際狀態講，送不出去、被擠掉都不說「已申請」 */
   modal(`<div class="em">${k==="sent"?"📨":k==="lost"?"⚠":"📮"}</div><h2>${k==="sent"?"已申請刪除":k==="lost"?"刪除申請沒送出":"刪除申請還沒送出"}</h2><p>請求編號：<b>${esc(r.rid)}</b></p><p>${k==="sent"?"開發者的收件處已經收到。開發者會在 30 天內處理。":k==="lost"?"手機裡待送的東西太多，這筆被擠掉了，請再申請一次。":"現在送不出去，先排在手機裡，連上網路會自動再試。送出後開發者會在 30 天內處理。"}</p><p class="muted" style="font-size:13px;text-align:left">${r.forgot?"線上大廳的上線狀態和戰績摘要，手機已經先清掉了。":"現在沒連上線上大廳，戰績摘要會由開發者一起清。"}之後再進線上大廳下棋，會產生新的戰績摘要。玩家登記已經關掉（設定 → 隱私可以再打開）。編號會記在設定 → 隱私這個按鈕下面。</p>`,[["好",null]])}
+/* W226 後續（12/03）：送出中（最多等收件網址 20 秒）按鈕先停用、改成「送出中…」，避免連點送出兩筆刪除請求；送完、失敗都在 finally 恢復。英文由 07i18n 字典翻 */
+let SRV_DEL_BUSY=false;
+function srvDelBtn(on){try{const b=document.getElementById("srvDelB");if(!b)return;if(on){if(b.dataset.t0==null)b.dataset.t0=b.textContent;b.disabled=true;b.textContent="🗑 送出中…"}else{b.disabled=false;if(b.dataset.t0!=null){b.textContent=b.dataset.t0;delete b.dataset.t0}}}catch(e){}}
 
 // ================= 意見回饋：存到 Google 表單（沒網路先存在手機，之後自動補送） =================
 // 表單的「formResponse」網址和每一題的 entry 代號；空的時候回饋先存在手機佇列裡
@@ -536,10 +540,17 @@ async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error(
    直接送 Google 表單時，App 讀不到表單的回覆（sendBeacon、no-cors），連得上網卻到不了 Google 時畫面仍說「已從手機送出」，表單也從沒收過一筆。
    改送開發者部署的收件網址（Apps Script 網頁應用程式；收件程式放在開發者本機、不進公開倉庫，因為裡面有試算表代號）：它轉送表單、表單回 200 才回 {ok:true,no:編號}；同一個編號收過回 {ok:true,no:編號,dup:true}，dup 也照樣核對編號。
    一般 CORS 請求（表單格式，不會先送預檢），App 的 COEP require-corp 下也讀得到回應。沒拿到回條（逾時、斷線、回 ok:false、編號對不上）一律丟錯，sendRecord 會放進待送佇列、之後重送（收件端照編號去重）。
-   RCPT_URL 空的＝還沒部署，照舊直接送表單。12/03 開發者已部署收件網址、填在下面，畫面上的「✅ 已送出」從此代表收件處回了回條 */
+   RCPT_URL 空的＝還沒部署，照舊直接送表單。12/03 開發者已部署收件網址、填在下面，畫面上的「✅ 已送出」從此代表收件處回了回條。
+   CORS 為什麼讀得到：收件網址（script.google.com/macros/s/…/exec）收到 POST 後回 302，轉到 script.googleusercontent.com 拿真正的回應；
+     這兩段回應都帶 Access-Control-Allow-Origin: *，fetch 照預設跟著轉址（redirect:"follow"），所以不用 no-cors 也讀得到 {ok,no}。
+   HTTP 狀態不是 2xx（例如 500）時，就算內容寫 {ok:true,no:編號} 也不算送出：Apps Script 正常收下一律回 200，非 2xx 代表中間有一段出錯、內容不能信；
+     當成沒送出、進佇列重送，收件處照編號去重，多送一次也不會變兩筆。
+   逾時：RCPT_MS（20 秒，Apps Script 冷啟動要幾秒）還沒回就用 AbortController 中斷，當連線錯誤處理（W226 後續 12/03）。
+   連線錯誤（fetch 本身丟錯：斷線、到不了、逾時）丟出的錯帶 net:true，flushFeedback 看到就停止這一輪補送，不一筆筆繼續撞；收件處有回、但內容不對的那筆照舊留在佇列，接著送下一筆 */
 const RCPT_URL="https://script.google.com/macros/s/AKfycby6G9wxnC2JLsJByBPzEtr3C2GWgnTSLvtJ1dAuC7OBgtGg2MANLQYhaCxJPE3WNZU00g/exec",RCPT_MS=20000;
 async function rcptPost(rec,body){const b=new URLSearchParams(body);b.set("rid",String(rec.rid));const ac=typeof AbortController==="function"?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),RCPT_MS):0;
-  try{const r=await fetch(RCPT_URL,{method:"POST",body:b,signal:ac?ac.signal:undefined});if(!r.ok)throw new Error("收件網址回 "+r.status);const j=await r.json();
+  try{let r;try{r=await fetch(RCPT_URL,{method:"POST",body:b,signal:ac?ac.signal:undefined})}catch(e){const x=new Error((e&&e.name==="AbortError"?"收件網址逾時":"連不上收件網址")+"："+(e&&e.message||e));x.net=true;throw x}
+    if(!r.ok)throw new Error("收件網址回 "+r.status);const j=await r.json();
     if(!j||j.ok!==true||j.no!==rec.rid)throw new Error((j&&j.err)||"收件網址沒有回條");return true}finally{if(t)clearTimeout(t)}}
 const FB_BEACON_MAX=60000;
 function fbBody(rec,F){const body=new URLSearchParams();for(const k in F.entries)if(F.entries[k]&&rec[k]!=null)body.append(F.entries[k],String(rec[k]).slice(0,k==="img"?31000:k==="text"?45000:2000));return body}
@@ -550,13 +561,15 @@ function fbChunks(rec,F){const fid=rec.fid,txt=String(rec.text==null?"":rec.text
   if(rec.img){const ib=fbBody({...base,text:"［"+fid+"・第 "+tot+"／"+tot+" 段：截圖］",img:rec.img},F);if(ib.toString().length>FB_BEACON_MAX)return null;out.push(ib)}
   return out.every(x=>x.toString().length<=FB_BEACON_MAX)?out:null}
 async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[];
-  for(const r of q){try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){left.push(r)}}fbqSave(left,q)}
+  let i=0;for(;i<q.length;i++){const r=q[i];try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){left.push(r);if(fbqNetErr(e)){i++;break}}}
+  fbqSave(left.concat(q.slice(i)),q)}   /* W226 後續：連線錯誤（斷線、逾時）就停止這一輪，後面的照原順序留在佇列，等下次開 App、恢復連線再補送；收件處回錯誤內容的那筆留著、接著送下一筆 */
 async function sendRecord(rec){try{await postForm(rec);fbqSent(rec);if(rec.type&&!/玩家/.test(rec.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:rec.type,img:!!rec.img,role:rec.role||""});return true}catch(e){const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[];q.push(rec);store.set("fbQueue",fbqTrim(q));return false}}
 /* ---------- W158①（App Store 1.2、5.1.1）：待送佇列不能默默丟掉檢舉、刪除請求 ----------
    原本 fbQueue 只留最新 30 筆（slice(-30)），排隊中的檢舉、刪除請求會被後面的意見回饋擠掉，畫面卻還寫「已從手機送出」。
    現在分兩組：帶 rid 的重要請求（R- 檢舉、D- 刪除請求）另外最多留 FBQ_IMP_MAX 筆，不會被一般回饋擠掉；一般回饋照舊最多 FBQ_MAX 筆。
    重要請求真的多到被擠掉時，明確記「沒送出」（我的檢舉 lost、刪除請求 st:"lost"）並跳提示，不默默消失。送出成功（含補送）記「已送出」。前綴 fbq */
 const FBQ_MAX=30,FBQ_IMP_MAX=60;
+function fbqNetErr(e){if(e&&(e.net===true||e.name==="TypeError"||e.name==="AbortError"))return true;try{return navigator.onLine===false}catch(x){return false}}   /* W226 後續：fetch 斷線丟 TypeError、逾時丟 AbortError、rcptPost 包過的帶 net；名字比對不用 instanceof（跨 realm 也認得） */
 function fbqImp(r){return!!(r&&typeof r.rid==="string"&&/^[RD]-\d{4}-/.test(r.rid))}
 function fbqDel(rid,st){try{const L=store.get("srvDelReq",[]);if(!Array.isArray(L))return;const x=L.find(q=>q&&q.rid===rid);if(x&&x.st!==st){x.st=st;store.set("srvDelReq",L)}}catch(e){}}
 function fbqSent(r){if(!fbqImp(r))return;if(/^D-/.test(r.rid))fbqDel(r.rid,"sent");else if(typeof lbsMineSet==="function")try{lbsMineSet(r.rid,"sent")}catch(e){}}
