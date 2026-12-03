@@ -3,7 +3,7 @@
 //   ① 小筆：sendBeacon 收下＝送出，文字開頭帶「［F-編號］」；sendBeacon 被拒時 fetch 有回才算送出，fetch 丟錯＝沒送出、進佇列（原本有網路就當成送出）
 //   ② 大筆（超過 FB_BEACON_MAX）：文字切成小段，每段都在上限內、都用 sendBeacon，標「［F-編號・第 i／n 段］」，接回來跟原文一模一樣；截圖自己一段
 //   ③ 任一段被拒＝整筆沒送出、進佇列；之後補送整筆、編號不變（開發者用編號去重）
-//   ④ 帶 rid 的檢舉、刪除請求照原本那一行（不加 F- 編號，sendBeacon 被拒、fetch 丟錯就丟錯）
+//   ④ 帶 rid 的檢舉、刪除請求不走這條：W226（#432）起走收件網址，不加 F- 編號、不用 sendBeacon（原本那一行照樣留著，給收件網址沒設時用）
 //   改壞驗證（postForm 換回 main 版，①②③ 會紅）在 PR 描述照實跑，不寫進這支測試（run-tests 在暫存副本裡跑，讀不到 git）。
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
@@ -87,10 +87,12 @@ test("③ 大筆有一段被拒＝整筆沒送出、進佇列；補送整筆、�
   assert.ok(X.beacons.length >= 3 && X.beacons.every(b => textOf(X, b.s).startsWith("［" + fid + "・")), "補送沿用同一個編號");
 });
 
-test("④ 帶 rid 的檢舉照原本那一行：不加 F- 編號；sendBeacon 被拒、fetch 丟錯就丟錯", async () => {
-  const X = phone({ beacon: false, fetch: "fail" });
-  await assert.rejects(X.T.postForm({ type: "🚩 檢舉", text: "x", rid: "R-1111-AAAA" }));
-  assert.equal(X.beacons.length, 1); assert.equal(textOf(X, X.beacons[0].s), "x", "不加編號");
+test("④ 帶 rid 的檢舉不走這條：W226 收件網址照舊（不加 F- 編號、不用 sendBeacon），收不到回條就丟錯", async () => {
+  const X = phone({ beacon: true, fetch: "ok" });
+  await assert.rejects(X.T.postForm({ type: "🚩 檢舉", text: "x", rid: "R-1111-AAAA" }), "假 fetch 回 opaque（沒有回條）＝沒送出");
+  assert.equal(X.beacons.length, 0, "帶 rid 的不走 sendBeacon");
+  assert.equal(X.fetches.length, 1); const b = new URLSearchParams(X.fetches[0]);
+  assert.equal(b.get(X.T.F.entries.text), "x", "不加 F- 編號"); assert.equal(b.get("rid"), "R-1111-AAAA");
   assert.ok(SET0.includes("catch(e){if(!navigator.onLine||rec.rid)throw e}"), "原本那一行原樣還在（test-w158a 的改壞驗證靠它）");
 });
 
