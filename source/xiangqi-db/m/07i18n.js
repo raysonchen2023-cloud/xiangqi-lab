@@ -653,7 +653,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "題庫裡找不到可以出的題。":"No usable puzzle found in the puzzle set.","今天":"Today","不算連續天數":"doesn't count toward the streak","分享的只有方格、步數、走錯幾次、有沒有看提示，不會洩漏著法，也沒有名字或裝置代號；朋友點網址會打開同一天這一題。":"Sharing includes only the squares, move count, mistakes and whether hints were used; no moves are revealed and no name or device ID is included. Friends who open the link get the same day's puzzle.",
   "再解一次":"Solve again","不改成績":"result unchanged","回一盞茶":"Back to Teatime",
   /* 學習頁：棋譜庫、檢討、術語（10-db、10b、07y4） */
-  "搜尋局名、棋手、賽事":"Search games, players, events","棋手":"Player","清除篩選":"Clear filters","繼續研究":"Continue studying","古譜":"Classic manuals","大師對局":"Master games","匯入棋譜":"Import game","局面還原":"Set up position","管理下載":"Manage downloads",
+  "搜尋局名、棋手、賽事":"Search games, players, events","棋手":"Player","清除篩選":"Clear filters","依年代篩選":"Filter by decade","年代":"Decade","繼續研究":"Continue studying","古譜":"Classic manuals","大師對局":"Master games","匯入棋譜":"Import game","局面還原":"Set up position","管理下載":"Manage downloads",
   "從電腦同步":"Sync from computer","還沒有大師對局":"No master games yet","從電腦同步到手機，沒網路也能看":"Sync from a computer to the phone to view offline","載入中":"Loading","他贏的":"Their wins","他輸的":"Their losses","稱號已撤銷":"title revoked",
   "看完整生平":"Full biography","去線上對戰下一盤":"Play a game online","去挑戰電腦":"Play the computer","去看 AI 對戰":"Watch AI matches","沒有符合的棋局":"No matching games","這裡還沒有棋局":"No games here yet","紅勝":"Red wins","黑勝":"Black wins",
   "還沒有這位棋手的介紹":"No profile for this player yet","生平":"Biography","參考":"Sources","篩選棋手":"Filter players","紅黑都看":"Both colors","只看執紅":"Red only","只看執黑":"Black only","全部":"All","結果":"Result","找棋手":"Find a player",
@@ -995,6 +995,7 @@ const I18N_AGUARD=[];   /* 11/17 第 20 輪 D N4：剩下的四個（回星槎�
 const I18N_XSD_PC={帥:"General",將:"General",仕:"Advisor",士:"Advisor",相:"Elephant",象:"Elephant",俥:"Chariot",車:"Chariot",傌:"Horse",馬:"Horse",炮:"Cannon",包:"Cannon",兵:"Soldier",卒:"Soldier"};   /* 暗棋動態句的棋子名（字典裡的棋子名是 WXF 記譜字母，不適合整句） */
 const i18nXsdPc=(c,p)=>(c?(c==="紅"?"Red ":"Black "):"")+(I18N_XSD_PC[p]||p);
 const I18N_PAT=[
+  [/^(\d{4}) 年代$/,m=>m[1]+"s"],   /* W260 棋譜庫年代晶片：1960 年代 → 1960s */
   [/^題目來自《適情雅趣》《橘中秘》、清代殘局譜與特級大師實戰，每題都由 Pikafish 深算驗證過。目前題庫 (\d+) 題（古譜 (\d+) 題、大師實戰 (\d+) 題；殺棋題 (\d+) 題要將死、(\d+) 題要困斃），你解過 (\d+) 題（看答案的不算）。$/,m=>"Puzzles come from Shiqing Yaqu, Juzhong Mi, Qing-dynasty endgame manuals and grandmaster games, each deeply verified by Pikafish. The set has "+m[1]+" puzzles ("+m[2]+" from old manuals, "+m[3]+" from grandmaster games; among the mating puzzles, "+m[4]+" end in checkmate and "+m[5]+" in stalemate). You have solved "+m[6]+" (viewing the answer doesn't count)."],   /* W206：一盞茶茶單頁「怎麼玩」的題數句 */
   [/^借走 (.+)——(.+)就還；7 天後寄回驛站$/,(m,T)=>{const a=T(m[1]),b=T(m[2]);return a==null||b==null?null:"Borrows "+a+" — "+b+"; sent back to the inn in 7 days"}],   /* W51：攔路棋客輸了借走的東西 */
   [/^(.+?)借走了(.+)$/,(m,T)=>{const a=T(m[1]),b=T(m[2].trim());return a==null||b==null?null:a+" has borrowed "+b}],   /* W51：珍品冊「誰借走了什麼」 */
@@ -1521,6 +1522,10 @@ Object.assign(I18N_EN,{"電腦棋手還不能下":"The computer opponent can't p
   "現在照樣能用：同桌對弈、殘局、古譜與大師對局、測驗、線上對弈。":"You can still use: two players on one device, endgame puzzles, classic manuals and master games, quizzes, and online play.","重新整理":"Refresh","星樞思考中…":"Star Pivot is thinking…","🔊 打開聲音":"🔊 Sound on","🔇 關掉聲音":"🔇 Sound off","這一戰用不到寶物":"No items are needed in this battle",   /* 11/18 黑洞第一戰滿版（07bh bhxFullSync／bhxFullMenu） */"電腦棋手沒有啟動成功，請把 App 完全關掉再重新開啟":"The computer opponent didn't start. Please fully close the app and open it again",   /* 11/18 src/local.js 原生 App 沒有多執行緒時的備用句 */
   "設為隨行":"Set as companion","隨行中":"Your companion","隨行":"Companion",
   "下棋、解題、黑洞過關得到的修為，一半自動分給隊上每一位，另一半變成星輝，由你分給想練的人。黑洞裡全隊已學會的招都會帶上場；「隨行」是首頁上跟著你的那一位；來串門子的人也會找他說話。":"Half of the XP you earn from games, puzzles and Black Hole stages goes to everyone on the team automatically; the other half becomes Starshine for you to give to whoever you want to train. In the Black Hole, every skill your team has learned comes along. Your \"companion\" is the one who follows you on the home screen; visitors talk to them too."});
+Object.assign(I18N_EN,{"強敵關":"Elite stage",   /* 12/02 W174：星門圍城強敵關的開局吐司（m/07bhg-elite.js 強敵屬性的 say，前面的 ⚔ 照圖示規則留著） */
+  "強敵關：強將——敵方棋子等級 +3":"Elite stage: Veteran Foes (enemy pieces are 3 levels higher)","強敵關：伏兵——敵方開局多一隻車":"Elite stage: Ambush (the enemy starts with an extra chariot)",
+  "強敵關：伏兵——敵方開局多一隻馬":"Elite stage: Ambush (the enemy starts with an extra horse)","強敵關：伏兵——敵方開局多一隻砲":"Elite stage: Ambush (the enemy starts with an extra cannon)",
+  "強敵關：急援——星門援軍每波提早 1 回合":"Elite stage: Rapid Reinforcements (every star gate wave arrives 1 round earlier)","強敵關：鐵壁——敵方將帥體力 ×1.5":"Elite stage: Iron Wall (the enemy general has 1.5 times the health)"});
 /* #I18N-PURE-END */
 /* 目前語言：store "lang" 只有 "en" 才是英文；其他（沒設定）＝中文，繁簡照 zh.js。函式宣告會提前，設定頁比這個檔先畫也叫得到（只用 store，不碰這個檔的 const） */
 function i18nLang(){try{return store.get("lang",null)==="en"?"en":"zh"}catch(e){return"zh"}}
