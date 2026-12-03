@@ -425,6 +425,7 @@ const CLASSIFIED = new Set([
   "test-w89-mentor-1124.js",   /* 11/24 W89 開發者選 Gemini 文案 2「掌門覆盤」：關鍵步由主修門派掌門（沒拜師用隨行夥伴）講一句，十派四組中英台詞、輸棋不嘲諷（m/07z9o-mentor.js；行為 5、原始碼 1） */
   "test-w89-reader-else-1202.js",   /* 12/2 W89 後續：10-db 檢討頁一般步說明框的 else 被掌門那一行接走；vm 跑真的那一段、改壞驗證 */
   "test-w90-bounty-1202.js",   /* 12/2 W90 第一支十州棋館懸賞（m/07sfz-bounty.js）：vm 跑每天 1～2 個懸賞照日期決定、避開常遇春那一派、讓子盤面用 core.js 驗、每個懸賞一天一次修為、輸和離開不給、讓子盤不動掌門強度、再下一盤；山門小卡含英文；接線用原始碼比對（標〔原始碼〕）；改壞驗證 6 種 */
+  "test-w91c-aab-followup-1203.js",   /* 12/3 W91c 產物比對後續：p0-gate --old-aab 綁 android-<舊版> 標籤記的安裝包 SHA-256（暫存 git 倉庫打真標籤、真跑閘門）、aab-diff 金絲雀抽頭中尾多個樣本、收據逐筆列檔名、maze-puzzles 出處帶 src.part 與 --check 缺引擎紀錄報錯；每項附改壞驗證 */
   "test-w92-oldwv-fallback-1124.js",   /* 11/24 W92 舊 WebView 沒有多執行緒時對局改用 Magellan：vm 跑 02-shell 降級那一段；local.js 那一行用原始碼比對（標〔原始碼〕） */
   "test-w93-oldwv-page-1129.js",   /* 11/29 W93 Android 原廠舊 WebView（Chrome < 80）開機安全網改顯示「請更新 Android System WebView」、不放沒用的修復鈕：vm 跑 m.html 真的安全網＋改壞驗證；行為 3、原始碼 1 */
   "test-w98-rank-1202.js",   /* 12/2 W98 第一支 門派貢獻總帳＋升階頭銜（m/07z9r-rank.js）：vm 跑 05b JOURNEY_KEYS＋全部 07z9m-*.js＋真的 jhMzSave／jhMzUseHint，各層加總、舊存檔照算、只吐最高一階一次、門檻差 1 點、花掉不降、20 句指點中英文；改壞驗證 5 種 */
