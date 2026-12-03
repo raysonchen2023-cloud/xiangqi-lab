@@ -17,6 +17,7 @@ const E = rdj("screen-errata.json"), A = rdj("screen-abacus.json");
 /* W86（12/03）：網站 data/zmhall/ 已上線後，正本要先在功能 PR 改（功能 PR 不能改 data/），網站那份由下一次發布 PR 帶（發布 PR 守門 C 條：data 要跟正本逐字相同才放行）。
    所以兩份不同時不再直接紅；網站那份照樣跑下面每一項逐題檢查（ES、AS 第二筆），線上那份壞掉一樣抓得到 */
 const rdw = (p, art) => { const f = path.join(SITE, "data", "zmhall", p), raw = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : null; return raw == null || (art && raw === art.raw) ? null : { raw, j: JSON.parse(raw) } };
+const REL = (process.env.GITHUB_HEAD_REF || "").startsWith("release/");
 const WE = rdw("screen-errata.json", E), WA = rdw("screen-abacus.json", A);
 const ES = [["正本", E]].concat(WE ? [["網站", WE]] : []), AS = [["正本", A]].concat(WA ? [["網站", WA]] : []);
 const S = JSON.parse(fs.readFileSync(path.join(SITE, "data", "opening-school", "screen.json"), "utf8"));
@@ -45,7 +46,9 @@ test("網站 data/zmhall/ 已經有這兩個檔時：跟素材原始資料一樣
   for (const [x, f] of [[E, "screen-errata.json"], [A, "screen-abacus.json"]]) {
     const w = path.join(SITE, "data", "zmhall", f);
     if (fs.existsSync(w)) { n++; const raw = fs.readFileSync(w, "utf8"), L = f === "screen-errata.json" ? ES : AS;
-      if (raw !== x.raw) assert.ok(L.length === 2 && L[1][1].raw === raw, "data/zmhall/" + f + " 跟正本不同，要放進逐題檢查（正本先改、等發布 PR 帶上）") }
+      /* #452 複審：兩份相同時照舊斷言逐字相等；發布 PR（分支 release/ 開頭）不放寬，網站那份一定要跟正本逐字相同（沒帶上新版就紅） */
+      if (raw === x.raw || REL) assert.equal(raw, x.raw, "data/zmhall/" + f + " 跟 xiangqi-db/art/zmhall/ 的不一樣" + (REL ? "（發布 PR 要把正本帶上）" : ""));
+      else assert.ok(L.length === 2 && L[1][1].raw === raw, "data/zmhall/" + f + " 跟正本不同，要放進逐題檢查（正本先改、等發布 PR 帶上）") }
   }
   if (!n) return t.skip("網站還沒有 data/zmhall/ 題庫（還沒發布）；原始資料由上一項驗");   /* W69 第 10 項（11/22）：原本只印 diagnostic 就算通過，一次斷言都沒做 */
 });
