@@ -16,6 +16,8 @@
 // 用法：node scripts/build-variant.js --repo <公開倉庫> --tag web-<版號> --variant <變體資料夾名> --code <versionCode> --name <versionName>
 //         --home-art <開發者電腦 xiangqi-db/art> --work <工作資料夾> [--signing <signing.properties>] [--no-cdn-sync（離線時；不建議送審用）]
 //         [--variant-from <變體資料夾>（重建比這支腳本還早的版本時，用較新的變體設定；預設取 tag 裡的）]
+//         [--offline-stage <完整素材資料夾>（W318 Google Play 正式版離線整包：cdn-deploy.js --stage 的成品；
+//           有給才跑 make-offline-packs.js 把只放 CDN 的素材分進四個 install-time 素材包，Gradle 加 -PxqOffline=true；沒給就跟封測小包一模一樣）]
 //   環境：JAVA_HOME、ANDROID_HOME（照 REBUILD.md）；需要 git、npm、unzip
 // 結束代碼：0＝建好；1＝某一步檢查不過（訊息說是哪一步）；2＝用法錯誤
 "use strict";
@@ -40,9 +42,21 @@ function needSet(dataDir) {
 function cdnStale(wwwSha1, manFiles, need) {
   const L = []; for (const [f, h] of wwwSha1) { const m = manFiles[f]; if (need.has(f) && m && m[1] && !h.startsWith(m[1])) L.push({ f, was: h.slice(0, 12), cdn: m[1] }) } return L;
 }
+/* gradlew 的參數（純函式，測試用）：離線整包多一個 -PxqOffline=true，Gradle 才掛 xq_bgm／xq_models／xq_games／xq_art 四個素材包 */
+/* W318：套完變體後，離線整包要的兩個 Gradle 檔還有沒有 xqOffline 開關；回傳缺的檔（相對 android/） */
+function offlineGradleMissing(androidDir) {
+  return ["settings.gradle", "app/build.gradle"].filter((g) => { const f = path.join(androidDir, g); return !fs.existsSync(f) || !/xqOffline/.test(fs.readFileSync(f, "utf8")) });
+}
+
+function gradleArgs(O, signingPath) {
+  return ["--no-daemon", "bundleRelease", "-PxqVersionCode=" + O.code, "-PxqVersionName=" + O.name]
+    .concat(O.offlineStage ? ["-PxqOffline=true"] : [])
+    .concat(signingPath ? ["-PxqSigning=" + signingPath] : []);
+}
 
 async function main() {
-  const O = { repo: arg("--repo"), tag: arg("--tag"), variant: arg("--variant"), code: arg("--code"), name: arg("--name"), homeArt: arg("--home-art"), work: arg("--work"), signing: arg("--signing"), cdnSync: !process.argv.includes("--no-cdn-sync") };
+  const O = { repo: arg("--repo"), tag: arg("--tag"), variant: arg("--variant"), code: arg("--code"), name: arg("--name"), homeArt: arg("--home-art"), work: arg("--work"), signing: arg("--signing"), cdnSync: !process.argv.includes("--no-cdn-sync"), offlineStage: arg("--offline-stage") };
+  if (O.offlineStage && !fs.existsSync(path.join(O.offlineStage, "cdn-manifest.json"))) die("--offline-stage 不像完整素材資料夾（沒有 cdn-manifest.json）：先跑 cdn-deploy.js --stage", 2);
   for (const k of ["repo", "tag", "variant", "code", "name", "homeArt", "work"]) if (!O[k]) die("用法：node scripts/build-variant.js --repo <公開倉庫> --tag web-<版號> --variant <變體> --code <versionCode> --name <versionName> --home-art <xiangqi-db/art> --work <資料夾> [--signing <檔>]（缺 --" + k.replace(/[A-Z]/g, c => "-" + c.toLowerCase()) + "）", 2);
   if (!/^web-\d{8}-\d{4}$/.test(O.tag)) die("--tag 要是網頁發布的 tag（web-YYYYMMDD-HHMM）：原生版只從網頁發布的版本建", 2);
   if (!/^\d{8}$/.test(O.code)) die("--code 要是 8 位數的 versionCode", 2);
@@ -69,6 +83,9 @@ async function main() {
   fs.rmSync(AND, { recursive: true, force: true });
   fs.cpSync(path.join(WEB, "source", "xiangqi-android"), AND, { recursive: true });
   fs.cpSync(path.join(VAR, "android"), path.join(AND, "android"), { recursive: true });
+  /* W318：變體的 settings.gradle／app/build.gradle 會蓋掉共用建置鏈的；小包變體（例如 mini-26120301）沒有離線開關，
+     蓋過去之後 -PxqOffline=true 不起作用，素材分好了也掛不進 AAB，建出來還是小包。離線整包一開始就擋下 */
+  if (O.offlineStage) for (const g of offlineGradleMissing(path.join(AND, "android"))) die(`離線整包：套完變體 ${O.variant} 後 ${g} 沒有 xqOffline 開關（-PxqOffline=true 會沒作用）。變體不要放這個檔（用共用建置鏈的），或把共用建置鏈的離線段補進去`, 2);
 
   console.log("== 3. 原生版網頁");
   sh(WIN ? "npm.cmd" : "npm", ["ci", "--no-audit", "--no-fund"], { cwd: AND, step: "npm ci" });
@@ -91,10 +108,20 @@ async function main() {
   fs.copyFileSync(path.join(VAR, "web-overlay", "xq-native-migration.html"), path.join(WWW, "xq-native-migration.html"));
   rec.xqBuild = (fs.readFileSync(path.join(WWW, "index.html"), "utf8").match(/XQ_BUILD="([0-9-]+)"/) || [])[1] || null;
   if (rec.xqBuild !== O.tag.slice(4)) die(`www/index.html 的 XQ_BUILD（${rec.xqBuild}）跟 tag（${O.tag.slice(4)}）不同`);
+  rec.offline = null;
+  if (O.offlineStage) {
+    console.log("== 3b. 離線整包：只放 CDN 的素材分進 install-time 素材包（make-offline-packs.js）");
+    const { makePacks } = require("./make-offline-packs.js"), ST = path.resolve(O.offlineStage);
+    const rep = makePacks({ repo: WEB, stage: ST, android: path.join(AND, "android") });
+    if (rep.missing.length) die(`素材包有 ${rep.missing.length} 個檔對不上（例：${rep.missing.slice(0, 5).join("、")}）：離線整包不能缺檔`);
+    /* build-record 只記可公開的：素材 manifest 的雜湊、各包檔數與大小；不記本機路徑 */
+    rec.offline = { stageManifestSha256: sha("sha256", fs.readFileSync(path.join(ST, "cdn-manifest.json"))), packs: rep.packs,
+      onlineOnly: rep.online.files, baseHashMismatch: rep.base.hashMismatch };
+  }
 
   console.log("== 4. 同步與編譯");
   sh(process.execPath, ["node_modules/@capacitor/cli/bin/capacitor", "sync", "android"], { cwd: AND, step: "capacitor sync" });
-  const gargs = ["--no-daemon", "bundleRelease", "-PxqVersionCode=" + O.code, "-PxqVersionName=" + O.name].concat(O.signing ? ["-PxqSigning=" + path.resolve(O.signing)] : []);
+  const gargs = gradleArgs(O, O.signing ? path.resolve(O.signing) : null);
   sh(WIN ? path.join(AND, "android", "gradlew.bat") : "./gradlew", gargs, { cwd: path.join(AND, "android"), step: "gradlew bundleRelease" });
 
   console.log("== 5. 輸出");
@@ -107,5 +134,5 @@ async function main() {
   fs.writeFileSync(path.join(W, "out", "build-record.json"), JSON.stringify(rec, null, 1) + "\n");
   console.log(`✔ ${aab}\n  SHA-256 ${rec.aabSha256}\n  網頁 ${O.tag}（${commit.slice(0, 7)}），換成 CDN 現行版 ${rec.cdnReplaced ? rec.cdnReplaced.length : "（沒做）"} 個檔\n  下一步：aab-to-apk.js 產 APK → P0 三項都帶 --aab-sha ${rec.aabSha256.slice(0, 12)}… → p0-gate.js`);
 }
-module.exports = { cdnStale, needSet };
+module.exports = { cdnStale, needSet, gradleArgs, offlineGradleMissing };
 if (require.main === module) main().catch(e => die(e.stack || String(e)));

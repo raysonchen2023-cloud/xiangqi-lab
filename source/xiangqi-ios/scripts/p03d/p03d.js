@@ -229,6 +229,19 @@ const LIST = { prep: () => prep(), cpu: () => SC.cpu(), inn: () => SC.inn(), pvp
 
 /* ---------- 連續 N 輪與嘗試紀錄（W69 流程盤點第 5 項，照 Android PR #58；純函式在 rounds.js） ---------- */
 const RD = require("./rounds.js");
+/* W291：收尾清掉這次在測試房留下的保留訊息（XQNet.forget()：戰績摘要 h/、在線 u/ 各送一則空的保留訊息）。
+   只是清理，不影響過不過（結果照記在 result.json 的 netForget）；App 沒連線時清不到，靠 fresh-app.sh 的固定編號下次覆蓋同一則。
+   forget 之後 App 若還訂著自己的 u/ 會馬上補回在線狀態，所以 p0-3d.sh 抹掉前先關 App，讓伺服器照遺囑清掉 u/ */
+async function netForget() {
+  try {
+    let st = null;
+    for (let i = 0; i < 10; i++) { st = await js(`(()=>{try{return XQNet.status()}catch(e){return null}})()`, 5000); if (st === "up" || st === "off" || st === null) break; await sleep(1000); }   /* 連線中就等它連上（最多 10 秒）再清 */
+    const ok = st === "up" ? await js(`(()=>{try{return !!XQNet.forget()}catch(e){return false}})()`, 5000) : false;
+    const r = { ok: ok === true, status: st };
+    log(r.ok ? "ⓘ 已清掉測試房的戰績摘要 h/、在線 u/（XQNet.forget）" : "ⓘ 沒清測試房的保留訊息（連線狀態 " + st + "；固定測試編號下次會覆蓋同一則）");
+    return r;
+  } catch (e) { log("ⓘ 清測試房的保留訊息失敗：" + e.message); return { ok: false, err: String(e.message).slice(0, 120) }; }
+}
 const FAULT = process.env.P03D_FAULT === "cover";
 const ARGS = process.argv.slice(2), FULL = !ARGS.length && !FAULT;   /* 只跑部分情境或反測的不算完整，送審不能用 */
 const ROUNDS = FAULT ? 1 : RD.parseRounds(process.env.P03D_ROUNDS);   /* 反測只跑一輪：要的是每個情境都被擋到 */
@@ -252,10 +265,12 @@ async function runOne(k, R) {
 (async () => {
   const want = (ARGS.length ? ARGS : Object.keys(LIST).filter((k) => k !== "prep")).filter((k, i, a) => k !== "prep" && a.indexOf(k) === i);
   log("P0-3D iOS｜模擬器 " + UDID + "｜證據 " + OUT + "｜連跑 " + ROUNDS + " 輪");
-  const info = await jsj(`return {b:typeof XQ_BUILD!=="undefined"?XQ_BUILD:null,w:innerWidth,h:innerHeight,dpr:devicePixelRatio,ua:navigator.userAgent}`);
+  const info = await jsj(`return {b:typeof XQ_BUILD!=="undefined"?XQ_BUILD:null,w:innerWidth,h:innerHeight,dpr:devicePixelRatio,ua:navigator.userAgent,me:(()=>{try{return (JSON.parse(localStorage.getItem("xq_me")||"null")||{}).id||null}catch(e){return null}})()}`);
   log("App：" + JSON.stringify(info));
   /* 核對模擬器上實際跑的是不是要驗的那個包（p0-3d.sh 會傳 P03D_EXPECT_BUILD） */
-  if (process.env.P03D_EXPECT_BUILD && info.b !== process.env.P03D_EXPECT_BUILD) { log("✘ App 執行時的 XQ_BUILD 是 " + info.b + "，要驗的包是 " + process.env.P03D_EXPECT_BUILD + "：測試不成立"); logAttempt(unfit("XQ_BUILD 不符：" + info.b)); process.exit(2); }
+  if (process.env.P03D_EXPECT_BUILD && info.b !== process.env.P03D_EXPECT_BUILD) { log("✘ App 執行時的 XQ_BUILD 是 " + info.b + "，要驗的包是 " + process.env.P03D_EXPECT_BUILD + "：測試不成立"); await netForget(); await stopServer(); logAttempt(unfit("XQ_BUILD 不符：" + info.b)); process.exit(2); }   /* #399 審查：提早結束也先清 h/、u/ */
+  /* W291：p0-3d.sh 會傳這台模擬器固定的測試玩家編號（fresh-app.sh 預寫的 xq_me）；不是那個編號＝預寫沒生效，會在測試房多留一組 h/、u/：測試不成立 */
+  if (process.env.P03D_EXPECT_ME && info.me !== process.env.P03D_EXPECT_ME) { log("✘ App 的玩家編號是 " + info.me + "，不是預寫的測試編號 " + process.env.P03D_EXPECT_ME + "：測試不成立（W291）"); await netForget(); await stopServer(); logAttempt(unfit("玩家編號不符：" + info.me)); process.exit(2); }   /* #399 審查：提早結束也先清 h/、u/ */
   startServer(); await waitServer(); log("XCUITest 觸控伺服就緒");
   /* 玩家狀態只建一次；之後八個情境整組連跑 ROUNDS 輪，任一輪沒過就停（不再「重跑到過」） */
   const P = {}; await runOne("prep", P);
@@ -268,11 +283,12 @@ async function runOne(k, R) {
     roundsPassed = rd;
   }
   const R = Object.assign({}, P, RR[RR.length - 1] || {});   /* 最後跑的那一輪（反測模式＝唯一那一輪） */
+  const NF = await netForget();
   await stopServer();
   const pass = P.prep.ok && roundsPassed === ROUNDS && RR.length === ROUNDS && RR.every((x) => RD.roundPass(x));
   const pa = RD.priorAttempts((() => { try { return fs.readFileSync(ATT, "utf8").split("\n").filter(Boolean) } catch (e) { return [] } })(), process.env.P03D_EXPECT_SHA, IOS);
   const SUM = { app: info, ios: IOS, expect: { build: process.env.P03D_EXPECT_BUILD || null, indexSha256: process.env.P03D_EXPECT_SHA || null }, udid: UDID, at: new Date().toISOString(),
-    full: FULL, rounds: ROUNDS, roundsPassed, pass: FAULT ? null : pass, attempt: pa.before + 1, failedBefore: pa.failedBefore, prep: P.prep, perRound: RR, results: R };
+    full: FULL, rounds: ROUNDS, roundsPassed, pass: FAULT ? null : pass, attempt: pa.before + 1, failedBefore: pa.failedBefore, prep: P.prep, perRound: RR, results: R, netForget: NF };
   fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify(SUM, null, 1));
   if (!FAULT) {
     logAttempt({ rounds: ROUNDS, roundsPassed, pass });
@@ -286,7 +302,7 @@ async function runOne(k, R) {
     /* 反測模式（PR #45 審查②）：注入了 W02 故障，期望是「每個情境都判落點被 BUTTON 蓋住」；全部擋到才回 0，有任何情境照常通過或因別的原因失敗都回 1 */
     const sc = Object.keys(R).filter((k) => k !== "prep"), caught = sc.filter((k) => !R[k].ok && /被 BUTTON 蓋住/.test(R[k].err || ""));
     const miss = sc.filter((k) => !caught.includes(k)), prepOk = !R.prep || R.prep.ok;
-    fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify({ app: info, fault: "cover", faultCaught: caught, faultMissed: miss, udid: UDID, at: new Date().toISOString(), results: R }, null, 1));
+    fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify({ app: info, fault: "cover", faultCaught: caught, faultMissed: miss, udid: UDID, at: new Date().toISOString(), results: R, netForget: NF }, null, 1));
     const good = prepOk && sc.length > 0 && miss.length === 0;
     log(good ? "✔ 反測成立：" + caught.length + " 個情境都判出落點被蓋住（W02）" : "✘ 反測不成立：" + (miss.length ? "沒擋到 " + miss.join("、") : "沒有情境可驗") + (prepOk ? "" : "；玩家狀態沒建好"));
     process.exit(good ? 0 : 1);
@@ -294,4 +310,4 @@ async function runOne(k, R) {
   log(pass ? "✔ 全部通過（" + want.length + " 個情境 × " + ROUNDS + " 輪" + (FULL ? "，完整" : "，只跑部分情境：送審不能用") + "）"
     : "✘ 沒過：" + bad.join("、") + "（過了 " + roundsPassed + "／" + ROUNDS + " 輪）");
   process.exit(bad.length ? 1 : 0);
-})().catch(async (e) => { log("✘ " + e.message); logAttempt(unfit(e.message)); await stopServer(); process.exit(2); });
+})().catch(async (e) => { log("✘ " + e.message); logAttempt(unfit(e.message)); await netForget(); await stopServer(); process.exit(2); });
