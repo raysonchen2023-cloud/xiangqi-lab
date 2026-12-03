@@ -373,6 +373,7 @@ const CLASSIFIED = new Set([
   "test-inkfx-layer-cdn-1203.js",   /* 12/03 W283 上線前 W74 抓到：分層圖不在包裡時本機 404，00-util 改抓 CDN 那一次以前沒人等、整組被拿掉；ifxLayerWait 實跑載好、已載好、CDN 補抓成功、沒換、CDN 也 404 五種＋layers 改用它＋改壞驗證（混合 1、行為 2） */
   "test-w318-offline-dup-1203.js",   /* 12/03 W318 預演抓到離線整包 bundletool 拒絕「base 與 xq_art 都有同一檔」：make-offline-packs 給 www 就把 www/ 已有的（--home-art 首頁素材）留基本模組；實跑 makePacks 四種情境＋CLI --www＋build-variant 有傳 www（混合 1、行為 4） */
   "test-w298-mnt-avoid-1203.js",   /* 12/3 W298 iPad 橫向關鍵步講解卡被小帥蓋：07z9o mntCard 建卡標 data-bot-avoid（vm 跑真 mntCard）、bot3d KO_T 認這個屬性〔原始碼〕、改壞驗證 1 種 */
+  "test-w316-pikafish-credit-1203.js",   /* 12/03 W316 Pikafish 回信後署名照原信：關於頁中文（05、07x4）、英文（07x4）引擎介紹都連 pikafish.org；〔原始碼〕＋改壞驗證（換回 main 的 05 或 07x4 各紅 2 項） */
   "test-w32-src-tag-1130.js",   /* 11/30 W32（GPL）App 內原始碼與授權連結指向這一版的 tag：05-settings aboutRef（正式版號→web-<版號>，其他→main）、05／07x4 不寫死 main；vm 跑真函式＋改壞驗證 */
   "test-w33-native-nodev-1128.js",   /* 11/28 W33（App Store 2.3.1）：原生 App 打不開開發者模式——存檔寫成 devMode 也一樣（vm 實跑 DEVMODE／DEVUNLOCK／DEVTOOLS，網頁版對照組）；設定頁開關只在網頁離線版、#/fbadmin 原生回首頁、devMode 只在登入回呼設 true */
   "test-w331-batch-merge-1203.js",   /* 12/03 W331 整批一起測再合 batch-merge.js：假 gh／git 實跑 build、status——衝突跳過、testkinds.js 只新增登記行才自動合、fork／release／非 main 不收、預設不推送、--push 才推送開草稿 PR、紅燈二分找出那一支並印退出後重跑、綠燈只印合併指令不執行、main 動過判過期 */
