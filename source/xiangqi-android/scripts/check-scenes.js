@@ -17,6 +17,7 @@
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const { connect } = require("./cdp.js");
 const { setupPlayer, waitPreload } = require("./player-state.js");
+const TR = require("./test-room.js");   /* W291③：跑完清掉自己在測試房留的保留訊息（用 TR. 前綴，不跟本檔函式撞名） */
 const { checkDevice } = require("./device-guard.js");
 const { routeCdn, probeOk, summarize, judgeOutside, runOutside, apkDataFiles } = require("./cdn-route.js");
 
@@ -26,6 +27,7 @@ const O = { apk: arg("--apk"), serial: arg("--serial", "emulator-5580"), mode: a
   /* W74～W76（11/23，發版回歸驗收規則「上線前相容、開關與 go/no-go」）：--cdn-to 把 CDN 改向到預覽分支網址或本機資料夾（只能連線輪）；
      --flags-file 把遠端開關檔換成這份 JSON；--flags-fail 讓開關檔讀不到 */
   cdnTo: arg("--cdn-to"), flagsFile: arg("--flags-file"), flagsFail: process.argv.includes("--flags-fail") };
+O.keepRoom = process.argv.includes("--keep-room");   /* W291③：預設跑完要清測試房，加 --keep-room 才不清 */
 O.routing = !!(O.cdnTo || O.flagsFile || O.flagsFail);
 const PKG = "com.raysonchen.xiangqiqianqiu", ADB = process.env.ADB || "adb", PORT = 9253;
 const ROUTES = (O.routes || [
@@ -112,6 +114,16 @@ function judge(row, mode) {
   return { bad: (row.broken || []).length + (row.bgBroken || []).length + (mode === "online" ? fails : 0) + (row.error ? 1 : 0), warn: mode === "offline" ? fails : 0 };
 }
 
+/* W291③：網路恢復後重開 App、接上，最多等 20 秒連上大廳，叫 test-room.js 清這次的 h/、u/ 並數整台保留訊息；結果只寫進報告，不改結束代碼 */
+async function roomClean() {
+  let c = null;
+  try {
+    adb("shell", "am", "force-stop", PKG); adb("shell", "am", "start", "-n", PKG + "/.MainActivity"); await sleep(4000);
+    c = await attach();
+    for (let i = 0; i < 20; i++) { if ((await c.ev('window.XQNet&&XQNet.status?XQNet.status():"off"')) === "up") break; await sleep(1000) }
+    return await TR.cleanAfterRun(c, { stop: () => adb("shell", "am", "force-stop", PKG), argv: process.argv.slice(2) });
+  } catch (e) { return { error: String(e.message || e) } } finally { try { c && c.close() } catch (e) { } }
+}
 async function sweep(mode) {
   const dir = path.join(O.out, mode); fs.mkdirSync(dir, { recursive: true });
   net(mode === "online");
@@ -182,6 +194,7 @@ async function main() {
     for (const m of O.mode === "both" ? ["online", "offline"] : [O.mode]) { R.sweeps.push(await sweep(m)); save() }
   } catch (e) { R.error = String(e.message || e); save(); try { net(true) } catch (e2) { } console.error("✘ " + R.error); process.exit(2) }
   try { net(true) } catch (e) { }
+  if (!O.keepRoom) { R.testRoom = await roomClean(); save(); console.log(TR.line(R.testRoom)) }   /* W291③ */
   R.finishedAt = new Date().toISOString();
   const bad = R.sweeps.flatMap(s => s.badRoutes.map(r => (s.mode === "online" ? "連線 " : "離線 ") + r));
   const warn = R.sweeps.flatMap(s => (s.warnRoutes || []).map(r => "離線 " + r));

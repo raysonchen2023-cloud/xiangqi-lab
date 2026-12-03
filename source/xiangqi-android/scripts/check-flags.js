@@ -19,6 +19,7 @@
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const { connect } = require("./cdp.js");
 const { setupPlayer, waitPreload } = require("./player-state.js");
+const TR = require("./test-room.js");   /* W291③：跑完清掉自己在測試房留的保留訊息（用 TR. 前綴，不跟本檔函式撞名） */
 const { checkDevice } = require("./device-guard.js");
 const { routeCdn, probeOk, summarize, FLAGS_URL } = require("./cdn-route.js");
 
@@ -193,6 +194,7 @@ async function main() {
     if (!(await flagIs(k, true, 5000))) { row.ok = false; row.problems.unshift("從沒抓到過又讀不到時，應該全開") }
     R.rows.push(row); save(); console.log(`[${k}] 讀不到・從沒抓到過 ${row.ok ? "✔" : "✘ " + row.problems.join("；")}`);
     R.route = summarize(log || [], R.probeOk);
+    if (!process.argv.includes("--keep-room")) { R.testRoom = await TR.cleanAfterRun(c, { stop: () => adb("shell", "am", "force-stop", PKG), argv: process.argv.slice(2) }); save(); console.log(TR.line(R.testRoom)) }   /* W291③：跑完清這次在測試房留的 h/、u/（--keep-room 不清）；結果只寫進報告，不改結束代碼 */
   } catch (e) { R.error = String(e.message || e); R.result = "測不成立"; save(); console.error("✘ " + R.error); process.exit(2) }
   finally { try { c && c.close() } catch (e) { } }
 

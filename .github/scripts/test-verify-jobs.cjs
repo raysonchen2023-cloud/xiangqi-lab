@@ -1,21 +1,21 @@
 // verify.yml 拆成同時跑的工作（W183，開發者 11/27 選「改成同時跑」）的自我測試。
 // 用法：node --test .github/scripts/test-verify-jobs.cjs
 // 鎖住四件事：
-//   ① 每一條檢查指令（拆開前的 24 條；W272 把整支原生金絲雀那條換成跳過、只跑兩條，共 25 條）一條不少、各只出現一次，放在該放的工作（清單寫死在這裡，不從 verify.yml 讀，改 verify.yml 改不到基準）；
-//   ② 分支保護的必要檢查叫 verify：verify 工作要 needs 三個工作、if: always()（被略過的必要檢查會被當成通過）；
+//   ① 每一條檢查指令（拆開前的 24 條；W272 把整支原生金絲雀那條換成跳過、只跑兩條；W221 把單獨的 check-native 換成原地金絲雀、加它的自我測試，共 26 條）一條不少、各只出現一次，放在該放的工作（清單寫死在這裡，不從 verify.yml 讀，改 verify.yml 改不到基準）；
+//   ② 分支保護的必要檢查叫 verify：verify 工作要 needs 四個工作、if: always()（被略過的必要檢查會被當成通過）；
 //   ③ 除了 verify 的 always()，沒有工作層的 if、沒有 continue-on-error（不准改成條件式略過或失敗照過）；
-//   ④ 實跑 verify 的彙整指令：三個都 success 才結束代碼 0，失敗、取消、略過、空值都要 1；
+//   ④ 實跑 verify 的彙整指令：四個都 success 才結束代碼 0，失敗、取消、略過、空值都要 1；
 //   ⑤ 每一步的步驟層 if、id 照拆開前寫死；⑥ 彙整那一步不准有 if、shell、continue-on-error（#242 審查建議 1、2）；
 //   ⑦ 整份 verify.yml（不算整行註解）寫死雜湊；⑧ 只准最基本的 YAML 寫法，連雜湊一起改時也擋得住常見的繞法（#242 複審）；
-//   ⑨ 原生金絲雀測試拆成的兩條合起來剛好是整支（W272）。
+//   ⑨ 原生金絲雀測試拆成的兩條合起來剛好是整支（W272）；
+//   ⑩ 原地金絲雀（W221）：自己一個工作，是 checkout、setup-node 之後第一個跑的；不能帶任何縮小範圍的參數或環境變數；單獨的 check-native 不再出現。
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), cp = require("child_process");
 const Y = fs.readFileSync(path.join(__dirname, "..", "workflows", "verify.yml"), "utf8");
 
-/* 拆開前（main 937fdfa1）的 run 指令。selftest-ios：自我測試＋iOS 三步；full：其餘全部 */
+/* 拆開前（main 937fdfa1）的 run 指令。selftest-ios：自我測試＋iOS 兩步；full：其餘全部 */
 const SELFTEST_IOS = [
   "node --test .github/scripts/test-check-text.cjs .github/scripts/test-ci-mode.cjs .github/scripts/test-guard-scan.cjs .github/scripts/test-skip-checks.cjs .github/scripts/test-test-classified.cjs .github/scripts/test-tag-release.cjs .github/scripts/test-check-evidence.cjs .github/scripts/test-base-guard.cjs .github/scripts/test-release-guard.cjs .github/scripts/test-todo-checks.cjs .github/scripts/test-zero-assert.cjs .github/scripts/test-check-verify-log.cjs .github/scripts/test-test-empty.cjs .github/scripts/test-tag-native.cjs",
-  "node source/xiangqi-ios/scripts/check-native.js",
   "node --test source/xiangqi-ios/scripts/p03d/test-p03d.cjs",
   "node --test --test-skip-pattern=\"W249：git 夾具完整跑\" source/xiangqi-ios/scripts/test-canary-native.cjs"
 ];
@@ -23,6 +23,11 @@ const SELFTEST_IOS = [
 const SELFTEST_IOS_2 = [
   "node --test source/xiangqi-ios/scripts/test-canary-www.cjs",
   "node --test --test-name-pattern=\"W249：git 夾具完整跑\" source/xiangqi-ios/scripts/test-canary-native.cjs"
+];
+/* W221：原本在 selftest-ios 的「node …/check-native.js」換成原地金絲雀（迴圈裡 3 次 @clean 就是正式檢查），加上它的自我測試 */
+const NATIVE_INPLACE = [
+  "bash source/xiangqi-ios/scripts/canary-native-inplace.sh",
+  "node --test source/xiangqi-ios/scripts/test-canary-native-inplace.cjs"
 ];
 const FULL = [
   "node .github/scripts/ci-mode.cjs \"$HEAD_REF\" \"$EVENT_NAME\" >> \"$GITHUB_OUTPUT\"",
@@ -63,38 +68,40 @@ const SELF0 = SELFTEST_IOS[0];
 const same = (x, r) => x === r || (r === SELF0 && x.startsWith(r + " ") && /^( \.github\/scripts\/test-[a-z0-9-]+\.cjs)+$/.test(x.slice(r.length)));
 const runsOf = (s) => s.split("\n").filter((l) => /^\s+run: /.test(l)).map((l) => l.replace(/^\s+run: /, ""));
 
-test("① 25 條檢查指令都在、各只出現一次，放在該放的工作", () => {
+test("① 26 條檢查指令都在、各只出現一次，放在該放的工作", () => {
   const J = jobs(Y);
-  assert.deepEqual(Object.keys(J).sort(), ["full", "selftest-ios", "selftest-ios-2", "verify"], "工作只能有這四個");
+  assert.deepEqual(Object.keys(J).sort(), ["full", "native-inplace", "selftest-ios", "selftest-ios-2", "verify"], "工作只能有這五個");
   const all = runsOf(Y);
-  for (const r of [...SELFTEST_IOS, ...SELFTEST_IOS_2, ...FULL]) assert.equal(all.filter((x) => same(x, r)).length, 1, "這條要剛好出現一次：" + r);
+  for (const r of [...SELFTEST_IOS, ...SELFTEST_IOS_2, ...NATIVE_INPLACE, ...FULL]) assert.equal(all.filter((x) => same(x, r)).length, 1, "這條要剛好出現一次：" + r);
   for (const r of SELFTEST_IOS) assert.ok(runsOf(J["selftest-ios"]).some((x) => same(x, r)), "要在 selftest-ios：" + r);
   for (const r of SELFTEST_IOS_2) assert.ok(runsOf(J["selftest-ios-2"]).includes(r), "要在 selftest-ios-2：" + r);
+  for (const r of NATIVE_INPLACE) assert.ok(runsOf(J["native-inplace"]).includes(r), "要在 native-inplace：" + r);
+  assert.equal(all.filter((x) => x !== "|").length, SELFTEST_IOS.length + SELFTEST_IOS_2.length + NATIVE_INPLACE.length + FULL.length, "檢查指令總數");
   for (const r of FULL) assert.ok(runsOf(J.full).some((x) => same(x, r)), "要在 full：" + r);
   /* full 要照原本的先後順序（完整驗證先產生 verify-ci.txt、tally-ci.json，後面的稽核才讀得到） */
   const order = runsOf(J.full).filter((r) => FULL.includes(r));
   assert.deepEqual(order, FULL, "full 裡的順序要跟拆開前一樣");
   assert.match(runsOf(J["selftest-ios"]).find((x) => same(x, SELF0)), / \.github\/scripts\/test-verify-jobs\.cjs(\s|$)/, "這支自我測試自己也要在 CI 跑");
-  /* 三個工作都要 checkout（完整歷史，比對 origin/main 要用）、裝 Node 24 */
-  for (const k of ["selftest-ios", "selftest-ios-2", "full"]) {
+  /* 四個工作都要 checkout（完整歷史，比對 origin/main 要用）、裝 Node 24 */
+  for (const k of ["selftest-ios", "selftest-ios-2", "native-inplace", "full"]) {
     assert.match(J[k], /- uses: actions\/checkout@v4\n\s+with:\n\s+fetch-depth: 0/, k + " 要完整 checkout");
     assert.match(J[k], /- uses: actions\/setup-node@v4\n\s+with:\n\s+node-version: 24/, k + " 要裝 Node 24");
   }
-  /* 工作層的鍵寫死（#359 審查建議 2）：自我測試兩個工作不准有 permissions、env、container 等；checkout、setup-node 的 with 只准這一個鍵 */
-  const TOP = { "selftest-ios": ["name", "runs-on", "timeout-minutes", "steps"], "selftest-ios-2": ["name", "runs-on", "timeout-minutes", "steps"], full: ["name", "runs-on", "timeout-minutes", "env", "steps"], verify: ["needs", "if", "runs-on", "timeout-minutes", "steps"] };
+  /* 工作層的鍵寫死（#359 審查建議 2）：自我測試兩個工作、原地金絲雀不准有 permissions、env、container 等；checkout、setup-node 的 with 只准這一個鍵 */
+  const TOP = { "selftest-ios": ["name", "runs-on", "timeout-minutes", "steps"], "selftest-ios-2": ["name", "runs-on", "timeout-minutes", "steps"], "native-inplace": ["name", "runs-on", "timeout-minutes", "steps"], full: ["name", "runs-on", "timeout-minutes", "env", "steps"], verify: ["needs", "if", "runs-on", "timeout-minutes", "steps"] };
   for (const k in TOP) {
     assert.deepEqual([...J[k].matchAll(/^    (?! |#)(\S+?)\s*:/gm)].map((m) => m[1]).sort(), [...TOP[k]].sort(), k + " 的工作層只准這些鍵");
     assert.match(J[k], /^    runs-on: ubuntu-latest$/m);
     if (k === "verify") continue;
     const S = stepsOf(J[k]).filter((x) => /actions\/(checkout|setup-node)@v4/.test(x.key)).map((x) => x.text.trimEnd());
-    assert.deepEqual(S, ["      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0", "      - uses: actions/setup-node@v4\n        with:\n          node-version: 24"], k + " 的 checkout、setup-node 要一字不差");
+    assert.deepEqual(S, ["      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0" + (k === "native-inplace" ? "\n          persist-credentials: false" : ""), "      - uses: actions/setup-node@v4\n        with:\n          node-version: 24"], k + " 的 checkout、setup-node 要一字不差");
   }
   assert.match(J.full, /BASE_REF: \$\{\{ github\.base_ref \|\| 'main' \}\}/, "full 要有 BASE_REF");
 });
 
-test("② verify 工作：needs 三個工作、if: always()、沒有 name（必要檢查的名稱就是 verify）", () => {
+test("② verify 工作：needs 四個工作、if: always()、沒有 name（必要檢查的名稱就是 verify）", () => {
   const v = jobs(Y).verify;
-  assert.match(v, /^    needs: \[selftest-ios, selftest-ios-2, full\]$/m);
+  assert.match(v, /^    needs: \[selftest-ios, selftest-ios-2, native-inplace, full\]$/m);
   assert.match(v, /^    if: always\(\)$/m);
   assert.doesNotMatch(v, /^    name:/m, "verify 不能另取名字，不然必要檢查 verify 對不到");
   assert.deepEqual(runsOf(v), ["|"], "verify 只有一步彙整");
@@ -102,27 +109,27 @@ test("② verify 工作：needs 三個工作、if: always()、沒有 name（必�
 
 test("③ 沒有工作層的條件、沒有 continue-on-error", () => {
   const J = jobs(Y);
-  for (const k of ["selftest-ios", "selftest-ios-2", "full"]) assert.doesNotMatch(J[k], /^    if:/m, k + " 不能有工作層的 if");
+  for (const k of ["selftest-ios", "selftest-ios-2", "native-inplace", "full"]) assert.doesNotMatch(J[k], /^    if:/m, k + " 不能有工作層的 if");
   assert.doesNotMatch(Y, /continue-on-error/, "不准失敗照過");
-  for (const k of ["selftest-ios", "selftest-ios-2", "full", "verify"]) assert.doesNotMatch(J[k], /^    strategy:/m, "不准用 matrix 改變要跑的東西");
-  /* 兩個自我測試工作的步驟拆開前就沒有條件，拆開後也不能加 */
-  for (const k of ["selftest-ios", "selftest-ios-2"]) assert.doesNotMatch(J[k], /^\s+if:/m, k + " 的步驟不能加條件");
-  for (const k of ["selftest-ios", "selftest-ios-2", "full"]) assert.match(J[k], /^    timeout-minutes: 40$/m, k + " 上限照舊 40 分");
+  for (const k of ["selftest-ios", "selftest-ios-2", "native-inplace", "full", "verify"]) assert.doesNotMatch(J[k], /^    strategy:/m, "不准用 matrix 改變要跑的東西");
+  /* 兩個自我測試工作的步驟拆開前就沒有條件，拆開後也不能加；原地金絲雀也一樣 */
+  for (const k of ["selftest-ios", "selftest-ios-2", "native-inplace"]) assert.doesNotMatch(J[k], /^\s+if:/m, k + " 的步驟不能加條件");
+  for (const k of ["selftest-ios", "selftest-ios-2", "native-inplace", "full"]) assert.match(J[k], /^    timeout-minutes: 40$/m, k + " 上限照舊 40 分");
 });
 
-test("④ 實跑彙整指令：三個都 success 才 0；失敗、取消、略過、空值都 1", () => {
+test("④ 實跑彙整指令：四個都 success 才 0；失敗、取消、略過、空值都 1", () => {
   const v = jobs(Y).verify.split("\n");
   const i = v.findIndex((l) => /^\s+run: \|$/.test(l));
   const ind = /^(\s*)/.exec(v[i + 1])[1].length;
   const script = v.slice(i + 1).filter((l) => l.trim() === "" || /^(\s*)/.exec(l)[1].length >= ind).map((l) => l.slice(ind)).join("\n");
-  const VARS = [["R_SELFTEST_IOS", "selftest-ios"], ["R_SELFTEST_IOS_2", "selftest-ios-2"], ["R_FULL", "full"]];
+  const VARS = [["R_SELFTEST_IOS", "selftest-ios"], ["R_SELFTEST_IOS_2", "selftest-ios-2"], ["R_NATIVE_INPLACE", "native-inplace"], ["R_FULL", "full"]];
   for (const [n, k] of VARS) { assert.match(script, new RegExp(n + "\\b")); assert.ok(v.some((l) => l.trim() === n + ": ${{ needs." + k + ".result }}"), n + " 要讀 needs." + k + ".result") }
   const run = (...x) => cp.spawnSync("bash", ["-c", script], { env: { ...process.env, ...Object.fromEntries(VARS.map(([n], q) => [n, x[q]])) }, encoding: "utf8" }).status;
-  assert.equal(run("success", "success", "success"), 0);
+  assert.equal(run("success", "success", "success", "success"), 0);
   const bads = ["failure", "cancelled", "skipped", ""];
-  for (let q = 0; q < 3; q++) for (const bad of bads) { const x = ["success", "success", "success"]; x[q] = bad; assert.equal(run(...x), 1, VARS[q][1] + "=" + JSON.stringify(bad) + " 要算不過") }
-  for (const a of bads) for (const b of bads) { assert.equal(run(a, b, "success"), 1); assert.equal(run(a, "success", b), 1); assert.equal(run("success", a, b), 1) }
-  assert.equal(run("failure", "failure", "failure"), 1);
+  for (let q = 0; q < 4; q++) for (const bad of bads) { const x = ["success", "success", "success", "success"]; x[q] = bad; assert.equal(run(...x), 1, VARS[q][1] + "=" + JSON.stringify(bad) + " 要算不過") }
+  for (const a of bads) for (const b of bads) for (let p = 0; p < 4; p++) for (let q = p + 1; q < 4; q++) { const x = ["success", "success", "success", "success"]; x[p] = a; x[q] = b; assert.equal(run(...x), 1) }
+  assert.equal(run("failure", "failure", "failure", "failure"), 1);
 });
 
 /* 拆開前（main 937fdfa1）每一步的步驟層 if 與 id，照抄過來寫死（#242 審查建議 2）：條件不能改、不能加、不能拿掉 */
@@ -133,7 +140,12 @@ const STEP_IF = [
     null
   ],
   [
-    "run:node source/xiangqi-ios/scripts/check-native.js",
+    "run:bash source/xiangqi-ios/scripts/canary-native-inplace.sh",
+    null,
+    null
+  ],
+  [
+    "run:node --test source/xiangqi-ios/scripts/test-canary-native-inplace.cjs",
     null,
     null
   ],
@@ -288,14 +300,14 @@ function stepsOf(jobText) {
 }
 
 test("⑤ 每一步的步驟層 if、id 都跟拆開前一樣（功能／發布模式的條件、id: mode、上傳紀錄的 always()）", () => {
-  const J = jobs(Y), all = [...stepsOf(J["selftest-ios"]), ...stepsOf(J["selftest-ios-2"]), ...stepsOf(J.full)];
+  const J = jobs(Y), all = [...stepsOf(J["selftest-ios"]), ...stepsOf(J["selftest-ios-2"]), ...stepsOf(J["native-inplace"]), ...stepsOf(J.full)];
   for (const [key, iff, id] of STEP_IF) {
     const hit = all.filter((s) => s.key === key || (key === "run:" + SELF0 && same(s.key.slice(4), SELF0)));
     assert.equal(hit.length, 1, "這一步要剛好一個：" + key);
     assert.equal(hit[0].if, iff, "步驟層 if 不能改：" + key);
     assert.equal(hit[0].id, id, "步驟 id 不能改：" + key);
   }
-  /* 拆開後沒有多出別的步驟（checkout、setup-node 三個工作各一次） */
+  /* 拆開後沒有多出別的步驟（checkout、setup-node 四個工作各一次） */
   const extra = all.filter((s) => !/actions\/(checkout|setup-node)@v4/.test(s.key) && !STEP_IF.some(([k]) => k === s.key || (k === "run:" + SELF0 && same(s.key.slice(4), SELF0))));
   assert.deepEqual(extra.map((s) => s.key), [], "不准多出步驟");
 });
@@ -312,7 +324,7 @@ test("⑥ verify 彙整那一步：不准有步驟層 if、shell、continue-on-e
    任何字元改了都要紅：on、env、shell、defaults、引號鍵、多空格、註解……都包含。
    要改 verify.yml：連這個雜湊一起改，同一個 PR 會被當成計分規則 PR 逐行審（AGENTS.md「PR 審查標準」）。
    重算：用 sha256 算 .github/workflows/verify.yml 整個檔（例如 sha256sum） */
-const VERIFY_YML_SHA256 = "4dde05fa14c927b94c03f8dadf13a5553fba57cf8c4618e249e486ff90ca0734";
+const VERIFY_YML_SHA256 = "5aa4c7c6faff70210de7bea3e19a95a14d0ef0a0f92e9be79bccddea062c3f72";
 test("⑦ 整份 verify.yml（逐位元組，註解也算）跟寫死的雜湊一樣", () => {
   assert.doesNotMatch(Y, /\r/, "不能有 CR");
   const h = require("crypto").createHash("sha256").update(fs.readFileSync(path.join(__dirname, "..", "workflows", "verify.yml"))).digest("hex");
@@ -386,4 +398,18 @@ test("⑨ 原生金絲雀測試拆兩個工作：同一個樣式，一邊跳過�
   assert.match(src.split("\n").find((l) => l.includes(P[0][2])), /^test\("(?:[^"\\]|\\.)*", \(\) => \{/, "那一行要是 test(\"名稱\", () => {，不准帶 skip 等選項");
   assert.equal(names.filter((n) => !new RegExp(P[0][2]).test(n)).length + hit.length, names.length, "兩半加起來要等於全部");
   assert.equal(new Set(names).size, names.length, "測試名稱不能重複");
+});
+
+/* ⑩ W221：原地金絲雀的工作。「還沒跑過倉庫裡任何程式」是它的前提（先跑的程式可以在被忽略的檔裡留下狀態），所以步驟的順序、內容整份寫死 */
+test("⑩ 原地金絲雀：checkout、setup-node 之後第一個跑；沒有 env、參數（XQ_INPLACE_ONLY 等縮小範圍）；單獨的 check-native 不再出現；權限只有 contents: read", () => {
+  const S = stepsOf(jobs(Y)["native-inplace"]);
+  assert.deepEqual(S.map((s) => s.key), ["uses:actions/checkout@v4", "uses:actions/setup-node@v4", ...NATIVE_INPLACE.map((r) => "run:" + r)], "步驟和順序寫死");
+  for (const s of S.slice(2)) assert.equal(s.text.trimEnd().split("\n").length, 2, "只准 name、run 兩行，不准有 env 等：" + s.key);
+  for (const s of S.slice(2)) for (const k of ["env", "working-directory", "shell", "if", "timeout-minutes"]) assert.doesNotMatch(s.text, KEYRE(k), s.key + " 不准有 " + k);
+  assert.doesNotMatch(Y, /XQ_INPLACE/, "verify.yml 不准設原地金絲雀的環境變數（縮小範圍、改時限）");
+  assert.deepEqual(runsOf(Y).filter((r) => /check-native\.js/.test(r)), [], "不再單獨跑 check-native（認得出「不在迴圈裡」就能放行）");
+  for (const r of NATIVE_INPLACE) { assert.doesNotMatch(r, /\$/, "指令不嵌任何變數或 GitHub 欄位"); assert.ok(fs.existsSync(path.join(__dirname, "..", "..", r.split(" ").pop())), "檔要在：" + r) }
+  assert.equal((Y.match(/^permissions:\n  contents: read\n\njobs:/gm) || []).length, 1, "權限只有 contents: read");
+  assert.equal((Y.match(/^\s*permissions\s*:/gm) || []).length, 1, "不准有別的 permissions");
+  assert.equal((Y.match(/^\s*env\s*:/gm) || []).length, 5, "env 只有原本那五處（full 工作層、模式判斷、兩個完整驗證、彙整）");
 });

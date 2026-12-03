@@ -2,6 +2,7 @@
 //   ① tools/collect-anon.js：KEEP 期限（fun／tal／作答 365 天、stk 90 天、cpu 365 天）、pruneFile 刪掉過期和看不懂的行
 //   ② 「📈 匿名送出學習進度」開關：05b-save.js 的 lrnAnonType／lrnAnonOn／XQ_ANON_OK ＋ src/net.js 的 shareIRT、dropIRT（vm 載入真正的程式）
 //   ③ 申請刪除伺服器資料：05-settings.js 的 srvDel* 段（編號 D-月日-四碼、送出內容、沒網路排隊、XQNet.forget、手機記住請求）
+//      W226 起刪除請求送到收件網址（原始碼裡真的 RCPT_URL），假的 fetch 回 {ok:true,no:編號} 才算已送出；到不了收件處就排隊
 //   ④ tools/mqtt-prune.js 的過期判斷純函式 judge（h 90 天、g 30 天、刪除請求 --id）
 //   ⑤ tools/sheet-retention.gs 的判斷（假的試算表）：預覽不刪、APPLY 整列清空、停權名單、玩家登記看最後一次、刪除請求
 // 用法：node --test xiangqi-lab/tools/test-retention.js
@@ -88,13 +89,18 @@ const SAFE = rd(path.join(DB, "m/07x4-lobbysafe.js"));
 const FB_SRC = cut(SET, "const FEEDBACK_FORM=", "// 走棋音效選單", "05-settings.js 的意見回饋送出");
 const RID_SRC = cut(SAFE, "/* ---------- 檢舉追蹤編號（", "/* ---------- 檢舉追蹤編號：以上", "07x4-lobbysafe.js 的檢舉追蹤編號（包 postForm 那段）");
 const DEL_SRC = cut(SET, "/* ---------- 申請刪除伺服器資料（", "/* ---------- 申請刪除伺服器資料：以上", "05-settings.js 的申請刪除伺服器資料");
+const RCPT = (SET.match(/const RCPT_URL="([^"]*)"/) || [])[1];
+/* rcptDown＝true：連得上網卻到不了收件處（fetch 丟錯） */
 function delPhone(opt) {
-  opt = opt || {}; const ls = new Map(), beacons = [], bells = [], forgets = [];
+  opt = opt || {}; const ls = new Map(), beacons = [], bells = [], forgets = [], rcpts = [];
   const store = { get(k, d) { const v = ls.get("m_" + k); if (v == null) return d; try { return JSON.parse(v) } catch (e) { return d } }, set(k, v) { ls.set("m_" + k, JSON.stringify(v)) } };
   const navigator = { onLine: opt.onLine !== false, sendBeacon: (u, body) => { beacons.push(String(body)); return true } };
-  const ctx = { store, navigator, crypto: require("crypto").webcrypto, TextEncoder, URLSearchParams, Uint8Array, Math, Date, Set, Object, Array, String, Error, Promise, JSON,
-    meInfo: () => ({ id: "dev12345abcd", name: "長安小棋童" }), XQ_BUILD: "20261111-2200",
-    XQNet: { bell: x => bells.push(x), forget: () => { forgets.push(1); return opt.forget !== false } }, fetch: async () => { throw new Error("不該用 fetch") }, ls, beacons, bells, forgets };
+  const ctx = { store, navigator, crypto: require("crypto").webcrypto, TextEncoder, URLSearchParams, Uint8Array, Math, Date, Set, Object, Array, String, Error, Promise, JSON, AbortController, setTimeout, clearTimeout,
+    meInfo: () => ({ id: "dev12345abcd", name: "長安小棋童" }), XQ_BUILD: "20261111-2200", rcptDown: !!opt.rcptDown,
+    XQNet: { bell: x => bells.push(x), forget: () => { forgets.push(1); return opt.forget !== false } },
+    fetch: async (u, o) => { if (u !== RCPT) throw new Error("不該用 fetch：" + u); rcpts.push(String(o.body)); if (ctx.rcptDown) throw new TypeError("Failed to fetch");
+      return { ok: true, status: 200, json: async () => ({ ok: true, no: new URLSearchParams(String(o.body)).get("rid") }) } },
+    ls, beacons, bells, forgets, rcpts };
   ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(FB_SRC + "\n" + RID_SRC + "\n" + DEL_SRC + "\n;this.T={FEEDBACK_FORM,sendRecord,flushFeedback,srvDelRid,srvDelRec,srvDelList,srvDelState,srvDelLine,srvDelSend,SRV_DEL_RE,SRV_DEL_ABC,srvKey,srvKeyV};", ctx);
   for (const k of Object.keys(ctx.T)) if (typeof ctx.T[k] === "function") { const f = ctx.T[k]; ctx.T[k] = (...a) => { const r = f(...a); return r && typeof r.then === "function" ? Promise.resolve(r).then(J) : J(r) } }
@@ -114,7 +120,7 @@ test("刪除請求：送一筆「🗑 刪除請求」（編號＋裝置代號）
   const r = await X.T.srvDelSend(now);
   assert.match(r.rid, X.T.SRV_DEL_RE); assert.equal(r.ok, true); assert.equal(r.forgot, true); assert.equal(r.id, "dev12345abcd");
   assert.equal(X.forgets.length, 1, "立刻呼叫 XQNet.forget");
-  assert.equal(X.beacons.length, 1); const f = form(X, X.beacons[0]);
+  assert.equal(X.beacons.length, 0, "刪除請求不再走 sendBeacon"); assert.equal(X.rcpts.length, 1); const f = form(X, X.rcpts[0]);
   assert.equal(f.type, "🗑 刪除請求"); assert.equal(f.id, "dev12345abcd"); assert.equal(f.role, "玩家"); assert.equal(f.ver, "20261111-2200");
   assert.ok(f.text.startsWith("[" + r.rid + "] 🗑 申請刪除伺服器上的資料"), f.text);
   assert.match(f.text, /裝置代號：dev12345abcd/); assert.match(f.text, new RegExp("請求編號：" + r.rid)); assert.match(f.text, /時間：2026-11-11 14:05（臺灣時間）/);
@@ -123,20 +129,28 @@ test("刪除請求：送一筆「🗑 刪除請求」（編號＋裝置代號）
   assert.ok(f.text.endsWith("\n本人證明：" + key), "刪除請求附本人證明（11/14 防冒名）");
   assert.equal(X.T.srvKey(), key, "同一支手機一直用同一組");
   assert.equal(await X.T.srvKeyV(key), require("crypto").createHash("sha256").update("xqkey:" + key).digest("hex").slice(0, 16), "驗證碼＝管理頁 delCheck_ 的算法");
-  assert.equal(f.name, "", "不送名字"); assert.ok(!/rid/.test(X.beacons[0]) || !new URLSearchParams(X.beacons[0]).has("rid"), "rid 不是表單欄位、不送");
+  assert.equal(f.name, "", "不送名字"); assert.equal(new URLSearchParams(X.rcpts[0]).get("rid"), r.rid, "W226：rid 另外一格給收件處去重、對回條");
+  assert.ok(!Object.values(X.T.FEEDBACK_FORM.entries).includes("rid"), "rid 不是表單欄位（收件處不會把它當表單答案轉送）");
   assert.deepEqual(X.bells.map(b => b.type), ["🗑 刪除請求"], "大廳送不含內容的提醒");
   assert.equal(JSON.parse(X.ls.get("m_repOff")), true, "關掉玩家登記");
   assert.deepEqual(X.T.srvDelList(), [{ rid: r.rid, at: now, st: "sent", forgot: true }]);
-  const line = X.T.srvDelLine(); assert.match(line, new RegExp(r.rid)); assert.match(line, /已從手機送出/); assert.match(line, /30 天內處理/);
+  const line = X.T.srvDelLine(); assert.match(line, new RegExp(r.rid)); assert.match(line, /✅ 已送出/); assert.match(line, /30 天內處理/);
 });
-test("刪除請求：沒網路先排隊（顯示排隊中），有網路補送後變成已送出；沒連上大廳就請開發者清", async () => {
+test("刪除請求：沒網路先排隊（顯示排隊中），有網路補送、收件處回條後變成已送出；沒連上大廳就請開發者清", async () => {
   const X = delPhone({ onLine: false, forget: false }), r = await X.T.srvDelSend(Date.UTC(2026, 10, 11, 6, 5));
-  assert.equal(r.ok, false); assert.equal(X.beacons.length, 0, "沒網路時 sendBeacon 會騙說成功，所以要先丟錯、進 fbQueue");
+  assert.equal(r.ok, false); assert.equal(X.beacons.length, 0, "沒網路時 sendBeacon 會騙說成功，所以要先丟錯、進 fbQueue"); assert.equal(X.rcpts.length, 0);
   assert.equal(J(X.store.get("fbQueue", [])).length, 1); assert.match(X.T.srvDelLine(), /排隊中/);
   X.navigator.onLine = true; await X.T.flushFeedback();
-  assert.equal(X.beacons.length, 1); const f = form(X, X.beacons[0]); assert.equal(f.type, "🗑 刪除請求"); assert.match(f.text, /沒清到，請開發者清/);
-  assert.match(X.T.srvDelLine(), /已從手機送出/);
+  assert.equal(X.beacons.length, 0); assert.equal(X.rcpts.length, 1); const f = form(X, X.rcpts[0]); assert.equal(f.type, "🗑 刪除請求"); assert.match(f.text, /沒清到，請開發者清/);
+  assert.match(X.T.srvDelLine(), /✅ 已送出/);
   const r2 = await X.T.srvDelSend(Date.UTC(2026, 10, 12)); assert.notEqual(r2.rid, r.rid); assert.equal(X.T.srvDelList().length, 2, "再申請一次也記得住");
+});
+test("W226 刪除請求：連得上網卻到不了收件處 → 不標已送出、排進佇列；收件處通了補送才變已送出", async () => {
+  const X = delPhone({ rcptDown: true }), r = await X.T.srvDelSend(Date.UTC(2026, 11, 3, 2, 0));
+  assert.equal(r.ok, false); assert.equal(X.rcpts.length, 1); assert.equal(X.beacons.length, 0, "不能退回 sendBeacon 假裝送出");
+  assert.doesNotMatch(X.T.srvDelLine(), /已送出/); assert.match(X.T.srvDelLine(), /排隊中/); assert.equal(J(X.store.get("fbQueue", [])).length, 1); assert.equal(X.bells.length, 0);
+  X.rcptDown = false; await X.T.flushFeedback();
+  assert.match(X.T.srvDelLine(), /✅ 已送出/); assert.deepEqual(J(X.store.get("fbQueue", [])), []); assert.equal(X.rcpts.length, 2);
 });
 
 /* ---------- ④ mqtt-prune.js ---------- */

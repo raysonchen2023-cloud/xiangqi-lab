@@ -1,6 +1,6 @@
 {
- "commit": "9b90c3c636d212d93035022478dbac24629b9d1e",
- "siteVersion": "20261202-0947",
+ "commit": "62f414d48ed41178cf0b39c7f444c5fb84037ca3",
+ "siteVersion": "20261203-1526",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -19,8 +19,8 @@
    "31a3d460bb3c"
   ],
   "LICENSE-ASSETS.md": [
-   6792,
-   "b3ae745f75e5"
+   7585,
+   "b6e3961df500"
   ],
   "LICENSE-Pikafish-GPL3.txt": [
    35149,
@@ -211,8 +211,8 @@
    "de3ea38b97c1"
   ],
   "data/daily-roster.json": [
-   87739,
-   "7160012c5f88"
+   88009,
+   "1908311c7228"
   ],
   "data/deskmap/desk_day.webp": [
    113560,
@@ -247,8 +247,8 @@
    "4d7198eeb4ae"
   ],
   "data/docs/ai-assets.md": [
-   12931,
-   "d0b41fa5b7c3"
+   14534,
+   "31f780617d84"
   ],
   "data/docs/ai-levels.md": [
    21964,
@@ -259,8 +259,8 @@
    "c41e557afe04"
   ],
   "data/docs/architecture.md": [
-   95730,
-   "69d9059c7dff"
+   96525,
+   "aef389d579d6"
   ],
   "data/docs/blitz.md": [
    15172,
@@ -275,16 +275,16 @@
    "c81972c36eb1"
   ],
   "data/docs/credits.md": [
-   19816,
-   "ed50d0fa70b9"
+   21269,
+   "426f34373841"
   ],
   "data/docs/daily.md": [
-   17097,
-   "f7d9d609a65f"
+   18080,
+   "82b1acadcda7"
   ],
   "data/docs/evidence.md": [
-   773952,
-   "ad4760ba4aa4"
+   811761,
+   "41fcdbb14c77"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -319,16 +319,16 @@
    "110f8453fbb2"
   ],
   "data/docs/family.md": [
-   9557,
-   "d587b3ffe3d4"
+   10100,
+   "db11941392e3"
   ],
   "data/docs/focus-modes.md": [
    7205,
    "0248230390a2"
   ],
   "data/docs/foss.md": [
-   43554,
-   "727f4eee113b"
+   43878,
+   "6a074acf3b57"
   ],
   "data/docs/funnel.md": [
    6900,
@@ -343,24 +343,28 @@
    "38b6c6b0a074"
   ],
   "data/docs/limits.md": [
-   9289,
-   "eabbd208df66"
+   9634,
+   "75c3f9ea4312"
   ],
   "data/docs/power.md": [
    11810,
    "2558285a75fb"
   ],
   "data/docs/privacy.md": [
-   31054,
-   "b523f6aaeac4"
+   32487,
+   "7da6313a64a4"
   ],
   "data/docs/recordings.md": [
    10120,
    "b833dfb40a05"
   ],
   "data/docs/release-notes.md": [
-   4691,
-   "e95e8e2c0043"
+   4967,
+   "cba62d9fdc20"
+  ],
+  "data/docs/report.md": [
+   5730,
+   "0e9532432b94"
   ],
   "data/docs/resume-state.md": [
    31108,
@@ -371,8 +375,8 @@
    "fd4bdcc60e5a"
   ],
   "data/docs/rules.md": [
-   39057,
-   "5ed537fbb4c6"
+   39736,
+   "db93004a393a"
   ],
   "data/docs/screens.md": [
    12352,
@@ -963,44 +967,44 @@
    "c0483c0a5747"
   ],
   "data/opening-school/advisor_corner.json": [
-   134762,
-   "0182340a75d7"
+   141515,
+   "e30c81ff5360"
   ],
   "data/opening-school/central.json": [
-   120804,
-   "59c3d54bc1b5"
+   129681,
+   "29ca45b9a2eb"
   ],
   "data/opening-school/cross_palace.json": [
-   130472,
-   "3609937c4d78"
+   140269,
+   "c15d833810df"
   ],
   "data/opening-school/elephant.json": [
-   138797,
-   "af4f74144861"
+   153689,
+   "f0728c062d29"
   ],
   "data/opening-school/horse.json": [
-   114729,
-   "9a6df1e0f1a4"
+   118461,
+   "90cd099bcf71"
   ],
   "data/opening-school/opposite_cannon.json": [
-   256025,
-   "230beb07ca6b"
+   263409,
+   "cf4de3a96344"
   ],
   "data/opening-school/palace_horse.json": [
-   241283,
-   "ff0e74b3c33a"
+   245898,
+   "6256052bc55d"
   ],
   "data/opening-school/pawn.json": [
-   130163,
-   "08980794c823"
+   145832,
+   "711244953974"
   ],
   "data/opening-school/same_cannon.json": [
-   202814,
-   "f44e12126ac1"
+   208620,
+   "dd2230f14491"
   ],
   "data/opening-school/screen.json": [
-   210364,
-   "a08f7194a5ee"
+   211859,
+   "f8946b6d86d9"
   ],
   "data/openmap/open_day.webp": [
    140176,
@@ -1187,8 +1191,8 @@
    "f5a1a7b4bca1"
   ],
   "data/preload.json": [
-   206101,
-   "7193acefe856"
+   206267,
+   "725c9a694a3d"
   ],
   "data/pset/eras.json": [
    111,
@@ -1979,8 +1983,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   7974080,
-   "e1c671e23bba"
+   8077485,
+   "dcc8b6f63e0a"
   ],
   "jsQR.min.js": [
    130594,
@@ -2603,12 +2607,12 @@
    "2d06c1f823f3"
   ],
   "release.json": [
-   7663,
-   "47370641e0e6"
+   7846,
+   "084bd8f53f01"
   ],
   "sw.js": [
-   15559,
-   "c694002b4be1"
+   17743,
+   "848901d86f02"
   ],
   "three-shim.mjs": [
    2170,
@@ -4155,8 +4159,8 @@
    "84900d45d0ac"
   ],
   "data/bgm/song/qin_1.mp3": [
-   2755879,
-   "02b3a7c5db22"
+   2823926,
+   "1a306d5b2c31"
   ],
   "data/bgm/song/qin_2.mp3": [
    2804780,
@@ -5249,10 +5253,6 @@
   "data/deskmap/desk_night_classic.webp": [
    83716,
    "3bd9264fee44"
-  ],
-  "data/docs/report.md": [
-   5310,
-   "18c631db35f3"
   ],
   "data/eramap/classic.webp": [
    410380,
@@ -13446,6 +13446,10 @@
    551566,
    "f8ec47d5a596"
   ],
+  "data/loading/ld01_liubo_l1610.webp": [
+   408044,
+   "1e16e9feba36"
+  ],
   "data/lobbymap/fig_fan_han.webp": [
    11946,
    "9f3564fcf7d1"
@@ -16630,9 +16634,17 @@
    119698,
    "670f1bd0aaae"
   ],
+  "data/passmap/pass_day_l.webp": [
+   130156,
+   "6118702381bd"
+  ],
   "data/passmap/pass_night_classic.webp": [
    117432,
    "52453b191dc4"
+  ],
+  "data/passmap/pass_night_l.webp": [
+   89762,
+   "a44c99dec383"
   ],
   "data/path/far.webp": [
    31348,
@@ -20404,7 +20416,7 @@
   ],
   "native-build.json": [
    4098,
-   "6046058af103"
+   "425ad4759f7b"
   ]
  }
 }
