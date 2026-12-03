@@ -46,9 +46,9 @@
  "web": {
   "index.html.patch": {
    "sha256": "8a6cde5b7903eae673d4af01931efb57e2592f2d2852fa477e97339ac03b3b5b",
-   "appliesTo": "61d7fc0c7c38b1cf478ed925e76a6366ca23a0bf:index.html",
+   "appliesTo": "62f414d48ed41178cf0b39c7f444c5fb84037ca3:index.html",
    "hunks": 6,
-   "note": "沿用 mini-26112601 的補丁（逐位元相同）；appliesTo 是舊 webCommit，建包當天要照新的 webCommit 重新核對（build-variant.js 會先 git apply --check，套不上就照新 index.html 重做並更新 sha256、appliesTo、hunks）；12/03 W318 照 web-20261203-1526 重產上下文和行號（88759f98），sha256 已更新為重產後的檔，hunks 仍是 6"
+   "note": "12/03 W318 照 web-20261203-1526（62f414d4）的 index.html 重產（88759f98）：加刪行跟 mini-26112601 那份相同，只差行號和一行上下文，所以雜湊不同；iMac Claude 2 12/04 核過 git apply --check 會過。下次網頁改版建包時，build-variant.js 會先 git apply --check，套不上就照新 index.html 重做並更新 sha256、appliesTo、hunks"
   },
   "swFrom": "source/xiangqi-android/scripts/native-sw.js（make-www.js 產生）",
   "xq-native-migration.html": "174ac94c307c58005e524acea5aa4e2232da825a3488149f3dad57b2340a1ed9"
