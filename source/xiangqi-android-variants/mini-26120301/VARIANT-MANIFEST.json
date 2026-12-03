@@ -45,10 +45,10 @@
  "webRemoveNote": "封測小包：公開證據頁不放進安裝包。data/docs/evidence 資料夾之外，也拿掉 data/docs/evidence.md（驗證紀錄 634 KB；aab-diff 規定證據頁、驗證紀錄不能進安裝包，任何放行參數都不放過；W91 週四變體要加的就是這個檔）；scripts/build-variant.js 照這個欄位拿掉",
  "web": {
   "index.html.patch": {
-   "sha256": "32263efce015368e5ff36a2a6253f7eb5bd28c8c5dd6c5ff484e462bb33cda14",
+   "sha256": "8a6cde5b7903eae673d4af01931efb57e2592f2d2852fa477e97339ac03b3b5b",
    "appliesTo": "61d7fc0c7c38b1cf478ed925e76a6366ca23a0bf:index.html",
    "hunks": 6,
-   "note": "沿用 mini-26112601 的補丁（逐位元相同）；appliesTo 是舊 webCommit，建包當天要照新的 webCommit 重新核對（build-variant.js 會先 git apply --check，套不上就照新 index.html 重做並更新 sha256、appliesTo、hunks）"
+   "note": "沿用 mini-26112601 的補丁（逐位元相同）；appliesTo 是舊 webCommit，建包當天要照新的 webCommit 重新核對（build-variant.js 會先 git apply --check，套不上就照新 index.html 重做並更新 sha256、appliesTo、hunks）；12/03 W318 照 web-20261203-1526 重產上下文和行號（88759f98），sha256 已更新為重產後的檔，hunks 仍是 6"
   },
   "swFrom": "source/xiangqi-android/scripts/native-sw.js（make-www.js 產生）",
   "xq-native-migration.html": "174ac94c307c58005e524acea5aa4e2232da825a3488149f3dad57b2340a1ed9"
