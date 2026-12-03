@@ -366,6 +366,7 @@ const CLASSIFIED = new Set([
   "test-w255-spot-jitter-1129.js",   /* 11/29 W255 TestFlight 回饋：藏譜石窟貼邊標籤左右跳。07t3 ttSpotIn 同一份原位、同一個邊界、同步還原→量→推；ttFill、r07Push、07f shpFit 都叫它。vm 跑假版面 */
   "test-w256-stat-rack-1129.js",   /* 11/29 W256 開發者 iPhone 回報我的戰績朱紅榜「再 N 分升」和朱線被經典版夜景的卷軸架蓋住：07z2 jz2Rack 認出那張圖、jz2BoardSVG 段位整組上移；量自圖的架子位置當獨立對照、改壞驗證 */
   "test-w257-wheel-maphint-1129.js",   /* 11/29 W257 開發者 iPhone 回報車輪戰寫「南京到北京有多遠」：park3d 室內（opt.indoor）一開始就當地圖看過，三種提示、朱印、載地名都不跑；vm 跑真的 mhTick、室外對照組、改壞驗證 */
+  "test-w258-rec-en-1203.js",   /* 12/3 W258 英文模式我的開局推薦練習說明中英夾雜：04-stats recommendGames 英文整句（REC_OPEN_EN 開局名），八種情境無中文、中文模式跟改之前逐字相同；vm 跑真函式＋改壞驗證 */
   "test-w262-study-exit-1130.js",   /* 11/30 W262 書齋牆直向：珍品熱區不壓亮格（一般版、經典版）、出口直式圖搬到牆外上方、橫式圖放回牆裡（07z4 mzExitPlace） */
   "test-w266-op-bgm-handoff-1130.js",   /* 11/30 W266 開頭（序章）導入對局時背景音樂斷續：開場配樂淡出期間一般配樂不起播（OP.fade）、序章落地淡完只切一次歌（opStop 第二參數） */
   "test-w27-siege-jname-1130.js",   /* 11/30 W27 星門圍城未下完提示的棋局名稱：jName 認得 bh:gs */
