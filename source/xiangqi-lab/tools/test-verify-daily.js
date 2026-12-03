@@ -34,6 +34,8 @@ test("① 名冊檔就是工具照現在的程式＋題庫產生的：重產一�
   assert.equal(again, ROSTER_RAW, "名冊檔過期了：程式或題庫改了，要跑 node xiangqi-lab/tools/verify-daily.js --write 重產（git 歷史會留下這次變更）");
   assert.ok(!ROSTER_RAW.includes("\r")); assert.ok(!/[\x00-\x08\x0b-\x1f\x7f]/.test(ROSTER_RAW));
   assert.equal(V.stringify(V.build(SRC, BANK, ROSTER.to, ROSTER.nr)), again, "兩次產生一樣");
+  /* #422 審查：上面用名冊檔自己的 nr 重產＝拿自己驗自己；nr 本身要等於程式的 DQ.NR（--write --nr 寫進去的），寫錯生效日或天數才抓得到 */
+  if (ROSTER.nr) assert.deepEqual(ROSTER.nr, V.nrDefault(SRC.X.DQ), "名冊檔的 nr 要等於程式的 DQ.NR（--write --nr 產生的）");
 });
 
 test("② 竄改名冊檔：改某一天的題號、或只改 days 不改 daysHash，都抓得到", () => {
