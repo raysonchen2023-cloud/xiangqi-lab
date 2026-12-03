@@ -521,7 +521,12 @@ function shrinkImage(file){return new Promise((ok,no)=>{const u=URL.createObject
 async function feedbackInfo(){const m=meInfo(),r=window.XQNet&&XQNet.rating?XQNet.rating():null;
   return{id:m.id||"",name:m.name||"",rank:r?`${r.rank} ${r.pts}分（${r.w}勝${r.l}負${r.d}和）`:"",ver:(A=>{const run=window.XQ_BUILD&&!/__/.test(XQ_BUILD)?XQ_BUILD:"";return run&&A&&A!==run?`${run}（已下載 ${A}，換頁後套用）`:(A||run)})(await appVer())||"",
     dev:(MY_KIND||"其他")+(/XQQianqiuApp\//.test(navigator.userAgent)?"・原生App":(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"・主畫面App":"・瀏覽器")+`・${innerWidth}x${innerHeight}`+(DEVMODE()&&typeof bgmDiag==="function"?"・"+bgmDiag():""),page:location.hash||"#/",role:DEVMODE()?"開發者":"玩家"}}
+/* W333（12/04）：測試房（設了 xq_netRoot）、本機、PR 預覽站（*.pages.dev）送出的意見回饋、檢舉、刪除請求，內容前面自動加「測試：」；
+   收件程式 feedback-api.gs 看到「測試：」開頭就歸「測試」，不算玩家回饋、不進管理頁「等你決定」（12/03 #432 預驗送的三筆就是這樣掛上去的）。正式站、原生 App 不動 */
+function fbTestEnv(){try{if(typeof fnTest==='function'&&fnTest())return true;return typeof location!=='undefined'&&!window.XQ_NATIVE&&/\.pages\.dev$/.test(location.hostname)}catch(e){return false}}
+function fbTestMark(rec){try{if(!rec||!fbTestEnv())return rec;const t=String(rec.text==null?'':rec.text);return /^測試：/.test(t)?rec:{...rec,text:'測試：'+t}}catch(e){return rec}}
 async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error("表單還沒設定");
+  if(typeof fbTestMark==="function")rec=fbTestMark(rec);
   const body=new URLSearchParams();for(const k in F.entries)if(F.entries[k]&&rec[k]!=null)body.append(F.entries[k],String(rec[k]).slice(0,k==="img"?31000:k==="text"?45000:2000));
   if(rec.rid&&typeof RCPT_URL!=="undefined"&&RCPT_URL&&typeof rcptPost==="function")return rcptPost(rec,body);   /* W226：檢舉、刪除請求有收件網址時改走收件網址，收到回條才算送出 */
   /* 一般意見回饋（沒有 rid；或收件網址沒設時的檢舉、刪除請求）用 sendBeacon「送出就好、不等回覆」：App 為了跑 Pikafish 開了嚴格的跨網域模式，fetch 讀不到 Google 表單的回覆會被當成失敗（其實已經送到），造成重複送出 */
