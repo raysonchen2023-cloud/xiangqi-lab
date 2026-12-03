@@ -16,6 +16,7 @@
      ・子力：車 9、馬 4、炮 4.5、仕象各 2、兵 1、過河兵 2；子力差 ≥3 而且跟答案同方向寫 material，否則 position，均勢 even
    gmgames.json 很大，只放 CDN 而且切成兩塊：網站根目錄 data/ 底下沒有（或 --gm 沒指定）就照 CDN 的 gmgames.json.parts.json 下載接回、核對 sha1（只讀，不存檔）。
    用法：node xiangqi-lab/tools/screen-quiz-build.js            產生兩個檔
+         node xiangqi-lab/tools/screen-quiz-build.js --abacus   只重建算盤算帳（W86，12/03：課程改過後挑錯著會換題，要另外補 WHY 說明，不跟算盤綁在一起）
          node xiangqi-lab/tools/screen-quiz-build.js --check    重跑一次，跟倉庫裡的檔逐位元比對，不一樣就結束碼 1 */
 "use strict";
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
@@ -23,7 +24,7 @@ const ROOT = path.join(__dirname, "..", "..");
 /* 開發者電腦：xiangqi-lab/site；公開倉庫：source/ 的上一層就是網站根目錄 */
 const SITE = fs.existsSync(path.join(ROOT, "xiangqi-lab", "site", "core.js")) ? path.join(ROOT, "xiangqi-lab", "site") : path.join(ROOT, ".."), EDIR = path.join(SITE, "engine");
 const C = require(path.join(SITE, "core.js"));
-const CHECK = process.argv.includes("--check");
+const CHECK = process.argv.includes("--check"), ONLY_A = process.argv.includes("--abacus");
 const DEPTH = 16, V = "1122";
 /* 產出放素材原始資料夾 xiangqi-db/art/zmhall/（公開倉庫是 source/xiangqi-db/art/zmhall/）；發布時跟門內圖一起帶到網站的 data/zmhall/、上 CDN。
    功能 PR 不能改網站的 data/（.github/scripts/guard-release-files.cjs），所以不直接寫 data/ */
@@ -222,12 +223,12 @@ const dump = (items) => '{"v":"' + V + '","items":[\n' + items.map((x) => JSON.s
   /* 只用學生執黑的課（主線第一個練習點在奇數手） */
   const black = S.lessons.filter((L) => { const c = candidates(L.ex[0]); return c.pts.length && c.pts.every((p) => p.at % 2 === 1) });
   console.log("執黑的課 " + black.length + " 課：" + black.map((L) => L.id).join(" "));
-  const E = await errata(black);
-  if (E.length < 20) throw Error("挑錯著只湊到 " + E.length + " 題");
+  const E = ONLY_A ? [] : await errata(black);
+  if (!ONLY_A && E.length < 20) throw Error("挑錯著只湊到 " + E.length + " 題");
   const miss = E.filter((x) => !x.why);
   E.forEach((x) => delete x._src);
   const A = await abacus(await loadGm());
-  const out = [[OUT_E, dump(E)], [OUT_A, dump(A)]];
+  const out = ONLY_A ? [[OUT_A, dump(A)]] : [[OUT_E, dump(E)], [OUT_A, dump(A)]];
   console.log("花了 " + Math.round((Date.now() - t0) / 1000) + " 秒");
   if (miss.length) { console.log("✘ 這幾題 bad 選項還沒寫 why（補進 WHY 表）：" + miss.map((x) => x.id + " " + x.lesson + " " + x.mv[x.wrong]).join("、")); process.exit(1) }
   if (CHECK) {

@@ -14,6 +14,11 @@ const PUBLIC = fs.existsSync(path.join(SITE, ".github"));
 /* 沒有檔案時回 null，由 need() 決定：公開倉庫直接失敗，開發者電腦才 t.skip */
 const rdj = (p) => { const f = path.join(ART, p); return fs.existsSync(f) ? { raw: fs.readFileSync(f, "utf8"), j: JSON.parse(fs.readFileSync(f, "utf8")) } : null };
 const E = rdj("screen-errata.json"), A = rdj("screen-abacus.json");
+/* W86（12/03）：網站 data/zmhall/ 已上線後，正本要先在功能 PR 改（功能 PR 不能改 data/），網站那份由下一次發布 PR 帶（發布 PR 守門 C 條：data 要跟正本逐字相同才放行）。
+   所以兩份不同時不再直接紅；網站那份照樣跑下面每一項逐題檢查（ES、AS 第二筆），線上那份壞掉一樣抓得到 */
+const rdw = (p, art) => { const f = path.join(SITE, "data", "zmhall", p); if (!fs.existsSync(f)) return null; const raw = fs.readFileSync(f, "utf8"); return art && raw === art.raw ? null : { raw, j: JSON.parse(raw) } };
+const WE = rdw("screen-errata.json", E), WA = rdw("screen-abacus.json", A);
+const ES = [["正本", E]].concat(WE ? [["網站", WE]] : []), AS = [["正本", A]].concat(WA ? [["網站", WA]] : []);
 const S = JSON.parse(fs.readFileSync(path.join(SITE, "data", "opening-school", "screen.json"), "utf8"));
 const need = (t, x, name) => { if (x) return true; assert.ok(!PUBLIC, "公開倉庫少了 " + name); t.skip("這台的網站資料夾沒有 " + name); return false };
 
@@ -24,7 +29,7 @@ const SCORE_WORDS = /厘兵|分數|引擎|cp|\d+\s*分/;
 
 test("兩個檔的外框：v、題數、id 依序不重複、檔案小於 100 KB、沒有 CRLF", (t) => {
   if (!need(t, E, "screen-errata.json") || !need(t, A, "screen-abacus.json")) return;
-  for (const [x, n, p] of [[E, 20, "e"], [A, 30, "a"]]) {
+  for (const [x, n, p] of [[E, 20, "e"], [A, 30, "a"]].concat(WE ? [[WE, 20, "e"]] : [], WA ? [[WA, 30, "a"]] : [])) {
     assert.equal(x.j.v, "1122");
     assert.ok(Array.isArray(x.j.items));
     assert.equal(x.j.items.length, n);
@@ -34,18 +39,20 @@ test("兩個檔的外框：v、題數、id 依序不重複、檔案小於 100 KB
   }
 });
 
-test("網站 data/zmhall/ 已經有這兩個檔時，要跟素材原始資料一模一樣", (t) => {
+test("網站 data/zmhall/ 已經有這兩個檔時：跟素材原始資料一樣；正本先改、還沒發布時，網站那份也要跑下面每一項逐題檢查（逐字相同由發布 PR 守門 C 條把關）", (t) => {
   if (!need(t, E, "screen-errata.json") || !need(t, A, "screen-abacus.json")) return;
   let n = 0;
   for (const [x, f] of [[E, "screen-errata.json"], [A, "screen-abacus.json"]]) {
     const w = path.join(SITE, "data", "zmhall", f);
-    if (fs.existsSync(w)) { n++; assert.equal(fs.readFileSync(w, "utf8"), x.raw, "data/zmhall/" + f + " 跟 xiangqi-db/art/zmhall/ 的不一樣") }
+    if (fs.existsSync(w)) { n++; const raw = fs.readFileSync(w, "utf8"), L = f === "screen-errata.json" ? ES : AS;
+      if (raw !== x.raw) assert.ok(L.length === 2 && L[1][1].raw === raw, "data/zmhall/" + f + " 跟正本不同，要放進逐題檢查（正本先改、等發布 PR 帶上）") }
   }
   if (!n) return t.skip("網站還沒有 data/zmhall/ 題庫（還沒發布）；原始資料由上一項驗");   /* W69 第 10 項（11/22）：原本只印 diagnostic 就算通過，一次斷言都沒做 */
 });
 
 test("課堂挑錯著：欄位齊全、課程存在、整串 6～14 手每手合法", (t) => {
   if (!need(t, E, "screen-errata.json")) return;
+  for (const [, E] of ES) {
   const lessons = new Set(S.lessons.map((L) => L.id));
   for (const q of E.j.items) {
     assert.deepEqual(Object.keys(q).sort(), ["best", "drop", "id", "lesson", "mv", "ok", "why", "wrong"], q.id);
@@ -58,10 +65,12 @@ test("課堂挑錯著：欄位齊全、課程存在、整串 6～14 手每手合
       b = C.make(b, ...mvOf(u)); s = C.opp(s);
     });
   }
+  }
 });
 
 test("課堂挑錯著：壞著是黑方第 3 手以後、後面接 2～4 手、ok 含 best 且都合法、壞著不在 ok 裡、drop ≥150", (t) => {
   if (!need(t, E, "screen-errata.json")) return;
+  for (const [, E] of ES) {
   for (const q of E.j.items) {
     assert.ok(Number.isInteger(q.wrong) && q.wrong >= 3 && q.wrong < q.mv.length, q.id + " wrong " + q.wrong);
     const tail = q.mv.length - q.wrong - 1;
@@ -76,10 +85,12 @@ test("課堂挑錯著：壞著是黑方第 3 手以後、後面接 2～4 手、o
     assert.ok(!q.ok.includes(q.mv[q.wrong]), q.id + " 壞著不能算對");
     assert.ok(Number.isInteger(q.drop) && q.drop >= 150, q.id + " drop " + q.drop);
   }
+  }
 });
 
 test("課堂挑錯著：why 是一句繁中說明、不寫引擎分數；同一課同一個壞著不出兩次", (t) => {
   if (!need(t, E, "screen-errata.json")) return;
+  for (const [, E] of ES) {
   const seen = new Set();
   for (const q of E.j.items) {
     assert.ok(typeof q.why === "string" && q.why.length >= 6 && q.why.length <= 60, q.id + " why 長度");
@@ -87,6 +98,7 @@ test("課堂挑錯著：why 是一句繁中說明、不寫引擎分數；同一�
     const k = q.mv.slice(0, q.wrong + 1).join(" ");
     assert.ok(!seen.has(k), q.id + " 跟前面的題目重複");
     seen.add(k);
+  }
   }
 });
 
@@ -99,6 +111,7 @@ function material(b) {
 
 test("算盤算帳：FEN 完整、局面合法（雙方有將帥、不在輪走方吃將的狀態）、src 每盤棋只一題", (t) => {
   if (!need(t, A, "screen-abacus.json")) return;
+  for (const [, A] of AS) {
   const src = new Set();
   for (const q of A.j.items) {
     assert.deepEqual(Object.keys(q).sort(), ["ans", "cp", "fen", "id", "mat", "src", "why"], q.id);
@@ -116,10 +129,12 @@ test("算盤算帳：FEN 完整、局面合法（雙方有將帥、不在輪走�
     assert.ok(!src.has(g), q.id + " 同一盤棋出兩題");
     src.add(g);
   }
+  }
 });
 
 test("算盤算帳：答案跟分數門檻一致、三種各約 10 題、子力照規則算、why 照規則寫", (t) => {
   if (!need(t, A, "screen-abacus.json")) return;
+  for (const [, A] of AS) {
   const n = { r: 0, b: 0, "=": 0 };
   for (const q of A.j.items) {
     assert.ok(Number.isInteger(q.cp), q.id);
@@ -133,6 +148,7 @@ test("算盤算帳：答案跟分數門檻一致、三種各約 10 題、子力�
     assert.equal(q.why, why, q.id + " why");
   }
   for (const k of ["r", "b", "="]) assert.ok(n[k] >= 8 && n[k] <= 12, "答案 " + k + " 有 " + n[k] + " 題");
+  }
 });
 
 test("〔原始碼〕Pikafish 盤整 P2（11/24）：建置腳本有「最佳跟第二好差超過 100（只有一步能維持）不出」的條件（原 a20；重建後的題庫跟網站 data/zmhall 一起在發布 PR 帶上）", () => {
