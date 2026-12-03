@@ -26,6 +26,10 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   /* 11/17 iMac H P3-10、J P1-1：灰色悔棋的說明（跟 I18N_KEY 的 undo.cpuNo 同一句）、開發者才看得到的講解說明、一般玩家連不到電腦時的訊息 */
   "挑戰電腦不能悔棋（要比真實力）；擂台、石桌往事的對局可以悔棋":"No undo against the computer (it's a true test of strength); arena and Stone Table Tales games allow undo",
   "還沒有可以悔的棋：走過一步以後才能悔棋":"Nothing to undo yet: you can undo after you've made a move",
+  /* 12/03 W330：04-stats「我的開局」中局著法、棋力五邊形沒有評過等的對局時的說明 */
+  "還沒有評過等的中局著法":"No rated middlegame moves yet",
+  "還沒有評過等的對局。下完一盤挑戰電腦或線上對戰，Pikafish 評完等就會畫出你的棋力五邊形":"No rated games yet. Finish a game against the computer or online, and once Pikafish has rated it your strength pentagon will appear",
+  "還沒有評過等的對局":"No rated games yet","下完一盤挑戰電腦或線上對戰，Pikafish 評完等就會畫出你的棋力五邊形":"Finish a game against the computer or online, and once Pikafish has rated it your strength pentagon will appear",
   /* 11/18 第 30 輪 R30-2：英文序局走對那一步的提示（07bh BHX_TXT.good）、小帥（src/bot3d.js）勝負和的泡泡、齊轍（新玩家一律是他，05b XQ_MELINE）的開局、吃子、勝負和台詞 */
   "俥有路了，直取星心":"The chariot's road is open — straight for the star's heart","齊轍：俥有路了，直取星心":"Qi Zhe: The chariot's road is open — straight for the star's heart",
   "「吃！」「將軍！」，用手機系統語音即時朗讀（不附語音檔），可選男聲、女聲":"\"Capture!\" and \"Check!\" are read aloud live by your phone's system voice (no voice files included); male or female voice",   /* 11/18 音效圖鑑：拿掉語音檔、改系統語音 */
