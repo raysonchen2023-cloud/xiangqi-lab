@@ -94,6 +94,30 @@ function webViewBounds(xml) {
   const m = /class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(xml) || /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"[^>]*class="android\.webkit\.WebView"/.exec(xml);
   return m ? { x: +m[1], y: +m[2], right: +m[3], bottom: +m[4] } : null;
 }
+/* W318（12/04）：dumpsys activity top 裡 WebView 在螢幕上的位置（純函式）。Android 12 的 3D 畫面一直重繪時 uiautomator dump 回
+   「could not get idle state」量不到，改從這份視圖樹算：只看本 App（pkg）那個 ACTIVITY 之後的第一段 View Hierarchy，
+   每一行是「類別{… 左,上-右,下 …}」、座標相對上一層，照縮排把祖先的左、上加起來；DecorView 那行沒有座標，當 0。
+   找名稱以 WebView 結尾、看得見（旗標第一個字是 V）的那一個；找不到回 null */
+function dumpsysWebViewBounds(text, pkg) {
+  const lines = String(text || "").replace(/\r/g, "").split("\n");
+  let i = lines.findIndex((l) => l.includes("ACTIVITY " + pkg + "/"));
+  if (i < 0) return null;
+  while (i < lines.length && !/^\s*View Hierarchy:\s*$/.test(lines[i])) i++;
+  if (i >= lines.length) return null;
+  const base = lines[i].search(/\S/), stack = [];
+  for (let j = i + 1; j < lines.length; j++) {
+    const l = lines[j], ind = l.search(/\S/);
+    if (ind <= base) break;
+    const m = /^\s*([\w.$]+)(?:\{\S+ (\S+) \S+ (-?\d+),(-?\d+)-(-?\d+),(-?\d+)|@)/.exec(l);
+    if (!m) continue;
+    while (stack.length && stack[stack.length - 1].ind >= ind) stack.pop();
+    const ox = stack.reduce((a, p) => a + p.x, 0), oy = stack.reduce((a, p) => a + p.y, 0);
+    const x = m[3] == null ? 0 : +m[3], y = m[4] == null ? 0 : +m[4];
+    if (m[3] != null && /WebView$/.test(m[1]) && m[2][0] === "V") return { x: ox + x, y: oy + y, right: ox + +m[5], bottom: oy + +m[6] };
+    stack.push({ ind, x, y });
+  }
+  return null;
+}
 /* 嘗試紀錄（W69 流程盤點第 5 項）：同一個 AAB＋同一個 Android 版本，之前跑過幾次、失敗幾次（純函式） */
 function priorAttempts(lines, aabSha256, android) {
   const same = lines.map((l) => { try { return JSON.parse(l) } catch (e) { return null } }).filter((x) => x && x.aabSha256 && x.aabSha256 === aabSha256 && String(x.android) === String(android));
@@ -126,7 +150,7 @@ function eyeResetOk(r) {
 }
 /* 報告用：每一個有跑到開局的情境都歸零成功才是 true（純函式） */
 const eyeResetAll = (results) => results.length > 0 && results.every((r) => eyeResetOk(r.eyeReset));
-module.exports = { priorAttempts, roundPass, selfTestOk, siegeView, EYE_RESET, eyeResetOk, eyeResetAll, SCENARIOS, SAFE, PREFER, ONLY, BODY_TRIES, BODY, inSafe, inTop, bodyPoint, padPresses, knownFor, covered, chooseMoves, settled, toDevice, moved, webViewBounds };
+module.exports = { priorAttempts, roundPass, selfTestOk, siegeView, EYE_RESET, eyeResetOk, eyeResetAll, SCENARIOS, SAFE, PREFER, ONLY, BODY_TRIES, BODY, inSafe, inTop, bodyPoint, padPresses, knownFor, covered, chooseMoves, settled, toDevice, moved, webViewBounds, dumpsysWebViewBounds };
 if (require.main !== module) return;
 
 /* ---- 實機流程 ---- */
@@ -189,6 +213,10 @@ async function ready() {
 function bounds() {
   for (let i = 0; i < 3; i++) {
     try { adb("shell", "uiautomator", "dump", "/sdcard/xq-3d-window.xml"); const b = webViewBounds(adb("shell", "cat", "/sdcard/xq-3d-window.xml")); if (b) return b } catch (e) { }
+  }
+  /* W318：Android 12 的 3D 畫面一直重繪，uiautomator dump 等不到畫面靜止（could not get idle state），改用 dumpsys 的視圖樹算 */
+  for (let i = 0; i < 3; i++) {
+    try { const b = dumpsysWebViewBounds(adb("shell", "dumpsys", "activity", "top"), PKG); if (b) { console.log("  WebView 位置改用 dumpsys 量（uiautomator 量不到）"); return b } } catch (e) { }
   }
   throw new Unfit("量不到 WebView 在螢幕上的位置");
 }
