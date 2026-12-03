@@ -1,6 +1,8 @@
-// 檢舉追蹤編號（評審「互動安全與營運閉環」：檢舉分 📮排隊中／✅已從手機送出／🛠已處理，給可追查編號）的自動測試。
+// 檢舉追蹤編號（評審「互動安全與營運閉環」：檢舉分 📮排隊中／✅已送出／🛠已處理，給可追查編號）的自動測試。
 // 不開瀏覽器：直接從 App 原始碼切出真正的程式放進 vm 跑——
-//   xiangqi-db/m/05-settings.js：FEEDBACK_FORM、postForm、flushFeedback、sendRecord（意見回饋的送出與排隊）
+//   xiangqi-db/m/05-settings.js：FEEDBACK_FORM、postForm、RCPT_URL／rcptPost、flushFeedback、sendRecord（意見回饋的送出與排隊）
+//     W226 起帶編號的檢舉送到收件網址（RCPT_URL，用原始碼裡真的網址），假的 fetch 回 {ok:true,no:編號}（同編號第二次回 dup）才算送出；
+//     一般意見回饋（沒有編號）照舊走 sendBeacon
 //   xiangqi-db/m/07x4-lobbysafe.js：「檢舉追蹤編號」那一段（編號、我的檢舉清單、狀態、包一層 postForm）
 //   xiangqi-lab/tools/fixes-export.snippet.js：開發者從回饋表匯出 fixes.json（reports 回推「已處理」）
 // 用法：node --test xiangqi-lab/tools/test-report-id.js
@@ -12,16 +14,24 @@ const SET=rd(path.join(DB,"m/05-settings.js")),SAFE=rd(path.join(DB,"m/07x4-lobb
 function cut(src,a,b,name){const i=src.indexOf(a),j=src.indexOf(b,i+1);assert.ok(i>=0&&j>i,"找不到 "+name);return src.slice(i,j)}
 const FB_SRC=cut(SET,"const FEEDBACK_FORM=","// 走棋音效選單","05-settings.js 的意見回饋送出");
 const RID_SRC=cut(SAFE,"/* ---------- 檢舉追蹤編號（","/* ---------- 檢舉追蹤編號：以上","07x4-lobbysafe.js 的檢舉追蹤編號");
+const RCPT=(SET.match(/const RCPT_URL="([^"]*)"/)||[])[1];
+assert.match(RCPT||"",/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/,"W226：收件網址要填上（空的就會退回 sendBeacon、讀不到回條）");
 
-/* 每個測試一份全新的手機：localStorage（store 照 00-util.js 加 m_ 前綴）、網路開關、sendBeacon 紀錄 */
+/* 每個測試一份全新的手機：localStorage（store 照 00-util.js 加 m_ 前綴）、網路開關、sendBeacon 紀錄、收件網址紀錄
+   rcptMode：ok＝收件處回 {ok:true,no:編號}（收過的編號回 dup）；down＝到不了收件處（fetch 丟錯）；bad＝收件處回 ok:false（表單沒收下） */
 function phone(opt){opt=opt||{};
-  const ls=new Map(Object.entries(opt.ls||{})),beacons=[],bells=[];
+  const ls=new Map(Object.entries(opt.ls||{})),beacons=[],bells=[],rcpts=[],got=new Set();
   const store={get(k,d){const v=ls.get("m_"+k);if(v==null)return d;try{return JSON.parse(v)}catch(e){return d}},set(k,v){ls.set("m_"+k,JSON.stringify(v))}};
   const navigator={onLine:opt.onLine!==false,sendBeacon:(u,body)=>{beacons.push(String(body));return true}};   /* Chrome 沒網路時 sendBeacon 也回 true */
   const rand=opt.rand?opt.rand.slice():null;
   const crypto=rand?{getRandomValues:a=>{a[0]=rand.length?rand.shift():5;return a}}:require("crypto").webcrypto;
-  const ctx={store,navigator,crypto,URLSearchParams,Uint8Array,Math,Date,Set,Object,Array,String,Error,Promise,JSON,
-    XQNet:{bell:x=>bells.push(x)},fetch:async()=>{throw new Error("不該用 fetch")},ls,beacons,bells};
+  const ctx={store,navigator,crypto,URLSearchParams,Uint8Array,Math,Date,Set,Object,Array,String,Error,Promise,JSON,AbortController,setTimeout,clearTimeout,
+    XQNet:{bell:x=>bells.push(x)},rcptMode:opt.rcptMode||"ok",
+    fetch:async(u,o)=>{if(u!==RCPT)throw new Error("不該用 fetch："+u);assert.notEqual(o&&o.mode,"no-cors","收件網址要讀得到回應");rcpts.push(String(o.body));
+      if(ctx.rcptMode==="down")throw new TypeError("Failed to fetch");
+      const rid=new URLSearchParams(String(o.body)).get("rid"),dup=got.has(rid);if(ctx.rcptMode==="ok")got.add(rid);
+      return{ok:true,status:200,json:async()=>ctx.rcptMode==="bad"?{ok:false,err:"表單沒收下（400）"}:dup?{ok:true,dup:true}:{ok:true,no:rid}}},
+    ls,beacons,bells,rcpts};
   ctx.window=ctx;vm.createContext(ctx);   /* 瀏覽器裡 window 就是全域（sendRecord 寫 window.XQNet&&XQNet.bell） */
   vm.runInContext(FB_SRC+"\n"+RID_SRC+"\n;this.T={postForm,sendRecord,flushFeedback,lbsRidNew,lbsMine,lbsMineRid,lbsMineAdd,lbsMineSet,lbsMineSync,lbsMineApply,lbsMineState,LBS_RID_RE,LBS_RID_ABC,LBS_ST};",ctx);
   /* vm 裡的陣列、物件跟外面不是同一個原型，deepStrictEqual 會判不相等：回傳值一律轉成外面的 */
@@ -43,30 +53,43 @@ test("編號不重複：跟手機裡已有的撞到就重抽",()=>{
   const X=phone({rand:[0,0,0,0,0,0,0,0],ls:{m_lbRepMine:JSON.stringify([{rid:"R-1111-2222",at:1,name:"甲",st:"sent"}])}});
   assert.equal(X.T.lbsMineRid(new Date(2026,10,11)),"R-1111-7777");
 });
-test("有網路：送出後狀態直接是「已從手機送出」，表單收到 [編號] 開頭的內容、不多送 rid 那一格",async()=>{
+test("有網路、收件處回條對得上：狀態是「已送出」，收件處收到 [編號] 開頭的內容，rid 另外一格給收件處去重（不是表單欄位）",async()=>{
   const X=phone(),rid="R-1111-7K3Q";
   assert.equal(await report(X,rid),true);
   const m=X.T.lbsMine();assert.equal(m.length,1);assert.equal(X.T.lbsMineState(m[0]),"sent");assert.ok(m[0].sentAt>0);
-  assert.equal(X.beacons.length,1);const body=new URLSearchParams(X.beacons[0]);
-  assert.ok(body.get("entry.19788072").startsWith("["+rid+"] 🚩 檢舉線上玩家"));assert.ok(!X.beacons[0].includes("rid="));
+  assert.equal(X.beacons.length,0,"檢舉不再走 sendBeacon");assert.equal(X.rcpts.length,1);const body=new URLSearchParams(X.rcpts[0]);
+  assert.ok(body.get("entry.19788072").startsWith("["+rid+"] 🚩 檢舉線上玩家"));assert.equal(body.get("rid"),rid);
+  assert.ok(![...body.keys()].some(k=>k!=="rid"&&body.get(k)===rid),"編號不會塞進表單的其他欄位");
   assert.deepEqual(X.store.get("fbQueue",[]),[]);assert.equal(X.bells.length,1);
   assert.deepEqual(Object.keys(m[0]).sort(),["at","name","rid","sentAt","st"],"手機只存編號、時間、名字、狀態");
 });
-test("沒網路：排隊中（放進 fbQueue）→ 恢復連線 flushFeedback 補送 → 已從手機送出",async()=>{
+test("沒網路：排隊中（放進 fbQueue）→ 恢復連線 flushFeedback 補送、收件處回條 → 已送出",async()=>{
   const X=phone({onLine:false}),rid="R-1111-ABCD";
   assert.equal(await report(X,rid),false);
-  assert.equal(X.beacons.length,0,"沒網路時不要相信 sendBeacon 的 true");
+  assert.equal(X.beacons.length,0,"沒網路時不要相信 sendBeacon 的 true");assert.equal(X.rcpts.length,0,"沒網路先丟錯，不用等逾時");
   assert.equal(X.T.lbsMineState(X.T.lbsMine()[0]),"q");
   const q=X.store.get("fbQueue",[]);assert.equal(q.length,1);assert.equal(q[0].rid,rid);
   X.T.lbsMineSync(q,Date.now()+36e5);assert.equal(X.T.lbsMineState(X.T.lbsMine()[0]),"q","還在佇列裡就是排隊中，不會變成沒送出");
   X.navigator.onLine=true;await X.T.flushFeedback();
   assert.equal(X.T.lbsMineState(X.T.lbsMine()[0]),"sent");assert.deepEqual(X.store.get("fbQueue",[]),[]);
-  assert.equal(X.beacons.length,1);assert.ok(new URLSearchParams(X.beacons[0]).get("entry.19788072").startsWith("["+rid+"]"));
+  assert.equal(X.beacons.length,0);assert.equal(X.rcpts.length,1);assert.ok(new URLSearchParams(X.rcpts[0]).get("entry.19788072").startsWith("["+rid+"]"));
 });
-test("一般意見回饋（沒有 rid）照舊：不受檢舉的離線判斷影響",async()=>{
+test("W226：連得上網卻到不了收件處、或收件處回 ok:false → 留在排隊中、不標已送出；之後補送、重送同編號回 dup 也算送出",async()=>{
+  for(const mode of["down","bad"]){
+    const X=phone({rcptMode:mode}),rid="R-1111-WXYZ";
+    assert.equal(await report(X,rid),false,mode);assert.equal(X.beacons.length,0,mode+"：不能退回 sendBeacon 假裝送出");assert.equal(X.rcpts.length,1);
+    assert.equal(X.T.lbsMineState(X.T.lbsMine()[0]),"q",mode);assert.equal(X.store.get("fbQueue",[]).length,1);assert.equal(X.bells.length,0,"沒送出不送大廳提醒");
+    await X.T.flushFeedback();assert.equal(X.T.lbsMineState(X.T.lbsMine()[0]),"q",mode+"：還是不通就繼續排隊");
+    X.rcptMode="ok";await X.T.flushFeedback();assert.equal(X.T.lbsMineState(X.T.lbsMine()[0]),"sent");assert.deepEqual(X.store.get("fbQueue",[]),[]);
+  }
+  const Y=phone(),rid="R-1111-DDDD";assert.equal(await report(Y,rid),true);
+  Y.T.lbsMineSet(rid,"q");Y.store.set("fbQueue",[{type:"🚩 檢舉",text:"["+rid+"]",rid}]);await Y.T.flushFeedback();   /* 回條在路上丟了、手機以為沒送到而重送：收件處回 dup */
+  assert.equal(Y.rcpts.length,2);assert.equal(Y.T.lbsMineState(Y.T.lbsMine()[0]),"sent");assert.deepEqual(Y.store.get("fbQueue",[]),[]);
+});
+test("一般意見回饋（沒有 rid）照舊：走 sendBeacon，不碰收件網址，不受檢舉的離線判斷影響",async()=>{
   const X=phone({onLine:false});
   assert.equal(await X.T.sendRecord({type:"🐞 錯誤",text:"按鈕壞了"}),true);
-  assert.equal(X.beacons.length,1);assert.deepEqual(X.T.lbsMine(),[]);
+  assert.equal(X.beacons.length,1);assert.equal(X.rcpts.length,0);assert.deepEqual(X.T.lbsMine(),[]);
 });
 test("排隊中卻不在佇列裡（佇列只留 30 筆被擠掉）：超過 2 分鐘才老實標「沒送出」；又出現在佇列裡改回排隊中",()=>{
   const now=Date.now(),X=phone({ls:{m_lbRepMine:JSON.stringify([{rid:"R-1111-AAAA",at:now-5e3,name:"甲",st:"q"},{rid:"R-1111-BBBB",at:now-6e5,name:"乙",st:"q"},{rid:"R-1111-CCCC",at:now-6e5,name:"丙",st:"sent"}])}});
@@ -84,7 +107,10 @@ test("回推：fixes.json 的 reports 標 done／seen，只通知一次",()=>{
   assert.equal(st("R-1111-ABCD"),"done");assert.equal(st("R-1111-WXYZ"),"q","不認得的狀態不理");
   assert.deepEqual(X.T.lbsMineApply({"R-1111-7K3Q":{s:"done",at:"11/12"}}),[],"已經通知過的不再通知");
   for(const k of["q","sent","seen","done","lost"])assert.equal(X.T.LBS_ST[k].length,3);
-  assert.equal(X.T.LBS_ST.done[1],"已處理");assert.ok(!/已收到/.test(X.T.LBS_ST.sent.join("")),"手機自己知道的只到「送出」，不說已收到");
+  assert.equal(X.T.LBS_ST.done[1],"已處理");
+  /* W226：收件處回了回條才標 sent，所以可以說「已送出」「收件處已收到」；但「開發者已收到」留給 seen（開發者看過才標），sent 不能搶 */
+  assert.equal(X.T.LBS_ST.sent[1],"已送出");assert.match(X.T.LBS_ST.sent[2],/收件處已收到/);
+  assert.equal(X.T.LBS_ST.seen[1],"開發者已收到");assert.ok(!/開發者已收到|從手機送出/.test(X.T.LBS_ST.sent.join("")),"sent 不說開發者已收到，也不再說只是從手機送出");
 });
 test("舊資料相容：沒有清單、壞掉的清單、舊 fixes.json、舊佇列都不出錯",async()=>{
   assert.deepEqual(phone().T.lbsMine(),[]);
