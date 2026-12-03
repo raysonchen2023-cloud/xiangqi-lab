@@ -30,10 +30,10 @@ test("① 名冊檔跟程式重算的每一天一樣、題目內容雜湊跟題�
 });
 
 test("① 名冊檔就是工具照現在的程式＋題庫產生的：重產一次一字不差（沒有產生時間之類會變的東西）；LF、沒有控制字元", () => {
-  const again = V.stringify(V.build(SRC, BANK, ROSTER.to));
+  const again = V.stringify(V.build(SRC, BANK, ROSTER.to, ROSTER.nr));
   assert.equal(again, ROSTER_RAW, "名冊檔過期了：程式或題庫改了，要跑 node xiangqi-lab/tools/verify-daily.js --write 重產（git 歷史會留下這次變更）");
   assert.ok(!ROSTER_RAW.includes("\r")); assert.ok(!/[\x00-\x08\x0b-\x1f\x7f]/.test(ROSTER_RAW));
-  assert.equal(V.stringify(V.build(SRC, BANK, ROSTER.to)), again, "兩次產生一樣");
+  assert.equal(V.stringify(V.build(SRC, BANK, ROSTER.to, ROSTER.nr)), again, "兩次產生一樣");
 });
 
 test("② 竄改名冊檔：改某一天的題號、或只改 days 不改 daysHash，都抓得到", () => {
@@ -71,7 +71,7 @@ test("② 偷改程式裡的名冊：從第 1 批刪一題、改第 1 批生效�
 test("③ 照規矩加新的一批（生效日在未來）：只有那天以後的日子可能變；--diff 列出新的一批、判定合規", () => {
   assert.ok(spare.length >= 6, "題庫裡有還沒進名冊的題");
   const t = addGen(TEXT, { from: "2027-03-01", sip: spare.slice(0, 40).join(" "), cup: spare.slice(40, 80).join(" "), pot: spare.slice(80, 120).join(" ") });
-  const S2 = V.loadDQ(t), R2 = V.build(S2, BANK, ROSTER.to), r = V.diff(ROSTER, R2, "2027-02-01");
+  const S2 = V.loadDQ(t), R2 = V.build(S2, BANK, ROSTER.to, ROSTER.nr), r = V.diff(ROSTER, R2, "2027-02-01");
   assert.ok(r.ok, r.bad.join("\n")); assert.equal(r.effective, "2027-03-01");
   assert.ok(r.changes.some(c => c.includes("新的一批") && c.includes("2027-03-01")));
   assert.ok(r.changedDays > 0, "加了 120 題，之後的日子一定有變");
@@ -82,7 +82,7 @@ test("③ 照規矩加新的一批（生效日在未來）：只有那天以後�
 
 test("③ 照規矩下架（生效日在未來）：那題從生效日起不再出、之前不變；生效日設在已經出過的日子＝抓出來", () => {
   const day = ROSTER.days.find(d => d[0] >= "2027-02-10" && d[2] === "cup"), id = day[3];
-  const S2 = V.loadDQ(setDrop(TEXT, [{ id, from: "2027-02-01" }])), R2 = V.build(S2, BANK, ROSTER.to);
+  const S2 = V.loadDQ(setDrop(TEXT, [{ id, from: "2027-02-01" }])), R2 = V.build(S2, BANK, ROSTER.to, ROSTER.nr);
   const r = V.diff(ROSTER, R2, "2027-01-20"); assert.ok(r.ok, r.bad.join("\n"));
   assert.ok(r.changes.some(c => c.includes("下架") && c.includes(id)));
   assert.ok(R2.days.every(d => d[0] < "2027-02-01" || d[3] !== id), "生效日起不再出");
@@ -92,7 +92,7 @@ test("③ 照規矩下架（生效日在未來）：那題從生效日起不再�
 });
 
 test("③ 偷改舊的一批（從第 1 批刪一題）：--diff 抓出「舊的第 1 批被改掉」和過去被換掉的日子", () => {
-  const victim = ROSTER.days[3][3], S2 = V.loadDQ(TEXT.replace(new RegExp(" " + victim + " "), " ")), R2 = V.build(S2, BANK, ROSTER.to);
+  const victim = ROSTER.days[3][3], S2 = V.loadDQ(TEXT.replace(new RegExp(" " + victim + " "), " ")), R2 = V.build(S2, BANK, ROSTER.to, ROSTER.nr);
   const r = V.diff(ROSTER, R2, "2026-11-20"); assert.ok(!r.ok);
   assert.ok(r.bad.some(b => b.includes("舊的第 1 批")));
   assert.ok(r.bad.some(b => b.startsWith(ROSTER.days[3][0]) && b.includes("不准變")), r.bad.slice(0, 4).join("\n"));
@@ -115,7 +115,7 @@ test("④ 用已發布的 index.html（模組內嵌在網頁裡）也能核對�
     const b = run("--roster", bf); assert.equal(b.status, 1); assert.match(b.stdout, /✖/);
     const df = run("--diff", bf, path.join(DATA, "daily-roster.json"), "--as-of", "2026-11-20"); assert.equal(df.status, 1, "舊版裡那天被改過＝不准變");
     const same = run("--diff", path.join(DATA, "daily-roster.json"), "--as-of", "2026-11-20"); assert.equal(same.status, 0); assert.match(same.stdout, /變了的日子 0 天/);
-    const out = path.join(tmp, "r.json"); assert.equal(run("--write", "--roster", out).status, 0); assert.equal(fs.readFileSync(out, "utf8"), ROSTER_RAW, "--write 產生的跟倉庫裡的一樣");
+    const out = path.join(tmp, "r.json"); fs.writeFileSync(out, JSON.stringify({ to: ROSTER.to, nr: ROSTER.nr })); assert.equal(run("--write", "--roster", out).status, 0); assert.equal(fs.readFileSync(out, "utf8"), ROSTER_RAW, "--write 產生的跟倉庫裡的一樣");
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 });
 
