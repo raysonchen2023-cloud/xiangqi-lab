@@ -102,7 +102,8 @@ function dumpsysWebViewBounds(text, pkg) {
   const lines = String(text || "").replace(/\r/g, "").split("\n");
   let i = lines.findIndex((l) => l.includes("ACTIVITY " + pkg + "/"));
   if (i < 0) return null;
-  while (i < lines.length && !/^\s*View Hierarchy:\s*$/.test(lines[i])) i++;
+  /* #463 審查①：本 App 那段沒有視圖樹就停，不往下量到別的 App（TASK／ACTIVITY 開頭的下一段） */
+  for (i++; i < lines.length && !/^\s*View Hierarchy:\s*$/.test(lines[i]); i++) if (/^\s*(TASK|ACTIVITY) /.test(lines[i])) return null;
   if (i >= lines.length) return null;
   const base = lines[i].search(/\S/), stack = [];
   for (let j = i + 1; j < lines.length; j++) {
@@ -113,7 +114,8 @@ function dumpsysWebViewBounds(text, pkg) {
     while (stack.length && stack[stack.length - 1].ind >= ind) stack.pop();
     const ox = stack.reduce((a, p) => a + p.x, 0), oy = stack.reduce((a, p) => a + p.y, 0);
     const x = m[3] == null ? 0 : +m[3], y = m[4] == null ? 0 : +m[4];
-    if (m[3] != null && /WebView$/.test(m[1]) && m[2][0] === "V") return { x: ox + x, y: oy + y, right: ox + +m[5], bottom: oy + +m[6] };
+    /* #463 審查②：寬或高是 0 的不算 */
+    if (m[3] != null && /WebView$/.test(m[1]) && m[2][0] === "V" && +m[5] > x && +m[6] > y) return { x: ox + x, y: oy + y, right: ox + +m[5], bottom: oy + +m[6] };
     stack.push({ ind, x, y });
   }
   return null;
@@ -212,11 +214,11 @@ async function ready() {
 }
 function bounds() {
   for (let i = 0; i < 3; i++) {
-    try { adb("shell", "uiautomator", "dump", "/sdcard/xq-3d-window.xml"); const b = webViewBounds(adb("shell", "cat", "/sdcard/xq-3d-window.xml")); if (b) return b } catch (e) { }
+    try { adb("shell", "uiautomator", "dump", "/sdcard/xq-3d-window.xml"); const b = webViewBounds(adb("shell", "cat", "/sdcard/xq-3d-window.xml")); if (b) return { ...b, webViewFrom: "uiautomator" } } catch (e) { }
   }
   /* W318：Android 12 的 3D 畫面一直重繪，uiautomator dump 等不到畫面靜止（could not get idle state），改用 dumpsys 的視圖樹算 */
   for (let i = 0; i < 3; i++) {
-    try { const b = dumpsysWebViewBounds(adb("shell", "dumpsys", "activity", "top"), PKG); if (b) { console.log("  WebView 位置改用 dumpsys 量（uiautomator 量不到）"); return b } } catch (e) { }
+    try { const b = dumpsysWebViewBounds(adb("shell", "dumpsys", "activity", "top"), PKG); if (b) { console.log("  WebView 位置改用 dumpsys 量（uiautomator 量不到）"); return { ...b, webViewFrom: "dumpsys" } }  /* #463 審查③：報告 R.webView 記下用哪個方法量的 */ } catch (e) { }
   }
   throw new Unfit("量不到 WebView 在螢幕上的位置");
 }

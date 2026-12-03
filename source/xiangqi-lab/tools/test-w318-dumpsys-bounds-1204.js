@@ -59,6 +59,13 @@ test("看不見的 WebView（G／I 開頭）不算；整段沒有 WebView 回 nu
   assert.equal(dumpsysWebViewBounds("", PKG), null);
 });
 
+test("#463 審查：本 App 那段沒有視圖樹就回 null，不往下量到後面別的 App；寬或高是 0 的 WebView 不算", () => {
+  const noTree = APP.split("\n").filter((l) => !/View Hierarchy|DecorView|^\s{8,}/.test(l)).join("\n");
+  assert.equal(dumpsysWebViewBounds(noTree + "\n" + LAUNCHER, PKG), null, "不能量成桌面程式那段的 10,20-110,220");
+  assert.equal(dumpsysWebViewBounds(APP.replace("0,0-720,1447 #7f0800c2", "0,0-0,1447 #7f0800c2"), PKG), null, "寬 0");
+  assert.equal(dumpsysWebViewBounds(APP.replace("0,0-720,1447 #7f0800c2", "0,0-720,0 #7f0800c2"), PKG), null, "高 0");
+});
+
 test("改壞驗證：不累加祖先位移就會量成 0,0（點擊整個往上偏 51 像素），這裡要抓得到", () => {
   const src = fs.readFileSync(F, "utf8");
   const bad = src.replace("return { x: ox + x, y: oy + y, right: ox + +m[5], bottom: oy + +m[6] }", "return { x: x, y: y, right: +m[5], bottom: +m[6] }");
