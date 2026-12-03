@@ -60,13 +60,47 @@ test("退路：沒有定義 XQ_CDN_LIVE 的環境（舊測試的 vm、只抽一�
   vm.runInContext('var XQ_CDN_LIVE="https://live.test/"', c);
   assert.equal(vm.runInContext(LV, c), "https://live.test/");
 });
-test("〔原始碼〕8 個消費端都改用 LIVE 退路、沒有殘留 indexOf(XQ_CDN)／XQ_CDN+r（三處重試打正式 CDN）", () => {
-  const want = { "07f-ship.js": 2, "07sw-scenewide.js": 1, "07z-homemap.js": 1, "09b-preload.js": 1, "07xsm-ximarket.js": 1, "07z9m-fall.js": 1, "07z9m-maze.js": 1, "07z9n-jhgate.js": 1 };
+test("〔原始碼〕8 個消費端都改用 LIVE 退路、沒有殘留 indexOf(XQ_CDN)／XQ_CDN+r／XQ_CDN+src／XQ_CDN+w（三處重試打正式 CDN、07xsm 回傳與比對同前綴）", () => {
+  const want = { "07f-ship.js": 2, "07sw-scenewide.js": 1, "07z-homemap.js": 1, "09b-preload.js": 1, "07xsm-ximarket.js": 3, "07z9m-fall.js": 1, "07z9m-maze.js": 1, "07z9n-jhgate.js": 1 };
   for (const [f, n] of Object.entries(want)) {
     const s = M("m/" + f);
     assert.equal(s.split(LV).length - 1, n, f + " 用 LIVE 退路的處數");
-    assert.ok(!/indexOf\(XQ_CDN\)|XQ_CDN\+r\b/.test(s), f + " 還有舊寫法");
+    assert.ok(!/indexOf\(XQ_CDN\)|XQ_CDN\+(r|src|w)\b/.test(s), f + " 還有舊寫法");
   }
+});
+/* 07xsm（#440 複審要改①）：抽 xsmCdnAs、xsmSwapBad 真的那幾行進 vm，預覽網域下 XQ_CDN＝預覽站、XQ_CDN_LIVE＝正式 CDN */
+const SRC_X = M("m/07xsm-ximarket.js");
+function xsmFns(src) {
+  const L = src.split("\n"), i = L.findIndex(l => l.startsWith("function xsmCdnAs(")), j = L.findIndex(l => l.startsWith("function xsmSwapBad("));
+  assert.ok(i >= 0 && j >= 0, "07xsm 找不到 xsmCdnAs／xsmSwapBad");
+  return [L[i], L[j], L[j + 1]].join("\n");
+}
+function xsmEnv(src) {
+  const ctx = vm.createContext({ XQ_CDN: PREV + "m/", XQ_CDN_LIVE: LIVE, SCW_BAD: {}, XSM_BAD: {}, set: [],
+    scwEntry: k => ({ k }), scwSrc: () => "data/ximarket/xsm_l1610.webp?v=3", xsmWk: () => "w" });
+  vm.runInContext("function scwSet(P,v){set.push(v)}", ctx);
+  vm.runInContext(xsmFns(src), ctx);
+  return ctx;
+}
+const XIMG = rel => ({ dataset: { cdnTry: "1" }, getAttribute: n => n === "src" ? LIVE + rel : null });
+test("07xsm 預覽站：00-util 已補抓到正式 CDN 的圖，xsmCdnAs 換算成同一個正式 CDN 網址（不會把好圖當壞圖，#169 那件不回來）", () => {
+  const c = xsmEnv(SRC_X);
+  const out = vm.runInContext("xsmCdnAs", c)(XIMG("data/ximarket/xsm_day.webp"), "data/ximarket/xsm_day.webp?v=2");
+  assert.equal(out, LIVE + "data/ximarket/xsm_day.webp");
+});
+test("07xsm 預覽站：07sw 橫式圖從正式 CDN 預載失敗，xsmSwapBad 認得是橫式圖、記 SCW_BAD 退回原圖，不誤記 XSM_BAD", () => {
+  const c = xsmEnv(SRC_X), P = { _scw: { key: "ximarket" }, dataset: { scw: "1" }, isConnected: true };
+  vm.runInContext("xsmSwapBad", c)(P, LIVE + "data/ximarket/xsm_l1610.webp", true);
+  assert.equal(c.SCW_BAD.ximarket, 1); assert.deepEqual(c.set, [""]); assert.deepEqual(Object.keys(c.XSM_BAD), []);
+});
+test("改壞驗證：07xsm 回傳或比對改回 XQ_CDN＋，預覽站上兩項都抓得到", () => {
+  const bad1 = SRC_X.replace(`return ${LV}+src.split("?")[0]}`, 'return XQ_CDN+src.split("?")[0]}');
+  const bad2 = SRC_X.replace(`src===${LV}+w.split("?")[0]`, 'src===XQ_CDN+w.split("?")[0]');
+  assert.notEqual(bad1, SRC_X); assert.notEqual(bad2, SRC_X);
+  assert.notEqual(vm.runInContext("xsmCdnAs", xsmEnv(bad1))(XIMG("data/ximarket/xsm_day.webp"), "data/ximarket/xsm_day.webp?v=2"), LIVE + "data/ximarket/xsm_day.webp", "改壞的回傳不是正式 CDN");
+  const c = xsmEnv(bad2), P = { _scw: { key: "ximarket" }, dataset: { scw: "1" }, isConnected: true };
+  vm.runInContext("xsmSwapBad", c)(P, LIVE + "data/ximarket/xsm_l1610.webp", true);
+  assert.equal(c.SCW_BAD.ximarket, undefined, "改壞後認不出橫式圖");
 });
 test("改壞驗證：07z 改回比 indexOf(XQ_CDN)，預覽站就會馬上退回（抓得到）；對照組原始碼照樣在等", () => {
   const bad = SRC_Z.split(LV).join("XQ_CDN");
