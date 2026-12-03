@@ -81,7 +81,7 @@ AI 生成素材（Gemini、OpenAI 圖片，Lyria 音樂，Tripo 3D 模型，AI �
 - 授權：Pikafish 的 NNUE 授權（全文 [NNUE-License.md](https://raysonchen2023-cloud.github.io/xiangqi-lab/NNUE-License.md)，和官方 [Networks README](https://github.com/official-pikafish/Networks/blob/master/README.md) 一致）：只能合法使用；**未經許可不得商用**；官網名單上的單位可以商用
 - 怎麼用：引擎啟動時載入，評估局面
 - 能不能散布：《象棋千秋》不收費、不做商業用途，在這個條件下隨 App 一起提供。要商用必須先取得 Pikafish 團隊許可，或換成其他權重
-- 狀態：權重的作者條款**禁止商用**。本 App 免費、不收費、沒有廣告、沒有內購，屬於非商業使用，照條款使用。2026-11-17 寄信向 Pikafish 團隊說明這個用法，2026-12-03 團隊回信同意：免費 iPhone 版內建引擎並在 App Store 發布、官方權重照現有非商業條款免費用、署名照我們提議的方式（Pikafish (GPL-3.0) — https://pikafish.org）。回信存在開發者的授權紀錄。Android 版同樣免費、沒有廣告，照同一份非商業條款使用。要收費或商用之前，必須先取得許可或換權重。（官方 README 說 Fairy-Stockfish 象棋版權重是 CC0，但那**不是**我們用的檔案）
+- 狀態：權重的作者條款**禁止商用**。本 App 免費、不收費、沒有廣告、沒有內購，屬於非商業使用，照條款使用。2026-11-17 寄信向 Pikafish 團隊說明這個用法，2026-12-03 團隊回信同意：免費 iPhone 版內建引擎並在 App Store 發布、官方權重照現有非商業條款免費用、署名照我們提議的方式（Pikafish (GPL-3.0) — https://pikafish.org）。回信存在開發者的授權紀錄。<!--web-only-->Android 版同樣免費、沒有廣告，照同一份非商業條款使用。<!--/web-only--><!--android-only-->Android 版同樣免費、沒有廣告，照同一份非商業條款使用。<!--/android-only-->要收費或商用之前，必須先取得許可或換權重。（官方 README 說 Fairy-Stockfish 象棋版權重是 CC0，但那**不是**我們用的檔案）
 
 ## 三、字型
 
