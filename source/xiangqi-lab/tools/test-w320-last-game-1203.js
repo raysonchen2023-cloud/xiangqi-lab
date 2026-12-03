@@ -112,3 +112,43 @@ test("改壞驗證：拿第二筆、或忘了記 openReport，會被抓到", asy
     assert.ok(S.openReport !== "play/g9" || ctx.location.hash !== "#/db/play/g9", n + " 應該被抓到");
   }
 });
+
+/* W320 預驗（12/04 Windows Claude 2）：英文介面副標題還是中文（「vs Pikafish 第3級「入門2」・黑方勝（你認輸）」）。
+   對手、勝負各自先過 i18nText，翻不出才用原文；整句一起丟給 i18nText 會回 null，所以要分開翻 */
+const DICT = { "Pikafish 第3級「入門2」": 'Pikafish level 3 "Beginner 2"', "黑方勝（你認輸）": "Black wins (You resigned)" };
+const G3 = { id: "g10", red: "你", black: "Pikafish 第3級「入門2」", result: "黑方勝（你認輸）" };
+async function runEn(src, items, dict) {
+  const box = { innerHTML: "", querySelector: () => ({ onclick: null }) };
+  const ctx = { store: { get: () => null, set() {} }, location: { hash: "#/" }, esc: String, vibrate() {}, i18nLang: () => "en",
+    i18nText: (s) => (s in dict ? dict[s] : null), api: () => Promise.resolve({ items }) };
+  vm.createContext(ctx); vm.runInContext(fnSrc(src, "hmLastFill") + ";this.go=hmLastFill;", ctx);
+  ctx.go({ isConnected: true, querySelector: () => box }); await new Promise((r) => setImmediate(r));
+  return box.innerHTML.slice(box.innerHTML.indexOf("<small"));
+}
+test("W320 預驗：英文介面副標題的對手、勝負都翻成英文，沒有中文字", async () => {
+  const sub = await runEn(HOME, [G3], DICT);
+  assert.ok(sub.includes('vs Pikafish level 3 "Beginner 2"'), "對手翻成英文：" + sub);
+  assert.ok(sub.includes("Black wins (You resigned)"), "勝負翻成英文：" + sub);
+  assert.ok(!/[一-鿿]/.test(sub), "副標題沒有中文字：" + sub);
+});
+test("W320 預驗：字典翻不出（回 null）、沒有 i18nText、i18nText 丟錯，都退回原文，不會變成空白或 null", async () => {
+  const sub = await runEn(HOME, [G3], {});
+  assert.ok(sub.includes("Pikafish 第3級「入門2」") && sub.includes("黑方勝（你認輸）"), "翻不出用原文");
+  assert.ok(!sub.includes("null"), "不會印出 null");
+  const box = { innerHTML: "", querySelector: () => ({ onclick: null }) };
+  const ctx = { store: { get: () => null, set() {} }, location: { hash: "#/" }, esc: String, vibrate() {}, i18nLang: () => "en", i18nText: () => { throw new Error("壞掉"); }, api: () => Promise.resolve({ items: [G3] }) };
+  vm.createContext(ctx); vm.runInContext(fnSrc(HOME, "hmLastFill") + ";this.go=hmLastFill;", ctx);
+  ctx.go({ isConnected: true, querySelector: () => box }); await new Promise((r) => setImmediate(r));
+  assert.ok(box.innerHTML.includes("黑方勝（你認輸）"), "i18nText 丟錯也照樣畫出來");
+});
+test("W320 預驗 改壞驗證：對手或勝負沒過翻譯，英文副標題又出現中文（測試真的會紅）", async () => {
+  const bad1 = HOME.replace(',res=tr(it.result||"");', ',res=it.result||"";');
+  const bad2 = HOME.replace('const opp=tr(it.red==="你"', 'const opp=(it.red==="你"');
+  assert.notEqual(bad1, HOME); assert.notEqual(bad2, HOME);
+  for (const [src, n] of [[bad1, "勝負沒翻"], [bad2, "對手沒翻"]]) {
+    const sub = await runEn(src, [G3], DICT);
+    assert.ok(/[一-鿿]/.test(sub), n + " 應該被抓到：" + sub);
+  }
+  const zh = await runEn(HOME, [G3], DICT);
+  assert.ok(!/[一-鿿]/.test(zh), "原版當對照組要乾淨");
+});
