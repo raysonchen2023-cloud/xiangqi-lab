@@ -77,7 +77,7 @@ function mntSay(q,mv,who){const W=who||mntWho(),G=mntGrp(q);if(!W||!G)return nul
 /* 關鍵步模式的對話卡：立繪＋名字＋一句話；el＝說明框，卡放在它上面（同一個父元素裡只放一張） */
 function mntCard(el,q,mv){if(!el||!el.parentNode)return;let c=el.parentNode.querySelector(".mnt-card");const S=mntSay(q,mv);
   if(!S){if(c)c.remove();return}
-  if(!c){c=document.createElement("div");c.className="mnt-card";el.parentNode.insertBefore(c,el)}
+  if(!c){c=document.createElement("div");c.className="mnt-card";c.setAttribute("data-bot-avoid","");el.parentNode.insertBefore(c,el)}   /* W298：小帥（bot3d）照禁區避開講解卡，iPad 橫向不再蓋到泡泡右端 */
   const en=mntIsEn(),nm=en?S.who.en:S.who.nm,role=S.who.k==="zm"?(en?"Your master":"掌門")+(S.who.tt?"・"+S.who.tt:""):(en?"Your companion":"夥伴");
   c.style.cssText="display:flex;gap:10px;align-items:flex-start;margin:6px 0 8px;padding:8px 10px;border:1px solid var(--line,#d9cdb4);border-radius:12px;background:var(--card,#fffaf0)";
   c.innerHTML=`<img src="${esc(S.who.img)}" alt="" style="width:52px;height:52px;flex:none;border-radius:50%;object-fit:cover;object-position:top;background:#eee" onerror="this.remove()">`+

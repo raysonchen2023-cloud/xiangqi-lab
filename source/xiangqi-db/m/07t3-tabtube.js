@@ -116,7 +116,10 @@ const TT_FBP_EDGE=.033;   /* 跟 marginLeft 同一個取整，左緣剛好對齊
    ttFill 先還原再等下一幀推（量畫面）、r07Push 不還原就量（量圖和畫面重疊處）。shpFit 先推過，ttFill 把推過的值記成原位再往上加（13%+15px→+19→+23px），
    邊界又不一樣（圖比畫面寬時一個推到 x≈-4、一個推到 6），就來回跳。改成同一支：同一份原位（一般標籤 ttL；出口 exL，跟 07w9 exIn、07sw scwPut 同一份）、
    同一個邊界（畫面和圖重疊那塊、內縮 6px），在同一段同步程式裡「還原→量→推」，誰叫、叫幾次結果都一樣。ox＝首頁長卷鏡頭（P 的 style.left），量的時候扣掉；長卷左右兩屏（.hmp-side）不推 */
-function ttSpotIn(V,P,ox){if(!V||!P||!P.isConnected)return;ox=ox||0;const vr=V.getBoundingClientRect(),pr=P.getBoundingClientRect(),m=6,L=Math.max(vr.left,pr.left-ox)+m,R=Math.min(vr.right,pr.right-ox)-m;
+/* 12/03 開發者 iPhone 截圖「今日推薦會左右晃」：首頁（07z hmClamp 標了 data-hmc）的標籤左右只歸 hmClamp 管（11/13 定的，r07Push、shpFit 都照做）。
+   這支原本照樣推 style.left，兩支邊界不同（6px／8px）、又各把對方推過的量當原位，輪流跑時 left 27→25→23、margin 2→4→6 一直換，標籤在兩個位置來回跳。
+   → 首頁的 .shp-spot 一律還原成原位、不推；有還原就請 hmClamp 立刻重算（不留一幀在外面）。其他頁照舊 */
+function ttSpotIn(V,P,ox){if(!V||!P||!P.isConnected)return;ox=ox||0;if(P.dataset&&P.dataset.hmc){let ch=false;P.querySelectorAll(".shp-spot").forEach(b=>{if(b.dataset.ttL!=null&&b.style.left!==b.dataset.ttL){b.style.left=b.dataset.ttL;ch=true}});if(ch&&typeof hmClamp==="function")try{hmClamp(P)}catch(e){}return}const vr=V.getBoundingClientRect(),pr=P.getBoundingClientRect(),m=6,L=Math.max(vr.left,pr.left-ox)+m,R=Math.min(vr.right,pr.right-ox)-m;
   P.querySelectorAll(".shp-spot,.po-sight").forEach(b=>{if(b.classList.contains("hmp-side"))return;const k=b.classList.contains("ex-spot")?"exL":"ttL";if(b.dataset[k]==null)b.dataset[k]=b.style.left;b.style.left=b.dataset[k];
     const q=b.getBoundingClientRect();if(!q.width||R-L<q.width)return;const ql=q.left-ox,qr=q.right-ox,d=ql<L?L-ql:qr>R?R-qr:0;if(d)b.style.left="calc("+b.dataset[k]+" + "+Math.round(d)+"px)"})}
 function ttFill(){const V=document.getElementById("view");if(!V)return;const P=V.querySelector(".shp-page.cq");if(!P){V.classList.remove("tt-fillx");try{r07Off(V)}catch(e){}return}const im=P.querySelector(":scope>img");if(!im)return;

@@ -70,10 +70,14 @@ test("題庫（真的 canju-set.json）：每一州都有題；全是殺棋、�
 test("Pikafish 盤整 P1（11/24）：標「殺棋」但主變走完沒將死的題不收（gm2010-p491R1AKA3r 是保勝題）；沒有規則核心時題庫是空的，不能當成全收", (t) => {
   if (!SET || !CORE) return t.skip("沒有 canju-set.json 或 core.js");
   const { R } = load();
-  const x = SET.items.find((y) => y.id === "gm2010-p491R1AKA3r");
-  assert.ok(x && x.th.includes("殺棋") && x.th.includes("臥槽馬") && x.n === 1, "題目還在、標籤還是殺棋（不然這項測不到東西）");
+  /* W86（12/03）：題庫重算後 gm2010 改標「保勝」，這一項不再靠題庫裡那題還標著殺棋；自己造一份標「殺棋」的副本，
+     題庫標殺棋或保勝都測得到「標殺棋但主變走完沒將死就不收」 */
+  const x0 = SET.items.find((y) => y.id === "gm2010-p491R1AKA3r");
+  assert.ok(x0 && x0.th.includes("臥槽馬") && x0.n === 1, "題目還在（不然這項測不到東西）");
+  const x = Object.assign({}, x0, { th: [...new Set(x0.th.concat(["殺棋"]))] });
+  assert.ok(R.JH_CANAL.some((st) => st.th.includes("臥槽馬")), "有一州收臥槽馬（不然排除測不到東西）");
   assert.equal(R.jhCanalMated(x), false, "傌八進七之後黑方還有合法著");
-  for (const st of R.JH_CANAL) assert.ok(!R.jhCanalPool(SET.items, st).some((y) => y.id === x.id), st.zh + " 不能收 gm2010");
+  for (const st of R.JH_CANAL) assert.ok(!R.jhCanalPool(SET.items.concat([x]), st).some((y) => y.id === x.id), st.zh + " 不能收 gm2010");
   const fake = Object.assign({}, SET.items.find((y) => R.jhCanalMated(y) && y.n === 1));
   assert.equal(R.jhCanalMated(Object.assign({}, fake, { line: [] })), false, "主變長度不對");
   assert.equal(R.jhCanalMated(Object.assign({}, fake, { line: ["a0a9"] })), false, "主變不合法");

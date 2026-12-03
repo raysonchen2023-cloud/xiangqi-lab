@@ -1667,3 +1667,22 @@ html.xq-ipcompat body #topbar{padding-left:76px!important}
 /* W199（12/2）：改成原生 iPad 後，窄視窗（寬不到 500）的安全區上緣是 75px，頂欄本來就在視窗鈕下面，再留 76px 會把「晉級賽／練功房」擠到切字。
    上緣不到 70px（相容視窗，視窗鈕疊在頂欄上）照舊留 76px，70px 以上退回 6px */
 html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*99),76px)!important}
+/* W301／W303（12/03 iPhone Duo 內螢幕，半開、全開都一樣）：平板橫向兩欄版面，右欄窄（Duo 約 320～345pt）時兩處擠在一起。只在兩欄版面、而且量到的寬度真的不夠時才改，iPad、桌機、手機的外觀不變。
+   用具名容器查詢量「那一塊本身」多寬，不猜螢幕寬：.actions 叫 xqacts、.pk3d-back 叫 xq3db；這兩個名字只在兩欄的媒體查詢裡設，其他版面沒有這兩個容器，下面的 @container 不會成立。不支援容器查詢的舊 WebView 照原樣。
+   ① W301：3D 同桌右欄 6 顆動作鈕（翻轉、新局、提和、認輸、擺盤、合作）每顆只剩約 49pt，橫排的「圖示＋兩個字」要約 51pt（W233 的算法），字被擠成一字一行。
+      按鈕列內容寬不到 346px（＝6×51＋5×8，6 顆時每顆不到 51px）而且看得到的按鈕有 6 顆以上，就排成兩列：6 顆一列 3 顆、7～8 顆一列 4 顆；每顆的 aria-label 照舊（05-settings actionBar）。
+      3D 右欄＝clamp(320px,30cqw,400px)＋24：Duo 內容寬 336（每顆 49，擠成直排）會進；iPad mini 1133 寬 349（每顆 51，一行放得下）、11 吋 1180 寬 363（W233 每顆 54）、13 吋 392 都不會進。.actions 平常的按鈕是 flex:1（基準 0），加 flex-wrap 也不會換行，只有下面改了基準才會換。
+   ② W303：對局頁平面棋盤時，「📜 本局棋規」膠囊跟「🧊 3D 場景」本來靠 margin-top:-30px 疊在同一行；右欄窄時 3D 場景鈕的外框壓到膠囊右框。
+      3D 場景那一列內容寬不到 400px（右欄不到 420px；iPad 平面棋盤時右欄約 510px 以上）就讓按鈕自己往下排一行、照舊靠右，跟手機窄螢幕（≤359px）那條的位置一樣（外層 -30＋2＝-28 那 32px 加上按鈕原本的 -14 改 0，合計往下 46px，這裡全放在按鈕的 margin-top 上，因為容器查詢改不到容器自己）。
+      棋規說明展開時（details[open]）照 00-util TAP44 那條（按鈕 margin-top:6px），不在這裡改 */
+@media (orientation:landscape) and (min-width:900px) and (min-height:600px){
+  .view.fixed:has(> #bbox)>.actions{container:xqacts / inline-size;flex-wrap:wrap;row-gap:2px}
+  .view.fixed:has(> #bbox)>.pk3d-back{container:xq3db / inline-size}
+}
+@container xqacts (width < 346px){
+  .actions:has(> button:nth-child(6 of :not([hidden])))>button{flex:1 0 30%;min-width:0}
+  .actions:has(> button:nth-child(7 of :not([hidden])))>button{flex:1 0 22%}
+}
+@container xq3db (width < 400px){
+  .rule-note:not([open])+.pk3d-back button{margin-top:32px}
+}
