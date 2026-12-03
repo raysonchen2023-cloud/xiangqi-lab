@@ -83,13 +83,25 @@ test("仕角炮門 60 題：每一題都有引擎紀錄；答案「吃」的吃�
 test("反宮馬門：palace_horse_06 例題 b（炮二平五 砲8平6…第 2 手漏中卒）不再出成題目", () => {
   const R = run("xiangqi-db/m/07z9g-fanggong.js", "jhFgLines,JH_FG_SKIP:[...JH_FG_SKIP]");
   const D = JSON.parse(fs.readFileSync(path.join(ROOT, "xiangqi-lab", "site", "data", "opening-school", "palace_horse.json"), "utf8"));
+  /* W151（12/2）：門派正本把這一例換成先跳右馬護中卒的走法，舊的漏中卒走序從資料裡消失。改成新舊資料都成立：
+     舊走序（OLD）還在資料裡時，那一例一定要列在 JH_FG_SKIP；不管哪一份資料，主線的前 5 手都不能是 OLD */
+  const OLD = ["h2e2", "h7f7", "h0g2", "b9c7", "i0h0"];
   const ex = D.lessons.find((l) => l.id === "palace_horse_06").ex.find((e) => e.id === "b");
-  assert.deepEqual(ex.pre, ["h2e2", "h7f7", "h0g2", "b9c7", "i0h0"], "前提：課程資料裡那一條還是這個前置步序");
-  assert.deepEqual(R.JH_FG_SKIP, ["palace_horse_06/b"]);
+  assert.ok(ex, "palace_horse_06 例 b 要在");
+  if ((ex.pre || []).join(" ") === OLD.join(" ")) assert.ok(R.JH_FG_SKIP.includes("palace_horse_06/b"), "舊走序還在資料裡，就要列在 JH_FG_SKIP");
+  assert.deepEqual(R.JH_FG_SKIP.filter((x) => x !== "palace_horse_06/b"), [], "略過清單不能多出別的例題（多一筆就會把正常的課藏起來）");
   const vm2 = { window: { XQCore: C }, store: { get: () => null, set() {} } }; vm.createContext(vm2); vm.runInContext(rd("xiangqi-db/m/07z9g-fanggong.js") + ";this.L=jhFgLines(" + JSON.stringify(D) + ")", vm2);
   const lines = J(vm2.L);
   assert.ok(lines.length > 30, "其他主線照舊");
-  assert.ok(!lines.some((m) => m.slice(0, 5).join(" ") === ex.pre.join(" ")), "那一條不能出現在主線裡");
+  assert.ok(!lines.some((m) => m.slice(0, 5).join(" ") === OLD.join(" ")), "漏中卒的舊走序不能出現在主線裡");
+  /* 改壞驗證：略過清單拿掉、而資料還是舊走序時，舊走序會跑進主線 */
+  if ((ex.pre || []).join(" ") === OLD.join(" ")) {
+    const vm3 = { window: { XQCore: C }, store: { get: () => null, set() {} } }; vm.createContext(vm3);
+    const src0 = rd("xiangqi-db/m/07z9g-fanggong.js"), src3 = src0.replace('new Set(["palace_horse_06/b"])', "new Set([])");
+    assert.notEqual(src3, src0, "改壞驗證的前提：07z9g-fanggong.js 裡找得到略過清單那一句");
+    vm.runInContext(src3 + ";this.L=jhFgLines(" + JSON.stringify(D) + ")", vm3);
+    assert.ok(J(vm3.L).some((m) => m.slice(0, 5).join(" ") === OLD.join(" ")), "改壞驗證失效：把略過清單清空後，舊走序應該跑進主線卻沒有（上面「不能出現在主線」那項可能抓不到東西）");
+  }
 });
 
 test("〔原始碼〕出題腳本：順炮有子數上限、照面、引擎紀錄等於答案；仕角炮有引擎條件 50／100 cp", () => {
