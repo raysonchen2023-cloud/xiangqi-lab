@@ -13,7 +13,7 @@ const AND = path.join(__dirname, "..", "..", "xiangqi-android", "scripts");
 const { makePacks, PACKS } = require(path.join(AND, "make-offline-packs.js"));
 const sha1 = (b) => crypto.createHash("sha1").update(b).digest("hex");
 const put = (root, rel, b) => { const p = path.join(root, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, b); return b };
-const walk = (d, base = d, out = []) => { if (!fs.existsSync(d)) return out; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f, base, out); else out.push(path.relative(base, f).split(path.sep).join("/")) } return out };
+const walk = (d, base = d, out = []) => { for (const e of (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }) : [])) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f, base, out); else out.push(path.relative(base, f).split(path.sep).join("/")) } return out };
 
 /* 一份情境：公開倉庫有 preload.json；www/ 有倉庫的檔＋兩個首頁素材（不在倉庫）；素材資料夾有全部檔＋一般圖 */
 function setup() {
