@@ -2,7 +2,7 @@
 // 用法：node --test .github/scripts/test-skip-allow-check.cjs
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process");
-const { judge, fileOf, tally, norm, stripComments } = require("./check-skip-allow.cjs");
+const { judge, fileOf, tally, norm, stripComments, trackedIn } = require("./check-skip-allow.cjs");
 const CHECK = path.join(__dirname, "check-skip-allow.cjs");
 
 const E1 = "test-a.js：英文字典都有（沒有 xiangqi-db/i18n-en.json（只放 CDN））", E2 = "test-a.js：第二項（沒有 xiangqi-db/i18n-en.json（只放 CDN））", E3 = "test-b.js：上架文案（沒有 xiangqi-ios/appstore）";
@@ -37,7 +37,9 @@ test("① 缺檔的檔名沒出現在測試原始碼裡、路徑寫成絕對路�
   let r = base({ missing: { [E1]: ["source/xiangqi-db/i18n-en.json"], [E2]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/xiangqi-ios/隨便寫的.md"] } });
   assert.match(r.bad.join("\n"), /檔名「隨便寫的\.md」沒出現在 test-b\.js 裡/);
   r = base({ missing: { [E1]: ["source/xiangqi-db/i18n-en.json"], [E2]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/xiangqi-ios/appstore/metadata.webp"] } });
-  assert.deepEqual(r.bad, [], "主檔名 metadata 有出現（測試用程式拼副檔名）也算");
+  assert.match(r.bad.join("\n"), /檔名「metadata\.webp」沒出現/, "#62 複審：只有主檔名、副檔名 .webp 沒出現 → 不算（擋 core.jsx 這種改一個字）");
+  r = base({ missing: { [E1]: ["source/xiangqi-db/i18n-en.json"], [E2]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/xiangqi-ios/appstore/metadata.webp"] }, src: (f) => (f === "test-b.js" ? SRC[f] + '; const ext = ".webp"' : SRC[f] ?? null) });
+  assert.deepEqual(r.bad, [], "主檔名 metadata 和副檔名 .webp 都出現（測試用程式拼）也算");
   r = base({ missing: { [E1]: ["source/xiangqi-db/i18n-en.json"], [E2]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/xiangqi-ios/rd.md"] } });
   assert.match(r.bad.join("\n"), /檔名「rd\.md」沒出現/, "主檔名太短（rd）不算");
   for (const [p, why] of [["/etc/passwd", /絕對路徑/], ["C:/x/appstore", /絕對路徑/], ["source/../appstore", /不能有 \. 或 \.\./], ["source/./appstore", /不能有 \. 或 \.\./], ["/", /絕對路徑/], ["//", /絕對路徑/], ["", /路徑是空的/], ["\\", /絕對路徑/]]) {
@@ -54,7 +56,7 @@ test("① 缺檔的檔名沒出現在測試原始碼裡、路徑寫成絕對路�
 
 test("① 檔名只寫在註解裡不算；寫在字串、regex 字面值裡算（PR #62 Codex 審查）", () => {
   const E = "test-c.js：某項（沒有 data/某檔）", M = { [E1]: ["source/xiangqi-db/i18n-en.json"], [E2]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/xiangqi-ios/appstore"] };
-  const one = (code) => base({ allow: [E1, E2, E3, E], baseAllow: [E1, E2, E3, E], missing: Object.assign({ [E]: ["data/zm/central.webp"] }, M), src: (x) => (x === "test-c.js" ? code : SRC[x] ?? null) });
+  const one = (code) => base({ allow: [E1, E2, E3, E], baseAllow: [E1, E2, E3, E], missing: Object.assign({ [E]: ["data/central.webp"] }, M), src: (x) => (x === "test-c.js" ? code : SRC[x] ?? null) });
   for (const code of ['// 讀 data/zm/central.webp\nassert.ok(1)', '/* central.webp */ assert.ok(1)', 'x(); /* 多行\n central.webp\n */ y()', '#!/usr/bin/env node // central.webp\nx()'])
     assert.match(one(code).bad.join("\n"), /檔名「central\.webp」沒出現在 test-c\.js 裡/, "只在註解：" + JSON.stringify(code));
   for (const code of ['rd("xiangqi-db/art/zm/central.webp")', "const p = 'central.webp' // 註解", "t.skip(`沒有 ${\"central\"}.webp`); x(`central.webp`)", 'if (/central\\.webp|central/.test(s)) x()'])
@@ -127,6 +129,23 @@ test("#62 審查（iMac Claude 2）：倉庫裡有的檔加假前綴寫進 outsi
   assert.deepEqual(r.bad, [], "刪掉 outside、改寫進 missing，可以");
 });
 
+test("#62 複審（iMac Claude 2）：missing 寫「假資料夾＋真檔名」→ 不成立；測試檔自己的資料夾、只有一層的照算", () => {
+  const S4 = Object.assign({}, SRC, { "test-c.js": 'rd(path.join(ROOT, "src", "bossfx3d.js")); rd(path.join(__dirname, "lobby-bots.js")); rd("core.js")' });
+  const E4 = "test-c.js：某項（沒有 bossfx3d.js）", M = { [E1]: ["source/xiangqi-db/i18n-en.json"], [E2]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/xiangqi-ios/appstore"] };
+  const one = (ps) => base({ allow: [E1, E2, E3, E4], baseAllow: [E1, E2, E3, E4], missing: Object.assign({ [E4]: ps }, M), src: (f) => S4[f] ?? null });
+  assert.deepEqual(one(["source/xiangqi-lab/src/bossfx3d.js"]).bad, [], "真路徑：上一層 src 和檔名都在測試裡");
+  assert.match(one(["source/no-such-dir/bossfx3d.js"]).bad.join("\n"), /檔名「no-such-dir\/」沒出現/, "假資料夾＋真檔名");
+  assert.match(one(["source/xiangqi-lab/src/core.jsx"]).bad.join("\n"), /檔名「core\.jsx」沒出現/, "改一個字的副檔名");
+  assert.deepEqual(one(["source/xiangqi-lab/tools/lobby-bots.js"]).bad, [], "上一層就是測試檔自己的資料夾（用 __dirname 拼）");
+  assert.deepEqual(one(["data/bossfx3d.js"]).bad, [], "只有一層（頂層資料夾底下）");
+});
+
+test("#62 複審建議 5：tracked 大小寫不分（Linux CI 分大小寫，SRC/ 不能被當成缺檔）", () => {
+  const tr = trackedIn(["source/xiangqi-lab/src/bossfx3d.js", "data/a.json"]);
+  for (const p of ["source/xiangqi-lab/src/bossfx3d.js", "source/xiangqi-lab/SRC/bossfx3d.js", "SOURCE/xiangqi-lab/src", "data/A.JSON"]) assert.equal(tr(p), true, p);
+  for (const p of ["source/xiangqi-lab/src/bossfx3d.jsx", "source/xiangqi-lab/sr", "data/a"]) assert.equal(tr(p), false, p);
+});
+
 test("列出這次新增、刪掉的條目（給審查者逐條看）", () => {
   const r = base({ baseAllow: [E1, E2, "test-a.js：舊的那一條（舊原因）"] });
   assert.deepEqual(r.added, [E3]); assert.deepEqual(r.removed, ["test-a.js：舊的那一條（舊原因）"]);
@@ -178,6 +197,12 @@ test("命令列：暫存 git 倉庫裡跑；都對 0、條目不成立 1、變�
     r = run("--base", "base2"); assert.equal(r.status, 0, "基準已有同一條 outside：" + r.stdout + r.stderr);
     WO([E1, E3], { [E1]: ["source/xiangqi-db/i18n-en.json"] }, { [E3]: ["開發者電腦的暫存區/relD/metadata.md", "開發者電腦的暫存區/relE/metadata.md"] });
     r = run("--base", "base2"); assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /outside 只能減、不能增/);
+    /* #62 複審建議 3：基準有 missing 鍵、沒有 outside 鍵（先把 outside 連鍵刪掉的那一版）＝當成空的，新增 outside 一樣擋 */
+    WO([E1, E3], { [E1]: ["source/xiangqi-db/i18n-en.json"] }, { [E3]: ["開發者電腦的暫存區/relD/metadata.md"] });
+    r = run("--base", "base"); assert.equal(r.status, 1, "基準沒有 outside 鍵：" + r.stdout + r.stderr); assert.match(r.stderr, /outside 只能減、不能增/);
+    /* #62 複審建議 5：大小寫不同也算倉庫裡有 */
+    W([E1, E3], { [E1]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/XIANGQI-IOS/capacitor.config.json"] });
+    r = run("--base", "base"); assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /可是倉庫裡有/);
     r = run("--base", "沒有這個分支"); assert.equal(r.status, 2, r.stdout + r.stderr);
     r = run(); assert.equal(r.status, 2);
     put(".github/test-skip-allow.json", "{壞掉"); r = run("--base", "base"); assert.equal(r.status, 2);
