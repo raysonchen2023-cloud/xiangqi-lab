@@ -112,7 +112,7 @@ async function main() {
   if (O.offlineStage) {
     console.log("== 3b. 離線整包：只放 CDN 的素材分進 install-time 素材包（make-offline-packs.js）");
     const { makePacks } = require("./make-offline-packs.js"), ST = path.resolve(O.offlineStage);
-    const rep = makePacks({ repo: WEB, stage: ST, android: path.join(AND, "android") });
+    const rep = makePacks({ repo: WEB, stage: ST, android: path.join(AND, "android"), www: WWW });   /* W318：www/ 裡 --home-art 放進去的首頁素材也留在基本模組，不重複分進素材包 */
     if (rep.missing.length) die(`素材包有 ${rep.missing.length} 個檔對不上（例：${rep.missing.slice(0, 5).join("、")}）：離線整包不能缺檔`);
     /* build-record 只記可公開的：素材 manifest 的雜湊、各包檔數與大小；不記本機路徑 */
     rec.offline = { stageManifestSha256: sha("sha256", fs.readFileSync(path.join(ST, "cdn-manifest.json"))), packs: rep.packs,
