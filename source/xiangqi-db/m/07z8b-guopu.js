@@ -1,15 +1,19 @@
 /* ================= 🖌 古譜補半頁（W216，P3；開發者 11/30 選單選第 165 局）=================
    #/lab/guopu：《適情雅趣》（明隆慶四年 1570 刊，徐芝輯）第 165 局〈遇水疊橋〉。
-   前半頁照古譜著法自動播給玩家看（第 1～10 步：紅方先後送掉炮、相、炮、兵，最後兵六進一、黑馬吃兵），
-   後半頁最後 3 步紅方著法（俥四平六 → 俥八進一 → 俥八平七，雙車錯殺）和中間黑方的 2 步應著遮起來，玩家自己補。
+   前半頁照古譜著法自動播給玩家看（第 1～8 步：紅方先後送掉炮、相、炮，黑車吃炮停在紅方這邊），
+   後半頁最後 4 步紅方著法（兵六進一 → 俥四平六 → 俥八進一 → 俥八平七，雙車錯殺）和中間黑方的 3 步應著（含黑馬吃兵）遮起來，玩家自己補
+   （開發者 12/3 選單選「兵六進一也讓玩家走（紅 4 步）」，取代原本只遮 3 步）。
    判定：玩家每走一步，用規則引擎（XQCore，跟 App 判將死同一套）窮舉：這步走完，黑方不管怎麼應，都逃不出「剩下的步數內被將死（沒有合法著法）」才算對。
      走古譜那一步一定對（測試驗過古譜解法本身成立）；走別的、但窮舉判定同樣成立，也算過。
      黑方：玩家一路照古譜走，就照古譜應；走出古譜以外，挑最頑強（最晚被殺）的應法。
+     第一步（撕頁處、剩 4 步）即時窮舉太慢（電腦上全部 29 個候選 60 秒、單一步最慢 3.4 秒），所以第一步查 GPB.FIRST 這張表；
+     這張表就是窮舉的結果（兵六進一、俥四平六兩種），由測試用 gpbOk 對全部候選重算核對。第二步起剩 3 步以內才即時窮舉（電腦上單步最慢約 50 毫秒）；同一次核對共用局面快取 M。
    跟 W167「古譜顯靈」（對局中開局前幾步比對古譜變例）是兩件事：這裡是固定一局的殘局填空，不碰對局。
    書上的評註不用（W290：古譜評註的來源與授權沒查到），畫面上的說明是自己寫的。不記進度、不加修為、不送任何資料。
    入口：棋譜庫看這一局（#/db/shiqingyaqu/sq165）時，變著列多一顆「🖌 補半頁」（10-db.js 呼叫 gpbChip）。英文模式整頁自己給英文（gpbL）。
    前綴 gpb；測試 xiangqi-lab/tools/test-w216-guopu-half-1203.js */
-const GPB={C:"shiqingyaqu",ID:"sq165",N:3,ROUTE:"#/lab/guopu"};
+const GPB={C:"shiqingyaqu",ID:"sq165",N:4,ROUTE:"#/lab/guopu",FIRST:[[21,12],[14,12]]};   /* FIRST：撕頁處紅方 4 步內必殺的第一步（兵六進一、俥四平六），測試用完整窮舉核對 */
+const gpbFirst=(f,t)=>GPB.FIRST.some(([x,y])=>x===f&&y===t);
 const gpbEn=()=>{try{return typeof tmxEn==="function"&&!!tmxEn()}catch(e){return false}};
 const gpbL=(zh,en)=>gpbEn()?en:zh;
 const gpbMv=m=>Array.isArray(m)?{f:m[0],t:m[1]}:{f:m.f,t:m.t};
@@ -22,20 +26,20 @@ function gpbSplit(it,n){const C=XQCore,mv=((it&&it.lines&&it.lines[0]&&it.lines[
   for(let i=h;i<mv.length;i++){const m=mv[i];hidden.push({f:m.f,t:m.t,cn:C.notate(b,m.f,m.t),s:C.sideOf(b[m.f])});b=C.make(b,m.f,m.t)}
   return{b0:it.board.slice(),shown,mid,hidden,end:b,me:hidden.length?hidden[0].s:"r"}}
 /* s 方先走，n 步（s 方的步數）內一定能讓對方沒有合法著法嗎（窮舉；先試將軍的著法） */
-function gpbWin(b,s,n){const C=XQCore,o=C.opp(s),L=[];
+function gpbWin(b,s,n,M){const C=XQCore,o=C.opp(s),L=[],key=M?n+s+b.join(","):"";if(M&&M.has(key))return M.get(key);let r=false;
   for(const[f,t]of C.legal(b,s)){const nb=C.make(b,f,t);L.push([C.inCheck(nb,o)?0:1,nb])}
   L.sort((x,y)=>x[0]-y[0]);
-  for(const[,nb]of L){const R=C.legal(nb,o);if(!R.length)return true;if(n>1&&R.every(([f,t])=>gpbWin(C.make(nb,f,t),s,n-1)))return true}
-  return false}
+  for(const[,nb]of L){const R=C.legal(nb,o);if(!R.length){r=true;break}if(n>1&&R.every(([f,t])=>gpbWin(C.make(nb,f,t),s,n-1,M))){r=true;break}}
+  if(M)M.set(key,r);return r}
 /* s 方走 f→t 以後，算上這一步、n 步內一定殺得了嗎（玩家補的這一步成不成立） */
-function gpbOk(b,s,f,t,n){const C=XQCore,o=C.opp(s);if(!(n>=1)||!C.legal(b,s).some(([x,y])=>x===f&&y===t))return false;
+function gpbOk(b,s,f,t,n,M){const C=XQCore,o=C.opp(s);if(!(n>=1)||!C.legal(b,s).some(([x,y])=>x===f&&y===t))return false;
   const nb=C.make(b,f,t),R=C.legal(nb,o);if(!R.length)return true;
-  return n>1&&R.every(([x,y])=>gpbWin(C.make(nb,x,y),s,n-1))}
+  M=M||new Map();return n>1&&R.every(([x,y])=>gpbWin(C.make(nb,x,y),s,n-1,M))}
 /* 對方的應著：book 合法就照古譜；不然挑最頑強的（s 方要最多步才殺得了的那一著）。r＝s 方還剩幾步 */
-function gpbReply(b,s,r,book){const C=XQCore,o=C.opp(s),R=C.legal(b,o);if(!R.length)return null;
+function gpbReply(b,s,r,book,M){const C=XQCore,o=C.opp(s),R=C.legal(b,o);if(!R.length)return null;
   if(book&&R.some(([f,t])=>f===book.f&&t===book.t))return{f:book.f,t:book.t};
-  let best=null,bk=-1;
-  for(const[f,t]of R){const nb=C.make(b,f,t);let k=1;while(k<=r&&!gpbWin(nb,s,k))k++;if(k>bk){bk=k;best={f,t}}}
+  let best=null,bk=-1;M=M||new Map();
+  for(const[f,t]of R){const nb=C.make(b,f,t);let k=1;while(k<=r&&!gpbWin(nb,s,k,M))k++;if(k>bk){bk=k;best={f,t}}}
   return best}
 /* 棋譜庫檢視頁的入口晶片：只有這一局才有 */
 function gpbChip(c,id){if(c!==GPB.C||id!==GPB.ID)return null;const b=document.createElement("button");b.className="chip";
@@ -53,7 +57,7 @@ function GpbPage(v){const C=window.XQCore;if(!C){navReplace("#/db");return{}}
   function intro(){st.tok++;v.className="view";
     v.innerHTML=`<div class="pad lsn"><div class="card lsn-card"><h2>${esc(gpbL("《適情雅趣》第 165 局〈遇水疊橋〉","Shiqing Yaqu, No. 165: Crossing the Water"))}</h2>
       <p>${esc(gpbL("明隆慶四年（1570）刊行、徐芝編的這部棋譜，這一局的後半頁被撕掉了。","In this Ming-dynasty book (1570, compiled by Xu Zhi), the second half of this page is torn off."))}</p>
-      <p>${esc(gpbL("先看前半頁怎麼走，再由你補上最後 3 步。","Watch the first half, then fill in the last 3 moves yourself."))}</p>
+      <p>${esc(gpbL(`先看前半頁怎麼走，再由你補上最後 ${GPB.N} 步。`,`Watch the first half, then fill in the last ${GPB.N} moves yourself.`))}</p>
       <p class="lsn-free">${esc(gpbL("這只是練習，不影響任何分數，也不會記錄你的走法。","Practice only: no score, and your moves are not recorded."))}</p></div>
       <button class="btn" id="gpGo">${esc(gpbL("翻開古譜 ›","Open the book ›"))}</button></div>`;
     const g=q("#gpGo");g.onclick=()=>{try{vibrate(5)}catch(e){}g.disabled=true;g.textContent=gpbL("載入中…","Loading…");
@@ -75,8 +79,8 @@ function GpbPage(v){const C=window.XQCore;if(!C){navReplace("#/db");return{}}
   function task(){st.tok++;S={b:P.mid.slice(),left:GPB.N,step:0,onBook:true,path:[],sel:-1,tg:[],busy:false,done:false,miss:0,last:null};
     const sh=P.shown[P.shown.length-1];S.last=sh?{f:sh.f,t:sh.t}:null;draw(S.b,S.last);
     stat(gpbL(`後半頁：輪到你（${PL(P.me)}），還剩 ${S.left} 步`,`Second half: your move (${PL(P.me)}), ${S.left} moves left`));
-    note(gpbL(`紅方先後送掉炮、相、炮、兵：黑車被引到紅方這邊，黑馬被引到將的正前方。\n後半頁被撕掉了。${PL(P.me)}先走，${GPB.N} 步將死對方。`,
-      `Red has given away a cannon, a minister, another cannon and a pawn: the black chariot is lured to Red's side, and the black horse stands right in front of its general.\nThe rest of the page is torn off. ${PL(P.me)} to move: checkmate in ${GPB.N} moves.`));
+    note(gpbL(`紅方先後送掉炮、相、炮：黑車被引到紅方這邊。\n後半頁被撕掉了。${PL(P.me)}先走，${GPB.N} 步將死對方。`,
+      `Red has given away a cannon, a minister and another cannon: the black chariot is lured to Red's side.\nThe rest of the page is torn off. ${PL(P.me)} to move: checkmate in ${GPB.N} moves.`));
     menu()}
   function menu(){acts([["re","↺",gpbL("重來","Restart"),()=>{if(S&&S.busy)return;task()}],["ans","📖",gpbL("看古譜解法","Show the book's answer"),answer],["bk","‹",gpbL("回棋譜","Back"),()=>goUp(BK)]])}
   function tap(i){if(!S||S.busy||S.done)return;const b=S.b;
@@ -85,7 +89,8 @@ function GpbPage(v){const C=window.XQCore;if(!C){navReplace("#/db");return{}}
     draw(S.b,S.last)}
   function move(f,t){const b=S.b,r=S.left,k=S.step,cn=C.notate(b,f,t),nb=C.make(b,f,t),my=st.tok;S.busy=true;draw(nb,{f,t});stat(gpbL("引擎核對中…","Checking with the engine…"));
     setTimeout(()=>{if(!here()||st.tok!==my)return;
-      if(!gpbOk(b,P.me,f,t,r)){S.miss++;S.busy=false;draw(S.b,S.last);
+      const okm=k===0?(C.legal(b,P.me).some(([x,y])=>x===f&&y===t)&&gpbFirst(f,t)):gpbOk(b,P.me,f,t,r);
+      if(!okm){S.miss++;S.busy=false;draw(S.b,S.last);
         stat(gpbL(`這步不成立，已退回（還剩 ${r} 步）`,`That move doesn't work, taken back (${r} moves left)`));
         note(gpbL(`「${cn}」走完，對方有辦法撐過剩下的 ${r} 步。再想想。`,`After ${gpbCn(cn)}, the opponent can hold out past the remaining ${r} moves. Think again.`));
         try{vibrate(30)}catch(e){}return}
