@@ -5,7 +5,11 @@ const assert = require("node:assert/strict"), test = require("node:test"), fs = 
 const { loadKinds, registered, addedTests, check } = require("./check-test-classified.cjs");
 
 /* 寫一支假的 testkinds.js 到暫存資料夾，執行後回傳「已登記」清單（讀不懂＝null） */
-const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "xq-tk-"));
+/* W84b（#95 第三輪建議 4）：建的暫存資料夾都記下來，測試跑完用 after() 刪掉 */
+const TMPS = [];
+const tmp = (p) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), p)); TMPS.push(d); return d };
+test.after(() => { for (const d of TMPS) fs.rmSync(d, { recursive: true, force: true }) });
+const DIR = tmp("xq-tk-");
 let seq = 0;
 function load(src, timeout) {
   const f = path.join(DIR, "tk" + (seq++) + ".js");
@@ -75,7 +79,7 @@ test("#95：冒充 Set（自訂類別、蓋掉 has）、項目不是 test-*.js�
 
 test("#95：指令列結束代碼——testkinds 讀不懂、沒給比較基準都是 2，不是 0", { timeout: 20000 }, () => {
   const SCRIPT = path.join(__dirname, "check-test-classified.cjs");
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "xq-tkrepo-")), tools = path.join(repo, "source", "xiangqi-lab", "tools");
+  const repo = tmp("xq-tkrepo-"), tools = path.join(repo, "source", "xiangqi-lab", "tools");
   fs.mkdirSync(tools, { recursive: true });
   fs.writeFileSync(path.join(tools, "testkinds.js"), '"use strict";\nconst CLASSIFIED = new Set(["test-a.js"]\nconst PENDING = new Set([]);' + EXP);   /* 語法錯：載入就失敗，結束碼要是 2（不是靠 git 失敗才 2） */
   let r = cp.spawnSync(process.execPath, [SCRIPT, "origin/main"], { cwd: repo, encoding: "utf8" });
@@ -93,4 +97,49 @@ test("倉庫裡真的 testkinds.js 讀得出清單，而且 W45、W57 相關的�
   const s = registered(k);
   assert.equal(s.size, k.classified.size, "真實 testkinds 原文段落跟執行結果一致");
   for (const f of ["test-jianghu-wind-1121.js", "test-device-checks-1121.js", "test-preview-build-1121.js"]) assert.ok(s.has(f), f);
+});
+
+test("W84b（#95 第三輪建議 3）：執行判定、原文判定各自都要擋——只有其中一道擋得到的反例", () => {
+  /* 原文 PENDING 段沒有 test-x，執行時才加進 PENDING：只有執行判定 !k.pending.has(f) 擋得到 */
+  no(load('const CLASSIFIED = new Set([\n  "test-a.js",\n  "test-x.js",\n]);\nconst PENDING = new Set([]);\nPENDING.add("test-x.js");' + EXP), "執行時才 PENDING.add");
+  /* 原文 PENDING 段有 test-x（在註解裡），執行時 PENDING 是空的：只有原文判定 !ps.includes(...) 擋得到 */
+  no(load('const CLASSIFIED = new Set([\n  "test-a.js",\n  "test-x.js",\n]);\nconst PENDING = new Set([\n  // "test-x.js",\n]);' + EXP), "PENDING 原文段有、執行時沒有");
+});
+
+/* 在暫存資料夾建一個只有 testkinds.js 的 git 倉庫，跑指令列（有逾時保護：卡住就被砍掉，status 不會是 2） */
+const SCRIPT = path.join(__dirname, "check-test-classified.cjs");
+function cli(src, git) {
+  const repo = tmp("xq-tkcli-"), tools = path.join(repo, "source", "xiangqi-lab", "tools");
+  fs.mkdirSync(tools, { recursive: true });
+  fs.writeFileSync(path.join(tools, "testkinds.js"), '"use strict";\n' + src + "\n");
+  if (git) {
+    const g = (...a) => { const r = cp.spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...a], { cwd: repo, encoding: "utf8" }); assert.equal(r.status, 0, "git " + a[0] + "：" + r.stderr) };
+    g("init", "-q"); g("add", "-A"); g("commit", "-qm", "t");
+  }
+  return cp.spawnSync(process.execPath, [SCRIPT, "HEAD"], { cwd: repo, encoding: "utf8", timeout: 15000 });
+}
+
+test("W84b（#95 第三輪建議 3）：已登記清單是空的要回 2——即使 git diff 正常、沒有新增測試", { timeout: 60000 }, () => {
+  /* 對照組：同樣的倉庫、正常的 testkinds，沒有新增測試＝0。證明下面回 2 不是因為 git 失敗 */
+  let r = cli(BASE + EXP, true);
+  assert.equal(r.status, 0, "對照組要回 0：" + r.stderr);
+  r = cli('const CLASSIFIED = new Set(Array.of("test-a.js"));\nconst PENDING = new Set([]);' + EXP, true);
+  assert.equal(r.status, 2, "CLASSIFIED 原文段落找不到：" + r.stdout + r.stderr);
+  r = cli('const CLASSIFIED = new Set([\n  "test-a.js",\n]);\nconst PENDING = new Set(["test-a.js"]);' + EXP, true);
+  assert.equal(r.status, 2, "全部都在 PENDING：" + r.stdout + r.stderr);
+});
+
+test("W84b（#95 第三輪建議 1）：getter、Proxy 讓外面讀值卡住——要在幾秒內回 2，不能卡死", { timeout: 120000 }, () => {
+  const cases = [
+    ['Object.defineProperty(globalThis, "__tk", { get() { return { get 0() { for (;;) {} } } } });', "全域 __tk 是 getter（審查原文的寫法）"],
+    ['Object.defineProperty(globalThis, "__tk", { value: Object.defineProperty([], 0, { get() { for (;;) {} } }), writable: false });', "__tk 的第 0 項是 getter"],
+    ['Object.defineProperty(globalThis, "__tk", { value: new Proxy([], { getOwnPropertyDescriptor() { for (;;) {} }, get() { for (;;) {} }, getPrototypeOf() { for (;;) {} } }), writable: false });', "__tk 是 Proxy"],
+    ['Object.defineProperty(globalThis, "__tk", { value: [new Proxy(CLASSIFIED, { getPrototypeOf() { for (;;) {} } }), PENDING], writable: false });', "CLASSIFIED 包成 Proxy"],
+  ];
+  for (const [tail, why] of cases) {
+    const t0 = Date.now(), r = cli(BASE + EXP + "\n" + tail, false);
+    assert.ok(!r.error && r.signal == null, why + "：卡住被砍掉（" + (r.error && r.error.code) + "）");
+    assert.equal(r.status, 2, why + "：" + r.stderr);
+    assert.ok(Date.now() - t0 < 15000, why + "：要在幾秒內回來");
+  }
 });
