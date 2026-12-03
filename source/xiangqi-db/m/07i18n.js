@@ -653,7 +653,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "題庫裡找不到可以出的題。":"No usable puzzle found in the puzzle set.","今天":"Today","不算連續天數":"doesn't count toward the streak","分享的只有方格、步數、走錯幾次、有沒有看提示，不會洩漏著法，也沒有名字或裝置代號；朋友點網址會打開同一天這一題。":"Sharing includes only the squares, move count, mistakes and whether hints were used; no moves are revealed and no name or device ID is included. Friends who open the link get the same day's puzzle.",
   "再解一次":"Solve again","不改成績":"result unchanged","回一盞茶":"Back to Teatime",
   /* 學習頁：棋譜庫、檢討、術語（10-db、10b、07y4） */
-  "搜尋局名、棋手、賽事":"Search games, players, events","棋手":"Player","清除篩選":"Clear filters","繼續研究":"Continue studying","古譜":"Classic manuals","大師對局":"Master games","匯入棋譜":"Import game","局面還原":"Set up position","管理下載":"Manage downloads",
+  "搜尋局名、棋手、賽事":"Search games, players, events","棋手":"Player","清除篩選":"Clear filters","依年代篩選":"Filter by decade","年代":"Decade","繼續研究":"Continue studying","古譜":"Classic manuals","大師對局":"Master games","匯入棋譜":"Import game","局面還原":"Set up position","管理下載":"Manage downloads",
   "從電腦同步":"Sync from computer","還沒有大師對局":"No master games yet","從電腦同步到手機，沒網路也能看":"Sync from a computer to the phone to view offline","載入中":"Loading","他贏的":"Their wins","他輸的":"Their losses","稱號已撤銷":"title revoked",
   "看完整生平":"Full biography","去線上對戰下一盤":"Play a game online","去挑戰電腦":"Play the computer","去看 AI 對戰":"Watch AI matches","沒有符合的棋局":"No matching games","這裡還沒有棋局":"No games here yet","紅勝":"Red wins","黑勝":"Black wins",
   "還沒有這位棋手的介紹":"No profile for this player yet","生平":"Biography","參考":"Sources","篩選棋手":"Filter players","紅黑都看":"Both colors","只看執紅":"Red only","只看執黑":"Black only","全部":"All","結果":"Result","找棋手":"Find a player",
@@ -995,6 +995,7 @@ const I18N_AGUARD=[];   /* 11/17 第 20 輪 D N4：剩下的四個（回星槎�
 const I18N_XSD_PC={帥:"General",將:"General",仕:"Advisor",士:"Advisor",相:"Elephant",象:"Elephant",俥:"Chariot",車:"Chariot",傌:"Horse",馬:"Horse",炮:"Cannon",包:"Cannon",兵:"Soldier",卒:"Soldier"};   /* 暗棋動態句的棋子名（字典裡的棋子名是 WXF 記譜字母，不適合整句） */
 const i18nXsdPc=(c,p)=>(c?(c==="紅"?"Red ":"Black "):"")+(I18N_XSD_PC[p]||p);
 const I18N_PAT=[
+  [/^(\d{4}) 年代$/,m=>m[1]+"s"],   /* W260 棋譜庫年代晶片：1960 年代 → 1960s */
   [/^題目來自《適情雅趣》《橘中秘》、清代殘局譜與特級大師實戰，每題都由 Pikafish 深算驗證過。目前題庫 (\d+) 題（古譜 (\d+) 題、大師實戰 (\d+) 題；殺棋題 (\d+) 題要將死、(\d+) 題要困斃），你解過 (\d+) 題（看答案的不算）。$/,m=>"Puzzles come from Shiqing Yaqu, Juzhong Mi, Qing-dynasty endgame manuals and grandmaster games, each deeply verified by Pikafish. The set has "+m[1]+" puzzles ("+m[2]+" from old manuals, "+m[3]+" from grandmaster games; among the mating puzzles, "+m[4]+" end in checkmate and "+m[5]+" in stalemate). You have solved "+m[6]+" (viewing the answer doesn't count)."],   /* W206：一盞茶茶單頁「怎麼玩」的題數句 */
   [/^借走 (.+)——(.+)就還；7 天後寄回驛站$/,(m,T)=>{const a=T(m[1]),b=T(m[2]);return a==null||b==null?null:"Borrows "+a+" — "+b+"; sent back to the inn in 7 days"}],   /* W51：攔路棋客輸了借走的東西 */
   [/^(.+?)借走了(.+)$/,(m,T)=>{const a=T(m[1]),b=T(m[2].trim());return a==null||b==null?null:a+" has borrowed "+b}],   /* W51：珍品冊「誰借走了什麼」 */

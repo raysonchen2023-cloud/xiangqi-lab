@@ -72,12 +72,12 @@ function chkCode(M) {
   const a = part(M, rep(), [RND(), CDN()]), b = rnd(M, rep(R1), [W(), CDN()]), c = part(M, rep(), [RND({ expires: "2026-12-01" }), CDN({ expires: "2026-12-01" })]);
   return [a, b, c].every((x) => x.ok === 0 && x.stop !== "" && !/有豁免/.test(x.all));
 }
-/* D. 今天的日期不吃環境變數：每個沒設的環境變數都假裝填了 2000-01-01，時區也換過，到期的照樣擋 */
+/* D. 今天的日期不吃環境變數：每個沒設的環境變數都假裝填了 2026-12-03（決定日之後、到期之前：吃了環境變數的改壞版在 12/6 會誤放行），時區也換過，到期的照樣擋 */
 function chkEnv(...patch) {
   load();   /* 先把它 require 的模組載入好 */
   const env = process.env, now = Date.now;
   try {
-    process.env = new Proxy(env, { get: (t, k) => (typeof k === "string" && !(k in t) ? "2000-01-01" : t[k]), has: () => true });
+    process.env = new Proxy(env, { get: (t, k) => (typeof k === "string" && !(k in t) ? "2026-12-03" : t[k]), has: () => true });
     const M = load(...patch); Date.now = () => Date.parse("2026-12-05T16:30:00Z");   /* 臺灣 12/6 00:30 */
     const tz = env.TZ, at = (z) => { env.TZ = z; return M.validWaiver(W(), A) === false && M.expiryProblem(W()) !== "" && part(M, rep(), [W()], {}).ok === 0 };
     const ok = ["America/Los_Angeles", "Pacific/Kiritimati", "UTC"].every(at); if (tz === undefined) delete env.TZ; else env.TZ = tz;

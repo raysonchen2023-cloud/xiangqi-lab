@@ -19,7 +19,11 @@ const OLDSHA = "d".repeat(64), OKRE = { red: [], yellow: [], acked: [], allowed:
 const FILE = (re, old = OLDSHA) => re && Object.assign({ newSha256: "a".repeat(64), oldSha256: old, oldCode: 26112104, newCode: 26112401, changed: 99 }, re);
 const G = (reps, w = [], mainSha = MAIN, cdnProbe = null, diffRe = OKRE) => gate(A, V, reps, w, { mainSha, cdnProbe, diffRe, oldSha: OLDSHA });
 const DOWN = { reachable: false, detail: "假：閘門也連不上" }, UP = { reachable: true, detail: "假：閘門連得上" };
-const d3 = (android, o = {}) => ({ file: "3d-" + android, json: Object.assign({ tool: "P0-3D", aabSha256: A, apkSha256: K, apkBound: true, pass: true, build: V, android, full: true, rounds: 2, roundsPassed: 2, knownFile: { fromRepo: true }, toolPins: TP.pinsFor("P0-3D") }, o) });
+/* W289：full 報告要附逐項結果（每一輪九個情境）；豁免日期跟著臺灣今天走（到期日最晚是決定日＋14 天，寫死的日期過幾天就失效） */
+const NINE3D = ["cpu", "inn", "pvp-red", "pvp-black", "simul", "bhx-front", "bhx-back", "siege-top", "siege-iso"];
+const res9 = (n = 2) => Array.from({ length: n }, (_, i) => NINE3D.map((name) => ({ name, round: i + 1, pass: true }))).flat();
+const TW_TODAY = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), TW_IN7 = new Date(Date.parse(TW_TODAY + "T00:00:00Z") + 7 * 86400e3).toISOString().slice(0, 10);
+const d3 = (android, o = {}) => ({ file: "3d-" + android, json: Object.assign({ tool: "P0-3D", aabSha256: A, apkSha256: K, apkBound: true, pass: true, build: V, android, full: true, rounds: 2, roundsPassed: 2, results: res9(2), knownFile: { fromRepo: true }, toolPins: TP.pinsFor("P0-3D") }, o) });
 const c3 = (android, o = {}) => ({ file: "3dc-" + android, json: Object.assign({ tool: "P0-3D", selfTest: true, aabSha256: A, apkSha256: K, apkBound: true, pass: true, build: V, android, full: false, toolPins: TP.pinsFor("P0-3D") }, o) });
 const img = (o = {}) => ({ file: "img", json: Object.assign({ tool: "P0-IMG", aabSha256: A, pass: true, cdnChecked: true, exitCode: 0, siteVersion: V, red: 0, unknown: 0, redItems: [], canary: { home: true, stale: true, cdn404: true, ok: true, deep: { w21: { ok: true }, w30: { ok: true }, home: { ok: true }, hash: { ok: true }, w42: { ok: true } } }, toolPins: TP.pinsFor("P0-IMG") }, o) });
 /* 正確的工具在「CDN 沒驗到」時寫出的報告：結束代碼 3、沒通過、沒有 ✘、有沒驗到的項目（PR #66 第八次複審） */
@@ -40,7 +44,7 @@ const upd = (o = {}) => ({ file: "upd", json: Object.assign({ tool: "P0-UPD", aa
 const ad = (sha = A, o = {}) => ({ file: "aab-diff.json", json: Object.assign({ tool: "AAB-DIFF", strict: true, newSha256: sha, oldSha256: "d".repeat(64), oldCode: "26112104", newCode: "26112401", red: [], yellow: [], acked: [], allowed: [], exitCode: 0, pass: true, args: {}, canary: { home: { ok: true }, zeroJs: { ok: true }, jks: { ok: true }, yellow: { ok: true }, shrink: { ok: true }, debug: { ok: true }, media: { ok: true }, ok: true }, toolPins: TP.pinsFor("AAB-DIFF") }, o) });
 const all = () => [img(), upd(), d3("12"), d3("16"), c3("12"), c3("16"), ad()];
 const has = (r, re) => r.problems.some((p) => re.test(p));
-const W = (code) => [{ code, aabSha256: A, reason: "測試用豁免", decidedBy: "開發者", decidedAt: "2026-11-23", expires: "2099-12-31" }];
+const W = (code) => [{ code, aabSha256: A, reason: "測試用豁免", decidedBy: "開發者", decidedAt: TW_TODAY, expires: TW_IN7 }];
 
 test("〔原始碼〕工具鎖定：清單跟三支工具實際 require 的共用模組一致（工具改了 require 而清單沒跟上，這項會紅）", () => {
   for (const [tool, file] of [["P0-IMG", "check-aab-assets.js"], ["P0-UPD", "check-upgrade.js"], ["P0-3D", "check-3d.js"], ["AAB-DIFF", "aab-diff.js"]]) {
@@ -733,7 +737,7 @@ test("W91 閘門收產物比對（AAB-DIFF）：合格的才能送審；缺報�
   const without = all().filter((r) => r.json.tool !== "AAB-DIFF");
   assert.ok(has(G(without), /缺 AAB-DIFF 的報告/), "缺報告");
   const bad = (o, re, why) => { const L = [...without, ad(A, o)], r = G(L); assert.equal(r.ok, false, why); assert.ok(has(r, re), why + "：" + r.problems.join("；"));
-    const all4 = ["P0-IMG/cdn", "P0-UPD/old-worker", "P0-3D/partial", "P0-3D/rounds"].map((code) => ({ code, aabSha256: A, reason: "測試用豁免", decidedBy: "開發者", decidedAt: "2026-11-24", expires: "2099-12-31" }));
+    const all4 = ["P0-IMG/cdn", "P0-UPD/old-worker", "P0-3D/partial", "P0-3D/rounds"].map((code) => ({ code, aabSha256: A, reason: "測試用豁免", decidedBy: "開發者", decidedAt: TW_TODAY, expires: TW_IN7 }));
     assert.equal(G(L, all4).ok, false, why + "：給了所有能豁免的代碼也不能放行") };
   bad({ newSha256: "e".repeat(64) }, /比對的新版.*不是要送審的這個 AAB/, "比的不是送審 AAB");
   bad({ newSha256: undefined }, /沒有記新版 AAB 的 SHA-256/, "沒記新版雜湊");
