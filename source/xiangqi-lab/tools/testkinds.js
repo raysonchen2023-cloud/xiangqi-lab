@@ -315,6 +315,7 @@ const CLASSIFIED = new Set([
   "test-w121-pk2d-tip-1202.js",   /* 12/2 W121-④ 3D 點偏提示（.pk2d-tip）不壓右下 ＋／－ 和「▦ 平面棋盤」、橫向放按鈕下面、選到棋子就收：解析 m.css 實算位置、vm 跑真 pkSwUi／pkSwTap、改壞驗證 */
   "test-w121-toast-place-1130.js",   /* 11/30 W121-8 真人視角第二輪：有確認框或場景頁有出口時，提示改到上方，不蓋框裡主按鈕和左下出口（m.css）；只比對 CSS，畫面證據在 PR 描述 */
   "test-w122-grade-tap-1202.js",   /* 12/2 W122 評等教學在手機直向不出現：第一次點評等字出完整說明一次（tmxTap），之後照舊；vm 跑真的 tmxBub、tmxFirst、點擊監聽，三種直向版面算位置、改壞驗證 */
+  "test-w115-ld-landscape-1202.js",   /* 12/2 W115 載入畫面滿版：iPad 橫向載入卡改用 data/loading/<名>_l1610.webp、載不到先等 CDN 再退回直式圖；vm 跑真 ldShow＋00-util CDN 補抓、改壞驗證 */
   "test-w126-ipcompat.js",   /* 11/26 W126 iPhone 版在 iPadOS 26 相容視窗裡頂欄讓出視窗鈕（00-util xqIpCompatOf、m.css #topbar 左內距）〔行為 2：vm 跑判斷與 resize 重算；原始碼 1：CSS 規則〕 */
   "test-w131b-hub-fill.js",   /* 11/26 W131b iPad 直向：對戰、學習大廳的朝代殘影（.cy）算可以裁，大廳照樣填滿寬度、不留模糊底 */
   "test-w134-maze-joy.js",   /* 11/26 W134 開發者「重新設計地底迷宮的方向鍵」選虛擬搖桿：推的方向對到格子方向（平面上下左右、斜俯視四個斜角）、死區、換方向黏性、橫畫面放右下；迷宮頁掛上搖桿、方向鈕與鍵盤照舊 */
@@ -342,6 +343,7 @@ const CLASSIFIED = new Set([
   "test-w203-map-same-1128.js",   /* 11/28 W203 古戰場地圖兩場座標完全一樣（邯鄲）時推不開：07g-battle.js btPushApart 重疊給固定方向；vm 跑真函式＋改壞驗證 */
   "test-w209-about-sizes-1130.js",   /* 11/30 W209「關於」預載容量跟實際不符：05-settings.js 的 XQ_SIZES 原始碼要是佔位、fill-sizes.js 用真的 preload.json 填 pre＝每筆加總、填過再填報錯〔原始碼〕1 項、〔混合〕1 項 */
   "test-w214-letter-1202.js",   /* 12/2 W214 驛站附殘局的信第一支、第二支（m/07yzl-letter.js）：vm 跑 5 封信資料（秦、漢、三國、唐、宋；src 三選一、根據、宋以前說明用真的 ERA_PRE_XQ）、附題用真的 canju-set／battles／tags＋core.js 驗、收信只在那一朝、看答案不算解開、舊存檔、朝代字型缺字、英文、接線；改壞驗證 9 種（混合 1、行為 9） */
+  "test-w226-report-receipt-1202.js",   /* 12/2 W226 檢舉、刪除請求改走收件網址、收到回條才算送出：05-settings rcptPost；vm 跑真 postForm、假 fetch，回條錯、斷線、編號對不上都丟錯，改壞驗證 */
   "test-w227-settings-spots-1130.js",   /* 11/30 W227 設定房間「字體」「本命棋子」太近：iPhone 402、iPad 820 直、1180 橫三種尺寸中心 ≥48px、44px 點選範圍不疊；全部入口標籤不疊、真的 07z r07Solve 排完無相疊；橫式兩點還在筆筒、刻刀匣上；改壞驗證（混合 8） */
   "test-w232-pano-variant-1128.js",   /* 11/28 W232 iPad 橫向開首頁再轉直向，長卷變回白天：07hmp hmpWvOf 補上真正的季節／夜景變體；vm 跑真函式＋改壞驗證 */
   "test-w233-actions-fit-1129.js",   /* 11/29 W233 11 吋 iPad 橫向 3D 同桌右欄「新局」擠成兩行：橫排時主按鈕圓圈 30→24px；解析 m.css 媒體查詢實算寬度 */
@@ -362,9 +364,11 @@ const CLASSIFIED = new Set([
   "test-w280-quiz-ranks-1202.js",   /* 12/2 W280 13 吋 iPad 直向題名榜級名被裁掉：07y9 級名另放一層 ex2-rk，被裁多少往下移多少；vm 跑真 ex2BoardSVG、照 CSS 實算、改壞驗證 */
   "test-w281-scene-portrait-1202.js",   /* 12/2 W281 棋力測驗角色起點離開「回學室」標籤；W282 窄而很高的視窗直式場景圖補滿高度，iPhone 尺寸釘住 */
   "test-w29-ambient-audio-1129.js",   /* 11/29 W29 iOS 原生 App 配樂當背景音效：01-board xqAmbSess 原生設 audioSession ambient（跟著靜音鍵）、清 Media Session 資訊與按鈕（鎖定畫面不出播放控制），網頁版照舊 playback；vm 跑真函式＋對照組＋改壞驗證 */
+  "test-w291-test-room-1202.js",   /* 12/02 W291③ Android 測試工具跑完清掉自己在測試房留的 h/、u/ 保留訊息、數整台伺服器總數（xiangqi-android/scripts/test-room.js；行為 8、原始碼 1） */
   "test-w293-live-site-1202.js",   /* 12/2 W293 Android 小包 LIVE 名單（fixes、banlist、daily-roster、preload、big-books）改向正式網站抓：新變體 mini-26120301 的 XQCdnFallback 在 inPackage 之前判斷 LIVE、用 SITE 不用 CDN；照 Java 判斷順序組路由實跑、舊變體對照組、變體雜湊、改壞驗證〔原始碼〕1 項、〔混合〕4 項 */
   "test-w297-xfer-old-cold-1202.js",   /* 12/2 W297 換手機舊機關著、冷開機第一次讀回條在連上前逾時被誤判作廢：05b-save xf2Check 連上後再讀一次；vm 跑真函式、假 XQNet，改壞驗證 */
   "test-w318-build-offline-1203.js",   /* 12/03 W318 Google Play 正式版離線整包：build-variant.js --offline-stage（沒給時 gradlew 參數逐值不變、給了才 -PxqOffline=true、分包在 capacitor sync 之前、缺檔就停、不記本機路徑）＋make-offline-packs 實跑分四包、切塊接回；套完變體 Gradle 沒有 xqOffline 就停；離線變體 offline-26120302 跟 mini-26120301 原生逐位元相同、不放兩個 Gradle 檔；改壞驗證 */
+  "test-inkfx-layer-cdn-1203.js",   /* 12/03 W283 上線前 W74 抓到：分層圖不在包裡時本機 404，00-util 改抓 CDN 那一次以前沒人等、整組被拿掉；ifxLayerWait 實跑載好、已載好、CDN 補抓成功、沒換、CDN 也 404 五種＋layers 改用它＋改壞驗證（混合 1、行為 2） */
   "test-w298-mnt-avoid-1203.js",   /* 12/3 W298 iPad 橫向關鍵步講解卡被小帥蓋：07z9o mntCard 建卡標 data-bot-avoid（vm 跑真 mntCard）、bot3d KO_T 認這個屬性〔原始碼〕、改壞驗證 1 種 */
   "test-w32-src-tag-1130.js",   /* 11/30 W32（GPL）App 內原始碼與授權連結指向這一版的 tag：05-settings aboutRef（正式版號→web-<版號>，其他→main）、05／07x4 不寫死 main；vm 跑真函式＋改壞驗證 */
   "test-w33-native-nodev-1128.js",   /* 11/28 W33（App Store 2.3.1）：原生 App 打不開開發者模式——存檔寫成 devMode 也一樣（vm 實跑 DEVMODE／DEVUNLOCK／DEVTOOLS，網頁版對照組）；設定頁開關只在網頁離線版、#/fbadmin 原生回首頁、devMode 只在登入回呼設 true */
@@ -379,6 +383,7 @@ const CLASSIFIED = new Set([
   "test-w90-bounty-1202.js",   /* 12/2 W90 第一支十州棋館懸賞（m/07sfz-bounty.js）：vm 跑每天 1～2 個懸賞照日期決定、避開常遇春那一派、讓子盤面用 core.js 驗、每個懸賞一天一次修為、輸和離開不給、讓子盤不動掌門強度、再下一盤；山門小卡含英文；接線用原始碼比對（標〔原始碼〕）；改壞驗證 6 種 */
   "test-w92-oldwv-fallback-1124.js",   /* 11/24 W92 舊 WebView 沒有多執行緒時對局改用 Magellan：vm 跑 02-shell 降級那一段；local.js 那一行用原始碼比對（標〔原始碼〕） */
   "test-w93-oldwv-page-1129.js",   /* 11/29 W93 Android 原廠舊 WebView（Chrome < 80）開機安全網改顯示「請更新 Android System WebView」、不放沒用的修復鈕：vm 跑 m.html 真的安全網＋改壞驗證；行為 3、原始碼 1 */
+  "test-w98-rank-1202.js",   /* 12/2 W98 第一支 門派貢獻總帳＋升階頭銜（m/07z9r-rank.js）：vm 跑 05b JOURNEY_KEYS＋全部 07z9m-*.js＋真的 jhMzSave／jhMzUseHint，各層加總、舊存檔照算、只吐最高一階一次、門檻差 1 點、花掉不降、20 句指點中英文；改壞驗證 5 種 */
   "test-watcher-sway-1115.js",   /* 11/15 開發者線上觀戰截圖「紅圈處會一直旋轉」：圍觀小人待機時身體不再左右晃（從上面看腰帶那根深色直條像蹺蹺板一直轉），改成只有頭微微歪（src/park3d.js 每格動作）（原始碼 3） */
   "test-weather-align-1116.js",   /* 11/16 開發者「這邊的天氣錯了，要跟首頁對齊天氣」：雲河的地方（船艙、驛站、航線圖、甲板）跟首頁同一個天氣地區 */
   "test-wheel-3d.js",   /* 11/15 車輪戰 3D（m/07bhw-wheel.js 的 ③；park3d.js 新增 ex.bkey／setTdPad／busy）：視角三態與記住、預設平面、整場一個 3D 實例、換盤直接擺好、哪張完整哪兩張簡化、簡化棋盤的棋子與狀態、點簡化棋盤換盤、鏡頭飛行、3D 開不起來退回平面、離開後資源與畫面收乾淨；DOM、three、park3d 都是假的，3D 畫面本身沒有實機驗收（行為 17、混合 3、原始碼 3） */
