@@ -154,6 +154,9 @@ test("#62 第三輪（iMac Claude 2）：倉庫裡有同名檔就要在 sameName
   assert.match(one(["data/capacitor.config.json"], { sameOk: { "data/capacitor.config.json": why }, baseSameOk: {} }).bad.join("\n"), /sameName 只能減、不能增/, "基準已有 sameName 時不能新增");
   assert.deepEqual(one(["data/capacitor.config.json"], { sameOk: { "data/capacitor.config.json": why }, baseSameOk: { "data/capacitor.config.json": why } }).bad, [], "基準就有這一條，可以留");
   assert.match(one(["data/capacitor.config.json"], { sameOk: { "data/capacitor.config.json": why, "data/old.json": why } }).bad.join("\n"), /sameName 有、missing 沒有用到/, "沒用到的要刪");
+  /* 第四輪建議：檔名比對大小寫不分（Linux 上 Capacitor.Config.JSON 也要算同名） */
+  const ci = (n) => names.has(String(n).toLowerCase());
+  assert.match(one(["data/Capacitor.Config.JSON"], { sameName: ci }).bad.join("\n"), /倉庫裡有同名的檔/, "大小寫不同也算同名");
 });
 
 test("#62 複審建議 5：tracked 大小寫不分（Linux CI 分大小寫，SRC/ 不能被當成缺檔）", () => {
@@ -226,6 +229,15 @@ test("命令列：暫存 git 倉庫裡跑；都對 0、條目不成立 1、變�
     r = run("--base", "base3"); assert.equal(r.status, 0, "被 .gitignore 擋的本機檔不算倉庫裡有：" + r.stdout + r.stderr);
     put("source/xiangqi-ios/appstore/x.md", "x\n");
     r = run("--base", "base3"); assert.equal(r.status, 1, "沒被擋的本機檔照樣算有：" + r.stdout + r.stderr); assert.match(r.stderr, /說缺 source\/xiangqi-ios\/appstore，可是倉庫裡有/);
+    /* 第四輪建議：基準有 missing 鍵、沒有 sameName 鍵時，新增 sameName 一樣擋（命令列走 baseSameOk = {}） */
+    const WS = (missing, sameName) => put(".github/test-skip-allow.json", JSON.stringify({ note: "x", allow: [E1, E3], missing, sameName }, null, 1) + "\n");
+    put("source/xiangqi-lab/tools/test-b.js", SRC["test-b.js"] + '; rd("xiangqi-ios/cfg/capacitor.config.json")\n');
+    WS({ [E1]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/xiangqi-ios/cfg/capacitor.config.json"] }, { "source/xiangqi-ios/cfg/capacitor.config.json": "cap sync 產生的設定，倉庫裡那份是原始設定，不是同一個檔" });
+    r = run("--base", "base3"); assert.equal(r.status, 1, "基準沒有 sameName 鍵也不能新增：" + r.stdout + r.stderr); assert.match(r.stderr, /sameName 只能減、不能增/);
+    /* 第四輪建議：命令列的同名比對大小寫不分（倉庫有 capacitor.config.json，寫 Capacitor.Config.JSON 也要算同名） */
+    put("source/xiangqi-lab/tools/test-b.js", SRC["test-b.js"] + '; rd("xiangqi-ios/cfg/Capacitor.Config.JSON")\n');
+    WS({ [E1]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/xiangqi-ios/cfg/Capacitor.Config.JSON"] }, undefined);
+    r = run("--base", "base3"); assert.equal(r.status, 1, "大小寫不同也算同名：" + r.stdout + r.stderr); assert.match(r.stderr, /倉庫裡有同名的檔/);
     r = run("--base", "沒有這個分支"); assert.equal(r.status, 2, r.stdout + r.stderr);
     r = run(); assert.equal(r.status, 2);
     put(".github/test-skip-allow.json", "{壞掉"); r = run("--base", "base"); assert.equal(r.status, 2);

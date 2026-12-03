@@ -512,12 +512,10 @@
    "data/tripo_app/x_bing.glb"
   ],
   "test-r37-1118.js：先算好的深度 glydepth.json：跟現在的模型檔（SHA-1）、bot3d 程式、牌子參數重算出來的一模一樣（tools/gly-depth.js --check）；黑洞巨盤 15 種兩面都在（沒有模型原檔或 src（只在開發者電腦上；公開副本不含））": [
-   "source/xiangqi-db/art/tripo_app/x_bing.glb",
-   "source/xiangqi-lab/src/GLTFLoader.mjs"
+   "source/xiangqi-db/art/tripo_app/x_bing.glb"
   ],
   "test-r37-1118.js：真實模型＋墨線開著：每條射線新舊結果相同；每一面牌子 glyPzCalc＝改之前 mk 的算法（x_bing、x_shuai、xs_zu、x_wood 全格掃；黑洞巨盤 15 種棋子人兩面都比）（沒有模型原檔或 src（只在開發者電腦上；公開副本不含））": [
-   "source/xiangqi-db/art/tripo_app/x_bing.glb",
-   "source/xiangqi-lab/src/GLTFLoader.mjs"
+   "source/xiangqi-db/art/tripo_app/x_bing.glb"
   ],
   "test-review-e-1117.js：10 原生設定：loggingBehavior＝none、CFBundleLocalizations 有 en、CAPACITOR_DEBUG 只在 Debug 設定檔（沒有 iOS 建置產物 xiangqi-ios/www、ios/App/App/public、capacitor.config.json（cap sync 產生，.gitignore 不進倉庫））": [
    "source/xiangqi-ios/www",
@@ -582,7 +580,6 @@
  },
  "sameName": {
   "source/xiangqi-wasm/build-record.json": "WASM 版 Pikafish 的重編紀錄，只在開發者電腦；倉庫裡的 pikafish-src/build-record.json、pikafish-src/full/build/build-record.json 是原生版引擎原始碼的建置紀錄，不是同一個檔",
-  "source/xiangqi-lab/src/GLTFLoader.mjs": "網站根目錄的 GLTFLoader.mjs 是發布時從這裡複製的同一份；這項測試同時要 data/tripo_app/x_bing.glb（只放 CDN），讀到根目錄那份也跑不了，缺的是 x_bing.glb",
   "source/xiangqi-ios/ios/App/App/capacitor.config.json": "cap sync 產生的 iOS 設定（.gitignore 擋），倉庫裡同名的是 source/xiangqi-ios/capacitor.config.json（原始設定）和 Android 各版本的設定，不是同一個檔",
   "source/xiangqi-db/art/tripo_app/ring3d.json": "這項就是要比「素材原始資料」跟網站那份 data/tripo_app/ring3d.json 一致；網站那份在倉庫裡，原始資料只在開發者電腦，缺的正是原始資料"
  }
