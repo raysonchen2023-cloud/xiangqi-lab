@@ -1006,7 +1006,7 @@ test("W267 C：點開頭資料夾的 .swift、ios/ 兩層的別的專案／工�
   /* [檔, 內容, ✘ 那行要有的名字] */
   const PKGV = "Package" + "@" + "swift-6.0.swift";   /* 拆開寫：整串長得像信箱，私密掃描會擋 */
   const S = {
-    dot: ["ios/App/CapApp-SPM/Sources/.build/a.swift", "// x\n", "CapApp-SPM/Sources/.build/a.swift"],
+    dot: ["ios/App/CapApp-SPM/Sources/.swiftpm/a.swift", "// x\n", "CapApp-SPM/Sources/.swiftpm/a.swift"],   /* W246／W114：原本放 .build/，但 .build 也歸 W246「略過的資料夾不准有 Swift」管，改壞「點開頭」照樣被 W246 抓到；.hidden/ 這類又會被 W113 CapApp-SPM 只准兩份程式檔抓到。.swiftpm/ 是 W113 跳過、W246 不管的點開頭資料夾，只有這一條管得到 */   /* W246／W114：原本放 .build/，但 .build 也是 W246「略過的資料夾不准有 Swift」管的，改壞「點開頭」那條時照樣被 W246 抓到；換成 W246 不管的點開頭資料夾，才真的只測這一條 */
     proj: ["ios/App.xcodeproj/project.pbxproj", "// x\n", "ios/App.xcodeproj"], projMirrors: ["ios/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/configuration/mirrors.json", "{}\n", "ios/App.xcodeproj"],
     projB: ["ios/App/B.xcodeproj/project.pbxproj", "// x\n", "ios/App/B.xcodeproj"], projCase: ["ios/app2.XCODEPROJ/project.pbxproj", "// x\n", "ios/app2.XCODEPROJ"],
     ws: ["ios/App/App.xcworkspace/contents.xcworkspacedata", "<Workspace/>\n", "ios/App/App.xcworkspace"], spm: ["ios/.swiftpm/configuration/mirrors.json", "{}\n", "ios/.swiftpm"], spmApp: ["ios/App/.swiftpm/configuration/mirrors.json", "{}\n", "ios/App/.swiftpm"],
@@ -1029,6 +1029,108 @@ test("W267 C：點開頭資料夾的 .swift、ios/ 兩層的別的專案／工�
     const [f, c] = S[k]; fs.writeFileSync(check, orig.split(from).join(to)); const un = put(f, c);
     try { const r = go(); assert.equal(r.status, 0, what + "：改壞之後 " + f + " 要抓不到（不然這項測的不是這個子條件）；實際 " + r.red.join("\n")) } finally { un(); fs.writeFileSync(check, orig) }
   }
+});
+
+/* #369 第三輪審查、#361 審查建議 5：App.xcodeproj 那一半（OK 清單、wk 走訪、連結）和 scheme 掃描的連結，放寬任何一個子條件原本沒有測試會紅。寫法照上一項：
+   放檔（或連結）→ 結束代碼不是 0、✘ 那行有 W267 C（或 B）和完整路徑；子條件改壞 → 那一行要不見，而且不准有別的 ✘（別條規則本來就也會擋的，最後一欄寫明准哪一條）。
+   沒列的等價改法：開頭的 ^App\.xcodeproj 那個點（走訪的根寫死 App.xcodeproj）；前三條加 i（倉庫已有那個檔，macOS 不分大小寫，放不進第二個） */
+function w267Box() {
+  const { R, check } = repoCopy(), ios = path.join(R, "source", "xiangqi-ios"), orig = fs.readFileSync(check, "utf8"), out = tmp("xq-w267out-");
+  fs.writeFileSync(path.join(out, "file"), "x\n");
+  for (const f of ["dir/App.xcscheme", "ud/UserInterfaceState.xcuserstate"]) { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), "x\n") }
+  const go = () => { const r = cp.spawnSync(process.execPath, [check], { encoding: "utf8", timeout: 120000 }); return { status: r.status, red: (r.stdout + "\n" + r.stderr).split("\n").filter((l) => /^\s*✘/.test(l)) } };
+  const had = new Set(); (function walk(d, rel) { had.add(rel); for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) walk(path.join(d, e.name), rel ? rel + "/" + e.name : e.name) })(ios, "");
+  /* 第二欄：字串＝檔案內容；{ link }＝指到副本外那個檔或資料夾；{ swap: true }＝原本的資料夾搬到副本外、原位放連結 */
+  const put = ([f, c]) => {
+    const p = path.join(ios, ...f.split("/"));
+    if (c.swap) { const away = path.join(R, "away-" + path.basename(f)); fs.renameSync(p, away); fs.symlinkSync(away, p); return () => { fs.rmSync(p); fs.renameSync(away, p) } }
+    assert.ok(!fs.lstatSync(p, { throwIfNoEntry: false }), f + "：副本裡本來沒有"); fs.mkdirSync(path.dirname(p), { recursive: true });
+    if (typeof c === "object") fs.symlinkSync(path.join(out, c.link), p); else fs.writeFileSync(p, c);
+    return () => { let top = f.split("/"); while (top.length > 1 && !had.has(top.slice(0, -1).join("/"))) top = top.slice(0, -1); fs.rmSync(path.join(ios, ...top), { recursive: true, force: true }) };
+  };
+  const clean = go(); assert.equal(clean.status, 0, "對照：乾淨的副本要過 " + clean.red.join("\n")); assert.deepEqual(clean.red, []);
+  const red = (S, tag) => {
+    for (const s of S) { const un = put(s); try { const r = go(); assert.notEqual(r.status, 0, s[0] + "：要紅"); assert.ok(r.red.some((l) => l.includes(tag) && l.endsWith("：" + s[2])), s[0] + "：✘ 那行要有 " + tag + " 和 " + s[2] + "；實際 " + r.red.join("\n")) } finally { un() } }
+    assert.equal(go().status, 0, "放的檔都收乾淨了");
+  };
+  /* [說明, 改壞後的 check-native.js, 樣本, 准留下的別條 ✘] */
+  const blind = (what, src, s, tag, others) => {
+    assert.notEqual(src, orig, what + "：要真的改到"); fs.writeFileSync(check, src); const un = put(s);
+    try {
+      const r = go(), left = r.red.filter((l) => !(others && l.includes(others))); assert.ok(!r.red.some((l) => l.includes(tag)), what + "：改壞之後 " + s[0] + " 要抓不到；實際 " + r.red.join("\n"));
+      assert.deepEqual(left, [], what + "：改壞之後不該有別的 ✘"); if (others) assert.ok(r.red.length > 0, what + "：寫明會留下的那一條沒有紅"); else assert.equal(r.status, 0, what);
+    } finally { un(); fs.writeFileSync(check, orig) }
+  };
+  const once = (hay, from, to, what) => { assert.equal(hay.split(from).length - 1, 1, what + "：要改的原文剛好一處"); return hay.split(from).join(to) };
+  return { orig, go, put, red, blind, once };
+}
+const W267_LINK = "底下沒有符號連結的 Swift 檔";   /* 資料夾連結另外由 W112 第三輪那條擋 */
+test("W267 C：App.xcodeproj 裡多放的檔、連結都要紅，Xcode 開過會留下的不紅；OK 清單、走訪、連結的子條件逐一改壞就抓不到（#369 第三輪審查）", () => {
+  const { orig, go, put, red, blind, once } = w267Box(), X = "App.xcodeproj/", W = X + "project.xcworkspace/", SH = W + "xcshareddata/", U = "xcuserdata/u.xcuserdatad/", UI = "UserInterfaceState.xcuserstate", SM = "xcschemes/xcschememanagement.plist", BP = "xcdebugger/Breakpoints_v2.xcbkptlist";
+  const s = (r, c = "x\n") => ["ios/App/" + r, c, r];
+  /* Xcode 開過專案會留下的：不能紅（放寬沒測到東西、或改太嚴時這裡看得出來） */
+  for (const r of [W + U + UI, X + U + SM, X + U + BP, W + U + SM, W + U + BP, X + ".DS_Store", W + ".DS_Store"]) { const un = put(s(r)); try { const g = go(); assert.equal(g.status, 0, r + "：正常檔不該紅 " + g.red.join("\n")) } finally { un() } }
+  /* 每一條正則：原文整條在 check-native.js 裡剛好一處；裡面的 [說明, 從, 到, 樣本] 一次只放寬一個地方 */
+  const RX = [
+    [String.raw`/^App\.xcodeproj\/project\.pbxproj$/`, [
+      ["pbxproj 去 ^", "/^App", "/App", s(X + X + "project.pbxproj")], ["pbxproj 去 $", "pbxproj$/", "pbxproj/", s(X + "project.pbxproj.json")], ["pbxproj 點", String.raw`project\.`, "project.", s(X + "projectXpbxproj")], ["pbxproj 檔名", String.raw`project\.pbxproj`, "[^/]+", s(X + "WorkspaceSettings.xcsettings")]]],
+    [String.raw`/^App\.xcodeproj\/project\.xcworkspace\/xcshareddata\/IDEWorkspaceChecks\.plist$/`, [
+      ["Checks 去 ^", "/^App", "/App", s(X + SH + "IDEWorkspaceChecks.plist")], ["Checks 去 $", "plist$/", "plist/", s(SH + "IDEWorkspaceChecks.plist.json")], ["Checks 工作區的點", String.raw`project\.`, "project.", s(X + "projectXxcworkspace/xcshareddata/IDEWorkspaceChecks.plist")], ["Checks 檔名的點", String.raw`Checks\.`, "Checks.", s(SH + "IDEWorkspaceChecksXplist")],
+      ["Checks 檔名", String.raw`IDEWorkspaceChecks\.plist`, "[^/]+", s(SH + "WorkspaceSettings.xcsettings")], ["Checks 任意深", String.raw`IDEWorkspaceChecks\.plist`, ".+", s(SH + "swiftpm/configuration/mirrors.json")], ["Checks 資料夾", "xcshareddata", "[^/]+", s(W + "xcother/IDEWorkspaceChecks.plist")], ["Checks 不限資料夾", String.raw`xcshareddata\/`, String.raw`(?:xcshareddata\/)?`, s(W + "IDEWorkspaceChecks.plist")]]],
+    [String.raw`/^App\.xcodeproj\/project\.xcworkspace\/xcshareddata\/swiftpm\/Package\.resolved$/`, [
+      ["resolved 去 ^", "/^App", "/App", s(X + SH + "swiftpm/Package.resolved")], ["resolved 去 $", "resolved$/", "resolved/", s(SH + "swiftpm/Package.resolved.json")], ["resolved 工作區的點", String.raw`project\.`, "project.", s(X + "projectXxcworkspace/xcshareddata/swiftpm/Package.resolved")], ["resolved 檔名的點", String.raw`Package\.`, "Package.", s(SH + "swiftpm/PackageXresolved")],
+      ["resolved 檔名", String.raw`Package\.resolved`, "[^/]+", s(SH + "swiftpm/registries.json")], ["resolved 任意深", String.raw`Package\.resolved`, ".+", s(SH + "swiftpm/configuration/registries.json")], ["resolved 深一層", String.raw`swiftpm\/`, String.raw`swiftpm\/(?:[^/]+\/)?`, s(SH + "swiftpm/configuration/Package.resolved")], ["resolved 不限 swiftpm", String.raw`swiftpm\/`, String.raw`(?:swiftpm\/)?`, s(SH + "Package.resolved")], ["resolved 不限 xcshareddata", "xcshareddata", "[^/]+", s(W + "xcother/swiftpm/Package.resolved")], ["resolved 不限工作區", String.raw`project\.xcworkspace\/`, String.raw`(?:project\.xcworkspace\/)?`, s(X + "xcshareddata/swiftpm/Package.resolved")]]],
+    [String.raw`/^App\.xcodeproj\/project\.xcworkspace\/xcuserdata\/[^/]+\.xcuserdatad\/UserInterfaceState\.xcuserstate$/`, [
+      ["介面 去 ^", "/^App", "/App", s(X + W + U + UI)], ["介面 去 $", "xcuserstate$/", "xcuserstate/", s(W + U + UI + ".json")], ["介面 加 i", "xcuserstate$/", "xcuserstate$/i", s(W + "XCUSERDATA/u.xcuserdatad/" + UI)], ["介面 工作區的點", String.raw`project\.`, "project.", s(X + "projectXxcworkspace/" + U + UI)], ["介面 使用者的點", String.raw`+\.xcuserdatad`, "+.xcuserdatad", s(W + "xcuserdata/uXxcuserdatad/" + UI)], ["介面 檔名的點", String.raw`State\.`, "State.", s(W + U + "UserInterfaceStateXxcuserstate")],
+      ["介面 使用者資料夾名", String.raw`[^/]+\.xcuserdatad`, "[^/]+", s(W + "xcuserdata/u/" + UI)], ["介面 使用者可以空", "[^/]+", "[^/]*", s(W + "xcuserdata/.xcuserdatad/" + UI)], ["介面 使用者多一層", "[^/]+", ".+", s(W + "xcuserdata/a/u.xcuserdatad/" + UI)], ["介面 不限 xcuserdata", String.raw`xcuserdata\/`, String.raw`[^/]+\/`, s(W + "xcother/u.xcuserdatad/" + UI)], ["介面 不限工作區", String.raw`project\.xcworkspace\/`, String.raw`(?:project\.xcworkspace\/)?`, s(X + U + UI)], ["介面 檔名", String.raw`UserInterfaceState\.xcuserstate`, "[^/]+", s(W + U + "WorkspaceSettings.xcsettings")]]],
+    [String.raw`/^(?:App\.xcodeproj|App\.xcodeproj\/project\.xcworkspace|CapApp-SPM\/\.swiftpm\/xcode|CapApp-SPM\/\.swiftpm\/xcode\/package\.xcworkspace)\/xcuserdata\/[^/]+\.xcuserdatad\/(?:xcschemes\/xcschememanagement\.plist|xcdebugger\/Breakpoints_v2\.xcbkptlist)$/`, [
+      ["清單 去 ^", "/^(?:App", "/(?:App", s(X + X + U + SM)], ["清單 去 $", ")$/", ")/", s(X + U + SM + ".json")], ["清單 加 i", ")$/", ")$/i", s(X + "XCUSERDATA/u.xcuserdatad/" + SM)], ["清單 工作區的點", String.raw`project\.`, "project.", s(X + "projectXxcworkspace/" + U + SM)], ["清單 工作區不限", String.raw`project\.xcworkspace`, "[^/]+", s(X + "xcother/" + U + SM)], ["清單 根不限深", String.raw`(?:App\.xcodeproj|`, String.raw`(?:App\.xcodeproj|App\.xcodeproj\/.+|`, s(X + "a/b/" + U + BP)],
+      ["清單 使用者的點", String.raw`+\.xcuserdatad`, "+.xcuserdatad", s(X + "xcuserdata/uXxcuserdatad/" + SM)], ["清單 使用者資料夾名", String.raw`[^/]+\.xcuserdatad`, "[^/]+", s(X + "xcuserdata/u/" + SM)], ["清單 使用者可以空", "[^/]+", "[^/]*", s(X + "xcuserdata/.xcuserdatad/" + SM)], ["清單 使用者多一層", "[^/]+", ".+", s(X + "xcuserdata/a/u.xcuserdatad/" + SM)], ["清單 不限 xcuserdata", String.raw`\/xcuserdata\/`, String.raw`\/[^/]+\/`, s(X + "xcother/u.xcuserdatad/" + BP)],
+      ["清單 scheme 的點", String.raw`management\.`, "management.", s(X + U + "xcschemes/xcschememanagementXplist")], ["清單 scheme 檔名", String.raw`xcschememanagement\.plist`, "[^/]+", s(X + U + "xcschemes/a.plist")], ["清單 scheme 資料夾", String.raw`xcschemes\/`, String.raw`(?:xcschemes\/)?`, s(X + U + "xcschememanagement.plist")], ["清單 中斷點的點", String.raw`v2\.`, "v2.", s(X + U + "xcdebugger/Breakpoints_v2Xxcbkptlist")], ["清單 中斷點檔名", String.raw`Breakpoints_v2\.xcbkptlist`, "[^/]+", s(X + U + "xcdebugger/Expressions.xcexplist")], ["清單 中斷點資料夾", String.raw`xcdebugger\/`, String.raw`(?:xcdebugger\/)?`, s(X + U + "Breakpoints_v2.xcbkptlist")]]],
+    [String.raw`/(?:^|\/)\.DS_Store$/`, [
+      [".DS_Store 去 $", "Store$/", "Store/", s(X + ".DS_Store.json")], [".DS_Store 去開頭", String.raw`(?:^|\/)`, "", s(X + "mirrors.DS_Store")], [".DS_Store 的點", String.raw`\.DS`, ".DS", s(X + "xDS_Store")], [".DS_Store 加 i", "Store$/", "Store$/i", s(X + ".ds_store")], [".DS_Store 當資料夾", "Store$/", String.raw`Store(?:\/|$)/`, s(X + ".DS_Store/mirrors.json")]]],
+    [String.raw`/^CapApp-SPM\/Sources\//`, [["Sources 去 ^", "/^Cap", "/Cap", s(X + "CapApp-SPM/Sources/a.swift", "// x\n")]]]
+  ];
+  const DIRLINK = s(W + "xcuserdata/u.xcuserdatad", { link: "ud" }), ROOT = ["ios/App/App.xcodeproj", { swap: true }, "App.xcodeproj"];
+  const more = [s(SH + "swiftpm/configuration/mirrors.json"), s(X + ".DS_Store", { link: "file" }), s(W + U + UI, { link: "file" }), DIRLINK, ROOT, s(X + ".swiftpm/a/b/c/d.json")];
+  red(RX.flatMap(([, M]) => M.map((m) => m[3])).concat(more), "W267 C");
+  let n = 0;
+  for (const [rx, M] of RX) for (const [what, from, to, smp] of M) { blind(what, once(orig, rx, once(rx, from, to, what), what), smp, "W267 C"); n++ }
+  const raw = (what, from, to, smp, others) => { blind(what, once(orig, from, to, what), smp, "W267 C", others); n++ };
+  raw("不看 App.xcodeproj", '[[pj, "App.xcodeproj"], [kd,', "[[kd,", more[0]);
+  raw("只看最上層", "if (e.isDirectory()) wk(path.join(d, e.name), r); else if (!e.isFile()", "if (e.isDirectory()) void 0; else if (!e.isFile()", more[0]);
+  raw("點開頭的資料夾不看", "if (e.isDirectory()) wk(path.join(d, e.name), r); else if (!e.isFile()", "if (e.isDirectory()) { if (!/^\\./.test(e.name)) wk(path.join(d, e.name), r) } else if (!e.isFile()", more[5]);
+  raw("連結當一般檔（.DS_Store）", "else if (!e.isFile() || !(OK.some", "else if (!(OK.some", more[1]);
+  raw("連結當一般檔（介面狀態）", "else if (!e.isFile() || !(OK.some", "else if (!(OK.some", more[2]);
+  raw("資料夾連結跟進去看", "if (e.isDirectory()) wk(path.join(d, e.name), r)", "if (fs.statSync(path.join(d, e.name)).isDirectory()) wk(path.join(d, e.name), r)", DIRLINK, W267_LINK);
+  /* 整個 App.xcodeproj 是連結：scheme 掃描和資料夾連結那兩條本來就也會擋，所以先把 scheme 掃描關掉，只准資料夾連結那條還紅 */
+  const rootSrc = once(orig, "if (fs.lstatSync(d, { throwIfNoEntry: false })?.isSymbolicLink()) odd.push(rel); else wk(d, rel)", "wk(d, rel)", "根是連結");
+  blind("根是連結", once(rootSrc, "check(scm.length === 0,", "check(true,", "根是連結：scheme 掃描先關掉"), ROOT, "W267 C", W267_LINK); n++;
+  console.log("W267 C App.xcodeproj：" + n + " 個子條件逐一改壞，都變成抓不到");
+});
+test("W267 B：scheme 掃描不跟連結走，.xcscheme 連結、專案／工作區／scheme 資料夾的連結都要紅；子條件改壞就抓不到（#361 審查建議 5）", () => {
+  const { orig, red, blind, once } = w267Box(), T = "W267 B", F = { link: "file" };
+  const s = (r, c) => [r, c, r];
+  /* 連到檔案的連結只有這條規則看（連到資料夾的 W112 第三輪那條也會擋），子條件才測得到；兩種都放 */
+  const S = {
+    scheme: s("native/xq/App.xcscheme", F), schemeUp: s("native/xq/App.XCSCHEME", F), proj: s("native/xq/B.xcodeproj", F), ws: s("native/xq/B.xcworkspace", F), wsUp: s("native/xq/B.XcWorkspace", F), sch: s("native/xq/xcschemes", F), sh: s("native/xq/xcshareddata", F), ud: s("native/xq/xcuserdata", F),
+    iosSch: s("ios/App/App/xq/xcschemes", F), dirScheme: s("native/xq/D.xcscheme", { link: "dir" }), dirSch: s("native/xq/xcschemes", { link: "dir" }), dirUd: s("ios/App/App/xq/xcuserdata", { link: "dir" }),
+    pub: s("ios/App/App/xq/public/a.xcscheme", "x\n"), builds: s("ios/App/App/builds/a.xcscheme", "x\n"), xbuild: s("ios/App/App/xbuild/a.xcscheme", "x\n")
+  };
+  red(Object.values(S), T);
+  const NAMES = String.raw`/\.xcodeproj$|\.xcworkspace$|^xcschemes$|^xcshareddata$|^xcuserdata$/i`, drop = (x) => [NAMES, once(NAMES, x, "", x)];
+  const M = [
+    ["scheme 連結放行", String.raw`/\.xcscheme$/i.test(e.name) ||`, String.raw`(/\.xcscheme$/i.test(e.name) && !e.isSymbolicLink()) ||`, "scheme"], ["scheme 分大小寫", String.raw`/\.xcscheme$/i.test(e.name) ||`, String.raw`/\.xcscheme$/.test(e.name) ||`, "schemeUp"],
+    ["漏 xcodeproj", ...drop(String.raw`\.xcodeproj$|`), "proj"], ["漏 xcworkspace", ...drop(String.raw`\.xcworkspace$|`), "ws"], ["漏 xcschemes", ...drop("^xcschemes$|"), "sch"], ["漏 xcshareddata", ...drop("^xcshareddata$|"), "sh"], ["漏 xcuserdata", ...drop("|^xcuserdata$"), "ud"], ["名字分大小寫", NAMES, NAMES.slice(0, -1), "wsUp"],
+    ["連結全部放行", NAMES + ".test(e.name) && e.isSymbolicLink()", "false", "iosSch"], ["連到資料夾的 xcschemes", ...drop("^xcschemes$|"), "dirSch", W267_LINK], ["連到資料夾的 xcuserdata", ...drop("|^xcuserdata$"), "dirUd", W267_LINK],
+    ["不看 native/", 'sw(path.join(HERE, "ios")); sw(path.join(HERE, "native"));', 'sw(path.join(HERE, "ios"));', "sch"], ["不看 ios/", 'sw(path.join(HERE, "ios")); sw(path.join(HERE, "native"));', 'sw(path.join(HERE, "native"));', "iosSch"],
+    ["public 不限位置", 'rel !== "ios/App/App/public"', 'e.name !== "public"', "pub"], ["略過的資料夾名去 $", "/^(node_modules|build|DerivedData)$/.test(e.name)", "/^(node_modules|build|DerivedData)/.test(e.name)", "builds"], ["略過的資料夾名去 ^", "/^(node_modules|build|DerivedData)$/.test(e.name)", "/(node_modules|build|DerivedData)$/.test(e.name)", "xbuild"]
+  ];
+  for (const [what, from, to, k, others] of M) blind(what, once(orig, from, to, what), S[k], T, others);
+  /* 別的名字的資料夾連結（裡面藏 .xcscheme）這條不看，由 W112 第三輪那條擋；那條的「|| dir」拿掉就沒有人擋 */
+  red([["ios/App/App/xqLink", { link: "dir" }, "ios/App/App/xqLink"]], W267_LINK);
+  blind("資料夾連結那條放行", once(orig, String.raw`if (/\.swift$/i.test(e.name) || dir) out.push(`, String.raw`if (/\.swift$/i.test(e.name)) out.push(`, "資料夾連結"), ["ios/App/App/xqLink", { link: "dir" }], W267_LINK);
+  console.log("W267 B scheme 連結：" + (M.length + 1) + " 個子條件逐一改壞，都變成抓不到");
 });
 
 test("check-native.js 每一條判斷改成恆真，對應的壞樣本都要回 4（檢查失靈），不會被當成通過", () => {
