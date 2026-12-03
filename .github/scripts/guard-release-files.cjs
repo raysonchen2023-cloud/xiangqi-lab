@@ -7,17 +7,19 @@
 //   第二個例外是根目錄的 LICENSE-ASSETS.md（W274，開發者 2026-12-02 選單選「守門放行這一個檔」）：素材授權與作者標示的說明，
 //   不是網站程式；發布 PR 守門（guard-release-pr.cjs）只收發布產物、不收它，以前兩個守門都不收，CC BY 素材的作者標示補不進去。
 //   一樣只准根目錄這一個固定檔名，大小寫、子資料夾、其他副檔名都不算。
+//   第三個例外是根目錄的 CONTRIBUTING.md（W39，2026-12-04）：給貢獻者看的流程說明，不是網站程式；跟 LICENSE-ASSETS.md 一樣，
+//   發布 PR 守門只收發布產物、不收它，兩個守門都不收就改不了（12/04 發布 PR #468 帶它被擋）。一樣只准根目錄這一個固定檔名。
 // 用法：node .github/scripts/guard-release-files.cjs [比較基準，預設 origin/main]
 "use strict";
 const { execFileSync } = require("child_process");
 const base = process.argv[2] || "origin/main";
-const ALLOW = /^(?:(?:source|\.github|releases)\/|AGENTS\.md$|LICENSE-ASSETS\.md$)/;
+const ALLOW = /^(?:(?:source|\.github|releases)\/|AGENTS\.md$|LICENSE-ASSETS\.md$|CONTRIBUTING\.md$)/;
 const files = execFileSync("git", ["-c", "core.quotePath=false", "diff", "--name-only", "-z", "--no-renames", `${base}...HEAD`])
   .toString().split("\0").filter(Boolean);
 const bad = files.filter(f => !ALLOW.test(f));
 console.log(`本 PR 改到 ${files.length} 個檔（比較基準 ${base}；改名算成刪除＋新增，兩個路徑都檢查）`);
 if (bad.length) {
-  console.log("✘ 功能 PR 只能改 source/、.github/、releases/（加上根目錄的 AGENTS.md、LICENSE-ASSETS.md）。下列是會直接上線的網站檔，請改走 release/ 分支的發布 PR：\n  " + bad.join("\n  "));
+  console.log("✘ 功能 PR 只能改 source/、.github/、releases/（加上根目錄的 AGENTS.md、LICENSE-ASSETS.md、CONTRIBUTING.md）。下列是會直接上線的網站檔，請改走 release/ 分支的發布 PR：\n  " + bad.join("\n  "));
   process.exit(1);
 }
 console.log("✔ 沒有動到會直接上線的網站檔");
