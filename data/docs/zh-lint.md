@@ -1,10 +1,12 @@
 # 繁體中文用字一致性檢查（zh-lint）
 
-2026-11-13（臺灣時間）產生（評比循環第 12 輪 X12；評審「繁中在地化 QA」扣在用字一致、在地用語、同一個東西不同頁叫法不同、全半形標點混用）。這一頁是工具 `xiangqi-lab/tools/zh-lint.js` 跑出來的，可以重跑：`node xiangqi-lab/tools/zh-lint.js --report 這個檔`。
+最後核對：2026 年 12 月 3 日（本頁的數字是 11 月 13 日那次的報告，沒有整頁重產；這次在公開倉庫照開發者電腦的資料夾配置重跑一次，結果寫在「統計」下面新加的「2026-12-03 重跑」：說明文件裡又出現「讀屏」「在線」，另有兩處量詞「只」，都照實列出；補寫公開倉庫怎麼跑這支工具；修正清單 zh-fixes.json 註明放在開發者電腦上、不在公開倉庫。規則表、方法、刻意保留對照工具程式重新核對，內容沒變）。
+
+2026-11-13（臺灣時間）產生（評比循環第 12 輪 X12；評審「繁中在地化 QA」扣在用字一致、在地用語、同一個東西不同頁叫法不同、全半形標點混用）。這一頁是工具 `xiangqi-lab/tools/zh-lint.js` 跑出來的，可以重跑：`node xiangqi-lab/tools/zh-lint.js --report 這個檔`。公開倉庫裡工具在 `source/xiangqi-lab/tools/zh-lint.js`，但它照開發者電腦的資料夾配置找檔（`xiangqi-db/`、`xiangqi-lab/src/`、`xiangqi-lab/site/`＝網站根目錄），直接在公開倉庫跑會漏掉網站根目錄的 `core.js`、`zh.js` 和 `data/docs/*.md`，也找不到 `xiangqi-lab/src/opencc-cn2t.js`（公開倉庫裡這個檔在根目錄），繁簡對照表就認不出來、簡體字數字會暴增；要先用目錄連結組出那個配置（做法同 `source/run-tests.js`），並把根目錄的 `opencc-cn2t.js` 放進 `xiangqi-lab/src/`。
 
 ## 第 12 輪已套用
 
-2026-11-13 套用：修正清單 `rounds/r12/zh-fixes.json` 118 筆全部套上（沒有跳過），再加上開發者決定的改名：「讀屏」→「螢幕報讀」（無障礙模式改叫「螢幕報讀與鍵盤模式」）、「點擊」→「點選」、「台灣」→「臺灣」、「台北」→「臺北」（小幫手問天氣打「台北」「臺北」都認得）。「🧾 對局保存紀錄」照舊。
+2026-11-13 套用：修正清單 `rounds/r12/zh-fixes.json`（開發者電腦上的評比紀錄，不在公開倉庫）118 筆全部套上（沒有跳過），再加上開發者決定的改名：「讀屏」→「螢幕報讀」（無障礙模式改叫「螢幕報讀與鍵盤模式」）、「點擊」→「點選」、「台灣」→「臺灣」、「台北」→「臺北」（小幫手問天氣打「台北」「臺北」都認得）。「🧾 對局保存紀錄」照舊。
 
 | 類別 | 第 12 輪前 | 套用 118 筆後 | 加上開發者改名後 | 其中 evidence.md |
 |---|---:|---:|---:|---:|
@@ -193,7 +195,29 @@ error＝幾乎一定要改；review＝臺灣也有正確用法，要看語境。
 | 標點 | 4 |
 | 空格（統計） | 158 |
 
-問題最多的檔：site/data/docs/evidence.md（118）、site/data/docs/analysis-cases.md（32）、m/09-askbot.js（13）、site/data/docs/resume-state.md（11）、site/data/docs/a11y.md（7）、site/data/docs/touch-stress.md（7）、m/07y3-thememap.js（6）、site/data/docs/colorblind.md（3）、site/data/docs/sound.md（3）、m/05b-save.js（2）、m/07m4-resume.js（2）、m/07w6b-scenedata.js（2）、m/09b-preload.js（2）、m/10d-coach.js（2）、m/11c-a11ysnd.js（2）。
+（上面是 2026-11-13 的數字。）
+
+### 2026-12-03 重跑
+
+在公開倉庫照上面說的資料夾配置重跑：掃了 225 個檔（多出來的是 11/13 以後新加的程式模組和說明文件）、112923 段字串。
+
+| 類別 | 處數 | 其中 evidence.md |
+|---|---:|---:|
+| 大陸用語（一定要改） | 63 | 46 |
+| 大陸用語（看語境） | 159 | 112 |
+| 簡繁轉換錯字 | 5 | 0 |
+| 簡體字 | 11 | 7 |
+| 標點 | 42 | 7 |
+| 空格（統計） | 247 | 135 |
+
+- evidence.md 以外「一定要改」17 處：說明文件 screens.md 的「讀屏」7 處、architecture.md 的「在線」4 處，是 11/13 以後新寫的，還沒改；其餘是誤判或本義——「界面新聞」2 處（媒體名稱）、「菜單」2 處（酒樓的菜單）、threat-model.md「數字符號」2 處（斷詞成「字符」）。threat-model.md 原本的 10 處「在線」這次已經改掉。
+- 簡繁轉換錯字 5 處：量詞「一只小爐」（m/07pty-party.js）、「這只小木匣」（m/07xsm-ximarket.js）照第 12 輪的做法該改成「隻」，還沒改；「四周一片」「四周一下子」（m/07z9m-maze.js、m/07z9m-same2.js）和 android.md 的「這只影響」是誤判。
+- 簡體字 11 處：evidence.md 7 處是在說明 OpenCC 會轉出哪些字，刻意寫出；另外 4 處是古譜局名「羣鼠爭穴」「峯蠆肆毒」的「羣」「峯」（m/07z9m-corner3.js、m/07z9m-screen2.js、m/07z9m-same2.js、m/07z9m-screen3.js），要不要照臺灣常用字改成「群」「峰」還沒決定。
+- 「看語境」evidence.md 以外 47 處：保存 27、代碼 8、程序 6、點擊 5、數據 1，要逐條看。
+- 同一個東西的叫法：「台北」只剩 evidence.md 裡 4 處測試名稱（寫的是舊存檔的值）；「在線」除了上面 architecture.md 4 處，其餘都在 evidence.md。
+- 這次只是重跑、照實列出，App 字串和其他說明文件都沒有跟著改。
+
+問題最多的檔（2026-11-13）：site/data/docs/evidence.md（118）、site/data/docs/analysis-cases.md（32）、m/09-askbot.js（13）、site/data/docs/resume-state.md（11）、site/data/docs/a11y.md（7）、site/data/docs/touch-stress.md（7）、m/07y3-thememap.js（6）、site/data/docs/colorblind.md（3）、site/data/docs/sound.md（3）、m/05b-save.js（2）、m/07m4-resume.js（2）、m/07w6b-scenedata.js（2）、m/09b-preload.js（2）、m/10d-coach.js（2）、m/11c-a11ysnd.js（2）。
 
 ## 各類實例（每類前 30 個）
 
@@ -418,7 +442,7 @@ error＝幾乎一定要改；review＝臺灣也有正確用法，要看語境。
 3. **量詞「只」**：場景說明寫「一只青花罐」「這只盒子」，是簡繁轉換常見錯字；臺灣量詞用「隻」（「只」是副詞，只有、只是）。
 4. **少數叫法不一致**：「可以平手過關了」（全 App 都說和棋）、「復盤」（臺灣棋界寫覆盤）、說明文件的「免費用戶／付費用戶」、零星的「台灣」。
 
-## 修正清單（rounds/r12/zh-fixes.json，118 筆）
+## 修正清單（rounds/r12/zh-fixes.json，118 筆；放在開發者電腦上，不在公開倉庫）
 
 只放有把握、只動顯示文字的：每筆 old 在檔內唯一；JS 檔的改動都落在字串常值裡（不動註解、變數名、鍵名、網址、正規式）；兩份說明文件（art/docs 與 site/data/docs）一起改、改完仍逐字相同；已逐條查過 `xiangqi-lab/tools` 的測試沒有比對這些原文。檢查指令：`node xiangqi-lab/tools/zh-lint.js --fixes xiangqi-db/tools/review_loop/rounds/r12/zh-fixes.json --preview`（印套用前後處數，只在記憶體套，不寫檔）。
 
