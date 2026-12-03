@@ -41,7 +41,7 @@ async function shipMorePool(){const D=await cjData();try{await shipBank()}catch(
   try{for(const k in SHIP_PLAN){const Pl=SHIP_PLAN[k];if(typeof Pl.story==="string")ex.add(Pl.story);if(Pl.warm)ex.add(Pl.warm);if(Pl.byDiff&&typeof Pl.byDiff==="object")for(const d in Pl.byDiff)add(Pl.byDiff[d])}}catch(e){}
   try{if(typeof relicsData==="function"){const R=await relicsData();for(const e in R)if(Array.isArray(R[e]))for(const x of R[e])if(x.cj)ex.add(x.cj)}}catch(e){}
   try{const S=cjState();add(Object.keys(S.solved||{}));add(S.seen);if(S.day===cjDay())add((S.list||[]).map(x=>x.id))}catch(e){}
-  try{if(typeof battlePicks==="function"){await battlePicks(SHIP_ROUTE[1]);const dn="|"+diffNow();for(const key in BATTLE_PK)if(key.endsWith(dn))add(BATTLE_PK[key])}}catch(e){}
+  try{if(typeof battlePicks==="function"){await battlePicks(SHIP_ROUTE[1]);const dn="|"+(typeof BTL_PK_DN==="number"?BTL_PK_DN:diffNow());   /* W159：古戰場的題固定照入局挑 */for(const key in BATTLE_PK)if(key.endsWith(dn))add(BATTLE_PK[key])}}catch(e){}
   add(shipMoreIds());try{add(typeof chdHomeIds==="function"?chdHomeIds():[])}catch(e){}   /* 意見回饋 774：故鄉殘譜那一題 */
   return{D,T,pool:D.items.filter(P=>P.tree&&!P.lv&&!ex.has(P.id))}}
 /* 難度範圍：續一＝航行難度的 band，續二＝往上半階到一階；sw＝換一題（照原題的 d 往下半階） */

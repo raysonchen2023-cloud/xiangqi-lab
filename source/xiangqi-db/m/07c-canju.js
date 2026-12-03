@@ -66,6 +66,15 @@ function cjRand(seed){let h=2166136261;for(const c of String(seed))h=Math.imul(h
 function cjSx(R,i,f,v,add){if(!R)return;const X=R.sx||(R.sx={}),e=X[i]||(X[i]={m:0,h:0});e[f]=add?Math.max(0,(e[f]|0)+v):Math.max(e[f]|0,v|0)}
 function cjAid(){let a=store.get("anonId",null);if(!a){a=Math.random().toString(36).slice(2,10);store.set("anonId",a)}return a}
 
+/* W326（12/03，Windows Claude 2 的子代理做 W213 時實測）：解題頁走錯時 note 是一整段多行文字（💬 原因＼n對方的反駁：著法　著法＼n這步不行：…），
+   07i18n 的 MutationObserver 一個文字節點整段查字典，對不上就整段不翻，連「對方的反駁」也留中文；著法之間的全形空白也不是翻譯器的切段符號。
+   英文介面時這裡先逐行處理：已知的標籤換英文、剩下照全形空白切段，每段交給 i18nText（07i18n）翻，翻不出的保留原文。中文介面原樣不動 */
+const CJ_NOTE_EN=[[/^對方的反駁：/,"Opponent's refutation: "],[/^這步不行：/,"Why it fails: "],[/^對方應：/,"Opponent replies: "],[/^後續 (\d+)：/,"Follow-up $1: "]];
+function cjNoteEn(t){t=String(t==null?"":t);let en=false;try{en=typeof i18nLang==="function"&&i18nLang()==="en"}catch(e){}if(!en||typeof i18nText!=="function")return t;
+  const seg=x=>{if(!x)return x;let r=null;try{r=i18nText(x)}catch(e){}return r==null?x:r};
+  return t.split("\n").map(l=>{if(!l)return l;let pre="",rest=l;if(rest.startsWith("💬 ")){pre="💬 ";rest=rest.slice(3)}
+    for(const[re,en2]of CJ_NOTE_EN){const m=rest.match(re);if(m){pre+=en2.replace("$1",m[1]||"");rest=rest.slice(m[0].length);break}}
+    let w=null;try{w=i18nText(rest)}catch(e){}return pre+(w!=null?w:rest.split("　").map(seg).join("  "))}).join("\n")}
 /* ---------- 今日茶單 ---------- */
 function cjToday(D,S){const k=cjDay();if(S.day===k&&Array.isArray(S.list)&&S.list.length===3&&S.list.every(x=>D.byId[x.id]))return S.list;
   const wd=new Date(Date.parse(k+"T12:00:00Z")).getUTCDay(),wkend=wd===0||wd===6,R=cjRand(k+cjAid()),used=new Set(),skip=new Set([...S.seen,...Object.keys(S.solved),...(typeof cjReserved==="function"?cjReserved():[]),...(typeof shipReserved==="function"?shipReserved(D):[]),...(typeof shipMoreIds==="function"?shipMoreIds():[])]);   /* 意見回饋 762：石桌續局分到的題也不排進茶單 */   /* 意見回饋 674：星槎主場殘局的題也不排進茶單 */   /* 意見回饋 658：棋史卡、輿圖遊歷、消寒圖的題不排進茶單（07e-garden2.js cjReserved） */
@@ -204,6 +213,8 @@ function cjRelicHTML(rel){const rk=(typeof RELIC_RK!=="undefined"&&RELIC_RK[rel.
    千秋殘局、一盞茶（CanjuPlay）、石桌往事的殘局題（07-legend.js puzzle、relay）、錯棋重練（08b-cpugame.js practiceBar）共用。
    用了照各自原本的規則算「用了提示」（收子、星數、完美照舊扣），但不扣提示棋；小人藏起來時改在畫面下方冒一個「帥」字泡泡 */
 const STUCK_N=3;
+/* W178（開發者 12/2 選單）：🔭 試走 3 步。每次扣 5 修為（只扣本級餘額，xpSpend）、每題 2 次；Pikafish 每步想 ms 毫秒 */
+const CJ_TRY={cost:5,max:2,plies:3,ms:1200};
 function stuckNudge(t){t=t||"卡住了嗎？我把第一步要動的那顆子框起來了，想想它能走到哪裡！";try{vibrate(10)}catch(e){}
   try{if(typeof BOT!=="undefined"&&BOT&&BOT.say){if(BOT.act)BOT.act("point");setTimeout(()=>{try{BOT.say(t,4)}catch(e){}},400);return}}catch(e){}
   const nm=typeof ASKN==="function"?ASKN():"小帥",pc=nm!=="小帥"&&typeof botPc==="function"?botPc():"帥";
@@ -225,7 +236,7 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
   const $=q=>v.querySelector(q);let D=null,P=null,S=null,R=null,b=null,node=null,step=0,sel=-1,busy=false,hk=null,tok=0,last=null,me="r",flip=false;
   const bd=Board(x=>tap(x));$("#bbox").append(bd.svg);
   const sq=u=>[C.parseSq(u.slice(0,2)),C.parseSq(u.slice(2,4))],ck=bb=>C.inCheck(bb,"r")?C.kingSq(bb,"r"):C.inCheck(bb,"b")?C.kingSq(bb,"b"):-1;
-  const stat=t=>{const e=$("#stat");if(e)e.textContent=t},note=t=>{const e=$("#note");if(e)e.textContent=t||""};
+  const stat=t=>{const e=$("#stat");if(e)e.textContent=t},note=t=>{const e=$("#note");if(e)e.textContent=cjNoteEn(t||"")};   /* W326：英文介面逐行翻（見 cjNoteEn） */
   const save=()=>{store.set(RK,R);if(typeof rsCj==="function")try{rsCj(RK,R,H0)}catch(e){}},later=(f,ms)=>{const my=tok;setTimeout(()=>{if(my===tok&&here())f()},ms)};
   const slotOf=()=>{if(Z||HS||XM)return null;const S2=cjState();return S2.day===cjDay()?(S2.list||[]).find(x=>x.id===id)||null:null};
   /* 藏局：先從 relics.json 找出這件珍品配的題號；還沒撿到的珍品不能解 */
@@ -247,7 +258,7 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
     const sl=slotOf(),tm=sl?null:cjThMode(P),nm=sl?CJ0.SLOT[sl.slot][0]+"・":tm?"主題「"+esc(tm)+"」・":"自由練習・";$("#cjH").innerHTML=`<b>${nm}${esc(P.t)}</b>・${cjLv(P.d)}　${cjEra(P)}<span class="muted">${cjSrc(P)}</span>`}
   function acts(){const H=typeof hintInfo==="function"?hintInfo():{left:0,bonus:0,full:false},n=H.left+(H.bonus||0);
     const hl=R.hl===0?"提示（免費）":gift()?"軍師提示（送 1 次）":R.hl===1?`提示棋（剩 ${n}）`:R.hl===2&&!H.full?`再一顆：落點（剩 ${n}）`:"已全部提示";
-    const a=[["hint","💡",hl,hint],["ans","👁","看答案",reveal]];const sl=slotOf();if(sl&&sl.slot==="pot")a.push(["skip","⏭","跳過一壺",skipPot]);actionBar($("#acts"),a)}
+    const a=[["hint","💡",hl,hint],["ans","👁","看答案",reveal]];if(TRY_OK&&node)a.push(["try","🔭",`試走 3 步（−${CJ_TRY.cost} 修為・剩 ${Math.max(0,CJ_TRY.max-(R.tryN|0))} 次）`,tryGo]);const sl=slotOf();if(sl&&sl.slot==="pot")a.push(["skip","⏭","跳過一壺",skipPot]);actionBar($("#acts"),a)}
   function show(){busy=false;sel=-1;head();stat(`${C.PLAYER[me]}走・第 ${step+1}／${P.n} 步`);note((Z&&step===0&&!R.hl&&Z.it.bridge?"🏺 "+Z.it.bridge+"\n":"")+cjTask(P)+(R.hl?"\n💡 "+hintTxt():""));acts();draw()}
   const key=()=>Object.keys(node.o)[0];
   function hintTxt(){const u=key();if(step<(P.hint||[]).length&&R.path.every((x,i)=>x===P.line[i*2]))return P.hint[step];return cjHint1(cjFeat(C,b,me,u),P)}
@@ -260,7 +271,28 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
   /* 卡關主動提示（stuckNudge）：這題走錯滿 3 次、還沒亮過那顆子，就免費亮出來（算用了提示）；擋寇那題（XM.noNudge）走錯 3 次就輸了，不用；XM.nudgeN＝改成走錯幾次就亮（07q-buddy.js 旅伴闖禍、驛站飛書用 2） */
   function stuck(){if(!node||busy||R.ng||R.ans||(R.mist|0)<((XM&&XM.nudgeN)||STUCK_N)||(XM&&XM.noNudge))return;R.ng=1;if((R.hl|0)>=2){save();return}
     const[f]=sq(key());R.hl=2;R.hm=Math.max(R.hm||0,2);R.hintUsed=true;cjSx(R,step,"h",2);hk=[f];save();show();stat("💡 藍框這顆子就是這一步要動的");stuckNudge()}
-  function tap(x){if(busy||!node)return;const L=C.legal(b,me);if(sel>=0&&L.some(([f,t])=>f===sel&&t===x)){const u=C.iccs(sel,x);sel=-1;return move(u)}sel=L.some(([f])=>f===x)?x:-1;if(sel>=0&&typeof vibrate==="function")vibrate(5);draw()}
+  /* W178（開發者 12/2 選單）：🔭 試走 3 步，只有一盞茶（cjRun）和每日同題（DQ.RK）解題頁有。每次扣 CJ_TRY.cost 修為（只扣這一級多出來的部分，等級不會掉）、每題 CJ_TRY.max 次（R.tryN）；
+     從目前局面自由走 3 步、Pikafish 應 3 步（另外問 /an/engine，不看題目的解答樹），不記進解題進度 R.path；用過這一題就算用了提示：不給完美，每日同題那一步記 🟦 */
+  const TRY_OK=RK==="cjRun"||!!(XM&&typeof DQ!=="undefined"&&XM.rk===DQ.RK);let TR=null;
+  function tryGo(){if(busy||!node||TR)return;if((R.tryN|0)>=CJ_TRY.max)return toast(`這一題的試走用完了（每題 ${CJ_TRY.max} 次）`);
+    if(typeof xpSpend!=="function"||typeof xpInfo!=="function")return toast("試走還不能用");
+    const poor=()=>toast(`這一級的修為不到 ${CJ_TRY.cost}，還不能試走（不會扣到掉級）`);if(xpInfo().rest<CJ_TRY.cost)return poor();
+    const go=()=>{if(TR||!node||busy)return;if(!xpSpend(CJ_TRY.cost))return poor();R.tryN=(R.tryN|0)+1;R.hintUsed=true;R.hm=Math.max(R.hm||0,1);cjSx(R,step,"h",1);save();
+      TR={b,n:0,sel:-1,last:null,log:[]};hk=null;tryShow()};
+    if(typeof confirmBox==="function")confirmBox(`試走 3 步：扣 ${CJ_TRY.cost} 修為（這一題還能試 ${CJ_TRY.max-(R.tryN|0)} 次）。從現在的局面自由走 3 步，看 Pikafish 怎麼應，不算進解題；用過這一題就算用了提示、不算完美。確定？`,go,"試走");else go()}
+  function tryDraw(){bd.draw(TR.b,{flip,sel:TR.sel,last:TR.last,check:ck(TR.b),targets:TR.sel>=0?C.legal(TR.b,me).filter(([f])=>f===TR.sel).map(x=>x[1]):[]})}
+  function tryShow(){busy=false;stat(`🔭 試走：${C.PLAYER[me]}走・第 ${TR.n+1}／${CJ_TRY.plies} 步（不算進解題）`);note(TR.log.length?TR.log.join("　"):"自由走一步，看 Pikafish 怎麼應");actionBar($("#acts"),[["back","↩","結束試走、回到題目",tryEnd]]);tryDraw()}
+  function tryDone(t){busy=false;stat("🔭 "+t);note(TR.log.join("　"));actionBar($("#acts"),[["back","↩","回到題目",tryEnd,1]]);tryDraw()}
+  function tryEnd(){if(!TR)return;TR=null;tok++;show()}
+  function tryTap(x){if(busy)return;const L=C.legal(TR.b,me);if(TR.sel>=0&&L.some(([f,t])=>f===TR.sel&&t===x)){const f=TR.sel;TR.sel=-1;return tryMove(f,x)}TR.sel=L.some(([f])=>f===x)?x:-1;if(TR.sel>=0&&typeof vibrate==="function")vibrate(5);tryDraw()}
+  async function tryMove(f,t){const T=TR,op=C.opp(me);T.log.push(C.notate(T.b,f,t));T.b=C.make(T.b,f,t);T.last={f,t};T.n++;busy=true;tryDraw();note(T.log.join("　"));
+    if(!C.legal(T.b,op).length)return tryDone(C.inCheck(T.b,op)?"將死！試走結束":"困斃！試走結束");
+    stat("🔭 Pikafish 在想…");let u=null;try{const d=await api("/an/engine",{board:T.b,side:op,ms:CJ_TRY.ms,multipv:1});u=(((d&&d.lines)||[])[0]||{}).pvm;u=u&&u[0]}catch(e){}
+    if(TR!==T||!here())return;if(!u)return tryDone("Pikafish 這次算不出來（要連上網路或等引擎載好）");
+    const[f2,t2]=sq(u);T.log.push(C.notate(T.b,f2,t2));T.b=C.make(T.b,f2,t2);T.last={f:f2,t:t2};
+    if(!C.legal(T.b,me).length)return tryDone(C.inCheck(T.b,me)?"被將死了，試走結束":"被困斃了，試走結束");
+    if(T.n>=CJ_TRY.plies)return tryDone(`試走結束（走了 ${T.n} 步）`);tryShow()}
+  function tap(x){if(TR)return tryTap(x);if(busy||!node)return;const L=C.legal(b,me);if(sel>=0&&L.some(([f,t])=>f===sel&&t===x)){const u=C.iccs(sel,x);sel=-1;return move(u)}sel=L.some(([f])=>f===x)?x:-1;if(sel>=0&&typeof vibrate==="function")vibrate(5);draw()}
   function move(u){const o=node.o[u],[f,t]=sq(u);
     if(o){if(typeof vibrate==="function")vibrate(15);R.path.push(u);R.hl=0;hk=null;b=C.make(b,f,t);last={f,t};save();draw();
       if(!o[1]){node=null;const demo=cjSplit(o[0]);busy=true;if(demo.length){stat(P.hold?"✔ 守住了！按「下一步」看後續":"✔ 對了！按「下一步」看後續");anim(demo,b,(cnTxt,i)=>note(`後續 ${i}：${cnTxt}`),()=>finish(),false,true)}else{stat(C.legal(b,C.opp(me)).length?(P.hold?"✔ 守住了！":"✔ 對了！"):C.inCheck(b,C.opp(me))?"✔ 將死！":"✔ 困斃！對方一步都動不了");later(finish,700)}return}

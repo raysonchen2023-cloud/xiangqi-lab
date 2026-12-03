@@ -22,6 +22,13 @@
 //   3. 別人檢舉這個人的列（內容裡「對方 ID：…」是他）不在這裡清：那是別人送的資料、停權要用，照檢舉的期限處理。
 //   4. 線上大廳的戰績摘要和棋譜在電腦上清：node xiangqi-lab/tools/mqtt-prune.js --id <裝置代號>（先看列表），再加 --apply。
 //   5. 做完把 RET_DEVICE_ID 改回空字串、RET_APPLY 改回原本的設定。承諾 30 天內處理。
+//
+// 回條紀錄（W226，12/03）：App 的檢舉（R- 編號）、刪除請求（D- 編號）先送到開發者的收件處（另一支 Apps Script 網頁應用程式），
+//   收件處轉送表單成功後，在同一份試算表的「回條紀錄」分頁記一列：第 1 欄收件時間、第 2 欄編號、第 3 欄表單回應碼（沒有裝置代號、沒有內容），補送時用來去重。
+//   期限：收件後 1 年（RET_RECEIPT_DAYS）。隱私權政策寫的是檢舉、刪除請求「處理完後一年」，處理一定在收件之後，所以回條不會比它對應的檢舉／刪除請求留得久。
+//   retentionDaily 每天一起看：超過期限的回條列也寫進「待刪預覽」（接在回饋列後面，原因欄開頭是「回條紀錄」，原列號是回條紀錄分頁的列號）。
+//   跟上面用同一個 RET_APPLY 開關：false 只預覽；true 才刪。回條紀錄沒有別的程式用列號認人，所以真的刪＝整列刪掉（由下往上刪，列號不會錯位），不留空白列。
+//   限流計數（裝置代號→一小時內筆數）放在收件處的 Apps Script 快取，1 小時自動消失，不在試算表裡，這支不用管。
 
 const RET_APPLY = false;          // false＝只預覽；true＝真的清（整列清空）
 const RET_DAYS = 365;             // 處理完後／最後一次登記後保留幾天
@@ -29,6 +36,8 @@ const RET_PREVIEW = '待刪預覽';
 const RET_DONE_COL = '處理完成日';
 const RET_BANLIST_URL = 'https://raysonchen2023-cloud.github.io/xiangqi-lab/data/banlist.json';
 const RET_DEVICE_ID = '';         // 刪除請求：填裝置代號後執行 retentionDeleteDevice
+const RET_RECEIPT = '回條紀錄';    // 收件處寫的回條分頁（W226）
+const RET_RECEIPT_DAYS = 365;     // 回條紀錄：收件後保留幾天（跟檢舉、刪除請求處理完後一年一致，見檔頭）
 
 function retSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -102,6 +111,23 @@ function retPreview_(L, plan, title) {
   pv.getRange(1, 1, 1, head.length).setValues([head]);
   if (rows.length) pv.getRange(2, 1, rows.length, head.length).setValues(rows);
 }
+// 回條紀錄：收件時間（第 1 欄）超過 RET_RECEIPT_DAYS 天的列，回傳 { sh, rows: [{r（0 起算）, row, why}] }；沒有這個分頁回傳 null。標題列、時間讀不懂的列不動
+function retReceiptPlan_(now) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(RET_RECEIPT); if (!sh) return null;
+  const data = sh.getDataRange().getValues(), cut = now.getTime() - RET_RECEIPT_DAYS * 864e5, rows = [];
+  for (let r = 0; r < data.length; r++) { const t = retDate_(data[r][0]); if (!t || t.getTime() >= cut) continue;
+    rows.push({ r, row: data[r], why: '回條紀錄：' + String(data[r][1] || '') + ' 收件 ' + retFmt_(t) + '，超過 ' + RET_RECEIPT_DAYS + ' 天' }); }
+  return { sh, rows };
+}
+// 回條列接在「待刪預覽」最後面（retPreview_ 先寫過、已清空舊內容）
+function retReceiptPreview_(rp) {
+  if (!rp || !rp.rows.length) return; const pv = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(RET_PREVIEW), start = pv.getLastRow() + 1;
+  const w = Math.max.apply(null, rp.rows.map(p => p.row.length)), vals = rp.rows.map(p => [p.r + 1, p.why].concat(p.row, Array(w - p.row.length).fill('')));
+  pv.getRange(start, 1, vals.length, w + 2).setValues(vals);
+}
+// 回條真的刪：整列刪掉，由下往上
+function retReceiptDelete_(rp) { if (!rp) return; rp.rows.map(p => p.r).sort((a, b) => b - a).forEach(r => rp.sh.deleteRow(r + 1)); }
+
 // 真的清：整列清空（列號不動，理由見最上面）
 function retClear_(L, plan) { for (const p of plan) L.sh.getRange(p.r + 1, 1, 1, L.H.length).clearContent(); }
 
@@ -109,10 +135,11 @@ function retClear_(L, plan) { for (const p of plan) L.sh.getRange(p.r + 1, 1, 1,
 function retentionDaily() {
   const now = new Date(), L = retLoad_(), st = retStamp_(L, now), banned = retBanned_(), plan = retPlan_(L, now, banned);
   const title = retFmt_(now) + (RET_APPLY ? ' 已清空這些列' : ' 預覽，還沒清') + (banned ? '' : '；停權名單讀不到，檢舉這次都沒清');
-  retPreview_(L, plan, title);
-  if (RET_APPLY) retClear_(L, plan);
-  console.log('補處理完成日 ' + st + ' 列；' + (RET_APPLY ? '清空 ' : '預覽 ') + plan.length + ' 列' + (banned ? '' : '（停權名單讀不到，檢舉沒清）'));
-  return plan.length;
+  const rp = retReceiptPlan_(now), nr = rp ? rp.rows.length : 0;
+  retPreview_(L, plan, title); retReceiptPreview_(rp);
+  if (RET_APPLY) { retClear_(L, plan); retReceiptDelete_(rp); }
+  console.log('補處理完成日 ' + st + ' 列；' + (RET_APPLY ? '清空 ' : '預覽 ') + plan.length + ' 列' + (banned ? '' : '（停權名單讀不到，檢舉沒清）') + '；回條紀錄' + (RET_APPLY ? '刪掉 ' : '預覽 ') + nr + ' 列' + (rp ? '' : '（沒有回條紀錄分頁）'));
+  return plan.length + nr;
 }
 
 // 刪除請求：清這個裝置代號送過的每一列（「🗑 刪除請求」那一列留著當紀錄）
