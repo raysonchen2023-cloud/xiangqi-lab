@@ -348,6 +348,7 @@ const CLASSIFIED = new Set([
   "test-w226-report-receipt-1202.js",   /* 12/2 W226 檢舉、刪除請求改走收件網址、收到回條才算送出：05-settings rcptPost；vm 跑真 postForm、假 fetch，回條錯、斷線、編號對不上都丟錯，改壞驗證 */
   "test-w226-retention-receipt-1203.js",   /* 12/3 W226 收件處的「回條紀錄」分頁：sheet-retention.gs 收件後一年進待刪預覽、RET_APPLY 才刪（vm 跑真的 .gs，行為 2 含改壞驗證 6 種）；privacy.html 中英文寫到回條紀錄、期限跟檢舉／刪除請求一致（原始碼 2 含改壞驗證 5 種） */
   "test-w227-settings-spots-1130.js",   /* 11/30 W227 設定房間「字體」「本命棋子」太近：iPhone 402、iPad 820 直、1180 橫三種尺寸中心 ≥48px、44px 點選範圍不疊；全部入口標籤不疊、真的 07z r07Solve 排完無相疊；橫式兩點還在筆筒、刻刀匣上；改壞驗證（混合 8） */
+  "test-w228-passmap-landscape-1202.js",   /* 12/2 W228「驛路文牒・換手機」iPad 橫向改用橫式圖與 HQ_L 座標：選圖門檻、經典世界與載不到退回直式、座標對照另量的冊子／書笈／香爐框、走路表、直式逐值不變；vm 跑真 hqBuild 的 _fit／_mode、改壞驗證 */
   "test-w232-pano-variant-1128.js",   /* 11/28 W232 iPad 橫向開首頁再轉直向，長卷變回白天：07hmp hmpWvOf 補上真正的季節／夜景變體；vm 跑真函式＋改壞驗證 */
   "test-w233-actions-fit-1129.js",   /* 11/29 W233 11 吋 iPad 橫向 3D 同桌右欄「新局」擠成兩行：橫排時主按鈕圓圈 30→24px；解析 m.css 媒體查詢實算寬度 */
   "test-w241-doc-platform-1202.js",   /* 12/2 W241 說明文件加 android-only、ios-only 標記：Android App 不再顯示 Apple／App Store 的寫法；05-settings xqDocPlat（Capacitor.getPlatform → XQNative → UA）、xqDocVar 各標記分開計數；vm 跑真函式，網頁／Android／iOS、巢狀、沒關好、改壞驗證（行為 7、原始碼 1） */

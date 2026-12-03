@@ -9,10 +9,26 @@
      轉移碼、30 分鐘、資料大小、作廢、輸入、下載進度、確認取代全部照原本 05-settings 的流程（卡片和確認視窗都是原本的）。
    角色：站在書案前；點書笈時鞠躬；合券時歡呼。字最小 13px。開關 PASSMAP_ON（false＝照舊打開設定畫軸）；圖片網址帶 HQ_IMGV；前綴 hq */
 const PASSMAP_ON=true;
-const HQ_IMGV="2500";
+const HQ_IMGV="1202";
 const HQ_DOC=[82,392,440,632],HQ_Q=[446,428,686,553],HQ_CEN=[646,352],HQ_BOX=[560,1130];   /* 文牒可寫範圍、券的位置、香插插香口、書笈（像素 768×1376） */
 const SHW_HQ={W:768,H:1376,el:45,h:[.08,72,.0012],look0:[50,40],home:"home",N:{home:[24,88],front:[40,70],box:[62,80]},E:"home-front front-box home-box",
   HS:{hqBox:["box",70,85,"bow"],hqCheer:["front",60,40,"cheer"]}};
+/* W228 iPad 橫向：橫式圖 pass_day_l／pass_night_l（1229×768，同一間客房俯視，桌上東西跟直式一樣；開發者 12/2 看過圖同意）。
+   面板寬÷高 > HQ_LSQ 而且畫面短邊 ≥ HQ_LMIN 才用（手機橫放照舊直式；跟 07sw 場景橫式圖同一個門檻）。直式的座標、排法、圖一律不動。
+   HQ_L 的座標是橫式圖像素：DOC 文牒、Q 券、CEN 香插口、BOX 書笈中心＋BW／BH 書笈鈕寬高（圖的 %）、INK 香的寬高（%）、SLW 封條寬（%）、
+   C＝一定要看得到的範圍（書桌到書笈），排版時圖照 cover 放大，但不裁到 C 以內；SHW 走路路網（記憶名 hqL，不跟直式的 hq 混）。
+   經典世界（xqClImg 換成 *_classic）還沒有橫式圖＝照舊直式；HQ_L_CL=true 時經典世界也用這兩張。橫式圖載不到（例如還沒上 CDN）＝退回直式，這次開 App 不再試（HQ_LBAD） */
+const HQ_LSQ=1.04,HQ_LMIN=600;
+let HQ_L_CL=false,HQ_LBAD=false;
+const HQ_L={W:1229,H:768,DOC:[302,306,600,504],Q:[624,330,794,418],CEN:[763,273],BOX:[1072,588],BW:21.2,BH:36.5,INK:[2,10.7],SLW:12.5,C:[215,230,1215,750],
+  IMG:{pass_day:"pass_day_l",pass_night:"pass_night_l"},
+  SHW:{W:1229,H:768,el:45,h:[.14,90,.003],look0:[45,50],home:"home",N:{home:[18,92],front:[48,94],box:[72,92]},E:"home-front front-box home-box",
+    HS:{hqBox:["box",87,76,"bow"],hqCheer:["front",58,49,"cheer"]}}};
+function hqLKind(W,H,vw,vh){return W>0&&H>=120&&W/H>HQ_LSQ&&Math.min(vw,vh)>=HQ_LMIN}
+function hqLSrc(dk){if(HQ_LBAD)return"";const p=String(xqClImg(`data/passmap/${dk?"pass_night":"pass_day"}.webp?v=${HQ_IMGV}`)),m=p.match(/data\/passmap\/([a-z_]+)\.webp/);let k=m?m[1]:"";if(HQ_L_CL)k=k.replace(/_classic$/,"");
+  const f=HQ_L.IMG[k];return f?`data/passmap/${f}.webp?v=${HQ_IMGV}`:""}
+function hqLFit(W,H){const G=HQ_L,C=G.C,k=Math.min(Math.max(W/G.W,H/G.H),W/(C[2]-C[0]),H/(C[3]-C[1])),w=G.W*k,h=G.H*k,ax=(S,s,c)=>s<=S?(S-s)/2:Math.min(0,Math.max(S-s,S/2-c*k));
+  return{k,w,h,l:ax(W,w,(C[0]+C[2])/2),t:ax(H,h,(C[1]+C[3])/2)}}   /* 圖比面板小的那一邊置中；比面板大的那一邊以 C 的中心對齊面板中心，再夾在不露底的範圍 */
 let HQ_ACT=null;   /* 這支手機剛產生、還有效的轉移碼 {code, exp}（只放記憶體） */
 const hqDark=()=>{const t=store.get("pageTheme","auto"),h=new Date().getHours();return t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)||(typeof xqNight==="function"?xqNight():h>=19||h<5)};   /* 11/17 開發者選單「日夜全部照實際日落」：原本固定 19～5 點，改問 00-util xqNight（跟首頁同一個判斷）；深色主題照舊 */
 function hqCss(){if(document.getElementById("hqCss"))return;const s=document.createElement("style");s.id="hqCss";s.textContent=`
@@ -92,7 +108,16 @@ function hqBuild(v,root){const dk=hqDark(),pn=document.createElement("div");pn.c
   v.append(pn);
   const fr=pn.querySelector(".hq-fr"),doc=pn.querySelector(".hq-doc"),q=pn.querySelector(".hq-q"),old=pn.querySelector("#hqOld"),ink=pn.querySelector(".hq-ink");
   const close=()=>{pn.classList.remove("open");if(pn._un){const f=pn._un;pn._un=null;f()}};pn.querySelector(".hq-h button").onclick=close;
-  pn._fit=()=>{const W=pn.clientWidth,H=pn.clientHeight;if(!W||!H)return;const k=W/H>.7?H/1376:Math.max(W/768,H/1376);   /* 827：小手機（例如 375×667）也照寬度放，文牒的字才不會縮太小；上下各裁掉一點窗和地板 */Object.assign(fr.style,{width:768*k+"px",height:1376*k+"px",left:(W-768*k)/2+"px",top:(H-1376*k)/2+"px"});pn._tf()};
+  /* W228：直式／橫式切換（開頁時、iPad 轉向、分割畫面拉寬拉窄都走這裡）。直式照開頁時 innerHTML 的同一組字串擺回去 */
+  const bg=pn.querySelector(".hq-bg"),lb=pn.querySelector(".hq-lb"),sl=pn.querySelector(".hq-sl"),hb=pn.querySelector("#hqBox"),G0={W:768,H:1376,DOC:HQ_DOC,Q:HQ_Q,CEN:HQ_CEN,BOX:HQ_BOX,BW:34,BH:20};
+  pn._mode=m=>{pn._m=m;const G=m?HQ_L:G0,pc=(x,y)=>`left:${(x/(G.W/100)).toFixed(2)}%;top:${(y/(G.H/100)).toFixed(2)}%`,bx=r=>`left:${(r[0]/(G.W/100)).toFixed(2)}%;top:${(r[1]/(G.H/100)).toFixed(2)}%;width:${((r[2]-r[0])/(G.W/100)).toFixed(2)}%;height:${((r[3]-r[1])/(G.H/100)).toFixed(2)}%`;
+    bg.onerror=m?()=>{if(pn._m){HQ_LBAD=true;pn._fit()}}:null;bg.src=m?hqLSrc(dk):xqClImg(`data/passmap/${dk?"pass_night":"pass_day"}.webp?v=${HQ_IMGV}`);
+    doc.style.cssText=bx(G.DOC);ink.style.cssText=pc(G.CEN[0],G.CEN[1])+(G.INK?`;height:${G.INK[1]}%;width:${G.INK[0]}%`:";height:7.5%");q.style.cssText=bx(G.Q);
+    lb.style.cssText=pc((G.Q[0]+G.Q[2])/2,G.Q[3]+8);sl.style.cssText=pc(G.BOX[0]-30,G.BOX[1]+10)+(G.SLW?`;width:${G.SLW}%`:"");hb.style.cssText=pc(G.BOX[0],G.BOX[1])+`;width:${G.BW}%;height:${G.BH}%`;
+    if(pn.dataset.shw){walk(false);walk(true)}};
+  pn._fit=()=>{const W=pn.clientWidth,H=pn.clientHeight;if(!W||!H)return;const m=hqLKind(W,H,innerWidth,innerHeight)&&hqLSrc(dk)?"l":"";if(m!==(pn._m||""))pn._mode(m);
+    if(m){const g=hqLFit(W,H);Object.assign(fr.style,{width:g.w+"px",height:g.h+"px",left:g.l+"px",top:g.t+"px"});pn._tf();return}
+    const k=W/H>.7?H/1376:Math.max(W/768,H/1376);   /* 827：小手機（例如 375×667）也照寬度放，文牒的字才不會縮太小；上下各裁掉一點窗和地板 */Object.assign(fr.style,{width:768*k+"px",height:1376*k+"px",left:(W-768*k)/2+"px",top:(H-1376*k)/2+"px"});pn._tf()};
   pn._tf=()=>{try{const di=doc.querySelector(".hq-di");if(di)hqFitAll(di,[[di,doc]],13,12);hqFitAll(q,[...q.querySelectorAll(".hq-hb")].map(b=>[b.querySelector(".hq-bi"),b]),13,12)}catch(e){}};
   /* 文牒＝原本「關於」那張卡片的內容 */
   const about=()=>{const A=root.querySelector("#about"),R={};if(A)A.querySelectorAll(":scope>.row").forEach(r=>{const k=r.querySelector(".muted"),b=r.querySelector("b");if(k&&b)R[k.textContent.trim()]=b.textContent.trim()});return R};
@@ -132,7 +157,7 @@ function hqBuild(v,root){const dk=hqDark(),pn=document.createElement("div");pn.c
   /* 面板打開才放角色 */
   const walk=on=>{if(typeof shwMount!=="function"||typeof SHIP_WALK_ON==="undefined"||!SHIP_WALK_ON)return;
     if(!on){fr.querySelectorAll(".shw,.shw-me,.shw-hint,.shw-say").forEach(x=>x.remove());delete pn.dataset.shw;return}
-    if(pn.dataset.shw)return;try{shwMount({v,cfg:Object.assign({},SHW_PG0,SHW_HQ),root:pn,frame:fr,layer:fr,before:doc,sel:"#hqBox,#hqCheer",keyOf:b=>b.id,find:h=>pn.querySelector("#"+h),mem:"hq"})}catch(e){}};
+    if(pn.dataset.shw)return;try{shwMount({v,cfg:Object.assign({},SHW_PG0,pn._m?HQ_L.SHW:SHW_HQ),root:pn,frame:fr,layer:fr,before:doc,sel:"#hqBox,#hqCheer",keyOf:b=>b.id,find:h=>pn.querySelector("#"+h),mem:pn._m?"hqL":"hq"})}catch(e){}};
   let o0=null;new MutationObserver(()=>{const o=pn.classList.contains("open");if(o===o0)return;o0=o;walk(o);if(!o)q.classList.remove("join")}).observe(pn,{attributes:true,attributeFilter:["class"]});
   /* 原本的「關於」內容有變（檢查更新的結果、這支手機已用多少算好了）就重寫文牒 */
   {const A=root.querySelector("#about");if(A)new MutationObserver(()=>{if(pn.isConnected&&pn.classList.contains("open"))pn._paint()}).observe(A,{childList:true,subtree:true,characterData:true,attributes:true})}
