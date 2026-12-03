@@ -8,7 +8,8 @@
 //   ① 每一條都要寫出缺的檔，至少一個：
 //      missing＝倉庫裡的路徑（倉庫根目錄起算，第一段要是倉庫真的有的頂層資料夾，例如 source/、data/），在倉庫裡都要真的不存在（沒被 git 追蹤、磁碟上也沒有）；
 //      outside＝倉庫外的路徑（開發者電腦暫存區之類，照實寫；第一段不能是倉庫的頂層資料夾）。
-//      路徑不能是空的（"/"、"//"）、絕對路徑或有 . ..；兩種的檔名（最後一段；或去掉副檔名、至少 4 個字的主檔名）要出現在那支測試的程式碼或字串裡（註解不算）：寫一個不存在的路徑交差，抓得到
+//      outside 的檔名不能跟倉庫裡追蹤的檔同名（同名的要照實寫進 missing 讓 CI 核對）；基準已經有 outside 時，outside 也只能減、不能增；
+//      路徑不能是空的（"/"、"//"）、絕對路徑、有 . ..，也不能有萬用字元（* ? [ ] { }）；兩種的檔名（最後一段；或去掉副檔名、至少 4 個字的主檔名）要出現在那支測試的程式碼或字串裡（註解不算）：寫一個不存在的路徑交差，抓得到
 //   ② missing、outside 裡不能有白名單沒有的條目（舊的要一起刪）
 //   ③ 只能減、不能增：跟基準（main）那一版比，總數不能變多；基準還沒有的測試檔（新的檔）不能有略過
 //      （改寫原因、把原本沒驗的條件式拆成明列的略過可以，但總數要靠別處真的跑起來補回來）
@@ -29,6 +30,8 @@ function norm(p) {
   const q = t.replace(/\\/g, "/").replace(/\/+/g, "/").replace(/\/+$/, "");
   if (!q) return { err: "路徑是空的（像 \"/\"、\"//\" 這種）" };
   if (q.split("/").some((x) => x === "." || x === "..")) return { err: "不能有 . 或 .." };
+  /* #62 審查（iMac Claude 2）：寫 source/xiangqi-ios/* 這種萬用字元，tracked 只比整串或前綴、檔名 * 又一定「出現在測試裡」，會被當成缺檔放行 */
+  if (/[*?[\]{}]/.test(q)) return { err: "不能有萬用字元（* ? [ ] { }），要寫出確實的路徑" };
   return { q };
 }
 
@@ -65,8 +68,9 @@ function stripComments(src) {
 
 /* 純函式：allow＝這一版的條目；missing＝{條目: [倉庫裡的路徑…]}；outside＝{條目: [倉庫外的路徑…]}（開發者電腦暫存區之類，照實寫）；
    baseAllow＝基準那一版的條目；baseHas(檔名)＝基準有沒有這支測試檔；top＝倉庫的頂層資料夾（git ls-files 的第一段）；
-   tracked(p)＝倉庫有沒有追蹤這個路徑（含資料夾底下有檔）；onDisk(p)＝磁碟上有沒有；src(檔名)＝測試原始碼（讀不到回 null） */
-function judge({ allow, missing, outside, baseAllow, baseHas, top, tracked, onDisk, src }) {
+   tracked(p)＝倉庫有沒有追蹤這個路徑（含資料夾底下有檔）；onDisk(p)＝磁碟上有沒有；src(檔名)＝測試原始碼（讀不到回 null）；
+   sameName(檔名)＝倉庫裡有沒有追蹤同名的檔（最後一段相同）；baseOutside＝基準那一版的 outside（基準還沒有 outside 時是 null） */
+function judge({ allow, missing, outside, baseAllow, baseHas, top, tracked, onDisk, src, sameName = () => false, baseOutside = null }) {
   const bad = [], own = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
   /* 測試常用程式拼檔名（"x_" + 名字 + ".glb"）：主檔名（去掉副檔名、至少 4 個字）出現也算；沒出現回檔名 */
   const notInTest = (S, q) => { const base = q.split("/").pop(), stem = base.replace(/\.[^.]+$/, ""); return S.includes(base) || (stem.length >= 4 && S.includes(stem)) ? null : base };
@@ -87,6 +91,11 @@ function judge({ allow, missing, outside, baseAllow, baseHas, top, tracked, onDi
       const n = norm(p); if (n.err) { bad.push(`outside 的 ${JSON.stringify(p)}：${n.err}（${e}）`); continue }
       const q = n.q, seg = q.split("/")[0];
       if (top.has(seg)) { bad.push(`outside 的 ${q}：第一段「${seg}」是倉庫裡的資料夾，要寫進 missing 讓 CI 核對（${e}）`); continue }
+      /* #62 審查（iMac Claude 2）：倉庫裡有的檔加個假前綴（暫存區/capacitor.config.json）寫進 outside，CI 就不核對它在不在 */
+      const nm = q.split("/").pop();
+      if (sameName(nm)) { bad.push(`outside 的 ${q}：倉庫裡有同名的檔「${nm}」，要照實寫進 missing 讓 CI 核對（${e}）`); continue }
+      /* outside 只能減、不能增：基準已經有 outside 時，這一版每一條都要是基準同一個條目底下就有的（基準還沒有 outside＝第一次加，照上面各條核對） */
+      if (baseOutside && !(own(baseOutside, e) && Array.isArray(baseOutside[e]) && baseOutside[e].some((b) => norm(b).q === q))) { bad.push(`outside 的 ${q}：基準沒有這一條，outside 只能減、不能增（${e}）`); continue }
       const m = notInTest(S, q); if (m) bad.push(`倉庫外的 ${q} 檔名「${m}」沒出現在 ${f} 裡：看不出測試真的要讀它（${e}）`);
     }
   }
@@ -107,13 +116,14 @@ const BASE = opt("--base"), ALLOW = opt("--allow", path.join(".github", "test-sk
 if (!BASE) { console.error("用法：node .github/scripts/check-skip-allow.cjs --base <git 參照> [--allow 白名單] [--tests 測試資料夾]"); process.exit(2) }
 const git = (...a) => execFileSync("git", ["-c", "core.quotePath=false", ...a], { encoding: "utf8", maxBuffer: 64e6, stdio: ["ignore", "pipe", "pipe"] });
 const parse = (s, what) => { const j = JSON.parse(s); if (!Array.isArray(j.allow)) throw new Error(what + " 缺 allow 陣列"); for (const k of ["missing", "outside"]) if (j[k] != null && (typeof j[k] !== "object" || Array.isArray(j[k]))) throw new Error(what + " 的 " + k + " 要是物件"); return j };
-let cur, baseAllow, files;
+let cur, baseAllow, baseOutside, files;
 try { cur = parse(fs.readFileSync(ALLOW, "utf8"), ALLOW) } catch (e) { console.error("✘ 讀不到白名單或格式不對：" + e.message); process.exit(2) }
-try { baseAllow = parse(git("show", `${BASE}:${ALLOW.replace(/\\/g, "/")}`), BASE + " 的白名單").allow } catch (e) { console.error("✘ 讀不到基準 " + BASE + " 的白名單（不能當成沒有變多）：" + String(e.message).split("\n")[0]); process.exit(2) }
+try { const b = parse(git("show", `${BASE}:${ALLOW.replace(/\\/g, "/")}`), BASE + " 的白名單"); baseAllow = b.allow; baseOutside = b.outside || null } catch (e) { console.error("✘ 讀不到基準 " + BASE + " 的白名單（不能當成沒有變多）：" + String(e.message).split("\n")[0]); process.exit(2) }
 try { files = git("ls-files", "-z").split("\0").filter(Boolean) } catch (e) { console.error("✘ 讀不到 git 追蹤的檔案清單"); process.exit(2) }
 const T = new Set(files), top = new Set(files.filter((f) => f.includes("/")).map((f) => f.split("/")[0])), tracked = (p) => T.has(p) || files.some((f) => f.startsWith(p + "/"));
+const NAMES = new Set(files.map((f) => f.split("/").pop())), sameName = (n) => NAMES.has(n);
 let baseFiles; try { baseFiles = new Set(git("ls-tree", "-r", "--name-only", "-z", BASE, "--", TESTS.replace(/\\/g, "/")).split("\0").filter(Boolean).map((p) => p.split("/").pop())) } catch (e) { console.error("✘ 讀不到基準 " + BASE + " 的測試檔清單"); process.exit(2) }
-const r = judge({ allow: cur.allow, missing: cur.missing || {}, outside: cur.outside || {}, top, baseAllow, baseHas: (f) => baseFiles.has(f), tracked, onDisk: (p) => fs.existsSync(p), src: (f) => { try { return fs.readFileSync(path.join(TESTS, f), "utf8") } catch (e) { return null } } });
+const r = judge({ allow: cur.allow, missing: cur.missing || {}, outside: cur.outside || {}, top, baseAllow, baseHas: (f) => baseFiles.has(f), tracked, sameName, baseOutside, onDisk: (p) => fs.existsSync(p), src: (f) => { try { return fs.readFileSync(path.join(TESTS, f), "utf8") } catch (e) { return null } } });
 console.log(`略過白名單檢查：這一版 ${cur.allow.length} 條（基準 ${BASE} ${baseAllow.length} 條；這次刪 ${r.removed.length} 條、新增 ${r.added.length} 條）`);
 if (r.added.length) console.log("這次新增的條目（審查者請逐條看）：\n" + r.added.map((x) => "  ＋ " + x).join("\n"));
 if (r.bad.length) console.error(`✘ ${r.bad.length} 條不成立：\n` + r.bad.map((x) => "  － " + x).join("\n"));

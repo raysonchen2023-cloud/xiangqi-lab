@@ -95,6 +95,38 @@ test("outside：倉庫外的檔照實寫；第一段是倉庫的資料夾要改�
   assert.match(r.bad.join("\n"), /沒寫缺哪個檔（missing 或 outside）/, "兩邊都空");
 });
 
+test("#62 審查（iMac Claude 2）：missing／outside 寫萬用字元 → 不成立", () => {
+  const M2 = { [E1]: ["source/xiangqi-db/i18n-en.json"], [E2]: ["source/xiangqi-db/i18n-en.json"] };
+  const S3 = Object.assign({}, SRC, { "test-b.js": 'rd("xiangqi-ios/appstore/metadata.md"); const all = "*"; const q = "?"' });
+  for (const p of ["source/xiangqi-ios/*", "source/xiangqi-ios/appstore/*.md", "source/xiangqi-ios/app?tore", "source/[ab]/appstore", "source/{a,b}/appstore"]) {
+    let r = base({ missing: Object.assign({ [E3]: [p] }, M2), src: (f) => S3[f] ?? null });
+    assert.equal(r.ok, false, "missing " + p); assert.match(r.bad.join("\n"), /不能有萬用字元/, "missing " + p);
+    r = base({ missing: M2, outside: { [E3]: ["開發者電腦的暫存區/" + p.replace(/^source\//, "")] }, src: (f) => S3[f] ?? null });
+    assert.equal(r.ok, false, "outside " + p); assert.match(r.bad.join("\n"), /不能有萬用字元/, "outside " + p);
+  }
+  assert.deepEqual(norm("source/xiangqi-ios/*"), { err: "不能有萬用字元（* ? [ ] { }），要寫出確實的路徑" });
+});
+
+test("#62 審查（iMac Claude 2）：倉庫裡有的檔加假前綴寫進 outside → 不成立；outside 跟基準比只能減不能增", () => {
+  const M2 = { [E1]: ["source/xiangqi-db/i18n-en.json"], [E2]: ["source/xiangqi-db/i18n-en.json"] };
+  const S3 = Object.assign({}, SRC, { "test-b.js": 'rd("xiangqi-ios/appstore/metadata.md"); rd("capacitor.config.json")' });
+  const names = new Set([...REPO].map((f) => f.split("/").pop())), sameName = (n) => names.has(n);
+  let r = base({ missing: M2, outside: { [E3]: ["暫存區/capacitor.config.json"] }, src: (f) => S3[f] ?? null, sameName });
+  assert.equal(r.ok, false); assert.match(r.bad.join("\n"), /倉庫裡有同名的檔「capacitor\.config\.json」，要照實寫進 missing/);
+  /* 基準已經有 outside：同一條目底下原有的路徑可以留、可以刪；多一條、換一條都不行 */
+  const BO = { [E3]: ["開發者電腦的暫存區/relD/appstore"] };
+  r = base({ missing: M2, outside: { [E3]: ["開發者電腦的暫存區/relD/appstore"] }, baseOutside: BO, sameName });
+  assert.deepEqual(r.bad, [], "跟基準一樣，可以");
+  r = base({ missing: M2, outside: { [E3]: ["開發者電腦的暫存區//relD/appstore/"] }, baseOutside: BO, sameName });
+  assert.deepEqual(r.bad, [], "正規化後一樣，可以");
+  r = base({ missing: M2, outside: { [E3]: ["開發者電腦的暫存區/relD/appstore", "開發者電腦的暫存區/relE/metadata.md"] }, baseOutside: BO, sameName });
+  assert.match(r.bad.join("\n"), /outside 的 開發者電腦的暫存區\/relE\/metadata\.md：基準沒有這一條，outside 只能減、不能增/);
+  r = base({ missing: Object.assign({ [E3]: ["source/xiangqi-ios/appstore"] }, M2), outside: { [E1]: ["開發者電腦的暫存區/i18n-en.json"] }, baseOutside: BO, sameName });
+  assert.match(r.bad.join("\n"), /基準沒有這一條，outside 只能減、不能增/, "別的條目新加 outside 也不行");
+  r = base({ missing: Object.assign({ [E3]: ["source/xiangqi-ios/appstore"] }, M2), outside: {}, baseOutside: BO, sameName });
+  assert.deepEqual(r.bad, [], "刪掉 outside、改寫進 missing，可以");
+});
+
 test("列出這次新增、刪掉的條目（給審查者逐條看）", () => {
   const r = base({ baseAllow: [E1, E2, "test-a.js：舊的那一條（舊原因）"] });
   assert.deepEqual(r.added, [E3]); assert.deepEqual(r.removed, ["test-a.js：舊的那一條（舊原因）"]);
@@ -134,6 +166,18 @@ test("命令列：暫存 git 倉庫裡跑；都對 0、條目不成立 1、變�
     r = run("--base", "base"); assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /可是倉庫裡有/);
     W([E1, E2, E3], { [E1]: ["source/xiangqi-db/i18n-en.json"], [E2]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/xiangqi-ios/appstore"] });
     r = run("--base", "base"); assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /只能減、不能增/);
+    /* #62 審查（iMac Claude 2）：命令列真的把倉庫檔名、基準的 outside 交給判斷，不是只有純函式會擋 */
+    const WO = (allow, missing, outside) => put(".github/test-skip-allow.json", JSON.stringify({ note: "x", allow, missing, outside }, null, 1) + "\n");
+    put("source/xiangqi-lab/tools/test-b.js", SRC["test-b.js"] + '; rd("capacitor.config.json"); rd("metadata.md")\n');
+    WO([E1, E3], { [E1]: ["source/xiangqi-db/i18n-en.json"] }, { [E3]: ["暫存區/capacitor.config.json"] });
+    r = run("--base", "base"); assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /倉庫裡有同名的檔「capacitor\.config\.json」/);
+    WO([E1, E3], { [E1]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/xiangqi-ios/*"] }, {});
+    r = run("--base", "base"); assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /不能有萬用字元/);
+    WO([E1, E3], { [E1]: ["source/xiangqi-db/i18n-en.json"] }, { [E3]: ["開發者電腦的暫存區/relD/metadata.md"] });
+    git("add", "-A"); git("commit", "-q", "-m", "outside"); git("branch", "-q", "base2");
+    r = run("--base", "base2"); assert.equal(r.status, 0, "基準已有同一條 outside：" + r.stdout + r.stderr);
+    WO([E1, E3], { [E1]: ["source/xiangqi-db/i18n-en.json"] }, { [E3]: ["開發者電腦的暫存區/relD/metadata.md", "開發者電腦的暫存區/relE/metadata.md"] });
+    r = run("--base", "base2"); assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /outside 只能減、不能增/);
     r = run("--base", "沒有這個分支"); assert.equal(r.status, 2, r.stdout + r.stderr);
     r = run(); assert.equal(r.status, 2);
     put(".github/test-skip-allow.json", "{壞掉"); r = run("--base", "base"); assert.equal(r.status, 2);
