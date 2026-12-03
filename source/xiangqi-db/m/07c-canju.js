@@ -66,6 +66,15 @@ function cjRand(seed){let h=2166136261;for(const c of String(seed))h=Math.imul(h
 function cjSx(R,i,f,v,add){if(!R)return;const X=R.sx||(R.sx={}),e=X[i]||(X[i]={m:0,h:0});e[f]=add?Math.max(0,(e[f]|0)+v):Math.max(e[f]|0,v|0)}
 function cjAid(){let a=store.get("anonId",null);if(!a){a=Math.random().toString(36).slice(2,10);store.set("anonId",a)}return a}
 
+/* W326（12/03，Windows Claude 2 的子代理做 W213 時實測）：解題頁走錯時 note 是一整段多行文字（💬 原因＼n對方的反駁：著法　著法＼n這步不行：…），
+   07i18n 的 MutationObserver 一個文字節點整段查字典，對不上就整段不翻，連「對方的反駁」也留中文；著法之間的全形空白也不是翻譯器的切段符號。
+   英文介面時這裡先逐行處理：已知的標籤換英文、剩下照全形空白切段，每段交給 i18nText（07i18n）翻，翻不出的保留原文。中文介面原樣不動 */
+const CJ_NOTE_EN=[[/^對方的反駁：/,"Opponent's refutation: "],[/^這步不行：/,"Why it fails: "],[/^對方應：/,"Opponent replies: "],[/^後續 (\d+)：/,"Follow-up $1: "]];
+function cjNoteEn(t){t=String(t==null?"":t);let en=false;try{en=typeof i18nLang==="function"&&i18nLang()==="en"}catch(e){}if(!en||typeof i18nText!=="function")return t;
+  const seg=x=>{if(!x)return x;let r=null;try{r=i18nText(x)}catch(e){}return r==null?x:r};
+  return t.split("\n").map(l=>{if(!l)return l;let pre="",rest=l;if(rest.startsWith("💬 ")){pre="💬 ";rest=rest.slice(3)}
+    for(const[re,en2]of CJ_NOTE_EN){const m=rest.match(re);if(m){pre+=en2.replace("$1",m[1]||"");rest=rest.slice(m[0].length);break}}
+    let w=null;try{w=i18nText(rest)}catch(e){}return pre+(w!=null?w:rest.split("　").map(seg).join("  "))}).join("\n")}
 /* ---------- 今日茶單 ---------- */
 function cjToday(D,S){const k=cjDay();if(S.day===k&&Array.isArray(S.list)&&S.list.length===3&&S.list.every(x=>D.byId[x.id]))return S.list;
   const wd=new Date(Date.parse(k+"T12:00:00Z")).getUTCDay(),wkend=wd===0||wd===6,R=cjRand(k+cjAid()),used=new Set(),skip=new Set([...S.seen,...Object.keys(S.solved),...(typeof cjReserved==="function"?cjReserved():[]),...(typeof shipReserved==="function"?shipReserved(D):[]),...(typeof shipMoreIds==="function"?shipMoreIds():[])]);   /* 意見回饋 762：石桌續局分到的題也不排進茶單 */   /* 意見回饋 674：星槎主場殘局的題也不排進茶單 */   /* 意見回饋 658：棋史卡、輿圖遊歷、消寒圖的題不排進茶單（07e-garden2.js cjReserved） */
@@ -225,7 +234,7 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
   const $=q=>v.querySelector(q);let D=null,P=null,S=null,R=null,b=null,node=null,step=0,sel=-1,busy=false,hk=null,tok=0,last=null,me="r",flip=false;
   const bd=Board(x=>tap(x));$("#bbox").append(bd.svg);
   const sq=u=>[C.parseSq(u.slice(0,2)),C.parseSq(u.slice(2,4))],ck=bb=>C.inCheck(bb,"r")?C.kingSq(bb,"r"):C.inCheck(bb,"b")?C.kingSq(bb,"b"):-1;
-  const stat=t=>{const e=$("#stat");if(e)e.textContent=t},note=t=>{const e=$("#note");if(e)e.textContent=t||""};
+  const stat=t=>{const e=$("#stat");if(e)e.textContent=t},note=t=>{const e=$("#note");if(e)e.textContent=cjNoteEn(t||"")};   /* W326：英文介面逐行翻（見 cjNoteEn） */
   const save=()=>{store.set(RK,R);if(typeof rsCj==="function")try{rsCj(RK,R,H0)}catch(e){}},later=(f,ms)=>{const my=tok;setTimeout(()=>{if(my===tok&&here())f()},ms)};
   const slotOf=()=>{if(Z||HS||XM)return null;const S2=cjState();return S2.day===cjDay()?(S2.list||[]).find(x=>x.id===id)||null:null};
   /* 藏局：先從 relics.json 找出這件珍品配的題號；還沒撿到的珍品不能解 */
