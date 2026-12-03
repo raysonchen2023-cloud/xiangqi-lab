@@ -120,7 +120,9 @@ function mergeTestkinds(ours, base, theirs) {
 }
 
 /* 計分規則檔（AGENTS.md「PR 審查標準」）：疊進整批照收，但標出來，合併前要確認那支已由另一位審過 */
-const SCORING = [/^\.github\//, /(^|\/)base-guard\.cjs$/, /^source\/xiangqi-android\/scripts\/(p0-gate|check-3d|check-upgrade|check-aab-assets)/, /^AGENTS\.md$/];
+const SCORING = [/^\.github\//, /(^|\/)base-guard\.cjs$/,
+  /^source\/(run-tests|check-build)\.js$/, /^source\/xiangqi-lab\/tools\/(testkinds|verify-all|make-evidence|oss-scan|release-sync-check|release-verify|pikafish-verify)\.js$/,
+  /^source\/xiangqi-ios\/scripts\/(check-native\.js|p03d\/|test-canary-|canary-|check-www\.js)/, /^source\/xiangqi-android\/scripts\/(p0-gate|check-3d|check-upgrade|check-aab-assets)/, /^AGENTS\.md$/];
 const isScoringPath = (f) => SCORING.some((re) => re.test(f));
 
 const show = (c) => [c[0], ...c[1].map((a) => (/^[\w./:=@#-]+$/.test(a) ? a : JSON.stringify(a)))].join(" ");

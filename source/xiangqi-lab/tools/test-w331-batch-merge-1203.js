@@ -276,3 +276,23 @@ test("⑤ testkinds.js：PR 刪掉祖先版的結尾行（就算也新增了登�
   const theirs = ["// 標頭", TKH, tkLine("w1"), tkLine("w3"), "]);"].join("\n");
   assert.equal(BM.mergeTestkinds(tk("w1", "w2"), tk("w1"), theirs), null);
 });
+
+test("⑤ 整批裡沒包含的 PR（衝突被跳過的）綠燈後不能出現在關閉指令裡", () => {
+  const prs = { 61: { headRefName: "a", headRefOid: sha("1") }, 62: { headRefName: "b", headRefOid: sha("2"), conflict: ["source/a.js"] }, 63: { headRefName: "c", headRefOid: sha("3") } };
+  const ctx = fakeEnv({ prs });
+  const b = run(["build", "61", "62", "63", "--name", "batch/t8"], ctx);
+  assert.deepEqual(b.entries.map((e) => e.pr), [61, 63]);
+  const tip = b.entries[1].commit;
+  const g = fakeEnv({ prs, checks: { "batch/t8": { head: tip, rollup: GREEN, number: 602 } }, gitDir: ctx.gitDir });
+  assert.equal(run(["status", "batch/t8"], g).result, "green");
+  assert.match(g.text(), /gh pr close 61 /);
+  assert.match(g.text(), /gh pr close 63 /);
+  assert.doesNotMatch(g.text(), /gh pr close 62\b/, "被跳過的 #62 不能關");
+  assert.equal((g.text().match(/gh pr close /g) || []).length, 2, "只關整批裡的兩支");
+});
+
+test("⑤ 計分規則清單涵蓋守門清單的檔", () => {
+  for (const f of ["source/run-tests.js", "source/check-build.js", "source/xiangqi-lab/tools/testkinds.js", "source/xiangqi-lab/tools/verify-all.js", "source/xiangqi-lab/tools/oss-scan.js", "source/xiangqi-ios/scripts/check-native.js", "source/xiangqi-ios/scripts/p03d/test-p03d.cjs", "source/xiangqi-ios/scripts/test-canary-www.cjs"])
+    assert.equal(BM.isScoringPath(f), true, f);
+  assert.equal(BM.isScoringPath("source/xiangqi-lab/tools/test-w331-batch-merge-1203.js"), false);
+});
