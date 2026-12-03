@@ -377,6 +377,7 @@ function kaijuFx(svg,side,k,ok){if(typeof ok==="function"&&!ok())return;if(svg&&
   const g=P?`<svg viewBox="0 0 ${(KJ_GLY.vb||[200,100]).join(" ")}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8"/><stop offset=".45" stop-color="#f3cf73"/><stop offset="1" stop-color="#c8902c"/></linearGradient></defs><path d="${P[Math.floor(Math.random()*P.length)]}" fill-rule="evenodd" fill="url(#${id})" stroke="#3a1a06" stroke-width=".9" paint-order="stroke"/></svg>`:"<b>開局</b>";
   const d=document.createElement("div");d.className="kjfx";d.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;font-size:${Math.round(r.width*.2)}px`;
   d.innerHTML='<i class="band"></i><div class="gw">'+g+'</div><em class="seal'+(side==="b"?" b":"")+'">'+(side==="b"?"黑先":"紅先")+'</em>';
+  {const ry=typeof ryEraOn==="function"?ryEraOn():"";if(ry){d.classList.add("ry");d.insertAdjacentHTML("afterbegin",'<i class="ryg"></i>');d.insertAdjacentHTML("beforeend",'<em class="ryc">🏺 珍品靈韻</em>')}}   /* W173：這朝解開過珍品藏局＝開局多一道靈韻光（07-legend.js ryEraOn；設定「珍品靈韻」可關） */
   document.body.append(d);vibrate([20,60,20,60,40]);setTimeout(()=>d.remove(),2500);
   if(store.get("capSound",true)||store.get("mvSound",false))withAudio(()=>{const t=AC.currentTime+.03,out=AC.createGain();out.gain.value=.9;out.connect(sxmDst("piece"));
     /* 大鼓：低頻正弦往下滑＋一點噪音的鼓皮聲，咚、咚、咚 */
