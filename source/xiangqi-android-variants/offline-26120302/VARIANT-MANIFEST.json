@@ -1,0 +1,58 @@
+{
+ "schema": "xq-android-variant/1",
+ "name": "offline-26120302",
+ "nameNote": "資料夾名暫定；建包當天由 Windows Claude 1 照實際 versionCode 改名，name 跟著改",
+ "derivedFrom": "mini-26120301",
+ "kind": "Google Play 正式版離線整包：素材分進四個 install-time 素材包（xq_bgm、xq_models、xq_games、xq_art），跟著安裝一起下載（AGENTS.md「安裝包」）",
+ "versionName": "待定（建包當天由 Windows Claude 1 定）",
+ "versionCode": "待定（建包當天由 Windows Claude 1 定）",
+ "siteVersion": "待定（建包當天由 Windows Claude 1 定）",
+ "webCommit": "待定（建包當天由 Windows Claude 1 定）",
+ "base": "source/xiangqi-android",
+ "androidNativeFixes": [
+  "retire-pwa-cache-recheck",
+  "no-cold-start-webview-prompt",
+  "local-3d-board-controls-docked",
+  "home-assets-bundled",
+  "cdn-fallback-cache",
+  "cdn-fallback-split-parts",
+  "purge-sw-registrations-before-webview",
+  "retire-old-app-cache-without-migration-page",
+  "android-back-to-web-history",
+  "live-lists-from-site",
+  "offline-install-time-packs"
+ ],
+ "native": {
+  "android/app/src/main/assets/capacitor.config.json": "d13eedae7e03645771f70893e739c3fba13b5cac95137ed8bab8c0786357e971",
+  "android/app/src/main/java/com/raysonchen/xiangqiqianqiu/MainActivity.java": "b4b5e0c862a46bdb823087d1fcfb060f5b84e04fe8ba159b08116792b0bdf010",
+  "android/app/src/main/java/com/raysonchen/xiangqiqianqiu/XQCdnFallback.java": "e81d1ac2fe77f5dcc95fa2633faf5ae8af846f4edaf6463d4303f92c664fc4df",
+  "android/app/src/main/java/com/raysonchen/xiangqiqianqiu/XQWebViewClient.java": "6b88b5d8e624f049f9ae061e136df4fd0f9e320e3978122d6bd9002a4165dd7b"
+ },
+ "nativeNote": "原生差異跟 mini-26120301 逐位元相同（MainActivity、XQWebViewClient、XQCdnFallback、capacitor.config.json），只是不放 settings.gradle、app/build.gradle：那兩檔在 mini-26120301 沒有 xqOffline 段，放了會蓋掉共用建置鏈的離線開關。離線時 XQOfflineAssets 先攔（手機裡有就回本機），XQCdnFallback 遇到安裝包裡有的檔直接交給本機伺服器、不下載；只有留在線上的檔（data/evidence/）和 LIVE 名單才上網",
+ "sameAsBase": 67,
+ "sameAsBaseNote": "共用建置鏈 source/xiangqi-android/android/ 的 git 追蹤檔 70 份，扣掉這個變體覆蓋的 3 份；四個 xq_*/build.gradle 這次有掛上（-PxqOffline=true）",
+ "notInThisBuild": [],
+ "missing": {},
+ "webRemove": [
+  "data/docs/evidence",
+  "data/docs/evidence.md"
+ ],
+ "webRemoveNote": "跟 mini-26120301 一樣：公開證據頁、驗證紀錄不放進安裝包（aab-diff 規定，任何放行參數都不放過）；build-variant.js 照這個欄位拿掉",
+ "web": {
+  "index.html.patch": {
+   "sha256": "32263efce015368e5ff36a2a6253f7eb5bd28c8c5dd6c5ff484e462bb33cda14",
+   "appliesTo": "61d7fc0c7c38b1cf478ed925e76a6366ca23a0bf:index.html",
+   "hunks": 6,
+   "note": "沿用 mini-26112601 的補丁（逐位元相同）；appliesTo 是舊 webCommit，建包當天要照新的 webCommit 重新核對（build-variant.js 會先 git apply --check，套不上就照新 index.html 重做並更新 sha256、appliesTo、hunks）"
+  },
+  "swFrom": "source/xiangqi-android/scripts/native-sw.js（make-www.js 產生）",
+  "xq-native-migration.html": "174ac94c307c58005e524acea5aa4e2232da825a3488149f3dad57b2340a1ed9"
+ },
+ "build": {
+  "command": "node scripts/build-variant.js --repo <公開倉庫> --tag web-<版號> --variant offline-26120302 --code <versionCode> --name <versionName> --home-art <xiangqi-db/art> --work <資料夾> --signing <檔> --offline-stage <cdn-deploy.js --stage 的完整素材資料夾>",
+  "note": "一定要帶 --offline-stage：沒帶就是小包。build-variant.js 會檢查套完變體後兩個 Gradle 檔都有 xqOffline、素材包沒有缺檔，任何一項不對就停"
+ },
+ "aab": {
+  "note": "還沒建包（W318，2026-12-03 開的變體）。versionName、versionCode、siteVersion、webCommit 建包當天填；AAB 的 SHA-256、各素材包大小照 build-record.json 填"
+ }
+}

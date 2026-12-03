@@ -36,7 +36,7 @@ const PROBE_RE = /^data\/__xq_p0_canary_[0-9a-f]{12}\.webp$/;   /* 金絲雀③�
 
 const TOOLS = ["P0-IMG", "P0-UPD", "P0-3D", "AAB-DIFF"], ANDROID_3D = ["12", "16"], ROUNDS_3D = 2;
 const WAIVABLE = ["P0-IMG/cdn", "P0-UPD/old-worker", "P0-3D/partial", "P0-3D/rounds"];
-/* W235：這兩種要分 Android 版本；九個情境閘門自己寫死（不讀 check-3d.js 匯出的名單，那邊少一個，閘門不能跟著放寬；test-p0-waiver-scope-1202 核對兩邊一樣） */
+/* W235：這兩種要分 Android 版本；九個情境閘門自己寫死（不讀 check-3d.js 匯出的名單，萬一那邊少了一個，閘門不能跟著放寬；test-p0-waiver-scope-1202 核對兩邊一樣） */
 const ANDROID_BOUND = ["P0-3D/partial", "P0-3D/rounds"];
 const SCENARIOS_3D = ["cpu", "inn", "pvp-red", "pvp-black", "simul", "bhx-front", "bhx-back", "siege-top", "siege-iso"];
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -45,11 +45,18 @@ const verOf = (j) => j.tool === "P0-IMG" ? j.siteVersion : j.tool === "P0-UPD" ?
 /* 一筆豁免要齊全才算數（today＝臺灣今天的 YYYY-MM-DD，自我測試可以注入；命令列一律用現在） */
 const twToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const isDay = (d) => { if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false; const t = new Date(d + "T00:00:00Z"); return !isNaN(t) && t.toISOString().slice(0, 10) === d };
-/* W269：到期日的問題（沒問題回空字串）。沒填、不是真的日期、已過期，都不算數 */
+/* W269：到期日的問題（沒問題回空字串）。沒填、不是真的日期、已過期，都不算數。
+   W289（開發者 12/2 選單選「決定日起 14 天」）：到期日最晚是決定日＋14 天；決定日寫在臺灣今天之後的也不算（不然寫未來的決定日就能繞過上限） */
+const MAX_WAIVER_DAYS = 14;
+const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400e3).toISOString().slice(0, 10);
 function expiryProblem(w, today = twToday()) {
   if (w.expires === undefined || w.expires === null || w.expires === "") return "沒填到期日 expires";
   if (!isDay(w.expires)) return "到期日 expires 不是 YYYY-MM-DD 的日期";
   if (!isDay(today)) return "今天的日期不對，無法判斷到期";
+  if (!isDay(w.decidedAt)) return "決定日 decidedAt 不是 YYYY-MM-DD 的日期，無法核對到期日上限";
+  if (w.decidedAt > today) return `決定日 ${w.decidedAt} 在臺灣今天 ${today} 之後`;
+  const last = addDays(w.decidedAt, MAX_WAIVER_DAYS);
+  if (w.expires > last) return `到期日 ${w.expires} 超過決定日 ${w.decidedAt} 起 ${MAX_WAIVER_DAYS} 天（最晚 ${last}）`;
   return w.expires < today ? `到期日 ${w.expires} 已過（臺灣今天 ${today}）` : "";
 }
 function validWaiver(w, aabSha, today) { return filledWaiver(w, aabSha) && expiryProblem(w, today) === "" && scopeProblem(w) === "" }
@@ -280,6 +287,11 @@ function gate(aabSha, build, reports, waivers = [], opts = {}) {
     if (t === "P0-UPD" && json.oldWorker !== true) add("P0-UPD：用 --no-old-worker 跑的不算（封測 P0 規則：舊 Worker 要實際接管過；流程盤點第 5 項）", "P0-UPD/old-worker");
     if (t === "P0-3D") {
       if (json.full !== true) add(`${key}：不是完整跑（full＝${json.full}；--only、--self-test 的不算）`, "P0-3D/partial", av, ranScenarios(json));
+      else {
+        /* W289（#375 複審建議）：寫 full 的報告，逐項結果也要每一輪都跑滿九個情境；對不上就是報告本身有問題，不能豁免 */
+        const rs = ranScenarios(json);
+        if (!rs.list || rs.list.join() !== SCENARIOS_3D.join()) add(`${key}：報告寫完整跑，逐項結果卻不是每一輪九個情境都跑過（${rs.why || "實際只跑 " + rs.list.join("、")}）`);
+      }
       if (!(json.knownFile && json.knownFile.fromRepo === true)) add(`${key}：已知問題清單不是倉庫的 .github/p0-known.json（knownFile.fromRepo≠true）`);
       if (!(Number(json.rounds) >= ROUNDS_3D && json.roundsPassed === json.rounds))
         add(`${key}：要同一次執行連續 ${ROUNDS_3D} 輪全過（rounds＝${json.rounds}、roundsPassed＝${json.roundsPassed}；失敗後重跑到過的不算）`, "P0-3D/rounds", av);
@@ -426,5 +438,5 @@ async function main() {
   for (const p of r.problems) console.log("✘ " + p);
   console.log("✘ 不能送審"); process.exit(1);
 }
-module.exports = { probeCdn, GATE_CDN, gate, aabDiffInfo, recomputeDiff, recomputeFromFiles, prepareDiff, deepFreeze, aabDiffReceipt, validWaiver, expiryProblem, scopeProblem, ranScenarios, ranProblem, SCENARIOS_3D, ANDROID_BOUND, onlyCdnDown, TOOLS, ANDROID_3D, ROUNDS_3D, WAIVABLE };
+module.exports = { probeCdn, GATE_CDN, MAX_WAIVER_DAYS, gate, aabDiffInfo, recomputeDiff, recomputeFromFiles, prepareDiff, deepFreeze, aabDiffReceipt, validWaiver, expiryProblem, scopeProblem, ranScenarios, ranProblem, SCENARIOS_3D, ANDROID_BOUND, onlyCdnDown, TOOLS, ANDROID_3D, ROUNDS_3D, WAIVABLE };
 if (require.main === module) main().catch((e) => { console.error("✘ " + (e && e.message)); process.exit(2) });
