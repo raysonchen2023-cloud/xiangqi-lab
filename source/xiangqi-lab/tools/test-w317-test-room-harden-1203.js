@@ -12,7 +12,7 @@ const test = require("node:test"), assert = require("node:assert"), fs = require
 const SRC = path.join(__dirname, "..", "..");
 const SCR = path.join(SRC, "xiangqi-android", "scripts");
 const TR = require(path.join(SCR, "test-room.js"));
-const FLAGS = path.join(SCR, "check-flags.js");
+const FLAGS = path.join(SCR, "check-flags.js"), SCENES = path.join(SCR, "check-scenes.js");
 
 const ROOM = "xqlab-test-xq_test/v1", ID = "dev42abc", TOPICS = [ROOM + "/h/" + ID, ROOM + "/u/" + ID];
 const LIVE_T = "xqlab-r7k2q/v1/h/liveP", OTHER_T = ROOM + "/h/other1";
@@ -63,7 +63,7 @@ function fakeC(st) {
 const upC = () => fakeC({ root: ROOM, id: ID, status: "up" });
 
 /* 改壞的複本：test-room.js、check-flags.js、mqtt-config.js 照原本的相對位置抄到暫存資料夾，套上改壞的地方（每處都要真的找得到） */
-const COPY = ["xiangqi-android/scripts/test-room.js", "xiangqi-android/scripts/check-flags.js", "xiangqi-lab/tools/mqtt-config.js"];
+const COPY = ["xiangqi-android/scripts/test-room.js", "xiangqi-android/scripts/check-flags.js", "xiangqi-lab/tools/mqtt-config.js", "xiangqi-android/scripts/check-scenes.js"];
 function mutant(edits) {
   const d = mkTmp(); const used = new Set();
   for (const rel of COPY) {
@@ -72,11 +72,11 @@ function mutant(edits) {
     fs.mkdirSync(path.dirname(path.join(d, rel)), { recursive: true }); fs.writeFileSync(path.join(d, rel), s);
   }
   assert.equal(used.size, edits.length, "每處改壞都要套上");
-  return { tr: () => require(path.join(d, COPY[0])), flags: path.join(d, COPY[1]) };
+  return { tr: () => require(path.join(d, COPY[0])), flags: path.join(d, COPY[1]), scenes: path.join(d, COPY[3]) };
 }
 /* 改壞的複本跑同一個情境，一定要以 AssertionError 失敗（不是別的錯，也不能通過） */
 const mustFail = (p) => assert.rejects(p, (e) => { assert.ok(e instanceof assert.AssertionError, "改壞的複本要以斷言失敗，實際是：" + (e && e.stack)); return true });
-const TR_FILE = COPY[0], CF_FILE = COPY[1];
+const TR_FILE = COPY[0], CF_FILE = COPY[1], CS_FILE = COPY[3];
 
 /* ---------- 情境（同一份給正本跑、給改壞的複本跑） ---------- */
 
@@ -144,7 +144,7 @@ function preloadMain(cfg) {
   globalThis.WebSocket = makeFakeWS(state, cfg.broker);
   process.on("exit", () => { try { fs.writeFileSync(cfg.stateOut, JSON.stringify(state)) } catch (e) { } });
   const oT = global.setTimeout;
-  global.setTimeout = function (fn, ms, ...a) { const at = String(new Error().stack).split("\n")[2] || ""; return oT.call(this, fn, at.includes("check-flags") ? 0 : ms, ...a) };
+  global.setTimeout = function (fn, ms, ...a) { const at = String(new Error().stack).split("\n")[2] || ""; return oT.call(this, fn, at.includes(cfg.target) ? 0 : ms, ...a) };
   cp.execFileSync = (file, args) => {
     const a = args.slice(2); state.log.push({ op: "adb", args: a.join(" ") });
     if (a[1] === "pidof") return Buffer.from("1234"); if (a[1] === "dumpsys") return Buffer.from("    versionName=9.9\n"); if (a[1] === "getprop") return Buffer.from("sdk");
@@ -155,6 +155,7 @@ function preloadMain(cfg) {
     ev: async (code) => {
       if (code.includes("XQNet.forget()")) return "true";
       if (code.includes("XQNet.root()")) return JSON.stringify({ root: cfg.root, id: cfg.id, st: "up" });
+      if (code.includes("XQNet.status")) return "up";   /* check-scenes 的 roomClean 等大廳連上 */
       if (code.includes('localStorage.getItem("xqFlags")')) return JSON.stringify({ v: 1, off: { [cfg.code]: "x" } });
       if (code.includes("location.hash =")) { const m = code.match(/for \(const s of (\[.*\])\) has\[s\]/), has = {}; for (const s of m ? JSON.parse(m[1]) : []) has[s] = true; return { hash: "#x", has } }
       if (code.includes("xqFlag") || code.includes('typeof route==="function"')) return true;
@@ -164,19 +165,19 @@ function preloadMain(cfg) {
   });
   const fakes = {
     "./cdp.js": { connect: async () => mkC() },
-    "./player-state.js": { setupPlayer: async () => ({ fake: true }), waitPreload: async () => { state.preload++; return state.preload !== cfg.failPreloadAt } },
-    "./device-guard.js": { checkDevice: () => ({ ok: true, emulator: true }) },
-    "./cdn-route.js": { routeCdn: async () => rlog, probeOk: async () => true, summarize: () => ({ fake: true }), FLAGS_URL },
+    "./player-state.js": { setupPlayer: async () => { if (cfg.failSetup) throw new Error("玩家狀態沒設成（替身）"); return { fake: true } }, waitPreload: async () => { state.preload++; return state.preload !== cfg.failPreloadAt } },
+    "./device-guard.js": { checkDevice: () => (cfg.notEmu ? { ok: false, emulator: false, message: "不是模擬器（替身）" } : { ok: true, emulator: true }) },
+    "./cdn-route.js": { routeCdn: async () => rlog, probeOk: async () => true, summarize: () => ({ fake: true }), judgeOutside: () => ({ code: 0, why: "" }), runOutside: async () => null, apkDataFiles: () => [], FLAGS_URL },
   };
   const oR = Module.prototype.require;
-  Module.prototype.require = function (id) { if (String(this.filename || "").endsWith("check-flags.js") && Object.prototype.hasOwnProperty.call(fakes, id)) return fakes[id]; return oR.apply(this, arguments) };
+  Module.prototype.require = function (id) { if (String(this.filename || "").endsWith(cfg.target + ".js") && Object.prototype.hasOwnProperty.call(fakes, id)) return fakes[id]; return oR.apply(this, arguments) };
 }
 const PRELOAD_SRC = makeFakeWS.toString() + "\n(" + preloadMain.toString() + ")(JSON.parse(require(\"fs\").readFileSync(process.env.W317_CFG, \"utf8\")));\n";
 /* 整支 check-flags.js 跑一次：o.failPreloadAt＝第幾次等預載時失敗（走 catch）；o.broker＝假伺服器的設定 */
 function runFlags(flagsPath, o) {
   o = o || {}; const d = mkTmp(), out = path.join(d, "out"), stOut = path.join(d, "state.json"), pcfg = path.join(d, "pre.json"), pre = path.join(d, "preload.js"), codes = path.join(d, "codes.json");
   fs.writeFileSync(codes, JSON.stringify({ codes: [{ code: "play_a", sid: "central", spot: "a" }, { code: "play_b", sid: "screen", spot: "b" }] }));
-  fs.writeFileSync(pcfg, JSON.stringify({ root: ROOM, id: ID, code: "play_a", retained: Object.keys(freshState().store), broker: o.broker || {}, failPreloadAt: o.failPreloadAt || 0, stateOut: stOut }));
+  fs.writeFileSync(pcfg, JSON.stringify({ target: "check-flags", root: ROOM, id: ID, code: "play_a", retained: Object.keys(freshState().store), broker: o.broker || {}, failPreloadAt: o.failPreloadAt || 0, stateOut: stOut }));
   fs.writeFileSync(pre, PRELOAD_SRC);
   const env = Object.assign({}, process.env, { W317_CFG: pcfg }); delete env.NODE_TEST_CONTEXT; delete env.XQ_MQTT_CONFIG;
   const r = cp.spawnSync(process.execPath, ["-r", pre, flagsPath, "--codes", codes, "--only", "play_a", "--out", out, "--mqtt-config", PRIV], { encoding: "utf8", env, timeout: 90000, windowsHide: true });
@@ -218,6 +219,36 @@ async function scExitCode(flagsPath) {
   assert.equal(badCatch.code, 2, badCatch.out);
 }
 
+/* check-scenes.js 子行程（W317 後續）：同一套替身；o.failSetup＝設玩家狀態時出錯（過了裝置檢查之後）；o.notEmu＝裝置檢查不過 */
+function runScenes(scenesPath, o) {
+  o = o || {}; const d = mkTmp(), out = path.join(d, "out"), stOut = path.join(d, "state.json"), pcfg = path.join(d, "pre.json"), pre = path.join(d, "preload.js");
+  fs.writeFileSync(pcfg, JSON.stringify({ target: "check-scenes", root: ROOM, id: ID, code: "x", retained: Object.keys(freshState().store), broker: o.broker || {}, failSetup: !!o.failSetup, notEmu: !!o.notEmu, stateOut: stOut }));
+  fs.writeFileSync(pre, PRELOAD_SRC);
+  const env = Object.assign({}, process.env, { W317_CFG: pcfg }); delete env.NODE_TEST_CONTEXT; delete env.XQ_MQTT_CONFIG;
+  const r = cp.spawnSync(process.execPath, ["-r", pre, scenesPath, "--mode", "online", "--out", out, "--mqtt-config", PRIV], { encoding: "utf8", env, timeout: 90000, windowsHide: true });
+  const rd = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")) } catch (e) { return null } };
+  return { code: r.status, R: rd(path.join(out, "scenes.json")), st: rd(stOut), out: String(r.stdout) + String(r.stderr) + (r.error ? String(r.error) : "") };
+}
+
+/* ⑥ check-scenes 過了裝置檢查後出錯走 catch：結束代碼照舊 2，也清這次的 h/、u/；裝置檢查就沒過（不是模擬器）：不碰這台、不連伺服器 */
+async function scScenesCatch(scenesPath) {
+  const r = runScenes(scenesPath, { failSetup: true });
+  assert.ok(r.R && r.st, "沒有 scenes.json 或伺服器紀錄：" + r.out);
+  assert.equal(r.code, 2, r.out); assert.match(String(r.R.error), /玩家狀態沒設成/);
+  assert.ok(r.R.testRoom && Array.isArray(r.R.testRoom.cleared), "catch 也要清：" + JSON.stringify(r.R.testRoom) + r.out);
+  assert.deepEqual(r.R.testRoom.cleared, TOPICS);
+  for (const t of TOPICS) assert.equal(r.st.store[t], undefined, "伺服器上要被清掉：" + t);
+  assert.equal(r.st.store[LIVE_T], "x"); assert.equal(r.st.store[OTHER_T], "x");
+  assert.match(r.out, /測試房清理：xqlab-test-xq_test\/v1 玩家 dev42abc/);
+  const bad = runScenes(scenesPath, { failSetup: true, broker: { refuse: 5 } });
+  assert.ok(bad.R, bad.out); assert.match(String(bad.R.testRoom && bad.R.testRoom.error), /拒絕連線/); assert.equal(bad.code, 2, "清理失敗結束代碼照舊 2：" + bad.out);
+  const ne = runScenes(scenesPath, { notEmu: true });
+  assert.ok(ne.R && ne.st, ne.out); assert.equal(ne.code, 2, ne.out); assert.match(String(ne.R.error), /不是模擬器/);
+  assert.equal(ne.R.testRoom, undefined, "裝置檢查沒過不清");
+  assert.equal(ne.st.conns, 0, "裝置檢查沒過不連伺服器");
+  assert.ok(!ne.st.log.some((x) => x.op === "adb" && /am (force-stop|start)/.test(x.args)), "裝置檢查沒過不動 App：" + JSON.stringify(ne.st.log));
+}
+
 /* ---------- 正本 ---------- */
 test("〔行為〕① 清理連上就發空的保留訊息、不先訂閱整台；之後數的時候訂閱被拒，也已經清掉（cleanAfterRun 記 error、不記成已清）", () => scClearFirst(TR));
 test("〔行為〕② 另開一條連線數，讀回確認兩個主題已經不在才記成已清；伺服器沒刪就記清理失敗、列出還在的主題", () => scVerify(TR));
@@ -226,6 +257,7 @@ test("〔行為〕⑤ 公開伺服器用主機名稱判斷：host 寫法、大�
 test("〔行為〕③ check-flags 中途出錯走 catch：結束代碼 2，也清掉這次的 h/、u/（整支子行程照實際流程跑）", () => scCatchCleans(FLAGS));
 test("〔行為〕④ check-flags 跑完的清理接線：報告有 testRoom.cleared、伺服器上真的清掉、印出摘要", () => scRunCleans(FLAGS));
 test("〔行為〕④ check-flags 清理不影響結束代碼：清理成功、伺服器拒絕連線兩次結束代碼一樣；走 catch 時照舊 2", () => scExitCode(FLAGS));
+test("〔行為〕⑥ check-scenes 中途出錯走 catch：結束代碼 2，也清掉這次的 h/、u/；清理失敗不改結束代碼；不是模擬器就不碰（整支子行程照實際流程跑）", () => scScenesCatch(SCENES));
 
 /* ---------- 改壞驗證 ---------- */
 test("〔行為〕改壞驗證①：clear 改回先訂閱整台再刪 → 訂閱被拒時一則都沒清，情境要紅", () =>
@@ -243,6 +275,10 @@ test("〔行為〕改壞驗證③：check-flags 的 catch 拿掉清理 → 情�
 test("〔行為〕改壞驗證④：接線改成 null && TR.cleanAfterRun、或拿掉跑完的清理 → 情境要紅（兩種；原始碼比對測試對前者照樣會過）", async () => {
   await mustFail(scRunCleans(mutant([{ file: CF_FILE, from: "R.testRoom = await TR.cleanAfterRun(c,", to: "R.testRoom = null && await TR.cleanAfterRun(c," }]).flags));
   await mustFail(scRunCleans(mutant([{ file: CF_FILE, from: "    await room();   /* W291③", to: "    /* W291③" }]).flags));
+});
+test("〔行為〕改壞驗證⑥：check-scenes 的 catch 拿掉清理、或裝置檢查前就算動過 App → 情境要紅（兩種）", async () => {
+  await mustFail(scScenesCatch(mutant([{ file: CS_FILE, from: "    if (began && !O.keepRoom) { R.testRoom = await roomClean();", to: "    if (false) { R.testRoom = await roomClean();" }]).scenes));
+  await mustFail(scScenesCatch(mutant([{ file: CS_FILE, from: "  let began = false;", to: "  let began = true;" }]).scenes));
 });
 test("〔行為〕改壞驗證④：清理失敗改到結束代碼 → 情境要紅", () =>
   mustFail(scExitCode(mutant([{ file: CF_FILE, from: "  process.exit(code);\n}", to: "  process.exit(R.testRoom && R.testRoom.error ? 2 : code);\n}" }]).flags)));
