@@ -119,6 +119,10 @@ function mergeTestkinds(ours, base, theirs) {
   return O.join("\n");
 }
 
+/* 計分規則檔（AGENTS.md「PR 審查標準」）：疊進整批照收，但標出來，合併前要確認那支已由另一位審過 */
+const SCORING = [/^\.github\//, /(^|\/)base-guard\.cjs$/, /^source\/xiangqi-android\/scripts\/(p0-gate|check-3d|check-upgrade|check-aab-assets)/, /^AGENTS\.md$/];
+const isScoringPath = (f) => SCORING.some((re) => re.test(f));
+
 const show = (c) => [c[0], ...c[1].map((a) => (/^[\w./:=@#-]+$/.test(a) ? a : JSON.stringify(a)))].join(" ");
 
 /* ── build：從 origin/main 疊出整批分支 ── */
@@ -140,6 +144,9 @@ function build(o, env) {
       if (!info) { skipped.push({ pr: +n, reason: "gh 讀不到這支 PR" }); continue }
       const bad = prProblems(info);
       if (bad.length) { skipped.push({ pr: +n, reason: bad.join("、") }); continue }
+      /* 每支 PR 自己的必要檢查（verify、guard-base）要在它目前的頭上全綠才收 */
+      const ci = ciResult(exec, cwd, n, info.headRefOid);
+      if (ci.result !== "green") { skipped.push({ pr: +n, reason: `自己的必要檢查不是全綠（${ci.detail || ci.result}）` }); continue }
       const f = exec("git", ["fetch", "--no-tags", "origin", `refs/pull/${n}/head`], { cwd: tmp });
       const got = f.status === 0 ? exec("git", ["rev-parse", "FETCH_HEAD"], { cwd: tmp }).stdout.trim() : "";
       if (got !== info.headRefOid) { skipped.push({ pr: +n, reason: `抓到的頭 ${got.slice(0, 12) || "（沒抓到）"} 跟 PR 頭 ${info.headRefOid.slice(0, 12)} 不同，PR 可能剛推過` }); continue }
@@ -165,9 +172,11 @@ function build(o, env) {
         }
       }
       if (exec("git", ["diff", "--cached", "--quiet"], { cwd: tmp }).status === 0) { skipped.push({ pr: +n, reason: "沒有改動（已在 main 或前面幾支裡）" }); continue }
+      const changed = exec("git", ["diff", "--cached", "--name-only"], { cwd: tmp }).stdout.split("\n").map((x) => x.trim()).filter(Boolean);
+      const scoring = changed.filter(isScoringPath);
       const msg = `${info.title} (#${n})\n\n整批合併 ${name}：PR #${n} 頭 ${got.slice(0, 12)} 壓成一筆。\n`;
       must(exec("git", ["commit", "-q", "--no-verify", "-F", "-"], { cwd: tmp, input: msg }), `提交 #${n}`);
-      entries.push({ pr: +n, title: info.title, headRefName: info.headRefName, headSha: got, autoTestkinds: autoTk, commit: must(exec("git", ["rev-parse", "HEAD"], { cwd: tmp }), "讀提交") });
+      entries.push({ pr: +n, title: info.title, headRefName: info.headRefName, headSha: got, autoTestkinds: autoTk, scoring, commit: must(exec("git", ["rev-parse", "HEAD"], { cwd: tmp }), "讀提交") });
     }
     if (entries.length) must(exec("git", ["branch", "-f", name, "HEAD"], { cwd: tmp }), "建整批分支");
   } finally {
@@ -175,7 +184,7 @@ function build(o, env) {
   }
 
   log(`整批分支：${name}（基準 origin/main ${base.slice(0, 12)}）`);
-  entries.forEach((e, i) => log(`  ${i + 1}. #${e.pr} ${e.title}　→ ${e.commit.slice(0, 12)}${e.autoTestkinds ? "（testkinds.js 只新增登記行，自動合）" : ""}`));
+  entries.forEach((e, i) => log(`  ${i + 1}. #${e.pr} ${e.title}　→ ${e.commit.slice(0, 12)}${e.autoTestkinds ? "（testkinds.js 只新增登記行，自動合）" : ""}${e.scoring.length ? "（計分規則 PR，合併前確認已由另一位審過：" + e.scoring.join("、") + "）" : ""}`));
   for (const s of skipped) log(`  跳過 #${s.pr}：${s.reason}${s.files && s.files.length ? "：" + s.files.join("、") : ""}`);
   if (!entries.length) { log("沒有任何一支疊得上去，不建分支。"); return { code: 1, entries, skipped } }
 
@@ -269,7 +278,7 @@ function status(o, env) {
     }
     log("CI 全綠。照 #116 排隊、開發者授權後，依序執行（腳本不自動合併、不自動關 PR）：");
     log(`  gh pr ready ${top.number}`);
-    log(`  gh pr merge ${top.number} --rebase   # main 上依序多 ${n} 筆：${st.entries.map((e) => "#" + e.pr).join(" → ")}`);
+    log(`  gh pr merge ${top.number} --rebase --match-head-commit ${tip}   # main 上依序多 ${n} 筆：${st.entries.map((e) => "#" + e.pr).join(" → ")}`);
     for (const e of st.entries) log(`  gh pr close ${e.pr} --comment ${JSON.stringify(`已由整批 ${st.name}（#${top.number}）合進 main，見 main 上「(#${e.pr})」那一筆。`)}`);
     for (const k of Object.keys(st.probes)) log(`  git push origin --delete ${st.name}-p${k}   # 二分探測分支（草稿 PR 一併關）`);
     log(`  git push origin --delete ${st.name}`);
@@ -307,7 +316,7 @@ function main(argv, env) {
   throw Object.assign(new Error("用法：batch-merge.js build <PR…> [--name batch/x] [--push]｜status <batch/x> [--push]"), { code: 2 });
 }
 
-module.exports = { main, build, status, mergeTestkinds, parseArgs, prProblems, ciResult, bisectStep, taipeiStamp, validName, REQUIRED };
+module.exports = { main, build, status, mergeTestkinds, isScoringPath, parseArgs, prProblems, ciResult, bisectStep, taipeiStamp, validName, REQUIRED };
 
 if (require.main === module) {
   const env = { exec: realExec, cwd: process.cwd(), log: (s) => console.log(s), now: () => new Date(), tmpdir: () => os.tmpdir(), writeFile: (p, t) => fs.writeFileSync(p, t) };

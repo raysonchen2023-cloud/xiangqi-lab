@@ -2,7 +2,8 @@
    ① 衝突的那支跳過、列出衝突檔、清掉衝突，其餘照順序疊；fork、release/、目標不是 main 的不收
    ② 預設不推送、不開 PR；加 --push 才推送並開草稿 PR；任何情況都不執行 gh pr merge／gh pr close
    ③ CI 紅：二分探測找出讓它變紅的那一支，印出退出它之後重跑的指令；綠：印 rebase 合併整批＋逐支關閉的指令
-   ④ main 動過就判整批過期
+   ④ main 動過、PR 頭變了、PR 關了，就判整批過期
+   ⑤ 12/03 #457 審查補：抓到的頭不同、已關閉、batch/ 分支、自己 CI 不綠的不收；計分規則檔標出來；合併指令帶 --match-head-commit；重跑先紅後綠照樣算紅；testkinds 刪行不自動合
    用法 node --test xiangqi-lab/tools/test-w331-batch-merge-1203.js */
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), os = require("os"), path = require("path");
@@ -28,7 +29,7 @@ function fakeEnv({ prs, checks = {}, mainNow = BASE, gitDir = newTmp() }) {
       if (a === "rev-parse origin/main") return ok(mainNow + "\n");
       if (a.startsWith("worktree ")) return ok();
       const pf = /^fetch --no-tags origin refs\/pull\/(\d+)\/head$/.exec(a);
-      if (pf) { lastFetch = prs[pf[1]].headRefOid; return ok() }
+      if (pf) { lastFetch = prs[pf[1]].fetched || prs[pf[1]].headRefOid; return ok() }
       if (a === "rev-parse FETCH_HEAD") return ok(lastFetch + "\n");
       if (a.startsWith("merge --squash --no-commit ")) {
         const p = Object.values(prs).find((x) => x.headRefOid === args[3]);
@@ -40,6 +41,7 @@ function fakeEnv({ prs, checks = {}, mainNow = BASE, gitDir = newTmp() }) {
       if (a.startsWith("merge-base HEAD ")) return ok(BASE + "\n");
       if (args[0] === "show" && pendingMerge.tk) { const rev = args[1].split(":")[0]; return ok(rev === "HEAD" ? pendingMerge.tk.ours : rev === BASE ? pendingMerge.tk.base : pendingMerge.tk.theirs) }
       if (a.startsWith("add -- ")) return ok();
+      if (a === "diff --cached --name-only") return ok((pendingMerge.files || []).join("\n") + "\n");
       if (a === "diff --cached --quiet") return { status: pendingMerge && pendingMerge.empty ? 0 : 1, stdout: "", stderr: "" };
       if (a.startsWith("commit ")) { commits++; return ok() }
       if (a === "rev-parse HEAD") return ok(sha(String.fromCharCode(96 + commits)) + "\n");
@@ -50,6 +52,8 @@ function fakeEnv({ prs, checks = {}, mainNow = BASE, gitDir = newTmp() }) {
         const k = args[2], f = args[4];
         if (f.includes("statusCheckRollup")) {
           const c = checks[k];
+          /* PR 編號沒另外給檢查結果：預設那支自己的 CI 在它的頭上全綠（ci 可指定別的） */
+          if (!c && prs[k]) return ok(JSON.stringify({ number: +k, headRefOid: prs[k].headRefOid, statusCheckRollup: prs[k].ci || GREEN }));
           if (!c) return { status: 1, stdout: "", stderr: "no pull requests found" };
           return ok(JSON.stringify({ number: c.number || 500, headRefOid: c.head, statusCheckRollup: c.rollup }));
         }
@@ -193,7 +197,7 @@ test("③ 綠燈：只印 rebase 合併整批＋逐支關閉的指令，不執�
   const g = st({ head: tip, rollup: GREEN, number: 600 });
   let s = run(["status", "batch/t5"], g);
   assert.equal(s.result, "green");
-  assert.match(g.text(), /gh pr merge 600 --rebase/);
+  assert.match(g.text(), new RegExp("gh pr merge 600 --rebase --match-head-commit " + tip));
   assert.match(g.text(), /gh pr close 21 --comment/);
   assert.match(g.text(), /gh pr close 22 --comment/);
   assert.equal(g.calls.some((c) => c[0] === "gh" && ["merge", "close", "ready"].includes(c[2])), false, "只印不做");
@@ -212,4 +216,63 @@ test("③ ciResult：舊式 StatusContext、重跑時有紅就紅", () => {
   assert.equal(BM.ciResult(f.env.exec, ".", "x", "h").result, "red");
   assert.equal(BM.ciResult(f.env.exec, ".", "x", "other").result, "stale");
   assert.equal(BM.ciResult(f.env.exec, ".", "nope", "h").result, "none");
+});
+
+test("⑤ build 不收：抓到的頭跟 PR 頭不同、已關閉、batch/ 分支、自己的必要檢查不綠；計分規則檔照收但標出來", () => {
+  const ctx = fakeEnv({ prs: {
+    41: { headRefName: "w41", headRefOid: sha("1"), fetched: sha("f") },
+    42: { headRefName: "w42", headRefOid: sha("2"), state: "CLOSED" },
+    43: { headRefName: "batch/old", headRefOid: sha("3") },
+    44: { headRefName: "w44", headRefOid: sha("4"), ci: RED },
+    47: { headRefName: "w47", headRefOid: sha("7"), ci: RUNNING },
+    45: { headRefName: "w45", headRefOid: sha("5"), files: [".github/workflows/verify.yml", "source/a.js"] },
+    46: { headRefName: "w46", headRefOid: sha("6"), files: ["source/b.js"] } } });
+  const r = run(["build", "41", "42", "43", "44", "47", "45", "46", "--name", "batch/t6"], ctx);
+  assert.deepEqual(r.entries.map((e) => e.pr), [45, 46]);
+  const why = Object.fromEntries(r.skipped.map((x) => [x.pr, x.reason]));
+  assert.match(why[41], /不同/);
+  assert.match(why[42], /CLOSED/);
+  assert.match(why[43], /整批分支/);
+  assert.match(why[44], /不是全綠/);
+  assert.match(why[47], /不是全綠/);
+  assert.deepEqual(r.entries[0].scoring, [".github/workflows/verify.yml"]);
+  assert.deepEqual(r.entries[1].scoring, []);
+  assert.match(ctx.text(), /#45 .*計分規則 PR/);
+  assert.doesNotMatch(ctx.text(), /#46 .*計分規則/);
+  /* 沒合併任何東西、41 的頭不同就沒進 merge */
+  assert.equal(ran(ctx, (c) => c[1] === "merge" && c.includes(sha("f"))), false);
+  assert.equal(BM.isScoringPath("source/xiangqi-lab/tools/base-guard.cjs"), true);
+  assert.equal(BM.isScoringPath("source/xiangqi-android/scripts/p0-gate.js"), true);
+  assert.equal(BM.isScoringPath("AGENTS.md"), true);
+  assert.equal(BM.isScoringPath("source/xiangqi-db/m/02-shell.js"), false);
+});
+
+test("⑤ 綠燈時某支 PR 頭變了或已關閉 → 整批過期，不印合併指令", () => {
+  const prs = { 51: { headRefName: "a", headRefOid: sha("1") }, 52: { headRefName: "b", headRefOid: sha("2") } };
+  const ctx = fakeEnv({ prs });
+  const tip = run(["build", "51", "52", "--name", "batch/t7"], ctx).entries[1].commit;
+  const st = (p) => fakeEnv({ prs: p, checks: { "batch/t7": { head: tip, rollup: GREEN, number: 601 } }, gitDir: ctx.gitDir });
+  const pushed = st({ ...prs, 52: { headRefName: "b", headRefOid: sha("9") } });
+  let s = run(["status", "batch/t7"], pushed);
+  assert.equal(s.result, "stale-main");
+  assert.match(pushed.text(), /#52 的頭變了/);
+  assert.doesNotMatch(pushed.text(), /gh pr merge/);
+  const closed = st({ ...prs, 51: { headRefName: "a", headRefOid: sha("1"), state: "CLOSED" } });
+  s = run(["status", "batch/t7"], closed);
+  assert.equal(s.result, "stale-main");
+  assert.match(closed.text(), /#51 的頭變了或已不是開著的/);
+  assert.doesNotMatch(closed.text(), /gh pr merge/);
+});
+
+test("⑤ ciResult：重跑先紅後綠照樣算紅（兩種順序都要紅）", () => {
+  const v = (c) => ({ __typename: "CheckRun", name: "verify", status: "COMPLETED", conclusion: c });
+  const g = { __typename: "CheckRun", name: "guard-base", status: "COMPLETED", conclusion: "SUCCESS" };
+  const f = fakeEnv({ prs: {}, checks: { rg: { head: "h", rollup: [v("FAILURE"), v("SUCCESS"), g] }, gr: { head: "h", rollup: [v("SUCCESS"), v("FAILURE"), g] } } });
+  assert.equal(BM.ciResult(f.env.exec, ".", "rg", "h").result, "red");
+  assert.equal(BM.ciResult(f.env.exec, ".", "gr", "h").result, "red");
+});
+
+test("⑤ testkinds.js：PR 刪掉祖先版的結尾行（就算也新增了登記）不能自動合", () => {
+  const theirs = ["// 標頭", TKH, tkLine("w1"), tkLine("w3"), "]);"].join("\n");
+  assert.equal(BM.mergeTestkinds(tk("w1", "w2"), tk("w1"), theirs), null);
 });
