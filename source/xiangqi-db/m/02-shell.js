@@ -164,6 +164,7 @@ function route(){
   if(/^pos(\?|$)/.test(p[0]||"")&&typeof PosRestore==="function")return screen=PosRestore(v,p[0]==="pos"?p[1]||"":"");   /* 11/11 ChatGPT 介面報告 P2：分享網址 #/pos?fen=…（m/10d-coach.js posRQuery） */   /* 評比第 4 輪：局面還原 #/pos（FEN、擺子）、#/pos/play 從局面和電腦下（m/10d-coach.js） */
   if(p[0]==="hw"&&typeof Homework==="function")return screen=Homework(v,p[1]||"",p[2]);   /* 評比第 3 輪 P17 教練作業：#/hw 出作業、#/hw/<編碼> 作業清單與成績、#/hw/<編碼>/<第幾題>（m/10d-coach.js） */
   if(p[0]==="daily"&&typeof DailyPage==="function"){try{return screen=DailyPage(v,p[1]||"",p[2]||"")}catch(e){if(e instanceof ReferenceError&&!route.tdz){route.tdz=1;setTimeout(()=>{route.tdz=0;route()},0);return}throw e}}   /* 11/13 第 15 輪證據包抓到：冷開分享連結 #/daily/<日期> 時，11-watch.js 檔尾第一次 route() 比 07dq 的 const DQ 早跑（還沒初始化就丟 ReferenceError，整個 App 停在載入失敗）；遇到就等整支程式跑完再排一次 */   /* 評比第 13 輪 F1 每日同題：#/daily 今天、#/daily/<日期>、#/daily/<日期>/play（m/07dq-daily.js） */
+  if(p[0]==="canju"&&p[1]==="dq"&&!route.tdzDQ){try{void DQ.EPOCH}catch(e){if(e instanceof ReferenceError){route.tdzDQ=1;setTimeout(()=>route(),0);return}throw e}}   /* W323（12/03 Windows Claude 1 預驗 #410 抓到，P1）：全新分頁冷開每日同題解題網址 #/canju/dq/<日期>/<題號> 時，第一次 route() 比 07dq-daily.js 的 const DQ 早跑（CanjuPlay→dqXM→dqBad 讀 DQ.EPOCH 丟 ReferenceError，整個 App 停在載入失敗）；先摸一下 DQ，還沒初始化就等整支程式跑完再排一次（比照 #/daily、#/coop）。只重排一次（tdzDQ 不清），第二次照常走下一行，真的沒有 DQ 照樣丟錯 */
   if(p[0]==="canju")return screen=p[1]?CanjuPlay(v,decodeURIComponent(p.slice(1).join("/"))):CanjuDaily(v);   /* 一盞茶殘局：今日茶單／解題 */
   if(p[0]==="xiaohan"&&typeof XiaohanPage==="function")return screen=XiaohanPage(v);   /* 意見回饋 658（D）：九九消寒圖（07e-garden2.js） */
   if(p[0]==="legend")return screen=LegendScene(v,decodeURIComponent(p[1]||""));
@@ -374,13 +375,23 @@ function coiWarn(st){try{COI_ST=st||COI_ST;if(!OFF)return;const o={web:!/XQQianq
 const NATIVE_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 /* 11/17 第 18 輪複驗（測試員 E E-7）：iOS 上真正會失敗的多半是 App 內建的本機伺服器沒把跨來源隔離的標頭送出來（不是 iOS 太舊），原本「iOS 太舊，請更新 iOS」＋「目前的 WebView 版本」會誤導 → iOS 改說「沒有啟動成功，請重新開啟；一直失敗再更新 iOS 或聯絡我們」，不顯示 WebView 版本；Android 照舊 */
 const NATIVE_OLDWV=NATIVE_IOS?"電腦棋手沒有啟動成功，請把 App 完全關掉再重新開啟；若一直失敗，請更新 iOS 或聯絡我們":"這支手機的 Android System WebView 版本太舊，電腦棋手無法運作；請到 Play 商店更新「Android System WebView」或「Chrome」";   /* 11/17 App Store 審查（指南 2.3.10）：iOS 原生 App 萬一沒有跨來源隔離，說 iOS 的話，不提 Android、Play 商店 */
+/* W253（12/2）：App 的 WebView 開 PR 預覽站（*.xiangqi-pr-preview.pages.dev）一開就跳「WebView 版本太舊」，其實 WebView 不一定舊——
+   App 只把自己的來源（Android 的 localhost〔https〕、iOS 的 localhost〔capacitor〕或 127.0.0.1 本機伺服器；這裡不寫完整網址，免得 foss-audit 當成外部網域）放進跨來源隔離允許清單、補隔離標頭（MainActivity／XQWebViewClient），
+   別的網址在 App 的 WebView 裡本來就沒有多執行緒，跟 WebView 新舊無關；原生版也不註冊 sw.js（xqNat），網頁版那套標頭補不上。
+   nwvKind 純判斷：site＝不是 App 內建頁面（不跳視窗，只在 console 說明、引擎失敗時給對的說法）；
+   new＝Android 在 App 內建頁面、WebView 主版本已到確定支援允許清單的 154（data/docs/android.md：133 不支援、154 驗過可以）卻沒有隔離＝不是太舊，改說「沒有啟動成功」；
+   modal＝照舊跳原本的說明（iOS、或 WebView 低於 154）。判斷「太舊」看版本號，不只看引擎有沒有啟動 */
+const NWV_OK=154,NWV_SITE="這個網址不是 App 內建的頁面（例如 PR 預覽站），App 只替內建頁面開多執行緒，電腦棋手在這裡不能用；要驗電腦棋手請用 Chrome 開這個網址",NWV_FAIL="電腦棋手沒有啟動成功，請把 App 完全關掉再重新開啟；若一直失敗，請聯絡我們";
+function nwvKind(ua,host,ios){if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(String(host==null?"localhost":host)))return"site";if(ios)return"modal";const v=+((String(ua||"").match(/Chrome\/(\d+)/)||[])[1]||0);return v>=NWV_OK?"new":"modal"}
+function nwvNote(k){try{console.warn("[engine] "+(k==="site"?NWV_SITE:NWV_FAIL))}catch(e){}if(k==="new")toast("⚠ "+NWV_FAIL)}
 if(OFF&&/XQQianqiuApp\//.test(navigator.userAgent)&&(!self.crossOriginIsolated||typeof SharedArrayBuffer==="undefined")){
-  if(window.XQEngine){const no=()=>Promise.reject(new Error(NATIVE_OLDWV));XQEngine.load=no;XQEngine.search=no;XQEngine.prefetch=no}
+  const NWV_K=nwvKind(navigator.userAgent,typeof location!=="undefined"&&location?location.hostname:null,NATIVE_IOS);
+  if(window.XQEngine){const no=()=>Promise.reject(new Error(NWV_K==="site"?NWV_SITE:NWV_K==="new"?NWV_FAIL:NATIVE_OLDWV));XQEngine.load=no;XQEngine.search=no;XQEngine.prefetch=no}
   /* W92（11/24 Windows Claude 2 在 Android 16 模擬器 WebView 133 上發現）：Pikafish 是多執行緒版、要 SharedArrayBuffer，舊 WebView 沒有就載不起來。
      改成對局時先請備用的 Magellan（varengine，純 JS、不要多執行緒）走棋（local.js 看 XQ_ENG_FALLBACK）；棋力較弱，提示與棋局分析照舊要更新才能用 */
   try{window.XQ_ENG_FALLBACK=1}catch(e){}
   const wv=(navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]||"",mute=store.get("oldWvMute","")===wv;let tries=0;
-  const show=()=>{if(document.querySelector("#preov,.modal,#sheet.show")&&++tries<30)return setTimeout(show,3000);if(mute){toast("⚠ "+NATIVE_OLDWV);return}
+  const show=()=>{if(NWV_K!=="modal"){nwvNote(NWV_K);return}if(document.querySelector("#preov,.modal,#sheet.show")&&++tries<30)return setTimeout(show,3000);if(mute){toast("⚠ "+NATIVE_OLDWV);return}
     modal(`<div class="em">📱</div><h2>${NATIVE_IOS?"電腦棋手沒有啟動成功":"電腦棋手需要更新手機元件"}</h2><p style="text-align:left">${esc(NATIVE_OLDWV)}。</p><p class="muted" style="text-align:left">${NATIVE_IOS?"聯絡方式在設定房間「🔒 系統・隱私・家長」的「📮 聯絡與支援」。":"更新好以後，把 App 完全關掉再打開就能用。"}<br>現在照樣能用：同桌對弈（兩人在這支手機輪流下）、殘局、古譜與大師對局、測驗、線上對弈；挑戰電腦先改用備用的簡易棋手陪你下（棋力比較弱）。<br>${NATIVE_IOS?"要等電腦棋手啟動成功才能用":"要等更新才能用"}：完整棋力的電腦棋手、擂台、棋局分析與提示。</p>${wv&&!NATIVE_IOS?`<p class="muted">目前的 WebView 版本：${esc(wv)}</p>`:""}`,[["知道了",null],["這個版本不再跳出",()=>store.set("oldWvMute",wv),true]])};
   setTimeout(show,2500)}
 if(OFF&&window.XQEngine){let bar=null;const NAT=typeof xqNat==="function"&&xqNat();
@@ -577,28 +588,17 @@ if(OFF&&window.XQNet){if(!NET_KIDOFF)XQNet.start();   /* #185 審查：只擋「
 
 // ================= 分享：讓別的手機也裝象棋千秋 =================
 const APP_HOME="https://raysonchen2023-cloud.github.io/xiangqi-lab/";
-// 開發者模式：電腦網頁一律是；手機要在 設定→進階 自己打開。掃過電腦 QR code 的玩家也只是玩家，看不到「電腦」相關的字
-/* D1（App Store 2.3.1 隱藏功能；開發者選「原生版關掉」）：原生 App（iOS、Android）一律不是開發者模式——設定頁早就沒有開關（OFF&&!setNat()），
-   但「換手機」搬存檔時若帶來 devMode:true 還是會生效（測試台、全部解鎖試玩都靠它），所以原生版直接不看存檔。手機網頁照舊可以登入打開 */
-const DEVMODE=()=>!OFF||(!(typeof setNat==="function"&&setNat())&&!!store.get("devMode",false));
+/* 開發者模式（W33，App Store 2.3.1 隱藏功能；開發者 11/20 在 Windows 定案「網頁、Android、iOS 三版都移除」）：
+   發布出去的三版（GitHub Pages 網頁、Android、iOS）都由 build-site.js 設 XQ_OFFLINE=true，一律不是開發者模式；
+   只有本機開發伺服器的 /m（OFF=false）是。手機上沒有登入入口、沒有設定頁開關，存檔裡帶 devMode:true（換手機搬過來、手動改 localStorage）也不生效。
+   跟著關掉的：意見回饋管理、連線電腦、開發者測試台入口、🔓 全部解鎖試玩（DEVUNLOCK）、🛠 頁面小工具（DEVTOOLS）。 */
+const DEVMODE=()=>!OFF;
 /* 11/16 開發者「除了意見回饋欄的按鈕，其他都要讓開發者的視角和玩家一樣，要看開發者的內容要到開發者測試台」（選單：測試台加總開關、本機也跟玩家一樣、自我檢查提示收進測試台紀錄）：
    DEVMODE 只管意見回饋管理、測試台入口和玩家看不到的差別（不送匿名資料等）；會改變畫面的特例改看開發者測試台（07dv）的兩個開關，預設都關＝跟玩家一樣。
    DEVUNLOCK＝「🔓 全部解鎖試玩」（觀星臺、西市、第二集、星門圍城全部關卡、故事預覽、下架的章…）；DEVTOOLS＝「🛠 頁面上顯示開發者小工具」；devNote＝自我檢查沒過時記一筆（測試台「自我檢查紀錄」，最多 30 筆） */
 const DEVUNLOCK=()=>DEVMODE()&&!!store.get("dvtUnlock",false);
 const DEVTOOLS=()=>DEVMODE()&&!!store.get("dvtTools",false);
 function devNote(t){try{const L=store.get("devLog",[]),A=Array.isArray(L)?L:[];A.push([Date.now(),String(t)]);store.set("devLog",A.slice(-30))}catch(e){}}
-// 開發者登入：在 App 裡檢查（只放「帳號＋密碼」的雜湊值，不放明碼）。這只是畫面開關；
-// 回饋資料放在 Google 的意見回饋管理頁，只有登入開發者 Google 帳號才打得開，那才是真正的保護。
-const DEV_HASH="81c6d32f5f50f465602de00d0b4896216b2f5ccb497c57809486282d9cca0779";
-async function devHash(u,p){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("xqlab-dev:"+u+":"+p));return[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-function devLogin(ok){sheet("🔒 開發者登入",b=>{const inp='width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;margin:4px 0 10px;-webkit-user-select:text;user-select:text';
-  b.innerHTML=`<p class="muted">開發者模式要輸入帳號和密碼。一般玩家不用打開。</p>
-    <input id="du" placeholder="帳號" autocomplete="username" autocapitalize="off" style="${inp}"><input id="dp" type="password" placeholder="密碼" autocomplete="current-password" style="${inp}">
-    <p id="de" style="color:var(--red);min-height:1.4em;margin:0 0 6px"></p><button class="btn" id="dg">登入</button>`;
-  const go=async()=>{const u=b.querySelector("#du").value.trim(),p=b.querySelector("#dp").value;if(!u||!p)return;
-    let h="";try{h=await devHash(u,p)}catch(e){}
-    if(h===DEV_HASH){closeSheet();ok()}else{b.querySelector("#de").textContent="帳號或密碼不對";b.querySelector("#dp").value="";vibrate([30,40,30])}};
-  b.querySelector("#dg").onclick=go;b.querySelector("#dp").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>b.querySelector("#du").focus(),300)})}
 // 意見回饋管理頁（Google Apps Script，存取權「只有我自己」）：用瀏覽器打開，要登入開發者的 Google 帳號
 const FB_ADMIN_URL="https://script.google.com/macros/s/AKfycbxlSyGWkr3Kmfp9fiTmrFyhg3x6D50gJBlo3cM0LwxAJikyN9oHTZBTkxBYJSvIx7RZVg/exec";
 function openFbAdmin(){const w=window.open(FB_ADMIN_URL,"_blank");if(!w)location.href=FB_ADMIN_URL}

@@ -41,9 +41,21 @@ function unfitRecord({ indexSha256, build, ios, udid, out, fault, error, at }) {
 }
 module.exports.unfitRecord = unfitRecord;
 
+/* W291（12/2 EMQX 保留訊息滿了：測試房 1745 則，大多是每次全新安裝留下的戰績摘要 h/<玩家編號> 和在線 u/<玩家編號>）：
+   fresh-app.sh 抹掉模擬器後預寫固定的測試玩家編號（xq_me），同一台模擬器每次都用同一個編號，伺服器上只會覆蓋自己那一則、不再一次多兩則。
+   編號＝"p03dtest"＋SHA-256("p03d:"＋UDID) 前 12 碼十六進位，共 20 個英數字（跟 App 自己產生的 meInfo 編號同格式）；
+   不同模擬器編號不同，兩台同時跑不會互相蓋；不把 UDID 原文放上公開頻道。UDID 不是 36 碼的格式就回 null（呼叫端當測試不成立） */
+function meId(udid) {
+  const u = String(udid || "").trim().toUpperCase();
+  if (!/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/.test(u)) return null;
+  return "p03dtest" + require("crypto").createHash("sha256").update("p03d:" + u).digest("hex").slice(0, 12);
+}
+module.exports.meId = meId;
+
 /* 命令列（p0-3d.sh 用）：
    node rounds.js ios <UDID>：從 stdin 讀 `xcrun simctl list devices -j`，印出那台模擬器的 iOS 大版號
-   node rounds.js unfit <嘗試紀錄檔> <SHA> <版號> <iOS> <UDID> <證據資料夾名> <P03D_FAULT> <原因>：追加一筆「測試不成立」 */
+   node rounds.js unfit <嘗試紀錄檔> <SHA> <版號> <iOS> <UDID> <證據資料夾名> <P03D_FAULT> <原因>：追加一筆「測試不成立」
+   node rounds.js meid <UDID>：印出這台模擬器固定的測試玩家編號（W291；UDID 格式不對就什麼都不印，呼叫端要擋） */
 if (require.main === module && process.argv[2] === "unfit") {
   const [file, indexSha256, build, ios, udid, out, fault, error] = process.argv.slice(3);
   try { require("fs").appendFileSync(file, JSON.stringify(unfitRecord({ indexSha256, build, ios, udid, out, fault, error })) + "\n") } catch (e) { }
@@ -55,3 +67,4 @@ if (require.main === module && process.argv[2] === "ios") {
     process.stdout.write(out);
   });
 }
+if (require.main === module && process.argv[2] === "meid") process.stdout.write(meId(process.argv[3]) || "");

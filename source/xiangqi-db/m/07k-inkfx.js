@@ -9,6 +9,10 @@
    有 prefers-reduced-motion 就完全不建立。開關：store「inkFx」（true／false），沒設的時候照 IFX_DEFAULT（開發者驗收前先關著）。 */
 const IFX_DEFAULT=true;   /* 意見回饋 752：開發者 11/8 驗收通過，預設開啟 */
 const IFX={map:null,P:null,L:new Set(),io:null,mo:null,css:false,started:false,hidden:false,prune:0};
+/* 12/03 W283 上線前 W74 抓到：千秋盃頁 data/inkfx/layers/sui_2_bg.webp 讀取失敗。分層圖不在 App 包裡（Android 小包），本機 404 後 00-util 的全域 error 監聽
+   會把 src 換成 CDN 重抓（掛在 window 的捕獲階段，比元素自己的 error 先跑，所以這裡看得到 dataset.cdnTry）；以前用 decode() 等圖，第一次 404 就整組拿掉、
+   CDN 那次沒人等。改成：載好就過；出錯時如果 00-util 已經換去 CDN（cdnTry＝1）而且是第一次錯，就繼續等 CDN 那一次；第二次錯或沒換才算失敗 */
+function ifxLayerWait(e){return new Promise((ok,no)=>{if(e.complete&&e.naturalWidth)return ok();let n=0;const off=()=>{e.removeEventListener("load",y);e.removeEventListener("error",x)},y=()=>{off();ok()},x=()=>{n++;if(n===1&&e.dataset&&e.dataset.cdnTry==="1")return;off();no(new Error("圖層載不到"))};e.addEventListener("load",y);e.addEventListener("error",x)})}
 const IFX_RE=/(?:^|\/)data\/((?:battles|loading|shipmap\/novel)\/[\w-]+|shipmap\/port_[\w-]+)\.webp(?:[?#].*)?$/;
 const ifxRM=()=>{try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}};
 const ifxOn=()=>{if(ifxRM())return false;const v=store.get("inkFx",null);return v==null?IFX_DEFAULT:!!v};
@@ -141,7 +145,7 @@ const IFX_FX={
     for(const L of f.L||[]){const e=mk(L.src,L.box),mv=L.mv||{},u=W/100,v=H/100,S=48,kf=[],gx=(mv.gx||0)*u,gy=(mv.gy||0)*v,bob=(mv.bob||0)*v,surge=mv.surge||1,tilt=mv.tilt||0,bt=mv.beats||4,P2=Math.PI*2;
       for(let j=0;j<=S;j++){const t=j/S,s=(1-Math.cos(t*P2*surge))/2,sx=s*gx,sy=s*gy,by=-Math.abs(Math.sin(t*Math.PI*bt))*bob,r=Math.sin(t*P2*bt)*tilt+Math.sin(t*P2*(mv.fb||5))*(mv.flut||0);kf.push({transform:`translate3d(${sx.toFixed(2)}px,${(sy+by).toFixed(2)}px,0) rotate(${r.toFixed(2)}deg)`})}
       e.style.transformOrigin=mv.org||"50% 100%";const a=e.animate(kf,{duration:(mv.per||3.6)*1000,iterations:Infinity,delay:-(mv.ph||0)*1000,easing:"linear"});a.pause();C.A.push(a)}
-    /* 圖層都載好才一起淡入，載不到就留原圖 */
-    Promise.all(lays.map(e=>e.decode?e.decode():new Promise((ok,no)=>{e.onload=ok;e.onerror=no}))).then(()=>{for(const e of lays)e.style.opacity=1}).catch(()=>{for(const e of lays)e.remove()})}
+    /* 圖層都載好才一起淡入，載不到就留原圖（等圖改用 ifxLayerWait：包裡沒有的圖層 00-util 會改抓 CDN，要等那一次） */
+    Promise.all(lays.map(ifxLayerWait)).then(()=>{for(const e of lays)e.style.opacity=1}).catch(()=>{for(const e of lays)e.remove()})}
 };
 ifxStart();
