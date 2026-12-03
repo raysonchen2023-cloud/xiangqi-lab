@@ -24,7 +24,8 @@
 //   ㉑ 上層資料夾（source/xiangqi-db/m、source/xiangqi-ios）是符號連結，判 2；
 //   ㉒ 第八輪 B：資料夾名稱有逗號、倉庫路徑有空白和逗號，判 2（macOS 上測的是同一段白名單檢查；docker 的 --mount 本身沒實跑）；
 //   ㉓ git replace、.gitattributes 的 clean filter 把壞內容藏起來——上一版被騙（dirty 0），這版在 node 裡比 blob sha1，dirty 1；
-//   ㉔ submittable 要 HEAD 等於 GITHUB_SHA（基準：其他條件都齊時是 true，GITHUB_SHA 不對就 false）。
+//   ㉔ submittable 要 HEAD 等於 GITHUB_SHA（基準：其他條件都齊時是 true，GITHUB_SHA 不對就 false）；
+//      W221 第二步：事件要是 push、ref 要是 main 或 web-／ios- 標籤（pull_request、手動觸發、別的分支、合併 ref、沒有都 false）。
 //   ㉕～㉗ #314 第九輪：scan 範圍裡追蹤中的符號連結——壞樣本的 break 在主機上會跟著寫出去（對照：上一版 1a2b84c1 真的寫到 .git／倉庫外，restore 不還原）；
 //      這版範圍裡有連結就判 2、目標不動：㉕ 檔案連到 .git/config、㉖ node_modules 資料夾連到 .git、㉗ 檔案連到倉庫外的絕對路徑；
 //   ㉘ 第九輪（建議）：網頁檔不見了（docker -v 會在主機上建資料夾）判 2。
@@ -379,12 +380,23 @@ function finalWith(js, rs, extra) {
   assert.ok(r.status === 0 || r.status === 4 || r.status === 1, r.stderr); return JSON.parse(fs.readFileSync(out, "utf8"));
 }
 const RS4 = [{ kind: "@clean", exit: 0, ok: true }, { kind: "rng", exit: 1, ok: true }, { kind: "@clean", exit: 0, ok: true }, { kind: "@clean", exit: 0, ok: true }];
+/* 對照組用的舊版原文：e9c5aefd、1a2b84c1 是 #314 分支上的提交，squash 合併後不在 main 的歷史裡、分支也刪了，CI 的 checkout 拿不到，
+   所以原文存在 inplace-old/（W221 第二步）。讀的時候核對 git 的 blob sha1，跟當時那一版逐位元一樣才用 */
+const OLD = {
+  "e9c5aefd-canary-native-inplace.js": "f05acfaa24f79534ec342f30efbfeb15e75b3f27", "1a2b84c1-canary-native-inplace.js": "8d379c753b1ad2194e7986ef2994ffb472e97f5c", "1a2b84c1-canary-native-inplace.sh": "e965cddc0cf71a6a14e45645594a692cf0200c0b",
+};
+function oldSrc(ver, f) {
+  const k = ver + "-" + f, b = fs.readFileSync(path.join(__dirname, "inplace-old", k + ".txt"));
+  assert.ok(OLD[k], "沒登記的舊版：" + k);
+  assert.equal(crypto.createHash("sha1").update("blob " + b.length + "\0").update(b).digest("hex"), OLD[k], "inplace-old/" + k + ".txt 跟那一版的 blob 不一樣");
+  return b.toString("utf8");
+}
 /* 上一版（e9c5aefd）的 inplace.js 放到 R/zz/q/scripts/（REPO 算出來還是 R，require 改指 R 裡的 canary-native.js），zz/ 寫進 .git/info/exclude——對照組用 */
 function oldJs(R, git) {
-  const src = cp.spawnSync("git", ["show", "e9c5aefd:source/xiangqi-ios/scripts/canary-native-inplace.js"], { cwd: REPO, encoding: "utf8" }); assert.equal(src.status, 0, src.stderr);
+  const src = oldSrc("e9c5aefd", "canary-native-inplace.js");
   const d = path.join(R, "zz", "q", "scripts"); fs.mkdirSync(d, { recursive: true });
-  const txt = src.stdout.replace('require("./canary-native.js")', () => "require(" + JSON.stringify(path.join(R, "source", "xiangqi-ios", "scripts", "canary-native.js")) + ")");
-  assert.notEqual(txt, src.stdout, "對照組：require 要改到"); const p = path.join(d, "old-inplace.js"); fs.writeFileSync(p, txt);
+  const txt = src.replace('require("./canary-native.js")', () => "require(" + JSON.stringify(path.join(R, "source", "xiangqi-ios", "scripts", "canary-native.js")) + ")");
+  assert.notEqual(txt, src, "對照組：require 要改到"); const p = path.join(d, "old-inplace.js"); fs.writeFileSync(p, txt);
   if (git) fs.appendFileSync(path.join(R, ".git", "info", "exclude"), "zz/\n");
   return p;
 }
@@ -462,19 +474,24 @@ test("㉔ submittable 要 HEAD 等於 GITHUB_SHA：其他條件都齊時是 true
   const head = cp.spawnSync("git", ["rev-parse", "HEAD"], { cwd: R, encoding: "utf8" }).stdout.trim();
   const { KINDS } = require(path.join(R, "source", "xiangqi-ios", "scripts", "canary-native.js"));
   const rs = [{ kind: "@clean", exit: 0, ok: true }, ...Object.keys(KINDS).map((k) => ({ kind: k, expect: KINDS[k].expect, exit: 1, ok: true })), { kind: "@clean", exit: 0, ok: true }, { kind: "@clean", exit: 0, ok: true }];
-  const ci = (sha) => ({ XQ_INPLACE_ONLY: null, GITHUB_ACTIONS: "true", XQ_INPLACE_SANDBOX: "docker", GITHUB_SHA: sha });
+  const ci = (sha, event = "push", ref = "refs/heads/main") => ({ XQ_INPLACE_ONLY: null, GITHUB_ACTIONS: "true", XQ_INPLACE_SANDBOX: "docker", GITHUB_SHA: sha, GITHUB_EVENT_NAME: event, GITHUB_REF: ref });
   const ok = finalWith(H(R), rs, ci(head));
   assert.equal(ok.full, true); assert.equal(ok.toolsAreMain, true); assert.equal(ok.repo.dirty, 0); assert.equal(ok.submittable, true, "基準：條件都齊時 true");
   const bad = finalWith(H(R), rs, ci("0".repeat(40)));
   assert.equal(bad.submittable, false, "GITHUB_SHA 跟 HEAD 不一樣就 false");
   assert.equal(finalWith(H(R), rs, ci(undefined)).submittable, false, "沒有 GITHUB_SHA 也是 false");
+  /* W221 第二步：事件種類和 ref（PR 上跑的是 PR 自己那份工具，就算其他條件都齊也不能送審） */
+  assert.deepEqual([ok.ci.event, ok.ci.ref], ["push", "refs/heads/main"], "收據要寫事件種類和 ref");
+  for (const ref of ["refs/tags/web-20261201-2304", "refs/tags/ios-5"]) assert.equal(finalWith(H(R), rs, ci(head, "push", ref)).submittable, true, "push 標籤可以：" + ref);
+  for (const [ev, ref] of [["pull_request", "refs/pull/1/merge"], ["pull_request", "refs/heads/main"], ["pull_request_target", "refs/heads/main"], ["workflow_dispatch", "refs/heads/main"], ["push", "refs/heads/w221/x"],
+    ["push", "refs/heads/main2"], ["push", "refs/heads/x/refs/heads/main"], ["push", "refs/tags/x"], ["push", "refs/tags/web-20261201-2304-x"], ["push", "refs/tags/ios-5\n"], ["push", null], [null, "refs/heads/main"]])
+    assert.equal(finalWith(H(R), rs, ci(head, ev, ref)).submittable, false, "不能送審：" + JSON.stringify([ev, ref]));
 });
 
 /* 上一版（1a2b84c1）的 sh、js 換進這份副本，對照組用 */
 function asOld(R) {
   for (const f of ["canary-native-inplace.sh", "canary-native-inplace.js"]) {
-    const src = cp.spawnSync("git", ["show", "1a2b84c1:source/xiangqi-ios/scripts/" + f], { cwd: REPO, encoding: "utf8" }); assert.equal(src.status, 0, src.stderr);
-    fs.writeFileSync(path.join(R, "source", "xiangqi-ios", "scripts", f), src.stdout);
+    fs.writeFileSync(path.join(R, "source", "xiangqi-ios", "scripts", f), oldSrc("1a2b84c1", f));
   }
   console.log("  對照組：這份副本的 sh、js 換成上一版 1a2b84c1");
   return R;
