@@ -88,3 +88,45 @@ test("testkinds.js 實跑：一支 0 項的測試檔要判失敗（結束代碼 
     assert.match(same.stdout, /一項都沒跑出來：test-same\.js（[^\n]*名稱剛好跟檔名一樣[^\n]*改名）/);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 });
+
+/* W189 第③步（12/02，#392 複審）：同時跑之後，下面三種改壞原本這支擋不到——結果全改成通過、輸出順序打亂、跑不完時 catch 回 0；
+   另外 stderr 要照舊轉出。都用暫存資料夾裡的 testkinds.js＋tk-pool.js 實跑真的測試檔 */
+test("tk-pool runFileAsync：node --test 自己寫到 stderr 的（例如找不到檔）要轉出，一支一支跑時本來就看得到", async () => {
+  /* 測試檔裡寫到 stderr 的，node --test 會轉成 TAP 註解放進 stdout；會掉的是 node --test 執行器自己的 stderr，這裡用不存在的檔觸發 */
+  const { runFileAsync } = require(path.join(ROOT, "source", "xiangqi-lab", "tools", "tk-pool.js"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xq-pool-err-")), got = [];
+  try {
+    const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
+    const items = await runFileAsync("test-nope.js", env, tmp, { write: (s) => got.push(s) });
+    assert.deepEqual(items, [], "找不到檔＝0 項（後面由 0 項檢查判紅）");
+    assert.match(got.join(""), /Could not find 'test-nope\.js'/, "執行器的 stderr 要整段轉出");
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+});
+
+test("testkinds.js 實跑（同時跑）：有一項失敗要紅、輸出照檔名順序、跑不完要紅", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xq-pool-"));
+  try {
+    for (const f of ["testkinds.js", "tk-pool.js"]) fs.copyFileSync(path.join(ROOT, "source", "xiangqi-lab", "tools", f), path.join(tmp, f));
+    const base = { ...process.env }; delete base.NODE_TEST_CONTEXT;
+    const runTk = (extra = {}) => cp.spawnSync(process.execPath, [path.join(tmp, "testkinds.js")], { cwd: tmp, env: { ...base, XQ_TEST_JOBS: "3", ...extra }, encoding: "utf8" });
+    /* 順序：test-a 故意慢 400 毫秒，同時跑時最後才完成；表格還是要 a、b、c */
+    fs.writeFileSync(path.join(tmp, "test-a.js"), 'require("node:test")("慢的", async () => { await new Promise((r) => setTimeout(r, 400)) });\n');
+    fs.writeFileSync(path.join(tmp, "test-b.js"), 'require("node:test")("快的 b", () => {});\n');
+    fs.writeFileSync(path.join(tmp, "test-c.js"), 'require("node:test")("快的 c", () => {});\n');
+    const ok = runTk();
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    const rows = ok.stdout.split("\n").filter((l) => /^test-[abc]\.js\t/.test(l)).map((l) => l.split("\t")[0]);
+    assert.deepEqual(rows, ["test-a.js", "test-b.js", "test-c.js"], "同時跑完成順序不同，輸出也要照檔名順序");
+    /* 結果全改成通過：真的有一項失敗，要結束代碼 1、列出檔名 */
+    fs.writeFileSync(path.join(tmp, "test-d.js"), 'require("node:test")("會失敗", () => { throw new Error("故意") });\n');
+    const bad = runTk();
+    assert.equal(bad.status, 1, bad.stdout + bad.stderr);
+    assert.match(bad.stdout, /✖ 有測試沒過：test-d\.js/);
+    assert.match(bad.stdout, /^test-d\.js\t[^\n]*\b0\/1\b/m, "失敗那項不能算成通過");
+    fs.rmSync(path.join(tmp, "test-d.js"));
+    /* 跑不完（XQ_TEST_JOBS 不合法，工作池丟錯）：catch 要回 1，不能當成通過 */
+    const broken = runTk({ XQ_TEST_JOBS: "abc" });
+    assert.equal(broken.status, 1, broken.stdout + broken.stderr);
+    assert.match(broken.stdout, /✖ testkinds\.js 跑不完：[^\n]*XQ_TEST_JOBS 要是正整數/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+});
