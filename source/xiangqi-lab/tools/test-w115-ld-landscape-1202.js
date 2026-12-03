@@ -112,7 +112,7 @@ for (const [name, f] of Object.entries(S)) test(name, () => f(LD_SRC));
 const MUT = [
   ["橫放判斷反過來（> 改 <）", "w/h>LD_SQ", "w/h<LD_SQ"],
   ["拿掉橫式圖退回直式圖", "if(L){LD_BAD[id]=1;L=\"\";set();return}", ""],
-  ["拿掉等 CDN（00-util 改 CDN 那一刻就退回）", "if(a.dataset&&a.dataset.cdnTry&&typeof XQ_CDN===\"string\"&&u.indexOf(XQ_CDN)===0&&a._ldCdn!==u){a._ldCdn=u;return}", ""],
+  ["拿掉等 CDN（00-util 改 CDN 那一刻就退回）", "if(a.dataset&&a.dataset.cdnTry&&typeof XQ_CDN===\"string\"&&u.indexOf((typeof XQ_CDN_LIVE===\"string\"?XQ_CDN_LIVE:XQ_CDN))===0&&a._ldCdn!==u){a._ldCdn=u;return}", ""],
   ["橫式檔名拼錯（_l1610 改 -l1610）", "(k?\"_\"+k:\"\")", "(k?\"-\"+k:\"\")"],
   ["退回後不記 LD_BAD（每次都再 404）", "LD_BAD[id]=1;L=\"\"", "L=\"\""],
 ];

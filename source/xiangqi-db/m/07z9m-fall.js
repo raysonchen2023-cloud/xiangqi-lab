@@ -57,7 +57,7 @@ function jhFallPlay(lv,opt){opt=opt||{};jhFallCss();const N=Math.max(1,Math.floo
   const o=document.createElement("div");o.className="jh-fall"+(rm?" rm":"");o.setAttribute("role","presentation");o.setAttribute("aria-hidden","true");
   /* 牆面材質：先用 Image 載（載好才換上，沒到之前是程式畫的磚紋）；同源拿不到（網頁版還沒上 CDN 的檔、沒有 service worker）就改向 CDN 要一次（00-util 的 xqCdnRel） */
   if(tex){const im=new Image();im.onload=()=>{try{o.style.setProperty("--jhfall-tex",`url("${String(im.src).replace(/["\\]/g,"")}")`)}catch(e){}};
-    im.onerror=()=>{if(im.dataset.cdn)return;im.dataset.cdn="1";try{const r=typeof xqCdnRel==="function"&&xqCdnRel(tex);if(r&&typeof XQ_CDN==="string")im.src=XQ_CDN+r}catch(e){}};im.src=tex}
+    im.onerror=()=>{if(im.dataset.cdn)return;im.dataset.cdn="1";try{const r=typeof xqCdnRel==="function"&&xqCdnRel(tex);if(r&&typeof XQ_CDN==="string")im.src=(typeof XQ_CDN_LIVE==="string"?XQ_CDN_LIVE:XQ_CDN)+r}catch(e){}};im.src=tex}
   let dust="";for(let i=0;i<10;i++){const a=(i/9-.5)*2,dx=Math.round(a*120+(i%3-1)*14),dy=-Math.round(40+((i*37)%5)*16);dust+=`<i style="left:${Math.round(50+a*14)}%;--dx:${dx}px;--dy:${dy}px;animation-delay:${(i%4)*30}ms"></i>`}
   o.innerHTML=`<div class="jh-fall-shaft"></div><div class="jh-fall-hole"></div><div class="jh-fall-dust">${dust}</div>
     <div class="jh-fall-card"><small>${esc(jhL(`地底・第${jhFallCn(N)}層`,`Underground · Level ${N}`))}</small><b>${esc(jhFallName(jhL(T[0],T[1])))}</b></div><div class="jh-fall-skip">${esc(jhL("點一下跳過","Tap to skip"))}</div>`;

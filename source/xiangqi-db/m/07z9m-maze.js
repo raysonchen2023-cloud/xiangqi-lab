@@ -209,7 +209,7 @@ function jhMzFlick(now,seed,rm){if(rm)return 1;const h=i=>{const q=Math.sin(i*12
 /* W106（11/24 iMac Claude 2 預驗 #139 發現）：TextureLoader 用不掛在頁面上的 img 載圖，沒有 service worker 的網頁版走不到 00-util 的 CDN 補抓，
    材質還沒進網站時一律退回程式畫的磚紋。比照 #129 掉入迷宮轉場：同源載不到，就改向 XQ_CDN＋xqCdnRel 要一次（cdn＝1 是第二次，不再重試） */
 function jhMzTexLoad(T3,url,mat,texs,cdn){if(!url||!T3||!T3.TextureLoader||!mat)return false;
-  const retry=()=>{if(cdn)return;try{const r=typeof xqCdnRel==="function"&&xqCdnRel(url);if(r&&typeof XQ_CDN==="string")jhMzTexLoad(T3,XQ_CDN+r,mat,texs,1)}catch(e){}};
+  const retry=()=>{if(cdn)return;try{const r=typeof xqCdnRel==="function"&&xqCdnRel(url);if(r&&typeof XQ_CDN==="string")jhMzTexLoad(T3,(typeof XQ_CDN_LIVE==="string"?XQ_CDN_LIVE:XQ_CDN)+r,mat,texs,1)}catch(e){}};
   try{new T3.TextureLoader().load(url,t=>{t.magFilter=T3.NearestFilter;t.minFilter=T3.NearestFilter;t.generateMipmaps=false;if(t.wrapS!=null){t.wrapS=t.wrapT=T3.ClampToEdgeWrapping}if(t.repeat&&t.repeat.set)t.repeat.set(1,1);
     if(T3.sRGBEncoding!=null)t.encoding=T3.sRGBEncoding;const old=mat.map;mat.map=t;mat.needsUpdate=true;if(texs)texs.push(t);if(old&&old.dispose&&(!texs||!texs.includes(old)))old.dispose()},undefined,retry)}catch(e){return false}return true}
 async function jhMzWorld3(box,c,S){

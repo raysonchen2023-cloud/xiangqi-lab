@@ -52,7 +52,7 @@ function jhgPlay(src,first,opt){opt=opt||{};jhgCss();const rm=opt.rm!=null?opt.r
 /* 載轉場圖：1.2 秒內載不到就不播（照舊用簡單淡入）。同源拿不到（網頁版還沒上 CDN 的檔）就改向 CDN 要一次（00-util 的 xqCdnRel） */
 function jhgLoad(cb){let over=false,cdn=false;const im=new Image(),t=setTimeout(()=>{over=true},JH_GATE_LOAD_MS);
   im.onload=()=>{if(over)return;clearTimeout(t);over=true;cb(im.src)};
-  im.onerror=()=>{if(over||cdn)return;cdn=true;try{const r=typeof xqCdnRel==="function"&&xqCdnRel(JH_GATE_IMG);if(r&&typeof XQ_CDN==="string"){im.src=XQ_CDN+r;return}}catch(e){}clearTimeout(t);over=true};
+  im.onerror=()=>{if(over||cdn)return;cdn=true;try{const r=typeof xqCdnRel==="function"&&xqCdnRel(JH_GATE_IMG);if(r&&typeof XQ_CDN==="string"){im.src=(typeof XQ_CDN_LIVE==="string"?XQ_CDN_LIVE:XQ_CDN)+r;return}}catch(e){}clearTimeout(t);over=true};
   im.src=JH_GATE_IMG}
 /* 包住 Jianghu：頂欄換成萬曆江淮；照上面的條件決定要不要播 */
 try{if(typeof Jianghu==="function"&&!Jianghu.jhGate){const j0=Jianghu;Jianghu=function(v){const r=j0.apply(this,arguments);

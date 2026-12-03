@@ -94,7 +94,7 @@ const HMW_BAD={};   /* 這次開 App 載不到的寬版（退回原圖，不再�
    同一次事件接著輪到這裡的 onerror。以前這裡馬上退回原圖，就把 CDN 補抓蓋掉了。現在（跟 PR #155 場景頁 07sw 的做法一樣）：src 已經指向 XQ_CDN、cdnTry 剛設好時
    記住正在等的網址、先不退回；CDN 那次也失敗（同一個網址再錯一次）才記 HMW_BAD、退回原圖 */
 function hmwFail(P){let kk=P&&P.dataset.hmw;if(!kk||!HMW[kk])return;const im=P.querySelector(":scope>img"),u=im?String(im.getAttribute("src")||im.src||""):"";
-  if(im&&im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&im._hmwCdn!==u){im._hmwCdn=u;return}
+  if(im&&im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf((typeof XQ_CDN_LIVE==="string"?XQ_CDN_LIVE:XQ_CDN))===0&&im._hmwCdn!==u){im._hmwCdn=u;return}
   if(kk==="l1610"&&HMW_CL.has(P._hmWv||""))kk="cl";   /* 11/28：經典世界的橫版載不到只關經典那 8 張，不連累原圖的 home_l1610 */
   HMW_BAD[kk]=1;hmwSet(P,"")}
 /* 純計算：W 可用寬、av 可用高、vw #view 寬、vh 畫面高 → "p34"／"l1610"／""（原圖） */

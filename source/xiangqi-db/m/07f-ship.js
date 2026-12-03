@@ -421,7 +421,7 @@ function pzSet(v,k){const pg=v&&v.querySelector("#pzPage");if(!pg)return;const i
 /* 橫式圖載不到（照 07sw scwFail，審查 #168 第二輪）：00-util 的擷取監聽先把 src 改成 XQ_CDN、設 cdnTry，同一次事件才輪到這裡——這時候還在等 CDN 那次，不能退回（會蓋掉補抓）；
    記住正在等的網址，CDN 那次也失敗（同一個網址再錯一次）才記 SCW_BAD、退回直圖 */
 function pzFail(v,im){const u=String(im.getAttribute("src")||im.src||"");
-  if(im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&im._scwCdn!==u){im._scwCdn=u;return}
+  if(im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf((typeof XQ_CDN_LIVE==="string"?XQ_CDN_LIVE:XQ_CDN))===0&&im._scwCdn!==u){im._scwCdn=u;return}
   if(typeof SCW_BAD!=="undefined")SCW_BAD[PZ_KEY]=1;pzSet(v,"")}
 /* 開頁就是橫式圖：掛上載不到退回 */
 function pzMountErr(v,pre){const im=v.querySelector("#pzPage>img");if(pre.k&&im)im.onerror=()=>pzFail(v,im)}
@@ -714,7 +714,7 @@ function shpWalkCfg(M){return M&&M.dataset&&M.dataset.shpL?SHPM_L1610.walk:null}
 function shpLMount(v,paint){const M=v.querySelector(".shp-map.full");if(!M||!M.dataset.shpL)return;const im=M.querySelector("img.shp-base"),hl=M.querySelector(".shp-hl");
   /* 8 個入口換到橫式圖的位置（Voyage 模板照舊寫原圖的 %，test-toast-pass-1117 等既有測試看它；07sp、07x 推回畫面內照舊從這裡的位置算） */
   M.querySelectorAll(".shp-hl>[data-hs]").forEach(b=>{const p=SHPM_L1610.hs[b.dataset.hs];if(p){b.style.left=p[0]+"%";b.style.top=p[1]+"%"}});
-  if(im){const bad=()=>{const u=String(im.getAttribute("src")||"");if(im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&im._scwCdn!==u){im._scwCdn=u;return}
+  if(im){const bad=()=>{const u=String(im.getAttribute("src")||"");if(im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf((typeof XQ_CDN_LIVE==="string"?XQ_CDN_LIVE:XQ_CDN))===0&&im._scwCdn!==u){im._scwCdn=u;return}
       if(typeof SCW_BAD!=="undefined")SCW_BAD[SHP_LKEY]=1;v._shpL="";if(v.isConnected&&M.isConnected)paint()};
     im.onerror=bad;if(im.complete&&!im.naturalWidth&&im.getAttribute("src"))bad()}
   /* 別的模組晚一點掛進 .shp-hl、照原圖 % 擺的：07w8 爛柯懸棋 .lk-w、07w9 天字客房 .ex-set、回首頁 .ex-home（這兩個檔不改，掛上來時換到橫式圖的位置） */

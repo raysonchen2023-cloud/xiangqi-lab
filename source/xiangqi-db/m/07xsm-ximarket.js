@@ -306,7 +306,7 @@ function xsmSwap(P,day){const im=P.querySelector(":scope>img");if(!im)return;con
   const pre=new Image();pre.onload=()=>{if(!P.isConnected)return;P.dataset.day=nd?"1":"";im.src=src};pre.onerror=()=>xsmSwapBad(P,src,nd);pre.src=src}   /* 11/17 冬景載不到＝只記冬景那張壞了，下一分鐘換回原圖 */
 /* 00-util 補抓過 CDN 的圖（cdnTry 已設、src 已經是 XQ_CDN＋相對路徑，沒有 ?v）：要換的相對網址也換成 CDN 那一種，比對和預載都照它。
    不然每分鐘拿相對網址比永遠不相等，預載同源 404 就把好好的圖當壞圖（#169 複審第 1 項）。src＝null（07sw 已經換好）照傳 */
-function xsmCdnAs(im,src){const u=String(im&&im.getAttribute&&im.getAttribute("src")||"");if(!src||!im.dataset||!im.dataset.cdnTry||typeof XQ_CDN!=="string"||u.indexOf(XQ_CDN)!==0||!/^data[/]/.test(src))return src;return XQ_CDN+src.split("?")[0]}
+function xsmCdnAs(im,src){const u=String(im&&im.getAttribute&&im.getAttribute("src")||"");if(!src||!im.dataset||!im.dataset.cdnTry||typeof XQ_CDN!=="string"||u.indexOf((typeof XQ_CDN_LIVE==="string"?XQ_CDN_LIVE:XQ_CDN))!==0||!/^data[/]/.test(src))return src;return XQ_CDN+src.split("?")[0]}
 /* 換圖時預載失敗：是 07sw 的橫式圖＝記 SCW_BAD、退回原圖（原圖沒壞，不記 XSM_BAD；#169 Windows Claude 2 審查第 1 項）；原圖才照 11/17 記 XSM_BAD */
 function xsmSwapBad(P,src,nd){const o=P&&P._scw,e=o&&P.dataset.scw&&typeof scwEntry==="function"?scwEntry(o.key):null,w=e?scwSrc(e):"";if(w&&(w===src||(typeof XQ_CDN==="string"&&src===XQ_CDN+w.split("?")[0]))){SCW_BAD[o.key]=1;if(P.isConnected)scwSet(P,"");return}
   if(/_winter\./.test(src))XSM_BAD[xsmWk(nd)]=1;else XSM_BAD[nd?"d":"n"]=1}

@@ -31,7 +31,7 @@ function ldShow(ov){const im=ov.querySelectorAll(".ld-img img"),tt=ov.querySelec
     const on=()=>{if(!ov.isConnected)return;a.classList.add("on");b.classList.remove("on");Q.classList.remove("on");setTimeout(()=>{tt.textContent=t;qt.textContent=q;sr.textContent="── "+s;Q.classList.add("on")},350);k=1-k;i++;setTimeout(go,5200)};
     let L=LD_BAD[id]?"":ldNow();const set=()=>{if(a.dataset)delete a.dataset.cdnTry;a._ldCdn="";a.src=ldSrc(id,L)};
     a.onload=on;a.onerror=()=>{const u=String((a.getAttribute&&a.getAttribute("src"))||a.src||"");
-      if(a.dataset&&a.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&a._ldCdn!==u){a._ldCdn=u;return}   /* 00-util 剛改成 CDN：等那次結果 */
+      if(a.dataset&&a.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf((typeof XQ_CDN_LIVE==="string"?XQ_CDN_LIVE:XQ_CDN))===0&&a._ldCdn!==u){a._ldCdn=u;return}   /* 00-util 剛改成 CDN：等那次結果 */
       if(L){LD_BAD[id]=1;L="";set();return}   /* 橫式圖載不到：退回這張的直式圖 */
       i++;setTimeout(go,400)};set()};go()}
 /* 回饋 845（開發者 11/9 選：折衷先載）：開 App 只先載「進首頁和第一盤棋需要的」——preload.json 每一項第四格是層級（0＝首批；"<朝代>"＝目前在那一朝才算首批；1＝背景，

@@ -178,7 +178,7 @@ function scwPre(V,src){const key=scwKey(src),k=scwPick(V,null,key);return k?{src
    這時候還在等 CDN 那次的結果，不能馬上退回（退回會把 CDN 補抓蓋掉；經典版原圖只在 CDN，同源網址又 404，cdnTry 已設就破圖）——
    記住正在等的網址，CDN 那次也失敗（同一個網址再錯一次）才退回（iMac Claude 2 複審 #155） */
 function scwFail(P){const o=P&&P._scw;if(!o||!P.dataset.scw)return;const im=P.querySelector(":scope>img"),u=im?String(im.getAttribute("src")||im.src||""):"";
-  if(im&&im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&im._scwCdn!==u){im._scwCdn=u;return}
+  if(im&&im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf((typeof XQ_CDN_LIVE==="string"?XQ_CDN_LIVE:XQ_CDN))===0&&im._scwCdn!==u){im._scwCdn=u;return}
   SCW_BAD[o.key]=1;scwSet(P,"")}
 function scwMount(P,o){if(!P||!o||!o.key)return;P._scw=o;if(P.dataset.scw==null)P.dataset.scw="";P.classList.toggle("scw-l",!!P.dataset.scw);
   /* 頁面原本的 onerror（07y、07x2：夜景載不到退回日景）記下來，換回原圖時還原；開頁就是橫式圖（scwPre）也要掛載不到退回（審查 #155 擋合併那項，照 07z:209） */
