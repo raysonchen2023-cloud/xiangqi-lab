@@ -159,6 +159,7 @@ function cmdJudge(argv) {
   r.mac = macOf(idx, r);   /* 第六輪：收據防偽——每一行用這一輪的金鑰簽（含第幾次），final 逐行核對；沒有金鑰做不出對得上的行 */
   process.stdout.write(JSON.stringify(r) + "\n");
 }
+const REF_OK = /^refs\/(?:heads\/main|tags\/web-\d{8}-\d{4}|tags\/ios-[1-9]\d{0,9})$/;
 const macOf = (i, r) => crypto.createHmac("sha256", key()).update([i, r.kind, r.exit, r.ok, r.why || ""].join("|")).digest("hex");
 /* origin/main 上的檔雜湊（CRLF 換 LF）；拿不到回 null */
 function fromMain(rel) {
@@ -232,11 +233,14 @@ function cmdFinal(argv) {
     /* 第五輪（不擋）：收據綁住跑的是哪一版——HEAD、HEAD 的 tree、有沒有未提交的改動（拿不到就是 null） */
     repo: GI,
     /* 第七輪（不擋）：CI 跑的話記下是哪一次 run、哪個提交 */
-    ci: process.env.GITHUB_ACTIONS === "true" ? { runId: process.env.GITHUB_RUN_ID || null, runAttempt: process.env.GITHUB_RUN_ATTEMPT || null, sha: process.env.GITHUB_SHA || null, workflow: process.env.GITHUB_WORKFLOW || null } : null,
+    ci: process.env.GITHUB_ACTIONS === "true" ? { runId: process.env.GITHUB_RUN_ID || null, runAttempt: process.env.GITHUB_RUN_ATTEMPT || null, sha: process.env.GITHUB_SHA || null, workflow: process.env.GITHUB_WORKFLOW || null,
+      event: process.env.GITHUB_EVENT_NAME || null, ref: process.env.GITHUB_REF || null, workflowRef: process.env.GITHUB_WORKFLOW_REF || null } : null,   /* W221 第二步：事件種類、ref、是哪一份 workflow */
     /* 第四輪：送審用要 docker（Linux 容器沒有共用的地方可寫、用完即丟）；macOS 的 sandbox-exec 是「預設允許、列出禁止」，只當本機參考 */
     /* 第六輪：在本機本來就能自己做出假收據（自己的金鑰、自己的環境變數），所以送審只認 CI job 自己跑出來的這一份 */
     /* 第八輪：HEAD 要等於這次 run 的 GITHUB_SHA（直接把壞內容提交成新的 HEAD、或 replace 換掉 HEAD，都對不上） */
-    submittable: full && toolsAreMain && process.env.XQ_INPLACE_SANDBOX === "docker" && process.env.GITHUB_ACTIONS === "true" && GI.dirty === 0 && !!GI.head && GI.head === process.env.GITHUB_SHA,
+    submittable: full && toolsAreMain && process.env.XQ_INPLACE_SANDBOX === "docker" && process.env.GITHUB_ACTIONS === "true" && GI.dirty === 0 && !!GI.head && GI.head === process.env.GITHUB_SHA
+      /* W221 第二步：只認 push 到 main 或 web-／ios- 標籤（PR 上跑的是 PR 自己那份工具）。這些欄位是 job 自己寫的，收據方照樣要拿 GitHub API 的 run 資料核對一次 */
+      && process.env.GITHUB_EVENT_NAME === "push" && REF_OK.test(process.env.GITHUB_REF || ""),
   };
   if (oo >= 0) { const o = argv[oo + 1]; if (!o) die("--out 後面要接檔名"); fs.writeFileSync(o, JSON.stringify(receipt, null, 1) + "\n") }
   if (!cleanOk) console.error("✘ 工作區本身沒過 check-native（乾淨檢查 " + cleans.filter((r) => !r.ok).length + "／" + N_CLEAN + " 次失敗" + (cleans.some((r) => r.why) ? "，有逾時" : "") + "）");

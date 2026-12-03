@@ -464,7 +464,7 @@ function Settings(v){
    設定 → 隱私「🗑 申請刪除我在伺服器上的資料」：確認後用意見回饋同一條路（sendRecord → Google 表單）送一筆類型「🗑 刪除請求」，
    內容最前面寫請求編號 [D-月日-四碼]（四碼字表跟檢舉編號 R-… 一樣，去掉 0 O 1 I L），再寫裝置代號（meInfo().id，試算表「線上ID」欄也是它，開發者照它篩選）。
    同時 XQNet.forget() 清掉自己在線上大廳的在線狀態和戰績摘要（沒連上大廳就清不到，內容裡寫明，請開發者用 mqtt-prune.js --id 清）；對局棋譜由開發者清。
-   也順手關掉「📨 送出玩家登記」（store repOff），不然 7 天後又會送新的登記。手機記住請求（store srvDelReq，最多 10 筆：編號、時間、st q 排隊中／sent 已從手機送出、forgot），顯示在按鈕下面。
+   也順手關掉「📨 送出玩家登記」（store repOff），不然 7 天後又會送新的登記。手機記住請求（store srvDelReq，最多 10 筆：編號、時間、st q 排隊中／sent 已送出（W226 起收件處回了回條才記）、forgot），顯示在按鈕下面。
    匿名資料（卡關、對局評分、學習進度）沒有名字和裝置代號、對不到人，照實說不需要也沒辦法刪。
    這一段到「申請刪除伺服器資料：以上」為止只用 store、meInfo、sendRecord、XQNet、crypto，xiangqi-lab/tools/test-retention.js 直接切出來測（modal、toast、esc 只在按鈕流程用） */
 const SRV_DEL_ABC="23456789ABCDEFGHJKMNPQRSTUVWXYZ",SRV_DEL_RE=/^D-\d{4}-[2-9A-HJKMNP-Z]{4}$/;
@@ -478,13 +478,13 @@ function srvDelTw(t){return new Date(+t+8*3600e3).toISOString().slice(0,16).repl
 function srvKey(){let k=store.get("srvKey","");if(!/^[0-9a-f]{32}$/.test(k)){const a=new Uint8Array(16);crypto.getRandomValues(a);k=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");store.set("srvKey",k)}return k}
 async function srvKeyV(k){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("xqkey:"+k));return[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,16)}
 function srvDelRec(id,rid,at,forgot,ver,role,key){return{type:"🗑 刪除請求",text:["["+rid+"] 🗑 申請刪除伺服器上的資料","裝置代號："+id,"請求編號："+rid,"時間："+srvDelTw(at)+"（臺灣時間）",
-  "要刪：這個裝置代號送過的意見回饋、檢舉、玩家登記；線上大廳的戰績摘要和對局棋譜","上線狀態和戰績摘要："+(forgot?"手機已經自己清掉":"手機沒連上大廳、沒清到，請開發者清")].concat(key?["本人證明："+key]:[]).join("\n"),contact:"",id,name:"",rank:"",ver:ver||"",dev:"",page:"",role:role||"玩家",rid}}   /* rid 不在表單欄位裡、不會送出；帶著是讓 07x4 包的 postForm 在沒網路時丟錯（sendBeacon 沒網路也回 true），這筆才會進 fbQueue 排隊，也拿來在 fbQueue 認出是哪一筆 */
+  "要刪：這個裝置代號送過的意見回饋、檢舉、玩家登記；線上大廳的戰績摘要和對局棋譜","上線狀態和戰績摘要："+(forgot?"手機已經自己清掉":"手機沒連上大廳、沒清到，請開發者清")].concat(key?["本人證明："+key]:[]).join("\n"),contact:"",id,name:"",rank:"",ver:ver||"",dev:"",page:"",role:role||"玩家",rid}}   /* rid 不在表單欄位裡；W226 起 postForm 看到 rid 就改送收件網址（rid 另外帶給收件處去重、回條對編號），沒拿到回條就丟錯進 fbQueue 排隊；也拿來在 fbQueue 認出是哪一筆 */
 function srvDelList(){const L=store.get("srvDelReq",[]);return Array.isArray(L)?L.filter(x=>x&&typeof x.rid==="string"&&SRV_DEL_RE.test(x.rid)):[]}
 function srvDelState(x){if(!x)return"";if(x.st==="sent")return"sent";if(x.st==="lost")return"lost";const q=store.get("fbQueue",[])||[];return(Array.isArray(q)?q:[]).some(r=>r&&(r.rid===x.rid||String(r.text||"").indexOf("["+x.rid+"]")===0))?"q":x.st==="w"?"lost":"?"}   /* W158①：原本「不在待送佇列裡」就當成已送出，被擠掉的也顯示「已從手機送出」。現在送出（sendRecord／flushFeedback 的 fbqSent）、擠掉（fbqTrim）都明確記在 st；這版起的請求 st:"w"，不在佇列又沒記送出＝沒送出；舊版的（st:"q"）沒記錄，照實說不確定 */
 function srvDelLine(){const x=srvDelList().slice(-1)[0];if(!x)return"";const k=srvDelState(x),h="上次申請："+x.rid+"（"+srvDelTw(x.at)+"，";
   if(k==="lost")return h+"⚠ 沒送出：手機裡待送的東西太多被擠掉了），請再申請一次";
   if(k==="?")return h+"❔ 舊版沒記下有沒有送出），不確定的話請再申請一次";
-  return h+(k==="sent"?"✅ 已從手機送出":"📮 排隊中，還沒送出，連上網路會自動再試")+"），開發者會在 30 天內處理"}
+  return h+(k==="sent"?"✅ 已送出":"📮 排隊中，還沒送出，連上網路會自動再試")+"），開發者會在 30 天內處理"}
 async function srvDelSend(now){now=now||Date.now();const id=meInfo().id,have=new Set(srvDelList().map(x=>x.rid));let rid=srvDelRid(new Date(now));for(let k=0;k<20&&have.has(rid);k++)rid=srvDelRid(new Date(now));
   let forgot=false;try{forgot=!!(window.XQNet&&XQNet.forget&&XQNet.forget())}catch(e){}
   try{store.set("repOff",true)}catch(e){}
@@ -499,7 +499,7 @@ function srvDelAsk(){modal(`<div class="em">🗑</div><h2>申請刪除伺服器�
 async function srvDelGo(){let r;try{r=await srvDelSend()}catch(e){return toast("送不出去："+(e&&e.message||e))}
   const s=document.getElementById("srvDelSt");if(s)s.textContent=srvDelLine();const rp=document.getElementById("repS");if(rp)rp.checked=false;
   let k=r.ok?"sent":"q";try{if(!r.ok)k=srvDelState(srvDelList().find(x=>x.rid===r.rid))||"q"}catch(e){}   /* W158①：照實際狀態講，送不出去、被擠掉都不說「已申請」 */
-  modal(`<div class="em">${k==="sent"?"📨":k==="lost"?"⚠":"📮"}</div><h2>${k==="sent"?"已申請刪除":k==="lost"?"刪除申請沒送出":"刪除申請還沒送出"}</h2><p>請求編號：<b>${esc(r.rid)}</b></p><p>${k==="sent"?"已經從手機送出。開發者會在 30 天內處理。":k==="lost"?"手機裡待送的東西太多，這筆被擠掉了，請再申請一次。":"現在送不出去，先排在手機裡，連上網路會自動再試。送出後開發者會在 30 天內處理。"}</p><p class="muted" style="font-size:13px;text-align:left">${r.forgot?"線上大廳的上線狀態和戰績摘要，手機已經先清掉了。":"現在沒連上線上大廳，戰績摘要會由開發者一起清。"}之後再進線上大廳下棋，會產生新的戰績摘要。玩家登記已經關掉（設定 → 隱私可以再打開）。編號會記在設定 → 隱私這個按鈕下面。</p>`,[["好",null]])}
+  modal(`<div class="em">${k==="sent"?"📨":k==="lost"?"⚠":"📮"}</div><h2>${k==="sent"?"已申請刪除":k==="lost"?"刪除申請沒送出":"刪除申請還沒送出"}</h2><p>請求編號：<b>${esc(r.rid)}</b></p><p>${k==="sent"?"開發者的收件處已經收到。開發者會在 30 天內處理。":k==="lost"?"手機裡待送的東西太多，這筆被擠掉了，請再申請一次。":"現在送不出去，先排在手機裡，連上網路會自動再試。送出後開發者會在 30 天內處理。"}</p><p class="muted" style="font-size:13px;text-align:left">${r.forgot?"線上大廳的上線狀態和戰績摘要，手機已經先清掉了。":"現在沒連上線上大廳，戰績摘要會由開發者一起清。"}之後再進線上大廳下棋，會產生新的戰績摘要。玩家登記已經關掉（設定 → 隱私可以再打開）。編號會記在設定 → 隱私這個按鈕下面。</p>`,[["好",null]])}
 
 // ================= 意見回饋：存到 Google 表單（沒網路先存在手機，之後自動補送） =================
 // 表單的「formResponse」網址和每一題的 entry 代號；空的時候回饋先存在手機佇列裡
@@ -519,9 +519,19 @@ async function feedbackInfo(){const m=meInfo(),r=window.XQNet&&XQNet.rating?XQNe
     dev:(MY_KIND||"其他")+(/XQQianqiuApp\//.test(navigator.userAgent)?"・原生App":(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"・主畫面App":"・瀏覽器")+`・${innerWidth}x${innerHeight}`+(DEVMODE()&&typeof bgmDiag==="function"?"・"+bgmDiag():""),page:location.hash||"#/",role:DEVMODE()?"開發者":"玩家"}}
 async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error("表單還沒設定");
   const body=new URLSearchParams();for(const k in F.entries)if(F.entries[k]&&rec[k]!=null)body.append(F.entries[k],String(rec[k]).slice(0,k==="img"?31000:k==="text"?45000:2000));
-  // 用 sendBeacon「送出就好、不等回覆」：App 為了跑 Pikafish 開了嚴格的跨網域模式，fetch 讀不到 Google 的回覆會被當成失敗（其實已經送到），造成重複送出
+  if(rec.rid&&typeof RCPT_URL!=="undefined"&&RCPT_URL&&typeof rcptPost==="function")return rcptPost(rec,body);   /* W226：檢舉、刪除請求有收件網址時改走收件網址，收到回條才算送出 */
+  /* 一般意見回饋（沒有 rid；或收件網址沒設時的檢舉、刪除請求）用 sendBeacon「送出就好、不等回覆」：App 為了跑 Pikafish 開了嚴格的跨網域模式，fetch 讀不到 Google 表單的回覆會被當成失敗（其實已經送到），造成重複送出 */
   if(navigator.sendBeacon){if(navigator.sendBeacon(F.action,body))return;}
-  try{await fetch(F.action,{method:"POST",mode:"no-cors",body})}catch(e){if(!navigator.onLine||rec.rid)throw e}}   /* 有網路時，一般回饋讀不到回覆不算失敗。W158①：檢舉、刪除請求（帶 rid）sendBeacon 被拒、fetch 也失敗＝兩條路都沒送出，不管 onLine 怎麼說都當失敗，進佇列再試（可能重送，開發者用編號去重） */
+  try{await fetch(F.action,{method:"POST",mode:"no-cors",body})}catch(e){if(!navigator.onLine||rec.rid)throw e}}   /* 有網路時，一般回饋讀不到回覆不算失敗。W158①（W226 起只在收件網址沒設時走到這裡）：檢舉、刪除請求（帶 rid）sendBeacon 被拒、fetch 也失敗＝兩條路都沒送出，不管 onLine 怎麼說都當失敗，進佇列再試（可能重送，開發者用編號去重） */
+/* ---------- W226（12/2）：檢舉、刪除請求的收件回條 ----------
+   直接送 Google 表單時，App 讀不到表單的回覆（sendBeacon、no-cors），連得上網卻到不了 Google 時畫面仍說「已從手機送出」，表單也從沒收過一筆。
+   改送開發者部署的收件網址（Apps Script 網頁應用程式；收件程式放在開發者本機、不進公開倉庫，因為裡面有試算表代號）：它轉送表單、表單回 200 才回 {ok:true,no:編號}；同一個編號收過回 {ok:true,no:編號,dup:true}，dup 也照樣核對編號。
+   一般 CORS 請求（表單格式，不會先送預檢），App 的 COEP require-corp 下也讀得到回應。沒拿到回條（逾時、斷線、回 ok:false、編號對不上）一律丟錯，sendRecord 會放進待送佇列、之後重送（收件端照編號去重）。
+   RCPT_URL 空的＝還沒部署，照舊直接送表單。12/03 開發者已部署收件網址、填在下面，畫面上的「✅ 已送出」從此代表收件處回了回條 */
+const RCPT_URL="https://script.google.com/macros/s/AKfycby6G9wxnC2JLsJByBPzEtr3C2GWgnTSLvtJ1dAuC7OBgtGg2MANLQYhaCxJPE3WNZU00g/exec",RCPT_MS=20000;
+async function rcptPost(rec,body){const b=new URLSearchParams(body);b.set("rid",String(rec.rid));const ac=typeof AbortController==="function"?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),RCPT_MS):0;
+  try{const r=await fetch(RCPT_URL,{method:"POST",body:b,signal:ac?ac.signal:undefined});if(!r.ok)throw new Error("收件網址回 "+r.status);const j=await r.json();
+    if(!j||j.ok!==true||j.no!==rec.rid)throw new Error((j&&j.err)||"收件網址沒有回條");return true}finally{if(t)clearTimeout(t)}}
 async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[];
   for(const r of q){try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){left.push(r)}}fbqSave(left,q)}
 async function sendRecord(rec){try{await postForm(rec);fbqSent(rec);if(rec.type&&!/玩家/.test(rec.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:rec.type,img:!!rec.img,role:rec.role||""});return true}catch(e){const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[];q.push(rec);store.set("fbQueue",fbqTrim(q));return false}}

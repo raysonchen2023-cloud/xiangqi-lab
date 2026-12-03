@@ -695,6 +695,18 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   const bad3 = swiftDeep().filter((x) => !LOCKED.includes(x.f) && !x.link && !plain(x.f)).map((x) => x.f);
   check(bad3.length === 0, "沒鎖住的 Swift 檔不准有任何程式（W267 A）" + (bad3.length ? "：" + bad3.slice(0, 3).join("、") : ""));
 }
+/* W246／W114（12/2）：上面的 swiftDeep 會略過叫 node_modules、Pods、build、DerivedData、.build 的資料夾，放在裡面的 Swift 上面每一條都看不到
+   （native/ios/build/X.swift、ios/App/App/DerivedData/X.swift 有程式也放行）。現在 Xcode 只編 pbxproj 登記的檔、pbxproj 整份鎖，放進去不會被編，
+   但跟「多一支 Swift 就紅」不符。ios/、native/ 底下這幾種資料夾（含更深層）裡出現 .swift（副檔名不分大小寫）就紅；
+   只放行 ios/App/CapApp-SPM/.build（SwiftPM 解析套件的暫存）。資料夾連結不跟進去，由上面的連結規則管 */
+{
+  const hid = [], walkH = (d, inSkip) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name), rel = path.relative(HERE, q).split(path.sep).join("/");
+    if (rel === "ios/App/CapApp-SPM/.build") continue;
+    const sk = inSkip || /^(node_modules|Pods|build|DerivedData|\.build)$/.test(e.name);
+    if (e.isDirectory() && !e.isSymbolicLink()) walkH(q, sk); else if (sk && /\.swift$/i.test(e.name)) hid.push(rel) } };
+  walkH(path.join(HERE, "ios"), false); walkH(path.join(HERE, "native"), false);
+  check(hid.length === 0, "略過的資料夾（build、Pods、DerivedData、node_modules、.build）裡不准有 Swift（W246）" + (hid.length ? "：" + hid.slice(0, 3).join("、") : ""));
+}
 /* W267 B：project.pbxproj、Package.swift、Package.resolved 整份鎖。上面逐條查群組、Sources、Swift 設定的照留；這條管還沒想到的（建置腳本、建置規則、Frameworks、同步群組、遠端套件…）。
    project.pbxproj 只放行三種值：建置號（數字）、版號（1.0、1.0.1 這種）、專案層的開發團隊（空字串或 10 碼）；只接受兩份內容：現在這份、install-native.js --gc-widget 裝完那份（加的 id 是固定推出來的）。
    小工具目標（add-widget-target.rb，id 是亂數）真的要進倉庫時，走計分規則 PR 一起更新。換了專案檔、套件，走計分規則 PR 把下面印出來的雜湊填進去 */
