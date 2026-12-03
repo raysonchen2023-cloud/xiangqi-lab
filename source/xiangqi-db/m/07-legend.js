@@ -925,7 +925,7 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
     /* 回饋 838（開發者 11/9 選：全模式中斷接續）：接香做到第幾段、盤面（f 局面、tn 輪誰、lm 上一手），自由段另外記這一段走了幾步、這一段開始時的局面（fr），關掉 App 再打開從同一個局面接著下（守城、攔路棋客都在這裡） */
     const FN=b=>C.fen(b,"r").split(" ")[0],rsv=o=>{if(X.siSet)X.siSet({t:"relay",si,f:FN(pos.b),tn:pos.turn,lm:lastMv,...(o||{})})};
     let RS=X.siGet&&X.siGet("relay");if(RS){try{pos={b:C.parseFen(RS.f),turn:RS.tn==="b"?"b":"r"};lastMv=RS.lm||null;si=RS.si|0}catch(e){RS=null}}
-    const draw=extra=>bd.draw(pos.b,{flip,last:lastMv,...(extra||{})});
+    const draw=extra=>{bd.draw(pos.b,{flip,last:lastMv,...(extra||{})});try{if(typeof bcstRelay==="function")bcstRelay(st,pos.b,lastMv)}catch(e){}};   /* W168：古戰場守城的名牌、吃子旁白（m/07g2-bcst.js） */
     const mv=(f,t)=>{pos={b:C.make(pos.b,f,t),turn:pos.turn==="r"?"b":"r"};lastMv={f,t};draw()};
     const over=()=>C.legal(pos.b,pos.turn).length===0;
     draw();note(st.say||"");setTimeout(seg,600);
