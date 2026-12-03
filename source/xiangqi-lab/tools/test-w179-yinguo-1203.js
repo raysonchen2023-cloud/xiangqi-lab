@@ -12,7 +12,7 @@ const rd = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const SRC = rd("xiangqi-db/m/07yzy-yinguo.js"), HTML = rd("xiangqi-db/m.html"), CHARSET = new Set([...rd("xiangqi-db/fonts/charset.txt")]);
 const CJK = /[㐀-鿿豈-﫿]/;
 const ALL = ["tea", "dq", "quiz", "guess", "story"];
-const H = 36e5, T0 = Date.UTC(2026, 11, 3, 4) + 6 * H;   /* 某一天的中午前後（換日用 cjDay：減 4 小時取本地日期） */
+const H = 36e5, T0 = +new Date(2026, 11, 3, 12);   /* 本地時間某一天中午（換日用 cjDay：減 4 小時取本地日期；用本地時間建構，CI 的 UTC 和臺灣都一樣） */
 const pad = (n) => String(n).padStart(2, "0");
 const dayOf = (t) => { const d = new Date(t - 4 * H); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) };
 const strip = (h) => String(h).replace(/<[^>]*>/g, "");
@@ -78,8 +78,13 @@ function chkPick(src = SRC) {
   assert.ok(combos.size >= 5, "60 天裡組合太少：" + combos.size);
   /* 換日：凌晨 4 點前算前一天 */
   const E = load({ now: T0 }, src), d0 = E.c.ygDay();
-  E.clk.now = Date.UTC(2026, 11, 3) + 27 * H; /* 隔天 */
+  E.clk.now = T0 + 24 * H; /* 隔天同一時刻；不寫死 UTC 時刻，CI 跑在 UTC、開發機在臺灣都成立 */
   assert.notEqual(E.c.ygDay(), d0);
+  /* 邊界用本地時間建構，跟機器時區無關 */
+  E.clk.now = +new Date(2026, 11, 4, 3, 59);
+  assert.equal(E.c.ygDay(), "2026-12-03", "凌晨 3:59 還算前一天");
+  E.clk.now = +new Date(2026, 11, 4, 4, 1);
+  assert.equal(E.c.ygDay(), "2026-12-04", "凌晨 4:01 算新的一天");
 }
 function chkOpen(src = SRC) {
   for (const t of days(40)) {
