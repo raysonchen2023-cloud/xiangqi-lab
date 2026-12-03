@@ -102,13 +102,13 @@ function battleHash(s){let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))
 const BTL_PK_DN=2,battlePkKey=k=>k+"|"+BTL_PK_DN;
 async function battlePicks(k){const{B,T,D}=await battleData(),dn=BTL_PK_DN,key=battlePkKey(k);if(BATTLE_PK[key])return BATTLE_PK[key];
   const tags=T.tags||{},[lo,hi]=DIFF[BTL_PK_DN-1].band;
-  const skip=new Set([...(typeof cjReserved==="function"?cjReserved():[]),...(typeof shipReserved==="function"?shipReserved(D):[]),...battlePlanIds()].filter(id=>!/^xh-/.test(id))),used=new Set();
+  const skip=new Set([...(typeof cjReserved==="function"?cjReserved():[]),...(typeof shipReserved==="function"?shipReserved(D,BTL_PK_DN):[]),...battlePlanIds()].filter(id=>!/^xh-/.test(id))),used=new Set();
   const pool=[...D.items,...Object.values(D.byId).filter(P=>P.hold&&!D.items.includes(P))].filter(P=>tags[P.id]&&P.tree&&!skip.has(P.id));
   try{await shipBank()}catch(e){}
   const eras=[...SHIP_ROUTE.filter(e=>(B.eras||{})[e]),...Object.keys(B.eras||{}).filter(e=>!SHIP_ROUTE.includes(e))];
   /* 挑題批次（卡的 wave，沒寫＝1）：先替第 1 批的卡挑完 12 朝，再挑第 2 批…。後來才上線的卡寫 wave:2，這樣舊卡配到的題跟加卡前一模一樣（每一批內還是照航線、照卡片順序挑） */
   const MINE={},FB={},waves=[...new Set(eras.flatMap(e=>(B.eras[e]||[]).map(c=>+c.wave||1)))].sort((a,b)=>a-b);
-  for(const e of eras){MINE[e]=new Set();FB[e]=(shipPuzzles(e)||[]).slice();BATTLE_PK[e+"|"+dn]=(B.eras[e]||[]).map(()=>null)}
+  for(const e of eras){MINE[e]=new Set();FB[e]=((typeof shipBuild==="function"?(()=>{try{return shipBuild(D,BTL_PK_DN).stops[e]}catch(x){return null}})():null)||[]).slice();   /* W159：後備題也照入局那一份星槎題，不跟著目前難度變 */BATTLE_PK[e+"|"+dn]=(B.eras[e]||[]).map(()=>null)}
   for(const wv of waves)for(const e of eras){const mine=MINE[e],fb=FB[e],out=BATTLE_PK[e+"|"+dn];
     (B.eras[e]||[]).forEach((c,i)=>{if((+c.wave||1)!==wv||battleMode(c)!=="puzzle")return;const groups=(B.lessons||{})[c.lesson]||[];let id=null;
       for(let w=0;w<=3&&!id;w++)for(const reuse of [false,true])for(const g of groups){if(id)break;const ok=P=>!mine.has(P.id)&&(reuse||!used.has(P.id))&&g.every(t=>tags[P.id].includes(t))&&+P.d>=lo-w&&+P.d<=hi+w;   /* 先放寬題組、再用別朝用過的題、最後才放寬難度（W201，11/28 外部審核第 15 項：原本寧可把難度往上放寬到 +3 也不重複，最簡單的「聽書」有 84 題超過上限 3；題庫在低難度的題不夠 223 場分，不重複就一定超出。同一朝裡照舊不重複） */

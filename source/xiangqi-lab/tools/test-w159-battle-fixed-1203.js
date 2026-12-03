@@ -30,7 +30,9 @@ async function picksAt(src, dn) { const x = load(src); x.DN = dn; const out = {}
 const OLD = (s) => {
   const t = s.replace(/const BTL_PK_DN=2,battlePkKey=k=>k\+"\|"\+BTL_PK_DN;\n/, "")
     .replace('dn=BTL_PK_DN,key=battlePkKey(k);', 'dn=diffNow(),key=k+"|"+dn;')
-    .replace("[lo,hi]=DIFF[BTL_PK_DN-1].band;", "[lo,hi]=diffOf().band;");
+    .replace("[lo,hi]=DIFF[BTL_PK_DN-1].band;", "[lo,hi]=diffOf().band;")
+    .replace("shipReserved(D,BTL_PK_DN)", "shipReserved(D)")
+    .replace(/FB\[e\]=\(\(typeof shipBuild[^;]*;\s*\/\*[^*]*\*\//, "FB[e]=(shipPuzzles(e)||[]).slice();");   /* #426 修正前的兩處（排除星槎題、後備題）也換回照目前難度 */
   return t;
 };
 
@@ -65,4 +67,44 @@ test("改壞驗證：換回照目前難度挑，第一項要紅；原版當對�
   const a = await picksAt(bad, 1), b = await picksAt(bad, 5);
   assert.notDeepEqual(a, b, "照目前難度挑時，聽書和千秋挑到的題要不同（合成題庫故意讓它不同）");
   assert.deepEqual(await picksAt(SRC, 1), await picksAt(SRC, 5));
+});
+
+/* ===== 12/03 #426 預驗（Windows Claude 2）抓到：排除的星槎題 shipReserved、後備題 shipPuzzles 照目前難度算，五檔還是會換題（12 朝只有 4 朝一樣）。
+   修法：07f shipBuild／shipReserved 可指定難度（另存 SHIP_BANK_X，不蓋掉星槎本身用的 SHIP_BANK），07g battlePicks 兩處都傳 BTL_PK_DN。
+   本機組站實跑（127.0.0.1、真的題庫）：難度 1～5 各跑 12 朝 battlePicks，12 朝 223 場全同；排除清單換回照目前難度的對照組 0 朝相同。 ===== */
+const SHIPF = M2("07f-ship.js"), SB = cut2(SHIPF, "const shipKey=", "function shipBank(") + cut2(SHIPF, "function shipReserved(", "\n");
+function M2(n) { return fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db", "m", n), "utf8").replace(/\r\n/g, "\n") }
+function cut2(src, a, b) { const i = src.indexOf(a), j = src.indexOf(b, i + 1); assert.ok(i >= 0 && j > i, "找不到 " + a); return src.slice(i, j) }
+/* 合成：只有船艙一站（classic），題目難度 0～7 各 2 題、第一步都是俥 */
+function shipWorld(src) {
+  const items = []; for (let d = 0; d <= 7; d++) for (let j = 0; j < 2; j++) items.push({ id: "s" + d + "_" + j, d, fen: "9/9/9/9/9/9/9/9/9/R8 w", side: "r", line: ["a0a1"] });
+  const D = { items, byId: Object.fromEntries(items.map((P) => [P.id, P])) }, c = { Math, JSON, Object, Array, Set, String, Number, store: { v: 4, get(k, dflt) { return k === "diff" ? this.v : dflt } } };
+  vm.createContext(c);
+  vm.runInContext(DIFFSRC + "\nconst diffNow=()=>store.v,diffOf=()=>DIFF[diffNow()-1];let SHIP_BANK=null;const SHIP_ROUTE=[\"classic\"],SHIP_PLAN={},SHIP_LESSON={},SHIP_STOP={},WX_CHARS={},SHIP_PER=2,SHIP_PC={\"俥\":\"R\"};const shipPiece=()=>\"俥\",shipPlanIds=()=>null,cjReserved=()=>[];\n" + src + "\n;this.__bank=()=>SHIP_BANK;this.__x=()=>SHIP_BANK_X;", c);
+  return { c, D };
+}
+test("〔#426 預驗〕shipBuild 指定難度：等於那個難度原本挑的題，而且不蓋掉目前難度星槎用的快取", () => {
+  const W = shipWorld(SB);
+  W.c.store.v = 4; const cur4 = JSON.parse(JSON.stringify(W.c.shipBuild(W.D).stops));
+  const at2 = JSON.parse(JSON.stringify(W.c.shipBuild(W.D, 2).stops));
+  assert.equal(W.c.__bank().key, "4|俥", "星槎自己的快取還是目前難度那份");
+  assert.ok(W.c.__x()["2|俥"], "入局那份另存");
+  assert.notDeepEqual(at2, cur4, "合成題庫故意讓兩檔挑到不同題");
+  const V = shipWorld(SB); V.c.store.v = 2; assert.deepEqual(JSON.parse(JSON.stringify(V.c.shipBuild(V.D).stops)), at2, "指定 2＝難度 2 原本挑的題");
+  assert.deepEqual(JSON.parse(JSON.stringify(W.c.shipReserved(W.D, 2))), JSON.parse(JSON.stringify(V.c.shipReserved(V.D))), "shipReserved 也照指定難度");
+  W.c.store.v = 2; assert.equal(W.c.shipBuild(W.D, 2), W.c.__bank(), "指定的正好是目前難度：照舊用、寫回 SHIP_BANK");
+});
+test("〔原始碼〕battlePicks 排除星槎題、後備題都固定照入局（BTL_PK_DN）", () => {
+  assert.ok(SRC.includes('shipReserved(D,BTL_PK_DN)'), "排除清單照入局");
+  assert.ok(/FB\[e\]=\(\(typeof shipBuild==="function"\?\(\(\)=>\{try\{return shipBuild\(D,BTL_PK_DN\)\.stops\[e\]/.test(SRC), "後備題照入局");
+  assert.ok(!/shipReserved\(D\)\)|shipPuzzles\(e\)/.test(PICK(SRC)), "battlePicks 裡不能再用目前難度那份");
+});
+test("改壞驗證（#426）：shipBuild 不理指定難度，入局那份就跟著目前難度變；原版當對照組要綠", () => {
+  const bad = SB.replace("const cur=dn0==null||+dn0===diffNow(),", "const cur=true,");
+  assert.notEqual(bad, SB, "改壞有套上"); console.log("改壞：shipBuild 一律當目前難度（不理 dn0）；對照組＝原版");
+  const W = shipWorld(bad); W.c.store.v = 4; const a = JSON.stringify(W.c.shipBuild(W.D, 2).stops);
+  const V = shipWorld(bad); V.c.store.v = 2; const b = JSON.stringify(V.c.shipBuild(V.D, 2).stops);
+  assert.notEqual(a, b, "改壞後同樣指定 2，目前難度不同就挑到不同題");
+  const G = shipWorld(SB); G.c.store.v = 4; const H = shipWorld(SB); H.c.store.v = 2;
+  assert.equal(JSON.stringify(G.c.shipBuild(G.D, 2).stops), JSON.stringify(H.c.shipBuild(H.D, 2).stops));
 });
