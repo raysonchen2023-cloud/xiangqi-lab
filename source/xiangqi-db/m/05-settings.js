@@ -517,7 +517,16 @@ function shrinkImage(file){return new Promise((ok,no)=>{const u=URL.createObject
 async function feedbackInfo(){const m=meInfo(),r=window.XQNet&&XQNet.rating?XQNet.rating():null;
   return{id:m.id||"",name:m.name||"",rank:r?`${r.rank} ${r.pts}分（${r.w}勝${r.l}負${r.d}和）`:"",ver:(A=>{const run=window.XQ_BUILD&&!/__/.test(XQ_BUILD)?XQ_BUILD:"";return run&&A&&A!==run?`${run}（已下載 ${A}，換頁後套用）`:(A||run)})(await appVer())||"",
     dev:(MY_KIND||"其他")+(/XQQianqiuApp\//.test(navigator.userAgent)?"・原生App":(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"・主畫面App":"・瀏覽器")+`・${innerWidth}x${innerHeight}`+(DEVMODE()&&typeof bgmDiag==="function"?"・"+bgmDiag():""),page:location.hash||"#/",role:DEVMODE()?"開發者":"玩家"}}
+/* W288③（開發者 12/03 選單「切小段送＋編號」）：一般意見回饋（沒有 rid）在跨網域隔離下，sendBeacon 超過約 64KB 一定被拒，改走 fetch 又讀不到回覆會丟錯，
+   原本有網路就當成送出（可能根本沒送到）。現在：整筆超過 FB_BEACON_MAX 就把文字切成小段、每段都在上限內，逐段用 sendBeacon 送；每筆先給一個 F- 編號，
+   每段文字開頭標「［F-編號・第 i／n 段］」，開發者用編號把段落接回來、去掉重送的重複；截圖放在自己那一段。任一段 sendBeacon 被拒＝整筆沒送出，丟錯進佇列，
+   之後整筆重送（編號不變）。小筆的照舊：sendBeacon 被拒再試 fetch，fetch 有回才算送出，丟錯就算失敗（不再因為有網路就說已送出）。帶 rid 的檢舉、刪除請求照原本那一行 */
 async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error("表單還沒設定");
+  if(!rec.rid){if(!rec.fid)rec.fid="F-"+Date.now().toString(36).toUpperCase().slice(-6)+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
+    const one=fbBody({...rec,text:"［"+rec.fid+"］"+String(rec.text==null?"":rec.text)},F);
+    if(one.toString().length>FB_BEACON_MAX){const L=navigator.sendBeacon&&fbChunks(rec,F);if(!L)throw new Error("意見回饋太長，送不出去");for(const b of L)if(!navigator.sendBeacon(F.action,b))throw new Error("意見回饋沒送出（sendBeacon 被拒）");return}
+    if(navigator.sendBeacon&&navigator.sendBeacon(F.action,one))return;
+    await fetch(F.action,{method:"POST",mode:"no-cors",body:one});return}
   const body=new URLSearchParams();for(const k in F.entries)if(F.entries[k]&&rec[k]!=null)body.append(F.entries[k],String(rec[k]).slice(0,k==="img"?31000:k==="text"?45000:2000));
   if(rec.rid&&typeof RCPT_URL!=="undefined"&&RCPT_URL&&typeof rcptPost==="function")return rcptPost(rec,body);   /* W226：檢舉、刪除請求有收件網址時改走收件網址，收到回條才算送出 */
   /* 一般意見回饋（沒有 rid；或收件網址沒設時的檢舉、刪除請求）用 sendBeacon「送出就好、不等回覆」：App 為了跑 Pikafish 開了嚴格的跨網域模式，fetch 讀不到 Google 表單的回覆會被當成失敗（其實已經送到），造成重複送出 */
@@ -532,6 +541,14 @@ const RCPT_URL="https://script.google.com/macros/s/AKfycby6G9wxnC2JLsJByBPzEtr3C
 async function rcptPost(rec,body){const b=new URLSearchParams(body);b.set("rid",String(rec.rid));const ac=typeof AbortController==="function"?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),RCPT_MS):0;
   try{const r=await fetch(RCPT_URL,{method:"POST",body:b,signal:ac?ac.signal:undefined});if(!r.ok)throw new Error("收件網址回 "+r.status);const j=await r.json();
     if(!j||j.ok!==true||j.no!==rec.rid)throw new Error((j&&j.err)||"收件網址沒有回條");return true}finally{if(t)clearTimeout(t)}}
+const FB_BEACON_MAX=60000;
+function fbBody(rec,F){const body=new URLSearchParams();for(const k in F.entries)if(F.entries[k]&&rec[k]!=null)body.append(F.entries[k],String(rec[k]).slice(0,k==="img"?31000:k==="text"?45000:2000));return body}
+function fbChunks(rec,F){const fid=rec.fid,txt=String(rec.text==null?"":rec.text).slice(0,45000),base={...rec,text:"",img:null},out=[],lim=FB_BEACON_MAX-200;
+  const room=lim-fbBody(base,F).toString().length;if(room<2000)return null;
+  const parts=[];let cur="",n=0;for(const ch of txt){const w=encodeURIComponent(ch).length;if(n+w>room-120&&cur){parts.push(cur);cur="";n=0}cur+=ch;n+=w}if(cur||!parts.length)parts.push(cur);
+  const tot=parts.length+(rec.img?1:0);parts.forEach((p,i)=>out.push(fbBody({...base,text:"［"+fid+"・第 "+(i+1)+"／"+tot+" 段］"+p},F)));
+  if(rec.img){const ib=fbBody({...base,text:"［"+fid+"・第 "+tot+"／"+tot+" 段：截圖］",img:rec.img},F);if(ib.toString().length>FB_BEACON_MAX)return null;out.push(ib)}
+  return out.every(x=>x.toString().length<=FB_BEACON_MAX)?out:null}
 async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[];
   for(const r of q){try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){left.push(r)}}fbqSave(left,q)}
 async function sendRecord(rec){try{await postForm(rec);fbqSent(rec);if(rec.type&&!/玩家/.test(rec.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:rec.type,img:!!rec.img,role:rec.role||""});return true}catch(e){const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[];q.push(rec);store.set("fbQueue",fbqTrim(q));return false}}
