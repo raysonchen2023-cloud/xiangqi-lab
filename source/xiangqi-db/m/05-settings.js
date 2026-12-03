@@ -525,13 +525,13 @@ async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error(
   try{await fetch(F.action,{method:"POST",mode:"no-cors",body})}catch(e){if(!navigator.onLine||rec.rid)throw e}}   /* 有網路時，一般回饋讀不到回覆不算失敗。W158①（W226 起只在收件網址沒設時走到這裡）：檢舉、刪除請求（帶 rid）sendBeacon 被拒、fetch 也失敗＝兩條路都沒送出，不管 onLine 怎麼說都當失敗，進佇列再試（可能重送，開發者用編號去重） */
 /* ---------- W226（12/2）：檢舉、刪除請求的收件回條 ----------
    直接送 Google 表單時，App 讀不到表單的回覆（sendBeacon、no-cors），連得上網卻到不了 Google 時畫面仍說「已從手機送出」，表單也從沒收過一筆。
-   改送開發者部署的收件網址（xiangqi-lab/tools/report-receipt.gs，Apps Script 網頁應用程式）：它轉送表單、表單回 200 才回 {ok:true,no:編號}；同一個編號收過回 {ok:true,dup:true}。
+   改送開發者部署的收件網址（Apps Script 網頁應用程式；收件程式放在開發者本機、不進公開倉庫，因為裡面有試算表代號）：它轉送表單、表單回 200 才回 {ok:true,no:編號}；同一個編號收過回 {ok:true,no:編號,dup:true}，dup 也照樣核對編號。
    一般 CORS 請求（表單格式，不會先送預檢），App 的 COEP require-corp 下也讀得到回應。沒拿到回條（逾時、斷線、回 ok:false、編號對不上）一律丟錯，sendRecord 會放進待送佇列、之後重送（收件端照編號去重）。
    RCPT_URL 空的＝還沒部署，照舊直接送表單。12/03 開發者已部署收件網址、填在下面，畫面上的「✅ 已送出」從此代表收件處回了回條 */
 const RCPT_URL="https://script.google.com/macros/s/AKfycby6G9wxnC2JLsJByBPzEtr3C2GWgnTSLvtJ1dAuC7OBgtGg2MANLQYhaCxJPE3WNZU00g/exec",RCPT_MS=20000;
 async function rcptPost(rec,body){const b=new URLSearchParams(body);b.set("rid",String(rec.rid));const ac=typeof AbortController==="function"?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),RCPT_MS):0;
   try{const r=await fetch(RCPT_URL,{method:"POST",body:b,signal:ac?ac.signal:undefined});if(!r.ok)throw new Error("收件網址回 "+r.status);const j=await r.json();
-    if(!j||j.ok!==true||(!j.dup&&j.no!==rec.rid))throw new Error((j&&j.err)||"收件網址沒有回條");return true}finally{if(t)clearTimeout(t)}}
+    if(!j||j.ok!==true||j.no!==rec.rid)throw new Error((j&&j.err)||"收件網址沒有回條");return true}finally{if(t)clearTimeout(t)}}
 async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[];
   for(const r of q){try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){left.push(r)}}fbqSave(left,q)}
 async function sendRecord(rec){try{await postForm(rec);fbqSent(rec);if(rec.type&&!/玩家/.test(rec.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:rec.type,img:!!rec.img,role:rec.role||""});return true}catch(e){const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[];q.push(rec);store.set("fbQueue",fbqTrim(q));return false}}

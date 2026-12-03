@@ -40,8 +40,10 @@ test("有收件網址：檢舉送到收件網址、帶編號，回條編號對�
   assert.notEqual(r.calls[0][2], "no-cors", "要讀得到回應，不能用 no-cors");
 });
 
-test("收過的編號（dup）也算送出", async () => {
+test("收過的編號（dup）也算送出，但 dup 的編號也要對得上", async () => {
   assert.equal((await run(REP, async () => ({ json: { ok: true, dup: true, no: "R-1202-ABCD" } }))).threw, null);
+  assert.ok((await run(REP, async () => ({ json: { ok: true, dup: true, no: "R-0000-ZZZZ" } }))).threw, "dup 但編號對不上要丟錯");
+  assert.ok((await run(REP, async () => ({ json: { ok: true, dup: true } }))).threw, "dup 沒帶編號要丟錯");
 });
 
 test("沒拿到回條都要丟錯（交給 sendRecord 放進待送佇列）", async () => {
@@ -66,7 +68,7 @@ test("刪除請求（D- 編號）也走收件網址", async () => {
 });
 
 test("改壞驗證：拿掉編號比對、改成不看 ok、拿掉轉向那一行、網址被清空，都會被抓到", async () => {
-  const noCheck = SRC.replace("(!j.dup&&j.no!==rec.rid)", "false"); assert.notEqual(noCheck, SRC);
+  const noCheck = SRC.replace("j.no!==rec.rid", "false"); assert.notEqual(noCheck, SRC);
   assert.equal((await run(REP, async () => ({ json: { ok: true, no: "R-0000-ZZZZ" } }), noCheck)).threw, null, "拿掉編號比對後會放行對不上的回條");
   const noOk = SRC.replace("j.ok!==true||", ""); assert.notEqual(noOk, SRC);
   assert.equal((await run(REP, async () => ({ json: { ok: false, no: "R-1202-ABCD" } }), noOk)).threw, null, "不看 ok 會放行失敗的回條");

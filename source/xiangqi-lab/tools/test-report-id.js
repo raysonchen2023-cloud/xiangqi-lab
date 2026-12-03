@@ -30,7 +30,7 @@ function phone(opt){opt=opt||{};
     fetch:async(u,o)=>{if(u!==RCPT)throw new Error("不該用 fetch："+u);assert.notEqual(o&&o.mode,"no-cors","收件網址要讀得到回應");rcpts.push(String(o.body));
       if(ctx.rcptMode==="down")throw new TypeError("Failed to fetch");
       const rid=new URLSearchParams(String(o.body)).get("rid"),dup=got.has(rid);if(ctx.rcptMode==="ok")got.add(rid);
-      return{ok:true,status:200,json:async()=>ctx.rcptMode==="bad"?{ok:false,err:"表單沒收下（400）"}:dup?{ok:true,dup:true}:{ok:true,no:rid}}},
+      return{ok:true,status:200,json:async()=>ctx.rcptMode==="bad"?{ok:false,err:"表單沒收下（400）"}:dup?{ok:true,no:rid,dup:true}:{ok:true,no:rid}}},
     ls,beacons,bells,rcpts};
   ctx.window=ctx;vm.createContext(ctx);   /* 瀏覽器裡 window 就是全域（sendRecord 寫 window.XQNet&&XQNet.bell） */
   vm.runInContext(FB_SRC+"\n"+RID_SRC+"\n;this.T={postForm,sendRecord,flushFeedback,lbsRidNew,lbsMine,lbsMineRid,lbsMineAdd,lbsMineSet,lbsMineSync,lbsMineApply,lbsMineState,LBS_RID_RE,LBS_RID_ABC,LBS_ST};",ctx);
