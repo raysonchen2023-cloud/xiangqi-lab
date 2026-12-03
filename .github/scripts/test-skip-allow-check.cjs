@@ -137,7 +137,23 @@ test("#62 複審（iMac Claude 2）：missing 寫「假資料夾＋真檔名」�
   assert.match(one(["source/no-such-dir/bossfx3d.js"]).bad.join("\n"), /檔名「no-such-dir\/」沒出現/, "假資料夾＋真檔名");
   assert.match(one(["source/xiangqi-lab/src/core.jsx"]).bad.join("\n"), /檔名「core\.jsx」沒出現/, "改一個字的副檔名");
   assert.deepEqual(one(["source/xiangqi-lab/tools/lobby-bots.js"]).bad, [], "上一層就是測試檔自己的資料夾（用 __dirname 拼）");
-  assert.deepEqual(one(["data/bossfx3d.js"]).bad, [], "只有一層（頂層資料夾底下）");
+  assert.deepEqual(one(["data/bossfx3d.js"]).bad, [], "只有一層（頂層資料夾底下），而且倉庫裡沒有同名檔");
+});
+
+test("#62 第三輪（iMac Claude 2）：倉庫裡有同名檔就要在 sameName 寫原因（擋 data/<檔名>、測試資料夾、測試裡出現過的資料夾名三種繞法）；sameName 只減不增、沒用到的要刪", () => {
+  const S4 = Object.assign({}, SRC, { "test-c.js": 'rd(path.join(ROOT, "src", "bossfx3d.js")); rd(path.join(__dirname, "lobby-bots.js")); rd("capacitor.config.json")' });
+  const E4 = "test-c.js：某項（沒有 bossfx3d.js）", M = { [E1]: ["source/xiangqi-db/i18n-en.json"], [E2]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/xiangqi-ios/appstore"] };
+  const names = new Set(["bossfx3d.js", "lobby-bots.js", "capacitor.config.json"]), sameName = (n) => names.has(n);
+  const one = (ps, o) => base(Object.assign({ allow: [E1, E2, E3, E4], baseAllow: [E1, E2, E3, E4], missing: Object.assign({ [E4]: ps }, M), src: (f) => S4[f] ?? null, sameName }, o || {}));
+  for (const p of ["source/src/bossfx3d.js", "source/xiangqi-lab/tools/lobby-bots.js", "data/bossfx3d.js", "data/capacitor.config.json"]) {
+    const r = one([p]); assert.equal(r.ok, false, p); assert.match(r.bad.join("\n"), /倉庫裡有同名的檔/, p);
+  }
+  const why = "cap sync 產生的 iOS 設定，倉庫裡同名的是原始設定，不是同一個檔";
+  assert.deepEqual(one(["data/capacitor.config.json"], { sameOk: { "data/capacitor.config.json": why } }).bad, [], "寫了原因就放行（基準還沒有 sameName＝第一次加）");
+  assert.match(one(["data/capacitor.config.json"], { sameOk: { "data/capacitor.config.json": "短" } }).bad.join("\n"), /倉庫裡有同名的檔/, "原因太短不算");
+  assert.match(one(["data/capacitor.config.json"], { sameOk: { "data/capacitor.config.json": why }, baseSameOk: {} }).bad.join("\n"), /sameName 只能減、不能增/, "基準已有 sameName 時不能新增");
+  assert.deepEqual(one(["data/capacitor.config.json"], { sameOk: { "data/capacitor.config.json": why }, baseSameOk: { "data/capacitor.config.json": why } }).bad, [], "基準就有這一條，可以留");
+  assert.match(one(["data/capacitor.config.json"], { sameOk: { "data/capacitor.config.json": why, "data/old.json": why } }).bad.join("\n"), /sameName 有、missing 沒有用到/, "沒用到的要刪");
 });
 
 test("#62 複審建議 5：tracked 大小寫不分（Linux CI 分大小寫，SRC/ 不能被當成缺檔）", () => {
@@ -203,6 +219,13 @@ test("命令列：暫存 git 倉庫裡跑；都對 0、條目不成立 1、變�
     /* #62 複審建議 5：大小寫不同也算倉庫裡有 */
     W([E1, E3], { [E1]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/XIANGQI-IOS/capacitor.config.json"] });
     r = run("--base", "base"); assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stderr, /可是倉庫裡有/);
+    /* #62 第三輪：被 .gitignore 擋的檔在本機磁碟上有，不算「倉庫裡有」（CI 乾淨 checkout 本來就沒有）；沒被擋的照舊算 */
+    put(".gitignore", "/source/xiangqi-db/i18n-en.json\n"); git("add", ".gitignore"); git("commit", "-q", "-m", "ignore"); git("branch", "-q", "base3");
+    W([E1, E3], { [E1]: ["source/xiangqi-db/i18n-en.json"], [E3]: ["source/xiangqi-ios/appstore"] });
+    put("source/xiangqi-db/i18n-en.json", "{}\n");
+    r = run("--base", "base3"); assert.equal(r.status, 0, "被 .gitignore 擋的本機檔不算倉庫裡有：" + r.stdout + r.stderr);
+    put("source/xiangqi-ios/appstore/x.md", "x\n");
+    r = run("--base", "base3"); assert.equal(r.status, 1, "沒被擋的本機檔照樣算有：" + r.stdout + r.stderr); assert.match(r.stderr, /說缺 source\/xiangqi-ios\/appstore，可是倉庫裡有/);
     r = run("--base", "沒有這個分支"); assert.equal(r.status, 2, r.stdout + r.stderr);
     r = run(); assert.equal(r.status, 2);
     put(".github/test-skip-allow.json", "{壞掉"); r = run("--base", "base"); assert.equal(r.status, 2);

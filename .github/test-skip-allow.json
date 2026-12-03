@@ -56,12 +56,10 @@
   "test-imac-hfk-1117.js：K P2-5：全站地圖、今日推薦、棋理頁不再寫「小實驗：」；英文同步；功能（網址）不動（沒有 xiangqi-db/i18n-en.json（只放 CDN））",
   "test-imac-hfk-1117.js：〔原始碼〕App Store 審查備註 metadata.md：檢舉 7 天的待勾項目勾掉、英文也寫（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））",
   "test-imac-hfk-1117.js：〔原始碼〕iOS 隱私申報 app-privacy.md 也寫了問小帥的 Google／Gemini 按鈕已經拿掉（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））",
-  "test-imac-hfk-1117.js：檢舉 7 天內處理：limits.md、支援頁同一個說法（審核備註那一半拆到下一項）（沒有 xiangqi-lab/src/support.html（公開副本不含））",
   "test-imac-i1757.js：I P2：英文誤譯（家長設定「分」→ min、存好 → Save）、音效圖鑑與換手機說明、3D 泡泡、驛路文牒字太小、官印英文直排、首頁頂欄英文換行、狀態列跟著畫面亮暗（沒有 xiangqi-db/i18n-en.json（只放 CDN））",
   "test-imac-j1757.js：P2：商店描述照實寫「錯棋重練」只收跟電腦對局裡走錯的步（中英）（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））",
   "test-imac-v1514.js：P2-1：術語碑介面英文——分類鈕（含「棋形」「俗語」）、搜尋提示；「目前選哪個」看 data-c 不看鈕上的字；示範鈕（沒有 xiangqi-db/i18n-en.json（只放 CDN））",
   "test-jh-canal-1122.js：〔混合〕漕船圖（開發者 11/22「這船太醜了 找gemini畫圖」）：原檔 webp、大小合理；讀不到退回程式畫的 SVG（沒有 xiangqi-db/art/canal/barge.webp（美術原檔只在開發者電腦，公開副本沒有））",
-  "test-jianghu-1118.js：圖：art/yunhe/pano.webp 在、大小合理（沒有 xiangqi-db/art/yunhe/pano.webp（美術原檔只在開發者電腦，公開副本沒有））",
   "test-lang-default-1117.js：審查備註：改成「照手機系統語言、要看中文到設定切換」，中英都有；CRLF 也在 4000 字內（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））",
   "test-mathmodel-1046.js：ChatGPT 重評 ②：calibrate-grades.js 遇到同分堆積（80 盤 79 分、20 盤 95 分）門檻不重疊——原本 [95,79,79,79]，現在強制各差 1 分並警告不可靠（沒有 calibrate-grades.js（校正工具只在開發者電腦，公開副本沒有））",
   "test-mathmodel-1046.js：必改 1：真實引擎資料（xiangqi-db/analysis-cache.json）裡走進殺棋的步，還原後都不是正著、穩著（沒有 analysis-cache.json）",
@@ -136,10 +134,6 @@
   "test-support-pages-1117.js：metadata.md：支援網址、隱私權政策網址換成新網頁；聯絡人姓名、信箱；電話留給開發者本人填；賣家名稱（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））",
   "test-support-pages-1117.js：〔原始碼〕iOS 隱私申報 app-privacy.md 也有同一句修正清單說明（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））",
   "test-support-pages-1117.js：〔原始碼〕檢舉時限跟 App Store 審查備註同一個數字（appstore/metadata.md）（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））",
-  "test-support-pages-1117.js：不載入任何外部資源：沒有 script、外部樣式、圖片、字型、iframe、CSS url()／@import；favicon 用 data:（沒有 xiangqi-lab/src/support.html（公開副本不含））",
-  "test-support-pages-1117.js：兩頁存在、是完整的 HTML（doctype、charset、viewport、標題），中英對照（沒有 xiangqi-lab/src/support.html（公開副本不含））",
-  "test-support-pages-1117.js：有聯絡信箱（可點的 mailto）、互相有連結；支援頁有四個常見問題（沒有 xiangqi-lab/src/support.html（公開副本不含））",
-  "test-support-pages-1117.js：沒有開發用字：test-*.js、網頁版用的欄位、測試項數、只在 App 裡看得懂的「見第 N 項」（沒有 xiangqi-lab/src/support.html（公開副本不含））",
   "test-winter-scenes-1117.js：7 個檔都在（art 來源、site/data、iOS www 三處內容一樣）、尺寸跟原圖一樣；原圖沒動（沒有 xiangqi-db/art 原圖和 xiangqi-ios（公開副本不含；三處比對只在開發者電腦跑））",
   "test-winter-scenes-1117.js：iOS：scripts/.www-files.json 有 7 張、大小對；www/native-build.json 的資料夾大小算進去（沒有 iOS 建置產物 xiangqi-ios/www、ios/App/App/public、capacitor.config.json（cap sync 產生，.gitignore 不進倉庫））",
   "test-winter-scenes-1117.js：preload.json：7 張都在、大小和內容指紋對，版本 v 照全部項目重算（手機看到新指紋才會下載）（沒有 xiangqi-lab/site/data/ximarket/xm_day_winter.webp（公開副本不含））",
@@ -312,9 +306,6 @@
   "test-imac-hfk-1117.js：〔原始碼〕iOS 隱私申報 app-privacy.md 也寫了問小帥的 Google／Gemini 按鈕已經拿掉（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））": [
    "source/xiangqi-ios/appstore"
   ],
-  "test-imac-hfk-1117.js：檢舉 7 天內處理：limits.md、支援頁同一個說法（審核備註那一半拆到下一項）（沒有 xiangqi-lab/src/support.html（公開副本不含））": [
-   "source/xiangqi-lab/src/support.html"
-  ],
   "test-imac-i1757.js：I P2：英文誤譯（家長設定「分」→ min、存好 → Save）、音效圖鑑與換手機說明、3D 泡泡、驛路文牒字太小、官印英文直排、首頁頂欄英文換行、狀態列跟著畫面亮暗（沒有 xiangqi-db/i18n-en.json（只放 CDN））": [
    "source/xiangqi-db/i18n-en.json"
   ],
@@ -327,9 +318,6 @@
   "test-jh-canal-1122.js：〔混合〕漕船圖（開發者 11/22「這船太醜了 找gemini畫圖」）：原檔 webp、大小合理；讀不到退回程式畫的 SVG（沒有 xiangqi-db/art/canal/barge.webp（美術原檔只在開發者電腦，公開副本沒有））": [
    "source/xiangqi-db/art/canal/barge.webp",
    "data/canal/barge.webp"
-  ],
-  "test-jianghu-1118.js：圖：art/yunhe/pano.webp 在、大小合理（沒有 xiangqi-db/art/yunhe/pano.webp（美術原檔只在開發者電腦，公開副本沒有））": [
-   "source/xiangqi-db/art/yunhe/pano.webp"
   ],
   "test-lang-default-1117.js：審查備註：改成「照手機系統語言、要看中文到設定切換」，中英都有；CRLF 也在 4000 字內（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））": [
    "source/xiangqi-ios/appstore"
@@ -556,18 +544,6 @@
   "test-support-pages-1117.js：〔原始碼〕檢舉時限跟 App Store 審查備註同一個數字（appstore/metadata.md）（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））": [
    "source/xiangqi-ios/appstore"
   ],
-  "test-support-pages-1117.js：不載入任何外部資源：沒有 script、外部樣式、圖片、字型、iframe、CSS url()／@import；favicon 用 data:（沒有 xiangqi-lab/src/support.html（公開副本不含））": [
-   "source/xiangqi-lab/src/support.html"
-  ],
-  "test-support-pages-1117.js：兩頁存在、是完整的 HTML（doctype、charset、viewport、標題），中英對照（沒有 xiangqi-lab/src/support.html（公開副本不含））": [
-   "source/xiangqi-lab/src/support.html"
-  ],
-  "test-support-pages-1117.js：有聯絡信箱（可點的 mailto）、互相有連結；支援頁有四個常見問題（沒有 xiangqi-lab/src/support.html（公開副本不含））": [
-   "source/xiangqi-lab/src/support.html"
-  ],
-  "test-support-pages-1117.js：沒有開發用字：test-*.js、網頁版用的欄位、測試項數、只在 App 裡看得懂的「見第 N 項」（沒有 xiangqi-lab/src/support.html（公開副本不含））": [
-   "source/xiangqi-lab/src/support.html"
-  ],
   "test-winter-scenes-1117.js：7 個檔都在（art 來源、site/data、iOS www 三處內容一樣）、尺寸跟原圖一樣；原圖沒動（沒有 xiangqi-db/art 原圖和 xiangqi-ios（公開副本不含；三處比對只在開發者電腦跑））": [
    "source/xiangqi-db/art/ximarket"
   ],
@@ -603,5 +579,11 @@
   "test-r40-1118.js：快照跟工作區這輪改的段落一字不差（工作區另外多了下一版的滿版 FULLV，不在這些段落裡；暖機 WS 那段 11/18 第 36 輪又改過，不比）（沒有 1010 快照（只在這台電腦的暫存區））": [
    "開發者電腦的暫存區/scratchpad/relD/src-20261118-1010"
   ]
+ },
+ "sameName": {
+  "source/xiangqi-wasm/build-record.json": "WASM 版 Pikafish 的重編紀錄，只在開發者電腦；倉庫裡的 pikafish-src/build-record.json、pikafish-src/full/build/build-record.json 是原生版引擎原始碼的建置紀錄，不是同一個檔",
+  "source/xiangqi-lab/src/GLTFLoader.mjs": "網站根目錄的 GLTFLoader.mjs 是發布時從這裡複製的同一份；這項測試同時要 data/tripo_app/x_bing.glb（只放 CDN），讀到根目錄那份也跑不了，缺的是 x_bing.glb",
+  "source/xiangqi-ios/ios/App/App/capacitor.config.json": "cap sync 產生的 iOS 設定（.gitignore 擋），倉庫裡同名的是 source/xiangqi-ios/capacitor.config.json（原始設定）和 Android 各版本的設定，不是同一個檔",
+  "source/xiangqi-db/art/tripo_app/ring3d.json": "這項就是要比「素材原始資料」跟網站那份 data/tripo_app/ring3d.json 一致；網站那份在倉庫裡，原始資料只在開發者電腦，缺的正是原始資料"
  }
 }

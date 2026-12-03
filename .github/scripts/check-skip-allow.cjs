@@ -70,7 +70,7 @@ function stripComments(src) {
    baseAllow＝基準那一版的條目；baseHas(檔名)＝基準有沒有這支測試檔；top＝倉庫的頂層資料夾（git ls-files 的第一段）；
    tracked(p)＝倉庫有沒有追蹤這個路徑（含資料夾底下有檔）；onDisk(p)＝磁碟上有沒有；src(檔名)＝測試原始碼（讀不到回 null）；
    sameName(檔名)＝倉庫裡有沒有追蹤同名的檔（最後一段相同）；baseOutside＝基準那一版的 outside（基準還沒有 outside 時是 null） */
-function judge({ allow, missing, outside, baseAllow, baseHas, top, tracked, onDisk, src, sameName = () => false, baseOutside = null, testDir = "source/xiangqi-lab/tools" }) {
+function judge({ allow, missing, outside, baseAllow, baseHas, top, tracked, onDisk, src, sameName = () => false, baseOutside = null, testDir = "source/xiangqi-lab/tools", sameOk = {}, baseSameOk = null }) {
   const bad = [], own = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
   /* 測試常用程式拼檔名（"x_" + 名字 + ".glb"）：主檔名（去掉副檔名、至少 4 個字）出現也算；沒出現回檔名 */
   /* #62 複審（iMac Claude 2）：只看檔名，寫「假資料夾＋真檔名」（source/no-such-dir/bossfx3d.js）或改一個字（core.jsx）照樣過。
@@ -89,6 +89,14 @@ function judge({ allow, missing, outside, baseAllow, baseHas, top, tracked, onDi
       const q = n.q, seg = q.split("/")[0];
       if (!top.has(seg)) { bad.push(`missing 的 ${q}：第一段「${seg}」不是倉庫裡的頂層資料夾；倉庫外的檔請照實寫進 outside（${e}）`); continue }
       if (tracked(q) || onDisk(q)) { bad.push(`說缺 ${q}，可是倉庫裡有：這項應該真的跑（${e}）`); continue }
+      /* #62 第三輪（iMac Claude 2）：倉庫裡有的檔，檔名搬到 data/<檔名>、測試資料夾或任一個測試裡出現過的資料夾名，都能當缺檔放行。
+         倉庫裡只要有同名的檔，就要在 sameName 逐條寫為什麼不是同一個檔（或讓測試真的讀到那一份、拿掉這條略過）；sameName 也只能減、不能增 */
+      const nm0 = q.split("/").pop();
+      if (sameName(nm0)) {
+        const why = own(sameOk, q) ? sameOk[q] : null;
+        if (typeof why !== "string" || why.trim().length < 10) { bad.push(`說缺 ${q}，可是倉庫裡有同名的檔「${nm0}」：讓測試讀到那一份、拿掉這條略過；真的不是同一個檔，在 sameName 寫明原因（${e}）`); continue }
+        if (baseSameOk && !own(baseSameOk, q)) { bad.push(`sameName 的 ${q}：基準沒有這一條，sameName 只能減、不能增（${e}）`); continue }
+      }
       const m = notInTest(S, q, true); if (m) bad.push(`缺檔 ${q} 的檔名「${m}」沒出現在 ${f} 裡：看不出測試真的要讀它（${e}）`);
     }
     for (const p of os) {
@@ -104,6 +112,8 @@ function judge({ allow, missing, outside, baseAllow, baseHas, top, tracked, onDi
     }
   }
   const A = new Set(allow);
+  const usedMissing = new Set(Object.values(missing || {}).flat().map((p) => (norm(p).q || "")));
+  for (const k of Object.keys(sameOk || {})) if (!usedMissing.has(k)) bad.push(`sameName 有、missing 沒有用到（舊的要一起刪）：${k}`);
   for (const [name, o] of [["missing", missing], ["outside", outside]]) for (const k of Object.keys(o || {})) if (!A.has(k)) bad.push(`${name} 有、白名單沒有（舊的要一起刪）：${k}`);
   const grew = [];
   if (allow.length > baseAllow.length) grew.push(`總數 ${baseAllow.length} → ${allow.length}`);
@@ -122,16 +132,19 @@ const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k);
 const BASE = opt("--base"), ALLOW = opt("--allow", path.join(".github", "test-skip-allow.json")), TESTS = opt("--tests", path.join("source", "xiangqi-lab", "tools"));
 if (!BASE) { console.error("用法：node .github/scripts/check-skip-allow.cjs --base <git 參照> [--allow 白名單] [--tests 測試資料夾]"); process.exit(2) }
 const git = (...a) => execFileSync("git", ["-c", "core.quotePath=false", ...a], { encoding: "utf8", maxBuffer: 64e6, stdio: ["ignore", "pipe", "pipe"] });
-const parse = (s, what) => { const j = JSON.parse(s); if (!Array.isArray(j.allow)) throw new Error(what + " 缺 allow 陣列"); for (const k of ["missing", "outside"]) if (j[k] != null && (typeof j[k] !== "object" || Array.isArray(j[k]))) throw new Error(what + " 的 " + k + " 要是物件"); return j };
-let cur, baseAllow, baseOutside, files;
+const parse = (s, what) => { const j = JSON.parse(s); if (!Array.isArray(j.allow)) throw new Error(what + " 缺 allow 陣列"); for (const k of ["missing", "outside", "sameName"]) if (j[k] != null && (typeof j[k] !== "object" || Array.isArray(j[k]))) throw new Error(what + " 的 " + k + " 要是物件"); return j };
+let cur, baseAllow, baseOutside, baseSameOk, files;
 try { cur = parse(fs.readFileSync(ALLOW, "utf8"), ALLOW) } catch (e) { console.error("✘ 讀不到白名單或格式不對：" + e.message); process.exit(2) }
 /* 基準有 missing 鍵（本檢查已上線）卻沒有 outside 鍵＝當成空的，不能先刪掉 outside 鍵、下一支再任意新增（#62 複審建議 3）；兩個鍵都沒有＝本檢查上線前的基準 */
-try { const b = parse(git("show", `${BASE}:${ALLOW.replace(/\\/g, "/")}`), BASE + " 的白名單"); baseAllow = b.allow; baseOutside = b.outside || (b.missing ? {} : null) } catch (e) { console.error("✘ 讀不到基準 " + BASE + " 的白名單（不能當成沒有變多）：" + String(e.message).split("\n")[0]); process.exit(2) }
+try { const b = parse(git("show", `${BASE}:${ALLOW.replace(/\\/g, "/")}`), BASE + " 的白名單"); baseAllow = b.allow; baseOutside = b.outside || (b.missing ? {} : null); baseSameOk = b.sameName || (b.missing ? {} : null) } catch (e) { console.error("✘ 讀不到基準 " + BASE + " 的白名單（不能當成沒有變多）：" + String(e.message).split("\n")[0]); process.exit(2) }
 try { files = git("ls-files", "-z").split("\0").filter(Boolean) } catch (e) { console.error("✘ 讀不到 git 追蹤的檔案清單"); process.exit(2) }
 const T = new Set(files), top = new Set(files.filter((f) => f.includes("/")).map((f) => f.split("/")[0])), tracked = trackedIn(files);
-const NAMES = new Set(files.map((f) => f.split("/").pop())), sameName = (n) => NAMES.has(n);
+const NAMES = new Set(files.map((f) => f.split("/").pop().toLowerCase())), sameName = (n) => NAMES.has(String(n).toLowerCase());
+/* #62 第三輪（工單「照 .gitignore 過濾」）：被 .gitignore 擋的檔（只放 CDN 的 data/**、cap sync 產物）在開發者電腦上即使有，也不算「倉庫裡有」，不然本機會誤紅；CI 是乾淨 checkout，兩者相同 */
+const ignored = (p) => { try { execFileSync("git", ["check-ignore", "-q", "--no-index", "--", p], { stdio: "ignore" }); return true } catch (e) { return false } };
+const onDiskTracked = (p) => fs.existsSync(p) && !ignored(p);
 let baseFiles; try { baseFiles = new Set(git("ls-tree", "-r", "--name-only", "-z", BASE, "--", TESTS.replace(/\\/g, "/")).split("\0").filter(Boolean).map((p) => p.split("/").pop())) } catch (e) { console.error("✘ 讀不到基準 " + BASE + " 的測試檔清單"); process.exit(2) }
-const r = judge({ allow: cur.allow, missing: cur.missing || {}, outside: cur.outside || {}, top, baseAllow, baseHas: (f) => baseFiles.has(f), tracked, sameName, baseOutside, testDir: TESTS.replace(/\\/g, "/").replace(/\/+$/, ""), onDisk: (p) => fs.existsSync(p), src: (f) => { try { return fs.readFileSync(path.join(TESTS, f), "utf8") } catch (e) { return null } } });
+const r = judge({ allow: cur.allow, missing: cur.missing || {}, outside: cur.outside || {}, top, baseAllow, baseHas: (f) => baseFiles.has(f), tracked, sameName, baseOutside, sameOk: cur.sameName || {}, baseSameOk, testDir: TESTS.replace(/\\/g, "/").replace(/\/+$/, ""), onDisk: onDiskTracked, src: (f) => { try { return fs.readFileSync(path.join(TESTS, f), "utf8") } catch (e) { return null } } });
 console.log(`略過白名單檢查：這一版 ${cur.allow.length} 條（基準 ${BASE} ${baseAllow.length} 條；這次刪 ${r.removed.length} 條、新增 ${r.added.length} 條）`);
 if (r.added.length) console.log("這次新增的條目（審查者請逐條看）：\n" + r.added.map((x) => "  ＋ " + x).join("\n"));
 if (r.bad.length) console.error(`✘ ${r.bad.length} 條不成立：\n` + r.bad.map((x) => "  － " + x).join("\n"));
