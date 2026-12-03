@@ -5,7 +5,9 @@
      https://…/#/daily/2026-11-13
    ・同題怎麼保證：只用「臺灣日期」（UTC+8，跟手機時區無關）和題目編號算雜湊（dqHash），不用匿名碼、存檔、解過哪些題；離線也一樣。
      星期決定份量：週一二 ☕一口（短殺、難度 ≤3.5）、週三到五 🍵一盞（短殺／中殺 3.5～5.5）、週六日 🫖一壺（中殺、多步大師收官 5.5～8）。
-     同一份量前 DQ.NOREP 天「第一順位」挑到的題今天不再出（題庫夠大時幾乎不會重複；題比 NOREP 少時至少留一題可出）。
+     第 1 版：同一份量前 DQ.NOREP 天「第一順位」挑到的題今天不再出（偶爾不到一個月就重複，W208）。
+     第 2 版（W208）：公開名冊檔 data/daily-roster.json 有 nr＝{from,days} 時，from 那天起前 days−1 天真的出過的題都不再出，同一題至少隔 days 天；
+       題比 days 少時輪完才重複、至少留一題可出。名冊檔沒有 nr（或還沒載到）＝一律第 1 版。DQ.NR 只是 verify-daily.js --write --nr 寫進名冊檔的預設值。
    ・題庫改版（第 14 輪 X4）：挑題只看寫死在這裡的「名冊」DQ.GEN（每一批：從哪天起、三種份量各有哪些題號），不看題庫檔當下有哪些題、難度怎麼標。
      所以題庫新增題、刪題、改難度，已經出過和還沒出的每一天都不會變；新題要進每日同題＝在 GEN 後面加一批（from 設在發布後至少 7 天），
      那天以前全部不變。題目壞掉要下架＝在 DQ.DROP 加 {id, from}（from 設在未來），那天以前不變。名冊裡的題不能從題庫刪掉
@@ -20,6 +22,9 @@
    路由：02-shell.js 的 #/daily → DailyPage；一盞茶頁（07c-canju.js CanjuDaily）上面多一張「🌏 每日同題」卡（dqCardHTML／dqCardBind）。
    說明：art/docs/daily.md。測試：xiangqi-lab/tools/test-daily.js */
 const DQ={EPOCH:"2026-11-13",KEY:"dqDaily",RK:"cjRunDQ",NOREP:28,KEEP:1200,
+  /* 第 2 版挑題規則（W208）的預設值：只給 verify-daily.js --write --nr 寫進名冊檔 data/daily-roster.json 的 nr；
+     執行時不看這裡，看名冊檔的 nr（DQ.RNR，dqSetNR 設定）：from 那天起前 days−1 天「真的出過」的題都跳過，同一題兩次至少隔 days 天 */
+  NR:{from:"2026-12-14",days:30},ROSTER:"data/daily-roster.json",RNR:null,
   SLOT:{sip:["一口","☕"],cup:["一盞","🍵"],pot:["一壺","🫖"]},
   WANT:{sip:x=>x.t==="短殺"&&x.d<=3.5,cup:x=>(x.t==="短殺"||x.t==="中殺")&&x.d>3.5&&x.d<=5.5,pot:x=>(x.t==="中殺"||(x.t==="大師收官"&&x.n>=3))&&x.d>5.5&&x.d<=8},
   EMO:{g:"🟩",y:"🟨",h:"🟦",x:"⬛"},EMO_CB:{g:"🟧",y:"🟦",h:"⬜",x:"⬛"},
@@ -56,11 +61,32 @@ function dqIds(k,s){const G=DQ.GEN||[],X=DQ.DROP||[];if(DQ._g!==G||DQ._x!==X||!D
   const out=new Set(),drop=new Set(xs.map(d=>d.id)),add=t=>{for(const g of gs)for(const id of String(g[t]||"").split(/\s+/))if(id&&!drop.has(id))out.add(id)};
   add(s);if(!out.size)for(const t in DQ.SLOT)add(t);return DQ._c[key]=[...out]}
 function dqBestId(ids,k,no){let best=null,bh=0;for(const id of ids){if(no&&no.has(id))continue;const h=dqHash(k+"|"+id);if(best===null||h<bh||(h===bh&&id<best)){best=id;bh=h}}return best}
-/* 那一天的題號：只看名冊和日期（不看題庫檔、存檔、匿名碼）。同份量雜湊最小的；前 NOREP 天同份量「第一順位」的題跳過（跟第 13 輪一樣）。
+/* 第 2 版規則從名冊檔來（W208）：n＝名冊檔的 nr。格式不對或沒有＝null（一律第 1 版）。換了就清快取 */
+function dqSetNR(n){const ok=n&&typeof n==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(String(n.from))&&Number.isInteger(n.days)&&n.days>=2&&n.days<=366,v=ok?{from:n.from,days:n.days}:null;
+  const o=DQ.RNR;if(!(o&&v&&o.from===v.from&&o.days===v.days)&&(o||v)){DQ.RNR=v;DQ._c=null}return DQ.RNR}
+/* 網頁執行時載入名冊檔的 nr（每日同題頁開題前呼叫）；載不到回傳 null、照第 1 版，下次再試。
+   DQ._nt＝這支手機這次開 App 已經試著載過一次（載到、載不到都算）：dqXM 靠它判斷題號對不上是真的對不上，還是名冊還沒載（W288②） */
+function dqLoadNR(){if(DQ._np)return DQ._np;if(typeof fetch!=="function"){DQ._nt=1;return Promise.resolve(DQ.RNR)}
+  return DQ._np=fetch(DQ.ROSTER).then(r=>r.ok?r.json():Promise.reject(new Error("名冊 "+r.status))).then(R=>{DQ._nt=1;return dqSetNR(R&&R.nr)}).catch(()=>{DQ._nt=1;DQ._np=null;return DQ.RNR})}
+/* 那一天的題號：只看名冊和日期（不看題庫檔、存檔、匿名碼）。名冊檔的 nr.from 以前用第 1 版、那天起用第 2 版；沒有 nr 一律第 1 版 */
+function dqPickId(k){const N=DQ.RNR;return N&&k>=N.from?dqPickNR(k):dqPickV1(k)}
+/* 第 1 版（跟第 13 輪一樣，nr.from 以前的日子照這個，不准變）：同份量雜湊最小的；前 NOREP 天同份量「第一順位」的題跳過。
+   只跳「第一順位」、沒跳那幾天「真的出過」的題，所以偶爾隔 8 天、28 天就重複（W208，第 2 版修掉）。
    名冊比 NOREP 還少（極端情況）：改成跳過最近幾天同份量「真的出過」的題，最多跳到只剩一題——相鄰兩次一定不同、輪著出，不會沒題 */
-function dqPickId(k){const s=dqSlot(k),P=dqIds(k,s),c=DQ._c,ck="@"+k;if(ck in c)return c[ck];if(!P.length)return c[ck]=null;const inP=new Set(P),no=new Set(),few=P.length<=DQ.NOREP;
-  for(let i=1;i<=DQ.NOREP&&no.size<P.length-1;i++){const j=dqAdd(k,-i);if(j<DQ.EPOCH)break;if(dqSlot(j)!==s)continue;const r=few?dqPickId(j):dqBestId(dqIds(j,s),j,null);if(r&&inP.has(r))no.add(r)}
+function dqPickV1(k){const s=dqSlot(k),P=dqIds(k,s),c=DQ._c,ck="@"+k;if(ck in c)return c[ck];if(!P.length)return c[ck]=null;const inP=new Set(P),no=new Set(),few=P.length<=DQ.NOREP;
+  for(let i=1;i<=DQ.NOREP&&no.size<P.length-1;i++){const j=dqAdd(k,-i);if(j<DQ.EPOCH)break;if(dqSlot(j)!==s)continue;const r=few?dqPickV1(j):dqBestId(dqIds(j,s),j,null);if(r&&inP.has(r))no.add(r)}
   return c[ck]=dqBestId(P,k,no)}
+/* 第 2 版（W208，名冊檔 nr.from 起）：那天可出的題裡雜湊最小的，但前 NR.days−1 天（不分份量）「真的出過」的題一律跳過，
+   所以同一題兩次至少隔 NR.days 天；可出的題比 NR.days 少時，最多跳到只剩一題（輪完一圈才重複）。
+   只看名冊、日期和前幾天算出來的題（前幾天又只看名冊和日期），每支手機算出來一樣、離線也一樣。
+   從 NR.from 一天一天往後算到 k（不遞迴，日期再遠也不會爆堆疊）；算到哪天記在快取的 "~nr" */
+function dqPickNR(k){const N=DQ.RNR,ck="@"+k;dqIds(k,dqSlot(k));let c=DQ._c;if(ck in c)return c[ck];
+  for(let d=c["~nr"]?dqAdd(c["~nr"],1):N.from;d<=k;d=dqAdd(d,1)){const P=dqIds(d,dqSlot(d));c=DQ._c;const dk="@"+d;
+    if(!(dk in c)){if(!P.length)c[dk]=null;else{const inP=new Set(P),no=new Set();
+      for(let i=1;i<N.days&&no.size<P.length-1;i++){const j=dqAdd(d,-i);if(j<DQ.EPOCH)break;const r=j<N.from?dqPickV1(j):c["@"+j];if(r&&inP.has(r))no.add(r)}
+      c[dk]=dqBestId(P,d,no)}}
+    c["~nr"]=d}
+  return c[ck]}
 /* 那一天的題（題庫裡的那一筆）；手機上的題庫太舊、找不到就回傳 null（不換成別題） */
 function dqPick(D,k){const id=dqPickId(k);if(!id||!D||!D.items)return null;const M=D._dqM||(D._dqM=new Map(D.items.map(x=>[x&&x.id,x]))),x=M.get(id);return x&&x.tree&&x.n>0?x:null}
 /* 題庫照 WANT 分份量（產生新一批名冊、測試檢查用；挑題不用它） */
@@ -158,7 +184,10 @@ function dqCardBind(v){const b=v&&v.querySelector&&v.querySelector("#dqGo");if(b
 
 /* ---------- 解題畫面設定（07c-canju.js CanjuPlay 的 XM）：id＝"dq/<日期>/<題號>" ---------- */
 function dqXM(id){const m=/^dq\/(\d{4}-\d{2}-\d{2})\/(.+)$/.exec(String(id||""));if(!m)return null;const k=m[1],pid=m[2],back=()=>"#/canju",bad=dqBad(k);if(bad)return{err:bad,back};
-  if(pid!==dqPickId(k))return{err:"這個網址的題目跟那一天的每日同題對不上（網址可能複製不完整或被改過）。",back:()=>"#/daily/"+k};   /* 第 14 輪：不能拿別題記成那天的成績 */
+  if(pid!==dqPickId(k)){   /* 第 14 輪：不能拿別題記成那天的成績 */
+    /* W288②：直接打開 #/canju/dq/… 時名冊的 nr 可能還沒載（只有每日同題頁會先載），nr.from 以後的題號會被誤判對不上：先載名冊、還在這一頁就重畫一次再比 */
+    if(!DQ._nt){const H=typeof location!=="undefined"?location.hash:"";dqLoadNR().then(()=>{if(location.hash===H&&typeof route==="function")route()});return{err:"題目準備中…",back}}
+    return{err:"這個網址的題目跟那一天的每日同題對不上（網址可能複製不完整或被改過）。",back:()=>"#/daily/"+k}}
   const re=!!dqRec(k),sl=DQ.SLOT[dqSlot(k)],res="#/daily/"+k,late=k!==dqToday();
   return{id:pid,rk:DQ.RK,back,top:"🌏 每日同題",icon:"🌏",
     ans:re?"這是再解一次，看答案不會改成績，確定？":"看答案就算這一天放棄了（成績記成「看了答案」，一樣可以分享），確定？",
@@ -176,7 +205,7 @@ function DailyPage(v,k,sub){dqCSS();const t=dqToday();if(typeof setTabs==="funct
     const b=v.querySelector("#dqT");if(b)b.onclick=()=>{location.hash="#/daily/"+t};return{}}
   if(sub!=="play"&&dqRec(k))return dqResult(v,k,t);
   v.innerHTML='<div class="pad muted">題目準備中…</div>';const H0=location.hash;
-  cjData().then(D=>{if(!v.isConnected||location.hash!==H0)return;const P=dqPick(D,k);if(!P){v.innerHTML=dqPickId(k)?'<div class="pad"><div class="card muted">這支手機裡的題庫是舊版，找不到這一天的題。連上網路、重新整理一次就會更新。</div></div>':'<div class="pad"><div class="card muted">題庫裡找不到可以出的題。</div></div>';return}
+  Promise.all([cjData(),dqLoadNR()]).then(([D])=>{if(!v.isConnected||location.hash!==H0)return;const P=dqPick(D,k);if(!P){v.innerHTML=dqPickId(k)?'<div class="pad"><div class="card muted">這支手機裡的題庫是舊版，找不到這一天的題。連上網路、重新整理一次就會更新。</div></div>':'<div class="pad"><div class="card muted">題庫裡找不到可以出的題。</div></div>';return}
     CanjuPlay(v,"dq/"+k+"/"+P.id)}).catch(e=>{if(v.isConnected)v.innerHTML=`<div class="pad"><div class="card muted">${esc(e&&e.message||"題庫載入失敗")}<br>題庫要先下載才能玩（連上網路再打開一次）。</div></div>`});
   return{}}
 function dqResult(v,k,t){const r=dqRec(k),T=dqStats(t),sl=DQ.SLOT[dqSlot(k)];

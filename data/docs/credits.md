@@ -1,6 +1,6 @@
 # 素材與授權
 
-最後核對：2026 年 11 月 18 日；授權段 11 月 13 日定稿（程式 GPL-3.0-or-later、素材 CC BY-NC-SA 4.0）。
+最後核對：2026 年 12 月 2 日（棋譜資料：三本古譜的評註拿掉，W290）；前一次：2026 年 12 月 1 日（補崇寧通寶真品照片的標示；一盞茶殘局 621 題寫明來源，W160）；前一次：2026 年 11 月 18 日；授權段 11 月 13 日定稿（程式 GPL-3.0-or-later、素材 CC BY-NC-SA 4.0）。
 
 《象棋千秋》是推廣中國象棋的免費、非商業學習計畫：不收費、沒有內購、沒有廣告。
 
@@ -109,6 +109,7 @@ AI 生成素材（Gemini、OpenAI 圖片，Lyria 音樂，Tripo 3D 模型，AI �
 - 狀態：**已確認**。圖片由 Gemini、ChatGPT、gpt-image-2 等 AI 工具協助生成，再經人工挑選修改；各家條款都不主張生成內容的所有權
 - 史實場景的圖片經過開發者的考究檢查，但仍是想像繪製，不是歷史照片或文物
 - 2026-11-17 西市、觀星臺冬景 7 張：`data/ximarket/xm_day_winter.webp`、`xm_night_winter.webp`、`xm_tea_winter.webp`，`data/guanxing/gx_tai_day_winter.webp`、`gx_tai_winter.webp`、`gx_tai_day_winter_w.webp`、`gx_tai_winter_w.webp`。用 OpenAI **gpt-image-2**（API 的圖片編輯 images/edits）以原圖（同名不帶 `_winter` 的那張）編輯換季生成，構圖照原圖；開發者看過才上線。出圖後用程式對齊回原圖座標，觀星臺白天寬版的地面另外用程式調回原圖色調
+- 錢幣珍品圖用到的真品照片：「崇寧通寶」`data/relics/song__song_chongning.webp`＝維基共享資源 [Chong Ning Tong Bao (崇寧通寶) - Iron 3 Cash (Slender Gold script) - Scott Semans 01.jpg](https://commons.wikimedia.org/wiki/File:Chong_Ning_Tong_Bao_%28%E5%B4%87%E5%AF%A7%E9%80%9A%E5%AF%B6%29_-_Iron_3_Cash_%28Slender_Gold_script%29_-_Scott_Semans_01.jpg)，作者 Scott Semans，授權 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)；改了什麼：去背、調亮、縮尺寸、轉成 webp，沒有用 AI 重畫。**這張不適用 CC BY-NC-SA 4.0**，照 CC BY 3.0。「隋五銖」`data/relics/sui__sui_wuzhu.webp`＝維基共享資源 096 S-253 Sui Wuzhu（CC0，不用標示），去背。11 月 30 日上線時漏了這段標示，12 月 1 日補上
 
 ## 五、3D 模型
 
@@ -146,12 +147,12 @@ AI 生成素材（Gemini、OpenAI 圖片，Lyria 音樂，Tripo 3D 模型，AI �
 
 - 來源：明清古譜（《適情雅趣》《橘中秘》《梅花譜》、古典開局譜、古典殘局排局譜）、許銀川對局、1976 年起特級大師對局、1956～2019 年比賽對局，數位資料都來自 GitHub 社群資料庫 [chasoft/community-xiangqi-games-database](https://github.com/chasoft/community-xiangqi-games-database)（2026 年 10 月 29 日下載）
 - 授權：該倉庫沒有 LICENSE 檔，README 寫歡迎大家貢獻、fork；2026 年 7 月已被擁有者封存（唯讀）。明清古書本身早已不受著作權保護；棋局著法是事實；數位整理和資料庫的選編方式沒有標示授權
-- 怎麼用：只收著法和對局資訊；局名有「評」字的現代講評都排除，不收
+- 怎麼用：收著法和對局資訊；局名有「評」字的現代講評都排除，不收。《橘中秘》《梅花譜》古典開局譜原本帶的評註（有些是現代網友加的註，來源與授權查不到），2026 年 12 月 2 日起全部拿掉，等逐條查出是古書原注還是現代加注、授權清楚後，才決定要不要加回；《適情雅趣》保留每局後面的勝負短註（例如「紅棄雙車、兵，馬炮勝」），許銀川對局保留賽事名稱、日期這類對局資訊
 - 狀態：**詢問中**。2026-11-17 已向資料庫作者說明本 App 的用法並詢問授權，收到回覆後更新這一項
 
 ## 十、題庫
 
-- 古譜殘局題、測驗題：題目取自上面的古譜，答案由 Pikafish 計算；新手題是程式擺出的基本題；悶宮專題、大師對局題是程式從終局倒推或從大師對局挑出，都經過 Pikafish 驗證
+- 一盞茶殘局 621 題（古譜 511、特級大師實戰 110）、測驗題：古譜題取自上面的古譜，答案由 Pikafish 計算；新手題是程式擺出的基本題；悶宮專題、大師對局題是程式從終局倒推或從大師對局挑出，都經過 Pikafish 驗證
 - 「妙棋精選」：程式從大師對局裡挑出、再用引擎驗證
 - 測驗講解、故事題：開發者構思，AI（Claude、Gemini、ChatGPT）協助撰寫，開發者審過
 - 授權：自有（© 陳泓昇），講解和故事題文字以 CC BY-NC-SA 4.0 授權；底下用到的棋局資料見第九項（不在這個授權範圍內）

@@ -8,14 +8,32 @@ const PRE_KEY="preloadDone";
 /* 意見回饋 422：載入畫面輪播象棋起源與典故的水墨畫，每張配一句有出處的名言，5 秒換一張（淡入淡出） */
 const LD_Q=[["ld01_liubo","戰國・六博與象棋","菎蔽象棋，有六簙些。","《楚辭・招魂》"],["ld02_mengchang","戰國・孟嘗君府","燕則鬥象棋而舞鄭女。","劉向《說苑・善說》"],
   ["ld03_hongou","楚漢・鴻溝為界","中分天下，割鴻溝以西者為漢，鴻溝而東者為楚。","司馬遷《史記・項羽本紀》"],["ld04_hanxin","傳說・韓信軍中創棋","觀棋不語真君子，起手無回大丈夫。","民間棋諺"],
-  ["ld05_beizhou","北周・武帝制《象經》","帝製象經成，集百僚講說。","《周書・武帝紀》"],["ld06_baoying","唐・寶應象棋","天馬斜飛度三止，上將橫行擊四方。","唐 牛僧孺《玄怪錄・岑順》（字依《全唐詩》）"],
+  ["ld05_beizhou","北周・武帝制《象經》","帝制象經成，集百僚講說。","《周書・武帝紀》"],["ld06_baoying","唐・寶應象棋","天馬斜飛度三止，上將橫行擊四方。","唐 牛僧孺《玄怪錄・岑順》（字依《全唐詩》）"],
   ["ld07_dangju","唐・旁觀者清","當局稱迷，傍觀見審。","《舊唐書・元行沖傳》"],["ld08_songding","北宋・象棋定型","車馬尚存周戰法，偏裨兼備漢官名。","北宋 程顥《象戲》"],
   ["ld09_nansong","南宋・臨安棋待詔","寧失一子，不失一先。","棋諺"],["ld10_mingpu","明・刻書坊刻棋譜","一著不慎，滿盤皆輸。","俗諺"]];
+/* W115（12/2）載入畫面滿版：iPad 橫向時直式載入圖（cover）只看得到中間一條，10 張另有橫式 data/loading/<名>_l1610.webp（2560×1600）。
+   判斷照首頁 07z hmwKind 的橫版那一段：畫面寬 ÷ 高 > 1.04 而且短邊 ≥ 600（手機橫放照舊直式圖）；每換一張照當下的畫面大小選，轉向後下一張就換。
+   橫式圖跟其他 l1610 一樣不進公開倉庫，發布時上 CDN；載不到（同源 404 → 00-util 改 CDN 也失敗）就退回這張的直式圖，這次開 App 這張不再試橫式（LD_BAD）。
+   00-util 的擷取監聽會先把 src 改成 CDN、記 cdnTry，同一次事件接著輪到這裡的 onerror：src 已指向 CDN 而且這次換圖還沒等過＝先等 CDN 那次的結果（照 07z hmwFail）。
+   兩張 img 輪流用，換圖前清掉 cdnTry，每張新圖都還有一次 CDN 補抓。純計算 ldKind／ldSrc，自動測試 xiangqi-lab/tools/test-w115-ld-landscape-1202.js 用 vm 跑 */
+const LD_SQ=1.04,LD_LMIN=600,LD_BAD={};
+const ldKind=(w,h)=>w>0&&h>0&&w/h>LD_SQ&&Math.min(w,h)>=LD_LMIN?"l1610":"";
+const ldSrc=(id,k)=>"data/loading/"+id+(k?"_"+k:"")+".webp";
+/* W115：橫式載入圖跟首頁 l1610 一樣不在公開倉庫，照發布流程上 CDN、打進 iOS 包。圖到位之前 LD_L_CDN＝false：正式玩家照舊用直式圖，
+   不去要 CDN 上還沒有的檔（免得多出 404，也免得 iOS P0-IMG 把「包裡沒有、程式會要」的圖判成缺檔）；只有開發用開關（localStorage xqScwDev="1"）先看得到。
+   發布時 10 張上了 CDN、check-www --cdn 核對過，再把這裡改成 true（跟 07z HMW_CL_CDN 同一套） */
+let LD_L_CDN=false;
+function ldLOn(){if(LD_L_CDN)return true;try{return localStorage.getItem("xqScwDev")==="1"}catch(e){return false}}
+function ldNow(){try{return ldLOn()?ldKind(innerWidth,innerHeight):""}catch(e){return""}}
 function ldShow(ov){const im=ov.querySelectorAll(".ld-img img"),tt=ov.querySelector(".ld-tt"),qt=ov.querySelector(".ld-qt"),sr=ov.querySelector(".ld-src"),Q=ov.querySelector(".ld-q");
   let i=Math.floor(Math.random()*LD_Q.length),k=0;
   const go=()=>{if(!ov.isConnected)return;if(bgpHid()){const off=bgpOn(h=>{if(!h){off();go()}});return}const [id,t,q,s]=LD_Q[i%LD_Q.length],a=im[k],b=im[1-k];
     const on=()=>{if(!ov.isConnected)return;a.classList.add("on");b.classList.remove("on");Q.classList.remove("on");setTimeout(()=>{tt.textContent=t;qt.textContent=q;sr.textContent="── "+s;Q.classList.add("on")},350);k=1-k;i++;setTimeout(go,5200)};
-    a.onload=on;a.onerror=()=>{i++;setTimeout(go,400)};a.src="data/loading/"+id+".webp"};go()}
+    let L=LD_BAD[id]?"":ldNow();const set=()=>{if(a.dataset)delete a.dataset.cdnTry;a._ldCdn="";a.src=ldSrc(id,L)};
+    a.onload=on;a.onerror=()=>{const u=String((a.getAttribute&&a.getAttribute("src"))||a.src||"");
+      if(a.dataset&&a.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&a._ldCdn!==u){a._ldCdn=u;return}   /* 00-util 剛改成 CDN：等那次結果 */
+      if(L){LD_BAD[id]=1;L="";set();return}   /* 橫式圖載不到：退回這張的直式圖 */
+      i++;setTimeout(go,400)};set()};go()}
 /* 回饋 845（開發者 11/9 選：折衷先載）：開 App 只先載「進首頁和第一盤棋需要的」——preload.json 每一項第四格是層級（0＝首批；"<朝代>"＝目前在那一朝才算首批；1＝背景，
    由 xiangqi-lab/tools/preload-list.js 照資料夾規則算），載完就進首頁。其餘在背景慢慢下載：下棋時、App 在背景時、某一頁正在等圖時都暫停，頂端一條細線顯示進度。
    玩家走進一頁而那頁要的圖還沒下載到（preload.json 的 pages 規則＋目前朝代的首批）：只為那一頁蓋水墨暈開的等待畫面，優先下載，好了才進（preGate，02-shell.js 的 route() 呼叫）。
@@ -305,8 +323,8 @@ function PvpGame(v){
   function render(s){if(!askD){askD=true;pvpAskResume(s)}const n0=lastN;st=s;lastN=s.moves.length;if(seat!=="w"&&lastN>(n0||0))setTimeout(()=>{if(typeof repWarn==="function")repWarn(st,mySide(),()=>{if(st&&!st.result)post("/pvp/draw",{side:mySide()})})},700);   /* 開發者 11/11 選規劃書方案 01 */
     /* 意見回饋 598：對方的棋一到就輕震一下，狀態列也寫出對方走了哪一步——對方秒回時，才不會以為自己能連走兩步 */
     if(n0!=null&&lastN>n0&&seat&&seat!=="w"){const L=s.moves[s.moves.length-1];if(L&&L.by&&L.by!==seat){vibrate([15,60,15]);if(typeof pmvArrive==="function")pmvArrive()}}   /* 第 13 輪 F3：記下對方落子的時間（pmvStats 量預走反應） */if(NET&&s.mySide&&s.mySide!==seat){seat=s.mySide;flipMan=null;setTitle();flipBtn()}if(!st.legal.some(([f])=>f===sel))sel=-1;draw();
-    if(n0!=null&&lastN===n0+1&&view==null){const cue=openingCue(st.moves);if(cue)setTimeout(()=>openFx(bd.svg,cue[1],cue[0]),350)}
-    {const gk=NET&&window.XQNet&&XQNet.gid?XQNet.gid():null;if(NET&&gk&&!st.result&&!st.moves.length&&seat!=="w"&&KJ_LAST!==gk){KJ_LAST=gk;loadKaiju();setTimeout(()=>kaijuFx(bd.svg,"r"),parkOn()?1600:350)}}   /* 意見回饋 416：線上對戰也有開局特效（觀戰的人不播） */
+    if(n0!=null&&lastN===n0+1&&view==null){const cue=openingCue(st.moves);if(cue){const n1=lastN,g1=st.id;stillHere(350,()=>openFx(bd.svg,cue[1],cue[0]),()=>!!st&&st.id===g1&&st.moves.length===n1&&bd.svg.isConnected)}}   /* W120：0.35 秒內悔棋、又走一步、換盤就不播 */
+    {const gk=NET&&window.XQNet&&XQNet.gid?XQNet.gid():null;if(NET&&gk&&!st.result&&!st.moves.length&&seat!=="w"&&KJ_LAST!==gk){KJ_LAST=gk;loadKaiju();setTimeout(()=>kaijuFx(bd.svg,"r",0,(()=>{const krn=ROUTE_N,kh=location.hash;return()=>!!st&&!st.result&&!st.moves.length&&!!window.XQNet&&!!XQNet.gid&&XQNet.gid()===gk&&ROUTE_N===krn&&location.hash===kh&&!!bd.svg&&bd.svg.isConnected})()),parkOn()?1600:350)}}   /* 意見回饋 416：線上對戰也有開局特效（觀戰的人不播） */
     const ems=st.emotes||[];if(lastEmo==null)lastEmo=ems.reduce((m,x)=>Math.max(m,x.id),0);
     else for(const x of ems)if(x.id>lastEmo){lastEmo=x.id;if(x.text){const fl0=isFlip(),tp=fl0?"r":"b",pk=parkOn()&&PARK&&PARK.host===v.querySelector("#bbox");
         let said=false;if(pk){try{x.by===tp?PARK.v.oppSay(x.text,4):PARK.v.say(x.text,4);said=true}catch(e){}}if(!said)showChat(x.text,x.by===seat,(NET&&typeof lbnSeat==="function"&&lbnSeat(x.by,x.name)||x.name)||PLAYER[x.by],v.querySelector(x.by===tp?"#pTop":"#pBot"))}else if(seat&&x.by!==seat)showEmote(x.e,false)}
@@ -355,7 +373,7 @@ function PvpGame(v){
     if(st.result&&shownResult!==st.id){shownResult=st.id;vibrate([30,40,30]);try{if(typeof shipGameDone==="function")shipGameDone(st)}catch(e){}
       /* 意見回饋 597：線上對戰也有機會掉寶物（照對手段位），線上不能用、跟電腦下時用 */
       if(NET&&seat&&seat!=="w"&&window.XQNet)try{const G=XQNet.game(),o=G&&(seat==="r"?G.black:G.red),pt=o?((XQNet.people().find(q=>q.id===o.id)||{}).pts??o.pts):null;
-        const ud=itemDrop(st.id||(XQNet.gid&&XQNet.gid()),st.moves.filter(m=>m.by===seat).length,pt==null?1:ptsLv(pt),st.result.w===seat);if(ud)setTimeout(()=>{vibrate([20,40,60]);toast(ud)},2600)}catch(e){}
+        const ud=itemDrop(st.id||(XQNet.gid&&XQNet.gid()),st.moves.filter(m=>m.by===seat).length,pt==null?1:ptsLv(pt),st.result.w===seat);if(ud){const g1=st.id;stillHere(2600,()=>{vibrate([20,40,60]);toast(ud)},()=>!!st&&st.id===g1)}}catch(e){}   /* W120：寶物當下就記（itemDrop），只有吐司 2.6 秒後；換頁、開了新的一盤就不出 */
       /* 意見回饋 323：線上對戰也用原本的勝負動畫（挑戰電腦同一個 killFx），將死以外（認輸、超時、離線）就在說明那行寫原因；結果視窗等動畫播完再出來 */
       {const w=st.result.w,mine=seat==="r"||seat==="b"?seat:null,win=w?(mine?w===mine:true):false;
         if(w&&!st.result.abort&&st.moves.length>=2&&!(typeof blzSkip==="function"&&blzSkip("killFx"))){const loser=w==="r"?"b":"r",k=st.board.indexOf(loser==="r"?"K":"k");
@@ -369,7 +387,7 @@ function PvpGame(v){
   /* 11/16 開發者「同桌對戰初始棋盤有錯」（一進來就是上一盤沒下完的那兩手），選單「先問繼續或新局」：同一支手機輪流下（不是線上、不是觀戰）、有走過、還沒結束，
      這次開 App 這一盤還沒問過（sessionStorage pvpAsk）就先問；開新局沿用兩方名字與計時 */
   function pvpAskResume(s){try{let a="";try{a=sessionStorage.getItem("pvpAsk")||""}catch(e){}if(NET||seat||!s||!s.moves||!s.moves.length||s.result||a===String(s.id))return;try{sessionStorage.setItem("pvpAsk",String(s.id))}catch(e){}
-    setTimeout(()=>modal(`<div class="em">👥</div><h2>上一盤還沒下完</h2><p>同桌對弈下到第 ${s.moves.length} 手。要接著下，還是開一盤新的？</p>`,[["▶ 接著下",null],["＋ 開新局",()=>{shownResult=null;sel=-1;flipMan=null;post("/pvp/new",{red:s.red,black:s.black,tc:s.tcKey})},true]]),300)}catch(e){}}
+    stillHere(300,()=>modal(`<div class="em">👥</div><h2>上一盤還沒下完</h2><p>同桌對弈下到第 ${s.moves.length} 手。要接著下，還是開一盤新的？</p>`,[["▶ 接著下",null],["＋ 開新局",()=>{shownResult=null;sel=-1;flipMan=null;post("/pvp/new",{red:s.red,black:s.black,tc:s.tcKey})},true]]),()=>!!st&&st.id===s.id&&!st.result)}catch(e){}}   /* W120：0.3 秒後還在這頁、還是這一盤、還沒結束才問 */
   function newSheet(){let tc=st?st.tcKey:"none",red=st&&st.red!=="紅方"?st.red:"",black=st&&st.black!=="黑方"?st.black:"";
     sheet("開新局",b=>{const TCS=[["none","不計時"],["10+5","10 分＋5 秒"],["20+10","20 分＋10 秒"],["60+30","60 分＋30 秒"]];
       const paint=()=>{b.innerHTML=`<div class="field"><label>紅方</label><input id="nR" maxlength="20" placeholder="紅方名字" value="${esc(red)}"></div>

@@ -1,4 +1,20 @@
 {
- "note": "P0 送審豁免（W69 流程盤點第 5 項，開發者 2026-11-23 選「寫進倉庫豁免檔」）。p0-gate.js 只認這一份；別處轉述的決定一律不算。只能豁免 P0-IMG/cdn、P0-UPD/old-worker、P0-3D/partial、P0-3D/rounds 四種；每筆要綁要送審 AAB 的 aabSha256（64 碼小寫）、寫 reason（≥4 字）、decidedBy（哪位開發者、在哪位 Claude 那邊說的）、decidedAt（YYYY-MM-DD）；P0-3D 的可加 android（12／16）只豁免那一個版本。新增要走 PR、iMac Claude 2 逐行審，並附開發者原話。",
- "items": []
+ "note": "P0 送審豁免（W69 流程盤點第 5 項，開發者 2026-11-23 選「寫進倉庫豁免檔」）。p0-gate.js 只認這一份；別處轉述的決定一律不算。只能豁免 P0-IMG/cdn、P0-UPD/old-worker、P0-3D/partial、P0-3D/rounds 四種；每筆要綁要送審 AAB 的 aabSha256（64 碼小寫）、寫 reason（≥4 字）、decidedBy（哪位開發者、在哪位 Claude 那邊說的）、decidedAt（YYYY-MM-DD，不能在臺灣今天之後）、expires（YYYY-MM-DD，臺灣日期，到期當天仍有效；沒填無效（W269），最晚是 decidedAt＋14 天（開發者 2026-12-02 選單選「決定日起 14 天」，W289））；P0-3D 的兩種（partial、rounds）必填 android（\"12\" 或 \"16\"），只豁免那一個版本；P0-3D/partial 另外必填 scenarios（准只跑哪些情境，例如 [\"bhx-back\"]），報告每一輪實際跑過的情境要跟它剛好一樣，少跑、多跑、換別的都擋；沒寫 android、scenarios 的豁免無效（W235）。新增要走 PR、iMac Claude 2 逐行審，並附開發者原話。",
+ "items": [
+  {
+   "code": "P0-3D/partial",
+   "android": "12",
+   "scenarios": [
+    "bhx-back"
+   ],
+   "aabSha256": "0ac795a351e158dc95bae62170203893e0406085df199a5b9dd553de7be4df65",
+   "build": "20261202-0947",
+   "versionCode": "26120201",
+   "expires": "2026-12-09",
+   "reason": "Android 12 模擬器（xq_p0_exp_m05）跑完整 3D 兩次（2026-12-02 臺灣時間，每次都先關模擬器、重開並核對系統版本＝12），結束代碼都是 2（測試不成立）：① 12:05 第 1 輪一開始就量不到 WebView 在螢幕上的位置；② 12:08 跑到 cpu 情境就斷線（device offline、CDP 斷了）。兩次都沒有任何情境判 ✘，但也沒有正式判定。正式證據只有 3d12c/summary.json：bhx-back 兩輪 pass:true、總結 pass:true，綁本 AAB（11:46，第 1 次同樣是模擬器斷線不成立，第 2 次才跑完）；金絲雀 3d12c-canary 通過（11:47）。Android 12 沒有正式驗到的情境：cpu、inn、pvp-red、pvp-black、simul、bhx-front、siege-top、siege-iso（八個）。代價：Android 12 這版 3D 九個情境只正式驗到一個（bhx-back），其餘八個若在 Android 12 上壞掉，這版不會被閘門擋下。這是連續第三版 Android 12 P0-3D/partial 豁免（26112801、26113006 也是），模擬器斷線另由 W218 系列處理。Android 16 完整九情境＋金絲雀通過（3d16、3d16-canary，11:35）。只限 26120201，12/9 到期（決定日起 7 天，不超過規則上限 14 天），下一版回到全套。",
+   "decidedBy": "開發者（2026-12-02 在 Windows Claude 2 那邊用選單選「開 0947 的豁免（推薦）」）",
+   "decidedAt": "2026-12-02",
+   "quote": "開 0947 的豁免（推薦）"
+  }
+ ]
 }

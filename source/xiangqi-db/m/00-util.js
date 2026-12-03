@@ -10,6 +10,13 @@ const XQ_CDN="https://xiangqi-cdn.pages.dev/";
 function xqShareBase(){let o="",p="/";try{o=location.origin||"";p=location.pathname||"/"}catch(e){}
   if(!xqNat()&&/^https:\/\//.test(o)&&!/^https:\/\/(localhost|127\.|\[::1\]|[^/]*\.localhost(:|$))/.test(o))return o+p;return"https://raysonchen2023-cloud.github.io/xiangqi-lab/"}
 function xqNat(){try{return!!(typeof window!=="undefined"&&window.XQ_NATIVE)||(typeof navigator!=="undefined"&&/XQQianqiuApp\//.test(String(navigator.userAgent||"")))}catch(e){return false}}
+/* W126（開發者 11/26「包交出後就修」）：iOS 版只做 iPhone（device family=1），裝在 iPad 上會跑在 iPadOS 26 的相容視窗裡，
+   左上角紅黃綠視窗鈕疊在 App 畫面上，蓋住每一頁頂欄最左邊的返回鈕和首頁標題下的星晷。safe-area 在相容視窗不會算進那塊，只能自己判斷：
+   原生 App＋iPad（iPadOS 會報 Macintosh＋多點觸控，兩種都認）＋視窗是手機寬（小於 500），就在 html 加 xq-ipcompat，m.css 讓頂欄左邊多留 76px。
+   網頁版（Safari 有自己的網址列、沒有視窗鈕）、真 iPad 寬度、iPhone 都不加。轉向、改視窗大小時重算 */
+function xqIpCompatOf(ua,tp,w,nat){ua=String(ua||"");return!!nat&&(/iPad/.test(ua)||(/Macintosh/.test(ua)&&tp>1))&&w>0&&w<500}
+function xqIpCompat(){try{return xqIpCompatOf(navigator.userAgent,navigator.maxTouchPoints||0,innerWidth,xqNat())}catch(e){return false}}
+if(typeof document!=="undefined"&&document.documentElement){const f=()=>{try{document.documentElement.classList.toggle("xq-ipcompat",xqIpCompat())}catch(e){}};f();addEventListener("resize",f)}
 const xqCdnRel=u=>{try{const x=new URL(u,location.href);if(x.origin!==location.origin)return"";const b=location.pathname.replace(/[^/]*$/,""),p=x.pathname.startsWith(b)?decodeURI(x.pathname.slice(b.length)):"";return(xqNat()?/^data\//:/^(data|engine)\//).test(p)?p:""}catch(e){return""}};
 /* 11/17 iMac 模擬器 P0：第一次造訪 service worker 還沒接管時，棋盤的棋子、底圖是 SVG <image>（tagName 小寫 image），以前不在名單裡，全部變成「?」；SVG 的換 href */
 addEventListener("error",e=>{const t=e.target;if(!t||!t.tagName||(t.dataset&&t.dataset.cdnTry))return;const svg=String(t.tagName).toLowerCase()==="image";if(!svg&&!/^(IMG|AUDIO|SOURCE|VIDEO)$/.test(t.tagName))return;const r=xqCdnRel(svg?(t.getAttribute("href")||t.getAttribute("xlink:href")||""):(t.currentSrc||t.src||""));if(!r)return;t.dataset.cdnTry="1";if(svg)t.setAttribute("href",XQ_CDN+r);else t.src=XQ_CDN+r},true);
@@ -116,6 +123,17 @@ let MODAL_HOLD=0,LAST_KFX=0;
 // ③0.35s 一道大墨痕由左往右刷過棋盤（配刷聲）④0.55s 金色「絕殺」像寫字一樣由左往右現出、重重落定（鼓＋鑼），墨點和金星噴開，一道光掃過字
 // ⑤1.2s 下面浮出勝方「紅方／黑方」⑥1.45s 朱印「勝／敗」蓋下 ⑦2.6s 全部淡出，才跳結果視窗
 let KILL_GLY=null,KILL_P=null;
+/* W192（11/27 開發者 iPhone 截圖「方 字體不完整」）：原本「絕殺」中心固定在容器高 44%、「紅方／黑方」固定在 69%，容器照棋盤比例（高約 1.107 寬），
+   「絕殺」寬 86% 的高度又照字形長寬比，10 版字形任何組合「絕殺」下緣都蓋到「紅方」頂端 5～28px，「方」上面那一點最先被蓋掉。
+   改成照實際尺寸算：W、H＝容器寬高，wh＝「絕殺」高，sh＝「紅方／黑方」高（沒有就 0），ch＝「你贏了！」那行的高。
+   「絕殺」照舊從 44% 起；「紅方」至少在 69%，但頂端要在「絕殺」下緣再空 2% 寬；「你贏了！」至少在 80%，也要在上一塊底下再空一格；
+   整組超出容器 97% 就一起往上移（「絕殺」頂端不高過 3%）。回傳 wy、sy＝中心，cy＝「你贏了！」的上緣，單位 px */
+function kxLayout(W,H,wh,sh,ch){const g=W*.02;let wy=H*.44;const wb=wy+wh/2;let sy=sh?Math.max(H*.69,wb+g+sh/2):wb,cy=Math.max(H*.8,(sh?sy+sh/2:wb)+g);
+  const over=cy+ch-H*.97;if(over>0){const up=Math.min(over,Math.max(0,wy-wh/2-H*.03));wy-=up;sy-=up;cy-=up}return{wy,sy,cy}}
+/* W192（開發者 11/27 選單選「一起拿掉版 3、版 7」）：kill.json 三組的版 3 糊成一團墨、版 7 飛白太重（「方」的橫和撇斷成好幾截），
+   隨機挑字時跳過這兩版（字形檔不動，之後換新字形可以直接改這裡）。陣列不夠長、全部被跳過時照舊從全部挑 */
+const KILL_SKIP=[3,7];
+const kxPick=a=>{if(!a||!a.length)return null;let ix=a.map((_,i)=>i).filter(i=>!KILL_SKIP.includes(i));if(!ix.length)ix=a.map((_,i)=>i);return a[ix[Math.random()*ix.length|0]]};
 const loadKillGly=()=>KILL_P||(KILL_P=fetch("data/glyphs/kill.json").then(r=>r.json()).then(j=>KILL_GLY=j).catch(()=>{KILL_P=null}));
 setTimeout(loadKillGly,2500);
 // 公園 3D 棋盤時棋盤模式是藏起來的：特效改蓋在 3D 畫面上（意見回饋 234）
@@ -194,17 +212,17 @@ function killFx(svg,win,why,kIdx,flip,o){svg=fxHost(svg);const r=svg.getBounding
   d.innerHTML=`<svg viewBox="0 0 560 620" preserveAspectRatio="none">${cr}
       <circle class="ring" cx="${kx}" cy="${ky}" r="260" stroke="#ffd36b" stroke-width="9"/><circle class="ring" cx="${kx}" cy="${ky}" r="180" stroke="#e0303a" stroke-width="15" style="animation-delay:.06s"/><circle class="ring" cx="${kx}" cy="${ky}" r="100" stroke="#fff3c4" stroke-width="5" style="animation-delay:.12s"/>
       <g class="swipe"><path d="${band}" fill="#0d0604" opacity=".93"/>${fb}</g></svg>`;
-  const pick=a=>a&&a.length?a[Math.random()*a.length|0]:null,G=KILL_GLY,word=/困斃/.test(why||"")?"困斃":"絕殺";
+  const pick=kxPick,G=KILL_GLY,word=/困斃/.test(why||"")?"困斃":"絕殺";
   const kg=word==="絕殺"&&G?pick(G.kill):null,winSide=o.side||(o.seal==="紅"?"r":o.seal==="黑"?"b":null),sg=G&&winSide?pick(winSide==="r"?G.hong:G.hei):null;
   const gid="kxg"+Math.random().toString(36).slice(2,7);
   const defs=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">${lose?'<stop offset="0" stop-color="#f2f5f8"/><stop offset=".45" stop-color="#aab3bd"/><stop offset=".8" stop-color="#5e6670"/><stop offset="1" stop-color="#2c3238"/>':'<stop offset="0" stop-color="#fff7d6"/><stop offset=".45" stop-color="#f4cf6e"/><stop offset=".8" stop-color="#c88a26"/><stop offset="1" stop-color="#8a5414"/>'}</linearGradient></defs>`;
   // 主字：金色填色＋深色外框（Gemini 書法向量），沒下載到字形時退回系統字
-  const wW=.86,wd=d.appendChild(document.createElement("div"));wd.className="word";
-  if(kg){const [p,w,h]=kg,ww=W*wW,wh=ww*h/w;wd.style.cssText=`width:${ww}px;height:${wh}px`;
+  const wW=.86,wd=d.appendChild(document.createElement("div"));wd.className="word";let kxWh=W*.3,kxSh=0,kxSd=null;   /* W192：三塊的高，給 kxLayout 排位置 */
+  if(kg){const [p,w,h]=kg,ww=W*wW,wh=ww*h/w;kxWh=wh;wd.style.cssText=`width:${ww}px;height:${wh}px`;
     wd.innerHTML=`<div class="ww" style="width:100%;height:100%;position:relative"><svg viewBox="-3 -3 ${w+6} ${h+6}">${defs}<path d="${p}" fill="url(#${gid})" stroke="${lose?"#07090c":"#2a1206"}" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/></svg><div class="gleam"></div></div>`}
   else{wd.innerHTML=`<div class="ww" style="font-family:var(--serif);font-weight:900;font-size:${W*.3}px;line-height:1;white-space:nowrap;background:linear-gradient(180deg,#fff6d8,#f3cf73 45%,#b77a1f);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #3a1606">${word}</div>`}
   // 勝方：紅方用朱紅、黑方用墨黑，都描金邊
-  if(sg){const [p,w,h]=sg,sw=W*.4,sh=sw*h/w,sd=d.appendChild(document.createElement("div"));sd.className="kxs";sd.style.cssText=`width:${sw}px;height:${sh}px`;
+  if(sg){const [p,w,h]=sg,sw=W*.4,sh=sw*h/w,sd=d.appendChild(document.createElement("div"));sd.className="kxs";sd.style.cssText=`width:${sw}px;height:${sh}px`;kxSh=sh;kxSd=sd;
     sd.innerHTML=`<svg viewBox="-4 -4 ${w+8} ${h+8}" style="display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))"><path d="${p}" fill="${winSide==="r"?"#d0201a":"#120a06"}" stroke="#f3d27a" stroke-width="3" stroke-linejoin="round" paint-order="stroke"/></svg>`}
   // 墨點、金星
   let sp="";for(let i=0;i<(P3?8:18);i++){const a=Math.random()*Math.PI*2,R=.25+Math.random()*.3,z=(.008+Math.random()*.022).toFixed(3);sp+=`<i class="dot" style="width:${z}em;height:${z}em;--dx:${(Math.cos(a)*R).toFixed(3)}em;--dy:${(Math.sin(a)*R*.55).toFixed(3)}em"></i>`}
@@ -212,7 +230,8 @@ function killFx(svg,win,why,kIdx,flip,o){svg=fxHost(svg);const r=svg.getBounding
   if(!lose){sp='<i class="rays"></i>'+sp;for(let i=0;i<(P3?10:26);i++){const x=(Math.random()*100).toFixed(1),c=["#f3c64a","#d0201a","#fff2b0","#e8932a"][i%4];
       sp+=`<i class="conf" style="left:${x}%;background:${c};--dx:${((Math.random()-.5)*.3).toFixed(3)}em;--r:${(Math.random()*720-360)|0}deg;animation-delay:${(.75+Math.random()*.6).toFixed(2)}s"></i>`}}
   else{for(let i=0;i<7;i++){const x=(28+Math.random()*44).toFixed(1);sp+=`<i class="drip" style="left:${x}%;--h:${(.06+Math.random()*.14).toFixed(3)}em;animation-delay:${(1.05+Math.random()*.5).toFixed(2)}s"></i>`}}
-  d.insertAdjacentHTML("beforeend",sp+`<i class="seal" style="--sx:${(W*.36).toFixed(0)}px;--sy:${(W*.13).toFixed(0)}px;font-size:${W*.1}px">${win?"勝":"敗"}</i><div class="cap">${o.cap||(win?"你贏了！":word==="困斃"?"無路可走…":"這盤輸了…再接再厲")}</div>`);
+  const KL=kxLayout(W,H,kxWh,kxSh,W*.075*1.3);wd.style.top=KL.wy+"px";if(kxSd)kxSd.style.top=KL.sy+"px";   /* W192：三塊不重疊；朱印跟著「絕殺」 */
+  d.insertAdjacentHTML("beforeend",sp+`<i class="seal" style="top:${KL.wy.toFixed(1)}px;--sx:${(W*.36).toFixed(0)}px;--sy:${(W*.13).toFixed(0)}px;font-size:${W*.1}px">${win?"勝":"敗"}</i><div class="cap" style="top:${KL.cy.toFixed(1)}px">${o.cap||(win?"你贏了！":word==="困斃"?"無路可走…":"這盤輸了…再接再厲")}</div>`);
   vibrate([70,50,140]);setTimeout(()=>{els.forEach(e=>e.remove());svg.classList.remove("kx-board","kx-board3d")},3250);
   if(store.get("capSound",true)||store.get("mvSound",false))withAudio(()=>{const t=AC.currentTime+.02,out=AC.destination;
     const noise=(dur,pw)=>{const len=AC.sampleRate*dur|0,b=AC.createBuffer(1,len,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<len;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/len,pw);const s=AC.createBufferSource();s.buffer=b;return s};
@@ -241,6 +260,9 @@ function navMark(d,sh,cut){try{if(cut)NAV_H.length=Math.min(NAV_H.length,d+1);wh
 try{navMark(NAV_D,!!(history.state&&history.state.xqSheet),!NAV_OLD)}catch(e){}
 /* 意見回饋 607：每次換頁 ROUTE_N 加一（02-shell.js 的 route()）；延後顯示的視窗用它判斷畫面換了沒。REVIEW_BACK：從結果視窗按「📊 檢討」去看報告，回來時那盤不要自動開新局 */
 let ROUTE_N=0,REVIEW_BACK=null;const MODAL_Q=[];
+/* 11/25 W120（延遲執行稽核中、低）：排好晚一點才做的事，到時先確認「還在原來那一頁」（ROUTE_N、網址都沒變），ok() 再加自己的條件（同一盤、還沒走子、還沒結束…）；不成立就不做。
+   用法：stillHere(毫秒, 要做的事, 額外條件)；回傳計時器編號，可以 clearTimeout */
+function stillHere(ms,fn,ok){const rn=ROUTE_N,h=location.hash;return setTimeout(()=>{try{if(ROUTE_N!==rn||location.hash!==h)return;if(typeof ok==="function"&&!ok())return;fn()}catch(e){try{console.warn("stillHere",e)}catch(_){}}},ms)}
 /* 意見回饋 371：清單分頁，每頁 10 個（上一頁／下一頁），換頁捲回最上面 */
 function pageList(b,list,render,bind,per){per=per||10;let p=0;const N=Math.ceil(list.length/per);
   const go=()=>{b.innerHTML=render(list.slice(p*per,p*per+per))+(N>1?`<div class="row" style="justify-content:space-between;align-items:center;margin-top:12px"><button class="pill" data-pg="-1"${p?"":" disabled"}>‹ 上一頁</button><span class="muted">第 ${p+1}／${N} 頁</span><button class="pill" data-pg="1"${p<N-1?"":" disabled"}>下一頁 ›</button></div>`:"");

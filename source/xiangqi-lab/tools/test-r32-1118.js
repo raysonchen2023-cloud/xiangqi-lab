@@ -44,12 +44,18 @@ test("P1：內部台帳另放 xiangqi-db/docs-internal/credits-internal.md，不
 test("P1：App 內顯示的每份文件（原生版白名單＋網頁版的素材與授權）經過 xqDocClean／xqDocVar 後沒有內部用字；~~刪除線~~ 整行不顯示", () => {
   const SET = M("05-settings.js"), G = M("07gc-native.js");
   const code = SET.slice(SET.indexOf("const XQDOC="), SET.indexOf("function xqDocSheet(")).replace(/\{const s=document\.createElement\("style"\)[^\n]*\n/, "");
-  const kit = nat => new Function("esc", "provDoc", "window", "navigator", code + ";return{XQDOC_NAT,xqDocVar}")(s => s, s => s, { XQ_NATIVE: nat }, { userAgent: "x" });
+  const kit = nat => new Function("esc", "provDoc", "window", "navigator", code + ";return{XQDOC,XQDOC_NAT,xqDocShow,xqDocVar}")(s => s, s => s, { XQ_NATIVE: nat }, { userAgent: "x" });
+  /* 11/28 W52：不寫死整份清單（之後加文件不用改這支）；原本五份一定要在，原生版不開的那幾份一定不在。
+     #297 審查：這幾條放在下面讀文件之前——白名單拼錯時讀檔會 ENOENT，公開副本的 skipMissing 會把整項判成略過，檢查就跑不到 */
+  const NK = kit(true), NAT = NK.XQDOC_NAT;
+  for (const k of ["credits", "family", "privacy", "rules", "support"]) assert.ok(NAT.includes(k), "原生版白名單少了 " + k);
+  /* #297 審查：禁止清單寫死在測試裡（XQDOC_NATNO 正式程式沒有地方讀，拿它來比等於拿被測的程式自己比） */
+  for (const k of ["release", "evidence", "funnel", "android", "a11y"]) assert.ok(!NAT.includes(k), "原生版白名單不該有 " + k);
+  for (const k of NAT) { assert.ok(k in NK.XQDOC, "XQDOC_NAT 的 " + k + " 不在 XQDOC 裡（拼錯？）"); assert.equal(NK.xqDocShow(k), true, "XQDOC_NAT 的 " + k + " 在原生版打不開") }
   const ctx = {}; vm.createContext(ctx); vm.runInContext(between(G, "const XQDOC_DROP=", "try{if(typeof xqDocVar===\"function\"&&!xqDocVar.__gcn)") + ";this.c=xqDocClean", ctx);
   for (const [nat, list] of [[true, kit(true).XQDOC_NAT], [false, ["credits"]]]) { const K = kit(nat);
     for (const f of list) { const o = K.xqDocVar(ctx.c(rd("xiangqi-db/art/docs/" + f + ".md")), nat), L = o.split("\n").filter(l => BAD.test(l)); assert.deepEqual(L, [], (nat ? "原生 " : "網頁 ") + f) } }
   assert.equal(ctx.c("1. 甲\n2. ~~做完了~~（已確認）\n3. 乙"), "1. 甲\n3. 乙", "劃掉的那一項整行不顯示");
-  assert.deepEqual([...kit(true).XQDOC_NAT].sort(), ["credits", "family", "privacy", "rules", "support"]);
 });
 
 /* ---------- 語音：拿掉音檔、改系統語音 ---------- */
@@ -192,7 +198,8 @@ test("P1 序局：入局後黑洞底幕蓋著，等 3D 畫面出現＋九顆棋�
   assert.equal(f({ shown: true, models: true, boss: true, ms: 100 }), false, "都好了就不等");
   for (const k of ["shown", "models", "boss"]) assert.equal(f(Object.assign({ shown: true, models: true, boss: true, ms: 100 }, { [k]: false })), true, k + " 還沒好就再等");
   assert.equal(f({ shown: false, models: false, boss: false, ms: 15000 }), false, "最多 15 秒");
-  assert.ok(B.includes("bhxReveal();   /* 11/16 OpenAI") && !B.includes("const bhxWaitPark="), "入局改走 bhxReveal");
+  /* 11/25 W120：入局的回呼多了「還在序局這一盤」的檢查（xok＝jPlayOk），bhxReveal 照樣在開場那句之後、同一個回呼裡馬上叫 */
+  assert.ok(B.includes('const rn=ROUTE_N,xok=still=>jPlayOk(rn,BHX_ID,still);location.hash="#/journey/play";setTimeout(()=>{if(!xok())return;bhBell();toast("✦ 星樞："+BHX_TXT.start)},900);bhxReveal();   /* 11/25 W120') && B.includes("/* 11/16 OpenAI 審查：慢的手機 3D 還沒出來就拿掉黑底會閃出別頁") && !B.includes("const bhxWaitPark="), "入局改走 bhxReveal");
   assert.ok(B.includes("if(!hint&&ms>2000){hint=true;bhxHint(true)}") && B.includes('h.textContent="星盤展開中…"'));
   assert.ok(B.includes("requestAnimationFrame(()=>requestAnimationFrame(()=>{bhxHint(false);bhxBack(false)}))"), "多等兩格才淡出");
   assert.ok(B.includes("PARK.v.whenShown(()=>{S.shown=true})") && B.includes("BHFX.ready.then("), "等 park3d 畫面、魔王的 ready");

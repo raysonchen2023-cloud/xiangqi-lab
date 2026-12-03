@@ -120,7 +120,7 @@ fs.copyFileSync(path.join(ROOT,"xiangqi-wasm","Pikafish","src","uci.cpp"),path.j
 fs.copyFileSync(path.join(ROOT,"xiangqi-wasm","build-wsl.sh"),path.join(SITE,"pikafish-src","build-wsl.sh"));
 fs.writeFileSync(path.join(SITE,"README.md"),`# 象棋千秋（離線版）
 
-手機也能離線使用的中國象棋 App：挑戰 Pikafish（八個難度）、雙人對戰、明清古譜研究與 Pikafish 分析。
+手機也能離線使用的中國象棋 App：挑戰 Pikafish（18 級，新手～專3・全力）、雙人對戰、明清古譜研究與 Pikafish 分析。
 網址：${APP_URL}
 
 ## 著作權與授權
@@ -166,7 +166,7 @@ fs.writeFileSync(path.join(SITE,".nojekyll"),"");
   let code=0;for(const f of fs.readdirSync(SITE))if(/.(js|html|css|json|webmanifest)$/.test(f))code+=sz(path.join(SITE,f));
   for(const f of fs.readdirSync(D))if(/.json$/.test(f)&&!bigKeys.has(f))code+=sz(path.join(D,f));
   let all=0;(function w(d){for(const f of fs.readdirSync(d,{withFileTypes:true})){if(skip.has(f.name))continue;const p=path.join(d,f.name);if(f.isDirectory())w(p);else all+=fs.statSync(p).size}})(SITE);
-  const S={pre:pl.bytes,code,eng:sz(path.join(SITE,"engine")),gm:sz(path.join(D,"gmgames.json")),bgm:sz(path.join(D,"bgm")),opt:bb.map(b=>[b.name,b.size||0]),all};
+  const S={pre:pl.bytes,code,eng:sz(path.join(SITE,"engine")),gm:sz(path.join(D,"gmgames.json")),bgm:sz(path.join(D,"bgm")),opt:bb.map(b=>[b.name,b.size||0]),other:0,all};
   S.other=Math.max(0,all-S.pre-S.code-S.eng-S.gm-S.bgm-S.opt.reduce((a,b)=>a+b[1],0));
   const ix=path.join(SITE,"index.html"),src=fs.readFileSync(ix,"utf8");if(!src.includes("/*__SIZES__*/null"))throw new Error("index.html 找不到 __SIZES__（意見回饋 661）");
   fs.writeFileSync(ix,src.replace("/*__SIZES__*/null",JSON.stringify(S)));const M=b=>(b/1048576).toFixed(0)+" MB";

@@ -124,7 +124,7 @@ test("〔原始碼〕接點：07z 開頁呼叫 hmpInit、縮放傳 ext、換寬�
   assert.match(SRC_Z, /zmPage\(v,typeof hmpZoomOpt==="function"\?hmpZoomOpt\(P\):null\)/);
   assert.match(SRC_Z, /if\(typeof hmpSet==="function"\)hmpSet\(P,k\)\}catch\(e\)\{\}[^\n]*\n  hmwWalk\(P,k\)\}/, "hmpSet 要在重掛走路角色之前");
   assert.match(SRC_Z, /function hmClamp\(P\)\{[^\n]*ox=parseFloat\(P\.style&&P\.style\.left\)\|\|0[^\n]*hmp-side/);
-  const T3 = M("m/07t3-tabtube.js"); assert.match(T3, /const ox=parseFloat\(P\.style\.left\)\|\|0;P\.querySelectorAll\("\.shp-spot,\.po-sight"\)\.forEach\(b=>\{if\(b\.classList\.contains\("hmp-side"\)\)return;/);
+  const T3 = M("m/07t3-tabtube.js"); assert.match(T3, /function ttSpotIn\(V,P,ox\)\{[^\n]*\n\s*P\.querySelectorAll\("\.shp-spot,\.po-sight"\)\.forEach\(b=>\{if\(b\.classList\.contains\("hmp-side"\)\)return;/); assert.match(T3, /ttSpotIn\(V,P,parseFloat\(P\.style\.left\)\|\|0\)/);   /* W255 起 07t3 的推標籤收進 ttSpotIn（略過 .hmp-side、量的時候扣鏡頭 ox）；行為測試在 test-w255-spot-jitter-1129.js */
   const W = M("m/07w-shipwalk.js"); assert.match(W, /xr=S\.C\.xr\|\|\[0,100\];if\(!\(p\[0\]>=xr\[0\]&&p\[0\]<=xr\[1\]/); assert.match(W, /Math\.min\(C\.dmax\|\|1\.2,/);
   const X = M("m/07x-zoom.js"); assert.match(X, /tx=cl\(tx,B\.W-s\*\(B\.ox\+B\.ew\+B\.er\),-s\*\(B\.ox-B\.el\)\)/); assert.match(X, /zmAttach\(W,P,o\|\|undefined\)/);
   const H = M("m.html"), i = s => H.indexOf("//#include m/" + s);
@@ -147,4 +147,31 @@ test("〔原始碼〕11/15 開發者「西市和觀星臺交界處的背景顏�
   assert.ok(W7.includes(".sw7-fx.sw7-span>.sw7-cl{width:calc(100% + 100%/var(--sw7n,3));background-size:calc(100%/(var(--sw7n,3) + 1)) 100%;--sw7cx:calc(-100%/(var(--sw7n,3) + 1))}"), "飄雲的寬度、花紋、位移照屏數換算");
   assert.ok(W7.includes("@keyframes sw7cl{from{transform:translateX(0)}to{transform:translateX(var(--sw7cx,-50%))}}"), "位移用變數，沒拉寬時照舊 −50%");
   assert.ok(W7.includes('R.box.style.setProperty("--sw7n",String(n))') && /on=n>1\.5/.test(W7), "不到一屏半不算拉寬（其他頁照舊）");
+});
+
+test("W132 鏡頭位移：手機直放、側欄模式照舊移一整屏；寬螢幕置中只移到那一屏外緣貼齊外框，不露出外面的空白", () => {
+  const hmpShift = R("hmpShift");
+  assert.equal(hmpShift(0, 419, 381, 1180, false), 0, "中間那屏不移");
+  assert.equal(hmpShift(1, 390, 0, 390, false), -390, "手機直放往右：照舊一整屏");
+  assert.equal(hmpShift(-1, 390, 0, 390, false), 390, "手機直放往左：照舊一整屏");
+  assert.equal(hmpShift(1, 419, 381, 1180, true), -419, "側欄模式（外框只露出圖那一欄）：照舊一整屏");
+  // 開發者 iPad 橫放 1180×820：中間那屏 419 寬、左緣 381；右屏外緣在 381＋2×419＝1219，只要再往左 39px 就貼齊外框
+  const r = hmpShift(1, 419, 381, 1180, false);
+  assert.equal(r, -39, "只移 39px");
+  assert.ok(381 + 2 * 419 + r >= 1180, "右屏外緣還在外框右緣以外或剛好貼齊＝右邊沒有空白");
+  const l = hmpShift(-1, 419, 381, 1180, false);
+  assert.ok(381 - 419 + l <= 0, "左屏外緣在外框左緣以外或剛好貼齊＝左邊沒有空白");
+  assert.equal(hmpShift(1, 419, 0, 2000, false) === 0 || Object.is(hmpShift(1, 419, 0, 2000, false), -0), true, "外框夠寬、三屏都看得到：不用移");
+  assert.equal(hmpShift(1, 500, 400, 600, false), -500, "最多移一整屏");
+  // #189 預驗（Windows Claude 2）：手機 390 寬時中間那屏被 07t3 補到 433、左緣 −21，要照舊移一整屏（433），不能走寬螢幕算式多移 22px
+  assert.equal(hmpShift(1, 433, -21, 390, false), -433, "手機：中間那屏比外框寬，照舊一整屏（往右）");
+  assert.equal(hmpShift(-1, 433, -21, 390, false), 433, "手機：照舊一整屏（往左）");
+});
+
+test("〔原始碼〕W132 鏡頭位移都走 hmpShift（hmpPlace、hmpCam 不再寫死 -i*w）", () => {
+  assert.match(SRC_P, /function hmpShift\(/);
+  assert.match(SRC_P, /function hmpPlace\(P\)\{[^\n]*hmpOff\(P,i\)/);
+  assert.match(SRC_P, /to=i\?hmpOff\(P,i\):0/);
+  assert.doesNotMatch(SRC_P, /to=-i\*w/);
+  assert.match(SRC_P, /show=on&&\(l\?i>-1:i<1\)&&Math\.round\(t\?hmpOff\(P,t\):0\)!==/, "鏡頭移不動時按鈕藏起來（1440 寬）");
 });

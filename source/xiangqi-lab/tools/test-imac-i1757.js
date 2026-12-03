@@ -94,7 +94,10 @@ test("P1-3：App 內顯示的說明文件（全部 data/docs）藏起開發用�
 test("P1-4：素材與授權頁不再有「待開發者確認」；NNUE 照實寫（作者條款禁止商用、本 App 免費非商業、11/17 已寄信詢問）；兩份正本一樣；關於與開源授權有 iOS 入口", () => {
   const C = rd("xiangqi-db/art/docs/credits.md"); assert.equal(C, rd("xiangqi-lab/site/data/docs/credits.md"));
   assert.ok(!C.includes("待開發者確認"));
-  assert.ok(C.includes("- 狀態：權重的作者條款**禁止商用**。本 App 免費、不收費、沒有廣告、沒有內購，屬於非商業使用，照條款使用。2026-11-17 已寄信向 Pikafish 團隊說明這個用法並詢問，等回覆。"));
+  /* W316（12/03 Pikafish 團隊回信同意）：舊寫法「11/17 已寄信、等回覆」或新寫法「12/03 回信同意＋署名方式」，兩種剛好一種；都沒有、兩種並存都不行 */
+  const PIKA_OLD = C.includes("- 狀態：權重的作者條款**禁止商用**。本 App 免費、不收費、沒有廣告、沒有內購，屬於非商業使用，照條款使用。2026-11-17 已寄信向 Pikafish 團隊說明這個用法並詢問，等回覆。"),
+    PIKA_NEW = C.includes("- 狀態：權重的作者條款**禁止商用**。本 App 免費、不收費、沒有廣告、沒有內購，屬於非商業使用，照條款使用。2026-11-17 寄信向 Pikafish 團隊說明這個用法，2026-12-03 團隊回信同意：免費 iPhone 版內建引擎並在 App Store 發布、官方權重照現有非商業條款免費用、署名照我們提議的方式（Pikafish (GPL-3.0) — https://pikafish.org）。回信存在開發者的授權紀錄。");
+  assert.ok(PIKA_OLD !== PIKA_NEW, "Pikafish 權重狀態要剛好是「等回覆」或「12/03 回信同意」其中一種");
   assert.ok(!C.includes("沒有寫信問過、沒有書面許可") && !C.includes("目前沒有書面許可"), "不再同時寫「不得商用」和「沒有書面許可」");
   /* 11/18 iMac R P1：App 內只放對外版（內部判斷、開發者決定、待辦移到 xiangqi-db/docs-internal/credits-internal.md）；語音 12 檔拿掉、改系統語音 */
   assert.ok(C.includes("2026-11-17 已向資料庫作者說明本 App 的用法並詢問授權") && C.includes("## 詢問中的事項") && !C.includes("先保留") && !C.includes("開發者 11/17 決定"));
@@ -110,7 +113,11 @@ const ctxI18n = () => { const SRC = M("07i18n.js"), a = SRC.indexOf("#I18N-PURE-
 test("素材授權四項：圖片只寫工具、音樂照 Google 生成式 AI 條款（不做相似度檢查）、大師小傳畫面標出處、Pikafish 完整原始碼包已整理；「資料補齊中」拿掉", () => {
   const C = rd("xiangqi-db/art/docs/credits.md");
   assert.ok(C.includes("圖片由 Gemini、ChatGPT、gpt-image-2 等 AI 工具協助生成，再經人工挑選修改；各家條款都不主張生成內容的所有權"));
-  assert.ok(C.includes("照 Google 的生成式 AI 條款使用") && !C.includes("相似度檢查 **資料補齊中**") && !/有沒有和既有曲目太像/.test(C));
+  /* W150（開發者 11/26 選單：向 Google 詢問 Google APIs 服務條款第 5.e 條、AcoustID 比對已做）：舊寫法「照 Google 的生成式 AI 條款使用」或新寫法「待確認、向 Google 詢問」，兩種剛好一種 */
+  const BGM_OLD = C.includes("照 Google 的生成式 AI 條款使用"),
+    BGM_NEW = C.includes("- 狀態：**待確認**。開發者 11 月 26 日決定向 Google 詢問，收到回覆後存進授權紀錄並更新這一段") && C.includes("Google 不主張生成內容的所有權");
+  assert.ok(BGM_OLD !== BGM_NEW, "背景音樂要剛好是「照 Google 條款使用」或「待確認、向 Google 詢問」其中一種");
+  assert.ok(!C.includes("相似度檢查 **資料補齊中**") && !/有沒有和既有曲目太像/.test(C));
   assert.ok(C.includes("每篇小傳在畫面上的生平卡最下面標「資料來源：」"));
   assert.ok(C.includes("完整對應原始碼＝上游標籤 Pikafish-2026-09-06（commit `4c17cee1`）的完整原始碼"));
   assert.ok(!C.includes("資料補齊中") && !C.includes("待開發者確認"));
@@ -168,4 +175,19 @@ test("05-settings 藏起來的三個設定（3D 園子棋盤、對手形象、�
   assert.ok(S.includes("11/17 iMac I：藏起來（display:none）的這三個設定連同程式整段拿掉"));
   /* 對手形象、棋子樣式的設定值照舊讀（照目前的設定畫），只是不再有藏起來的開關 */
   assert.ok(M("01-board.js").includes('store.get("pieceStyle","3d")'));
+});
+
+test("11/24 簡體棋子字：OpenCC 把「傌」「俥」轉成罕見字「㐷」「伡」，兩岸用詞補一層改成「马」「车」；記譜「傌八進七」→「马八进七」；只有一個字的文字節點（棋盤上的棋子）也要處理", () => {
+  const SITE = path.join(__dirname, "..", "site"), I = rd("xiangqi-db/m/07i18n.js");
+  const occ = require(path.join(SITE, "opencc-t2cn.js")), conv = occ.Converter({ from: "tw", to: "cn" });
+  assert.equal(conv("傌俥"), "㐷伡", "OpenCC 本身就是這樣轉（不然這項測不到東西）");
+  const W = vm.runInNewContext("(" + between(I, "const ZH_CN_WORDS=", ";   /* zh-lint-ok */\nfunction zhCnWords").replace("const ZH_CN_WORDS=", "").replace(/\/\*[^*]*\*\//g, "") + ")");
+  const f = (s) => { for (const [a, b] of W) if (s.includes(a)) s = s.split(a).join(b); return s };
+  assert.equal(f(conv("帥仕相傌俥炮兵")), "帅仕相马车炮兵"); assert.equal(f(conv("將士象馬車砲卒")), "将士象马车砲卒");
+  assert.equal(f(conv("傌八進七 俥一平二")), "马八进七 车一平二");
+  assert.equal(f(conv("用下面的方向鈕")), "用下面的方向按钮");
+  const i0 = I.indexOf("function zhCnWords(s){"), iife = I.slice(i0, I.indexOf("/* 11/18 第 30 輪", i0));
+  assert.ok(iife.length > 200, "取得到兩岸用詞那一段");
+  assert.ok(/fix=n=>\{const t=n\.nodeValue;if\(!t\|\|!\/\[㐀-鿿\]\/\.test\(t\)\)return;/.test(iife), "文字節點的判斷要含擴充 A 區（只有「㐷」一個字也要換）");
+  assert.ok(!iife.includes("/[一-鿿]/"), "不能再用只到 U+4E00 的範圍");
 });

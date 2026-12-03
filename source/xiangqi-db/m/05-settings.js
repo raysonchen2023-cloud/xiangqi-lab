@@ -27,7 +27,7 @@ async function xfGamesPut(G){const ks=Object.keys(G||{}).filter(k=>/^\w{1,20}$/.
       add.forEach(g=>{if(g.id)seen.add(g.id)});n+=add.length;if(add.length)s.put(cur.concat(add),"games:"+k)}});
     t.oncomplete=()=>ok();t.onerror=t.onabort=()=>no(t.error||new Error("存不進棋譜庫"))})}finally{try{db.close()}catch(e){}}return n}
 /* 清掉伺服器上這組碼的資料（發空的保留訊息）；n＝分段數 */
-function xfWipe(K,n){const a=[];for(let i=0;i<n;i++)a.push(XQNet.putRetained(K.topic(i),""));a.push(XQNet.putRetained(K.topic("m"),""));return Promise.all(a)}
+function xfWipe(K,n){if(K.wipe)return K.wipe(n);const a=[];for(let i=0;i<n;i++)a.push(XQNet.putRetained(K.topic(i),""));a.push(XQNet.putRetained(K.topic("m"),""));return Promise.all(a)}
 /* 舊手機：打包（localStorage＋三格存檔＋棋譜庫）→ 壓縮 → 加密 → 分段上傳。回 {K,exp,n,kb,games}；中途失敗會把已上傳的清掉再丟錯 */
 async function xfUpload(code){const K=await xfKeys(code);let games={};try{games=await xfGamesAll()}catch(e){}
   const raw=new TextEncoder().encode(JSON.stringify({v:2,at:Date.now(),data:(d=>{delete d.xqTtsBad;return d})(XQSave.dump()),slots:await slotAll(),games})),zip=await xfZip(raw),iv=crypto.getRandomValues(new Uint8Array(12));
@@ -55,7 +55,7 @@ async function xfSend(){if(!OFF||!window.XQNet||!window.XQSave||!crypto.subtle)r
       setTimeout(()=>xfWipe(U.K,U.n),XF_TTL);
       b.innerHTML=`<p>在新手機打開象棋千秋 →「設定 → 🎒 換手機 → 新手機・輸入轉移碼」<!-- 11/17 iMac 測試員 G P3-5：設定改成房間，換手機在書箱「🎒 換手機」，點右半「新手機・輸入轉移碼」 -->，輸入：</p><div style="font:900 34px/1.3 ui-monospace,monospace;letter-spacing:.12em;text-align:center;margin:12px 0;color:var(--accent)">${shown}</div>
         <p class="muted" style="font-size:13px">30 分鐘內有效（到 ${new Date(U.exp).toLocaleTimeString().slice(0,-3)}），新手機收到後就失效。這支手機的資料不會被刪掉。資料大小約 ${U.kb} KB${U.games?`，含 ${U.games} 盤棋譜`:""}。新手機會用它自己的裝置代號，這支手機保留原本的。</p><button class="btn ghost" id="xfX" style="width:100%">作廢這組碼</button>`;
-      b.querySelector("#xfX").onclick=()=>{xfWipe(U.K,U.n);toast("這組轉移碼已作廢");closeSheet()}}
+      b.querySelector("#xfX").onclick=()=>{const w=xfWipe(U.K,U.n);if(U.K.wipe)w.then(r=>toast(r.every(Boolean)?"這組轉移碼已作廢":XF4_NOWIPE));else toast("這組轉移碼已作廢");closeSheet()}}
     catch(e){b.innerHTML=`<p>⚠ ${esc(e.message||String(e))}</p>`}})}
 async function xfRecv(){if(!OFF||!window.XQNet||!window.XQSave||!crypto.subtle)return toast("這個瀏覽器不支援轉移碼");
   sheet("📱 輸入轉移碼",b=>{b.innerHTML='<p>輸入舊手機上顯示的 10 碼轉移碼：</p><input id="xfC" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="ABCDE-23456" style="width:100%;font:900 26px ui-monospace,monospace;letter-spacing:.12em;text-align:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit"><button class="btn" id="xfGo" style="width:100%;margin-top:10px">下載資料</button><p class="muted" id="xfM" style="font-size:13px"></p>';
@@ -99,8 +99,9 @@ function onboard(){if(journey())journeyLock();else titleScreen({})}
 
 // ================= 設定：棋盤風格、棋子樣式、走棋顯示 =================
 const SAMPLE_FEN0="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",SAMPLE_FEN1="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR",SAMPLE_LAST={f:70,t:67};
-/* 意見回饋 661：關於頁顯示整包遊戲要多大空間。XQ_SIZES 由 build-site.js 建置時填入（開發中的 m.html 是 null，就不顯示） */
-const XQ_SIZES={"pre":397868793,"code":14535256,"eng":51511005,"gm":33668932,"bgm":280488180,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"all":892694295,"other":42438056};
+/* 意見回饋 661：關於頁顯示整包遊戲要多大空間。XQ_SIZES 由 build-site.js 建置時填入（開發中的 m.html 是 null，就不顯示）
+   W209（11/30）：原始碼一律是佔位。11/13 起這裡被寫成當時填好的數字，發布直接沿用，「關於」的預載容量停在 397,868,793（實際 402,034,193）；發布時由 fill-sizes.js 填入 */
+const XQ_SIZES=/*__SIZES__*/null;
 const szMB=b=>b>=1073741824?(b/1073741824).toFixed(1)+" GB":Math.max(1,Math.round(b/1048576))+" MB";
 function aboutSizes(){const S=XQ_SIZES,bg=typeof preStatRow==="function"?preStatRow():"";if(!S)return bg;const opt=S.opt||[];   /* 意見回饋 662：玩家只看總數，細項只在開發者模式顯示；11/11 ChatGPT 介面報告 P1：開 App 等待畫面不再寫容量，背景下載狀態放這裡（09b preStatRow） */
   return `${setNat()?"":`<div class="row" style="justify-content:space-between">${aboutK("整包下載")}<b>約 ${szMB(S.all)}</b></div>`}${bg}
@@ -110,14 +111,14 @@ function aboutUsage(el){try{if(!navigator.storage||!navigator.storage.estimate){
   navigator.storage.estimate().then(e=>{el.textContent=szMB(e.usage||0)}).catch(()=>{el.textContent="查不到"})}catch(e){el.textContent="查不到"}}
 /* 開發者 11/11 選規劃書方案 10：關於與開源授權。非商業計畫、Pikafish GPL-3.0（引擎原始碼與改過的檔案在公開倉庫 pikafish-src/）、
    pikafish.nnue 照 NNUE-License（不得未經許可商用）、其他第三方元件與字型的授權、資料存在哪裡。著作權措辭照 README（不能整包宣告保留一切權利，會跟 GPL 牴觸） */
-const ABOUT_REPO="https://github.com/raysonchen2023-cloud/xiangqi-lab";
-function aboutLicSheet(){const L=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`,R=ABOUT_REPO+"/blob/main/";
+const ABOUT_REPO="https://github.com/raysonchen2023-cloud/xiangqi-lab"; /* W32（GPL）：原始碼連結指向這一版的 tag（發布時 CI 打 web-<版號>），開發中或版號不像正式版才指 main */ function aboutRef(){const b=window.XQ_BUILD;return typeof b==="string"&&/^\d{8}-\d{4}$/.test(b)?"web-"+b:"main"} /* #346 審查：說明文件裡寫死 main 的公開倉庫連結，顯示時也換成這一版的 tag */ function aboutRefUrl(u){const m=String(u).match(/^(https:\/\/github\.com\/raysonchen2023-cloud\/xiangqi-lab\/(?:tree|blob)\/)main\//);return m?m[1]+aboutRef()+"/"+String(u).slice(m[0].length):u}
+function aboutLicSheet(){const L=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`,R=ABOUT_REPO+"/blob/"+aboutRef()+"/";
   sheet("📜 關於與開源授權",b=>{b.innerHTML=`<div style="line-height:1.85;font-size:15px">
     <p style="margin:0 0 10px">《象棋千秋》是一個推廣中國象棋的<b>免費、非商業</b>學習計畫：不收費、沒有內購、沒有廣告。</p>
-    <p style="margin:0 0 10px">《象棋千秋》© 2026 陳泓昇。程式碼（包括寫在程式裡的介面文字、場景小故事和對白）依 GNU GPL 第 3 版或更新版（GPL-3.0-or-later）授權，原始碼公開：${L(ABOUT_REPO+"/tree/main/source","source/")}、${L(R+"LICENSE","授權全文")}。自製的圖片、音樂、3D 模型和長篇劇情依 CC BY-NC-SA 4.0 授權（${L(R+"LICENSE-ASSETS.md","說明")}）；特級大師小傳照原來源的條件。下面這些別人做的元件，照它們各自的授權使用。</p>
+    <p style="margin:0 0 10px">《象棋千秋》© 2026 陳泓昇。程式碼（包括寫在程式裡的介面文字、場景小故事和對白）依 GNU GPL 第 3 版或更新版（GPL-3.0-or-later）授權，原始碼公開：${L(ABOUT_REPO+"/tree/"+aboutRef()+"/source","source/")}、${L(R+"LICENSE","授權全文")}。自製的圖片、音樂、3D 模型和長篇劇情依 CC BY-NC-SA 4.0 授權（${L(R+"LICENSE-ASSETS.md","說明")}）；特級大師小傳照原來源的條件。下面這些別人做的元件，照它們各自的授權使用。</p>
     <div class="sec-t" style="margin-top:6px">象棋引擎 Pikafish</div>
     <p style="margin:0 0 6px">電腦下棋和複盤分析用的是開源引擎 Pikafish（版本 Pikafish-2026-09-06），編成 WebAssembly 在手機裡跑，授權是 GNU GPL 第 3 版。</p>
-    <p style="margin:0 0 6px">照 GPL 的規定，我們改過的引擎原始碼和建置方法都公開：${L(ABOUT_REPO+"/tree/main/pikafish-src","pikafish-src（改過的檔案＋建置腳本）")}；原版原始碼：${L("https://github.com/official-pikafish/Pikafish","official-pikafish/Pikafish")}；授權全文：${L(R+"LICENSE-Pikafish-GPL3.txt","GPL-3.0")}。</p>
+    <p style="margin:0 0 6px">照 GPL 的規定，我們改過的引擎原始碼和建置方法都公開：${L(ABOUT_REPO+"/tree/"+aboutRef()+"/pikafish-src","pikafish-src（改過的檔案＋建置腳本）")}；原版原始碼：${L("https://github.com/official-pikafish/Pikafish","official-pikafish/Pikafish")}；授權全文：${L(R+"LICENSE-Pikafish-GPL3.txt","GPL-3.0")}。</p>
     <p style="margin:0 0 10px">引擎的神經網路權重（pikafish.nnue）照 Pikafish 的 ${L(R+"NNUE-License.md","NNUE 授權")}：只能合法使用、未經許可不得商用。《象棋千秋》不做商業用途。</p>
     <div class="sec-t">其他開源元件</div>
     <ul style="margin:0 0 10px;padding-left:1.2em">
@@ -150,13 +151,20 @@ const XQDOC={privacy:["privacy","🔒 隱私與資料使用"],family:["family","
 /* 11/17 App Store 審查（測試員 E，開發者選）：setNat()＝原生 App（00-util 的 xqNat；沒有 xqNat 的舊組合自己看 XQ_NATIVE、UA 的 XQQianqiuApp/）。
    ① 原生版設定的說明文件按鈕只留隱私、家長、授權、棋規、聯絡支援（XQDOC_NAT）；測試證據、新手數字、版本與差異、Android、無障礙證據（XQDOC_NATNO）原生版不開，別份文件連過去的也只顯示字（xqDocLink）。
    ② 文件裡用 web-only、app-only 兩種 HTML 註解標記包起來的段落：web-only 只給網頁版看、app-only 只給原生 App 看（xqDocVar；標記獨佔一行時連那一行一起拿掉，表格、清單不會斷開）。
+      12/2 W241：再加 android-only、ios-only 兩種——原生 Android 只顯示 android-only、原生 iOS 只顯示 ios-only，網頁版兩種都不顯示；app-only 照舊兩邊都顯示。
+      是不是原生照舊由呼叫端傳 setNat()；原生時平台照既有寫法判斷（xqDocPlat）：Capacitor.getPlatform()（iOS native-bridge.js 的 XQNative.platform 也是用它）→ Android 的 MainActivity 注入的 XQNative.android → UA 有 Android 就是 Android、其他當 iOS（跟 Android 小包「新版由 Google Play／App Store 更新」同一個分法）；
+      只傳 nat＝true、又沒有 xqDocPlat 可用時（舊測試只抽出 xqDocVar）也當 iOS，跟改版前原生版看到的一樣。nat 也可以直接傳 "android"／"ios"。
+      標記各自計數（巢狀、多出來的結束標記都不會提早結束別種段落；沒關好的照舊藏到文件結尾）。
    ③ 原生版玩家登記預設關（store repOff 沒選過＝關；選過的照他選的），隱私卡片最上面寫明；進階（開發者模式登入）、老闆鍵開關不出現；震動說明改原生的說法。網頁版全部照舊 */
 function setNat(){try{return typeof xqNat==="function"?xqNat():!!window.XQ_NATIVE||String(navigator.userAgent||"").indexOf("XQQianqiuApp/")>=0}catch(e){return false}}
 const XQDOC_NAT=["privacy","family","credits","rules","support"],XQDOC_NATNO=["release","evidence","funnel","android","a11y"];
 /* 11/17 第 18 輪複驗（測試員 E E-2）：原本是黑名單（XQDOC_NATNO），rules.md 裡 data-xqdoc="architecture" 的鈕在原生版還打得開被藏起來的「連線與資料」→ 原生版改成白名單 XQDOC_NATOK：不在名單裡的連結只留文字、直接點也不開 */const XQDOC_NATOK=["tour","family","privacy","credits","rules","support"];const xqDocShow=k=>!setNat()||XQDOC_NATOK.includes(k);/* 11/17 第 19 輪 E19-1（2.1）：原生版白名單只擋打開，按鈕還畫出來（語言視窗的「英文介面說明」、選級數的「各級怎麼下」、聲音頁的「音效設計」按了沒反應）→ 全站統一：原生版不在 XQDOC_NATOK 的 [data-xqdoc] 一律藏起來（各模組另外也用 xqDocShow 不畫） */function xqDocNatCss(){try{if(!setNat()||typeof document==="undefined"||document.getElementById("xqDocNat"))return;const s=document.createElement("style");s.id="xqDocNat";s.textContent="[data-xqdoc]"+XQDOC_NATOK.map(k=>':not([data-xqdoc="'+k+'"])').join("")+"{display:none!important}";(document.head||document.documentElement).append(s)}catch(e){}}xqDocNatCss();try{addEventListener("DOMContentLoaded",xqDocNatCss);addEventListener("load",xqDocNatCss)}catch(e){}
-function xqDocVar(t,nat){const H=nat?"web-only":"app-only",M=new RegExp("<!-"+"-(/?)(web-only|app-only)-"+"->","g"),out=[];let sk=false;
+function xqDocPlat(){try{const W=typeof window!=="undefined"?window:{},C=W.Capacitor,N=W.XQNative;let p="";try{p=C&&typeof C.getPlatform==="function"?String(C.getPlatform()||""):""}catch(e){p=""}
+  if(p==="android"||p==="ios")return p;if(N&&N.android)return"android";if(N&&(N.platform==="android"||N.platform==="ios"))return N.platform;
+  return/Android/i.test(String((typeof navigator!=="undefined"&&navigator.userAgent)||""))?"android":"ios"}catch(e){return"ios"}}
+function xqDocVar(t,nat){const P=nat===true?(typeof xqDocPlat==="function"&&xqDocPlat())||"ios":nat,H={"web-only":!!P,"app-only":!P,"android-only":P!=="android","ios-only":P!=="ios"},M=new RegExp("<!-"+"-(/?)(web-only|app-only|android-only|ios-only)-"+"->","g"),c={},out=[];let sk=false;
   for(const l of String(t||"").split("\n")){let r="",i=0,m,had=false;M.lastIndex=0;
-    while((m=M.exec(l))){had=true;if(!sk)r+=l.slice(i,m.index);i=m.index+m[0].length;if(m[2]===H)sk=!m[1]}
+    while((m=M.exec(l))){had=true;if(!sk)r+=l.slice(i,m.index);i=m.index+m[0].length;c[m[2]]=Math.max(0,(c[m[2]]||0)+(m[1]?-1:1));sk=Object.keys(c).some(k=>H[k]&&c[k]>0)}
     if(!sk)r+=l.slice(i);if(had){if(r.trim())out.push(r)}else if(!sk)out.push(l)}
   return out.join("\n")}
 function xqDocBtns(){return`<div class="xqd-g" style="margin-top:10px">${Object.keys(XQDOC).filter(k=>!setNat()||XQDOC_NAT.includes(k)).map(k=>`<button type="button" class="btn ghost" data-xqdoc="${k}" style="font-size:13.5px;padding:8px 6px">${XQDOC[k][1]}</button>`).join("")}</div>`}
@@ -166,7 +174,7 @@ function xqDocBtns(){return`<div class="xqd-g" style="margin-top:10px">${Object.
    只收安全的相對路徑（英數、%、-、_、.、/，不能有 ..）；#錨點不轉（標題 id 是流水號，對不上） */
 const xqDocKey=f=>{for(const k in XQDOC)if(XQDOC[k][0]+".md"===f)return k;return null};
 const xqDocRel=u=>/^[\w%.\-\/]+(#[^\s"'<>&]*)?$/.test(u)&&!/\.\./.test(u)&&!/^\//.test(u);
-function xqDocLink(t,u){if(/^https:\/\//.test(u))return`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;if(!xqDocRel(u))return t;
+function xqDocLink(t,u){if(/^https:\/\//.test(u))return`<a href="${typeof aboutRefUrl==="function"?aboutRefUrl(u):u}" target="_blank" rel="noopener">${t}</a>`;if(!xqDocRel(u))return t;
   const f=u.split("#")[0],k=/\.md$/.test(f)&&!f.includes("/")?xqDocKey(f):null;
   if(setNat()&&!(k&&xqDocShow(k)))return t;   /* 11/17 審查：原生 App 只連得到能開的說明（不在 XQDOC 的檔、原生版不開的那幾份只顯示字） */
   return k?`<button type="button" class="lk" data-xqdoc="${k}">${t}</button>`:`<a href="data/docs/${u}" target="_blank" rel="noopener">${t}</a>`}
@@ -211,7 +219,7 @@ document.addEventListener("click",e=>{const x=e.target&&e.target.closest&&e.targ
 function wipeAsk(){
   if(window.XQNet&&XQNet.playing&&XQNet.playing())return modal(`<div class="em">⏳</div><h2>對局還在進行</h2><p>線上對局下完（或認輸）之後，才能刪除資料。</p>`,[["好",null]]);
   modal(`<div class="em">🗑</div><h2>刪除這支手機的全部資料？</h2><p>會刪掉：全部對局紀錄和棋譜、解題和故事進度、每一格存檔、角色與收藏、設定、暱稱和線上積分。</p><p class="muted" style="font-size:13px">只刪這支手機裡的。已經送出的意見回饋、檢舉和玩家登記，還有別人手機上留著的對局紀錄，這裡刪不到；伺服器上的請先用設定 → 隱私「🗑 申請刪除我在伺服器上的資料」（刪掉手機資料後裝置代號會換新，就對不到了）。下載過的棋譜庫和引擎會留著，不用重新下載。</p>`,[["下一步",()=>setTimeout(wipeAsk2,120)],["不要刪",null,true]])}
-function wipeAsk2(){modal(`<div class="em">⚠️</div><h2>真的要刪除嗎？</h2><p><b>刪掉就救不回來。</b></p><p class="muted" style="font-size:13px">想留著，先按「不要刪」，到設定用「換手機」把存檔搬到別支手機。</p>`,[["🗑 全部刪除",wipeAllData],["不要刪",null,true]])}
+function wipeAsk2(){modal(`<div class="em">⚠️</div><h2>真的要刪除嗎？</h2><p><b>刪掉就救不回來。</b></p><p class="muted" style="font-size:13px">想留著，先按「不要刪」，到設定用「換手機」把存檔搬到別支手機。</p>`,[["🗑 全部刪除",wipeAllData],["不要刪",null,"ax-first"]])}   /* W156（11/26 外部複審）：報讀模式下第二層原本自動聚焦「全部刪除」，連按兩次就刪；「不要刪」加 ax-first，焦點先落在它 */
 /* v5 改善單 R06：原本完成、出錯、被擋、逾時都走同一個結束，失敗了 App 照樣重開、看起來像刪好了。
    改成回報每個資料庫的結果 st：done 清空了、empty 本來就沒有表、none 本來就沒有這個資料庫、error 清的時候出錯、blocked 被別的連線擋住、timeout 超過 ms 毫秒沒回應 */
 function wipeDb(n,ms){return new Promise(res=>{let done=false,fresh=false;const fin=(st,msg)=>{if(!done){done=true;res({n,st,msg:msg||""})}};setTimeout(()=>fin("timeout"),ms||4000);
@@ -352,8 +360,7 @@ function Settings(v){
         <tr><td>JSON</td><td>棋譜、題庫、故事、朝代資料</td></tr></table>
         <div class="muted" style="font-size:12px;margin-top:4px">線上大廳用 MQTT 通訊協定連線；Pikafish 的神經網路權重另外下載。</div></details>`:""}</div>
     ${OFF?'<div class="sec-t" data-sm-title="隱私" data-i18n="set.section.privacy">隱私</div><div class="card muted" style="font-size:13.5px;line-height:1.7">'+((typeof setNat==="function"&&setNat())?'<b style="display:block;margin-bottom:4px;color:var(--ink,inherit)">玩家登記預設關閉，你在下面打開「📨 送出玩家登記給開發者」才會送。</b>':'')+'App 每 7 天（或名字、段位改變時）會把你在大廳顯示的名字（用「稱號」就是稱號）、裝置代號（這支手機固定的一組隨機碼）、線上段位、使用時間摘要（總時間和最常待的地方）、App 版本、手機種類和螢幕大小送到開發者的 Google 表單，方便查問題、校正難度；不會送棋譜或存檔。另外會匿名記下你在哪一頁停很久、哪裡點了沒反應、哪個走法看不懂（每次開 App 換一組亂數，不含名字和裝置代號），用來改善不好懂的地方。跟電腦下完一盤，也會匿名送出這盤你每一步的評估分數和評語、總分、電腦級數、你的段位（用 App 自己產生的匿名碼，不含名字、裝置代號、棋譜和存檔），用來校正評分方式。做測驗、殘局、讀譜的對錯和秒數、新手引導走到哪一步、成長曲線，也會匿名送出（不含名字和裝置代號），用來校正題目難度、改善新手引導。卡住的地方保留 90 天，對局評分和學習進度保留一年，過期就刪；關掉開關後，手機裡還沒送出的也一起丟掉。意見回饋和檢舉在處理完後保留一年（有停權的保留到停權結束），玩家登記在最後一次登記後保留一年；線上大廳的戰績摘要 90 天沒更新就清，對局棋譜保留 30 天。你可以用下面的開關關掉；家長關閉線上大廳時也不會送。你按「意見回饋」或「檢舉」時，會另外送出你寫的內容和附的截圖（檢舉還會附對方最近的快捷語）。App 不會用網路位置查你在哪裡；線上大廳要不要顯示城市，由你在下面自己選（預設不顯示；用「稱號」的人一律不顯示）。'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📨 送出玩家登記給開發者</span><input type="checkbox" class="sw" id="repS" aria-label="送出玩家登記給開發者"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📍 匿名記錄卡住的地方</span><input type="checkbox" class="sw" id="stkS" aria-label="匿名記錄卡住的地方"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📊 匿名送出對局評分（校正分數用）</span><input type="checkbox" class="sw" id="cpaS" aria-label="匿名送出對局評分"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📈 匿名送出學習進度（新手引導、作答、成長曲線）</span><input type="checkbox" class="sw" id="lrnS" aria-label="匿名送出學習進度"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">🏙 大廳顯示我的城市</span><select id="myCityS" class="xq-sel44" style="font:inherit;padding:4px 6px;border-radius:8px">'+[["","不顯示"],...CITY_ZH.map(([,z])=>[z,z])].map(([v,l])=>'<option value="'+v+'"'+(String(store.get("myCity","")||"").replace(/^台北$/,"臺北")===v?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'+'<button type="button" class="btn ghost" id="srvDelB" style="width:100%;margin-top:10px;font-size:13.5px">🗑 申請刪除我在伺服器上的資料</button><div id="srvDelSt" style="font-size:12.5px;margin-top:4px">'+esc(srvDelLine())+'</div>'+'<button type="button" class="btn ghost" id="wipeB" style="width:100%;margin-top:10px;font-size:13.5px;color:var(--red);border-color:var(--red)">🗑 刪除這支手機的全部資料</button>'+'<label class="row" style="justify-content:space-between;padding:8px 0;margin-top:6px"><span><b>🩺 每天自動送匿名健康摘要</b><br><span class="muted" style="font-size:12.5px">預設關。打開後每天最多一次，把錯誤次數、卡頓、啟動時間、App 版本、裝置類型送給開發者；不含名字、裝置代號、棋譜、存檔</span></span><input type="checkbox" class="sw" id="teleSw" aria-label="每天自動送匿名健康摘要"></label>'+'<button type="button" class="btn ghost" id="healB" style="width:100%;margin-top:10px;font-size:13.5px">📊 本機使用與健康紀錄</button>'+xqDocBtns()+'</div>':''}
-    ${OFF&&!(typeof setNat==="function"&&setNat())?'<div class="sec-t" data-sm-title="進階" data-i18n="set.section.advanced">進階</div><div class="card"><label class="row" style="justify-content:space-between"><span><b>開發者模式</b><br><span class="muted">一般玩家不用打開。打開後才會顯示連線電腦、AI 對戰等開發者功能</span></span><input type="checkbox" class="sw" id="dm"></label></div>'
-      +(DEVMODE()?'<div class="items" style="padding:0;margin-top:8px"><button class="item" id="fa"><span class="lb">📋</span><span class="tx"><b>意見回饋管理</b><span>看所有回饋和截圖，決定玩家的回饋要不要修</span></span><span class="muted">›</span></button><button class="item" id="cn"><span class="lb">🖥</span><span class="tx"><b>連線到開發者的電腦</b><span>看 AI 對戰、同步大師棋譜</span></span><span class="muted">›</span></button><button class="item" id="dvt"><span class="lb">🧪</span><span class="tx"><b>開發者測試台</b><span>不用等機率：直接掉進黑洞、叫出小黑洞／星門、開任一星系、重設黑洞篇進度</span></span><span class="muted">›</span></button><button class="item" id="rb"><span class="lb">🔄</span><span class="tx"><b>重置虛擬玩家</b><span>32 位棋友的積分、戰績、練習紀錄歸零；舊資料留在電腦上</span></span><span class="muted">›</span></button></div>':""):""}${OFF?'<div class="sec-t">📱 換手機</div><div class="card"><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn" id="xfOut" style="flex:1;min-width:0;margin:0;white-space:nowrap;padding-left:6px;padding-right:6px">📤 舊手機產生碼</button><button class="btn ghost" id="xfIn" style="flex:1;min-width:0;margin:0;white-space:nowrap;padding-left:6px;padding-right:6px">📥 新手機輸入碼</button></div></div>':""}</div></div>`;
+    ${!OFF?'<div class="sec-t" id="devSec" data-sm-title="進階" data-i18n="set.section.advanced">進階</div><div class="items" style="padding:0"><button class="item" id="fa"><span class="lb">📋</span><span class="tx"><b>意見回饋管理</b><span>看所有回饋和截圖，決定玩家的回饋要不要修</span></span><span class="muted">›</span></button><button class="item" id="dvt"><span class="lb">🧪</span><span class="tx"><b>開發者測試台</b><span>不用等機率：直接掉進黑洞、叫出小黑洞／星門、開任一星系、重設黑洞篇進度</span></span><span class="muted">›</span></button></div>':""}${OFF?'<div class="sec-t">📱 換手機</div><div class="card"><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn" id="xfOut" style="flex:1;min-width:0;margin:0;white-space:nowrap;padding-left:6px;padding-right:6px">📤 舊手機產生碼</button><button class="btn ghost" id="xfIn" style="flex:1;min-width:0;margin:0;white-space:nowrap;padding-left:6px;padding-right:6px">📥 新手機輸入碼</button></div></div>':""}</div></div>`;
   let tbRefresh=()=>{};
   const showTab=()=>{if(stab==="look")tbRefresh();v.querySelectorAll("#sgTabs button").forEach(b=>b.classList.toggle("on",b.dataset.k===stab));v.querySelectorAll("[data-pane]").forEach(x=>x.hidden=x.dataset.pane!==stab)};
   v.querySelectorAll("#sgTabs button").forEach(b=>b.onclick=()=>{vibrate(5);stab=b.dataset.k;store.set("setTab",stab);showTab()});showTab();
@@ -371,10 +378,6 @@ function Settings(v){
       else if(k==="cap")play(mvb(S0,70,67),67,31);         // 中炮打中卒（兵當炮架）
       else if(k==="ck")play(CK,72,76,4);                   // 俥平到中路將軍
       else{unlockAudio();tb.draw(mvb(S0,70,67),{last:{f:70,t:67}});setTimeout(()=>openFx(tb.svg,"中炮","紅方開局"),150)}})}
-  // 打開開發者模式要登入（關閉不用）
-  const dm=v.querySelector("#dm");if(dm){dm.checked=DEVMODE();dm.onchange=()=>{
-    if(!dm.checked){store.set("devMode",false);toast("已關閉開發者模式");return route()}
-    dm.checked=false;devLogin(()=>{store.set("devMode",true);toast("已打開開發者模式");route()})}}
   const show=animate=>{if(animate){pv.draw(b0,{anim:false});setTimeout(()=>pv.draw(b1,{last:SAMPLE_LAST}),250)}else pv.draw(b1,{last:SAMPLE_LAST,anim:false})};
   (v.querySelector("#replay")||{}).onclick=()=>show(true);
   const th=v.querySelector("#th");
@@ -477,13 +480,16 @@ async function srvKeyV(k){const d=await crypto.subtle.digest("SHA-256",new TextE
 function srvDelRec(id,rid,at,forgot,ver,role,key){return{type:"🗑 刪除請求",text:["["+rid+"] 🗑 申請刪除伺服器上的資料","裝置代號："+id,"請求編號："+rid,"時間："+srvDelTw(at)+"（臺灣時間）",
   "要刪：這個裝置代號送過的意見回饋、檢舉、玩家登記；線上大廳的戰績摘要和對局棋譜","上線狀態和戰績摘要："+(forgot?"手機已經自己清掉":"手機沒連上大廳、沒清到，請開發者清")].concat(key?["本人證明："+key]:[]).join("\n"),contact:"",id,name:"",rank:"",ver:ver||"",dev:"",page:"",role:role||"玩家",rid}}   /* rid 不在表單欄位裡、不會送出；帶著是讓 07x4 包的 postForm 在沒網路時丟錯（sendBeacon 沒網路也回 true），這筆才會進 fbQueue 排隊，也拿來在 fbQueue 認出是哪一筆 */
 function srvDelList(){const L=store.get("srvDelReq",[]);return Array.isArray(L)?L.filter(x=>x&&typeof x.rid==="string"&&SRV_DEL_RE.test(x.rid)):[]}
-function srvDelState(x){if(!x)return"";if(x.st==="sent")return"sent";const q=store.get("fbQueue",[])||[];return q.some(r=>r&&(r.rid===x.rid||String(r.text||"").indexOf("["+x.rid+"]")===0))?"q":"sent"}
-function srvDelLine(){const x=srvDelList().slice(-1)[0];if(!x)return"";return"上次申請："+x.rid+"（"+srvDelTw(x.at)+"，"+(srvDelState(x)==="sent"?"✅ 已從手機送出":"📮 排隊中，有網路時自動送出")+"），開發者會在 30 天內處理"}
+function srvDelState(x){if(!x)return"";if(x.st==="sent")return"sent";if(x.st==="lost")return"lost";const q=store.get("fbQueue",[])||[];return(Array.isArray(q)?q:[]).some(r=>r&&(r.rid===x.rid||String(r.text||"").indexOf("["+x.rid+"]")===0))?"q":x.st==="w"?"lost":"?"}   /* W158①：原本「不在待送佇列裡」就當成已送出，被擠掉的也顯示「已從手機送出」。現在送出（sendRecord／flushFeedback 的 fbqSent）、擠掉（fbqTrim）都明確記在 st；這版起的請求 st:"w"，不在佇列又沒記送出＝沒送出；舊版的（st:"q"）沒記錄，照實說不確定 */
+function srvDelLine(){const x=srvDelList().slice(-1)[0];if(!x)return"";const k=srvDelState(x),h="上次申請："+x.rid+"（"+srvDelTw(x.at)+"，";
+  if(k==="lost")return h+"⚠ 沒送出：手機裡待送的東西太多被擠掉了），請再申請一次";
+  if(k==="?")return h+"❔ 舊版沒記下有沒有送出），不確定的話請再申請一次";
+  return h+(k==="sent"?"✅ 已從手機送出":"📮 排隊中，還沒送出，連上網路會自動再試")+"），開發者會在 30 天內處理"}
 async function srvDelSend(now){now=now||Date.now();const id=meInfo().id,have=new Set(srvDelList().map(x=>x.rid));let rid=srvDelRid(new Date(now));for(let k=0;k<20&&have.has(rid);k++)rid=srvDelRid(new Date(now));
   let forgot=false;try{forgot=!!(window.XQNet&&XQNet.forget&&XQNet.forget())}catch(e){}
   try{store.set("repOff",true)}catch(e){}
   const role=typeof DEVMODE==="function"&&DEVMODE()?"開發者":"玩家",ver=String(window.XQ_BUILD||"").slice(0,20);
-  store.set("srvDelReq",srvDelList().concat({rid,at:now,st:"q",forgot}).slice(-10));
+  store.set("srvDelReq",srvDelList().concat({rid,at:now,st:"w",forgot}).slice(-10));   /* W158①：st "w"＝這版起的請求，送出、擠掉都會明確記下來 */
   let key="";try{key=srvKey()}catch(e){}
   const ok=await sendRecord(srvDelRec(id,rid,now,forgot,ver,role,key));
   if(ok){const L=srvDelList(),x=L.find(q=>q.rid===rid);if(x){x.st="sent";store.set("srvDelReq",L)}}
@@ -492,7 +498,8 @@ async function srvDelSend(now){now=now||Date.now();const id=meInfo().id,have=new
 function srvDelAsk(){modal(`<div class="em">🗑</div><h2>申請刪除伺服器上的資料？</h2><p style="text-align:left">開發者收到後會刪掉：</p><ul style="text-align:left;margin:0 0 8px;padding-left:1.3em;font-size:14px;line-height:1.6"><li>意見回饋試算表裡，這支手機送過的意見回饋、檢舉和玩家登記（用裝置代號找）</li><li>線上大廳伺服器上你的戰績摘要和對局棋譜（上線狀態和戰績摘要，手機現在就先清）</li></ul><p class="muted" style="font-size:13px;text-align:left">匿名資料（卡住的地方、對局評分、學習進度）沒有名字和裝置代號，對不到你，所以不需要、也沒辦法刪，會照期限自動刪掉。這筆刪除請求本身會留一年，當作處理紀錄。別人手機上存的對局紀錄刪不到。手機裡的進度不會動（要刪請用隱私說明最下面的「刪除這支手機的全部資料」）。送出後也會關掉「📨 送出玩家登記」。</p>`,[["送出申請",()=>setTimeout(srvDelGo,120)],["先不要",null,true]])}
 async function srvDelGo(){let r;try{r=await srvDelSend()}catch(e){return toast("送不出去："+(e&&e.message||e))}
   const s=document.getElementById("srvDelSt");if(s)s.textContent=srvDelLine();const rp=document.getElementById("repS");if(rp)rp.checked=false;
-  modal(`<div class="em">📨</div><h2>已申請刪除</h2><p>請求編號：<b>${esc(r.rid)}</b></p><p>${r.ok?"已經從手機送出。":"現在沒網路，先排在手機裡，有網路時會自動送出。"}開發者會在 30 天內處理。</p><p class="muted" style="font-size:13px;text-align:left">${r.forgot?"線上大廳的上線狀態和戰績摘要，手機已經先清掉了。":"現在沒連上線上大廳，戰績摘要會由開發者一起清。"}之後再進線上大廳下棋，會產生新的戰績摘要。玩家登記已經關掉（設定 → 隱私可以再打開）。編號會記在設定 → 隱私這個按鈕下面。</p>`,[["好",null]])}
+  let k=r.ok?"sent":"q";try{if(!r.ok)k=srvDelState(srvDelList().find(x=>x.rid===r.rid))||"q"}catch(e){}   /* W158①：照實際狀態講，送不出去、被擠掉都不說「已申請」 */
+  modal(`<div class="em">${k==="sent"?"📨":k==="lost"?"⚠":"📮"}</div><h2>${k==="sent"?"已申請刪除":k==="lost"?"刪除申請沒送出":"刪除申請還沒送出"}</h2><p>請求編號：<b>${esc(r.rid)}</b></p><p>${k==="sent"?"已經從手機送出。開發者會在 30 天內處理。":k==="lost"?"手機裡待送的東西太多，這筆被擠掉了，請再申請一次。":"現在送不出去，先排在手機裡，連上網路會自動再試。送出後開發者會在 30 天內處理。"}</p><p class="muted" style="font-size:13px;text-align:left">${r.forgot?"線上大廳的上線狀態和戰績摘要，手機已經先清掉了。":"現在沒連上線上大廳，戰績摘要會由開發者一起清。"}之後再進線上大廳下棋，會產生新的戰績摘要。玩家登記已經關掉（設定 → 隱私可以再打開）。編號會記在設定 → 隱私這個按鈕下面。</p>`,[["好",null]])}
 
 // ================= 意見回饋：存到 Google 表單（沒網路先存在手機，之後自動補送） =================
 // 表單的「formResponse」網址和每一題的 entry 代號；空的時候回饋先存在手機佇列裡
@@ -514,10 +521,25 @@ async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error(
   const body=new URLSearchParams();for(const k in F.entries)if(F.entries[k]&&rec[k]!=null)body.append(F.entries[k],String(rec[k]).slice(0,k==="img"?31000:k==="text"?45000:2000));
   // 用 sendBeacon「送出就好、不等回覆」：App 為了跑 Pikafish 開了嚴格的跨網域模式，fetch 讀不到 Google 的回覆會被當成失敗（其實已經送到），造成重複送出
   if(navigator.sendBeacon){if(navigator.sendBeacon(F.action,body))return;}
-  try{await fetch(F.action,{method:"POST",mode:"no-cors",body})}catch(e){if(!navigator.onLine)throw e}}   // 有網路時，讀不到回覆不算失敗
-async function flushFeedback(){const q=store.get("fbQueue",[]);if(!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[];
-  for(const r of q){try{await postForm(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){left.push(r)}}store.set("fbQueue",left)}
-async function sendRecord(rec){try{await postForm(rec);if(rec.type&&!/玩家/.test(rec.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:rec.type,img:!!rec.img,role:rec.role||""});return true}catch(e){const q=store.get("fbQueue",[]);q.push(rec);store.set("fbQueue",q.slice(-30));return false}}
+  try{await fetch(F.action,{method:"POST",mode:"no-cors",body})}catch(e){if(!navigator.onLine||rec.rid)throw e}}   /* 有網路時，一般回饋讀不到回覆不算失敗。W158①：檢舉、刪除請求（帶 rid）sendBeacon 被拒、fetch 也失敗＝兩條路都沒送出，不管 onLine 怎麼說都當失敗，進佇列再試（可能重送，開發者用編號去重） */
+async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[];
+  for(const r of q){try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){left.push(r)}}fbqSave(left,q)}
+async function sendRecord(rec){try{await postForm(rec);fbqSent(rec);if(rec.type&&!/玩家/.test(rec.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:rec.type,img:!!rec.img,role:rec.role||""});return true}catch(e){const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[];q.push(rec);store.set("fbQueue",fbqTrim(q));return false}}
+/* ---------- W158①（App Store 1.2、5.1.1）：待送佇列不能默默丟掉檢舉、刪除請求 ----------
+   原本 fbQueue 只留最新 30 筆（slice(-30)），排隊中的檢舉、刪除請求會被後面的意見回饋擠掉，畫面卻還寫「已從手機送出」。
+   現在分兩組：帶 rid 的重要請求（R- 檢舉、D- 刪除請求）另外最多留 FBQ_IMP_MAX 筆，不會被一般回饋擠掉；一般回饋照舊最多 FBQ_MAX 筆。
+   重要請求真的多到被擠掉時，明確記「沒送出」（我的檢舉 lost、刪除請求 st:"lost"）並跳提示，不默默消失。送出成功（含補送）記「已送出」。前綴 fbq */
+const FBQ_MAX=30,FBQ_IMP_MAX=60;
+function fbqImp(r){return!!(r&&typeof r.rid==="string"&&/^[RD]-\d{4}-/.test(r.rid))}
+function fbqDel(rid,st){try{const L=store.get("srvDelReq",[]);if(!Array.isArray(L))return;const x=L.find(q=>q&&q.rid===rid);if(x&&x.st!==st){x.st=st;store.set("srvDelReq",L)}}catch(e){}}
+function fbqSent(r){if(!fbqImp(r))return;if(/^D-/.test(r.rid))fbqDel(r.rid,"sent");else if(typeof lbsMineSet==="function")try{lbsMineSet(r.rid,"sent")}catch(e){}}
+function fbqLost(L){for(const r of L){if(/^D-/.test(r.rid))fbqDel(r.rid,"lost");else if(typeof lbsMineSet==="function")try{lbsMineSet(r.rid,"lost")}catch(e){}}
+  try{if(L.length&&typeof toast==="function")toast("⚠ 有檢舉或刪除申請排太久被擠掉了，沒有送出，請再送一次")}catch(e){}}
+function fbqTrim(q){q=(Array.isArray(q)?q:[]).filter(r=>r&&typeof r==="object");const I=q.filter(fbqImp),O=q.filter(r=>!fbqImp(r)),kI=new Set(I.slice(-FBQ_IMP_MAX)),kO=new Set(O.slice(-FBQ_MAX)),lost=I.filter(r=>!kI.has(r));
+  if(lost.length)fbqLost(lost);return q.filter(r=>kI.has(r)||kO.has(r))}
+/* flushFeedback 送的時候（await 期間）又有新的一筆排進來：寫回時要接上，不能被開始時的舊快照蓋掉 */
+function fbqSave(left,snap){let now=store.get("fbQueue",[]);now=Array.isArray(now)?now:[];const S=new Set((snap||[]).map(r=>JSON.stringify(r))),add=now.filter(r=>!S.has(JSON.stringify(r)));store.set("fbQueue",fbqTrim(left.concat(add)))}
+/* ---------- W158①：以上 ---------- */
 // 走棋音效選單（意見回饋 199、200）：開關＋分組卡片
 function sndPicker(){const on=store.get("mvSound",false),cur=store.get("sndStyle","wood");
   const G=[["合成",[["wood","實木"],["soft","輕敲"]]],["經典 01–10",SFX_SET.slice(0,10)],["園子擬音",SFX_SET.slice(10)]];
@@ -606,9 +628,9 @@ function feedbackSheet(){let type="🐞 錯誤";
 const USE_NAME=[["#/ship/read","雲河七星閱讀"],["#/ship","雲河星槎"],["#/journey/play","園子對局"],["#/journey/inn","驛站"],["#/journey/park","千秋石枰"],["#/journey","章回棋路"],["#/adventure","雲河星槎"],["#/port","渡口"],["#/arena","擂台"],["#/canju","殘局"],["#/cpu","挑戰電腦"],["#/lobby","線上對戰"],["#/play","對局"],["#/db","棋譜"],["#/quiz","測驗"],["#/guess","猜著法"],["#/settings","設定"],["#/me","我的角色"],["#/shelf","書架"],["#/stats","戰績"],["#/openings","開局"],["#/redo","錯棋重練"],["#/terms","規則"]];
 const usePlace=h=>{h=h||"#/";if(h==="#/"||h==="#")return"首頁";for(const[p,n]of USE_NAME)if(h===p||h.startsWith(p+"/"))return n;return h.split("/")[1]||"首頁"};
 let useT=Date.now(),useH=location.hash;
-function useTick(){const now=Date.now(),dt=Math.min(now-useT,60000);useT=now;if(document.hidden||dt<=0)return;try{const S=store.get("useStat",null)||{t:0,p:{}};S.t=(S.t||0)+dt;S.p=S.p||{};const k=usePlace(useH);S.p[k]=(S.p[k]||0)+dt;store.set("useStat",S)}catch(e){}
+function useTick(hide){const now=Date.now(),dt=Math.min(now-useT,60000);useT=now;if((document.hidden&&!hide)||dt<=0)return;   /* 11/25 審核（高）：切到背景時 document.hidden 已經是 true，原本直接 return，上次記到切背景之間最多 15 秒全丟（前景 10 秒、背景 5 秒來回 20 分鐘可記成 0 分），家長每日上限少算；切背景那一次照算到現在 */try{const S=store.get("useStat",null)||{t:0,p:{}};S.t=(S.t||0)+dt;S.p=S.p||{};const k=usePlace(useH);S.p[k]=(S.p[k]||0)+dt;store.set("useStat",S)}catch(e){}
   try{const D=store.get("useDay",null)||{},d=localDay();D[d]=(D[d]||0)+dt;const ks=Object.keys(D).sort();while(ks.length>60)delete D[ks.shift()];store.set("useDay",D)}catch(e){}}   /* 學習週報（開發者 11/8 核准）：每天畫面開著幾毫秒，留 60 天；useStat 只有總數，沒辦法算「這一週」 */
-setInterval(useTick,15000);addEventListener("hashchange",()=>{useTick();useH=location.hash});document.addEventListener("visibilitychange",()=>{if(document.hidden)useTick();else useT=Date.now()});
+setInterval(useTick,15000);addEventListener("hashchange",()=>{useTick();useH=location.hash});document.addEventListener("visibilitychange",()=>{if(document.hidden)useTick(1);else useT=Date.now()});
 const useFmt=ms=>{const m=Math.round(ms/60000);return m>=60?`${Math.floor(m/60)} 小時${m%60?` ${m%60} 分`:""}`:`${m} 分`};
 function useSummary(){const S=store.get("useStat",null);if(!S||!S.t)return"";const P={...(S.p||{})};if(P.ship){P["雲河星槎"]=(P["雲河星槎"]||0)+P.ship;delete P.ship}   /* 意見回饋 724：星槎新頁（#/ship/...）以前記成 ship，併進雲河星槎 */
   const top=Object.entries(P).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`${k} ${useFmt(v)}`);return`總共用了 ${useFmt(S.t)}・最常待：${top.join("、")}`}
@@ -649,7 +671,16 @@ function renderStrip(box,moves,curIdx,onPick){
   const key=moves.map(m=>m.cn+(m.q||"")).join()+"|"+curIdx;if(box.dataset.k===key)return;box.dataset.k=key;box.innerHTML="";
   moves.forEach((m,i)=>{const c=document.createElement("button");c.className="chip "+(m.by||(i%2?"b":"r"))+(i===curIdx?" on":"");
     c.innerHTML=`<span class="n">${i+1}</span>${esc(m.cn)}${m.q&&m.q!=="—"?`<span class="q" style="color:${QC[m.q]}">${m.q}</span>`:""}`;if(onPick)c.onclick=()=>onPick(i);box.append(c)});
-  const on=box.children[curIdx<0?box.children.length-1:curIdx];if(on)box.scrollLeft=on.offsetLeft-box.clientWidth/2+on.offsetWidth/2;else box.scrollLeft=box.scrollWidth}
+  const on=box.children[curIdx<0?box.children.length-1:curIdx];if(on)box.scrollLeft=on.offsetLeft-box.clientWidth/2+on.offsetWidth/2;else box.scrollLeft=box.scrollWidth;
+  if(typeof stripFitV==="function")stripFitV(box,on)}   /* test-i18n 等只抽 renderStrip 出來跑，沒有 stripFitV 也不能壞 */
+/* #255（11/27 開發者選「直式著法紀錄撐滿」）：平板橫向兩欄時（m.css 把 #strip 改成直式兩欄），高度量到右欄底、捲到目前那一步；不是直式就把高度還原 */
+const STRIP_V_MQ="(orientation:landscape) and (min-width:900px) and (min-height:600px)";
+function stripFitV(box,on){try{if(!box)return;const v=box.parentElement;
+  if(!v||typeof matchMedia!=="function"||!matchMedia(STRIP_V_MQ).matches||getComputedStyle(box).display!=="grid"){if(box.style.height)box.style.height="";return}
+  box.style.height="0px";const vr=v.getBoundingClientRect(),pb=parseFloat(getComputedStyle(v).paddingBottom)||0,t=box.getBoundingClientRect().top;
+  box.style.height=Math.max(96,Math.floor(vr.top+v.clientHeight-pb-t-8))+"px";
+  const c=on||box.lastElementChild;if(c){const br=box.getBoundingClientRect(),cr=c.getBoundingClientRect();box.scrollTop+=cr.top-br.top-box.clientHeight/2+cr.height/2}}catch(e){}}
+if(typeof addEventListener==="function")addEventListener("resize",()=>{try{const b=document.getElementById("strip");if(b)stripFitV(b)}catch(e){}});
 function actionBar(box,items){box.innerHTML="";const out={};for(const[id,icon,label,fn,pri]of items){const b=document.createElement("button");if(pri)b.className="pri";
   b.innerHTML=`<span class="ic" aria-hidden="true">${icon}</span>${label}`;b.setAttribute("aria-label",String(label).replace(/<[^>]*>/g,""));b.dataset.act=id;b.onclick=()=>{vibrate(8);fn()};   /* 11/17 第 20 輪 D N4：data-act＝按鈕的代號（bag、undo…），07bht、07bhg 用它找悔棋、寶物鈕（英文介面 aria-label 是 Undo／Items） */
   if(/（剩 0）/.test(String(label))){b.disabled=true;b.title="用完了"}   /* 11/11 AI 模擬玩家報告問題 7：提示棋、悔棋符這類寫著「（剩 0）」的按鈕直接停用，不讓人按了才說沒有 */

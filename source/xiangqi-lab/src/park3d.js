@@ -644,6 +644,20 @@
 
   // 家具本體：EK＝朝代；X＝場景裡共用的東西（sc、M、地面高度、長椅位置、石材、鐵）
   /* 星空環景（黑洞、幻譜星門那張 360 圖：data/park/blackhole_*.webp、bh_*.webp）＝今日異象、自由擺陣、十三星系、黑洞的對局；園子、橋上、棋館、雲河鎮的環景不算 */
+  /* W70（11/22 W67 落點遮蔽掃描在黑洞第一戰正面抓到：合法落點 43 號格被右下角按鈕列 .pzoom 的 ⇅ 蓋住；開發者選「要修：按鈕讓開棋盤」）：
+     巨盤的按鈕列（↔ ⇅ 🔭 ＋ －）沿右邊往上找第一個不蓋到任何棋格交叉點的高度；都會蓋到就挑蓋到最少的，一樣少取最低的。
+     H＝畫面高；colH＝按鈕列高；colL／colR＝按鈕列左右；pts＝每個交叉點在畫面裡的位置（相對 el）；pad＝格點周圍留白；step＝每次往上幾 px；minTop＝上方要留給右上角工具列的高度。回傳 bottom（px）。 */
+  function p3PzLift(H,colH,colL,colR,pts,pad,step,minTop){const hit=b=>{const top=H-b-colH,bot=H-b;let n=0;for(const p of pts)if(p&&p.x>=colL-pad&&p.x<=colR+pad&&p.y>=top-pad&&p.y<=bot+pad)n++;return n};
+    let best=8,bn=hit(8);if(!bn)return 8;for(let b=8+step;H-b-colH>=minTop;b+=step){const n=hit(b);if(!n)return b;if(n<bn){bn=n;best=b}}return best}
+  /* W219（11/28，Android 12 P0-3D 黑洞背面）：iMac 在 Android 12 模擬器記錄每一下點擊，失敗那幾輪頁面隔 600～900 ms 才收到 pointerup（主執行緒忙著跑 3D），
+     之後瀏覽器就不再合成 click；十字鍵五顆鈕原本只掛 onclick，所以 ▲ 沒動、落子沒送出。慢手機上的玩家也會碰到。
+     改成：同一顆鈕先收到 pointerdown、再收到同一根手指的 pointerup，就在 pointerup 當下動作；之後由觸控合成的 click（detail>0）略過一次，避免動兩次。
+     鍵盤 Enter／空白鍵、報讀器觸發的 click 沒有先經過 pointerdown，照舊由 click 動作。pointercancel、手指移出去放開＝不動作。 */
+  function p3TapBtn(b,fn){let arm=null,skip=false;
+    b.addEventListener("pointerdown",e=>{e.stopPropagation();arm=e.pointerId;skip=false});
+    b.addEventListener("pointercancel",()=>{arm=null});
+    b.addEventListener("pointerup",e=>{e.stopPropagation();if(arm===null||arm!==e.pointerId)return;arm=null;skip=true;fn(e)});
+    b.onclick=e=>{e.stopPropagation();if(skip&&e.detail>0){skip=false;return}skip=false;fn(e)};return b}
   function parkSkyBg(bg){return/(^|\/)(blackhole|bh)_[\w-]*\.webp(\?|$)/.test(String(bg||""))}
   function buildFurn(EK,E,X){const{sc,M,GY,SY,BZ,BL}=X,K=new Kit(),root=new T.Group();sc.add(root);const YS=SY+.22,flames=[];let OX=0,OZ=0;
     const mm=(map,o)=>M(0xffffff,Object.assign({map},o||{}));
@@ -1038,8 +1052,22 @@
             CLS.forEach(([s,sz],i)=>{if(i%2!==n-1)return;s.material.map=t;s.material.needsUpdate=true;const w=sz*1.5;s.scale.set(w,w*im.naturalHeight/im.naturalWidth,1)})};if(loadImg(src,go))go()})}
         /* 桌角一個青瓷小香爐（茶杯的對角），爐頂飄淡淡的白煙（程式畫、會往上飄散） */
         /* 11/15 開發者截圖（平視時香爐壓在棋盤右上角上）：原本放在 (5.9,-4.4)，立牌左半邊插進棋盤的木框（棋盤半寬 5.45），低角度看就像擺在棋盤角上；往外挪到木框外的桌面（左緣 5.56），還在桌緣（半徑 8.2）裡面；俯視時右上角仍露出一小半 */
-        use("censer",im=>{const x=6.35,z=-3.6,c=card(im,{x,y:.015,z,h:1.5,tilt:.3}),b=lastB(c);if(b)Object.assign(b,{cup:[x,z],hb:0});
-          const st=radial("rgba(255,255,255,.85)","rgba(255,255,255,.35)");for(let i=0;i<4;i++){const s=new T.Sprite(new T.SpriteMaterial({map:st,transparent:true,opacity:0,depthWrite:false,toneMapped:false,fog:false}));root.add(s);if(X.bills)X.bills.push({m:s,y:0,tilt:0,smk:[x,1.25,z,i/4]})}})}
+        /* 11/25 開發者 iPad 截圖：「問題是看起來沒有平放在桌子上！」「會飄起來」「所有角度看起來都要是穩穩地放在桌子」。2D 立牌（往後仰 .3）在 iPad 寬畫面、低角度、側面看，底部對不上桌面像浮著，左半邊又疊到棋盤右上角。
+           改法跟茶杯（意見回饋 456、479）一樣換成立體的：程式畫青瓷三足小香爐，三隻腳踩在桌面（y=0），底下一圈接觸陰影，從哪個角度看都平放在桌上。
+           位置再往桌緣挪到 (6.8,-3)：爐身外緣離棋盤木框外緣 5.56 約 0.7，離桌心約 7.9，還在桌緣 8.2 裡面。白煙照舊，改從香頭往上飄 */
+        {const x=6.8,z=-3,R=.46,LG=.1,S=1.3,g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(S);g.name="censer3d";root.add(g);   /* S：整組放大（爐身直徑約 1.2、連香約 1.2 高，跟茶杯差不多大） */
+          const cel=new T.MeshStandardMaterial({color:0x8FB8A2,roughness:.35,metalness:0,side:T.DoubleSide}),ash=new T.MeshStandardMaterial({color:0x6E6A63,roughness:.95}),stk=new T.MeshStandardMaterial({color:0x8A3B2A,roughness:.8});
+          const prof=[[0,0],[R*.62,0],[R*.86,.07],[R,.2],[R*.96,.32],[R*.82,.4],[R*.84,.44],[R*.9,.46]].map(([a,b])=>new T.Vector2(a,b+LG));
+          g.add(new T.Mesh(new T.LatheGeometry(prof,40),cel));
+          const lip=new T.Mesh(new T.TorusGeometry(R*.9,.025,8,40),cel);lip.rotation.x=-PI/2;lip.position.y=LG+.46;g.add(lip);
+          const am=new T.Mesh(new T.CircleGeometry(R*.8,32),ash);am.rotation.x=-PI/2;am.position.y=LG+.4;g.add(am);
+          for(let k=0;k<3;k++){const a=k/3*TAU+PI/6,l=new T.Mesh(new T.CylinderGeometry(.045,.06,LG+.04,10),cel);l.position.set(Math.cos(a)*R*.6,(LG+.04)/2,Math.sin(a)*R*.6);g.add(l)}
+          for(const s of[-1,1]){const e=new T.Mesh(new T.TorusGeometry(.08,.022,6,16),cel);e.position.set(s*R*.98,LG+.38,0);e.rotation.y=PI/2;g.add(e)}
+          const sk=new T.Mesh(new T.CylinderGeometry(.012,.012,.36,6),stk);sk.position.y=LG+.58;g.add(sk);
+          const tip=new T.Mesh(new T.SphereGeometry(.022,8,6),new T.MeshBasicMaterial({color:0xFF7A3A,toneMapped:false}));tip.position.y=LG+.76;g.add(tip);
+          g.traverse(o=>{if(o.isMesh&&o!==tip){o.castShadow=true;o.receiveShadow=true}});
+          blob(x,.02,z,R*1.25*S,R*1.25*S,.32,0);
+          const top=(LG+.78)*S,st=radial("rgba(255,255,255,.85)","rgba(255,255,255,.35)");for(let i=0;i<4;i++){const s=new T.Sprite(new T.SpriteMaterial({map:st,transparent:true,opacity:0,depthWrite:false,toneMapped:false,fog:false}));root.add(s);if(X.bills)X.bills.push({m:s,y:0,tilt:0,smk:[x,top,z,i/4]})}}}
       // 茶杯：從斜上方看的手繪茶碗，立牌整張正對鏡頭、下緣貼著杯托前緣（Pikafish 一杯、我一杯，位置跟原本一樣）
       /* 意見回饋 423：茶杯看起來沒有平放——原本立牌的下緣往「舊的鏡頭位置 (0,16,9.2)」挪，鏡頭拉高、繞桌轉之後杯子就歪、浮、滑到杯影外面。
          改成：找出圖上杯托最寬的那一列（＝杯托圓心，杯子真正落在桌上的點）當轉軸，每一格都讓這個點落在鏡頭看向杯位的那條視線上、
@@ -1080,7 +1108,9 @@
     if(T.ColorManagement)T.ColorManagement.legacyMode=false;if(T.sRGBEncoding!=null)rd.outputEncoding=T.sRGBEncoding;if(T.SRGBColorSpace)rd.outputColorSpace=T.SRGBColorSpace;
     rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=.98;try{ANI=rd.capabilities.getMaxAnisotropy()||8}catch(e){}
     rd.domElement.style.cssText="display:block;width:100%;height:100%";el.append(rd.domElement);
-    const hint=document.createElement("div");hint.style.cssText="position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font:600 11px sans-serif;color:#fff;background:rgba(30,20,10,.45);padding:3px 10px;border-radius:99px;white-space:nowrap;pointer-events:none;transition:opacity .6s";
+    /* 11/25 W121-6（真人視角截圖 375×812）：操作提示原本貼底 8px、不換行，被左下「▦ 平面棋盤」（.pk2d，底 10px、約 44 高）、右下 ＋／－（.pzoom，底 8px、兩顆 34＋間隔 12＝80 高）和「〇〇到〇〇有多遠？」小紙條（.mh-note，底 14px）壓住只看到一半。
+       改成整行抬到這些按鈕和小紙條上面（底 96px），寬度照字長（max-content）但不超過園子寬減 24px，太長就置中換行（英文那句也看得完整）；字級、顏色、淡出時間都不變 */
+    const hint=document.createElement("div");hint.style.cssText="position:absolute;left:50%;bottom:96px;transform:translateX(-50%);font:600 11px sans-serif;color:#fff;background:rgba(30,20,10,.45);padding:3px 10px;border-radius:12px;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;text-align:center;pointer-events:none;transition:opacity .6s";
     // 意見回饋 251：載入時不是一行字，而是小帥原地走路去公園（樹和遠山往後退，看起來像在走），全部載好就淡出
     const veil=document.createElement("div");veil.style.cssText="position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:600 14px sans-serif;color:#6b5a44;pointer-events:none;transition:opacity .35s;overflow:hidden;background:linear-gradient(#EAF1F6,#F4ECDC 70%)";
     {let ch="帥";try{const L=window.XQ_BOTLOOK&&window.XQ_BOTLOOK();if(L&&L.p)ch=L.p}catch(e){}
@@ -1961,11 +1991,13 @@
        等吃子特效播完 → 九宮八個宮點拉星線到將腳下、一條條收進去 → 將頭上浮出星盤環、轉 2.5 圈「喀」一聲停正 → 將從頭往下消融成茶霧（青綠＋金）／星砂 → 茶霧盤旋，跳對話框（done）。
        o＝{sq 被將死的將（帥）在哪一格, tea 序局, cam 要不要運鏡, snd(事件) 音效：start/lock/tea/dust, done()}；將消融後藏起來，盤面換了（下一盤、復盤）才放回來 */
     const mateFx=o=>{o=o||{};let fired=false;const done=()=>{if(fired)return;fired=true;try{o.done&&o.done()}catch(e){}},snd=k=>{try{o.snd&&o.snd(k)}catch(e){}};
-      const go=()=>{const g=pieces[o.sq];if(!g||!g.parent){done();return}
+      const k0=CAPKEY;   /* W277：還在等吃子播完，玩家就重開了一盤：不要拿新一盤的將來消融 */
+      const go=()=>{if(CAPKEY!==k0){done();return}const g=pieces[o.sq];if(!g||!g.parent){done();return}
         const tea=!!o.tea,M=tea?GMATE.tea:GMATE.norm,TM=M.tm,[kx,kz]=pos(o.sq),G=GS,s0=g.scale.x||1,HH=GNT_H*s0*(g.userData&&g.userData.txHid&&GBOSS&&GBOSS.h>0?GBOSS.h:1);FXTS=1;   /* 11/14 太虛星尊（黑將外觀藏著、魔王 bossfx3d 跟著這顆將的縮放一起消融）：星盤環、茶霧照魔王的高度（ex.bhBoss.h 倍） */
-        const hide=()=>{const an=gntFx(new T.Object3D());an.position.set(kx,TOP,kz);if(GFOC===g)GFOC=an;g.visible=false;g.scale.setScalar(s0);MATED={g,s0,k:LBK,an}};   /* 將藏起來後鏡頭還盯著那一格（gntOn 看不到藏起來的子會鬆開對焦、畫面跳走） */
+        const gk=CAPKEY,stale=()=>CAPKEY!==gk,back=()=>{g.visible=true;g.scale.setScalar(s0)};   /* 11/30 開發者實機：星門圍城輸了馬上「再打一次」，新局畫好後舊的消融才播完、把新局的帥藏起來（新局第一步前都看不到帥）。換了一盤（gid／開局不同）就把帥還原、不藏 */
+        const hide=()=>{if(stale()){back();return}const an=gntFx(new T.Object3D());an.position.set(kx,TOP,kz);if(GFOC===g)GFOC=an;g.visible=false;g.scale.setScalar(s0);MATED={g,s0,k:LBK,an}};   /* 將藏起來後鏡頭還盯著那一格（gntOn 看不到藏起來的子會鬆開對焦、畫面跳走） */
         snd("start");pwPoke(9000);
-        if(RDM){anims.push({t:0,d:.9,rt:1,f:p=>g.scale.set(s0,s0*Math.max(.01,1-p),s0),end:()=>{hide();done()}});return}
+        if(RDM){anims.push({t:0,d:.9,rt:1,f:p=>{if(stale())back();else g.scale.set(s0,s0*Math.max(.01,1-p),s0)},end:()=>{hide();done()}});return}
         if(o.cam!==false)cineGo(M.k,{lp:g.userData.p});
         const gold=0xFFD98A,c1=tea?0x7FE6CF:0x8FA8FF,row=Math.floor(o.sq/9),r0=row<5?0:7,L=[];
         for(let r=r0;r<r0+3;r++)for(let c=3;c<6;c++){const i=r*9+c;if(i!==o.sq){const[x,z]=pos(i);L.push({x,z,m:fxLine([[x,TOP+.05,z],[kx,TOP+.05,kz]],0xFFE6A0,0)})}}
@@ -1989,7 +2021,7 @@
               A.scale.setScalar(Math.max(.01,ease(k))*(1+pul));A.rotation.z=TAU*2.5*(1-Math.pow(1-u,3));A.children.forEach(c=>{c.material.opacity=Math.min(1,c.userData.op0*fo*bl)})}
             if(s>=lk&&!said.lk){said.lk=1;snd("lock")}
             if(s>=d0&&!said.ds){said.ds=1;snd(tea?"tea":"dust")}
-            if(s>=d0&&g.visible){const u=ease(clamp((s-d0)/(d1-d0),0,1));g.scale.set(s0*(1+.06*u),s0*Math.max(.01,1-u),s0*(1+.06*u));if(u>=1)hide()}   /* 從頭往下消融（棋子原點在腳底） */
+            if(stale()){if(!g.visible||g.scale.y!==s0)back()}else if(s>=d0&&g.visible){const u=ease(clamp((s-d0)/(d1-d0),0,1));g.scale.set(s0*(1+.06*u),s0*Math.max(.01,1-u),s0*(1+.06*u));if(u>=1)hide()}   /* 從頭往下消融（棋子原點在腳底） */
             const B=geo.attributes.position.array,fo=s<TM.end?1:Math.max(0,1-(s-TM.end)/(END-TM.end));
             for(let i=0;i<N;i++){const q=D[i];if(s<q.b){B[i*3+1]=-99;continue}if(!q.h)q.h=TOP+HH*Math.max(.05,1-ease(clamp((q.b-d0)/(d1-d0),0,1)));const tt=s-q.b;let a,r,y;
               if(tea){a=q.a+tt*2.4*q.v;r=q.r+Math.min(.9,tt*.38)*G;y=q.h+tt*.5*q.v+.08*Math.sin(tt*3+q.a)}else{a=q.a+tt*.6;r=q.r+tt*.9*q.v*G;y=q.h+tt*.3*q.v}
@@ -2141,6 +2173,9 @@
     let BKEY=null;
     const bkeySwap=k=>{if(k===BKEY)return;const was=BKEY;BKEY=k;if(was===null)return;try{if(TDP&&TDP.drag)tdDragEnd(true)}catch(e){}TDP=null;
       for(let n=0;n<12&&anims.length;n++){const cur=anims;anims=[];for(const a of cur)try{a.f(1);a.end&&a.end()}catch(e){}}CAPBUSY=0;prevB=null;prevLast=null};
+    /* W277（12/2）：黑洞巨盤走完立刻重開一盤，上一盤的吃子動畫還在跑。角色是從物件池（gntPool）拿回來重用的，動畫會把新一盤的子又放回上一盤走到的那一格：
+       看起來站在別格、點它選不到。換了一盤（gid 變了）就把進行中的動畫當場收尾，再整盤擺好；非巨盤照舊 */
+    let ANIMK=null;const animCut=()=>{for(let n=0;n<12&&anims.length;n++){const cur=anims;anims=[];for(const a of cur)try{a.f(1);a.end&&a.end()}catch(e){}}CAPBUSY=0;prevB=null;prevLast=null};
     // 提示記號
     const markG=new T.Group();sc.add(markG);
     const disc=(i,col,r,op)=>{const m=new T.Mesh(new T.CircleGeometry(r,32),new T.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}));m.rotation.x=-PI/2;const[x,z]=pos(i);m.position.set(x,TOP+.012,z);markG.add(m);return m};
@@ -2252,11 +2287,10 @@
     const padUI=()=>{if(PAD)return PAD;if(!sc.children.includes(padRing))sc.add(padRing,padBeam);PAD=document.createElement("div");PAD.className="gpad";PAD.setAttribute("role","group");PAD.setAttribute("aria-label","搖桿：移動要去的格子");
       PAD.style.cssText="position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:4;display:none;grid-template-columns:44px 54px 44px;grid-template-rows:40px 44px 40px auto;gap:3px;align-items:center;justify-items:center;touch-action:manipulation";
       const B=(t,l,ar,ac,st)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.setAttribute("aria-label",l);b.style.cssText="width:44px;height:40px;border-radius:12px;border:1px solid rgba(255,224,138,.55);background:rgba(16,14,34,.78);color:#FFE08A;font:900 18px/1 system-ui;padding:0;cursor:pointer;"+(st||"");
-        b.addEventListener("pointerdown",e=>e.stopPropagation());b.addEventListener("pointerup",e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();padMove(ar,ac)};return b};
+        p3TapBtn(b,()=>padMove(ar,ac));return b};   /* W219：pointerup 就動作（p3TapBtn） */
       const up=B("▲","往上（對方陣地）",-1,0,"grid-column:2;grid-row:1"),lf=B("◀","往左",0,-1,"grid-column:1;grid-row:2"),rt=B("▶","往右",0,1,"grid-column:3;grid-row:2"),dn=B("▼","往下（自己陣地）",1,0,"grid-column:2;grid-row:3");
       const go=document.createElement("button");go.type="button";go.className="pad-go";go.textContent="落子";go.setAttribute("aria-label","落子");go.style.cssText="grid-column:2;grid-row:2;width:54px;height:44px;border-radius:50%;border:2px solid #7CFFB0;background:#1E6B45;color:#fff;font:900 15px/1 var(--serif,serif);padding:0;cursor:pointer";
-      go.addEventListener("pointerdown",e=>e.stopPropagation());go.addEventListener("pointerup",e=>e.stopPropagation());
-      go.onclick=e=>{e.stopPropagation();if(go.disabled||!padT.includes(padCur)){vibrate(12);return}vibrate(8);const i=padCur;if(opt.onTap)opt.onTap(i)};
+      p3TapBtn(go,()=>{if(go.disabled||!padT.includes(padCur)){vibrate(12);return}vibrate(8);const i=padCur;if(opt.onTap)opt.onTap(i)});
       const tip=document.createElement("div");tip.className="pad-tip";tip.setAttribute("aria-live","polite");tip.style.cssText="grid-column:1/4;grid-row:4;font:700 12px/1.3 system-ui;color:#FFE08A;text-shadow:0 0 3px #000;white-space:nowrap";
       PAD.append(up,lf,go,rt,dn,tip);el.append(PAD);
       const style=document.createElement("style");style.textContent=".gpad .pad-go[disabled]{opacity:.4;filter:grayscale(1);border-color:#888!important}";PAD.append(style);return PAD};
@@ -2322,7 +2356,7 @@
     const gntPad=o=>{const sel=o.sel!=null&&o.sel>=0?o.sel:-1,T2=Array.isArray(o.targets)?o.targets.slice():[];
       if(sel<0||!T2.length){padSel=-1;padCur=-1;padT=[];if(PAD)PAD.style.display="none";padRing.visible=padBeam.visible=false;return}
       padUI();PAD.style.display="grid";if(sel!==padSel){padSel=sel;padCur=sel}padT=T2;padShow()};
-    function draw(board,o,ex){o=o||{};ex=ex||{};drawn=true;GALL=!!ex.allStars;gxSet(ex.gx);BLZ=!!ex.blitz;LBK=(board||[]).join(",");{const ck=(ex.gid||"")+"|"+(ex.start||"");if(ck!==CAPKEY){CAPKEY=ck;CAPPK=null}CAPPK=capPeak(CAPPK,board);CAPBS=capBase(ex.start||null,CAPPK)}if(MATED&&LBK!==MATED.k){MATED.g.visible=true;MATED.g.scale.setScalar(MATED.s0);if(GFOC===MATED.an)GFOC=null;sc.remove(MATED.an);MATED=null}if(GIANT){const bk=ex.bhBoss&&ex.bhBoss.k?ex.bhBoss:null,bkk=bk?bk.k+"|"+(bk.s||1):"";if(bkk!==GBOSSK){GBOSSK=bkk;GBOSS=bk;prevB=null}}if(GIANT)tdSet(ex.tdCam||null,ex.tdFx!=null?ex.tdFx:null);   /* 11/14 塔防固定鏡頭（07bht-td.js bhtdParkEx） */if(GIANT){const R=ex.result||null;if(R!==gntRes){gntRes=R;if(R)setTimeout(()=>{for(const g of Object.values(pieces))if(g&&g.userData&&g.userData.B)gntAct(g,R==="r"?"cheer":R==="b"?"bow":"idle",4200)},600)}}try{const dk=[(board||[]).join(","),o.sel,(o.targets||[]).join(" "),o.last?o.last.f+"-"+o.last.t:"",o.check,o.flip?1:0,ex.thinking?1:0,ex.result||"",(ex.hint||[]).join(" "),o.pre?o.pre.f+">"+o.pre.t:"",o.pmOpp?o.pmOpp.f+">"+o.pmOpp.t:""].join("|");if(dk!==PW.dk){PW.dk=dk;pwPoke(1500)}}catch(e){pwPoke(1500)}   /* 11/11 省電：App 每 1.5 秒輪詢都會呼叫 draw，盤面真的有變才算「畫面在動」 */const nf=!!o.flip;
+    function draw(board,o,ex){o=o||{};ex=ex||{};drawn=true;GALL=!!ex.allStars;gxSet(ex.gx);BLZ=!!ex.blitz;LBK=(board||[]).join(",");{const ck=(ex.gid||"")+"|"+(ex.start||"");if(ck!==CAPKEY){CAPKEY=ck;CAPPK=null}CAPPK=capPeak(CAPPK,board);CAPBS=capBase(ex.start||null,CAPPK)}if(ANIMK!==CAPKEY){if(GIANT&&ANIMK!==null)animCut();ANIMK=CAPKEY}if(MATED&&LBK!==MATED.k){MATED.g.visible=true;MATED.g.scale.setScalar(MATED.s0);if(GFOC===MATED.an)GFOC=null;sc.remove(MATED.an);MATED=null}if(GIANT){const bk=ex.bhBoss&&ex.bhBoss.k?ex.bhBoss:null,bkk=bk?bk.k+"|"+(bk.s||1):"";if(bkk!==GBOSSK){GBOSSK=bkk;GBOSS=bk;prevB=null}}if(GIANT)tdSet(ex.tdCam||null,ex.tdFx!=null?ex.tdFx:null);   /* 11/14 塔防固定鏡頭（07bht-td.js bhtdParkEx） */if(GIANT){const R=ex.result||null;if(R!==gntRes){gntRes=R;if(R)setTimeout(()=>{for(const g of Object.values(pieces))if(g&&g.userData&&g.userData.B)gntAct(g,R==="r"?"cheer":R==="b"?"bow":"idle",4200)},600)}}try{const dk=[(board||[]).join(","),o.sel,(o.targets||[]).join(" "),o.last?o.last.f+"-"+o.last.t:"",o.check,o.flip?1:0,ex.thinking?1:0,ex.result||"",(ex.hint||[]).join(" "),o.pre?o.pre.f+">"+o.pre.t:"",o.pmOpp?o.pmOpp.f+">"+o.pmOpp.t:""].join("|");if(dk!==PW.dk){PW.dk=dk;pwPoke(1500)}}catch(e){pwPoke(1500)}   /* 11/11 省電：App 每 1.5 秒輪詢都會呼叫 draw，盤面真的有變才算「畫面在動」 */const nf=!!o.flip;
       {const lk=JSON.stringify(ex.look?[ex.look.k,ex.look.img,!!ex.look.gly,ex.look.pset,ex.look.pieces&&ex.look.pieces.r,ex.look.grid,!!ex.look.hc,!!ex.look.cb]:null);   /* 11/13：高對比／色弱模式切換也要重畫棋面（PKCB） */if(lk!==lookKey){lookKey=lk;LOOK=ex.look||null;
         if(LOOK){let n=0;const L0=[LOOK.img,LOOK.pieces&&LOOK.pieces.r,LOOK.pieces&&LOOK.pieces.b,...(LOOK.pset?PSRC(LOOK.pset):[])],done=()=>{if(++n>=L0.length&&LOOK===ex.look)refreshLook()};L0.forEach(src=>{if(!src||loadImg(src,done))done()})}
         refreshLook()}}
@@ -2359,11 +2393,11 @@
       for(const d of pkcbPre(o,pos))markAdd(d);   /* 第 13 輪 F4：預走標記（紫色虛線框、淡色箭頭、「預」字牌）、預走走出後對方那一步灰色虛線 */
       try{CR.chkSet(typeof o.check==="number"&&o.check>=0&&board[o.check]?sideOf(board[o.check]):null)}catch(e){}
       thinking=!!ex.thinking;setOpp(ex.opp||null);try{simSync(ex.simul)}catch(e){}setMate(ex.mateLook||null);setWatchers(ex.watchers);mySide=ex.botSide?(ex.botSide==="r"?"b":"r"):"r";try{CR.data(ex.crowd||null,o,ex)}catch(e){}
-      if(ex.result&&ex.result!==mood){mood=ex.result;const b=ex.botSide;endT=END;
+      if(ex.result&&ex.result!==mood){mood=ex.result;const b=ex.botSide;endT=END;const mm=mood,mk=CAPKEY,endOk=()=>!stopped&&mood===mm&&CAPKEY===mk;   /* W120：隊友那句話 1.5／1.8 秒後才說；到時場景停了（stopped）、開了新的一盤（mood 清掉或 gid 換了）就不說 */
         oppRes=mood==="draw"||!b?"draw":mood===b?"win":"lose";mateRes=oppRes==="win"?"lose":oppRes==="lose"?"win":"draw";
         if(mood==="draw"){opp.setFace("flat",99);mate.setFace("flat",99);mate.say("和棋，不錯喔！",3)}
-        else if(b&&mood===b){opp.setFace("happy",99);opp.say(ex.oppWin||"我贏了！再來一盤？",3);mate.setFace("sad",99);setTimeout(()=>mate.say("下次一定贏！",2.6),1800)}
-        else if(b){opp.setFace("sad",99);opp.say(ex.oppLose||"你好厲害…",3);mate.setFace("happy",99);setTimeout(()=>mate.say("你贏了！太強了！",2.6),1500)}}
+        else if(b&&mood===b){opp.setFace("happy",99);opp.say(ex.oppWin||"我贏了！再來一盤？",3);mate.setFace("sad",99);setTimeout(()=>{if(endOk())mate.say("下次一定贏！",2.6)},1800)}
+        else if(b){opp.setFace("sad",99);opp.say(ex.oppLose||"你好厲害…",3);mate.setFace("happy",99);setTimeout(()=>{if(endOk())mate.say("你贏了！太強了！",2.6)},1500)}}
       if(!ex.result&&mood){mood=null;endT=0;opp.setFace("smile");mate.setFace("smile")}}
     // ---------- 鏡頭與互動 ----------
     let yaw=0,pitch=0,tyaw=0,tpitch=0,zoom=1,tzoom=1,W=1,H=1,flatV=false;const BILLV=new T.Vector3();   // zoom＝鏡頭到棋盤中心的距離倍數（兩指捏合）
@@ -2378,7 +2412,7 @@
     const room=()=>{const box=el.parentElement,view=box&&box.parentElement;
       if(box&&/^(sticky|fixed)$/.test(getComputedStyle(box).position)){   /* fixed＝黑洞橫向滿版（07bh bhFull） */const bs=getComputedStyle(box);return box.clientHeight-parseFloat(bs.paddingTop)-parseFloat(bs.paddingBottom)}   /* 11/12 iPhone 橫向（第 6 輪截圖 18）：對局頁變兩欄、左欄固定高度，3D 照左欄高度算，不再比螢幕高 */
       if(!view||getComputedStyle(view).overflow!=="hidden")return 1e9;
-      let used=0;for(const c of view.children)if(c!==box&&!(parseFloat(getComputedStyle(c).flexGrow)>0))used+=c.offsetHeight;const cs=getComputedStyle(box);   /* 撐開空白的那格（flex:1）不算 */return view.clientHeight-used-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)};
+      let used=0;const bR=box.getBoundingClientRect();for(const c of view.children){if(c===box||parseFloat(getComputedStyle(c).flexGrow)>0)continue;const cR=c.getBoundingClientRect();if(cR.width&&(cR.left>=bR.right||cR.right<=bR.left))continue;used+=c.offsetHeight}   /* #255 iPad 橫向兩欄：右欄的名牌、狀態、按鈕不在棋盤這一欄，不扣（原本扣掉約 190px，3D 只有 556 高、下面空一截） */const cs=getComputedStyle(box);   /* 撐開空白的那格（flex:1）不算 */return view.clientHeight-used-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)};
     const pkFullV=()=>{try{const b=el.parentElement;return!!b&&!!document.body&&["bhx-full","bh-field"].some(k=>document.body.classList.contains(k))&&getComputedStyle(b).position==="fixed"}catch(e){return false}};
     const fit=()=>{W=el.clientWidth||300;CAMV.hr=clamp((VH0-300)/W,1.14,1.32);const rm=room();if(W*CAMV.hr>rm)CAMV.hr=Math.max(.3,rm/W);if(TDC&&rm>0&&rm<1e8)CAMV.hr=Math.max(.3,rm/W);   /* 11/14 塔防固定鏡頭：畫面高度直接撐滿版面給的格子（直拿滿版） */const FULLV=pkFullV();if(FULLV&&rm>0&&rm<1e8)CAMV.hr=rm/W;   /* 黑洞直橫滿版：實際畫布和棋盤框等高，棋子投影和觸控使用同一大小。 */
       // 畫面被壓矮（比 1.14 扁）時：上下視角維持 1.14 的範圍、左右看得更廣，不會把對面和近端的小帥切掉（意見回饋：5:49 截圖）
@@ -2403,7 +2437,7 @@
     const gntFocus=(cx,cy,rad)=>{const r=cvs.getBoundingClientRect();let best=null,bd=rad;for(const g of gntFigs){if(!gntOn(g))continue;g.getWorldPosition(GFQ);GFQ.y+=GNT_H*.62;myv(GFQ).project(cam);if(GFQ.z>1)continue;
         const d=Math.hypot(r.left+(GFQ.x+1)/2*r.width-cx,r.top+(1-GFQ.y)/2*r.height-cy);if(d<bd){bd=d;best=g}}if(best){GFOC=best;pwPoke(1500)}return best};
     const gntCamNear=()=>{const k=smooth(1,.45,zoom);if(GFOC&&!gntOn(GFOC))GFOC=null;
-      if(GFOC){GFOC.getWorldPosition(GFD);GFD.y+=GNT_H*.62}else GFD.copy(GFL);GFD.lerp(GFL,1-k);
+      if(GFOC){GFOC.getWorldPosition(GFD);if(selI>=0&&pieces[selI]===GFOC)GFD.y=TOP+.32;GFD.y+=GNT_H*.62}   /* 選中的棋子會上下浮動，鏡頭用它浮起的固定高度，不跟著晃（Android 12 黑洞正面鏡頭停不穩） */else GFD.copy(GFL);GFD.lerp(GFL,1-k);
       const dd=GFT.distanceTo(GFD);GFT.lerp(GFD,dd>1e-3?.2:1);if(dd>1e-3)pwPoke(120);
       const e=GF_E1+(.22-GF_E1)*k+.45*k+(pitch-.5)*1.2,d=GF_D1*zoom*(1+(GS-1)*(1-k)),a=yaw;   /* 開發者 11/12「拖曳可以繞整球」：上下拖曳不再設上下限，可以一路轉過頭頂、繞到棋盤底下（pitch .5＝原本的預設角度） */
       cam.position.set(GFT.x+Math.sin(a)*Math.cos(e)*d,GFT.y+Math.sin(e)*d,GFT.z+Math.cos(a)*Math.cos(e)*d);
@@ -2436,7 +2470,7 @@
       const tip=document.createElement("span");tip.textContent="選哪顆？";tip.style.cssText="align-self:center;color:#3a2618;font-size:13px;margin-right:2px";stkMenu.append(tip);
       for(const k of own){const b=document.createElement("button");b.type="button";b.setAttribute("role","menuitem");const p=B[k];b.textContent=(NAMES[sideOf(p)]||{})[p.toUpperCase()]||p;
         b.style.cssText="min-width:40px;min-height:40px;border-radius:50%;border:2px solid #8a6a3a;background:#f7ecd2;color:"+(sideOf(p)==="r"?"#b0261c":"#222")+";font:800 18px/1 serif;cursor:pointer";
-        b.onpointerdown=b.onpointerup=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();stkClose();if(opt.onTap)opt.onTap(k)};stkMenu.append(b)}
+        p3TapBtn(b,()=>{stkClose();if(opt.onTap)opt.onTap(k)});stkMenu.append(b)   /* W223：跟十字鍵一樣 pointerup 就動作（W219） */}
       el.append(stkMenu);stkT=setTimeout(stkClose,4000);return true};
     /* 點到一顆子：背面、還沒選子、正後方疊了別的子 → 跳選單；其他情況照舊 */
     const tapPiece=(i,x,y)=>{stkClose();if(selI<0&&UNDER&&GIANT){const L=gntStack(i),B=SNAP.b||[],own=L.filter(k=>B[k]&&sideOf(B[k])===SNAP.me);   /* PR #38 審查（iMac Claude 1）：自己的子只有一顆就直接選它（就算點到的是擋在前面的對方子），兩顆以上才跳選單 */
@@ -2590,7 +2624,11 @@
         b.style.cssText="width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.82);color:#3a2a1c;font:700 20px/1 system-ui;box-shadow:0 1px 4px rgba(0,0,0,.2);padding:0;cursor:pointer";
         b.addEventListener("pointerdown",e=>e.stopPropagation());b.addEventListener("pointerup",e=>e.stopPropagation());
         b.onclick=e=>{e.stopPropagation();inEnd(false);userZ=true;if(GIANT&&f<1&&!GFOC&&!TELE)try{const r=cvs.getBoundingClientRect();gntFocus(r.left+r.width/2,r.top+r.height*.55,1e9)}catch(_){}tzoom=clamp(tzoom*(GIANT&&f<1&&tzoom<.5?.7:f),ZMIN,ZMAX)};zb.append(b)}
-      el.append(zb)}
+      el.append(zb);
+      /* W70：巨盤的按鈕列不蓋棋格（見 p3PzLift）。鏡頭會動，所以每 400ms 重算；關掉場景（stopped）就停。
+         黑洞滿版（07bh bhx-full）用 !important 把 bottom 改成 calc(var(--pz-lift,8px) + 安全區)：所以同時設 --pz-lift，並先量出別的樣式額外加的距離 ex（實際離底 − 我設的 pzB），用 H−ex 當可用高度 */
+      if(GIANT){let pzB=8;const pzT=setInterval(()=>{if(stopped){clearInterval(pzT);return}try{const r=el.getBoundingClientRect(),zr=zb.getBoundingClientRect();if(!r.height||!zr.height)return;const pts=[];for(let i=0;i<90;i++){const q=screenOf(i);if(q)pts.push({x:q.x-r.left,y:q.y-r.top})}
+        const ex=Math.max(0,Math.round(r.bottom-zr.bottom)-pzB),b=p3PzLift(r.height-ex,zr.height,zr.left-r.left,zr.right-r.left,pts,14,24,60);if(b!==pzB){pzB=b;zb.style.bottom=b+"px";zb.style.setProperty("--pz-lift",b+"px")}}catch(e){}},400)}}
     const reset=()=>{inEnd(false);if(GIANT)GFOC=null;if(TELE){yaw-=Math.round(yaw/TAU)*TAU;tyaw=0;tpitch=0;tzoom=1;return}   /* 望遠鏡裡點兩下：回 1 倍、正前方 */yaw-=Math.round(yaw/TAU)*TAU;if(GIANT){const P2=TAU/1.2;pitch-=Math.round((pitch-HOME.p)/P2)*P2}   /* 繞了好幾圈也走最近的路回正 */tyaw=0;tpitch=HOME.p;tzoom=HOME.z;userZ=false};   // 轉了好幾圈也走最近的路回正
     const spread=()=>{const a=[...ptrs.values()];return Math.max(20,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y))};
     /* ---------- 11/14 塔防固定鏡頭的手指操作（點選為主＋拖曳；不轉鏡頭、不捏合）----------
@@ -2664,7 +2702,9 @@
     /* 名城：[顯示的名字, 地圖上的標籤名]（史學顧問 11/10 核：唐改長安到揚州、五代汴州改開封、宋杭州改臨安；地圖沒有這個字的借同地的標籤位置） */
     const MH_CITY={qin:[["咸陽"],["邯鄲"]],han:[["長安"],["洛陽"]],sanguo:[["許昌"],["成都"]],weijin:[["洛陽"],["建康"]],nanbei:[["建康"],["平城"]],sui:[["大興"],["江都"]],tang:[["長安"],["揚州"]],wudai:[["開封","汴梁"],["金陵"]],song:[["汴京"],["臨安","杭州"]],yuan:[["大都"],["杭州"]],ming:[["南京"],["北京"]],qing:[["北京"],["江寧","江南"]]};
     const mhNm=c=>c[0],mhKey=c=>c[1]||c[0];
-    const MH={seen:(()=>{try{return(JSON.parse(localStorage.getItem("m_mapSeen")||"{}")||{})[EK]}catch(e){return false}})(),box:null,cur:null,curT:0,thinkT:0,did:{},endWait:0,pulse:null,cer:null,L:null};
+    /* W257（開發者 11/29 iPhone 回報「車輪戰這邊會寫上南京到北京的距離，這樣不對」）：車輪戰在江南棋館（opt.era 明朝＋opt.indoor），室內拉遠不浮出朝代大地圖（見上面 !opt.indoor&&loadImg），
+       三種提示、拉遠的朱印都沒有地圖可看。室內一開始就當「這一朝看過了」：提示、朱印、－鈕發亮、載地名全部不跑，也不寫進 m_mapSeen（不影響真的園子） */
+    const MH={seen:opt.indoor?true:(()=>{try{return(JSON.parse(localStorage.getItem("m_mapSeen")||"{}")||{})[EK]}catch(e){return false}})(),box:null,cur:null,curT:0,thinkT:0,did:{},endWait:0,pulse:null,cer:null,L:null};
     if(!MH.seen&&MH_CITY[EK])fetch("data/eramap/labels.json").then(r=>r.ok?r.json():null).then(J=>{if(J&&Array.isArray(J[EK]))MH.L=J[EK]}).catch(()=>{});
     const mhCss=()=>{if(document.getElementById("mhCss"))return;const s=document.createElement("style");s.id="mhCss";s.textContent=`
 .mh-tip{position:absolute;z-index:4;pointer-events:auto;cursor:pointer;opacity:0;transition:opacity .4s,transform .4s;font:700 13.5px/1.45 var(--serif,serif);color:#2a1f15}
@@ -2866,8 +2906,11 @@
     try{if(opt.view)setViewF(opt.view);else if(!(GIANT&&document.body.classList.contains("bh-field"))&&HFIT()&&!inStart(typeof opt.intro==="string"?opt.intro:null,false)){if(typeof opt.intro==="string")INTRO_SEEN.add(opt.intro);goTopFit(true)}}catch(e){}   /* opt.view＝玩家存過的視角（06-cpu 傳 store parkView）；沒存過的手機直式＝topfit */
     {const Q=CVQ;CVQ=null;if(Q&&Q.length){cvLeft=Q.length;const run=()=>{const t=performance.now();while(Q.length&&performance.now()-t<30){try{Q.shift()()}catch(e){}}cvLeft=Q.length;if(Q.length&&!stopped)setTimeout(run,0)};setTimeout(run,0)}}   /* 11/18 第 35 輪：巨盤 create 時排隊的程式貼圖，分段畫完（每段 30ms） */
     if(GIANT)warmRun(()=>{if(!stopped)requestAnimationFrame(frame)},4000);else requestAnimationFrame(frame);setTimeout(waitShow,80);   /* 第 35 輪：一段一支 shader，給到 4 秒 */   /* 11/18 第 34 輪：巨盤第一格畫面前先分段暖 shader（最多 1.5 秒） */
+    /* W149（P0，11/30）：星門圍城選子後，下方資訊多一行（.sg2-inf），#bbox 底邊跟著上移、3D 框變矮；原本只靠 frame 每 60 格檢查一次（省電閒置時約 2 秒），
+       這段期間畫面還是舊的 3D、標籤和觸控卻照新框算，標籤與落點圓點比 3D 棋子低一格，點下去走錯格。框（el 的父層）一變，就把 roomN 撥到下一格就輪到檢查、喚醒繪製 */
+    const roBox=typeof ResizeObserver==="function"&&el.parentElement?new ResizeObserver(()=>{if(stopped)return;roomN=59;pwPoke(400)}):null;try{if(roBox)roBox.observe(el.parentElement)}catch(e){}
     const onRs=()=>{if(el.style.display!=="none")fit()};window.addEventListener("resize",onRs);
-    function destroy(){if(stopped)return;stopped=true;try{if(!shown)document.documentElement.classList.remove("pk-veil")}catch(e){}document.removeEventListener("visibilitychange",onVis);PF.live=false;try{if(WX)WX.dispose()}catch(e){}WX=null;window.removeEventListener("resize",onRs);
+    function destroy(){if(stopped)return;stopped=true;try{if(!shown)document.documentElement.classList.remove("pk-veil")}catch(e){}document.removeEventListener("visibilitychange",onVis);PF.live=false;try{if(WX)WX.dispose()}catch(e){}WX=null;window.removeEventListener("resize",onRs);try{if(roBox)roBox.disconnect()}catch(e){}
       try{sc.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){if(m&&m.map)freeTex(m.map);m&&m.dispose&&m.dispose()}if(o.geometry)o.geometry.dispose()});for(const k in faceCache){freeTex(faceCache[k]);delete faceCache[k]}}catch(e){}
       try{rd.dispose();rd.forceContextLoss()}catch(e){}el.remove();opt.onDestroy&&opt.onDestroy()}
     // 意見回饋 244：切回平面棋盤時只藏起來、暫停繪製（不拆掉 3D 場景），再切回公園就直接顯示，不用重新載入

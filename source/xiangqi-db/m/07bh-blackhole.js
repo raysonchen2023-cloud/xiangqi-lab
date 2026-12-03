@@ -76,7 +76,7 @@ function bhStart(k,cover){{const lk=typeof bhtdLock==="function"?bhtdLock():"";i
   if(typeof SG2G!=="undefined"&&typeof gsvSelect==="function"){if(cover!==false&&k&&typeof sg2Drift==="function"){const t0=Date.now();bhLd();if(sg2Drift(k,cover)){const R=store.get("bhRet",null);if(!R||!(+R.at>=t0))bhLdOff();return}bhLdOff()}gsvSelect(k,cover);return}   /* 11/16 黑洞新規則：偏航（有目的站）直接打一場星門圍城，不然開選關 */   /* 11/17 iPhone 模擬器測試：按「接受急襲」到星盤出來約 8 秒整頁空白 → 先蓋載入畫面（bhLd）；gsvStart 被鎖擋下（沒寫新的 bhRet＝沒開局）就馬上收掉 */
   if(typeof BHTD_ON!=="undefined"&&BHTD_ON&&typeof bhtdSelect==="function"){if(cover!==false&&k&&typeof bhtdRaidDrift==="function"&&bhtdRaidDrift(k,cover))return;bhtdSelect(k,cover);return}   /* 開發者 11/13：黑洞對戰改成陣地塔防，先選關卡（m/07bht-td.js）；11/15：星槎偏航（cover 不是 false、有目的站）而且急襲已開＝直接進一場星淵急襲，不開選關 */
   try{bhPreload()}catch(e){}store.set("bhRet",{k,cover:cover!==false,at:Date.now(),first:!((+store.get("bhCount",0)||0)>0)});store.set("park3d",true);
-  jStart("bh:"+k,{human:"r",lx:bhLevel(),journey:"bh:"+k},()=>{location.hash="#/journey/play";setTimeout(()=>toast("✦ 星樞："+BH_TXT.voice[1]),900)})}
+  jStart("bh:"+k,{human:"r",lx:bhLevel(),journey:"bh:"+k},()=>{const rn=ROUTE_N;location.hash="#/journey/play";setTimeout(()=>{if(jPlayOk(rn,"bh:"+k))toast("✦ 星樞："+BH_TXT.voice[1])},900)})}   /* 11/25 W120：到時還在對局頁、是這一盤、還沒結束才說（jPlayOk 在 05b-save.js） */
 const bhIs=st=>!!st&&String(st.journey||"").startsWith("bh:");
 /* 對局頁的 3D：巨盤模式＋黑洞環景（08b-cpugame 的 parkDraw 參數最後疊上去） */
 /* 開發者 11/12「黑洞對戰自動轉成手機／平板的橫向遊玩；等於是滿版的對戰，其他原本的文字你幫我優化要放哪」＋hspx「搖桿直向橫向都能使用」：
@@ -208,7 +208,7 @@ function bhFieldSync(st,host){
 let BH_T={id:null,s:{}};
 function bhTick(st){try{if(typeof bhtdTick==="function")bhtdTick(st)}catch(e){console.warn("[bhtd]",e)}try{if(typeof bhfxSync==="function")bhfxSync(st)}catch(e){console.warn("[bhfx]",e)}try{if(typeof gsvTick==="function")gsvTick(st)}catch(e){console.warn("[gsv]",e)}   /* 11/15 星門圍城・試玩（07bhg-gatesiege.js）：不是那一盤就收起來 */   /* 11/14 太虛星尊魔法 3D：魔王該上場就延遲載入、建特效，不該就收掉（07bhf-bossfx.js） */   /* 陣地塔防：元氣、靈力條、招式鈕、盤上標記（07bht-td.js；不是陣地局就收起來） */
   if(bhIs(st))try{bhMusTick(st)}catch(e){}if(!bhIs(st)||st.result||!st.id)return;if(BH_T.id!==st.id)BH_T={id:st.id,s:{}};const S=BH_T.s,n=(st.moves||[]).length,me=st.human==="b"?-1:1,v=st.eval&&st.eval.v!=null?st.eval.v*me:null;
-  const say=(k,L,ms)=>{if(S[k])return;S[k]=1;L=[bhWho(L[0]),L[1]];setTimeout(()=>{if(L[0]==="星樞")bhBell()},ms||600);setTimeout(()=>toast((L[0]==="星樞"?"✦ ":"")+L[0]+"："+L[1]),ms||600)};
+  const gid=st.id,say=(k,L,ms)=>{if(S[k])return;S[k]=1;L=[bhWho(L[0]),L[1]];stillHere(ms||600,()=>{if(L[0]==="星樞")bhBell();toast((L[0]==="星樞"?"✦ ":"")+L[0]+"："+L[1])},()=>!!PLAY_NOW&&PLAY_NOW.id===gid&&!PLAY_NOW.r)};   /* 11/25 W120：延後才說，到時換了頁、換了一盤、這盤已經有結果就不說（PLAY_NOW 是對局頁最近一次畫的那盤，05b-save.js） */
   if(st.td){}else if(v!=null&&n>=8&&v>=280)say("lead",BH_TXT.lead);   /* 陣地塔防不看盤面評估（黑子還沒全上場） */else if(v!=null&&n>=8&&v<=-280)say("behind",BH_TXT.behind);
   if(n>=24&&st.turn===st.human)say("hush",BH_TXT.hush,1200)}
 /* 07-legend journeyGameEnd 叫：記次數、照輸贏調下次難度 */
@@ -510,9 +510,9 @@ function bhxHint(on){const d=document.getElementById("bhxBk");if(!d)return;let h
 function bhxIntro(){OP.loop=[75,89];opVol(.5,1.5);const bhxIdle0=typeof requestIdleCallback==="function"?requestIdleCallback:f=>setTimeout(f,900);bhxIdle0(()=>{try{bhxPreImg()}catch(e){}try{bhxPreFetch(0)}catch(e){}try{bhxPreParse()}catch(e){}},{timeout:2500});   /* 11/18 N33-3：第 2 段電影的圖也在邀局時確定抓好（第 1 段沒看完就按掉的人） */   /* 11/18 P1：還沒下載完的接著下載（電影提早結束、15 秒還沒到時）；邀局卡畫面靜止，趁這時一顆一顆解析九顆棋子人和魔王 */   /* 11/16 OpenAI 審查：邀局視窗淡入時不搶主執行緒 */   /* 11/14：序局的黑將是太虛星尊，魔王模型、魔法圖也趁讀字時先下載 */   /* 邀局時第 1 首小聲在最後一段循環；趁玩家讀字先載 3D */
   modal(`<div class="em">♟</div><h2>星樞棋局・序局</h2><p>星盤展開，棋路成光。七星化作紅方棋子。</p><p class="pl-say">✦ 星樞：「${esc(BHX_TXT.start)}」</p><p class="muted" style="font-size:13px">黑洞殘局，只差最後一手：紅方先走，一步將死黑將。走錯也不算輸。<br>說書人：${esc(BHX_TXT.open)}</p>`,[["入局",bhxGo]],"prolog")}
 function bhxGo(){BHX_W=0;if(!store.get("bhxP3",null))store.set("bhxP3",{v:store.get("park3d",null)});store.set("park3d",true);   /* 11/16 P0：記下原本的 3D 設定，循著茶香時還原 */store.set("bhRet",null);opPlay(2,{fade:.8,loop:[8,84]});   /* 第 2 首〈星樞試局〉：按「入局」那一下開始（iPhone 要在點選裡），玩家一直沒下就 8～84 秒循環 */
-  jStart(BHX_ID,{human:"r",lx:1,journey:BHX_ID,lv:{fen:BHX_FEN,turn:"r",noPerpetual:true}},()=>{location.hash="#/journey/play";setTimeout(()=>{bhBell();toast("✦ 星樞："+BHX_TXT.start)},900);bhxReveal();   /* 11/16 OpenAI 審查：慢的手機 3D 還沒出來就拿掉黑底會閃出別頁；11/18 P1：改成等 3D 畫面、九顆棋子人、魔王都好了才拿掉（最多 15 秒，見 bhxReveal） */
+  jStart(BHX_ID,{human:"r",lx:1,journey:BHX_ID,lv:{fen:BHX_FEN,turn:"r",noPerpetual:true}},()=>{const rn=ROUTE_N,xok=still=>jPlayOk(rn,BHX_ID,still);location.hash="#/journey/play";setTimeout(()=>{if(!xok())return;bhBell();toast("✦ 星樞："+BHX_TXT.start)},900);bhxReveal();   /* 11/25 W120：開場那句、轉鏡頭延後才做，到時還在對局頁、還是序局這一盤（轉鏡頭還要沒走過子）才做 */   /* 11/16 OpenAI 審查：慢的手機 3D 還沒出來就拿掉黑底會閃出別頁；11/18 P1：改成等 3D 畫面、九顆棋子人、魔王都好了才拿掉（最多 15 秒，見 bhxReveal） */
     /* 從紅方正後方看，同一路的俥、炮、黑士、黑將疊在一起 → 開場轉到右前方斜看、對焦黑士（實測挑的角度） */
-    let k=0;const cam=()=>{k++;if(typeof bhfxXuBusy==="function"&&bhfxXuBusy())return;   /* 11/14 太虛星尊開場示威正在播（07bhf-bossfx.js）：播完由它轉到這個角度 */try{if(typeof PARK!=="undefined"&&PARK&&PARK.v&&PARK.v.setView){PARK.v.setView(BHX_CAM);return}}catch(e){}if(k<30)setTimeout(cam,400)};setTimeout(cam,1200)})}
+    let k=0;const cam=()=>{k++;if(!xok(true))return;if(typeof bhfxXuBusy==="function"&&bhfxXuBusy())return;   /* 11/14 太虛星尊開場示威正在播（07bhf-bossfx.js）：播完由它轉到這個角度 */try{if(typeof PARK!=="undefined"&&PARK&&PARK.v&&PARK.v.setView){PARK.v.setView(BHX_CAM);return}}catch(e){}if(k<30)setTimeout(cam,400)};setTimeout(cam,1200)})}
 const BHX_CAM={y:.6,p:.45,z:.65,foc:"a"};   /* 序局開場的鏡頭角度（上面 bhxGo 用；太虛星尊示威播完也轉回這裡） */
 /* 08b-cpugame tap() 送出前問：序局走錯就不送（回傳 {hint}），走對回 null 照常送 */
 /* 11/16 開發者「打完boss才能繼續」：序局還沒打完＝鎖住（08b-cpugame.js：頂欄沒有返回鈕、底欄沒有新局／認輸／擺盤；打完就照常） */
@@ -548,7 +548,7 @@ body.bhx-full .view.fixed{background:#05060d!important}
 body.bhx-full .view.fixed>#bbox{position:fixed!important;inset:0!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;grid-column:auto!important;z-index:40;background:#05060d;border-radius:0!important;transition:box-shadow .4s}
 body.bhx-full .view.fixed>#bbox .park3d{border-radius:0!important;height:100%!important}
 body.bhx-full .view.fixed>#bbox>svg{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;box-sizing:border-box;padding:calc(${T} + 60px) calc(${R} + 8px) calc(${B} + 60px) calc(${L} + 8px)}
-body.bhx-full .view.fixed>#bbox .pzoom{right:calc(8px + ${R})!important;bottom:calc(8px + ${B})!important}
+body.bhx-full .view.fixed>#bbox .pzoom{right:calc(8px + ${R})!important;bottom:calc(var(--pz-lift,8px) + ${B})!important}   /* W70：--pz-lift 由 park3d p3PzLift 設（按鈕列往上讓開棋格），沒設＝8px 照舊 */
 body.bhx-full .view.fixed>#bbox .gpad{bottom:calc(10px + ${B})!important}
 body.bhx-full .view.fixed>#bbox .pkview{top:calc(10px + ${T})!important;right:calc(10px + ${R})!important;bottom:auto!important;left:auto!important}
 body.bhx-full .view.fixed>#bbox .pk2d{top:auto!important;bottom:calc(10px + ${B})!important;left:calc(10px + ${L})!important}
@@ -564,6 +564,12 @@ body.bhx-full.bhx-me .view.fixed>#bbox{box-shadow:inset 0 0 0 2px rgba(255,214,1
 @media (prefers-reduced-motion:reduce){#bhxOpp,#bhxTurn,body.bhx-full .view.fixed>#bbox{transition:none!important}}`;document.head.append(s)}
 function bhxFullOff(){try{if(typeof document==="undefined"||!document.body)return;const b=document.body,was=b.classList.contains("bhx-full");b.classList.remove("bhx-full","bhx-me");for(const id of["bhxMo","bhxTurn","bhxOpp"]){const e=document.getElementById(id);if(e)e.remove()}
   BHXF.on=false;if(was)setTimeout(()=>{try{dispatchEvent(new Event("resize"))}catch(e){}},0)}catch(e){}}   /* 3D 畫布照新的大小重排 */
+/* 11/27 Android 12 P0-3D bhx-back「十字鍵移完，落子按不下去」（iMac Claude 1 查）：#bhxTurn 為了不讓點擊穿透到齊轍模型，pointer-events:auto 而且把 pointerdown／click 全部攔下；
+   搖桿出來時原本固定移到 bottom:150px（.up），在 Android 12 量到標籤下緣 601、▲ 上緣 593，壓住 ▲ 上緣一截，字型、安全區不同時還可能更多，點 ▲ 就被標籤吃掉、游標不動。
+   改成照搖桿實際的上緣擺：標籤下緣在 ▲ 上面 8px；搖桿出現、收起（style 變）時馬上重擺，不等下一次 bhxFullSync。量不到（測試的假 DOM、還沒排版）就照舊用 .up 的 150px */
+function bhxTurnPos(tn,gp){const on=!!gp&&getComputedStyle(gp).display!=="none";tn.classList.toggle("up",on);let b="";
+  if(on&&typeof innerHeight==="number"&&gp.getBoundingClientRect){const r=gp.getBoundingClientRect();if(r&&r.height>0)b=Math.max(0,Math.round(innerHeight-r.top+8))+"px"}
+  if(tn.style&&tn.style.bottom!==b)tn.style.bottom=b}
 function bhxFullSync(st){try{if(typeof document==="undefined"||!document.body)return;if(!bhxFullOn(st)){if(BHXF.on||document.body.classList.contains("bhx-full"))bhxFullOff();return}
   const b=document.body,fresh=!b.classList.contains("bhx-full");BHXF_ST=st;bhxFullCss();b.classList.add("bhx-full");BHXF.on=true;if(fresh)setTimeout(()=>{try{dispatchEvent(new Event("resize"))}catch(e){}},0);
   let mo=document.getElementById("bhxMo");if(!mo){mo=document.createElement("button");mo.type="button";mo.id="bhxMo";mo.textContent="⋯";mo.setAttribute("aria-label","更多：回開頭畫面、本關棋規、聲音、寶物");mo.onclick=e=>{e.stopPropagation();try{vibrate(5)}catch(x){}bhxFullMenu()};b.append(mo)}
@@ -571,7 +577,7 @@ function bhxFullSync(st){try{if(typeof document==="undefined"||!document.body)re
   /* ChatGPT 接手 11/19：狀態標籤不開角色卡，也不能穿透到下面的齊轍模型。只存在於第一戰。 */
   for(const k of["onpointerdown","onpointerup","onpointermove","onclick","oncontextmenu"])tn[k]=e=>{e.preventDefault();e.stopPropagation()};
   const me=!st.result&&st.turn===st.human,txt=st.result?"":me?"輪到你":"星樞思考中…";if(tn.dataset.k!==txt){tn.dataset.k=txt;tn.textContent=txt}   /* 英文介面會被換成英文：照原文記在 data-k 比，不要每次重寫 */tn.hidden=!txt;tn.classList.toggle("me",me);b.classList.toggle("bhx-me",me);
-  try{const gp=document.querySelector(".view.fixed>#bbox .gpad");tn.classList.toggle("up",!!gp&&getComputedStyle(gp).display!=="none")}catch(e){}   /* 搖桿出來時標籤往上讓 */
+  try{const gp=document.querySelector(".view.fixed>#bbox .gpad");bhxTurnPos(tn,gp);if(gp&&!gp._bhxTo&&typeof MutationObserver==="function"){gp._bhxTo=new MutationObserver(()=>{const t=document.getElementById("bhxTurn");if(t)bhxTurnPos(t,gp)});gp._bhxTo.observe(gp,{attributes:true,attributeFilter:["style"]})}}catch(e){}   /* 搖桿出來時標籤往上讓（bhxTurnPos） */
   if(BHXF.intro!==st.id){BHXF.intro=st.id;let op=document.getElementById("bhxOpp");if(!op){op=document.createElement("div");op.id="bhxOpp";op.setAttribute("aria-hidden","true");b.append(op)}op.textContent="星樞・黑洞星盤";
     const rm=bhxFullRm();if(rm){op.classList.add("on");setTimeout(()=>{op.classList.remove("on")},2000)}else{setTimeout(()=>op.classList.add("on"),30);setTimeout(()=>op.classList.remove("on"),2530)}setTimeout(()=>{if(op.isConnected&&!op.classList.contains("on"))op.remove()},rm?2100:3100)}}catch(e){}}
 /* 「⋯」裡的選項（純函式：給測試看有哪些）；locked＝序局還沒打完 */
@@ -634,7 +640,7 @@ function bhxResume(){try{if(!store.get("bhxFresh",0)||store.get("bhxLand",null))
   const xu=!!(P&&P.journey===BHX_ID);if(xu&&!P.result)return false;bhxBack(true);
   if(xu)setTimeout(bhxAfter,300);else{try{opPre()}catch(e){}setTimeout(bhxIntro,300)}return true}catch(e){return false}}
 function bhxLandNew(){try{if(!store.get("bhXuDone",null)||store.get("bhxLand",null)||!store.get("bhxPick",null))return false}catch(e){return false}
-  store.set("bhxLand",Date.now());store.set("bhxFresh",0);try{opStop(2)}catch(e){}try{if(typeof bgmForce==="function")setTimeout(()=>bgmForce("bh_2.mp3"),2300)}catch(e){}try{if(typeof shipEra==="function")shipEra("classic")}catch(e){}   /* 降落：第 3 首淡出，接〈星盤初醒〉（開發者選沿用） */if(typeof titleClose==="function")titleClose();location.hash="#/adventure";setTimeout(()=>{try{prologue()}catch(e){}},700);return true}
+  store.set("bhxLand",Date.now());store.set("bhxFresh",0);try{opStop(2,"bh_2.mp3")}catch(e){}try{if(typeof shipEra==="function")shipEra("classic")}catch(e){}   /* 降落：第 3 首淡出，接〈星盤初醒〉（開發者選沿用） */if(typeof titleClose==="function")titleClose();location.hash="#/adventure";setTimeout(()=>{try{prologue()}catch(e){}},700);return true}
 /* ===== 序章配樂與開場電影（開發者 11/12：三首定稿〈天河初裂〉〈星樞試局〉〈七星歸槎〉；「音樂飽和感夠，切曲會降低震撼，希望增加動畫篇幅」「這是遊戲最一開頭，要讓玩家馬上進入體驗、感受全新的魅力」；
    開發者選：第 1 首整首約 90 秒當開場動畫、手指可以撥星光；時間軸參考 ChatGPT 137 號（story/chatgpt_app/137_開場配樂銜接_ChatGPT回覆.md），段落照三首實測的音量曲線對拍）=====
    配樂：自己一組播放器（兩個 Audio 輪替、各接一個 GainNode 做淡入淡出；iPhone 改不了 audio.volume，所以用自己的 AudioContext），播的時候一般背景音樂暫停（01-board bgmSync 看 OP.on）。
@@ -654,7 +660,7 @@ function opBlob(n){const rel="data/bgm/blackhole/"+OP_F[n];if(OP.u[rel])return P
   return OP.u[rel]=fetch(base+rel,base?{mode:"cors",credentials:"omit"}:undefined).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>OP.u[rel]=URL.createObjectURL(b)).catch(()=>{delete OP.u[rel];return null})}
 function opPre(){try{bhxPreImg()}catch(e){}if(!opOn())return;for(const n of[1,2,3])opBlob(n)}
 /* 播第 n 首：從 at 秒開始、fade 秒淡入，舊的那首同時淡出（交叉淡化）；一定要在點選當下叫（iPhone） */
-function opPlay(n,o){o=o||{};const at=o.at||0,fade=o.fade==null?.3:o.fade;OP.on=true;opTick();OP.n=n;OP.loop=o.loop||null;OP.vol=o.vol==null?1:o.vol;OP.t0=performance.now()-at*1000;OP.hold=null;
+function opPlay(n,o){o=o||{};const at=o.at||0,fade=o.fade==null?.3:o.fade;OP.on=true;OP.fade=false;OP.fid=(OP.fid||0)+1;opTick();OP.n=n;OP.loop=o.loop||null;OP.vol=o.vol==null?1:o.vol;OP.t0=performance.now()-at*1000;OP.hold=null;
   try{if(typeof BGM!=="undefined"&&BGM.a)BGM.a.pause()}catch(e){}
   const old=OP.ch[OP.cur];if(old){opRamp(old,0,Math.max(.4,fade));const oa=old.a;setTimeout(()=>{if(OP.ch[OP.cur]!==old)try{oa.pause()}catch(e){}},(Math.max(.4,fade)+.15)*1000)}
   if(!opOn()){OP.cur=-1;return}const ac=opAC();try{if(ac&&ac.state!=="running")ac.resume()}catch(e){}
@@ -668,8 +674,16 @@ function opSeek(t){OP.t0=performance.now()-t*1000;const c=OP.ch[OP.cur];if(c)try
 function opVol(v,d){OP.vol=v;opRamp(OP.ch[OP.cur],v,d==null?1:d)}
 /* 11/16 OpenAI 審查：軟跳——先 0.06 秒壓到幾乎無聲、跳過去、再 0.14 秒拉回原音量（iPhone 的 HTMLAudio 直接跳秒會啪一聲） */
 function opSoftSeek(t){const c=OP.ch[OP.cur];opRamp(c,.03,.06);setTimeout(()=>{try{if(OP.on){opSeek(t);opRamp(OP.ch[OP.cur],OP.vol==null?1:OP.vol,.14)}}catch(e){}},70)}
-function opStop(d){if(!OP.on)return;OP.on=false;OP.loop=null;const c=OP.ch[OP.cur];if(c){opRamp(c,0,d==null?1:d);const a=c.a;setTimeout(()=>{try{a.pause()}catch(e){}},((d==null?1:d)+.15)*1000)}
-  setTimeout(()=>{try{if(typeof bgmSync==="function")bgmSync()}catch(e){}},((d==null?1:d)+.3)*1000)}
+/* W266（開發者 11/30「音樂會在開頭導入局的時候，會有點斷續的不協調感」）：
+   ① OP.on 一淡出就變 false（opTick、go 靠它停），但聲音還要 d 秒才淡完；01-board 的點畫面喚醒會在這段期間先開一般配樂，兩首疊在一起。
+      → 淡出期間記 OP.fade，bgmSync 照樣擋；淡完先清 OP.fade 才起播。
+   ② 序章落地原本 opStop 淡完叫一次 bgmSync，又另外 2.3 秒 bgmForce("bh_2.mp3")，兩個計時器差不多同時到＝切兩次歌。
+      → nx＝淡完要接的指定配樂，由這裡淡完時只切一次；開場配樂沒在播就直接指定（跟原本一樣不漏黑洞曲）。
+   OP.fid：淡出中又開始播別首（opPlay）時，舊的計時器到了不動作。 */
+function opStop(d,nx){const D=d==null?1:d;
+  if(!OP.on){if(nx&&typeof bgmForce==="function")try{bgmForce(nx)}catch(e){}return}
+  OP.on=false;OP.loop=null;OP.fade=true;const id=OP.fid=(OP.fid||0)+1;const c=OP.ch[OP.cur];if(c){opRamp(c,0,D);const a=c.a;setTimeout(()=>{try{a.pause()}catch(e){}},(D+.15)*1000)}
+  setTimeout(()=>{if(OP.fid!==id)return;OP.fade=false;try{if(nx&&typeof bgmForce==="function")bgmForce(nx);else if(typeof bgmSync==="function")bgmSync()}catch(e){}},(D+.3)*1000)}
 /* 區段循環（選星等很久、序局一直沒下）：播到 loop[1] 秒就跳回 loop[0]；切到背景就暫停，回來接著播 */
 function opTick(){if(OP.iv)return;const nx=typeof requestAnimationFrame==="function"?requestAnimationFrame:f=>setTimeout(f,120);const step=()=>{if(!OP.on){OP.iv=null;OP.lp=0;return}const t=opTime();if(OP.loop&&t>=OP.loop[1]&&!OP.lp){OP.lp=1;opSoftSeek(OP.loop[0]);setTimeout(()=>{OP.lp=0},120)}OP.iv=nx(step)};OP.iv=nx(step)}   /* 11/16 OpenAI 審查：跟畫面同步檢查、軟跳回循環起點 */   /* 播的時候才計時（程式一載入就開計時器，測試環境會一直不結束） */
 if(typeof document!=="undefined"){document.addEventListener("visibilitychange",()=>{const c=OP.ch[OP.cur];if(!OP.on||!c)return;if(document.hidden){try{c.a.pause()}catch(e){}}else{try{if(OP.ac&&OP.ac.state!=="running")OP.ac.resume()}catch(e){}const p=c.a.play();if(p&&p.catch)p.catch(()=>{OP.need=true})}});

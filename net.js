@@ -23,8 +23,13 @@ var XQNet=(function(){
      帳密會跟著 App 程式公開，所以這裡只能放「權限最小」的帳號（只准用 xqlab-… 開頭的頻道）。
      測試房間（xq_netRoot 有設）可以在 localStorage 的 xq_mqtt 放 {"url":"wss://…","user":"…","pass":"…"}，先用測試房間試新伺服器；正式大廳不看 xq_mqtt */
   /* host 留空＝照舊用公開伺服器 broker.emqx.io；填了 host（EMQX Serverless 總覽頁的 Address，例如 xxxxxxxx.ala.us-east-1.emqxsl.com）就連 wss://host:port/path。user／pass 放給 App 用的那組帳號（xqapp） */
-  const MQ={host:"d23f1132.ala.asia-southeast1.emqxsl.com",port:8084,path:"/mqtt",user:"xqapp",pass:"xqapp12345678"};   /* 開發者 11/9「可以切換私人伺服器了」：EMQX Serverless（xiangqi-lobby，新加坡）；xqapp 是公開帳號，權限只准 +/v1/…（不能發 sys、cup/state、cup/hall、cal、ctl/ack、c/） */
-  const URLS=[MQ.host?"wss://"+MQ.host+":"+MQ.port+MQ.path:"wss://broker.emqx.io:8084/mqtt"];
+  const MQ={host:"d23f1132.ala.asia-southeast1.emqxsl.com",port:8084,path:"/mqtt",user:"xqapp",pass:"xqapp12345678",alt:["wss://xq-lobby-v6.preview-w36.workers.dev/mqtt"]};   /* 開發者 11/9「可以切換私人伺服器了」：EMQX Serverless（xiangqi-lobby，新加坡）；xqapp 是公開帳號，權限只准 +/v1/…（不能發 sys、cup/state、cup/hall、cal、ctl/ack、c/） */
+  /* W53（11/22，App 審查 P-5「只有 IPv6 的網路」）：主伺服器只有 IPv4（DNS 只有 A 紀錄），審查用的 DNS64／NAT64 網路理論上連得上但沒實測。
+     MQ.alt＝備援入口（要有 IPv6 的網址，例如經 Cloudflare 轉送；建端點要開發者授權帳號操作，建好前留空＝跟以前一模一樣只連主伺服器）。
+     11/24 開發者授權「Cloudflare 轉送」：Worker xq-lobby-v6（原始碼 xiangqi-lab/tools/mq-alt-worker/，只轉 /mqtt 的 WebSocket 到 EMQX 8084，其他一律 404；有 IPv6）。
+     連不上（還沒登入就斷）就換下一個網址。開 App 一律先試主伺服器，不記上次連上哪一個（#146 審查：記住會讓一般玩家碰巧連到備援後一直黏在備援）。帳號照舊用 MQ 的 xqapp */
+  const mqUrlOk=u=>typeof u==="string"&&/^wss?:\/\/[\w.:\[\]-]+(\/[\w./-]*)?$/.test(u);
+  const URLS=[MQ.host?"wss://"+MQ.host+":"+MQ.port+MQ.path:"wss://broker.emqx.io:8084/mqtt",...(MQ.alt||[]).filter(mqUrlOk)];
   let ROOT="xqlab-r7k2q/v1";try{const v=localStorage.getItem("xq_netRoot");let r=null;try{r=JSON.parse(v||"null")}catch(e){r=v}   /* 11/12：測試房設成沒引號的字串（例如 xq_test）以前會 JSON 解析失敗、默默連到正式大廳（棋友a3d9）；沒引號也當測試房 */
   if(r&&/^[\w-]{3,40}$/.test(r))ROOT="xqlab-test-"+r+"/v1"}catch(e){}
   /* 開發者 11/12「嚴格禁止電腦虛擬測試玩家跑到正式大廳」：本機網址（localhost、127.x、[::1]、*.localhost、區網 192.168／10.x）或自動化瀏覽器（navigator.webdriver），
@@ -33,7 +38,8 @@ var XQNet=(function(){
      App 裡（UA 有 XQQianqiuApp 或 Capacitor 原生平台）不套用本機網址這一條；模擬器（UA 有 sdk_gphone 等）和自動化瀏覽器照舊只進測試房 */
   try{const h=String(location.hostname||""),ua=typeof navigator!=="undefined"&&navigator.userAgent||"",app=/XQQianqiuApp\//.test(ua)||!!(typeof window!=="undefined"&&window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform());if(ROOT==="xqlab-r7k2q/v1"&&((typeof navigator!=="undefined"&&navigator.webdriver)||/sdk_gphone|Android SDK built for|google_sdk|generic_x86|Emulator/i.test(ua)||(!app&&(/^(localhost|127\.|\[::1\]|192\.168\.|10\.)/.test(h)||/\.localhost$/.test(h)))))ROOT="xqlab-test-local/v1"}catch(e){}
   const MQA={user:MQ.user,pass:MQ.pass};
-  if(/^xqlab-test-/.test(ROOT))try{const t=JSON.parse(localStorage.getItem("xq_mqtt")||"null");if(t&&typeof t.url==="string"&&/^wss?:\/\/[\w.:\[\]-]+(\/[\w./-]*)?$/.test(t.url)){URLS[0]=t.url;MQA.user=String(t.user||"");MQA.pass=String(t.pass||"")}}catch(e){}
+  if(/^xqlab-test-/.test(ROOT))try{const t=JSON.parse(localStorage.getItem("xq_mqtt")||"null");if(t&&typeof t.url==="string"&&mqUrlOk(t.url)){URLS[0]=t.url;MQA.user=String(t.user||"");MQA.pass=String(t.pass||"")}
+    if(t&&Array.isArray(t.urls)){const L=t.urls.filter(mqUrlOk).slice(0,4);if(L.length){URLS.splice(0,URLS.length,...L);MQA.user=String(t.user||"");MQA.pass=String(t.pass||"")}}}catch(e){}   /* W53：測試房可以放好幾個網址（urls），試「連不上換下一個」 */
   const ALIVE=150000;
   /* 回饋 854：在線狀態改成「有變化才送」。新版（v:2）只在上線、換狀態時送，另外每 30 分鐘補送一次（REFRESH，防伺服器漏掉遺囑留下幽靈玩家）；
      斷線時伺服器照遺囑清掉。新版看新版：用 ts（送出時間）算，65 分鐘（ALIVE2）沒更新就不算在線。
@@ -143,6 +149,10 @@ var XQNet=(function(){
      不能邀請、隨機配對、報名千秋盃、傳表情，別人的邀請一律婉拒。轉移碼、匿名答題、意見回饋通知照常 */
   const ban=id=>{try{return!!id&&typeof window.XQ_BANNED==="function"&&!!window.XQ_BANNED(id)}catch(e){return false}};
   const selfBan=()=>{try{return typeof window.XQ_SELFBANNED==="function"&&!!window.XQ_SELFBANNED()}catch(e){return false}};
+  /* W242（11/29，P0，Apple 1.2、5.1）：兒童模式或家長關掉線上大廳（07m5 把 fmNetOff 掛成 window.XQ_NETOFF）時完全不連線。
+     以前只擋「開 App 就連」（02-shell NET_KIDOFF）；送意見回饋、檢舉、刪除請求的 bell()、putRetained、qSub 都會 want＝true 再 connect()，
+     一連上就帶著玩家編號連到伺服器、每 30 秒送在線狀態。改成 connect() 每次現問：關著就不連、want 歸零；家長同一次使用中把大廳打開就照常連 */
+  const netOff=()=>{try{return typeof window.XQ_NETOFF==="function"&&!!window.XQ_NETOFF()}catch(e){return false}};
   /* 回饋 851：選「稱號」的人（XQ_PUBNAME 有回東西）對外不送城市 */
   const titled=()=>{try{return!!pubNm(window.meInfo?meInfo():{})}catch(e){return false}};
   /* 回饋 850（線上聊天只能用快捷語）：收到的文字只顯示快捷語清單裡的原句（m/07x4-lobbysafe.js 的 XQ_CHAT_OK 對 EMOTES）；舊版送來的自由文字不顯示 */
@@ -280,14 +290,16 @@ var XQNet=(function(){
   function sendInvite(to,auto){if(selfBan())return null;const m=me(),   /* 回饋 852：停權中不能邀請 */gid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);pending={gid,to:to.id,name:to.name,auto};
     iSend(to.id,{type:"invite",gid,auto:!!auto,from:{id:m.id,name:m.name,pts:myPts(),n:gamesOf(rec()),tc:tcPref(),rules:RULE_ID,rs:rsPref(),pk:PK||undefined,kv:PK?2:undefined,nv:PK?1:undefined},at:Date.now()});   /* 評比第 13 輪 X2：kv＝2 表示這支手機的連線同步頻道（k）會簽名，對方也是新版的話這盤的 k 一律要簽名。第 14 輪 F2：iSend 先用手機金鑰簽名（sg）再送（見 PIN 區段） */
     clearTimeout(pendT);if(auto)pendT=setTimeout(()=>{if(pending&&pending.gid===gid){pending=null;tryMatch()}},8000);return gid}
-  function connect(){if(cli||!want)return;const m=me();
+  /* W53：開 App 一律從主伺服器（URLS[0]）開始；沒連上就斷換下一個。只有 IPv6 的網路連主伺服器會很快失敗，下一次就換到備援 */
+  function mqNext(){if(URLS.length>1)urlI=(urlI+1)%URLS.length}
+  function connect(){if(cli||!want)return;if(netOff()){want=false;clearTimeout(retryT);return}const m=me();
     cli=mqtt(URLS[urlI],{clientId:"xq"+m.id.slice(0,12)+Math.random().toString(36).slice(2,8),keepalive:30,will:{topic:`${ROOT}/u/${m.id}`,payload:"",retain:true},user:MQA.user,pass:MQA.pass});
     /* 回饋 854：連上時不再一律訂整份名單（u/+），改由 syncRoster 看頁面決定；sys/+、cup/+ 用萬用字元合併（專用伺服器每條連線最多 10 個訂閱）。
        30 秒的計時器還在（判對方離線太久），但在線狀態要有變化或滿 30 分鐘才真的送 */
     cli.onup=()=>{const re=everUp;everUp=true;if(downAt)offSum+=Math.max(0,Date.now()-downAt);downAt=0;upAt=Date.now();rosterOn=false;trk.clear();prune();cli.sub([`${ROOT}/i/${m.id}`,`${ROOT}/sys/+`,`${ROOT}/cup/+`,...(cur?gt(cur.gid):[]),...Object.keys(QS).map(k=>`${ROOT}/${k}`)]);syncRoster();presence(true);pubHist();flushIRT();clearInterval(hb);hb=setInterval(()=>{presence();staleCheck()},30000);
       if(dirty&&G){dirty=false;setTimeout(()=>{if(G&&cli&&cli.up)pubGame()},600)}if(cur&&!G)waitGame(cur.gid,false);rxAt=syncAt=Date.now();if(document.hidden&&!bgT)bgWatch();lkUp(re);emit("status")};   /* 評審 P22.1：剛訂閱會收到保留狀態，重抓計時從現在算；在背景連上的，滿 60 秒再下線 */
     cli.onmsg=onMsg;
-    cli.ondown=was=>{cli=null;clearInterval(hb);if(!downAt)downAt=Date.now();emit("status");
+    cli.ondown=was=>{cli=null;if(!was)mqNext();clearInterval(hb);if(!downAt)downAt=Date.now();emit("status");
       clearTimeout(retryT);if(want)retryT=setTimeout(connect,backoff(was))}}
   /* 評審 P22（重連風暴）：以前連不上一律每 3 秒重試、斷線一律 0.8 秒重連；伺服器掛掉時每支手機一分鐘敲 20 次，連上又被踢的話更是不停重連。
      改成：連續失敗（連不上、或連上不到 60 秒又斷）重試間隔加倍 3、6、12、24、48 秒，最多 60 秒，再乘 0.8～1.2 的亂數錯開（伺服器恢復時大家不會同一秒湧進來）；
@@ -954,9 +966,31 @@ var XQNet=(function(){
   window.addEventListener("online",()=>{if(cli&&cli.kill)cli.kill();netBack()});
   window.addEventListener("pageshow",kick);
 
+  /* ================= XFPASS：兒童模式換手機的窄連線（W158②＋W242，12/2） =================
+     W242 讓 connect() 在兒童模式（或家長關掉大廳）一律不連，連「家長答對確認題後產生轉移碼」也連不上。這裡不放寬 connect()，另外開一條只做這件事的連線：
+     ① 有沒有許可每次都現問 window.XQ_XFPASS(id)（m/05b-save.js xf4PassOk）："up"＝家長剛確認、這一次上傳；"clean"＝家長確認過的那一筆，只能讀說明、清掉（只准送空的）；
+        其他＝沒有許可，xfOpen 回 null、不開連線。開著的時候許可沒了、或滿 XF_LIFE（3 分鐘），馬上斷線
+     ② 跟大廳的 cli、want、重連、遺囑、心跳計時完全分開：沒有遺囑、客戶端代號是亂數（不帶玩家編號），不訂收件匣／系統／千秋盃／名單，不送在線狀態、戰績摘要、排隊中的資料
+     ③ 只准 ROOT/x/<這個 id>/m 和 /<段號> 的發布；只准訂 /m（讀回核對、看回條）。送回饋、檢舉、大廳、觀戰拿不到這個物件，走的還是 cli（照舊不連） */
+  const XF_LIFE=180000,xfPass=id=>{try{const v=typeof window.XQ_XFPASS==="function"?window.XQ_XFPASS(id):"";return v==="up"||v==="clean"?v:""}catch(e){return""}};
+  function xfOpen(id){if(typeof id!=="string"||!/^[0-9a-f]{20}$/.test(id)||!xfPass(id))return null;
+    const pre=`${ROOT}/x/${id}/`,end=Date.now()+XF_LIFE,wait={};let c=null,u=0,over=false,ever=false,rt=null,kt=null;
+    const close=()=>{if(over)return;over=true;clearTimeout(rt);clearTimeout(kt);const x=c;c=null;if(x&&x.end)x.end();for(const t of Object.keys(wait))wait[t](null)};
+    const ok=t=>{if(!over&&(Date.now()>=end||!xfPass(id)))close();return!over&&typeof t==="string"&&t.startsWith(pre)&&/^(m|\d{1,3})$/.test(t.slice(pre.length))},up=()=>!!(c&&c.up);
+    const dial=()=>{rt=null;if(c||!ok(pre+"m"))return;
+      c=mqtt(URLS[u],{clientId:"xqx"+Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,"0")).join(""),keepalive:30,user:MQA.user,pass:MQA.pass});
+      c.onup=()=>{if(!ok(pre+"m"))return;ever=true;const ts=Object.keys(wait);if(ts.length)c.sub(ts)};
+      c.onmsg=(t,s)=>{if(wait[t])wait[t](s)};
+      c.ondown=was=>{c=null;if(!was)u=(u+1)%URLS.length;if(!over)rt=setTimeout(dial,3000)}};
+    kt=setTimeout(close,XF_LIFE);dial();
+    return{close,up,ever:()=>ever,over:()=>over,
+      put:(t,s)=>new Promise(res=>{let k=0;const go=()=>{if(!ok(t)||(s!==""&&xfPass(id)!=="up"))return res(false);if(up())return res(!!c.pub(t,s,true));if(k++<25)setTimeout(go,400);else res(false)};go()}),
+      get:(t,ms)=>new Promise(res=>{if(!ok(t)||t!==pre+"m")return res(null);let to=null;const done=v=>{clearTimeout(to);delete wait[t];if(up())c.unsub([t]);res(v||null)};
+        to=setTimeout(()=>done(null),ms||8000);wait[t]=done;if(up())c.sub([t])})}}
+
   return{
     on,start(){want=true;connect()},
-    root:()=>ROOT,
+    root:()=>ROOT,xfOpen,
     putRetained(topic,s){return new Promise(res=>{let k=0;const go=()=>{if(cli&&cli.up){cli.pub(topic,s,true);res(true)}else if(k++<25){if(!want){want=true;connect()}setTimeout(go,400)}else res(false)};go()})},
     getRetained(topic,ms){return new Promise(res=>{let t=null,g=null;const done=v=>{clearTimeout(t);clearTimeout(g);delete W[topic];try{if(cli&&cli.up)cli.unsub([topic])}catch(e){}res(v||null)};
       t=setTimeout(()=>done(null),ms||8000);W[topic]=done;if(!want){want=true;connect()}const go=()=>{if(cli&&cli.up)cli.sub([topic]);else g=setTimeout(go,400)};go()})},refresh:()=>presence(),

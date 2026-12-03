@@ -22,7 +22,7 @@ const I18N_PN={K:"General",A:"Advisor",E:"Elephant",H:"Horse",R:"Chariot",C:"Can
 const I18N_NUM={"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
 const I18N_MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* 字典：鍵＝畫面上的繁中（不含前後圖示、全形驚嘆號問號等，那些 i18nText 會自己處理）；值＝英文 */
-const I18N_EN={
+const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have no items to lend, so losing costs nothing","借走 2 件寶物，7 天後寄回驛站":"Borrows 2 items; sent back to the inn in 7 days","被借走了（7 天後寄回驛站）":"borrowed (sent back to the inn in 7 days)","東西先借放在我這兒。":"I'll keep these items for now — you'll get them back.","你身上沒有寶物，什麼都沒借走":"You have no items; nothing was borrowed","看答案就算沒擋住，寇首會把東西借走。確定？":"Viewing the answer counts as not holding them off, and the leader will borrow your items. Sure?","被借走、被扣著的東西一定回得來：親手贖回，或時間到了自動歸還。修為永遠不會被扣。":"Borrowed or held items always come back: win them back yourself, or they return automatically in time. Your XP is never taken.","借放在":"Lent to",   /* W51（11/28）攔路棋客的「押」改成「借」：沒有真錢、一定歸還（App Store 年齡分級問卷「模擬賭博」答沒有） */
   /* 11/17 iMac H P3-10、J P1-1：灰色悔棋的說明（跟 I18N_KEY 的 undo.cpuNo 同一句）、開發者才看得到的講解說明、一般玩家連不到電腦時的訊息 */
   "挑戰電腦不能悔棋（要比真實力）；擂台、石桌往事的對局可以悔棋":"No undo against the computer (it's a true test of strength); arena and Stone Table Tales games allow undo",
   "還沒有可以悔的棋：走過一步以後才能悔棋":"Nothing to undo yet: you can undo after you've made a move",
@@ -460,7 +460,7 @@ const I18N_EN={
   "很少失誤":"rarely makes mistakes","幾乎不失誤":"almost never makes mistakes","不放水":"no mercy","人類幾乎贏不了":"nearly unbeatable for humans","段位與開新局":"Rank and new game","換難度":"Change level",
   /* 對局頁：工具列、狀態列、確認框 */
   "寶物":"Items","悔棋":"Undo","新局":"New","認輸":"Resign","檢討":"Review","擺盤":"Setup","偷看":"Peek","思考中":"Thinking","已預走":"Premove set","被將軍":"in check","⚠ 被將軍！":"⚠ Check!",
-  "提示":"Hint","輪到你":"Your move","輪到你走":"Your move","輪到電腦":"Computer's move","等電腦":"Waiting for the computer","電腦想太久了？":"Computer taking too long?","重新開一局":"Start a new game","還原大小":"Reset zoom","兩指往內捏，就能縮回原本大小":"Pinch in with two fingers to zoom back out","確定認輸？":"Resign this game?",
+  "提示":"Hint","輪到你":"Your move","落子":"Move","可以走這裡":"You can move here","移到要去的格子":"Move to your target","這裡不能走":"Can't move here","輪到你走":"Your move","輪到電腦":"Computer's move","等電腦":"Waiting for the computer","電腦想太久了？":"Computer taking too long?","重新開一局":"Start a new game","還原大小":"Reset zoom","兩指往內捏，就能縮回原本大小":"Pinch in with two fingers to zoom back out","確定認輸？":"Resign this game?",
   "悔棋以後，這一盤不算進「我的棋力」（輸贏照常算）。":"After an undo, this game no longer counts toward \"My strength\" (the result still counts).","用悔棋符":"Use undo token",
   "你還沒走棋，不用悔棋":"You haven't moved yet; nothing to undo","沒有悔棋符了":"No undo tokens left","這個難度不限次數":"unlimited at this difficulty",
   "均勢":"Even","雙方差不多":"roughly equal","領先非常多":"far ahead","能將死對方":"can force checkmate",
@@ -517,7 +517,7 @@ const I18N_EN={
   "過場鼓聲":"Transition drums","進園子、上擂台、千秋穿梭時，敲一段那個朝代戰場上的鼓和鑼":"Plays that dynasty's battlefield drums and gongs when entering the garden or the arena, or time-traveling","背景音樂":"Background music","關":"Off","開":"On",
   "男聲":"Male voice","女聲":"Female voice","慢":"Slow","快":"Fast","語音報「吃」「將軍」":"Voice calls for captures and checks","吃子喊「吃！」、將軍喊「將軍！」；點一下可以試聽；可調語速":"Calls \"Capture!\" on captures and \"Check!\" on checks; tap to preview; speed adjustable",
   "語速":"Speed","將軍特效":"Check effect","被將軍或將對方軍時，棋盤上蓋「將軍！」字樣":"Stamps \"Check!\" on the board when either side gives check","吃子特效":"Capture effect","吃子時被吃的那格蓋一個水墨「吃」字":"Stamps an ink capture mark on the captured square",
-  "這個瀏覽器不支援語音辨識":"this browser doesn't support speech recognition","開局名稱動畫":"Opening name animation","走出中炮、仙人指路、屏風馬…時，棋盤上展開卷軸寫出開局名":"When you play Central Cannon, Pawn Opening, Screen Horses and so on, a scroll unrolls on the board with the opening's name",
+  "這個瀏覽器不支援語音辨識":"this browser doesn't support speech recognition","麥克風或語音辨識沒有被允許，可以直接點棋盤下棋；要用聲控，請到裝置設定裡允許":"Microphone or speech recognition isn't allowed. You can tap the board to move; to use voice, allow it in your device settings","語音辨識要連網，現在連不上；可以直接點棋盤下棋":"Speech recognition needs the internet and can't connect right now. You can tap the board to move","沒聽到聲音，再按一次 🎤":"Didn't hear anything. Tap 🎤 to try again","找不到可以用的麥克風，可以直接點棋盤下棋":"No microphone is available. You can tap the board to move","語音辨識沒成功，可以直接點棋盤下棋":"Speech recognition didn't work. You can tap the board to move","無法開始聲控，可以直接點棋盤下棋":"Couldn't start voice input. You can tap the board to move","沒聽到棋步，已取消聲控":"No move heard, voice input cancelled","已取消聲控，可以直接點棋盤下棋":"Voice input cancelled. You can tap the board to move","開局名稱動畫":"Opening name animation","走出中炮、仙人指路、屏風馬…時，棋盤上展開卷軸寫出開局名":"When you play Central Cannon, Pawn Opening, Screen Horses and so on, a scroll unrolls on the board with the opening's name",
   "測試背景音樂":"Test background music","重置":"Reset","小帥回到預設位置了":"Xiao Shuai is back in the default position","小人出來了！點它會表演":"The buddy is out! Tap it to see a trick","會匿名記錄卡住的地方":"Will anonymously record where you get stuck",
   "不再記錄卡住的地方":"No longer recording where you get stuck","跟電腦下完會匿名送出對局評分":"Game scores will be sent anonymously after games against the computer","不再送出對局評分":"No longer sending game scores","會匿名送出學習進度":"Will send learning progress anonymously",
   "不再送出學習進度":"No longer sending learning progress","已打開：每天最多送一次匿名健康摘要（卡頓與錯誤統計）":"On: sends an anonymous health summary at most once a day (stutter and error stats)","已關閉：還沒送出的也一起丟掉":"Off: anything not yet sent is discarded too",
@@ -577,14 +577,17 @@ const I18N_EN={
   "沒有網路":"No internet","我的檢舉":"My reports","每一筆檢舉都有一個編號。":"Every report has a number.","如果要詢問進度，告訴開發者這個編號。":"To ask about progress, give the developer this number.","📮 排隊中 → ✅ 已從手機送出 → 🛠 已處理。「已從手機送出」只代表手機送出去了（表單不會回收件確認）；開發者處理好、App 抓到新的處理紀錄以後，才會標「🛠 已處理」。這份清單只存在這支手機，只記編號、時間、對象名字和狀態。":"📮 Queued → ✅ Sent from this phone → 🛠 Handled. \"Sent from this phone\" only means the phone sent it (the form doesn't confirm receipt); it is marked \"🛠 Handled\" only after the developer handles it and the app picks up the new record. This list is stored only on this phone and keeps only the number, time, name and status.",
   "還沒有檢舉過任何人":"You haven't reported anyone","他是我的對手":"they're my opponent","他在下這盤":"they're playing this game","觀戰列表":"Watch list","其他頁":"Other page","檢舉":"Report","開發者會收到他的代號、名字和你選的原因。他不會知道是誰檢舉的。送出後會給你一個檢舉編號。":"The developer receives their ID, name and the reason you chose. They won't know who reported them. You'll get a report number after sending.",
   "想多說一點可以寫在這裡（可以不寫）":"Add more details here if you like (optional)","同時封鎖他":"Also block them","送出檢舉":"Send report","請先選一個原因":"Please choose a reason first","剛剛已經送過了":"Already sent just now","送出中":"Sending",
-  "檢舉編號":"Report number","如果要詢問進度，告訴開發者這個編號。對方不會知道是誰檢舉的。":"To ask about progress, give the developer this number. The other player won't know who reported them.","看我的檢舉":"View my reports","這個帳號已被開發者停權":"This account has been suspended by the developer",
+  "檢舉編號":"Report number","如果要詢問進度，告訴開發者這個編號。對方不會知道是誰檢舉的。":"To ask about progress, give the developer this number. The other player won't know who reported them.","看我的檢舉":"View my reports",
+  "還沒送出":"Not sent yet","手機已把檢舉送出去。開發者處理好以後，「🚩 我的檢舉」會標成「🛠 已處理」。":"The report has been sent from this phone. Once the developer deals with it, \"🚩 My reports\" will show \"🛠 Handled\".","這筆檢舉沒有送出去，也沒有排進待送清單，請再檢舉一次。":"This report was not sent and was not saved to the send queue. Please report again.","現在送不出去，檢舉先存在這支手機，連上網路會自動再試。送出後，「🚩 我的檢舉」會更新狀態。":"It can't be sent right now. The report is saved on this phone and will be retried automatically when online. Once sent, \"🚩 My reports\" will update its status.","有檢舉或刪除申請排太久被擠掉了，沒有送出，請再送一次":"A report or deletion request waited too long and was dropped without being sent. Please send it again",
+  "上次申請":"Last request","手機裡待送的東西太多被擠掉了":"dropped because too many items were waiting to be sent","請再申請一次":"please request again","舊版沒記下有沒有送出":"the older version did not record whether it was sent","不確定的話請再申請一次":"if unsure, please request again","連上網路會自動再試":"it will retry automatically when online","開發者會在 30 天內處理":"the developer will handle it within 30 days",
+  "已申請刪除":"Deletion requested","刪除申請沒送出":"Deletion request not sent","刪除申請還沒送出":"Deletion request not sent yet","請求編號":"Request number","已經從手機送出。開發者會在 30 天內處理。":"Sent from this phone. The developer will handle it within 30 days.","手機裡待送的東西太多，這筆被擠掉了，請再申請一次。":"Too many items were waiting to be sent and this one was dropped. Please request again.","現在送不出去，先排在手機裡，連上網路會自動再試。送出後開發者會在 30 天內處理。":"It can't be sent right now. It is queued on this phone and will be retried automatically when online. Once sent, the developer will handle it within 30 days.",   /* W158①：檢舉、刪除請求照實顯示送出狀態 */"這個帳號已被開發者停權":"This account has been suspended by the developer",
   "你封鎖了他":"You blocked them","解除封鎖":"Unblock","請家長確認":"Parent check","改成「我取的名字」以後，線上大廳的陌生人會看到孩子自己取的名字。請家長算一下：":"After switching to \"My own name\", strangers in the online lobby will see the name your child chose. Parents, please solve:",
   "答案":"Answer","答案不對，還是顯示稱號":"Wrong answer; the title is still shown","你取的名字":"Your name","我封鎖的人":"People I blocked","封鎖的人不會出現在名冊和燈籠裡，邀請會自動婉拒，配對會避開，對局中不顯示他的表情和聊天。名單只存在這支手機。":"Blocked players don't appear in the roster or lanterns, their invitations are declined automatically, matching avoids them, and their emotes and chat are hidden in games. The list is stored only on this phone.",
   "解除":"Unblock","還沒有封鎖任何人":"You haven't blocked anyone","系統給的稱號":"title given by the app","在線上大廳顯示":"Shown in the online lobby","別人在大廳、對局、觀戰看到的名字。你自己的畫面照常顯示你取的名字。":"The name others see in the lobby, in games and when watching. Your own screen still shows the name you chose.",
   "稱號":"Title","我取的名字":"My own name","現在別人看到：":"Others now see:","看名單、解除封鎖":"See the list, unblock","看檢舉編號和處理狀態":"See report numbers and status","線上大廳安全須知":"Online lobby safety guide","快捷語、個資、檢舉封鎖、家長關閉大廳":"Quick phrases, personal info, reporting and blocking, parents closing the lobby",
   "遇到不舒服的名字或聊天：點他的名字，資料卡最下面有「🚩 檢舉」「🚫 封鎖」。":"If a name or chat makes you uncomfortable, tap their name: \"🚩 Report\" and \"🚫 Block\" are at the bottom of their card.","線上大廳暫時不能使用":"The online lobby is temporarily unavailable",
   "這個帳號暫時不能使用線上大廳，若有疑問請用意見回饋聯絡。":"This account can't use the online lobby for now. If you have questions, contact us through Feedback.","挑戰電腦、石桌往事、殘局、棋譜這些單機功能都照常可以玩。":"Offline features such as playing the computer, Stone Table Tales, endgames and the game library still work.",
-  "兒童模式":"Kids mode","線上大廳關著":"the online lobby is closed","兒童模式不跟陌生人互動：線上大廳、千秋盃、觀戰都不開，資料也不送出去。":"Kids mode doesn't interact with strangers: the online lobby, Qianqiu Cup and watching are all closed, and no data is sent.",
+  "兒童模式":"Kids mode","線上大廳關著":"the online lobby is closed","兒童模式不跟陌生人互動：線上大廳、千秋盃、觀戰都不開，也不送使用資料（意見回饋只送文字，換手機要家長驗證）。":"Kids mode doesn't interact with strangers: the online lobby, Qianqiu Cup and watching are all closed, and no usage data is sent (feedback sends text only; moving to a new phone needs a parent's approval).","開（不連線上大廳、不送使用資料）":"On (no online lobby, no usage data sent)","📲 換手機要家長驗證：驗證後才會把加密的存檔暫存到伺服器，新手機收完就刪":"📲 Moving to a new phone needs a parent's approval: only then is the encrypted save stored on the server, and it is deleted once the new phone receives it","⬇ 棋子圖、引擎這類公開檔案照常下載，不帶任何個人資料":"⬇ Public files such as piece art and the engine still download as usual, without any personal data",
   "想打開，請家長到「設定房間的 🔒 系統・隱私・家長 → 👪 家長與護眼 → 👧 兒童模式」。":"To change it, a parent can go to \"Settings room 🔒 System · Privacy · Parents → 👪 Parents and eye care → 👧 Kids mode\".","到設定":"Go to Settings","線上大廳已由家長關閉":"The online lobby was closed by a parent",
   "想打開，請家長到「設定房間的 🔒 系統・隱私・家長 → 👪 家長與護眼 → 🔒 家長修改」。":"To change it, a parent can go to \"Settings room 🔒 System · Privacy · Parents → 👪 Parents and eye care → 🔒 Parent changes\".","只能用快捷語":"Quick phrases only","大廳和對局裡不能打字，大家都只能用 App 內建的快捷語和表情":"You can't type in the lobby or in games; everyone uses only the app's built-in quick phrases and emotes",
   "不要給個資":"Don't share personal info","名字預設用系統給的「稱號」。不要把真名、學校、電話、住址、LINE、照片告訴任何人，也不要跟陌生人約到 App 外面":"Names default to the title given by the app. Don't tell anyone your real name, school, phone number, address, LINE or photos, and don't arrange to meet strangers outside the app",
@@ -592,7 +595,7 @@ const I18N_EN={
   "家長可以關掉大廳":"Parents can close the lobby",
   /* 11/17 第 18 輪 D P2-2：安全須知最後一句原本沒有整句的字典，等 02-shell 的 emoWalk 把 🔒、🛡 換成圖示（文字被切成三段）後只翻得出中間「System · Privacy · Parents →」；整句放內建字典，畫出來當下（換圖示之前）就整句換掉 */
   "這張說明只會自動跳一次；之後可以在「設定房間的 🔒 系統・隱私・家長 → 🛡 大廳安全須知」再看。":"This guide pops up automatically only once; you can read it again anytime at \"Settings room 🔒 System · Privacy · Parents → 🛡 Lobby safety\".",
-  "之後可以在「設定房間的 🔒 系統・隱私・家長 → 🛡 大廳安全須知」再看。":"You can read it again anytime at \"Settings room 🔒 System · Privacy · Parents → 🛡 Lobby safety\".","「設定房間的 🔒 系統・隱私・家長 → 👪 家長與護眼」可以關閉線上大廳，或打開「👧 兒童模式」（不跟陌生人互動、資料不送出、提醒休息）":"\"Settings room 🔒 System · Privacy · Parents → 👪 Parents and eye care\" can close the online lobby or turn on \"👧 Kids mode\" (no contact with strangers, no data sent, break reminders)",
+  "之後可以在「設定房間的 🔒 系統・隱私・家長 → 🛡 大廳安全須知」再看。":"You can read it again anytime at \"Settings room 🔒 System · Privacy · Parents → 🛡 Lobby safety\".","「設定房間的 🔒 系統・隱私・家長 → 👪 家長與護眼」可以關閉線上大廳，或打開「👧 兒童模式」（不跟陌生人互動、不送使用資料、提醒休息）":"\"Settings room 🔒 System · Privacy · Parents → 👪 Parents and eye care\" can close the online lobby or turn on \"👧 Kids mode\" (no contact with strangers, no usage data sent, break reminders)",
   "我知道了":"I understand",
   /* 連線狀態小卡（07hs-netsig） */
   "已釘選":"Pinned","跟上次對局同一把":"same key as last game","第一次見到":"First seen","沒有金鑰":"No key","對方版本較舊":"opponent's version is older","裁判台認證":"referee verified","邀請有簽名":"signed invitation","斷線":"Disconnected","同步中":"Syncing",
@@ -637,7 +640,7 @@ const I18N_EN={
   "看答案這題就沒有修為和心得，也不算進棋史卡，確定？":"Viewing the answer means no XP or insight for this puzzle, and it won't count toward history cards. Continue?","看答案這題就沒有修為和心得，確定？":"Viewing the answer means no XP or insight for this puzzle. Continue?",
   "殘局":"Endgames","攢滿 5 個心得，換到 1 顆提示棋":"Collected 5 insights and got 1 hint token","珍品冊那一格打上了紅色「已解」。":"That slot in the treasure album is now stamped \"Solved\" in red.","這件珍品之前就打過「已解」了。":"This treasure was already marked \"Solved\".",
   "已解":"Solved","下一件藏局":"Next treasure puzzle","下一題":"Next puzzle","完美解開":"Perfect solve","答案看完了":"Answer viewed","解開了":"Solved","解完卡":"Solve card","看了答案":"Viewed the answer","沒有修為":"no XP","心得":"insight",
-  "用了提示棋":"used a hint token","看整局":"View whole game","回茶單":"Back to the menu","回解完卡":"Back to the solve card","殺棋":"Mate","保勝":"Keep the win","題庫還沒有主題標籤（更新後就有）。":"The puzzle set has no theme tags yet (they come with an update).",
+  "用了提示棋":"used a hint token","第一次就選對：這一題送你 1 次提示，用了也不算空心旗":"Right on the first try: one free hint on this puzzle, and using it won't make the flag hollow","第一次就選對：敵軍被你料中，少撐 2 步":"Right on the first try: you read the enemy, so hold 2 fewer moves","第一次就選對：敵軍被你料中，電腦低 1 級":"Right on the first try: you read the enemy, so the computer is 1 level lower","第一次就選對：敵軍被你料中，還你一個兵":"Right on the first try: you read the enemy, so you get one pawn back","選到第三次才對，錯過時機：多撐 2 步":"Right only on the third try, the moment has passed: hold 2 more moves","選到第三次才對，錯過時機：電腦高 1 級":"Right only on the third try, the moment has passed: the computer is 1 level higher","軍師提示（送 1 次）":"Strategist's hint (1 free)","用了軍師提示":"used the strategist's hint","看整局":"View whole game","回茶單":"Back to the menu","回解完卡":"Back to the solve card","殺棋":"Mate","保勝":"Keep the win","題庫還沒有主題標籤（更新後就有）。":"The puzzle set has no theme tags yet (they come with an update).",
   "戰術主題":"Tactical themes","練這題":"Practice this","煮茶席":"Tea table","煎茶席":"Tea table","宋代點茶席":"Song-style whisked tea table",
   /* 學習頁：每日同題（07dq） */
   "一次走對":"Right the first time","走錯過才走對":"Right after a mistake","用了提示":"Used a hint","這個每日同題的網址看不懂（日期要像 2026-11-13）。":"This Daily Puzzle link can't be read (the date should look like 2026-11-13).","這一天還沒到，題目還沒出（臺灣時間 0:00 換題）。如果是朋友剛分享的，可能是對方或你的手機時間不準，手機時間請設成自動。":"That day hasn't come yet, so the puzzle isn't out (it changes at 0:00 Taiwan time). If a friend just shared it, one of your phone clocks may be off; set the phone time to automatic.",
@@ -650,7 +653,7 @@ const I18N_EN={
   "題庫裡找不到可以出的題。":"No usable puzzle found in the puzzle set.","今天":"Today","不算連續天數":"doesn't count toward the streak","分享的只有方格、步數、走錯幾次、有沒有看提示，不會洩漏著法，也沒有名字或裝置代號；朋友點網址會打開同一天這一題。":"Sharing includes only the squares, move count, mistakes and whether hints were used; no moves are revealed and no name or device ID is included. Friends who open the link get the same day's puzzle.",
   "再解一次":"Solve again","不改成績":"result unchanged","回一盞茶":"Back to Teatime",
   /* 學習頁：棋譜庫、檢討、術語（10-db、10b、07y4） */
-  "搜尋局名、棋手、賽事":"Search games, players, events","棋手":"Player","清除篩選":"Clear filters","繼續研究":"Continue studying","古譜":"Classic manuals","大師對局":"Master games","匯入棋譜":"Import game","局面還原":"Set up position","管理下載":"Manage downloads",
+  "搜尋局名、棋手、賽事":"Search games, players, events","棋手":"Player","清除篩選":"Clear filters","依年代篩選":"Filter by decade","年代":"Decade","繼續研究":"Continue studying","古譜":"Classic manuals","大師對局":"Master games","匯入棋譜":"Import game","局面還原":"Set up position","管理下載":"Manage downloads",
   "從電腦同步":"Sync from computer","還沒有大師對局":"No master games yet","從電腦同步到手機，沒網路也能看":"Sync from a computer to the phone to view offline","載入中":"Loading","他贏的":"Their wins","他輸的":"Their losses","稱號已撤銷":"title revoked",
   "看完整生平":"Full biography","去線上對戰下一盤":"Play a game online","去挑戰電腦":"Play the computer","去看 AI 對戰":"Watch AI matches","沒有符合的棋局":"No matching games","這裡還沒有棋局":"No games here yet","紅勝":"Red wins","黑勝":"Black wins",
   "還沒有這位棋手的介紹":"No profile for this player yet","生平":"Biography","參考":"Sources","篩選棋手":"Filter players","紅黑都看":"Both colors","只看執紅":"Red only","只看執黑":"Black only","全部":"All","結果":"Result","找棋手":"Find a player",
@@ -660,6 +663,7 @@ const I18N_EN={
   "已連上電腦。同步後存在這支手機裡，沒網路也能看。":"Connected to the computer. Synced games are stored on this phone and viewable offline.","現在沒有連上電腦，只能管理已經同步的資料。":"Not connected to a computer; you can only manage already synced data.",
   "怎麼連線":"How to connect","還沒同步":"Not synced","重新同步":"Sync again","同步到手機":"Sync to phone","同步完成":"Sync complete","從這支手機刪除這個資料夾？":"Delete this folder from this phone?","這步還沒評等（按 📊 賽後報告，Pikafish 會補算，再顯示藍色建議箭頭）":"This move isn't rated yet (tap 📊 Post-game report and Pikafish will rate it, then show the blue suggestion arrows)",
   "妙著：就是 Pikafish 的首選，而且是不容易找到的好棋，沒有更好的走法。":"Brilliant: Pikafish's top choice and a hard-to-find good move; there's nothing better.","正著：跟 Pikafish 的首選一樣，沒有更好的走法（所以沒有藍色箭頭）。":"Best: same as Pikafish's top choice; there's nothing better (so no blue arrow).",
+  "看不清楚？按上面「▦ 平面棋盤」，棋子比較大。":"Hard to see? Tap \"▦ 2D board\" above for bigger pieces.",
   "想知道為什麼不好？按下面 🔍 分析，看對方最好怎麼應。":"Want to know why it's bad? Tap 🔍 Analysis below to see the opponent's best reply.","另一條":"Another line","白色":"White","黑色":"Black","灰色":"Gray","紅色":"Red","棕色":"Brown","橘色":"Orange",
   "黃色":"Yellow","綠色":"Green","青色":"Cyan","藍色":"Blue","紫色":"Purple","矛形箭頭":"Spear arrow","毛筆箭頭":"Brush arrow","彩帶箭頭":"Ribbon arrow","連珠箭頭":"Dotted arrow","建議走法（藍色直線箭頭，標 1、2、3）":"Suggested moves (blue straight arrows, numbered 1, 2, 3)",
   "棋局資訊":"Game info","開局":"Opening","分析":"Analysis","回到最新":"Back to latest","這步不合法":"Illegal move","自己改走":"Try my own move","自由走棋":"Free play","這條變化沒有可以推演的著法":"This line has no moves to play out","按 ▶ 或往左滑，一步一步看":"Tap ▶ or swipe left to step through",
@@ -839,6 +843,22 @@ const I18N_EN={
   "這是舊版的 8 碼轉移碼，已經停用。請在舊手機打開 App（會自動更新），重新產生一組新的轉移碼。":"This is an old 8-character transfer code and it is no longer accepted. Open the app on your old phone (it updates itself) and create a new transfer code.",
   "這是舊版的 8 碼轉移碼，已經停用。":"This is an old 8-character transfer code and it is no longer accepted.","轉移碼是 10 碼":"Transfer codes have 10 characters","輸入舊手機上顯示的 10 碼轉移碼":"Enter the 10-character transfer code shown on your old phone",
   "輸入轉移碼":"Enter transfer code","下載資料":"Download data","連線中…":"Connecting…",
+  /* W158②（11/28）：換機兩端一致（按取代、寫好才用掉碼）、兒童模式產碼要家長確認 */
+  "用舊手機的資料取代這支手機？":"Replace this phone's data with the old phone's?",
+  "取代並重新開啟":"Replace and restart",
+  "這支手機原本的修為、戰績和設定會被換掉；棋譜是合併，這支手機原有的不會刪。這支手機會保留自己的裝置代號。":"This phone's progress, record and settings will be replaced; game records are merged, so the ones already on this phone stay. This phone keeps its own device ID.",
+  "按「取代並重新開啟」、資料寫好以後，這組轉移碼才會用掉；按「取消」不會用掉，期限內還能再輸入。":"The transfer code is used up only after you tap \"Replace and restart\" and the data has been written. Tapping \"Cancel\" does not use it, and you can enter it again before it expires.",
+  "已取消：這組轉移碼沒有用掉，期限內還能再輸入。":"Cancelled: the transfer code was not used, and you can enter it again before it expires.",
+  "這組轉移碼已經轉到另一支手機，這支手機沒有被改動。要再搬一次，請在舊手機重新產生":"This transfer code has already been used by another phone. Nothing on this phone was changed. To move again, create a new code on the old phone.",
+  "這組轉移碼已經過期或作廢，這支手機沒有被改動。請在舊手機重新產生":"This transfer code has expired or was cancelled. Nothing on this phone was changed. Create a new code on the old phone.",
+  "連不上線上伺服器，這支手機沒有被改動。等一下再輸入一次轉移碼":"Can't reach the online server. Nothing on this phone was changed. Enter the transfer code again in a moment.",
+  "兒童模式要先通過家長確認，才能產生轉移碼。":"In Kids Mode, a parent check is needed before creating a transfer code.",
+  "伺服器現在存不下這份資料，這組轉移碼不能用，存檔還在這支手機上。請晚點再按一次產生轉移碼，或改用「匯出成檔案」":"The server cannot store this data right now, so this transfer code will not work. Your saves are still on this phone. Please create a code again later, or export your saves to a file instead.",
+  "家長確認已經過期，請再按一次產生轉移碼、重新答題。":"The parent check has expired. Tap Create code again and answer a new question.",
+  "連不上線上伺服器，這組轉移碼還沒作廢：到期限就會失效，這支手機連上時會再清一次。":"Can't reach the online server, so this transfer code has not been cancelled yet. It stops working when it expires, and this phone will try to clear it again once it connects.",
+  "上傳到一半斷線了，已上傳的部分還沒清掉（已經加密，沒有轉移碼解不開），下次打開 App 會再清一次。請再按一次產生轉移碼":"The connection dropped during the upload and the uploaded part could not be cleared yet (it is encrypted and cannot be opened without the code). The app will try to clear it again next time it opens. Please create a new code.",
+  "兒童模式開著（或家長關掉線上大廳）時，這支手機不連線，收不了轉移碼。請家長先到「設定 → 👪 家長與護眼」關掉兒童模式、打開線上大廳，再輸入一次；這組轉移碼沒有用掉。":"While Kids Mode is on (or a parent has turned off the online lobby), this phone stays offline and cannot receive a transfer code. Ask a parent to open Settings → 👪 Parents and eye breaks, turn off Kids Mode and turn on the online lobby, then enter the code again. The code has not been used.",
+  "兒童模式：轉移碼會把整份存檔加密後暫放到線上伺服器，請家長先答一題。":"Kids Mode: a transfer code encrypts the whole save and holds it on the online server for a while. A parent needs to answer one question first.",
   /* 所有頁面共用的頂欄（開發者 11/14 選定）：時辰鐘旁的小字（07w8-shichen.js clkPaint）、登船天數與節氣、右上角的官階與修為（07-legend.js meChip、06-cpu.js RANKT）。
      時辰全站一律寫成現代鐘點（11 pm–1 am…），英文玩家一看就懂；鐘面上的地支是 SVG 圖案，照舊 */
   "子時":"11 pm–1 am","丑時":"1–3 am","寅時":"3–5 am","卯時":"5–7 am","辰時":"7–9 am","巳時":"9–11 am","午時":"11 am–1 pm","未時":"1–3 pm","申時":"3–5 pm","酉時":"5–7 pm","戌時":"7–9 pm","亥時":"9–11 pm",
@@ -975,6 +995,10 @@ const I18N_AGUARD=[];   /* 11/17 第 20 輪 D N4：剩下的四個（回星槎�
 const I18N_XSD_PC={帥:"General",將:"General",仕:"Advisor",士:"Advisor",相:"Elephant",象:"Elephant",俥:"Chariot",車:"Chariot",傌:"Horse",馬:"Horse",炮:"Cannon",包:"Cannon",兵:"Soldier",卒:"Soldier"};   /* 暗棋動態句的棋子名（字典裡的棋子名是 WXF 記譜字母，不適合整句） */
 const i18nXsdPc=(c,p)=>(c?(c==="紅"?"Red ":"Black "):"")+(I18N_XSD_PC[p]||p);
 const I18N_PAT=[
+  [/^(\d{4}) 年代$/,m=>m[1]+"s"],   /* W260 棋譜庫年代晶片：1960 年代 → 1960s */
+  [/^題目來自《適情雅趣》《橘中秘》、清代殘局譜與特級大師實戰，每題都由 Pikafish 深算驗證過。目前題庫 (\d+) 題（古譜 (\d+) 題、大師實戰 (\d+) 題；殺棋題 (\d+) 題要將死、(\d+) 題要困斃），你解過 (\d+) 題（看答案的不算）。$/,m=>"Puzzles come from Shiqing Yaqu, Juzhong Mi, Qing-dynasty endgame manuals and grandmaster games, each deeply verified by Pikafish. The set has "+m[1]+" puzzles ("+m[2]+" from old manuals, "+m[3]+" from grandmaster games; among the mating puzzles, "+m[4]+" end in checkmate and "+m[5]+" in stalemate). You have solved "+m[6]+" (viewing the answer doesn't count)."],   /* W206：一盞茶茶單頁「怎麼玩」的題數句 */
+  [/^借走 (.+)——(.+)就還；7 天後寄回驛站$/,(m,T)=>{const a=T(m[1]),b=T(m[2]);return a==null||b==null?null:"Borrows "+a+" — "+b+"; sent back to the inn in 7 days"}],   /* W51：攔路棋客輸了借走的東西 */
+  [/^(.+?)借走了(.+)$/,(m,T)=>{const a=T(m[1]),b=T(m[2].trim());return a==null||b==null?null:a+" has borrowed "+b}],   /* W51：珍品冊「誰借走了什麼」 */
   [/^再 (\d+) 分升「(.+?)」・(\d+) 勝 (\d+) 負 (\d+) 和$/,(m,T)=>{const r=T(m[2]);return r==null?null:m[1]+" pts to "+r+" · "+m[3]+"W "+m[4]+"L "+m[5]+"D"}],   /* 11/17 測試員 D Z5：晉級等級卡那一行整句翻（分段翻時段位名後面多一個引號） */
   [/^(常遇到|少遇到|很難得遇到)・遇過 (\d+)／(\d+)$/,m=>({"常遇到":"Often met","少遇到":"Seldom met","很難得遇到":"Very rarely met"})[m[1]]+" · met "+m[2]+"/"+m[3]],   /* 11/17 測試員 D Y13：羈絆冊的稀有度說明 */
   [/^\+(\d+) 修為（今日第一次練習 \+(\d+)）$/,m=>"+"+m[1]+" XP (first practice today +"+m[2]+")"],   /* 11/17 測試員 D Y5：練習完成的修為小籤 */
@@ -1040,6 +1064,7 @@ const I18N_PAT=[
   [/^要不要去(.+?)挑個剛好的對手，再來一盤？$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Want to find a well-matched opponent at the "+r+" and play again?"}],
   [/^這盤有點可惜。要不要去(.+?)練功房，挑剛好的級數再戰？$/,(m,T)=>{const r=T(m[1]);return r==null?null:"So close. Want to pick the right level in the "+r+" Practice room and try again?"}],
   [/^用\s*(\d+)\s*張悔棋符，退回你的上一步？（現在有\s*(\d+)\s*張）$/,m=>"Use "+m[1]+" undo token to take back your last move? (You have "+m[2]+")"],
+  [/^(\d+) 步之內(將死|困斃)對方(：走到對方沒有棋可走)?（對方每步都會用最頑強的應法）$/,m=>(m[2]==="困斃"?"Stalemate the opponent within "+m[1]+" moves: leave them no legal move (in xiangqi this wins)":"Checkmate the opponent within "+m[1]+" moves")+" (the opponent always plays the most stubborn defense)"],   /* W160：一盞茶多步題的題目說明（07c cjTask），困斃題不再寫成將死 */
   [/^免費悔棋：退回你的上一步？（(?:這個難度不限次數|這盤還有\s*(\d+)\s*次)）$/,m=>"Free undo: take back your last move? ("+(m[1]?m[1]+" left this game":"unlimited at this difficulty")+")"],
   [/^([紅黑])方\s*([帥將仕士相象傌馬俥車炮砲兵卒])$/,m=>(m[1]==="紅"?"Red ":"Black ")+I18N_PN[I18N_PL[m[2]]]],
   [/^選了([紅黑])([帥將仕士相象傌馬俥車炮砲兵卒])$/,m=>"Selected "+(m[1]==="紅"?"Red ":"Black ")+I18N_PN[I18N_PL[m[2]]]],
@@ -1497,6 +1522,10 @@ Object.assign(I18N_EN,{"電腦棋手還不能下":"The computer opponent can't p
   "現在照樣能用：同桌對弈、殘局、古譜與大師對局、測驗、線上對弈。":"You can still use: two players on one device, endgame puzzles, classic manuals and master games, quizzes, and online play.","重新整理":"Refresh","星樞思考中…":"Star Pivot is thinking…","🔊 打開聲音":"🔊 Sound on","🔇 關掉聲音":"🔇 Sound off","這一戰用不到寶物":"No items are needed in this battle",   /* 11/18 黑洞第一戰滿版（07bh bhxFullSync／bhxFullMenu） */"電腦棋手沒有啟動成功，請把 App 完全關掉再重新開啟":"The computer opponent didn't start. Please fully close the app and open it again",   /* 11/18 src/local.js 原生 App 沒有多執行緒時的備用句 */
   "設為隨行":"Set as companion","隨行中":"Your companion","隨行":"Companion",
   "下棋、解題、黑洞過關得到的修為，一半自動分給隊上每一位，另一半變成星輝，由你分給想練的人。黑洞裡全隊已學會的招都會帶上場；「隨行」是首頁上跟著你的那一位；來串門子的人也會找他說話。":"Half of the XP you earn from games, puzzles and Black Hole stages goes to everyone on the team automatically; the other half becomes Starshine for you to give to whoever you want to train. In the Black Hole, every skill your team has learned comes along. Your \"companion\" is the one who follows you on the home screen; visitors talk to them too."});
+Object.assign(I18N_EN,{"強敵關":"Elite stage",   /* 12/02 W174：星門圍城強敵關的開局吐司（m/07bhg-elite.js 強敵屬性的 say，前面的 ⚔ 照圖示規則留著） */
+  "強敵關：強將——敵方棋子等級 +3":"Elite stage: Veteran Foes (enemy pieces are 3 levels higher)","強敵關：伏兵——敵方開局多一隻車":"Elite stage: Ambush (the enemy starts with an extra chariot)",
+  "強敵關：伏兵——敵方開局多一隻馬":"Elite stage: Ambush (the enemy starts with an extra horse)","強敵關：伏兵——敵方開局多一隻砲":"Elite stage: Ambush (the enemy starts with an extra cannon)",
+  "強敵關：急援——星門援軍每波提早 1 回合":"Elite stage: Rapid Reinforcements (every star gate wave arrives 1 round earlier)","強敵關：鐵壁——敵方將帥體力 ×1.5":"Elite stage: Iron Wall (the enemy general has 1.5 times the health)"});
 /* #I18N-PURE-END */
 /* 目前語言：store "lang" 只有 "en" 才是英文；其他（沒設定）＝中文，繁簡照 zh.js。函式宣告會提前，設定頁比這個檔先畫也叫得到（只用 store，不碰這個檔的 const） */
 function i18nLang(){try{return store.get("lang",null)==="en"?"en":"zh"}catch(e){return"zh"}}
@@ -1694,16 +1723,20 @@ function i18nHintOnce(){try{if(i18nSuggest()!=="en"||store.get("langHint",false)
 if(typeof document!=="undefined"&&document.body)i18nBoot();
 /* 11/17 iMac 測試員 I P3-3：簡體只轉字形（OpenCC 台灣→大陸是逐字），用詞還是臺灣的（服务器寫成「伺服器」、屏幕寫成「萤幕」、反馈寫成「回馈」…）。
    zh.js（xiangqi-lab/src）先把整個畫面逐字轉成簡體；這裡在後面再補一層「兩岸用詞」：只在簡體模式、只換下面這些「轉完字以後的簡體寫法」，長的詞先換。
-   只放電腦、網路、App 介面的用詞；不放單字、不放棋的術語（車馬炮、將軍、殘局、棋譜…都不在表裡）；「資料」只換「資料庫／資料檔／資料夾／匿名資料」這幾個確定是 data 的詞。 */
+   只放電腦、網路、App 介面的用詞；不放單字（例外：OpenCC 轉出來的罕見棋子字「㐷」「伡」，見表末）、不放棋的術語（車馬炮、將軍、殘局、棋譜…都不在表裡）；「資料」只換「資料庫／資料檔／資料夾／匿名資料」這幾個確定是 data 的詞。 */
 const ZH_CN_WORDS=[["意见回馈","意见反馈"],["伺服器","服务器"],["萤幕","屏幕"],["回馈","反馈"],["珐瑯","珐琅"],["影片","视频"],["软体","软件"],["硬体","硬件"],["行动网路","移动网络"],["网路","网络"],   /* zh-lint-ok：簡體模式的兩岸用詞對照表（本來就是簡體） */
   ["预设值","默认值"],["预设","默认"],["登入","登录"],["程式","程序"],["讯息","信息"],["档案","文件"],["匿名资料","匿名数据"],["资料库","数据库"],["资料档","数据文件"],["资料夹","文件夹"],   /* zh-lint-ok */
   ["介面","界面"],["支援","支持"],["设定","设置"],["帐号","账号"],["视窗","窗口"],["搜寻","搜索"],["选单","菜单"],["图示","图标"],["记忆体","内存"],["字型","字体"],["解析度","分辨率"],   /* zh-lint-ok */
   ["连结","链接"],["列印","打印"],["品质","质量"],["滑鼠","鼠标"],["线上","在线"],["储存空间","存储空间"],["储存","保存"],["简讯","短信"],["捷径","快捷方式"],["部落格","博客"],["使用者","用户"],   /* zh-lint-ok */
+  ["方向钮","方向按钮"],   /* zh-lint-ok */
+  /* 11/24 開發者問「英文和簡體都能正常轉換嗎」：OpenCC 把紅方的「傌」轉成擴充 A 區的罕見字「㐷」、「俥」轉成「伡」——手機常沒有字型（顯示方塊），記譜「傌八進七」變「㐷八进七」。
+     大陸習慣紅黑都寫「马」「车」（马八进七、车一平二），只換這兩個罕見字，其他棋子照 OpenCC（帅、将、马、车、炮、砲、兵、卒都正常） */
+  ["㐷","马"],["伡","车"],   /* zh-lint-ok */
   ["汇出","导出"],["汇入","导入"],["最佳化","优化"]];   /* zh-lint-ok */
 function zhCnWords(s){s=String(s==null?"":s);for(const[a,b]of ZH_CN_WORDS)if(s.includes(a))s=s.split(a).join(b);return s}
 (function(){try{if(typeof window==="undefined"||typeof document==="undefined"||!window.XQ_ZH||typeof XQ_ZH.mode!=="function"||XQ_ZH.mode()!=="cn")return;
-  const AT=["placeholder","aria-label","title"],fix=n=>{const t=n.nodeValue;if(!t||!/[一-鿿]/.test(t))return;const u=zhCnWords(t);if(u!==t)n.nodeValue=u};
-  const el=e=>{for(const a of AT){const v=e.getAttribute&&e.getAttribute(a);if(v&&/[一-鿿]/.test(v)){const u=zhCnWords(v);if(u!==v)e.setAttribute(a,u)}}};
+  const AT=["placeholder","aria-label","title"],fix=n=>{const t=n.nodeValue;if(!t||!/[㐀-鿿]/.test(t))return;const u=zhCnWords(t);if(u!==t)n.nodeValue=u};
+  const el=e=>{for(const a of AT){const v=e.getAttribute&&e.getAttribute(a);if(v&&/[㐀-鿿]/.test(v)){const u=zhCnWords(v);if(u!==v)e.setAttribute(a,u)}}};
   const walk=r=>{if(!r)return;if(r.nodeType===3){fix(r);return}if(r.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA)$/.test(r.tagName))return;el(r);r.querySelectorAll&&r.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el);
     const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))fix(n)};
   const go=()=>{walk(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==="characterData")fix(m.target);else if(m.type==="attributes")el(m.target);else m.addedNodes.forEach(walk)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});

@@ -1,51 +1,52 @@
 《象棋千秋》可重現驗證紀錄（verify-all.js）
 ========================================
-執行時間：2026-11-22T00:04:33.141Z（UTC）＝ 2026-11-22 08:04:33（臺灣時間）
-執行編號：local-20261122T000433Z-2860
-Node.js：v24.20.0；作業系統：win32 10.0.26300 x64
+執行時間：2026-12-02T02:08:21.760Z（UTC）＝ 2026-12-02 10:08:21（臺灣時間）
+執行編號：gh-46790141875-2
+Node.js：v24.22.3；作業系統：linux 7.0.0-1020-azure x64
 倉庫資料夾：<倉庫資料夾>
-倉庫 commit：70a6b913c7fecd9159d5f80e389881deb739d636
-release.json：版本 20261122-0804、html c80365ce9fd8、sw ca6aef96a177
+倉庫 commit：e7acf1b295493d5aaaaed23ab67c398516311da1
+release.json：版本 20261202-0947、html 85fd4b94d330、sw c694002b4be1
 verify-all.js SHA-256：c3e0e7688daaa79d547dfaa77c6a6a6d9c94e5f391bd80972d4d1cf1c8a5f060
 
 成品 SHA-256（SHA-1 前 12 碼）：
-  index.html  4fab4668bb6842995fb6ed5c680dc21ec43eab8b7e918de5fc75c7433feeaa4a  (c80365ce9fd8)
-  sw.js  31bda0e8743104dbba70493de34c06579bd2699cd7eb8e3aa0fb94b9551eaf53  (ca6aef96a177)
-  release.json  911beb8ea65ae6ea60085dd3364050d60f1b72c3c70d1c6d1f6e27568077f834  (7a9b3997c4f2)
+  index.html  2e509ffb9f2fdcbd89dab3138786063845b0d21c1a6df5c6ccd1e47749a14841  (85fd4b94d330)
+  sw.js  879b97c52039adecb45312a38f7584c28ba274e074512ed13d80611f05eed07b  (c694002b4be1)
+  release.json  db928b42b61839d3e072c70e352547d6275933a9f6fc0388f835e2c475653fd3  (46218509ca3e)
   core.js  fdaea59621ff94d664218f14c1a11b9abe0d4566da7d3e45733caf34fa7a50d3  (972b7ec035c7)
-  engine.js  689fc0dbed0381923ebcba7c8556e887cc8ae7849e550ff1c89a0bcd87fbf135  (5e3dfe849644)
+  engine.js  657b433ba1dd7c62fbe6f8ac305aac52d5cc4c564d15bb13cd9da4a43e01ff12  (11117a753dad)
   engine/pikafish.wasm  7fb6fc805a36ced6a55626a9513b7dda821b0bbb5e830fa17f120f1550a9a331  (d568cded4f5b)
   engine/pikafish.js  dd5498bfb76381598d453a612d74e5e1955835452324c4d0b962a64fb44438f7  (77eca54d3204)
   engine/pikafish.nnue  7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e  (3a043e259a72)
-source/ 資料夾：696 個檔，樹雜湊 SHA-256 a39f2ce326074173b4b818ce1c89e1c3a8bccdb5023ded28c9816030be4cef32
-Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-256 489173747f8de4abec4f9dda704538fecb24af4c02f294e57b8f7ead857ad738
+source/ 資料夾：1010 個檔，樹雜湊 SHA-256 495003e6bf11898559951f6680850e1e22446b07d20db9beda297a7938fc0f0b
+Pikafish 建置紀錄：<倉庫資料夾>/pikafish-src/build-record.json  SHA-256 489173747f8de4abec4f9dda704538fecb24af4c02f294e57b8f7ead857ad738
 （樹雜湊＝每個檔「相對路徑＋NUL＋SHA-256＋換行」照路徑排序後再算 SHA-256）
 
 ----------------------------------------
-第 1 步 check-build：通過（結束代碼 0，0.1 秒）
+第 1 步 check-build：通過（結束代碼 0，0.2 秒）
 指令（在倉庫資料夾執行）：node source/check-build.js
 工具 SHA-256：8e5202037f127d5039faf7f195a3286103d71ba1a128801cbb6dfcc12a1aa381
 輸出：
-  ✔ 一致：<倉庫資料夾>\index.html 就是這份原始碼組出來的（忽略授權聲明、版本號、整包大小）
+  ✔ 一致：<倉庫資料夾>/index.html 就是這份原始碼組出來的（忽略授權聲明、版本號、整包大小）
 ----------------------------------------
 第 2 步 release-verify：通過（結束代碼 0，0.1 秒）
 指令（在倉庫資料夾執行）：node source/xiangqi-lab/tools/release-verify.js --dir .
 工具 SHA-256：4874be00c4f2fce8b777204299e23339abf56c472ee57bc2e603a5edaaf00e78
 輸出：
   成品核對：<倉庫資料夾>
-    ✔ release.json：版本 20261122-0804、html c80365ce9fd8、sw ca6aef96a177（檢查時間 2026-11-22T00:04:26.095Z）
-    ✔ index.html SHA-1 前 12 碼 c80365ce9fd8，跟 release.json 一致
-    ✔ sw.js SHA-1 前 12 碼 ca6aef96a177，跟 release.json 一致
-    ✔ 版本號：index.html 20261122-0804、sw.js 20261122-0804、release.json 20261122-0804，三個一樣
+    ✔ release.json：版本 20261202-0947、html 85fd4b94d330、sw c694002b4be1（檢查時間 2026-12-02T01:47:14.383Z）
+    ✔ index.html SHA-1 前 12 碼 85fd4b94d330，跟 release.json 一致
+    ✔ sw.js SHA-1 前 12 碼 c694002b4be1，跟 release.json 一致
+    ✔ 版本號：index.html 20261202-0947、sw.js 20261202-0947、release.json 20261202-0947，三個一樣
+    ✔ release.json 自己註明有 1 支模組跟當時的原始碼不同（05-settings.js）；原始模組不公開，外部核對不了這一欄
   
   ✔ index.html、sw.js 跟 release.json 一致
 ----------------------------------------
-第 3 步 pikafish-verify：通過（結束代碼 0，0.1 秒）
+第 3 步 pikafish-verify：通過（結束代碼 0，0.0 秒）
 指令（在倉庫資料夾執行）：node source/xiangqi-lab/tools/pikafish-verify.js --dir . --record pikafish-src/build-record.json
 工具 SHA-256：da3a10677bdf0be32998e22fa6010bdc29055893678bd6553b224cb681fedc7c
 輸出：
   Pikafish 網頁版核對：<倉庫資料夾>
-  建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json
+  建置紀錄：<倉庫資料夾>/pikafish-src/build-record.json
     ✔ 引擎、載入程式、改過的 uci.cpp、建置腳本、GPL 授權全文都在
     ✔ WebAssembly 第 1 版，11 個區段、匯出 20 個
     ✔ WebAssembly.Module 編譯通過（只驗證、不執行）
@@ -64,22 +65,27 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   
   ✔ 全部符合（△ 是照實列出的缺口，不算失敗）
 ----------------------------------------
-第 4 步 run-tests：通過（結束代碼 0，158.7 秒）
+第 4 步 run-tests：通過（結束代碼 0，1541.9 秒）
 指令（在倉庫資料夾執行）：node source/run-tests.js
-工具 SHA-256：8bb3d8506adec7c119e694a0620858ecf79d366ccc43368454192fce41f824b9
+工具 SHA-256：79657e7870d7f26789becf32abfd1d3306b3ed96e95a94aa0cf2250c5f0d451a
 輸出：
   測試三類統計（實際跑過；格式＝通過／項數，略過的另外標、不算通過）
   檔案	行為	混合	原始碼	待分類
   test-a11y-audio.js	15/15	0/0	3/3	0/0
   test-a11y-emoji.js	4/4	0/0	1/1	0/0
   test-a11y.js	11/11	2/2	3/3	0/0
-  test-aab-assets-check-1121.js	8/8	0/0	0/0	0/0
+  test-aab-assets-check-1121.js	9/9	0/0	0/0	0/0
+  test-aab-diff-1123.js	60/60	0/0	2/2	0/0
   test-ai-think.js	6/6	0/0	2/2	0/0
   test-analysis-cases.js	38/38	0/0	0/0	0/0
-  test-android-build.js	12/12	4/4	3/3	0/0
+  test-android-back-1124.js	1/1	0/0	2/2	0/0
+  test-android-build.js	12/12	5/5	4/4	0/0
   test-android-oldwebview.js	6/6	0/0	1/1	0/0
+  test-android-roadmap.js	9/9	1/1	0/1（略過 1）	0/0
+  test-app-assets-check-1122.js	8/8	0/0	1/1	0/0
   test-asian-rules.js	30/30	0/0	0/0	0/0
   test-askbot-city.js	3/3	1/1	1/1	0/0
+  test-bgm-ios-resume-1129.js	4/4	0/0	0/0	0/0
   test-bh-drift-raid-1115.js	7/7	0/0	1/1	0/0
   test-bh-loading-1117.js	0/0	0/0	0/0	6/6
   test-bh-sg-bgm-1116.js	0/0	0/0	0/0	5/6（略過 1）
@@ -94,36 +100,57 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   test-bhtl.js	0/0	0/0	0/0	18/18
   test-bhx-allstars-1116.js	0/0	0/0	0/0	4/4
   test-bhx-hold-1116.js	0/0	0/0	0/0	4/4
+  test-bhx-pad-turn-1128.js	4/4	0/0	0/0	0/0
   test-bhx-refit-1118.js	0/0	0/0	0/0	1/1
   test-bhx-resume-1116.js	0/0	0/0	0/0	3/3
   test-bhx-skip-1116.js	0/0	0/0	0/0	4/4
   test-blitz.js	14/14	1/1	3/3	0/0
+  test-canju-count-1128.js	7/7	0/0	0/0	0/0
   test-cap-crop-1117.js	0/0	0/0	0/0	4/4
+  test-cdn-route-1123.js	16/16	0/0	2/2	0/0
   test-cdn-svg-1117.js	0/0	0/0	0/0	4/4
+  test-censer-3d-1125.js	4/4	0/0	1/1	0/0
+  test-check-3d-1122.js	13/13	0/0	0/0	0/0
+  test-check-3d-eye-1130.js	7/7	1/1	0/0	0/0
+  test-check-flags-1123.js	7/7	0/0	1/1	0/0
+  test-check-flags-stale-1128.js	0/0	0/0	3/3	0/0
   test-clock-pv.js	43/43	0/0	0/0	0/0
   test-colorblind.js	10/10	0/0	4/4	0/0
+  test-core-perft-1123.js	18/18	0/0	0/0	0/0
   test-cpuroom-copy.js	0/0	7/7	2/2	0/0
-  test-daynight-1117.js	0/0	0/0	0/0	6/8（略過 2）
+  test-daily-norepeat-1128.js	6/6	0/0	0/0	0/0
+  test-daynight-1117.js	0/0	0/0	0/0	7/9（略過 2）
+  test-delay-reward-1125.js	3/3	0/0	3/3	0/0
+  test-delete-focus-1126.js	3/3	0/0	0/0	0/0
   test-device-checks-1121.js	11/11	0/0	3/3	0/0
+  test-devmode-native-1124.js	3/3	0/0	0/0	0/0
   test-devview-1116.js	1/1	0/0	2/2	0/0
   test-dgl-off-1116.js	2/2	0/0	1/1	0/0
   test-dgl.js	0/0	0/0	0/0	45/45
   test-docbtns.js	1/1	0/0	1/1	0/0
   test-docs-md.js	2/2	1/1	0/0	0/0
+  test-emu-ready-1127.js	11/11	0/0	1/1	0/0
+  test-emu-ready-kill-1128.js	9/9	0/0	1/1	0/0
   test-eng-over-1116.js	0/0	0/0	0/0	3/3
   test-engine-budget-pgn.js	8/8	0/0	1/1	0/0
+  test-engine-ios-threads.js	6/6	0/0	0/0	0/0
   test-engine-start.js	3/3	0/0	1/1	0/0
   test-engine-timeout.js	7/7	0/0	2/2	0/0
   test-era-lang.js	15/15	2/2	1/1	0/0
   test-evidence-shots.js	16/16	0/0	1/1	0/0
   test-extra-bgm-1116.js	0/0	0/0	0/0	3/4（略過 1）
+  test-eye-3d-1125.js	7/7	0/0	3/3	0/0
+  test-eye-p3-1125.js	14/14	0/0	2/2	0/0
   test-family.js	14/14	0/0	4/4	0/0
-  test-fb871.js	8/8	2/2	2/2	0/0
+  test-fb871.js	9/9	2/2	2/2	0/0
   test-fb888.js	11/11	0/0	3/3	0/0
   test-fb897-1115.js	8/8	0/0	3/3	0/0
   test-fdroid-evidence.js	8/9（略過 1）	0/0	1/1	0/0
   test-figview-ghost-1115.js	5/5	0/0	2/2	0/0
   test-film-tap-1118.js	0/0	0/0	0/0	3/3
+  test-flags-1123.js	14/14	0/0	1/1	0/0
+  test-focus-modes.js	15/15	0/0	2/2	0/0
+  test-foss-audit.js	7/7	0/0	1/1	0/0
   test-gate-siege-3d.js	19/19	3/3	3/3	0/0
   test-gate-siege.js	37/37	1/1	2/2	0/0
   test-gc-native-1117.js	0/0	0/0	0/0	21/21
@@ -145,7 +172,8 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   test-home-bar-1115.js	0/0	0/0	3/3	0/0
   test-home-c1-tap-1117.js	0/0	0/0	0/0	2/2
   test-home-order.js	5/5	0/0	1/1	0/0
-  test-home-pano.js	0/0	0/0	0/0	9/10（略過 1）
+  test-home-pano.js	0/0	0/0	0/0	11/12（略過 1）
+  test-home-wide-classic-1128.js	8/8	0/0	0/0	0/0
   test-homeclamp.js	3/3	0/0	0/0	0/0
   test-human-ai.js	11/11	0/0	2/2	0/0
   test-human-p1.js	0/0	2/2	1/1	0/0
@@ -154,31 +182,96 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   test-i18n-story.js	0/0	0/0	0/0	8/8
   test-i18n.js	55/55	4/4	4/4	0/0
   test-icon-gap-1117.js	0/0	0/0	0/0	1/4（略過 3）
-  test-imac-g1514.js	0/0	0/0	0/0	8/10（略過 2）
+  test-icon-onerror-1126.js	4/4	0/0	0/0	0/0
+  test-imac-g1514.js	0/0	0/0	0/0	9/13（略過 4）
   test-imac-h1514.js	0/0	0/0	0/0	3/4（略過 1）
-  test-imac-hfk-1117.js	0/0	0/0	0/0	17/21（略過 4）
-  test-imac-i1757.js	0/0	0/0	0/0	6/8（略過 2）
+  test-imac-hfk-1117.js	0/0	0/0	0/0	19/23（略過 4）
+  test-imac-i1757.js	0/0	0/0	0/0	8/9（略過 1）
   test-imac-j1757.js	0/0	0/0	0/0	5/6（略過 1）
   test-imac-v1514.js	0/0	0/0	0/0	7/8（略過 1）
   test-inst-stq-1117.js	0/0	0/0	0/0	5/5
-  test-ios-capsync-1118.js	0/0	0/0	0/0	0/2（略過 2）
+  test-ios-capsync-1118.js	0/0	0/0	0/0	2/2
   test-ios-native-1116.js	0/0	0/0	0/0	6/6
-  test-ipad-fill.js	9/9	0/0	1/1	0/0
-  test-jh-canal-1122.js	7/7	0/1（略過 1）	1/1	0/0
+  test-ipad-3d-landscape-1127.js	7/7	0/0	0/0	0/0
+  test-ipad-fill.js	12/12	0/0	1/1	0/0
+  test-ipad-scene-review-1126.js	5/5	0/0	0/0	0/0
+  test-jh-canal-1122.js	8/8	0/1（略過 1）	2/2	0/0
+  test-jh-central2-1126.js	9/9	0/0	1/1	0/0
+  test-jh-central3-1126.js	7/7	0/0	1/1	0/0
+  test-jh-corner-1126.js	8/8	0/0	1/1	0/0
+  test-jh-corner2-1126.js	6/6	0/0	1/1	0/0
+  test-jh-corner3-1126.js	7/7	0/0	1/1	0/0
+  test-jh-cross-1124.js	7/7	0/0	1/1	0/0
+  test-jh-cross2-1126.js	7/7	0/0	1/1	0/0
+  test-jh-cross3-1126.js	7/7	0/0	1/1	0/0
+  test-jh-elephant2-1126.js	4/4	0/0	0/0	0/0
+  test-jh-elephant3-1126.js	4/4	0/0	0/0	0/0
   test-jh-fade-1118.js	0/0	0/0	0/0	2/2
-  test-jh-kick-1122.js	11/11	0/0	1/1	0/0
+  test-jh-fanggong-1122.js	7/7	0/0	1/1	0/0
+  test-jh-feixiang-1122.js	6/6	0/0	1/1	0/0
+  test-jh-fxqm-legal-1123.js	3/3	0/0	0/0	0/0
+  test-jh-gong-1122.js	5/5	0/0	1/1	0/0
+  test-jh-halls8-1123.js	8/8	0/0	1/1	0/0
+  test-jh-horse-1126.js	7/7	0/0	1/1	0/0
+  test-jh-horse2-1126.js	4/4	0/0	0/0	0/0
+  test-jh-horse3-1126.js	4/4	0/0	0/0	0/0
+  test-jh-kick-1122.js	11/11	0/0	2/2	0/0
+  test-jh-liepao-1122.js	5/5	0/0	1/1	0/0
+  test-jh-maze-1123.js	54/54	0/0	2/2	0/0
+  test-jh-maze-a11y-1128.js	3/3	0/0	2/2	0/0
+  test-jh-maze-again-hint-1128.js	4/4	0/0	0/0	0/0
+  test-jh-maze-again-state-1128.js	3/3	0/0	0/0	0/0
+  test-jh-maze-fall-1124.js	6/6	0/0	0/0	0/0
+  test-jh-maze-helper-1130.js	0/0	1/1	1/1	0/0
+  test-jh-maze-layers-1126.js	11/11	0/0	1/1	0/0
+  test-jh-maze-lore-content-1124.js	2/2	0/0	0/0	0/0
+  test-jh-maze-multisol-1126.js	7/7	0/0	1/1	0/0
+  test-jh-maze-render-1124.js	7/7	4/4	2/2	0/0
+  test-jh-maze-sack-1124.js	3/3	0/0	0/0	0/0
+  test-jh-maze-save-1126.js	5/5	0/0	1/1	0/0
+  test-jh-maze-vault-1127.js	8/8	0/0	1/1	0/0
+  test-jh-opp-1126.js	8/8	0/0	1/1	0/0
+  test-jh-opp2-1126.js	7/7	0/0	1/1	0/0
+  test-jh-opp3-1126.js	7/7	0/0	1/1	0/0
+  test-jh-palace-1126.js	8/8	0/0	1/1	0/0
+  test-jh-palace2-1126.js	7/7	0/0	1/1	0/0
+  test-jh-palace3-1126.js	7/7	0/0	1/1	0/0
+  test-jh-pawn2-1126.js	4/4	0/0	0/0	0/0
+  test-jh-pawn3-1126.js	4/4	0/0	0/0	0/0
+  test-jh-qima-1122.js	5/5	0/0	1/1	0/0
+  test-jh-same-1126.js	10/10	0/0	1/1	0/0
+  test-jh-same2-1126.js	7/7	0/0	1/1	0/0
+  test-jh-same3-1126.js	7/7	0/0	1/1	0/0
+  test-jh-screen-1122.js	14/14	1/1	1/1	0/0
+  test-jh-screen-1126.js	8/8	0/0	1/1	0/0
+  test-jh-screen2-1126.js	7/7	0/0	1/1	0/0
+  test-jh-screen3-1126.js	7/7	0/0	1/1	0/0
+  test-jh-screen3-again-1128.js	4/4	0/0	1/1	0/0
+  test-jh-shunpao-1122.js	7/7	0/0	1/1	0/0
+  test-jh-xianren-1122.js	6/6	0/0	1/1	0/0
+  test-jh-zm-engine-1123.js	5/5	0/0	1/1	0/0
   test-jianghu-1118.js	0/0	0/0	0/0	12/13（略過 1）
   test-jianghu-wind-1121.js	9/9	0/0	2/2	0/0
+  test-jret-1123.js	13/13	0/0	1/1	0/0
+  test-kaiju-late-1125.js	7/7	0/0	1/1	0/0
+  test-kid-time-maze-1125.js	4/4	0/0	1/1	0/0
+  test-kill-layout-1127.js	4/4	0/0	1/1	0/0
   test-land3d.js	2/2	0/0	1/1	0/0
-  test-lang-default-1117.js	0/0	0/0	0/0	4/7（略過 3）
+  test-lang-default-1117.js	0/0	0/0	0/0	6/7（略過 1）
   test-layout-r16.js	5/5	1/1	5/5	0/0
   test-lefty.js	10/10	0/0	2/2	0/0
+  test-legend-keep-1126.js	2/2	0/0	0/0	0/0
+  test-legend-wording-1124.js	0/0	1/1	0/0	0/0
   test-make-evidence.js	7/7	0/0	1/1	0/0
+  test-mate-retry-king-1130.js	0/0	1/1	1/1	0/0
   test-mathmodel-1046.js	17/20（略過 3）	5/5	1/1	0/0
   test-mathmodel-79.js	20/20	1/1	2/3（略過 1）	0/0
   test-mathmodel-80.js	13/13	0/0	1/2（略過 1）	0/0
   test-mathmodel-81.js	14/14	3/3	2/4（略過 2）	0/0
   test-mathmodel-82.js	6/7（略過 1）	1/1	1/2（略過 1）	0/0
+  test-maze-chars-1126.js	8/8	0/0	0/0	0/0
+  test-maze-illegal-1125.js	3/3	0/0	1/1	0/0
+  test-maze-review-1126.js	4/4	0/0	0/0	0/0
   test-mnq-at-1117.js	0/0	0/0	0/0	4/4
   test-mnq-skipall-1117.js	0/0	0/0	0/0	4/4
   test-mp-p2.js	7/7	0/0	1/1	0/0
@@ -186,17 +279,28 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   test-n33-warm-1118.js	0/0	0/0	0/0	3/3
   test-name-safe.js	12/12	0/0	4/4	0/0
   test-net-chaos.js	5/5	0/0	0/0	0/0
+  test-net-failover-1122.js	7/7	0/0	1/1	0/0
   test-net-guard.js	4/4	0/0	0/0	0/0
+  test-net-link.js	15/15	0/0	1/1	0/0
+  test-net-linksig.js	10/10	0/0	1/1	0/0
   test-net-reconnect.js	16/16	0/0	0/0	0/0
+  test-net-sign.js	12/12	0/0	1/1	0/0
   test-net-start.js	4/4	0/0	0/0	0/0
-  test-netfetch-1117.js	0/0	0/0	0/0	10/10
+  test-netfetch-1117.js	0/0	0/0	0/0	11/12（略過 1）
   test-newjourney-entry-1116.js	4/4	0/0	2/2	0/0
   test-noscore.js	0/0	0/0	0/0	10/14（略過 4）
   test-opening-order-1117.js	0/0	0/0	0/0	21/21
   test-osc-en-1118.js	0/0	0/0	0/0	0/1（略過 1）
-  test-osc-en0.js	3/3	0/0	1/1	0/0
+  test-osc-en0.js	3/3	1/1	1/1	0/0
+  test-osc-err-pace-1124.js	3/3	0/0	1/1	0/0
+  test-osc-fellows-en-1124.js	2/2	0/0	0/0	0/0
+  test-osc-formation-1128.js	17/17	0/0	0/0	0/0
   test-oss-scan.js	7/7	0/0	0/0	0/0
+  test-p0-aab-bound-1122.js	16/16	0/0	3/3	0/0
+  test-p0-canary-1123.js	38/38	2/2	6/6	0/0
   test-p0-regress.js	12/12	0/0	1/1	0/0
+  test-p0-waiver-expires-1201.js	6/6	0/0	0/0	0/0
+  test-pad-pointerup-1128.js	3/3	0/0	1/1	0/0
   test-park-firstflat.js	8/8	0/0	1/1	0/0
   test-park-garden-1115.js	1/1	1/1	2/2	0/0
   test-park-weather.js	3/3	0/0	1/1	0/0
@@ -207,9 +311,10 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   test-park3d-ghostptr-1116.js	0/0	0/0	0/0	5/5
   test-park3d-power.js	16/16	0/0	1/1	0/0
   test-park3d-river-1116.js	2/2	0/0	0/0	0/0
+  test-park3d-stack-1122.js	6/6	0/0	2/2	0/0
   test-park3d-tap.js	12/12	0/0	0/0	0/0
   test-party-battle.js	7/7	0/0	1/1	0/0
-  test-party-core.js	16/16	0/0	2/2	0/0
+  test-party-core.js	17/17	0/0	2/2	0/0
   test-party-prologue.js	7/7	0/0	0/0	0/0
   test-perfhud.js	6/6	0/0	2/2	0/0
   test-pgn-variations.js	8/8	0/0	1/1	0/0
@@ -218,17 +323,19 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   test-preload-bg.js	12/12	1/1	1/1	0/0
   test-premove-online3d.js	12/12	0/0	3/3	0/0
   test-preview-build-1121.js	5/5	0/0	0/0	0/0
+  test-preview-sync-1129.js	4/4	0/0	1/1	0/0
   test-provenance.js	4/4	0/0	1/1	0/0
   test-pty-capsay-1116.js	1/1	1/1	2/2	0/0
   test-pty-events-1116.js	0/0	0/0	0/0	8/8
   test-pty-hint-wait-1117.js	0/0	0/0	0/0	5/5
-  test-pty-join-1117.js	0/0	0/0	0/0	5/5
+  test-pty-join-1117.js	0/0	0/0	0/0	7/7
   test-pty-statbar-1116.js	2/2	0/0	1/1	0/0
   test-pty-stats-1116.js	7/7	0/0	1/1	0/0
   test-pv-stepper.js	3/3	1/1	2/2	0/0
   test-pvp-faceoff-1121.js	0/0	0/0	0/0	3/3
   test-qixing.js	6/6	0/0	0/0	0/0
   test-quiz-check-exit.js	1/1	1/1	2/2	0/0
+  test-quiz-dedup-1128.js	4/4	0/0	0/0	0/0
   test-r11-1117.js	0/0	0/0	0/0	9/9
   test-r17-qa.js	0/0	0/0	0/0	6/6
   test-r18-1117.js	0/0	0/0	0/0	14/17（略過 3）
@@ -248,7 +355,7 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   test-r29e-1117.js	0/0	0/0	0/0	7/7
   test-r30-1118.js	0/0	0/0	0/0	2/4（略過 2）
   test-r31-1118.js	0/0	0/0	0/0	4/5（略過 1）
-  test-r32-1118.js	0/0	0/0	0/0	17/18（略過 1）
+  test-r32-1118.js	0/0	0/0	0/0	18/18
   test-r33-1118.js	0/0	0/0	0/0	3/4（略過 1）
   test-r34-1118.js	0/0	0/0	0/0	16/16
   test-r35-1118.js	0/0	0/0	0/0	6/7（略過 1）
@@ -257,9 +364,9 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   test-r38-1118.js	0/0	0/0	0/0	4/4
   test-r39-1118.js	0/0	0/0	0/0	6/6
   test-r4-1117.js	0/0	0/0	0/0	49/49
-  test-r40-1118.js	0/0	0/0	0/0	5/5
+  test-r40-1118.js	0/0	0/0	0/0	4/5（略過 1）
   test-raid-label-1116.js	1/1	0/0	0/0	0/0
-  test-redblue-public.js	29/29	0/0	1/1	0/0
+  test-redblue-public.js	33/33	0/0	1/1	0/0
   test-release-sync.js	9/9	0/0	0/0	0/0
   test-reload-guard.js	8/8	2/2	2/2	0/0
   test-reply-risk.js	24/24	0/0	0/0	0/0
@@ -272,9 +379,19 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   test-ruleset-cases.js	61/61	0/0	1/1	0/0
   test-ruleset.js	19/19	1/1	2/2	0/0
   test-save-file.js	5/5	0/0	1/1	0/0
+  test-scene-wide-camp.js	5/5	1/1	0/0	0/0
+  test-scene-wide-gm.js	3/3	2/2	0/0	0/0
+  test-scene-wide-l1610.js	12/12	1/1	0/0	0/0
+  test-scene-wide-open.js	5/5	1/1	0/0	0/0
+  test-scene-wide-stat.js	6/6	1/1	0/0	0/0
+  test-scene-wide-study.js	7/7	1/1	0/0	0/0
+  test-scene-wide-xsm.js	8/8	1/1	1/1	0/0
+  test-scene-wide-yz.js	8/8	1/1	1/1	0/0
   test-season-card-1117.js	0/0	0/0	0/0	4/4
   test-season-queue-1117.js	0/0	0/0	0/0	4/4
   test-season-say-1117.js	0/0	0/0	0/0	4/4
+  test-secret-friends-1124.js	4/4	0/0	2/2	0/0
+  test-secret-friends2-1128.js	10/10	0/0	1/1	0/0
   test-sg2-def-1117b.js	0/0	0/0	0/0	7/7
   test-sg2-drift-result-1117.js	0/0	0/0	0/0	3/3
   test-sg2-edge-1117b.js	0/0	0/0	0/0	6/6
@@ -284,6 +401,7 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   test-sg2-select-1117.js	0/0	0/0	0/0	5/5
   test-sg2-talsheet-1116.js	2/2	0/0	1/1	0/0
   test-sg2-title-1117b.js	0/0	0/0	0/0	4/4
+  test-ship-map-l1610-1128.js	7/7	1/1	1/1	0/0
   test-ship-tasklist-1116.js	4/4	1/1	1/1	0/0
   test-ship-tilt.js	6/6	0/0	1/1	0/0
   test-siege-wheel-bench.js	9/9	0/0	1/1	0/0
@@ -295,16 +413,85 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   test-spotfit.js	8/8	0/0	0/0	0/0
   test-starter.js	6/6	3/3	4/4	0/0
   test-stats-kill.js	0/0	2/2	3/3	0/0
-  test-support-pages-1117.js	0/0	0/0	0/0	2/9（略過 7）
+  test-still-here-1125.js	7/7	0/0	2/2	0/0
+  test-stk-testenv-1124.js	2/2	0/0	0/0	0/0
+  test-support-pages-1117.js	0/0	0/0	0/0	5/12（略過 7）
   test-sw-offline.js	0/0	0/0	2/2	0/0
   test-td-orbit.js	1/1	0/0	3/3	0/0
   test-telemetry.js	12/12	0/0	2/2	0/0
+  test-theme-note-1124.js	0/0	0/0	1/1	0/0
+  test-threat-weaknet.js	12/12	0/0	4/4	0/0
+  test-tk-pool-1128.js	8/8	0/0	0/0	0/0
   test-toast-pass-1117.js	0/0	0/0	0/0	3/3
   test-touch-fixes.js	5/5	2/2	5/5	0/0
   test-ui-1113.js	5/5	0/0	0/0	0/0
+  test-ui-redundancy.js	8/8	1/1	9/9	0/0
   test-upd-notitle-1116.js	0/0	0/0	0/0	3/3
+  test-varengine.js	20/20	0/0	0/0	0/0
   test-verify-daily.js	9/9	0/0	1/1	0/0
   test-visit-place-1117.js	0/0	0/0	0/0	6/6
+  test-w101-first-move-1124.js	2/2	0/0	2/2	0/0
+  test-w102-master-gate-1124.js	6/6	0/0	1/1	0/0
+  test-w104-jhgate-1124.js	3/3	0/0	1/1	0/0
+  test-w106-maze-tex-cdn-1124.js	4/4	0/0	0/0	0/0
+  test-w107-cupmap-l1610.js	5/5	1/1	1/1	0/0
+  test-w107-feedback-l1610.js	6/6	1/1	1/1	0/0
+  test-w107-hall-l1610.js	3/3	3/3	1/1	0/0
+  test-w107-libmap-l1610.js	6/6	0/0	1/1	0/0
+  test-w107-night-l1610.js	4/4	1/1	0/0	0/0
+  test-w107-port-l1610.js	8/8	10/10	1/1	0/0
+  test-w107-setmap-l1610.js	7/7	0/0	1/1	0/0
+  test-w107-shippages-l1610.js	1/1	6/6	1/1	0/0
+  test-w107-tablet-board-1125.js	3/3	0/0	1/1	0/0
+  test-w107-termsmap-l1610.js	4/4	0/0	1/1	0/0
+  test-w107-thememap-l1610.js	4/4	0/0	1/1	0/0
+  test-w108-sel-glow-1125.js	0/0	0/0	3/3	0/0
+  test-w109-home-cdn.js	3/3	2/2	0/0	0/0
+  test-w126-ipcompat.js	2/2	0/0	1/1	0/0
+  test-w131b-hub-fill.js	2/2	0/0	1/1	0/0
+  test-w134-maze-joy.js	7/7	0/0	2/2	0/0
+  test-w135-hold-fell-1130.js	0/0	2/2	1/1	0/0
+  test-w136-odds-boards-1130.js	0/0	4/4	0/0	0/0
+  test-w140-relic-text-1129.js	3/3	0/0	0/0	0/0
+  test-w149-siege-refit-1130.js	3/3	0/0	0/0	0/0
+  test-w158a-report-1128.js	13/13	0/0	0/0	0/0
+  test-w158b-xfer-1128.js	8/8	0/0	1/1	0/0
+  test-w158c-kidtext-1128.js	1/1	0/0	3/3	0/0
+  test-w158d-kid-xfer-1202.js	20/20	0/0	0/0	0/0
+  test-w160-number-copy-1130.js	3/3	3/3	1/1	0/0
+  test-w161-yunhe-pics-1130.js	3/3	0/0	0/0	0/0
+  test-w175-port-l1610-1128.js	4/4	4/4	0/0	0/0
+  test-w193-lore-key-1130.js	4/4	0/0	0/0	0/0
+  test-w197-study-wide-1129.js	3/3	0/0	0/0	0/0
+  test-w199-ipcompat-safe-1202.js	3/3	0/0	0/0	0/0
+  test-w202-plan-edge-1201.js	5/5	1/1	0/0	0/0
+  test-w203-map-same-1128.js	4/4	0/0	1/1	0/0
+  test-w209-about-sizes-1130.js	0/0	1/1	1/1	0/0
+  test-w227-settings-spots-1130.js	0/0	11/11	0/0	0/0
+  test-w232-pano-variant-1128.js	3/3	0/0	1/1	0/0
+  test-w233-actions-fit-1129.js	3/3	0/0	0/0	0/0
+  test-w242-kid-bell-1129.js	5/5	0/0	1/1	0/0
+  test-w25-boss-hit-sound-1130.js	0/0	2/2	1/1	0/0
+  test-w251-rec-fallback-1129.js	9/9	0/0	1/1	0/0
+  test-w256-stat-rack-1129.js	4/4	0/0	1/1	0/0
+  test-w257-wheel-maphint-1129.js	4/4	0/0	0/0	0/0
+  test-w262-study-exit-1130.js	3/3	0/0	0/0	0/0
+  test-w266-op-bgm-handoff-1130.js	5/5	0/0	0/0	0/0
+  test-w27-siege-jname-1130.js	3/3	0/0	0/0	0/0
+  test-w275-sizes-order-1201.js	1/1	1/1	1/1	0/0
+  test-w277-giant-anim-cut-1202.js	5/5	0/0	0/0	0/0
+  test-w280-quiz-ranks-1202.js	3/3	0/0	0/0	0/0
+  test-w29-ambient-audio-1129.js	7/7	0/0	1/1	0/0
+  test-w32-src-tag-1130.js	6/6	0/0	0/0	0/0
+  test-w33-native-nodev-1128.js	5/5	0/0	0/0	0/0
+  test-w51-qqev-words-1128.js	2/2	0/0	2/2	0/0
+  test-w54-widget-privacy-1129.js	3/3	0/0	0/0	0/0
+  test-w55-voice-deny-1130.js	3/3	0/0	0/0	0/0
+  test-w66-cdn-recheck-1126.js	2/2	0/0	1/1	0/0
+  test-w70-pzoom-lift-1128.js	6/6	0/0	2/2	0/0
+  test-w89-mentor-1124.js	5/5	0/0	1/1	0/0
+  test-w92-oldwv-fallback-1124.js	2/2	0/0	1/1	0/0
+  test-w93-oldwv-page-1129.js	4/4	0/0	1/1	0/0
   test-watcher-sway-1115.js	0/0	0/0	3/3	0/0
   test-weather-align-1116.js	3/3	0/0	0/0	0/0
   test-wheel-3d.js	17/17	3/3	4/4	0/0
@@ -318,15 +505,19 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
   test-xsm-counter-1116.js	0/0	0/0	0/0	10/11（略過 1）
   test-xsm-dark.js	0/0	0/0	0/0	15/15
   test-xsm-stalls-1116.js	0/0	0/0	0/0	11/12（略過 1）
-  test-zm-hall-1121.js	19/20（略過 1）	0/0	5/5	0/0
-  test-zm-intel-1121.js	5/5	0/0	3/3	0/0
-  test-zm-medallion-1118.js	0/0	0/0	0/0	3/5（略過 2）
-  合計	1294/1301（略過 7）	74/76（略過 2）	214/219（略過 5）	903/1037（略過 134）
+  test-zh-canvas-1124.js	5/5	1/1	0/0	0/0
+  test-zm-hall-1121.js	23/24（略過 1）	0/0	6/6	0/0
+  test-zm-intel-1121.js	6/6	0/0	3/3	0/0
+  test-zm-medallion-1118.js	0/0	0/0	0/0	4/6（略過 2）
+  test-zm-screen-data-1122.js	7/7	0/0	1/1	0/0
+  test-zm-shijiao-1122.js	9/9	0/0	0/0	0/0
+  合計	2548/2555（略過 7）	153/155（略過 2）	378/384（略過 6）	922/1054（略過 132）
   
-  交接單引用：行為 1294/1301（略過 7）、混合 74/76（略過 2）、原始碼比對 214/219（略過 5）、待分類 903/1037（略過 134），共 2633 項。
+  交接單引用：行為 2548/2555（略過 7）、混合 153/155（略過 2）、原始碼比對 378/384（略過 6）、待分類 922/1054（略過 132），共 4148 項。
   待分類的檔：test-bh-loading-1117.js、test-bh-sg-bgm-1116.js、test-bh-sg-bgm-1117b.js、test-bhfx.js、test-bhtd-combo.js、test-bhtd-r2.js、test-bhtd-rules.js、test-bhtl.js、test-bhx-allstars-1116.js、test-bhx-hold-1116.js、test-bhx-refit-1118.js、test-bhx-resume-1116.js、test-bhx-skip-1116.js、test-cap-crop-1117.js、test-cdn-svg-1117.js、test-daynight-1117.js、test-dgl.js、test-eng-over-1116.js、test-extra-bgm-1116.js、test-film-tap-1118.js、test-gc-native-1117.js、test-ghost-game-1116.js、test-grw-lv-1117.js、test-gsv-rules-1117.js、test-gxd-daily-1116.js、test-gxt-exit-1117.js、test-gxt-where-1117.js、test-home-c1-tap-1117.js、test-home-pano.js、test-i18n-ext-1117.js、test-i18n-select-1117.js、test-i18n-story.js、test-icon-gap-1117.js、test-imac-g1514.js、test-imac-h1514.js、test-imac-hfk-1117.js、test-imac-i1757.js、test-imac-j1757.js、test-imac-v1514.js、test-inst-stq-1117.js、test-ios-capsync-1118.js、test-ios-native-1116.js、test-jh-fade-1118.js、test-jianghu-1118.js、test-lang-default-1117.js、test-mnq-at-1117.js、test-mnq-skipall-1117.js、test-n33-warm-1118.js、test-netfetch-1117.js、test-noscore.js、test-opening-order-1117.js、test-osc-en-1118.js、test-park3d-capbase.js、test-park3d-ghostptr-1116.js、test-pjc-joincut-1116.js、test-port-yz-color-1116.js、test-pty-events-1116.js、test-pty-hint-wait-1117.js、test-pty-join-1117.js、test-pvp-faceoff-1121.js、test-r11-1117.js、test-r17-qa.js、test-r18-1117.js、test-r19-1117.js、test-r20-1117.js、test-r20-dbe-1117.js、test-r21-1117.js、test-r22-1117.js、test-r23-1117.js、test-r24-1117.js、test-r25-1117.js、test-r26-1117.js、test-r27-1117.js、test-r28-1117.js、test-r29b-1117.js、test-r29d-1117.js、test-r29e-1117.js、test-r30-1118.js、test-r31-1118.js、test-r32-1118.js、test-r33-1118.js、test-r34-1118.js、test-r35-1118.js、test-r36-1118.js、test-r37-1118.js、test-r38-1118.js、test-r39-1118.js、test-r4-1117.js、test-r40-1118.js、test-review-e-1117.js、test-season-card-1117.js、test-season-queue-1117.js、test-season-say-1117.js、test-sg2-def-1117b.js、test-sg2-drift-result-1117.js、test-sg2-edge-1117b.js、test-sg2-hud-1117.js、test-sg2-layout-1117b.js、test-sg2-premove-1117.js、test-sg2-select-1117.js、test-sg2-title-1117b.js、test-siege2-local.js、test-siege2.js、test-sitemap-places-1116.js、test-slot-msg-1117.js、test-support-pages-1117.js、test-toast-pass-1117.js、test-upd-notitle-1116.js、test-visit-place-1117.js、test-winter-scenes-1117.js、test-xsm-counter-1116.js、test-xsm-dark.js、test-xsm-stalls-1116.js、test-zm-medallion-1118.js
-  四欄合計：通過 2485、失敗 0、略過 148、預期失敗 0（其中預期失敗卻通過 0）；三類項數合計 2633（含略過），預期失敗另計。
+  四欄合計：通過 4001、失敗 0、略過 147、預期失敗 0（其中預期失敗卻通過 0）；三類項數合計 4148（含略過），預期失敗另計。
   略過的項目（這個環境跑不了、沒有執行，不算通過）：
+    ﹣ test-android-roadmap.js：〔原始碼〕11/13 0452 驗證紀錄：4 步全過、沒有使用者資料夾路徑或 CR（0452 驗證紀錄只在開發者電腦的 opensource-stage/，公開副本沒有）
     ﹣ test-bh-sg-bgm-1116.js：配樂檔 bh_6～10 與新曲名都在（配樂只放 CDN）（沒有 data/bgm/blackhole 配樂與新曲名（只放 CDN，公開副本沒有））
     ﹣ test-bhfx.js：④ 載入量：一般首頁不載 bossfx3d.js、不預載 data/bhtd；素材都放在 art/bhtd（build-site 複製到 data/bhtd）（要讀只在開發者電腦的素材 art/bhtd（魔王模型、特效圖只放 CDN；公開副本沒有，開發者電腦上照跑））
     ﹣ test-daynight-1117.js：冬季圖、長卷都在（換季只是換哪一張，沒有新圖要畫）；載不到有退路（沒有季節首頁圖（只放 CDN，公開副本沒有））
@@ -373,24 +564,21 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
     ﹣ test-icon-gap-1117.js：〔重現〕測試員看到的三個 404：漢朝 🎉、經典 🎉、漢朝 📱 都改要有畫的那一朝（沒有 data/icons 圖示（只放 CDN，公開副本沒有））
     ﹣ test-icon-gap-1117.js：〔全部對檔〕每個圖示名 × 每一朝：icoSrc 要的檔都在（不再先 404 才借）（沒有 data/icons 圖示（只放 CDN，公開副本沒有））
     ﹣ test-icon-gap-1117.js：〔對照〕拿掉修補（舊 icoSrc）就會要到不存在的檔（沒有 data/icons 圖示（只放 CDN，公開副本沒有））
-    ﹣ test-imac-g1514.js：G-2（P1）：相機權限說明照實際用途（意見回饋附圖選「拍照」）；換手機掃 QR 已經沒有入口；四個地方一致（沒有 xiangqi-ios）
-    ﹣ test-imac-g1514.js：G-4：審查備註、App 隱私申報照建置內容：Notes 不寫 Game Center、小工具（另外放「裝了 --gc-widget 才換上」那一段）；申報表標註只有那種建置才有（沒有 xiangqi-ios）
-    ﹣ test-imac-h1514.js：H P2（準則 2.3）：商店描述照畫面寫 18 級（新手～專3・全力），不再寫「入門到大師共八個難度」；其他數字對過（沒有 xiangqi-ios）
+    ﹣ test-imac-g1514.js：〔原始碼〕G-2（P1）：App 隱私申報 app-privacy.md 也照實際用途寫相機（拍照附圖），沒有掃 QR 的舊說法（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
+    ﹣ test-imac-g1514.js：G-4：審查備註、App 隱私申報照建置內容：Notes 不寫 Game Center、小工具（另外放「裝了 --gc-widget 才換上」那一段）；申報表標註只有那種建置才有（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
+    ﹣ test-imac-g1514.js：〔原始碼〕D1：App Store 上架文案（metadata.md、app-privacy.md）也沒有 hungshengc（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
+    ﹣ test-imac-g1514.js：〔原始碼〕D2：App 隱私申報保留三個匿名開關並寫理由；商店描述也寫了（appstore/）（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
+    ﹣ test-imac-h1514.js：H P2（準則 2.3）：商店描述照畫面寫 18 級（新手～專3・全力），不再寫「入門到大師共八個難度」；其他數字對過（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
     ﹣ test-imac-hfk-1117.js：K P2-5：全站地圖、今日推薦、棋理頁不再寫「小實驗：」；英文同步；功能（網址）不動（沒有 xiangqi-db/i18n-en.json（只放 CDN））
-    ﹣ test-imac-hfk-1117.js：K P3-4：原生包不放 source/（App 內沒有地方讀本機 source/，GPL 原始碼連到公開倉庫）（沒有 xiangqi-ios）
-    ﹣ test-imac-hfk-1117.js：開關定案：問小帥的 Google AI／Gemini 兩版都拿掉（ASK_EXT_AI_WEB＝false）、古譜講解只給開發者（AN_LLM_WEB＝false）；說明文件不再分 App 版和網頁版（沒有 xiangqi-lab/src/privacy.html（公開副本不含））
-    ﹣ test-imac-hfk-1117.js：檢舉 7 天內處理：limits.md、支援頁、審核備註同一個說法；metadata 待勾項目勾掉（沒有 xiangqi-lab/src/support.html（公開副本不含））
-    ﹣ test-imac-i1757.js：素材授權四項：圖片只寫工具、音樂照 Google 生成式 AI 條款（不做相似度檢查）、大師小傳畫面標出處、Pikafish 完整原始碼包已整理；「資料補齊中」拿掉（公開副本沒有這個檔：data/gmbios.json）
+    ﹣ test-imac-hfk-1117.js：〔原始碼〕iOS 隱私申報 app-privacy.md 也寫了問小帥的 Google／Gemini 按鈕已經拿掉（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
+    ﹣ test-imac-hfk-1117.js：檢舉 7 天內處理：limits.md、支援頁同一個說法（審核備註那一半拆到下一項）（沒有 xiangqi-lab/src/support.html（公開副本不含））
+    ﹣ test-imac-hfk-1117.js：〔原始碼〕App Store 審查備註 metadata.md：檢舉 7 天的待勾項目勾掉、英文也寫（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
     ﹣ test-imac-i1757.js：I P2：英文誤譯（家長設定「分」→ min、存好 → Save）、音效圖鑑與換手機說明、3D 泡泡、驛路文牒字太小、官印英文直排、首頁頂欄英文換行、狀態列跟著畫面亮暗（沒有 xiangqi-db/i18n-en.json（只放 CDN））
-    ﹣ test-imac-j1757.js：P2：商店描述照實寫「錯棋重練」只收跟電腦對局裡走錯的步（中英）（沒有 xiangqi-ios）
+    ﹣ test-imac-j1757.js：P2：商店描述照實寫「錯棋重練」只收跟電腦對局裡走錯的步（中英）（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
     ﹣ test-imac-v1514.js：P2-1：術語碑介面英文——分類鈕（含「棋形」「俗語」）、搜尋提示；「目前選哪個」看 data-c 不看鈕上的字；示範鈕（沒有 xiangqi-db/i18n-en.json（只放 CDN））
-    ﹣ test-ios-capsync-1118.js：先 install-native、再模擬 cap sync 重寫 capacitor.config.json：XQSpeech 的註冊仍然在（在 App 的 XQBridgeViewController.swift 裡，不靠 packageClassList）（沒有 xiangqi-ios/ios/App（只在開發者電腦上；公開副本不含））
-    ﹣ test-ios-capsync-1118.js：Game Center、小工具（--gc-widget）也一樣：檔案裝進去、packageClassList 不列；BridgeVC 有編進 App 才用 NSClassFromString 註冊（沒有 xiangqi-ios/ios/App（只在開發者電腦上；公開副本不含））
     ﹣ test-jh-canal-1122.js：〔混合〕漕船圖（開發者 11/22「這船太醜了 找gemini畫圖」）：原檔 webp、大小合理；讀不到退回程式畫的 SVG（沒有 xiangqi-db/art/canal/barge.webp（美術原檔只在開發者電腦，公開副本沒有））
     ﹣ test-jianghu-1118.js：圖：art/yunhe/pano.webp 在、大小合理（沒有 xiangqi-db/art/yunhe/pano.webp（美術原檔只在開發者電腦，公開副本沒有））
-    ﹣ test-lang-default-1117.js：審查備註：改成「照手機系統語言、要看中文到設定切換」，中英都有；CRLF 也在 4000 字內（沒有 xiangqi-ios（公開副本不含））
-    ﹣ test-lang-default-1117.js：iOS 包排除 data/docs/android.md（網頁版照舊）；其他說明文件照包（沒有 xiangqi-ios（公開副本不含））
-    ﹣ test-lang-default-1117.js：原生：回前景重驗通過在 console 印一行；check-native.js 全部通過（沒有 xiangqi-ios（公開副本不含））
+    ﹣ test-lang-default-1117.js：審查備註：改成「照手機系統語言、要看中文到設定切換」，中英都有；CRLF 也在 4000 字內（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
     ﹣ test-mathmodel-1046.js：必改 1：真實引擎資料（xiangqi-db/analysis-cache.json）裡走進殺棋的步，還原後都不是正著、穩著（沒有 analysis-cache.json）
     ﹣ test-mathmodel-1046.js：必改 4：calibrate-grades.js 只用最新 MXS 版本的盤（v1、v2 的新總分算法不同，不混算）（沒有 calibrate-grades.js（校正工具只在開發者電腦，公開副本沒有））
     ﹣ test-mathmodel-1046.js：ChatGPT 重評 ②：calibrate-grades.js 遇到同分堆積（80 盤 79 分、20 盤 95 分）門檻不重疊——原本 [95,79,79,79]，現在強制各差 1 分並警告不可靠（沒有 calibrate-grades.js（校正工具只在開發者電腦，公開副本沒有））
@@ -400,6 +588,7 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
     ﹣ test-mathmodel-81.js：〔原始碼〕外部公式參考 v2：殺棋整點寫成跟 Lichess 相同、封頂維持 ±2000；三種對照算法各有定義、固定的出處與適用限制（沒有 story/數學模型_外部公式參考.md（文件只在開發者電腦，公開副本沒有））
     ﹣ test-mathmodel-82.js：〔原始碼〕預先驗證方案 v1.3：三類證據分開、分流數字不是通過條件、mm 的名稱、便利樣本、總結的精確規格、併入開發者決定；v1.2 凍結不動（雜湊跟紀錄一樣）（沒有 story/數學模型_預先驗證方案_v1.3.md（文件只在開發者電腦，公開副本沒有））
     ﹣ test-mathmodel-82.js：預算敏感度的結果文件寫明它只檢查分析可靠性（W57：從上一支拆出，沒有文件時明列略過）（沒有 story/數學模型_引擎預算敏感度_1115.md（故事稿資料夾不公開））
+    ﹣ test-netfetch-1117.js：〔原始碼〕App 隱私申報 app-privacy.md 跟 privacy.md 同一套說法（送過意見回饋才在開 App 時下載修正清單；隱私標籤不另外勾選）（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
     ﹣ test-noscore.js：千秋盃虛擬棋客由裁判台代簽：開局寫棋客座位的一次性公開金鑰（sv 2）；棋客的棋步、認輸有簽名，真人、觀眾、裁判台都收；簽好名的盤照常計分（要千秋盃裁判台 cup-host.js 和 lobby-bots.js（營運程式，不公開；開發者電腦上照跑））
     ﹣ test-noscore.js：冒充棋客、重放：沒簽名的棋客認輸、用自己的金鑰冒簽、把棋客在別盤的真簽名搬過來、把棋客舊的那步換更大的 rev 重送——真人、觀眾、裁判台都不收，積分和賽果都不變（要千秋盃裁判台 cup-host.js 和 lobby-bots.js（營運程式，不公開；開發者電腦上照跑））
     ﹣ test-noscore.js：簽署完成前禁止計分入口：舊裁判台（sv 1）開的盤、棋客座位沒有金鑰——棋客沒簽名的認輸照舊收（相容），但這盤不進正式積分（要千秋盃裁判台 cup-host.js 和 lobby-bots.js（營運程式，不公開；開發者電腦上照跑））
@@ -409,18 +598,18 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
     ﹣ test-port-yz-color-1116.js：渡口上色圖都在（場景圖只放 CDN）（沒有 data/shipmap 場景圖（只放 CDN，公開副本沒有））
     ﹣ test-r18-1117.js：D P2-1：開場、選格、存檔讀檔畫面的字都翻得出（組合字串用 pat）（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-r18-1117.js：D P3-2：大廳「📜 名冊 N」每個數字都翻成 Roster N（沒有 xiangqi-db/i18n-en.json（只放 CDN））
-    ﹣ test-r18-1117.js：E-1：審查備註照實際畫面（沒有底部分頁列、🗺 地圖、新手練習），Notes 不超過 4000 字（沒有 xiangqi-ios（公開副本不含））
+    ﹣ test-r18-1117.js：E-1：審查備註照實際畫面（沒有底部分頁列、🗺 地圖、新手練習），Notes 不超過 4000 字（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
     ﹣ test-r19-1117.js：D P2-2：開場電影字幕（OP_FILM1／2、分頁版、標題、序局提示）、序局視窗的操作說明全部翻得出（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-r19-1117.js：D P2-3：省電模式、四顆靜音鈕的 aria-label 有英文（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-r19-1117.js：D P2-4：我的角色牆上的東西（名稱＋會變的數字）、快速對局視角鈕、古戰場的 aria-label 都翻得出（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-r19-1117.js：D P2-4：主要頁面的 aria-label／title 純文字值，英文介面都翻得出（07i18n 外掛字典合起來掃）（沒有 xiangqi-db/i18n-en.json（只放 CDN））
-    ﹣ test-r19-1117.js：E19-2／E19-3：審查備註 Native 段寫 Game Center、每日提醒、今日茶單的位置；設定標籤點兩下、對局中換頁確認；Notes 在 4000 字內（沒有 xiangqi-ios（公開副本不含））
+    ﹣ test-r19-1117.js：E19-2／E19-3：審查備註 Native 段寫 Game Center、每日提醒、今日茶單的位置；設定標籤點兩下、對局中換頁確認；Notes 在 4000 字內（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
     ﹣ test-r19-1117.js：E19-5：每日同題題頭（編號、一口／一盞／一壺、再解一次／補玩）和古譜出處（書名＋局號）都翻成英文（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-r20-dbe-1117.js：D N4：測試員 D 畫面掃描抓到的動態 aria-label，英文都翻得出（名字、古譜題名照原文的除外）（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-r20-dbe-1117.js：D N5：codex、guess、coop、arena、xiaohan、weekly、返回鈕、大廳取名、today 的介面文字有英文（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-r20-dbe-1117.js：B N20-3／N20-4：卡冊 Lv 100 寫「已滿級」不寫分數；＋星輝、陪你走按鈕 44 高（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-r20-dbe-1117.js：B N20-6：星門圍城第一次破關的結算分開標首勝獎勵（成長列另含闖關星）；獎勵邏輯不動（沒有 xiangqi-db/i18n-en.json（只放 CDN））
-    ﹣ test-r20-dbe-1117.js：E N20-2／N20-6：審查備註照實際行為寫（點一下就走過去、選了目的地才問、取名視窗）；CRLF 算也 ≤4000（沒有 xiangqi-ios（公開副本不含））
+    ﹣ test-r20-dbe-1117.js：E N20-2／N20-6：審查備註照實際行為寫（點一下就走過去、選了目的地才問、取名視窗）；CRLF 算也 ≤4000（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
     ﹣ test-r21-1117.js：77：組起來的讀螢幕名稱分段翻（翻不出的局名留原文，旁邊是中文用「，」）；canvas 的 aria 也翻；字典晚到時重算 axm 名字（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-r21-1117.js：78：#/pos 擺局頁說明整句有英文（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-r21-1117.js：74：合作殘譜英文：說明、7 題目標、殘篇閣標題（🧩 換成圖之後）；粗體後面接的字前面有空格（沒有 xiangqi-db/i18n-en.json（只放 CDN））
@@ -451,29 +640,29 @@ Pikafish 建置紀錄：<倉庫資料夾>\pikafish-src\build-record.json  SHA-25
     ﹣ test-r30-1118.js：R30-2：英文序局走對那一步的提示、小帥勝負和泡泡、齊轍台詞都翻得出（內建字典，外掛字典還沒到也有）（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-r30-1118.js：R30-2、R30-3：英文介面小帥閒聊翻不成整句英文就不冒（xq-bot-said 攔下、小帥自己的泡泡藏起來），翻得出的照常（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-r31-1118.js：iMac P3：preload.json 四個七星模型（x_bing、x_martialgirl、x_spiritgirl、x_swordboy.glb）的大小、指紋照 site 實際的檔；v 照全部項目重算（沒有 xiangqi-lab/site/data/tripo_app/x_bing.glb（公開副本不含））
-    ﹣ test-r32-1118.js：語音（原生）：XQSpeech 外掛的靜態檢查（check-native.js 第 8 節）——背景佇列、先回傳、啟動後先初始化、zh-TW→zh-Hant→zh-HK、.ambient＋usesApplicationAudioSession、進背景 stopSpeaking；install-native 預設裝（沒有 xiangqi-ios（公開副本不含））
     ﹣ test-r33-1118.js：同步：語音 12 檔三處都刪了；preload.json 沒有 data/voice、四張經典圖示是新指紋、v／bytes 照算法；sw.js 不再列 voice（沒有 xiangqi-lab/site/data/icons/classic/e_save.webp（公開副本不含））
     ﹣ test-r35-1118.js：N33-1 射線：真的棋子人模型（x_bing、x_shuai 有骨架、擺過姿勢；xs_zu 黑卒沒骨架）每條射線結果相同，而且快很多（沒有模型檔＝略過）（沒有模型檔（只在 CDN））
     ﹣ test-r37-1118.js：真實模型＋墨線開著：每條射線新舊結果相同；每一面牌子 glyPzCalc＝改之前 mk 的算法（x_bing、x_shuai、xs_zu、x_wood 全格掃；黑洞巨盤 15 種棋子人兩面都比）（沒有模型原檔或 src（只在開發者電腦上；公開副本不含））
     ﹣ test-r37-1118.js：先算好的深度 glydepth.json：跟現在的模型檔（SHA-1）、bot3d 程式、牌子參數重算出來的一模一樣（tools/gly-depth.js --check）；黑洞巨盤 15 種兩面都在（沒有模型原檔或 src（只在開發者電腦上；公開副本不含））
-    ﹣ test-review-e-1117.js：8b native-bridge.js：本機抓不到時，data/ 改抓 CDN，engine/ 照原本的錯誤回報、不向網路要；三份副本一樣（沒有 xiangqi-ios（公開副本不含））
-    ﹣ test-review-e-1117.js：10 原生設定：loggingBehavior＝none、CFBundleLocalizations 有 en、CAPACITOR_DEBUG 只在 Debug 設定檔（沒有 xiangqi-ios（公開副本不含））
-    ﹣ test-review-e-1117.js：11 審查備註：檢舉封鎖、入口名稱照實際畫面，中英都有，4000 字以內（沒有 xiangqi-ios（公開副本不含））
+    ﹣ test-r40-1118.js：快照跟工作區這輪改的段落一字不差（工作區另外多了下一版的滿版 FULLV，不在這些段落裡；暖機 WS 那段 11/18 第 36 輪又改過，不比）（沒有 1010 快照（只在這台電腦的暫存區））
+    ﹣ test-review-e-1117.js：8b native-bridge.js：本機抓不到時，data/ 改抓 CDN，engine/ 照原本的錯誤回報、不向網路要；三份副本一樣（沒有 iOS 建置產物 xiangqi-ios/www、ios/App/App/public、capacitor.config.json（cap sync 產生，.gitignore 不進倉庫））
+    ﹣ test-review-e-1117.js：10 原生設定：loggingBehavior＝none、CFBundleLocalizations 有 en、CAPACITOR_DEBUG 只在 Debug 設定檔（沒有 iOS 建置產物 xiangqi-ios/www、ios/App/App/public、capacitor.config.json（cap sync 產生，.gitignore 不進倉庫））
+    ﹣ test-review-e-1117.js：11 審查備註：檢舉封鎖、入口名稱照實際畫面，中英都有，4000 字以內（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
     ﹣ test-review-e-1117.js：13 大廳安全須知寫實際的按鈕名稱；系統分頁隱私卡片直接有「刪除這支手機的全部資料」（兩版都有，沿用兩次確認）（沒有 xiangqi-db/i18n-en.json（只放 CDN））
     ﹣ test-support-pages-1117.js：兩頁存在、是完整的 HTML（doctype、charset、viewport、標題），中英對照（沒有 xiangqi-lab/src/support.html（公開副本不含））
     ﹣ test-support-pages-1117.js：沒有開發用字：test-*.js、網頁版用的欄位、測試項數、只在 App 裡看得懂的「見第 N 項」（沒有 xiangqi-lab/src/support.html（公開副本不含））
     ﹣ test-support-pages-1117.js：不載入任何外部資源：沒有 script、外部樣式、圖片、字型、iframe、CSS url()／@import；favicon 用 data:（沒有 xiangqi-lab/src/support.html（公開副本不含））
     ﹣ test-support-pages-1117.js：有聯絡信箱（可點的 mailto）、互相有連結；支援頁有四個常見問題（沒有 xiangqi-lab/src/support.html（公開副本不含））
-    ﹣ test-support-pages-1117.js：隱私權政策公開版：這次的修正都寫進去（需要時才抓、飛鴿規則、App 版匿名開關預設關、Game Center 和小工具看建置內容）（沒有 xiangqi-lab/src/privacy.html（公開副本不含））
-    ﹣ test-support-pages-1117.js：三處說法一致：App 內設定的隱私卡片（07x4）、privacy.md、privacy.html、iOS app-privacy.md 都有同一句修正清單說明（沒有 xiangqi-lab/src/privacy.html（公開副本不含））
-    ﹣ test-support-pages-1117.js：metadata.md：支援網址、隱私權政策網址換成新網頁；聯絡人姓名、信箱；電話留給開發者本人填；賣家名稱（沒有 xiangqi-ios）
+    ﹣ test-support-pages-1117.js：〔原始碼〕檢舉時限跟 App Store 審查備註同一個數字（appstore/metadata.md）（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
+    ﹣ test-support-pages-1117.js：〔原始碼〕iOS 隱私申報 app-privacy.md 也有同一句修正清單說明（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
+    ﹣ test-support-pages-1117.js：metadata.md：支援網址、隱私權政策網址換成新網頁；聯絡人姓名、信箱；電話留給開發者本人填；賣家名稱（沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
     ﹣ test-winter-scenes-1117.js：7 個檔都在（art 來源、site/data、iOS www 三處內容一樣）、尺寸跟原圖一樣；原圖沒動（沒有 xiangqi-db/art 原圖和 xiangqi-ios（公開副本不含；三處比對只在開發者電腦跑））
     ﹣ test-winter-scenes-1117.js：preload.json：7 張都在、大小和內容指紋對，版本 v 照全部項目重算（手機看到新指紋才會下載）（沒有 xiangqi-lab/site/data/ximarket/xm_day_winter.webp（公開副本不含））
-    ﹣ test-winter-scenes-1117.js：iOS：scripts/.www-files.json 有 7 張、大小對；www/native-build.json 的資料夾大小算進去（沒有 xiangqi-ios（公開副本不含））
+    ﹣ test-winter-scenes-1117.js：iOS：scripts/.www-files.json 有 7 張、大小對；www/native-build.json 的資料夾大小算進去（沒有 iOS 建置產物 xiangqi-ios/www、ios/App/App/public、capacitor.config.json（cap sync 產生，.gitignore 不進倉庫））
     ﹣ test-xsm-counter-1116.js：英文：櫃坊新字串併進外掛字典後都翻得出（掌櫃、七星的信照 {你}／{名} 換過的樣子）（沒有 xiangqi-db/i18n-en.json 英文外掛字典（只放 CDN，公開副本沒有））
     ﹣ test-xsm-stalls-1116.js：西市借的三首配樂檔都在（mp3 只放 CDN）（沒有 data/bgm 的 mp3（只放 CDN，公開副本沒有））
     ﹣ test-zm-hall-1121.js：門內圖原檔（只在開發者電腦；發布時才放上 CDN）：尺寸 768×1376、大小合理（沒有 xiangqi-db/art/zmhall/central.webp（美術原檔只在開發者電腦，公開副本沒有））
-    ﹣ test-zm-medallion-1118.js：ring3d.json 有十位掌門的圓牌位置（數值合理），兩份一致（沒有 tripo_app/ring3d.json（公開副本的 run-tests 把 source/ 抄到暫存資料夾，倉庫的 data/ 也不在旁邊））
+    ﹣ test-zm-medallion-1118.js：ring3d.json 素材原始資料跟網站那一份一致（沒有素材原始資料 tripo_app/ring3d.json（公開副本只有網站那一份，兩份一致只在開發者電腦驗））
     ﹣ test-zm-medallion-1118.js：深度表 glydepth.json 也算過十位掌門（W57：從上一支拆出）（沒有 tripo_app/glydepth.json（只放 CDN））
   說明：原始碼比對只證明程式碼存在，不證明功能會動；測試由開發用的 AI 撰寫，不等於第三方驗證。
 ----------------------------------------

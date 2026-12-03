@@ -4,6 +4,8 @@
 # ★ 要付費 Apple Developer Program 帳號審核通過後才跑（App Group、Game Center 免費 Personal Team 不能用，跑了會簽不過）。
 # ★ 一定要先備份 project.pbxproj（這支會檢查 24 小時內有沒有備份，沒有就不動）。
 #
+# ★ check-native 的 W267 B 把 project.pbxproj 整份鎖住：--gc-widget 裝完那份認得，這支跑完（新目標的 id 是亂數）會紅，要進倉庫時走計分規則 PR 更新雜湊。
+#
 # 用法（iMac，在 xiangqi-ios 資料夾）：
 #   cp ios/App/App.xcodeproj/project.pbxproj ios/App/App.xcodeproj/project.pbxproj.bak-$(date +%m%d-%H%M)
 #   gem install xcodeproj --user-install          # 第一次才要（或 sudo gem install xcodeproj）
@@ -12,7 +14,7 @@
 #   node scripts/check-native.js
 #
 # 做的事（可以重複跑，已經有的不會重複加）：
-#   1. 複製 native/ios-widget/ 的 XQTodayWidget.swift、Info.plist、XQTodayWidget.entitlements → ios/App/XQTodayWidget/
+#   1. 複製 native/ios-widget/ 的 XQTodayWidget.swift、Info.plist、XQTodayWidget.entitlements、PrivacyInfo.xcprivacy（W54） → ios/App/XQTodayWidget/
 #   2. 複製 native/ios/App.entitlements → ios/App/App/App.entitlements，主 App 的 CODE_SIGN_ENTITLEMENTS 指過去
 #   3. 新增 app extension target「XQTodayWidget」（bundle id com.raysonchen.xiangqiqianqiu.TodayWidget、iOS 15、Swift 5），
 #      版本號跟主 App 一樣（App Store 要求），DEVELOPMENT_TEAM 跟主 App 一樣
@@ -53,7 +55,7 @@ end
 
 # 1、2. 複製檔案
 FileUtils.mkdir_p(WDIR)
-%w[XQTodayWidget.swift Info.plist XQTodayWidget.entitlements].each do |f|
+%w[XQTodayWidget.swift Info.plist XQTodayWidget.entitlements PrivacyInfo.xcprivacy].each do |f|
   FileUtils.cp(File.join(SRC, f), File.join(WDIR, f))
 end
 FileUtils.cp(File.join(ROOT, 'native', 'ios', 'App.entitlements'), File.join(APP_DIR, 'App.entitlements'))
@@ -86,6 +88,9 @@ swift_ref = wgroup.files.find { |x| x.path == 'XQTodayWidget.swift' } || wgroup.
   wgroup.new_reference(f) unless wgroup.files.any? { |x| x.path == f }
 end
 widget.source_build_phase.add_file_reference(swift_ref, true)
+# W54：小工具自己的隱私清單（Privacy Manifest）要放進小工具包裡，所以加進小工具 target 的 Copy Bundle Resources
+priv_ref = wgroup.files.find { |x| x.path == 'PrivacyInfo.xcprivacy' } || wgroup.new_reference('PrivacyInfo.xcprivacy')
+widget.resources_build_phase.add_file_reference(priv_ref, true) unless widget.resources_build_phase.files_references.include?(priv_ref)
 
 widget.build_configurations.each do |c|
   s = c.build_settings

@@ -13,6 +13,7 @@ function vcMatch(alts,board,legal){const C=window.XQCore;if(!C)return[];const ca
   return[...hits.values()]}
 const vcOK=()=>!!(window.SpeechRecognition||window.webkitSpeechRecognition);let VC_REC=null,VC_END=null;const vcCancel=()=>{const f=VC_END;VC_REC=null;VC_END=null;if(f)f()};
 // ctx()：回傳 {board,legal,play(f,t)}，或 {why:"還沒輪到你"}
+const VC_MSG={deny:"麥克風或語音辨識沒有被允許，可以直接點棋盤下棋；要用聲控，請到裝置設定裡允許",net:"語音辨識要連網，現在連不上；可以直接點棋盤下棋",quiet:"沒聽到聲音，再按一次 🎤",mic:"找不到可以用的麥克風，可以直接點棋盤下棋",fail:"語音辨識沒成功，可以直接點棋盤下棋",start:"無法開始聲控，可以直接點棋盤下棋"};
 function voiceMove(ctx){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast("這個瀏覽器不支援語音辨識（iPhone 請用 Safari 或主畫面 App，並在設定開啟 Siri 與聽寫）");
   const c0=ctx();if(!c0||c0.why)return toast(c0&&c0.why||"現在不能走棋");
   if(VC_REC){vcCancel();return}   // 意見回饋 202：聆聽中再按一次 🎤 就取消
@@ -27,9 +28,12 @@ function voiceMove(ctx){const R=window.SpeechRecognition||window.webkitSpeechRec
     if(hit.length===1){vibrate(15);toast("🎤 "+hit[0].cn);c.play(hit[0].f,hit[0].t)}
     else if(hit.length>1)modal(`<div class="em">🎤</div><h2>是哪一步？</h2><p class="muted">聽到「${esc(alts[0]||"")}」</p>`,hit.slice(0,4).map(h=>[h.cn,()=>c.play(h.f,h.t)]).concat([["取消",null,true]]));
     else toast(`聽到「${alts[0]||""}」，找不到這一步，再說一次`)};
-  r.onerror=e=>{if(VC_REC!==r)return end();end();if(e.error==="not-allowed"||e.error==="service-not-allowed")toast("要允許使用麥克風才能聲控走棋");else if(e.error==="no-speech")toast("沒聽到聲音，再按一次 🎤");else if(e.error!=="aborted")toast("語音辨識失敗："+e.error)};
+  /* W55（iMac P-7，11/30）：權限被拒、沒網路時，提示要說清楚「可以直接點棋盤下棋」和怎麼打開，不丟原始錯誤碼（network 之類）；英文在 07i18n I18N_EN。
+     聲控本來就是按一次聽一次，出錯就收起提示、不重試，觸控落子不受影響 */
+  r.onerror=e=>{if(VC_REC!==r)return end();end();const k=e&&e.error;
+    if(k==="not-allowed"||k==="service-not-allowed")toast(VC_MSG.deny);else if(k==="network")toast(VC_MSG.net);else if(k==="no-speech")toast(VC_MSG.quiet);else if(k==="audio-capture")toast(VC_MSG.mic);else if(k!=="aborted")toast(VC_MSG.fail)};
   r.onend=()=>{if(!got)end()};
-  try{r.start();vibrate(8)}catch(e){end();toast("無法開始錄音")}}
+  try{r.start();vibrate(8)}catch(e){end();toast(VC_MSG.start)}}
 const vcOn=()=>store.get("voiceMove",true);
 // 公園 3D 棋盤（意見回饋 212）：第一人稱坐在公園石桌前下棋，小帥坐在對面長椅上；右上角 🌳 切換，選擇會記住
 // 我的小帥造型（棋子、朝代、官階）：線上大廳會廣播，對手在公園 3D 棋盤上看到的就是你的小帥
@@ -122,7 +126,7 @@ function lobbyVisitors(){const slot=Math.floor(Date.now()/9e5);let h=slot*265443
   const gone=store.get("visitGone",{}),now=Date.now();return out.filter(k=>!(gone[k]>now))}
 function jcharSheet(k){const c=JCHAR[k];if(!c)return;const lv=JCHAR_LV[k]||3;
   figView(oppArt()?null:oppFig(JCHAR_LOOK(k,"b")),"🪨 "+c.name,`<p style="font-size:16px;line-height:1.8;margin:0 0 6px">「${esc(c.hi)}」</p>${ageLine(AGE["j:"+k])}<p class="muted" style="font-size:13px;margin:0 0 4px">石桌往事裡的人物・第 ${lv} 級的實力（照故事裡的棋力）</p>`,
-    [["♟ 跟他下一盤",()=>{closeSheet();{const g=store.get("visitGone",{}),now=Date.now();for(const x in g)if(g[x]<now)delete g[x];g[k]=now+(5+Math.random()*15)*60000;store.set("visitGone",g)}jStart("char:"+k,{human:"r",level:lv,journey:"char:"+k},()=>{location.hash="#/journey/play";setTimeout(()=>toast(`🪨 ${c.name}：${c.hi}`),500)})}],["關閉",()=>closeSheet(),true]],`data/journey/char_${k}_idle.webp`)}
+    [["♟ 跟他下一盤",()=>{closeSheet();{const g=store.get("visitGone",{}),now=Date.now();for(const x in g)if(g[x]<now)delete g[x];g[k]=now+(5+Math.random()*15)*60000;store.set("visitGone",g)}jStart("char:"+k,{human:"r",level:lv,journey:"char:"+k},()=>{const rn=ROUTE_N;location.hash="#/journey/play";setTimeout(()=>{if(jPlayOk(rn,"char:"+k))toast(`🪨 ${c.name}：${c.hi}`)},500)})}],["關閉",()=>closeSheet(),true]],`data/journey/char_${k}_idle.webp`)}   /* 11/25 W120：開場那句延後才說，到時還在對局頁、是跟他這一盤、還沒結束才說（jPlayOk 在 05b-save.js） */
 /* 人物與年表：點人物看 3D 小人（照人物設定配的帽子、衣服） */
 const PEOPLE_LOOK={"沈石川":{pc:"馬",hat:"bun",hc:"#E8E6E0",robe:"#5E6B5C"},"柳寒舟":{pc:"砲",hat:"bun",hc:"#D8D6D0",robe:"#8A8A86"},"阿古拉":{pc:"車",hat:"fur",hc:"#F0EDE6",robe:"#3E6FA8"},"周文淵":{pc:"象",hat:"fangjin",hc:"#151515",robe:"#7A2E2A"},
   "柳老篙":{pc:"砲",hat:"cap",hc:"#C9A86A",robe:"#7A6A50"},"秦小禾":{pc:"象",hat:"buns",hc:"#2A1D16",robe:"#C76B6B"},"朱元璋":{pc:"將",hat:"fangjin",hc:"#2A1D16",robe:"#B8862E"},"錢小滿":{pc:"兵",hat:"hair",hc:"#2A1D16",robe:"#8A6A3A"},
@@ -276,8 +280,8 @@ function parkLook0(){const k=store.get("era","classic"),e=curEra(),tk=store.get(
     imgK=tk==="auto"&&e?e.k:(!e&&tk==="wood3d"?"classic":null),pk=e?e.k:(tk==="wood3d"?"classic":null),bk=imgK&&BOARD_IMG[imgK]?imgK:null;
   // 字形晚到（第一次切到這個朝代）：拿上一次的參數重畫公園棋盤，棋子字面才會換成朝代字形（之前這裡什麼都沒做，要等走下一步才換）
   if(GLY_ERAS.has(k)&&!GLY[k])needGly(k,()=>{try{const a=PARK&&PARK.last;if(a&&GLY[k]&&store.get("era","classic")===k){a.ex.look=parkLook();PARK.v.draw(a.board,a.o,a.ex)}}catch(e){}});
-  const hi=!!store.get("hiCon",false)||(typeof axmHct==="function"&&!!axmHct()),cb=!!store.get("cbMode",false),hc=hi||cb,ps=!!pk&&PSET.has(pk)&&!hc,pb=psetBoard(imgK);   /* 11/12 無障礙：高對比主題的園子棋盤也用高對比棋子；11/13 第 12 輪：色弱模式也用（黑子黑底白字），cb 另外讓 3D 的上一步改朱橘、電腦建議改藍色虛線框（park3d.js PKCB） */return{k,hc,hi,cb,pset:ps?`data/pset/${pk}/`:null,img:pb?`data/pset/${imgK}/board.webp`:bk?`data/boards/${BOARD_IMG_FILE[bk]||bk}.webp`:null,rect:pb?psetRect(imgK):bk?BOARD_IMG[bk]:null,grid:T&&T.grid||"#3A1D0A",
-    pieces:PS==="3d"&&pk&&PIECE_INK[pk]?{r:`data/pieces/${pk}-r.webp`,b:`data/pieces/${pk}-b.webp`}:null,ink:pk&&PIECE_INK[pk]||null,gly:GLY[k]||null,bold:GLY_BOLD[k]||0}}
+  const hi=!!store.get("hiCon",false)||(typeof axmHct==="function"&&!!axmHct()),cb=!!store.get("cbMode",false),hc=hi||cb,cnT=typeof zhCnPc==="function"&&zhCnPc(),ps=!!pk&&PSET.has(pk)&&!hc&&!cnT,pb=psetBoard(imgK);   /* 11/12 無障礙：高對比主題的園子棋盤也用高對比棋子；11/13 第 12 輪：色弱模式也用（黑子黑底白字），cb 另外讓 3D 的上一步改朱橘、電腦建議改藍色虛線框（park3d.js PKCB） */return{k,hc,hi,cb,pset:ps?`data/pset/${pk}/`:null,img:pb?`data/pset/${imgK}/board.webp`:bk?`data/boards/${BOARD_IMG_FILE[bk]||bk}.webp`:null,rect:pb?psetRect(imgK):bk?BOARD_IMG[bk]:null,grid:T&&T.grid||"#3A1D0A",
+    pieces:PS==="3d"&&pk&&PIECE_INK[pk]?{r:`data/pieces/${pk}-r.webp`,b:`data/pieces/${pk}-b.webp`}:null,ink:pk&&PIECE_INK[pk]||null,gly:cnT?null:GLY[k]||null,bold:GLY_BOLD[k]||0}}   /* W94b：簡體模式不用整顆圖的棋子和繁體字形，3D 改畫文字（畫布 fillText 由 zh.js 轉簡體） */
 /* 意見回饋 334：錯棋重練一律用棋盤模式（PARK_OFF），不改玩家原本的公園設定 */
 let PARK=null,PARK_LOADING=null,PARK_OFF=false,PARK_J=null,PARK_LK=false;   /* PARK_LK：這盤是朝代擂台，專注棋盤模式也留在園子 3D */
 /* 進園子時「開局」特效等過場（入口圖＋名言）收掉才播；公園還沒建好就先等，最多 12 秒 */
@@ -382,10 +386,10 @@ function parkUi(host,pv){pkHitCss();let b=host.querySelector(".pkview");if(!b){b
   b.onclick=e=>{e.stopPropagation();vibrate(5);m=pkIsTop()?"flat":pv.homeView?"topfit":"top";store.set("parkView",m);try{pv.setView(m)}catch(x){}paint()}}
   /* 11/11 模擬玩家問題 8（兩個教學提示疊在棋盤上）：園子裡 park3d 自己的小紙條（.mh-tip，例如「大都到杭州有多遠？」）正開著就先等它收；
      手勢提示出來的 3.5 秒內 host 加 pk-hinting，期間冒出來的小紙條先藏著（m.css 檔尾），一次只看到一個 */
-  if(!store.get("parkHint",false)){const go=()=>{if(!host.isConnected)return;if(fxBusy()||document.querySelector(".kjfx")||host.querySelector(".mh-tip.on"))return setTimeout(go,500);store.set("parkHint",true);const h=document.createElement("div");h.className="pkhint";h.style.pointerEvents="none";h.innerHTML='<div class="pkh-hand">👆</div><b>拖曳轉身看四周</b><span>兩指捏合縮放・點兩下回到原本的角度</span>';host.append(h);host.classList.add("pk-hinting");PK_HTS=Date.now();
+  if(!store.get("parkHint",false)){let pkHU=false;const pkHT=()=>{pkHU=true},pkHO=on=>{for(const t of["pointerdown","keydown"])document[on?"addEventListener":"removeEventListener"](t,pkHT,true)};const go=()=>{if(!host.isConnected||pkHU)return pkHO(false);if(fxBusy()||document.querySelector(".kjfx")||host.querySelector(".mh-tip.on"))return setTimeout(go,500);pkHO(false);store.set("parkHint",true);const h=document.createElement("div");h.className="pkhint";h.style.pointerEvents="none";h.innerHTML='<div class="pkh-hand">👆</div><b>拖曳轉身看四周</b><span>兩指捏合縮放・點兩下回到原本的角度</span>';host.append(h);host.classList.add("pk-hinting");PK_HTS=Date.now();
       /* 11/11（AI 模擬玩家第二輪問題 5：林老師第一擊被這層吃掉）：提示層不擋點選（pointer-events:none），手指一按下就收掉提示，那一下照常傳到棋盤選子 */
       let gone=false;const out=()=>{if(gone)return;gone=true;host.removeEventListener("pointerdown",out,true);h.classList.add("out");setTimeout(()=>{h.remove();host.classList.remove("pk-hinting")},500)};host.addEventListener("pointerdown",out,true);setTimeout(out,3000)};
-    if(pv.whenShown)pv.whenShown(()=>setTimeout(go,300));else setTimeout(go,1200)}
+    if(pv.whenShown)pv.whenShown(()=>{pkHO(true);setTimeout(go,300)});else{pkHO(true);setTimeout(go,1200)}}   /* 11/25 W121-4（真人視角截圖：開新局馬上走子，走完第 1 步 3 秒才跳出手勢提示蓋住棋盤）：園子出現後玩家先碰了畫面或按了鍵（pkHU），還在排隊的提示就不出了，也不記 parkHint，下次進 3D 再提示 */
   if(typeof yuHintMaybe==="function")yuHintMaybe(host)}   /* 意見回饋 658（B 輿圖遊歷）：第一次在石桌往事的園子裡，提示地圖可以點（07e-garden2.js） */
 /* 11/10 開發者「園子熱鬧」（Gemini 62）七星打氣：每次開園子挑一位沒上場的雲河七星來看棋（同一朝的優先），3D 園子 park3d 的 CR 模組負責走位、動作、泡泡。
    台詞照各人的個性（WX_CHARS）：阿轍只走直路、燕子守江邊茶棚、花兒做煙火、小梅在驛站拐彎、方庭氣喘的少爺、城子護著少爺、溪兒跑腿往前衝 */
@@ -454,7 +458,7 @@ function parkDraw(host,bd,board,o,ex){
   if(!PARK||PARK.host!==host||!document.body.contains(PARK.v.el)){if(PARK)PARK.v.destroy();
     if(ex.gate&&ex.gate.qk)ex.gate=Object.assign({},ex.gate,{quote:parkQuote(ex.gate.qk)});   /* 名言只在真的建公園、要顯示過場時才抽，不然每次重畫都抽一次，會跟上次重複 */
     const pv=XQPark3D.create(host,{giant:!!ex.giant,   /* hspx（開發者 11/12）：黑洞星樞棋局的巨盤模式（07bh-blackhole.js） */view:ex.giant?null:store.get("parkView","")||null,intro:store.get("parkView","")||ex.quietMate?null:pkIntroKey(ex),   /* 11/11：玩家存過的視角一開始就用；沒存過的手機直式 park3d 用 topfit（俯視＋拉近） */arena:ex.arena||null,gate:ex.gate||null,bg:ex.bg||null,bridge:!!ex.bridge,ground:ex.ground||null,era:ex.era||null,indoor:!!ex.indoor,   /* 11/11：車輪戰棋館＝明朝家具、室內（不放園子的樹和道具） */   /* 11/11：首頁橋上石桌（07y hbBridge）＝橋上家具＋橋面地面；換場景靠 bg 不同就會重建 */onTap:i=>{if(!pkGateEat())pkSwTap(ex,i)},onInfo:k=>{if(!pkGateEat())parkInfo(k)},onDestroy:()=>{if(PARK&&PARK.v===pv){PARK=null;botVis(true)}}});
-    if(!pv){toast("這台裝置沒辦法顯示 3D，先用棋盤模式");store.set("park3d",false);return}if(typeof pkI18nWrap==="function")pkI18nWrap(pv);PARK={host,v:pv,era:store.get("era","classic"),bg:ex.bg||null,ground:ex.ground||null,ik:pkIntroKey(ex),fresh:!!ex.giant};try{pkGateWatch(pv)}catch(e){}parkUi(host,pv);setTimeout(()=>{try{if(!ex.quietMate)pv.say(`我是${BOTN()}，幫你加油！`,2.6);if(ex.oppHello)setTimeout(()=>pv.oppSay(ex.oppHello,2.6),1400)}catch(e){}},700)}
+    if(!pv){toast("這台裝置沒辦法顯示 3D，先用棋盤模式");store.set("park3d",false);return}if(typeof pkI18nWrap==="function")pkI18nWrap(pv);PARK={host,v:pv,era:store.get("era","classic"),bg:ex.bg||null,ground:ex.ground||null,ik:pkIntroKey(ex),fresh:!!ex.giant};try{pkGateWatch(pv)}catch(e){}parkUi(host,pv);{const P0=PARK,here=()=>PARK===P0&&document.body.contains(host);stillHere(700,()=>{try{if(!ex.quietMate)pv.say(`我是${BOTN()}，幫你加油！`,2.6);if(ex.oppHello)stillHere(1400,()=>{try{pv.oppSay(ex.oppHello,2.6)}catch(e){}},here)}catch(e){}},here)}}   /* 11/25 W120：小人打招呼延後才說，到時換了頁、園子重建過（PARK 換了，同下面 PARK===P0）就不說 */
   /* 意見回饋 417：園子上方標出朝代和那個朝代對園子的叫法（例如「唐朝・園林」「漢朝・苑囿」） */
   /* 11/17 測試員 D（英文、手機直式 376 寬）：「🔭 Star Terrace · Omen of the Day」「🌌 Phantom star gate · Ziyuan」場名置中又不換行（m.css .pkname nowrap、字距 .14em），寬約 324px，壓住右上「👁 Eye level」視角鈕（.pkview，約 96px 寬）。
      只在英文介面：場名中心往左挪 52px、寬度上限讓出右邊鈕的位置（100% - 124px），字縮一點、字距收小，太長就換行；中文版面不動。橫向（m.css 1375 把場名移到左邊 top:56px）照舊靠左 */
@@ -488,17 +492,21 @@ function pkSwUi(host){try{if(!host)return;const tb=pkSwTb(),on=parkOn(),on3=on&&
     b.onclick=e=>{e.stopPropagation();vibrate(5);const t=pkSwTb();if(t)t.click()};if(getComputedStyle(host).position==="static")host.style.position="relative";
     if(dock)dock.prepend(b);else host.append(b)}
   if(b)b.hidden=!(on3&&tb);if(!(on3&&tb)){const tp=host.querySelector(".pk2d-tip");if(tp)tp.remove()}
+  /* W121-④（12/2）：已經選到自己的棋子＝提示教的事做到了，馬上收掉；不然大棋盤的搖桿（park3d .gpad）出來會被它蓋住 */
+  {const L=PARK&&PARK.last;if(on3&&L&&L.o&&L.o.sel>=0){const tp=host.querySelector(".pk2d-tip");if(tp)tp.remove();if(b)b.classList.remove("pulse")}}
   const vw=host.closest(".view"),st=vw&&vw.querySelector("#stat");let r=vw&&vw.querySelector(".pk3d-back");const fl=!on&&!PARK_OFF&&!focusOn()&&!!tb&&!!st;
   /* 11/12 開發者「「回園子」這三個字用其他方式表示」：車輪戰在茶肆棋館、不是園子，改成跟「▦ 平面棋盤」成對的「🧊 3D 場景」 */
   if(fl&&!r){r=document.createElement("div");r.className="pk3d-back";r.innerHTML='<button type="button" aria-label="切回 3D 場景下棋"><span aria-hidden="true">🧊</span> 3D 場景</button>';
     r.querySelector("button").onclick=()=>{vibrate(5);const t=pkSwTb();if(t)t.click()};(vw.querySelector(".rule-note")||st).after(r)}
   if(r)r.hidden=!fl}catch(e){}}
 let PKSW_T=0;
+/* W121-④：橫向矮螢幕「▦ 平面棋盤」在左上、提示在它下面（m.css 同一個條件），提示的字改成「按上面」 */
+const pkSwLow=()=>{try{return matchMedia("(orientation:landscape) and (max-height:600px)").matches&&!document.body.classList.contains("bhx-full")}catch(e){return false}};
 function pkSwTap(ex,i){const L0=PARK&&PARK.last,s0=L0&&L0.o&&L0.o.sel>=0?L0.o.sel:-1;ex.tap(i);
   try{const L1=PARK&&PARK.last;if(!L1||L1===L0||i===s0||(L1.o&&(L1.o.sel>=0||L1.o.pre))||(L0&&L0.o&&L0.o.pre))return;   /* 第 13 輪 F4：排好預走、或點一下取消預走，都不算點偏（不冒「先點你的棋子」） */
     const n=+store.get("pkSwMiss",0)||0,host=PARK.host,b=host&&host.querySelector(".pk2d");if(n>=3||Date.now()-PKSW_T<8000||!b||b.hidden)return;
     PKSW_T=Date.now();store.set("pkSwMiss",n+1);let tp=host.querySelector(".pk2d-tip");if(tp)tp.remove();
-    tp=document.createElement("div");tp.className="pk2d-tip";tp.setAttribute("role","status");tp.innerHTML=(/^en/.test((document.documentElement||{}).lang||"")?"先點你的棋子，再點綠點走過去。":"先點<b>你的棋子</b>，再點<b>綠點</b>走過去。")+"<br>看不清楚？按下面「▦ 平面棋盤」，棋子比較大。";host.append(tp);   /* 11/17 測試員 D 第 7 輪 P2-3：英文時第一句不拆成 <b> 好幾段（翻譯器一段一段查，拆開就翻不出來），整句交給字典；中文照舊粗體 */
+    tp=document.createElement("div");tp.className="pk2d-tip";tp.setAttribute("role","status");tp.innerHTML=(/^en/.test((document.documentElement||{}).lang||"")?"先點你的棋子，再點綠點走過去。":"先點<b>你的棋子</b>，再點<b>綠點</b>走過去。")+"<br>看不清楚？按下面「▦ 平面棋盤」，棋子比較大。";if(pkSwLow())tp.innerHTML=tp.innerHTML.replace("按下面","按上面");host.append(tp);   /* 11/17 測試員 D 第 7 輪 P2-3：英文時第一句不拆成 <b> 好幾段（翻譯器一段一段查，拆開就翻不出來），整句交給字典；中文照舊粗體 */
     b.classList.remove("pulse");void b.offsetWidth;b.classList.add("pulse");setTimeout(()=>{tp.classList.add("out");b.classList.remove("pulse");setTimeout(()=>tp.remove(),450)},5000)}catch(e){}}
 // 意見回饋 241：在公園裡按鈕換成「▦」（回棋盤模式），在棋盤模式是「🌳」（去公園）
 const parkIcon=()=>parkOn()?"▦":"🌳",parkLabel=()=>parkOn()?"回棋盤模式":"去園子下棋（3D）";

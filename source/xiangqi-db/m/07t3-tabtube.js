@@ -112,13 +112,27 @@ function ttFan(open,quiet){const fan=document.getElementById("ttFan"),sc=documen
 const ttCapX=(W,w)=>Math.max(0,-Math.round((W-w)/2));
 /* 11/17 第 21 輪 71：意見回饋頁（青銅匭）的「招諫」口畫在圖寬 96% 左右，393×852、430×932 補滿到底時左右各裁 23／27px 把口裁掉 → 這一頁最多只放大到「左右各裁掉圖寬 3.3%」（口的右緣約 96%，再留一點邊），圖下多出來的一點空白照留 */
 const TT_FBP_EDGE=.033;   /* 跟 marginLeft 同一個取整，左緣剛好對齊 */
+/* W255（11/29 TestFlight 回饋：從首頁進藏譜石窟，貼邊的「新手訓練營」「主題訓練」左右跳）：原本三支各推各的——07f shpFit 照目前的 left 再加（不記原位、量整張圖）、
+   ttFill 先還原再等下一幀推（量畫面）、r07Push 不還原就量（量圖和畫面重疊處）。shpFit 先推過，ttFill 把推過的值記成原位再往上加（13%+15px→+19→+23px），
+   邊界又不一樣（圖比畫面寬時一個推到 x≈-4、一個推到 6），就來回跳。改成同一支：同一份原位（一般標籤 ttL；出口 exL，跟 07w9 exIn、07sw scwPut 同一份）、
+   同一個邊界（畫面和圖重疊那塊、內縮 6px），在同一段同步程式裡「還原→量→推」，誰叫、叫幾次結果都一樣。ox＝首頁長卷鏡頭（P 的 style.left），量的時候扣掉；長卷左右兩屏（.hmp-side）不推 */
+/* 12/03 開發者 iPhone 截圖「今日推薦會左右晃」：首頁（07z hmClamp 標了 data-hmc）的標籤左右只歸 hmClamp 管（11/13 定的，r07Push、shpFit 都照做）。
+   這支原本照樣推 style.left，兩支邊界不同（6px／8px）、又各把對方推過的量當原位，輪流跑時 left 27→25→23、margin 2→4→6 一直換，標籤在兩個位置來回跳。
+   → 首頁的 .shp-spot 一律還原成原位、不推；有還原就請 hmClamp 立刻重算（不留一幀在外面）。其他頁照舊 */
+function ttSpotIn(V,P,ox){if(!V||!P||!P.isConnected)return;ox=ox||0;if(P.dataset&&P.dataset.hmc){let ch=false;P.querySelectorAll(".shp-spot").forEach(b=>{if(b.dataset.ttL!=null&&b.style.left!==b.dataset.ttL){b.style.left=b.dataset.ttL;ch=true}});if(ch&&typeof hmClamp==="function")try{hmClamp(P)}catch(e){}return}const vr=V.getBoundingClientRect(),pr=P.getBoundingClientRect(),m=6,L=Math.max(vr.left,pr.left-ox)+m,R=Math.min(vr.right,pr.right-ox)-m;
+  P.querySelectorAll(".shp-spot,.po-sight").forEach(b=>{if(b.classList.contains("hmp-side"))return;const k=b.classList.contains("ex-spot")?"exL":"ttL";if(b.dataset[k]==null)b.dataset[k]=b.style.left;b.style.left=b.dataset[k];
+    const q=b.getBoundingClientRect();if(!q.width||R-L<q.width)return;const ql=q.left-ox,qr=q.right-ox,d=ql<L?L-ql:qr>R?R-qr:0;if(d)b.style.left="calc("+b.dataset[k]+" + "+Math.round(d)+"px)"})}
 function ttFill(){const V=document.getElementById("view");if(!V)return;const P=V.querySelector(".shp-page.cq");if(!P){V.classList.remove("tt-fillx");try{r07Off(V)}catch(e){}return}const im=P.querySelector(":scope>img");if(!im)return;
-  const go=()=>{if(!P.isConnected)return;P.style.width="";P.style.marginLeft="";P.style.maxWidth="";P.style.removeProperty("--ttCx");V.classList.remove("tt-fillx");P.querySelectorAll(".shp-spot,.po-sight").forEach(b=>{if(b.dataset.ttL!=null)b.style.left=b.dataset.ttL});
+  /* W282（12/2 iPad 視窗 375×1032 盤點：場景頁下方約 22% 是底紋）：原本最多放大 25%，窄而很高的視窗（375 寬、可用高約 896，要放大 33%）超過就整個不放大。
+     可用高超過寬的 2.2 倍（iPhone 整個螢幕才 2.16～2.18 倍，扣掉頂欄更少，iPhone 直向永遠不進來）、圖又是 768×1376 這種直式圖時，上限放寬到 1.38（左右各裁 13.8%）；
+     再高的視窗放大到上限為止，底下剩的照留（再放大，畫在兩側的器物會被裁掉）。回傳要補到的高度，0＝不放大 */
+  const to=(W,H,av)=>!W||av-H<2?0:av<=H*1.25?av:av>W*2.2&&H>=W*1.7?Math.min(av,Math.floor(H*1.38)):0;
+  const go=()=>{if(!P.isConnected)return;P.style.width="";P.style.marginLeft="";P.style.maxWidth="";P.style.removeProperty("--ttCx");V.classList.remove("tt-fillx");requestAnimationFrame(()=>ttSpotIn(V,P,parseFloat(P.style.left)||0));   /* W255：不先還原（還原後到下一幀之間會畫出貼邊的樣子）；下一幀照最後的版面一次「還原→量→推」，下面不管從哪裡 return 都會跑 */
     if(!TABTUBE_ON)return;const vr=V.getBoundingClientRect(),pr=P.getBoundingClientRect(),av=vr.top+V.clientHeight-(parseFloat(getComputedStyle(V).paddingBottom)||0)-pr.top,nw=im.naturalWidth||768,nh=im.naturalHeight||1376,W=pr.width,H=W*nh/nw;
     try{if(r07Wide(V,P,vr,pr,nw,nh))return}catch(e){}   /* v5 改善單 R07：寬螢幕、橫放的矮螢幕另外排（見 r07Wide）；手機直向不會進去 */
-    if(!W||av-H<2||av>H*1.25)return;const set=h=>{let w=Math.round(h*nw/nh);if(P.classList&&P.classList.contains("fbp-page")){const cap=Math.floor(W/(1-2*TT_FBP_EDGE));if(w>cap)w=cap}Object.assign(P.style,{maxWidth:"none",width:w+"px",marginLeft:Math.round((W-w)/2)+"px"});P.style.setProperty("--ttCx",ttCapX(W,w)+"px")};V.classList.add("tt-fillx");set(av);
-    {const ex=V.scrollHeight-V.clientHeight;if(ex>0&&ex<40)set(av-ex)}   /* 圖下還有一點邊距（.pad 之類）就扣掉，免得多出幾 px 可以捲 */
-    requestAnimationFrame(()=>{const ox=parseFloat(P.style.left)||0;P.querySelectorAll(".shp-spot,.po-sight").forEach(b=>{if(b.classList.contains("hmp-side"))return;if(b.dataset.ttL==null)b.dataset.ttL=b.style.left;const q=b.getBoundingClientRect(),m=6,ql=q.left-ox,qr=q.right-ox;let d=0;if(ql<vr.left+m)d=vr.left+m-ql;else if(qr>vr.right-m)d=vr.right-m-qr;if(d)b.style.left="calc("+b.dataset.ttL+" + "+Math.round(d)+"px)"})})};   /* 11/14 首頁三屏長卷（07hmp）：鏡頭是 P 的 style.left，量的時候扣掉；左右兩屏的標籤（.hmp-side）不推 */
+    const hh=to(W,H,av);if(!hh)return;const set=h=>{let w=Math.round(h*nw/nh);if(P.classList&&P.classList.contains("fbp-page")){const cap=Math.floor(W/(1-2*TT_FBP_EDGE));if(w>cap)w=cap}Object.assign(P.style,{maxWidth:"none",width:w+"px",marginLeft:Math.round((W-w)/2)+"px"});P.style.setProperty("--ttCx",ttCapX(W,w)+"px")};V.classList.add("tt-fillx");set(hh);
+    {const ex=V.scrollHeight-V.clientHeight;if(ex>0&&ex<40)set(hh-ex)}   /* 圖下還有一點邊距（.pad 之類）就扣掉，免得多出幾 px 可以捲 */
+    if(typeof ttSpotIn==="function")ttSpotIn(V,P,parseFloat(P.style.left)||0)};   /* W255：圖剛撐寬就同步推一次，不等下一幀（不然會畫出一幀標籤跑到畫面外）；go 一開頭排的那次照最後的版面再對一次。11/14 首頁長卷的鏡頭、.hmp-side 在 ttSpotIn 裡處理 */
   if(im.complete&&im.naturalWidth)go();else im.addEventListener("load",go,{once:true})}
 /* v5 改善單 R07（桌面／矮螢幕）：評測 1440×900 首頁內容約 2586px 高、844×390 場景頁約 1518px——滿版圖照畫面寬度放，寬螢幕就變成要先往下捲一大片背景才找得到入口。
    只在「畫面比可用高度寬」或「寬 600px 以上」、而且圖照寬度放會比可用高度高時才處理；手機直向（寬 390～440、比高度窄）永遠不進來，版面跟原本一模一樣。
@@ -137,8 +151,7 @@ body:not(.r07-side) .r07-menu{display:none}
 function r07Off(V){if(V)V.classList.remove("r07-fit","r07-side");if(document.body)document.body.classList.remove("r07-side");const M=document.getElementById("r07Menu");if(M)M.remove();
   const b=document.querySelector(".hm-go-bar[data-r07]");if(b){b.style.left="";b.removeAttribute("data-r07")}}
 /* 寬螢幕模式下把貼邊的標籤推回「圖和畫面重疊的那一塊」（原本的推法量的是畫面，圖變窄以後要量圖） */
-function r07Push(V,P){requestAnimationFrame(()=>{if(!P.isConnected||P.dataset.hmc)return;const q0=P.getBoundingClientRect(),v0=V.getBoundingClientRect(),L=Math.max(q0.left,v0.left)+6,R=Math.min(q0.right,v0.right)-6;
-  P.querySelectorAll(".shp-spot,.po-sight").forEach(b=>{if(b.dataset.ttL==null)b.dataset.ttL=b.style.left;const q=b.getBoundingClientRect();if(!q.width)return;let d=0;if(q.left<L)d=L-q.left;else if(q.right>R)d=R-q.right;if(d)b.style.left="calc("+b.dataset.ttL+" + "+Math.round(d)+"px)"});
+function r07Push(V,P){requestAnimationFrame(()=>{if(!P.isConnected||P.dataset.hmc)return;ttSpotIn(V,P,0);   /* W255：跟 ttFill、07f shpFit 同一支（原本這裡不還原就量，推過的標籤會被往回拉） */
   if(typeof r07HitSoon==="function")r07HitSoon()})}
 function r07Wide(V,P,vr,pr,nw,nh){if(!R07_WIDE_ON){r07Off(V);return false}
   const pb=parseFloat(getComputedStyle(V).paddingBottom)||0,av=V.clientHeight-pb-(pr.top-vr.top+V.scrollTop),W=pr.width,H=W*nh/nw,vw=V.clientWidth;   /* 可用高度照「圖在捲動內容裡的位置」算，捲到一半轉向也對 */
