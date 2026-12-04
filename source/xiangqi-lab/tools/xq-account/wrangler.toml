@@ -1,0 +1,23 @@
+name = "xq-account"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+# W261 第 1 期帳號綁定（API v1 見 issue #310）。部署要開發者的 Cloudflare 帳號；四個 secret 見 worker.js 檔頭。
+# 部署紀錄：（還沒部署）
+
+[[r2_buckets]]
+binding = "SAVES"
+bucket_name = "xq-saves"
+
+[vars]
+# Apple：id_token 的 aud 可能是 App 的 bundle id（iPhone 原生）或 Services ID（Android、網頁）
+APPLE_AUDS = "com.raysonchen.xiangqiqianqiu,com.raysonchen.xiangqiqianqiu.signin"
+APPLE_BUNDLE_ID = "com.raysonchen.xiangqiqianqiu"
+APPLE_SERVICES_ID = "com.raysonchen.xiangqiqianqiu.signin"
+APPLE_TEAM_ID = "Z7XGW5BGQB"
+# Google：等開發者建好 iOS、Android、網頁三個 OAuth 用戶端後，把三個 client id 用逗號填進來；空的時候 Google 登入一律回 401
+GOOGLE_AUDS = ""
+# 網頁版、iPhone（capacitor://localhost）、Android（https://localhost）
+ALLOW_ORIGINS = "https://raysonchen2023-cloud.github.io,capacitor://localhost,https://localhost"
+# Apple／Google 網頁登入打回 /v1/apple/callback、/v1/google/callback 後轉去哪裡：state 寫成「鍵.亂數」，鍵要在這裡（只准 https 或 xqqianqiu://auth）
+AUTH_RETURNS = '{"web":"https://raysonchen2023-cloud.github.io/xiangqi-lab/","ios":"xqqianqiu://auth"}'
