@@ -37,6 +37,48 @@ test("⑩ 客簿那句的 📤 換成文字，不會濾掉後缺字（中、英�
   chk();
 });
 
+/* #524 預驗（iMac Claude 2）：畫面上 📤 早被 02-shell 換成 <img class="eic emi" alt="📤">，客簿讀 textContent 讀不到 📤。
+   這裡用一個小假 DOM（文字＋圖片節點，cloneNode／querySelectorAll("img[alt]")／replaceWith／textContent 照瀏覽器行為）走跟畫面一樣的路。 */
+function fakeEl(parts) {
+  const mk = kids => ({
+    get textContent() { return kids.map(k => (k.img ? "" : k.t)).join("") },
+    cloneNode() { return mk(kids.map(k => Object.assign({}, k))) },
+    querySelectorAll(sel) {
+      assert.equal(sel, "img[alt]");
+      return kids.filter(k => k.img && k.alt).map(k => ({ alt: k.alt, replaceWith(t) { kids[kids.indexOf(k)] = { t: String(t) } } }));
+    },
+  });
+  return mk(parts.map(p => (typeof p === "string" ? { t: p } : { img: true, alt: p.img })));
+}
+function mfAltOf(src) {
+  const line = src.split("\n").find(l => l.startsWith("const mfAlt="));
+  assert.ok(line, "找得到 const mfAlt=");
+  return (0, eval)(line.slice("const mfAlt=".length, line.lastIndexOf("};") + 1));
+}
+function chkDom(src = SRC) {
+  const f = mfTxOf(src), alt = mfAltOf(src);
+  const [a, b] = pair.zh.split("📤"), [c, d] = pair.en.split("📤");
+  const zhEl = fakeEl([a, { img: "📤" }, b]), enEl = fakeEl([c, { img: "📤" }, d]);
+  assert.doesNotMatch(zhEl.textContent, /📤/u, "假 DOM 跟畫面一樣：textContent 讀不到 📤");
+  assert.equal(f(alt(zhEl)), "目前只有你在線上。請朋友打開象棋千秋（按右上角分享鈕），他們就會出現在這裡。");
+  assert.match(f(alt(enEl)), /\(tap the share button at top right\)/);
+  assert.equal(zhEl.textContent.includes("分享鈕"), false, "取字用複本，不改畫面上的節點");
+}
+
+test("⑩ 走 DOM：📤 已經是 <img alt> 時，客簿照樣顯示「分享鈕」", () => {
+  chkDom();
+  const lines = SRC.split("\n");
+  assert.ok(lines.some(l => l.includes("E.push({m:mfTx(mfAlt(n))})")), "客簿說明那一行用 mfAlt 取字");
+  assert.ok(lines.some(l => l.includes('E.push({m:c?mfTx(mfAlt(c)):"連線中"})')), "沒有分段時的說明也用 mfAlt");
+  assert.equal(SRC.includes("E.push({m:mfTx(n.textContent)})"), false, "舊的直接讀 textContent 要拿掉");
+});
+
+test("改壞驗證：mfAlt 不換圖（直接讀 textContent）就抓得到", () => {
+  const BAD = SRC.replace('c.querySelectorAll("img[alt]").forEach(i=>i.replaceWith(i.alt));', "");
+  assert.notEqual(BAD, SRC, "要真的改到");
+  assert.throws(() => chkDom(BAD));
+});
+
 test("改壞驗證：拿掉換字就抓得到", () => {
   const BAD = SRC.replace('.replace(/\\s*📤\\s*分享/g,"分享鈕").replace(/share with 📤/g,"tap the share button")', "");
   assert.notEqual(BAD, SRC, "要真的改到");
