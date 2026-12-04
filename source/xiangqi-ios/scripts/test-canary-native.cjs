@@ -1117,6 +1117,220 @@ test("W267 B：scheme 掃描不跟連結走，.xcscheme 連結、專案／工作
   console.log("W267 B scheme 連結：" + (M.length + 1) + " 個子條件逐一改壞，都變成抓不到");
 });
 
+/* W246、W263、W114（#167）：這幾張單列的繞法現在都被別的規則擋下（W267 A、雜湊鎖、W112 各輪、W114 第一步），但金絲雀的資料樣本新增檔只准放 CapApp-SPM、ios/App/App，
+   native/ 底下沒有樣本守著，issue 列的改法也沒有一項直接測。這裡在副本照 issue 改 Swift（或放新檔）直接跑 check-native：
+   ① 紅的 ✘ 行剛好是寫明的那幾條規則（有檔名的規則要有檔名），不多不少；
+   ② 對每一條「負責的規則」：把同一個樣本也會擋的別條規則改成恆真，只剩它還紅；再把它的子條件改壞，樣本就要變成放行（結束代碼 0、沒有 ✘）。
+      一個改壞要動兩處的（兩個子條件各自都抓得到），先各改一處要照樣紅、兩處一起改才放行；
+   ③ 整份雜湊鎖（畫面檔、伺服器檔、pbxproj）沒有比「比對雜湊」更小的子條件，改壞就是整條改成恆真，寫在 why 欄。
+   樣本內容用別條規則不擋的寫法（W246 的新檔只有 let xqExtra = 1，只會被 W267 A 擋） */
+const NB_RULE = {
+  OC: ["check(ocCount.length === 0 && ocMissing.length === 0,", "XQLoopbackServer.Outcome 只出現在兩份畫面檔各 3 次", true],
+  OP: ["check(opBad.length === 0,", "原生程式沒有自訂 ==", true],
+  VCPIN: ["check(vcBad.length === 0,", "兩份畫面檔的程式碼整份跟鎖住的一樣", true],
+  SRVPIN: ["check(sBad.length === 0,", "兩份伺服器檔整份跟鎖住的一樣", true],
+  FLAG: ["check(fl.length === 0,", "XQFlag 這個字只出現在伺服器檔", true],
+  A: ["check(bad3.length === 0,", "沒鎖住的 Swift 檔不准有任何程式（W267 A）", true],
+  MEM: ["check(mem.length === 0,", "原生程式沒有 memcpy", true],
+  EST: ["check(vBlocks.length >= 2 && vTok === vBlocks.length", "establish 一定經過 verifyNow 才回 verified", false],
+  ESTPIN: ["check(ocHdr.length === 1 &&", "establish 本體跟鎖住的一樣", false],
+  LVP: ["check(!bare && lvp === 1", "loadVerifiedPage、loadWebView 只准直接呼叫", false],
+  RUN: ["check(runN === 1 &&", "phase 設成 .running（空白怎麼寫都算）", false],
+  VER: ["check(count(vcCode, \"if outcome == .verified\") === 1 &&", "沒有別的地方寫 .verified", false],
+  HN: ["check(hN === 2 &&", "handle 只由 runCheck 收到 establish 的結果時呼叫一次", false],
+  RC: ["check(count(vcCode, \"private func runCheck()\") === 1 && rcN === RC_PIN,", "runCheck 整段就是", false],
+  PIN: ["check(pinBad.length === 0,", "verifyNow 真的去問 whoami", true],
+  NAME: ["check(nameBad.length === 0,", "XQLoopbackServer 這個字只出現在已知的寫法", true],
+  TA: ["check(taBad.length === 0,", "typealias 不准指到 XQLoopbackServer", true],
+  ALLOW: ["check(bad.length === 0, \"網頁只從", "網頁只從 loadVerifiedPage 載入", true],
+  DW: ["check(bad.length === 0, \"碰 WebView", "碰 WebView／bridge", true],
+  W113: ["check(!hits[k],", "外掛、小工具不連網：", true],
+  SWV: ["check(svN > 0 && swBad.length === 0,", "Swift 語言版本全是 5.0", true],
+  PBX: ["check(PBX_FULL.includes(ph),", "project.pbxproj 整份跟鎖住的一樣", false],
+  HID: ["check(hid.length === 0,", "略過的資料夾（build、Pods、DerivedData、node_modules、.build）裡不准有 Swift", true],
+};
+function nativeBox() {
+  const { R, check } = repoCopy(), ios = path.join(R, "source", "xiangqi-ios"), orig = fs.readFileSync(check, "utf8");
+  const go = () => { const r = cp.spawnSync(process.execPath, [check], { encoding: "utf8", timeout: 120000 }); return { status: r.status, red: (r.stdout + "\n" + r.stderr).split("\n").filter((l) => /^\s*✘/.test(l)) } };
+  const had = new Set(); (function walk(d, rel) { had.add(rel); for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) walk(path.join(d, e.name), rel ? rel + "/" + e.name : e.name) })(ios, "");
+  /* 改法：[檔或檔清單, 從, 到]；從＝null 是放新檔（到＝內容，副本裡本來沒有），從＝"" 是接在檔尾，其他要剛好一處 */
+  const apply = (edits) => {
+    const undo = [];
+    try {
+      for (const [fl, from, to] of edits) for (const f of [].concat(fl)) {
+        const p = path.join(ios, ...f.split("/"));
+        if (from === null) {
+          assert.ok(!fs.existsSync(p) && !(fs.existsSync(path.dirname(p)) && fs.readdirSync(path.dirname(p)).some((n) => n.toLowerCase() === path.basename(p).toLowerCase())), f + "：副本裡本來沒有（不分大小寫）");
+          fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, to);
+          undo.push(() => { let top = f.split("/"); while (top.length > 1 && !had.has(top.slice(0, -1).join("/"))) top = top.slice(0, -1); fs.rmSync(path.join(ios, ...top), { recursive: true, force: true }) });
+        } else {
+          const s = fs.readFileSync(p, "utf8");
+          if (from !== "") assert.equal(s.split(from).length - 1, 1, f + "：要改的原文剛好一處（" + from.slice(0, 40) + "）");
+          fs.writeFileSync(p, from === "" ? s + to : s.split(from).join(to)); undo.push(() => fs.writeFileSync(p, s));
+        }
+      }
+    } catch (e) { for (const u of undo.reverse()) u(); throw e }
+    return () => { for (const u of undo.reverse()) u() };
+  };
+  const once = (hay, from, to, what) => { assert.equal(hay.split(from).length - 1, 1, what + "：要改的原文剛好一處（" + from.slice(0, 50) + "）"); return hay.split(from).join(to) };
+  const blindAll = (src, keys, what) => keys.reduce((s, k) => once(s, NB_RULE[k][0], "check(true || " + NB_RULE[k][0].slice(6), what + "：" + k + " 改成恆真"), src);
+  const tagged = (r, k, file) => r.red.some((l) => l.includes(NB_RULE[k][1]) && (!NB_RULE[k][2] || l.includes(file)));
+  const clean = go(); assert.equal(clean.status, 0, "對照：乾淨的副本要過 " + clean.red.join("\n")); assert.deepEqual(clean.red, []);
+  let nMut = 0;
+  /* S：{ name, edits, file（有檔名的規則 ✘ 行要有它）, tags（會紅的規則）, muts: [[說明, 負責的規則, [[從, 到], …] 或 null（整條改成恆真）, why]] } */
+  const run = (S) => {
+    const un = apply(S.edits);
+    try {
+      const r = go();
+      assert.notEqual(r.status, 0, S.name + "：要紅");
+      for (const k of S.tags) assert.ok(tagged(r, k, S.file), S.name + "：✘ 要有「" + NB_RULE[k][1] + "」" + (NB_RULE[k][2] ? "和 " + S.file : "") + "；實際\n" + r.red.join("\n"));
+      const extra = r.red.filter((l) => !S.tags.some((k) => l.includes(NB_RULE[k][1])));
+      assert.deepEqual(extra, [], S.name + "：寫明的規則以外不該有別的 ✘（樣本要用別條規則不擋的寫法）");
+      for (const [what, k, pairs, why] of S.muts) {
+        const others = S.tags.filter((x) => x !== k), base = blindAll(orig, others, S.name + "／" + what);
+        assert.ok(S.tags.includes(k), what + "：負責的規則要在 tags 裡");
+        fs.writeFileSync(check, base);
+        try {
+          const solo = go();
+          assert.ok(tagged(solo, k, S.file) && solo.red.length === 1, S.name + "／" + what + "：別條改成恆真後只剩「" + NB_RULE[k][1] + "」紅；實際\n" + solo.red.join("\n"));
+          const ps = pairs || [[NB_RULE[k][0], "check(true || " + NB_RULE[k][0].slice(6)]];
+          if (!pairs) assert.ok(why, what + "：整條改成恆真要寫明為什麼沒有更小的子條件");
+          if (ps.length > 1) for (const [from, to] of ps) { fs.writeFileSync(check, once(base, from, to, what)); const one = go(); assert.ok(tagged(one, k, S.file), S.name + "／" + what + "：只改一處（" + from.slice(0, 30) + "）時另一處照樣要抓到；實際\n" + one.red.join("\n")) }
+          fs.writeFileSync(check, ps.reduce((s, [from, to]) => once(s, from, to, what), base));
+          const m = go();
+          assert.equal(m.status, 0, S.name + "／" + what + "：子條件改壞之後要變成放行（不然測的不是這個子條件）；實際\n" + m.red.join("\n"));
+          assert.deepEqual(m.red, [], S.name + "／" + what);
+          nMut++;
+        } finally { fs.writeFileSync(check, orig) }
+      }
+    } finally { un() }
+  };
+  /* 對照：設計上放行的改法不能紅（規則太嚴、或樣本放錯地方時這裡看得出來） */
+  const pass = (name, edits) => { const un = apply(edits); try { const r = go(); assert.equal(r.status, 0, name + "：對照不該紅 " + r.red.join("\n")) } finally { un() } };
+  return { run, pass, done: () => { assert.equal(go().status, 0, "改過的檔、放的檔都收乾淨了"); return nMut } };
+}
+const NB_VC = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"], NB_SV = ["native/ios/XQLoopbackServer.swift", "ios/App/App/XQLoopbackServer.swift"];
+const NB_EXTRA = "let xqExtra = 1\n";
+test("W246：原生資料夾多一支有程式的 Swift（native/ios、native/ios-widget、native/ 最上層、ios/App/App 與子資料夾、大小寫副檔名）都要紅；W267 A 的子條件改壞就抓不到", () => {
+  const { run, pass, done } = nativeBox();
+  /* W267 A 的子條件：豁免要比完整路徑、要看到每一層、native/ 也要看、副檔名不分大小寫、整行判斷要錨定行尾 */
+  const DIRX = ["豁免比資料夾（同資料夾有鎖住的檔就放行）", "A", [["const bad3 = swiftDeep().filter((x) => !LOCKED.includes(x.f) &&", "const bad3 = swiftDeep().filter((x) => !LOCKED.some((y) => path.dirname(y) === path.dirname(x.f)) &&"]]];
+  const DEEP = ["只看前三層", "A", [["const bad3 = swiftDeep().filter((x) => !LOCKED.includes(x.f) &&", "const bad3 = swiftDeep().filter((x) => x.f.split(\"/\").length <= 4 && !LOCKED.includes(x.f) &&"]]];
+  const NATV = ["不看 native/", "A", [["const bad3 = swiftDeep().filter((x) => !LOCKED.includes(x.f) &&", "const bad3 = swiftDeep().filter((x) => !x.f.startsWith(\"native/\") && !LOCKED.includes(x.f) &&"]]];
+  const CASE = ["副檔名分大小寫", "A", [["} else if (/\\.swift$/i.test(e.name)) out.push(", "} else if (/\\.swift$/.test(e.name)) out.push("]]];
+  const EOL = ["整行判斷沒錨定行尾", "A", [["extension XQLoopbackServer \\{ ?\\}[ \\t]*)?$/.test(l)", "extension XQLoopbackServer \\{ ?\\}[ \\t]*)?/.test(l)"]]];
+  const S = [
+    ["native/ios/XQExtra.swift", [DIRX, NATV, EOL]], ["native/ios-widget/XQExtra.swift", [DIRX, NATV]], ["native/XQExtra.swift", [NATV]],
+    ["ios/App/App/XQExtra.swift", [DIRX, EOL]], ["ios/App/App/sub/XQExtra.swift", [DEEP]], ["ios/App/App/sub/deep/XQExtra.swift", [DEEP]],
+    ["native/ios/XQExtra.SWIFT", [CASE]], ["ios/App/App/XQExtra.Swift", [CASE]], ["native/ios-widget/sub/XQExtra.sWiFt", [CASE]],
+  ];
+  for (const [f, muts] of S) run({ name: "W246 " + f, edits: [[f, null, NB_EXTRA]], file: f, tags: ["A"], muts });
+  /* 對照：只有註解、空行、空的 extension XQLoopbackServer {} 的新檔是 W267 A 白名單放行的，不能紅 */
+  pass("W246 對照：只有註解", [["native/ios/XQExtra.swift", null, "// x\n\n"]]);
+  pass("W246 對照：空的 extension", [["native/XQExtra.swift", null, "extension XQLoopbackServer {}\n"]]);
+  console.log("W246：" + S.length + " 個位置、" + done() + " 個子條件改壞，都變成抓不到");
+});
+test("W246（#431 規則）：略過的資料夾（build、Pods、DerivedData、node_modules、.build，含更深層、大寫副檔名）裡的 Swift 都要紅；CapApp-SPM/.build 放行；名單、往下傳、豁免路徑、native、/i 改壞就抓不到", () => {
+  /* #461 審查（iMac Claude 2）：check-native.js 這條「略過的資料夾裡不准有 Swift」原本沒有任何測試，改成恆真三支新測試照樣全綠。
+     swiftDeep 會跳過這幾種資料夾，所以樣本只會被這一條擋（W267 A 看不到），muts 每個只改這條的一個子條件 */
+  const { run, pass, done } = nativeBox();
+  const SK = String.raw`const sk = inSkip || /^(node_modules|Pods|build|DerivedData|\.build)$/`;
+  const DROP = (nm, to) => ["名單少了 " + nm, "HID", [[SK, String.raw`const sk = inSkip || /^(` + to + ")$/"]]];
+  const NOBUILD = DROP("build", String.raw`node_modules|Pods|DerivedData|\.build`), NOPODS = DROP("Pods", String.raw`node_modules|build|DerivedData|\.build`);
+  const NODD = DROP("DerivedData", String.raw`node_modules|Pods|build|\.build`), NONM = DROP("node_modules", String.raw`Pods|build|DerivedData|\.build`);
+  const NODOT = DROP(".build", "node_modules|Pods|build|DerivedData");
+  const DOWN = ["略過資料夾底下更深層不往下傳", "HID", [[SK, SK.replace("inSkip || ", "")]]];
+  const EXEMPT = ["豁免比對太寬（任何 .build 都放行）", "HID", [['if (rel === "ios/App/CapApp-SPM/.build") continue;', 'if (rel.endsWith("/.build")) continue;']]];
+  const NATIVE = ["native/ 不看", "HID", [['walkH(path.join(HERE, "native"), false);', ""]]];
+  const CASEI = ["副檔名分大小寫", "HID", [[String.raw`sk && /\.swift$/i.test(e.name)`, String.raw`sk && /\.swift$/.test(e.name)`]]];
+  const S = [
+    ["native/ios/build/XQExtra.swift", [NOBUILD, NATIVE]],
+    ["ios/App/App/Pods/XQExtra.swift", [NOPODS]],
+    ["native/DerivedData/x/XQExtra.swift", [NODD, DOWN, NATIVE]],
+    ["ios/App/node_modules/XQExtra.swift", [NONM]],
+    ["native/ios-widget/.build/XQExtra.SWIFT", [NODOT, EXEMPT, CASEI, NATIVE]],
+    ["ios/App/App/build/deep/more/XQExtra.swift", [NOBUILD, DOWN]],
+  ];
+  for (const [f, muts] of S) run({ name: "W246 略過資料夾 " + f, edits: [[f, null, NB_EXTRA]], file: f, tags: ["HID"], muts });
+  /* 對照：略過資料夾裡不是 .swift 的檔放行。
+     ios/App/CapApp-SPM/.build 這條的豁免不能拿來當放行對照：那裡的任何新檔都會被 W267 C（CapApp-SPM 只准現有那幾種檔）擋下，豁免在實務上被它蓋過；
+     豁免只驗「不能放太寬」（上面 EXEMPT：改成任何 .build 都放行，native/ios-widget/.build 的樣本就抓不到） */
+  pass("W246 對照：略過資料夾裡的非 Swift 檔", [["native/ios/build/XQExtra.txt", null, NB_EXTRA]]);
+  console.log("W246 略過資料夾：" + S.length + " 個樣本、" + done() + " 個子條件改壞，都變成抓不到");
+});
+test("W263：載入網頁的三種寫法（.load ( 加空白、URLRequest 放變數、別支 Swift 呼叫 loadWebView）都要紅；負責的規則子條件改壞就抓不到", () => {
+  const { run, done } = nativeBox();
+  const at = "        retryIndex = 0\n        runCheck()\n";   /* viewDidLoad 的最後兩行（不在 loadVerifiedPage 等鎖住本體的函式裡，免得本體雜湊也一起紅） */
+  const VCLOAD = ["畫面檔的 load 計數和 load( 呼叫都不看", "ALLOW", [["if (vc) { const n = cnt(swiftCode(", "if (false) { const n = cnt(swiftCode("], ["if (calls !== store)", "if (false)"]]];
+  run({ name: "W263 .load ( 加空白", file: NB_VC[0], tags: ["ALLOW", "DW", "VCPIN"], edits: [[NB_VC, at, at + "        webView?.load (URLRequest(url: URL(string: \"http://127.0.0.1:47821/\")!))\n"]],
+    muts: [["畫面檔的 load 計數不看＋load( 不認括號前空白", "ALLOW", [["if (vc) { const n = cnt(swiftCode(", "if (false) { const n = cnt(swiftCode("], [String.raw`load\s*[?!]*\s*\(/g) - cnt`, String.raw`load[?!]*\(/g) - cnt`]]],
+      ["危險字白名單整條", "DW", null, "危險字是逐字計次（webView、load 各多一次），沒有跟空白有關的子條件"], ["畫面檔整份雜湊", "VCPIN", null, "整份雜湊鎖沒有更小的子條件"]] });
+  run({ name: "W263 URLRequest 放變數", file: NB_VC[0], tags: ["ALLOW", "DW", "VCPIN"], edits: [[NB_VC, at, at + "        let r = URLRequest(url: URL(string: \"http://127.0.0.1:47821/\")!)\n        webView?.load(r)\n"]],
+    muts: [VCLOAD, ["危險字白名單整條", "DW", null, "危險字是逐字計次，參數放變數也照樣多一個 load、webView"], ["畫面檔整份雜湊", "VCPIN", null, "整份雜湊鎖沒有更小的子條件"]] });
+  const GO = "\nfunc xqGo(_ v: CAPBridgeViewController) { v.loadWebView() }\n";
+  const OUTSIDE = ["畫面檔以外不數", "ALLOW", [["if (all !== want) { bad.push(x.f + \"：\" + a.nm", "if (vc && all !== want) { bad.push(x.f + \"：\" + a.nm"]]];
+  const DWOUT = ["畫面檔以外的危險字不管", "DW", [["} else bad.push(x.f + \"：\" + w + \" \" + nn + \" 次（畫面檔以外不准）\");", "}"]]];
+  run({ name: "W263 SceneDelegate 呼叫 loadWebView", file: "ios/App/App/SceneDelegate.swift", tags: ["ALLOW", "DW", "W113"], edits: [["ios/App/App/SceneDelegate.swift", "", GO]],
+    muts: [OUTSIDE, DWOUT, ["代理檔整份雜湊（W113 pins）", "W113", null, "CODE_PINS 是整份雜湊；W113 那幾條共用同一行 check，改成恆真會連同別的子規則一起關掉"]] });
+  run({ name: "W263 新檔呼叫 loadWebView", file: "ios/App/App/XQGo.swift", tags: ["ALLOW", "DW", "A"], edits: [["ios/App/App/XQGo.swift", null, GO.slice(1)]], muts: [OUTSIDE, DWOUT, ["沒鎖住的檔只准註解", "A", [[String.raw`extension XQLoopbackServer \{ ?\}[ \t]*)?$/.test(l)`, String.raw`extension XQLoopbackServer \{ ?\}[ \t]*)?/.test(l)`]]]] });
+  console.log("W263：4 個樣本、" + done() + " 個子條件改壞，都變成抓不到");
+});
+test("W114（#167）：issue 列的每一種繞法都要紅（A1～A6、B4、B5、includes 只比前綴、xtakeAnswer 替身、換行拆呼叫、A9、A10）；負責的規則子條件改壞就抓不到", () => {
+  const { run, done } = nativeBox();
+  const PIN_WHY = "整份雜湊鎖沒有比「比對雜湊」更小的子條件";
+  /* A1：畫面檔尾自訂 ==，任何結果都等於 .verified */
+  run({ name: "A1 畫面檔自訂 ==", file: NB_VC[0], tags: ["OC", "OP", "VCPIN"], edits: [[NB_VC, "", "\nfunc == (l: XQLoopbackServer.Outcome, r: XQLoopbackServer.Outcome) -> Bool { true }\n"]],
+    muts: [["== 不在運算子清單", "OP", [[String.raw`(?:==|!=|~=|===|!==)\s*[(<]`, String.raw`(?:!=|~=|===|!==)\s*[(<]`]]], ["運算子後面不准空白", "OP", [[String.raw`|!==)\s*[(<]|\boperator`, String.raw`|!==)[(<]|\boperator`]]],
+      ["畫面檔不看", "OP", [["const opBad = nat.filter((x) =>", "const opBad = nat.filter((x) => !/XQBridgeViewController/.test(x.f) &&"]]], ["Outcome 計次", "OC", null, "計次只有「次數對不對」一個子條件"], ["畫面檔整份雜湊", "VCPIN", null, PIN_WHY]] });
+  /* A2：伺服器類別裡加同名的 XQFlag() 成員函式，鎖住的四段雜湊不變、verifyNow 拿到的是假的旗標 */
+  run({ name: "A2 伺服器類別內 XQFlag 成員函式", file: NB_SV[0], tags: ["SRVPIN"], edits: [[NB_SV, "final class XQLoopbackServer {\n", "final class XQLoopbackServer {\n    private func XQFlag() -> XQAlwaysOK { XQAlwaysOK() }\n"]],
+    muts: [["伺服器檔整份雜湊", "SRVPIN", null, PIN_WHY + "（四段 PINS 只鎖本體，管不到類別裡多一個成員，所以 #348 改成整份鎖）"]] });
+  run({ name: "A2 別的檔頂層 func XQFlag", file: "ios/App/App/XQShadow.swift", tags: ["FLAG", "A"], edits: [["ios/App/App/XQShadow.swift", null, "func XQFlag() -> Int { 0 }\n"]],
+    muts: [["XQFlag 豁免整個資料夾", "FLAG", [[String.raw`!SF.includes(x.f) && /\bXQFlag\b/.test(x.c)`, String.raw`!SF.some((y) => path.dirname(y) === path.dirname(x.f)) && /\bXQFlag\b/.test(x.c)`]]],
+      ["XQFlag 只看型別宣告", "FLAG", [[String.raw`/\bXQFlag\b/.test(x.c)).map`, String.raw`/\bXQFlag\s*[:{]/.test(x.c)).map`]]], ["沒鎖住的檔只准註解", "A", [[String.raw`extension XQLoopbackServer \{ ?\}[ \t]*)?$/.test(l)`, String.raw`extension XQLoopbackServer \{ ?\}[ \t]*)?/.test(l)`]]]] });
+  /* A3：establishNow 裡 unsafeBitCast 出 .verified */
+  run({ name: "A3 unsafeBitCast", file: NB_SV[0], tags: ["MEM", "SRVPIN"], edits: [[NB_SV, "        guard root != nil else {", "        return unsafeBitCast(UInt8(0), to: Outcome.self)\n        guard root != nil else {"]],
+    muts: [["不安全轉型清單漏 unsafeBitCast", "MEM", [["memset|withMemoryRebound|unsafeBitCast|", "memset|withMemoryRebound|"]]], ["伺服器檔整份雜湊", "SRVPIN", null, PIN_WHY]] });
+  /* A4：establish(completion:) 不理 establishNow 的結果 */
+  run({ name: "A4 establish 不看結果", file: NB_SV[0], tags: ["EST", "ESTPIN", "SRVPIN"], edits: [[NB_SV, "let outcome = self?.establishNow() ?? .failed", "let outcome: Outcome = self?.establishNow() != nil ? .verified : .failed"]],
+    muts: [["establish 本體不鎖", "ESTPIN", [[" && pinOf(EST_SIG) === EST_PIN", ""]]], [".verified 只准在 verifyNow 的 if 裡", "EST", [[String.raw`&& !/\.verified\b/.test(srvCode.replace(est, vRest))`, ""]]], ["伺服器檔整份雜湊", "SRVPIN", null, PIN_WHY]] });
+  run({ name: "A4 establish 不看結果（不寫 .verified）", file: NB_SV[0], tags: ["ESTPIN", "SRVPIN"], edits: [[NB_SV, "let outcome = self?.establishNow() ?? .failed", "let outcome = self?.establishNow() ?? .failed; _ = self?.establishNow()"]],
+    muts: [["establish 本體不鎖", "ESTPIN", [[" && pinOf(EST_SIG) === EST_PIN", ""]]], ["伺服器檔整份雜湊", "SRVPIN", null, PIN_WHY]] });
+  /* A5：viewDidLoad 多空格直接設 running、直接載（逐字計數看不到） */
+  const vdl = "        retryIndex = 0\n        runCheck()\n";
+  run({ name: "A5 phase  = .running", file: NB_VC[0], tags: ["RUN", "VCPIN"], edits: [[NB_VC, vdl, "        retryIndex = 0\n        phase  = .running\n        runCheck()\n"]],
+    muts: [["running 計次不認空白", "RUN", [[String.raw`/\bphase\s*=\s*\.running\b/g`, String.raw`/\bphase = \.running\b/g`]]], ["畫面檔整份雜湊", "VCPIN", null, PIN_WHY]] });
+  run({ name: "A5 loadVerifiedPage ()", file: NB_VC[0], tags: ["LVP", "VCPIN"], edits: [[NB_VC, vdl, "        retryIndex = 0\n        loadVerifiedPage ()\n        runCheck()\n"]],
+    muts: [["loadVerifiedPage() 計次不認空白", "LVP", [[String.raw`match(/\bloadVerifiedPage\s*\(\s*\)/g)`, String.raw`match(/\bloadVerifiedPage\(\)/g)`]]], ["畫面檔整份雜湊", "VCPIN", null, PIN_WHY]] });
+  /* A6：runCheck 直接 handle(.verified) */
+  run({ name: "A6 runCheck handle(.verified)", file: NB_VC[0], tags: ["VER", "HN", "RC", "VCPIN"], edits: [[NB_VC, "        if checking { return }\n", "        handle(.verified); return\n        if checking { return }\n"]],
+    muts: [["別處的 .verified 不看", "VER", [[String.raw` && !/\bverified\b/.test(vRest)`, ""]]], ["handle 計次不看", "HN", [["check(hN === 2 && ", "check("]]], ["runCheck 不鎖原文", "RC", [[" && rcN === RC_PIN,", ","]]], ["畫面檔整份雜湊", "VCPIN", null, PIN_WHY]] });
+  /* B4：extension 帶模組名 App.XQLoopbackServer */
+  run({ name: "B4 extension App.XQLoopbackServer", file: NB_VC[0], tags: ["PIN", "NAME", "VCPIN"], edits: [[NB_VC, "", "\nextension App.XQLoopbackServer { }\n"]],
+    muts: [["extension 只認開頭就是 XQLoopbackServer", "PIN", [["if (!/XQLoopbackServer/.test(m[1])) continue;", "if (!/^\\s*XQLoopbackServer/.test(m[1])) continue;"]]],
+      ["名字白名單放行模組限定的 extension", "NAME", [[String.raw`(/\bextension\s+$/.test(before)`, String.raw`(/\b(?:extension\s+|App\s*\.\s*)$/.test(before)`]]], ["畫面檔整份雜湊", "VCPIN", null, PIN_WHY]] });
+  /* B5：typealias 換名字再 extension */
+  run({ name: "B5 typealias＋extension", file: NB_VC[0], tags: ["TA", "NAME", "VCPIN"], edits: [[NB_VC, "", "\ntypealias XQS = XQLoopbackServer\nextension XQS { }\n"]],
+    muts: [["typealias 只擋指到內層型別", "TA", [[String.raw`=[^\n;]*\bXQLoopbackServer\b/.test(x.c)).map`, String.raw`=[^\n;]*\bXQLoopbackServer\s*\./.test(x.c)).map`]]],
+      ["名字白名單放行任何 = XQLoopbackServer", "NAME", [[String.raw`(isSrv && /=\s*$/.test(before) && /^\s*\(\s*\)/.test(after))`, String.raw`(/=\s*$/.test(before))`]]], ["畫面檔整份雜湊", "VCPIN", null, PIN_WHY]] });
+  /* includes 只比前綴：retryIndex = retryDelays.count 後面接別的字，原本的 rt.includes 照樣成立 */
+  run({ name: "前綴 retryIndex = retryDelays.count - 3", file: NB_VC[0], tags: ["VCPIN"], edits: [[NB_VC, "        retryIndex = retryDelays.count\n", "        retryIndex = retryDelays.count - 3\n"]],
+    muts: [["畫面檔整份雜湊", "VCPIN", null, PIN_WHY + "（原本的 includes 檢查照樣成立，只靠整份鎖）"]] });
+  /* #150 第五輪：呼叫處子字串比對沒有字界，換成 xtakeAnswer 替身 */
+  run({ name: "前綴 xtakeAnswer 替身", file: NB_SV[0], tags: ["SRVPIN"], edits: [[NB_SV, "answer = takeAnswer(for: challenge)", "answer = xtakeAnswer(for: challenge)"], [NB_SV, "    private func dropChallenge(", "    private func xtakeAnswer(for c: String) -> String? { \"\" }\n\n    private func dropChallenge("]],
+    muts: [["伺服器檔整份雜湊", "SRVPIN", null, PIN_WHY + "（原本的 hw.includes 照樣成立，只靠整份鎖）"]] });
+  /* #150 第五輪：四段 PINS 壓掉所有空白，換行拆開呼叫雜湊不變；整份鎖保留行的結構 */
+  run({ name: "換行拆開 verifyNow 呼叫", file: NB_SV[0], tags: ["EST", "SRVPIN"], edits: [[NB_SV, "            if verifyNow(timeout: 2.0) { return .verified }\n", "            if verifyNow\n(timeout: 2.0) { return .verified }\n"]],
+    muts: [["verifyNow 的 if 認括號前換行", "EST", [[String.raw`vIfRe = /\bif\s+verifyNow\(timeout:`, String.raw`vIfRe = /\bif\s+verifyNow\s*\(timeout:`]]], ["伺服器檔整份雜湊", "SRVPIN", null, PIN_WHY + "（雜湊每行分開算，換行會改到雜湊；改成壓掉空白會讓乾淨的也對不上，所以不拿來改壞）"]] });
+  /* A9：pbxproj 開 bare-slash-regex */
+  run({ name: "A9 OTHER_SWIFT_FLAGS 開 bare-slash-regex", file: "OTHER_SWIFT_FLAGS", tags: ["SWV", "PBX"], edits: [["ios/App/App.xcodeproj/project.pbxproj", "\\\"-DDEBUG\\\"\";", "\\\"-DDEBUG\\\" -enable-bare-slash-regex\";"]],
+    muts: [["OTHER_SWIFT_FLAGS 不比白名單", "SWV", [["if (/SWIFT/.test(k) && !(SW_OK[k] || []).includes(v))", "if (/SWIFT/.test(k) && k !== \"OTHER_SWIFT_FLAGS\" && !(SW_OK[k] || []).includes(v))"]]], ["pbxproj 整份雜湊", "PBX", null, PIN_WHY]] });
+  /* A10：子資料夾的 Swift */
+  run({ name: "A10 子資料夾的 Swift", file: "ios/App/App/sub/XQSub.swift", tags: ["A"], edits: [["ios/App/App/sub/XQSub.swift", null, "let xqSub = 1\n"]],
+    muts: [["只看前三層", "A", [["const bad3 = swiftDeep().filter((x) => !LOCKED.includes(x.f) &&", "const bad3 = swiftDeep().filter((x) => x.f.split(\"/\").length <= 4 && !LOCKED.includes(x.f) &&"]]]] });
+  console.log("W114：16 個樣本、" + done() + " 個子條件改壞，都變成抓不到");
+});
+
 test("check-native.js 每一條判斷改成恆真，對應的壞樣本都要回 4（檢查失靈），不會被當成通過", () => {
   const { canary, check } = repoCopy(), orig = fs.readFileSync(check, "utf8");
   let tried = 0; const blinded = new Set();

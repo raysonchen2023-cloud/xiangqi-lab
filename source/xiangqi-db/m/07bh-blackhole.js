@@ -257,6 +257,7 @@ const BHX_MATE_MS=4500;
 function bhxLock(){if(document.getElementById("bhxLock"))return;const d=document.createElement("div");d.id="bhxLock";d.setAttribute("aria-hidden","true");d.title="點一下繼續";
   d.style.cssText="position:fixed;inset:0;z-index:8999;background:transparent;cursor:pointer;touch-action:none";
   for(const t of["click","pointerdown","touchstart"])d.addEventListener(t,e=>{e.preventDefault();e.stopPropagation();if(t==="click")try{modalSkip()}catch(x){}},{capture:true,passive:false});
+  d.addEventListener("touchend",e=>{e.preventDefault();e.stopPropagation();try{modalSkip()}catch(x){}},{capture:true,passive:false});   /* W285：iOS（Android 也一樣）touchstart 被 preventDefault 後不會再補發 click，點一下跳不過 → 手指放開（touchend）就跳過；touchend 也 preventDefault，不會再補一個 click 點到剛跳出來的結果卡 */
   document.body.append(d);setTimeout(bhxUnlock,20000)}
 function bhxUnlock(){const d=document.getElementById("bhxLock");if(d)d.remove()}
 function bhMateFx(st,k){try{if(!bhIs(st)||typeof PARK==="undefined"||!PARK||!PARK.v||typeof PARK.v.mateFx!=="function")return false;const xu=st.journey===BHX_ID,lp=st.board[k];
@@ -507,13 +508,31 @@ function bhxHint(on){const d=document.getElementById("bhxBk");if(!d)return;let h
   h.style.cssText="position:absolute;left:0;right:0;bottom:calc(18% + env(safe-area-inset-bottom,0px));text-align:center;color:#d9cfb6;font:600 15px/1.4 var(--serif,serif);letter-spacing:.12em;opacity:.85";
   if(on==="delay"){if(!document.getElementById("bhxLdCss")){const s=document.createElement("style");s.id="bhxLdCss";s.textContent="@keyframes bhxLd{from{opacity:0}to{opacity:.85}}";document.head.append(s)}h.style.opacity="0";h.style.willChange="opacity";h.style.animation="bhxLd .4s ease-out 1.6s forwards"/* 11/18 第 35 輪 N35-1：1.6 秒開始淡入，2.0 秒那一格就看得到 */}
   d.append(h)}
-function bhxIntro(){OP.loop=[75,89];opVol(.5,1.5);const bhxIdle0=typeof requestIdleCallback==="function"?requestIdleCallback:f=>setTimeout(f,900);bhxIdle0(()=>{try{bhxPreImg()}catch(e){}try{bhxPreFetch(0)}catch(e){}try{bhxPreParse()}catch(e){}},{timeout:2500});   /* 11/18 N33-3：第 2 段電影的圖也在邀局時確定抓好（第 1 段沒看完就按掉的人） */   /* 11/18 P1：還沒下載完的接著下載（電影提早結束、15 秒還沒到時）；邀局卡畫面靜止，趁這時一顆一顆解析九顆棋子人和魔王 */   /* 11/16 OpenAI 審查：邀局視窗淡入時不搶主執行緒 */   /* 11/14：序局的黑將是太虛星尊，魔王模型、魔法圖也趁讀字時先下載 */   /* 邀局時第 1 首小聲在最後一段循環；趁玩家讀字先載 3D */
+function bhxIntro(){bhxInvArm();OP.loop=[75,89];opVol(.5,1.5);const bhxIdle0=typeof requestIdleCallback==="function"?requestIdleCallback:f=>setTimeout(f,900);bhxIdle0(()=>{try{bhxPreImg()}catch(e){}try{bhxPreFetch(0)}catch(e){}try{bhxPreParse()}catch(e){}},{timeout:2500});   /* 11/18 N33-3：第 2 段電影的圖也在邀局時確定抓好（第 1 段沒看完就按掉的人） */   /* 11/18 P1：還沒下載完的接著下載（電影提早結束、15 秒還沒到時）；邀局卡畫面靜止，趁這時一顆一顆解析九顆棋子人和魔王 */   /* 11/16 OpenAI 審查：邀局視窗淡入時不搶主執行緒 */   /* 11/14：序局的黑將是太虛星尊，魔王模型、魔法圖也趁讀字時先下載 */   /* 邀局時第 1 首小聲在最後一段循環；趁玩家讀字先載 3D */
   modal(`<div class="em">♟</div><h2>星樞棋局・序局</h2><p>星盤展開，棋路成光。七星化作紅方棋子。</p><p class="pl-say">✦ 星樞：「${esc(BHX_TXT.start)}」</p><p class="muted" style="font-size:13px">黑洞殘局，只差最後一手：紅方先走，一步將死黑將。走錯也不算輸。<br>說書人：${esc(BHX_TXT.open)}</p>`,[["入局",bhxGo]],"prolog")}
-function bhxGo(){BHX_W=0;if(!store.get("bhxP3",null))store.set("bhxP3",{v:store.get("park3d",null)});store.set("park3d",true);   /* 11/16 P0：記下原本的 3D 設定，循著茶香時還原 */store.set("bhRet",null);opPlay(2,{fade:.8,loop:[8,84]});   /* 第 2 首〈星樞試局〉：按「入局」那一下開始（iPhone 要在點選裡），玩家一直沒下就 8～84 秒循環 */
-  jStart(BHX_ID,{human:"r",lx:1,journey:BHX_ID,lv:{fen:BHX_FEN,turn:"r",noPerpetual:true}},()=>{const rn=ROUTE_N,xok=still=>jPlayOk(rn,BHX_ID,still);location.hash="#/journey/play";setTimeout(()=>{if(!xok())return;bhBell();toast("✦ 星樞："+BHX_TXT.start)},900);bhxReveal();   /* 11/25 W120：開場那句、轉鏡頭延後才做，到時還在對局頁、還是序局這一盤（轉鏡頭還要沒走過子）才做 */   /* 11/16 OpenAI 審查：慢的手機 3D 還沒出來就拿掉黑底會閃出別頁；11/18 P1：改成等 3D 畫面、九顆棋子人、魔王都好了才拿掉（最多 15 秒，見 bhxReveal） */
+function bhxGo(){BHX_INV={st:2,t:Date.now()};BHX_W=0;if(!store.get("bhxP3",null))store.set("bhxP3",{v:store.get("park3d",null)});store.set("park3d",true);   /* 11/16 P0：記下原本的 3D 設定，循著茶香時還原 */store.set("bhRet",null);opPlay(2,{fade:.8,loop:[8,84]});   /* 第 2 首〈星樞試局〉：按「入局」那一下開始（iPhone 要在點選裡），玩家一直沒下就 8～84 秒循環 */
+  jStart(BHX_ID,{human:"r",lx:1,journey:BHX_ID,lv:{fen:BHX_FEN,turn:"r",noPerpetual:true}},()=>{BHX_INV=null;const rn=ROUTE_N,xok=still=>jPlayOk(rn,BHX_ID,still);location.hash="#/journey/play";setTimeout(()=>{if(!xok())return;bhBell();toast("✦ 星樞："+BHX_TXT.start)},900);bhxReveal();   /* 11/25 W120：開場那句、轉鏡頭延後才做，到時還在對局頁、還是序局這一盤（轉鏡頭還要沒走過子）才做 */   /* 11/16 OpenAI 審查：慢的手機 3D 還沒出來就拿掉黑底會閃出別頁；11/18 P1：改成等 3D 畫面、九顆棋子人、魔王都好了才拿掉（最多 15 秒，見 bhxReveal） */
     /* 從紅方正後方看，同一路的俥、炮、黑士、黑將疊在一起 → 開場轉到右前方斜看、對焦黑士（實測挑的角度） */
     let k=0;const cam=()=>{k++;if(!xok(true))return;if(typeof bhfxXuBusy==="function"&&bhfxXuBusy())return;   /* 11/14 太虛星尊開場示威正在播（07bhf-bossfx.js）：播完由它轉到這個角度 */try{if(typeof PARK!=="undefined"&&PARK&&PARK.v&&PARK.v.setView){PARK.v.setView(BHX_CAM);return}}catch(e){}if(k<30)setTimeout(cam,400)};setTimeout(cam,1200)})}
 const BHX_CAM={y:.6,p:.45,z:.65,foc:"a"};   /* 序局開場的鏡頭角度（上面 bhxGo 用；太虛星尊示威播完也轉回這裡） */
+/* 12/04 P1 新玩家卡在黑洞底幕（PR 預覽站回報，正式站同樣重現）：邀局卡「星樞棋局・序局」開著時換了頁（Android 返回鍵、瀏覽器上一頁、別的模組改網址），
+   02-shell route() 會把沒有 .keep 的視窗全部拿掉，邀局卡跟著不見、bhxGo 沒機會跑——黑洞底幕（#bhxBk z 8990）一直蓋著全畫面，頂欄返回又被 body.xq-exit 藏起來，只能關掉 App 重開。
+   按了「入局」但 jStart 讀不到對局（/play/state、/play/new 失敗只跳 toast、不叫 go）也一樣卡住。
+   修法：底幕還在、序局還沒進場時每 0.5 秒看一次（bhxInvTick）：邀局卡不見了就重開一張；按了「入局」12 秒還沒進場、也沒有別的視窗在問，就重開邀局卡讓玩家再按；
+   已經在對局頁（別的對局）就拿掉底幕。視窗排隊中（MODAL_HOLD）先等。要做什麼由純函式 bhxInvWatch 決定（tools/test-bhx-exit-stuck-1204.js 用 vm 跑）。 */
+let BHX_INV=null,BHX_INV_ON=0;   /* BHX_INV＝{st:1 邀局卡開著等按, 2 按了等 jStart 進場, t 開始的時間}；進場（jStart 的 go）就清掉 */
+function bhxInvWatch(o){o=o||{};if(!o.st||!o.bk||o.hold)return"";
+  if(o.st===1)return o.inv?"":(o.play?"drop":"show");
+  if(o.st===2){if(!(o.ms>=12000)||o.modal)return"";return o.play?"drop":"show"}return""}
+function bhxInvTick(){BHX_INV_ON=0;if(!BHX_INV)return;let bk=false,inv=false,md=false,play=false,hold=false;
+  try{bk=!!document.getElementById("bhxBk");inv=!!document.querySelector(".modal.prolog");md=!!document.querySelector(".modal");play=/^#\/journey\/play(\/|$|\?)/.test(location.hash||"");hold=typeof MODAL_HOLD!=="undefined"&&MODAL_HOLD+200>Date.now()}catch(e){}
+  if(!bk){BHX_INV=null;return}   /* 底幕已經拿掉＝正常結束 */
+  const a=bhxInvWatch({st:BHX_INV.st,bk,inv,modal:md,play,hold,ms:Date.now()-BHX_INV.t});
+  if(a==="drop"){BHX_INV=null;bhxBack(false);return}
+  if(a==="show"){const re=BHX_INV.st===2;BHX_INV=null;if(re)try{toast("星盤沒有展開，請再按一次「入局」")}catch(e){}bhxIntro();return}
+  bhxInvLoop()}
+function bhxInvLoop(){if(BHX_INV_ON)return;BHX_INV_ON=1;setTimeout(bhxInvTick,500)}
+function bhxInvArm(){BHX_INV={st:1,t:Date.now()};try{bhxInvLoop()}catch(e){}}
 /* 08b-cpugame tap() 送出前問：序局走錯就不送（回傳 {hint}），走對回 null 照常送 */
 /* 11/16 開發者「打完boss才能繼續」：序局還沒打完＝鎖住（08b-cpugame.js：頂欄沒有返回鈕、底欄沒有新局／認輸／擺盤；打完就照常） */
 /* 11/16 開發者選單（主工作階段轉）：序局還沒打完——① 手機返回鍵／瀏覽器上一頁「直接拿掉返回鍵不給按」：留在這盤、不跳提示；② 右上頭像（#meChip、07dgl 的 #dglLoc）點了沒反應。打完就恢復。

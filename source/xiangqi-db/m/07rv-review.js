@@ -1,0 +1,39 @@
+/* W347（P2，開發者 12/04 選單「兩個都加（推薦）」）：App 內評分邀請；W348：設定頁「分享給朋友」（05-settings 本來就有 #sh → 02-shell shareSheet，設定房間小鎖匣點得到；這次讓它照平台給商店連結、走原生分享表）。
+   評分：只在原生 App 裡叫，網頁版不叫。原生外掛名 XQReview、方法 requestReview()（iOS SKStoreReviewController、Android Play In-App Review；
+     兩邊約好：系統沒顯示也回 {ok:true}，叫不到就 reject）。網頁只用 XQNative.has("XQReview")／XQNative.plug("XQReview") 判斷和呼叫。
+   時機：跟電腦下贏一盤（08b-cpugame 發 xq-result "win"）、當天的每日同題自己解出來（07dq dqRecord 新記一筆 w:1、不是補玩）之後，
+     等 RV.WAIT（結果視窗先出來）；這段時間又開始走棋（xq-play）就不叫——對局中不跳。
+   限頻（系統一年 3 次之外，App 自己再擋）：累積至少 RV.MIN 次好結果才第一次問；兩次至少隔 RV.GAP；滾動一年最多 RV.MAX 次。
+     存在 store "rvAsk"＝{n：好結果次數, at：問過的時間}。
+   分享：xqShareApp() 照平台給連結（iOS App Store、Android Google Play、網頁公開網址）；先叫 XQNative.share({title,text,url})，
+     沒有就 navigator.share，再沒有就複製連結；取消（AbortError）就停。設定頁「分享給朋友」、線上大廳📤都開 02-shell shareSheet，裡面的按鈕走這裡、QR code 用 rvShareUrl。 */
+const RV={KEY:"rvAsk",MIN:3,GAP:60*864e5,YEAR:365*864e5,MAX:3,WAIT:2500,
+  IOS:"https://apps.apple.com/tw/app/id6838687194",AND:"https://play.google.com/store/apps/details?id=com.raysonchen.xiangqiqianqiu"};
+function rvPlat(){try{const C=window.Capacitor;const p=C&&typeof C.getPlatform==="function"?String(C.getPlatform()):"";return p==="ios"||p==="android"?p:"web"}catch(e){return"web"}}
+function rvHas(){try{const N=window.XQNative;return!!(N&&typeof N.has==="function"&&typeof N.plug==="function"&&N.has("XQReview"))}catch(e){return false}}
+function rvState(){let S=null;try{S=store.get(RV.KEY,null)}catch(e){}if(!S||typeof S!=="object")S={};
+  return{n:Math.max(0,+S.n|0),at:Array.isArray(S.at)?S.at.map(Number).filter(t=>t>0):[]}}
+/* 這一刻能不能問（S.n 已含這一次） */
+function rvCan(S,now){if(S.n<RV.MIN)return false;const yr=S.at.filter(t=>now-t<RV.YEAR);if(yr.length>=RV.MAX)return false;const last=S.at.length?Math.max(...S.at):0;return!(last&&now-last<RV.GAP)}
+let RV_PLAY=0,RV_T=null;
+/* 好結果發生時叫：回 Promise<true＝叫了系統視窗／false＝沒叫> */
+function xqReviewAsk(why){if(!rvHas())return Promise.resolve(false);const t0=Date.now();
+  return new Promise(res=>{clearTimeout(RV_T);RV_T=setTimeout(()=>{RV_T=null;
+    if(RV_PLAY>t0){res(false);return}   /* 又開始下了：對局中不跳 */
+    const now=Date.now(),S=rvState();S.n++;const ok=rvCan(S,now);if(ok)S.at=S.at.filter(t=>now-t<RV.YEAR).concat([now]);
+    try{store.set(RV.KEY,S)}catch(e){}if(!ok){res(false);return}
+    let p=null;try{p=window.XQNative.plug("XQReview").requestReview()}catch(e){res(false);return}
+    Promise.resolve(p).then(()=>res(true),()=>res(false))},RV.WAIT)})}
+try{addEventListener("xq-play",()=>{RV_PLAY=Date.now()})}catch(e){}
+try{addEventListener("xq-result",e=>{if(e&&e.detail==="win")xqReviewAsk("win")})}catch(e){}
+/* 每日同題：包一層 dqRecord，只有這次新記、自己解出來（w:1）、不是補玩（l:0）才算 */
+try{if(typeof dqRecord==="function"&&!dqRecord.rv){const rv0=dqRecord;dqRecord=function(k){let had=false;try{had=!!(dqAll().d||{})[k]}catch(e){}const r=rv0.apply(this,arguments);
+    try{if(!had&&r&&r.w===1&&!r.l)xqReviewAsk("daily")}catch(e){}return r};dqRecord.rv=1}}catch(e){}
+/* W348：分享連結照平台 */
+function rvShareUrl(){const p=rvPlat();if(p==="ios")return RV.IOS;if(p==="android")return RV.AND;
+  try{return(typeof OFF!=="undefined"&&OFF&&typeof xqShareBase==="function"?xqShareBase():APP_HOME)+"?openExternalBrowser=1"}catch(e){return APP_HOME}}
+const rvAbort=e=>!!(e&&(e.name==="AbortError"||/cancel/i.test(String(e.message||""))));
+async function xqShareApp(){const url=rvShareUrl(),d={title:"象棋千秋",text:"一起來下象棋：",url};let N=null;try{N=window.XQNative}catch(e){}
+  if(N&&typeof N.share==="function"){try{await N.share(d);return"native"}catch(e){if(rvAbort(e))return"abort"}}
+  if(typeof navigator!=="undefined"&&navigator.share){try{await navigator.share(d);return"share"}catch(e){if(rvAbort(e))return"abort"}}
+  try{await navigator.clipboard.writeText(url);toast("已複製連結");return"copy"}catch(e){try{prompt("複製這個連結",url)}catch(z){}return"prompt"}}

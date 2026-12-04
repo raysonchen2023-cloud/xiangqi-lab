@@ -38,6 +38,7 @@ const CLASSIFIED = new Set([
   "test-bhmate.js",   /* 11/12 晚上逐項分類（第 8 輪證據頁） */
   "test-bhtd-select-1116.js",   /* 11/16 開發者「重新設計排版 太亂了 玩家不知道到底要玩哪個」「車輪戰和星門圍城也都能上線」：星淵遠征選關視窗改成一顆主按鈕（主卡＋關卡小格＋其他玩法＋收起來的出戰設定，m/07bht-td.js bhtdSelect）；觀星臺的黑洞車輪戰解鎖（m/07gxt-guanxing.js gxtWheel）（行為 1、原始碼 5） */
   "test-bhtd-view-1115.js",   /* 11/15 開發者「黑洞對戰 default 開成全局俯視」（m/07bht-td.js bhtdView）：記成臨陣斜角的重設回全局俯視一次，之後自己選的照舊記住（行為 5、原始碼 1） */
+  "test-bhx-exit-stuck-1204.js",   /* 12/04 P1 新玩家卡在黑洞底幕：邀局卡被換頁拿掉、jStart 讀不到對局時重開邀局卡（m/07bh-blackhole.js bhxInvWatch；行為 6） */
   "test-bhx-pad-turn-1128.js",   /* 11/28 黑洞序局：「輪到你」標籤照搖桿上緣擺、不壓 ▲（Android 12 P0-3D bhx-back）；英文十字鍵用字（落子＝Move、三句提示） */
   "test-blackhole.js",
   "test-blitz.js",   /* 11/13 第 12 輪 F3 快棋模式、動畫最短化、預走（行為 14、混合 1、原始碼 2） */
@@ -58,6 +59,8 @@ const CLASSIFIED = new Set([
   "test-cup-sign.js",   /* 第 9 輪評審：千秋盃報名與賽程廣播簽名（行為 6、原始碼 1） */
   "test-daily-norepeat-1128.js",   /* 11/28 W208 每日同題真的一個月內不重複（m/07dq-daily.js 挑題規則第 2 版，要不要生效、從哪天起看公開名冊檔 data/daily-roster.json 的 nr，沒有 nr＝第 1 版）：vm 實跑名冊有 nr 時 400 天以上任兩次同題隔 ≥30 天、同一天多算幾次一樣、跨年閏年、題少輪完才重複；沒有 nr 跟獨立重算的舊規則逐日一樣、網頁載 nr；verify-daily.js 配沒有 nr 的公開名冊檔全綠、--write --nr（行為 6） */
   "test-w215-hufu-1202.js",   /* 12/2 W215 第一支 杜虎符合符（m/07v2-hufu.js）：vm 跑真的 battleMarkId、07v-relicdrop 整支、relicsData；攻下長平之戰得左半、邯鄲之戰得右半，兩半合符才收進珍品冊；看答案、別場不給；舊存檔不收回；照戰役印補發；景點掉寶（含烽火台緣分）、07c cjRelic、07q bdGift 都拿不到；改壞驗證 10 種 */
+  "test-w224-vault-more-1202.js",   /* 12/2 W224 迷宮密室再補兩種情境（m/07z9m-vault.js；#263 第四輪審查選做）：開過自己那一派的門後撞別派的門照樣擋（12 組配對）、三派都拿到鑰匙時第四派照樣擋（只拿鑰匙、都開過門兩種）；vm 跑真程式＋改壞驗證 2 種（行為 3） */
+  "test-w28-upd-btn-1202.js",   /* 12/2 W28 原生 App 檢查更新鈕畫出來就寫「新版由 App Store／應用程式商店更新」並停用，網頁版照舊；vm 跑真的樣板運算式＋改壞驗證 */
   "test-w288-dqxm-nr-1202.js",   /* 12/02 W288② 直接打開 #/canju/dq/<日期>/<題號> 時名冊 nr 還沒載，第 2 版正確題號被誤判對不上（m/07dq-daily.js dqXM）：vm 實跑還沒載先等名冊再重畫放行、載過後改過的題號照擋、換頁不重畫、離線只試一次、本來對得上不用等（行為 6） */
   "test-w178-try-1203.js",   /* 12/03 W178 一盞茶／每日同題「🔭 試走 3 步」（開發者 12/2 選單：每次 5 修為、每題 2 次、只扣本級餘額不掉級、用過算提示）：vm 實跑 xpSpend 不掉級不分給夥伴、只有 cjRun／DQ.RK 有按鈕、先檢查再扣再記次數、另外問引擎不讀解答樹不寫 R.path、每日同題記 🟦、新字串翻得出英文（行為 6） */
   "test-daily.js",   /* 11/13 第 13 輪 F1 每日同題＋無雷分享（m/07dq-daily.js；行為 11、原始碼 2）；第 14 輪 X4 題庫改版名冊＋邊界（行為 +13） */
@@ -359,11 +362,14 @@ const CLASSIFIED = new Set([
   "test-w302-xfer-after-splash-1203.js",   /* 12/3 W302 舊機冷開機讀到回條，「進度已經轉到新手機」等開頭畫面（xqt-on）、載入畫面（#preov）關掉才跳：05b-save xf2Moved；vm 跑真 xf2Watch、假計時器，改壞驗證 */
   "test-w304-preview-site-1202.js",   /* 12/2 W304＋W253 PR 預覽站：vm 實跑 src/sw.js（預覽網域先問自己、沒有才問 CDN、不讀快取；正式站拿掉 W304 段落跟修正前逐字相同）、preview-build syncSw、02-shell nwvKind（預覽站不跳 WebView 太舊）；改壞驗證 */
   "test-w202-plan-edge-1201.js",   /* 12/1 W202 古戰場軍師三策第幾次選對的開局優勢（07g battleEdge／battleEdgeHold／battleEdgeOdds，真的 battles2.json；假畫面實跑 battleCouncil）、07c 送 1 次提示；守城 53、讓子 24 場五檔都不同 */
+  "test-w288-battle-edge-v2-1202.js",   /* 12/2 W288① 古戰場軍師三策舊紀錄（W202 前 Math.min 壓成 0）不可信：07g battleEdge 只認 v:2，沒帶 v 的舊紀錄不加不減；真的 battles2.json、假畫面實跑 battleCouncil */
   "test-w203-map-same-1128.js",   /* 11/28 W203 古戰場地圖兩場座標完全一樣（邯鄲）時推不開：07g-battle.js btPushApart 重疊給固定方向；vm 跑真函式＋改壞驗證 */
   "test-w209-about-sizes-1130.js",   /* 11/30 W209「關於」預載容量跟實際不符：05-settings.js 的 XQ_SIZES 原始碼要是佔位、fill-sizes.js 用真的 preload.json 填 pre＝每筆加總、填過再填報錯〔原始碼〕1 項、〔混合〕1 項 */
   "test-w214-letter-1202.js",   /* 12/2 W214 驛站附殘局的信第一支、第二支（m/07yzl-letter.js）：vm 跑 5 封信資料（秦、漢、三國、唐、宋；src 三選一、根據、宋以前說明用真的 ERA_PRE_XQ）、附題用真的 canju-set／battles／tags＋core.js 驗、收信只在那一朝、看答案不算解開、舊存檔、朝代字型缺字、英文、接線；改壞驗證 9 種（混合 1、行為 9） */
   "test-w216-guopu-half-1203.js",   /* 12/3 W216 古譜補半頁：《適情雅趣》第 165 局〈遇水疊橋〉遮最後 4 步紅著（兵六進一→俥四平六→俥八進一→俥八平七），vm 跑 07z8b-guopu 的 gpbSplit／gpbOk／gpbReply／gpbChip（古譜解法判過、撕頁處完整窮舉核對第一步查表、錯著不過、英文晶片），路由與入口〔原始碼〕，改壞驗證 5 種 */
   "test-w226-receipt-followup-1203.js",   /* 12/3 W226 後續：刪除請求、檢舉送出中按鈕停用防連點、送完或出錯恢復、英文；補送遇到斷線／逾時／離線就停止這一輪、回錯誤內容的照舊留著；收件處回 500 不算送出；收件網址不回 20 秒中斷（假計時器）；vm 跑真程式（行為 14 含改壞驗證 9 種） */
+  "test-w319-scene-progress-1204.js",   /* 12/04 W319 第一次進場景的等待畫面有百分比＋進度條（每下載完一個檔往前走，超過 512KB 另附 MB）、這頁的檔都在手機裡不蓋畫面；背景音樂下載慢或失敗各提示一次（toast 不擋操作），很快就好、音樂關著、在背景不提示（vm 實跑 preGate、bgmBlob；行為 8，含改壞驗證） */
+  "test-w335-fbq-stall-1203.js",   /* 12/03 W335（#449 審查建議）：補送一筆一直連線錯誤時排到最後、不卡住後面；收件處限流（太多了）帶 limit、停這一輪那筆留原位；別的錯誤照舊接著送；刪除申請送出中再按不開確認框；改壞驗證 4 種（行為 5） */
   "test-w226-report-receipt-1202.js",   /* 12/2 W226 檢舉、刪除請求改走收件網址、收到回條才算送出：05-settings rcptPost；vm 跑真 postForm、假 fetch，回條錯、斷線、編號對不上都丟錯，改壞驗證 */
   "test-w226-retention-receipt-1203.js",   /* 12/3 W226 收件處的「回條紀錄」分頁：sheet-retention.gs 收件後一年進待刪預覽、RET_APPLY 才刪（vm 跑真的 .gs，行為 2 含改壞驗證 6 種）；privacy.html 中英文寫到回條紀錄、期限跟檢舉／刪除請求一致（原始碼 2 含改壞驗證 5 種） */
   "test-w227-settings-spots-1130.js",   /* 11/30 W227 設定房間「字體」「本命棋子」太近：iPhone 402、iPad 820 直、1180 橫三種尺寸中心 ≥48px、44px 點選範圍不疊；全部入口標籤不疊、真的 07z r07Solve 排完無相疊；橫式兩點還在筆筒、刻刀匣上；改壞驗證（混合 8） */
@@ -392,6 +398,7 @@ const CLASSIFIED = new Set([
   "test-w277-giant-anim-cut-1202.js",   /* 12/2 W277 黑洞巨盤走完立刻重開，上一盤動畫把重用的角色放回舊格：park3d animCut；vm 跑真的 animCut 與換盤判斷、改壞驗證 */
   "test-w280-quiz-ranks-1202.js",   /* 12/2 W280 13 吋 iPad 直向題名榜級名被裁掉：07y9 級名另放一層 ex2-rk，被裁多少往下移多少；vm 跑真 ex2BoardSVG、照 CSS 實算、改壞驗證 */
   "test-w281-scene-portrait-1202.js",   /* 12/2 W281 棋力測驗角色起點離開「回學室」標籤；W282 窄而很高的視窗直式場景圖補滿高度，iPhone 尺寸釘住 */
+  "test-w285-mate-skip-1202.js",   /* 12/2 W285 序局將死動畫 iOS 點一下跳不過：07bh bhxLock 加 touchend 跳過；vm 跑真 bhxLock＋modalSkip、照瀏覽器規則派送觸控，改壞對照（行為 4） */
   "test-w29-ambient-audio-1129.js",   /* 11/29 W29 iOS 原生 App 配樂當背景音效：01-board xqAmbSess 原生設 audioSession ambient（跟著靜音鍵）、清 Media Session 資訊與按鈕（鎖定畫面不出播放控制），網頁版照舊 playback；vm 跑真函式＋對照組＋改壞驗證 */
   "test-w291-test-room-1202.js",   /* 12/02 W291③ Android 測試工具跑完清掉自己在測試房留的 h/、u/ 保留訊息、數整台伺服器總數（xiangqi-android/scripts/test-room.js；行為 8、原始碼 1） */
   "test-w293-live-site-1202.js",   /* 12/2 W293 Android 小包 LIVE 名單（fixes、banlist、daily-roster、preload、big-books）改向正式網站抓：新變體 mini-26120301 的 XQCdnFallback 在 inPackage 之前判斷 LIVE、用 SITE 不用 CDN；照 Java 判斷順序組路由實跑、舊變體對照組、變體雜湊、改壞驗證〔原始碼〕1 項、〔混合〕4 項 */
@@ -405,6 +412,7 @@ const CLASSIFIED = new Set([
   "test-w318-offline-dup-1203.js",   /* 12/03 W318 預演抓到離線整包 bundletool 拒絕「base 與 xq_art 都有同一檔」：make-offline-packs 給 www 就把 www/ 已有的（--home-art 首頁素材）留基本模組；實跑 makePacks 四種情境＋CLI --www＋build-variant 有傳 www（混合 1、行為 4） */
   "test-w330-slip-en-1203.js",   /* 12/03 W330 英文介面「我的開局」：中局著法紙籤（SVG 在翻譯跳過名單裡）照語言出字、04-stats 沒評過等的兩句字典補上；實跑 kj2SlipSVG 中英、i18nText 翻原句、改壞驗證（行為 5） */
   "test-w298-mnt-avoid-1203.js",   /* 12/3 W298 iPad 橫向關鍵步講解卡被小帥蓋：07z9o mntCard 建卡標 data-bot-avoid（vm 跑真 mntCard）、bot3d KO_T 認這個屬性〔原始碼〕、改壞驗證 1 種 */
+  "test-w299-yunhe-picv-1204.js",   /* 12/04 W299 雲河七星 14 張重畫插圖（齊轍新造型）網址帶 ?v=1204（vm 跑真的 yunhePics） */
   "test-w316-pikafish-credit-1203.js",   /* 12/03 W316 Pikafish 回信後署名照原信：關於頁中文（05、07x4）、英文（07x4）引擎介紹都連 pikafish.org；〔原始碼〕＋改壞驗證（換回 main 的 05 或 07x4 各紅 2 項） */
   "test-w308-avd-report-1203.js",   /* 12/3 W308 P0-3D、P0-UPD 報告記下 avdName、androidRelease（0947「Android 12」其實跑在 16）：假 adb（環境變數 ADB）實跑兩支工具主流程，讀 summary.json、upgrade.json 的欄位（一般、getprop 回空、emu 失敗、只回 OK 四種）；README emu-ready 範例帶 --expect-android；改壞後實跑要紅（#420 審查） */
   "test-w32-src-tag-1130.js",   /* 11/30 W32（GPL）App 內原始碼與授權連結指向這一版的 tag：05-settings aboutRef（正式版號→web-<版號>，其他→main）、05／07x4 不寫死 main；vm 跑真函式＋改壞驗證 */
@@ -413,6 +421,10 @@ const CLASSIFIED = new Set([
   "test-w321-opening-tree-1203.js",   /* 12/03 W321 開局樹第一版（m/10e-otree.js）：每層 3 種、文字＋長條不顯示數字、點到才算、6 層上限、將死不呼叫引擎、換頁丟結果、英文；vm 跑真樹與假 /an/engine，入口〔原始碼〕1 項，改壞驗證 */
   "test-w33-native-nodev-1128.js",   /* 11/28 W33（App Store 2.3.1）：原生 App 打不開開發者模式——存檔寫成 devMode 也一樣（vm 實跑 DEVMODE／DEVUNLOCK／DEVTOOLS，網頁版對照組）；設定頁開關只在網頁離線版、#/fbadmin 原生回首頁、devMode 只在登入回呼設 true */
   "test-w331-batch-merge-1203.js",   /* 12/03 W331 整批一起測再合 batch-merge.js：假 gh／git 實跑 build、status——衝突跳過、testkinds.js 只新增登記行才自動合、fork／release／非 main 不收、預設不推送、--push 才推送開草稿 PR、紅燈二分找出那一支並印退出後重跑、綠燈只印合併指令不執行、main 動過判過期 */
+  "test-w337-transfer-time-1204.js",   /* 12/04 W337 換手機取代確認視窗的產生時間照 App 介面語言（i18nLang）、固定臺灣時間：vm 跑 xf4Recv 到跳視窗，行程時區設紐約，中英文各看一次、跨日跨年、壞時間戳、換回 toLocaleString 會紅（行為 7） */
+  "test-w344f-statmap-en-1204.js",   /* 12/04 W344（f）英文介面「我的戰績」朱紅榜 SVG（07z2-statmap jz2BoardSVG）照語言出字：軸名、段位標籤、段位名、分數勝負和、再 N 分升、建議先練、沒資料兩句；vm 跑真函式＋07i18n 純函式區段，五種情境、繁中原句不變、英文字級縮小、改壞驗證（行為 4） */
+  "test-w347-android-review-share-1204.js",   /* 12/04 W347／W348 Android 原生：評分邀請用自己的小視窗＋開商店頁（不加 Google 閉源函式庫）、XQNative.share 走系統分享表、沒選 App＝AbortError；NATIVE_BRIDGE_JS 用 vm 實跑（行為 1）；兩個外掛、MainActivity 註冊、建置設定、字元（原始碼 4） */
+  "test-w347-variant-native-gap-1204.js",   /* 12/04 W347／W348 build-variant.js 套完變體後，MainActivity 少了共用版的 registerPlugin／XQNative 方法就停（#476 預驗抓到 mini-26120301 蓋掉評分、分享），--allow-native-gap 才放行；用真共用版與真變體檔實跑、含改壞驗證（行為 5） */
   "test-w51-qqev-words-1128.js",   /* 11/28 W51 攔路棋客「押」改「借」：畫面字串沒有押賭、內建字典有英文、句型實跑、改壞驗證 */
   "test-w54-widget-privacy-1129.js",   /* 11/29 W54 小工具（XQTodayWidget）自己的隱私清單：不追蹤、不收資料、用到的 Required Reason API 都有申報；add-widget-target.rb 複製並放進小工具 target 的資源；改壞驗證 */
   "test-w55-voice-deny-1130.js",   /* 11/30 W55（iMac P-7）聲控走棋權限被拒、沒網路等錯誤：提示說清楚可以直接點棋盤、不丟錯誤碼、不重試，英文字典有翻譯；vm 跑真 voiceMove＋改壞驗證 */
@@ -425,6 +437,7 @@ const CLASSIFIED = new Set([
   "test-w89-mentor-1124.js",   /* 11/24 W89 開發者選 Gemini 文案 2「掌門覆盤」：關鍵步由主修門派掌門（沒拜師用隨行夥伴）講一句，十派四組中英台詞、輸棋不嘲諷（m/07z9o-mentor.js；行為 5、原始碼 1） */
   "test-w89-reader-else-1202.js",   /* 12/2 W89 後續：10-db 檢討頁一般步說明框的 else 被掌門那一行接走；vm 跑真的那一段、改壞驗證 */
   "test-w90-bounty-1202.js",   /* 12/2 W90 第一支十州棋館懸賞（m/07sfz-bounty.js）：vm 跑每天 1～2 個懸賞照日期決定、避開常遇春那一派、讓子盤面用 core.js 驗、每個懸賞一天一次修為、輸和離開不給、讓子盤不動掌門強度、再下一盤；山門小卡含英文；接線用原始碼比對（標〔原始碼〕）；改壞驗證 6 種 */
+  "test-w91c-aab-followup-1203.js",   /* 12/3 W91c 產物比對後續：p0-gate --old-aab 綁 android-<舊版> 標籤記的安裝包 SHA-256（暫存 git 倉庫打真標籤、真跑閘門）、aab-diff 金絲雀抽頭中尾多個樣本、收據逐筆列檔名、maze-puzzles 出處帶 src.part 與 --check 缺引擎紀錄報錯；每項附改壞驗證 */
   "test-w92-oldwv-fallback-1124.js",   /* 11/24 W92 舊 WebView 沒有多執行緒時對局改用 Magellan：vm 跑 02-shell 降級那一段；local.js 那一行用原始碼比對（標〔原始碼〕） */
   "test-w93-oldwv-page-1129.js",   /* 11/29 W93 Android 原廠舊 WebView（Chrome < 80）開機安全網改顯示「請更新 Android System WebView」、不放沒用的修復鈕：vm 跑 m.html 真的安全網＋改壞驗證；行為 3、原始碼 1 */
   "test-w98-rank-1202.js",   /* 12/2 W98 第一支 門派貢獻總帳＋升階頭銜（m/07z9r-rank.js）：vm 跑 05b JOURNEY_KEYS＋全部 07z9m-*.js＋真的 jhMzSave／jhMzUseHint，各層加總、舊存檔照算、只吐最高一階一次、門檻差 1 點、花掉不降、20 句指點中英文；改壞驗證 5 種 */
@@ -447,11 +460,14 @@ const CLASSIFIED = new Set([
   "test-zm-shijiao-1122.js",   /* 11/22 W48-S3 仕角炮門「當鋪算兌子」（開發者選單：193 八派第一批）：m/07z9e-shijiao.js 互吃窮舉 7 個手算案例（含雙方停手、過河卒、牽制）、60 題題庫用同一支程式重算、答錯說明、一輪 3 題不重複且打散、每天修為只給一次（行為 8） */
   "test-w323-canju-cold-1203.js",   /* 12/03 W323（P1）冷開每日同題解題網址 #/canju/dq/<日期>/<題號>：02-shell.js 的 canju 路由前先摸 07dq 的 const DQ，還沒初始化就等整支程式跑完再排一次（只排一次），原本那行不動（行為 5） */
   "test-w318-dumpsys-bounds-1204.js",   /* 12/04 W318 P0-3D 在 Android 12 量 WebView 位置的備援：uiautomator dump 回 could not get idle state（3D 一直重繪）時，check-3d.js 改用 dumpsys activity top 的視圖樹算，只看本 App、照縮排累加祖先位移；本 App 沒有視圖樹不往下量、寬高 0 不算、報告記量法（行為 6，含改壞驗證） */
+  "test-w347-review-share-1204.js",   /* 12/04 W347／W348（開發者選單：兩個都加）網頁層 07rv-review.js：評分邀請只在原生、贏棋或當天每日同題自己解出來後 2.5 秒、又走棋不叫，至少 3 次才第一次問、隔 60 天、一年最多 3 次；分享照平台給 App Store／Google Play／公開網址，原生→navigator.share→複製、取消就停；m.html、shareSheet、設定頁接線（行為 5，含改壞驗證） */
+  "test-w347-foss-hosts-1204.js",   /* 12/04 W347／W348 m.html、m/*.js 寫死的外部網域都要在 foss-audit HOSTS 分類過（照 build-site 拿掉 Google 字型那行）；商店頁兩個網域是 link；改壞驗證拿掉分類會抓到 07rv 兩個網域（行為 3） */
   "test-w333-test-mark-1204.js",   /* 12/04 W333 第二步 測試房、本機、PR 預覽站送出的回饋、檢舉、刪除請求內容自動加「測試：」，正式站、原生不加、不重複加、不改呼叫端紀錄；vm 跑真 postForm＋改壞驗證（行為 5） */
   "test-w341-rcpt-slow-1204.js",   /* 12/04 W341 檢舉、刪除請求第一次送收件處冷啟動逾時：照 W226 排隊補送，回條改說「收件處回得慢，App 會自動再確認」不說「現在送不出去」；斷線、回 500 照舊；送成功就拿掉（vm 實跑 sendRecord、lbsReportDone、srvDelGo，字典翻得出；行為 6，含改壞驗證） */
   "test-w173-relic-glow-1203.js",   /* 12/03 W173（開發者 12/2 選單：只做靈韻特效，不換棋子材質）：07-legend.js ryEraOn 照 relicSolved 的珍品 id 朝代開頭判斷、ryFx 可關、壞存檔不丟錯；01-board.js kaijuFx 有靈韻才多 .ryg 光圈和「🏺 珍品靈韻」；設定開關、m.css、英文字典〔原始碼〕；relics.json 每件 id 都是朝代開頭（行為 3、原始碼 1） */
   "test-w179-yinguo-1203.js",   /* 12/3 W179 說書人因果錄（m/07yzy-yinguo.js）：vm 跑每天從已開放的玩法挑 3 件（同一天固定、沒開放的不挑、遠端開關）、三件都完成才送修為 20 一天一次、各玩法完成的保守定義、英文；接線〔混合〕1 項、原始碼〔原始碼〕1 項；改壞驗證 13 種（行為 6、混合 1、原始碼 1） */
   "test-w71e-maze-1203.js",   /* 12/03 W71e ②④⑤（#97 審查低-1、低-3、低-4）中炮門地底迷宮：每個箱子記住給過哪一種（丟回原箱再開同一種、先開別箱拿沒給過的）、起點→跳上踏板→石門整條用 jhMzStep 走得通、暗匪暈倒被推開直接放到不滑過中間格（行為 4） */
+  "test-w350-askbot-1204.js",   /* 12/04 W350 問小帥答非所問：場景提示不進建議問題、維基只採用跟問句有關的條目（vm 跑真的程式＋假維基） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

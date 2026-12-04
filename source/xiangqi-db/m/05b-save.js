@@ -431,13 +431,17 @@ async function xf4AckRetry(){let Q=null;try{Q=JSON.parse(localStorage.getItem(XF
 /* W158② 新手機的畫面（取代 05-settings.js 的 xfRecv；畫面文字、#xfC／#xfGo／#xfM 照舊，07s4 驛券的「合券」照樣認「取代這支手機」）：
    下載完只跳確認，碼還沒用掉；按「取代並重新開啟」→ 再確認一次說明還在（別支手機先收了就停）→ 換裝置代號、合併棋譜、XQSave.load、存檔格 → xf4Commit → 重開。
    按「取消」：碼沒有用掉，舊手機不會顯示搬完。 */
+/* W337：取代確認視窗的「（…產生）」照 App 介面語言（i18nLang）寫、固定臺灣時間，不跟裝置語系和時區。臺灣 1979 年後沒有日光節約，直接 +8 小時用 UTC 欄位取；中文 2026/12/04 12:30，英文 Dec 4, 2026, 12:30 */
+function xf4AtStr(t){const d=new Date(+t+8*3600000);if(!(+t>0)||!isFinite(d))return"—";const p=x=>String(x).padStart(2,"0"),hm=p(d.getUTCHours())+":"+p(d.getUTCMinutes());
+  if(typeof i18nLang==="function"&&i18nLang()==="en")return["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()]+" "+d.getUTCDate()+", "+d.getUTCFullYear()+", "+hm;
+  return d.getUTCFullYear()+"/"+p(d.getUTCMonth()+1)+"/"+p(d.getUTCDate())+" "+hm}
 async function xf4Recv(){if(!OFF||!window.XQNet||!window.XQSave||!crypto.subtle)return toast("這個瀏覽器不支援轉移碼");
   sheet("📱 輸入轉移碼",b=>{b.innerHTML='<p>輸入舊手機上顯示的 10 碼轉移碼：</p><input id="xfC" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="ABCDE-23456" style="width:100%;font:900 26px ui-monospace,monospace;letter-spacing:.12em;text-align:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit"><button class="btn" id="xfGo" style="width:100%;margin-top:10px">下載資料</button><p class="muted" id="xfM" style="font-size:13px"></p>';
     const msg=t=>{b.querySelector("#xfM").textContent=t};
     b.querySelector("#xfGo").onclick=async()=>{const code=xfNorm(b.querySelector("#xfC").value);if(code.length===8)return msg(XF4_OLD);if(code.length!==XF4_LEN)return msg("轉移碼是 10 碼");msg("連線中…");
       let P=null;try{P=await xf4Fetch(code,(i,n)=>msg(`下載中… ${i}／${n}`))}catch(e){return msg(e&&e.message||"解不開：轉移碼不對，或資料已經被換掉了")}
       const D=P.D,n=Object.keys(D&&D.data||{}).length;if(!n)return msg("收到的資料是空的");const ng=Object.values(D.games||{}).reduce((a,l)=>a+(Array.isArray(l)?l.length:0),0);
-      modal(`<div class="em">📱</div><h2>用舊手機的資料取代這支手機？</h2><p class="muted">收到 ${n} 筆資料${ng?`、${ng} 盤棋譜`:""}（${new Date(D.at).toLocaleString()} 產生）。</p><p class="muted">這支手機原本的修為、戰績和設定會被換掉；棋譜是合併，這支手機原有的不會刪。這支手機會保留自己的裝置代號。</p><p class="muted">按「取代並重新開啟」、資料寫好以後，這組轉移碼才會用掉；按「取消」不會用掉，期限內還能再輸入。</p>`,
+      modal(`<div class="em">📱</div><h2>用舊手機的資料取代這支手機？</h2><p class="muted">收到 ${n} 筆資料${ng?`、${ng} 盤棋譜`:""}（${xf4AtStr(D.at)} 產生）。</p><p class="muted">這支手機原本的修為、戰績和設定會被換掉；棋譜是合併，這支手機原有的不會刪。這支手機會保留自己的裝置代號。</p><p class="muted">按「取代並重新開啟」、資料寫好以後，這組轉移碼才會用掉；按「取消」不會用掉，期限內還能再輸入。</p>`,
         [["取代並重新開啟",()=>xf4Apply(P,msg)],["取消",()=>{msg("已取消：這組轉移碼沒有用掉，期限內還能再輸入。")},true]])}})}
 async function xf4Apply(P,msg){const say=t=>{try{if(msg)msg(t)}catch(e){}toast(t)};if(xf4KidOff())return say(XF4_KIDRECV);let st="unknown";try{st=await xf4Still(P)}catch(e){}
   if(st==="used")return say("這組轉移碼已經轉到另一支手機，這支手機沒有被改動。要再搬一次，請在舊手機重新產生");
