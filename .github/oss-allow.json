@@ -8,6 +8,7 @@
   { "rule": "email", "file": "source/xiangqi-android/verify/34-swfix-cpu-start.png", "sha256": "f49cbecc5ef0c96554b5ab88183eb7079c4b2e4af804544792a266a6dc90377e", "reason": "截圖壓縮後的像素資料偶然湊出像信箱的短字串（不是真的信箱）；個資類在圖片裡只能逐筆登記（開發者決定⑤），圖重新產生時要重新登記" },
   { "rule": "google-endpoint", "sha256": "e270de2e1b1452b152640e11d947f9868ab9f5c2cac5ee6eb22e1e429aad139a", "reason": "App 送意見回饋用的 Apps Script 網址，本來就在 App 裡公開（02-shell.js、組出的 index.html）" },
   { "rule": "google-endpoint", "sha256": "d3d7ffbfb96eb53f68803b71ccad40dc3bd4c4e02381448ecdd548a0494b60ef", "reason": "App 設定頁的意見回饋表單，本來就公開（05-settings.js、組出的 index.html）" },
+  { "rule": "google-endpoint", "sha256": "88b93b6c6579b3e87f6eeb048e2172655c6a037c79c511544ca5da6795b7ef36", "reason": "App 檢舉、刪除請求的收件網址（W226，Apps Script，開發者 12/03 部署；只收 R-／D- 編號、只寫不讀），本來就在 App 裡公開（05-settings.js 的 RCPT_URL、組出的 index.html）" },
   { "rule": "data-log", "file": "pikafish-src/full/rebuild-evidence/build.log", "reason": "GPL 對應原始碼要附的 Pikafish 建置紀錄（公開的可重現證據），不是玩家資料" },
   { "rule": "email", "file": "data/docs/privacy.md", "sha256": "b6d12a2f7826fc1b5056f2db328003f996e531c7faa8080f887cc22efeb8b32e", "reason": "隱私權政策上的客服聯絡信箱，上架資料本來就公開" },
   { "rule": "email", "file": "data/docs/support.md", "sha256": "b6d12a2f7826fc1b5056f2db328003f996e531c7faa8080f887cc22efeb8b32e", "reason": "客服頁的聯絡信箱，上架資料本來就公開" },

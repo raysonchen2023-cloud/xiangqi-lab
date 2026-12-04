@@ -28,6 +28,13 @@ var __sbSetProto = Set.prototype;
 var __sbRequire = function () { return new Proxy({}, { get: function () { return function () { return [] } } }) };
 var module = { exports: {} }; var exports = module.exports; var require = __sbRequire; require.main = null;
 `;
+const { isProxy } = require("util").types;
+/* 讀物件自己的資料屬性：是 Proxy、沒有這個屬性、或是 getter／setter，都回 null（不呼叫任何沙箱裡的程式） */
+function ownValue(o, key) {
+  if (o == null || (typeof o !== "object" && typeof o !== "function") || isProxy(o)) return null;
+  const d = Object.getOwnPropertyDescriptor(o, key);
+  return d && Object.prototype.hasOwnProperty.call(d, "value") ? { v: d.value } : null;
+}
 function loadKinds(file, timeout = 5000) {
   let src;
   try { src = fs.readFileSync(file, "utf8") } catch (e) { return null }
@@ -37,16 +44,21 @@ function loadKinds(file, timeout = 5000) {
     vm.runInContext(SB_SETUP, ctx, { timeout });
     const sbSetProto = vm.runInContext("__sbSetProto", ctx);
     vm.runInContext("(function(){var __dirname=" + JSON.stringify(path.dirname(file)) + ";var __filename=" + JSON.stringify(file) + ";\n" + src + "\n;this.__tk=[typeof CLASSIFIED==='undefined'?null:CLASSIFIED,typeof PENDING==='undefined'?null:PENDING];}).call(this)", ctx, { timeout, filename: file });
-    const pair = vm.runInContext("this.__tk", ctx);
-    if (!Array.isArray(pair) && !(pair && typeof pair === "object")) return null;
+    /* W84b（#95 第三輪建議 1）：逾時只管沙箱裡跑的程式；在外面讀值時觸發的 getter、Proxy 陷阱不受逾時限制，會卡死回不到結束碼 2。
+       所以外面一律用 getOwnPropertyDescriptor 讀、只收有 value 的屬性（不收 getter），碰物件前先用 isProxy 擋掉 Proxy。 */
+    const pair = ownValue(vm.runInContext("this", ctx, { timeout }), "__tk");
+    if (!pair) return null;
+    if (isProxy(pair.v) || !Array.isArray(pair.v)) return null;
+    const p0 = ownValue(pair.v, "0"), p1 = ownValue(pair.v, "1");
+    if (!p0 || !p1) return null;
     const take = (s) => {
-      if (s == null || typeof s !== "object" || Object.getPrototypeOf(s) !== sbSetProto) return null;
+      if (s == null || typeof s !== "object" || isProxy(s) || Object.getPrototypeOf(s) !== sbSetProto) return null;
       if (Object.getOwnPropertyNames(s).length || Object.getOwnPropertySymbols(s).length) return null;
       const out = [];
       for (const x of Set.prototype.values.call(s)) out.push(x);
       return out;
     };
-    got = { classified: take(pair[0]), pending: take(pair[1]) };
+    got = { classified: take(p0.v), pending: take(p1.v) };
   } catch (e) { return null }
   const ok = (a) => Array.isArray(a) && a.every((x) => typeof x === "string" && /^test-[^/\\]+\.js$/.test(x));
   if (!ok(got.classified) || !ok(got.pending)) return null;

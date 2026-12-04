@@ -148,6 +148,7 @@ function route(){
   if(p[0]==="jianghu"&&typeof Jianghu==="function")return screen=Jianghu(v);   /* 十州棋館：門派江湖長卷（開發者 11/18，m/07z9b-jianghu.js） */
   if(p[0]==="school"&&typeof OscPage==="function")return screen=OscPage(v,p[1]||"",p[2]||"");   /* 開局門派（開發者 11/18，m/07z9-school.js）：#/school 總覽、#/school/<角色> 修行頁、#/school/<角色>/<課> 上課 */
   if(p[0]==="lab"&&p[1]==="grab"&&typeof GrbLab==="function")return screen=GrbLab(v);   /* ChatGPT 改善單 I02：先吃子還是先解圍小實驗（m/07z8-grablab.js） */
+  if(p[0]==="lab"&&p[1]==="guopu"&&typeof GpbPage==="function")return screen=GpbPage(v);   /* W216 古譜補半頁：《適情雅趣》第 165 局〈遇水疊橋〉遮後 3 步讓玩家補（m/07z8b-guopu.js） */
   if(p[0]==="cup")return screen=CupPage(v);   /* 意見回饋 635：千秋盃 */
   if(p[0]==="watch"){if(p[1]==="ai"){let dv=false;try{dv=!!(DEVREMOTE()||DEVTOOLS())}catch(e){}if(OFF&&!dv){navReplace("#/");return}return screen=Watch(v)}navReplace("#/lobby");return}   /* 意見回饋 290：觀戰併進線上大廳 */   /* 11/17 E 第 29 輪 R29-5：離線版（App、網站）一般玩家直接打 #/watch/ai 會看到「電腦上的 GPT 和 Claude」和裁判程式 --tunnel 說明 → 導回首頁（比照 #/fbadmin）；開發者（DEVTOOLS 或已連上電腦）照舊 */
   if(p[0]==="stats")return screen=Stats(v);
@@ -164,6 +165,7 @@ function route(){
   if(/^pos(\?|$)/.test(p[0]||"")&&typeof PosRestore==="function")return screen=PosRestore(v,p[0]==="pos"?p[1]||"":"");   /* 11/11 ChatGPT 介面報告 P2：分享網址 #/pos?fen=…（m/10d-coach.js posRQuery） */   /* 評比第 4 輪：局面還原 #/pos（FEN、擺子）、#/pos/play 從局面和電腦下（m/10d-coach.js） */
   if(p[0]==="hw"&&typeof Homework==="function")return screen=Homework(v,p[1]||"",p[2]);   /* 評比第 3 輪 P17 教練作業：#/hw 出作業、#/hw/<編碼> 作業清單與成績、#/hw/<編碼>/<第幾題>（m/10d-coach.js） */
   if(p[0]==="daily"&&typeof DailyPage==="function"){try{return screen=DailyPage(v,p[1]||"",p[2]||"")}catch(e){if(e instanceof ReferenceError&&!route.tdz){route.tdz=1;setTimeout(()=>{route.tdz=0;route()},0);return}throw e}}   /* 11/13 第 15 輪證據包抓到：冷開分享連結 #/daily/<日期> 時，11-watch.js 檔尾第一次 route() 比 07dq 的 const DQ 早跑（還沒初始化就丟 ReferenceError，整個 App 停在載入失敗）；遇到就等整支程式跑完再排一次 */   /* 評比第 13 輪 F1 每日同題：#/daily 今天、#/daily/<日期>、#/daily/<日期>/play（m/07dq-daily.js） */
+  if(p[0]==="canju"&&p[1]==="dq"&&!route.tdzDQ){try{void DQ.EPOCH}catch(e){if(e instanceof ReferenceError){route.tdzDQ=1;setTimeout(()=>route(),0);return}throw e}}   /* W323（12/03 Windows Claude 1 預驗 #410 抓到，P1）：全新分頁冷開每日同題解題網址 #/canju/dq/<日期>/<題號> 時，第一次 route() 比 07dq-daily.js 的 const DQ 早跑（CanjuPlay→dqXM→dqBad 讀 DQ.EPOCH 丟 ReferenceError，整個 App 停在載入失敗）；先摸一下 DQ，還沒初始化就等整支程式跑完再排一次（比照 #/daily、#/coop）。只重排一次（tdzDQ 不清），第二次照常走下一行，真的沒有 DQ 照樣丟錯 */
   if(p[0]==="canju")return screen=p[1]?CanjuPlay(v,decodeURIComponent(p.slice(1).join("/"))):CanjuDaily(v);   /* 一盞茶殘局：今日茶單／解題 */
   if(p[0]==="xiaohan"&&typeof XiaohanPage==="function")return screen=XiaohanPage(v);   /* 意見回饋 658（D）：九九消寒圖（07e-garden2.js） */
   if(p[0]==="legend")return screen=LegendScene(v,decodeURIComponent(p[1]||""));

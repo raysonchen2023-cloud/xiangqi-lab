@@ -265,6 +265,75 @@ test("自我測試跑 runGuard 不碰真的暫存資料夾：別的程序正在�
   } finally { REAL.rmSync(other, { recursive: true, force: true }) }
 });
 
+/* W273（12/04）：基準版守門三組同時跑。STEPS 一字不動，只分組；下面驗分組、同時跑、紅燈和例外都不會變成通過 */
+const { PART_NAMES, partsOf, runParts } = require("./base-guard.cjs");
+const NAMES = (L) => L.map((s) => s[0]);
+test("W273 分組：兩種模式三組互不重疊、合起來等於 STEPS、組內照原本先後；②③ 只有指定的 iOS 步驟，其他全在 ①", () => {
+  for (const mode of ["feature", "release"]) {
+    const S = STEPS("origin/main", mode), P = partsOf(S);
+    assert.equal(P.length, 3);
+    const all = P.flat();
+    assert.equal(all.length, S.length, mode + "：步數相同");
+    assert.equal(new Set(NAMES(all)).size, S.length, mode + "：沒有一步被分到兩組");
+    assert.deepEqual(new Set(NAMES(all)), new Set(NAMES(S)), mode + "：合起來就是 STEPS");
+    for (const p of P) { const idx = NAMES(p).map((n) => NAMES(S).indexOf(n)); assert.deepEqual(idx, [...idx].sort((a, b) => a - b), mode + "：組內照原本先後") }
+    assert.deepEqual(NAMES(P[1]), PART_NAMES[1], mode + "：第 2 組是 P0-3D、P0-IMG 金絲雀");
+    assert.deepEqual(NAMES(P[2]), PART_NAMES[2], mode + "：第 3 組是原生檢查與它的金絲雀");
+    for (const n of ["完整驗證", "斷言次數檢查", "略過稽核", "新測試要分類", "私密掃描補強"]) assert.ok(NAMES(P[0]).some((x) => x.startsWith(n)), mode + "：" + n + " 在第 1 組");
+  }
+  const extra = [["新加的步驟", ["node", "x.cjs"]], ...STEPS("origin/main", "feature")];
+  assert.equal(partsOf(extra)[0][0][0], "新加的步驟", "不在名單的新步驟一律歸第 1 組，不會漏跑");
+});
+test("W273 同時跑：第 2、3 組在第 1 組還沒跑完時就開始；第 1 組照舊即時輸出、第 2、3 組收起來最後印；各組斷言計數資料夾不同", async () => {
+  const S = STEPS("origin/main", "feature"), started = [], opts = {}, logs = [];
+  let release1; const gate1 = new Promise((r) => { release1 = r });
+  const spawnAsync = (c, a, o) => {
+    const name = S.find((s) => s[1].slice(1).join(" ") === a.join(" "))[0];
+    started.push(name); opts[name] = o;
+    if (name === "完整驗證") return gate1.then(() => ({ status: 0 }));
+    return Promise.resolve({ status: 0, out: "輸出：" + name + NL });
+  };
+  const run = runParts(S, { spawnAsync, log: (s) => logs.push(s) });
+  await new Promise((r) => setImmediate(r));
+  for (const n of [...PART_NAMES[1], ...PART_NAMES[2]]) assert.ok(started.includes(n), n + " 要在完整驗證跑完前就開始");
+  assert.ok(!started.includes("斷言次數檢查"), "第 1 組要等完整驗證跑完才往下");
+  release1();
+  const res = await run;
+  assert.deepEqual(NAMES(res.map((r) => [r.name])), NAMES(S), "結果照 STEPS 順序");
+  assert.ok(res.every((r) => r.status === 0));
+  assert.equal(opts["完整驗證"].inherit, true, "第 1 組輸出直接接 CI 紀錄");
+  assert.equal(opts["iOS 原生檢查"].inherit, false, "第 3 組收起來");
+  const dirs = new Set(Object.values(opts).map((o) => o.env.XQ_ASSERT_DIR));
+  assert.deepEqual(dirs, new Set([ASSERT_DIR, ASSERT_DIR + "-p2", ASSERT_DIR + "-p3"]), "三組各用自己的斷言計數資料夾");
+  assert.equal(opts["完整驗證"].env.XQ_ASSERT_DIR, ASSERT_DIR, "第 1 組照舊用原本那一份（斷言次數檢查讀它）");
+  assert.ok(logs.join("").includes("輸出：iOS 原生檢查") && logs.join("").includes("輸出：iOS P0-3D 腳本自我檢查"), "第 2、3 組的輸出最後有印出來");
+});
+test("W273 紅燈不會變綠：任一組任一步非 0、丟例外、沒有結束代碼，都算那一步沒過；runGuard 回 1", async () => {
+  const S = STEPS("origin/main", "feature");
+  for (const [bad, how] of [["iOS 原生檢查", (ok) => ok({ status: 2 })], ["iOS P0-IMG 金絲雀自我檢查", () => { throw new Error("起不來") }], ["略過稽核", (ok) => ok({})], ["完整驗證", (ok) => ok({ status: null })]]) {
+    const spawnAsync = (c, a) => { const name = S.find((s) => s[1].slice(1).join(" ") === a.join(" "))[0]; return name === bad ? new Promise((ok) => how(ok)) : Promise.resolve({ status: 0 }) };
+    const res = await runParts(S, { spawnAsync, log: () => {} });
+    assert.notEqual(res.find((r) => r.name === bad).status, 0, bad + "：要算沒過");
+    assert.equal(finalCode(res), 1, bad + "：結束代碼 1");
+    const F = fake({ files: [".github/scripts/check-test-skips.cjs"] });
+    const code = await runGuard({ ...F, headRef: "w273/x", runSteps: (steps) => runParts(steps, { spawnAsync, log: () => {} }) });
+    assert.equal(code, 1, bad + "：runGuard 回 1");
+    assert.deepEqual(F.removed, [ASSERT_DIR, ASSERT_DIR + "-p2", ASSERT_DIR + "-p3", ASSERT_DIR, ASSERT_DIR + "-p2", ASSERT_DIR + "-p3"], "三份計數資料夾跑前跑後都只經注入的 fsx 清");
+  }
+  const F = fake({ files: [".github/scripts/check-test-skips.cjs"] });
+  assert.equal(await runGuard({ ...F, headRef: "w273/x", runSteps: () => Promise.reject(new Error("整個掛掉")) }), 1, "執行器本身掛掉也是 1");
+  const G = fake({ files: [".github/scripts/check-test-skips.cjs"] });
+  assert.equal(await runGuard({ ...G, headRef: "w273/x", runSteps: (steps) => steps.map(([name]) => ({ name, status: 0 })) }), 0, "全過才回 0");
+});
+
 test("整支測試跑的期間，真的 fs 一次都沒刪到 base-assert-count*（PR #69 複審：前面的測試先刪掉、後面比清單會看不出來）", () => {
   assert.deepEqual(REAL_DEL.filter((p) => /^base-assert-count/.test(path.basename(p))), []);
+});
+
+/* W189 第③步第二支：tk-pool.js（testkinds.js 用來同時跑測試檔的工作池）也算判斷紅綠的程式；只比對檔名完整、不誤收相似名字 */
+test("W189：tk-pool.js 算守門程式；相似檔名、測試檔不算", () => {
+  assert.ok(isGuard("source/xiangqi-lab/tools/tk-pool.js"), "tk-pool.js 要守");
+  for (const f of ["source/xiangqi-lab/tools/test-tk-pool-1128.js", "source/xiangqi-lab/tools/tk-pool.js.bak", "source/xiangqi-lab/tools/tk-pool2.js", "source/xiangqi-lab/tk-pool.js",
+    "source/xiangqi-lab/tools/tkXpool.js", "x/source/xiangqi-lab/tools/tk-pool.js"]) assert.ok(!isGuard(f), f);
+  assert.deepEqual(guardChanged(["source/xiangqi-lab/tools/tk-pool.js", "README.md"]), ["source/xiangqi-lab/tools/tk-pool.js"]);
 });

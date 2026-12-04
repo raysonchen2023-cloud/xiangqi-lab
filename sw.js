@@ -1,7 +1,7 @@
 // Service worker：
 // 1) 離線快取：App、古譜、引擎存在手機裡；神經網路檔（48 MB）放在另一個快取，更新 App 時不用重新下載
 // 2) 多執行緒：幫每個回應加上 COOP/COEP 標頭（WebAssembly 多執行緒需要「跨來源隔離」，GitHub Pages 自己不能設）
-const VERSION="20261202-0947";
+const VERSION="20261204-0351";
 const APP_CACHE="xqlab-app-"+VERSION,ENGINE_CACHE="xqlab-engine";
 const APP_FILES=["./","index.html","core.js","engine.js","local.js","varengine.js","varengine-worker.js","manifest.json","icon.svg","icon-180.png","icon-512.png","icon-512-mask.png","qrcode.min.js","jsQR.min.js","net.js","zh.js","opencc-cn2t.js","opencc-t2cn.js","bot3d.js","park3d.js","engine/pikafish.js","engine/pikafish.wasm",
   "data/books.json","data/shiqingyaqu.json","data/juzhongmi.json","data/meihuapu.json","data/kaiju.json","data/canju.json","data/xuyinchuan.json","data/big-books.json","data/quiz.json","data/terms.json","data/gmbios.json","three.min.js","map3d.js","GLTFLoader.mjs","three-shim.mjs","BufferGeometryUtils.mjs","data/park-legend.json","data/park-novel.json","data/preload.json"];   /* 意見回饋 422：3D 程式和故事也一起先存 */
@@ -17,7 +17,12 @@ const BASE=new URL("./",self.location.href).pathname,GH_ONLY=/^data\/(banlist|pr
 let cdnDown=0,FP=null;
 const relOf=u=>u.pathname.startsWith(BASE)?u.pathname.slice(BASE.length):"";
 /* Range（分段）請求照舊走 GitHub */
-const useCdn=(rel,req)=>CDN_ON&&/^(data|engine)\//.test(rel)&&!GH_ONLY.test(rel)&&Date.now()>cdnDown&&!(req&&req.headers.has("range"));
+/* W304（12/2）：PR 預覽站（Cloudflare Pages 專案 xiangqi-pr-preview，網域 <分支或部署代號>.xiangqi-pr-preview.pages.dev）上，
+   原本 data/、engine/ 一律先問 CDN（CDN 放的是正式站的檔）、APP_FILES 和程式先拿快取，PR 改的 data、模組在預覽站看不到；
+   同一支 PR 再部署時 sw.js 版號沒變，舊快取也不會換掉。預覽站改成：一律先問預覽站自己（分支的真檔），預覽站沒有的（大檔只放 CDN）才問 CDN；
+   不預先存快取、不讀快取；跨來源隔離標頭照舊加（電腦棋手要多執行緒）。只看網域，正式站（github.io）、App 內建頁面完全不受影響 */
+const PREVIEW=/(^|\.)xiangqi-pr-preview\.pages\.dev$/.test(self.location.hostname);
+const useCdn=(rel,req)=>!PREVIEW&&CDN_ON&&/^(data|engine)\//.test(rel)&&!GH_ONLY.test(rel)&&Date.now()>cdnDown&&!(req&&req.headers.has("range"));
 const hex=async b=>[...new Uint8Array(await crypto.subtle.digest("SHA-1",b))].map(x=>x.toString(16).padStart(2,"0")).join("");
 /* 內容指紋（檔案路徑 → sha1 前 8 碼）：讀這一版快取裡的 preload.json、big-books.json（都在 GitHub 上） */
 function fpLoad(){return FP||(FP=(async()=>{const m=new Map();try{const c=await caches.open(APP_CACHE);
@@ -57,10 +62,18 @@ async function cdnGet(rel,url,mode,sig,onStale){try{const fr=url&&url.searchPara
    改成：指紋不符時先把 CDN 那份留著；GitHub 拿得到就照舊用 GitHub 的（小檔用 git 更新的做法不變），GitHub 也拿不到才改用 CDN 那份 */
 async function viaCdn(req,rel,url,mode,gh){let st=null;if(useCdn(rel,req)){const r=await cdnGet(rel,url,mode,req&&req.signal,o=>{st=o});if(r)return r}
   if(!st)return gh();try{const g=await gh();if(g&&g.ok)return g}catch(e){}return st}
+/* W304：預覽站的抓法——先問預覽站自己（頁面 no-store、其他 no-cache，不拿瀏覽器的舊檔）；拿到就用（分支的真檔）。
+   拿不到（404、網路錯）而且是 data/、engine/（banlist、preload、big-books 除外、分段請求除外）才問 CDN：預覽站沒放的大檔（.gitignore 的 data、超過 25 MB 被刪的 pikafish.nnue）照樣拿得到。
+   CDN 也沒有，就回預覽站原本的回應（404），網路錯回 503 */
+async function pvGet(req,rel,url){let r=null;
+  try{r=req.mode==="navigate"?await fetch(req.url,{cache:"no-store",credentials:"same-origin"}):await fetch(req,{cache:"no-cache"})}catch(e){r=null}
+  if(r&&r.ok)return r;
+  if(CDN_ON&&/^(data|engine)\//.test(rel)&&!GH_ONLY.test(rel)&&!req.headers.has("range")){let st=null;const c=await cdnGet(rel,url,"no-cache",req.signal,o=>{st=o});if(c)return c;if(st)return st}
+  return r||new Response("離線中，找不到 "+url.pathname,{status:503,headers:{"content-type":"text/plain; charset=utf-8"}})}
 // 安裝新版時一律從網路抓最新檔案（cache:"reload"），不要拿到瀏覽器裡的舊檔
 /* 意見回饋 593：每存好一個檔就告訴畫面「第幾個／共幾個」，更新提示才能顯示進度；任何一個檔失敗就整個重來（跟 addAll 一樣） */
 const updTell=m=>self.clients.matchAll({includeUncontrolled:true,type:"window"}).then(cs=>cs.forEach(c=>c.postMessage(m))).catch(()=>{});
-self.addEventListener("install",e=>{let got=0;const total=APP_FILES.length;updTell({xqUpd:[0,total,VERSION]});
+self.addEventListener("install",e=>{if(PREVIEW){e.waitUntil(caches.open(APP_CACHE).then(()=>self.skipWaiting()));return}   /* W304：預覽站不預先存檔；只開一個空的同名快取，首頁「版本」（appVer 看快取名稱）照樣讀得到版號 */let got=0;const total=APP_FILES.length;updTell({xqUpd:[0,total,VERSION]});
   e.waitUntil(caches.open(APP_CACHE).then(c=>Promise.all(APP_FILES.map(u=>{const q=new Request(u,{cache:"reload"});
     return viaCdn(null,u,null,"reload",()=>fetch(q)).then(r=>{if(!r.ok)throw new Error(u+" "+r.status);return c.put(q,r)}).then(()=>updTell({xqUpd:[++got,total,VERSION]}))}))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("xqlab-app-")&&k!==APP_CACHE).map(k=>caches.delete(k))))
@@ -95,6 +108,7 @@ self.addEventListener("fetch",e=>{
   if(url.searchParams.has("pre")){if(useCdn(rel,req))e.respondWith(viaCdn(req,rel,url,req.cache,()=>fetch(req)).then(isolate));return}
   /* 意見回饋 689：背景音樂（mp3）不經過 service worker，讓 iPhone 自己用分段下載（Range）直接跟網站要，避免轉手後播不出來 */
   if(/\/data\/bgm\/.+\.mp3$/.test(url.pathname))return;
+  if(PREVIEW){e.respondWith(pvGet(req,rel,url).then(isolate));return}   /* W304：預覽站先問自己，沒有才問 CDN，不碰快取 */
   e.respondWith((async()=>{
     // 神經網路檔：有存就用存的；沒有就直接從網路拿（不在這裡邊下載邊存，48 MB 邊傳邊存容易中斷，改由 engine.js 下載完整後自己存）
     // 特級大師對局（33 MB）：存在不跟版本走的快取，發新版不用重新下載
