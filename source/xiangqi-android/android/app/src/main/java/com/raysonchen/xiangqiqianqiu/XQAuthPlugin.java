@@ -38,8 +38,8 @@ import java.security.SecureRandom;
 @CapacitorPlugin(name = "XQAuth")
 public class XQAuthPlugin extends Plugin {
 
-    /** 帳號 Worker 的網址（不含結尾斜線）。Worker 部署後填，例如 https://xq-account.<子網域>.workers.dev */
-    static final String AUTH_URL = "";
+    /** 帳號 Worker 的網址（不含結尾斜線），要跟 Apple Services ID 登記的 Return URL 同一個網域。 */
+    static final String AUTH_URL = "https://xq-account.preview-w36.workers.dev";   // 12/05 07:4x 部署（#116 有紀錄）
     /** Apple Services ID（Worker wrangler.toml 的 APPLE_SERVICES_ID）。 */
     static final String APPLE_SERVICES_ID = "com.raysonchen.xiangqiqianqiu.signin";
     /** Google「網頁應用程式」OAuth 用戶端 ID（要放進 Worker 的 GOOGLE_AUDS）。 */
