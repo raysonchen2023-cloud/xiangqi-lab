@@ -418,6 +418,7 @@ const CLASSIFIED = new Set([
   "test-w331-batch-merge-1203.js",   /* 12/03 W331 整批一起測再合 batch-merge.js：假 gh／git 實跑 build、status——衝突跳過、testkinds.js 只新增登記行才自動合、fork／release／非 main 不收、預設不推送、--push 才推送開草稿 PR、紅燈二分找出那一支並印退出後重跑、綠燈只印合併指令不執行、main 動過判過期 */
   "test-w337-transfer-time-1204.js",   /* 12/04 W337 換手機取代確認視窗的產生時間照 App 介面語言（i18nLang）、固定臺灣時間：vm 跑 xf4Recv 到跳視窗，行程時區設紐約，中英文各看一次、跨日跨年、壞時間戳、換回 toLocaleString 會紅（行為 7） */
   "test-w344f-statmap-en-1204.js",   /* 12/04 W344（f）英文介面「我的戰績」朱紅榜 SVG（07z2-statmap jz2BoardSVG）照語言出字：軸名、段位標籤、段位名、分數勝負和、再 N 分升、建議先練、沒資料兩句；vm 跑真函式＋07i18n 純函式區段，五種情境、繁中原句不變、英文字級縮小、改壞驗證（行為 4） */
+  "test-w344i-gate-oldtag-1204.js",   /* 12/04 W344（i）#500 審查建議：--old-aab 綁標籤的檢查搬進 gate()（直接呼叫也查、不能豁免）、閘門重算金絲雀每個樣本都要抓到有原因（直接跑真的 gate()） */
   "test-w51-qqev-words-1128.js",   /* 11/28 W51 攔路棋客「押」改「借」：畫面字串沒有押賭、內建字典有英文、句型實跑、改壞驗證 */
   "test-w54-widget-privacy-1129.js",   /* 11/29 W54 小工具（XQTodayWidget）自己的隱私清單：不追蹤、不收資料、用到的 Required Reason API 都有申報；add-widget-target.rb 複製並放進小工具 target 的資源；改壞驗證 */
   "test-w55-voice-deny-1130.js",   /* 11/30 W55（iMac P-7）聲控走棋權限被拒、沒網路等錯誤：提示說清楚可以直接點棋盤、不丟錯誤碼、不重試，英文字典有翻譯；vm 跑真 voiceMove＋改壞驗證 */
