@@ -423,6 +423,7 @@ const CLASSIFIED = new Set([
   "test-w323-canju-cold-1203.js",   /* 12/03 W323（P1）冷開每日同題解題網址 #/canju/dq/<日期>/<題號>：02-shell.js 的 canju 路由前先摸 07dq 的 const DQ，還沒初始化就等整支程式跑完再排一次（只排一次），原本那行不動（行為 5） */
   "test-w318-dumpsys-bounds-1204.js",   /* 12/04 W318 P0-3D 在 Android 12 量 WebView 位置的備援：uiautomator dump 回 could not get idle state（3D 一直重繪）時，check-3d.js 改用 dumpsys activity top 的視圖樹算，只看本 App、照縮排累加祖先位移；本 App 沒有視圖樹不往下量、寬高 0 不算、報告記量法（行為 6，含改壞驗證） */
   "test-w347-android-review-share-1204.js",   /* 12/04 W347／W348 Android 原生：評分邀請用自己的小視窗＋開商店頁（不加 Google 閉源函式庫）、XQNative.share 走系統分享表、沒選 App＝AbortError；NATIVE_BRIDGE_JS 用 vm 實跑（行為 1）；兩個外掛、MainActivity 註冊、建置設定、字元（原始碼 4） */
+  "test-w347-variant-native-gap-1204.js",   /* 12/04 W347／W348 build-variant.js 套完變體後，MainActivity 少了共用版的 registerPlugin／XQNative 方法就停（#476 預驗抓到 mini-26120301 蓋掉評分、分享），--allow-native-gap 才放行；用真共用版與真變體檔實跑、含改壞驗證（行為 5） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

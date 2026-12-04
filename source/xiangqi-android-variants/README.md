@@ -27,6 +27,8 @@
 
 建包步驟已寫成 [`source/xiangqi-android/scripts/build-variant.js`](../xiangqi-android/scripts/build-variant.js)，不再手寫 build.sh。26112201 第一版就是漏了 `--home-art`，少了 81 個首頁素材。
 
+**新一版的變體要帶上共用版新加的原生外掛**（W347／W348，2026-12-04）：變體的 `MainActivity.java` 會整個蓋掉共用版的。共用版新加的 `registerPlugin(…)`、`NATIVE_BRIDGE_JS` 裡新加的 `XQNative` 方法（例如 W347 評分邀請、W348 系統分享），變體沒照抄，外掛會編進去卻叫不到，建置照樣成功。所以 `build-variant.js` 套完變體後會比對兩份，少了就停（結束代碼 2）。已散佈的舊變體不改（要跟發出去的版本一致）：從它複製新一版變體時，把共用版這幾行補進去；重建比這些外掛還早的舊版，才加 `--allow-native-gap`（會記進 build-record）。
+
 ```
 # 1. 建 AAB：從網頁發布的 tag＋這一版的原生差異（每一步都檢查，任何一步不對就停）
 node scripts/build-variant.js --repo <公開倉庫> --tag web-<版號> --variant <變體> --code <versionCode> --name <versionName> \

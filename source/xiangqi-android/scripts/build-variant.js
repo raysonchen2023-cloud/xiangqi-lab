@@ -16,6 +16,7 @@
 // 用法：node scripts/build-variant.js --repo <公開倉庫> --tag web-<版號> --variant <變體資料夾名> --code <versionCode> --name <versionName>
 //         --home-art <開發者電腦 xiangqi-db/art> --work <工作資料夾> [--signing <signing.properties>] [--no-cdn-sync（離線時；不建議送審用）]
 //         [--variant-from <變體資料夾>（重建比這支腳本還早的版本時，用較新的變體設定；預設取 tag 裡的）]
+//         [--allow-native-gap（變體 MainActivity 少了共用版的 registerPlugin／XQNative 方法時預設停；只有重建比那些外掛還早的舊版才加）]
 //         [--offline-stage <完整素材資料夾>（W318 Google Play 正式版離線整包：cdn-deploy.js --stage 的成品；
 //           有給才跑 make-offline-packs.js 把只放 CDN 的素材分進四個 install-time 素材包，Gradle 加 -PxqOffline=true；沒給就跟封測小包一模一樣）]
 //   環境：JAVA_HOME、ANDROID_HOME（照 REBUILD.md）；需要 git、npm、unzip
@@ -46,6 +47,17 @@ function cdnStale(wwwSha1, manFiles, need) {
 /* W318：套完變體後，離線整包要的兩個 Gradle 檔還有沒有 xqOffline 開關；回傳缺的檔（相對 android/） */
 function offlineGradleMissing(androidDir) {
   return ["settings.gradle", "app/build.gradle"].filter((g) => { const f = path.join(androidDir, g); return !fs.existsSync(f) || !/xqOffline/.test(fs.readFileSync(f, "utf8")) });
+}
+/* W347／W348（12/04）：變體的 MainActivity.java 會整個蓋掉共用建置鏈的。共用版新註冊的原生外掛（registerPlugin(X.class)）、
+   XQNative 橋新加的方法（NATIVE_BRIDGE_JS 裡的 名字:function），變體那份沒有，就會編進類別卻沒註冊、網頁也叫不到，建置照樣成功（#476 預驗抓到）。
+   回傳套完變體後少掉的項目（純函式，測試用）；重建比這些外掛還早的舊版時，用 --allow-native-gap 放行並記進 build-record */
+const MAIN_ACT = "app/src/main/java/com/raysonchen/xiangqiqianqiu/MainActivity.java";
+function nativeGapMissing(baseSrc, mergedSrc) {
+  const plugs = (s) => new Set([...String(s || "").matchAll(/registerPlugin\(\s*(\w+)\.class\s*\)/g)].map((m) => m[1]));
+  const bridge = (s) => { const m = String(s || "").match(/NATIVE_BRIDGE_JS\s*=([\s\S]*?);\s*$/m); return new Set(m ? [...m[1].matchAll(/(\w+):function/g)].map((x) => x[1]) : []) };
+  const P = plugs(mergedSrc), B = bridge(mergedSrc);
+  return [...plugs(baseSrc)].filter((x) => !P.has(x)).map((x) => "registerPlugin(" + x + ".class)")
+    .concat([...bridge(baseSrc)].filter((x) => !B.has(x)).map((x) => "XQNative." + x));
 }
 
 function gradleArgs(O, signingPath) {
@@ -85,6 +97,12 @@ async function main() {
   fs.cpSync(path.join(VAR, "android"), path.join(AND, "android"), { recursive: true });
   /* W318：變體的 settings.gradle／app/build.gradle 會蓋掉共用建置鏈的；小包變體（例如 mini-26120301）沒有離線開關，
      蓋過去之後 -PxqOffline=true 不起作用，素材分好了也掛不進 AAB，建出來還是小包。離線整包一開始就擋下 */
+  {
+    const rd = (f) => { try { return fs.readFileSync(f, "utf8") } catch (e) { return "" } };
+    const gap = nativeGapMissing(rd(path.join(WEB, "source", "xiangqi-android", "android", MAIN_ACT)), rd(path.join(AND, "android", MAIN_ACT)));
+    if (gap.length && !process.argv.includes("--allow-native-gap")) die(`套完變體 ${O.variant} 後 MainActivity.java 少了共用建置鏈有的：${gap.join("、")}（這些原生功能會編進去卻叫不到）。新一版的變體要把共用版的這幾行補進去；重建比它們還早的舊版才加 --allow-native-gap`, 2);
+    if (gap.length) { rec.nativeGapAllowed = gap; console.log("⚠ --allow-native-gap：變體少了 " + gap.join("、") + "（已記進 build-record）") }
+  }
   if (O.offlineStage) for (const g of offlineGradleMissing(path.join(AND, "android"))) die(`離線整包：套完變體 ${O.variant} 後 ${g} 沒有 xqOffline 開關（-PxqOffline=true 會沒作用）。變體不要放這個檔（用共用建置鏈的），或把共用建置鏈的離線段補進去`, 2);
 
   console.log("== 3. 原生版網頁");
@@ -134,5 +152,5 @@ async function main() {
   fs.writeFileSync(path.join(W, "out", "build-record.json"), JSON.stringify(rec, null, 1) + "\n");
   console.log(`✔ ${aab}\n  SHA-256 ${rec.aabSha256}\n  網頁 ${O.tag}（${commit.slice(0, 7)}），換成 CDN 現行版 ${rec.cdnReplaced ? rec.cdnReplaced.length : "（沒做）"} 個檔\n  下一步：aab-to-apk.js 產 APK → P0 三項都帶 --aab-sha ${rec.aabSha256.slice(0, 12)}… → p0-gate.js`);
 }
-module.exports = { cdnStale, needSet, gradleArgs, offlineGradleMissing };
+module.exports = { cdnStale, needSet, gradleArgs, offlineGradleMissing, nativeGapMissing, MAIN_ACT };
 if (require.main === module) main().catch(e => die(e.stack || String(e)));
