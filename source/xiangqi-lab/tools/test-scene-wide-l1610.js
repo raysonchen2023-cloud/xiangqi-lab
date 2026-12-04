@@ -169,7 +169,7 @@ test("換圖：iPad 橫向原地換成橫式圖、入口和出口換座標；圖
   assert.equal(vm.runInContext("SCW_BAD['" + RD + "']", ctx), 1);
   assert.equal(scwSync(V, P), null, "這次開 App 不再試，照原圖排"); assert.equal(P.dataset.scw, "");
   const d2 = { w: 956, h: 354 }, F = fakeDom(d2); vm.runInContext("scwMount", F.ctx)(F.P, { key: RD, src0: F.img._src, ids: [] });
-  assert.equal(vm.runInContext("scwSync", F.ctx)(F.V, F.P), null, "手機橫放不換");
+  assert.equal(vm.runInContext("scwSync", F.ctx)(F.V, F.P), "wait", "W107-E（12/05）：手機橫放、這頁有橫式圖＝也換（先等圖載好）");   /* 原本 W107-L 斷言「手機橫放不換」；W107-E 改成手機橫放也用橫式圖，書齋牆、沒登記的頁照舊（見 test-w107e-phone-landscape-1205.js） */
   const F2 = fakeDom({ w: 1180, h: 734 }); vm.runInContext("scwMount", F2.ctx)(F2.P, { key: "redomap/redo_dawn", src0: F2.img._src, ids: [] });
   assert.equal(vm.runInContext("scwSync", F2.ctx)(F2.V, F2.P), null, "沒登記的變體不換");
 });
