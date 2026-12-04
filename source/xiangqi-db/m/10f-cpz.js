@@ -115,8 +115,8 @@ function CpzPlay(v,sub){cpzCss();if(typeof cjCSS==="function")cjCSS();if(typeof 
       const u=cpzUrl(q);store.set("cpzDraft",null);
       D.innerHTML=`<div class="cpz-done" role="status"><b>✔ 題目做好了：${atk==="b"?"黑先":"紅先"} ${P.n} 步殺</b><div class="opt" style="margin-top:8px"><button class="on" id="czSh">🔗 分享給朋友</button><button id="czTry">▶ 自己試解一次</button></div><div class="muted cpz-safe">${CPZ_SAFE}</div></div>`;
       D.querySelector("#czSh").onclick=()=>cpzShare(u,cpzTitle(atk,P.n));D.querySelector("#czTry").onclick=()=>{location.hash="#/pz?"+q};return}
-    const txt=`我解開了朋友出的象棋題：${atk==="b"?"黑先":"紅先"} ${P.n} 步殺，${R.ans?"看了答案":R.mist?"走錯 "+(+R.mist)+" 次":"一次就對"}`;
-    D.innerHTML=`<div class="cpz-done" role="status"><b>${R.ans?"👁 這是出題人的正解":"🎉 解開了！"+(R.mist?"走錯 "+(+R.mist)+" 次":"一次就對")}</b><div class="opt" style="margin-top:8px"><button id="czAg">↺ 再解一次</button><button class="on" id="czSh">🔗 分享成績</button></div><div class="muted cpz-safe">${CPZ_SAFE}</div></div>`;
+    const txt=R.ans?`朋友出的象棋題，${atk==="b"?"黑先":"紅先"} ${P.n} 步殺，你解得開嗎？`:`我解開了朋友出的象棋題：${atk==="b"?"黑先":"紅先"} ${P.n} 步殺，${R.mist?"走錯 "+(+R.mist)+" 次":"一次就對"}`;
+    D.innerHTML=`<div class="cpz-done" role="status"><b>${R.ans?"👁 這是出題人的正解":"🎉 解開了！"+(R.mist?"走錯 "+(+R.mist)+" 次":"一次就對")}</b><div class="opt" style="margin-top:8px"><button id="czAg">↺ 再解一次</button><button class="on" id="czSh">🔗 ${R.ans?"把這題分享出去":"分享成績"}</button></div><div class="muted cpz-safe">${CPZ_SAFE}</div></div>`;
     D.querySelector("#czAg").onclick=()=>{R={q:Q,path:[],mist:0,ans:false,hint:0,t0:Date.now()};save();D.innerHTML="";done=false;rebuild();note("");show()};
     D.querySelector("#czSh").onclick=()=>cpzShare(cpzUrl(Q),txt)}
   rebuild();if(!MK&&R.path.length&&!C.legal(b,def).length){save();show();finish()}else{save();show()}return{}}

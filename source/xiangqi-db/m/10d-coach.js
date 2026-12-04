@@ -507,7 +507,7 @@ function PosRestore(v,sub){posRCss();if(typeof setTabs==="function")setTabs(fals
   const QK=QF?fenChk(QF):null,shared=!!(QK&&QK.board);let mine=!shared;   /* 分享來的局面：先不蓋掉自己存的擺子草稿，動了才算自己的 */
   let ck=shared?QK:fenChk(D.fen||C.START+" w");if(!ck.board)ck=fenChk(C.START+" w");let b=ck.board.slice(),side=ck.side,tool="",sel=-1,flip=shared&&ck.side==="b";
   v.innerHTML=`<div class="pr-wrap"><div class="card"><b>輸入 FEN，或在下面的棋盤上擺子</b><div class="muted" style="font-size:13px;line-height:1.6;margin:2px 0 6px">FEN 例：<code style="word-break:break-all">rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w</code>（大寫＝紅、小寫＝黑，w＝紅先、b＝黑先）</div>
-      <textarea id="prF" rows="2" spellcheck="false" aria-label="FEN"></textarea><div class="opt" style="margin-top:6px"><button class="on" id="prA">套用這個 FEN</button><button id="prC">📋 複製 FEN</button><button id="prSh">🔗 分享這個局面</button></div><div id="prE" aria-live="polite"></div></div>
+      <textarea id="prF" rows="2" spellcheck="false" aria-label="FEN"></textarea><div class="opt" style="margin-top:6px"><button class="on" id="prA">套用這個 FEN</button><button id="prC">📋 複製 FEN</button><button id="prSh">🔗 分享這個局面</button>${typeof cpzMake==="function"?'<button id="prPz">🧩 出成題目</button>':""}</div><div id="prE" aria-live="polite"></div></div>
     ${shared?`<div class="card" id="prQ" role="status"><b>🔗 別人分享的局面</b><div style="font-size:14px;line-height:1.7;margin-top:2px">輪到<b>${PLAYER[ck.side]}</b>走${ck.side==="b"?"（棋盤已翻轉，黑方在下面）":""}。${ck.ok?"可以直接請電腦分析，或從這裡和電腦下。":"這個局面有地方不合規則，見上面的說明。"}</div>${D.fen&&D.fen!==ck.fen?'<button class="btn ghost" id="prMine" style="width:100%;margin-top:8px">↺ 換回我上次擺的局面</button>':""}</div>`:QF?'<div class="card" role="alert" style="color:var(--red,#b22)">分享網址裡的局面讀不懂，先顯示你上次擺的局面。</div>':""}
     <div class="pr-bd" id="prB"></div><div class="pr-pal" id="prP"></div>
     <div class="opt" style="justify-content:center"><button data-sd="r">紅先</button><button data-sd="b">黑先</button><button id="prS">標準開局</button><button id="prX">清空（留帥將）</button><button id="prFl">⇅ 翻轉</button></div>
@@ -517,7 +517,7 @@ function PosRestore(v,sub){posRCss();if(typeof setTabs==="function")setTabs(fals
   const pal=v.querySelector("#prP"),TOOLS=[["","✋ 移動"],..."KABNRCP".split("").map(p=>[p,C.NAMES.r[p]]),..."kabnrcp".split("").map(p=>[p,C.NAMES.b[p.toUpperCase()]]),["x","🧽 擦掉"]];
   function upd(keepText,edit){const fen=C.fen(b,side);if(!keepText)ta.value=fen;ck=fenChk(fen);if(edit)mine=true;if(mine)store.set("posRDraft",{fen});
     E.innerHTML=ck.errs.length?`<ul class="pr-err">${ck.errs.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p class="pr-ok">✔ 局面合法・輪到${PLAYER[side]}走${ck.warns.length?"<br><span class=\"muted\">"+esc(ck.warns.join("；"))+"</span>":""}</p>`;
-    v.querySelectorAll("[data-sd]").forEach(x=>x.classList.toggle("on",x.dataset.sd===side));v.querySelector("#prV").disabled=v.querySelector("#prG").disabled=!ck.ok;{const t=v.querySelector("#prT");if(t)t.disabled=!ck.ok}
+    v.querySelectorAll("[data-sd]").forEach(x=>x.classList.toggle("on",x.dataset.sd===side));v.querySelector("#prV").disabled=v.querySelector("#prG").disabled=!ck.ok;{const z=v.querySelector("#prPz");if(z)z.disabled=!ck.ok}{const t=v.querySelector("#prT");if(t)t.disabled=!ck.ok}
     pal.innerHTML=TOOLS.map(([k,l])=>`<button data-t="${k}" class="${k===tool?"on ":""}${k&&k!=="x"&&C.sideOf(k)==="r"?"r":k===""||k==="x"?"t":""}" aria-label="${k===""||k==="x"?l:(C.sideOf(k)==="r"?"紅":"黑")+l}">${l}</button>`).join("");
     pal.querySelectorAll("[data-t]").forEach(x=>x.onclick=()=>{tool=x.dataset.t;sel=-1;upd(true)});
     bd.draw(b,{flip,sel,targets:[],check:ck.ok&&C.inCheck(b,side)?b.indexOf(side==="r"?"K":"k"):-1})}
@@ -525,6 +525,7 @@ function PosRestore(v,sub){posRCss();if(typeof setTabs==="function")setTabs(fals
     else if(sel<0){if(b[i])sel=i}else{if(i!==sel){b[i]=b[sel];b[sel]=null}sel=-1}if(typeof vibrate==="function")vibrate(5);upd(false,true)}
   v.querySelector("#prA").onclick=()=>{const k=fenChk(ta.value);if(!k.board){E.innerHTML=`<ul class="pr-err">${k.errs.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;return}b=k.board.slice();side=k.side;sel=-1;upd(false,true)};
   v.querySelector("#prC").onclick=()=>pgnOut(C.fen(b,side),"FEN","txt","copy");
+  {const z=v.querySelector("#prPz");if(z)z.onclick=()=>{if(ck.ok)cpzMake(b,side)}}   /* 12/04 W322 自訂殘局題（m/10f-cpz.js） */
   v.querySelector("#prSh").onclick=()=>{const u=posRShareUrl(xqShareBase(),C.fen(b,side));   /* 11/17 iMac J P1-2 */if(navigator.share)navigator.share({title:"象棋局面",text:"輪到"+PLAYER[side]+"走",url:u}).catch(()=>{});else pgnOut(u,"局面網址","txt","copy")};
   {const m=v.querySelector("#prMine");if(m)m.onclick=()=>{const k=fenChk(D.fen);if(!k.board)return;b=k.board.slice();side=k.side;sel=-1;flip=false;mine=true;m.closest(".card").remove();upd()}}
   v.querySelectorAll("[data-sd]").forEach(x=>x.onclick=()=>{side=x.dataset.sd;upd(false,true)});
