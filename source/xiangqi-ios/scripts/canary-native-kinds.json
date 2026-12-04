@@ -1557,5 +1557,25 @@
   "file": "ios/App/App/xq.xcworkspace/build/App.xcscheme",
   "content": "<Scheme/>\n",
   "expect": "ios/、native/ 沒有 .xcscheme（scheme 能在建置前後跑腳本；W267 B）"
+ },
+ {
+  "name": "w347LoopDrop",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": " + [\"XQReviewPlugin\"] {",
+  "replace": " {",
+  "expect": "Game Center、小工具有編進 App 才註冊"
+ },
+ {
+  "name": "w347LoopEvil",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": " + [\"XQReviewPlugin\"] {",
+  "replace": " + [\"XQReviewPlugin\", \"XQEvilPlugin\"] {",
+  "expect": "Game Center、小工具有編進 App 才註冊"
  }
 ]

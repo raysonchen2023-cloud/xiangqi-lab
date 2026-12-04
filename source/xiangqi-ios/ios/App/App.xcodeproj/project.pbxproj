@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C3EFBB6D03CAA6396880DD33 /* XQReviewPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C539507329AD64B4C699D22C /* XQReviewPlugin.swift */; };
 		600E4B4EC27E330D7ACF3B9D /* XQSpeechPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4E6A1584F78D3BBB07F11BD /* XQSpeechPlugin.swift */; };
 		1FC14FA7D1F86BAE96C53189 /* XQBridgeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8CE4631696678C30BD5C049 /* XQBridgeViewController.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -24,6 +25,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		C539507329AD64B4C699D22C /* XQReviewPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XQReviewPlugin.swift; sourceTree = "<group>"; };
 		B4E6A1584F78D3BBB07F11BD /* XQSpeechPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XQSpeechPlugin.swift; sourceTree = "<group>"; };
 		016F608A965BA467C69DC07B /* XQLoopbackServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XQLoopbackServer.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -75,6 +77,7 @@
 		504EC3061FED79650016851F /* App */ = {
 			isa = PBXGroup;
 			children = (
+				C539507329AD64B4C699D22C /* XQReviewPlugin.swift */,
 				B4E6A1584F78D3BBB07F11BD /* XQSpeechPlugin.swift */,
 				C77DD0B21F842D8CC6478775 /* PrivacyInfo.xcprivacy */,
 				F8CE4631696678C30BD5C049 /* XQBridgeViewController.swift */,
@@ -178,6 +181,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C3EFBB6D03CAA6396880DD33 /* XQReviewPlugin.swift in Sources */,
 				600E4B4EC27E330D7ACF3B9D /* XQSpeechPlugin.swift in Sources */,
 				1FC14FA7D1F86BAE96C53189 /* XQBridgeViewController.swift in Sources */,
 				BB51C49FE44E1F199D03A253 /* XQLoopbackServer.swift in Sources */,
