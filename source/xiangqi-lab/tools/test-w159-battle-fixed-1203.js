@@ -47,7 +47,10 @@ test("固定的題＝修之前「入局」挑到的題（預設難度的玩家�
   const now = await picksAt(SRC, 4), old2 = await picksAt(OLD(SRC), 2);
   assert.deepEqual(now, old2);
   const [lo, hi] = vm.runInContext("DIFF[1].band", load());
-  for (const id of [...now.qin, ...now.han].filter(Boolean)) { const d = D.byId[id].d; assert.ok(d >= lo && d <= hi, id + " 難度 " + d + " 不在入局範圍 " + lo + "～" + hi) }
+  /* W213：古戰場特製局（btsp-，07g-battle.js 的 BTSP，不在題庫）只准出現在秦第 1 場（qin_1 桂陵之戰），其餘照舊要在入局範圍 */
+  const sp = [...now.qin, ...now.han].filter((id) => /^btsp-/.test(id || ""));
+  assert.deepEqual(sp, now.qin[0] === "btsp-guiling" ? ["btsp-guiling"] : [], "特製局只能在秦第 1 場：" + sp.join("、"));
+  for (const id of [...now.qin, ...now.han].filter((id) => id && !/^btsp-/.test(id))) { const d = D.byId[id].d; assert.ok(d >= lo && d <= hi, id + " 難度 " + d + " 不在入局範圍 " + lo + "～" + hi) }
 });
 
 test("〔原始碼〕開題、軍師盤面、星槎加練避題都用同一個固定鍵；說明頁寫明題目固定、聽書少讓一檔", () => {
