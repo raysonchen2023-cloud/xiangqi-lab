@@ -5,9 +5,10 @@
 // 用法：node --test xiangqi-lab/tools/test-w171-allusions-1205.js
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
-const ROOT = path.join(__dirname, "..", "..", "..");
-const SRC = fs.readFileSync(path.join(ROOT, "source", "xiangqi-db", "m", "07f-ship.js"), "utf8").replace(/\r\n/g, "\n");
-const CSS = fs.readFileSync(path.join(ROOT, "source", "xiangqi-db", "m.css"), "utf8");
+/* 照 source/run-tests.js 的配置：xiangqi-db 在 tools 往上兩層，倉庫根目錄（data/）在 xiangqi-lab/site */
+const DB = path.join(__dirname, "..", "..", "xiangqi-db"), SITE = path.join(__dirname, "..", "site");
+const SRC = fs.readFileSync(path.join(DB, "m", "07f-ship.js"), "utf8").replace(/\r\n/g, "\n");
+const CSS = fs.readFileSync(path.join(DB, "m.css"), "utf8");
 const cut = (a, b) => { const i = SRC.indexOf(a), j = SRC.indexOf(b, i + 1); assert.ok(i >= 0 && j > i, "抽不出 " + a); return SRC.slice(i, j) };
 const esc = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -64,9 +65,9 @@ test("〔原始碼〕樣式：關著不畫底線；出處卡片借用 rd-pop", (
 });
 
 test("資料檔：每一筆的句子都在那一章原版正文裡，出處、白話都有寫", () => {
-  const F = path.join(ROOT, "source", "xiangqi-db", "art", "canju", "yunhe-allusions.json");   /* 正本；發布時照原樣帶進 data/canju（data/ 不進一般 PR） */
+  const F = path.join(DB, "art", "canju", "yunhe-allusions.json");   /* 正本；發布時照原樣帶進 data/canju（data/ 不進一般 PR） */
   assert.ok(fs.existsSync(F), "缺資料檔正本 source/xiangqi-db/art/canju/yunhe-allusions.json");
-  const A = JSON.parse(fs.readFileSync(F, "utf8")), N = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "canju", "yunhe-novel.json"), "utf8"));
+  const A = JSON.parse(fs.readFileSync(F, "utf8")), N = JSON.parse(fs.readFileSync(path.join(SITE, "data", "canju", "yunhe-novel.json"), "utf8"));
   assert.equal(typeof A.main, "object");
   let n = 0;
   for (const [ch, L] of Object.entries(A.main)) {
