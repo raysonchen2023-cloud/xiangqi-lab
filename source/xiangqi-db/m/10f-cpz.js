@@ -19,7 +19,7 @@ function cpzParse(q,C,chk){if(typeof q!=="string"||!q||q.length>CPZ_MAX)return n
   let fen;try{fen=decodeURIComponent(o.f)}catch(e){return null}if(!CPZ_FENRE.test(fen))return null;
   if(typeof chk==="function"){let c=null;try{c=chk(fen)}catch(e){}if(!c||!c.ok)return null}
   const raw=cpzB64d(o.s);if(raw==null||!raw)return null;const sol=raw.split(".");if(sol.some(m=>!CPZ_MVRE.test(m)))return null;
-  const n=+o.n;if(sol.length%2!==1||(sol.length+1)/2>n)return null;
+  const n=+o.n;if(sol.length%2!==1||(sol.length+1)/2!==n)return null;
   let R;try{R=cpzReplay(C,fen,sol)}catch(e){return null}if(!R.ok||C.legal(R.board,R.side).length)return null;   /* 正解最後一步要讓守方無棋可走（將死或困斃，象棋都算輸） */
   return{fen,atk:R.atk,n,sol}}
 /* 引擎結果（/an/engine：lines 照分數排、mate 已換成紅方視角，正＝紅方殺）→ 攻方幾步殺；殺不到、或是守方殺攻方就回 null */
@@ -90,7 +90,7 @@ function CpzPlay(v,sub){cpzCss();if(typeof cjCSS==="function")cjCSS();if(typeof 
   function undo(){if(busy)return;tok++;hk=null;sel=-1;if(MK){R.path=R.path.slice(0,Math.max(0,R.path.length-2))}else{R.path=[];R.hint=0}rebuild();save();note("");show()}
   async function hint(){if(busy||done)return;let u=onSol?P.sol[2*k]:null;if(!u){busy=true;show();const r=await cpzEng(b,atk,CPZ_MS.step,1);busy=false;if(!here())return;u=r&&r.lines[0]?r.lines[0].mv:null}
     if(!u||!CPZ_MVRE.test(u)){note("電腦這次算不出提示，換一步試試。");return show()}R.hint=(R.hint|0)+1;save();hk=[sq(u)[0]];note("我把要動的那顆子框起來了，想想它能走到哪裡！");show()}
-  async function reveal(){if(busy)return;tok++;const my=tok;R.ans=true;R.path=[];rebuild();hk=null;sel=-1;note("照出題人的正解走一次：");show();
+  async function reveal(){if(busy)return;tok++;const my=tok;R.ans=true;R.path=[];rebuild();hk=null;sel=-1;note("正在照出題人的正解，在棋盤上走一次……");show();
     for(let i=0;i<P.sol.length;i++){await new Promise(r=>setTimeout(r,900));if(my!==tok||!here())return;const[f,t]=sq(P.sol[i]);b=C.make(b,f,t);last={f,t};R.path.push(P.sol[i]);if(i%2===0)k++;show()}
     save();finish()}
   function tap(i){if(busy||done)return;if(sel<0){if(b[i]&&C.sideOf(b[i])===atk){sel=i;hk=null;draw()}return}
@@ -110,11 +110,11 @@ function CpzPlay(v,sub){cpzCss();if(typeof cjCSS==="function")cjCSS();if(typeof 
     const reply=cpzReply({onSol:!MK&&onSol,k:k-1,sol:P.sol,eng},C,b,def);if(!reply)return finish();
     busy=true;show();await new Promise(r=>setTimeout(r,450));busy=false;if(my!==tok||!here())return;const[f2,t2]=sq(reply);if(!MK&&onSol&&P.sol[2*k-1]!==reply)onSol=false;b=C.make(b,f2,t2);last={f:f2,t:t2};R.path.push(reply);save();show()}
   function finish(){done=true;show();stat("");const D=$("#czD");
-    if(MK){const sol=R.path.slice(),q=cpzEnc({fen:P.fen,n:P.n,sol}),chk=cpzParse(q,C,typeof fenChk==="function"?fenChk:null);
+    if(MK){const sol=R.path.slice(),nn=(sol.length+1)/2,q=cpzEnc({fen:P.fen,n:nn,sol}),chk=cpzParse(q,C,typeof fenChk==="function"?fenChk:null);
       if(!chk){D.innerHTML=`<div class="cpz-done">這條正解沒通過檢查，請退一步重走。</div>`;done=false;return acts()}
       const u=cpzUrl(q);store.set("cpzDraft",null);
-      D.innerHTML=`<div class="cpz-done" role="status"><b>✔ 題目做好了：${atk==="b"?"黑先":"紅先"} ${P.n} 步殺</b><div class="opt" style="margin-top:8px"><button class="on" id="czSh">🔗 分享給朋友</button><button id="czTry">▶ 自己試解一次</button></div><div class="muted cpz-safe">${CPZ_SAFE}</div></div>`;
-      D.querySelector("#czSh").onclick=()=>cpzShare(u,cpzTitle(atk,P.n));D.querySelector("#czTry").onclick=()=>{location.hash="#/pz?"+q};return}
+      D.innerHTML=`<div class="cpz-done" role="status"><b>✔ 題目做好了：${atk==="b"?"黑先":"紅先"} ${nn} 步殺</b><div class="opt" style="margin-top:8px"><button class="on" id="czSh">🔗 分享給朋友</button><button id="czTry">▶ 自己試解一次</button></div><div class="muted cpz-safe">${CPZ_SAFE}</div></div>`;
+      D.querySelector("#czSh").onclick=()=>cpzShare(u,cpzTitle(atk,nn));D.querySelector("#czTry").onclick=()=>{location.hash="#/pz?"+q};return}
     const txt=R.ans?`朋友出的象棋題，${atk==="b"?"黑先":"紅先"} ${P.n} 步殺，你解得開嗎？`:`我解開了朋友出的象棋題：${atk==="b"?"黑先":"紅先"} ${P.n} 步殺，${R.mist?"走錯 "+(+R.mist)+" 次":"一次就對"}`;
     D.innerHTML=`<div class="cpz-done" role="status"><b>${R.ans?"👁 這是出題人的正解":"🎉 解開了！"+(R.mist?"走錯 "+(+R.mist)+" 次":"一次就對")}</b><div class="opt" style="margin-top:8px"><button id="czAg">↺ 再解一次</button><button class="on" id="czSh">🔗 ${R.ans?"把這題分享出去":"分享成績"}</button></div><div class="muted cpz-safe">${CPZ_SAFE}</div></div>`;
     D.querySelector("#czAg").onclick=()=>{R={q:Q,path:[],mist:0,ans:false,hint:0,t0:Date.now()};save();D.innerHTML="";done=false;rebuild();note("");show()};

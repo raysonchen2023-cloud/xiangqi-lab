@@ -26,7 +26,10 @@ test("① 編碼、解碼來回一致；正解在網址裡看不出明碼", () =
     assert.ok(!s.includes(P.sol[0]), "正解要包一層 base64url：" + s);
     assert.match(s, /^v=1&f=[^&]+&n=[1-5]&s=[A-Za-z0-9_-]+$/);
   }
-  assert.deepEqual(plain(X.cpzParse(q({ ...M2, n: 5 }), C)).n, 5, "正解比 n 短也可以（n 是上限）");
+  /* 預驗（Windows Claude 2）：n 要跟正解的攻方步數一樣，網址把 n=1 改成 2 不能變成「2 步殺」 */
+  assert.equal(X.cpzParse(q({ ...M2, n: 5 }), C), null, "n 比正解長要拒絕");
+  assert.equal(X.cpzParse(q(M1).replace("n=1", "n=2"), C), null, "改網址的 n 要拒絕");
+  assert.equal(X.cpzParse(q({ ...M2, n: 1 }), C), null, "n 比正解短要拒絕");
 });
 
 test("② 網址只收 v、f、n、s 四個欄位，各自白名單；不合格一律拒絕", () => {
@@ -102,7 +105,8 @@ test("⑧ 出題前驗證：沒殺、殺得比 n 慢不能出；比 n 快提示�
 test("⑨ 改壞驗證：真程式改壞一處，上面的檢查要抓得到", () => {
   const swap = (a, b) => { assert.equal(SRC.split(a).length - 1, 1, "改壞驗證換不到：" + a); return core(SRC.replace(a, () => b)) };
   /* n 白名單放寬 */
-  assert.ok(swap("CPZ_NRE=/^[1-5]$/", "CPZ_NRE=/^\\d+$/").cpzParse(q(M2).replace("n=2", "n=6"), C), "n 白名單放寬後 n=6 會被收");
+  assert.ok(swap("CPZ_NRE=/^[1-5]$/", "CPZ_NRE=/^\\d+$/").cpzParse(q(M2).replace("n=2", "n=02"), C), "n 白名單放寬後 n=02 會被收");
+  assert.ok(swap("(sol.length+1)/2!==n", "(sol.length+1)/2>n").cpzParse(q(M1).replace("n=1", "n=2"), C), "n 只當上限時改網址的 n 會被收");
   /* 不檢查多的欄位 */
   assert.ok(swap("if(!/^[vfns]$/.test(k)||k in o)return null;", "").cpzParse(q(M2) + "&t=1", C));
   /* 照正解走也要問電腦 */
