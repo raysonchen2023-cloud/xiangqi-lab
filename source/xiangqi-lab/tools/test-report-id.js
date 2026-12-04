@@ -40,18 +40,18 @@ function phone(opt){opt=opt||{};
 function J(x){return x===undefined?x:JSON.parse(JSON.stringify(x))}
 const report=(X,rid,name)=>{X.T.lbsMineAdd(rid,name||"長安小棋童",Date.now());return X.T.sendRecord({type:"🚩 檢舉",text:"["+rid+"] 🚩 檢舉線上玩家\n被檢舉的人："+(name||"長安小棋童"),contact:"",id:"me1",rid})};
 
-test("編號格式：R-月日-四碼，四碼不含 0 O 1 I L",()=>{
+test("編號格式：R-年月日-四碼（W338），四碼不含 0 O 1 I L",()=>{
   const X=phone();const d=new Date(2026,10,11,9,30);
-  for(let i=0;i<300;i++){const r=X.T.lbsRidNew(d);assert.match(r,X.T.LBS_RID_RE);assert.ok(r.startsWith("R-1111-"),r);assert.doesNotMatch(r.slice(7),/[01OIL]/)}
+  for(let i=0;i<300;i++){const r=X.T.lbsRidNew(d);assert.match(r,X.T.LBS_RID_RE);assert.ok(r.startsWith("R-20261111-"),r);assert.doesNotMatch(r.slice(11),/[01OIL]/)}
   assert.equal(X.T.LBS_RID_ABC.length,31);assert.equal(new Set(X.T.LBS_RID_ABC).size,31);
-  assert.equal(X.T.lbsRidNew(new Date(2026,0,5),()=>0),"R-0105-2222");
-  assert.equal(X.T.lbsRidNew(new Date(2026,11,31),()=>30),"R-1231-ZZZZ");
-  assert.equal(X.T.lbsRidNew(new Date(2026,11,31),()=>-1),"R-1231-ZZZZ","負數也不會跑出字表外");
+  assert.equal(X.T.lbsRidNew(new Date(2026,0,5),()=>0),"R-20260105-2222");
+  assert.equal(X.T.lbsRidNew(new Date(2026,11,31),()=>30),"R-20261231-ZZZZ");
+  assert.equal(X.T.lbsRidNew(new Date(2026,11,31),()=>-1),"R-20261231-ZZZZ","負數也不會跑出字表外");
   assert.ok(!X.T.LBS_RID_RE.test("R-1111-7K3O")&&!X.T.LBS_RID_RE.test("R-111-7K3Q")&&!X.T.LBS_RID_RE.test("[R-1111-7K3Q]"));
 });
 test("編號不重複：跟手機裡已有的撞到就重抽",()=>{
-  const X=phone({rand:[0,0,0,0,0,0,0,0],ls:{m_lbRepMine:JSON.stringify([{rid:"R-1111-2222",at:1,name:"甲",st:"sent"}])}});
-  assert.equal(X.T.lbsMineRid(new Date(2026,10,11)),"R-1111-7777");
+  const X=phone({rand:[0,0,0,0,0,0,0,0],ls:{m_lbRepMine:JSON.stringify([{rid:"R-20261111-2222",at:1,name:"甲",st:"sent"}])}});
+  assert.equal(X.T.lbsMineRid(new Date(2026,10,11)),"R-20261111-7777");
 });
 test("有網路、收件處回條對得上：狀態是「已送出」，收件處收到 [編號] 開頭的內容，rid 另外一格給收件處去重（不是表單欄位）",async()=>{
   const X=phone(),rid="R-1111-7K3Q";
