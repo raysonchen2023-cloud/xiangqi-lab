@@ -23,7 +23,11 @@ async function run(host, netRoot, native, rec, src) {
   vm.runInContext(FNTEST + "\n" + FORM + "\n" + (src || SRC) + "\n;this.postForm=postForm;", c);
   await c.postForm(rec);
   assert.equal(beacons.length, 1);
-  return beacons[0].get(TEXT);
+  /* W288③（#462）起一般回饋文字帶「［F-編號］」標頭，「測試：」排在標頭前面（收件程式看開頭歸類）；這裡驗「測試：」標記，比對前拿掉標頭，並確認標頭在「測試：」之後 */
+  const t = beacons[0].get(TEXT), m = /^(測試：)?［F-[0-9A-Z]+-[0-9A-Z]+］/.exec(t);
+  assert.ok(m, "一般回饋要帶 F- 標頭，而且「測試：」只能在標頭前面：" + t);
+  assert.ok(!/^［F-[^］]*］測試：/.test(t), "「測試：」不能跑到 F- 標頭後面（收件程式看不到）：" + t);
+  return (m[1] || "") + t.slice(m[0].length);
 }
 const FB = () => ({ type: "💬 意見", text: "棋盤太小", id: "u1" });
 
