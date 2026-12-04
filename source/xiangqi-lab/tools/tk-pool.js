@@ -74,7 +74,9 @@ function tapParse(out, file) {
    空行不算；最多 maxLines 行、每行最多 maxChars 字。只拿來顯示，不影響計數和紅綠 */
 function tapFailDetail(out, maxLines = 5, maxChars = 300) {
   const L = String(out).split(/\r?\n/), res = [], ind = (s) => s.length - s.trimStart().length;
-  const unq = (v) => { v = v.trim(); if (/^'.*'$/.test(v)) return v.slice(1, -1).replace(/''/g, "'"); if (/^".*"$/.test(v)) { try { return JSON.parse(v) } catch (e) { return v.slice(1, -1) } } if (/^`[^`]*`$/.test(v)) return v.slice(1, -1); return v };   /* W69 第 2 步（#545 審查不擋第 2 點）：Node 的 TAP 遇到同時含單、雙引號的訊息會用反引號包起來，也要還原 */
+  /* W69 第 2 步之三（#554 審查不擋：還原反斜線跳脫）：Node 的 TAP 把訊息裡的反斜線、Tab、控制字元寫成 \\、\t、\x1B 這種跳脫（單引號、反引號都會），這裡解回原字元（之後控制字元一律換成 �，不會原樣印出） */
+  const unesc = (s) => s.replace(/\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|[\\'"`#tnrbfv0])/g, (m, e) => e[0] === "x" || e[0] === "u" ? String.fromCharCode(parseInt(e.slice(1), 16)) : ({ t: "\t", n: "\n", r: "\r", b: "\b", f: "\f", v: "\v", 0: "\0" })[e] || e);
+  const unq = (v) => { v = v.trim(); if (/^'.*'$/.test(v)) return unesc(v.slice(1, -1).replace(/''/g, "'")); if (/^".*"$/.test(v)) { try { return JSON.parse(v) } catch (e) { return v.slice(1, -1) } } if (/^`(?:[^`\\]|\\[^])*`$/.test(v)) return unesc(v.slice(1, -1)); return v };   /* W69 第 2 步（#545 審查不擋②）：Node 的 TAP 遇到同時含單、雙引號的訊息會用反引號包起來，也要還原 */
   /* 從第 i 行（not ok 那一行）往下找它的 YAML 區塊，取 error（沒有就 message） */
   const errOf = (i, base) => {
     if (!L[i + 1] || L[i + 1].trim() !== "---" || ind(L[i + 1]) <= base) return [];
@@ -95,11 +97,12 @@ function tapFailDetail(out, maxLines = 5, maxChars = 300) {
     const name = m[2].replace(/\s+# (SKIP|TODO)\b.*$/i, "").replace(/\\#/g, "#").replace(/\\\\/g, "\\");
     if (m[1].length) { nested.push({ name, err: errOf(i, m[1].length) }); continue }
     let lines = errOf(i, 0);
-    /* W69 第 2 步（#545 審查不擋第 3 點）：因為子測試沒過才失敗的，「N subtest failed」那行不印，每個子測試的名稱不算進行數上限，實際差異才不會被前兩行佔掉 */
+    /* W69 第 2 步（#545 審查不擋③）：因為子測試沒過才失敗的，「N subtest failed」那行不印，每個子測試的名稱不算進行數上限，實際差異才不會被前兩行佔掉；
+       子測試很多時名稱最多多算 10 行（#554 審查不擋：總行數要有上限） */
     let cap = maxLines;
-    if (nested.length && lines.length <= 1 && /subtests? failed/i.test(lines.join(""))) { lines = [].concat(...nested.map((x) => ["子測試沒過：" + x.name, ...x.err])); cap += nested.length }
-    /* W69 第 2 步（#545 審查不擋第 1 點）：斷言訊息裡的控制字元（ESC 等）換成 �，免得把 CI 紀錄、終端機的顏色和游標弄亂；Tab 保留 */
-    lines = lines.map((s) => s.replace(/[\x00-\x08\x0b-\x1f\x7f]/g, "\ufffd").trimEnd()).filter((s) => s.trim() !== "").slice(0, cap).map((s) => { const c = Array.from(s); return c.length > maxChars ? c.slice(0, maxChars).join("") + "…" : s });
+    if (nested.length && lines.length <= 1 && /subtests? failed/i.test(lines.join(""))) { lines = [].concat(...nested.map((x) => ["子測試沒過：" + x.name, ...x.err])); cap += Math.min(nested.length, 10) }
+    /* W69 第 2 步（#545 審查不擋①）：斷言訊息裡的控制字元（ESC 等，含 C1 的 0x80～0x9f，#554 審查不擋）換成 �，免得把 CI 紀錄、終端機的顏色和游標弄亂；Tab 保留 */
+    lines = lines.map((s) => s.replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "\ufffd").trimEnd()).filter((s) => s.trim() !== "").slice(0, cap).map((s) => { const c = Array.from(s); return c.length > maxChars ? c.slice(0, maxChars).join("") + "…" : s });
     res.push({ name, lines });
     nested = [];
   }
