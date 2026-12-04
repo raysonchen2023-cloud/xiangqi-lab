@@ -490,9 +490,9 @@ async function main() {
   const r = gate(sha, BUILD, reports, fromRepo ? waivers : [], { mainSha, cdnProbe, diffRe, oldSha });
   /* W91c：--old-aab 綁 android-<舊版 versionCode> 標籤記的安裝包 SHA-256（versionCode 用閘門自己從舊包 manifest 讀的）；綁不到、對不上一律不能送審 */
   if (diffRe) {
-    const oldTag = diffRe.oldTag || { name: null, object: null, sha256: null, why: "沒有讀標籤" }, tp = oldTagProblem(oldTag, diffRe.oldSha256);
+    const oldTag = diffRe.oldTag || { name: null, object: null, sha256: null, why: "沒有讀標籤" };
     console.log(`舊版標籤：${oldTag.name || "（不知道）"}${oldTag.sha256 ? "，記的安裝包 SHA-256 " + oldTag.sha256 : "（" + argShow(oldTag.why || "沒記") + "）"}`);
-    /* W344（i）：tp 已由 gate() 加進問題清單（不能豁免），這裡只印標籤 */
+    /* W344（i）：標籤問題已由 gate() 加進問題清單（不能豁免），這裡只印標籤 */
   }
   console.log(`要送審的 AAB：${AAB}（版號 ${BUILD}）\n  SHA-256 ${sha}`);
   if (a("--waivers") && !fromRepo) console.log("⚠ 豁免檔不是倉庫的 .github/p0-waivers.json：沒經過逐行審，裡面的豁免一律不算");
