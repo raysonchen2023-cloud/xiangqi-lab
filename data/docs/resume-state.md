@@ -1,9 +1,11 @@
 # 88　開頭畫面與續局狀態機（2026-11-11）
 
-來源：`story/81_AI模擬玩家觀察第二輪_2026-11-11.md` 第 5 節問題 1（評比循環第 1 輪 Gemini、ChatGPT 都列為優先；ChatGPT 要求「補齊沒選角色和各模式的續局狀態機」）。
+最後核對：2026 年 12 月 3 日（第 10 節「`route()` 第二行」改寫成在 `route()` 一開始、排在平日體力檢查之後；第 9 節的本機伺服器 serve.js 不在公開倉庫，補上公開倉庫的開法；測試指令補上公開倉庫的跑法；來源那份模擬玩家觀察紀錄註明不在公開倉庫。各節提到的函式、儲存鍵、6 小時、7 天、10 分鐘、最多 3 盤、最多 20 筆對照程式重新核對，內容沒變）。
+
+來源：`story/81_AI模擬玩家觀察第二輪_2026-11-11.md`（開發者電腦上的評比紀錄，不在公開倉庫）第 5 節問題 1（評比循環第 1 輪 Gemini、ChatGPT 都列為優先；ChatGPT 要求「補齊沒選角色和各模式的續局狀態機」）。
 程式：`m/05b-save.js` 的「開頭畫面狀態機」那一段（`tsmProg`、`tsmMenu`、`tsmFirst`、`tsmContTxt`、`tsmGoOn`、`tsmLater`），
 續局：`m/07m4-resume.js`，被打斷後直接回去：`m/07fm-focus.js`（第 10 節），首頁大按鈕：`m/07z-homemap.js` 的 `hmGoBar`，桌上那盤：`xiangqi-lab/src/local.js`。
-測試：`node --test xiangqi-lab/tools/test-resume-state.js`（不開瀏覽器）。
+測試：`node --test xiangqi-lab/tools/test-resume-state.js`（不開瀏覽器；公開倉庫在根目錄跑 `node source/run-tests.js test-resume-state.js`）。
 
 ---
 
@@ -256,8 +258,9 @@
 
 ## 9. 兩分頁重現步驟（評審照做）
 
-用電腦版 Chrome 開本機的**離線版** App（`local.js` 只在打包後的版本裡：`node xiangqi-lab/tools/build-site.js` 組出 `site/`，
-再 `node xiangqi-lab/tools/serve.js`，開 `http://localhost:8800/xiangqi-lab/`），**同一個網址開兩個分頁**，稱 A、B。
+用電腦版 Chrome 開本機的**離線版** App（`local.js` 只在打包後的版本裡。開發者電腦上：`node xiangqi-lab/tools/build-site.js` 組出 `site/`，
+再用開發者電腦上的本機伺服器 serve.js（不在公開倉庫）開 `http://localhost:8800/xiangqi-lab/`；公開倉庫的根目錄本身就是組好的網站、已經帶 `local.js`，
+在根目錄開任何一個本機靜態伺服器，例如 `python -m http.server 8800`，再開 `http://localhost:8800/`），**同一個網址開兩個分頁**，稱 A、B。
 每一步做完可以在 DevTools Console 看 `JSON.parse(localStorage.xq_play).seq`、`.tab`、`.moves.length` 和 `JSON.parse(localStorage.xq_saveLog)`。
 
 **情境一：輪流下，不會互蓋**
@@ -286,7 +289,7 @@
 2. 模擬存檔壞掉：Console 執行 `localStorage.xq_play=localStorage.xq_play.slice(0,200)`，重新整理 → 回到上一步的盤面（`xq_playPrev`），保存紀錄有「🩹 存檔壞掉，改讀上一份完整存檔」。
 3. 模擬空間不足：自動測試 `崩潰：寫入時 setItem 丟例外` 那一條（瀏覽器裡不好手動塞滿 5 MB）。
 
-**自動測試**（不開瀏覽器）：`node --test xiangqi-lab/tools/test-resume-state.js`——把 `local.js` 整支跑兩份（兩個分頁）共用一個假 localStorage，
+**自動測試**（不開瀏覽器）：`node --test xiangqi-lab/tools/test-resume-state.js`（公開倉庫：`node source/run-tests.js test-resume-state.js`）——把 `local.js` 整支跑兩份（兩個分頁）共用一個假 localStorage，
 storage 事件排隊、測試決定什麼時候送到（不送＝模擬事件還沒到）。涵蓋：交錯落子不互蓋、同時落子不覆蓋（動作前、寫入當下兩種）、換盤備份與 ↩、
 清掉不備份、setItem 例外、JSON 壞掉、兩份都壞、保存紀錄的順序／合併／最多 20 筆／不存棋譜。
 
@@ -294,8 +297,8 @@ storage 事件排隊、測試決定什麼時候送到（不送＝模擬事件還
 
 ## 10. 被打斷後回來（評比循環第 12 輪 X10，2026-11-13）
 
-程式：`m/07fm-focus.js`（記號、冷啟動直接回去、棋鐘暫停）、`m/02-shell.js` 的 `route()` 第二行（掛勾 `fcmBootGo`）、`xiangqi-lab/src/local.js` 的 `XQ_pvpPause`（同機限時局的棋鐘）。
-使用說明見 [純淨畫面、老闆鍵與中斷恢復](focus-modes.md) 第 3 節。測試：`node --test xiangqi-lab/tools/test-focus-modes.js`。
+程式：`m/07fm-focus.js`（記號、冷啟動直接回去、棋鐘暫停）、`m/02-shell.js` 的 `route()` 一開始（掛勾 `fcmBootGo`，排在平日體力檢查 `dglRouteGate` 之後）、`xiangqi-lab/src/local.js` 的 `XQ_pvpPause`（同機限時局的棋鐘）。
+使用說明見 [純淨畫面、老闆鍵與中斷恢復](focus-modes.md) 第 3 節。測試：`node --test xiangqi-lab/tools/test-focus-modes.js`（公開倉庫：`node source/run-tests.js test-focus-modes.js`）。
 
 ### 原本的缺口
 

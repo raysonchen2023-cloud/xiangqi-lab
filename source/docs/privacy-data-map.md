@@ -1,6 +1,6 @@
 # 象棋千秋 隱私資料總表（W50）
 
-最後核對：2026 年 11 月 29 日，對照 main `388cf1f`（W232 合併後）的程式。
+最後核對：2026 年 12 月 3 日（1-3 照 W226（#432）改：檢舉、刪除請求改經收件處，多一個存放位置「回條紀錄」；其他各節沒動）。上一次：2026 年 11 月 29 日，對照 main `388cf1f`（W232 合併後）的程式。
 
 這份是開發用的總表：把 App 對外送出的每一種資料，照程式實際寫的整理成一張表，再拿去對齊三份對外文件：
 
@@ -58,7 +58,10 @@ App 裡放的是公開的低權限帳號，訊息沒有端對端加密；連線�
 
 ### 1-3 Google 表單（意見回饋、玩家登記、檢舉、刪除請求共用一張表）
 
-送到：`docs.google.com/forms/…/formResponse`（`m/05-settings.js:503-504`，grep `FEEDBACK_FORM`），用 `sendBeacon`，失敗改 `fetch no-cors`；沒網路先排在手機（`fbQueue`）之後補送（`:517-524`）。存進開發者的 Google 試算表；保留期限的清理程式 `source/xiangqi-lab/tools/sheet-retention.gs`。
+送到：`docs.google.com/forms/…/formResponse`（grep `FEEDBACK_FORM`）。
+- 意見回饋、玩家登記：直接送表單，用 `sendBeacon`，失敗改 `fetch no-cors`。
+- 🚩 檢舉、🗑 刪除請求（帶 R-／D- 編號；W226，12/03 起）：改用一般 CORS `fetch` 送到開發者的收件處 `script.google.com/macros/s/…/exec`（grep `RCPT_URL`、`rcptPost`），欄位跟表單一樣，**多帶一格編號 `rid`**。收件處是開發者帳號下的 Apps Script，轉送同一張表單，表單回 200 才回 `{ok:true,no:編號}`；手機拿到回條、編號對得上才標「已送出」，沒拿到就排隊補送。收件處**另外存**：同一份試算表的「回條紀錄」分頁（只有編號、收件時間、表單回應碼，給補送去重），以及 Apps Script 快取裡的裝置代號計數（同一台裝置一小時最多 30 筆，1 小時後自動消失）。收件程式只為去重和限流讀自己的回條紀錄、計數，不讀表單答案，也不回傳任何表單答案或試算表內容；程式放在開發者本機、不進公開倉庫（裡面有試算表代號）。
+- 沒網路、逾時（20 秒）或沒送成先排在手機（`fbQueue`）之後補送；補送遇到連線錯誤就停在那一筆、這一輪不再往下送，收件處回錯誤內容的那筆留在佇列、接著送下一筆（grep `fbqNetErr`）。收件處回非 2xx 時就算內容寫 ok 也不算送出，照編號去重，重送不會變兩筆。存進開發者的 Google 試算表；保留期限的清理程式 `source/xiangqi-lab/tools/sheet-retention.gs`：表單回應那一頁照原規則清空，「回條紀錄」分頁（只有編號、收件時間、回應碼，不含裝置代號或內容）收件後一年整列刪除（`RET_RECEIPT_DAYS`，跟 `RET_APPLY` 同一個開關）；限流用的每小時筆數放在 Apps Script 暫存區，1 小時自動消失。
 表單欄位：類型、內容、聯絡方式、裝置代號、名字、段位、版本、裝置、頁面、圖片、身分。`feedbackInfo()`（`:514-516`）自動帶的「裝置」是「裝置種類・原生 App／主畫面 App／瀏覽器・畫面寬×高」。
 
 | 項目 | 送什麼 | 什麼時候 | 預設 | 能不能關 | 其他玩家 | 程式位置 |
@@ -134,6 +137,7 @@ App 裡放的是公開的低權限帳號，訊息沒有端對端加密；連線�
 | 13 | `privacy.md` 在 Android 上顯示的是 App 版文字 | App 版段落寫「從 App Store 下載」「圖片、音樂都在安裝包裡」「Apple 的 Siri 與聽寫」「裝置設定 → 象棋千秋」 | `xqDocVar()`（`05-settings.js:157`）只分網頁版／原生版；Android 封測小包用到才從 CDN 下載，語音辨識是 Google | ✔ W241（12/2）：`xqDocVar` 加 `android-only`、`ios-only`，平台由 `xqDocPlat` 判斷（`Capacitor.getPlatform()` → `XQNative` → UA）；正本 privacy.md、family.md 的 iOS 段落改標 `ios-only`，交發布 PR 同步 |
 | 15 | `privacy.html`、`privacy.md` 兒童模式、家長關大廳 | 「打開 App 時也不連線上大廳伺服器」 | 開 App 不連是對的；W242 以前送出意見回饋、檢舉、刪除請求後會連上並保持到 App 關掉（1-1） | ✔ W242（#296）修好：送出時也不連；政策寫「送出時也不會連上」 |
 | 14 | 商店填報 | 倉庫裡沒有 App Store「App 隱私權」、Google Play「資料安全」的填報紀錄 | — | → 第 4 節列建議內容；草稿 `app-privacy.md` 只在開發者電腦 |
+| 16 | `privacy.html`、`privacy.md` 第 6 節與保留期限一覽 | 檢舉、刪除請求「送到開發者的 Google 表單」，存進 Google 試算表 | W226（12/03）起經收件處轉送，同一份試算表另有「回條紀錄」分頁（編號、收件時間、表單回應碼），不在 `sheet-retention.gs` 清理範圍、還沒有保留期限（1-3） | ✅ W226 後續（12/03）：privacy.html 第 6 節與保留期限一覽補「回條紀錄」（收件後一年）與每小時筆數（1 小時消失），`sheet-retention.gs` 一起清；privacy.md 隨發布 PR 同步 |
 
 ## 3. 開發者決定（2026-11-29 選單）
 

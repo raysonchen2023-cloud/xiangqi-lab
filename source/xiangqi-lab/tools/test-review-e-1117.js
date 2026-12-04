@@ -86,7 +86,8 @@ test("3 設定：原生版說明文件只開白名單（至少隱私、家長、
   assert.match(W.xqDocLink("版本", "release-notes.md"), /data-xqdoc="release"/);
   assert.match(W.xqDocLink("局例", "rules-cases.md"), /<a href="data\/docs\/rules-cases\.md"/);
   assert.match(SET, /function xqDocSheet\(k\)\{const d=XQDOC\[k\];if\(!d\|\|!xqDocShow\(k\)\)return;/, "直接叫 xqDocSheet 也開不了");
-  assert.match(SET, /\$\{OFF&&!\(typeof setNat==="function"&&setNat\(\)\)\?'<div class="sec-t" data-sm-title="進階"/, "原生版整段進階（開發者模式登入）不出現");
+  assert.match(SET, /\$\{!OFF\?'<div class="sec-t" id="devSec" data-sm-title="進階"/, "整段進階只在本機 /m（!OFF）畫：原生版本來就沒有，W33 起手機網頁發布版也拿掉");
+  assert.equal((SET.match(/data-sm-title="進階"/g) || []).length, 1, "進階只有本機那一處");
   const A11Y = M("11b-a11y.js");
   assert.match(A11Y, /\+\(\(typeof xqNat==="function"&&xqNat\(\)\)\?`<\/div>`:`<div class="row"[^`]*data-xqdoc="a11y"[^`]*📋 測試與證據<\/button><\/div><\/div>`\)\}/, "無障礙頁的「📋 測試與證據」原生版不放");
 });

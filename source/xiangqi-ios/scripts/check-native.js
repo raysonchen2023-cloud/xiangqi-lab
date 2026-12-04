@@ -407,6 +407,21 @@ function swiftDeep() {
   walk(path.join(HERE, "ios")); walk(path.join(HERE, "native"));
   return (SWIFT_DEEP = out);
 }
+/* W347（12/04，App 內評分邀請；iMac Claude 2 建議分兩支計分規則 PR，第一支 #478 先容許，這是第二支：加檔、改成一定要有）：原生外掛 XQReviewPlugin.swift。
+   兩份（native/ios、ios/App/App，檔名大小寫一字不差）都要在、相同、整份原文（含字串、註解）跟鎖住的一樣；程式碼另鎖 CODE_PINS，只有它可以 import StoreKit。
+   畫面檔迴圈寫成舊陣列後接 + ["XQReviewPlugin"]（金絲雀拿舊寫法當比對字串的壞樣本照樣做得出來），只能一處；install-native.js 的 FILES 剛好一行登記它 */
+const RVF = ["native/ios/XQReviewPlugin.swift", "ios/App/App/XQReviewPlugin.swift"], RV_PIN = "2ed02937381b661d";
+const RV_HAS = RVF.filter((f) => swiftDeep().some((x) => x.f === f));
+{
+  const t = RV_HAS.map((f) => fs.lstatSync(path.join(HERE, f)).isSymbolicLink() ? "連結" : rd(path.join(HERE, f)));
+  check(RV_HAS.length === 2 && t[0] === t[1] && sha(t[0]).slice(0, 16) === RV_PIN, "XQReviewPlugin.swift 兩份都在、相同、整份原文跟鎖住的一樣（W347）" + (RV_HAS.length === 2 ? "" : "：現在只有 " + (RV_HAS.join("、") || "0 份")));
+}
+const RV_OLD = 'for name in ["XQGameCenterPlugin", "XQWidgetDataPlugin"]', RV_NEW = 'for name in ["XQGameCenterPlugin", "XQWidgetDataPlugin"] + ["XQReviewPlugin"]';
+/* 畫面檔迴圈要剛好一處新寫法，換回舊寫法再給下面原本的檢查看（沒有或不只一處就給空字串，一定紅） */
+const rvLoop = (t) => t.split(RV_NEW).length !== 2 ? "" : t.replace(RV_NEW, RV_OLD);
+const RV_ENTRY = '  { name: "XQReviewPlugin.swift", type: "sourcecode.swift", phase: "Sources" },\n';
+/* install-native.js：FILES 要剛好一行登記它（BASE_CLASSES 不用列：那份只清 packageClassList 的舊登記），拿掉這行再給下面原本的檢查看 */
+const rvInst = (t) => t.split(RV_ENTRY).length !== 2 ? "" : t.replace(RV_ENTRY, "");
 /* W112 #312 第一輪審查（iMac Claude 2 另開的新代理人找到，三種都重現過）：上面兩條還擋不住
    ① for outcome in [壞值] { self.handle(outcome) }、② [壞值].forEach { outcome in self.handle(outcome) }（迴圈、閉包參數遮蔽 outcome）、
    ③ 畫面自己宣告 func establish，再用 unsafeBitCast(0) 當 .verified；另外 main 原本就有的 ④ phase  =  .running 加 let go = loadVerifiedPage; go()，不經過 handle 就載入。
@@ -479,7 +494,7 @@ function swiftDeep() {
     addTarget: { [SC]: 1 }, action: { [SC]: 1 }, selector: { [SC]: 1 },
   };
   /* W112 第十四輪審查：showCover 的 addTarget／action／selector 名額可以改成 addTarget(self.view, action: .init("g" + "oBack"))，按重試就回到沒驗證的頁面——本體也鎖雜湊（字串內容也算） */
-  const PIN2 = { "override func capacitorDidLoad()": "109a18ee92e3ce44", [SC]: "9d6cbd79a2806796" };
+  const PIN2 = { "override func capacitorDidLoad()": "5b3d3f1f409c7a5a", [SC]: "9d6cbd79a2806796" };
   const tally = (c) => { const m = {}; for (const k of c.matchAll(DW)) m[k[1]] = (m[k[1]] || 0) + 1; return m };
   const bad = [];
   for (const x of swiftDeep()) {
@@ -575,7 +590,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
       for (const l of x.c.split("\n").map((y) => y.trim()).filter(Boolean)) if (!PK_LINE.some((re) => re.test(l))) hit("pkg", x.f + "：只准 cap sync 產生的寫法（" + l.slice(0, 50) + "）");
       continue;
     }
-    for (const l of x.c.split("\n")) if (/\bimport\b/.test(l) && !new RegExp("^\\s*import (?:" + IMP_OK.join("|") + ")\\s*$").test(l)) hit("imp", x.f + "：import 只准 " + IMP_OK.join("、") + "（" + l.trim().slice(0, 40) + "）");
+    for (const l of x.c.split("\n")) if (/\bimport\b/.test(l) && !new RegExp("^\\s*import (?:" + (RVF.includes(x.f) ? IMP_OK.concat("StoreKit") : IMP_OK).join("|") + ")\\s*$").test(l)) hit("imp", x.f + "：import 只准 " + IMP_OK.join("、") + "（" + l.trim().slice(0, 40) + "）");
     const m = NETW.exec(x.c); if (m) hit("netw", x.f + "：不准用 " + m[0]);
     const wg = x.f === "native/ios-widget/XQTodayWidget.swift" || x.f === "ios/App/XQTodayWidget/XQTodayWidget.swift";
     const co = x.c.replace(wg ? "Data(contentsOf: box.appendingPathComponent(XQWidgetConfig.dataFile))" : "\u0000", "");
@@ -598,6 +613,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
      （去註解、字串內容清空、每行去頭尾空白、空行不算；內插裡的程式照算），同名的每一份（native/、ios/App/App、ios/App/XQTodayWidget）都比；
      要改這幾份，就在計分規則 PR 裡一起更新。pbxproj 只准登記已知檔名；CapApp-SPM 另外限定檔案（見下）；上面的黑名單照留，管還沒列進清單的新檔 */
   const CODE_PINS = { "XQSpeechPlugin.swift": "46c878a008eca7a4", "XQGameCenterPlugin.swift": "5f9186e6b21efc15", "XQWidgetDataPlugin.swift": "63d069aeb0c69b14", "XQTodayWidget.swift": "3ae2ff1ee0e99625", "AppDelegate.swift": "57f55f9dbe91612c", "SceneDelegate.swift": "c406c06fe21ab38d", "CapApp-SPM.swift": "6a2389b9054a6089" };
+  CODE_PINS["XQReviewPlugin.swift"] = "16b5ed60fcf3aa3a";   /* W347（兩份都要在、不准放別處，照下面 PLACE、找不到的規則） */
   /* 第七輪審查：檔名要綁資料夾——XQBridgeViewController.swift 改從 XQTodayWidget 登記，就繞過畫面鎖和 CODE_PINS。已知檔名只准放在這幾個完整路徑，別處同名一律違規 */
   const PLACE = (bn) => bn === "CapApp-SPM.swift" ? ["ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift"] : bn === "XQTodayWidget.swift" ? ["native/ios-widget/" + bn, "ios/App/XQTodayWidget/" + bn] : ["AppDelegate.swift", "SceneDelegate.swift"].includes(bn) ? ["ios/App/App/" + bn] : ["native/ios/" + bn, "ios/App/App/" + bn];
   for (const x of swiftDeep()) { const bn = path.basename(x.f); if ((bn in CODE_PINS || SKIP.some((y) => path.basename(y) === bn)) && !PLACE(bn).includes(x.f)) hit("place", x.f + "：這個檔名不准放在這裡") }
@@ -622,6 +638,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   { const pf = path.join(HERE, "ios", "App", "App.xcodeproj", "project.pbxproj"); let P = null; try { P = pbxParse(rd(pf)) } catch (e) { hit("pbx", "project.pbxproj 看不懂：" + e.message) }
     if (P) {
       const SRC_OK = ["AppDelegate.swift", "SceneDelegate.swift", "XQBridgeViewController.swift", "XQLoopbackServer.swift", "XQSpeechPlugin.swift", "XQGameCenterPlugin.swift", "XQWidgetDataPlugin.swift", "XQTodayWidget.swift"];
+      SRC_OK.push("XQReviewPlugin.swift");   /* W347 */
       const O = P.objects || {}, GRP = ["PBXGroup", "PBXVariantGroup", "XCVersionGroup"], up = {}, str = (v) => typeof v === "string" ? v : "";
       for (const [id, o] of Object.entries(O)) if (o && Array.isArray(o.children)) for (const c of o.children) { if (c in up) hit("pbx", "project.pbxproj 的 " + c + " 掛在兩個群組底下"); up[c] = id }
       const proj = O[str(P.rootObject)] || {}; if (proj.isa !== "PBXProject" || str(proj.projectDirPath) !== "" || str(proj.projectRoot) !== "") hit("pbx", "project.pbxproj 的 projectDirPath、projectRoot 要空");
@@ -648,7 +665,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
    字串內容不鎖在這裡：既有測試會改畫面文字；影響載入的字串已經由 loadVerifiedPage、unloadPage、rememberLanguage、capacitorDidLoad、showCover 的本體鎖（連字串）和危險字清單管
    上面那些逐條檢查照留，用來說清楚改壞的是哪一種 */
 {
-  const VC_PIN = "cb635c47ebbc98d4", VCF = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"];
+  const VC_PIN = "2884a6fdb1d3faee", VCF = ["native/ios/XQBridgeViewController.swift", "ios/App/App/XQBridgeViewController.swift"];
   const vcNorm = (c) => c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n");
   const vcBad = VCF.filter((f) => { const x = swiftDeep().find((y) => y.f === f); if (!x || x.link) return true; const n0 = bad.length, c = swiftCode(rd(path.join(HERE, f)), path.basename(f)); bad.length = n0; return sha(vcNorm(c)).slice(0, 16) !== VC_PIN });
   check(vcBad.length === 0, "兩份畫面檔的程式碼整份跟鎖住的一樣（註解、縮排、字串內容不算；W112 第十五輪：名額挪不動）" + (vcBad.length ? "：" + vcBad.join("、") + "。如果是刻意改畫面檔，要在計分規則 PR 裡一起更新 VC_PIN" : ""));
@@ -676,6 +693,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   /* #349 審查①：豁免要看完整路徑，不能只看檔名（叫 Package.swift 的檔放在 ios/App/App 也免查） */
   const LOCKED = ["XQSpeechPlugin.swift", "XQGameCenterPlugin.swift", "XQWidgetDataPlugin.swift", "XQLoopbackServer.swift", "XQBridgeViewController.swift"].flatMap((n) => ["native/ios/" + n, "ios/App/App/" + n])
     .concat("native/ios-widget/XQTodayWidget.swift", "ios/App/XQTodayWidget/XQTodayWidget.swift", "ios/App/App/AppDelegate.swift", "ios/App/App/SceneDelegate.swift", "ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift", "ios/App/CapApp-SPM/Package.swift");
+  LOCKED.push(...RVF);   /* W347：整份由 CODE_PINS、RV_PIN 鎖 */
   const own = new Set([...srvCode.matchAll(/\b(?:class|struct|enum|actor|protocol|typealias)\s+(\w+)/g)].map((m) => m[1]));
   const used = [...new Set(["Dictionary", "Array", "Set", "Optional", "Sequence", "Collection", "Comparable", "Equatable", "Hashable", "RandomNumberGenerator", "Int", "Bool", "Result", "Range", "ClosedRange", "String", "Character", "IPv4Address", "IPv6Address", "FixedWidthInteger", "BinaryInteger", "UnsignedInteger", "SignedInteger", "Numeric", "AdditiveArithmetic", "Strideable", "StringProtocol", "Substring", "DefaultStringInterpolation", "CharacterSet", "DispatchTime", "DispatchTimeoutResult", "POSIXErrorCode", "BidirectionalCollection", "RangeExpression", "LosslessStringConvertible", "CUnsignedChar", "CUnsignedShort", "uint8_t", "in_port_t", "UTF8", "CodeUnit", "IntegerLiteralType", "StringLiteralType", "BooleanLiteralType", "URLResponse", "RangeReplaceableCollection", "RandomAccessCollection", "MutableCollection", "DataProtocol", "ContiguousBytes", "Double", "DispatchQoS", "ArraySlice", "Slice", "IteratorProtocol", "CustomStringConvertible", "StringInterpolationProtocol", "ExpressibleByIntegerLiteral", "ExpressibleByStringLiteral", "ExpressibleByArrayLiteral", "ExpressibleByBooleanLiteral", "RawRepresentable", "NSObject", "NSObjectProtocol", "NSString"].concat(srvCode.match(/\b[A-Z][A-Za-z0-9]+\b/g) || []))].filter((n) => !own.has(n)), U = used.length ? "(?:" + used.join("|") + ")" : "(?!)";
   const declRe = new RegExp("\\b(?:class|struct|enum|actor|protocol|associatedtype|typealias|extension|func|var|let|case)\\s+(?:\\w+\\s*\\.\\s*)*" + U + "\\b"), opRe = /\bfunc\s*(?![\w`$(])[^\s\w]|\b(?:infix|prefix|postfix)\s+(?:func|operator)\b|\boperator\s+[^\s\w]/;
@@ -695,11 +713,23 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   const bad3 = swiftDeep().filter((x) => !LOCKED.includes(x.f) && !x.link && !plain(x.f)).map((x) => x.f);
   check(bad3.length === 0, "沒鎖住的 Swift 檔不准有任何程式（W267 A）" + (bad3.length ? "：" + bad3.slice(0, 3).join("、") : ""));
 }
+/* W246／W114（12/2）：上面的 swiftDeep 會略過叫 node_modules、Pods、build、DerivedData、.build 的資料夾，放在裡面的 Swift 上面每一條都看不到
+   （native/ios/build/X.swift、ios/App/App/DerivedData/X.swift 有程式也放行）。現在 Xcode 只編 pbxproj 登記的檔、pbxproj 整份鎖，放進去不會被編，
+   但跟「多一支 Swift 就紅」不符。ios/、native/ 底下這幾種資料夾（含更深層）裡出現 .swift（副檔名不分大小寫）就紅；
+   只放行 ios/App/CapApp-SPM/.build（SwiftPM 解析套件的暫存）。資料夾連結不跟進去，由上面的連結規則管 */
+{
+  const hid = [], walkH = (d, inSkip) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, e.name), rel = path.relative(HERE, q).split(path.sep).join("/");
+    if (rel === "ios/App/CapApp-SPM/.build") continue;
+    const sk = inSkip || /^(node_modules|Pods|build|DerivedData|\.build)$/.test(e.name);
+    if (e.isDirectory() && !e.isSymbolicLink()) walkH(q, sk); else if (sk && /\.swift$/i.test(e.name)) hid.push(rel) } };
+  walkH(path.join(HERE, "ios"), false); walkH(path.join(HERE, "native"), false);
+  check(hid.length === 0, "略過的資料夾（build、Pods、DerivedData、node_modules、.build）裡不准有 Swift（W246）" + (hid.length ? "：" + hid.slice(0, 3).join("、") : ""));
+}
 /* W267 B：project.pbxproj、Package.swift、Package.resolved 整份鎖。上面逐條查群組、Sources、Swift 設定的照留；這條管還沒想到的（建置腳本、建置規則、Frameworks、同步群組、遠端套件…）。
    project.pbxproj 只放行三種值：建置號（數字）、版號（1.0、1.0.1 這種）、專案層的開發團隊（空字串或 10 碼）；只接受兩份內容：現在這份、install-native.js --gc-widget 裝完那份（加的 id 是固定推出來的）。
    小工具目標（add-widget-target.rb，id 是亂數）真的要進倉庫時，走計分規則 PR 一起更新。換了專案檔、套件，走計分規則 PR 把下面印出來的雜湊填進去 */
 {
-  const PBX_FULL = ["5954e8b54844431b", "6134ee9fae0496bd"], PKG_FULL = "a7ae546ecaf94a29", RES_FULL = "18ee47d01e7d5755", pj = path.join(HERE, "ios", "App", "App.xcodeproj"), pf = path.join(pj, "project.pbxproj"), kf = path.join(HERE, "ios", "App", "CapApp-SPM", "Package.swift"), rf = path.join(pj, "project.xcworkspace", "xcshareddata", "swiftpm", "Package.resolved");
+  const PBX_FULL = ["b627f80d24ac4bad", "86242ebcc5f1c9d3"], PKG_FULL = "a7ae546ecaf94a29", RES_FULL = "18ee47d01e7d5755", pj = path.join(HERE, "ios", "App", "App.xcodeproj"), pf = path.join(pj, "project.pbxproj"), kf = path.join(HERE, "ios", "App", "CapApp-SPM", "Package.swift"), rf = path.join(pj, "project.xcworkspace", "xcshareddata", "swiftpm", "Package.resolved");
   const pn = fs.existsSync(pf) ? rd(pf).replace(/(CURRENT_PROJECT_VERSION = )\d+;/g, "$1<建置號>;").replace(/(MARKETING_VERSION = )\d+(?:\.\d+){1,2};/g, "$1<版號>;").replace(/(DEVELOPMENT_TEAM = )(?:""|[A-Z0-9]{10});/g, "$1<團隊>;") : "";
   const h16 = (t) => sha(t).slice(0, 16), of = (f) => fs.existsSync(f) ? h16(rd(f)) : "檔案不在", ph = h16(pn), kh = of(kf), rh = of(rf);
   check(PBX_FULL.includes(ph), "project.pbxproj 整份跟鎖住的一樣（只放行建置號、版號、開發團隊；W267 B）" + (PBX_FULL.includes(ph) ? "" : "：現在是 " + ph + "，刻意改要更新 PBX_FULL"));
@@ -744,6 +774,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   const links = swiftDeep().filter((x) => x.link).map((x) => x.f);
   check(links.length === 0, "ios/、native/ 底下沒有符號連結的 Swift 檔（W112 第三輪：連結指到哪裡就檢查不到）" + (links.length ? "：" + links.join("、") : ""));
   const PBX_OK = ["AppDelegate.swift", "SceneDelegate.swift", "XQBridgeViewController.swift", "XQLoopbackServer.swift", "XQSpeechPlugin.swift", "XQGameCenterPlugin.swift", "XQWidgetDataPlugin.swift", "XQTodayWidget.swift"];
+  PBX_OK.push("XQReviewPlugin.swift");   /* W347 */
   const pbxQ = path.join(HERE, "ios", "App", "App.xcodeproj", "project.pbxproj"), pbxT = fs.existsSync(pbxQ) ? rd(pbxQ) : "";
   const refs = (pbxT.match(/=\s*\{\s*isa\s*=\s*PBXFileReference;[^}]*\}/g) || []).filter((r) => /\.swift\b|sourcecode\.swift/i.test(r));
   const refBad = refs.filter((r) => { const pth = (r.match(/\bpath\s*=\s*("?)([^";]+)\1\s*;/) || [])[2] || "", nm = (r.match(/\bname\s*=\s*("?)([^";]+)\1\s*;/) || [])[2];
@@ -805,7 +836,8 @@ else {
 }
 
 /* install-native.js 會複製這兩支 */
-const inst = rd(path.join(__dirname, "install-native.js"));
+const instRaw = rd(path.join(__dirname, "install-native.js")), inst = rvInst(instRaw);
+check(inst !== "", "install-native.js 的 FILES 剛好一行複製、登記 XQReviewPlugin.swift（W347）");
 check(inst.includes("\"XQLoopbackServer.swift\"") && inst.includes("\"XQBridgeViewController.swift\""), "install-native.js 會複製兩支 Swift");
 
 /* 控制字元 */
@@ -887,7 +919,7 @@ for (const [f, s] of Object.entries(files)) {
   /* 11/18 iMac 套用 1041：cap sync 會重寫 packageClassList → 外掛改在 XQBridgeViewController 的 capacitorDidLoad() 註冊 */
   {
     const dl = vcCode.indexOf("override func capacitorDidLoad()"), body = dl < 0 ? "" : vcCode.slice(dl, vcCode.indexOf("\n    }", dl));
-    const raw = vc.slice(vc.indexOf("override func capacitorDidLoad()"), vc.indexOf("\n    }", vc.indexOf("override func capacitorDidLoad()")));   /* 原文（swiftCode 會把字串內容換成空白） */
+    const raw = rvLoop(vc.slice(vc.indexOf("override func capacitorDidLoad()"), vc.indexOf("\n    }", vc.indexOf("override func capacitorDidLoad()"))));   /* 原文（swiftCode 會把字串內容換成空白） */
     check(dl >= 0 && /super\.capacitorDidLoad\(\)/.test(body) && /bridge\?\.registerPluginInstance\(XQSpeechPlugin\(\)\)/.test(body), "XQBridgeViewController：capacitorDidLoad() 直接註冊 XQSpeechPlugin（registerPluginInstance，cap sync 不影響）");
     check(raw.includes("for name in [\"XQGameCenterPlugin\", \"XQWidgetDataPlugin\"]") && /NSClassFromString\(name\) as\? CAPPlugin\.Type/.test(body) && /registerPluginInstance\(type\.init\(\)\)/.test(body), "XQBridgeViewController：Game Center、小工具有編進 App 才註冊（NSClassFromString）");
     check((vcCode.match(/registerPluginInstance\(/g) || []).length === 2 && !/registerPluginType|registerPlugin\(/.test(vcCode), "XQBridgeViewController：只在 capacitorDidLoad 註冊這兩處，沒有別的註冊方式");

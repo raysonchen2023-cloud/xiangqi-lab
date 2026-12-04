@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261202-0947）
+# 驗證紀錄（版本 20261204-0351）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-46790141875-2（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-02 10:08:21（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 4148 項＝**通過 4001**、**失敗 0**、**略過 147**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1010 個檔，樹雜湊 SHA-256 `495003e6bf11898559951f6680850e1e22446b07d20db9beda297a7938fc0f0b`），對應的發布版：`20261202-0947`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-47208769036-1（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-04 05:39:27（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 4530 項＝**通過 4389**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1093 個檔，樹雜湊 SHA-256 `b83a116a10d027467371c0d5ac215e59363d24fc2f067086d77c64fbbce4a01f`），對應的發布版：`20261204-0351`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -66,13 +66,11 @@
 - ﹣ H P2（準則 2.3）：商店描述照畫面寫 18 級（新手～專3・全力），不再寫「入門到大師共八個難度」；其他數字對過（test-imac-h1514.js；沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
 - ﹣ K P2-5：全站地圖、今日推薦、棋理頁不再寫「小實驗：」；英文同步；功能（網址）不動（test-imac-hfk-1117.js；沒有 xiangqi-db/i18n-en.json（只放 CDN））
 - ﹣ 〔原始碼〕iOS 隱私申報 app-privacy.md 也寫了問小帥的 Google／Gemini 按鈕已經拿掉（test-imac-hfk-1117.js；沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
-- ﹣ 檢舉 7 天內處理：limits.md、支援頁同一個說法（審核備註那一半拆到下一項）（test-imac-hfk-1117.js；沒有 xiangqi-lab/src/support.html（公開副本不含））
 - ﹣ 〔原始碼〕App Store 審查備註 metadata.md：檢舉 7 天的待勾項目勾掉、英文也寫（test-imac-hfk-1117.js；沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
 - ﹣ I P2：英文誤譯（家長設定「分」→ min、存好 → Save）、音效圖鑑與換手機說明、3D 泡泡、驛路文牒字太小、官印英文直排、首頁頂欄英文換行、狀態列跟著畫面亮暗（test-imac-i1757.js；沒有 xiangqi-db/i18n-en.json（只放 CDN））
 - ﹣ P2：商店描述照實寫「錯棋重練」只收跟電腦對局裡走錯的步（中英）（test-imac-j1757.js；沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
 - ﹣ P2-1：術語碑介面英文——分類鈕（含「棋形」「俗語」）、搜尋提示；「目前選哪個」看 data-c 不看鈕上的字；示範鈕（test-imac-v1514.js；沒有 xiangqi-db/i18n-en.json（只放 CDN））
 - ﹣ 〔混合〕漕船圖（開發者 11/22「這船太醜了 找gemini畫圖」）：原檔 webp、大小合理；讀不到退回程式畫的 SVG（test-jh-canal-1122.js；沒有 xiangqi-db/art/canal/barge.webp（美術原檔只在開發者電腦，公開副本沒有））
-- ﹣ 圖：art/yunhe/pano.webp 在、大小合理（test-jianghu-1118.js；沒有 xiangqi-db/art/yunhe/pano.webp（美術原檔只在開發者電腦，公開副本沒有））
 - ﹣ 審查備註：改成「照手機系統語言、要看中文到設定切換」，中英都有；CRLF 也在 4000 字內（test-lang-default-1117.js；沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
 - ﹣ 必改 1：真實引擎資料（xiangqi-db/analysis-cache.json）裡走進殺棋的步，還原後都不是正著、穩著（test-mathmodel-1046.js；沒有 analysis-cache.json）
 - ﹣ 必改 4：calibrate-grades.js 只用最新 MXS 版本的盤（v1、v2 的新總分算法不同，不混算）（test-mathmodel-1046.js；沒有 calibrate-grades.js（校正工具只在開發者電腦，公開副本沒有））
@@ -144,10 +142,6 @@
 - ﹣ 10 原生設定：loggingBehavior＝none、CFBundleLocalizations 有 en、CAPACITOR_DEBUG 只在 Debug 設定檔（test-review-e-1117.js；沒有 iOS 建置產物 xiangqi-ios/www、ios/App/App/public、capacitor.config.json（cap sync 產生，.gitignore 不進倉庫））
 - ﹣ 11 審查備註：檢舉封鎖、入口名稱照實際畫面，中英都有，4000 字以內（test-review-e-1117.js；沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
 - ﹣ 13 大廳安全須知寫實際的按鈕名稱；系統分頁隱私卡片直接有「刪除這支手機的全部資料」（兩版都有，沿用兩次確認）（test-review-e-1117.js；沒有 xiangqi-db/i18n-en.json（只放 CDN））
-- ﹣ 兩頁存在、是完整的 HTML（doctype、charset、viewport、標題），中英對照（test-support-pages-1117.js；沒有 xiangqi-lab/src/support.html（公開副本不含））
-- ﹣ 沒有開發用字：test-*.js、網頁版用的欄位、測試項數、只在 App 裡看得懂的「見第 N 項」（test-support-pages-1117.js；沒有 xiangqi-lab/src/support.html（公開副本不含））
-- ﹣ 不載入任何外部資源：沒有 script、外部樣式、圖片、字型、iframe、CSS url()／@import；favicon 用 data:（test-support-pages-1117.js；沒有 xiangqi-lab/src/support.html（公開副本不含））
-- ﹣ 有聯絡信箱（可點的 mailto）、互相有連結；支援頁有四個常見問題（test-support-pages-1117.js；沒有 xiangqi-lab/src/support.html（公開副本不含））
 - ﹣ 〔原始碼〕檢舉時限跟 App Store 審查備註同一個數字（appstore/metadata.md）（test-support-pages-1117.js；沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
 - ﹣ 〔原始碼〕iOS 隱私申報 app-privacy.md 也有同一句修正清單說明（test-support-pages-1117.js；沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
 - ﹣ metadata.md：支援網址、隱私權政策網址換成新網頁；聯絡人姓名、信箱；電話留給開發者本人填；賣家名稱（test-support-pages-1117.js；沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
@@ -164,10 +158,10 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 2555 項（通過 2548、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
-| 混合 | 155 項（通過 153、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
-| 原始碼比對 | 384 項（通過 378、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
-| 待分類 | 1054 項（通過 922、略過 132） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
+| 行為 | 2902 項（通過 2895、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 混合 | 168 項（通過 166、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
+| 原始碼比對 | 406 項（通過 400、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
+| 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
 
 - 測試名稱開頭有〔原始碼〕〔混合〕就是那一類；沒有標籤的是行為類（下面的索引另外標〔行為〕）。
 - **測試由開發用的 AI 撰寫，不等於第三方驗證；原始碼比對只證明程式碼存在。**
@@ -271,7 +265,7 @@
 ### E05 失著說出分析線支持的具體後果
 
 - 從哪一版：2300
-- 自動測試：38 項（行為 31、混合 1、原始碼比對 3、待分類 3）
+- 自動測試：43 項（行為 36、混合 1、原始碼比對 3、待分類 3）
   - ✔ 〔行為〕原生 App、有隔離但沒有 SharedArrayBuffer 也算太舊；引擎的 load／search／prefetch 都直接回那句話（不再叫人關掉重開、不抓引擎檔）
   - ✔ 〔行為〕讀取輪分段跑（#74 Android 12 第三次重跑：一次 evaluate 超過 cdp.js 的 30 秒）：背景開跑、短呼叫取回；做完回結果、逾時回 error＋做到一半的；每個檔記時間
   - ✔ 〔待分類〕監聽在捕獲階段（error 不冒泡，SVG <image> 的錯誤也要抓得到）
@@ -310,6 +304,11 @@
   - ✔ 〔行為〕/db/grades：後來評好的補進存檔（帶 rr）；f、t 對不上的不補、已經有評等的不動；補完清單的 pend 跟著少
   - ✔ 〔行為〕審查 #155：開頁時就是橫式圖（scwPre），圖載不到要退回原圖；onerror 沒接到、scwSync 看到載完沒寬也一樣退回
   - ✔ 〔混合〕開頁就是寬版（07z Home 開頁那條路）：onerror 也走 hmwFail，一樣先等 CDN
+  - ✔ 〔行為〕b：fetch 本身斷線（TypeError）→ 丟出帶 net 的錯；收件處回錯誤內容 → 不帶 net
+  - ✔ 〔行為〕b：補送遇到斷線（TypeError） → 這一輪停下，後面的不再送、照原順序留在佇列
+  - ✔ 〔行為〕b：補送遇到逾時（AbortError） → 這一輪停下，後面的不再送、照原順序留在佇列
+  - ✔ 〔行為〕〔行為〕整台超過 1500 則：回 notice 要通知；連線出錯只記 error、不丟出去（不改原本測試的結束代碼）
+  - ✔ 〔行為〕〔行為〕沒有專用伺服器設定（會落到公開伺服器 broker.emqx.io）就停下，不連、不清；cleanAfterRun 只記 error
 - 截圖：[06_結算說出失著具體後果.png](evidence/06_%E7%B5%90%E7%AE%97%E8%AA%AA%E5%87%BA%E5%A4%B1%E8%91%97%E5%85%B7%E9%AB%94%E5%BE%8C%E6%9E%9C.png)
 - 怎麼操作：挑戰電腦第 1 級，故意把子送到對方吃得到的地方，下 3 步以上認輸。
 - 預期結果：結算出現「⚠ 第 N 步『…』：這手讓對方下一手可以吃你的○（…）」；分析線沒有吃子就不說。
@@ -317,7 +316,7 @@
 ### E06 還沒評完的盤顯示「還有 N 步在分析」，評好寫回存檔
 
 - 從哪一版：2300
-- 自動測試：13 項（行為 10、原始碼比對 2、待分類 1）
+- 自動測試：14 項（行為 11、原始碼比對 2、待分類 1）
   - ✔ 〔行為〕breaking the cycle clears pending adjudication
   - ✔ 〔行為〕different routes with idle moves on one side stay pending
   - ✔ 〔原始碼〕cold()：寫回上一次的 xqFlags 在接上攔截之後、重新載入之前
@@ -331,6 +330,7 @@
   - ✔ 〔行為〕補送的時候又排進新的一筆：寫回佇列不會把它蓋掉
   - ✔ 〔行為〕取消取代：碼不用掉、分段不清、不寫回條、新手機不記收過，舊手機不顯示搬完；取消後同一組碼還能再輸入
   - ✔ 〔行為〕確認取代：資料寫完（XQSave.load）之後才用掉碼、寫回條，舊手機這時才看到「已轉到新手機」
+  - ✔ 〔行為〕① xpSpend：本級餘額夠才扣、等級不變；不夠就不扣；不分給夥伴
 - 截圖：（無）
 - 怎麼操作：下完一盤立刻看結算與我的戰績清單。
 - 預期結果：顯示還有幾步在分析，數字會減少到消失。
@@ -416,7 +416,7 @@
 ### E14 檢舉追蹤編號與狀態
 
 - 從哪一版：2330
-- 自動測試：48 項（行為 33、原始碼比對 4、待分類 11）
+- 自動測試：63 項（行為 46、原始碼比對 6、待分類 11）
   - ✔ 〔原始碼〕01-board 的格子說明用 axmCellLabel（翻轉時用畫面上的格子編號 k）
   - ✔ 〔行為〕③ 名冊有 nr：跨月、跨年、閏年：日期一天接一天、編號接著算、份量照星期、每天都有題；臺灣時間 0:00 換日
   - ✔ 〔行為〕清單齊全：英文六個畫面＋繁中六個功能、編號不重複、每項都寫要證明什麼與評審細項
@@ -426,7 +426,7 @@
   - ✔ 〔行為〕意見回饋：兒童模式時 postForm 只送文字；玩家登記直接吞掉不送；檢舉照送
   - ﹣ 略過 〔待分類〕第 15 批 古戰場橫式（812×375、844×390 抽屜開／沒開）每朝每卷、中英文：不輸出戰役名、引線，只有編號（字至少 11px）；點與編號不進分頁列、清單鈕；地名不壓點、不互壓；同一卷排兩次一樣（略過原因：沒有 xiangqi-db/i18n-en.json 英文外掛字典（只放 CDN，公開副本沒有））
   - ✔ 〔待分類〕G-1（P1）：名帖的「🚩 檢舉」「🚫 封鎖」「解除封鎖」鈕自帶深底淺字＋框線，不管名帖底色都看得清楚（對比 ≥ 4.5:1）、高 44；網頁版同一支程式
-  - ﹣ 略過 〔待分類〕檢舉 7 天內處理：limits.md、支援頁同一個說法（審核備註那一半拆到下一項）（略過原因：沒有 xiangqi-lab/src/support.html（公開副本不含））
+  - ✔ 〔待分類〕檢舉 7 天內處理：limits.md、支援頁同一個說法（審核備註那一半拆到下一項）
   - ﹣ 略過 〔待分類〕〔原始碼〕App Store 審查備註 metadata.md：檢舉 7 天的待勾項目勾掉、英文也寫（略過原因：沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
   - ✔ 〔待分類〕N2 reportPlayer：本機網址不送的判斷要排除 App
   - ✔ 〔行為〕讀驗證紀錄：執行編號、時間、版本、source/ 樹雜湊、run-tests 狀態
@@ -442,8 +442,9 @@
   - ✔ 〔待分類〕第 15 批 古戰場橫式只標編號：fit 照橫式／寬螢幕傳 land；地圖上不畫戰役名、引線；打下的點也標編號；編號至少 11.5px；直式照舊
   - ✔ 〔行為〕編號格式：R-月日-四碼，四碼不含 0 O 1 I L
   - ✔ 〔行為〕編號不重複：跟手機裡已有的撞到就重抽
-  - ✔ 〔行為〕有網路：送出後狀態直接是「已從手機送出」，表單收到 [編號] 開頭的內容、不多送 rid 那一格
-  - ✔ 〔行為〕一般意見回饋（沒有 rid）照舊：不受檢舉的離線判斷影響
+  - ✔ 〔行為〕有網路、收件處回條對得上：狀態是「已送出」，收件處收到 [編號] 開頭的內容，rid 另外一格給收件處去重（不是表單欄位）
+  - ✔ 〔行為〕W226：連得上網卻到不了收件處、或收件處回 ok:false → 留在排隊中、不標已送出；之後補送、重送同編號回 dup 也算送出
+  - ✔ 〔行為〕一般意見回饋（沒有 rid）照舊：走 sendBeacon，不碰收件網址，不受檢舉的離線判斷影響
   - ✔ 〔行為〕回推：fixes.json 的 reports 標 done／seen，只通知一次
   - ✔ 〔行為〕匯出：已處理／不處理＝done（日期取版本號）、核准＝seen、沒決定或沒編號的不列；修正紀錄照舊
   - ✔ 〔行為〕刪除請求編號：D-月日-四碼，四碼不含 0 O 1 I L
@@ -455,19 +456,33 @@
   - ﹣ 略過 〔待分類〕〔原始碼〕檢舉時限跟 App Store 審查備註同一個數字（appstore/metadata.md）（略過原因：沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
   - ✔ 〔原始碼〕threat-model.md 的對照表：每一列都有編號、寫到的 net.js 名稱都存在、測試檔都存在
   - ✔ 〔原始碼〕defs 和畫棋子用的是同一個編號（boardBG 收到的就是 uid）
-  - ✔ 〔行為〕檢舉：在線但 sendBeacon 被拒、fetch 也失敗 → 不說「已從手機送出」，排進佇列、我的檢舉是排隊中，回條說還沒送出
+  - ✔ 〔行為〕檢舉：在線但到不了收件處（sendBeacon 照收也不算）→ 不說「已送出」，排進佇列、我的檢舉是排隊中，回條說還沒送出
   - ✔ 〔行為〕檢舉在送出前就失敗（讀不到自己的資料、沒排進佇列）→ 回條說「沒送出」請再檢舉一次，也不記 30 分鐘防重複
   - ✔ 〔行為〕佇列滿了：排隊中的刪除請求、檢舉不會被後面 40 則意見回饋擠掉；一般回饋照舊最多 30 則
-  - ✔ 〔行為〕成功才顯示成功：有網路、sendBeacon 收下 → 檢舉回條「已從手機送出」、刪除請求「已申請刪除」
-  - ✔ 〔行為〕改壞驗證：postForm 拿掉 rid 判斷 → 傳輸全部失敗時檢舉、刪除請求又顯示已從手機送出
+  - ✔ 〔行為〕成功才顯示成功：有網路、收件處回條對得上 → 檢舉回條「已送出」、刪除請求「已申請刪除」
+  - ✔ 〔行為〕改壞驗證（W226）：拿掉轉向收件網址 → 到不了 Google 時 sendBeacon 照收，檢舉、刪除請求又顯示已送出
+  - ✔ 〔行為〕改壞驗證（W226）：rcptPost 沒拿到回條也當成功 → 檢舉、刪除請求又顯示已送出
+  - ✔ 〔行為〕改壞驗證（沒部署時的舊路）：postForm 拿掉 rid 判斷 → 傳輸全部失敗時檢舉、刪除請求又顯示已送出
   - ✔ 〔行為〕改壞驗證：佇列換回 slice(-30) → 刪除請求、檢舉被擠掉
   - ✔ 〔行為〕改壞驗證：回條換回只看 ok → 沒送出的檢舉講成「會自動再試」
   - ✔ 〔行為〕家長確認後上傳成功：只開一條連線、只碰自己的 x/<id>，沒有遺囑、不帶玩家編號、不送在線狀態與排隊資料，傳完就斷
   - ✔ 〔行為〕許可不能被借用：上傳前、中、後送回饋、檢舉、大廳、殘篇閣、千秋盃、觀戰都不連
+  - ✔ 〔行為〕c：收件處回 HTTP 500、內容卻是 {ok:true,no:編號} → 不算送出（丟錯、不是連線錯誤，留在佇列重送）
+  - ✔ 〔行為〕a：檢舉送出中按鈕停用；送到一半出錯時按鈕恢復成「送出檢舉」、可再按，並說送不出去
+  - ✔ 〔行為〕a：英文模式「送出中…」「刪除申請送出中…」「送出檢舉失敗」都有英文
+  - ✔ 〔行為〕改壞驗證：拿掉停止補送、拿掉 net 標記、不看 HTTP 狀態、拿掉逾時、拿掉送出中鎖、拿掉檢舉恢復，都會被抓到
+  - ✔ 〔行為〕沒設收件網址（模擬沒部署）：檢舉照舊走 sendBeacon 送表單，不碰收件網址
+  - ✔ 〔行為〕有收件網址：檢舉送到收件網址、帶編號，回條編號對得上才算送出
+  - ✔ 〔行為〕收過的編號（dup）也算送出，但 dup 的編號也要對得上
+  - ✔ 〔行為〕一般意見回饋（沒有編號）不走收件網址，照舊送表單
+  - ✔ 〔行為〕刪除請求（D- 編號）也走收件網址
+  - ✔ 〔行為〕改壞驗證：拿掉編號比對、改成不看 ok、拿掉轉向那一行、網址被清空，都會被抓到
+  - ✔ 〔原始碼〕privacy.html：中英文都寫到回條紀錄存什麼、為什麼、存多久，期限跟檢舉／刪除請求一致，也跟 sheet-retention.gs 一致
+  - ✔ 〔原始碼〕privacy.html 改壞驗證：回條期限比檢舉長、只改中文、拿掉限流說明都會被抓到
   - ✔ 〔行為〕兒童模式：送意見回饋、檢舉、刪除請求（三次 bell）都不連線，status 是 off、沒開任何連線
 - 截圖：（無）
 - 怎麼操作：線上大廳點棋友 → 檢舉 → 送出（可先離線）；設定 → 角色 → 線上大廳 → 我的檢舉。
-- 預期結果：跳出 R-月日-四碼 編號；離線時「📮 排隊中」，連線後「✅ 已從手機送出」；已處理要開發者後台標記。
+- 預期結果：跳出 R-月日-四碼 編號；離線時「📮 排隊中」，連線後開發者收件處回了回條才標「✅ 已送出」；已處理要開發者後台標記。
 
 ### E15 家長關閉線上大廳時匿名資料也不送
 
@@ -496,7 +511,7 @@
 ### E18 分析一致性案例庫：34 個真實局面，評等字、兵數、局面句、原因句互相一致
 
 - 從哪一版：2400（下一版）
-- 自動測試：58 項（行為 53、混合 3、待分類 2）
+- 自動測試：59 項（行為 54、混合 3、待分類 2）
   - ✔ 〔行為〕棋盤格念的路數跟著法一致：開局紅炮在 h2＝炮二、紅傌在 b0＝傌八
   - ✔ 〔行為〕案例庫：至少 24 個、紅黑各半左右、該有的情況都有
   - ✔ 〔行為〕r01 紅 炮二平五【正著】：一致性
@@ -551,6 +566,7 @@
   - ✔ 〔混合〕iPhone 402×874（直式圖）：所有入口的標籤兩兩不疊，真的 r07Solve 排完沒有相疊、都撐到 44
   - ✔ 〔混合〕iPad 820×1180 直（直式圖）：所有入口的標籤兩兩不疊，真的 r07Solve 排完沒有相疊、都撐到 44
   - ✔ 〔混合〕iPad 1180×820 橫（橫式圖）：所有入口的標籤兩兩不疊，真的 r07Solve 排完沒有相疊、都撐到 44
+  - ✔ 〔行為〕〔接線〕ttFill、r07Push、07f shpFit 都改叫 ttSpotIn；shpFit 不再照目前的 left 往上加
   - ✔ 〔行為〕手算案例 1～3：沒人保護白吃、有保護吃了虧本、大換小賺
   - ✔ 〔行為〕手算案例 4：自己停手比較好（再吃回去會被反吃一俥）
   - ✔ 〔行為〕手算案例 5：對方停手比較好（吃回來會被吃車）
@@ -652,7 +668,7 @@
 ### E21 無障礙：螢幕報讀與鍵盤模式、高對比主題（對比 ≥7:1）、字級最大 2 倍與跟著系統字級、靜態稽核
 
 - 從哪一版：0100（下一版）
-- 自動測試：56 項（行為 24、混合 5、原始碼比對 9、待分類 18）
+- 自動測試：58 項（行為 26、混合 5、原始碼比對 9、待分類 18）
   - ✔ 〔行為〕axsPan：翻轉棋盤（執黑）左右對調；路數跟 11b axmPos 念的一樣（一路在右）
   - ✔ 〔行為〕axsLoadStep：超過 0.8 秒才念「載入中…」，好了念「載入完成」；很快就好不念；標籤跟著工作
   - ✔ 〔原始碼〕空間導覽：XQDOC 有 tour；a11y-tour.md 兩邊一樣、寫到首頁、茶肆、大廳、棋譜庫、園子和園子地點清單；不含會被當成載入提示的字
@@ -708,6 +724,8 @@
   - ✔ 〔行為〕smScene 用橫式圖：琴囊、棋盤框、高對比描金照條目；原圖照 SM_BOARD 的像素
   - ✔ 〔混合〕大字模式：橫式木牌以板面中心為準、寬度放大 58/45、top 寫中心、高度交回 CSS；一般字級照條目；m.css 字級照 --fz 放大
   - ✔ 〔原始碼〕5 頁都掛 shpScw；m.css 橫式字級縮小
+  - ✔ 〔行為〕《梅花譜》第 1 局主變走 8 手、第 9 手走偏：第 9 手才顯靈（第 6 手以後）、只顯靈一次，念「古譜顯靈：《梅花譜》局名」
+  - ✔ 〔行為〕④ 開局吐司：強敵關開局 1.6 秒跳「⚔ 強敵關：○○」並交給 axSay 念；已經離開這一盤就不跳；不是強敵關不排計時器
   - ✔ 〔行為〕〔行為〕每一宿都有星官示意、點選範圍；點亮的有 on、選取的有 sel；讀屏念宿名
 - 截圖：（無）
 - 怎麼操作：設定 → 系統 → ♿ 無障礙：開螢幕報讀與鍵盤模式；對局按 B 跳到棋盤、方向鍵移動、Enter 選子落子、R 讀盤面；開高對比主題；字級選「最大」。稽核報告見 /data/docs/a11y.md。
@@ -716,7 +734,7 @@
 ### E22 教練功能：PGN／中文記譜匯出、殘局 621 題戰術主題標籤與依主題選題、作業連結（不收集資料）
 
 - 從哪一版：0100（下一版）
-- 自動測試：31 項（行為 16、混合 1、原始碼比對 9、待分類 5）
+- 自動測試：32 項（行為 17、混合 1、原始碼比對 9、待分類 5）
   - ✔ 〔行為〕高對比主題：文字、按鈕、棋盤線、棋子字都 7:1 以上
   - ✔ 〔行為〕高對比棋子（hiCon）或高對比主題開著：不重複畫黑環和將字牌，只把上一步改朱橘
   - ✔ 〔待分類〕全部經過同一個判斷（改 07w7 一處全部一起變）；退路；深色主題照舊；時辰鐘、黑洞檔沒動
@@ -743,6 +761,7 @@
   - ✔ 〔行為〕主題小牌、走路小動作：照原本的算法從 tmq 算（小牌離牌緣 53px，閃擊、牽制在下方）；都在安全區內
   - ✔ 〔行為〕窄連線本身：別的主題、別的 id 都不准；clean 只准送空的；收回或滿 3 分鐘馬上斷線
   - ✔ 〔混合〕shwMount 重掛（iPad 轉向）時拿掉上一次的點擊監聽，只留一個；shwBotHook 的 pointerdown 也換掉舊的
+  - ✔ 〔行為〕〔行為〕topicsFor：測試房＋合法玩家 id 才給 h/、u/ 兩個主題；正式房或 id 不對就丟錯（寧可不清）
   - ✔ 〔行為〕名稱不撞：07bhw-wheel.js 宣告的頂層名字，m/ 和 src/ 其他檔都沒有宣告
   - ✔ 〔行為〕e mqtt-prune judgeX：過期（加 10 分鐘寬限）、沒有期限、只剩分段的整組清；期限內的、其他主題不動
   - ✔ 〔行為〕主題 id、回條不能再用一次 SHA-256 反推：跟 v3 算法不同，而且是 PBKDF2-SHA512 30 萬次以上導出
@@ -781,7 +800,7 @@
 | test-a11y-emoji.js | — | 4 | 0 | 1 |  | 5／5 |
 | test-a11y.js | — | 11 | 2 | 3 |  | 16／16 |
 | test-aab-assets-check-1121.js | — | 9 | 0 | 0 |  | 9／9 |
-| test-aab-diff-1123.js | — | 60 | 0 | 2 |  | 62／62 |
+| test-aab-diff-1123.js | — | 74 | 0 | 2 |  | 76／76 |
 | test-ai-think.js | — | 6 | 0 | 2 |  | 8／8 |
 | test-analysis-cases.js | — | 38 | 0 | 0 |  | 38／38 |
 | test-android-back-1124.js | — | 1 | 0 | 2 |  | 3／3 |
@@ -836,6 +855,7 @@
 | test-docbtns.js | — | 1 | 0 | 1 |  | 2／2 |
 | test-docs-md.js | — | 2 | 1 | 0 |  | 3／3 |
 | test-emu-ready-1127.js | — | 11 | 0 | 1 |  | 12／12 |
+| test-emu-ready-avd-1202.js | — | 19 | 0 | 0 |  | 19／19 |
 | test-emu-ready-kill-1128.js | — | 9 | 0 | 1 |  | 10／10 |
 | test-eng-over-1116.js | — | 0 | 0 | 0 | 3 | 3／3 |
 | test-engine-budget-pgn.js | — | 8 | 0 | 1 |  | 9／9 |
@@ -879,6 +899,7 @@
 | test-home-c1-tap-1117.js | — | 0 | 0 | 0 | 2 | 2／2 |
 | test-home-order.js | — | 5 | 0 | 1 |  | 6／6 |
 | test-home-pano.js | — | 0 | 0 | 0 | 12 | 11／12（略過 1） |
+| test-home-rec-sway-1203.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-home-wide-classic-1128.js | — | 8 | 0 | 0 |  | 8／8 |
 | test-homeclamp.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-human-ai.js | — | 11 | 0 | 2 |  | 13／13 |
@@ -891,10 +912,11 @@
 | test-icon-onerror-1126.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-imac-g1514.js | — | 0 | 0 | 0 | 13 | 9／13（略過 4） |
 | test-imac-h1514.js | — | 0 | 0 | 0 | 4 | 3／4（略過 1） |
-| test-imac-hfk-1117.js | — | 0 | 0 | 0 | 23 | 19／23（略過 4） |
+| test-imac-hfk-1117.js | — | 0 | 0 | 0 | 23 | 20／23（略過 3） |
 | test-imac-i1757.js | — | 0 | 0 | 0 | 9 | 8／9（略過 1） |
 | test-imac-j1757.js | — | 0 | 0 | 0 | 6 | 5／6（略過 1） |
 | test-imac-v1514.js | — | 0 | 0 | 0 | 8 | 7／8（略過 1） |
+| test-inkfx-layer-cdn-1203.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-inst-stq-1117.js | — | 0 | 0 | 0 | 5 | 5／5 |
 | test-ios-capsync-1118.js | — | 0 | 0 | 0 | 2 | 2／2 |
 | test-ios-native-1116.js | — | 0 | 0 | 0 | 6 | 6／6 |
@@ -956,7 +978,7 @@
 | test-jh-shunpao-1122.js | — | 7 | 0 | 1 |  | 8／8 |
 | test-jh-xianren-1122.js | — | 6 | 0 | 1 |  | 7／7 |
 | test-jh-zm-engine-1123.js | — | 5 | 0 | 1 |  | 6／6 |
-| test-jianghu-1118.js | — | 0 | 0 | 0 | 13 | 12／13（略過 1） |
+| test-jianghu-1118.js | — | 0 | 0 | 0 | 13 | 13／13 |
 | test-jianghu-wind-1121.js | — | 9 | 0 | 2 |  | 11／11 |
 | test-jret-1123.js | — | 13 | 0 | 1 |  | 14／14 |
 | test-kaiju-late-1125.js | — | 7 | 0 | 1 |  | 8／8 |
@@ -1005,7 +1027,9 @@
 | test-p0-aab-bound-1122.js | — | 16 | 0 | 3 |  | 19／19 |
 | test-p0-canary-1123.js | — | 38 | 2 | 6 |  | 46／46 |
 | test-p0-regress.js | — | 12 | 0 | 1 |  | 13／13 |
+| test-p0-waiver-cap-1203.js | — | 7 | 0 | 0 |  | 7／7 |
 | test-p0-waiver-expires-1201.js | — | 6 | 0 | 0 |  | 6／6 |
+| test-p0-waiver-scope-1202.js | — | 13 | 0 | 0 |  | 13／13 |
 | test-pad-pointerup-1128.js | — | 3 | 0 | 1 |  | 4／4 |
 | test-park-firstflat.js | — | 8 | 0 | 1 |  | 9／9 |
 | test-park-garden-1115.js | — | 1 | 1 | 2 |  | 4／4 |
@@ -1076,10 +1100,10 @@
 | test-release-sync.js | — | 9 | 0 | 0 |  | 9／9 |
 | test-reload-guard.js | — | 8 | 2 | 2 |  | 12／12 |
 | test-reply-risk.js | 失著的具體後果只照分析線說；沒評完的步數 | 24 | 0 | 0 |  | 24／24 |
-| test-report-id.js | 檢舉追蹤編號與狀態 | 9 | 0 | 0 |  | 9／9 |
+| test-report-id.js | 檢舉追蹤編號與狀態 | 10 | 0 | 0 |  | 10／10 |
 | test-repwarn.js | 重複局面預警 | 13 | 0 | 0 |  | 13／13 |
 | test-resume-state.js | — | 27 | 0 | 1 |  | 28／28 |
-| test-retention.js | — | 14 | 0 | 1 |  | 15／15 |
+| test-retention.js | — | 15 | 0 | 1 |  | 16／16 |
 | test-review-e-1117.js | — | 0 | 0 | 0 | 19 | 15／19（略過 4） |
 | test-rule-handshake.js | 線上對局棋規版本握手 | 6 | 0 | 0 |  | 6／6 |
 | test-ruleset-cases.js | — | 61 | 0 | 1 |  | 62／62 |
@@ -1121,7 +1145,7 @@
 | test-stats-kill.js | — | 0 | 2 | 3 |  | 5／5 |
 | test-still-here-1125.js | — | 7 | 0 | 2 |  | 9／9 |
 | test-stk-testenv-1124.js | — | 2 | 0 | 0 |  | 2／2 |
-| test-support-pages-1117.js | — | 0 | 0 | 0 | 12 | 5／12（略過 7） |
+| test-support-pages-1117.js | — | 0 | 0 | 0 | 12 | 9／12（略過 3） |
 | test-sw-offline.js | — | 0 | 0 | 2 |  | 2／2 |
 | test-td-orbit.js | — | 1 | 0 | 3 |  | 4／4 |
 | test-telemetry.js | — | 12 | 0 | 2 |  | 14／14 |
@@ -1153,51 +1177,99 @@
 | test-w107-thememap-l1610.js | — | 4 | 0 | 1 |  | 5／5 |
 | test-w108-sel-glow-1125.js | — | 0 | 0 | 3 |  | 3／3 |
 | test-w109-home-cdn.js | — | 3 | 2 | 0 |  | 5／5 |
+| test-w115-ld-landscape-1202.js | — | 9 | 0 | 0 |  | 9／9 |
+| test-w121-pk2d-tip-1202.js | — | 7 | 0 | 0 |  | 7／7 |
+| test-w121-toast-place-1130.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-w122-grade-tap-1202.js | — | 10 | 0 | 0 |  | 10／10 |
 | test-w126-ipcompat.js | — | 2 | 0 | 1 |  | 3／3 |
+| test-w129-wenshi-1202.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-w131b-hub-fill.js | — | 2 | 0 | 1 |  | 3／3 |
 | test-w134-maze-joy.js | — | 7 | 0 | 2 |  | 9／9 |
 | test-w135-hold-fell-1130.js | — | 0 | 2 | 1 |  | 3／3 |
 | test-w136-odds-boards-1130.js | — | 0 | 4 | 0 |  | 4／4 |
 | test-w140-relic-text-1129.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w149-siege-refit-1130.js | — | 3 | 0 | 0 |  | 3／3 |
-| test-w158a-report-1128.js | — | 13 | 0 | 0 |  | 13／13 |
+| test-w151-ph06b-unskip-1203.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-w158a-report-1128.js | — | 16 | 0 | 0 |  | 16／16 |
 | test-w158b-xfer-1128.js | — | 8 | 0 | 1 |  | 9／9 |
 | test-w158c-kidtext-1128.js | — | 1 | 0 | 3 |  | 4／4 |
 | test-w158d-kid-xfer-1202.js | — | 20 | 0 | 0 |  | 20／20 |
+| test-w159-battle-fixed-1203.js | — | 5 | 0 | 2 |  | 7／7 |
 | test-w160-number-copy-1130.js | — | 3 | 3 | 1 |  | 7／7 |
 | test-w161-yunhe-pics-1130.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-w167-ghost-1202.js | — | 8 | 1 | 1 |  | 10／10 |
+| test-w168-bcst-1202.js | — | 10 | 0 | 0 |  | 10／10 |
+| test-w170-teawind-1202.js | — | 7 | 0 | 1 |  | 8／8 |
+| test-w174-siege-elite-1202.js | — | 8 | 0 | 1 |  | 9／9 |
 | test-w175-port-l1610-1128.js | — | 4 | 4 | 0 |  | 8／8 |
+| test-w178-try-1203.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-w193-lore-key-1130.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-w197-study-wide-1129.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w199-ipcompat-safe-1202.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w202-plan-edge-1201.js | — | 5 | 1 | 0 |  | 6／6 |
 | test-w203-map-same-1128.js | — | 4 | 0 | 1 |  | 5／5 |
 | test-w209-about-sizes-1130.js | — | 0 | 1 | 1 |  | 2／2 |
+| test-w214-letter-1202.js | — | 9 | 1 | 0 |  | 10／10 |
+| test-w215-hufu-1202.js | — | 14 | 0 | 0 |  | 14／14 |
+| test-w226-receipt-followup-1203.js | — | 14 | 0 | 0 |  | 14／14 |
+| test-w226-report-receipt-1202.js | — | 8 | 0 | 0 |  | 8／8 |
+| test-w226-retention-receipt-1203.js | — | 2 | 0 | 2 |  | 4／4 |
 | test-w227-settings-spots-1130.js | — | 0 | 11 | 0 |  | 11／11 |
+| test-w228-passmap-landscape-1202.js | — | 8 | 1 | 0 |  | 9／9 |
 | test-w232-pano-variant-1128.js | — | 3 | 0 | 1 |  | 4／4 |
 | test-w233-actions-fit-1129.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-w241-doc-platform-1202.js | — | 7 | 0 | 1 |  | 8／8 |
 | test-w242-kid-bell-1129.js | — | 5 | 0 | 1 |  | 6／6 |
+| test-w245-master-goal-1202.js | — | 9 | 0 | 0 |  | 9／9 |
 | test-w25-boss-hit-sound-1130.js | — | 0 | 2 | 1 |  | 3／3 |
 | test-w251-rec-fallback-1129.js | — | 9 | 0 | 1 |  | 10／10 |
+| test-w255-spot-jitter-1129.js | — | 7 | 0 | 0 |  | 7／7 |
 | test-w256-stat-rack-1129.js | — | 4 | 0 | 1 |  | 5／5 |
 | test-w257-wheel-maphint-1129.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-w260-lib-filter-1202.js | — | 3 | 0 | 1 |  | 4／4 |
 | test-w262-study-exit-1130.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w266-op-bgm-handoff-1130.js | — | 5 | 0 | 0 |  | 5／5 |
 | test-w27-siege-jname-1130.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w275-sizes-order-1201.js | — | 1 | 1 | 1 |  | 3／3 |
+| test-w276-odds-s7-1202.js | — | 0 | 4 | 0 |  | 4／4 |
 | test-w277-giant-anim-cut-1202.js | — | 5 | 0 | 0 |  | 5／5 |
 | test-w280-quiz-ranks-1202.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-w281-scene-portrait-1202.js | — | 9 | 0 | 0 |  | 9／9 |
+| test-w288-dqxm-nr-1202.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-w29-ambient-audio-1129.js | — | 7 | 0 | 1 |  | 8／8 |
+| test-w291-test-room-1202.js | — | 8 | 0 | 1 |  | 9／9 |
+| test-w293-live-site-1202.js | — | 0 | 4 | 1 |  | 5／5 |
+| test-w297-xfer-old-cold-1202.js | — | 5 | 0 | 0 |  | 5／5 |
+| test-w298-mnt-avoid-1203.js | — | 2 | 0 | 1 |  | 3／3 |
+| test-w301-duo-narrow-1203.js | — | 0 | 2 | 2 |  | 4／4 |
+| test-w302-xfer-after-splash-1203.js | — | 5 | 0 | 0 |  | 5／5 |
+| test-w304-preview-site-1202.js | — | 10 | 0 | 1 |  | 11／11 |
+| test-w307-yz-mail-en-1203.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-w316-pikafish-credit-1203.js | — | 0 | 0 | 3 |  | 3／3 |
+| test-w318-build-offline-1203.js | — | 8 | 0 | 0 |  | 8／8 |
+| test-w318-dumpsys-bounds-1204.js | — | 6 | 0 | 0 |  | 6／6 |
+| test-w318-offline-dup-1203.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-w318-offline-gprop-1204.js | — | 2 | 0 | 0 |  | 2／2 |
+| test-w318-offline-never-1204.js | — | 1 | 0 | 0 |  | 1／1 |
 | test-w32-src-tag-1130.js | — | 6 | 0 | 0 |  | 6／6 |
-| test-w33-native-nodev-1128.js | — | 5 | 0 | 0 |  | 5／5 |
+| test-w323-canju-cold-1203.js | — | 5 | 0 | 0 |  | 5／5 |
+| test-w326-canju-note-en-1203.js | — | 4 | 0 | 1 |  | 5／5 |
+| test-w33-native-nodev-1128.js | — | 7 | 0 | 0 |  | 7／7 |
+| test-w331-batch-merge-1203.js | — | 15 | 0 | 0 |  | 15／15 |
 | test-w51-qqev-words-1128.js | — | 2 | 0 | 2 |  | 4／4 |
 | test-w54-widget-privacy-1129.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w55-voice-deny-1130.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-w63-duo-safe-1202.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-w66-cdn-recheck-1126.js | — | 2 | 0 | 1 |  | 3／3 |
 | test-w70-pzoom-lift-1128.js | — | 6 | 0 | 2 |  | 8／8 |
+| test-w86-bank-build-1202.js | — | 2 | 0 | 1 |  | 3／3 |
+| test-w86-bank-rounds-1202.js | — | 5 | 0 | 0 |  | 5／5 |
 | test-w89-mentor-1124.js | — | 5 | 0 | 1 |  | 6／6 |
+| test-w89-reader-else-1202.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-w90-bounty-1202.js | — | 10 | 0 | 1 |  | 11／11 |
 | test-w92-oldwv-fallback-1124.js | — | 2 | 0 | 1 |  | 3／3 |
 | test-w93-oldwv-page-1129.js | — | 4 | 0 | 1 |  | 5／5 |
+| test-w98-rank-1202.js | — | 6 | 0 | 1 |  | 7／7 |
 | test-watcher-sway-1115.js | — | 0 | 0 | 3 |  | 3／3 |
 | test-weather-align-1116.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-wheel-3d.js | — | 17 | 3 | 4 |  | 24／24 |
@@ -1292,7 +1364,7 @@
 - ✔ 〔行為〕大小暴增是黃項（要人看）不是紅項：單檔變 5 倍以上又超過 1 MB、整包增加超過 20%、新增超過 20 MB 的單檔
 - ✔ 〔行為〕建置工具自己的檔（BUNDLE-METADATA/ 的 proguard.map、pikafish-src 的 build.log）不算 debug 檔；--expect-added 放行的檔列在報告裡；--strict 時黃項也算失敗
 - ✔ 〔行為〕沒驗到不能算通過：檔案不存在、不是 zip、空 zip、參數不對、寫不出報告，結束代碼都是 2
-- ✔ 〔行為〕非素材檔被截斷（index.html、core.js、json、dex）：base/assets/public/ 底下任何檔從 1 KB 以上縮成原本 10% 以下就是紅；--expect-shrunk 可放行並列在報告
+- ✔ 〔行為〕非素材檔被截斷（index.html、core.js、json、dex）：base/assets/public/ 底下任何檔從 1 KB 以上縮成原本 10% 以下就是紅；--expect-shrunk 可放行並列在報告（W91d 起 js、css、html 縮到 10% 以下不能放行）
 - ✔ 〔行為〕縮小門檻的邊界：剛好 10% 以下算紅、10% 以上不算；原本不到 1 KB 的小檔不套用
 - ✔ 〔行為〕整包增加的門檻邊界：多 19% 不算黃、多 21% 才是黃
 - ✔ 〔行為〕只比大小不比內容會漏：大小一樣、內容不同（CRC 不同）要算「內容改變」，不能算相同
@@ -1344,6 +1416,20 @@
 - ✔ 〔行為〕#102 第五輪：收據位置已經有檔案（一般檔、指到 AAB 的硬連結）就在一開始結束代碼 2，AAB 不會被蓋掉；寫收據用 flag wx
 - ✔ 〔原始碼〕#102 第五輪：main 的串接——prepareDiff 參數照順序、重算結果原樣交給閘門（沒有改 red／yellow）、印出放行參數
 - ✔ 〔行為〕#102 第六、七輪：端到端真跑 p0-gate.js——好包（帶非空的 --expect-removed）通過、逐字印放行參數、寫出完整收據；三種壞包（少首頁圖＋假報告、多一個沒確認的文件、--expect-removed=.）都擋
+- ✔ 〔行為〕W91b：normName 正規化——反斜線換成 /、合併連續 //、去掉 ./ 與 ..、去掉開頭的 / 與 ./；正常檔名不變
+- ✔ 〔行為〕W91b：路徑變形（連續 //、/./、反斜線、..、大小寫混用）的驗證紀錄、證據、AGENTS.md 都紅；放行參數放不掉
+- ✔ 〔行為〕W91b：路徑變形的金鑰檔、debug 檔也照樣紅；GPL 重建紀錄只有原名 build.log 才免，變形路徑不免
+- ✔ 〔行為〕W91b：路徑變形的首頁素材拿掉——--expect-removed 照樣放不掉
+- ✔ 〔行為〕W91b：檔名不正規、其他規則又沒判紅的（例如 data//park/new.webp）→ 黃，可用確認碼確認；正常檔名不會因此亮黃
+- ✔ 〔行為〕W91b：不該進包的檔新版每個都查——舊版就帶著、新版內容改了或沒改，都紅（比照金鑰規則），不是只查新增的
+- ✔ 〔行為〕W91b：根目錄的 verification-log.html、evidence.html 新增也紅；一般檔（data/evidence-items.json 這類不在根目錄的、privacy.html、docs/privacy.md）不報
+- ✔ 〔行為〕W91b：命令列實跑——新版帶著反斜線路徑的證據圖，結束代碼 1，報告列出原名
+- ✔ 〔行為〕W91d①：首頁素材只要比舊版小就紅（95%、70%、59%、131 位元組都紅），--expect-shrunk=.、--ack 都放不過；變大、同大小不報；名單上的 icons 也算
+- ✔ 〔行為〕W91d②：debug 類檔新版每個都查——舊版就帶著、新版繼續帶（內容沒改或改了）都紅，放行參數放不過；原名的 BUNDLE-METADATA/、build.log 照舊免；舊版帶著、新版拿掉不算紅
+- ✔ 〔行為〕W91d③：說明文件檔名變體（AGENTS.bak.md、agents-notes.md、CLAUDE_old.txt，不分大小寫、哪一層都算）新增或舊版就帶著都紅；README.md、agent.md、claude 圖檔不報
+- ✔ 〔行為〕W91d④：js、css、html 截到 1 位元組、縮到 10% 以下、或縮到 64 位元組以下而且不到一半，一律紅，窄的 --expect-shrunk 放不過；縮到 10%～60% 照舊可以放行；json 不套用
+- ✔ 〔行為〕#387 第一輪審查與複審：CODE_RE 裡每一類（dex、so、wasm、pb、xml、arsc、nnue、glb、gltf、htm、mjs、json…）截到 1 位元組，窄的 --expect-shrunk 都放不過；json 縮到 2 位元組照舊可放行；種類直接從 CODE_RE 拆出來，CODE_RE 以後加種類也會被這項測到
+- ✔ 〔行為〕W91d：金絲雀 yellow 改用 stray-canary-*.md（AGENTS*.md 已是硬規則紅）——照樣是黃、檔名新舊兩包都沒有
 
 ### test-ai-think.js
 
@@ -2027,8 +2113,8 @@
 ### test-devmode-native-1124.js
 
 - ✔ 〔行為〕原生 App：存檔帶來 devMode、全部解鎖、小工具都打開，也一律不是開發者模式
-- ✔ 〔行為〕手機網頁（離線版、不是原生）：登入打開開發者模式照舊有效
-- ✔ 〔行為〕電腦網頁（不是離線版）照舊一律是開發者模式；setNat 不存在時照舊看存檔
+- ✔ 〔行為〕手機網頁（離線版、不是原生）：W33 起存檔帶 devMode、全部解鎖、小工具也一律不是開發者模式
+- ✔ 〔行為〕本機開發伺服器 /m（不是離線版）照舊一律是開發者模式；離線版不管有沒有 setNat 都不看存檔
 
 ### test-devview-1116.js
 
@@ -2115,6 +2201,28 @@
 - ✔ 〔行為〕命令列實跑：用法錯誤回 2；adb 找不到回 1（不就緒），不會回 0
 - ✔ 〔行為〕改壞驗證：判斷改鬆了，上面的測試要抓得到
 - ✔ 〔原始碼〕emu-ready.js：LF、沒有控制字元；只檢查、不改 P0 工具（不 require、不寫 p0-gate／check-3d）
+
+### test-emu-ready-avd-1202.js
+
+- ✔ 〔行為〕STEPS：avd 排在 emulator 之後、boot 之前（先確認是模擬器，才問它跑的是哪一台）
+- ✔ 〔行為〕--restart-avd 要 Android 12，這個埠跑的是健康的 Android 16：擋在 avd、可以重開，後面不再檢查、不啟動 App
+- ✔ 〔行為〕--restart-avd 跟這個埠跑的同一台：avd 這一步過，訊息寫出 AVD 名稱與 Android 版本，後面照常檢查到就緒
+- ✔ 〔行為〕帶 --restart-avd 卻讀不到 AVD 名稱：不能當成對的那台，擋在 avd、可以重開
+- ✔ 〔行為〕沒帶 --restart-avd：不核對是哪一台（讀不到名稱也照常往下），但訊息照樣寫出 AVD 與版本
+- ✔ 〔行為〕--expect-android 12，AVD 對了版本卻是 16：擋在 avd，重開也不會好（retryable false）
+- ✔ 〔行為〕checkReady：第一次是錯台（16）→ 呼叫重開 → 重開後換成 12 → 就緒；重開了 1 次
+- ✔ 〔行為〕makeRestart：原本跑 Android 16、要開 12——emu kill 後等 16 的程序結束，才開 12；不強制結束 16
+- ✔ 〔行為〕makeRestart：原本那台 emu kill 之後程序一直在：不開新的、回 ok:false 說明，也不強制結束它
+- ✔ 〔行為〕makeRestart：原本跑的就是同一台（只是不健康）——照舊重開，不多等別的 AVD
+- ✔ 〔行為〕parseArgs：--expect-android 收版本號，亂填回錯誤
+- ✔ 〔行為〕突變：把 avd 核對拿掉（錯台當成對的），上面「16 冒充 12」那項必須抓得到
+- ✔ 〔行為〕突變：重開時不等原本那台結束，「原本那台一直在」那項必須抓得到（會去開新的）
+- ✔ 〔行為〕--expect-android 12，卻讀不到 Android 版本（getprop 失敗）：不能放行，擋在 avd、重開也不會好
+- ✔ 〔行為〕--restart-avd 要完全同名：多了尾巴（_play）或大小寫不同都不算同一台
+- ✔ 〔行為〕--expect-android 要完全相等：1 對 16、12 對 12.1、16 對 1 都不算
+- ✔ 〔行為〕突變：讀不到版本時放行（release && …），上面「讀不到 Android 版本」那項必須抓得到
+- ✔ 〔行為〕突變：AVD 名稱改用 includes、或不分大小寫，上面「要完全同名」那項必須抓得到
+- ✔ 〔行為〕突變：版本改用 startsWith，上面「要完全相等」那項必須抓得到
 
 ### test-emu-ready-kill-1128.js
 
@@ -2685,6 +2793,13 @@
 - ✔ 〔待分類〕W132 鏡頭位移：手機直放、側欄模式照舊移一整屏；寬螢幕置中只移到那一屏外緣貼齊外框，不露出外面的空白
 - ✔ 〔待分類〕〔原始碼〕W132 鏡頭位移都走 hmpShift（hmpPlace、hmpCam 不再寫死 -i*w）
 
+### test-home-rec-sway-1203.js
+
+- ✔ 〔行為〕首頁：ttSpotIn 和 hmClamp 輪流跑，今日推薦的位置固定不動（不來回跳）
+- ✔ 〔行為〕首頁：之前被推過的 left 會還原，並馬上請 hmClamp 重算（不留一幀在外面）
+- ✔ 〔行為〕其他頁（沒有 data-hmc）：ttSpotIn 照舊把貼邊標籤用 left 推回畫面內
+- ✔ 〔行為〕改壞驗證：拿掉首頁保護，兩支輪流跑又會來回跳；原版當對照組要固定
+
 ### test-home-wide-classic-1128.js
 
 - ✔ 〔行為〕8 個變體都登記，名字跟 07w7 sw7HomeWx 經典世界回傳的一樣（classic_<季>[_night]），檔名照 home_<變體>_l1610
@@ -2901,7 +3016,7 @@
 - ✔ 〔待分類〕K P3-9：護眼／休息提醒在剛換進對局頁時不跳（等這盤下完）；第二次 16 分鐘是「等一下再說」的 15 分鐘再提醒
 - ✔ 〔待分類〕開關定案：問小帥的 Google AI／Gemini 兩版都拿掉（ASK_EXT_AI_WEB＝false）、古譜講解只給開發者（AN_LLM_WEB＝false）；說明文件不再分 App 版和網頁版
 - ﹣ 略過 〔待分類〕〔原始碼〕iOS 隱私申報 app-privacy.md 也寫了問小帥的 Google／Gemini 按鈕已經拿掉（略過原因：沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
-- ﹣ 略過 〔待分類〕檢舉 7 天內處理：limits.md、支援頁同一個說法（審核備註那一半拆到下一項）（略過原因：沒有 xiangqi-lab/src/support.html（公開副本不含））
+- ✔ 〔待分類〕檢舉 7 天內處理：limits.md、支援頁同一個說法（審核備註那一半拆到下一項）
 - ﹣ 略過 〔待分類〕〔原始碼〕App Store 審查備註 metadata.md：檢舉 7 天的待勾項目勾掉、英文也寫（略過原因：沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
 - ✔ 〔待分類〕K P2-3：被相機切到的字——石桌往事封面直排標題、開場名句、找棋子提示列讓開側邊安全區；殘篇閣說明在 .view 裡（.view 已讓開）；找棋子的提示鈕 44
 - ✔ 〔待分類〕K P2-4：石桌往事封面下的「讀第一回／闖關」留出底部安全區；滿版圖頁可以往下捲出安全區；捲不動的頁面，靠下的入口自己往上挪
@@ -2941,6 +3056,12 @@
 - ✔ 〔待分類〕P3-4：設定頁改禁玩時間、每日提醒被改排時，當場 toast「每日提醒已改到 hh:mm」（中英）
 - ✔ 〔待分類〕P3-5：棋規碑「看走法／See the move」可點高度撐到 44（透明 ::after）；每日提醒時間選單高 44
 - ✔ 〔待分類〕P3-6：星槎「回棋鎮」真的回首頁（以前借返回鈕＝回上一頁）；從首頁進快速對局返回鈕寫「回棋鎮」（以前寫「回渡口」，渡口在別處是 #/port）
+
+### test-inkfx-layer-cdn-1203.js
+
+- ✔ 〔行為〕①～⑤ 各種載入情況
+- ✔ 〔行為〕⑥ layers() 等圖層用 ifxLayerWait，不再用 decode()
+- ✔ 〔行為〕⑦ 改壞驗證：拿掉「等 CDN 那一次」，③ 就會失敗
 
 ### test-inst-stq-1117.js
 
@@ -3619,7 +3740,7 @@
 - ✔ 〔待分類〕照片岸路和路肩都可由長卷的左右兩端走到，岸邊水面仍擋路
 - ✔ 〔待分類〕頁面：路由、組版 include、淡出淡入、第一次歡迎文字、入口（首頁遠山、找地方、開局棋路頁）
 - ✔ 〔待分類〕文字中英並列（不靠外掛字典）
-- ﹣ 略過 〔待分類〕圖：art/yunhe/pano.webp 在、大小合理（略過原因：沒有 xiangqi-db/art/yunhe/pano.webp（美術原檔只在開發者電腦，公開副本沒有））
+- ✔ 〔待分類〕圖：art/yunhe/pano.webp 在、大小合理
 
 ### test-jianghu-wind-1121.js
 
@@ -4183,7 +4304,7 @@
 - ✔ 〔行為〕豁免：只認齊全、綁同一個 AAB、在可豁免清單裡的；轉述或缺欄位的不算
 - ✔ 〔行為〕豁免：P0-IMG 缺驗（結束代碼 3）有倉庫豁免就放行並列出；沒有就擋；不可豁免的照擋
 - ✔ 〔行為〕豁免：P0-3D 的豁免可以只針對一個 Android 版本
-- ✔ 〔原始碼〕check-3d 預設跑 2 輪、每次嘗試都寫 attempts.jsonl；p0-gate 只認倉庫 .github/p0-waivers.json；豁免檔是空的
+- ✔ 〔原始碼〕check-3d 預設跑 2 輪、每次嘗試都寫 attempts.jsonl；p0-gate 只認倉庫 .github/p0-waivers.json；豁免檔每一筆都要齊全
 - ✔ 〔行為〕repo-pin：本機檔跟 origin/main 一樣才算；不一樣、main 沒有、fetch 失敗、不在 git 裡都不算
 - ✔ 〔原始碼〕p0-gate 用倉庫豁免檔、check-3d 用倉庫已知問題清單時，都先跟 origin/main 比，不一樣就結束代碼 2
 
@@ -4252,6 +4373,16 @@
 - ✔ 〔行為〕時間：twDate 用臺灣日期（UTC 16:30 已是隔天）、twTime 標臺灣
 - ✔ 〔原始碼〕只開一個瀏覽器、開之前先等別的無頭瀏覽器、每個分頁設測試房、finally 一定關、有失敗結束碼 1、檔名不是 test- 開頭
 
+### test-p0-waiver-cap-1203.js
+
+- ✔ 〔行為〕① 到期日最晚決定日＋14 天（跨年、閏年都照日曆算）；決定日在臺灣今天之後不算
+- ✔ 〔行為〕① 決定日不是真的日期（2026-02-31、2026-13-01、少一碼、空白）：豁免無效
+- ✔ 〔行為〕① 原因寫出超過上限的兩個日期、決定日在未來；沒問題回空字串
+- ✔ 〔行為〕① 閘門：上限外、決定日在未來的豁免不放行，擋住的那一條寫原因
+- ✔ 〔行為〕② 寫 full 的 P0-3D 報告：逐項結果每一輪都要九個情境；少一項、只跑八個、沒有逐項結果都擋，partial 豁免也放不了
+- ✔ 〔行為〕倉庫裡的豁免檔：每一筆在決定當天都符合 14 天上限
+- ✔ 〔行為〕改壞驗證：拿掉上限、上限算錯一天、不擋未來的決定日、不檢查決定日格式、不查 full 報告的九情境，都要抓得到
+
 ### test-p0-waiver-expires-1201.js
 
 - ✔ 〔行為〕到期日：當天有效、隔天無效；沒填、不是字串、格式不對、不存在的日期都不算數；其他條件照舊
@@ -4260,6 +4391,22 @@
 - ✔ 〔行為〕沒給今天時用臺灣日期：UTC 還是前一天、臺灣已經跨日的時刻要照臺灣算
 - ✔ 〔行為〕倉庫裡的豁免檔：每一筆都有真的到期日
 - ✔ 〔行為〕改壞驗證：不看到期日、到期當天就擋、沒填放行、只看格式不看日期真假，都要抓得到
+
+### test-p0-waiver-scope-1202.js
+
+- ✔ 〔行為〕A 豁免要寫 android：P0-3D/partial、rounds 沒寫或寫錯都不算數，並說原因；P0-IMG、P0-UPD 的不用寫
+- ✔ 〔行為〕A 豁免的 android 要跟報告相同；別的版本的不放行也不列
+- ✔ 〔行為〕A 報告沒寫 android：擋並說原因，豁免放行不了（兩個版本的豁免都有也一樣）；金絲雀也一樣
+- ✔ 〔行為〕B partial 豁免要寫 scenarios：沒寫、不認得、重複都不算數，並說原因
+- ✔ 〔行為〕B 報告實際跑的情境要跟豁免寫的剛好一樣：少跑、多跑、換別的都擋並寫出兩邊
+- ✔ 〔行為〕B 實際跑了什麼照逐項結果算：沒有 results、輪數對不上、沒過、重複、每輪不同都擋
+- ✔ 〔行為〕B 閘門寫死的情境跟 check-3d.js 的一樣（少一個或多一個都要知道）
+- ✔ 〔行為〕D 同 AAB、未過期、code 不同的豁免：擋，而且不列「有豁免」
+- ✔ 〔行為〕D 今天的日期不吃環境變數、不吃時區；整支閘門都不讀 process.env
+- ✔ 〔行為〕D 放行訊息印出到期日；同時有過期和沒寫 android 兩個問題時都列
+- ✔ 〔行為〕改壞驗證 A：不查豁免的 android、不比版本、報告沒寫就放行、沒寫不說，都要抓得到
+- ✔ 〔行為〕改壞驗證 B：沒寫 scenarios 也放行、不比情境、只要子集或超集就放行、不看逐項結果，都要抓得到
+- ✔ 〔行為〕改壞驗證 D：不比 code、今天的日期讀環境變數或本機時區、放行不印到期日，都要抓得到
 
 ### test-pad-pointerup-1128.js
 
@@ -5120,9 +5267,10 @@
 
 - ✔ 〔行為〕編號格式：R-月日-四碼，四碼不含 0 O 1 I L
 - ✔ 〔行為〕編號不重複：跟手機裡已有的撞到就重抽
-- ✔ 〔行為〕有網路：送出後狀態直接是「已從手機送出」，表單收到 [編號] 開頭的內容、不多送 rid 那一格
-- ✔ 〔行為〕沒網路：排隊中（放進 fbQueue）→ 恢復連線 flushFeedback 補送 → 已從手機送出
-- ✔ 〔行為〕一般意見回饋（沒有 rid）照舊：不受檢舉的離線判斷影響
+- ✔ 〔行為〕有網路、收件處回條對得上：狀態是「已送出」，收件處收到 [編號] 開頭的內容，rid 另外一格給收件處去重（不是表單欄位）
+- ✔ 〔行為〕沒網路：排隊中（放進 fbQueue）→ 恢復連線 flushFeedback 補送、收件處回條 → 已送出
+- ✔ 〔行為〕W226：連得上網卻到不了收件處、或收件處回 ok:false → 留在排隊中、不標已送出；之後補送、重送同編號回 dup 也算送出
+- ✔ 〔行為〕一般意見回饋（沒有 rid）照舊：走 sendBeacon，不碰收件網址，不受檢舉的離線判斷影響
 - ✔ 〔行為〕排隊中卻不在佇列裡（佇列只留 30 筆被擠掉）：超過 2 分鐘才老實標「沒送出」；又出現在佇列裡改回排隊中
 - ✔ 〔行為〕回推：fixes.json 的 reports 標 done／seen，只通知一次
 - ✔ 〔行為〕舊資料相容：沒有清單、壞掉的清單、舊 fixes.json、舊佇列都不出錯
@@ -5185,7 +5333,8 @@
 - ✔ 〔原始碼〕設定頁：隱私段有「📈 匿名送出學習進度」開關，關掉時用 dropIRT(lrnAnonType)
 - ✔ 〔行為〕刪除請求編號：D-月日-四碼，四碼不含 0 O 1 I L
 - ✔ 〔行為〕刪除請求：送一筆「🗑 刪除請求」（編號＋裝置代號）、清掉大廳上線狀態與戰績摘要、關掉玩家登記、手機記住編號
-- ✔ 〔行為〕刪除請求：沒網路先排隊（顯示排隊中），有網路補送後變成已送出；沒連上大廳就請開發者清
+- ✔ 〔行為〕刪除請求：沒網路先排隊（顯示排隊中），有網路補送、收件處回條後變成已送出；沒連上大廳就請開發者清
+- ✔ 〔行為〕W226 刪除請求：連得上網卻到不了收件處 → 不標已送出、排進佇列；收件處通了補送才變已送出
 - ✔ 〔行為〕mqtt-prune：戰績摘要 90 天、棋譜 30 天（at 和 tk 取較晚），沒有時間不清
 - ✔ 〔行為〕mqtt-prune：刪除請求 --id 不看期限，只清這個人的戰績摘要和他下過的棋
 - ✔ 〔行為〕mqtt-prune：房間名稱
@@ -5706,10 +5855,10 @@
 
 ### test-support-pages-1117.js
 
-- ﹣ 略過 〔待分類〕兩頁存在、是完整的 HTML（doctype、charset、viewport、標題），中英對照（略過原因：沒有 xiangqi-lab/src/support.html（公開副本不含））
-- ﹣ 略過 〔待分類〕沒有開發用字：test-*.js、網頁版用的欄位、測試項數、只在 App 裡看得懂的「見第 N 項」（略過原因：沒有 xiangqi-lab/src/support.html（公開副本不含））
-- ﹣ 略過 〔待分類〕不載入任何外部資源：沒有 script、外部樣式、圖片、字型、iframe、CSS url()／@import；favicon 用 data:（略過原因：沒有 xiangqi-lab/src/support.html（公開副本不含））
-- ﹣ 略過 〔待分類〕有聯絡信箱（可點的 mailto）、互相有連結；支援頁有四個常見問題（略過原因：沒有 xiangqi-lab/src/support.html（公開副本不含））
+- ✔ 〔待分類〕兩頁存在、是完整的 HTML（doctype、charset、viewport、標題），中英對照
+- ✔ 〔待分類〕沒有開發用字：test-*.js、網頁版用的欄位、測試項數、只在 App 裡看得懂的「見第 N 項」
+- ✔ 〔待分類〕不載入任何外部資源：沒有 script、外部樣式、圖片、字型、iframe、CSS url()／@import；favicon 用 data:
+- ✔ 〔待分類〕有聯絡信箱（可點的 mailto）、互相有連結；支援頁有四個常見問題
 - ﹣ 略過 〔待分類〕〔原始碼〕檢舉時限跟 App Store 審查備註同一個數字（appstore/metadata.md）（略過原因：沒有 xiangqi-ios/appstore（App Store 上架文案與隱私申報有聯絡人資料，只在開發者電腦））
 - ✔ 〔待分類〕隱私權政策公開版：這次的修正都寫進去（需要時才抓、飛鴿規則、App 版匿名開關預設關、Game Center 和小工具看建置內容）
 - ✔ 〔待分類〕三處說法一致：App 內設定的隱私卡片（07x4）、privacy.md、privacy.html 都有同一句修正清單說明（iOS app-privacy.md 拆到下一項）
@@ -6044,11 +6193,57 @@
 - ✔ 〔混合〕開頁就是寬版（07z Home 開頁那條路）：onerror 也走 hmwFail，一樣先等 CDN
 - ✔ 〔混合〕用原圖時（hmw 是空的）載不到：hmwFail 不做事，照舊交給 00-util 補抓；原始碼裡退回寬版只剩 hmwFail 一處
 
+### test-w115-ld-landscape-1202.js
+
+- ✔ 〔行為〕純判斷 ldKind：iPad 橫向用 l1610；iPad 直向、手機直放、手機橫放（短邊不到 600）、接近正方形都用原圖
+- ✔ 〔行為〕直放用原圖、橫放用 _l1610（iPad 直向／橫向、手機直放／橫放開載入卡）
+- ✔ 〔行為〕10 張都有對應的橫式檔名（跟 output/w115-loading 的 10 個 _l1610 一一對上），直式檔名照舊
+- ✔ 〔行為〕轉向：iPad 橫向看完一張轉直向，下一張就換回直式圖；再轉橫又用橫式
+- ✔ 〔行為〕橫式圖載不到：同源 404 先等 CDN，CDN 也失敗才退回這張的直式圖，直式圖照常淡入、字照常換；這次開 App 這張不再試橫式
+- ✔ 〔行為〕橫式圖從 CDN 補到：用 CDN 那張，不退回
+- ✔ 〔行為〕直式圖也載不到（同源、CDN 都沒有）：照舊 0.4 秒後跳下一張，不卡住
+- ✔ 〔行為〕改壞驗證：每一種改壞都讓至少一個情境失敗（對照組：原始碼全部通過）
+- ✔ 〔行為〕圖上 CDN 前（LD_L_CDN 預設 false）：iPad 橫放也照舊用直式圖，一整圈都不去要 _l1610；原始碼預設就是 false
+
+### test-w121-pk2d-tip-1202.js
+
+- ✔ 〔行為〕提示不壓到「▦ 平面棋盤」和右下 ＋／－ 的點選範圍（直向 280～768、橫向 300～700；2 顆與大棋盤 5 顆）
+- ✔ 〔行為〕375 以上的直向手機：提示照舊 260 寬、在按鈕上方 10px 以內（不因為讓位變小）
+- ✔ 〔行為〕橫向矮螢幕：提示在「▦ 平面棋盤」正下方、左緣跟按鈕對齊，箭頭朝上
+- ✔ 〔行為〕黑洞第一戰滿版（bhx-full）橫向：按鈕還在左下，提示不套橫向規則（不會被上下撐滿）
+- ✔ 〔行為〕改壞會紅：拿掉讓位、或橫向提示放回左下，上面的算法抓得到
+- ✔ 〔行為〕點偏出提示；接著點到自己的棋子，提示就收、按鈕不再跳動（搖桿出來時不被蓋）；沒選到子時提示照留
+- ✔ 〔行為〕提示的字跟按鈕的方向一致：直向「按下面」，橫向矮螢幕「按上面」，黑洞第一戰滿版照舊「按下面」
+
+### test-w121-toast-place-1130.js
+
+- ✔ 〔行為〕有確認框開著時，提示改到上方、離頂端至少避開頂欄（不蓋框裡的主按鈕）
+- ✔ 〔行為〕頁面有出口（場景頁）時，提示同樣改到上方，不壓到左下的出口和小帥泡泡
+- ✔ 〔行為〕其他頁面照舊：.toast 預設還是在底部
+
+### test-w122-grade-tap-1202.js
+
+- ✔ 〔行為〕根因：375×812 直向，自己跳的說明上下都會蓋到 → 不跳，也沒記看過
+- ✔ 〔行為〕對照：同一套假畫面，空間夠（412×915 短說明）時照舊自己跳
+- ✔ 〔行為〕第一次點評等字：出現完整說明（白話＋「點一下可以再看說明」），記 tmxSeen
+- ✔ 〔行為〕之後照現在：第二次點同一個字、點別的字，只講白話，不再補那一句
+- ✔ 〔行為〕自己跳出來過的（大畫面、以前的版本）：點的時候照現在，不再補
+- ✔ 〔行為〕第一次講到「約幾個兵」補一句不是棋子數（沿用 tmxPw），只補一次
+- ✔ 〔行為〕點過的字，之後畫面放得下也不會再自己跳一次
+- ✔ 〔行為〕英文版：完整說明是英文、沒有中文；第二次照現在
+- ✔ 〔行為〕位置：三種直向版面，最長的完整說明都在畫面裡，不蓋狀態列、著法條、工具列按鈕
+- ✔ 〔行為〕改壞驗證：不補、每次都補、不記 tmxSeen，都會被抓到
+
 ### test-w126-ipcompat.js
 
 - ✔ 〔行為〕判斷：只有原生 App 在 iPad 相容視窗（手機寬）才加；iPhone、真 iPad 寬度、Safari 網頁版、Android、沒觸控的 Mac 都不加
 - ✔ 〔行為〕轉向、改視窗大小時重算：手機寬→寬→手機寬，class 跟著加、拿掉、再加
 - ✔ 〔原始碼〕m.css：xq-ipcompat 時 #topbar 左邊留 76px，寫在檔尾、!important，蓋得過 html body.bh-field #topbar 的內距
+
+### test-w129-wenshi-1202.js
+
+- ✔ 〔行為〕北周載入卡 ld05：名句照《周書》作「帝制象經成」，跟 06-cpu 的名句一致
+- ✔ 〔行為〕唐代前院老樹：「擊四方」註明《太平廣記》作「係」；魏晉前院老樹說《象經》跟今天的象棋不一樣
 
 ### test-w131b-hub-fill.js
 
@@ -6093,20 +6288,29 @@
 - ✔ 〔行為〕park3d：roBox 用到的 roomN 在前面宣告、frame 每 60 格的檢查還在、destroy 會斷開
 - ✔ 〔行為〕park3d：模擬框變矮——回呼後下一格 roomN 自增就等於 60 的倍數
 
+### test-w151-ph06b-unskip-1203.js
+
+- ✔ 〔行為〕① 略過清單清空；資料是新走序
+- ✔ 〔行為〕② 新走序進主線、舊的漏中卒走序不在
+- ✔ 〔行為〕③ 改壞驗證：放回略過清單，新走序那條就消失
+
 ### test-w158a-report-1128.js
 
-- ✔ 〔行為〕檢舉：在線但 sendBeacon 被拒、fetch 也失敗 → 不說「已從手機送出」，排進佇列、我的檢舉是排隊中，回條說還沒送出
-- ✔ 〔行為〕刪除請求：在線但傳輸全部失敗 → 按鈕下面寫排隊中、回條標題不是「已申請刪除」；補送成功才變已從手機送出
+- ✔ 〔行為〕檢舉：在線但到不了收件處（sendBeacon 照收也不算）→ 不說「已送出」，排進佇列、我的檢舉是排隊中，回條說還沒送出
+- ✔ 〔行為〕刪除請求：在線但到不了收件處 → 按鈕下面寫排隊中、回條標題不是「已申請刪除」；補送拿到回條才變已送出
+- ✔ 〔行為〕收件網址沒設（模擬沒部署）時，W158① 的舊路照舊：sendBeacon 被拒、fetch 也失敗 → 不說已送出、排進佇列
 - ✔ 〔行為〕伺服器那一端出錯（表單沒設定、postForm 丟錯）：刪除請求不顯示成功
 - ✔ 〔行為〕檢舉在送出前就失敗（讀不到自己的資料、沒排進佇列）→ 回條說「沒送出」請再檢舉一次，也不記 30 分鐘防重複
 - ✔ 〔行為〕佇列滿了：排隊中的刪除請求、檢舉不會被後面 40 則意見回饋擠掉；一般回饋照舊最多 30 則
 - ✔ 〔行為〕重要請求多到真的被擠掉（超過 60 筆）：最舊的明確標「沒送出」並跳提示，不默默消失、不說已送出
 - ✔ 〔行為〕不在佇列裡又沒記送出（例如被別的程式清掉）＝沒送出；舊版紀錄照實說不確定
 - ✔ 〔行為〕補送的時候又排進新的一筆：寫回佇列不會把它蓋掉
-- ✔ 〔行為〕成功才顯示成功：有網路、sendBeacon 收下 → 檢舉回條「已從手機送出」、刪除請求「已申請刪除」
-- ✔ 〔行為〕改壞驗證：postForm 拿掉 rid 判斷 → 傳輸全部失敗時檢舉、刪除請求又顯示已從手機送出
+- ✔ 〔行為〕成功才顯示成功：有網路、收件處回條對得上 → 檢舉回條「已送出」、刪除請求「已申請刪除」
+- ✔ 〔行為〕改壞驗證（W226）：拿掉轉向收件網址 → 到不了 Google 時 sendBeacon 照收，檢舉、刪除請求又顯示已送出
+- ✔ 〔行為〕改壞驗證（W226）：rcptPost 沒拿到回條也當成功 → 檢舉、刪除請求又顯示已送出
+- ✔ 〔行為〕改壞驗證（沒部署時的舊路）：postForm 拿掉 rid 判斷 → 傳輸全部失敗時檢舉、刪除請求又顯示已送出
 - ✔ 〔行為〕改壞驗證：佇列換回 slice(-30) → 刪除請求、檢舉被擠掉
-- ✔ 〔行為〕改壞驗證：srvDelState 換回「不在佇列就算已送出」＋舊佇列 → 被擠掉的刪除請求顯示已從手機送出
+- ✔ 〔行為〕改壞驗證：srvDelState 換回「不在佇列就算已送出」＋舊佇列 → 被擠掉的刪除請求顯示已送出
 - ✔ 〔行為〕改壞驗證：回條換回只看 ok → 沒送出的檢舉講成「會自動再試」
 
 ### test-w158b-xfer-1128.js
@@ -6151,6 +6355,16 @@
 - ✔ 〔行為〕W291 兒童模式窄連線：伺服器滿了也不會說成功
 - ✔ 〔行為〕W291 改壞驗證：拿掉讀回核對，滿了還會說成功
 
+### test-w159-battle-fixed-1203.js
+
+- ✔ 〔行為〕五個難度挑到的殘局題一模一樣（同一場仗不再換題）
+- ✔ 〔行為〕固定的題＝修之前「入局」挑到的題（預設難度的玩家看到的題不變），而且在入局的題目範圍內
+- ✔ 〔原始碼〕開題、軍師盤面、星槎加練避題都用同一個固定鍵；說明頁寫明題目固定、聽書少讓一檔
+- ✔ 〔行為〕改壞驗證：換回照目前難度挑，第一項要紅；原版當對照組要綠
+- ✔ 〔行為〕〔#426 預驗〕shipBuild 指定難度：等於那個難度原本挑的題，而且不蓋掉目前難度星槎用的快取
+- ✔ 〔原始碼〕battlePicks 排除星槎題、後備題都固定照入局（BTL_PK_DN）
+- ✔ 〔行為〕改壞驗證（#426）：shipBuild 不理指定難度，入局那份就跟著目前難度變；原版當對照組要綠
+
 ### test-w160-number-copy-1130.js
 
 - ✔ 〔行為〕資料：一盞茶殘局 621 題＝古譜 511＋大師實戰 110；多步題 404＝將死 394＋困斃 10（從題庫實數）
@@ -6167,6 +6381,55 @@
 - ✔ 〔行為〕其他插圖照舊：14 章每章至少一張，共 42 張，每張格式是 [段落, 檔名, 圖說]
 - ✔ 〔行為〕yunhePics() 照樣把剩下的圖放進段落（第一章是 ch01_1、ch01_2、ch01_3）
 
+### test-w167-ghost-1202.js
+
+- ✔ 〔行為〕索引：只收起始盤面是標準開局、主變從第 1 手開始的局；三本的局數跟獨立重算一樣
+- ✔ 〔行為〕挑法：同一個前綴對到多局時，取吻合最長的；一樣長照書序《橘中秘》→《梅花譜》→古典開局譜，同一本照局號小的
+- ✔ 〔行為〕《梅花譜》第 1 局主變走 8 手、第 9 手走偏：第 9 手才顯靈（第 6 手以後）、只顯靈一次，念「古譜顯靈：《梅花譜》局名」
+- ✔ 〔行為〕一路照古譜走滿 12 手就在第 12 手顯靈；第 6 手以前走偏不顯靈；第 12 手以後才第一次看到這盤不顯靈；不到 6 手就下完不顯靈
+- ✔ 〔混合〕殘局、古戰場、石桌往事、擂台、讓子盤（自訂起始盤）、線上對戰、練習、玩家執黑都不啟用
+- ✔ 〔行為〕收集：顯靈過、這盤贏或和才收進 gpSeen；輸了不收；同一局只收一次；沒顯靈的盤贏了也不收
+- ✔ 〔行為〕網友評註（comments）：模組原始碼不准提到那一欄；就算資料裡有評註，畫面、旁白、吐司、收藏清單都不出現
+- ✔ 〔行為〕書介紹：三本各一句、中英都有、寫了出處；英文模式旁白是英文
+- ✔ 〔原始碼〕接線：m.html 在 10b-libmap.js 後面載入；挑戰電腦頁每次畫面更新用 typeof 叫 rsTouch；只包一次；不改共用檔
+- ✔ 〔行為〕改壞驗證：第 1 手就顯靈、一盤顯靈兩次、輸了也收、讀了網友評註、古戰場也啟用、不挑最長，都抓得到
+
+### test-w168-bcst-1202.js
+
+- ✔ 〔行為〕三場都有冠名資料，每個名牌的起始格上真的有子（讓子五個難度拿掉的子都不放名牌）
+- ✔ 〔行為〕讓子：名牌跟著子走；吃掉黑車王琬說 cap，紅俥被吃說 lost；重播同一步數不重說
+- ✔ 〔行為〕讓子：玩家和電腦同一次 render 到也說得出來；跳很多步（重新整理、接續）不補說；贏了說結局一次
+- ✔ 〔行為〕讓子：不是古戰場、沒冠名的戰役都不動作；英文版說英文
+- ✔ 〔行為〕守城邯鄲：開打說誰對誰；黑車鄭安平被紅俥吃掉說 cap；選子重畫（同盤面）不重說；名牌跟著走
+- ✔ 〔行為〕守城澶淵：紅俥李繼隆被黑車吃掉沒有寫 lost 就不說；接續時從存檔讀回名牌；存檔對不上只留原位的子
+- ✔ 〔行為〕守城：不在古戰場頁、或這一場沒冠名，都不動作；過關句接上結局
+- ✔ 〔行為〕名牌位置（#403 預驗：3D 遠景名牌蓋住棋子）：3D 遠景不放；拉近後名牌整塊在子的上緣之上、不壓子；2D 照舊
+- ✔ 〔行為〕掛點：07-legend.js relay 的 draw 呼叫 bcstRelay；m.html 在 07g-battle 後面載入 07g2-bcst；共用檔沒有別的改動痕跡
+- ✔ 〔行為〕改壞驗證：名牌不搬、cap／lost 對調、重播不冪等、接續不讀存檔、不看網址，都要抓得到
+
+### test-w170-teawind-1202.js
+
+- ✔ 〔行為〕今日聽風那一派：同一天一樣（另一台裝置也一樣）、跨日會換、一定是 jhWind 那一天的順風派之一
+- ✔ 〔行為〕解開一壺發帖：不看答案解開才發那一派的帖；看答案、跳過、還沒解、不是今天的茶單都不發；同一天解兩次只發一張（用掉了也不再發）
+- ✔ 〔行為〕24 小時：23 小時 59 分還有效、剛好 24 小時和 24 小時零 1 分失效；用過就沒
+- ✔ 〔行為〕用帖：那一派掌門盤第一次提示免費（不扣提示棋、帖子消掉）、寶物袋多算 1 顆；第二次照常扣
+- ✔ 〔行為〕只在那一派掌門盤或踢館那一派免費：別派掌門、踢館別派、驛站棋友、一般電腦對局、不在對局頁、過期都不免費
+- ✔ 〔行為〕開局吐司、解完那一刻發帖：吐司寫「借勢帖」「今日聽風」；同一盤只說一次
+- ✔ 〔原始碼〕接線：m.html 排在 07sfz-secret2.js 後面；不改共用檔；包一層只包一次；名稱都是 tw 開頭
+- ✔ 〔行為〕改壞驗證：挑派不看順風、看答案也發、一天發兩張、48 小時才失效、別派也免費、包兩層多扣，都抓得到
+
+### test-w174-siege-elite-1202.js
+
+- ✔ 〔行為〕① 只有照解鎖順序第 5、10、15、20 關是強敵關（易 5、中 2、中 7、難 4）；序章、車輪戰不是
+- ✔ 〔行為〕① 非強敵關跟沒有這支模組時一字不差：關卡資料、lvOf、開局 FEN、紅方先走、易中難三種 SG2G.boot 開出來的 td
+- ✔ 〔行為〕② 同一關算兩次一樣、重新載入一樣，屬性照第幾關輪替：強將、伏兵、急援、鐵壁
+- ✔ 〔行為〕② 強敵關跟對照只差那一個屬性：等級、伏兵那一格、援軍回合、敵將體力各自只在自己那一關變；紅方、先手、電腦步數、三星回合不變
+- ✔ 〔行為〕③ 伏兵加子後的盤面用 core.js 驗合法：將帥都在、沒疊子、敵方半場、不佔門格、沒被將、紅方有步、子數不超過標準
+- ✔ 〔行為〕④ 選關卡片讀螢幕標籤有「強敵關：○○」；開局吐司那句（含 ⚔）英文都翻得出來
+- ✔ 〔行為〕④ 開局吐司：強敵關開局 1.6 秒跳「⚔ 強敵關：○○」並交給 axSay 念；已經離開這一盤就不跳；不是強敵關不排計時器
+- ✔ 〔原始碼〕接線：m.html 緊接在 07sg2-siege2.js 後面 include；檔案只用 LF、沒有控制字元與 // 註解；名稱都 sgel／SGEL 開頭、別的模組沒有
+- ✔ 〔行為〕⑤ 改壞驗證：每 4 關、照關號輪替、伏兵擺到紅方半場、急援套到每一個強敵關、少一句英文，各自被對應的檢查擋下
+
 ### test-w175-port-l1610-1128.js
 
 - ✔ 〔行為〕13 朝的三扇門、碼頭盡頭與標籤、小船、景點、船艙石桌、路網節點整組寫死（Windows Claude 1 量的 port_l1610.json＋明朝 m1）；人物身高、safe 也寫死
@@ -6177,6 +6440,15 @@
 - ✔ 〔行為〕渡口主人收掉（end）時，IntersectionObserver、ResizeObserver、document 的點擊監聽一起收
 - ✔ 〔混合〕旅伴「！」：點擊區一被拿掉就馬上藏、換新的馬上搬過去（不等下一次 400ms 的 tick）
 - ✔ 〔混合〕旅伴「！」：點擊區藏起來（display:none）時「！」也藏；換了新點擊區，藏起來的計數 n 歸零（不會因為舊的那段時間提早退回小卡）
+
+### test-w178-try-1203.js
+
+- ✔ 〔行為〕① xpSpend：本級餘額夠才扣、等級不變；不夠就不扣；不分給夥伴
+- ✔ 〔行為〕② CJ_TRY 是 5 修為、每題 2 次、3 步；只有一盞茶和每日同題有按鈕
+- ✔ 〔行為〕③ 先檢查次數和修為，扣到才記次數；用過就算用了提示
+- ✔ 〔行為〕④ 試走另外問引擎、不讀解答樹、不寫 R.path；試走中點棋盤只走試走的局面
+- ✔ 〔行為〕⑤ 每日同題：那一步記了提示就是 🟦
+- ✔ 〔行為〕⑥ 新字串翻得出英文（含帶數字的句子）
 
 ### test-w193-lore-key-1130.js
 
@@ -6219,6 +6491,71 @@
 - ✔ 〔原始碼〕05-settings.js 的 XQ_SIZES 是佔位（剛好一個），不是寫死的數字
 - ✔ 〔混合〕fill-sizes.js 用真的 preload.json 填：pre＝preload.json 的 bytes＝每筆大小加總；填過再填要報錯
 
+### test-w214-letter-1202.js
+
+- ✔ 〔行為〕5 封信資料完整（秦、漢、三國、唐、宋）：上下半封都有、src 三選一、根據那行有書名、演義和虛構有標、英文摘要沒混中文；宋以前有「信裡的棋是今天的象棋」說明（真的 ERA_PRE_XQ）
+- ✔ 〔行為〕附的殘局（真的 canju-set.json、battles.json、tags.json）：題號找得到、紅先、照主變三步殺；那場戰役在那一朝、道理對得上、題目標籤符合 lessons 的那一組
+- ✔ 〔行為〕收信：沒到那一朝的驛站收不到；到了收到一封、吐司一次；再去不會重複、收到時間不變
+- ✔ 〔混合〕解題：沒收到不能解；看答案不寫解開時間、下半封讀不到、可以再解；不看答案解開才寫、讀得到下半封、回驛站自動打開；不給修為（照 07c finish 的 mark／fin 寫法模擬，並確認 07c 那兩行還在）
+- ✔ 〔行為〕讀過才算讀完（#401 預驗：驛站掉寶會把自動打開的信換掉）：解開後信匣寫「點這裡讀」；回驛站自動開信、沒讀過不清待開，下次進驛站再開；按收好才記讀過、改寫「讀完了」
+- ✔ 〔行為〕舊存檔（沒有 ylLetter、或內容壞掉）不壞：當作一封都沒收到，照樣收得到信
+- ✔ 〔行為〕接線：yzInn、yzMail、cjXMode 包一層會叫原本的；別的殘局前綴照舊交給原本的 cjXMode；存檔鍵 m_ylLetter、m_cjRunYl 補進 JOURNEY_KEYS／JK 各一次；m.html 排在 07m、07e、07q、07sfz 後面
+- ✔ 〔行為〕字型：07yzl-letter.js 的漢字（信文、註解都算）都在朝代字型 fonts/charset.txt 裡（build-site.js 查整份 m.html）
+- ✔ 〔行為〕英文：信的內文是標「English summary」的摘要、按鈕和根據都是英文，畫面字不混中文
+- ✔ 〔行為〕改壞驗證：收信不檢查朝代、重複收信、看答案也算解開、下半封不檢查解開、沒收到也能解、舊存檔不防壞、宋以前少了說明、秦和唐那封少了根據，對應的檢查都要抓到
+
+### test-w215-hufu-1202.js
+
+- ✔ 〔行為〕5. 兩場戰役 id 在 data/canju/battles.json eras.qin 找得到（年代：戰國晚期、秦國參戰）；執行時讀的 battles2.json 也有，名字對得上
+- ✔ 〔行為〕1. 攻下左半那場得左半、右半那場得右半；別場、別朝不給（真的 battleMarkId）
+- ✔ 〔行為〕1b. 看答案不給：照 07c-canju finish 只在不看答案時叫 XM.mark〔原始碼＋行為〕
+- ✔ 〔行為〕2. 兩半都有 → relics.qin 有 qin_hufu，只加一次；跳一張合符小卡
+- ✔ 〔行為〕3. 舊存檔已有 qin_hufu：不收回、不跳卡、hfHalf 視為已合
+- ✔ 〔行為〕4. 景點掉寶：還沒收的人候選裡沒有 qin_hufu（含烽火台緣分表），跑完換回原本資料
+- ✔ 〔行為〕4b. 景點掉寶：已經收的人照舊
+- ✔ 〔行為〕6. 補發：照戰役印補半符；兩場都打過直接合符，只加一次、只跳一次；已有杜虎符不跳
+- ✔ 〔行為〕7. 07c cjRelic（一盞茶 7 天、古戰場集滿）：還沒收的人拿不到杜虎符，已經收的照舊
+- ✔ 〔行為〕8. 07q bdGift（驛站飛書回禮）：還沒收的人拿不到杜虎符，已經收的照舊
+- ✔ 〔行為〕合符小卡：繁中、英文都有；只寫「戰國時代的秦國」不寫年份；竊符救趙寫清楚是魏國的兵符；按鈕有字（旁白名稱）
+- ✔ 〔行為〕珍品冊：還沒合符時杜虎符那一格下面多一行半符現況，格子旁白也寫上；合了就不加
+- ✔ 〔行為〕接線：只包一次、存檔鍵跟旅程走；m.html 載入順序在 07g、07v、07u、07-legend 之後〔原始碼＋行為〕
+- ✔ 〔行為〕改壞驗證：每種改壞都要讓對應的檢查失敗；原版當對照組全過
+
+### test-w226-receipt-followup-1203.js
+
+- ✔ 〔行為〕原始碼：收件網址還在、逾時設定 RCPT_MS 是 20 秒
+- ✔ 〔行為〕c：收件處回 HTTP 500、內容卻是 {ok:true,no:編號} → 不算送出（丟錯、不是連線錯誤，留在佇列重送）
+- ✔ 〔行為〕c：收件網址一直不回 → RCPT_MS 到了中斷，丟出帶 net 的「逾時」錯誤；有回應就清掉計時器
+- ✔ 〔行為〕b：fetch 本身斷線（TypeError）→ 丟出帶 net 的錯；收件處回錯誤內容 → 不帶 net
+- ✔ 〔行為〕b：補送遇到斷線（TypeError） → 這一輪停下，後面的不再送、照原順序留在佇列
+- ✔ 〔行為〕b：補送遇到逾時（AbortError） → 這一輪停下，後面的不再送、照原順序留在佇列
+- ✔ 〔行為〕b：補送遇到送到一半離線 → 這一輪停下，後面的不再送、照原順序留在佇列
+- ✔ 〔行為〕b：收件處回錯誤內容（不是連線錯誤）的那筆留在佇列，接著送下一筆
+- ✔ 〔行為〕a：刪除請求送出中按鈕停用、寫「送出中…」，連點只送一筆；送完恢復原字
+- ✔ 〔行為〕a：刪除請求送出失敗（丟錯）也恢復按鈕，可以再按
+- ✔ 〔行為〕a：檢舉送出中按鈕停用；送到一半出錯時按鈕恢復成「送出檢舉」、可再按，並說送不出去
+- ✔ 〔行為〕a：已經送出以後才寫不進手機（記防重複失敗）→ 照樣關表單、不說送出失敗（不讓他再送一筆重複的）
+- ✔ 〔行為〕a：英文模式「送出中…」「刪除申請送出中…」「送出檢舉失敗」都有英文
+- ✔ 〔行為〕改壞驗證：拿掉停止補送、拿掉 net 標記、不看 HTTP 狀態、拿掉逾時、拿掉送出中鎖、拿掉檢舉恢復，都會被抓到
+
+### test-w226-report-receipt-1202.js
+
+- ✔ 〔行為〕原始碼：收件網址已部署，是 Apps Script 網頁應用程式的 /exec 網址
+- ✔ 〔行為〕沒設收件網址（模擬沒部署）：檢舉照舊走 sendBeacon 送表單，不碰收件網址
+- ✔ 〔行為〕有收件網址：檢舉送到收件網址、帶編號，回條編號對得上才算送出
+- ✔ 〔行為〕收過的編號（dup）也算送出，但 dup 的編號也要對得上
+- ✔ 〔行為〕沒拿到回條都要丟錯（交給 sendRecord 放進待送佇列）
+- ✔ 〔行為〕一般意見回饋（沒有編號）不走收件網址，照舊送表單
+- ✔ 〔行為〕刪除請求（D- 編號）也走收件網址
+- ✔ 〔行為〕改壞驗證：拿掉編號比對、改成不看 ok、拿掉轉向那一行、網址被清空，都會被抓到
+
+### test-w226-retention-receipt-1203.js
+
+- ✔ 〔行為〕sheet-retention.gs：回條紀錄超過一年的列進待刪預覽；RET_APPLY＝false 不刪、true 才刪；沒過期的不動
+- ✔ 〔行為〕sheet-retention.gs 改壞驗證：期限判斷、天數、開關改掉都會被抓到
+- ✔ 〔原始碼〕privacy.html：中英文都寫到回條紀錄存什麼、為什麼、存多久，期限跟檢舉／刪除請求一致，也跟 sheet-retention.gs 一致
+- ✔ 〔原始碼〕privacy.html 改壞驗證：回條期限比檢舉長、只改中文、拿掉限流說明都會被抓到
+
 ### test-w227-settings-spots-1130.js
 
 - ✔ 〔混合〕入口表：直式 16 個、橫式每個都有座標，字體、本命棋子都在
@@ -6233,6 +6570,18 @@
 - ✔ 〔混合〕iPad 820×1180 直（直式圖）：本命棋子跟「隱私・家長」的 44px 點選範圍不疊（#306 網頁預驗：往右移後疊 52×10px）
 - ✔ 〔混合〕iPad 1180×820 橫（橫式圖）：本命棋子跟「隱私・家長」的 44px 點選範圍不疊（#306 網頁預驗：往右移後疊 52×10px）
 
+### test-w228-passmap-landscape-1202.js
+
+- ✔ 〔行為〕選圖門檻：iPad 橫向換橫式；分割畫面 540／375 寬、iPad 直向、手機直式、手機橫放照舊直式
+- ✔ 〔行為〕圖網址：日夜各一張、帶版號；經典世界沒有橫式圖照舊直式（HQ_L_CL 打開才用）；載不到過就不再用
+- ✔ 〔行為〕橫式座標：都在 1229×768 圖內；文牒在冊子紙面上、書笈鈕蓋到竹箱、香插在香爐口、券在書桌右半空處
+- ✔ 〔混合〕橫式走路：節點都在圖內、在地上（書桌下緣以下）、邊和小動作都接得到節點；記憶名 hqL 跟直式分開
+- ✔ 〔行為〕直式設定逐值不變（座標、走路表、innerHTML 的擺法）
+- ✔ 〔行為〕直式畫面：_fit 照原本公式排、不切換、不碰圖和座標（手機、iPad 直向、分割畫面 540／375、手機橫放）
+- ✔ 〔行為〕iPad 橫向：換橫式圖和座標，圖填滿面板、書桌到書笈都看得到；分割畫面拉窄換回直式，擺法跟開頁時一模一樣
+- ✔ 〔行為〕寬螢幕（16:9、超寬）也不裁到書桌和書笈；橫式圖載不到退回直式
+- ✔ 〔行為〕改壞驗證：拿掉橫式判斷，iPad 橫向就不會換橫式圖
+
 ### test-w232-pano-variant-1128.js
 
 - ✔ 〔行為〕重現：長卷記成空變體＝退回 classic（白天）；冬夜變體才會挑冬夜長卷
@@ -6246,6 +6595,17 @@
 - ✔ 〔行為〕一般按鈕的圖示也放得進（每顆都是圖示＋間距＋兩個字）
 - ✔ 〔行為〕直向（媒體查詢外）的大圓圈 42px、上下排照舊，沒被一起改小
 
+### test-w241-doc-platform-1202.js
+
+- ✔ 〔行為〕網頁版：只顯示 web-only；app-only、android-only、ios-only 都不顯示（Android 手機瀏覽器也一樣）
+- ✔ 〔行為〕原生 Android：顯示 app-only、android-only；不顯示 web-only、ios-only
+- ✔ 〔行為〕原生 iOS：顯示 app-only、ios-only；不顯示 web-only、android-only
+- ✔ 〔行為〕直接傳平台字串也照同一套：false／"android"／"ios"
+- ✔ 〔行為〕平台判斷照既有寫法：Capacitor.getPlatform() 優先，再看 XQNative，最後看 UA（有 Android 是 Android，其他當 iOS）
+- ✔ 〔行為〕巢狀：app-only 裡面再包 android-only／ios-only，各平台只看到自己的那段
+- ✔ 〔行為〕標記沒關好：沒關的段落藏到文件結尾；多出來或對不上的結束標記不會提早結束別種段落
+- ✔ 〔原始碼〕開文件的地方照舊傳 setNat()，07gc-native 包一層時把 nat 原樣傳下去
+
 ### test-w242-kid-bell-1129.js
 
 - ✔ 〔行為〕兒童模式：送意見回饋、檢舉、刪除請求（三次 bell）都不連線，status 是 off、沒開任何連線
@@ -6254,6 +6614,18 @@
 - ✔ 〔行為〕沒有兒童模式（XQ_NETOFF 回 false）：bell 照舊會連上送出
 - ✔ 〔原始碼〕07m5 把 fmNetOff 掛成 window.XQ_NETOFF；net.js connect 開頭先問它
 - ✔ 〔行為〕改壞驗證：connect 不問 XQ_NETOFF，兒童模式送回饋又會連線
+
+### test-w245-master-goal-1202.js
+
+- ✔ 〔行為〕22 課全過：掌門卡在課程列表下方、有「課修完了：下一步挑戰掌門」、按鈕放大
+- ✔ 〔行為〕22 課全過・英文版：句子是英文，沒有中文
+- ✔ 〔行為〕還沒修完（0、5、6、16、21 課）照舊：沒有那一句、卡沒放大、卡在「轉修其他派」下面
+- ✔ 〔行為〕執黑的門派（屏風馬）修完也一樣
+- ✔ 〔行為〕報讀器名稱照舊：按鈕文字跟沒修完時一模一樣，圖照舊 alt 空白
+- ✔ 〔行為〕點放大的按鈕真的開掌門局
+- ✔ 〔行為〕十派掌門頁（#/school/masters）不放大
+- ✔ 〔行為〕375、412、820 寬（iPad 橫向 1180）：按鈕整列寬、字 18px、最長的英文掌門名一行放得下、按鈕跟圖文不在同一列
+- ✔ 〔行為〕改壞驗證：不放大、那一句拿掉、卡重複、沒修完也放大、CSS 拿掉，都會被抓到
 
 ### test-w25-boss-hit-sound-1130.js
 
@@ -6274,6 +6646,16 @@
 - ✔ 〔行為〕改壞驗證：拿掉退回中炮那段，「挑不到」那一項就抓得到
 - ✔ 〔原始碼〕07z3：點了還沒排好的推薦，記在 kj2Wait；#ob 插進那一塊就叫 one() 自動打開；推薦 20 秒沒出現就提示晚點再點
 
+### test-w255-spot-jitter-1129.js
+
+- ✔ 〔行為〕〔行為〕叫幾次都一樣：左邊貼邊的標籤推到 6、原位（ttL）一直是原本的 13%，不會一路累加
+- ✔ 〔行為〕〔行為〕圖在「比畫面寬」和「一樣寬」之間來回切（ttFill 撐寬又還原）：回到同一個版面時位置一樣，不會越推越多
+- ✔ 〔行為〕〔行為〕別支先照舊法推過（left 變成 calc(原位 + 15px)、ttL 還沒記）：只要 ttL 記的是原位，結果跟乾淨的一樣
+- ✔ 〔行為〕〔行為〕邊界＝畫面和圖重疊那塊：圖比畫面窄時照圖推（不推出圖外）
+- ✔ 〔行為〕〔行為〕出口標籤用 exL（跟 07w9 exIn、07sw scwPut 同一份）；長卷左右兩屏 .hmp-side 不動；放不下（比可用寬度寬）就只還原不推
+- ✔ 〔行為〕〔行為〕首頁長卷鏡頭（ox＝P 的 style.left）：量的時候扣掉，推完的位置跟沒移鏡頭時一樣
+- ✔ 〔行為〕〔接線〕ttFill、r07Push、07f shpFit 都改叫 ttSpotIn；shpFit 不再照目前的 left 往上加
+
 ### test-w256-stat-rack-1129.js
 
 - ✔ 〔行為〕有卷軸架的經典版夜景：段位、分數、「再 N 分升」、朱線、朱印都在架頂上方，跟架子不重疊
@@ -6288,6 +6670,13 @@
 - ✔ 〔行為〕對照組（真的園子，室外）：剛進跳「南京到北京有多遠？」、電腦想棋跳竹簡、拉遠蓋朱印並記下看過——證明這幾條路測試走得到
 - ✔ 〔行為〕車輪戰（室內）：剛進、電腦想棋、下完、拉遠，什麼提示都不跳、不蓋朱印、不載地名、不寫 m_mapSeen
 - ✔ 〔行為〕改壞驗證：拿掉「室內當成看過」，車輪戰那一項就抓得到南京到北京的紙條
+
+### test-w260-lib-filter-1202.js
+
+- ✔ 〔行為〕年代：年份字串取第一個四位數、取整到十位；沒有年份＝0；一冊的年代去重、由小到大
+- ✔ 〔行為〕最近選過的棋手：新的在前、不重複、最多 5 位；壞資料不出錯
+- ✔ 〔原始碼〕年代晶片接進篩選、清除篩選一起清、晶片有旁白；棋手面板沒打字時最近 5 位置頂、選了就記
+- ✔ 〔行為〕改壞驗證：年代不取整、最近棋手不去重，都抓得到
 
 ### test-w262-study-exit-1130.js
 
@@ -6315,6 +6704,13 @@
 - ✔ 〔混合〕填完用 check-build.js 的忽略規則換回來＝原始碼的佔位
 - ✔ 〔原始碼〕build-site.js 的同一段也是 other 在 all 前面
 
+### test-w276-odds-s7-1202.js
+
+- ✔ 〔混合〕順昌 bk 是 m 或 s：千秋起始盤至少 16 種、聽書至少 10 種
+- ✔ 〔混合〕順昌：m 照舊是 h0＋c3g3、s 是新的 e3i3，兩種都合法、不跟別場重複，換難度照資料的檔次和等級
+- ✔ 〔混合〕其他 23 場的盤一個不變（m、s 兩種資料、五種難度）
+- ✔ 〔混合〕改壞驗證：沒有第 7 種、順昌只寫 5 或只寫 6，上面的規則就不成立
+
 ### test-w277-giant-anim-cut-1202.js
 
 - ✔ 〔行為〕換了一盤：進行中的動畫當場收尾，重用的角色留在新一盤的格子
@@ -6329,6 +6725,27 @@
 - ✔ 〔行為〕圖上面被裁掉時，級名層的頂端還在看得到的地方；沒裁就跟榜面上緣對齊
 - ✔ 〔行為〕改壞驗證：拿掉那條 CSS、百分比寫錯，13 吋直向都會被抓到
 
+### test-w281-scene-portrait-1202.js
+
+- ✔ 〔行為〕W281：角色起點不碰到出口標籤（中文 110 寬、英文 170 寬都不碰），走到的地方也在圖裡
+- ✔ 〔行為〕W281：13 吋 iPad 直向（1032×1376，可用高 1285）圖照 xflPlan 裁過，角色從頭到腳都看得到
+- ✔ 〔行為〕W281：改壞驗證：起點放回 [50,97]，標籤會蓋到、13 吋看不到
+- ✔ 〔行為〕W281：進出照舊走中間下緣（出口表 ex2），點選區跟原本起點 [50,97] 時一樣
+- ✔ 〔行為〕W282：375×1032 視窗（可用高 896）補滿到底，左右各裁 12.5%
+- ✔ 〔行為〕W282：再高的視窗放大到 1.38 倍為止（左右各裁不超過 13.8%），不會一直裁下去
+- ✔ 〔行為〕W282：iPhone 直向逐像素不變（375～440 寬、高 667～956，頂欄 0～140 都試；直式、3:4、橫式圖都試）
+- ✔ 〔行為〕W282：不是直式的圖（3:4、橫式）在窄高視窗照舊不補；意見回饋頁照舊最多裁 3.3%
+- ✔ 〔行為〕W282：改壞驗證：門檻改回 1.25 就不補；拿掉 2.2 倍那一關，iPhone 會變
+
+### test-w288-dqxm-nr-1202.js
+
+- ✔ 〔行為〕前提：這一天第 1 版、第 2 版的題號不同（不然測不出誤判）
+- ✔ 〔行為〕① 名冊還沒載、第 2 版正確題號：先等名冊，載到後重畫一次就放行
+- ✔ 〔行為〕② 載過名冊以後，被改過的題號照舊擋下，不會再去載
+- ✔ 〔行為〕③ 載名冊期間換了頁：不重畫
+- ✔ 〔行為〕④ 離線載不到：只試一次就照第 1 版判定，不會一直重畫、一直抓
+- ✔ 〔行為〕⑤ 題號本來就對得上：不用等名冊，直接放行
+
 ### test-w29-ambient-audio-1129.js
 
 - ✔ 〔行為〕原生 App：模組載入時就把 audioSession 設成 ambient（早於任何播放）
@@ -6340,6 +6757,117 @@
 - ✔ 〔原始碼〕unlockAudio 改呼叫 xqAmbSess，不再自己寫死 playback；全檔只有 xqAmbSess 設 audioSession.type
 - ✔ 〔行為〕改壞驗證：拿掉修正（原生也設 playback、不清 Media Session）會被抓到
 
+### test-w291-test-room-1202.js
+
+- ✔ 〔行為〕〔行為〕只有 xqlab-test-<名稱>/v1 算測試房；正式房、空值、格式不對都不算
+- ✔ 〔行為〕〔行為〕topicsFor：測試房＋合法玩家 id 才給 h/、u/ 兩個主題；正式房或 id 不對就丟錯（寧可不清）
+- ✔ 〔行為〕〔行為〕summarize：分房間、正式房另計；超過 1500 才警示（1500 不警示、1501 警示）
+- ✔ 〔行為〕〔行為〕cleanAfterRun：測試房且連著大廳→叫 App forget、停 App、從電腦補清這個人的 h/、u/、數總數
+- ✔ 〔行為〕〔行為〕App 沒連上大廳：不叫 forget（清不到），但還是從電腦清這個人的 h/、u/
+- ✔ 〔行為〕〔行為〕App 在正式房：什麼都不清、不 forget、不停 App、不連伺服器
+- ✔ 〔行為〕〔行為〕整台超過 1500 則：回 notice 要通知；連線出錯只記 error、不丟出去（不改原本測試的結束代碼）
+- ✔ 〔行為〕〔行為〕沒有專用伺服器設定（會落到公開伺服器 broker.emqx.io）就停下，不連、不清；cleanAfterRun 只記 error
+- ✔ 〔原始碼〕check-scenes、check-flags 跑完都接上清理（預設清、--keep-room 才不清），用 TR. 前綴不跟本檔函式撞名
+
+### test-w293-live-site-1202.js
+
+- ✔ 〔原始碼〕W293：新變體 XQCdnFallback.java 的 SITE 是正式站、LIVE 判斷在 inPackage 之前、LIVE 分支用 SITE 不用 CDN；LF、一行程式後面沒有 // 註解
+- ✔ 〔混合〕W293：照 Java 判斷順序組出的路由——5 個 LIVE 檔一律先向正式站抓（包裡有也一樣）、抓不到用快取、再沒有交給安裝包；一般素材與包裡有的檔照舊；LIVE 正則跟 XQOfflineAssets.java 一致
+- ✔ 〔混合〕W293：舊變體 mini-26112601 正是這個問題（對照組）——包裡有的 LIVE 名單不上網、包裡沒有時向 CDN 要；舊變體的雜湊沒被動到
+- ✔ 〔混合〕W293：新變體設定檔——name、雜湊跟檔案一致；建包當天才知道的欄位標待定；跟 mini-26112601 只差 XQCdnFallback.java，web-overlay 逐位元相同
+- ✔ 〔混合〕W293 改壞驗證：LIVE 判斷移到 inPackage 之後、LIVE 改用 CDN、SITE 網址打錯，原始碼檢查與路由都要紅
+
+### test-w297-xfer-old-cold-1202.js
+
+- ✔ 〔行為〕冷開機：第一次讀在連上前逾時，連上後回條在 → 跳「已轉到新手機」（moved），記 xq_xfMoved
+- ✔ 〔行為〕一直連不上：不判作廢、紀錄留著（unknown）
+- ✔ 〔行為〕連著線、兩次都讀不到＝確定被清空（作廢、過期）：照舊 gone
+- ✔ 〔行為〕第一次就讀到回條：只讀一次
+- ✔ 〔行為〕改壞驗證：拿掉「連上後再讀一次」，冷開機又會誤判作廢、清掉紀錄
+
+### test-w298-mnt-avoid-1203.js
+
+- ✔ 〔行為〕講解卡建出來就標 data-bot-avoid，小帥照禁區避開；同一頁再叫一次不重複建卡
+- ✔ 〔原始碼〕bot3d 的讓位禁區 KO_T 認 [data-bot-avoid]，而且 koScan 每輪重掃（新建的卡也算）
+- ✔ 〔行為〕改壞驗證：拿掉 data-bot-avoid 那一句，第一項就會紅
+
+### test-w301-duo-narrow-1203.js
+
+- ✔ 〔混合〕W301／W303 新規則都在，照數字算 Duo 會進、iPad 不會進
+- ✔ 〔原始碼〕寬版原本的規則沒動：動作列單列、棋規膠囊和 3D 場景鈕同一行
+- ✔ 〔原始碼〕檔案格式：沒有 CRLF、新區塊沒有 // 註解
+- ✔ 〔混合〕改壞驗證：修正拿掉或門檻改壞都判得出來，原版當對照組是綠的
+
+### test-w302-xfer-after-splash-1203.js
+
+- ✔ 〔行為〕開頭畫面還開著（body.xqt-on）：讀到回條先不跳；關掉後只跳一次
+- ✔ 〔行為〕載入畫面（#preov）還開著：一樣等關掉才跳
+- ✔ 〔行為〕沒有開頭畫面：照舊馬上跳
+- ✔ 〔行為〕讀不到畫面狀態（沒有 document）：當成沒有開頭畫面，照舊馬上跳、不卡住
+- ✔ 〔行為〕改壞驗證：拿掉「等開頭畫面關掉」，提示又疊在開頭畫面上（原版對照組照樣等）
+
+### test-w304-preview-site-1202.js
+
+- ✔ 〔行為〕W304 預覽站：PR 改過的 data/kaiju.json 直接拿預覽站自己的（分支真檔），不先問 CDN
+- ✔ 〔行為〕W304 改壞驗證：拿掉預覽網域判斷，同一個請求就變回先問 CDN、拿到正式站的舊內容
+- ✔ 〔行為〕W304 預覽站：分支沒有的檔（.gitignore 的大圖、被刪掉的 pikafish.nnue）才改問 CDN
+- ✔ 〔行為〕W304 預覽站：頁面每次問網路（no-store），不拿快取裡的 index.html；安裝時不預先存 APP_FILES、直接接管
+- ✔ 〔行為〕W304 正式站行為不變：github.io 上 data/ 照舊先問 CDN；拿掉 W304 段落後跟修正前的根目錄 sw.js 逐字相同（版號除外）
+- ✔ 〔行為〕W304 preview-build：syncSw 把 src 的 sw.js 換上 release.json 版號放到根目錄；佔位字不對就停
+- ✔ 〔行為〕W253 nwvKind：看網域和 WebView 主版本——預覽站＝site、localhost 133＝照舊跳、154 以上不說太舊、iOS 照舊
+- ✔ 〔行為〕W253 App 的 WebView 開預覽站：不跳「WebView 太舊」視窗；改用備用棋手，引擎失敗說的是「不是 App 內建頁面」
+- ✔ 〔行為〕W253 改壞驗證：nwvKind 一律回 modal（＝修正前），同一個預覽站情境就跳出「WebView 版本太舊」
+- ✔ 〔行為〕W253 App 內建頁面：WebView 133 照舊跳原本的說明；154 以上沒隔離不說太舊、改說沒有啟動成功
+- ✔ 〔原始碼〕改到的 js 是 LF、一行程式裡沒有 // 註解
+
+### test-w307-yz-mail-en-1203.js
+
+- ✔ 〔行為〕英文介面：朝代信箱（漢朝）、青石園信箱，標題和內容都沒有中文字
+- ✔ 〔行為〕中文介面照舊（字一個沒變）
+- ✔ 〔行為〕改壞驗證：英文判斷拿掉（一律中文），英文檢查要紅；原版當對照組要綠
+
+### test-w316-pikafish-credit-1203.js
+
+- ✔ 〔原始碼〕05-settings.js 的 aboutLicSheet：中文引擎介紹緊接著連到 pikafish.org
+- ✔ 〔原始碼〕07x4-lobbysafe.js 覆寫版的關於頁：中文、英文引擎介紹都連到 pikafish.org
+- ✔ 〔原始碼〕pikafish.org 連結只在關於頁的引擎介紹出現（中文 2、英文 1），網址是 https
+
+### test-w318-build-offline-1203.js
+
+- ✔ 〔行為〕① 沒給 --offline-stage：gradlew 參數跟原本逐值相同（封測小包不變）
+- ✔ 〔行為〕① 給了 --offline-stage：多 -PxqOffline=true（在版號之後、簽章之前），其他不變
+- ✔ 〔行為〕② makePacks 實跑：留在基本模組、分四包、切塊接回、缺檔與內容不符都列出、寫 xq-offline.json
+- ✔ 〔行為〕③〔原始碼〕build-variant.js：離線步驟的位置、缺檔就停、不記本機路徑
+- ✔ 〔行為〕④ 變體蓋掉 Gradle 離線開關要擋：共用建置鏈兩檔都有；拿掉離線段（像小包變體）就缺；只缺一檔也抓得到
+- ✔ 〔行為〕⑤ 離線變體：原生差異跟 mini-26120301 逐位元相同、不放兩個 Gradle 檔、manifest 雜湊對得上、證據頁照樣拿掉
+- ✔ 〔行為〕⑤ 套完變體後的 Gradle：離線變體兩檔都有 xqOffline；換成 mini-26120301 兩檔都缺（build-variant.js 會停）
+- ✔ 〔行為〕改壞驗證：gradleArgs 拿掉離線參數會被①抓到
+
+### test-w318-dumpsys-bounds-1204.js
+
+- ✔ 〔行為〕Android 12 實際輸出：量到 App 的 WebView，座標加上狀態列下移的 51（螢幕上 0,51-720,1498）
+- ✔ 〔行為〕只看本 App：桌面程式那段的 WebView 不算；沒有本 App 的段落就回 null
+- ✔ 〔行為〕兄弟節點的位移不累加；換行是 CRLF 也照算
+- ✔ 〔行為〕看不見的 WebView（G／I 開頭）不算；整段沒有 WebView 回 null
+- ✔ 〔行為〕#463 審查：本 App 那段沒有視圖樹就回 null，不往下量到後面別的 App；寬或高是 0 的 WebView 不算
+- ✔ 〔行為〕改壞驗證：不累加祖先位移就會量成 0,0（點擊整個往上偏 51 像素），這裡要抓得到
+
+### test-w318-offline-dup-1203.js
+
+- ✔ 〔行為〕① 給 www：www/ 已有的首頁素材留在基本模組，基本模組與素材包沒有重複路徑
+- ✔ 〔行為〕② www/ 那份跟 manifest 不同：照樣留基本模組，記進 base.hashMismatch
+- ✔ 〔行為〕③ 不給 www（舊呼叫）：首頁素材進 xq_art，跟 www/ 重複（證明①的情境真的會觸發）
+- ✔ 〔行為〕④ build-variant.js 把 www 傳給 makePacks；CLI 的 --www 有作用
+
+### test-w318-offline-gprop-1204.js
+
+- ✔ 〔行為〕離線變體自帶 gradle.properties：manifest 雜湊對得上、只差 jvmargs 一行、改成 -Xmx6g
+- ✔ 〔行為〕照 build-variant 的順序套變體後，專案裡的 gradle.properties 是 6g
+
+### test-w318-offline-never-1204.js
+
+- ✔ 〔行為〕驗證紀錄、證據頁、AGENTS 說明、releases/ 不進任何素材包，記在留在線上；一般圖照樣進 xq_art
+
 ### test-w32-src-tag-1130.js
 
 - ✔ 〔行為〕aboutRef：正式版號指向 web-<版號> 的 tag
@@ -6349,13 +6877,49 @@
 - ✔ 〔行為〕07x4 那層的授權全文連結 R 也用 RF（#346 審查：改成 /blob/HEAD/ 要抓得到）
 - ✔ 〔行為〕改壞驗證：aboutRef 改成一律回 main、或不檢查版號格式，上面的判斷要抓得到
 
+### test-w323-canju-cold-1203.js
+
+- ✔ 〔行為〕02-shell.js 的 canju 路由有兩行：先摸 DQ 接住還沒初始化的錯，原本那行不動
+- ✔ 〔行為〕冷開 #/canju/dq/<日期>/<題號>：DQ 還沒初始化時不丟錯、不開頁，排一次重跑；整支程式跑完後重跑就開得起來
+- ✔ 〔行為〕#/canju 今日茶單、一般題號、DQ 已經好了的每日題：照常直接開，不排重跑
+- ✔ 〔行為〕只重排一次：重跑那次 DQ 還是不在，照原本那行走、錯誤照樣丟出，不會每一輪都重排
+- ✔ 〔行為〕真的 m/ 檔：07dq-daily.js 的 dqBad 讀 DQ.EPOCH、DQ 用 const 宣告（這個修正要存在的前提）
+
+### test-w326-canju-note-en-1203.js
+
+- ✔ 〔行為〕英文介面：對方的反駁、對方應、後續、直接看局面都換英文，著法轉成英文寫法
+- ✔ 〔行為〕英文介面：💬 開頭那行照樣處理；翻不出的段落保留原文，不弄丟字
+- ✔ 〔行為〕中文介面：原樣不動
+- ✔ 〔原始碼〕07c 的 note 一律經過 cjNoteEn
+- ✔ 〔行為〕改壞驗證：cjNoteEn 原樣回傳，英文介面又留中文；原版當對照組要乾淨
+
 ### test-w33-native-nodev-1128.js
 
 - ✔ 〔行為〕原生 App：存檔把 devMode、dvtUnlock、dvtTools 都寫成 true，開發者模式和小工具還是打不開（XQ_NATIVE、User-Agent 兩種判定都算）
-- ✔ 〔行為〕對照組：網頁離線版存檔打開時照舊是開發者模式（測試真的有跑到那段判斷）
-- ✔ 〔行為〕設定頁「進階・開發者模式」開關只在網頁離線版出現（原生版不畫）
+- ✔ 〔行為〕手機網頁發布版（XQ_OFFLINE=true）：存檔把三個都寫成 true，開發者模式和小工具也打不開
+- ✔ 〔行為〕對照組：本機開發伺服器 /m（OFF=false）照舊是開發者模式，測試台兩個開關照存檔（測試真的有跑到那段判斷）
+- ✔ 〔行為〕設定頁沒有「開發者模式」開關；意見回饋管理、測試台入口只畫在本機 /m（!OFF 分支），發布版看不到
+- ✔ 〔行為〕DEVMODE 鎖死成 ()=>!OFF（不看存檔、網址參數或其他開關）
 - ✔ 〔行為〕#/fbadmin（意見回饋管理）原生 App 直接回首頁
-- ✔ 〔行為〕整個 m/ 只有一個地方把 devMode 設成 true，而且在開發者登入（devLogin）的回呼裡
+- ✔ 〔行為〕整個 m/ 沒有開發者登入（devLogin、DEV_HASH），也沒有地方把 devMode 設成 true
+
+### test-w331-batch-merge-1203.js
+
+- ✔ 〔行為〕① 衝突跳過：#2 衝突就列出衝突檔、清掉衝突，#1、#3 照順序疊；分支名用臺灣時間
+- ✔ 〔行為〕① testkinds.js 只新增登記行的衝突自動合（照檔名順序插入）；有刪改或夾帶程式的照樣跳過
+- ✔ 〔行為〕① 不收的 PR：fork、release/、目標不是 main、沒改動的都跳過並寫原因
+- ✔ 〔行為〕② 預設不推送、不開 PR；只印指令
+- ✔ 〔行為〕② 加 --push 才推送並開草稿 PR；照樣不合併
+- ✔ 〔行為〕③ 紅燈二分：4 支裡第 3 支讓 CI 變紅 → 探測前 2 支綠、前 3 支紅 → 退出 #3，其餘重跑
+- ✔ 〔行為〕③ bisectStep：邊界（只剩相鄰一綠一紅就定案；第 1 支就紅）
+- ✔ 〔行為〕③ 綠燈：只印 rebase 合併整批＋逐支關閉的指令，不執行；main 動過就判過期
+- ✔ 〔行為〕③ ciResult：舊式 StatusContext、重跑時有紅就紅
+- ✔ 〔行為〕⑤ build 不收：抓到的頭跟 PR 頭不同、已關閉、batch/ 分支、自己的必要檢查不綠；計分規則檔照收但標出來
+- ✔ 〔行為〕⑤ 綠燈時某支 PR 頭變了或已關閉 → 整批過期，不印合併指令
+- ✔ 〔行為〕⑤ ciResult：重跑先紅後綠照樣算紅（兩種順序都要紅）
+- ✔ 〔行為〕⑤ testkinds.js：PR 刪掉祖先版的結尾行（就算也新增了登記）不能自動合
+- ✔ 〔行為〕⑤ 整批裡沒包含的 PR（衝突被跳過的）綠燈後不能出現在關閉指令裡
+- ✔ 〔行為〕⑤ 計分規則清單涵蓋守門清單的檔
 
 ### test-w51-qqev-words-1128.js
 
@@ -6376,6 +6940,11 @@
 - ✔ 〔行為〕② 出錯後收起提示、放掉 VC_REC，不重試；再按一次 🎤 可以重新開始
 - ✔ 〔行為〕③ 每一句聲控提示在英文字典都有翻譯
 
+### test-w63-duo-safe-1202.js
+
+- ✔ 〔行為〕寬版對局頁左右內距＝12px＋安全區（Duo 內螢幕右邊讓出時間、Wi-Fi；iPad 安全區 0 不變）
+- ✔ 〔行為〕改壞驗證：寫死 12px、只加右邊、拿掉 12px，都抓得到
+
 ### test-w66-cdn-recheck-1126.js
 
 - ✔ 〔行為〕CDN 偶發連不上：全部問完後低並行再問一輪；重問連上算有、拿到 404 算 ✘、還是連不上照樣 △；CDN 全斷仍是結束代碼 3
@@ -6393,6 +6962,20 @@
 - ✔ 〔原始碼〕黑洞滿版（07bh bhx-full）的 !important 改讀 --pz-lift，不再寫死 8px（W70 第一版就是被它蓋掉）
 - ✔ 〔行為〕黑洞滿版底下多了安全區 ex：用 H−ex 算，實際位置（b＋ex）不蓋格點
 
+### test-w86-bank-build-1202.js
+
+- ✔ 〔行為〕W86c：原題庫 10 題帳差 0.5 分的（含 s15～17、gm16418、gm10529、s57 gm6960@46）都不再合出題條件
+- ✔ 〔行為〕W86c：正好 1 分（吃、不吃）照出；0.5 分、0 分不出；其他條件照舊（吃不到、帳裡有將軍、超過 4 步不出）
+- ✔ 〔原始碼〕W86c：出題迴圈用 fit 篩，而且在問引擎之前
+
+### test-w86-bank-rounds-1202.js
+
+- ✔ 〔行為〕W86b：一年每天每一級，三題要玩家排的步互不相同、三題前 4 步不會全部一樣、整題不重複
+- ✔ 〔行為〕W86b 改壞驗證：拿掉 jhFgFar 那一層，初級就會出現要排的步重複、三題前 4 步全部一樣
+- ✔ 〔行為〕W86b：初級 10 種題一年裡每種都出得到（沒有為了不重複把題目餓死）
+- ✔ 〔行為〕W86b：候選很少時照樣出得了題，不會卡死或出空
+- ✔ 〔行為〕W86c：題庫 60 題的兌換帳淨得失都至少 1 分，而且都有引擎紀錄；原 s57（gm6960@46）不在
+
 ### test-w89-mentor-1124.js
 
 - ✔ 〔行為〕十派掌門都有四組台詞（好、慢、錯、整盤），中英都有、英文沒有中文字
@@ -6401,6 +6984,26 @@
 - ✔ 〔行為〕主修哪派就是哪派掌門講，帶入那一步的棋譜；沒拜師換隨行夥伴
 - ✔ 〔行為〕英文介面：英文台詞、英文名字；整盤稱讚不留 {mv} 空殼
 - ✔ 〔原始碼〕接線：m.html 在 07z9-school 之後引入；檢討頁關鍵步放對話卡；沒有明顯錯著的提示改由掌門誇
+
+### test-w89-reader-else-1202.js
+
+- ✔ 〔行為〕一般步寫書評，不留上一步的舊說明；有沒有掌門卡片都一樣
+- ✔ 〔行為〕關鍵步：寫關鍵步說明，掌門卡片拿到評等和著法
+- ✔ 〔行為〕改壞驗證：把掌門那一行放回 if／else 中間，一般步就不寫書評
+
+### test-w90-bounty-1202.js
+
+- ✔ 〔行為〕照日期決定：同一天算兩次、兩台裝置一樣；連續 60 天每天 1～2 個、兩個時不同派也不同種；跨日會換
+- ✔ 〔行為〕跟常遇春當天擺陣的那一派錯開（真的 sfzCySid，400 天）
+- ✔ 〔行為〕讓子盤面合法（真的 core.js）：開局擺好只少一子、雙方將帥都在、紅方有棋可走、沒被將；戰書少掌門的子、雲遊棋客少玩家的子
+- ✔ 〔行為〕一天一次修為：同一天同一個懸賞贏兩次只給一次（鍵含日期）；隔天的懸賞可以再拿；同一天兩個懸賞各給一次
+- ✔ 〔行為〕輸、和、中途離開（接著下原本那一盤）、一般掌門盤、偽造別派的懸賞都不給修為
+- ✔ 〔行為〕讓子盤不動掌門強度（zm.adj 還原成開局前）；一般掌門盤照舊調強度；戰績照記
+- ✔ 〔行為〕懸賞盤不算第一勝（開發者 12/02 選單）：懸賞盤贏了不給、也不記帳號第一勝 +30；之後一般掌門盤贏照樣拿到 +30
+- ✔ 〔行為〕再下一盤：今天的懸賞照樣讓子、zmCur 補回 bty；換了日子就照一般掌門盤
+- ✔ 〔行為〕山門小卡：有懸賞的派才有那一段、按鈕有旁白名稱、按了走 jStart；拿過變「再下一盤」；沒隊伍不給按；英文模式整段英文
+- ✔ 〔原始碼〕接線：m.html 在 07sfz-secret2 後面 include；存檔鍵補進 JOURNEY_KEYS／JK；07z9b、07z9-school、05b 沒改；名稱都是 bty 開頭、別的模組沒有同名；沒有 // 註解、CRLF、控制字元
+- ✔ 〔行為〕改壞驗證：挑選改成固定、不避開常遇春、修為不去重、輸了也給、盤面少了將、強度沒還原，都抓得到
 
 ### test-w92-oldwv-fallback-1124.js
 
@@ -6415,6 +7018,16 @@
 - ✔ 〔行為〕不是 Android（電腦、iPhone）就算版本舊也照舊顯示修復鈕；英文系統的提示是英文
 - ✔ 〔原始碼〕安全網那段只用舊瀏覽器看得懂的寫法（沒有箭頭函式、const、let、樣板字串、?.、??）
 - ✔ 〔行為〕改壞驗證：拿掉舊 WebView 那個判斷，Chrome 53 會回到沒用的修復鈕（要被上面抓到）
+
+### test-w98-rank-1202.js
+
+- ✔ 〔行為〕總帳：多層加總、只有第一層 jhMaze 的舊存檔照算、走完一趟加進累計（含用提示從身上扣掉的）
+- ✔ 〔行為〕舊存檔第一次載入：累計＝現有餘額、一次升到最高那一階、只吐一次；沒拜師不升，拜師後補升
+- ✔ 〔行為〕門檻：差 1 點不升、剛好升；升了以後花掉貢獻不降
+- ✔ 〔行為〕10 派 × 2 句掌門指點都有中英文；跟有迷宮貢獻的十派一一對上
+- ✔ 〔行為〕顯示與接線：小卡那一段（中英文、旁白名稱）、jhKickHTML／jhKickBind／jhMzSave／jhMzUseHint／cxTitles 只包一次、存檔鍵跟旅程走
+- ✔ 〔原始碼〕07z9r-rank.js：LF、沒有控制字元、沒有 // 註解；m.html 排在所有 07z9m-*.js 和 07sfz-secret2.js 之後
+- ✔ 〔行為〕改壞驗證：每一種改壞都讓對應的檢查失敗；沒改壞的對照組都通過
 
 ### test-watcher-sway-1115.js
 
@@ -6668,7 +7281,7 @@
 ### test-zm-screen-data-1122.js
 
 - ✔ 〔行為〕兩個檔的外框：v、題數、id 依序不重複、檔案小於 100 KB、沒有 CRLF
-- ✔ 〔行為〕網站 data/zmhall/ 已經有這兩個檔時，要跟素材原始資料一模一樣
+- ✔ 〔行為〕網站 data/zmhall/ 已經有這兩個檔時：跟素材原始資料一樣；正本先改、還沒發布時，網站那份也要跑下面每一項逐題檢查（逐字相同由發布 PR 守門 C 條把關）
 - ✔ 〔行為〕課堂挑錯著：欄位齊全、課程存在、整串 6～14 手每手合法
 - ✔ 〔行為〕課堂挑錯著：壞著是黑方第 3 手以後、後面接 2～4 手、ok 含 best 且都合法、壞著不在 ok 裡、drop ≥150
 - ✔ 〔行為〕課堂挑錯著：why 是一句繁中說明、不寫引擎分數；同一課同一個壞著不出兩次

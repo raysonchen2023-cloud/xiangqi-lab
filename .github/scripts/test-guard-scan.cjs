@@ -9,12 +9,12 @@ const OSS = path.join(__dirname, "..", "..", "source", "xiangqi-lab", "tools", "
 const made = [];
 test.after(() => { for (const d of made) fs.rmSync(d, { recursive: true, force: true }); });
 
-function repo(change) {
+function repo(change, extra = []) {   /* extra：基準提交另外要有的檔（W344（a）刪除測試用） */
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "xq-guard-")); made.push(d);
   const git = (...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false", ...a], { cwd: d });
   const put = (f, s) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), s); };
   git("init", "-q");
-  for (const f of ["index.html", "sw.js", "release.json", "source/a.js", "data/x.json"]) put(f, "base\n");
+  for (const f of ["index.html", "sw.js", "release.json", "source/a.js", "data/x.json", ...extra]) put(f, "base\n");
   git("add", "-A"); git("commit", "-q", "-m", "base");
   change({ put, rm: f => fs.rmSync(path.join(d, f)), mv: (a, b) => { fs.mkdirSync(path.dirname(path.join(d, b)), { recursive: true }); git("mv", a, b); } });
   git("add", "-A"); git("commit", "-q", "-m", "change");
@@ -60,6 +60,34 @@ test("守門：根目錄的 LICENSE-ASSETS.md（素材授權與作者標示，W2
     assert.equal(r.status, 1, name + "：" + r.stdout);
     assert.match(r.stdout, new RegExp("\\n  " + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\n|$)"), name);
   }
+});
+test("守門：根目錄的 CONTRIBUTING.md（貢獻流程說明，W39）→ 通過；只准這一個固定檔名，換大小寫、副檔名、放到網站資料夾都擋", () => {
+  const ok = guard(repo(({ put }) => { put("CONTRIBUTING.md", "# 貢獻\n"); put("source/a.js", "改了\n"); }));
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /✔ 沒有動到會直接上線的網站檔/);
+  for (const name of ["contributing.md", "CONTRIBUTING.md.bak", "CONTRIBUTING.mdx", "CONTRIBUTING.html", "data/CONTRIBUTING.md", "engine/CONTRIBUTING.md", "x-CONTRIBUTING.md", "CONTRIBUTING", "docs/CONTRIBUTING.md"]) {
+    const r = guard(repo(({ put }) => put(name, "x\n")));
+    assert.equal(r.status, 1, name + "：" + r.stdout);
+    assert.match(r.stdout, new RegExp("\\n  " + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\n|$)"), name);
+  }
+});
+test("守門（W344（a））：根目錄三個說明檔可以改、不能刪或改名搬走；刪的時候逐一列出，刪別的 source/ 檔照舊通過", () => {
+  const KEEP = ["AGENTS.md", "LICENSE-ASSETS.md", "CONTRIBUTING.md"];
+  const edit = guard(repo(({ put }) => { for (const f of KEEP) put(f, "改了\n"); }, KEEP));
+  assert.equal(edit.status, 0, "改內容要過：" + edit.stdout + edit.stderr);
+  for (const f of KEEP) {
+    const r = guard(repo(({ rm }) => rm(f), KEEP));
+    assert.equal(r.status, 1, "刪 " + f + " 要擋：" + r.stdout);
+    assert.match(r.stdout, /只能改、不能刪或改名搬走/);
+    assert.match(r.stdout, new RegExp("\\n  " + f.replace(/[.]/g, "\\.") + "(\\n|$)"));
+    const mv = guard(repo(({ mv }) => mv(f, "source/" + f), KEEP));
+    assert.equal(mv.status, 1, "改名搬走 " + f + " 要擋：" + mv.stdout);
+  }
+  const all = guard(repo(({ rm }) => { for (const f of KEEP) rm(f); }, KEEP));
+  assert.equal(all.status, 1);
+  for (const f of KEEP) assert.match(all.stdout, new RegExp("\\n  " + f.replace(/[.]/g, "\\.") + "(\\n|$)"), f);
+  const src = guard(repo(({ rm }) => rm("source/a.js"), KEEP));
+  assert.equal(src.status, 0, "刪 source/ 的檔照舊通過：" + src.stdout);
 });
 test("私密掃描補強：PR 改到的 source/ 以外的檔有私鑰 → 擋下；乾淨 → 通過；沒改檔 → 略過", () => {
   const key = "-----BEGIN " + "RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA" + "x".repeat(60) + "\n-----END " + "RSA PRIVATE KEY-----\n";
@@ -876,4 +904,35 @@ test("第十四輪（突變補反例）：圖裡解出來的文字，個資逐�
   assert.ok(w.kinds.includes("owner"));
   const e = IM.imageMeta(PNGK.png(PNGK.chunk("eXIf", Buffer.concat([Buffer.from("Exif\0\0", "latin1"), exifTiff("Zed Fake", 0x013b)]))));
   assert.ok(e && e.kinds.includes("owner"), "eXIf 開頭帶 Exif\\0\\0：照樣讀到拍攝者");
+});
+test("W69c ①（#68 第十五輪審查）個資被擋時印出逐筆登記的填法：照印出的指令算 sha256、照範本填 file 真的會過；不印個資本身和它的雜湊；改壞成不印要紅", () => {
+  const byHint = (s) => execFileSync(process.execPath, ["-e", SC.SHA_CODE, s], { encoding: "utf8" });   /* 照提示裡的那條指令算 */
+  const tplOf = (out) => out.split("\n").map((l) => l.trim()).filter((l) => l.startsWith('{"rule":"email"'));
+  /* 一般檔 */
+  const d = repo(({ put }) => put("source/m.js", "// 聯絡 " + MAIL + "\n"));
+  const r = scanA(d, []);
+  assert.equal(r.status, 1, "沒登記：擋");
+  assert.ok(r.stdout.includes(SC.SHA_HOWTO), "印出算 sha256 的指令");
+  const t1 = tplOf(r.stdout); assert.equal(t1.length, 1, "一筆一行範本：" + t1.join(" / "));
+  const o1 = JSON.parse(t1[0]); assert.equal(o1.file, "source/m.js");
+  assert.ok(!r.stdout.includes(MAIL) && !r.stdout.includes(H(MAIL)), "CI 紀錄公開：不印信箱本身，也不印它的雜湊");
+  assert.equal(byHint(MAIL), H(MAIL), "提示裡的指令算出的就是放行比對用的雜湊");
+  assert.equal(scanA(d, [{ ...o1, sha256: byHint(MAIL), reason: "照提示填的" }]).status, 0, "照範本填、用印出的指令算：過");
+  /* 圖裡的文字（zTXt）：範本寫原圖路徑 */
+  const d2 = repo(({ put }) => put("source/z.png", ztxtPng("mail " + MAIL3 + " ")));
+  const t2 = tplOf(scanA(d2, []).stdout); assert.equal(t2.length, 1);
+  const o2 = JSON.parse(t2[0]); assert.equal(o2.file, "source/z.png", "圖裡的文字：寫原圖路徑，不是 .meta.txt");
+  assert.equal(scanA(d2, [{ ...o2, sha256: byHint(MAIL3), reason: "照提示填的" }]).status, 0, "圖裡的文字照範本填：過");
+  /* 放行清單格式錯（個資沒寫 sha256）也附算法；非個資的中風險不印個資填法 */
+  assert.ok(SC.checkAllow({ items: [{ rule: "email", file: "source/m.js", reason: "沒寫雜湊的" }], inline: [] }, RISKS).some((x) => x.includes(SC.SHA_HOWTO)), "格式錯的訊息也附算法");
+  assert.deepEqual(SC.piiHint([{ rule: "private-ip", file: "a.js", line: 1 }]), []);
+  /* 改壞驗證：不印填法，上面「印出指令、一筆一行範本」的判斷要抓得到（改壞版在暫存資料夾跑，旁邊放同一份 image-meta.cjs） */
+  const src = fs.readFileSync(SCAN, "utf8"), mut = src.replace("for (const l of piiHint(J.medium)) console.log(l);", "");
+  assert.notEqual(mut, src, "改壞要真的改到");
+  const md = fs.mkdtempSync(path.join(os.tmpdir(), "xq-w69c-mut-")); made.push(md);
+  fs.writeFileSync(path.join(md, "scan-changed.cjs"), mut); fs.copyFileSync(path.join(__dirname, "image-meta.cjs"), path.join(md, "image-meta.cjs"));
+  const af = path.join(d, ".allow-test.json"); fs.writeFileSync(af, JSON.stringify({ items: [], inline: [] }));
+  const rm = spawnSync(process.execPath, [path.join(md, "scan-changed.cjs"), "HEAD~1", path.join(d, ".scan-tmp")], { cwd: d, encoding: "utf8", env: { ...process.env, OSS_SCAN: OSS, OSS_ALLOW: af } });
+  assert.equal(rm.status, 1, "改壞版照樣擋（只是不印填法）");
+  assert.ok(!rm.stdout.includes(SC.SHA_HOWTO) && tplOf(rm.stdout).length === 0, "改壞版不印填法：上面的判斷會紅");
 });

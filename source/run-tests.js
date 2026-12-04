@@ -16,13 +16,30 @@ const SRC = __dirname, REPO = path.resolve(SRC, "..");
 const WS = fs.mkdtempSync(path.join(os.tmpdir(), "xqoss-")), KEYS = fs.mkdtempSync(path.join(os.tmpdir(), "xqoss-key-"));
 const links = [];
 const link = (target, at) => { fs.mkdirSync(path.dirname(at), { recursive: true }); fs.symlinkSync(target, at, process.platform === "win32" ? "junction" : "dir"); links.push(at) };
+/* W69 後續（#251 審查建議 2）：複製 source/ 底下的資料夾時照 .gitignore 過濾，只帶 git 追蹤中、或還沒 git add 但沒被忽略的檔
+   （git ls-files --cached --others --exclude-standard）。開發者電腦上被忽略的建置產物、node_modules、Pods、xcuserdata、本機私密檔
+   不會進暫存副本，本機跟 CI（乾淨 checkout，本來就沒有這些檔）跑的是同一批檔。
+   安全退路：不在 git 倉庫裡（例如下載的公開副本沒有 .git）、沒裝 git、git 失敗、或這個倉庫只是別的倉庫底下的子資料夾（頂層不是 REPO），
+   一律照原本整個資料夾全複製，結果跟改之前一樣。 */
+const gitKeep = (() => {
+  try {
+    const g = (...a) => cp.execFileSync("git", ["-C", REPO, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    const top = g("rev-parse", "--show-toplevel").trim();
+    if (!top || fs.realpathSync(top) !== fs.realpathSync(REPO)) return null;
+    const files = g("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "source").split("\0").filter(Boolean);
+    const keep = new Set();
+    for (const f of files) { const p = f.split("/"); for (let i = 1; i <= p.length; i++) keep.add(p.slice(0, i).join("/")) }   // 檔案本身和它上面每一層資料夾
+    return keep;
+  } catch (e) { return null }
+})();
+const copyDir = (from, to) => fs.cpSync(from, to, { recursive: true, ...(gitKeep ? { filter: s => gitKeep.has(path.relative(REPO, s).split(path.sep).join("/")) } : {}) });
 let code = 0;
 try {
-  fs.cpSync(path.join(SRC, "xiangqi-db"), path.join(WS, "xiangqi-db"), { recursive: true });
-  fs.cpSync(path.join(SRC, "xiangqi-lab"), path.join(WS, "xiangqi-lab"), { recursive: true });
+  copyDir(path.join(SRC, "xiangqi-db"), path.join(WS, "xiangqi-db"));
+  copyDir(path.join(SRC, "xiangqi-lab"), path.join(WS, "xiangqi-lab"));
   fs.copyFileSync(path.join(SRC, "xiangqi-referee.js"), path.join(WS, "xiangqi-referee.js"));
-  if (fs.existsSync(path.join(SRC, "xiangqi-android"))) fs.cpSync(path.join(SRC, "xiangqi-android"), path.join(WS, "xiangqi-android"), { recursive: true });   /* Android 建置鏈（11/13 第 17 輪起公開） */
-  if (fs.existsSync(path.join(SRC, "xiangqi-ios"))) fs.cpSync(path.join(SRC, "xiangqi-ios"), path.join(WS, "xiangqi-ios"), { recursive: true });   /* W69 高 7 第 3 步（#62 拆出）：iOS 原生專案在公開倉庫裡，測試照開發者電腦的配置找 xiangqi-ios/，不再當成「公開副本沒有」略過；appstore/ 不在公開倉庫，那幾項仍照缺檔略過（#251 審查建議 1） */
+  if (fs.existsSync(path.join(SRC, "xiangqi-android"))) copyDir(path.join(SRC, "xiangqi-android"), path.join(WS, "xiangqi-android"));   /* Android 建置鏈（11/13 第 17 輪起公開） */
+  if (fs.existsSync(path.join(SRC, "xiangqi-ios"))) copyDir(path.join(SRC, "xiangqi-ios"), path.join(WS, "xiangqi-ios"));   /* W69 高 7 第 3 步（#62 拆出）：iOS 原生專案在公開倉庫裡，測試照開發者電腦的配置找 xiangqi-ios/，不再當成「公開副本沒有」略過；appstore/ 不在公開倉庫，那幾項仍照缺檔略過（#251 審查建議 1） */
   link(REPO, path.join(WS, "xiangqi-lab", "site"));
   if (fs.existsSync(path.join(REPO, "data", "docs"))) link(path.join(REPO, "data", "docs"), path.join(WS, "xiangqi-db", "art", "docs"));
   const env = { ...process.env, XQ_CUP_KEY_DIR: KEYS, XQ_CUP_LEGACY_DIR: KEYS, XQ_PUBLIC_COPY: "1" };   /* XQ_PUBLIC_COPY：告訴測試這是公開副本（缺只放 CDN、只在開發者電腦的檔就略過）。W69 盤點高 7 第 1 步：先只加這個變數，之後的測試改看它、不再用「有沒有 xiangqi-ios」猜 */

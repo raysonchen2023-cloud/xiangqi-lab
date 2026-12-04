@@ -16,10 +16,12 @@ function defs(st, off) {
 }
 
 test("〔行為〕兩個開關預設關＝跟玩家一樣；開發者模式關著時開關存了也沒用；自我檢查紀錄最多 30 筆", () => {
-  let X = defs({ devMode: true });
+  /* W33（12/02）起只有本機開發伺服器 /m（OFF=false）是開發者模式，開發者情境改用 off=false；發布版（OFF）一律是玩家 */
+  let X = defs({}, false);
   assert.equal(X.DEVMODE(), true); assert.equal(X.DEVUNLOCK(), false, "開發者模式開著、沒開總開關＝不解鎖"); assert.equal(X.DEVTOOLS(), false);
-  X = defs({ devMode: true, dvtUnlock: true, dvtTools: true }); assert.equal(X.DEVUNLOCK(), true); assert.equal(X.DEVTOOLS(), true);
+  X = defs({ dvtUnlock: true, dvtTools: true }, false); assert.equal(X.DEVUNLOCK(), true); assert.equal(X.DEVTOOLS(), true);
   X = defs({ dvtUnlock: true, dvtTools: true }); assert.equal(X.DEVUNLOCK(), false, "一般玩家手動設了也沒用"); assert.equal(X.DEVTOOLS(), false);
+  X = defs({ devMode: true, dvtUnlock: true, dvtTools: true }); assert.equal(X.DEVMODE(), false, "發布版存檔帶 devMode 也沒用"); assert.equal(X.DEVUNLOCK(), false);
   const st = { devLog: "壞掉的" }; X = defs(st); for (let i = 0; i < 35; i++) X.devNote("第 " + i + " 筆");
   assert.equal(st.devLog.length, 30); assert.equal(st.devLog[29][1], "第 34 筆"); assert.equal(st.devLog[0][1], "第 5 筆");
 });

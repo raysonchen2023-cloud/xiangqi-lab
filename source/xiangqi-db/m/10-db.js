@@ -4,12 +4,17 @@
 const AN_LLM_WEB=false;
 function anDev(){try{if(typeof DEVTOOLS==="function"&&DEVTOOLS())return true;return!!AN_LLM_WEB&&!(typeof xqNat==="function"&&xqNat())}catch(e){return false}}
 // ================= 棋譜庫（清單） =================
-const libState={c:null,q:"",player:"",side:"",res:"",limit:60};
+const libState={c:null,q:"",player:"",side:"",res:"",decade:"",limit:60};   /* W260：decade＝年代晶片（"1960" 等，空＝全部） */
+/* W260 純函式（測試用 vm 跑）：年份字串取第一個四位數；年代＝取整到十位；最近選過的棋手存 store "libPlRecent"（最多 5 位，新的在前） */
+function libDecade(it){const m=/(\d{4})/.exec(String(it&&it.year||""));return m?Math.floor(+m[1]/10)*10:0}
+function libDecades(items){return[...new Set((items||[]).map(libDecade).filter(Boolean))].sort((a,b)=>a-b)}
+function libPlRecent(){let a=null;try{a=store.get("libPlRecent",null)}catch(e){}return Array.isArray(a)?a.filter(x=>typeof x==="string"&&x).slice(0,5):[]}
+function libPlRecentAdd(n){if(!n)return;try{store.set("libPlRecent",[n].concat(libPlRecent().filter(x=>x!==n)).slice(0,5))}catch(e){}}
 function Library(v,c0){
   setTop("棋譜庫",false);setTabs(true,"#/db");
   v.innerHTML=`<div class="lib"><div id="libRecent"></div><div id="libTools" class="row" style="gap:8px;padding:8px 12px 0;flex-wrap:wrap"></div><div class="lib-seg" id="grp" hidden></div><div class="chips" id="cols"></div>
     <div class="lib-bar"><div class="search"><label class="lib-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg><input id="q" type="search" placeholder="搜尋局名、棋手、賽事" enterkeyhint="search" autocomplete="off"></label><button id="pf" hidden>👤 棋手</button></div>
-    <div class="lib-meta"><span id="cnt"></span><button id="clr" hidden>清除篩選</button></div></div>
+    <div class="chips lib-dec" id="decs" hidden role="group" aria-label="依年代篩選"></div><div class="lib-meta"><span id="cnt"></span><button id="clr" hidden>清除篩選</button></div></div>
     <div class="items" id="items"></div><div class="more" id="more"></div></div>`;
   /* 意見回饋 340：棋譜庫最上面寫「繼續研究」——最近在看哪幾盤、看到第幾步，點了接著看 */
   {const r=store.get("recent",[])[0],box=v.querySelector("#libRecent");if(r&&box){
@@ -28,7 +33,7 @@ function Library(v,c0){
   const qi=v.querySelector("#q");qi.value=libState.q;
   qi.oninput=()=>{libState.q=qi.value;libState.limit=60;filter(true)};
   (v.querySelector("#pf")||{}).onclick=()=>playerSheet();
-  (v.querySelector("#clr")||{}).onclick=()=>{libState.q="";qi.value="";libState.player="";libState.side="";libState.res="";libState.limit=60;filter(true)};
+  (v.querySelector("#clr")||{}).onclick=()=>{libState.q="";qi.value="";libState.player="";libState.decade="";libState.side="";libState.res="";libState.limit=60;filter(true)};
   const pick=c=>{libState.player="";libState.q="";qi.value="";libState.limit=60;load(c)};
   /* 評比第 4 輪 P17.2：📥 匯入棋譜（PGN／中文記譜，存到「我的研究」）、♟ 局面還原（FEN、擺子）——m/10d-coach.js pgnISheet、PosRestore */
   /* 11/11 ChatGPT 介面報告 P2：功能名不變，各加一行例子（PGN_TOOLS：「我有整盤棋譜」「我只有一個局面」）；進局面還原前記下從棋譜庫來（posRFromSet），返回回棋譜庫 */
@@ -52,17 +57,27 @@ function Library(v,c0){
     if(DEVREMOTE())empty("🏆","還沒有大師對局<br>從電腦同步到手機，沒網路也能看",["☁ 從電腦同步",()=>syncSheet()]);else empty("🏆","這裡還沒有大師對局",null)}   /* 11/17 iMac J P1-1：「從電腦同步」是開發者連電腦用的，一般玩家不顯示 */
   async function load(c){libState.c=c;store.set("libC",c);const bk=books.find(b=>b.key===c);grp=bk?grpOf(bk):grp||"old";paintCols();v.scrollTop=0;
     v.querySelector("#items").innerHTML='<div class="lib-empty">載入中…</div>';v.querySelector("#more").innerHTML="";
-    try{data=await api("/db/items?c="+encodeURIComponent(c))}catch(e){data=null;empty("⚠",esc(e.message));return}
-    if(libState.c!==c)return;
+    /* W314：快速切冊時晚到的那一冊不能蓋掉畫面資料——先放區域變數，確認還是同一冊才指定給 data；失敗時也一樣，換冊了就不顯示錯誤 */
+    let got;try{got=await api("/db/items?c="+encodeURIComponent(c))}catch(e){if(libState.c!==c)return;data=null;empty("⚠",esc(e.message));return}
+    if(libState.c!==c)return;data=got;
     const hasP=data.items.some(x=>x.red||x.black);{const pf=v.querySelector("#pf");if(!pf)return;pf.hidden=!hasP}if(!hasP)libState.player="";filter()}
-  function filter(top){if(!data)return;if(top)libState.pg=0;const q=s2(libState.q.trim()),pn=libState.player;
+  /* W260（玩家意見：找特定棋手或年份要點太多下；開發者 12/02 選單選「年代晶片」「棋手面板加搜尋、常看置頂」）：
+     這一冊有兩個以上年代才顯示一排年代晶片；點一下篩、再點一下取消；換到沒有那個年代的冊子自動清掉 */
+  function decChips(){const box=v.querySelector("#decs");if(!box||!data)return;const L=libDecades(data.items);
+    if(libState.decade&&!L.includes(+libState.decade))libState.decade="";
+    box.hidden=L.length<2;if(box.hidden){box.innerHTML="";return}
+    box.innerHTML=L.map(d=>`<button type="button" data-dec="${d}" class="${+libState.decade===d?"on":""}" aria-pressed="${+libState.decade===d}">${d} 年代</button>`).join("");
+    box.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{libState.decade=libState.decade===b.dataset.dec?"":b.dataset.dec;libState.limit=60;filter(true)})}
+  function filter(top){if(!data)return;if(top)libState.pg=0;const q=s2(libState.q.trim()),pn=libState.player;decChips();const dk=+libState.decade||0;
     shown=data.items.filter(it=>{
+      if(dk&&libDecade(it)!==dk)return false;
       if(pn){const r=(it.red||"").includes(pn),b=(it.black||"").includes(pn);if(libState.side==="r"?!r:libState.side==="b"?!b:!(r||b))return false;
         if(libState.res){const me=r?"r":"b",w0=resOf(it),w=w0==="r"||w0==="b"?w0:null;if(libState.res==="d"?w0!=="d":libState.res==="w"?w!==me:!(w&&w!==me))return false}}
       return!q||[it.no,it.year,it.name,it.title,it.red,it.black,it.event,it.open,it.part,it.label].some(x=>s2(x).includes(q))});
     const pb=v.querySelector("#pf");pb.classList.toggle("on",!!pn);pb.textContent=pn?"👤 "+pn:"👤 棋手";
-    const fil=!!(q||pn);v.querySelector("#clr").hidden=!fil;
+    const fil=!!(q||pn||dk);v.querySelector("#clr").hidden=!fil;
     const tags=pn?[{r:"執紅",b:"執黑"}[libState.side],{w:"他贏的",l:"他輸的",d:"和局"}[libState.res]].filter(Boolean):[];
+    if(dk)tags.unshift(dk+" 年代");
     v.querySelector("#cnt").textContent=(fil?`找到 ${shown.length} 局・共 ${data.items.length} 局`:`共 ${shown.length} 局`)+tags.map(t=>"・"+t).join("")+(data.note?"・"+data.note:"");
     const box=v.querySelector("#items");box.innerHTML="";if(top)toBar();
     if(pn&&bios&&bios[pn]){const p=bios[pn],c=document.createElement("button");c.className="card bio-card";
@@ -99,10 +114,10 @@ function Library(v,c0){
         <div class="search" style="padding:4px 0"><input id="ps" placeholder="找棋手"></div><div class="pl-list" id="pl"></div>`;
         b.querySelectorAll("[data-s]").forEach(x=>x.onclick=()=>{libState.side=x.dataset.s;paint();filter(true)});b.querySelectorAll("[data-r]").forEach(x=>x.onclick=()=>{libState.res=x.dataset.r;paint();filter(true)});
         const list=()=>{const q=s2(b.querySelector("#ps").value.trim()),box=b.querySelector("#pl");box.innerHTML="";
-          const all=[{name:"",count:data.items.length}].concat(pl).filter(p=>!q||s2(p.name).includes(q)).slice(0,120);
+          const rc=q?[]:libPlRecent().map(n=>pl.find(p=>p.name===n)).filter(Boolean),all=[{name:"",count:data.items.length}].concat(rc,pl.filter(p=>!rc.includes(p))).filter(p=>!q||s2(p.name).includes(q)).slice(0,120);   /* W260：沒打字時最近選過的 5 位排最上面 */
           for(const p of all){const x=document.createElement("button");const hb=p.name&&bios&&bios[p.name];
             x.innerHTML=`<span>${p.name?esc(p.name)+(p.revoked?" ＊":""):"全部棋手"}${p.name===libState.player?' <span class="badge">已選</span>':""}</span><span class="muted">${hb?'<span class="bio-i" role="button" tabindex="0" aria-label="生平">ⓘ</span> ':""}${p.count} 局</span>`;
-            x.onclick=e=>{if(e.target.closest(".bio-i"))return bioSheet(p.name);libState.player=p.name;libState.limit=60;closeSheet();filter(true)};box.append(x)}};
+            x.onclick=e=>{if(e.target.closest(".bio-i"))return bioSheet(p.name);libState.player=p.name;libState.limit=60;libPlRecentAdd(p.name);closeSheet();filter(true)};box.append(x)}};
         getBios().then(()=>{if(b.isConnected)list()});
         b.querySelector("#ps").oninput=list;list()};paint()})}
   // 已下載的比賽對局：可以從手機刪掉，騰出空間
@@ -403,6 +418,7 @@ function Viewer(v,c,id){
       for(const g of alts){const mine=g.ids.includes(line),b=document.createElement("button");b.className="chip var"+(mine?" on":"");b.textContent=g.m.cn;b.onclick=()=>go(ply+1,mine?line:g.ids[0]);ab.append(b)}}}
     if(!FREE&&ply>0&&ply===endPly(line)&&resKind()){const b=document.createElement("button");b.className="chip";b.style.fontFamily="var(--sans)";
       b.textContent=resKind()==="d"?"🤝 為什麼和棋？":"🏳 為什麼結束？";b.onclick=()=>{vibrate(5);whySheet()};ab.append(b)}
+    if(!FREE&&typeof gpbChip==="function"){const gb=gpbChip(c,id);if(gb)ab.append(gb)}   /* W216 古譜補半頁入口：只有《適情雅趣》第 165 局有（m/07z8b-guopu.js） */
     ab.hidden=!ab.children.length;
     // 評註
     const note=v.querySelector("#note");
@@ -441,11 +457,11 @@ function Viewer(v,c,id){
       const paint=()=>{const a=AN&&AN.k===k?AN:null;
         b.innerHTML=a?(a.dead?`<p>${PLAYER[pos.side]}沒有合法著法（被將死或困斃）。</p>`:`${a.cached?'<p class="muted">📁 之前存的分析，不用重算</p>':""}<div class="anl">${a.lines.map((l,i)=>`<div class="ln"><b>${i+1}. ${esc(l.cn)}</b>　<span class="pill">${evt(l.vr)}</span><div class="pv">${esc(l.pv.join(" "))}</div><div class="muted" style="font-size:11px">往後算 ${l.depth||"?"} 步（約 ${Math.round((l.depth||0)/2)} 回合）</div><button class="pill" data-play="${i}" style="margin-top:6px;border-color:var(--accent);color:var(--accent);font-weight:700;padding:5px 12px">▶ 推演這條變化（${l.pv.length} 步）</button></div>`).join("")}</div>`)
           :'<p class="muted" style="text-align:center;padding:20px">Pikafish 思考中…（約 1.5 秒）</p>';
-        b.insertAdjacentHTML("beforeend",`<div class="opt" style="margin-top:12px"><button id="re">🔄 重新分析</button><button id="gr">📊 評等這條著法</button></div>
+        b.insertAdjacentHTML("beforeend",`<div class="opt" style="margin-top:12px"><button id="re">🔄 重新分析</button><button id="gr">📊 評等這條著法</button>${typeof otrGo==="function"?'<button id="otr">🌳 展開成樹</button>':""}</div>
           ${anDev()?'<div class="opt"><button id="ec">💬 請 Claude 講解</button><button id="eg">💬 請 GPT 講解</button></div><div id="llm" style="white-space:pre-wrap;font-size:14px"></div>':""}
           <p class="muted" style="font-size:12px">分數是紅方視角，1.0 約等於一個兵。${anDev()?"講解會用到你的 Claude 或 ChatGPT 額度，分析和評等不會。":""}</p>`);
         b.querySelectorAll("[data-play]").forEach(x=>x.onclick=()=>{closeSheet();playLine(+x.dataset.play)});
-        b.querySelector("#re").onclick=()=>run(true);b.querySelector("#gr").onclick=()=>{closeSheet();gradeLine()};
+        b.querySelector("#re").onclick=()=>run(true);{const t=b.querySelector("#otr");if(t)t.onclick=()=>{closeSheet();otrGo(pos.board,pos.side)}}b.querySelector("#gr").onclick=()=>{closeSheet();gradeLine()};   /* 12/03 W321：「🌳 展開成樹」帶目前局面進開局樹（m/10e-otree.js） */
         {const ec=b.querySelector("#ec"),eg=b.querySelector("#eg");if(ec)ec.onclick=()=>explain("claude");if(eg)eg.onclick=()=>explain("gpt")}};
       const run=async fresh=>{if(fresh)AN=null;paint();try{const d=await api("/an/engine",{...pos,ms:1500,multipv:3,fresh:!!fresh});AN={k,...d};show();if($("#sheet"))paint()}catch(e){toast(e.message)}};
       const explain=async who=>{const box=b.querySelector("#llm");box.textContent=(who==="gpt"?"GPT":"Claude")+" 講解中…（大約半分鐘到幾分鐘）";
