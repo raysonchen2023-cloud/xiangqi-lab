@@ -81,7 +81,7 @@ async function jhXianrenOpen(lv0){const G=jhXrGet(),L=JH_XR_LV.find(x=>x.k===(lv
       <div class="jh-actions"><button class="btn ghost" id="jhXrH">${esc(jhL("💡 提示","💡 Hint"))}</button><button class="btn" id="jhXrN" style="display:none"></button></div>
       <p id="jhXrS" class="jh-mate-say" style="display:none"></p>`;
     const $=s=>b.querySelector(s),C=window.XQCore,brd=Board();$("#jhXrB").append(brd.svg);let q=null,done=false,mark=-1;
-    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{try{closeSheet()}catch(e){}setTimeout(()=>jhXianrenOpen(x.dataset.lv),250)});
+    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{sheetRe(()=>jhXianrenOpen(x.dataset.lv))});   /* 12/05：換難度不收起卡片 */
     const say=t=>{const s=$("#jhXrS");s.style.display=t?"":"none";s.textContent=t||""};
     const draw=()=>{let bd=C.parseFen(C.START.split(" ")[0]),last=null;for(const u of q.mv){const f=C.parseSq(u.slice(0,2)),t=C.parseSq(u.slice(2,4));bd=C.make(bd,f,t);last={f,t}}brd.draw(bd,{last});
       $("#jhXrM").innerHTML=q.mv.map((u,i)=>`<li class="${i%2?"b":"r"}${i===mark?" on":""}">${esc(jhXrNt(q.mv,i))}</li>`).join("")};
@@ -95,8 +95,9 @@ async function jhXianrenOpen(lv0){const G=jhXrGet(),L=JH_XR_LV.find(x=>x.k===(lv
       else{const f=jhXrFork(q,c);mark=f?f.ply:-1;draw();
         say(f?jhL(`他第 ${f.n} 步走了「${jhXrNt(q.mv,f.ply)}」，只有「${JH_XR_CAT[q.cat].zh}」這一路會這樣走（「${JH_XR_CAT[c].zh}」這一步不是這樣走）。`,`His move ${f.n} was ${jhXrNt(q.mv,f.ply)}; only "${JH_XR_CAT[q.cat].en}" goes that way.`):jhL(`這一路是「${JH_XR_CAT[q.cat].zh}」。`,`This is "${JH_XR_CAT[q.cat].en}".`))}
       const nb=$("#jhXrN");nb.style.display="";nb.textContent=qi+1<Q.length?jhL("下一題","Next"):jhL("回園子","Done");
-      nb.onclick=()=>{if(qi+1<Q.length){qi++;start();return}nb.style.display="none";const xp=right===Q.length?jhXrDayXP():0;
-        say(jhL(`這一輪猜對 ${right}／${Q.length} 題（揚州園林探路紀錄：累計 ${jhXrGet().n} 題）。${xp?`全對，修為 +${xp}`:""}`,`${right}/${Q.length} correct (${jhXrGet().n} in total).${xp?` All right: +${xp} XP`:""}`))}};
+      nb.onclick=()=>{if(qi+1<Q.length){qi++;start();return}nb.onclick=null;const xp=right===Q.length?jhXrDayXP():0;   /* 12/05 開發者：最後一題按「回園子」沒反應（原本只把成績寫進下面那行字）→ 成績用 toast 跳出來，卡片收起回園子 */
+        jhXrDone(jhL(`這一輪猜對 ${right}／${Q.length} 題（揚州園林探路紀錄：累計 ${jhXrGet().n} 題）。${xp?`全對，修為 +${xp}`:""}`,`${right}/${Q.length} correct (${jhXrGet().n} in total).${xp?` All right: +${xp} XP`:""}`))}};
+    const jhXrDone=t=>{try{toast(t)}catch(e){}try{closeSheet()}catch(e){}};
     $("#jhXrH").onclick=()=>{if(done)return;const s=jhXrSpecial(q);mark=s?s.ply:-1;draw();
       say(s?jhL(`留意他第 ${s.n} 步「${jhXrNt(q.mv,s.ply)}」：另外兩路在這一步都不會這樣走。`,`Watch his move ${s.n}, ${jhXrNt(q.mv,s.ply)}: the other two paths never play it.`):"")};
     start()})}

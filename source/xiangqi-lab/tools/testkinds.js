@@ -371,6 +371,7 @@ const CLASSIFIED = new Set([
   "test-w304-preview-site-1202.js",   /* 12/2 W304＋W253 PR 預覽站：vm 實跑 src/sw.js（預覽網域先問自己、沒有才問 CDN、不讀快取；正式站拿掉 W304 段落跟修正前逐字相同）、preview-build syncSw、02-shell nwvKind（預覽站不跳 WebView 太舊）；改壞驗證 */
   "test-w202-plan-edge-1201.js",   /* 12/1 W202 古戰場軍師三策第幾次選對的開局優勢（07g battleEdge／battleEdgeHold／battleEdgeOdds，真的 battles2.json；假畫面實跑 battleCouncil）、07c 送 1 次提示；守城 53、讓子 24 場五檔都不同 */
   "test-w288-battle-edge-v2-1202.js",   /* 12/2 W288① 古戰場軍師三策舊紀錄（W202 前 Math.min 壓成 0）不可信：07g battleEdge 只認 v:2，沒帶 v 的舊紀錄不加不減；真的 battles2.json、假畫面實跑 battleCouncil */
+  "test-w288-miss-lock-1205.js",   /* 12/05 W288①後續（#474 審查不擋第 3 點）07g battleEdge 的 typeof miss 關：帶 v:2 但 miss 不是數字（沒有、字串、null、陣列、布林）照原樣；vm 跑真 battleEdge＋battleKey；行為 2（含對照組）、改壞驗證 1（拿掉 typeof 那一關要抓到） */
   "test-w204-battle-src-1202.js",   /* 12/2 W204（外部審核第 18 項）古戰場 300 張戰役卡都有出處（flag.src 或 histSrc）、正史和《資治通鑑》要寫到篇名或卷次；W204 待查 3 張列白名單；正本放 xiangqi-db/art/canju/battles2.json，跟網站那份比只多出處；改壞驗證（原始碼 3） */
   "test-w203-map-same-1128.js",   /* 11/28 W203 古戰場地圖兩場座標完全一樣（邯鄲）時推不開：07g-battle.js btPushApart 重疊給固定方向；vm 跑真函式＋改壞驗證 */
   "test-w209-about-sizes-1130.js",   /* 11/30 W209「關於」預載容量跟實際不符：05-settings.js 的 XQ_SIZES 原始碼要是佔位、fill-sizes.js 用真的 preload.json 填 pre＝每筆加總、填過再填報錯〔原始碼〕1 項、〔混合〕1 項 */
@@ -450,6 +451,7 @@ const CLASSIFIED = new Set([
   "test-w55-voice-deny-1130.js",   /* 11/30 W55（iMac P-7）聲控走棋權限被拒、沒網路等錯誤：提示說清楚可以直接點棋盤、不丟錯誤碼、不重試，英文字典有翻譯；vm 跑真 voiceMove＋改壞驗證 */
   "test-w63-duo-safe-1202.js",   /* 12/02 W63 iPhone Duo 內螢幕：寬版對局頁左右內距＝12px＋安全區（行為 1、改壞驗證 1） */
   "test-roster-bottom-strip-1205.js",   /* 12/05 iPhone 名冊頁底部露出一條：沒有底欄時滿版面板貼到底（--xqBF），條款面板讓出 safe-area（原始碼 5、改壞驗證 1） */
+  "test-sheet-swap-lv-1205.js",   /* 12/05 門派小遊戲換難度、篩法換一題：sheetRe 原位換卡片，不再收起再彈出（行為 1、原始碼 10、改壞驗證 2；含仙人指路門最後一題「回園子」收起卡片） */
   "test-w66-cdn-recheck-1126.js",   /* 11/26 W66 P0-IMG check-aab-assets.js 問 CDN：全部問完後沒確認到的低並行再問一輪（askCdn）；只有 404／410 算 ✘、還是連不上照樣 △（行為 2、原始碼 1） */
   "test-w69-runtests-gitignore-1203.js",   /* 12/03 W69 後續（#251 審查建議 2）run-tests.js 複製 source/ 照 .gitignore 過濾、非 git 環境全複製退路：真的 run-tests.js 跑迷你倉庫（行為 2、改壞驗證 1） */
   "test-w66d-cdn-giveup-1202.js",   /* 12/2 W66d #238 審查建議：askCdn 提早停到門檻先等並行的另一邊、連續遇 404／429 等歸零、全部 5xx 也提早停、拿到過 404 不提早停；manifest 讀得到時提早停只會是結束代碼 4；改壞驗證（行為 2、原始碼 1） */

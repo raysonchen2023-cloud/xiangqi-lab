@@ -157,7 +157,7 @@ function jhShunpaoOpen(lv0){const C=window.XQCore,G=jhSpGet(),L=JH_SP_LV.find(x=
       <div class="jh-actions"><button class="btn ghost" id="jhSpH">${esc(jhL("💡 提示","💡 Hint"))}</button><button class="btn ghost" id="jhSpP" style="display:none">${esc(jhL("▶ 再看一次殺法","▶ Replay the mate"))}</button><button class="btn" id="jhSpN" style="display:none"></button></div>
       <p id="jhSpS" class="jh-mate-say" style="display:none"></p>`;
     const $=s=>b.querySelector(s);let cur=null,bd=null,done=false,timer=0;const brd=Board(()=>{});$("#jhSpB").append(brd.svg);
-    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{clearTimeout(timer);try{closeSheet()}catch(e){}setTimeout(()=>jhShunpaoOpen(x.dataset.lv),250)});
+    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{clearTimeout(timer);sheetRe(()=>jhShunpaoOpen(x.dataset.lv))});   /* 12/05：換難度不收起卡片 */
     const say=t=>{const s=$("#jhSpS");s.style.display=t?"":"none";s.textContent=t||""};
     const pick=on=>b.querySelectorAll("[data-n]").forEach(x=>x.disabled=!on);
     /* 逐步示範殺法：每 0.8 秒走一步，最後停在將死的盤面 */
