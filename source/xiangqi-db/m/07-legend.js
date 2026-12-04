@@ -411,6 +411,8 @@ const relicImg=(era,id,ic)=>`<img src="data/relics/${era}__${id}.webp" alt="" st
 /* 意見回饋 644（開發者 11/6 選方案 A）：珍品藏局——每件珍品配一局同典故的殘局（relics.json 的 cj 題號、cjName 局名、bridge 典故橋；題目都取自 canju-set.json 已驗證的題）。
    解法沿用一盞茶解題頁 #/canju/z/<珍品 id>，不算進茶單；不看答案解開就記進 store "relicSolved"＝{珍品 id:{at,p}}，珍品冊那一格蓋紅色「已解」小印，一朝 10 件全解開，朝代名變金色 */
 const relicSolved=()=>store.get("relicSolved",{});
+/* W173（開發者 12/2 選單：只做靈韻特效，不換棋子材質）：這個朝代解開過任何一件珍品藏局（relicSolved 的珍品 id 開頭是朝代代號，例如 tang_xxx），開局特效多一道「靈韻」光；設定「珍品靈韻」ryFx 可關 */
+function ryEraOn(e){try{if(!store.get("ryFx",true))return"";e=e||store.get("era","classic");const s=relicSolved();return s&&typeof s==="object"&&Object.keys(s).some(id=>String(id).startsWith(e+"_"))?e:""}catch(x){return""}}
 function relicGo(id){const go=()=>{closeSheet();location.hash="#/canju/z/"+encodeURIComponent(id)};if(/^#\/(cpu|arena|pvp|journey\/play|redo\/play)/.test(location.hash))confirmBox("要離開這盤棋，去解這件珍品的藏局嗎？",go,"去解藏局");else go()}
 const relicCjHTML=x=>{if(!x||!x.cj)return"";const ok=!!relicSolved()[x.id];return`<div class="rl-cj"><b>🔍 這件珍品藏著一局〈${esc(x.cjName||"")}〉</b>${ok?'<span class="rl-seal sm">已解</span>':""}<p>${esc(x.bridge||"")}</p><button class="btn${ok?" ghost":""}" data-rlgo="${esc(x.id)}" style="width:100%;margin-top:2px">${ok?"再解一次":"現在解"}</button></div>`};
 const relicCjBind=b=>b.querySelectorAll("[data-rlgo]").forEach(y=>y.onclick=()=>relicGo(y.dataset.rlgo));
