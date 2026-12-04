@@ -533,7 +533,7 @@ function fbTestMark(rec){try{if(!rec||!fbTestEnv())return rec;const t=String(rec
    對 docs.google.com 的 no-cors fetch 一定丟 TypeError（其實常常已送到），會讓整筆永遠卡在第 1 段。丟錯時記下已送到第幾段（fsent／ftot），
    排回佇列後從那一段接著送、編號不變；段數不一樣（例如版本換了切法）就從第 1 段重送，重複的段靠 F- 編號和段號去重。
    沒有 sendBeacon 的瀏覽器（很少見）大筆才逐段 fetch，照小筆舊路：有網路就吞掉錯誤（可能漏段，玩家這邊看不出來），沒網路才丟錯。
-   大筆在 sendRecord 先存進佇列再送（等待期間玩家離開頁面也不會丟），送完才拿掉；flushFeedback 裡等待縮短成約 0.9 秒、送不完交給下一輪，不拖住後面的檢舉、刪除請求。小筆的照舊：sendBeacon 被拒再試 fetch，fetch 有回才算送出，丟錯就算失敗（不再因為有網路就說已送出）。帶 rid 的檢舉、刪除請求照原本那一行 */
+   大筆在 sendRecord 先存進佇列再送（等待期間玩家離開頁面也不會丟），送完才拿掉；flushFeedback 裡等待縮短成約 0.9 秒、送不完交給下一輪，不拖住後面的檢舉、刪除請求。小筆的照舊：sendBeacon 被拒再試 fetch，跟 main 一樣有網路時 fetch 丟錯不算失敗（隔離下送到了也丟 TypeError），沒網路才丟錯進佇列。帶 rid 的檢舉、刪除請求照原本那一行 */
 /* 跟 W333 一起：編號由 fbFid 給在一份複本上（不改呼叫端的物件）；sendRecord、flushFeedback 先給好編號、排進佇列的是帶編號的那份，補送才不變。再標「測試：」；
    「測試：」放在 F- 標頭前面（收件程式看開頭的「測試：」歸類），每一段都帶 */
 async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error("表單還沒設定");
@@ -546,7 +546,7 @@ async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error(
       if(navigator.sendBeacon){for(;k<L.length;k++)if(!await fbBeacon(F.action,L[k]))throw no(new Error("意見回饋沒送出（sendBeacon 被拒）"));return}
       for(;k<L.length;k++)try{await fetch(F.action,{method:"POST",mode:"no-cors",body:L[k]})}catch(e){if(!navigator.onLine)throw no(e)}return}
     if(navigator.sendBeacon&&navigator.sendBeacon(F.action,one))return;
-    await fetch(F.action,{method:"POST",mode:"no-cors",body:one});return}
+    try{await fetch(F.action,{method:"POST",mode:"no-cors",body:one})}catch(e){if(!navigator.onLine)throw e}return}   /* 跟 main 一樣：有網路時一般回饋的 fetch 丟錯不算失敗（跨網域隔離下 no-cors 送到了也丟 TypeError；不吞掉的話 fbqNetErr 當斷線，佇列後面的 R-、D- 會被擋住） */
   const body=new URLSearchParams();for(const k in F.entries)if(F.entries[k]&&rec[k]!=null)body.append(F.entries[k],String(rec[k]).slice(0,k==="img"?31000:k==="text"?45000:2000));
   if(rec.rid&&typeof RCPT_URL!=="undefined"&&RCPT_URL&&typeof rcptPost==="function")return rcptPost(rec,body);   /* W226：檢舉、刪除請求有收件網址時改走收件網址，收到回條才算送出 */
   /* 一般意見回饋（沒有 rid；或收件網址沒設時的檢舉、刪除請求）用 sendBeacon「送出就好、不等回覆」：App 為了跑 Pikafish 開了嚴格的跨網域模式，fetch 讀不到 Google 表單的回覆會被當成失敗（其實已經送到），造成重複送出 */
