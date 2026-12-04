@@ -50,6 +50,7 @@ test("scwKindPh 純計算：門檻與開關；scwKind 本身不變（手機橫�
   assert.equal(ph(390, 785, 390, 844), "");
   assert.equal(ph(844, 199, 844, 258), "", "可用高 199");
   assert.equal(ph(844, 200, 844, 259), "l1610", "可用高 200 剛好");
+  assert.equal(ph(480, 300, 480, 340), "l1610", "寬÷高剛好 1.6（審查 #541 第 2 點：邊界）"); assert.equal(ph(479, 300, 479, 340), "", "寬÷高差一點不到 1.6");
   assert.equal(ph(0, 331, 844, 390), "");
   run(C, "SCW_PH=false");
   assert.equal(run(C, "scwKindPh(844,331,844,390)"), "", "開關關掉＝照舊側欄");
