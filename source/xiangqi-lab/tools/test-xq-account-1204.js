@@ -65,7 +65,7 @@ function mkEnv(over = {}) {
   return env;
 }
 const NONCE = "0123456789abcdef0123456789abcdef";
-const claims = (o = {}) => ({ iss: "https://appleid.apple.com", aud: "com.raysonchen.xiangqiqianqiu", sub: "001234.abcdef", iat: T0 / 1000, exp: T0 / 1000 + 600, nonce: sha(NONCE), email: "x@privaterelay.appleid.com", ...o });
+const claims = (o = {}) => ({ iss: "https://appleid.apple.com", aud: "com.raysonchen.xiangqiqianqiu", sub: "001234.abcdef", iat: T0 / 1000, exp: T0 / 1000 + 600, nonce: sha(NONCE), email: "FAKE-RELAY-ADDRESS", ...o });
 async function call(env, method, p, body, hdr = {}) {
   const w = await load();
   const init = { method, headers: { "CF-Connecting-IP": "1.2.3.4", ...hdr } };
@@ -102,7 +102,7 @@ test("Apple 登入成功：uid＝SHA-256(apple:sub＋pepper)、30 天工作階�
   assert.ok(!("save" in r.j));
   assert.match(r.j.session, /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
   const stored = [...env.SAVES.m.values()].map(v => v.body).join("\n");
-  assert.ok(!stored.includes("001234.abcdef") && !stored.includes("privaterelay"), "R2 不能存 sub 或 email：" + stored);
+  assert.ok(!stored.includes("001234.abcdef") && !stored.includes("FAKE-RELAY-ADDRESS"), "R2 不能存 sub 或 email：" + stored);
   /* 同一個人再登入：同一個 uid、帳號紀錄不重建（gen 不變，舊工作階段照樣能用） */
   const r2 = await login(env);
   assert.equal(r2.j.uid, r.j.uid);
