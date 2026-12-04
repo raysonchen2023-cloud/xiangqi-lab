@@ -2,6 +2,7 @@
 // 線上大廳保留訊息的過期清理（開發者 11/11 核准資料保留期限，說明 xiangqi-db/story/91_資料保留期限與清理.md）：
 //   ROOT/h/<裝置代號>   戰績摘要（net.js pubHist，訊息裡 at＝最後更新時間）   → 90 天沒更新就清
 //   ROOT/g/<對局代號>/s 整盤棋譜（net.js pubGame，at＝開局時間、tk＝最後一步的時間） → 30 天就清（以 at、tk 較晚的那個算）
+//     W340（開發者 12/04 選單）：伺服器空間不夠時可以提早清，最短 7 天（G_MIN_DAYS）；judge 的 gDays、命令列 --g-days 低於 7 天一律拒絕
 //   ROOT/x/<雜湊>/…     換手機轉移碼的加密暫存（m/05-settings.js xfUpload，說明裡 exp＝期限） → 過期 10 分鐘後連同分段一起清（judgeX）
 // 清法：對那個主題發一則「空的保留訊息」，伺服器就把保留的那則刪掉（MQTT 標準做法，net.js forget 也是這樣清）。
 // 用法（預設只列出、不刪）：
@@ -9,11 +10,12 @@
 //   node xiangqi-lab/tools/mqtt-prune.js --root citytest       測試房間 xqlab-test-citytest/v1
 //   node xiangqi-lab/tools/mqtt-prune.js --root citytest --apply   真的清（正式大廳加 --apply 會先等 8 秒，Ctrl+C 可以取消）
 //   node xiangqi-lab/tools/mqtt-prune.js --id <裝置代號>       刪除請求：不管期限，列出這個人的戰績摘要和他下過的每一盤棋譜（加 --apply 才清）
+//   --g-days <天數>       棋譜期限改成幾天（7～30，預設 30；W340 空間不夠時才用，低於 7 或高於 30 就不跑）
 //   --mqtt-config <檔案>  指定伺服器設定（預設 tools/mqtt-config.json，讀法跟其他工具一樣，見 mqtt-config.js）
 // 沒有時間欄位、或內容不是 JSON 的保留訊息不會清（列在「看不出時間」），請人工看。
 // 不會印出帳號密碼。過期判斷是純函式 judge()，tools/test-retention.js 有測。
 "use strict";
-const H_DAYS = 90, G_DAYS = 30, DAY = 864e5, LIVE_ROOT = "xqlab-r7k2q/v1";
+const H_DAYS = 90, G_DAYS = 30, G_MIN_DAYS = 7, DAY = 864e5, LIVE_ROOT = "xqlab-r7k2q/v1";
 
 /* 從主題分出種類：h＝戰績摘要、g＝棋譜；其他回 null */
 function kindOf(rel) { return /^h\/[^/]+$/.test(rel) ? "h" : /^g\/[^/]+\/s$/.test(rel) ? "g" : null }
@@ -38,6 +40,7 @@ function judge(rel, payload, now, o) {
   }
   const at = msgTime(kind, x);
   if (!at) return { kind, at: null, expire: false, why: "看不出時間" };
+  if (kind === "g" && o.gDays != null && !(o.gDays >= G_MIN_DAYS && o.gDays <= G_DAYS)) throw new Error("棋譜期限要在 " + G_MIN_DAYS + "～" + G_DAYS + " 天之間（隱私權政策寫最多 30 天、最短 7 天）：" + o.gDays);
   const days = kind === "h" ? (o.hDays || H_DAYS) : (o.gDays || G_DAYS), age = (now - at) / DAY;
   return { kind, at, age, expire: age > days, why: age > days ? `超過 ${days} 天（${Math.floor(age)} 天前）` : `還沒過期（${Math.floor(age)} 天前）` };
 }
@@ -60,12 +63,13 @@ function judgeX(entries, now) {
   return out;
 }
 function rootOf(arg) { if (!arg || arg === "live") return LIVE_ROOT; if (!/^[\w-]{3,40}$/.test(arg)) throw new Error("房間名稱只能用英數字、底線、減號（3～40 字）"); return "xqlab-test-" + arg + "/v1" }
-module.exports = { judge, judgeX, kindOf, msgTime, rootOf, H_DAYS, G_DAYS, LIVE_ROOT, X_GRACE };
+module.exports = { judge, judgeX, kindOf, msgTime, rootOf, H_DAYS, G_DAYS, G_MIN_DAYS, LIVE_ROOT, X_GRACE };
 
 /* ---------- 以下是直接執行時才跑的連線部分（MQTT 3.1.1 over WebSocket，寫法跟 collect-anon.js 一樣） ---------- */
 if (require.main === module) {
   const argv = process.argv.slice(2), opt = k => argv.includes(k) ? argv[argv.indexOf(k) + 1] : null;
-  const APPLY = argv.includes("--apply"), ID = opt("--id");
+  const APPLY = argv.includes("--apply"), ID = opt("--id"), GD = opt("--g-days");
+  if (GD != null && !(/^[0-9]+$/.test(GD) && +GD >= G_MIN_DAYS && +GD <= G_DAYS)) { console.log("--g-days 要是 " + G_MIN_DAYS + "～" + G_DAYS + " 的整數"); process.exit(1) }
   let ROOT; try { ROOT = rootOf(opt("--root")) } catch (e) { console.log(e.message); process.exit(1) }
   if (ID != null && !/^[A-Za-z0-9_-]{3,40}$/.test(ID)) { console.log("裝置代號不對：要 3～40 個英數字"); process.exit(1) }
   const MQ = require("./mqtt-config.js"); let CFG; try { CFG = MQ.load(argv) } catch (e) { console.log("❌ " + e.message); process.exit(1) }
@@ -111,7 +115,7 @@ if (require.main === module) {
     console.log(`連線到 ${CFG.url}，房間 ${ROOT}${ROOT === LIVE_ROOT ? "（正式大廳）" : "（測試）"}，${APPLY ? "會真的清" : "只列出、不刪（加 --apply 才清）"}${ID ? "，刪除請求：" + ID : ""}`);
     if (APPLY && ROOT === LIVE_ROOT) { console.log("⚠ 這是正式大廳，8 秒後開始清；不要清請按 Ctrl+C"); await wait(8000) }
     const now = Date.now(), c = await collect(), rows = [];
-    for (const [rel, msg] of c.got) { const j = judge(rel, msg, now, { id: ID }); if (j.kind) rows.push({ rel, msg, ...j }) }
+    for (const [rel, msg] of c.got) { const j = judge(rel, msg, now, { id: ID, gDays: GD == null ? undefined : +GD }); if (j.kind) rows.push({ rel, msg, ...j }) }
     if (!ID) rows.push(...judgeX(c.got, now));
     const cnt = k => rows.filter(r => r.kind === k).length, kill = rows.filter(r => r.expire), unk = rows.filter(r => !r.expire && /看不出時間/.test(r.why));
     console.log(`收到保留訊息：戰績摘要 h ${cnt("h")} 則、棋譜 g ${cnt("g")} 則、轉移碼暫存 x ${cnt("x")} 則`);
