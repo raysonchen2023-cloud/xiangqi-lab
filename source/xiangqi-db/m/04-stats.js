@@ -126,6 +126,12 @@ function Openings(v){
 // 先找許銀川對局（檔案小），不夠再找特級大師對局；每次換不同的 3 盤（記住最近推薦過的）
 const OPEN_KW={"中炮":["中炮"],"仙人指路":["仙人指路"],"飛相局":["飞相"],"起馬局":["起马"],"過宮炮":["过宫炮"],"士角炮":["士角炮"],"巡河炮":["巡河炮"],"過河炮":["过河炮"],"邊兵局":["边兵"],"金鉤炮":["金钩炮"],
   "順炮":["顺炮"],"列炮":["列炮"],"還架中炮":["列炮"],"半途列炮":["半途列炮"],"反宮馬":["反宫马"],"屏風馬":["屏风马"],"卒底炮":["卒底炮"],"飛象":["飞象"],"挺卒":["挺卒"],"起馬應對":["起马"],"士角炮應對":["士角炮"]};
+/* W258（英文模式推薦說明中英夾雜，例如「先看大師下最常見的 中炮, Focus on前 10 回合how to…」）：整段說明原本只靠字典逐片語換，
+   改成英文模式直接用整句英文；開局名用 REC_OPEN_EN（跟開局門派 OSC_EN0 同名的用同一個英文），「屏風馬（對中炮）」翻成「Screen Horses (vs Central Cannon)」。中文模式一字不變 */
+const REC_OPEN_EN={"中炮":"Central Cannon","仙人指路":"Immortal Points the Way","飛相局":"Elephant Opening","起馬局":"Horse Opening","過宮炮":"Cross-Palace Cannon","士角炮":"Advisor-Corner Cannon","巡河炮":"River-Patrol Cannon","過河炮":"River-Crossing Cannon","邊兵局":"Edge Pawn Opening","金鉤炮":"Golden Hook Cannon",
+  "順炮":"Same-Direction Cannons","列炮":"Opposing Cannons","還架中炮":"Counter Central Cannon","半途列炮":"Midway Opposing Cannons","反宮馬":"Reverse Palace Horse","屏風馬":"Screen Horses","卒底炮":"Pawn-Base Cannon","飛象":"Elephant Defense","挺卒":"Pawn Advance Defense","起馬應對":"Horse Defense","士角炮應對":"Advisor-Corner Cannon Defense"};
+const recEn=()=>{try{return typeof i18nLang==="function"&&i18nLang()==="en"}catch(e){return false}};
+const recOpenEn=n=>{const f=s=>{if(Object.prototype.hasOwnProperty.call(REC_OPEN_EN,s))return REC_OPEN_EN[s];try{const t=typeof i18nText==="function"&&i18nText(s);if(t)return t}catch(e){}return s},m=String(n).match(/^(.*?)（對(.*)）$/);return m?f(m[1])+" (vs "+f(m[2])+")":f(String(n))};
 async function recommendGames(box,T,mid,midBy){const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,pct=(a,n)=>n?Math.round(a*100/n):0;
   const rows=[...Object.entries(T.r).map(([n,r])=>({n,sd:"r",r})),...Object.entries(T.b).map(([n,r])=>({n,sd:"b",r}))];
   const oa=avg(rows.flatMap(x=>x.r.acc)),mn=mid.g+mid.o+mid.b,mg=pct(mid.g,mn);
@@ -154,8 +160,9 @@ async function recommendGames(box,T,mid,midBy){const avg=a=>a.length?a.reduce((x
   let miss="";if(!pick.length&&!(base(tg.n)==="中炮"&&tg.sd==="r")){miss=tg.n;tg={n:"中炮",sd:"r",r:{n:0,acc:[]}};await pickFrom(tg)}
   if(!box.isConnected)return;
   /* 兩個大師棋庫都讀不到（多半是第一次要下載、沒有網路）：照樣放一塊說明，手卷點了才有東西看，不會一直「正在挑」 */
+  const EN=recEn();
   if(!pick.length){const el=document.createElement("div");
-    el.innerHTML=`<div class="sec-t" data-kj2k="scr">推薦練習<small>還沒準備好</small></div><div class="card"><p style="margin:0;line-height:1.7">大師對局的棋庫還沒準備好（可能還在下載，或是沒有連上網路）。過一會兒再打開這頁，就會挑 3 盤給你。</p></div>`;
+    el.innerHTML=EN?`<div class="sec-t" data-kj2k="scr">Recommended practice<small>Not ready yet</small></div><div class="card"><p style="margin:0;line-height:1.7">The master games library isn't ready yet (it may still be downloading, or you're offline). Open this page again in a little while and 3 games will be picked for you.</p></div>`:`<div class="sec-t" data-kj2k="scr">推薦練習<small>還沒準備好</small></div><div class="card"><p style="margin:0;line-height:1.7">大師對局的棋庫還沒準備好（可能還在下載，或是沒有連上網路）。過一會兒再打開這頁，就會挑 3 盤給你。</p></div>`;
     box.insertBefore(el,box.querySelector(".sec-t")||null);return}
   store.set("recShown",pick.map(p=>p.c+"/"+p.it.id).concat(seen).slice(0,60));
   const side=tg.sd==="r"?"紅方":"黑方",look=focus==="open"?"重點看<b>前 10 回合</b>怎麼出子、佔位。":"重點看<b>第 11 回合以後</b>怎麼找攻擊點、怎麼兌子。";
@@ -164,9 +171,18 @@ async function recommendGames(box,T,mid,midBy){const avg=a=>a.length?a.reduce((x
     :focus==="open"?`你的開局準確度平均 <b>${Math.round(oa)}</b>（低於 ${OPEN_MIN}），其中 <b>${esc(tg.n)}</b> 最弱。下面 3 盤是大師下這個開局、${tg.sd==="r"?"紅方":"黑方"}贏的對局，重點看<b>前 10 回合</b>怎麼出子、佔位。`
     :`你的中局正招只有 <b>${mg}%</b>（低於 ${MID_MIN}%），<b>${esc(tg.n)}</b> 進入中局後最容易失誤。下面 3 盤是大師下這個開局、${tg.sd==="r"?"紅方":"黑方"}贏的對局，重點看<b>第 11 回合以後</b>怎麼找攻擊點、怎麼兌子。`;
   const why2=miss?`你最需要加強的 <b>${esc(miss)}</b> 在大師棋庫裡找不到合適的對局，先看大師最常下的 <b>中炮</b>、紅方贏的 3 盤，${look}`:why;
+  const sideE=tg.sd==="r"?"Red":"Black",nmE=esc(recOpenEn(tg.n)),lookE=focus==="open"?"Focus on <b>the first 10 moves</b>: how the pieces come out and take key squares.":"Focus on <b>move 11 onward</b>: how to find targets to attack and when to trade pieces.";
+  const whyE=miss?`No suitable master games were found for <b>${esc(recOpenEn(miss))}</b>, the opening you most need to work on. For now, here are 3 master games of the most common opening, <b>Central Cannon</b>, won by Red. ${lookE}`
+    :mode==="none"?`There aren't enough rated games yet to judge your strengths and weaknesses (after you finish a few games and Pikafish rates them, this will target your weak spots). For now, watch masters play the most common opening, <b>Central Cannon</b>. ${lookE}`
+    :mode==="ok"?`Your ${[hasO?`opening accuracy <b>${Math.round(oa)}</b>`:"",hasM?`middlegame good-move rate <b>${mg}%</b>`:""].filter(Boolean).join(" and ")} ${hasO&&hasM?"are":"is"} solid 👍 To sharpen your relatively weaker ${focus==="open"?"opening":"middlegame"}, here are 3 master games of <b>${nmE}</b> won by ${sideE}. ${lookE}`
+    :focus==="open"?`Your average opening accuracy is <b>${Math.round(oa)}</b> (below ${OPEN_MIN}), and <b>${nmE}</b> is your weakest. Here are 3 master games with this opening won by ${sideE}. ${lookE}`
+    :`Your middlegame good-move rate is only <b>${mg}%</b> (below ${MID_MIN}%), and <b>${nmE}</b> is where you slip most once the middlegame starts. Here are 3 master games with this opening won by ${sideE}. ${lookE}`;
+  const recList=`
+    <div class="st-list">${pick.map(({c,it})=>`<button class="st-g" data-c="${c}" data-id="${esc(it.id)}"><span class="dot w">${tg.sd==="r"?"紅":"黑"}</span><span class="tx"><b>${esc(oppTw(it.red||""))} 對 ${esc(oppTw(it.black||""))}</b><span>${esc(String(it.year||""))}・${esc(String(it.open||"").replace(/^[A-E]\d\d\s*/,""))}</span></span><span class="r muted">›</span></button>`).join("")}</div>`;
   const el=document.createElement("div");
-  el.innerHTML=`<div class="sec-t" data-kj2k="scr">推薦練習<small>${mode==="none"?"入門":mode==="ok"?"保持手感":focus==="open"?"加強開局":"加強中局"}</small></div><div class="card"><p style="margin:0 0 8px;line-height:1.7">${why2}</p>
-    <div class="st-list">${pick.map(({c,it})=>`<button class="st-g" data-c="${c}" data-id="${esc(it.id)}"><span class="dot w">${tg.sd==="r"?"紅":"黑"}</span><span class="tx"><b>${esc(oppTw(it.red||""))} 對 ${esc(oppTw(it.black||""))}</b><span>${esc(String(it.year||""))}・${esc(String(it.open||"").replace(/^[A-E]\d\d\s*/,""))}</span></span><span class="r muted">›</span></button>`).join("")}</div>
+  if(EN)el.innerHTML=`<div class="sec-t" data-kj2k="scr">Recommended practice<small>${mode==="none"?"Beginner":mode==="ok"?"Keep in shape":focus==="open"?"Strengthen your opening":"Strengthen your middlegame"}</small></div><div class="card"><p style="margin:0 0 8px;line-height:1.7">${whyE}</p>${recList}
+    <p class="muted" style="font-size:12px;margin:8px 0 0">You'll get 3 different games each time you open this page. You can also use "🔍 Analysis → ▶ Play out this line" below, or tap a piece to try other moves.</p></div>`;
+  else el.innerHTML=`<div class="sec-t" data-kj2k="scr">推薦練習<small>${mode==="none"?"入門":mode==="ok"?"保持手感":focus==="open"?"加強開局":"加強中局"}</small></div><div class="card"><p style="margin:0 0 8px;line-height:1.7">${why2}</p>${recList}
     <p class="muted" style="font-size:12px;margin:8px 0 0">每次打開這頁會換不同的 3 盤。<!-- 意見回饋 607：推演的位置寫錯，改成實際的按鈕 -->也可以用下面的「🔍 分析 →『▶ 推演這條變化』」，或直接點棋子試走別的走法。</p></div>`;
   const ref=box.querySelector(".sec-t");box.insertBefore(el,ref||null);
   el.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{vibrate(5);location.hash=`#/db/${b.dataset.c}/${encodeURIComponent(b.dataset.id)}`})}

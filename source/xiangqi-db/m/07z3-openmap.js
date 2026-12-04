@@ -55,10 +55,12 @@ function kj2BoardSVG(b){const W=300,H=330,ox=20,oy=18,cw=(W-2*ox)/8,ch=(H-2*oy)/
     p+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(cw*.44).toFixed(1)}" fill="#f1e2bf" stroke="${r?"#b8322a":"#2a2420"}" stroke-width="1.6"/><text x="${cx.toFixed(1)}" y="${(cy+5.6).toFixed(1)}" text-anchor="middle" font-size="16" font-weight="900" fill="${r?"#b8322a":"#2a2420"}" font-family="var(--kai,serif)">${n}</text>`}
   return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><g stroke="#5a3a1c" stroke-width="1.3" fill="none">${g}</g>${p}</svg>`}
 /* 中局著法紙籤：朱＝正招、墨＝次好、淡墨＝失誤 */
-function kj2SlipSVG(m){const W=280,H=64,n=(m.g||0)+(m.o||0)+(m.b||0);if(!n)return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><text x="140" y="38" text-anchor="middle" font-size="15" fill="#6a5640" font-family="var(--serif,serif)">中局著法・還沒有評過等</text></svg>`;
+/* W330（12/03 #436 預驗看到）：SVG 裡的字在 07i18n 的跳過名單裡（棋盤棋子字不能翻），英文介面這張紙籤一直是中文——這裡自己照語言出字 */
+function kj2SlipEn(){try{return i18nLang()==="en"}catch(e){return false}}
+function kj2SlipSVG(m){const W=280,H=64,n=(m.g||0)+(m.o||0)+(m.b||0),en=kj2SlipEn();if(!n)return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><text x="140" y="38" text-anchor="middle" font-size="15" fill="#6a5640" font-family="var(--serif,serif)">${en?"Middlegame moves · not rated yet":"中局著法・還沒有評過等"}</text></svg>`;
   const L=16,R=W-16,w=R-L,a=w*m.g/n,b=w*m.o/n,c=w*m.b/n,pc=x=>Math.round(x*100/n);
   return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><rect x="${L}" y="14" width="${a.toFixed(1)}" height="16" fill="#b23a26"/><rect x="${(L+a).toFixed(1)}" y="14" width="${b.toFixed(1)}" height="16" fill="#2a2420"/><rect x="${(L+a+b).toFixed(1)}" y="14" width="${c.toFixed(1)}" height="16" fill="rgba(42,36,32,.35)"/>
-    <text x="${L}" y="52" font-size="13" fill="#2a1d12" font-family="var(--serif,serif)">正招 ${pc(m.g)}%・次好 ${pc(m.o)}%・失誤 ${pc(m.b)}%</text></svg>`}
+    <text x="${L}" y="52" font-size="13" fill="#2a1d12" font-family="var(--serif,serif)">${en?`Good ${pc(m.g)}% · Second-best ${pc(m.o)}% · Mistakes ${pc(m.b)}%`:`正招 ${pc(m.g)}%・次好 ${pc(m.o)}%・失誤 ${pc(m.b)}%`}</text></svg>`}
 /* 從自己的對局整理：招牌開局（執紅最常下）和它最常見的前幾步、最會輸的一類、中局著法比例（跟 04 的 Openings 同一套判斷） */
 async function kj2Data(){const gs=(await myGames(150)).filter(g=>!g.it.mid&&isStdStart(g.it.board)),T={r:{},b:{}},mid={g:0,o:0,b:0},seq={};
   for(const g of gs){const name=g.side==="r"?redOpening(g.moves[0].cn):blackDefence(g.moves)+(g.moves[0]?`（對${redOpening(g.moves[0].cn)}）`:"");

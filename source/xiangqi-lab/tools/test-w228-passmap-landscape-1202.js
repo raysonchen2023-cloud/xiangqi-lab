@@ -110,7 +110,7 @@ test("直式設定逐值不變（座標、走路表、innerHTML 的擺法）", (
 test("直式畫面：_fit 照原本公式排、不切換、不碰圖和座標（手機、iPad 直向、分割畫面 540／375、手機橫放）", () => {
   for (const [W, H, vw, vh, n] of [[390, 780, 390, 844, "手機直式"], [375, 600, 375, 667, "小手機"], [1024, 1300, 1024, 1366, "iPad 直向"], [540, 960, 540, 1024, "分割 540"], [375, 960, 375, 1024, "分割 375"], [844, 340, 844, 390, "手機橫放"]]) {
     const b = build({ W, H, vw, vh }); b.fit();
-    const k = W / H > .7 ? H / 1376 : Math.max(W / 768, H / 1376), s = b.E[".hq-fr"].style;
+    const k = Math.min(W / H > .7 ? H / 1376 : Math.max(W / 768, H / 1376), Math.max(W - 16, W / 2) / (686 - 82)), s = b.E[".hq-fr"].style;   /* W313：窄面板（分割 375）再限制文牒左緣到券右緣放得下，其他尺寸跟原本一樣，見 test-w313-passmap-narrow-1203.js */
     assert.equal(s.width, 768 * k + "px", n); assert.equal(s.height, 1376 * k + "px", n);
     assert.equal(s.left, (W - 768 * k) / 2 + "px", n); assert.equal(s.top, (H - 1376 * k) / 2 + "px", n);
     assert.equal(b.pn._m, undefined, n + "：沒有切換");
