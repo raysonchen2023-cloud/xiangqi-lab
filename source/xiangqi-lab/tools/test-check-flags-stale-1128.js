@@ -23,8 +23,9 @@ test("〔原始碼〕④ 沿用上一次：上一次的「關」要確認有套�
   /* #287 複審：saved 一定要讀 App 自己存的 xqFlags；工具自己造一份「關」的話，App 沒存下來也會被判通過 */
   assert.match(seg, /const saved = setOff \? await c\.ev\('localStorage\.getItem\("xqFlags"\)'\) : null;/, "上一次的值要讀 App 自己存的 localStorage.xqFlags，不能由工具自己造");
   assert.match(seg, /await cold\(false, saved \|\| undefined\);/, "第二次冷啟要帶上一次存的值");
-  assert.match(seg, /row\.invalid = true; row\.ok = false; row\.problems\.unshift\("上一次的「關」沒套上或沒存進 xqFlags：這段不成立"\)/, "沒套上＝測不成立");
-  assert.match(seg, /else if \(!\(await flagIs\(k, false, 5000\)\)\) \{ row\.ok = false; row\.problems\.unshift\("讀不到時沒沿用上一次的「關」"\) \}/, "套上了卻沒沿用，照舊判失敗");
+  /* W289（#287 第三輪）：判法抽成 staleJudge（行為在 test-check-flags-stale2-1203 實跑）；這裡只鎖接線：沒套上＝測不成立、套上沒存或沒沿用＝失敗 */
+  assert.match(seg, /const sj = staleJudge\(k, setOff, saved, stillOff\);\n    if \(sj\) \{ row\.ok = false; if \(sj\.invalid\) row\.invalid = true; row\.problems\.unshift\(sj\.problem\) \}/, "④ 照 staleJudge 判，不成立才標 invalid");
+  assert.match(seg, /const stillOff = setOff && !!saved && String\(saved\)\.includes\(JSON\.stringify\(k\)\) \? await flagIs\(k, false, 5000\) : false;/, "存下來了才看讀不到時有沒有沿用");
   assert.match(seg, /R\.staleFlags = \{ savedOff: saved, readBeforeRestore: beforeRestore \}/, "報告要記寫回前後的值");
 });
 

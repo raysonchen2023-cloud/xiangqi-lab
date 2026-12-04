@@ -57,8 +57,9 @@ function Library(v,c0){
     if(DEVREMOTE())empty("🏆","還沒有大師對局<br>從電腦同步到手機，沒網路也能看",["☁ 從電腦同步",()=>syncSheet()]);else empty("🏆","這裡還沒有大師對局",null)}   /* 11/17 iMac J P1-1：「從電腦同步」是開發者連電腦用的，一般玩家不顯示 */
   async function load(c){libState.c=c;store.set("libC",c);const bk=books.find(b=>b.key===c);grp=bk?grpOf(bk):grp||"old";paintCols();v.scrollTop=0;
     v.querySelector("#items").innerHTML='<div class="lib-empty">載入中…</div>';v.querySelector("#more").innerHTML="";
-    try{data=await api("/db/items?c="+encodeURIComponent(c))}catch(e){data=null;empty("⚠",esc(e.message));return}
-    if(libState.c!==c)return;
+    /* W314：快速切冊時晚到的那一冊不能蓋掉畫面資料——先放區域變數，確認還是同一冊才指定給 data；失敗時也一樣，換冊了就不顯示錯誤 */
+    let got;try{got=await api("/db/items?c="+encodeURIComponent(c))}catch(e){if(libState.c!==c)return;data=null;empty("⚠",esc(e.message));return}
+    if(libState.c!==c)return;data=got;
     const hasP=data.items.some(x=>x.red||x.black);{const pf=v.querySelector("#pf");if(!pf)return;pf.hidden=!hasP}if(!hasP)libState.player="";filter()}
   /* W260（玩家意見：找特定棋手或年份要點太多下；開發者 12/02 選單選「年代晶片」「棋手面板加搜尋、常看置頂」）：
      這一冊有兩個以上年代才顯示一排年代晶片；點一下篩、再點一下取消；換到沒有那個年代的冊子自動清掉 */
@@ -417,6 +418,7 @@ function Viewer(v,c,id){
       for(const g of alts){const mine=g.ids.includes(line),b=document.createElement("button");b.className="chip var"+(mine?" on":"");b.textContent=g.m.cn;b.onclick=()=>go(ply+1,mine?line:g.ids[0]);ab.append(b)}}}
     if(!FREE&&ply>0&&ply===endPly(line)&&resKind()){const b=document.createElement("button");b.className="chip";b.style.fontFamily="var(--sans)";
       b.textContent=resKind()==="d"?"🤝 為什麼和棋？":"🏳 為什麼結束？";b.onclick=()=>{vibrate(5);whySheet()};ab.append(b)}
+    if(!FREE&&typeof gpbChip==="function"){const gb=gpbChip(c,id);if(gb)ab.append(gb)}   /* W216 古譜補半頁入口：只有《適情雅趣》第 165 局有（m/07z8b-guopu.js） */
     ab.hidden=!ab.children.length;
     // 評註
     const note=v.querySelector("#note");
@@ -455,11 +457,11 @@ function Viewer(v,c,id){
       const paint=()=>{const a=AN&&AN.k===k?AN:null;
         b.innerHTML=a?(a.dead?`<p>${PLAYER[pos.side]}沒有合法著法（被將死或困斃）。</p>`:`${a.cached?'<p class="muted">📁 之前存的分析，不用重算</p>':""}<div class="anl">${a.lines.map((l,i)=>`<div class="ln"><b>${i+1}. ${esc(l.cn)}</b>　<span class="pill">${evt(l.vr)}</span><div class="pv">${esc(l.pv.join(" "))}</div><div class="muted" style="font-size:11px">往後算 ${l.depth||"?"} 步（約 ${Math.round((l.depth||0)/2)} 回合）</div><button class="pill" data-play="${i}" style="margin-top:6px;border-color:var(--accent);color:var(--accent);font-weight:700;padding:5px 12px">▶ 推演這條變化（${l.pv.length} 步）</button></div>`).join("")}</div>`)
           :'<p class="muted" style="text-align:center;padding:20px">Pikafish 思考中…（約 1.5 秒）</p>';
-        b.insertAdjacentHTML("beforeend",`<div class="opt" style="margin-top:12px"><button id="re">🔄 重新分析</button><button id="gr">📊 評等這條著法</button></div>
+        b.insertAdjacentHTML("beforeend",`<div class="opt" style="margin-top:12px"><button id="re">🔄 重新分析</button><button id="gr">📊 評等這條著法</button>${typeof otrGo==="function"?'<button id="otr">🌳 展開成樹</button>':""}</div>
           ${anDev()?'<div class="opt"><button id="ec">💬 請 Claude 講解</button><button id="eg">💬 請 GPT 講解</button></div><div id="llm" style="white-space:pre-wrap;font-size:14px"></div>':""}
           <p class="muted" style="font-size:12px">分數是紅方視角，1.0 約等於一個兵。${anDev()?"講解會用到你的 Claude 或 ChatGPT 額度，分析和評等不會。":""}</p>`);
         b.querySelectorAll("[data-play]").forEach(x=>x.onclick=()=>{closeSheet();playLine(+x.dataset.play)});
-        b.querySelector("#re").onclick=()=>run(true);b.querySelector("#gr").onclick=()=>{closeSheet();gradeLine()};
+        b.querySelector("#re").onclick=()=>run(true);{const t=b.querySelector("#otr");if(t)t.onclick=()=>{closeSheet();otrGo(pos.board,pos.side)}}b.querySelector("#gr").onclick=()=>{closeSheet();gradeLine()};   /* 12/03 W321：「🌳 展開成樹」帶目前局面進開局樹（m/10e-otree.js） */
         {const ec=b.querySelector("#ec"),eg=b.querySelector("#eg");if(ec)ec.onclick=()=>explain("claude");if(eg)eg.onclick=()=>explain("gpt")}};
       const run=async fresh=>{if(fresh)AN=null;paint();try{const d=await api("/an/engine",{...pos,ms:1500,multipv:3,fresh:!!fresh});AN={k,...d};show();if($("#sheet"))paint()}catch(e){toast(e.message)}};
       const explain=async who=>{const box=b.querySelector("#llm");box.textContent=(who==="gpt"?"GPT":"Claude")+" 講解中…（大約半分鐘到幾分鐘）";

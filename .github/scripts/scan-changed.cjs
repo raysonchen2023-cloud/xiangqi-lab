@@ -28,6 +28,11 @@
 // 已知限制：base64 等編碼過的機密 oss-scan 本來就認不出來；機密的字中間插控制字元（例如 \x01）或零寬字元也認不出來；
 //   zip／docx／gz 等壓縮檔裡面、影片的 GPS、檔名裡的信箱、Git LFS 指標檔指向的內容、提交歷史裡加了又刪掉的內容都不掃；
 //   JPEG 放在 SOS（影像資料）之後的 GPS、延伸 XMP 分段之間被切開的字串也認不出來（只有刻意藏才會發生）。
+//   W69c ②（#68 第十五輪審查）：PNG 的 IDAT（壓縮過的像素資料）不解開來掃，藏在像素資料裡的文字認不出來；
+//   畫在圖上的字（截圖裡的信箱、電話）要看圖才看得到，這支也認不出來——放進倉庫的截圖要自己先看過。
+//   W69c ③（#68 第十五輪審查）一次改很多檔會很慢：12/03 在 Windows 量 1,486 個檔全當新增，這支共 107 秒、記憶體峰值約 950 MB
+//   （其中 oss-scan 36 秒、約 680 MB；其餘多半是每個檔各叫一次 git cat-file、整批內容留在記憶體）；#68 審查時量的是 1,500 個檔 41 秒、約 4 GB。
+//   平常 PR 只改幾十個檔不受影響；大批搬檔的 PR 要預留時間（oss-scan 沒跑完或沒寫出結果，這支照樣擋，見下面 r1／r2 的檢查）。
 // PR #68 第五輪審查：行內標記只略過中、低風險（高風險、本機已知機密照擋）；PNG 的 iCCP 也解開、IEND 之後的區塊照看、區塊長度超出檔案＝讀不懂；
 //   GIF 的 21 01（純文字）、21 FF（應用程式）擴充跟 21 FE 一樣把子區塊接回來；放行清單個資規則一定要寫 file、理由欄不准寫個資；CI 紀錄印原文時遮罩。
 // 結束代碼：0＝沒問題；1＝有要擋的；2＝用法錯誤或放行清單格式錯
@@ -58,7 +63,7 @@ function checkAllow(list, risks) {
     if (a.rule !== UNREAD && !PERSONAL.includes(a.rule) && IMG_EXT.test(String(a.file || "")) && !a.fileSha256) bad.push(at + "放行的是圖片：非個資規則在圖片裡只能用 fileSha256（整張圖的雜湊）放行（第九輪審查①、開發者決定 4）");
     /* 第十輪審查③：檔頭是圖、副檔名不是圖的檔也要有放行的路，所以 fileSha256 不再限定圖片副檔名（整個檔的雜湊，一改就失效） */
     if (a.rule !== UNREAD && a.fileSha256 != null && (!/^[0-9a-f]{64}$/.test(String(a.fileSha256)) || !String(a.file || "").trim())) bad.push(at + "的 fileSha256 要是 64 碼小寫，而且要寫 file（完整路徑）");
-    if (PERSONAL.includes(a.rule) && !/^[0-9a-f]{64}$/.test(String(a.sha256 || ""))) bad.push(at + "是個資規則（" + a.rule + "）：要用 sha256 指定是哪一筆（圖片也一樣，開發者決定⑤）");
+    if (PERSONAL.includes(a.rule) && !/^[0-9a-f]{64}$/.test(String(a.sha256 || ""))) bad.push(at + "是個資規則（" + a.rule + "）：要用 sha256 指定是哪一筆（圖片也一樣，開發者決定⑤）；sha256＝掃到的那一串字的 SHA-256（64 碼小寫），在自己電腦上算：" + SHA_HOWTO);
     if (a.sha256 != null && !/^[0-9a-f]{64}$/.test(String(a.sha256))) bad.push(at + "的 sha256 要是 64 碼小寫");
     if (a.match != null && String(a.match).length < 6) bad.push(at + "的 match 太短（至少 6 個字）");
     if (a.file != null && (String(a.file).length < 3 || /^\/|[*?]|\\/.test(a.file))) bad.push(at + "的 file 要寫倉庫裡的完整路徑（不加開頭的 /、不用萬用字元）");
@@ -78,6 +83,20 @@ function checkAllow(list, risks) {
   return bad;
 }
 const PERSONAL = ["email", "phone-tw", "tw-id"];
+/* W69c ①（#68 第十五輪審查不擋建議）：個資規則逐筆登記時 sha256 怎麼算。跟 oss-scan 比對放行時同一種算法（那一串字原樣、UTF-8、小寫十六進位）。
+   CI 紀錄是公開的：只印指令，不印個資本身，也不印它的雜湊（信箱、電話的雜湊拿常見值一試就猜得出來） */
+const SHA_CODE = "process.stdout.write(require('crypto').createHash('sha256').update(process.argv[1],'utf8').digest('hex'))";
+const SHA_HOWTO = `node -e "${SHA_CODE}" "那一串字"`;
+/* 中風險裡有個資規則時，印出逐筆登記的填法（純函式）：每一筆一行範本，file 填好（圖裡的文字寫原圖路徑），sha256 留給自己算 */
+function piiHint(medium) {
+  const pii = (medium || []).filter((f) => PERSONAL.includes(f.rule));
+  if (!pii.length) return [];
+  const src = (f) => String(f.file || "").replace(/^（圖裡的文字）/, "").replace(/\.meta\.txt$/, "");
+  return [`  其中 ${pii.length} 筆是個資規則（${PERSONAL.join("、")}）：只能逐筆放行，items 每一筆寫 rule、file（完整路徑；圖裡的文字寫原圖）、sha256（掃到的那一串字的 SHA-256，64 碼小寫）、reason；`,
+    "  清單裡不寫個資本身；圖片也一樣只認 file＋sha256，不收 fileSha256。sha256 在自己電腦上算（那一串字原樣放進最後那對引號，前後不加空白）：",
+    "    " + SHA_HOWTO,
+    ...pii.map((f) => `    {"rule":${JSON.stringify(f.rule)},"file":${JSON.stringify(src(f))},"sha256":"（第 ${f.line || "?"} 行那一串字的 SHA-256）","reason":"為什麼可以公開"}`)];
+}
 /* 第九輪審查③：讀不懂的圖（Apple CgBI 之外的特殊格式、舊工具留下的怪檔）有放行的路：rule 寫 image-unreadable，加 file＋fileSha256（整張圖的雜湊），寫理由；圖一改就要重新登記 */
 const UNREAD = "image-unreadable";
 const PII_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|(?:\+886[- ]?9\d{2}|09\d{2})[- ]?\d{3}[- ]?\d{3}|\b[A-Z][12]\d{8}\b/;   /* 放行清單的理由欄不准寫個資（第五輪審查建議） */
@@ -117,7 +136,7 @@ function judge({ findings, images, unreg, attrs = [], metaMarks = [], unreadOk =
   return { medium, meta, unreadable, unreg: unreg || [], attrs, metaMarks, ok: !medium.length && !meta.length && !unreadable.length && !(unreg || []).length && !attrs.length && !metaMarks.length };
 }
 
-module.exports = { UNREAD, maskText, checkAllow, markerLines, unregistered, imageCheck, judge, lineSha, badAttrs, TOK, PERSONAL };
+module.exports = { UNREAD, maskText, checkAllow, markerLines, unregistered, imageCheck, judge, lineSha, badAttrs, TOK, PERSONAL, piiHint, SHA_CODE, SHA_HOWTO };
 if (require.main !== module) return;
 
 const [base = "origin/main", out] = process.argv.slice(2);
@@ -206,6 +225,7 @@ if (nMarks) {
 if (J.medium.length) {
   console.log(`\n✘ 改到的檔有 ${J.medium.length} 筆中風險沒被放行（上面「中風險」那一段）。`);
   console.log(`  確定是 App 本來就公開、或是誤判的，寫進 ${allowF} 的 items（rule＋file 或 match＋理由；改 .github/ 要逐行審）；其他的拿掉。`);
+  for (const l of piiHint(J.medium)) console.log(l);   /* W69c ①：個資規則逐筆登記的填法 */
 }
 const fail = r.status !== 0 || !J.ok;
 console.log(fail ? "\n✘ 私密掃描補強沒過" : "\n✔ 改到的檔沒有高、中風險，圖片沒有個資中繼資料，行內標記都有登記");

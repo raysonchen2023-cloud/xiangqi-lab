@@ -74,10 +74,24 @@ function bcstFrame(){BCST_RAF=0;const S=BCST_S;if(!S)return;const ok=S.mode==="o
   if(!ok.test(location.hash||"")||!document.getElementById("bbox")){bcstOff();return}
   let o=document.getElementById("bcstOv");if(!o){bcstCss();o=document.createElement("div");o.id="bcstOv";o.setAttribute("aria-hidden","true");document.body.append(o)}
   const L=[];S.ids.forEach((x,q)=>{if(x)L.push([q,x])});const key=L.map(([q,x])=>q+":"+x.q).join(",")+(bcstEn()?"|en":"");
-  if(key!==BCST_MK){BCST_MK=key;o.innerHTML=L.map(([q,x])=>`<div class="bcst ${x.red?"r":"b"}" data-sq="${q}">${esc(bcstT(x.nm))}</div>`).join("")}
+  if(key!==BCST_MK){BCST_MK=key;bcstSync(o,L)}
+  o.style.visibility=bcstVeil()?"hidden":"";
   const a=bcstXY(40),c=bcstXY(41),cell=a&&c?Math.max(18,Math.min(90,Math.hypot(c.x-a.x,c.y-a.y))):36,d3=bcst3d();o.classList.toggle("d3",d3);let box=null;if(d3){try{box=PARK.v.el.getBoundingClientRect()}catch(e){}}
-  for(const el of o.children){const g=bcstPlace(bcstXY(+el.dataset.sq),cell,d3,box);if(!g){el.style.display="none";continue}el.style.display="";el.style.transform=`translate(${g.x}px,${g.y}px) translate(-50%,${g.ay})`}
+  for(const el of o.children){const g=bcstPlace(bcstXY(+el.dataset.sq),cell,d3,box);if(!g){el.style.display="none";continue}el.style.display="";el.style.transform=`translate(${g.x}px,${g.y}px) translate(-50%,${g.ay})`;if(el._bcstNew&&++el._bcstNew>2){el._bcstNew=0;el.style.transition=""}}
   BCST_RAF=requestAnimationFrame(bcstFrame)}
+/* W311（12/2 #403 預驗）：名牌組合一變（走子、吃子）原本整個 innerHTML 重建，新元素從 translate(0,0) 帶 0.28 秒 transition，從畫面左上角飛到定位。
+   改成照「哪顆冠名的子」（x.q＝起始格，一顆子一個）對上原本的元素：還在的只改 data-sq（照舊滑到新格）、被吃的拿掉、新的才建；
+   新建的先關 transition（_bcstNew），第一次放好位置的下一幀才打開，所以新名牌直接出現在定位，不會飛 */
+function bcstSync(o,L){const have=new Map();for(const el of Array.from(o.children))have.set(el.dataset.id,el);
+  for(const[q,x]of L){const t=bcstT(x.nm);let el=have.get(x.q);if(el)have.delete(x.q);else{el=document.createElement("div");el.className="bcst "+(x.red?"r":"b");el.dataset.id=x.q;el.style.transition="none";el._bcstNew=1;o.append(el)}
+    el.dataset.sq=String(q);if(el.textContent!==t)el.textContent=t}
+  for(const el of have.values())el.remove()}
+/* W310（12/2 #403 預驗：3D「走進青石園」入園畫面時名牌浮在入園圖上、蓋到標題字）：只靠 <html> 的 pk-veil 不夠（預驗看到封面在、名牌沒藏）——
+   pk-veil 是全頁共用的旗子，可能被別的實例拿掉（例如另一座還沒露臉就收掉的園子：park3d destroy 在 !shown 時拿掉 pk-veil），這一座的封面卻還在。
+   所以再直接看 #bbox 裡 3D 園子的封面：封面是 .park3d 底下含標題（.gt-t 入口圖、.ag-t 擂台、.xw-t 小帥走路）的那一層，還沒淡出（opacity 不是 0）就藏名牌 */
+function bcstVeil(){try{const d=document.documentElement;if(d&&d.classList&&d.classList.contains("pk-veil"))return true;
+  const bb=document.getElementById("bbox"),p=bb&&bb.querySelector&&bb.querySelector(".park3d");if(!p||p.style.display==="none")return false;
+  for(const c of Array.from(p.children))if(c.querySelector&&c.querySelector(".gt-t,.ag-t,.xw-t"))return c.style.opacity!=="0";return false}catch(e){return false}}
 function bcstOff(){BCST_S=null;BCST_MK="";if(BCST_RAF&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(BCST_RAF);BCST_RAF=0;try{const o=document.getElementById("bcstOv");if(o)o.remove()}catch(e){}}
 /* 包既有函式（照 07u-women.js、07z9c-screen.js 的寫法；所有 function 宣告都先提升，這裡包得到） */
 try{if(typeof lvWatch==="function"&&!lvWatch.bcst){const w0=lvWatch;lvWatch=function(st,v){const r=w0.apply(this,arguments);try{bcstOdds(st)}catch(e){}return r};lvWatch.bcst=1}}catch(e){}

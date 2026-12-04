@@ -115,7 +115,8 @@ async function cjRelic(era,o){if(typeof relicsData!=="function"||typeof relicsMi
   const eras=[era].concat(Object.keys(R).filter(e=>e!==era));
   for(const e of eras){const L=R[e];if(!Array.isArray(L))continue;const have=mine[e]||[],left=L.filter(x=>!have.includes(x.id));if(!left.length)continue;
     const W={common:70,rare:25,legend:5},tot=left.reduce((a,x)=>a+(W[x.rarity]||10),0);let r=Math.random()*tot,it=left[0];for(const x of left){r-=W[x.rarity]||10;if(r<=0){it=x;break}}
-    mine[e]=have.concat(it.id);store.set("relics",mine);if(!(o&&o.quiet)&&typeof relicFx==="function")relicFx(e,it,{from:(o&&o.from)||"一盞茶連續 7 天的獎勵",cnt:`${typeof relicEra==="function"?relicEra(e):e}的珍品 ${mine[e].length}／${L.length}`});return{era:e,it}}   /* Gemini 評估 11/8：得到珍品統一播開箱（07i-codex.js） */
+    mine[e]=have.concat(it.id);store.set("relics",mine);const N=(((await relicsData())||{})[e]||L).length;   /* W300：分母重讀完整清單，不吃 07v2 杜虎符的暫換 */
+    if(!(o&&o.quiet)&&typeof relicFx==="function")relicFx(e,it,{from:(o&&o.from)||"一盞茶連續 7 天的獎勵",cnt:`${typeof relicEra==="function"?relicEra(e):e}的珍品 ${mine[e].length}／${N}`});return{era:e,it}}   /* Gemini 評估 11/8：得到珍品統一播開箱（07i-codex.js） */
   /* 意見回饋 644：珍品都收齊了——改成指名一局還沒解的藏局（優先 era 那個朝代）；藏局也全解開了才回傳 null */
   const Z=store.get("relicSolved",{}),cand=[];for(const e of eras)for(const x of R[e]||[])if(x.cj&&!Z[x.id])cand.push({era:e,it:x});if(!cand.length)return null;
   const pref=cand.filter(c=>c.era===era),pool=pref.length?pref:cand;return{...pool[Math.floor(Math.random()*pool.length)],named:true}}
