@@ -450,8 +450,9 @@ const CLASSIFIED = new Set([
   "test-w323-canju-cold-1203.js",   /* 12/03 W323（P1）冷開每日同題解題網址 #/canju/dq/<日期>/<題號>：02-shell.js 的 canju 路由前先摸 07dq 的 const DQ，還沒初始化就等整支程式跑完再排一次（只排一次），原本那行不動（行為 5） */
   "test-w318-dumpsys-bounds-1204.js",   /* 12/04 W318 P0-3D 在 Android 12 量 WebView 位置的備援：uiautomator dump 回 could not get idle state（3D 一直重繪）時，check-3d.js 改用 dumpsys activity top 的視圖樹算，只看本 App、照縮排累加祖先位移；本 App 沒有視圖樹不往下量、寬高 0 不算、報告記量法（行為 6，含改壞驗證） */
   "test-w333-test-mark-1204.js",   /* 12/04 W333 第二步 測試房、本機、PR 預覽站送出的回饋、檢舉、刪除請求內容自動加「測試：」，正式站、原生不加、不重複加、不改呼叫端紀錄；vm 跑真 postForm＋改壞驗證（行為 5） */
-  "test-w344f-statmap-en-1204.js",   /* 12/04 W344（f）英文介面「我的戰績」朱紅榜 SVG（07z2-statmap jz2BoardSVG）照語言出字：軸名、段位標籤、段位名、分數勝負和、再 N 分升、建議先練、沒資料兩句；vm 跑真函式＋07i18n 純函式區段，五種情境、繁中原句不變、英文字級縮小、改壞驗證（行為 4） */
+  "test-w337-transfer-time-1204.js",   /* 12/04 W337 換手機取代確認視窗的產生時間照 App 介面語言（i18nLang）、固定臺灣時間：vm 跑 xf4Recv 到跳視窗，行程時區設紐約，中英文各看一次、跨日跨年、壞時間戳、換回 toLocaleString 會紅（行為 7） */
   "test-w341-rcpt-slow-1204.js",   /* 12/04 W341 檢舉、刪除請求第一次送收件處冷啟動逾時：照 W226 排隊補送，回條改說「收件處回得慢，App 會自動再確認」不說「現在送不出去」；斷線、回 500 照舊；送成功就拿掉（vm 實跑 sendRecord、lbsReportDone、srvDelGo，字典翻得出；行為 6，含改壞驗證） */
+  "test-w344f-statmap-en-1204.js",   /* 12/04 W344（f）英文介面「我的戰績」朱紅榜 SVG（07z2-statmap jz2BoardSVG）照語言出字：軸名、段位標籤、段位名、分數勝負和、再 N 分升、建議先練、沒資料兩句；vm 跑真函式＋07i18n 純函式區段，五種情境、繁中原句不變、英文字級縮小、改壞驗證（行為 4） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
