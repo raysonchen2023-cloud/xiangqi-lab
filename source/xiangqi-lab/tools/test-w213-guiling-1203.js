@@ -10,6 +10,8 @@ const SITE = [path.join(__dirname, "..", "site"), path.join(__dirname, "..", "..
 const C = require(path.join(SITE, "core.js"));
 const M = (f) => fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db", "m", f), "utf8").replace(/\r\n/g, "\n");
 const SRC = M("07g-battle.js"), CJ = M("07c-canju.js");
+/* W159 起 07g 挑題讀難度表 DIFF（05b-save.js），照抄真的那一段，不自己編數字 */
+const DIFFSRC = M("05b-save.js").match(/const DIFF=\[[\s\S]*?\];/)[0].replace("const DIFF=", "var DIFF=");
 const FEN = "5k3/9/8r/9/R8/8N/9/9/9/4K4";
 
 /* ---------- 載入：07c-canju.js＋07g-battle.js 整檔，其他模組用假的 ---------- */
@@ -29,7 +31,7 @@ function load(src) {
     setTop() { }, setTabs() { }, toast() { }, vibrate() { }, actionBar() { }, navReplace() { }, route() { }, goUp() { }, confirmBox: (m, f) => f(),
     Board: (cb) => { x.tapBoard = cb; return { svg: {}, draw() { } } }
   };
-  x.window = x; vm.createContext(x);
+  x.window = x; vm.createContext(x); vm.runInContext(DIFFSRC, x, { filename: "05b-save.js（DIFF）" });
   vm.runInContext(CJ, x, { filename: "07c-canju.js" }); vm.runInContext(src, x, { filename: "07g-battle.js" });
   x.cjXMode = (id) => { const m = /^b\/(\w+)\/(\d+)$/.exec(id); return m ? x.battleXM(m[1], +m[2]) : null };
   Q.length = 0;   /* 07c 檔尾的 cjGuardNote 計時器不跑 */
@@ -41,7 +43,7 @@ function load(src) {
 async function play(src, moves) {
   const L = load(src), { x, mem, E, flush } = L;
   await x.battlePicks("qin"); await flush();
-  const pick = vm.runInContext('BATTLE_PK["qin|3"][0]', x);
+  const pick = vm.runInContext('BATTLE_PK["qin|"+BTL_PK_DN][0]', x);
   const v = { className: "", innerHTML: "", isConnected: true, querySelector: (q) => E(q) };
   x.CanjuPlay(v, "b/qin/0"); await flush();
   const log = [];
@@ -122,9 +124,9 @@ test("其他場配到的題跟沒有特製局時一模一樣（特製局不擠�
   await a.x.battlePicks("qin"); await b.x.battlePicks("qin");
   const pa = JSON.parse(vm.runInContext("JSON.stringify(BATTLE_PK)", a.x)), pb = JSON.parse(vm.runInContext("JSON.stringify(BATTLE_PK)", b.x));
   let diff = 0;
-  for (const k of Object.keys(pb)) pb[k].forEach((id, i) => { if (pa[k][i] !== id) { diff++; assert.equal(k + ":" + i + ":" + pa[k][i], "qin|3:0:btsp-guiling") } });
+  for (const k of Object.keys(pb)) pb[k].forEach((id, i) => { if (pa[k][i] !== id) { diff++; assert.equal(k + ":" + i + ":" + pa[k][i], "qin|" + vm.runInContext("BTL_PK_DN", a.x) + ":0:btsp-guiling") } });
   assert.equal(diff, 1);
-  assert.notEqual(pb["qin|3"][0], null, "沒有特製局時這一場本來有配題");
+  assert.notEqual(pb["qin|" + vm.runInContext("BTL_PK_DN", a.x)][0], null, "沒有特製局時這一場本來有配題");
 });
 
 test("盤面用 core.js 獨立重算：俥九平四是唯一兩步殺、黑方只有車9平6、紅方第二手只有俥四進二殺；解答樹的錯著清單涵蓋全部合法著", () => {
