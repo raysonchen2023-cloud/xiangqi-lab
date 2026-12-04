@@ -194,7 +194,7 @@ test("①③端到端：標籤記的雜湊＝--old-aab 才過，收據逐筆列�
   const b3 = e2e({ oldF: o, newF: good, args: GA, ack: ACK });
   assert.equal(b3.status, 1); assert.match(b3.out, /綁不到公開倉庫標籤 android-26112301.*讀不到標籤/); assert.equal(b3.receipt, null);
   /* 改壞驗證：閘門不把標籤的問題算進去 → 標籤記別的雜湊也會過 */
-  const D = scriptsCopy("tag-off", { "p0-gate.js": [["if (tp) { r.problems.push(tp); r.ok = false }", "if (tp) { }"]] });
+  const D = scriptsCopy("tag-off", { "p0-gate.js": [["if (tp) add(tp)", "if (tp) { }"]]   /* W344（i）：標籤檢查搬進 gate() */ });
   const m1 = e2e({ oldF: o, newF: good, args: GA, ack: ACK, tagMsg: "安裝包 SHA-256：" + H2, scripts: D });
   assert.equal(m1.status, 0, "改壞後標籤對不上也過（證明上面的斷言測得到）：" + m1.out.slice(-400));
   /* 改壞驗證：收據不列檔名 */

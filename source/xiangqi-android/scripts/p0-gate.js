@@ -224,7 +224,9 @@ function gate(aabSha, build, reports, waivers = [], opts = {}) {
         if (RE.yellow.length) add(`${key}：閘門重算有沒確認的黃項（${RE.yellow.slice(0, 3).map((x) => x.f + "@" + x.ack.split("@").pop()).join("、")}）：人看過後寫進 --ack 清單`);
         if (!RE.canaryOk) add(`${key}：閘門重算的金絲雀沒抓到：這次的放行參數可能太寬，或比對失靈`);
         /* #102 第四輪複審：金絲雀逐項核對（不只看總結的 canaryOk）；第九輪起七種，見 GATE_CANARY_KINDS */
-        for (const k of GATE_CANARY_KINDS) { const c = RE.canary && RE.canary[k]; if (!c || c.ok !== true || typeof c.f !== "string" || !c.f || typeof c.hit !== "string" || !c.hit) add(`${key}：閘門重算的金絲雀「${k}」沒抓到（要有壞樣本檔名和比對抓到的原因）`) }
+        for (const k of GATE_CANARY_KINDS) { const c = RE.canary && RE.canary[k]; if (!c || c.ok !== true || typeof c.f !== "string" || !c.f || typeof c.hit !== "string" || !c.hit) add(`${key}：閘門重算的金絲雀「${k}」沒抓到（要有壞樣本檔名和比對抓到的原因）`);
+          /* W344（i）（#500 審查建議②）：W91c 起每種抽頭、中、尾最多三個樣本，原本只看第一個樣本的 hit；改成每個樣本都要有檔名、ok、抓到的原因 */
+          else if (!Array.isArray(c.samples) || !c.samples.length || c.samples.some((x) => !x || x.ok !== true || typeof x.f !== "string" || !x.f || typeof x.hit !== "string" || !x.hit)) add(`${key}：閘門重算的金絲雀「${k}」不是每個壞樣本都抓到（要逐個樣本有檔名和比對抓到的原因）`) }
         /* #102 第四輪複審：新舊兩包幾乎一樣（不到 3 個檔不同；正常發版至少 index.html、sw.js、manifest 都會變），舊包可能是從候選包改出來的 */
         if (!Number.isInteger(RE.changed) || RE.changed < 3) add(`${key}：新舊兩包只差 ${RE.changed} 個檔：舊包可能不是 Play 上的那一包，請用從 Play 下載或封存的原檔`);
       }
@@ -315,6 +317,9 @@ function gate(aabSha, build, reports, waivers = [], opts = {}) {
   /* PR #66 審查建議：同一個 Android 版本，金絲雀和正式報告要測同一個 APK（apkSha256 一樣） */
   for (const v of ANDROID_3D) { const f = apk3d.get("f" + v), c = apk3d.get("c" + v); if (f && c && f !== c) add(`P0-3D 金絲雀（Android ${v}）：測的 APK（${c.slice(0, 12)}）跟正式報告（${f.slice(0, 12)}）不是同一個`) }
   for (const v of ANDROID_3D) if (!seen.has(`P0-3D 金絲雀（Android ${v}）`)) add(`缺 Android ${v} 的 P0-3D 金絲雀（check-3d.js --self-test，同一個 AAB）：沒證明 3D 檢查抓得到 W02`);
+  /* W344（i）（#500 審查建議①）：--old-aab 綁 android-<舊版 versionCode> 標籤的檢查原本只在主程式、gate() 之後才加；搬進 gate()，以後別處直接呼叫 gate() 也會查。
+     跟原本一樣：只要有閘門重算（diffRe）就查，不管有沒有 AAB-DIFF 報告；code 是 null，不能豁免 */
+  if (opts.diffRe) { const tp = oldTagProblem(opts.diffRe.oldTag || { name: null, object: null, sha256: null, why: "沒有讀標籤" }, opts.diffRe.oldSha256); if (tp) add(tp) }
   const ok3 = (waivers || []).filter((w) => validWaiver(w, aabSha, opts.today));
   /* W269：只差到期日的豁免（同一包），在擋住的那一條後面列出原因；W235：沒寫 android、沒寫 scenarios、跑的情境對不上的也列 */
   const lapsed = (waivers || []).filter((w) => filledWaiver(w, aabSha) && !validWaiver(w, aabSha, opts.today));
@@ -485,9 +490,9 @@ async function main() {
   const r = gate(sha, BUILD, reports, fromRepo ? waivers : [], { mainSha, cdnProbe, diffRe, oldSha });
   /* W91c：--old-aab 綁 android-<舊版 versionCode> 標籤記的安裝包 SHA-256（versionCode 用閘門自己從舊包 manifest 讀的）；綁不到、對不上一律不能送審 */
   if (diffRe) {
-    const oldTag = diffRe.oldTag || { name: null, object: null, sha256: null, why: "沒有讀標籤" }, tp = oldTagProblem(oldTag, diffRe.oldSha256);
+    const oldTag = diffRe.oldTag || { name: null, object: null, sha256: null, why: "沒有讀標籤" };
     console.log(`舊版標籤：${oldTag.name || "（不知道）"}${oldTag.sha256 ? "，記的安裝包 SHA-256 " + oldTag.sha256 : "（" + argShow(oldTag.why || "沒記") + "）"}`);
-    if (tp) { r.problems.push(tp); r.ok = false }
+    /* W344（i）：標籤問題已由 gate() 加進問題清單（不能豁免），這裡只印標籤 */
   }
   console.log(`要送審的 AAB：${AAB}（版號 ${BUILD}）\n  SHA-256 ${sha}`);
   if (a("--waivers") && !fromRepo) console.log("⚠ 豁免檔不是倉庫的 .github/p0-waivers.json：沒經過逐行審，裡面的豁免一律不算");
