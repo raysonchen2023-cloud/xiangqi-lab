@@ -263,7 +263,7 @@ const BGM_BASE=/\.github\.io$/.test(location.hostname)?XQ_CDN:"";
 /* W319（12/04）：背景音樂原本只在背景下載、失敗只記 BGM.err，玩家不知道為什麼沒聲音。改成：下載超過 BGM_SLOW 毫秒還沒好提示一句「下載中」，失敗提示一句「網路順了會再試」；
    都是 toast，不擋操作；背景音樂關著、App 在背景時不提示；同一種提示每次開 App 只跳一次。已在手機裡的（iOS 全包、Android 正式整包、快取過的）很快就好，計時器先清掉，不會跳 */
 const BGM_SLOW=8000;
-function bgmWarn(k){const W=BGM.wn||(BGM.wn={});if(W[k]||!store.get("bgm",true)||document.hidden)return false;W[k]=1;
+function bgmWarn(k){const W=BGM.wn||(BGM.wn={});if(W[k]||!store.get("bgm",true)||document.hidden||(typeof sxmGain==="function"&&!(sxmGain("bgm")>0)))return false;W[k]=1;
   try{toast(k==="fail"?"背景音樂這次沒下載到，網路順了會自動再試，不影響下棋":"背景音樂下載中，網路較慢，好了就會播放")}catch(e){}return true}
 function bgmBlob(rel){const U=BGM.u||(BGM.u={});if(U[rel])return Promise.resolve(U[rel]);const slow=setTimeout(()=>bgmWarn("slow"),BGM_SLOW);
   return U[rel]=fetch(BGM_BASE+rel,BGM_BASE?{mode:"cors",credentials:"omit"}:undefined).then(r=>{if(!r.ok)throw new Error("http"+r.status);return r.blob()}).then(b=>{clearTimeout(slow);return U[rel]=URL.createObjectURL(b)}).catch(e=>{clearTimeout(slow);delete U[rel];BGM.err="下載"+((e&&e.message)||"");bgmWarn("fail");return null})}
