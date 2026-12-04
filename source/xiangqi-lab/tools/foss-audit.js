@@ -56,6 +56,7 @@ const HOSTS = [
   [/open-meteo\.com$/, "問小帥查天氣（Open-Meteo，玩家自己問才連）", "net"],
   [/wikipedia\.org$/, "問小帥查百科（維基百科，玩家自己問才連）", "net"],
   [/^(www\.google\.com|gemini\.google\.com)$/, "外連按鈕（玩家按了才開，非自由網路服務）", "link"],
+  [/^(apps\.apple\.com|play\.google\.com)$/, "分享給朋友、評分邀請的商店頁連結（W347／W348；玩家按了才開，非自由網路服務）", "link"],
   [/^ntfy\.sh$/, "開發者模式找電腦位址（ntfy，自由軟體服務；玩家用不到）", "net"],
   [/^github\.com$/, "說明連結", "link"],
   [/^pikafish\.org$/, "說明連結（Pikafish 官網；W316 照 Pikafish 團隊 12/03 回信的署名方式，在關於頁列出）", "link"],
