@@ -267,10 +267,47 @@ function w308Cases(g = G) {
 test("W308：P0-3D 報告缺 androidRelease／avdName、系統實際版本跟 android 不符都擋；次版號不影響", () => {
   assert.deepEqual(w308Cases(), { ok: true, noRel: true, noRelCanary: true, mismatch: true, minorOk: true, blankAvd: true, noAvd: true, notString: true });
 });
-test("W308：這三種問題不能豁免（有效的 P0-3D/rounds 豁免也救不回）", () => {
-  const R = ok3(); for (const r of R) if (r.json.tool === "P0-3D" && !r.json.selfTest && r.json.android === "12") r.json.androidRelease = "16";
-  const w = { code: "P0-3D/rounds", android: "12", aabSha256: A, reason: "測試", decidedBy: "開發者", decidedAt: TW_TODAY, expires: TW_IN7 };
-  const r = G(A, V, R, [w]); assert.equal(r.ok, false); assert.ok(has(r, /系統實際版本/));
+/* #492 審查（iMac Claude 2 新代理人）：原本這項的豁免原因只寫「測試」兩個字，filledWaiver 要四個字以上，豁免本來就無效，證明不了「有效的豁免也救不回」；
+   標題寫三種，實際只測「不符」一種。改成：先證明這幾筆豁免真的有效（同一筆能救回 rounds 不足），再對缺版本、不符、avdName 空白三種各試一次 */
+const W308_WAIVERS = [{ code: "P0-3D/rounds", android: "12", aabSha256: A, reason: "Android 12 模擬器第二輪逾時", decidedBy: "開發者", decidedAt: TW_TODAY, expires: TW_IN7 }];
+const W308_BAD = [
+  ["缺 androidRelease", (j) => { delete j.androidRelease }, /報告沒有寫系統實際版本/],
+  ["androidRelease 不符", (j) => { j.androidRelease = "16" }, /系統實際版本（androidRelease）卻是 16/],
+  ["avdName 空白", (j) => { j.avdName = " " }, /avdName/],
+];
+function w308NoWaive(g = G) {
+  const out = {};
+  for (const [nm, mut, re] of W308_BAD) {
+    const R = ok3(); for (const r of R) if (r.json.tool === "P0-3D" && !r.json.selfTest && r.json.android === "12") mut(r.json);
+    const r = g(A, V, R, W308_WAIVERS); out[nm] = r.ok === false && has(r, re);
+  }
+  return out;
+}
+test("W308：這三種問題不能豁免（有效的 P0-3D 豁免也救不回）", () => {
+  const live = W308_WAIVERS.filter((w) => validWaiver(w, A));
+  assert.ok(live.some((w) => w.code === "P0-3D/rounds"), "rounds 那筆豁免本身要有效，不然證明不了救不回");
+  /* 對照組：同一組豁免真的救得回 Android 12 的 rounds 不足 */
+  const L = ok3(); for (const x of L) if (x.json.tool === "P0-3D" && !x.json.selfTest && x.json.android === "12") { x.json.rounds = 1; x.json.roundsPassed = 1; x.json.results = res9(1) }
+  const c = G(A, V, L, W308_WAIVERS); assert.ok(c.waived.length >= 1 && !has(c, /P0-3D（Android 12）：要同一次執行連續/), "對照組：有效豁免要救得回 rounds 不足");
+  assert.deepEqual(w308NoWaive(), { "缺 androidRelease": true, "androidRelease 不符": true, "avdName 空白": true });
+});
+test("W308 改壞驗證：三處任一處改成可以豁免，都要被抓到", () => {
+  const src = rd("p0-gate.js");
+  const muts = [
+    ["不能確定真的跑在 Android ${av} 上（W308）：不能送審，也不能豁免`);\n      else if", "不能確定真的跑在 Android ${av} 上（W308）：不能送審，也不能豁免`, \"P0-3D/rounds\", av);\n      else if"],
+    ["，不是跑在 Android ${av} 上（W308）：不能送審，也不能豁免`);", "，不是跑在 Android ${av} 上（W308）：不能送審，也不能豁免`, \"P0-3D/rounds\", av);"],
+    ["查不出是哪一台模擬器跑的（W308）：不能送審，也不能豁免`);", "查不出是哪一台模擬器跑的（W308）：不能送審，也不能豁免`, \"P0-3D/rounds\", av);"],
+  ];
+  for (const [a, b] of muts) {
+    assert.equal(src.split(a).length, 2, "改壞位置找不到：" + a);
+    const tmp = path.join(AND, "p0-gate.w308w-" + process.pid + ".js");
+    fs.writeFileSync(tmp, src.replace(a, () => b));
+    try {
+      delete require.cache[tmp]; const M = require(tmp);
+      const g = (x, y, z, w) => M.gate(x, y, z, w, { mainSha: MAIN, diffRe: Object.assign({}, OKRE, { newSha256: x }), oldSha: OLDSHA });
+      assert.ok(Object.values(w308NoWaive(g)).includes(false), "改成可以豁免卻沒被抓到：" + b);
+    } finally { fs.rmSync(tmp, { force: true }); delete require.cache[tmp] }
+  }
 });
 test("W308 改壞驗證：拿掉任一條核對、主版號不比，都要被抓到", () => {
   const src = rd("p0-gate.js");
