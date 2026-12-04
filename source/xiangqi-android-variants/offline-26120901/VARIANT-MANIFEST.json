@@ -1,0 +1,61 @@
+{
+ "schema": "xq-android-variant/1",
+ "name": "offline-26120901",
+ "nameNote": "資料夾名暫定（預計 12/09 建包）；建包當天由 Windows Claude 1 照實際 versionCode 改名，name 跟著改",
+ "derivedFrom": "offline-26120302",
+ "kind": "Google Play 正式版離線整包：素材分進四個 install-time 素材包（xq_bgm、xq_models、xq_games、xq_art），跟著安裝一起下載（AGENTS.md「安裝包」）",
+ "versionName": "待定（建包當天由 Windows Claude 1 定）",
+ "versionCode": "待定（建包當天由 Windows Claude 1 定）",
+ "siteVersion": "待定（建包當天由 Windows Claude 1 定）",
+ "webCommit": "待定（建包當天由 Windows Claude 1 定）",
+ "base": "source/xiangqi-android",
+ "androidNativeFixes": [
+  "retire-pwa-cache-recheck",
+  "no-cold-start-webview-prompt",
+  "local-3d-board-controls-docked",
+  "home-assets-bundled",
+  "cdn-fallback-cache",
+  "cdn-fallback-split-parts",
+  "purge-sw-registrations-before-webview",
+  "retire-old-app-cache-without-migration-page",
+  "android-back-to-web-history",
+  "live-lists-from-site",
+  "offline-install-time-packs",
+  "review-share-plugins"
+ ],
+ "native": {
+  "android/app/src/main/assets/capacitor.config.json": "d13eedae7e03645771f70893e739c3fba13b5cac95137ed8bab8c0786357e971",
+  "android/app/src/main/java/com/raysonchen/xiangqiqianqiu/MainActivity.java": "36508b3a3f69cc80cf6cd0d859ad827aa79085a8f8993b51ffcba7c1337237c3",
+  "android/app/src/main/java/com/raysonchen/xiangqiqianqiu/XQCdnFallback.java": "e81d1ac2fe77f5dcc95fa2633faf5ae8af846f4edaf6463d4303f92c664fc4df",
+  "android/app/src/main/java/com/raysonchen/xiangqiqianqiu/XQWebViewClient.java": "6b88b5d8e624f049f9ae061e136df4fd0f9e320e3978122d6bd9002a4165dd7b"
+ },
+ "nativeNote": "12/05 W353：從 offline-26120302 複製。MainActivity 照共用建置鏈補 W347 評分邀請、W348 分享：XQNative.share 三行與 registerPlugin(XQReviewPlugin／XQSharePlugin) 兩行逐字搬自 source/xiangqi-android（build-variant.js 的外掛缺口檢查會擋）；XQWebViewClient、XQCdnFallback、capacitor.config.json 跟 offline-26120302 逐位元相同。 上一版說明：原生差異跟 mini-26120301 逐位元相同（MainActivity、XQWebViewClient、XQCdnFallback、capacitor.config.json），只是不放 settings.gradle、app/build.gradle：那兩檔在 mini-26120301 沒有 xqOffline 段，放了會蓋掉共用建置鏈的離線開關。離線時 XQOfflineAssets 先攔（手機裡有就回本機），XQCdnFallback 遇到安裝包裡有的檔直接交給本機伺服器、不下載；只有留在線上的檔（data/evidence/）和 LIVE 名單才上網",
+ "gradlePropertiesNote": "12/05 W353：不再自帶 android/gradle.properties。offline-26120302 自帶是因為 6g 設定（353fee29）還沒進 tag；353fee29 已在 main，下一版網頁 tag 就有，build-variant.js 從 tag 複製的共用版即可",
+ "sameAsBase": 66,
+ "sameAsBaseNote": "共用建置鏈 source/xiangqi-android/android/ 的 git 追蹤檔 70 份，扣掉這個變體覆蓋的 4 份（3 份原生差異＋gradle.properties）；四個 xq_*/build.gradle 這次有掛上（-PxqOffline=true）",
+ "notInThisBuild": [],
+ "missing": {},
+ "webRemove": [
+  "data/docs/evidence",
+  "data/docs/evidence.md"
+ ],
+ "webRemoveNote": "跟 mini-26120301 一樣：公開證據頁、驗證紀錄不放進安裝包（aab-diff 規定，任何放行參數都不放過）；build-variant.js 照這個欄位拿掉",
+ "web": {
+  "index.html.patch": {
+   "sha256": "8a6cde5b7903eae673d4af01931efb57e2592f2d2852fa477e97339ac03b3b5b",
+   "appliesTo": "62f414d48ed41178cf0b39c7f444c5fb84037ca3:index.html",
+   "hunks": 6,
+   "note": "12/03 W318 照 web-20261203-1526（62f414d4）的 index.html 重產（88759f98）：加刪行跟 mini-26112601 那份相同，只差行號和一行上下文，所以雜湊不同；iMac Claude 2 12/04 核過 git apply --check 會過。下次網頁改版建包時，build-variant.js 會先 git apply --check，套不上就照新 index.html 重做並更新 sha256、appliesTo、hunks"
+  },
+  "swFrom": "source/xiangqi-android/scripts/native-sw.js（make-www.js 產生）",
+  "xq-native-migration.html": "174ac94c307c58005e524acea5aa4e2232da825a3488149f3dad57b2340a1ed9"
+ },
+ "build": {
+  "command": "node scripts/build-variant.js --repo <公開倉庫> --tag web-<版號> --variant offline-26120302 --code <versionCode> --name <versionName> --home-art <xiangqi-db/art> --work <資料夾> --signing <檔> --offline-stage <cdn-deploy.js --stage 的完整素材資料夾>",
+  "note": "一定要帶 --offline-stage：沒帶就是小包。build-variant.js 會檢查套完變體後兩個 Gradle 檔都有 xqOffline、素材包沒有缺檔，任何一項不對就停"
+ },
+ "aab": {
+  "note": "還沒建包（W318，2026-12-03 開的變體）。versionName、versionCode、siteVersion、webCommit 建包當天填；AAB 的 SHA-256、各素材包大小照 build-record.json 填"
+ },
+ "webOverlayNote": "12/05 W353：index.html.patch 照 main（W324 改過 oldWvMute 那段，加了 wvKey 和兩行註解）重做第 4 段：modal 行保留 main 的 wvKey、照舊在按鈕清單後加 \"native-compat\"，setTimeout 照舊只在 iOS 自動跳；其他 5 段跟 offline-26120302 一樣。對 main 29396cd9 組出來的 index.html 實跑 git apply --check 通過"
+}
