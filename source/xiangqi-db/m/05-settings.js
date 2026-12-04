@@ -528,8 +528,28 @@ async function feedbackInfo(){const m=meInfo(),r=window.XQNet&&XQNet.rating?XQNe
    收件程式 feedback-api.gs 看到「測試：」開頭就歸「測試」，不算玩家回饋、不進管理頁「等你決定」（12/03 #432 預驗送的三筆就是這樣掛上去的）。正式站、原生 App 不動 */
 function fbTestEnv(){try{if(typeof fnTest==='function'&&fnTest())return true;return typeof location!=='undefined'&&!window.XQ_NATIVE&&/\.pages\.dev$/.test(location.hostname)}catch(e){return false}}
 function fbTestMark(rec){try{if(!rec||!fbTestEnv())return rec;const t=String(rec.text==null?'':rec.text);return /^測試：/.test(t)?rec:{...rec,text:'測試：'+t}}catch(e){return rec}}
+/* W288③（開發者 12/03 選單「切小段送＋編號」）：一般意見回饋（沒有 rid）在跨網域隔離下，sendBeacon 超過約 64KB 一定被拒，改走 fetch 又讀不到回覆會丟錯，
+   原本有網路就當成送出（可能根本沒送到）。現在：整筆超過 FB_BEACON_MAX 就把文字切成小段、每段都在上限內；每筆先給一個 F- 編號，
+   每段文字開頭標「［F-編號・第 i／n 段］」，開發者用編號把段落接回來、去掉重送的重複；截圖放在自己那一段。
+   切成多段時逐段用 sendBeacon：瀏覽器的 64KB 只算「還在送的」beacon，前一段送完就釋放，所以被拒時等一下再試（fbBeacon：300ms、600ms、1.2 秒……合計約 8 秒）；
+   等完還被拒才丟錯（不是連線錯誤，flushFeedback 不會因此停下，後面的檢舉、刪除請求照送）。切段不用 fetch：App 開了跨網域隔離（COEP），
+   對 docs.google.com 的 no-cors fetch 一定丟 TypeError（其實常常已送到），會讓整筆永遠卡在第 1 段。丟錯時記下已送到第幾段（fsent／ftot），
+   排回佇列後從那一段接著送、編號不變；段數不一樣（例如版本換了切法）就從第 1 段重送，重複的段靠 F- 編號和段號去重。
+   沒有 sendBeacon 的瀏覽器（很少見）大筆才逐段 fetch，照小筆舊路：有網路就吞掉錯誤（可能漏段，玩家這邊看不出來），沒網路才丟錯。
+   大筆在 sendRecord 先存進佇列再送（等待期間玩家離開頁面也不會丟），送完才拿掉；flushFeedback 裡等待縮短成約 0.9 秒、送不完交給下一輪，不拖住後面的檢舉、刪除請求。小筆的照舊：sendBeacon 被拒再試 fetch，跟 main 一樣有網路時 fetch 丟錯不算失敗（隔離下送到了也丟 TypeError），沒網路才丟錯進佇列。帶 rid 的檢舉、刪除請求照原本那一行 */
+/* 跟 W333 一起：編號由 fbFid 給在一份複本上（不改呼叫端的物件）；sendRecord、flushFeedback 先給好編號、排進佇列的是帶編號的那份，補送才不變。再標「測試：」；
+   「測試：」放在 F- 標頭前面（收件程式看開頭的「測試：」歸類），每一段都帶 */
 async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error("表單還沒設定");
+  if(typeof fbFid==="function")rec=fbFid(rec);
   if(typeof fbTestMark==="function")rec=fbTestMark(rec);
+  if(!rec.rid){const t0=String(rec.text==null?"":rec.text),pre=/^測試：/.test(t0)?"測試：":"",t=t0.slice(pre.length);
+    const one=fbBody({...rec,text:pre+"［"+rec.fid+"］"+t},F);
+    if(one.toString().length>FB_BEACON_MAX){const L=fbChunks({...rec,text:t},F,pre);if(!L)throw new Error("意見回饋太長，送不出去");
+      let k=rec.ftot===L.length&&rec.fsent>0&&rec.fsent<L.length?rec.fsent:0;const no=e=>Object.assign(e,{fsent:k,ftot:L.length});   /* 上次送到第幾段：段數一樣才接著送 */
+      if(navigator.sendBeacon){for(;k<L.length;k++)if(!await fbBeacon(F.action,L[k]))throw no(new Error("意見回饋沒送出（sendBeacon 被拒）"));return}
+      for(;k<L.length;k++)try{await fetch(F.action,{method:"POST",mode:"no-cors",body:L[k]})}catch(e){if(!navigator.onLine)throw no(e)}return}
+    if(navigator.sendBeacon&&navigator.sendBeacon(F.action,one))return;
+    try{await fetch(F.action,{method:"POST",mode:"no-cors",body:one})}catch(e){if(!navigator.onLine)throw e}return}   /* 跟 main 一樣：有網路時一般回饋的 fetch 丟錯不算失敗（跨網域隔離下 no-cors 送到了也丟 TypeError；不吞掉的話 fbqNetErr 當斷線，佇列後面的 R-、D- 會被擋住） */
   const body=new URLSearchParams();for(const k in F.entries)if(F.entries[k]&&rec[k]!=null)body.append(F.entries[k],String(rec[k]).slice(0,k==="img"?31000:k==="text"?45000:2000));
   if(rec.rid&&typeof RCPT_URL!=="undefined"&&RCPT_URL&&typeof rcptPost==="function")return rcptPost(rec,body);   /* W226：檢舉、刪除請求有收件網址時改走收件網址，收到回條才算送出 */
   /* 一般意見回饋（沒有 rid；或收件網址沒設時的檢舉、刪除請求）用 sendBeacon「送出就好、不等回覆」：App 為了跑 Pikafish 開了嚴格的跨網域模式，fetch 讀不到 Google 表單的回覆會被當成失敗（其實已經送到），造成重複送出 */
@@ -551,9 +571,32 @@ async function rcptPost(rec,body){const b=new URLSearchParams(body);b.set("rid",
   try{let r;try{r=await fetch(RCPT_URL,{method:"POST",body:b,signal:ac?ac.signal:undefined})}catch(e){const x=new Error((e&&e.name==="AbortError"?"收件網址逾時":"連不上收件網址")+"："+(e&&e.message||e));x.timeout=!!(e&&e.name==="AbortError");x.net=true;throw x}
     if(!r.ok)throw new Error("收件網址回 "+r.status);const j=await r.json();
     if(!j||j.ok!==true||j.no!==rec.rid){const x=new Error((j&&j.err)||"收件網址沒有回條");if(j&&typeof j.err==="string"&&/^太多了/.test(j.err))x.limit=true;throw x}return true}finally{if(t)clearTimeout(t)}}   /* W335：收件處一小時 30 筆上限回「太多了，晚點再送」，錯誤帶 limit */
-async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[];
-  let i=0,stop=null;for(;i<q.length;i++){const r=q[i];try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){if(fbqNetErr(e)){stop={r,last:true};i++;break}if(e&&e.limit){stop={r,last:false};i++;break}left.push(r)}}
-  const rest=q.slice(i);fbqSave(!stop?left.concat(rest):stop.last?left.concat(rest,[stop.r]):left.concat([stop.r],rest),q)}
+const FB_BEACON_MAX=60000;
+/* 切段送出的等待：FB_WAIT 合計約 8 秒；flushFeedback 補送時用 FB_WAIT_FLUSH（約 0.9 秒），送不完記下段數交給下一輪。
+   FBS.busy：sendRecord 正在送的大筆（flushFeedback 先跳過，不同時送兩次）；FBS.done：這次開 App 已經送完的大筆（寫回佇列時濾掉）；FBS.flush：flushFeedback 進行中 */
+const FB_WAIT=[300,600,1200,2400,3600],FB_WAIT_FLUSH=[300,600],FBS={busy:new Set(),done:new Set(),flush:0};
+function fbSleep(ms){return new Promise(r=>setTimeout(r,ms))}
+async function fbBeacon(u,b){if(navigator.sendBeacon(u,b))return true;for(const ms of(FBS.flush?FB_WAIT_FLUSH:FB_WAIT)){await fbSleep(ms);if(navigator.sendBeacon(u,b))return true}return false}
+function fbBig(rec){try{return!!rec&&!rec.rid&&fbBody({...rec,text:"［"+rec.fid+"］"+String(rec.text==null?"":rec.text)},FEEDBACK_FORM).toString().length>FB_BEACON_MAX}catch(e){return false}}
+function fbProg(r,e){return e&&e.fsent>0&&r&&!r.rid?{...r,fsent:e.fsent,ftot:e.ftot}:r}
+function fbqPut(r){const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[],i=q.findIndex(x=>x&&x.fid&&x.fid===r.fid);if(i>=0)q[i]=r;else q.push(r);store.set("fbQueue",fbqTrim(q))}
+function fbqDrop(fid){const q=store.get("fbQueue",[]);if(Array.isArray(q))store.set("fbQueue",q.filter(x=>!(x&&x.fid===fid)))}
+/* 一般意見回饋（沒有 rid）還沒有 F- 編號就給一個，回傳複本、不改呼叫端傳進來的物件；有編號或帶 rid 的原樣回傳 */
+function fbFid(rec){return rec&&typeof rec==="object"&&!rec.rid&&!rec.fid?{...rec,fid:"F-"+Date.now().toString(36).toUpperCase().slice(-6)+"-"+Math.random().toString(36).slice(2,6).toUpperCase()}:rec}
+function fbBody(rec,F){const body=new URLSearchParams();for(const k in F.entries)if(F.entries[k]&&rec[k]!=null)body.append(F.entries[k],String(rec[k]).slice(0,k==="img"?31000:k==="text"?45000:2000));return body}
+function fbChunks(rec,F,pre){pre=pre||"";const fid=rec.fid,txt=String(rec.text==null?"":rec.text).slice(0,45000),base={...rec,text:"",img:null},out=[],lim=FB_BEACON_MAX-200;
+  const room=lim-fbBody({...base,text:pre},F).toString().length;if(room<2000)return null;
+  /* 每個字的大小照 URLSearchParams 實際編碼量（跟 fbBody 送出的一樣；encodeURIComponent 會把 ! ' ( ) ~ 少算成 1，實際是 %21 等 3 個）；每段也不超過 44000 字，免得被 fbBody 截到 45000 */
+  const W=new Map(),wid=ch=>{let w=W.get(ch);if(w==null){w=new URLSearchParams([["x",ch]]).toString().length-2;W.set(ch,w)}return w};
+  const parts=[];let cur="",n=0;for(const ch of txt){const w=wid(ch);if((n+w>room-120||cur.length>=44000)&&cur){parts.push(cur);cur="";n=0}cur+=ch;n+=w}if(cur||!parts.length)parts.push(cur);
+  const tot=parts.length+(rec.img?1:0);parts.forEach((p,i)=>out.push(fbBody({...base,text:pre+"［"+fid+"・第 "+(i+1)+"／"+tot+" 段］"+p},F)));
+  if(rec.img){const ib=fbBody({...base,text:pre+"［"+fid+"・第 "+tot+"／"+tot+" 段：截圖］",img:rec.img},F);if(ib.toString().length>FB_BEACON_MAX)return null;out.push(ib)}
+  return out.every(x=>x.toString().length<=FB_BEACON_MAX)?out:null}
+async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[],B=typeof FBS==="object"?FBS:null;
+  if(B)B.flush++;try{
+  let i=0,stop=null;for(;i<q.length;i++){let r=typeof fbFid==="function"?fbFid(q[i]):q[i];if(B&&r&&r.fid&&(B.busy.has(r.fid)||B.done.has(r.fid))){left.push(q[i]);continue}   /* sendRecord 正在送或已送完的大筆：這輪不碰 */
+    try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){if(typeof fbProg==="function")r=fbProg(r,e);if(fbqNetErr(e)){stop={r,last:true};i++;break}if(e&&e.limit){stop={r,last:false};i++;break}left.push(r)}}
+  const rest=q.slice(i);fbqSave(!stop?left.concat(rest):stop.last?left.concat(rest,[stop.r]):left.concat([stop.r],rest),q)}finally{if(B)B.flush--}}
 /* W226 後續：連線錯誤（斷線、逾時）就停止這一輪，等下次開 App、恢復連線再補送；收件處回錯誤內容的那筆留著、接著送下一筆。
    W335（#449 審查建議）：連線錯誤時，這次失敗的那一筆排到佇列最後，其他照原順序在前——某一筆每次都連線錯誤（例如收件處對它回沒有 CORS 標頭的錯誤頁）時，不會永遠擋在最前面、卡住後面全部（含一般意見回饋）。
    收件處限流（limit）也停止這一輪，那筆留在原位：不是那一筆的問題，一小時內再送也一樣被拒 */
@@ -561,7 +604,9 @@ async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray
    逾時排隊的編號記在 FBQ_SLOW（只在這次開 App 期間），回條改說「收件處回得慢，App 會自動再確認」，不說「現在送不出去」。補送照 W226 走佇列 */
 const FBQ_SLOW=new Set();
 function fbqSlow(rid){return!!rid&&FBQ_SLOW.has(rid)}
-async function sendRecord(rec){try{await postForm(rec);try{if(rec&&rec.rid)FBQ_SLOW.delete(rec.rid)}catch(x){}fbqSent(rec);if(rec.type&&!/玩家/.test(rec.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:rec.type,img:!!rec.img,role:rec.role||""});return true}catch(e){try{if(e&&e.timeout&&rec&&rec.rid)FBQ_SLOW.add(rec.rid)}catch(x){}const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[];q.push(rec);store.set("fbQueue",fbqTrim(q));return false}}
+async function sendRecord(rec){if(typeof fbFid==="function")rec=fbFid(rec);const B=typeof FBS==="object"?FBS:null,big=!!B&&typeof fbBig==="function"&&fbBig(rec);
+  if(big){B.busy.add(rec.fid);fbqPut(rec);try{if(typeof toast==="function")toast("內容較長，已先存在手機裡，正在分段送出…")}catch(x){}}   /* 大筆可能要等好幾秒：先存進佇列，玩家中途離開也不會丟 */
+  try{await postForm(rec);if(big){B.done.add(rec.fid);fbqDrop(rec.fid)}try{if(rec&&rec.rid)FBQ_SLOW.delete(rec.rid)}catch(x){}fbqSent(rec);if(rec.type&&!/玩家/.test(rec.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:rec.type,img:!!rec.img,role:rec.role||""});return true}catch(e){try{if(e&&e.timeout&&rec&&rec.rid)FBQ_SLOW.add(rec.rid)}catch(x){}if(big){fbqPut(fbProg(rec,e));return false}const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[];q.push(rec);store.set("fbQueue",fbqTrim(q));return false}finally{if(big)B.busy.delete(rec.fid)}}
 /* ---------- W158①（App Store 1.2、5.1.1）：待送佇列不能默默丟掉檢舉、刪除請求 ----------
    原本 fbQueue 只留最新 30 筆（slice(-30)），排隊中的檢舉、刪除請求會被後面的意見回饋擠掉，畫面卻還寫「已從手機送出」。
    現在分兩組：帶 rid 的重要請求（R- 檢舉、D- 刪除請求）另外最多留 FBQ_IMP_MAX 筆，不會被一般回饋擠掉；一般回饋照舊最多 FBQ_MAX 筆。
@@ -576,7 +621,9 @@ function fbqLost(L){for(const r of L){if(/^D-/.test(r.rid))fbqDel(r.rid,"lost");
 function fbqTrim(q){q=(Array.isArray(q)?q:[]).filter(r=>r&&typeof r==="object");const I=q.filter(fbqImp),O=q.filter(r=>!fbqImp(r)),kI=new Set(I.slice(-FBQ_IMP_MAX)),kO=new Set(O.slice(-FBQ_MAX)),lost=I.filter(r=>!kI.has(r));
   if(lost.length)fbqLost(lost);return q.filter(r=>kI.has(r)||kO.has(r))}
 /* flushFeedback 送的時候（await 期間）又有新的一筆排進來：寫回時要接上，不能被開始時的舊快照蓋掉 */
-function fbqSave(left,snap){let now=store.get("fbQueue",[]);now=Array.isArray(now)?now:[];const S=new Set((snap||[]).map(r=>JSON.stringify(r))),add=now.filter(r=>!S.has(JSON.stringify(r)));store.set("fbQueue",fbqTrim(left.concat(add)))}
+function fbqSave(left,snap){let now=store.get("fbQueue",[]);now=Array.isArray(now)?now:[];const S=new Set((snap||[]).map(r=>JSON.stringify(r))),add=now.filter(r=>!S.has(JSON.stringify(r)));
+  let L=left.concat(add);if(typeof FBS==="object")L=L.filter(r=>!(r&&r.fid&&FBS.done.has(r.fid)));   /* W288③：已送完的大筆不寫回；同一個 F- 編號只留最後一份（sendRecord 送到一半更新過段數的那份） */
+  const seen=new Set();L=L.reverse().filter(r=>{const f=r&&r.fid;if(!f)return true;if(seen.has(f))return false;seen.add(f);return true}).reverse();store.set("fbQueue",fbqTrim(L))}
 /* ---------- W158①：以上 ---------- */
 // 走棋音效選單（意見回饋 199、200）：開關＋分組卡片
 function sndPicker(){const on=store.get("mvSound",false),cur=store.get("sndStyle","wood");
