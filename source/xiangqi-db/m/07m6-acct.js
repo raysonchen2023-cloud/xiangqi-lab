@@ -1,0 +1,145 @@
+/* W261（12/04）帳號登入・網頁前端：Apple／Google 登入、雲端存檔、訪客照舊（規格 #310，API 格式 v1 由 iMac Claude 1 貼在 #310）。
+   ・XQ_ACCT_URL 空字串＝整個功能不出現（Worker xq-account 還沒部署前，合進 main 也不影響玩家）。網頁的 Apple／Google 登入另外要用戶端 ID（ACCT_APPLE_SID／ACCT_GOOGLE_CID），
+     空的就不顯示網頁那兩顆；原生 App 靠 Capacitor 外掛 XQAuth（iOS 由 iMac Claude 1 做，Android 由 Windows Claude 1 做），沒有外掛也不顯示。
+   ・本機只記 store("acct")＝{provider, uid, session, expiresAt, lastSync, version, hash}，不放進 JOURNEY_KEYS；也加進 XF_DROP，換手機轉移碼、雲端存檔都不帶 session。
+   ・雲端存檔的 data 跟換手機轉移碼同一份內容（XQSave.dump＋存檔格＋棋譜），"z1:"＝gzip 後 base64、"j1:"＝原文 JSON（瀏覽器沒有 CompressionStream 時）。
+   ・nonce：每次登入產生 16 bytes 亂數（hex）；交給 Apple／Google 的是 SHA-256(nonce) 的 hex，交給 Worker 的是原文（Worker 自己算雜湊再比）。
+   ・兒童模式：不顯示登入卡片、不呼叫任何 /v1/*（帳號保留、暫停同步；關掉兒童模式後照常同步）。
+   ・同步時機（規格 2.4）：下完一盤（xq-result）、App 進背景、每 10 分鐘；上傳前比對內容雜湊，沒變不傳。開 App 讀一次雲端，雲端版本比較新就照 2.3 出比較卡。
+   ・409／登入時雲端已有存檔：比較卡「用雲端的」「用這支手機的」「先不要」；被取代的本機那份先備份到 IndexedDB「xqacct」（保留 7 天），設定裡可以「還原上一份」。
+   ・401（session 過期或被撤銷）：安靜變回沒登入，不跳錯誤視窗。 */
+const XQ_ACCT_URL="";
+const ACCT_APPLE_SID="",ACCT_GOOGLE_CID="";
+const ACCT_SYNC_MS=10*60000,ACCT_BAK_MS=7*864e5,ACCT_MAX=2e6;
+try{XF_DROP.push("m_acct")}catch(e){}
+let ACCT_BUSY=false,ACCT_ASKED=false;
+const acctOn=()=>!!XQ_ACCT_URL;
+function acctKid(){try{return(store.get("fmCfg",null)||{}).kid===true}catch(e){return false}}
+function acctGet(){const a=store.get("acct",null);return a&&typeof a==="object"&&a.session?a:null}
+function acctLive(){const a=acctGet();if(a&&!(+a.expiresAt>Date.now())){store.set("acct",null);return null}return a}
+function acctSet(x){const a=acctGet();if(a)store.set("acct",Object.assign({},a,x))}
+function acctPlat(){try{const C=window.Capacitor,p=C&&C.getPlatform&&C.getPlatform();if(p==="ios"||p==="android")return p}catch(e){}return"web"}
+function acctNative(){try{let P=null;const N=window.XQNative;try{P=N&&typeof N.plug==="function"?N.plug("XQAuth"):null}catch(e){}if(!P){const C=window.Capacitor;P=C&&C.Plugins&&C.Plugins.XQAuth}return P&&(typeof P.signInApple==="function"||typeof P.signInGoogle==="function")?P:null}catch(e){return null}}
+const ACCT_FN={apple:"signInApple",google:"signInGoogle"};   /* 原生外掛的方法名：signInXxx({nonceHash}) 回 {idToken,code}；失敗 reject busy／canceled／failed */
+/* 這個平台能用的登入方式，照規格 2.1 排順序（iOS 先 Apple、Android 先 Google、網頁 Apple 在前） */
+function acctProviders(){const pl=acctPlat();
+  if(pl!=="web"){const P=acctNative();return P?(pl==="android"?["google","apple"]:["apple","google"]).filter(p=>typeof P[ACCT_FN[p]]==="function"):[]}
+  return["apple","google"].filter(p=>p==="apple"?!!ACCT_APPLE_SID:!!ACCT_GOOGLE_CID)}
+const acctReady=()=>acctOn()&&!acctKid()&&acctProviders().length>0;
+const ACCT_NAME={apple:"Apple",google:"Google"};
+const acctHex=u=>Array.from(u,x=>x.toString(16).padStart(2,"0")).join("");
+async function acctSha(s){return acctHex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))))}
+function acctNonce(){return acctHex(crypto.getRandomValues(new Uint8Array(16)))}
+
+/* ---------- 跟 Worker 講話：回 {st, j}；帶 session 的請求收到 401＝變回沒登入 ---------- */
+async function acctApi(method,path,body,auth){const h={"Content-Type":"application/json"},a=acctGet();if(auth){if(!a)return{st:401,j:{error:"no_session"}};h.Authorization="Bearer "+a.session}
+  const r=await fetch(XQ_ACCT_URL.replace(/\/+$/,"")+path,{method,headers:h,body:body==null?undefined:JSON.stringify(body)});let j=null;try{j=await r.json()}catch(e){}
+  if(auth&&r.status===401)store.set("acct",null);return{st:r.status,j:j&&typeof j==="object"?j:{}}}
+
+/* ---------- 存檔內容：跟換手機轉移碼同一份，拿掉只屬於這支手機的鍵 ---------- */
+function acctSortObj(o){const r={};Object.keys(o||{}).sort().forEach(k=>{r[k]=o[k]});return r}
+async function acctPack(){let games={},slots={};try{games=await xfGamesAll()}catch(e){}try{slots=await slotAll()}catch(e){}
+  const d=XQSave.dump();delete d.xqTtsBad;XF_DROP.forEach(k=>{delete d[k]});
+  const body={data:acctSortObj(d),slots:acctSortObj(slots),games:acctSortObj(games)},raw=JSON.stringify(Object.assign({v:2,at:Date.now()},body));
+  const hash=await acctSha(JSON.stringify(body));let s="j1:"+raw;
+  if(window.CompressionStream)try{s="z1:"+xfB64(await xfZip(new TextEncoder().encode(raw)))}catch(e){}
+  return{s,hash}}
+async function acctUnpack(s){s=String(s||"");if(s.slice(0,3)==="j1:")return JSON.parse(s.slice(3));
+  if(s.slice(0,3)==="z1:")return JSON.parse(new TextDecoder().decode(await xfZip(xfUnB64(s.slice(3)),true)));throw new Error("雲端存檔的格式看不懂")}
+function acctSum(){let story=0,level=0;try{story=legendState().n|0}catch(e){}try{level=xpInfo().L|0}catch(e){}return{story,level}}
+function acctHasLocal(){try{if(journey())return true}catch(e){}try{return!!(typeof tsmProgNow==="function"&&tsmProgNow().any)}catch(e){return false}}
+
+/* ---------- 被取代的那份：備份在 IndexedDB「xqacct」，保留 7 天（XQSave.load 只清 localStorage，不會動到這裡） ---------- */
+function acctIdb(){return new Promise((ok,no)=>{let r;try{r=indexedDB.open("xqacct",1)}catch(e){return no(e)}r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function acctIdbDo(mode,fn){const db=await acctIdb();try{return await new Promise((ok,no)=>{const t=db.transaction("kv",mode),q=fn(t.objectStore("kv"));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}finally{db.close()}}
+async function acctBackup(){const p=await acctPack();await acctIdbDo("readwrite",o=>o.put({at:Date.now(),s:p.s,sum:acctSum()},"bak"))}
+async function acctBak(){try{const b=await acctIdbDo("readonly",o=>o.get("bak"));if(b&&Date.now()-b.at<ACCT_BAK_MS)return b;if(b)await acctIdbDo("readwrite",o=>o.delete("bak"))}catch(e){}return null}
+
+/* ---------- 套用一份存檔（雲端的、或備份的）：保留這支手機的裝置代號與登入狀態，寫完重新開啟 ---------- */
+async function acctApply(s,ver){const D=await acctUnpack(s);if(!D||typeof D.data!=="object")throw new Error("雲端存檔的內容不完整");
+  const L=xfLocalize(D.data,meInfo().id),a=acctGet();if(a)L.data.m_acct=JSON.stringify(Object.assign({},a,{version:ver==null?a.version:ver,lastSync:Date.now(),hash:""}));
+  try{await xfGamesPut(D.games||{})}catch(e){}
+  XQSave.load(L.data,async()=>{try{await slotPutAll(D.slots||{})}catch(e){}location.replace(location.pathname+"#/");setTimeout(()=>location.reload(),80)})}
+
+/* ---------- 同步 ---------- */
+async function acctPush(base,force){const a=acctLive();if(!a)return"none";const p=await acctPack();if(!force&&p.hash===a.hash)return"same";
+  if(p.s.length>ACCT_MAX)return"big";
+  const r=await acctApi("PUT","/v1/save",{baseVersion:base==null?(a.version|0):base,summary:acctSum(),data:p.s},true);
+  if(r.st===200){acctSet({version:r.j.version|0,lastSync:Date.now(),hash:p.hash});return"ok"}
+  if(r.st===409){acctCompare(r.j,"conflict");return"conflict"}return r.st===413?"big":"fail"}
+async function acctSync(why){if(!acctOn()||acctKid()||ACCT_BUSY||!acctLive())return"skip";if(typeof navigator!=="undefined"&&navigator.onLine===false)return"offline";
+  ACCT_BUSY=true;try{return await acctPush(null,why==="force")}catch(e){return"fail"}finally{ACCT_BUSY=false}}
+/* 開 App 讀一次雲端：雲端版本比這支手機記得的新＝別支手機玩過，照 2.3 問 */
+async function acctPull(){if(!acctOn()||acctKid()||ACCT_BUSY||!acctLive())return"skip";ACCT_BUSY=true;
+  try{const r=await acctApi("GET","/v1/save",null,true);if(r.st===404)return"empty";if(r.st!==200)return"fail";
+    const a=acctGet();if((r.j.version|0)>(a&&a.version|0)){acctCompare(r.j,"pull");return"newer"}return"same"}catch(e){return"fail"}finally{ACCT_BUSY=false}}
+
+/* ---------- 比較卡（規格 2.3）：c＝雲端那份的 {version, updatedAt, summary, data?} ---------- */
+function acctWhen(t){return+t>0?new Date(+t).toLocaleString():"—"}
+function acctSumHTML(s){s=s||{};return`<div>故事第 ${s.story|0} 回</div><div>修為 Lv ${s.level|0}</div>`}
+function acctCompare(c,why){if(ACCT_ASKED&&why==="pull")return;ACCT_ASKED=true;c=c||{};const L=acctSum(),cv=c.version|0;
+  modal(`<div class="em">☁</div><h2>雲端和這支手機的進度不一樣</h2><div class="acc-cmp"><div><b>這支手機</b>${acctSumHTML(L)}<small>現在</small></div><div><b>雲端</b>${acctSumHTML(c.summary)}<small>${esc(acctWhen(c.updatedAt))}</small></div></div><p class="muted">被取代的那一份會先在這支手機備份 7 天，可以從「設定 → 帳號 → 還原上一份」救回。</p>`,
+    [["用雲端的（這支手機的進度會被取代）",async()=>{try{await acctBackup();let s=c.data;if(!s){const r=await acctApi("GET","/v1/save",null,true);if(r.st!==200)throw new Error("讀不到雲端存檔，等一下再試");s=r.j.data}await acctApply(s,cv)}catch(e){toast("沒有換成："+(e&&e.message||e))}}],
+     ["用這支手機的（雲端會被取代）",async()=>{const x=await acctPush(cv,true).catch(()=>"fail");toast(x==="ok"?"☁ 已經用這支手機的進度蓋過雲端":"沒有上傳成功，等一下會再試")}],
+     ["先不要",null,true]])}
+
+/* ---------- 登入、登出、刪除帳號 ---------- */
+function acctLoadJs(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("登入元件載入失敗"));document.head.append(s)})}
+/* 網頁：Apple 用 Sign in with Apple JS 的彈出視窗；Google 用 Google Identity Services，都只要 openid、不要姓名與 email */
+async function acctWebToken(prov,nh){
+  if(prov==="apple"){await acctLoadJs("https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js");
+    AppleID.auth.init({clientId:ACCT_APPLE_SID,scope:"",redirectURI:location.origin+location.pathname,nonce:nh,usePopup:true});const r=await AppleID.auth.signIn();return r&&r.authorization?{idToken:r.authorization.id_token,code:r.authorization.code||""}:null}
+  await acctLoadJs("https://accounts.google.com/gsi/client");
+  return new Promise((ok,no)=>{google.accounts.id.initialize({client_id:ACCT_GOOGLE_CID,nonce:nh,auto_select:false,callback:r=>r&&r.credential?ok(r.credential):no(new Error("沒有拿到登入結果"))});
+    google.accounts.id.prompt(n=>{if(n&&(n.isNotDisplayed&&n.isNotDisplayed()||n.isSkippedMoment&&n.isSkippedMoment()))no(new Error("登入視窗沒有打開"))})})}
+async function acctLogin(prov){if(!acctReady())return toast("這裡還不能登入");const raw=acctNonce(),nh=await acctSha(raw);let tok="",code="";const P=acctNative();
+  try{const r=P?await P[ACCT_FN[prov]]({nonceHash:nh}):await acctWebToken(prov,nh);if(r&&typeof r==="object"){tok=r.idToken||"";code=r.code||""}else tok=r||""}
+  catch(e){const c=String(e&&e.code||"");return toast(c==="busy"?"上一次登入還沒結束，等一下再試":P&&c!=="canceled"?"登入沒有成功，請再試一次":"登入取消了")}   /* 原生只認 e.code（#517：busy／canceled／failed）；其他代碼當 failed，不把錯誤原文給玩家看 */
+  if(!tok)return toast("登入取消了");
+  let r;try{r=await acctApi("POST","/v1/login",Object.assign({provider:prov,id_token:tok,nonce:raw,platform:acctPlat()},code?{code}:{}),false)}catch(e){return toast("連不上帳號伺服器，等一下再試")}
+  if(r.st===429)return toast("登入太頻繁，等一下再試");if(r.st!==200||!r.j.session)return toast("登入沒有成功，請再試一次");
+  store.set("acct",{provider:prov,uid:String(r.j.uid||""),session:r.j.session,expiresAt:+r.j.expiresAt||0,lastSync:0,version:0,hash:""});store.set("acctPick","login");
+  toast("✔ 已用 "+ACCT_NAME[prov]+" 登入");acctRepaint();
+  if(r.j.hasSave){const c=r.j.save||{};if(!acctHasLocal()){try{await acctBackup()}catch(e){}const g=await acctApi("GET","/v1/save",null,true);if(g.st===200)return acctApply(g.j.data,g.j.version|0)}else return acctCompare(c,"login")}
+  return acctSync("force")}
+function acctLogout(){store.set("acct",null);toast("已登出：這支手機的進度還在，現在是訪客");acctRepaint()}
+function acctDelete(){modal(`<div class="em">⚠</div><h2>刪除帳號？</h2><p>雲端的帳號和存檔會刪掉，無法復原。這支手機的進度會保留，之後變回訪客。</p>`,
+  [["繼續",()=>setTimeout(()=>modal(`<div class="em">⚠</div><h2>再確認一次</h2><p>真的要刪除雲端的帳號和存檔嗎？</p>`,[["刪除帳號",async()=>{let r;try{r=await acctApi("DELETE","/v1/account",null,true)}catch(e){return toast("連不上帳號伺服器，等一下再試")}
+    if(r.st===200&&r.j.deleted){store.set("acct",null);toast("帳號已刪除，這支手機的進度還在");acctRepaint()}else if(r.st===401)toast("登入已過期，請重新登入後再刪除");else toast("沒有刪除成功，等一下再試")}],["取消",null,true]]),60)],["取消",null,true]])}
+async function acctRestore(){const b=await acctBak();if(!b)return toast("沒有可以還原的備份（只保留 7 天）");
+  modal(`<div class="em">↩</div><h2>還原上一份？</h2><p>換回 ${esc(acctWhen(b.at))} 被取代的那一份（${acctSumHTML(b.sum).replace(/<\/?div>/g," ")}）。現在這份會被取代。</p>`,[["還原",()=>acctApply(b.s,null).catch(e=>toast("沒有還原成功："+(e&&e.message||e)))],["取消",null,true]])}
+
+/* ---------- 畫面：按鈕、開頭畫面卡片、設定的帳號那一節 ---------- */
+function acctCss(){if(document.getElementById("accCss"))return;const s=document.createElement("style");s.id="accCss";
+  s.textContent=`.acc-card{margin:14px auto 0;max-width:360px;padding:12px;border-radius:12px;background:rgba(0,0,0,.35);text-align:center}.acc-card p{margin:0 0 10px;font-size:13.5px}
+.acc-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:6px 0;border-radius:10px;font-size:15px;font-weight:600;border:1px solid #888;background:#fff;color:#111}
+.acc-b.apple{background:#000;color:#fff;border-color:#000}.acc-b.guest{background:transparent;color:inherit;border-style:dashed}
+.acc-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.acc-cmp>div{padding:8px;border:1px solid rgba(128,128,128,.4);border-radius:10px}.acc-cmp small{display:block;opacity:.7}`;document.head.append(s)}
+function acctBtns(guest){return acctProviders().map(p=>`<button type="button" class="acc-b ${p}" data-acc="${p}">${p==="apple"?"以 Apple 登入":"以 Google 登入"}</button>`).join("")+(guest?`<button type="button" class="acc-b guest" data-acc="guest">訪客遊玩</button>`:"")}
+function acctWire(root){root.querySelectorAll("[data-acc]").forEach(x=>x.onclick=()=>{vibrate(6);const p=x.dataset.acc;if(p==="guest"){store.set("acctPick","guest");const c=x.closest(".acc-card");if(c)c.remove();return}acctLogin(p)})}
+/* 開頭畫面：還沒選過（沒登入、也沒按過訪客）才出現；兒童模式不出現 */
+function acctTitleCard(b){if(!b||!acctReady()||acctGet()||store.get("acctPick",""))return;if(b.querySelector(".acc-card"))return;acctCss();
+  const c=document.createElement("div");c.className="acc-card";c.innerHTML=`<p>☁ 保存你的進度</p><p class="muted">登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。</p>${acctBtns(true)}`;b.append(c);acctWire(c)}
+function acctSetBody(){const a=acctLive();
+  if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="ghost" id="accRs">↩ 還原上一份</button>`;
+  return`<p>已用 ${ACCT_NAME[a.provider]||a.provider} 登入</p><p class="muted">上次同步：${a.lastSync?esc(acctWhen(a.lastSync)):"還沒同步"}</p>
+<button type="button" id="accSy">☁ 立即同步</button><button type="button" class="ghost" id="accRs">↩ 還原上一份</button><button type="button" class="ghost" id="accOut">登出</button><button type="button" class="warn" id="accDel">刪除帳號</button>`}
+function acctSetFill(card){acctCss();if(acctKid()){card.innerHTML=`<p class="muted">兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。</p>`;return}card.innerHTML=acctSetBody();acctWire(card);
+  const on=(id,fn)=>{const e=card.querySelector(id);if(e)e.onclick=()=>{vibrate(5);fn()}};
+  on("#accSy",async()=>{const x=await acctSync("force");toast(x==="ok"||x==="same"?"☁ 同步好了":x==="offline"?"現在沒有網路，等一下再試":x==="big"?"存檔太大（超過 2 MB），沒辦法上傳":x==="conflict"?"雲端比較新，請選要用哪一份":"沒有同步成功，等一下再試");acctRepaint()});
+  on("#accRs",acctRestore);on("#accOut",acctLogout);on("#accDel",acctDelete)}
+function acctSetMount(v){if(!acctOn()||!acctProviders().length&&!acctGet())return;const pane=v.querySelector('[data-pane="more"]');if(!pane||pane.querySelector("#acSet"))return;
+  const t=document.createElement("div");t.className="sec-t";t.id="acSecT";t.textContent="☁ 帳號";const card=document.createElement("div");card.className="card";card.id="acSet";acctSetFill(card);
+  const priv=[...pane.querySelectorAll(".sec-t")].find(x=>x.textContent.trim()==="隱私");if(priv)priv.before(t,card);else pane.append(t,card)}
+/* 設定房間小鎖匣（07s2 SM_EP.smLock）把「☁ 帳號」整段（#acSet）搬進面板，排在「隱私」前面。07s2 比這個檔晚載入，又有既有測試逐字比對 smLock 清單，所以不改 07s2，等整段程式跑完再插進去（只插一次） */
+function acctSmLock(){try{const L=SM_EP.smLock;if(!Array.isArray(L)||L.includes("sec:#acSet"))return false;const i=L.indexOf("title:隱私");L.splice(i<0?L.length:i,0,"sec:#acSet");return true}catch(e){return false}}
+setTimeout(acctSmLock,0);
+function acctRepaint(){try{const c=document.getElementById("acSet");if(c)acctSetFill(c)}catch(e){}}
+if(typeof Settings==="function"){const f0=Settings;Settings=function(v){const r=f0.apply(this,arguments);try{acctSetMount(v)}catch(e){}return r}}
+if(typeof titlePaint==="function"){const t0=titlePaint;titlePaint=function(view){const r=t0.apply(this,arguments);try{if(view==="xu"||view==="menu")acctTitleCard(TITLE&&TITLE.querySelector(".xqt-b"))}catch(e){}return r}}
+
+/* ---------- 掛同步的時機 ---------- */
+if(acctOn()&&typeof window!=="undefined"&&window.addEventListener){
+  addEventListener("xq-result",()=>setTimeout(()=>acctSync("game"),1500));
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")acctSync("bg")});
+  setInterval(()=>acctSync("tick"),ACCT_SYNC_MS);setTimeout(()=>acctPull(),6000)}
