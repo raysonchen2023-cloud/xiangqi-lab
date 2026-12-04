@@ -4,7 +4,7 @@
    ③ 直接執行：漏值在連線前就結束（結束代碼 1），不會連到大廳
    用法 node --test xiangqi-lab/tools/test-w344o-prune-cli-1205.js */
 "use strict";
-const assert = require("node:assert/strict"), test = require("node:test"), cp = require("child_process"), path = require("path");
+const assert = require("node:assert/strict"), test = require("node:test"), cp = require("child_process"), os = require("os"), path = require("path");
 const PRUNE = path.join(__dirname, "mqtt-prune.js"), P = require(PRUNE);
 
 test("① parseCli：帶值旗標漏值報錯，正常值照解", () => {
@@ -32,8 +32,10 @@ test("② judgeAll：--g-days 真的傳進 judge；--id 時不做轉移碼整組
 });
 
 test("③ 直接執行：漏值在連線前結束", () => {
+  /* 多帶一份不存在的設定檔：就算有人改壞參數檢查，也只會停在「找不到 MQTT 設定檔」，不會連到大廳（#535 審查意見③同一個坑） */
+  const NOPE = path.join(os.tmpdir(), "w344o-沒有這個設定-" + process.pid + ".json");
   for (const argv of [["--g-days"], ["--root", "--apply"], ["--g-days", "6"]]) {
-    const r = cp.spawnSync(process.execPath, [PRUNE, ...argv], { encoding: "utf8", timeout: 20000 });
+    const r = cp.spawnSync(process.execPath, [PRUNE, ...argv, "--mqtt-config", NOPE], { encoding: "utf8", timeout: 20000 });
     assert.equal(r.status, 1, argv.join(" ") + " 要直接結束");
     assert.doesNotMatch(r.stdout, /連線到/, argv.join(" ") + " 不能連線");
     assert.match(r.stdout, /後面要接值|7～30 的整數/);
