@@ -136,6 +136,15 @@ async function main() {
     return row;
   };
 
+  /* W291③：清這次在測試房留的 h/、u/（--keep-room 不清）；W317③：跑完、中途停下、出錯走 catch 都要清。
+     清理的結果和失敗只寫進報告（R.testRoom），本身不丟錯、不改結束代碼；還沒接上 App 就讀不到房間和玩家 id，記一筆不清 */
+  const room = async () => {
+    if (process.argv.includes("--keep-room")) return;
+    if (!c) R.testRoom = { skipped: "還沒接上 App，讀不到房間和玩家 id，不清" };
+    else { try { R.testRoom = await TR.cleanAfterRun(c, { stop: () => adb("shell", "am", "force-stop", PKG), argv: process.argv.slice(2) }) } catch (e) { R.testRoom = { error: String(e.message || e) } } }
+    try { save() } catch (e) { } console.log(TR.line(R.testRoom));
+  };
+
   try {
     R.device = { model: adb("shell", "getprop", "ro.product.model"), android: adb("shell", "getprop", "ro.build.version.release") };
     { const g = checkDevice(adb, O.allowWipe); R.device.emulator = g.emulator; if (!g.ok) throw new Error(g.message) }
@@ -145,7 +154,7 @@ async function main() {
     await cold(true);
     R.probeOk = await probeOk(c);
     R.hasFlagFn = await c.ev('typeof xqFlag==="function"');
-    if (!R.probeOk || !R.hasFlagFn) { R.result = "測不成立"; save(); console.error(R.probeOk ? "✘ App 沒有 xqFlag（這包沒有 W72 遠端開關）" : "✘ 攔截沒生效（探測檔讀不到）"); process.exit(2) }
+    if (!R.probeOk || !R.hasFlagFn) { R.result = "測不成立"; await room(); save(); console.error(R.probeOk ? "✘ App 沒有 xqFlag（這包沒有 W72 遠端開關）" : "✘ 攔截沒生效（探測檔讀不到）"); process.exit(2) }
     if (!flagReq()) { R.rows.push({ code: "*", phase: "基準", ok: false, problems: ["App 冷啟沒去讀開關檔"] }) }
 
     for (const code of want) {
@@ -194,8 +203,8 @@ async function main() {
     if (!(await flagIs(k, true, 5000))) { row.ok = false; row.problems.unshift("從沒抓到過又讀不到時，應該全開") }
     R.rows.push(row); save(); console.log(`[${k}] 讀不到・從沒抓到過 ${row.ok ? "✔" : "✘ " + row.problems.join("；")}`);
     R.route = summarize(log || [], R.probeOk);
-    if (!process.argv.includes("--keep-room")) { R.testRoom = await TR.cleanAfterRun(c, { stop: () => adb("shell", "am", "force-stop", PKG), argv: process.argv.slice(2) }); save(); console.log(TR.line(R.testRoom)) }   /* W291③：跑完清這次在測試房留的 h/、u/（--keep-room 不清）；結果只寫進報告，不改結束代碼 */
-  } catch (e) { R.error = String(e.message || e); R.result = "測不成立"; save(); console.error("✘ " + R.error); process.exit(2) }
+    await room();   /* W291③：跑完清這次在測試房留的 h/、u/ */
+  } catch (e) { R.error = String(e.message || e); R.result = "測不成立"; save(); await room(); console.error("✘ " + R.error); process.exit(2) }   /* W317③：中途出錯也清，結束代碼照舊 2 */
   finally { try { c && c.close() } catch (e) { } }
 
   const code = verdict(R.rows, { unknown, routeOk: R.probeOk });
