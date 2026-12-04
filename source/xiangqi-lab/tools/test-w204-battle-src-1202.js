@@ -13,10 +13,7 @@ const RAW = fs.readFileSync(fs.existsSync(ART) ? ART : WEB, "utf8");
 const B = JSON.parse(RAW);
 
 /* W204 待查：沒有把握的出處先不填，等史學顧問或再查證 */
-const PENDING = {
-  sui_23: "W204 待查：雀鼠谷之戰（616，李淵對歷山飛）出處的卷篇沒把握",
-  wudai_21: "W204 待查：福州之戰（947，吳越對南唐）出處的卷篇沒把握",
-  ming_8: "W204 待查：屯門海戰（1521，汪鋐）出處的卷篇沒把握",
+const PENDING = {   /* 12/04 史學顧問（Gemini）複核後 3 張都補上，清單清空；之後再有待查的卡才加回來 */
 };
 const BOOKS = ["史記", "漢書", "後漢書", "三國志", "晉書", "宋書", "南齊書", "梁書", "陳書", "魏書", "北齊書", "周書", "隋書", "南史", "北史", "舊唐書", "新唐書", "舊五代史", "新五代史", "宋史", "遼史", "金史", "元史", "明史", "清史稿", "資治通鑑"];
 const srcOf = (c) => (c.flag ? c.flag.src : c.histSrc);
@@ -49,7 +46,12 @@ test("〔原始碼〕素材原始資料跟網站那份比：只多了出處，�
   if (!WEB) return t.skip("沒有網站的 data/canju/battles2.json 可比");
   const W = JSON.parse(fs.readFileSync(WEB, "utf8"));
   const strip = (d) => { const c = JSON.parse(JSON.stringify(d)); for (const x of Object.values(c.eras).flat()) if (!x.hist && !x.flag) delete x.histSrc; return c };
-  assert.deepEqual(strip(B), strip(W));
+  /* 12/04 史學顧問複核：han_24 原本的出處夾了現代新聞（新華網），刻意改成只留史書。只准這一筆、而且新舊值都要對得上 */
+  const HAN24 = ["《後漢書．竇融列傳》（附竇憲）；新華網 2017-08-15 報導", "《後漢書．竇融列傳》（附竇憲）"];
+  const w2 = strip(W), h = Object.values(w2.eras).flat().find((c) => c.id === "han_24");
+  assert.equal(h.histSrc, HAN24[0], "網站那份 han_24 的出處跟預期的舊值不同（網站已改過就拿掉這段）");
+  h.histSrc = HAN24[1];
+  assert.deepEqual(strip(B), w2);
 });
 
 test("〔原始碼〕改壞驗證：拿掉一張出處、只寫書名、待查卡填了沒拿掉、待查清單寫錯卡號，都會被抓到", () => {
@@ -60,8 +62,7 @@ test("〔原始碼〕改壞驗證：拿掉一張出處、只寫書名、待查�
   assert.ok(check(d, PENDING).some((m) => m.startsWith("qin_3：") && m.includes("只寫書名")));
   d = cp(); find(d, "song_1").flag.src = "";
   assert.ok(check(d, PENDING).some((m) => m.startsWith("song_1 ")));
-  d = cp(); find(d, "ming_8").histSrc = "《明史．佛郎機傳》";
-  assert.ok(check(d, PENDING).some((m) => m.startsWith("ming_8：") && m.includes("待查清單")));
+  assert.ok(check(B, { ...PENDING, ming_8: "假的待查" }).some((m) => m.startsWith("ming_8：") && m.includes("待查清單")), "已填出處的卡還留在待查清單要抓到");
   assert.ok(check(B, { ...PENDING, qin_999: "x" }).some((m) => m.startsWith("qin_999")));
   d = cp(); find(d, "qin_6").histSrc = "《史記．孫子吳起列傳》\r";
   assert.ok(check(d, PENDING).some((m) => m.startsWith("qin_6：") && m.includes("控制字元")));
