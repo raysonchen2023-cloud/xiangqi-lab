@@ -23,6 +23,11 @@ const GUARD = [
   /^source\/xiangqi-ios\/scripts\/p03d\/test-p03d\.cjs$/,   /* PR #45（W69①）：iOS P0-3D 腳本的自我檢查；換回 main 版去檢查 PR 版的 p03d.js，PR 同時放寬兩邊也擋得到 */
   /^source\/xiangqi-ios\/scripts\/test-canary-www\.cjs$/,   /* iOS P0-IMG 金絲雀的自我檢查（2026-11-23）：換回 main 版去檢查 PR 版的 check-www.js／canary-www.js，PR 同時放寬兩邊也擋得到 */
   /^source\/xiangqi-ios\/scripts\/test-canary-native\.cjs$/,   /* iOS 原生檢查金絲雀的自我檢查（2026-11-24）：換回 main 版去檢查 PR 版的 check-native.js／canary-native.js，PR 同時放寬兩邊也擋得到 */
+  /* W221 第三步：#428 起 verify.yml 的 native-inplace 工作只跑原地金絲雀（canary-native-inplace.sh＋.js），不再單獨跑 check-native.js，它的結束碼就是原生檢查的紅綠。
+     不守的話，PR 把它改成一律放行、同時改壞 Swift，基準版守門看不到任何守門程式被改、直接放行；守了就會換回 main 版，並照 STEPS 用 main 版 check-native.js 直接檢查 PR 的內容。
+     副檔名用 [a-z]+ 收 .js、.sh 和日後同名的其他副檔名；.bak 這類多一段的、inplace-old/ 底下的舊版原文（.txt）不算 */
+  /^source\/xiangqi-ios\/scripts\/canary-native-inplace\.[a-z]+$/,
+  /^source\/xiangqi-ios\/scripts\/test-canary-native-inplace\.cjs$/,   /* 原地金絲雀的自我測試（作弊的 check-native 都要被抓到），跟上面兩支金絲雀的自我檢查同一類 */
 ];
 const isGuard = (f) => GUARD.some((r) => r.test(f));
 
