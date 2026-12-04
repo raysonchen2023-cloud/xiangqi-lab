@@ -199,11 +199,6 @@ function runGuard({ base = "origin/main", headRef = "", git, spawn, fsx = fs, lo
   return finish(results);
 }
 
-module.exports = { GUARD, isGuard, guardChanged, STEPS, restore, modeArgs, modeOf, finalCode, runGuard, classifiedOnly, TK_PATH, ASSERT_DIR, assertEnv, PART_NAMES, partsOf, runParts };
-if (require.main !== module) return;
-
-const git = (...a) => execFileSync("git", ["-c", "core.quotePath=false", ...a], { encoding: "utf8", maxBuffer: 64e6 });
-const spawn = (c, a, o = {}) => spawnSync(c, a, o.inherit ? { stdio: "inherit", env: o.env || process.env } : { encoding: "utf8" });
 /* W273：真的跑時三組同時跑。第 1 組照舊把輸出直接接到 CI 紀錄；第 2、3 組收起來，跑完整段印 */
 const spawnAsync = (c, a, o = {}) => new Promise((ok) => {
   const p = require("child_process").spawn(c, a, { env: o.env || process.env, stdio: o.inherit ? "inherit" : ["ignore", "pipe", "pipe"] });
@@ -211,5 +206,10 @@ const spawnAsync = (c, a, o = {}) => new Promise((ok) => {
   p.on("error", (e) => ok({ status: 1, out: out + "✘ 執行失敗：" + e.message + "\n" }));
   p.on("close", (code, sig) => ok({ status: typeof code === "number" ? code : 1, out: out + (sig ? "✘ 被訊號 " + sig + " 中止\n" : "") }));
 });
+module.exports = { GUARD, isGuard, guardChanged, STEPS, restore, modeArgs, modeOf, finalCode, runGuard, classifiedOnly, TK_PATH, ASSERT_DIR, assertEnv, PART_NAMES, partsOf, runParts, spawnAsync };
+if (require.main !== module) return;
+
+const git = (...a) => execFileSync("git", ["-c", "core.quotePath=false", ...a], { encoding: "utf8", maxBuffer: 64e6 });
+const spawn = (c, a, o = {}) => spawnSync(c, a, o.inherit ? { stdio: "inherit", env: o.env || process.env } : { encoding: "utf8" });
 Promise.resolve(runGuard({ base: process.argv[2] || "origin/main", headRef: process.env.HEAD_REF, git, spawn, runSteps: (steps) => runParts(steps, { spawnAsync }) }))
   .then((code) => process.exit(code), (e) => { console.log("✘ " + (e && e.message || e)); process.exit(1) });

@@ -266,7 +266,7 @@ test("自我測試跑 runGuard 不碰真的暫存資料夾：別的程序正在�
 });
 
 /* W273（12/04）：基準版守門三組同時跑。STEPS 一字不動，只分組；下面驗分組、同時跑、紅燈和例外都不會變成通過 */
-const { PART_NAMES, partsOf, runParts } = require("./base-guard.cjs");
+const { PART_NAMES, partsOf, runParts, spawnAsync } = require("./base-guard.cjs");
 const NAMES = (L) => L.map((s) => s[0]);
 test("W273 分組：兩種模式三組互不重疊、合起來等於 STEPS、組內照原本先後；②③ 只有指定的 iOS 步驟，其他全在 ①", () => {
   for (const mode of ["feature", "release"]) {
@@ -307,6 +307,23 @@ test("W273 同時跑：第 2、3 組在第 1 組還沒跑完時就開始；第 1
   assert.deepEqual(dirs, new Set([ASSERT_DIR, ASSERT_DIR + "-p2", ASSERT_DIR + "-p3"]), "三組各用自己的斷言計數資料夾");
   assert.equal(opts["完整驗證"].env.XQ_ASSERT_DIR, ASSERT_DIR, "第 1 組照舊用原本那一份（斷言次數檢查讀它）");
   assert.ok(logs.join("").includes("輸出：iOS 原生檢查") && logs.join("").includes("輸出：iOS P0-3D 腳本自我檢查"), "第 2、3 組的輸出最後有印出來");
+});
+test("W273 真的子程序（spawnAsync）：結束代碼照實傳回；被訊號砍掉、指令不存在都算沒過，不會變成 0；收起來的輸出有留下", async () => {
+  const N = process.execPath;
+  const ok = await spawnAsync(N, ["-e", "console.log('ok-out')"]);
+  assert.equal(ok.status, 0, "正常結束回 0");
+  assert.ok(ok.out.includes("ok-out"), "收起來的輸出有留下");
+  const three = await spawnAsync(N, ["-e", "console.error('err-out'); process.exit(3)"]);
+  assert.equal(three.status, 3, "非 0 照實傳回");
+  assert.ok(three.out.includes("err-out"), "stderr 也收進來");
+  const killed = await spawnAsync(N, ["-e", "process.kill(process.pid, 'SIGKILL'); setTimeout(() => {}, 5000)"]);
+  assert.notEqual(killed.status, 0, "被訊號砍掉不能算通過");
+  if (process.platform !== "win32") { assert.equal(killed.status, 1, "被訊號砍掉回 1"); assert.ok(killed.out.includes("被訊號 SIGKILL 中止"), "寫明被哪個訊號中止") }
+  const missing = await spawnAsync("xq-no-such-command-w273", []);
+  assert.equal(missing.status, 1, "指令不存在回 1");
+  assert.ok(missing.out.includes("執行失敗"), "寫明執行失敗");
+  const inh = await spawnAsync(N, ["-e", "process.exit(0)"], { inherit: true, env: { ...process.env, XQ_W273: "1" } });
+  assert.equal(inh.status, 0, "inherit 模式照樣回結束代碼");
 });
 test("W273 紅燈不會變綠：任一組任一步非 0、丟例外、沒有結束代碼，都算那一步沒過；runGuard 回 1", async () => {
   const S = STEPS("origin/main", "feature");
