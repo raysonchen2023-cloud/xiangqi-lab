@@ -86,7 +86,7 @@ function jhFeixiangOpen(lv0){const G=jhFxGet(),L=JH_FX_LV.find(x=>x.k===(lv0||G.
       <div class="jh-actions"><button class="btn ghost" id="jhFxH">${esc(jhL("💡 提示","💡 Hint"))}</button><button class="btn ghost" id="jhFxR">${esc(jhL("↺ 重來","↺ Retry"))}</button><button class="btn" id="jhFxNext" style="display:none"></button></div>
       <p id="jhFxS" class="jh-mate-say" style="display:none"></p>`;
     const $=s=>b.querySelector(s);let cur=null,bd=null,sel=-1,steps=0,done=false,last=null,mark=-1;const brd=Board(x=>tap(x));$("#jhFxB").append(brd.svg);
-    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{try{closeSheet()}catch(e){}setTimeout(()=>jhFeixiangOpen(x.dataset.lv),250)});
+    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{sheetRe(()=>jhFeixiangOpen(x.dataset.lv))});   /* 12/05：換難度不收起卡片 */
     const say=t=>{const s=$("#jhFxS");s.style.display=t?"":"none";s.textContent=t||""};
     const left=()=>cur.T.filter(x=>bd[x.s]!==x.p).map(x=>JH_FX_NM[x.p]);
     const draw=()=>{const mv=sel>=0?jhFxMoves(bd).filter(([f])=>f===sel).map(z=>z[1]):[];

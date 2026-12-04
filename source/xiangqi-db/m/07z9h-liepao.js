@@ -62,7 +62,7 @@ async function jhLiepaoOpen(lv0){const G=jhLpGet(),L=JH_LP_LV.find(x=>x.k===(lv0
     const $=s=>b.querySelector(s),C=window.XQCore;
     let q=null,si=0,i=0,bd=null,sel=-1,phase="",tok=0,miss=0,peek=0,wrong=0,mark=-1,last=null,shown=-1;
     const brd=Board(x=>tap(x));$("#jhLpB").append(brd.svg);
-    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{tok++;try{closeSheet()}catch(e){}setTimeout(()=>jhLiepaoOpen(x.dataset.lv),250)});
+    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{tok++;sheetRe(()=>jhLiepaoOpen(x.dataset.lv))});   /* 12/05：換難度不收起卡片 */
     /* 說明框一律佔著兩行高（#54 功能預驗 P2：從兩行變一行時面板捲動被拉回、棋盤往下跳，手機連點會點偏）；沒字時只是看不見，不收起來 */
     const say=t=>{const s=$("#jhLpM");s.style.visibility=t?"":"hidden";s.textContent=t||""};
     const seg=()=>q.segs[si];
