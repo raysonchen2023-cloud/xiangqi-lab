@@ -14,7 +14,7 @@ function el(tag) { return { tag, attrs: {}, children: [], style: {}, className: 
   remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this) },
   querySelector(q) { const cls = q.replace(/^\./, ""); const f = (n) => { for (const c of n.children || []) { if ((c.className || "").split(" ").includes(cls)) return c; const r = f(c); if (r) return r } return null }; const r = f(this); return r } } }
 function load(o = {}, src = SRC) {
-  const mem = JSON.parse(JSON.stringify(o.store || {})), calls = { draw: [], route: 0, toast: [], hold: 0, odds: 0, mark: 0, end: 0 };
+  const mem = JSON.parse(JSON.stringify(o.store || {})), calls = { draw: [], route: 0, toast: [], hold: 0, odds: 0, mark: 0, end: 0, strip: [] };
   const loc = { hash: o.hash || "#/" };
   const c = {
     console, Math, JSON, Date, Object, Array, Set, String, Number, globalThis: null, location: loc, XQCore: C,
@@ -27,6 +27,8 @@ function load(o = {}, src = SRC) {
     battleJ: (j) => { const p = String(j).split(":"), k = p[1], id = p[2], i = (CARDS[k] || []).findIndex((x) => x.id === id); return { k, id, i } },
     battleHoldCfg: (B, cd) => ({ n: 8, ai: o.ai || 4, fen: "x" }), battleOddsCfg: (B, cd) => ({ lv: o.lv || 5, rm: [] }), bhtlFlat: (st) => !!(st && st.practice),
     battleMark: (k, i, id, op) => { calls.mark++; return o.markRes === undefined ? { n: 1 } : o.markRes }, battleOddsEnd: (st, P) => { calls.end++ },
+    renderStrip: (box, moves, cur, onPick) => { calls.strip.push(moves.map((m) => ({ ...m }))) },
+    openingCue: (moves) => (moves.length === 1 ? ["紅方開局", "中炮"] : moves.length === 2 ? ["黑方應對", "卒底炮"] : null),
     battleHold: (v, k, i, cd, B) => { calls.hold++ }, battleOdds: (v, k, i, cd, B) => { calls.odds++ },
   };
   c.globalThis = c;
@@ -103,17 +105,37 @@ test("開關卡：只有這 4 場加在頁面最上面；按了切換、存檔�
   assert.ok(HTML.indexOf("//#include m/07bhtl-tdlearn.js") < HTML.indexOf("//#include m/07gnt-night.js"), "bhtlFlat 先載入");
 });
 
-test("改壞驗證：拿掉藏子、九宮不算、讓子不鎖平面、降級改成 0，對應檢查都要紅；原版當對照組要綠", () => {
+const MV = [{ cn: "炮二平五", by: "r", f: 70, t: 67 }, { cn: "砲3進7", by: "b", f: 19, t: 46 }, { cn: "馬二進三", by: "r", f: 79, t: 62 }];
+test("文字不露出暗處的棋：夜戰中著法紀錄的電腦著法換成「暗處一步」、黑方應對開局名不秀；紅方的照舊；沒在打夜戰時原樣（#487 預驗）", () => {
+  const night = (o = {}) => load({ store: { ...ON("sanguo_11"), jPending: { id: "bt:sanguo:sanguo_11" } }, hash: "#/journey/play", ...o });
+  { const E = night(); E.c.renderStrip({}, MV, 2);
+    assert.deepEqual(E.calls.strip[0].map((m) => m.cn), ["炮二平五", "暗處一步", "馬二進三"]);
+    assert.equal(E.calls.strip[0][1].f, 19, "其他欄位照舊"); assert.equal(MV[1].cn, "砲3進7", "不改到對局用的原陣列");
+    assert.equal(E.c.openingCue(MV.slice(0, 2)), null, "黑方應對不秀"); assert.deepEqual(E.c.openingCue(MV.slice(0, 1)), ["紅方開局", "中炮"], "紅方開局照秀") }
+  { const E = night({ en: true }); E.c.renderStrip({}, MV, 2); assert.equal(E.calls.strip[0][1].cn, "A move in the dark") }
+  { const E = night(); E.c.renderStrip({}, [{ cn: "炮二平五" }, { cn: "砲3進7" }], 1); assert.deepEqual(E.calls.strip[0].map((m) => m.cn), ["炮二平五", "暗處一步"], "沒有 by 照單雙數算") }
+  { const E = load({ store: { jPending: { id: "bt:sanguo:sanguo_11" } }, hash: "#/journey/play" }); E.c.renderStrip({}, MV, 2);
+    assert.deepEqual(E.calls.strip[0].map((m) => m.cn), ["炮二平五", "砲3進7", "馬二進三"], "夜戰版沒開"); assert.deepEqual(E.c.openingCue(MV.slice(0, 2)), ["黑方應對", "卒底炮"]) }
+  { const E = load({ store: { ...ON("sanguo_11"), jPending: { id: "bt:sanguo:sanguo_11" } }, hash: "#/cpu" }); E.c.renderStrip({}, MV, 2); assert.equal(E.calls.strip[0][1].cn, "砲3進7", "不在對局頁") }
+});
+
+test("改壞驗證：拿掉藏子、九宮不算、讓子不鎖平面、降級改成 0、著法不遮、黑方開局名照秀，對應檢查都要紅；原版當對照組要綠", () => {
   const bad = {
     hide: SRC.replace("for(const s of H)nb[s]=null;", ""),
     palace: SRC.replace("for(const r of rows)for(const c of[3,4,5])L.add(r*9+c);", ""),
     flat: SRC.replace("return gntOn(typeof battleCard===\"function\"?battleCard(J.k,J.i):null)", "return false"),
     lv: SRC.replace("lv:Math.max(1,(+r.lv||1)-2)", "lv:+r.lv||1"),
+    strip: SRC.replace("if(Array.isArray(moves)&&gntActive())moves=", "if(0)moves="),
+    cue: SRC.replace("moves.length>=2&&gntActive()?null:r", "false?null:r"),
   };
   for (const [k, s] of Object.entries(bad)) { assert.notEqual(s, SRC, k + "：改壞有套上"); console.log("改壞：" + k) }
   const fog = (src) => { const E = load({ store: { ...ON("sanguo_11"), jPending: { id: "bt:sanguo:sanguo_11" } }, hash: "#/journey/play" }, src); const bd = E.c.Board(); bd.draw(START, {}); return E.calls.draw.at(-1).b.filter(Boolean).length };
   assert.equal(fog(SRC), 18); assert.equal(fog(bad.hide), 32, "hide：不藏子會被抓到");
   { const E = load({}, bad.palace); const L = E.c.__lit(C, START, "r"); assert.ok(![66, 68, 75, 77].every((s) => L.has(s)), "palace：九宮空格不亮會被抓到") }
   assert.equal(load({ store: ON("sui_24") }, bad.flat).c.bhtlFlat({ journey: "bt:sui:sui_24" }), false, "flat：不鎖平面會被抓到");
+  const nt = (src) => load({ store: { ...ON("sanguo_11"), jPending: { id: "bt:sanguo:sanguo_11" } }, hash: "#/journey/play" }, src);
+  { const E = nt(SRC); E.c.renderStrip({}, MV, 2); assert.equal(E.calls.strip[0][1].cn, "暗處一步", "對照組") }
+  { const E = nt(bad.strip); E.c.renderStrip({}, MV, 2); assert.equal(E.calls.strip[0][1].cn, "砲3進7", "strip：不遮著法會被抓到") }
+  assert.equal(nt(SRC).c.openingCue(MV.slice(0, 2)), null, "對照組"); assert.deepEqual(nt(bad.cue).c.openingCue(MV.slice(0, 2)), ["黑方應對", "卒底炮"], "cue：秀黑方開局名會被抓到");
   assert.equal(load({ store: ON("sanguo_11") }, bad.lv).c.battleOddsCfg({}, CARDS.sanguo[0]).lv, 5, "lv：不降級會被抓到");
 });

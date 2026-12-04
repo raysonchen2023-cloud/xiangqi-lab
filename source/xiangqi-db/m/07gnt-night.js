@@ -9,6 +9,8 @@
       讀螢幕的格子層跟著畫面走，所以也不會念出藏起來的敵子。上一手、將軍的標記落在看不到的格子時一起拿掉，免得洩漏位置。
    ④ 只做平面棋盤：讓子那一盤包 07bhtl 的 bhtlFlat（08b 用它決定強制平面），夜戰版回 true；守城本來就是平面。
    ⑤ 夜戰標記：守城包 battleMark、讓子包 battleOddsEnd，夜戰版打贏記 store "btNightSeal"＝{戰役 id: 時間}；開關卡上顯示「🌙 夜戰已攻下」。原本的戰役印照舊。
+   ⑥ 不從文字露出暗處的棋（12/04 #487 預驗 iMac Claude 1 抓到）：著法紀錄（05 renderStrip，01 的評等泡泡也吃同一份）裡電腦那一方的著法改寫成「暗處一步」，
+      黑方應對的開局大字（01 openingCue 第 2、4 步，例如「卒底炮」）不秀；紅方自己的著法和紅方開局照舊。
    兩個存檔鍵跟旅程走（自己補進 05b 的 JOURNEY_KEYS／JK，不改 05b-save.js）。 */
 const GNT_IDS=new Set(["sanguo_11","sui_24","tang_4","ming_11"]);   /* 長社、七里井、雍丘草人借箭、沈兒峪 */
 const gntEn=()=>typeof i18nLang==="function"&&i18nLang()==="en";
@@ -63,3 +65,7 @@ function gntCard(c){const on=gntOn(c),done=!!gntObj("btNightSeal")[c.id],e=docum
   return e}
 if(typeof battleHold==="function"&&!battleHold.gnt){const f=battleHold;battleHold=function(v,k,i,c,B){GNT_CUR=gntIs(c)?{k,i,href:location.hash}:null;const r=f(v,k,i,c,B);try{if(gntIs(c)&&v&&!v.querySelector(".gnt-card"))v.prepend(gntCard(c))}catch(e){}return r};battleHold.gnt=1}
 if(typeof battleOdds==="function"&&!battleOdds.gnt){const f=battleOdds;battleOdds=function(v,k,i,c,B){const r=f(v,k,i,c,B);try{if(gntIs(c)&&v&&!v.querySelector(".gnt-card"))v.prepend(gntCard(c))}catch(e){}return r};battleOdds.gnt=1}
+/* ⑥ 文字不露出暗處的棋：電腦那一方的著法換成「暗處一步」，黑方應對的開局名不秀 */
+const gntMask=m=>m&&typeof m==="object"&&m.by!=="r"?Object.assign({},m,{cn:gntL("暗處一步","A move in the dark")}):m;
+if(typeof renderStrip==="function"&&!renderStrip.gnt){const f=renderStrip;renderStrip=function(box,moves,curIdx,onPick){if(Array.isArray(moves)&&gntActive())moves=moves.map((m,i)=>gntMask(m&&m.by?m:Object.assign({},m,{by:i%2?"b":"r"})));return f.call(this,box,moves,curIdx,onPick)};renderStrip.gnt=1}
+if(typeof openingCue==="function"&&!openingCue.gnt){const f=openingCue;openingCue=function(moves){const r=f(moves);return r&&Array.isArray(moves)&&moves.length>=2&&gntActive()?null:r};openingCue.gnt=1}
