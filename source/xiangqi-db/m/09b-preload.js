@@ -21,8 +21,9 @@ const ldKind=(w,h)=>w>0&&h>0&&w/h>LD_SQ&&Math.min(w,h)>=LD_LMIN?"l1610":"";
 const ldSrc=(id,k)=>"data/loading/"+id+(k?"_"+k:"")+".webp";
 /* W115：橫式載入圖跟首頁 l1610 一樣不在公開倉庫，照發布流程上 CDN、打進 iOS 包。圖到位之前 LD_L_CDN＝false：正式玩家照舊用直式圖，
    不去要 CDN 上還沒有的檔（免得多出 404，也免得 iOS P0-IMG 把「包裡沒有、程式會要」的圖判成缺檔）；只有開發用開關（localStorage xqScwDev="1"）先看得到。
-   發布時 10 張上了 CDN、check-www --cdn 核對過，再把這裡改成 true（跟 07z HMW_CL_CDN 同一套） */
-let LD_L_CDN=false;
+   發布時 10 張上了 CDN、check-www --cdn 核對過，再把這裡改成 true（跟 07z HMW_CL_CDN 同一套）。
+   12/04 22:24 Windows Claude 1 已把 10 張上 CDN（#116 issuecomment-7414275010，sha256 逐張核對），開發者 22:10 授權，開關打開 */
+let LD_L_CDN=true;
 function ldLOn(){if(LD_L_CDN)return true;try{return localStorage.getItem("xqScwDev")==="1"}catch(e){return false}}
 function ldNow(){try{return ldLOn()?ldKind(innerWidth,innerHeight):""}catch(e){return""}}
 function ldShow(ov){const im=ov.querySelectorAll(".ld-img img"),tt=ov.querySelector(".ld-tt"),qt=ov.querySelector(".ld-qt"),sr=ov.querySelector(".ld-src"),Q=ov.querySelector(".ld-q");
