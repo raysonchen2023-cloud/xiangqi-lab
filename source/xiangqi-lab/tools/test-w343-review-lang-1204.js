@@ -56,6 +56,40 @@ test("〔原始碼〕⑥ 檔頭照實寫兩平台各自的做法", () => {
   assert.doesNotMatch(head, /Android Play In-App Review；/, "舊的錯誤說法要拿掉");
 });
 
+/* ⑧ 分享面板按鈕字樣：Android 原生有 XQNative.share、WebView 沒有 navigator.share，按鈕卻寫「複製連結」。
+   xqCanShare 跟 xqShareApp 同一個判斷；02-shell 的按鈕字樣改看它。 */
+function canShare(env, src = SRC) {
+  const ctx = { console, navigator: env.nav || {}, store: { get: (k, d) => d, set: () => {} }, addEventListener: () => {} };
+  ctx.window = ctx;
+  if (env.nat) ctx.XQNative = { share: () => Promise.resolve() };
+  vm.createContext(ctx);
+  vm.runInContext(src, ctx);
+  return ctx.xqCanShare();
+}
+function chkCan(src = SRC) {
+  assert.equal(canShare({ nat: true }, src), true, "原生有 XQNative.share、沒有 navigator.share：要算能分享");
+  assert.equal(canShare({ nav: { share: () => {} } }, src), true, "網頁有 navigator.share：能分享");
+  assert.equal(canShare({}, src), false, "兩個都沒有：只能複製");
+}
+
+test("⑧ xqCanShare 跟 xqShareApp 同一個判斷（原生分享也算）", () => {
+  chkCan();
+});
+
+test("〔原始碼〕⑧ 分享面板按鈕字樣看 xqCanShare，沒有這個函式才看 navigator.share", () => {
+  const SH = fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db", "m", "02-shell.js"), "utf8");
+  const line = SH.split("\n").find(l => l.includes('id="sh"'));
+  assert.ok(line, "找得到分享按鈕那一行");
+  assert.ok(line.includes('(typeof xqCanShare==="function"?xqCanShare():navigator.share)?"用 LINE／訊息分享連結":"複製連結"'), line);
+  assert.equal(SH.includes('${navigator.share?"用 LINE／訊息分享連結"'), false, "舊的只看 navigator.share 要拿掉");
+});
+
+test("改壞驗證：xqCanShare 只看 navigator.share 就抓得到", () => {
+  const BAD = SRC.replace('return!!(N&&typeof N.share==="function")||', "return ");
+  assert.notEqual(BAD, SRC, "要真的改到");
+  assert.throws(() => chkCan(BAD));
+});
+
 test("改壞驗證：呼叫時不帶 lang 就抓得到", async () => {
   const BAD = SRC.replace('requestReview({lang:rvLang()})', "requestReview()");
   assert.notEqual(BAD, SRC, "要真的改到");

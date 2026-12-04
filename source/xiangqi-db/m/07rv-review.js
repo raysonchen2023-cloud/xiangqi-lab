@@ -37,6 +37,7 @@ try{if(typeof dqRecord==="function"&&!dqRecord.rv){const rv0=dqRecord;dqRecord=f
 function rvShareUrl(){const p=rvPlat();if(p==="ios")return RV.IOS;if(p==="android")return RV.AND;
   try{return(typeof OFF!=="undefined"&&OFF&&typeof xqShareBase==="function"?xqShareBase():APP_HOME)+"?openExternalBrowser=1"}catch(e){return APP_HOME}}
 const rvAbort=e=>!!(e&&(e.name==="AbortError"||/cancel/i.test(String(e.message||""))));
+function xqCanShare(){let N=null;try{N=window.XQNative}catch(e){}return!!(N&&typeof N.share==="function")||(typeof navigator!=="undefined"&&!!navigator.share)}   /* W343⑧：分享面板按鈕字樣跟 xqShareApp 用同一個判斷 */
 async function xqShareApp(){const url=rvShareUrl(),d={title:"象棋千秋",text:"一起來下象棋：",url};let N=null;try{N=window.XQNative}catch(e){}
   if(N&&typeof N.share==="function"){try{await N.share(d);return"native"}catch(e){if(rvAbort(e))return"abort"}}
   if(typeof navigator!=="undefined"&&navigator.share){try{await navigator.share(d);return"share"}catch(e){if(rvAbort(e))return"abort"}}
