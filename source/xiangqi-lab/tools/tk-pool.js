@@ -67,12 +67,48 @@ function tapParse(out, file) {
   if (res.length === 1 && res[0].ok && !res[0].skip && !res[0].todo && res[0].name === file) return [];
   return res;
 }
+/* W69 後續（12/05）：沒過的項目在 TAP 裡的明細，給 testkinds.js 在「有測試沒過」時印出來（CI 原本只印檔名，看不出是哪一項、斷言說什麼）。
+   回傳 [{name, lines}]：每一項最上層的 not ok（名稱還原規則跟 tapParse 一樣；TODO 是預期失敗，不算），
+   lines＝那一項 YAML 區塊的 error（沒有就 message），多行的 |- 區塊逐行取、引號包起來的還原；
+   那一項是因為子測試沒過才失敗的（error 只寫「N subtest failed」），把它底下沒過的子測試名稱和它們的 error 接在後面。
+   空行不算；最多 maxLines 行、每行最多 maxChars 字。只拿來顯示，不影響計數和紅綠 */
+function tapFailDetail(out, maxLines = 5, maxChars = 300) {
+  const L = String(out).split(/\r?\n/), res = [], ind = (s) => s.length - s.trimStart().length;
+  const unq = (v) => { v = v.trim(); if (/^'.*'$/.test(v)) return v.slice(1, -1).replace(/''/g, "'"); if (/^".*"$/.test(v)) { try { return JSON.parse(v) } catch (e) { return v.slice(1, -1) } } return v };
+  /* 從第 i 行（not ok 那一行）往下找它的 YAML 區塊，取 error（沒有就 message） */
+  const errOf = (i, base) => {
+    if (!L[i + 1] || L[i + 1].trim() !== "---" || ind(L[i + 1]) <= base) return [];
+    const k = ind(L[i + 1]), got = {};
+    for (let j = i + 2; j < L.length && !(ind(L[j]) === k && L[j].trim() === "..."); j++) {
+      const m = /^([A-Za-z_]+):\s?(.*)$/.exec(L[j].slice(k));
+      if (ind(L[j]) !== k || !m || got[m[1]]) continue;
+      if (/^[|>][-+]?$/.test(m[2])) { const b = []; for (j++; j < L.length && (L[j].trim() === "" || ind(L[j]) > k); j++) b.push(L[j].slice(k + 2)); j--; got[m[1]] = b }
+      else got[m[1]] = [unq(m[2])];
+    }
+    return got.error || got.message || [];
+  };
+  let nested = [];   /* 這一項之前（縮排）沒過的子測試：子測試的結果印在上一層那一行的前面 */
+  for (let i = 0; i < L.length; i++) {
+    const m = /^(\s*)not ok \d+ - (.*)$/.exec(L[i]);
+    if (!m) { if (/^(ok|not ok) \d+ - /.test(L[i])) nested = []; continue }
+    if (/\s# TODO\b/i.test(m[2])) continue;
+    const name = m[2].replace(/\s+# (SKIP|TODO)\b.*$/i, "").replace(/\\#/g, "#").replace(/\\\\/g, "\\");
+    if (m[1].length) { nested.push({ name, err: errOf(i, m[1].length) }); continue }
+    let lines = errOf(i, 0);
+    if (nested.length && lines.length <= 1 && /subtests? failed/i.test(lines.join(""))) lines = lines.concat(...nested.map((x) => ["子測試沒過：" + x.name, ...x.err]));
+    lines = lines.map((s) => s.trimEnd()).filter((s) => s.trim() !== "").slice(0, maxLines).map((s) => { const c = Array.from(s); return c.length > maxChars ? c.slice(0, maxChars).join("") + "…" : s });
+    res.push({ name, lines });
+    nested = [];
+  }
+  return res;
+}
 /* 非同步跑一支測試檔：參數、cwd、maxBuffer 跟 testkinds.js 的 runFile 一樣；跑失敗時只取 stdout（跟 runFile 的 catch 一樣）。env 給每支檔自己的環境變數。
    W189 第③步（12/02，#392 複審建議）：runFile 用 execFileSync 沒指定 stdio，子程序的 stderr 會直接印到父程序的 stderr（測試失敗的堆疊、警告都靠它看）；
-   execFile 只會收進緩衝區，不轉出就整段不見。這裡每支檔跑完把它的 stderr 整段寫到 errOut（預設 process.stderr），一支檔一段、不會跟別支交錯 */
-function runFileAsync(file, env = process.env, cwd = __dirname, errOut = process.stderr) {
+   execFile 只會收進緩衝區，不轉出就整段不見。這裡每支檔跑完把它的 stderr 整段寫到 errOut（預設 process.stderr），一支檔一段、不會跟別支交錯。
+   W69 後續（12/05）：onOut（可省略）拿到這支檔的 TAP 原文（stdout），testkinds.js 用它取沒過項目的明細；回傳值不變 */
+function runFileAsync(file, env = process.env, cwd = __dirname, errOut = process.stderr, onOut = null) {
   const cp = require("child_process");
   return new Promise((res) => cp.execFile(process.execPath, ["--test", "--test-reporter=tap", file], { cwd, encoding: "utf8", maxBuffer: 64e6, env },
-    (err, stdout, stderr) => { if (stderr && errOut) errOut.write(String(stderr)); res(tapParse(String(stdout || ""), file)) }));
+    (err, stdout, stderr) => { if (stderr && errOut) errOut.write(String(stderr)); if (onOut) onOut(String(stdout || "")); res(tapParse(String(stdout || ""), file)) }));
 }
-module.exports = { runPool, testJobs, tapParse, runFileAsync };
+module.exports = { runPool, testJobs, tapParse, tapFailDetail, runFileAsync };

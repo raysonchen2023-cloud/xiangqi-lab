@@ -548,14 +548,32 @@ function tally(mode) {
 }
 module.exports = { kindOf, runFile, staticFile, tally, listFiles, CLASSIFIED, PENDING, KINDS, SKIP };
 
+/* W69 後續（12/05）：「✖ 有測試沒過」那一行後面，逐支印沒過的是哪幾項、斷言訊息前幾行（tk-pool.js tapFailDetail 從 TAP 的 YAML 區塊取）。
+   起因：CI 的 guard-base 兩次只看到 test-w158d-kid-xfer-1202.js 19/20，查不到是哪一項。只在有測試沒過時印；計數、結束代碼都不經過這裡 */
+function failDetail(files, bad, tapOut, pool) {
+  for (const file of bad) {
+    const f = files.find(x => x.file === file); if (!f) continue;
+    const det = pool.tapFailDetail(tapOut.get(file) || "");
+    const fails = f.items.filter(x => !x.ok && !x.todo && !x.skip), xp = f.items.filter(x => x.ok && x.todo);
+    console.log(`  ✖ ${file}：沒過 ${fails.length} 項` + (xp.length ? `、預期失敗卻通過 ${xp.length} 項` : ""));
+    for (const it of fails) {
+      console.log(`    not ok － ${it.name}`);
+      const di = det.findIndex(x => x.name === it.name), d = di < 0 ? null : det.splice(di, 1)[0];   /* 同名的項目照順序一項配一段 */
+      for (const line of d ? d.lines : []) console.log("      │ " + line);
+    }
+    for (const it of xp) console.log(`    預期失敗卻通過 － ${it.name}（漏洞可能修好了，要把 todo 改成一般測試）`);
+  }
+}
+
 /* W189 第二步②（11/28）：直接執行時，實際跑（run）改成照核心數同時跑（tk-pool.js 的 runPool；同時跑幾支看 XQ_TEST_JOBS，設 1＝一支一支跑）。
    結果照 listFiles() 的順序排回；一支檔怎麼跑、TAP 怎麼解析跟 runFile 一樣（test-tk-pool-1128 拿 runFile 當標準答案比對）；
    有 XQ_CUP_KEY_DIR 時每支檔各用一個子資料夾。只數呼叫處（--static）照舊用 tally。下面印表、判紅綠的程式都沒動。 */
 if (require.main === module && !process.env.NODE_TEST_CONTEXT) (async () => {
   const mode = process.argv.includes("--static") ? "static" : "run";
   const pool = mode === "run" ? require("./tk-pool.js") : null;
+  const tapOut = new Map();   /* W69 後續（12/05）：有 not ok 的檔留下 TAP 原文，最後「有測試沒過」時印明細用；全過的檔不留，輸出也不變 */
   const { files, total } = mode === "run"
-    ? await pool.runPool({ list: listFiles(), jobs: pool.testJobs(), run: (file, env) => pool.runFileAsync(file, env, DIR), kindOf, KINDS })
+    ? await pool.runPool({ list: listFiles(), jobs: pool.testJobs(), run: (file, env) => pool.runFileAsync(file, env, DIR, process.stderr, (out) => { if (/^\s*not ok /m.test(out)) tapOut.set(file, out) }), kindOf, KINDS })
     : tally(mode);
   /* W60-A2 證據同次重產：verify-all.js 給了 XQ_TALLY_OUT 就把這一次的逐項結果存成 JSON（帶同一個執行編號 XQ_RUN_ID），
      make-evidence.js 只讀這份、不再自己重跑測試，所以 evidence.md、驗證紀錄、分類報表一定是同一次執行的結果 */
@@ -585,5 +603,5 @@ if (require.main === module && !process.env.NODE_TEST_CONTEXT) (async () => {
   /* 11/13：有任何一項沒過就回報失敗（結束代碼 1），source/run-tests.js、verify-all.js 才不會把沒過的當成通過 */
   /* W69 流程盤點第 18 項（11/23）：一項都沒跑出來的檔（0/0）也算沒過，不然 test() 被包進條件、整段註解掉，CI 照樣綠 */
   if (mode === "run") { const zero = files.filter(f => !f.items.length).map(f => f.file); if (zero.length) { console.log("✖ 測試檔一項都沒跑出來：" + zero.join("、") + "（如果那支檔只有一項、名稱剛好跟檔名一樣，跟「沒跑」分不出來，請把那一項改名）"); process.exitCode = 1 } }
-  if (mode === "run") { const bad = files.filter(f => KINDS.some(k => f.n[k].pass + f.n[k].skip < f.n[k].all) || f.n.todo.xpass).map(f => f.file);   /* 預期失敗卻通過也算：漏洞可能修好了，要把 todo 改成一般測試 */ if (bad.length) { console.log("✖ 有測試沒過：" + bad.join("、")); process.exitCode = 1 } }
+  if (mode === "run") { const bad = files.filter(f => KINDS.some(k => f.n[k].pass + f.n[k].skip < f.n[k].all) || f.n.todo.xpass).map(f => f.file);   /* 預期失敗卻通過也算：漏洞可能修好了，要把 todo 改成一般測試 */ if (bad.length) { console.log("✖ 有測試沒過：" + bad.join("、")); process.exitCode = 1; failDetail(files, bad, tapOut, pool) } }
 })().catch(e => { console.log("✖ testkinds.js 跑不完：" + (e && e.stack || e)); process.exitCode = 1 });
