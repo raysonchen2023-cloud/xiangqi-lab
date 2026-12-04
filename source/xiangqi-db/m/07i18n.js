@@ -1004,6 +1004,8 @@ const I18N_XSD_PC={帥:"General",將:"General",仕:"Advisor",士:"Advisor",相:"
 const i18nXsdPc=(c,p)=>(c?(c==="紅"?"Red ":"Black "):"")+(I18N_XSD_PC[p]||p);
 const I18N_PAT=[
   [/^(\d{4}) 年代$/,m=>m[1]+"s"],   /* W260 棋譜庫年代晶片：1960 年代 → 1960s */
+  /* W344(h)（12/05 iMac Claude 2）：換機收資料的確認視窗「收到 N 筆資料、M 盤棋譜（時間 產生）。」（05b-save.js xf4Recv）；時間由 xf4AtStr 依語言排好，這裡原樣帶過 */
+  [/^收到 (\d+) 筆資料(?:、(\d+) 盤棋譜)?（(.+?) 產生）。$/,m=>"Received "+m[1]+(m[1]==="1"?" item":" items")+(m[2]?" and "+m[2]+(m[2]==="1"?" game record":" game records"):"")+" (created "+m[3]+")."],
   /* W178 一盞茶／每日同題「🔭 試走 3 步」 */
   [/^試走 (\d+) 步（−(\d+) 修為・剩 (\d+) 次）$/,m=>"Try "+m[1]+" moves (−"+m[2]+" XP, "+m[3]+" left)"],
   [/^這一題的試走用完了（每題 (\d+) 次）$/,m=>"No trials left for this puzzle ("+m[1]+" per puzzle)"],
