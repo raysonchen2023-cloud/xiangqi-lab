@@ -417,6 +417,7 @@ function Viewer(v,c,id){
       for(const g of alts){const mine=g.ids.includes(line),b=document.createElement("button");b.className="chip var"+(mine?" on":"");b.textContent=g.m.cn;b.onclick=()=>go(ply+1,mine?line:g.ids[0]);ab.append(b)}}}
     if(!FREE&&ply>0&&ply===endPly(line)&&resKind()){const b=document.createElement("button");b.className="chip";b.style.fontFamily="var(--sans)";
       b.textContent=resKind()==="d"?"🤝 為什麼和棋？":"🏳 為什麼結束？";b.onclick=()=>{vibrate(5);whySheet()};ab.append(b)}
+    if(!FREE&&typeof gpbChip==="function"){const gb=gpbChip(c,id);if(gb)ab.append(gb)}   /* W216 古譜補半頁入口：只有《適情雅趣》第 165 局有（m/07z8b-guopu.js） */
     ab.hidden=!ab.children.length;
     // 評註
     const note=v.querySelector("#note");

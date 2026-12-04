@@ -148,6 +148,7 @@ function route(){
   if(p[0]==="jianghu"&&typeof Jianghu==="function")return screen=Jianghu(v);   /* 十州棋館：門派江湖長卷（開發者 11/18，m/07z9b-jianghu.js） */
   if(p[0]==="school"&&typeof OscPage==="function")return screen=OscPage(v,p[1]||"",p[2]||"");   /* 開局門派（開發者 11/18，m/07z9-school.js）：#/school 總覽、#/school/<角色> 修行頁、#/school/<角色>/<課> 上課 */
   if(p[0]==="lab"&&p[1]==="grab"&&typeof GrbLab==="function")return screen=GrbLab(v);   /* ChatGPT 改善單 I02：先吃子還是先解圍小實驗（m/07z8-grablab.js） */
+  if(p[0]==="lab"&&p[1]==="guopu"&&typeof GpbPage==="function")return screen=GpbPage(v);   /* W216 古譜補半頁：《適情雅趣》第 165 局〈遇水疊橋〉遮後 3 步讓玩家補（m/07z8b-guopu.js） */
   if(p[0]==="cup")return screen=CupPage(v);   /* 意見回饋 635：千秋盃 */
   if(p[0]==="watch"){if(p[1]==="ai"){let dv=false;try{dv=!!(DEVREMOTE()||DEVTOOLS())}catch(e){}if(OFF&&!dv){navReplace("#/");return}return screen=Watch(v)}navReplace("#/lobby");return}   /* 意見回饋 290：觀戰併進線上大廳 */   /* 11/17 E 第 29 輪 R29-5：離線版（App、網站）一般玩家直接打 #/watch/ai 會看到「電腦上的 GPT 和 Claude」和裁判程式 --tunnel 說明 → 導回首頁（比照 #/fbadmin）；開發者（DEVTOOLS 或已連上電腦）照舊 */
   if(p[0]==="stats")return screen=Stats(v);
