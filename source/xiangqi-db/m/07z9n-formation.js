@@ -236,3 +236,48 @@ function oscDengtang(osc,sid,c){if(!osc||typeof osc!=="object"||!osc.m||typeof o
     for(let n=1;n<=6;n++){const r=L[sid+"_0"+n];if(!r||!+r.p)return false}return true};
   return c?one(osc.m[c]):Object.keys(osc.m).some(k=>one(osc.m[k]))}
 /* END osc-tac */
+/* BEGIN osc-tac-ui */
+/* W176 第 5 期畫面（規格第 6 節；開發者選：登堂＝門派修行入門六課通過、加倍每派每天 1 次）：
+   實戰裡自己剛走的那一步使出本派戰術 → 水墨題字卡＋報讀；這盤結算時修為再加一份（×2）。
+   範圍跟陣法連線一樣（formCtx：挑戰電腦、旅程對局；錯棋重練、盲棋不算）；要先登堂；一盤最多觸發一次。
+   觸發記在存檔 tacHit（關掉 App 再回來，結算照樣加倍）；每派哪天加倍過記在 tacDay */
+let TACS=null;
+function tacTick(st,mode){try{const ctx=formCtx(st,mode);if(!ctx||!st.id||st.result)return null;
+  const n=st.moves.length,key=st.id+"|"+ctx.sid;
+  if(!TACS||TACS.key!==key){const h=store.get("tacHit",null);TACS={key,n,hit:h&&h.id===st.id?h:null}}   /* 剛進這盤（接續存檔）：已經走過的步不回頭判 */
+  if(TACS.hit||n<=TACS.n){TACS.n=n;return TACS.hit}
+  TACS.n=n;const last=st.moves[n-1];if(!last||last.by!==ctx.side)return null;
+  const c=ptyLook();if(!oscDengtang(oscGet(),ctx.sid,c))return null;
+  const id=tacFind(st.board,st.moves,ctx.side,ctx.sid);if(!id)return null;
+  const T=(OSC_TAC[ctx.sid]||[]).find(x=>x.id===id);if(!T)return null;
+  const day=localDay(),dbl=store.get("tacDay",{})[ctx.sid]!==day;
+  TACS.hit={id:st.id,sid:ctx.sid,tac:id,dbl,day};store.set("tacHit",TACS.hit);
+  tacCard(T,dbl);return TACS.hit}catch(e){return null}}
+/* 結算：在結果視窗算「這盤修為 +多少」之前呼叫，xp0＝這盤結算前的修為；回傳加倍多給的修為（沒加倍回 0） */
+function tacGameEnd(st,xp0){try{if(!st||!st.id)return 0;const h=store.get("tacHit",null);if(!h||h.id!==st.id||h.done)return 0;
+  h.done=1;store.set("tacHit",h);
+  const D=store.get("tacDay",{}),day=localDay();if(D[h.sid]===day)return 0;
+  const g=store.get("xp",0)-xp0;if(g<=0)return 0;
+  D[h.sid]=day;store.set("tacDay",D);addXP(g,"絕學加倍","tac|"+st.id);return g}catch(e){return 0}}
+function tacCard(T,dbl){const en=formEn(),i=en?1:0,nm=T.nm[i],say=T.say[i];
+  try{axSay((en?"Signature move: ":"使出絕學：")+nm+(en?". ":"。")+say+(dbl?(en?" Growth doubled this game.":"這盤修為加倍。"):""))}catch(e){}
+  tacCss();const old=document.getElementById("tacCard");if(old)old.remove();
+  const d=document.createElement("div");d.id="tacCard";d.setAttribute("aria-hidden","true");if(en)d.classList.add("en");if(formRm())d.classList.add("rm");
+  const mk=(c,t)=>{const e=document.createElement("div");e.className=c;e.textContent=t;d.append(e)};
+  mk("tc-seal",en?"Signature":"絕學");mk("tc-nm",nm);mk("tc-say",say);if(dbl)mk("tc-x2",en?"Growth ×2 this game":"本盤修為 ×2");
+  d.addEventListener("click",()=>d.remove());document.body.append(d);
+  setTimeout(()=>{if(d.isConnected){d.classList.add("out");setTimeout(()=>d.remove(),450)}},2800);
+  try{formSnd("form")}catch(e){}}
+function tacCss(){if(document.getElementById("tacCss"))return;const s=document.createElement("style");s.id="tacCss";
+  s.textContent=`#tacCard{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:9000;min-width:220px;max-width:86vw;padding:16px 26px 16px;box-sizing:border-box;
+background:radial-gradient(ellipse at 50% 40%,#FBF6E9 0%,#F1E6CC 70%,#E3D3AE 100%);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.35);text-align:center;color:#1E1A16;
+font-family:"Kaiti TC","STKaiti","BiauKai","DFKai-SB",serif;animation:tcIn .5s ease-out both}
+#tacCard.out{animation:tcOut .45s ease-in forwards}#tacCard.rm{animation:none}#tacCard.rm.out{animation:none;opacity:0}
+#tacCard .tc-seal{display:inline-block;padding:2px 8px;border:2px solid #B3261E;color:#B3261E;font-size:13px;letter-spacing:2px;transform:rotate(-4deg);margin-bottom:6px}
+#tacCard .tc-nm{font-size:40px;letter-spacing:8px;line-height:1.2;text-shadow:0 0 1px #000}
+#tacCard.en .tc-nm{font-size:26px;letter-spacing:1px}
+#tacCard .tc-say{font-size:15px;margin-top:6px;opacity:.85}
+#tacCard .tc-x2{margin-top:8px;font-size:15px;font-weight:700;color:#8A5A00}
+@keyframes tcIn{from{opacity:0;transform:translate(-50%,-46%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes tcOut{to{opacity:0;transform:translate(-50%,-54%)}}`;document.head.append(s)}
+/* END osc-tac-ui */
