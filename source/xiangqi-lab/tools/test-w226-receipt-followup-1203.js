@@ -71,10 +71,10 @@ const Q4 = ["R-1203-AAAA", "R-1203-BBBB", "R-1203-CCCC", "R-1203-DDDD"].map(rid 
 const queue = X => (X.store.get("fbQueue", []) || []).map(r => r.rid);
 
 for (const [kind, name] of [["net", "斷線（TypeError）"], ["abort", "逾時（AbortError）"], ["offline", "送到一半離線"]])
-  test("b：補送遇到" + name + " → 這一輪停下，後面的不再送、照原順序留在佇列", async () => {
+  test("b：補送遇到" + name + " → 這一輪停下，後面的不再送、留在佇列；失敗那筆排到最後（W335）", async () => {
     const X = flushPhone(r => r.rid === "R-1203-BBBB" ? kind : "ok"); X.store.set("fbQueue", Q4); await X.ctx.flushFeedback();
     assert.deepEqual(X.tried, ["R-1203-AAAA", "R-1203-BBBB"], "撞到連線錯誤後不再一筆筆送");
-    assert.deepEqual(queue(X), ["R-1203-BBBB", "R-1203-CCCC", "R-1203-DDDD"]); assert.deepEqual(X.sent, ["R-1203-AAAA:sent"]);
+    assert.deepEqual(queue(X), ["R-1203-CCCC", "R-1203-DDDD", "R-1203-BBBB"], "W335（12/03 #449 審查建議）：失敗那筆排到最後，不會一直擋在最前面"); assert.deepEqual(X.sent, ["R-1203-AAAA:sent"]);
   });
 
 test("b：收件處回錯誤內容（不是連線錯誤）的那筆留在佇列，接著送下一筆", async () => {
@@ -145,7 +145,7 @@ test("a：英文模式「送出中…」「刪除申請送出中…」「送出�
 /* ---------- 改壞驗證 ---------- */
 test("改壞驗證：拿掉停止補送、拿掉 net 標記、不看 HTTP 狀態、拿掉逾時、拿掉送出中鎖、拿掉檢舉恢復，都會被抓到", async () => {
   /* 拿掉 break：斷線後照樣一筆筆送 */
-  const noBreak = swap(SET0, "if(fbqNetErr(e)){i++;break}", "");
+  const noBreak = swap(SET0, "if(fbqNetErr(e)){stop={r,last:true};i++;break}", "");   /* W335 起停下時記 stop */
   const X = flushPhone(r => r.rid === "R-1203-BBBB" ? "net" : "ok", noBreak); X.store.set("fbQueue", Q4); await X.ctx.flushFeedback(); assert.equal(X.tried.length, 4, "沒停下來");
   /* 拿掉 net 標記、fbqNetErr 只看 net：逾時就不會停 */
   const noNet = swap(swap(SET0, "x.net=true;throw x", "throw x"), "if(e&&(e.net===true||e.name===\"TypeError\"||e.name===\"AbortError\"))return true;", "");
