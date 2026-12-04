@@ -112,3 +112,18 @@ test("檔頭是 PNG、後面接金鑰的檔照樣抓到；平常 .git 與 node_m
   const d = fake({ "img.js": Buffer.concat([PNG, Buffer.from(SECRETS["google-api-key"])]), ".git/config": SECRETS["url-credentials"], "node_modules/x/i.js": SECRETS["aws-key"] });
   try { const R = OS.scan(d); assert.deepEqual(R.findings.map(f => f.file + " " + f.rule), ["img.js google-api-key"], "檔頭是 PNG 也要抓到"); assert.equal(R.files, 1) } finally { clean(d) }
 });
+
+test("W69c ④（#68 第十五輪審查）圖片不准用行內放行標記：同一行中風險，一般檔照略過、檔頭是 PNG 的（不管副檔名）照抓；改壞成圖片也認標記要紅", () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const TOK = "oss-scan" + ":allow";   /* 拼的：這支被私密掃描時不算行內標記 */
+  const line = SECRETS["ntfy-topic"] + " // " + TOK + " 測試資料\n";
+  const d = fake({ "lib/b.js": line, "pic.png": Buffer.concat([PNG, Buffer.from("\n" + line)]), "pic2.js": Buffer.concat([PNG, Buffer.from("\n" + line)]) });
+  const hit = (M) => M.scan(d, { all: true }).findings.filter(f => f.rule === "ntfy-topic" && !f.allowed).map(f => f.file).sort();
+  try {
+    assert.deepEqual(hit(OS), ["pic.png", "pic2.js"], "一般檔的標記照略過；檔頭是 PNG 的不認標記");
+    const src = fs.readFileSync(CLI, "utf8"), bad = src.replace("!PERSONAL.includes(r.id) && !img)", "!PERSONAL.includes(r.id))");
+    assert.notEqual(bad, src, "改壞要真的改到（找不到就是 oss-scan.js 那個判斷改過了，先看第六輪審查③那一行）");
+    const bf = path.join(os.tmpdir(), "xqossscan-bad-" + process.pid + ".js"); fs.writeFileSync(bf, bad);
+    try { delete require.cache[bf]; assert.deepEqual(hit(require(bf)), [], "改壞版：圖片也認標記，三個檔都被略過（確認上面的斷言抓得到）") } finally { fs.rmSync(bf, { force: true }) }
+  } finally { clean(d) }
+});

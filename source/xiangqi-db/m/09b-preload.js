@@ -165,11 +165,7 @@ function preGate(p){try{const h0=location.hash;
   return true}catch(e){preGateOff();return false}}
 function preGateNow(){try{const p=(location.hash.replace(/^#/,"")||"/").split("/").filter(Boolean).map(decodeURIComponent);if(preNeed(p).length&&typeof route==="function")route()}catch(e){}}
 async function preloadAll(){if(!OFF||!("caches" in window))return PRE_FIRST_OK();
-  let M;try{M=await (await fetch("data/preload.json",{cache:"no-cache"})).json()}catch(e){return PRE_FIRST_OK()}
-  /* 開發者 11/4：每次開 App 都先蓋載入畫面、檢查全部檔案；回饋 845：缺的、換過的只先下載首批就進首頁（20 秒後可以先進去逛），其他在背景 */
-  let c;try{c=await caches.open("xqlab-look")}catch(e){return PRE_FIRST_OK()}
-  const MOBP=(()=>{try{return matchMedia("(pointer:coarse)").matches||innerWidth<820}catch(e){return false}})(),wantReal=store.get("pStyle","q")==="real"||store.get("oppLook","real")==="real";
-  M.items=M.items.filter(([u])=>/^data\/tripo_app\//.test(u)?wantReal:/^data\/eramap\//.test(u)?(/_m\.webp$/.test(u)===MOBP||!/\.webp$/.test(u)):true);   /* 真實 3D 模型只在選了真實版時下載；朝代地圖手機只抓手機版（清單檔兩邊都要） */
+  const abs=preAbs,H0=location.hash,preEnd=()=>{const h=preBackTo(H0,location.hash);if(h)location.hash=h};   /* W26（12/03）：下載畫面要在第一個 await 之前就蓋上，「先進去逛」也會用到 preEnd，一起提前 */
   let ov=null,bar=null,txt=null;const ovMake=()=>{ov=document.createElement("div");ov.id="preov";keepAwake("preload",()=>!!document.getElementById("preov"));
     ov.innerHTML=`<div class="ld-img"><img alt=""><img alt=""></div><div class="ld-q"><div class="ld-tt"></div><div class="ld-qt"></div><div class="ld-src"></div></div>
       <div class="pre-in"><div class="pre-t">象棋千秋</div><div class="pre-s">${preUi({phase:"check"}).main}</div>
@@ -180,7 +176,12 @@ async function preloadAll(){if(!OFF||!("caches" in window))return PRE_FIRST_OK()
     if(qu){ov.style.opacity="0";ov.style.pointerEvents="none";ov.classList.add("pv-quiet")}
     document.body.append(ov);bar=ov.querySelector(".pre-bar i");txt=ov.querySelector(".pre-n");if(!dk&&!qu)ldShow(ov);
     setTimeout(()=>{const k=ov&&ov.querySelector(".pre-skip");if(k){k.hidden=false;k.onclick=()=>{ov.remove();ov=null;PRE_FIRST_OK();preEnd()}}},4000)};ovMake();   /* 開發者 11/11 選 ChatGPT UI 報告 UI-12：「先進去逛」原本 20 秒後才出現，慢網路的人要乾等；改成 4 秒（網路快的人通常已經載完、看不到這顆） */
-  const abs=preAbs,H0=location.hash,preEnd=()=>{const h=preBackTo(H0,location.hash);if(h)location.hash=h};
+  const ovFail=()=>{if(ov){ov.remove();ov=null}return PRE_FIRST_OK()};   /* W26：清單或快取打不開時，先拿掉剛蓋上的下載畫面再放行 */
+  let M;try{M=await (await fetch("data/preload.json",{cache:"no-cache"})).json()}catch(e){return ovFail()}
+  /* 開發者 11/4：每次開 App 都先蓋載入畫面、檢查全部檔案；回饋 845：缺的、換過的只先下載首批就進首頁（20 秒後可以先進去逛），其他在背景 */
+  let c;try{c=await caches.open("xqlab-look")}catch(e){return ovFail()}
+  const MOBP=(()=>{try{return matchMedia("(pointer:coarse)").matches||innerWidth<820}catch(e){return false}})(),wantReal=store.get("pStyle","q")==="real"||store.get("oppLook","real")==="real";
+  M.items=M.items.filter(([u])=>/^data\/tripo_app\//.test(u)?wantReal:/^data\/eramap\//.test(u)?(/_m\.webp$/.test(u)===MOBP||!/\.webp$/.test(u)):true);   /* 真實 3D 模型只在選了真實版時下載；朝代地圖手機只抓手機版（清單檔兩邊都要） */
   const PH=store.get("preH",{}),NH={},miss=[];   /* 換過的圖（檔名一樣、內容不同）也要重新下載：秦、漢黑棋換新圖後手機一直是舊的 */
   /* 意見回饋 605（網路專家建議）：一次拿出快取裡全部的網址，比逐檔 match 快很多；有記內容雜湊的直接比對，沒記的才打開看大小 */
   let have=null;try{have=new Set((await c.keys()).map(r=>r.url))}catch(e){}

@@ -133,8 +133,8 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "入局":"Enter the game",   /* 11/17 測試員 D Z5：原本 First Steps 像「新手入門」，「入局」是開始下這一局 */
   /* 11/17 測試員 D Y3：開頭畫面一開機就畫，外掛字典還沒到；「▶ 繼續（開場進行中）」那一版的小連結留中文 → 開頭畫面的字放進內建字典（第一個畫面就翻得出） */
   "象棋千秋 開頭畫面":"Xiangqi Qianqiu title screen","📂 讀入存檔檔案":"📂 Import Save File","📱 從舊手機搬資料":"📱 Move Data from Old Phone","新的旅程要存在哪一格？":"Which slot should the new journey be saved in?","覆蓋這格":"Overwrite this slot","用這格":"Use this slot","清掉並開始":"Clear and start",
-  /* 11/17 測試員 D Y4：3D 巨盤的控制鈕讀螢幕名稱（park3d.js 寫的中文 aria-label；src 不動，交給翻譯器的屬性翻譯）、太虛星尊的台詞泡泡（bossfx3d.js） */
-  "搖桿：移動要去的格子":"Joystick: move to the target square","望遠鏡：放大遠方":"Spyglass: zoom into the distance","關掉望遠鏡":"Close the spyglass","翻到棋盤背面":"Flip to the underside of the board","轉到棋盤背面":"Turn to the underside of the board","轉回棋盤正面":"Turn back to the top of the board",
+  /* 11/17 測試員 D Y4：3D 巨盤的控制鈕讀螢幕名稱（park3d.js 寫的中文 aria-label；src 不動，交給翻譯器的屬性翻譯）、太虛星尊的台詞泡泡（bossfx3d.js） */ /* 12/04 W345：黑洞十字鍵 ▲◀▶▼ 的 aria-label 和翻面提示也補上（check-3d 用中文找鍵，所以原文不改） */
+  "搖桿：移動要去的格子":"Joystick: move to the target square","望遠鏡：放大遠方":"Spyglass: zoom into the distance","關掉望遠鏡":"Close the spyglass","翻到棋盤背面":"Flip to the underside of the board","轉到棋盤背面":"Turn to the underside of the board","轉回棋盤正面":"Turn back to the top of the board","往上（對方陣地）":"Up (opponent's side)","往下（自己陣地）":"Down (your side)","往左":"Left","往右":"Right","回到棋盤正面":"Back to the top of the board","棋盤背面：鏡像的同一盤棋，照樣可以下":"Underside of the board: the same game, mirrored — you can still play",
   "調整棋距":"Adjust board spacing","棋盤格距":"Board spacing","星隕！":"Meteor fall!","畫地為牢。":"Bound where you stand.","退下！":"Stand back!",
   /* 11/17 測試員 D Y13：羈絆冊（園子棋友）上面的說明 */
   "石桌往事的園子裡，女棋手偶爾會請你看一盤棋；幫她解開，羈絆就多一級。她們大多在自己家鄉的朝代出現。":"In the Stone Table Tales gardens, women players sometimes ask you to look at a game; help her solve it and your bond grows a level. Most of them appear in their home dynasty.",
@@ -659,6 +659,8 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "再解一次":"Solve again","不改成績":"result unchanged","回一盞茶":"Back to Teatime",
   /* 學習頁：棋譜庫、檢討、術語（10-db、10b、07y4） */
   "搜尋局名、棋手、賽事":"Search games, players, events","棋手":"Player","清除篩選":"Clear filters","依年代篩選":"Filter by decade","年代":"Decade","繼續研究":"Continue studying","古譜":"Classic manuals","大師對局":"Master games","匯入棋譜":"Import game","局面還原":"Set up position","管理下載":"Manage downloads",
+  /* W315：棋譜庫筆數那行後面的冊子說明（local.js 的 note） */
+  "推演變化後按「💾 存成棋譜」存在這支手機裡的研究":"Studies saved on this phone with \"💾 Save as game\" after exploring a line","這支手機上下完的對局":"Games finished on this phone","從棋友資料卡打開過的線上對局":"Online games opened from a friend's profile card",
   "從電腦同步":"Sync from computer","還沒有大師對局":"No master games yet","從電腦同步到手機，沒網路也能看":"Sync from a computer to the phone to view offline","載入中":"Loading","他贏的":"Their wins","他輸的":"Their losses","稱號已撤銷":"title revoked",
   "看完整生平":"Full biography","去線上對戰下一盤":"Play a game online","去挑戰電腦":"Play the computer","去看 AI 對戰":"Watch AI matches","沒有符合的棋局":"No matching games","這裡還沒有棋局":"No games here yet","紅勝":"Red wins","黑勝":"Black wins",
   "還沒有這位棋手的介紹":"No profile for this player yet","生平":"Biography","參考":"Sources","篩選棋手":"Filter players","紅黑都看":"Both colors","只看執紅":"Red only","只看執黑":"Black only","全部":"All","結果":"Result","找棋手":"Find a player",
@@ -1008,6 +1010,8 @@ const I18N_PAT=[
   [/^試走 (\d+) 步：扣 (\d+) 修為（這一題還能試 (\d+) 次）。從現在的局面自由走 \1 步，看 Pikafish 怎麼應，不算進解題；用過這一題就算用了提示、不算完美。確定？$/,m=>"Try "+m[1]+" moves: costs "+m[2]+" XP ("+m[3]+" trials left for this puzzle). Play any "+m[1]+" moves from here and see how Pikafish answers; it doesn't count toward solving, but this puzzle will count as hinted and can't be perfect. Continue?"],
   [/^🔭 試走：(紅方|黑方)走・第 (\d+)／(\d+) 步（不算進解題）$/,m=>"🔭 Trial: "+(m[1]==="紅方"?"Red":"Black")+" to move · move "+m[2]+"/"+m[3]+" (doesn't count)"],
   [/^🔭 試走結束（走了 (\d+) 步）$/,m=>"🔭 Trial over ("+m[1]+" moves)"],
+  [/^(?:找到 (\d+) 局・)?共 (\d+) 局((?:・[^・]+)*)$/,(m,T)=>{const g=n=>n+(n==="1"?" game":" games"),tl=m[3]?m[3].slice(1).split("・").map(x=>T(x)):[];
+    if(tl.some(x=>x==null))return null;return(m[1]!==undefined?"Found "+m[1]+" of "+g(m[2]):g(m[2]))+tl.map(x=>" · "+x).join("")}],   /* W315 棋譜庫筆數（10-db.js #cnt）：「找到 N 局・共 M 局」或「共 M 局」，後面的標籤（執紅、他贏的、1970 年代、冊子說明）一段一段翻；冊子說明裡有「」，不能交給分段 */
   [/^題目來自《適情雅趣》《橘中秘》、清代殘局譜與特級大師實戰，每題都由 Pikafish 深算驗證過。目前題庫 (\d+) 題（古譜 (\d+) 題、大師實戰 (\d+) 題；殺棋題 (\d+) 題要將死、(\d+) 題要困斃），你解過 (\d+) 題（看答案的不算）。$/,m=>"Puzzles come from Shiqing Yaqu, Juzhong Mi, Qing-dynasty endgame manuals and grandmaster games, each deeply verified by Pikafish. The set has "+m[1]+" puzzles ("+m[2]+" from old manuals, "+m[3]+" from grandmaster games; among the mating puzzles, "+m[4]+" end in checkmate and "+m[5]+" in stalemate). You have solved "+m[6]+" (viewing the answer doesn't count)."],   /* W206：一盞茶茶單頁「怎麼玩」的題數句 */
   [/^借走 (.+)——(.+)就還；7 天後寄回驛站$/,(m,T)=>{const a=T(m[1]),b=T(m[2]);return a==null||b==null?null:"Borrows "+a+" — "+b+"; sent back to the inn in 7 days"}],   /* W51：攔路棋客輸了借走的東西 */
   [/^(.+?)借走了(.+)$/,(m,T)=>{const a=T(m[1]),b=T(m[2].trim());return a==null||b==null?null:a+" has borrowed "+b}],   /* W51：珍品冊「誰借走了什麼」 */
@@ -1538,6 +1542,25 @@ Object.assign(I18N_EN,{"強敵關":"Elite stage",   /* 12/02 W174：星門圍城
   "強敵關：強將——敵方棋子等級 +3":"Elite stage: Veteran Foes (enemy pieces are 3 levels higher)","強敵關：伏兵——敵方開局多一隻車":"Elite stage: Ambush (the enemy starts with an extra chariot)",
   "強敵關：伏兵——敵方開局多一隻馬":"Elite stage: Ambush (the enemy starts with an extra horse)","強敵關：伏兵——敵方開局多一隻砲":"Elite stage: Ambush (the enemy starts with an extra cannon)",
   "強敵關：急援——星門援軍每波提早 1 回合":"Elite stage: Rapid Reinforcements (every star gate wave arrives 1 round earlier)","強敵關：鐵壁——敵方將帥體力 ×1.5":"Elite stage: Iron Wall (the enemy general has 1.5 times the health)"});
+/* 12/03 W254：原生 App 電腦棋手啟動失敗（02-shell.js NATIVE_OLDWV 那段的視窗、吐司，以及 XQEngine 退回的錯誤訊息被 local.js／toast 顯示時），iOS、Android 兩種說法；網址不是 App 內建頁面（NWV_SITE）、WebView 夠新卻沒隔離（NWV_FAIL）也一起。「知道了」原本就有 */
+Object.assign(I18N_EN,{"電腦棋手沒有啟動成功":"The computer opponent didn't start","電腦棋手需要更新手機元件":"The computer opponent needs a phone update",
+  "電腦棋手沒有啟動成功，請把 App 完全關掉再重新開啟；若一直失敗，請更新 iOS 或聯絡我們":"The computer opponent didn't start. Please fully close the app and open it again. If it keeps failing, update iOS or contact us",
+  "這支手機的 Android System WebView 版本太舊，電腦棋手無法運作；請到 Play 商店更新「Android System WebView」或「Chrome」":"This phone's Android System WebView is too old for the computer opponent to run; update \"Android System WebView\" or \"Chrome\" in the Play Store",
+  "電腦棋手沒有啟動成功，請把 App 完全關掉再重新開啟；若一直失敗，請聯絡我們":"The computer opponent didn't start. Please fully close the app and open it again. If it keeps failing, contact us",
+  "這個網址不是 App 內建的頁面（例如 PR 預覽站），App 只替內建頁面開多執行緒，電腦棋手在這裡不能用；要驗電腦棋手請用 Chrome 開這個網址":"This address isn't one of the app's built-in pages (for example, a PR preview site). The app only turns on multi-threading for its built-in pages, so the computer opponent can't play here. To test the computer opponent, open this address in Chrome",
+  "聯絡方式在設定房間「🔒 系統・隱私・家長」的「📮 聯絡與支援」。":"You can find how to reach us in Settings room \"🔒 System · Privacy · Parents\" under \"📮 Contact and support\".",
+  "更新好以後，把 App 完全關掉再打開就能用。":"After updating, fully close the app and open it again to play.",
+  "現在照樣能用：同桌對弈（兩人在這支手機輪流下）、殘局、古譜與大師對局、測驗、線上對弈；挑戰電腦先改用備用的簡易棋手陪你下（棋力比較弱）。":"You can still use: pass and play (two players take turns on this phone), endgame puzzles, classic manuals and master games, quizzes, and online play. Against the computer, a simpler backup opponent plays you for now (it's weaker).",
+  "要等電腦棋手啟動成功才能用：完整棋力的電腦棋手、擂台、棋局分析與提示。":"Available once the computer opponent starts: the full-strength computer opponent, the arena, game analysis and hints.",
+  "要等更新才能用：完整棋力的電腦棋手、擂台、棋局分析與提示。":"Available after the update: the full-strength computer opponent, the arena, game analysis and hints.",
+  "目前的 WebView 版本":"Current WebView version","這個版本不再跳出":"Don't show again for this version"});
+Object.assign(I18N_EN,{"開局樹":"Opening tree","開局樹・比較走法":"Opening tree: compare moves","展開成樹":"Grow a tree",   /* 12/03 W321 開局樹（m/10e-otree.js 樹頁；入口在 10d-coach.js 局面還原、10-db.js 分析底單） */
+  "輪到紅方走":"Red to move","輪到黑方走":"Black to move","走到哪裡":"Path so far","分數是電腦算的參考，差不多的走法都可以下":"The scores are the computer's estimate; moves that score about the same are all fine to play",
+  "點一種走法，看對方怎麼應":"Tap a move to see how the opponent can answer","再往下請按「從這裡和電腦下」或「開檢討頁」":"To go deeper, tap \"Play the computer from here\" or \"Open review\"",
+  "從這裡和電腦下":"Play the computer from here","開檢討頁":"Open review","重新分析（算久一點）":"Analyze again (think longer)","詳細":"Details","翻轉":"Flip","⇅ 翻轉":"⇅ Flip",
+  "紅方被將死了":"Red is checkmated","黑方被將死了":"Black is checkmated","紅方無子可動（困斃）":"Red has no legal move (stalemate)","黑方無子可動（困斃）":"Black has no legal move (stalemate)",
+  "電腦思考中…（約 1.5 秒）":"The computer is thinking… (about 1.5 seconds)","電腦沒有給出走法，請按「重新分析」。":"The computer gave no moves. Please tap \"Analyze again\".",
+  "這個局面讀不懂，或不合規則。先到「♟ 局面還原」擺一個局面。":"This position can't be read or breaks the rules. Set one up in \"♟ Set up position\" first.","去局面還原":"Go to Set up position"});
 /* #I18N-PURE-END */
 /* 目前語言：store "lang" 只有 "en" 才是英文；其他（沒設定）＝中文，繁簡照 zh.js。函式宣告會提前，設定頁比這個檔先畫也叫得到（只用 store，不碰這個檔的 const） */
 function i18nLang(){try{return store.get("lang",null)==="en"?"en":"zh"}catch(e){return"zh"}}

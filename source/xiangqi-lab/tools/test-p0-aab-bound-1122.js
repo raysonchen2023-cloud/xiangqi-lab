@@ -26,9 +26,9 @@ const V = "20261122-0804";
 const NINE3D = ["cpu", "inn", "pvp-red", "pvp-black", "simul", "bhx-front", "bhx-back", "siege-top", "siege-iso"];
 const res9 = (n = 2) => Array.from({ length: n }, (_, i) => NINE3D.map((name) => ({ name, round: i + 1, pass: true }))).flat();
 const TW_TODAY = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), TW_IN7 = new Date(Date.parse(TW_TODAY + "T00:00:00Z") + 7 * 86400e3).toISOString().slice(0, 10);
-const d3 = (sha, android) => ({ file: "3d-" + android + ".json", json: { tool: "P0-3D", aabSha256: sha, apkSha256: K, apkBound: true, pass: true, build: V, android, full: true, rounds: 2, roundsPassed: 2, results: res9(2), knownFile: { fromRepo: true }, toolPins: TP.pinsFor("P0-3D") } });
+const d3 = (sha, android) => ({ file: "3d-" + android + ".json", json: { tool: "P0-3D", aabSha256: sha, apkSha256: K, apkBound: true, pass: true, build: V, android, androidRelease: android, avdName: "xq_p0_" + android, full: true, rounds: 2, roundsPassed: 2, results: res9(2), knownFile: { fromRepo: true }, toolPins: TP.pinsFor("P0-3D") } });
 /* P0-3D 金絲雀：check-3d.js --self-test 的報告（2026-11-23） */
-const c3 = (sha, android) => ({ file: "3d-canary-" + android + ".json", json: { tool: "P0-3D", selfTest: true, aabSha256: sha, apkSha256: K, apkBound: true, pass: true, build: V, android, full: false, toolPins: TP.pinsFor("P0-3D") } });
+const c3 = (sha, android) => ({ file: "3d-canary-" + android + ".json", json: { tool: "P0-3D", selfTest: true, aabSha256: sha, apkSha256: K, apkBound: true, pass: true, build: V, android, androidRelease: android, avdName: "xq_p0_" + android, full: false, toolPins: TP.pinsFor("P0-3D") } });
 /* W91（11/24）：產物比對報告（aab-diff.js --strict --old-code --json），合格的樣子 */
 const ad = (sha = A, o = {}) => ({ file: "aab-diff.json", json: Object.assign({ tool: "AAB-DIFF", strict: true, newSha256: sha, oldSha256: "d".repeat(64), oldCode: "26112104", newCode: "26112401", red: [], yellow: [], acked: [], allowed: [], exitCode: 0, pass: true, args: {}, canary: { home: { ok: true }, zeroJs: { ok: true }, jks: { ok: true }, yellow: { ok: true }, shrink: { ok: true }, debug: { ok: true }, media: { ok: true }, ok: true }, toolPins: TP.pinsFor("AAB-DIFF") }, o) });
 const ok3 = (sha = A) => [
@@ -248,4 +248,84 @@ test("〔原始碼〕p0-gate 用倉庫豁免檔、check-3d 用倉庫已知問題
   assert.match(pg, /if \(fromRepo\) \{ const pin = require\("\.\/repo-pin\.js"\)\.sameAsMain\(REPO_W\); if \(!pin\.ok\) \{ console\.error\("✘ " \+ pin\.msg\); process\.exit\(2\) \} \}/);
   assert.match(c3, /if \(KNOWN_FROM_REPO\) \{ const pin = require\("\.\/repo-pin\.js"\)\.sameAsMain\(REPO_KNOWN\); if \(!pin\.ok\) \{ console\.error\("測試不成立：" \+ pin\.msg\); process\.exit\(2\) \} \}/);
   assert.ok(!rd("repo-pin.js").includes("\r"));
+});
+
+/* W308（12/03）：P0-3D 報告要記系統實際版本 androidRelease、AVD 名稱 avdName；androidRelease 主版號要跟 android 一樣。缺了、不符都擋、不能豁免 */
+const w308 = (mut, g = G) => { const R = ok3(); for (const r of R) if (r.json.tool === "P0-3D") mut(r.json); return g(A, V, R) };
+function w308Cases(g = G) {
+  const out = {};
+  out.ok = g(A, V, ok3()).ok === true;
+  let r = w308((j) => { if (!j.selfTest && j.android === "12") delete j.androidRelease }, g); out.noRel = r.ok === false && has(r, /P0-3D（Android 12）：報告沒有寫系統實際版本/) && !has(r, /卻是/);
+  r = w308((j) => { if (j.selfTest && j.android === "16") delete j.androidRelease }, g); out.noRelCanary = r.ok === false && has(r, /P0-3D 金絲雀（Android 16）：報告沒有寫系統實際版本/) && !has(r, /卻是/);
+  r = w308((j) => { if (!j.selfTest && j.android === "12") j.androidRelease = "16" }, g); out.mismatch = r.ok === false && has(r, /P0-3D（Android 12）：報告寫 Android 12，系統實際版本（androidRelease）卻是 16/);
+  r = w308((j) => { if (!j.selfTest && j.android === "16") j.androidRelease = "16.0.1" }, g); out.minorOk = r.ok === true;
+  r = w308((j) => { if (!j.selfTest && j.android === "12") j.avdName = "  " }, g); out.blankAvd = r.ok === false && has(r, /P0-3D（Android 12）：.*avdName/);
+  r = w308((j) => { if (j.selfTest && j.android === "12") delete j.avdName }, g); out.noAvd = r.ok === false && has(r, /P0-3D 金絲雀（Android 12）：.*avdName/);
+  r = w308((j) => { if (!j.selfTest && j.android === "12") j.androidRelease = 12 }, g); out.notString = r.ok === false && has(r, /P0-3D（Android 12）：報告沒有寫系統實際版本/);
+  return out;
+}
+test("W308：P0-3D 報告缺 androidRelease／avdName、系統實際版本跟 android 不符都擋；次版號不影響", () => {
+  assert.deepEqual(w308Cases(), { ok: true, noRel: true, noRelCanary: true, mismatch: true, minorOk: true, blankAvd: true, noAvd: true, notString: true });
+});
+/* #492 審查（iMac Claude 2 新代理人）：原本這項的豁免原因只寫「測試」兩個字，filledWaiver 要四個字以上，豁免本來就無效，證明不了「有效的豁免也救不回」；
+   標題寫三種，實際只測「不符」一種。改成：先證明這幾筆豁免真的有效（同一筆能救回 rounds 不足），再對缺版本、不符、avdName 空白三種各試一次 */
+const W308_WAIVERS = [{ code: "P0-3D/rounds", android: "12", aabSha256: A, reason: "Android 12 模擬器第二輪逾時", decidedBy: "開發者", decidedAt: TW_TODAY, expires: TW_IN7 }];
+const W308_BAD = [
+  ["缺 androidRelease", (j) => { delete j.androidRelease }, /報告沒有寫系統實際版本/],
+  ["androidRelease 不符", (j) => { j.androidRelease = "16" }, /系統實際版本（androidRelease）卻是 16/],
+  ["avdName 空白", (j) => { j.avdName = " " }, /avdName/],
+];
+function w308NoWaive(g = G) {
+  const out = {};
+  for (const [nm, mut, re] of W308_BAD) {
+    const R = ok3(); for (const r of R) if (r.json.tool === "P0-3D" && !r.json.selfTest && r.json.android === "12") mut(r.json);
+    const r = g(A, V, R, W308_WAIVERS); out[nm] = r.ok === false && has(r, re);
+  }
+  return out;
+}
+test("W308：這三種問題不能豁免（有效的 P0-3D 豁免也救不回）", () => {
+  const live = W308_WAIVERS.filter((w) => validWaiver(w, A));
+  assert.ok(live.some((w) => w.code === "P0-3D/rounds"), "rounds 那筆豁免本身要有效，不然證明不了救不回");
+  /* 對照組：同一組豁免真的救得回 Android 12 的 rounds 不足 */
+  const L = ok3(); for (const x of L) if (x.json.tool === "P0-3D" && !x.json.selfTest && x.json.android === "12") { x.json.rounds = 1; x.json.roundsPassed = 1; x.json.results = res9(1) }
+  const c = G(A, V, L, W308_WAIVERS); assert.ok(c.waived.length >= 1 && !has(c, /P0-3D（Android 12）：要同一次執行連續/), "對照組：有效豁免要救得回 rounds 不足");
+  assert.deepEqual(w308NoWaive(), { "缺 androidRelease": true, "androidRelease 不符": true, "avdName 空白": true });
+});
+test("W308 改壞驗證：三處任一處改成可以豁免，都要被抓到", () => {
+  const src = rd("p0-gate.js");
+  const muts = [
+    ["不能確定真的跑在 Android ${av} 上（W308）：不能送審，也不能豁免`);\n      else if", "不能確定真的跑在 Android ${av} 上（W308）：不能送審，也不能豁免`, \"P0-3D/rounds\", av);\n      else if"],
+    ["，不是跑在 Android ${av} 上（W308）：不能送審，也不能豁免`);", "，不是跑在 Android ${av} 上（W308）：不能送審，也不能豁免`, \"P0-3D/rounds\", av);"],
+    ["查不出是哪一台模擬器跑的（W308）：不能送審，也不能豁免`);", "查不出是哪一台模擬器跑的（W308）：不能送審，也不能豁免`, \"P0-3D/rounds\", av);"],
+  ];
+  for (const [a, b] of muts) {
+    assert.equal(src.split(a).length, 2, "改壞位置找不到：" + a);
+    const tmp = path.join(AND, "p0-gate.w308w-" + process.pid + ".js");
+    fs.writeFileSync(tmp, src.replace(a, () => b));
+    try {
+      delete require.cache[tmp]; const M = require(tmp);
+      const g = (x, y, z, w) => M.gate(x, y, z, w, { mainSha: MAIN, diffRe: Object.assign({}, OKRE, { newSha256: x }), oldSha: OLDSHA });
+      assert.ok(Object.values(w308NoWaive(g)).includes(false), "改成可以豁免卻沒被抓到：" + b);
+    } finally { fs.rmSync(tmp, { force: true }); delete require.cache[tmp] }
+  }
+});
+test("W308 改壞驗證：拿掉任一條核對、主版號不比，都要被抓到", () => {
+  const src = rd("p0-gate.js");
+  const muts = [
+    ["      if (!rel) add(", "      if (false) add("],
+    ["      else if (rel.split(\".\")[0] !== av) add(", "      else if (false) add("],
+    ["      if (typeof json.avdName !== \"string\" || !json.avdName.trim()) add(", "      if (false) add("],
+    ["const rel = typeof json.androidRelease === \"string\" ? json.androidRelease.trim() : \"\";", "const rel = String(json.androidRelease || av);"],
+  ];
+  for (const [a, b] of muts) {
+    assert.equal(src.split(a).length, 2, "改壞位置找不到：" + a);
+    const tmp = path.join(AND, "p0-gate.w308mut-" + process.pid + ".js");
+    fs.writeFileSync(tmp, src.replace(a, () => b));
+    try {
+      delete require.cache[tmp]; const M = require(tmp);
+      const g = (x, y, z, w) => M.gate(x, y, z, w, { mainSha: MAIN, diffRe: Object.assign({}, OKRE, { newSha256: x }), oldSha: OLDSHA });
+      const c = w308Cases(g); assert.ok(c.ok, "對照組要過：" + b);
+      assert.ok(Object.values(c).includes(false), "改壞了卻沒被抓到：" + b);
+    } finally { fs.rmSync(tmp, { force: true }); delete require.cache[tmp] }
+  }
 });
