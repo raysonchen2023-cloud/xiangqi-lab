@@ -448,6 +448,7 @@ const CLASSIFIED = new Set([
   "test-w318-dumpsys-bounds-1204.js",   /* 12/04 W318 P0-3D 在 Android 12 量 WebView 位置的備援：uiautomator dump 回 could not get idle state（3D 一直重繪）時，check-3d.js 改用 dumpsys activity top 的視圖樹算，只看本 App、照縮排累加祖先位移；本 App 沒有視圖樹不往下量、寬高 0 不算、報告記量法（行為 6，含改壞驗證） */
   "test-w333-test-mark-1204.js",   /* 12/04 W333 第二步 測試房、本機、PR 預覽站送出的回饋、檢舉、刪除請求內容自動加「測試：」，正式站、原生不加、不重複加、不改呼叫端紀錄；vm 跑真 postForm＋改壞驗證（行為 5） */
   "test-w341-rcpt-slow-1204.js",   /* 12/04 W341 檢舉、刪除請求第一次送收件處冷啟動逾時：照 W226 排隊補送，回條改說「收件處回得慢，App 會自動再確認」不說「現在送不出去」；斷線、回 500 照舊；送成功就拿掉（vm 實跑 sendRecord、lbsReportDone、srvDelGo，字典翻得出；行為 6，含改壞驗證） */
+  "test-w322-cpz-core-1204.js",   /* 12/04 W322 自訂殘局題 cpz-core（10f-cpz.js）：網址來回、只收 v／f／n／s 白名單、正解合法且最後殺、題目文字只用固定字串、判對錯（正解不問電腦、剩餘步數扣已走、電腦不能用只比對正解）、守方應法、出題前驗證；真 core.js 實跑＋改壞驗證 5 種（行為 9） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
