@@ -808,6 +808,7 @@ function Board(onTap,onSwipe){
         ar.append(el("line",{x1:x1+ux*14,y1:y1+uy*14,x2:hx,y2:hy,stroke:T.mv,"stroke-width":11,"stroke-linecap":"round"}));
         ar.append(el("polygon",{points:`${ex},${ey} ${hx+nx},${hy+ny} ${hx-nx},${hy-ny}`,fill:T.mv}));mvArr=ar}}}
     if(o.hint)for(const q of o.hint)svg.append(el("rect",{x:X(q)-29,y:Y(q)-29,width:58,height:58,rx:9,fill:"none",stroke:"#2F7FD8","stroke-width":4,"stroke-dasharray":"7 5"}));
+    if(o.form&&o.form.links&&o.form.links.length&&typeof formSvg==="function")try{svg.append(formSvg(el,X,Y,o.form))}catch(e){}   /* W166 第 3 期：門派陣法連線（07z9n-formation.js formSvg），畫在棋子底下、不擋點選 */
     // 走棋動畫：跟上一次畫的盤面比，棋子從原位滑到新位置；被吃的棋子淡出
     const fresh=L&&prevB&&prevB[L.f]&&prevB[L.f]===board[L.t]&&!board[L.f]&&prevB[L.t]!==board[L.t];
     /* 回饋 847（讀螢幕盲棋）：每走一步（自己或對手）都讀出來：「紅方，炮二平五」，吃子、將軍、將死接在後面；選子、取消選子也讀 */
