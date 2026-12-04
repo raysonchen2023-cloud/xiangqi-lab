@@ -871,7 +871,7 @@ check(auInst(instRaw) !== "", "install-native.js 跟 XQAuthPlugin.swift 一起�
   const ef = path.join(HERE, "ios", "App", "App", "App.entitlements"), nf = path.join(HERE, "native", "ios", "App.entitlements");
   const e = fs.existsSync(ef) && !fs.lstatSync(ef).isSymbolicLink() ? rd(ef) : null, n = fs.existsSync(nf) ? rd(nf) : "";
   /* native 那份也整份鎖（原本的 Game Center、App Group 加 applesignin）：不然兩份一起偷加別的能力，e === n 就放行 */
-  check(AU_ON ? e != null && (sha(e).slice(0, 16) === "b2cff52cf90d8cc5" || e === n) && sha(n).slice(0, 16) === "7441b9a9a1086276" : !fs.existsSync(ef) && !/applesignin/.test(n), "主 App 的 entitlements 跟 XQAuthPlugin.swift 一起：有外掛才掛 Sign in with Apple（App.entitlements 只能是鎖住的那份或 native 那份），沒外掛兩份都不提（W261）");
+  check((AU_ON ? e != null && (sha(e).slice(0, 16) === "b2cff52cf90d8cc5" || e === n) && sha(n).slice(0, 16) === "7441b9a9a1086276" : !fs.existsSync(ef) && !/applesignin/.test(n)), "主 App 的 entitlements 跟 XQAuthPlugin.swift 一起：有外掛才掛 Sign in with Apple（App.entitlements 只能是鎖住的那份或 native 那份），沒外掛兩份都不提（W261）");
 }
 check(inst !== "", "install-native.js 的 FILES 剛好一行複製、登記 XQReviewPlugin.swift（W347）");
 check(inst.includes("\"XQLoopbackServer.swift\"") && inst.includes("\"XQBridgeViewController.swift\""), "install-native.js 會複製兩支 Swift");
