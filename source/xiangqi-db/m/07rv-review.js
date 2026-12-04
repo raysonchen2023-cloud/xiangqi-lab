@@ -1,6 +1,8 @@
 /* W347（P2，開發者 12/04 選單「兩個都加（推薦）」）：App 內評分邀請；W348：設定頁「分享給朋友」（05-settings 本來就有 #sh → 02-shell shareSheet，設定房間小鎖匣點得到；這次讓它照平台給商店連結、走原生分享表）。
-   評分：只在原生 App 裡叫，網頁版不叫。原生外掛名 XQReview、方法 requestReview()（iOS SKStoreReviewController、Android Play In-App Review；
-     兩邊約好：系統沒顯示也回 {ok:true}，叫不到就 reject）。網頁只用 XQNative.has("XQReview")／XQNative.plug("XQReview") 判斷和呼叫。
+   評分：只在原生 App 裡叫，網頁版不叫。原生外掛名 XQReview、方法 requestReview({lang})，兩平台做法不同（W343⑥，12/04 改正註解）：
+     iOS 用系統的 SKStoreReviewController，系統決定要不要顯示，沒顯示也回 {ok:true}；
+     Android 是 App 自己的小視窗＋按「去評分」開 Google Play 商店頁（不用閉源的 Play In-App Review 函式庫），回 {ok:true, action}，action＝rate／later／dismiss／busy；
+     lang 帶 App 的語言（rvLang：zh 或 en，W343⑦），Android 小視窗照它顯示，不照手機語言；iOS 的系統視窗不讀。叫不到就 reject。網頁只用 XQNative.has("XQReview")／XQNative.plug("XQReview") 判斷和呼叫。
    時機：跟電腦下贏一盤（08b-cpugame 發 xq-result "win"）、當天的每日同題自己解出來（07dq dqRecord 新記一筆 w:1、不是補玩）之後，
      等 RV.WAIT（結果視窗先出來）；這段時間又開始走棋（xq-play）就不叫——對局中不跳。
    限頻（系統一年 3 次之外，App 自己再擋）：累積至少 RV.MIN 次好結果才第一次問；兩次至少隔 RV.GAP；滾動一年最多 RV.MAX 次。
@@ -10,6 +12,8 @@
 const RV={KEY:"rvAsk",MIN:3,GAP:60*864e5,YEAR:365*864e5,MAX:3,WAIT:2500,
   IOS:"https://apps.apple.com/tw/app/id6838687194",AND:"https://play.google.com/store/apps/details?id=com.raysonchen.xiangqiqianqiu"};
 function rvPlat(){try{const C=window.Capacitor;const p=C&&typeof C.getPlatform==="function"?String(C.getPlatform()):"";return p==="ios"||p==="android"?p:"web"}catch(e){return"web"}}
+/* W343⑦（12/04）：App 設繁中、手機是英文時，Android 評分小視窗原本跳英文；改成帶 App 自己的語言 */
+function rvLang(){try{return typeof i18nLang==="function"&&i18nLang()==="en"?"en":"zh"}catch(e){return"zh"}}
 function rvHas(){try{const N=window.XQNative;return!!(N&&typeof N.has==="function"&&typeof N.plug==="function"&&N.has("XQReview"))}catch(e){return false}}
 function rvState(){let S=null;try{S=store.get(RV.KEY,null)}catch(e){}if(!S||typeof S!=="object")S={};
   return{n:Math.max(0,+S.n|0),at:Array.isArray(S.at)?S.at.map(Number).filter(t=>t>0):[]}}
@@ -22,7 +26,7 @@ function xqReviewAsk(why){if(!rvHas())return Promise.resolve(false);const t0=Dat
     if(RV_PLAY>t0){res(false);return}   /* 又開始下了：對局中不跳 */
     const now=Date.now(),S=rvState();S.n++;const ok=rvCan(S,now);if(ok)S.at=S.at.filter(t=>now-t<RV.YEAR).concat([now]);
     try{store.set(RV.KEY,S)}catch(e){}if(!ok){res(false);return}
-    let p=null;try{p=window.XQNative.plug("XQReview").requestReview()}catch(e){res(false);return}
+    let p=null;try{p=window.XQNative.plug("XQReview").requestReview({lang:rvLang()})}catch(e){res(false);return}
     Promise.resolve(p).then(()=>res(true),()=>res(false))},RV.WAIT)})}
 try{addEventListener("xq-play",()=>{RV_PLAY=Date.now()})}catch(e){}
 try{addEventListener("xq-result",e=>{if(e&&e.detail==="win")xqReviewAsk("win")})}catch(e){}
