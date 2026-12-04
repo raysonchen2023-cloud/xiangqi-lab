@@ -133,3 +133,106 @@ function formSnap(){const t=AC.currentTime+.02,n=Math.floor(AC.sampleRate*.07),b
   const s=AC.createBufferSource(),bp=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;bp.type="bandpass";bp.frequency.value=2200;bp.Q.value=.8;g.gain.value=.22;s.connect(bp).connect(g).connect(formDst());s.start(t);
   const o=AC.createOscillator(),g2=AC.createGain();o.type="triangle";o.frequency.setValueAtTime(330,t);o.frequency.exponentialRampToValueAtTime(150,t+.25);
   g2.gain.setValueAtTime(.0001,t);g2.gain.linearRampToValueAtTime(.12,t+.005);g2.gain.exponentialRampToValueAtTime(.0005,t+.3);o.connect(g2).connect(formDst());o.start(t);o.stop(t+.32)}
+
+/* ================= 🏯 W176 實戰觸發門派絕學：第一塊＝純函式（登堂判定、十派戰術表、辨識器）=================
+   規格同上第 6 節。這一段只放純函式（BEGIN osc-tac）：不碰畫面、音效、存檔、localStorage；題字卡、修為加倍、開關在之後的期別接上。
+   test-w176-tactic-1205.js 用 vm 切出來跑；tools/w176-accuracy.js 拿古譜、大師對局驗準確率。前綴 tac。
+   棋盤一樣是 core.js 的 90 格陣列（第 0 列＝黑方底線、大寫＝紅子）。「我方視角的橫線」：紅方底線＝0、對方底線＝9（執黑上下翻轉）。
+   十派的代表戰術（棋理）：
+   - 中炮門「炮鎮中宮」：中路的炮沿 e 線直進吃 e 線的卒，吃下去當場將軍。中炮的本意就是瞄中卒、壓中路。
+   - 屏風馬門「雙馬護卒」：兩匹馬都護著自己 e 線的中卒（馬腳沒被塞），同時用炮吃掉已經過河的兵。屏風馬先守住中卒、再反擊。
+   - 反宮馬門「馬後炮」：炮將軍，炮架是自己的馬。反宮馬講炮馬協調，馬後炮是炮馬配合的代表殺法。
+   - 順炮門「重炮轟城」：炮將軍，炮架是自己的另一門炮（重炮）。兩邊都架中炮，比的是誰先把炮力疊上去。
+   - 列炮門「雙車錯殺」：車將軍，另一部車在相鄰的平行線上、而且也壓在對方九宮那三條橫線（或三條直線）裡。列炮講兩翼，車從兩路夾擊。
+   - 仙人指路門「兵臨城下」：過河的兵走一步將軍。仙人指路從一兵開路起手，兵最後打進九宮。
+   - 飛相門「飛相擒敵」：相吃掉對方的車、馬或炮。飛相局先穩陣形，敵子攻進來就被相收下。
+   - 起馬門「臥槽叫將」：馬跳到對方「臥槽」（對方第二條橫線的 c、g 線，我方視角橫線 8）將軍。起馬局的馬最後撲到臥槽。
+   - 過宮炮門「沉底炮擊」：炮走到對方底線（我方視角橫線 9）將軍。過宮炮換到另一翼後橫掃，沉到底線叫將。
+   - 仕角炮門「閃擊抽將」：走開的子讓出線路，後面那顆沒動的子將軍（閃將）。仕角炮「先留變化、看對手」，藏在後面的子突然發難。
+   每條規則只看「這一步走完的棋盤＋這一步（含被吃的子）」，要觸發就一定是這一步造成的（將軍、吃子都是這一步走出來的）。 */
+/* BEGIN osc-tac */
+/* 每派 1 個代表戰術：id、題字（繁中）、一句說明、英文名、英文說明 */
+const OSC_TAC={
+  central:[{id:"c_zhong",nm:["炮鎮中宮","Cannon Rules the Center"],say:["中炮打掉中卒，順勢將軍。","Your central cannon takes the middle pawn with check."]}],
+  screen:[{id:"s_shuang",nm:["雙馬護卒","Twin Horses Guard"],say:["雙馬護住中卒，炮打過河兵。","Both horses guard your middle pawn while a cannon takes a pawn that crossed the river."]}],
+  palace_horse:[{id:"ph_mahou",nm:["馬後炮響","Horse-backed Cannon"],say:["馬當炮架，炮從馬後將軍。","Your horse screens the cannon, which checks from behind it."]}],
+  same_cannon:[{id:"sc_chong",nm:["重炮轟城","Double Cannon Strike"],say:["兩門炮疊在同一路，後炮隔著前炮將軍。","Two cannons stack on one line; the rear one checks over the front one."]}],
+  opposite_cannon:[{id:"oc_cuo",nm:["雙車錯殺","Twin Chariots Cross"],say:["一車將軍，另一車在旁邊一路接應。","One chariot checks while the other stands on the next line, ready to cross."]}],
+  pawn:[{id:"p_cheng",nm:["兵臨城下","Pawn at the Gates"],say:["過河兵打進九宮，將軍！","A pawn that crossed the river storms the palace with check."]}],
+  elephant:[{id:"e_qin",nm:["飛相擒敵","Elephant Seizes the Raider"],say:["敵子攻到眼前，被相一口收下。","An enemy chariot, horse or cannon comes close and your elephant captures it."]}],
+  horse:[{id:"h_wocao",nm:["臥槽叫將","Horse in the Trough"],say:["馬撲到臥槽，叫將。","Your horse leaps into the trough square and checks."]}],
+  cross_palace:[{id:"cp_chendi",nm:["沉底炮擊","Cannon on the Back Rank"],say:["炮沉到對方底線將軍。","Your cannon drops to the enemy back rank with check."]}],
+  advisor_corner:[{id:"ac_shan",nm:["閃擊抽將","Discovered Check"],say:["走開一子，後面的子將軍。","Move one piece aside and the piece behind it gives check."]}]};
+const TAC_F="abcdefghi";
+const tacSd=p=>p?(p===p.toUpperCase()?"r":"b"):null;
+/* 我方視角的橫線：紅方底線＝0、對方底線＝9 */
+const tacRk=(i,side)=>side==="r"?9-(i/9|0):(i/9|0);
+/* 兩格之間（同一直線或橫線）夾了幾顆子；不在同一條線回 -1 */
+function tacBetween(b,i,j){const ri=i/9|0,ci=i%9,rj=j/9|0,cj=j%9;let d;if(i===j)return-1;if(ri===rj)d=cj>ci?1:-1;else if(ci===cj)d=rj>ri?9:-9;else return-1;
+  let n=0;for(let k=i+d;k!==j;k+=d)if(b[k])n++;return n}
+/* 第 i 格的子打不打得到第 j 格（照走法的形狀，不管 j 上是誰的子；過河兵才能橫走） */
+function tacHit(b,i,j){const p=b[i];if(!p||i===j)return false;const t=p.toUpperCase(),s=tacSd(p),dr=(j/9|0)-(i/9|0),dc=j%9-i%9,ar=Math.abs(dr),ac=Math.abs(dc);
+  if(t==="R")return tacBetween(b,i,j)===0;
+  if(t==="C")return tacBetween(b,i,j)===1;
+  if(t==="N"){if(!(ar===2&&ac===1||ar===1&&ac===2))return false;const leg=ar===2?i+dr/2*9:i+dc/2;return!b[leg]}
+  if(t==="P"){const fw=s==="r"?-1:1;if(dr===fw&&dc===0)return true;return dr===0&&ac===1&&tacRk(i,s)>=5}
+  if(t==="K")return ar+ac===1;
+  if(t==="A")return ar===1&&ac===1;
+  if(t==="B")return ar===2&&ac===2&&!b[i+dr/2*9+dc/2];
+  return false}
+/* side 這一方正在將軍的子（格號清單） */
+function tacChecks(b,side){const k=b.indexOf(side==="r"?"k":"K");if(k<0)return[];const out=[];for(let i=0;i<90;i++)if(tacSd(b[i])===side&&tacHit(b,i,k))out.push(i);return out}
+/* 從 i 往 k 走一格的方向（同一直線或橫線） */
+const tacDir=(i,k)=>(i/9|0)===(k/9|0)?(k>i?1:-1):(k>i?9:-9);
+/* 炮將軍時的炮架（夾在炮和將中間那一顆的格號） */
+function tacScreen(b,i,k){if(tacBetween(b,i,k)<0)return-1;const d=tacDir(i,k);for(let x=i+d;x!==k;x+=d)if(b[x])return x;return-1}
+/* 一手棋統一成 {f,t,cap}：可以是 uci 字串（"h2e2"）、[f,t]、[f,t,被吃的子]、或 core.js stateApply 記的 {f,t,cap} */
+function tacMv(m){if(typeof m==="string"){if(m.length<4)return null;const at=s=>(9-(+s[1]))*9+TAC_F.indexOf(s[0]),f=at(m.slice(0,2)),t=at(m.slice(2,4));return f>=0&&t>=0&&f<90&&t<90&&TAC_F.includes(m[0])&&TAC_F.includes(m[2])?{f,t,cap:null}:null}
+  if(Array.isArray(m))return m.length>=2&&Number.isInteger(m[0])&&Number.isInteger(m[1])?{f:m[0],t:m[1],cap:m[2]||null}:null;
+  if(m&&typeof m==="object"&&Number.isInteger(m.f)&&Number.isInteger(m.t))return{f:m.f,t:m.t,cap:m.cap||null};
+  return null}
+/* 炮將軍、炮架是我方的 P（馬或炮），而且這一步走的是那門炮或那個炮架 */
+const tacCanScr=(x,P)=>x.chk.some(i=>{if(x.b[i].toUpperCase()!=="C")return false;const s=tacScreen(x.b,i,x.k);return s>=0&&x.b[s]===(x.side==="r"?P:P.toLowerCase())&&(x.t===i||x.t===s)});
+/* 各戰術的判定。x＝{b 走完的棋盤, pv 走之前的棋盤, f, t, p 走的子（大寫）, cap 被吃的子（大寫或 null）, side, k 對方將帥的格, chk 正在將軍的子} */
+const TAC_RULE={
+  /* 中路的炮沿 e 線直進，吃 e 線的卒，走完當場將軍（將軍的子就是這門炮）；從旁邊橫著平到中路吃卒的不算（那不是中炮） */
+  c_zhong:x=>x.p==="C"&&x.cap==="P"&&x.f%9===4&&x.t%9===4&&x.chk.includes(x.t),
+  /* 炮吃已經過河的兵（被吃的兵在我方這半邊）；兩匹馬都在，都護著我方 e 線上的中卒 */
+  s_shuang:x=>{if(x.p!=="C"||x.cap!=="P"||tacRk(x.t,x.side)>4)return false;const N=x.side==="r"?"N":"n",P=x.side==="r"?"P":"p",ns=[];
+    for(let i=0;i<90;i++)if(x.b[i]===N)ns.push(i);if(ns.length!==2)return false;
+    for(let i=4;i<90;i+=9)if(x.b[i]===P&&ns.every(n=>tacHit(x.b,n,i)))return true;return false},
+  /* 馬後炮：炮將軍，炮架是我方的馬 */
+  ph_mahou:x=>tacCanScr(x,"N"),
+  /* 重炮：炮將軍，炮架是我方的另一門炮 */
+  sc_chong:x=>tacCanScr(x,"C"),
+  /* 走的車將軍；另一部車在相鄰的平行線上（將軍走橫線，另一車在隔壁橫線；走直線就在隔壁直線），兩部車都壓在對方九宮的範圍裡（橫線 7～9，或直線 d～f） */
+  oc_cuo:x=>{if(x.p!=="R"||!x.chk.includes(x.t))return false;const R=x.side==="r"?"R":"r",row=i=>i/9|0,col=i=>i%9,o=[];for(let i=0;i<90;i++)if(x.b[i]===R&&i!==x.t)o.push(i);
+    if(row(x.t)===row(x.k))return tacRk(x.t,x.side)>=7&&o.some(j=>Math.abs(row(j)-row(x.t))===1&&tacRk(j,x.side)>=7);
+    return col(x.t)>=3&&col(x.t)<=5&&o.some(j=>Math.abs(col(j)-col(x.t))===1&&col(j)>=3&&col(j)<=5)},
+  /* 過河兵走一步就將軍 */
+  p_cheng:x=>x.p==="P"&&tacRk(x.t,x.side)>=5&&x.chk.includes(x.t),
+  /* 相吃對方的車、馬、炮 */
+  e_qin:x=>x.p==="B"&&(x.cap==="R"||x.cap==="N"||x.cap==="C"),
+  /* 馬跳到臥槽（我方視角橫線 8 的 c、g 線）將軍 */
+  h_wocao:x=>x.p==="N"&&tacRk(x.t,x.side)===8&&(x.t%9===2||x.t%9===6)&&x.chk.includes(x.t),
+  /* 炮走到對方底線（我方視角橫線 9）將軍 */
+  cp_chendi:x=>x.p==="C"&&tacRk(x.t,x.side)===9&&x.chk.includes(x.t),
+  /* 閃將：將軍的是沒動的子，走之前它沒在將軍，而且這一步走開的子原本就擋在它和將帥中間 */
+  ac_shan:x=>x.chk.some(i=>{if(i===x.t||tacHit(x.pv,i,x.k)||tacBetween(x.pv,i,x.k)<0)return false;const d=tacDir(i,x.k);for(let y=i+d;y!==x.k;y+=d)if(y===x.f)return true;return false})};
+/* 這一步有沒有使出 sid 派的戰術：board＝走完的棋盤、hist＝走過的著法（最後一手＝這一步，要是 side 走的；吃子時要帶被吃的子，
+   字串著法沒帶被吃的子就當沒吃）、side＝"r"／"b"、sid＝門派。回傳觸發的戰術 id，沒有回 null */
+function tacFind(board,hist,side,sid){const T=OSC_TAC[sid];if(!T||!Array.isArray(board)||board.length!==90||(side!=="r"&&side!=="b")||!Array.isArray(hist)||!hist.length)return null;
+  const m=tacMv(hist[hist.length-1]);if(!m||m.f===m.t||tacSd(board[m.t])!==side||board[m.f])return null;
+  const k=board.indexOf(side==="r"?"k":"K");if(k<0)return null;
+  const cap=m.cap&&tacSd(m.cap)!==side?m.cap:null,pv=board.slice();pv[m.f]=board[m.t];pv[m.t]=cap;
+  const x={b:board,pv,f:m.f,t:m.t,p:board[m.t].toUpperCase(),cap:cap?cap.toUpperCase():null,side,k,chk:tacChecks(board,side)};
+  for(const a of T)if(TAC_RULE[a.id]&&TAC_RULE[a.id](x))return a.id;
+  return null}
+/* 這位角色在 sid 派有沒有「登堂」：門派修行第一階段（第 1～6 課）全部通過＝完成入門（規格選擇 6）。
+   osc＝oscGet() 的存檔（{v, m:{角色:{act, s:{派:{g, l:{派_01:{p}…}}}}}}）、c＝角色（不給就看任何一位角色）。
+   完成入門時存檔會記 g（07z9-school.js 的 finish）；舊存檔沒有 g、但 6 課都有 p 也算 */
+function oscDengtang(osc,sid,c){if(!osc||typeof osc!=="object"||!osc.m||typeof osc.m!=="object"||typeof sid!=="string")return false;
+  const one=M=>{const S=M&&M.s&&M.s[sid];if(!S||typeof S!=="object")return false;if(+S.g)return true;const L=S.l||{};
+    for(let n=1;n<=6;n++){const r=L[sid+"_0"+n];if(!r||!+r.p)return false}return true};
+  return c?one(osc.m[c]):Object.keys(osc.m).some(k=>one(osc.m[k]))}
+/* END osc-tac */
