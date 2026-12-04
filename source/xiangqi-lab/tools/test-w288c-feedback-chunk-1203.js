@@ -3,7 +3,8 @@
 //   假 sendBeacon 照瀏覽器：「還在送的」beacon 累計超過 64KB（65536）就拒收，每筆送出後過 dur 毫秒（假時間）才送完、釋放額度；
 //     dur 是 Infinity＝額度一直不釋放。假 setTimeout 不真的等，只把假時鐘往前推（X.clock.waited 記總共等了多久）。
 //   假 fetch 的 "coep"＝App 開了跨網域隔離時的實際情形：資料送到了，但 no-cors fetch 丟 TypeError。
-//   ① 小筆：sendBeacon 收下＝送出，文字開頭帶「［F-編號］」；sendBeacon 被拒時 fetch 有回才算送出，fetch 丟錯＝沒送出、進佇列
+//   ① 小筆：sendBeacon 收下＝送出，文字開頭帶「［F-編號］」；sendBeacon 被拒時退回 fetch，跟 main 一樣有網路時 fetch 丟錯不算失敗（隔離下送到了也丟 TypeError），
+//      沒網路才丟錯進佇列；所以隔離＋在途額度用完時，佇列裡的截圖小筆不會擋住後面的 R-、D-
 //   ② 大筆（超過 FB_BEACON_MAX）：文字切成小段，每段都在上限內，逐段 sendBeacon，被拒時等額度釋放再試；切段不用 fetch（隔離下會丟錯）；
 //      標「［F-編號・第 i／n 段］」，每段只送到一次、段號齊全，接回來跟原文一模一樣；截圖自己一段；! ' ( ) ~ 照實際編碼量；每段最多 44000 字
 //   ③ 額度一直不釋放：約 8 秒後整筆丟錯、排回佇列（編號不變、記下送到第幾段），下一輪從那一段接著送；
@@ -51,7 +52,7 @@ function phone(opt, SET) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  vm.runInContext(cut(SET || SET0, "const FEEDBACK_FORM=", "// 走棋音效選單", "05-settings.js 的意見回饋送出") + "\n;this.T={sendRecord,flushFeedback,postForm,fbChunks,fbBody,fbqNetErr,F:FEEDBACK_FORM,MAX:FB_BEACON_MAX};", ctx);
+  vm.runInContext(cut(SET || SET0, "const FEEDBACK_FORM=", "// 走棋音效選單", "05-settings.js 的意見回饋送出") + "\n;this.T={sendRecord,flushFeedback,postForm,fbChunks,fbBody,fbqNetErr,fbqSave,FBS,F:FEEDBACK_FORM,MAX:FB_BEACON_MAX};", ctx);
   return ctx;
 }
 const textOf = (X, s) => new URLSearchParams(s).get(X.T.F.entries.text) || "";
@@ -71,14 +72,28 @@ test("① 小筆：sendBeacon 收下＝送出，文字開頭帶「［F-編號］
   assert.deepEqual(queueOf(X), []);
 });
 
-test("① 小筆：sendBeacon 被拒時 fetch 有回才算送出；fetch 丟錯＝沒送出、進佇列（原本有網路就說已送出）", async () => {
+test("① 小筆：sendBeacon 被拒時退回 fetch；有網路時 fetch 丟錯不算失敗（跟 main 一樣），沒網路才丟錯進佇列", async () => {
   const A = phone({ beacon: false, fetch: "ok" });
   assert.equal(await A.T.sendRecord({ type: "💡 建議", text: "x" }), true, "fetch 有回");
-  const B = phone({ beacon: false, fetch: "fail" });
-  assert.equal(await B.T.sendRecord({ type: "💡 建議", text: "x" }), false, "fetch 丟錯不能說已送出");
+  const C = phone({ beacon: false, fetch: "coep" });
+  assert.equal(await C.T.sendRecord({ type: "💡 建議", text: "x" }), true, "隔離下送到了但丟 TypeError：有網路不算失敗"); assert.equal(C.fetches.length, 1);
+  const B = phone({ beacon: false, fetch: "fail" }); B.net.onLine = false;
+  assert.equal(await B.T.sendRecord({ type: "💡 建議", text: "x" }), false, "沒網路、fetch 丟錯不能說已送出");
   assert.equal(queueOf(B).length, 1, "進佇列等補送"); assert.match(queueOf(B)[0].fid, /^F-/, "佇列裡留著編號");
   assert.equal(B.clock.waited, 0, "小筆不等待重試");
 });
+
+/* 隔離＋在途額度用完（改壞驗證也用這支）：佇列裡 3 筆截圖小筆（第 3 筆超過在途額度、退回 fetch 丟 TypeError），後面的 R-、D- 要照送 */
+const SHOT = i => ({ type: "🐞 錯誤回報", text: "截圖" + i, img: "data:image/jpeg;base64," + "A".repeat(30000), fid: "F-SHOT0" + i + "-ABCD" });
+async function chkSmallRD(SET) {
+  const X = phone({ fetch: "coep", rcpt: "ok" }, SET);
+  X.store.set("fbQueue", [SHOT(1), SHOT(2), SHOT(3), { type: "🚩 檢舉", text: "x", rid: "R-1234-ABCD" }, { type: "🗑 刪除", text: "y", rid: "D-1234-ABCD" }]);
+  await X.T.flushFeedback();
+  assert.ok(X.beacons.some(b => !b.ok), "前提：真的有一筆超過在途額度被拒、退回 fetch");
+  assert.deepEqual(X.fetches.filter(f => f.rcpt).map(f => new URLSearchParams(f.s).get("rid")), ["R-1234-ABCD", "D-1234-ABCD"], "後面的 R-、D- 照送");
+  assert.deepEqual(queueOf(X), [], "佇列清空");
+}
+test("① 隔離＋在途額度用完：佇列裡多筆截圖小筆後面的 R-、D- 照常送出", async () => { await chkSmallRD(SET0) });
 
 /* 多段送出的檢查（改壞驗證也用這支）：額度過一陣子才釋放、fetch 照隔離環境丟錯；切 3 段以上、每段都只經 sendBeacon 送到一次、段號 1～n 齊全、接回來跟原文一樣 */
 async function chkMulti(SET, o) {
@@ -203,11 +218,31 @@ test("③ 大筆在等待時又跑 flushFeedback：不會同時再送一次，�
 });
 
 test("③ 佇列裡沒有編號的舊紀錄：補送失敗留回佇列時帶上編號，下次補送編號不變", async () => {
-  const X = phone({ fetch: "fail", beacon: false }); X.store.set("fbQueue", [{ type: "💡 建議", text: "舊的" }]);
+  const X = phone({ dur: Infinity }); X.store.set("fbQueue", [{ type: "💡 建議", text: HAN(20000) }]);
   await X.T.flushFeedback(); const q = queueOf(X); assert.equal(q.length, 1); const fid = q[0].fid; assert.match(fid, /^F-/);
-  X.net.fetch = "ok"; X.fetches.length = 0; await X.T.flushFeedback();
-  assert.deepEqual(queueOf(X), []); assert.ok(textOf(X, X.fetches[0].s).startsWith("［" + fid + "］"));
+  X.net.flight = []; X.net.dur = 500; X.beacons.length = 0;
+  for (let k = 0; k < 10 && queueOf(X).length; k++) await X.T.flushFeedback();
+  assert.deepEqual(queueOf(X), []); assert.ok(sentB(X).length && sentB(X).every(b => segOf(X, b.s).fid === fid), "補送沿用同一個編號");
 });
+
+/* fbqSave：同一個 F- 編號只留最後一份（sendRecord 送到一半更新過段數、比 flushFeedback 晚寫進佇列的那份）（改壞驗證也用這支） */
+async function chkSaveLast(SET) {
+  const X = phone({}, SET), old = { type: "💡 建議", text: "長文", fid: "F-SAVE01-ABCD" }, upd = { ...old, fsent: 2, ftot: 5 }, other = { type: "💡 建議", text: "別筆", fid: "F-SAVE02-ABCD" };
+  X.store.set("fbQueue", [old, upd]);   /* flushFeedback 開始時佇列只有 old；送的期間 sendRecord 寫進更新過的 upd */
+  X.T.fbqSave([old, other], [old]);
+  const q = queueOf(X); assert.deepEqual(q.filter(r => r.fid === old.fid), [upd], "同一個編號只留一份，而且是最後那份（帶 fsent）");
+  assert.ok(q.some(r => r.fid === other.fid), "別筆照留");
+}
+test("③ fbqSave：同一個 F- 編號只留最後一份", async () => { await chkSaveLast(SET0) });
+
+/* fbqSave：這次開 App 已送完的大筆（FBS.done）不寫回佇列（改壞驗證也用這支） */
+async function chkSaveDone(SET) {
+  const X = phone({}, SET), done = { type: "💡 建議", text: "送完了", fid: "F-DONE01-ABCD" }, other = { type: "💡 建議", text: "還沒送", fid: "F-DONE02-ABCD" };
+  X.T.FBS.done.add(done.fid); X.store.set("fbQueue", [done, other]);
+  X.T.fbqSave([done, other], [done, other]);
+  assert.deepEqual(queueOf(X).map(r => r.fid), [other.fid], "送完的不寫回去（不然會整筆重送）");
+}
+test("③ fbqSave：已送完的大筆（FBS.done）不寫回佇列", async () => { await chkSaveDone(SET0) });
 
 test("⑤ 沒有 sendBeacon 的瀏覽器：大筆逐段 fetch；有網路時 fetch 丟錯照小筆舊路吞掉（可能漏段），沒網路才丟錯排回佇列", async () => {
   const A = phone({ beacon: "none" }); assert.equal(await A.T.sendRecord(BIG()), true); assert.ok(A.fetches.length >= 3, "逐段 fetch");
@@ -279,4 +314,16 @@ test("改壞驗證：大小量法換回 encodeURIComponent，「!」那項要紅
 });
 test("改壞驗證：拿掉每段 44000 字上限，邊界那項要紅", async () => {
   await redGreen(mutate("cur.length>=44000", "cur.length>=90000", "44000 → 90000"), chk44k, "chk44k");
+});
+test("改壞驗證：小筆 fetch 拿掉 catch，隔離＋在途額度那項（R-、D- 照送）要紅", async () => {
+  const bad = mutate('try{await fetch(F.action,{method:"POST",mode:"no-cors",body:one})}catch(e){if(!navigator.onLine)throw e}return}', 'await fetch(F.action,{method:"POST",mode:"no-cors",body:one});return}', "小筆 fetch 不吞錯");
+  await redGreen(bad, chkSmallRD, "chkSmallRD");
+});
+test("改壞驗證：fbqSave 同編號改成留第一份，那項要紅", async () => {
+  const bad = mutate("L=L.reverse().filter(r=>{const f=r&&r.fid;if(!f)return true;if(seen.has(f))return false;seen.add(f);return true}).reverse();",
+    "L=L.filter(r=>{const f=r&&r.fid;if(!f)return true;if(seen.has(f))return false;seen.add(f);return true});", "同編號留第一份");
+  await redGreen(bad, chkSaveLast, "chkSaveLast");
+});
+test("改壞驗證：fbqSave 拿掉 FBS.done 過濾，那項要紅", async () => {
+  await redGreen(mutate('if(typeof FBS==="object")L=L.filter(r=>!(r&&r.fid&&FBS.done.has(r.fid)));', "", "拿掉 FBS.done 過濾"), chkSaveDone, "chkSaveDone");
 });
