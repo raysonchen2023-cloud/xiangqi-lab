@@ -194,6 +194,18 @@ test("③ flushFeedback：大筆額度一直不釋放時，「sendBeacon 被拒�
   await chkFlushStuck(SET0);
 });
 
+/* 跟上 main（#495 W335）：補送中途斷線時，那一筆排到佇列最後，送到第幾段照樣記著（改壞驗證也用這支）。
+   第 1 段送出後額度不釋放，第一次等待時把網路切斷：被拒的錯誤在斷線下算連線錯誤，這一輪停下 */
+async function chkNetLast(SET) {
+  const X = phone({ dur: Infinity, onSleep: c => { c.net.onLine = false } }, SET);
+  X.store.set("fbQueue", [{ type: "🐞 錯誤回報", text: HAN(20000), fid: "F-AAAAAA-BBBB" }, { type: "💡 建議", text: "小", fid: "F-CCCCCC-DDDD" }]);
+  await X.T.flushFeedback();
+  const q = queueOf(X);
+  assert.deepEqual(q.map(r => r.fid), ["F-CCCCCC-DDDD", "F-AAAAAA-BBBB"], "斷線的那筆排到最後，後面沒送的照原順序在前");
+  assert.equal(q[1].fsent, 1, "排到最後也記著送到第 1 段"); assert.ok(q[1].ftot >= 3);
+}
+test("③ 跟上 main（W335）：補送中途斷線，大筆排到佇列最後、段數照記", async () => { await chkNetLast(SET0) });
+
 /* 等待期間（改壞驗證也用這支）：第一次等待時，那筆已經在手機佇列，畫面說「存在手機裡」、沒說「已送出」；送完才從佇列拿掉 */
 async function chkWaitQueued(SET) {
   let seen = null; const X = phone({ onSleep: c => { if (!seen) seen = { q: queueOf(c), t: c.toasts.slice() } } }, SET);
@@ -326,4 +338,7 @@ test("改壞驗證：fbqSave 同編號改成留第一份，那項要紅", async 
 });
 test("改壞驗證：fbqSave 拿掉 FBS.done 過濾，那項要紅", async () => {
   await redGreen(mutate('if(typeof FBS==="object")L=L.filter(r=>!(r&&r.fid&&FBS.done.has(r.fid)));', "", "拿掉 FBS.done 過濾"), chkSaveDone, "chkSaveDone");
+});
+test("改壞驗證：斷線時不記段數（stop 前沒套 fbProg），跟上 main 那項要紅", async () => {
+  await redGreen(mutate('catch(e){if(typeof fbProg==="function")r=fbProg(r,e);if(fbqNetErr(e))', "catch(e){if(fbqNetErr(e))", "斷線停下前不記段數"), chkNetLast, "chkNetLast");
 });

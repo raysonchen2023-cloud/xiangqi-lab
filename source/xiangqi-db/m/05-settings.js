@@ -570,7 +570,7 @@ const RCPT_URL="https://script.google.com/macros/s/AKfycby6G9wxnC2JLsJByBPzEtr3C
 async function rcptPost(rec,body){const b=new URLSearchParams(body);b.set("rid",String(rec.rid));const ac=typeof AbortController==="function"?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),RCPT_MS):0;
   try{let r;try{r=await fetch(RCPT_URL,{method:"POST",body:b,signal:ac?ac.signal:undefined})}catch(e){const x=new Error((e&&e.name==="AbortError"?"收件網址逾時":"連不上收件網址")+"："+(e&&e.message||e));x.timeout=!!(e&&e.name==="AbortError");x.net=true;throw x}
     if(!r.ok)throw new Error("收件網址回 "+r.status);const j=await r.json();
-    if(!j||j.ok!==true||j.no!==rec.rid)throw new Error((j&&j.err)||"收件網址沒有回條");return true}finally{if(t)clearTimeout(t)}}
+    if(!j||j.ok!==true||j.no!==rec.rid){const x=new Error((j&&j.err)||"收件網址沒有回條");if(j&&typeof j.err==="string"&&/^太多了/.test(j.err))x.limit=true;throw x}return true}finally{if(t)clearTimeout(t)}}   /* W335：收件處一小時 30 筆上限回「太多了，晚點再送」，錯誤帶 limit */
 const FB_BEACON_MAX=60000;
 /* 切段送出的等待：FB_WAIT 合計約 8 秒；flushFeedback 補送時用 FB_WAIT_FLUSH（約 0.9 秒），送不完記下段數交給下一輪。
    FBS.busy：sendRecord 正在送的大筆（flushFeedback 先跳過，不同時送兩次）；FBS.done：這次開 App 已經送完的大筆（寫回佇列時濾掉）；FBS.flush：flushFeedback 進行中 */
@@ -594,9 +594,12 @@ function fbChunks(rec,F,pre){pre=pre||"";const fid=rec.fid,txt=String(rec.text==
   return out.every(x=>x.toString().length<=FB_BEACON_MAX)?out:null}
 async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[],B=typeof FBS==="object"?FBS:null;
   if(B)B.flush++;try{
-  let i=0;for(;i<q.length;i++){const r=typeof fbFid==="function"?fbFid(q[i]):q[i];if(B&&r&&r.fid&&(B.busy.has(r.fid)||B.done.has(r.fid))){left.push(q[i]);continue}   /* sendRecord 正在送或已送完的大筆：這輪不碰 */
-    try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){left.push(typeof fbProg==="function"?fbProg(r,e):r);if(fbqNetErr(e)){i++;break}}}
-  fbqSave(left.concat(q.slice(i)),q)}finally{if(B)B.flush--}}   /* W226 後續：連線錯誤（斷線、逾時）就停止這一輪，後面的照原順序留在佇列，等下次開 App、恢復連線再補送；收件處回錯誤內容的那筆留著、接著送下一筆 */
+  let i=0,stop=null;for(;i<q.length;i++){let r=typeof fbFid==="function"?fbFid(q[i]):q[i];if(B&&r&&r.fid&&(B.busy.has(r.fid)||B.done.has(r.fid))){left.push(q[i]);continue}   /* sendRecord 正在送或已送完的大筆：這輪不碰 */
+    try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){if(typeof fbProg==="function")r=fbProg(r,e);if(fbqNetErr(e)){stop={r,last:true};i++;break}if(e&&e.limit){stop={r,last:false};i++;break}left.push(r)}}
+  const rest=q.slice(i);fbqSave(!stop?left.concat(rest):stop.last?left.concat(rest,[stop.r]):left.concat([stop.r],rest),q)}finally{if(B)B.flush--}}
+/* W226 後續：連線錯誤（斷線、逾時）就停止這一輪，等下次開 App、恢復連線再補送；收件處回錯誤內容的那筆留著、接著送下一筆。
+   W335（#449 審查建議）：連線錯誤時，這次失敗的那一筆排到佇列最後，其他照原順序在前——某一筆每次都連線錯誤（例如收件處對它回沒有 CORS 標頭的錯誤頁）時，不會永遠擋在最前面、卡住後面全部（含一般意見回饋）。
+   收件處限流（limit）也停止這一輪，那筆留在原位：不是那一筆的問題，一小時內再送也一樣被拒 */
 /* W341（12/04）：收件處（Apps Script）冷啟動常超過 RCPT_MS，第一次逾時排進佇列，其實收件處多半已經收到（補送時回 dup）。
    逾時排隊的編號記在 FBQ_SLOW（只在這次開 App 期間），回條改說「收件處回得慢，App 會自動再確認」，不說「現在送不出去」。補送照 W226 走佇列 */
 const FBQ_SLOW=new Set();
