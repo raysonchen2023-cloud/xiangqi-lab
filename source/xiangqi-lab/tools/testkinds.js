@@ -436,6 +436,7 @@ const CLASSIFIED = new Set([
   "test-w337-transfer-time-1204.js",   /* 12/04 W337 換手機取代確認視窗的產生時間照 App 介面語言（i18nLang）、固定臺灣時間：vm 跑 xf4Recv 到跳視窗，行程時區設紐約，中英文各看一次、跨日跨年、壞時間戳、換回 toLocaleString 會紅（行為 7） */
   "test-w338-rid-year-1204.js",   /* W338：回條編號帶年份、舊格式照認 */
   "test-w344f-statmap-en-1204.js",   /* 12/04 W344（f）英文介面「我的戰績」朱紅榜 SVG（07z2-statmap jz2BoardSVG）照語言出字：軸名、段位標籤、段位名、分數勝負和、再 N 分升、建議先練、沒資料兩句；vm 跑真函式＋07i18n 純函式區段，五種情境、繁中原句不變、英文字級縮小、改壞驗證（行為 4） */
+  "test-w344h-xfer-en-1205.js",   /* 12/05 W344(h) 換機收資料確認視窗「收到 N 筆資料、M 盤棋譜（時間 產生）。」英文句型（m/07i18n.js I18N_PAT）：照 05b-save.js 樣板組句、純函式區實跑 i18nText，有棋譜／沒棋譜／單數 */
   "test-w344i-gate-oldtag-1204.js",   /* 12/04 W344（i）#500 審查建議：--old-aab 綁標籤的檢查搬進 gate()（直接呼叫也查、不能豁免）、閘門重算金絲雀每個樣本都要抓到有原因（直接跑真的 gate()） */
   "test-w347-android-review-share-1204.js",   /* 12/04 W347／W348 Android 原生：評分邀請用自己的小視窗＋開商店頁（不加 Google 閉源函式庫）、XQNative.share 走系統分享表、沒選 App＝AbortError；NATIVE_BRIDGE_JS 用 vm 實跑（行為 1）；兩個外掛、MainActivity 註冊、建置設定、字元（原始碼 4） */
   "test-w347-variant-native-gap-1204.js",   /* 12/04 W347／W348 build-variant.js 套完變體後，MainActivity 少了共用版的 registerPlugin／XQNative 方法就停（#476 預驗抓到 mini-26120301 蓋掉評分、分享），--allow-native-gap 才放行；用真共用版與真變體檔實跑、含改壞驗證（行為 5） */
