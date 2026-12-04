@@ -42,17 +42,23 @@ public class MainActivity extends BridgeActivity {
      * 最小的 XQNative 橋（11/18）：網頁 01-board.js 的 ttsNat() 用 XQNative.has("XQSpeech")／plug("XQSpeech") 判斷有沒有原生朗讀。
      * iOS 由 native-bridge.js 提供完整的 XQNative；Android 只需要這兩個，用文件開始注入，不改 index.html（保持跟 source/ 組出來的一致）。
      * 不設 XQ_NATIVE（Android 版靠瀏覽器識別字串 XQQianqiuApp/ 判斷原生，別的 iOS 專屬功能都有先檢查存在才呼叫）。
+     * W348（12/04）：加 share({title,text,url})，轉到 XQSharePlugin；沒選 App 就關掉分享表＝reject 一個 name＝AbortError 的錯誤（跟 navigator.share 一樣），
+     * 網頁 07rv-review.js 的 xqShareApp() 看到就停、不再退回複製連結。
      */
     static final String NATIVE_BRIDGE_JS =
         "(function(){if(window.XQNative)return;"
         + "var P=function(n){try{var C=window.Capacitor;return C&&C.Plugins&&C.Plugins[n]||null}catch(e){return null}};"
         + "window.XQNative={android:true,plug:P,has:function(n){try{var C=window.Capacitor;"
-        + "return!!(C&&typeof C.isPluginAvailable==='function'?C.isPluginAvailable(n):P(n))}catch(e){return false}}};})();";
+        + "return!!(C&&typeof C.isPluginAvailable==='function'?C.isPluginAvailable(n):P(n))}catch(e){return false}},"
+        + "share:function(o){var S=P('XQShare');if(!S||typeof S.share!=='function')return Promise.reject(new Error('XQShare not available'));"
+        + "return S.share(o||{}).catch(function(e){if(e&&e.code==='CANCELED'){var a=new Error('Share canceled');a.name='AbortError';throw a}throw e})}};})();";
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         purgeServiceWorkerRegistrations(getDataDir());   // 要在 super.onCreate 建立 WebView 之前
         registerPlugin(XQSpeechPlugin.class);   // 要在 super.onCreate 之前註冊，Bridge 建立時才會載入
+        registerPlugin(XQReviewPlugin.class);   // W347 評分邀請（自己的小視窗＋開商店頁）
+        registerPlugin(XQSharePlugin.class);    // W348 系統分享表（XQNative.share 轉過去）
         super.onCreate(savedInstanceState);
     }
 
