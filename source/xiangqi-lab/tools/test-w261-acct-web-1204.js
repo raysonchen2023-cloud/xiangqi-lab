@@ -25,7 +25,7 @@ function phone(opt, S) {
   const XQSave = { dump() { const o = {}; for (const [k, v] of ls) o[k] = v; return o }, load(o, done) { ls.clear(); for (const k in o) ls.set(k, o[k]); loads.push(o); if (done) done() } };
   const fetch = async (u, o) => { const p = u.replace(URL, ""), body = o.body ? JSON.parse(o.body) : null; calls.push({ m: o.method, p, body, auth: o.headers.Authorization || "" });
     const [st, j] = (opt.api || (() => [500, {}]))(o.method, p, body, o.headers); return { status: st, ok: st >= 200 && st < 300, json: async () => j } };
-  const mk = fn => async a => { signIns.push(Object.assign({ fn }, a)); if (opt.plugErr) { const e = new Error(opt.plugErr); e.code = opt.plugErr; throw e } return { idToken: "TOK", code: "CODE" } };
+  const mk = fn => async a => { signIns.push(Object.assign({ fn }, a)); if (opt.plugErr !== undefined) { const e = new Error(opt.plugErr || "nonceHash 要是 64 碼 hex"); if (opt.plugErr) e.code = opt.plugErr; throw e } return { idToken: "TOK", code: "CODE" } };
   const plugin = opt.plugin ? Object.assign({ signInApple: mk("signInApple") }, opt.plugin === "apple" ? {} : { signInGoogle: mk("signInGoogle") }) : null;
   const ctx = vm.createContext({
     console, TextEncoder, TextDecoder, crypto: crypto.webcrypto, fetch, localStorage, store, XQSave,
@@ -99,7 +99,8 @@ test("b：登入時交給平台 SHA-256(nonce)、交給 Worker 原文；記下 s
 });
 
 test("b：外掛 reject busy／canceled／failed（#517 的三種代碼）各自給提示，不呼叫 /v1/login", async () => {
-  for (const [err, msg] of [["busy", "上一次登入還沒結束，等一下再試"], ["canceled", "登入取消了"], ["failed", "登入沒有成功，請再試一次"]]) {
+  /* "" ＝沒有代碼（#517 的 nonceHash 格式錯：只有中文 message）：當 failed，不把原文給玩家看 */
+  for (const [err, msg] of [["busy", "上一次登入還沒結束，等一下再試"], ["canceled", "登入取消了"], ["failed", "登入沒有成功，請再試一次"], ["", "登入沒有成功，請再試一次"]]) {
     const P = phone({ plat: "ios", plugin: "apple", plugErr: err, api: () => [200, {}] });
     await run(P, "acctLogin('apple')"); for (let i = 0; i < 5; i++) await tick();
     assert.equal(P.signIns.length, 1, err + "：有叫外掛");

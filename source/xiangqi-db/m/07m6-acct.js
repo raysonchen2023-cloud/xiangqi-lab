@@ -92,9 +92,9 @@ async function acctWebToken(prov,nh){
   await acctLoadJs("https://accounts.google.com/gsi/client");
   return new Promise((ok,no)=>{google.accounts.id.initialize({client_id:ACCT_GOOGLE_CID,nonce:nh,auto_select:false,callback:r=>r&&r.credential?ok(r.credential):no(new Error("沒有拿到登入結果"))});
     google.accounts.id.prompt(n=>{if(n&&(n.isNotDisplayed&&n.isNotDisplayed()||n.isSkippedMoment&&n.isSkippedMoment()))no(new Error("登入視窗沒有打開"))})})}
-async function acctLogin(prov){if(!acctReady())return toast("這裡還不能登入");const raw=acctNonce(),nh=await acctSha(raw);let tok="",code="";
-  try{const P=acctNative(),r=P?await P[ACCT_FN[prov]]({nonceHash:nh}):await acctWebToken(prov,nh);if(r&&typeof r==="object"){tok=r.idToken||"";code=r.code||""}else tok=r||""}
-  catch(e){const c=String(e&&(e.code||e.message)||"");return toast(c==="busy"?"上一次登入還沒結束，等一下再試":c==="failed"?"登入沒有成功，請再試一次":"登入取消了")}
+async function acctLogin(prov){if(!acctReady())return toast("這裡還不能登入");const raw=acctNonce(),nh=await acctSha(raw);let tok="",code="";const P=acctNative();
+  try{const r=P?await P[ACCT_FN[prov]]({nonceHash:nh}):await acctWebToken(prov,nh);if(r&&typeof r==="object"){tok=r.idToken||"";code=r.code||""}else tok=r||""}
+  catch(e){const c=String(e&&e.code||"");return toast(c==="busy"?"上一次登入還沒結束，等一下再試":P&&c!=="canceled"?"登入沒有成功，請再試一次":"登入取消了")}   /* 原生只認 e.code（#517：busy／canceled／failed）；其他代碼當 failed，不把錯誤原文給玩家看 */
   if(!tok)return toast("登入取消了");
   let r;try{r=await acctApi("POST","/v1/login",Object.assign({provider:prov,id_token:tok,nonce:raw,platform:acctPlat()},code?{code}:{}),false)}catch(e){return toast("連不上帳號伺服器，等一下再試")}
   if(r.st===429)return toast("登入太頻繁，等一下再試");if(r.st!==200||!r.j.session)return toast("登入沒有成功，請再試一次");
