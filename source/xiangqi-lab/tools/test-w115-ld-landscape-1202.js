@@ -128,8 +128,8 @@ test("改壞驗證：每一種改壞都讓至少一個情境失敗（對照組�
   }
 });
 
-test("圖上 CDN 前（LD_L_CDN 預設 false）：iPad 橫放也照舊用直式圖，一整圈都不去要 _l1610；原始碼預設就是 false", () => {
-  assert.match(LD_SRC, /\nlet LD_L_CDN=false;\n/, "預設關著，發布時圖到位才改 true");
+test("開關關著（LD_L_CDN=false）：iPad 橫放也照舊用直式圖，一整圈都不去要 _l1610；12/04 圖已上 CDN，原始碼預設改成 true", () => {
+  assert.match(LD_SRC, /\nlet LD_L_CDN=true;\n/, "12/04 10 張已上 CDN，開關打開");
   const E = env(LD_SRC, ...IPAD_L, 0, false); E.start(); const got = [];
   for (let n = 0; n < 10; n++) { const a = E.im[n % 2]; got.push(a.src); E.load(a); E.runTo(E.now() + 5200) }
   assert.equal(got[0], "data/loading/ld01_liubo.webp");
