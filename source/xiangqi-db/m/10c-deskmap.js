@@ -35,7 +35,7 @@ function sjM3(w,h,q){const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q,dx1=x1-x2,dx2=x3-x
   const g=(dx3*dy2-dx2*dy3)/den,hh=(dx1*dy3-dx3*dy1)/den,a=x1-x0+g*x1,b=x3-x0+hh*x3,d=y1-y0+g*y1,e=y3-y0+hh*y3;
   return`matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${hh/h},0,0,1,0,${x0},${y0},0,1)`}
 function sjCss(){if(document.getElementById("sjCss"))return;const s=document.createElement("style");s.id="sjCss";s.textContent=`
-.lb-pn.sj-pn{top:var(--xqT,0px);bottom:var(--xqB,0px);height:auto;border:0;border-radius:0;background:#3a2c1e;overflow:hidden}
+.lb-pn.sj-pn{top:var(--xqT,0px);bottom:var(--xqBF,var(--xqB,0px));height:auto;border:0;border-radius:0;background:#3a2c1e;overflow:hidden}
 .lb-pn.sj-pn.sj-dk{background:#151b28}
 .sj-sc{position:absolute;inset:0;overflow:hidden;z-index:0}
 .sj-fr{position:absolute;left:0;top:0}
