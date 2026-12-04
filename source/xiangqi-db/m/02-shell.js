@@ -162,6 +162,7 @@ function route(){
   if(p[0]==="fbadmin"){if(typeof xqNat==="function"&&xqNat()){navReplace("#/");return}return screen=FbAdmin(v)}   /* 11/17 iMac 測試員 G：意見回饋管理頁原生 App 一律擋掉（回首頁）；網頁版照舊（一般介面本來就沒有入口） */
   if(p[0]==="quiz")return screen=Quiz(v);
   if(p[0]==="guess")return screen=Guess(v);
+  if(/^pz(\?|$)/.test(p[0]||"")&&typeof CpzPlay==="function")return screen=CpzPlay(v,p[0]==="pz"?p[1]||"":"");   /* 12/04 W322 自訂殘局題：#/pz?v=1&…＝解題、#/pz/make＝出題人走正解（m/10f-cpz.js） */
   if(/^tree(\?|$)/.test(p[0]||"")&&typeof OtrPage==="function")return screen=OtrPage(v);   /* 12/03 W321 開局樹 #/tree?fen=…（m/10e-otree.js） */
   if(/^pos(\?|$)/.test(p[0]||"")&&typeof PosRestore==="function")return screen=PosRestore(v,p[0]==="pos"?p[1]||"":"");   /* 11/11 ChatGPT 介面報告 P2：分享網址 #/pos?fen=…（m/10d-coach.js posRQuery） */   /* 評比第 4 輪：局面還原 #/pos（FEN、擺子）、#/pos/play 從局面和電腦下（m/10d-coach.js） */
   if(p[0]==="hw"&&typeof Homework==="function")return screen=Homework(v,p[1]||"",p[2]);   /* 評比第 3 輪 P17 教練作業：#/hw 出作業、#/hw/<編碼> 作業清單與成績、#/hw/<編碼>/<第幾題>（m/10d-coach.js） */
