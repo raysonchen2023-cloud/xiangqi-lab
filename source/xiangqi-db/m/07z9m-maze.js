@@ -598,7 +598,7 @@ function JhMaze(v,sid,n){jhCss();jhMzCss();const LV=jhMzLvN(sid,n||jhMzLayerOf(l
     if(r.ev==="jump")say(ZS("jump"));
     if(r.plate)say(ZS("plate"));
     if(r.torch)say(jhL("你點亮了一盞壁燈，<b>照得到的地方會一直亮著</b>。","You light a wall lamp. <b>Everything it reaches stays lit.</b>"));
-    if(r.chest){const w=S.lv.rew.find(x=>x.k===r.chest);say(jhL(`打開箱子：得到 <b>${esc(w.zh)}</b>。`,`You open a chest: <b>${esc(w.en)}</b>.`));bag()}
+    if(r.chest){const w=S.lv.rew.find(x=>x.k===r.chest);say((typeof jhMzPrizePic==="function"?jhMzPrizePic(S.lv,r.chest,56):"")+jhL(`打開箱子：得到 <b>${esc(w.zh)}</b>。`,`You open a chest: <b>${esc(w.en)}</b>.`));bag()}
     if(r.ev==="finish"){path=[];finish();return false}
     if(r.ev==="trap"){path=[];puzzle("trap");return false}
     if(r.ev==="spot"){path=[];held=null;say(ZS("spot")||jhL("<b>被看到了！</b>守衛轉過來看見你，<b>趕快離開紅線</b>，下一步還在紅線上就會被抓。","<b>Spotted!</b> The guard turned and sees you. <b>Get off the red line now</b>: if you are still on it next turn, you are caught."));return false}
@@ -675,7 +675,7 @@ function JhMaze(v,sid,n){jhCss();jhMzCss();const LV=jhMzLvN(sid,n||jhMzLayerOf(l
   const finish=()=>{const R=jhMzSave(S),n=LV.layer||1,nx=jhMzLayers(LV.sid)>n?jhMzLvN(LV.sid,n+1):null;if(nx)jhMzDeepSet(LV.sid,n+1);
     const o=ov(`<h2>${esc(jhL(`第${jhMzCn(n)}層走完了`,`Level ${n} cleared`))}</h2>
       <p>${esc(jhMzDoneText(LV,nx,ZS("done")))}</p>
-      <p>${esc(jhL(`這次帶出來：${S.lv.rew.map(r=>r.zh+" "+S.bag[r.k]).join("、")}；走了 ${S.turn} 步。`,`Brought out: ${S.lv.rew.map(r=>r.en+" "+S.bag[r.k]).join(", ")}; ${S.turn} steps.`))}</p>
+      <p>${esc(jhL(`這次帶出來：${S.lv.rew.map(r=>r.zh+" "+S.bag[r.k]).join("、")}；走了 ${S.turn} 步。`,`Brought out: ${S.lv.rew.map(r=>r.en+" "+S.bag[r.k]).join(", ")}; ${S.turn} steps.`))}</p>${typeof jhMzPrizeFin==="function"?jhMzPrizeFin(S):""}
       ${R.first?`<p><b>${esc(jhL(`第一次走完：修為 +${S.lv.xp}`,`First clear: +${S.lv.xp} XP`))}</b></p>`:`<p>${esc(jhL(`最佳：${R.G.best} 步`,`Best: ${R.G.best} steps`))}</p>`}
       <div class="jh-mz-row"><button type="button" data-a="again">${esc(jhL("再走一次","Play again"))}</button><button type="button"${nx?"":' class="main"'} data-a="out">${esc(jhL(LV.back[0],LV.back[1]))}</button>${nx?`<button type="button" class="main" data-a="down">${esc(jhL(`往下走・第${jhMzCn(n+1)}層`,`Go down · Level ${n+1}`))}</button>`:""}</div>`);
     o.querySelector('[data-a="again"]').onclick=()=>{shut(o);const n2=jhMzNew(LV,R.G.clear,jhMzPtrGet(LV));Object.assign(S,n2);bag();say(intro)};
