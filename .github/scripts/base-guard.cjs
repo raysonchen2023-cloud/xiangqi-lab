@@ -57,7 +57,7 @@ function classifiedOnly(baseSrc, prSrc, addedTests) {
    資料夾用絕對路徑，跟 verify.yml 一樣放在工作區外的暫存資料夾 */
 /* 每次執行一個自己的資料夾（程序編號＋時間）：同一台電腦上別人同時跑 base-guard 或 .github 自我測試，不會互相清掉計數（本機實際撞過：記到 285／2737）。CI 的 runner 本來就隔離 */
 const ASSERT_DIR = path.resolve(process.env.RUNNER_TEMP || require("os").tmpdir(), "base-assert-count-" + process.pid + "-" + Date.now().toString(36));
-const assertEnv = () => ({ ...process.env, XQ_ASSERT_DIR: ASSERT_DIR, NODE_OPTIONS: ((process.env.NODE_OPTIONS || "") + " --require " + path.resolve(".github/scripts/assert-count.cjs")).trim() });
+const assertEnv = (dir = ASSERT_DIR) => ({ ...process.env, XQ_ASSERT_DIR: dir, NODE_OPTIONS: ((process.env.NODE_OPTIONS || "") + " --require " + path.resolve(".github/scripts/assert-count.cjs")).trim() });
 /* 私密掃描補強（scan-changed）的暫存資料夾：每個程序一份（PR #68 審查⑤：基準版守門也要跑這一步，跟 verify.yml 兩種模式一樣） */
 const SCAN_TMP = path.resolve(process.env.RUNNER_TEMP || require("os").tmpdir(), "base-scan-changed-" + process.pid);
 const SCAN_STEP = (base) => ["私密掃描補強", ["node", ".github/scripts/scan-changed.cjs", base, SCAN_TMP]];
@@ -100,6 +100,36 @@ const STEPS = (base, mode) => mode === "release" ? [
   ["iOS 原生檢查金絲雀自我檢查", ["node", "--test", "source/xiangqi-ios/scripts/test-canary-native.cjs"]],   /* 跟 verify.yml 同一步 */
 ];
 
+/* W273（12/04）：基準版守門分三組同時跑，縮短 guard-base（原本一步接一步，比 verify.yml 慢一大截，每支 PR 都在等它）。
+   STEPS 一字不動，只照步驟名稱分組；組內照 STEPS 原本的先後，三組之間互不依賴：
+   ① 主線：完整驗證與所有讀 base-verify.txt／base-tally.json 的稽核、守門、私密掃描（輸出照舊即時印）
+   ② iOS P0 腳本：P0-3D 自我檢查、P0-IMG 金絲雀自我檢查
+   ③ iOS 原生：原生檢查、原生檢查金絲雀自我檢查
+   ②③ 各用自己的斷言計數資料夾（這幾步原本就排在「斷言次數檢查」之後，計數從來沒被讀到，分開不影響判斷），輸出收起來、全部跑完再整段印。
+   不在 ②③ 名單的步驟一律歸 ①，新加的步驟不會被漏跑 */
+const PART_NAMES = [null, ["iOS P0-3D 腳本自我檢查", "iOS P0-IMG 金絲雀自我檢查"], ["iOS 原生檢查", "iOS 原生檢查金絲雀自我檢查"]];
+function partsOf(steps) {
+  const parts = [[], [], []];
+  for (const s of steps) { const k = PART_NAMES.findIndex((n) => n && n.includes(s[0])); parts[k < 0 ? 0 : k].push(s) }
+  return parts;
+}
+/* 照組跑（可注入 spawnAsync，自我測試用）：回傳 Promise<[{name, status}]>，順序跟 STEPS 一樣。
+   spawnAsync(cmd, args, {env, inherit}) 要回傳 Promise<{status, out}>；任何一組丟例外都算那一步結束代碼 1，不會當通過 */
+async function runParts(steps, { spawnAsync, log = console.log, dirOf = (i) => i ? ASSERT_DIR + "-p" + (i + 1) : ASSERT_DIR } = {}) {
+  const parts = partsOf(steps), done = new Map(), outs = [[], [], []];
+  await Promise.all(parts.map(async (list, i) => {
+    for (const [name, cmd] of list) {
+      let r;
+      try { r = await spawnAsync(cmd[0], cmd.slice(1), { inherit: i === 0, env: assertEnv(dirOf(i)) }) } catch (e) { r = { status: 1, out: "✘ 執行失敗：" + (e && e.message || e) + "\n" } }
+      const status = r && typeof r.status === "number" ? r.status : 1;
+      done.set(name, status);
+      if (i) outs[i].push("── 第 " + (i + 1) + " 組：" + name + "（結束代碼 " + status + "）──\n" + (r && r.out || ""));
+    }
+  }));
+  for (const i of [1, 2]) if (outs[i].length) log(outs[i].join(""));
+  return steps.map(([name]) => ({ name, status: done.has(name) ? done.get(name) : 1 }));
+}
+
 /* 把 PR 改到的守門程式換回基準版：基準版沒有的（PR 新加的守門）先拿掉。show(f) 回傳基準版內容或 null */
 function restore(changed, show, fsx = fs) {
   const log = [];
@@ -119,7 +149,7 @@ const modeOf = (stdout) => /mode=release/.test(String(stdout || "")) ? "release"
 const finalCode = (results) => results.some((r) => r.status !== 0) ? 1 : 0;
 
 /* 主流程（可注入 git、spawn、fs，自我測試用）：回傳結束代碼 */
-function runGuard({ base = "origin/main", headRef = "", git, spawn, fsx = fs, log = console.log } = {}) {
+function runGuard({ base = "origin/main", headRef = "", git, spawn, fsx = fs, log = console.log, runSteps = null } = {}) {
   let files;
   try { files = git("diff", "--name-only", "-z", "--no-renames", `${base}...HEAD`).split("\0").filter(Boolean) }
   catch (e) { log("✘ 讀不到跟 " + base + " 的差異：" + e.message); return 2 }
@@ -143,22 +173,38 @@ function runGuard({ base = "origin/main", headRef = "", git, spawn, fsx = fs, lo
   /* 模式照換回後的 ci-mode.cjs（＝main 版）判斷；分支名經環境變數傳入，不嵌進指令 */
   const mode = modeOf(spawn("node", modeArgs(headRef)).stdout);
   log("模式（main 版 ci-mode.cjs 判斷）：" + mode);
+  const DIRS = runSteps ? [ASSERT_DIR, ASSERT_DIR + "-p2", ASSERT_DIR + "-p3"] : [ASSERT_DIR];   /* 一步接一步時只有一份，跟 W273 以前一樣 */
+  const clean = () => { for (const d of DIRS) try { fsx.rmSync(d, { recursive: true, force: true }) } catch (e) { } };
+  clean();   /* 清掉這次程序自己的斷言計數資料夾（W273 起三組各一份）；走注入的 fsx（PR #69 審查：自我測試用假的 fs，碰不到真的暫存資料夾）。名稱每個程序不同，碰不到別人正在用的 */
+  const finish = (results) => {
+    for (const r of results) log((r.status === 0 ? "✔ " : "✘ ") + "基準版：" + r.name + (r.status === 0 ? "" : "（結束代碼 " + r.status + "）"));
+    clean();   /* 跑完清掉自己這幾份，不在暫存區留一堆（PR #69 複審建議） */
+    const code = finalCode(results);
+    log(code ? `✘ 換回 main 版的守門後有 ${results.filter((r) => r.status !== 0).length} 步沒過：這個 PR 放寬或改壞了守門，要開發者看過` : "✔ 換回 main 版的守門也全過");
+    return code;
+  };
+  const steps = STEPS(base, mode);
+  /* W273：有給 runSteps（命令列用 runParts 三組同時跑）就交給它，回傳 Promise；沒給就照原本一步接一步（自我測試注入的 spawn 走這條） */
+  if (runSteps) return Promise.resolve(runSteps(steps)).then(finish, (e) => { log("✘ 執行檢查時出錯：" + (e && e.message || e)); clean(); return 1 });
   const results = [];
-  try { fsx.rmSync(ASSERT_DIR, { recursive: true, force: true }) } catch (e) { }   /* 清掉這次程序自己的斷言計數資料夾；走注入的 fsx（PR #69 審查：自我測試用假的 fs，碰不到真的暫存資料夾）。名稱每個程序不同，碰不到別人正在用的 */
-  for (const [name, cmd] of STEPS(base, mode)) {
+  for (const [name, cmd] of steps) {
     const r = spawn(cmd[0], cmd.slice(1), { inherit: true, env: assertEnv() });
     results.push({ name, status: r.status });
-    log((r.status === 0 ? "✔ " : "✘ ") + "基準版：" + name + (r.status === 0 ? "" : "（結束代碼 " + r.status + "）"));
   }
-  try { fsx.rmSync(ASSERT_DIR, { recursive: true, force: true }) } catch (e) { }   /* 跑完清掉自己這一份，不在暫存區留一堆（PR #69 複審建議） */
-  const code = finalCode(results);
-  log(code ? `✘ 換回 main 版的守門後有 ${results.filter((r) => r.status !== 0).length} 步沒過：這個 PR 放寬或改壞了守門，要開發者看過` : "✔ 換回 main 版的守門也全過");
-  return code;
+  return finish(results);
 }
 
-module.exports = { GUARD, isGuard, guardChanged, STEPS, restore, modeArgs, modeOf, finalCode, runGuard, classifiedOnly, TK_PATH, ASSERT_DIR, assertEnv };
+module.exports = { GUARD, isGuard, guardChanged, STEPS, restore, modeArgs, modeOf, finalCode, runGuard, classifiedOnly, TK_PATH, ASSERT_DIR, assertEnv, PART_NAMES, partsOf, runParts };
 if (require.main !== module) return;
 
 const git = (...a) => execFileSync("git", ["-c", "core.quotePath=false", ...a], { encoding: "utf8", maxBuffer: 64e6 });
 const spawn = (c, a, o = {}) => spawnSync(c, a, o.inherit ? { stdio: "inherit", env: o.env || process.env } : { encoding: "utf8" });
-process.exit(runGuard({ base: process.argv[2] || "origin/main", headRef: process.env.HEAD_REF, git, spawn }));
+/* W273：真的跑時三組同時跑。第 1 組照舊把輸出直接接到 CI 紀錄；第 2、3 組收起來，跑完整段印 */
+const spawnAsync = (c, a, o = {}) => new Promise((ok) => {
+  const p = require("child_process").spawn(c, a, { env: o.env || process.env, stdio: o.inherit ? "inherit" : ["ignore", "pipe", "pipe"] });
+  let out = ""; if (!o.inherit) { p.stdout.on("data", (d) => out += d); p.stderr.on("data", (d) => out += d) }
+  p.on("error", (e) => ok({ status: 1, out: out + "✘ 執行失敗：" + e.message + "\n" }));
+  p.on("close", (code, sig) => ok({ status: typeof code === "number" ? code : 1, out: out + (sig ? "✘ 被訊號 " + sig + " 中止\n" : "") }));
+});
+Promise.resolve(runGuard({ base: process.argv[2] || "origin/main", headRef: process.env.HEAD_REF, git, spawn, runSteps: (steps) => runParts(steps, { spawnAsync }) }))
+  .then((code) => process.exit(code), (e) => { console.log("✘ " + (e && e.message || e)); process.exit(1) });

@@ -282,6 +282,7 @@ const CLASSIFIED = new Set([
   "test-stat-policy.js",
   "test-stats-kill.js",
   "test-still-here-1125.js",   /* 11/25 W120 延遲執行稽核中、低約 40 處：m/00-util.js 共用 stillHere(ms,fn,ok)（到時還在原頁、ok 成立才做），各處接上；七星加入過場換頁時記下來到安全頁補播。5 項行為（vm 跑 stillHere）、1 項〔原始碼〕 */
+  "test-stk-emu-web-1203.js",   /* 12/03 W336：Android 模擬器的 Chrome 開正式站不送卡住紀錄（網頁版問 userAgentData 機型），真機與沒有 userAgentData 的瀏覽器照舊 */
   "test-stk-testenv-1124.js",   /* 11/24 開發者「開工單從程式上擋」：測試流量（本機、區網、預覽站、測試房、iOS／Android 模擬器）不送卡住紀錄，正式站與真機照舊（m/05b-save.js stkTestEnv、XQBridgeViewController XQSim/1；行為 2、原始碼 1） */
   "test-story0.js",   /* 11/12 晚上逐項分類（第 8 輪證據頁） */
   "test-style-loop.js",
@@ -319,6 +320,7 @@ const CLASSIFIED = new Set([
   "test-w122-grade-tap-1202.js",   /* 12/2 W122 評等教學在手機直向不出現：第一次點評等字出完整說明一次（tmxTap），之後照舊；vm 跑真的 tmxBub、tmxFirst、點擊監聽，三種直向版面算位置、改壞驗證 */
   "test-w115-ld-landscape-1202.js",   /* 12/2 W115 載入畫面滿版：iPad 橫向載入卡改用 data/loading/<名>_l1610.webp、載不到先等 CDN 再退回直式圖；vm 跑真 ldShow＋00-util CDN 補抓、改壞驗證 */
   "test-w126-ipcompat.js",   /* 11/26 W126 iPhone 版在 iPadOS 26 相容視窗裡頂欄讓出視窗鈕（00-util xqIpCompatOf、m.css #topbar 左內距）〔行為 2：vm 跑判斷與 resize 重算；原始碼 1：CSS 規則〕 */
+  "test-w127-hguard-no-1202.js",   /* 12/2 W127 仕角炮、過宮炮第 4 課「跳馬護中兵」走了別的棋：七路的馬腿被自己六路的炮塞住時，回饋改說只有三路的馬護得到、哪顆子塞住（m/07z9-school.js oscHgNo；vm 跑真函式＋真 core.js＋真課程資料，行為 5、原始碼 1；改壞驗證 5 項都紅） */
   "test-w131b-hub-fill.js",   /* 11/26 W131b iPad 直向：對戰、學習大廳的朝代殘影（.cy）算可以裁，大廳照樣填滿寬度、不留模糊底 */
   "test-w134-maze-joy.js",   /* 11/26 W134 開發者「重新設計地底迷宮的方向鍵」選虛擬搖桿：推的方向對到格子方向（平面上下左右、斜俯視四個斜角）、死區、換方向黏性、橫畫面放右下；迷宮頁掛上搖桿、方向鈕與鍵盤照舊 */
   "test-w135-hold-fell-1130.js",   /* 11/30 W135 ① 古戰場守城局結算照史實：襄陽、虎牢、壽州、揚州城最後沒守住不說「城守住了」（07g-battle battleFell／battleHoldOutro，真 battles2.json）〔混合〕2 項、〔原始碼〕1 項 */
@@ -351,6 +353,7 @@ const CLASSIFIED = new Set([
   "test-w203-map-same-1128.js",   /* 11/28 W203 古戰場地圖兩場座標完全一樣（邯鄲）時推不開：07g-battle.js btPushApart 重疊給固定方向；vm 跑真函式＋改壞驗證 */
   "test-w209-about-sizes-1130.js",   /* 11/30 W209「關於」預載容量跟實際不符：05-settings.js 的 XQ_SIZES 原始碼要是佔位、fill-sizes.js 用真的 preload.json 填 pre＝每筆加總、填過再填報錯〔原始碼〕1 項、〔混合〕1 項 */
   "test-w214-letter-1202.js",   /* 12/2 W214 驛站附殘局的信第一支、第二支（m/07yzl-letter.js）：vm 跑 5 封信資料（秦、漢、三國、唐、宋；src 三選一、根據、宋以前說明用真的 ERA_PRE_XQ）、附題用真的 canju-set／battles／tags＋core.js 驗、收信只在那一朝、看答案不算解開、舊存檔、朝代字型缺字、英文、接線；改壞驗證 9 種（混合 1、行為 9） */
+  "test-w216-guopu-half-1203.js",   /* 12/3 W216 古譜補半頁：《適情雅趣》第 165 局〈遇水疊橋〉遮最後 4 步紅著（兵六進一→俥四平六→俥八進一→俥八平七），vm 跑 07z8b-guopu 的 gpbSplit／gpbOk／gpbReply／gpbChip（古譜解法判過、撕頁處完整窮舉核對第一步查表、錯著不過、英文晶片），路由與入口〔原始碼〕，改壞驗證 5 種 */
   "test-w226-receipt-followup-1203.js",   /* 12/3 W226 後續：刪除請求、檢舉送出中按鈕停用防連點、送完或出錯恢復、英文；補送遇到斷線／逾時／離線就停止這一輪、回錯誤內容的照舊留著；收件處回 500 不算送出；收件網址不回 20 秒中斷（假計時器）；vm 跑真程式（行為 14 含改壞驗證 9 種） */
   "test-w226-report-receipt-1202.js",   /* 12/2 W226 檢舉、刪除請求改走收件網址、收到回條才算送出：05-settings rcptPost；vm 跑真 postForm、假 fetch，回條錯、斷線、編號對不上都丟錯，改壞驗證 */
   "test-w226-retention-receipt-1203.js",   /* 12/3 W226 收件處的「回條紀錄」分頁：sheet-retention.gs 收件後一年進待刪預覽、RET_APPLY 才刪（vm 跑真的 .gs，行為 2 含改壞驗證 6 種）；privacy.html 中英文寫到回條紀錄、期限跟檢舉／刪除請求一致（原始碼 2 含改壞驗證 5 種） */
@@ -358,6 +361,7 @@ const CLASSIFIED = new Set([
   "test-w228-passmap-landscape-1202.js",   /* 12/2 W228「驛路文牒・換手機」iPad 橫向改用橫式圖與 HQ_L 座標：選圖門檻、經典世界與載不到退回直式、座標對照另量的冊子／書笈／香爐框、走路表、直式逐值不變；vm 跑真 hqBuild 的 _fit／_mode、改壞驗證 */
   "test-w232-pano-variant-1128.js",   /* 11/28 W232 iPad 橫向開首頁再轉直向，長卷變回白天：07hmp hmpWvOf 補上真正的季節／夜景變體；vm 跑真函式＋改壞驗證 */
   "test-w233-actions-fit-1129.js",   /* 11/29 W233 11 吋 iPad 橫向 3D 同桌右欄「新局」擠成兩行：橫排時主按鈕圓圈 30→24px；解析 m.css 媒體查詢實算寬度 */
+  "test-w237-tk-add-1204.js",   /* 12/04 W237 tk-add.js 照檔名字母順序把新測試登記進 CLASSIFIED：接在字母順序上的前一支後面、亂序行不影響、只多一行、擋重複與不合格輸入、真的 testkinds.js 插完 CLASSIFIED 只多那一支、兩支 PR 各登記不衝突（git merge-file），對照組加在最後就衝突（行為 6，含改壞驗證） */
   "test-w241-doc-platform-1202.js",   /* 12/2 W241 說明文件加 android-only、ios-only 標記：Android App 不再顯示 Apple／App Store 的寫法；05-settings xqDocPlat（Capacitor.getPlatform → XQNative → UA）、xqDocVar 各標記分開計數；vm 跑真函式，網頁／Android／iOS、巢狀、沒關好、改壞驗證（行為 7、原始碼 1） */
   "test-w242-kid-bell-1129.js",   /* 11/29 W242 P0（Apple 1.2、5.1）兒童模式送回饋、檢舉、刪除請求不再連線：net.js connect 先問 window.XQ_NETOFF（07m5 fmNetOff）；假 MQTT＋vm 跑真 net.js、改壞驗證 */
   "test-w245-master-goal-1202.js",   /* 12/2 W245 開局門派 22 課全過：掌門卡移到課程列表下方、加「課修完了：下一步挑戰掌門」、按鈕整列寬放大，沒修完照舊；vm 跑真 oscHome、照 CSS 實算、改壞驗證 */
@@ -366,6 +370,7 @@ const CLASSIFIED = new Set([
   "test-w255-spot-jitter-1129.js",   /* 11/29 W255 TestFlight 回饋：藏譜石窟貼邊標籤左右跳。07t3 ttSpotIn 同一份原位、同一個邊界、同步還原→量→推；ttFill、r07Push、07f shpFit 都叫它。vm 跑假版面 */
   "test-w256-stat-rack-1129.js",   /* 11/29 W256 開發者 iPhone 回報我的戰績朱紅榜「再 N 分升」和朱線被經典版夜景的卷軸架蓋住：07z2 jz2Rack 認出那張圖、jz2BoardSVG 段位整組上移；量自圖的架子位置當獨立對照、改壞驗證 */
   "test-w257-wheel-maphint-1129.js",   /* 11/29 W257 開發者 iPhone 回報車輪戰寫「南京到北京有多遠」：park3d 室內（opt.indoor）一開始就當地圖看過，三種提示、朱印、載地名都不跑；vm 跑真的 mhTick、室外對照組、改壞驗證 */
+  "test-w258-rec-en-1203.js",   /* 12/3 W258 英文模式我的開局推薦練習說明中英夾雜：04-stats recommendGames 英文整句（REC_OPEN_EN 開局名），八種情境無中文、中文模式跟改之前逐字相同；vm 跑真函式＋改壞驗證 */
   "test-w262-study-exit-1130.js",   /* 11/30 W262 書齋牆直向：珍品熱區不壓亮格（一般版、經典版）、出口直式圖搬到牆外上方、橫式圖放回牆裡（07z4 mzExitPlace） */
   "test-w266-op-bgm-handoff-1130.js",   /* 11/30 W266 開頭（序章）導入對局時背景音樂斷續：開場配樂淡出期間一般配樂不起播（OP.fade）、序章落地淡完只切一次歌（opStop 第二參數） */
   "test-w27-siege-jname-1130.js",   /* 11/30 W27 星門圍城未下完提示的棋局名稱：jName 認得 bh:gs */
@@ -384,9 +389,11 @@ const CLASSIFIED = new Set([
   "test-w318-offline-gprop-1204.js",   /* 12/04 W318 重建離線整包 signReleaseBundle 又失敗：Android 專案從網頁 tag 複製，source 的 6g 吃不到；離線變體自帶 android/gradle.properties（只差 jvmargs -Xmx6g），manifest gradleProperties 雜湊、套變體後是 6g（行為 2） */
   "test-w318-offline-never-1204.js",   /* 12/04 W318 驗離線整包 AAB-DIFF 抓到紅項：verification-log.txt 從 CDN manifest 分進 xq_art；make-offline-packs 的 ONLINE_ONLY 補驗證紀錄、證據頁、AGENTS／CLAUDE 說明、releases/，實跑 makePacks 五種檔都留在線上、一般圖照進 xq_art，改壞驗證（行為 1） */
   "test-w318-offline-dup-1203.js",   /* 12/03 W318 預演抓到離線整包 bundletool 拒絕「base 與 xq_art 都有同一檔」：make-offline-packs 給 www 就把 www/ 已有的（--home-art 首頁素材）留基本模組；實跑 makePacks 四種情境＋CLI --www＋build-variant 有傳 www（混合 1、行為 4） */
+  "test-w330-slip-en-1203.js",   /* 12/03 W330 英文介面「我的開局」：中局著法紙籤（SVG 在翻譯跳過名單裡）照語言出字、04-stats 沒評過等的兩句字典補上；實跑 kj2SlipSVG 中英、i18nText 翻原句、改壞驗證（行為 5） */
   "test-w298-mnt-avoid-1203.js",   /* 12/3 W298 iPad 橫向關鍵步講解卡被小帥蓋：07z9o mntCard 建卡標 data-bot-avoid（vm 跑真 mntCard）、bot3d KO_T 認這個屬性〔原始碼〕、改壞驗證 1 種 */
   "test-w316-pikafish-credit-1203.js",   /* 12/03 W316 Pikafish 回信後署名照原信：關於頁中文（05、07x4）、英文（07x4）引擎介紹都連 pikafish.org；〔原始碼〕＋改壞驗證（換回 main 的 05 或 07x4 各紅 2 項） */
   "test-w32-src-tag-1130.js",   /* 11/30 W32（GPL）App 內原始碼與授權連結指向這一版的 tag：05-settings aboutRef（正式版號→web-<版號>，其他→main）、05／07x4 不寫死 main；vm 跑真函式＋改壞驗證 */
+  "test-w320-last-game-1203.js",   /* 12/03 W320 首頁一鍵「📊 看上一盤」賽後報告（AppConsoleLab 封測報告 PDCA）：下過電腦才出現、開最新那盤（openReport＋#/db/play/<編號>）、沒下過或讀取失敗不出現、英文介面；vm 跑真函式＋改壞驗證 */
   "test-w326-canju-note-en-1203.js",   /* 12/3 W326 英文介面解題頁走錯說明逐行翻：07c cjNoteEn 換標籤、全形空白切段交給真的 i18nText（07i18n 純函式區段），中文不動，改壞驗證 */
   "test-w33-native-nodev-1128.js",   /* 11/28 W33（App Store 2.3.1）：原生 App 打不開開發者模式——存檔寫成 devMode 也一樣（vm 實跑 DEVMODE／DEVUNLOCK／DEVTOOLS，網頁版對照組）；設定頁開關只在網頁離線版、#/fbadmin 原生回首頁、devMode 只在登入回呼設 true */
   "test-w331-batch-merge-1203.js",   /* 12/03 W331 整批一起測再合 batch-merge.js：假 gh／git 實跑 build、status——衝突跳過、testkinds.js 只新增登記行才自動合、fork／release／非 main 不收、預設不推送、--push 才推送開草稿 PR、紅燈二分找出那一支並印退出後重跑、綠燈只印合併指令不執行、main 動過判過期 */
@@ -422,6 +429,8 @@ const CLASSIFIED = new Set([
   "test-zm-shijiao-1122.js",   /* 11/22 W48-S3 仕角炮門「當鋪算兌子」（開發者選單：193 八派第一批）：m/07z9e-shijiao.js 互吃窮舉 7 個手算案例（含雙方停手、過河卒、牽制）、60 題題庫用同一支程式重算、答錯說明、一輪 3 題不重複且打散、每天修為只給一次（行為 8） */
   "test-w323-canju-cold-1203.js",   /* 12/03 W323（P1）冷開每日同題解題網址 #/canju/dq/<日期>/<題號>：02-shell.js 的 canju 路由前先摸 07dq 的 const DQ，還沒初始化就等整支程式跑完再排一次（只排一次），原本那行不動（行為 5） */
   "test-w318-dumpsys-bounds-1204.js",   /* 12/04 W318 P0-3D 在 Android 12 量 WebView 位置的備援：uiautomator dump 回 could not get idle state（3D 一直重繪）時，check-3d.js 改用 dumpsys activity top 的視圖樹算，只看本 App、照縮排累加祖先位移；本 App 沒有視圖樹不往下量、寬高 0 不算、報告記量法（行為 6，含改壞驗證） */
+  "test-w333-test-mark-1204.js",   /* 12/04 W333 第二步 測試房、本機、PR 預覽站送出的回饋、檢舉、刪除請求內容自動加「測試：」，正式站、原生不加、不重複加、不改呼叫端紀錄；vm 跑真 postForm＋改壞驗證（行為 5） */
+  "test-w341-rcpt-slow-1204.js",   /* 12/04 W341 檢舉、刪除請求第一次送收件處冷啟動逾時：照 W226 排隊補送，回條改說「收件處回得慢，App 會自動再確認」不說「現在送不出去」；斷線、回 500 照舊；送成功就拿掉（vm 實跑 sendRecord、lbsReportDone、srvDelGo，字典翻得出；行為 6，含改壞驗證） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

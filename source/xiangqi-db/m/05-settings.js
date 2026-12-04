@@ -499,8 +499,8 @@ function srvDelAsk(){if(SRV_DEL_BUSY)return toast("🗑 刪除申請送出中…
 async function srvDelGo(){if(SRV_DEL_BUSY)return toast("🗑 刪除申請送出中…");SRV_DEL_BUSY=true;srvDelBtn(true);try{toast("🗑 刪除申請送出中…")}catch(e){}
   let r;try{r=await srvDelSend()}catch(e){return toast("送不出去："+(e&&e.message||e))}finally{SRV_DEL_BUSY=false;srvDelBtn(false)}
   const s=document.getElementById("srvDelSt");if(s)s.textContent=srvDelLine();const rp=document.getElementById("repS");if(rp)rp.checked=false;
-  let k=r.ok?"sent":"q";try{if(!r.ok)k=srvDelState(srvDelList().find(x=>x.rid===r.rid))||"q"}catch(e){}   /* W158①：照實際狀態講，送不出去、被擠掉都不說「已申請」 */
-  modal(`<div class="em">${k==="sent"?"📨":k==="lost"?"⚠":"📮"}</div><h2>${k==="sent"?"已申請刪除":k==="lost"?"刪除申請沒送出":"刪除申請還沒送出"}</h2><p>請求編號：<b>${esc(r.rid)}</b></p><p>${k==="sent"?"開發者的收件處已經收到。開發者會在 30 天內處理。":k==="lost"?"手機裡待送的東西太多，這筆被擠掉了，請再申請一次。":"現在送不出去，先排在手機裡，連上網路會自動再試。送出後開發者會在 30 天內處理。"}</p><p class="muted" style="font-size:13px;text-align:left">${r.forgot?"線上大廳的上線狀態和戰績摘要，手機已經先清掉了。":"現在沒連上線上大廳，戰績摘要會由開發者一起清。"}之後再進線上大廳下棋，會產生新的戰績摘要。玩家登記已經關掉（設定 → 隱私可以再打開）。編號會記在設定 → 隱私這個按鈕下面。</p>`,[["好",null]])}
+  let k=r.ok?"sent":"q";try{if(!r.ok)k=srvDelState(srvDelList().find(x=>x.rid===r.rid))||"q"}catch(e){}if(k==="q"&&typeof fbqSlow==="function"&&fbqSlow(r.rid))k="slow";   /* W341：逾時排隊另外說 */   /* W158①：照實際狀態講，送不出去、被擠掉都不說「已申請」 */
+  modal(`<div class="em">${k==="sent"?"📨":k==="lost"?"⚠":"📮"}</div><h2>${k==="sent"?"已申請刪除":k==="lost"?"刪除申請沒送出":k==="slow"?"刪除申請還在確認":"刪除申請還沒送出"}</h2><p>請求編號：<b>${esc(r.rid)}</b></p><p>${k==="sent"?"開發者的收件處已經收到。開發者會在 30 天內處理。":k==="lost"?"手機裡待送的東西太多，這筆被擠掉了，請再申請一次。":k==="slow"?"收件處回得慢：這次等太久還沒拿到收件確認，收件處可能已經收到。App 會自動再確認一次（同一個編號不會重複收），確認後開發者會在 30 天內處理。":"現在送不出去，先排在手機裡，連上網路會自動再試。送出後開發者會在 30 天內處理。"}</p><p class="muted" style="font-size:13px;text-align:left">${r.forgot?"線上大廳的上線狀態和戰績摘要，手機已經先清掉了。":"現在沒連上線上大廳，戰績摘要會由開發者一起清。"}之後再進線上大廳下棋，會產生新的戰績摘要。玩家登記已經關掉（設定 → 隱私可以再打開）。編號會記在設定 → 隱私這個按鈕下面。</p>`,[["好",null]])}
 /* W226 後續（12/03）：送出中（最多等收件網址 20 秒）按鈕先停用、改成「送出中…」，避免連點送出兩筆刪除請求；送完、失敗都在 finally 恢復。英文由 07i18n 字典翻 */
 let SRV_DEL_BUSY=false;
 function srvDelBtn(on){try{const b=document.getElementById("srvDelB");if(!b)return;if(on){if(b.dataset.t0==null)b.dataset.t0=b.textContent;b.disabled=true;b.textContent="🗑 送出中…"}else{b.disabled=false;if(b.dataset.t0!=null){b.textContent=b.dataset.t0;delete b.dataset.t0}}}catch(e){}}
@@ -521,7 +521,12 @@ function shrinkImage(file){return new Promise((ok,no)=>{const u=URL.createObject
 async function feedbackInfo(){const m=meInfo(),r=window.XQNet&&XQNet.rating?XQNet.rating():null;
   return{id:m.id||"",name:m.name||"",rank:r?`${r.rank} ${r.pts}分（${r.w}勝${r.l}負${r.d}和）`:"",ver:(A=>{const run=window.XQ_BUILD&&!/__/.test(XQ_BUILD)?XQ_BUILD:"";return run&&A&&A!==run?`${run}（已下載 ${A}，換頁後套用）`:(A||run)})(await appVer())||"",
     dev:(MY_KIND||"其他")+(/XQQianqiuApp\//.test(navigator.userAgent)?"・原生App":(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"・主畫面App":"・瀏覽器")+`・${innerWidth}x${innerHeight}`+(DEVMODE()&&typeof bgmDiag==="function"?"・"+bgmDiag():""),page:location.hash||"#/",role:DEVMODE()?"開發者":"玩家"}}
+/* W333（12/04）：測試房（設了 xq_netRoot）、本機、PR 預覽站（*.pages.dev）送出的意見回饋、檢舉、刪除請求，內容前面自動加「測試：」；
+   收件程式 feedback-api.gs 看到「測試：」開頭就歸「測試」，不算玩家回饋、不進管理頁「等你決定」（12/03 #432 預驗送的三筆就是這樣掛上去的）。正式站、原生 App 不動 */
+function fbTestEnv(){try{if(typeof fnTest==='function'&&fnTest())return true;return typeof location!=='undefined'&&!window.XQ_NATIVE&&/\.pages\.dev$/.test(location.hostname)}catch(e){return false}}
+function fbTestMark(rec){try{if(!rec||!fbTestEnv())return rec;const t=String(rec.text==null?'':rec.text);return /^測試：/.test(t)?rec:{...rec,text:'測試：'+t}}catch(e){return rec}}
 async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error("表單還沒設定");
+  if(typeof fbTestMark==="function")rec=fbTestMark(rec);
   const body=new URLSearchParams();for(const k in F.entries)if(F.entries[k]&&rec[k]!=null)body.append(F.entries[k],String(rec[k]).slice(0,k==="img"?31000:k==="text"?45000:2000));
   if(rec.rid&&typeof RCPT_URL!=="undefined"&&RCPT_URL&&typeof rcptPost==="function")return rcptPost(rec,body);   /* W226：檢舉、刪除請求有收件網址時改走收件網址，收到回條才算送出 */
   /* 一般意見回饋（沒有 rid；或收件網址沒設時的檢舉、刪除請求）用 sendBeacon「送出就好、不等回覆」：App 為了跑 Pikafish 開了嚴格的跨網域模式，fetch 讀不到 Google 表單的回覆會被當成失敗（其實已經送到），造成重複送出 */
@@ -540,13 +545,17 @@ async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error(
    連線錯誤（fetch 本身丟錯：斷線、到不了、逾時）丟出的錯帶 net:true，flushFeedback 看到就停止這一輪補送，不一筆筆繼續撞；收件處有回、但內容不對的那筆照舊留在佇列，接著送下一筆 */
 const RCPT_URL="https://script.google.com/macros/s/AKfycby6G9wxnC2JLsJByBPzEtr3C2GWgnTSLvtJ1dAuC7OBgtGg2MANLQYhaCxJPE3WNZU00g/exec",RCPT_MS=20000;
 async function rcptPost(rec,body){const b=new URLSearchParams(body);b.set("rid",String(rec.rid));const ac=typeof AbortController==="function"?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),RCPT_MS):0;
-  try{let r;try{r=await fetch(RCPT_URL,{method:"POST",body:b,signal:ac?ac.signal:undefined})}catch(e){const x=new Error((e&&e.name==="AbortError"?"收件網址逾時":"連不上收件網址")+"："+(e&&e.message||e));x.net=true;throw x}
+  try{let r;try{r=await fetch(RCPT_URL,{method:"POST",body:b,signal:ac?ac.signal:undefined})}catch(e){const x=new Error((e&&e.name==="AbortError"?"收件網址逾時":"連不上收件網址")+"："+(e&&e.message||e));x.timeout=!!(e&&e.name==="AbortError");x.net=true;throw x}
     if(!r.ok)throw new Error("收件網址回 "+r.status);const j=await r.json();
     if(!j||j.ok!==true||j.no!==rec.rid)throw new Error((j&&j.err)||"收件網址沒有回條");return true}finally{if(t)clearTimeout(t)}}
 async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[];
   let i=0;for(;i<q.length;i++){const r=q[i];try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){left.push(r);if(fbqNetErr(e)){i++;break}}}
   fbqSave(left.concat(q.slice(i)),q)}   /* W226 後續：連線錯誤（斷線、逾時）就停止這一輪，後面的照原順序留在佇列，等下次開 App、恢復連線再補送；收件處回錯誤內容的那筆留著、接著送下一筆 */
-async function sendRecord(rec){try{await postForm(rec);fbqSent(rec);if(rec.type&&!/玩家/.test(rec.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:rec.type,img:!!rec.img,role:rec.role||""});return true}catch(e){const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[];q.push(rec);store.set("fbQueue",fbqTrim(q));return false}}
+/* W341（12/04）：收件處（Apps Script）冷啟動常超過 RCPT_MS，第一次逾時排進佇列，其實收件處多半已經收到（補送時回 dup）。
+   逾時排隊的編號記在 FBQ_SLOW（只在這次開 App 期間），回條改說「收件處回得慢，App 會自動再確認」，不說「現在送不出去」。補送照 W226 走佇列 */
+const FBQ_SLOW=new Set();
+function fbqSlow(rid){return!!rid&&FBQ_SLOW.has(rid)}
+async function sendRecord(rec){try{await postForm(rec);try{if(rec&&rec.rid)FBQ_SLOW.delete(rec.rid)}catch(x){}fbqSent(rec);if(rec.type&&!/玩家/.test(rec.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:rec.type,img:!!rec.img,role:rec.role||""});return true}catch(e){try{if(e&&e.timeout&&rec&&rec.rid)FBQ_SLOW.add(rec.rid)}catch(x){}const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[];q.push(rec);store.set("fbQueue",fbqTrim(q));return false}}
 /* ---------- W158①（App Store 1.2、5.1.1）：待送佇列不能默默丟掉檢舉、刪除請求 ----------
    原本 fbQueue 只留最新 30 筆（slice(-30)），排隊中的檢舉、刪除請求會被後面的意見回饋擠掉，畫面卻還寫「已從手機送出」。
    現在分兩組：帶 rid 的重要請求（R- 檢舉、D- 刪除請求）另外最多留 FBQ_IMP_MAX 筆，不會被一般回饋擠掉；一般回饋照舊最多 FBQ_MAX 筆。

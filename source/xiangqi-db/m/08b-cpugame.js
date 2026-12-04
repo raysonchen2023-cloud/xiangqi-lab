@@ -413,9 +413,9 @@ async function review(rep,id,at){let it=null;for(let k=0;k<12&&!it;k++){try{cons
         (ranked?"":`<div class="cpu-lb" data-i18n="new.level">難度</div><div class="lvl">${st.levels.map(l=>`<button data-l="${l.n}" class="${l.n===level&&!(zx&&opp==="zhanggui")?"on":""}"><b>${l.n}</b><span>${esc(l.name)}</span>${(rec[l.n]||{}).w?'<span class="ok">✔ 通關</span>':""}</button>`).join("")}${opp==="zhanggui"?`<button data-zx="1" class="${zx?"on":""}"><b>${esc(ZG_X.short)}</b><span>${esc(ZG_X.name)}</span></button>`:""}</div>
           <div class="cpu-desc">${esc(zx&&opp==="zhanggui"?ZG_X.desc:(st.levels[level-1]||{}).desc||"")}${(()=>{try{return typeof xqDocShow!=="function"||xqDocShow("ai")}catch(e){return true}})()?` <button type="button" class="lk" data-xqdoc="ai">🤖 各級怎麼下</button>`:""}</div>`)+   /* 11/17 第 19 輪 E19-1：原生版白名單沒有 ai（按了打不開）→ 不畫 */   /* 評比第 10 輪 F3：電腦對手透明頁（data/docs/ai-levels.md，05-settings XQDOC.ai） */
         `<button class="btn" id="go"${ranked?' data-i18n="new.goRanked"':zx&&opp==="zhanggui"?"":` data-i18n="new.goLevel" data-i18n-n="${level}"`}>${ranked?"開始晉級賽":zx&&opp==="zhanggui"?"開始："+ZG_X.name:`開始第 ${level} 級`}</button>`+
-        "";   /* 意見回饋 413：挑戰電腦裡不放朝代擂台入口，擂台從首頁 #/arena 進 */
+        '<div id="nsLast"></div>';   /* 意見回饋 413：挑戰電腦裡不放朝代擂台入口，擂台從首頁 #/arena 進。W320：開新局選單最下面放「📊 看上一盤」（下過才出現，03-home-quiz.js hmLastFill） */
         b.querySelectorAll("[data-s]").forEach(x=>x.onclick=()=>{side=x.dataset.s;paint()});b.querySelectorAll("[data-l]").forEach(x=>x.onclick=()=>{level=+x.dataset.l;zx=false;paint()});{const z=b.querySelector("[data-zx]");if(z)z.onclick=()=>{zx=true;paint()}}zgOppBind(b,o=>{opp=o;paint()});
-        b.querySelector("#go").onclick=()=>startNew({human:side,level,ranked,opp,zx:zx&&opp==="zhanggui"});{const ga=b.querySelector("#goArena");if(ga)ga.onclick=()=>{closeSheet();setTimeout(()=>arenaBtn[1](),250)}}};paint()});
+        b.querySelector("#go").onclick=()=>startNew({human:side,level,ranked,opp,zx:zx&&opp==="zhanggui"});{const ga=b.querySelector("#goArena");if(ga)ga.onclick=()=>{closeSheet();setTimeout(()=>arenaBtn[1](),250)}}try{if(typeof hmLastFill==="function")hmLastFill(b,"nsLast",true)}catch(e){}};paint()});
     sh.classList.add("cpu-sheet")}
   // 上一盤已經下完：一進來就直接開新局（同樣的難度和執子），不要讓人以為還沒下完
   let first=true;
