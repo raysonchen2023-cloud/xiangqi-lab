@@ -80,3 +80,15 @@ test("改壞驗證：換回原本只照高度放的公式，375×1024 文牒左�
   const r = fit(375, 1024, 0, 0, bad);
   assert.ok(r.docL < 0 && r.qR > 375, "改壞後被裁：" + [r.docL, r.qR].map(x => x.toFixed(1)));
 });
+
+test("W343：Android 高瘦機面板高等於視窗（360×800、393×873、412×915）時 8px 限制生效，k 比原公式小 1.4～2.1%，文牒左緣正好留 8px、上下露一點底色", () => {
+  for (const [W, H, n] of [[360, 800, "360×800"], [393, 873, "393×873"], [412, 915, "412×915"]]) {
+    const r = fit(W, H, W, H), ko = kOld(W, H), d = 1 - r.k / ko;
+    assert.equal(r.b.pn._m || "", "", n + "：仍是直式");
+    assert.ok(d > .013 && d < .021, n + "：k " + r.k + " 比原公式 " + ko + " 小 " + (d * 100).toFixed(2) + "%");
+    const oldDocL = (W - 768 * ko) / 2 + r.b.H.HQ_DOC[0] * ko;
+    assert.ok(oldDocL > 0 && oldDocL < 8, n + "：原公式文牒左緣只離邊 " + oldDocL.toFixed(1) + "px，所以限制才生效");
+    assert.ok(Math.abs(r.docL - 8) < 1e-9 && Math.abs(r.qR - (W - 8)) < 1e-9, n + "：左右正好各留 8px " + [r.docL, r.qR]);
+    assert.ok(r.t > 0 && r.t < 10, n + "：上下各露 " + r.t.toFixed(1) + "px 底色");
+  }
+});
