@@ -465,15 +465,15 @@ function Settings(v){
 
 /* ---------- 申請刪除伺服器資料（開發者 11/11 核准資料保留期限；開發者怎麼處理見 xiangqi-db/story/91_資料保留期限與清理.md） ----------
    設定 → 隱私「🗑 申請刪除我在伺服器上的資料」：確認後用意見回饋同一條路（sendRecord → Google 表單）送一筆類型「🗑 刪除請求」，
-   內容最前面寫請求編號 [D-月日-四碼]（四碼字表跟檢舉編號 R-… 一樣，去掉 0 O 1 I L），再寫裝置代號（meInfo().id，試算表「線上ID」欄也是它，開發者照它篩選）。
+   內容最前面寫請求編號 [D-年月日-四碼]（W338 起帶年份）（四碼字表跟檢舉編號 R-… 一樣，去掉 0 O 1 I L），再寫裝置代號（meInfo().id，試算表「線上ID」欄也是它，開發者照它篩選）。
    同時 XQNet.forget() 清掉自己在線上大廳的在線狀態和戰績摘要（沒連上大廳就清不到，內容裡寫明，請開發者用 mqtt-prune.js --id 清）；對局棋譜由開發者清。
    也順手關掉「📨 送出玩家登記」（store repOff），不然 7 天後又會送新的登記。手機記住請求（store srvDelReq，最多 10 筆：編號、時間、st q 排隊中／sent 已送出（W226 起收件處回了回條才記）、forgot），顯示在按鈕下面。
    匿名資料（卡關、對局評分、學習進度）沒有名字和裝置代號、對不到人，照實說不需要也沒辦法刪。
    這一段到「申請刪除伺服器資料：以上」為止只用 store、meInfo、sendRecord、XQNet、crypto，xiangqi-lab/tools/test-retention.js 直接切出來測（modal、toast、esc 只在按鈕流程用） */
-const SRV_DEL_ABC="23456789ABCDEFGHJKMNPQRSTUVWXYZ",SRV_DEL_RE=/^D-\d{4}-[2-9A-HJKMNP-Z]{4}$/;
+const SRV_DEL_ABC="23456789ABCDEFGHJKMNPQRSTUVWXYZ",SRV_DEL_RE=/^D-(?:\d{8}|\d{4})-[2-9A-HJKMNP-Z]{4}$/;   /* W338：D-年月日-四碼，舊的 D-月日-四碼 照認 */
 function srvDelRid(d,rnd){d=d||new Date();const p=n=>String(n).padStart(2,"0");
   const r=rnd||(()=>{try{const a=new Uint8Array(1);for(let k=0;k<64;k++){crypto.getRandomValues(a);if(a[0]<248)return a[0]%31}}catch(e){}return Math.floor(Math.random()*31)});
-  let s="";for(let i=0;i<4;i++)s+=SRV_DEL_ABC[((r()%31)+31)%31];return"D-"+p(d.getMonth()+1)+p(d.getDate())+"-"+s}
+  let s="";for(let i=0;i<4;i++)s+=SRV_DEL_ABC[((r()%31)+31)%31];return"D-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+s}
 function srvDelTw(t){return new Date(+t+8*3600e3).toISOString().slice(0,16).replace("T"," ")}
 /* 本人證明（11/14 隱私審查：裝置代號會在線上大廳公開廣播，拿到別人的代號就能冒名送刪除請求；開發者決定要修）：
    手機第一次用到時產生一組只存在這支手機的祕密值（store srvKey，32 位 16 進位；轉移存檔不帶，新手機自己產生），
@@ -568,7 +568,7 @@ async function sendRecord(rec){try{await postForm(rec);try{if(rec&&rec.rid)FBQ_S
    重要請求真的多到被擠掉時，明確記「沒送出」（我的檢舉 lost、刪除請求 st:"lost"）並跳提示，不默默消失。送出成功（含補送）記「已送出」。前綴 fbq */
 const FBQ_MAX=30,FBQ_IMP_MAX=60;
 function fbqNetErr(e){if(e&&(e.net===true||e.name==="TypeError"||e.name==="AbortError"))return true;try{return navigator.onLine===false}catch(x){return false}}   /* W226 後續：fetch 斷線丟 TypeError、逾時丟 AbortError、rcptPost 包過的帶 net；名字比對不用 instanceof（跨 realm 也認得） */
-function fbqImp(r){return!!(r&&typeof r.rid==="string"&&/^[RD]-\d{4}-/.test(r.rid))}
+function fbqImp(r){return!!(r&&typeof r.rid==="string"&&/^[RD]-(?:\d{8}|\d{4})-/.test(r.rid))}
 function fbqDel(rid,st){try{const L=store.get("srvDelReq",[]);if(!Array.isArray(L))return;const x=L.find(q=>q&&q.rid===rid);if(x&&x.st!==st){x.st=st;store.set("srvDelReq",L)}}catch(e){}}
 function fbqSent(r){if(!fbqImp(r))return;if(/^D-/.test(r.rid))fbqDel(r.rid,"sent");else if(typeof lbsMineSet==="function")try{lbsMineSet(r.rid,"sent")}catch(e){}}
 function fbqLost(L){for(const r of L){if(/^D-/.test(r.rid))fbqDel(r.rid,"lost");else if(typeof lbsMineSet==="function")try{lbsMineSet(r.rid,"lost")}catch(e){}}

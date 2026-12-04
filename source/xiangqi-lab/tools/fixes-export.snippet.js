@@ -12,9 +12,9 @@
     const h=await H(a[4]),at=(a[0]||"").replace(/:\d\d$/,"");
     for(const ln of cel.split("\n")){const m=ln.trim().match(/^(\d\d\/\d\d \d\d:\d\d)｜([\s\S]*)$/),re=(m?m[2]:ln).trim();if(!re)continue;const it={r:i+2,h,at,ty,re:re.slice(0,300)};if(m)it.rt=m[1];replies.push(it)}}
   for(let i=0;i<A.length;i++){const a=A[i],b=B[i]||[];
-    /* 檢舉追蹤編號（m/07x4-lobbysafe.js）：「🚩 檢舉」那一列不進修正紀錄（不跳「你回報的問題修好了」、不寄修好回信），只把內容開頭的 [R-1111-7K3Q] 和狀態放進 reports；
+    /* 檢舉追蹤編號（m/07x4-lobbysafe.js）：「🚩 檢舉」那一列不進修正紀錄（不跳「你回報的問題修好了」、不寄修好回信），只把內容開頭的 [R-20261111-7K3Q]（W338 前的 [R-1111-7K3Q] 也認） 和狀態放進 reports；
        「已修復」打勾或「開發者決定」＝不處理 → done（🛠 已處理），「開發者決定」＝核准 → seen（👀 開發者已收到）；日期取處理說明開頭的版本號。不放 ID 雜湊、名字、原因（這個檔是公開的） */
-    if(/檢舉/.test(a[1]||"")){const m=(a[2]||"").match(/\[(R-\d{4}-[2-9A-HJKMNP-Z]{4})\]/),s=b[1]==="TRUE"||b[3]==="不處理"?"done":b[3]==="核准"?"seen":"";
+    if(/檢舉/.test(a[1]||"")){const m=(a[2]||"").match(/\[(R-(?:\d{8}|\d{4})-[2-9A-HJKMNP-Z]{4})\]/),s=b[1]==="TRUE"||b[3]==="不處理"?"done":b[3]==="核准"?"seen":"";
       if(m&&s){const dv=(b[2]||"").match(/^(?:進度\s*)?\d{4}(\d\d)(\d\d)-\d{4}/);rep[m[1]]=dv?{s,at:(+dv[1])+"/"+(+dv[2])}:{s}}continue}
     const no=b[1]!=="TRUE"&&b[3]==="不處理"&&b[0]!=="開發者";if(b[1]!=="TRUE"&&!no)continue;   /* 11/10 修好回信：開發者決定「不處理」的玩家回饋也匯出（no:1），寄「好點子收進百寶箱」的信；修正紀錄清單不列 */const ty=a[1]||"";if(!ty||/玩家|測試|刪除請求/.test(ty))continue;   /* 11/11 資料保留期限：「🗑 刪除請求」是處理紀錄，不是修正，不進公開的 fixes.json */
     const note=b[2]||"",v=(note.match(/^(\d{8}-\d{4})/)||[])[1]||"",dev=b[0]==="開發者";
