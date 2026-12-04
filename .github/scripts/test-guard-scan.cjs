@@ -887,3 +887,34 @@ test("第十四輪（突變補反例）：圖裡解出來的文字，個資逐�
   const e = IM.imageMeta(PNGK.png(PNGK.chunk("eXIf", Buffer.concat([Buffer.from("Exif\0\0", "latin1"), exifTiff("Zed Fake", 0x013b)]))));
   assert.ok(e && e.kinds.includes("owner"), "eXIf 開頭帶 Exif\\0\\0：照樣讀到拍攝者");
 });
+test("W69c ①（#68 第十五輪審查）個資被擋時印出逐筆登記的填法：照印出的指令算 sha256、照範本填 file 真的會過；不印個資本身和它的雜湊；改壞成不印要紅", () => {
+  const byHint = (s) => execFileSync(process.execPath, ["-e", SC.SHA_CODE, s], { encoding: "utf8" });   /* 照提示裡的那條指令算 */
+  const tplOf = (out) => out.split("\n").map((l) => l.trim()).filter((l) => l.startsWith('{"rule":"email"'));
+  /* 一般檔 */
+  const d = repo(({ put }) => put("source/m.js", "// 聯絡 " + MAIL + "\n"));
+  const r = scanA(d, []);
+  assert.equal(r.status, 1, "沒登記：擋");
+  assert.ok(r.stdout.includes(SC.SHA_HOWTO), "印出算 sha256 的指令");
+  const t1 = tplOf(r.stdout); assert.equal(t1.length, 1, "一筆一行範本：" + t1.join(" / "));
+  const o1 = JSON.parse(t1[0]); assert.equal(o1.file, "source/m.js");
+  assert.ok(!r.stdout.includes(MAIL) && !r.stdout.includes(H(MAIL)), "CI 紀錄公開：不印信箱本身，也不印它的雜湊");
+  assert.equal(byHint(MAIL), H(MAIL), "提示裡的指令算出的就是放行比對用的雜湊");
+  assert.equal(scanA(d, [{ ...o1, sha256: byHint(MAIL), reason: "照提示填的" }]).status, 0, "照範本填、用印出的指令算：過");
+  /* 圖裡的文字（zTXt）：範本寫原圖路徑 */
+  const d2 = repo(({ put }) => put("source/z.png", ztxtPng("mail " + MAIL3 + " ")));
+  const t2 = tplOf(scanA(d2, []).stdout); assert.equal(t2.length, 1);
+  const o2 = JSON.parse(t2[0]); assert.equal(o2.file, "source/z.png", "圖裡的文字：寫原圖路徑，不是 .meta.txt");
+  assert.equal(scanA(d2, [{ ...o2, sha256: byHint(MAIL3), reason: "照提示填的" }]).status, 0, "圖裡的文字照範本填：過");
+  /* 放行清單格式錯（個資沒寫 sha256）也附算法；非個資的中風險不印個資填法 */
+  assert.ok(SC.checkAllow({ items: [{ rule: "email", file: "source/m.js", reason: "沒寫雜湊的" }], inline: [] }, RISKS).some((x) => x.includes(SC.SHA_HOWTO)), "格式錯的訊息也附算法");
+  assert.deepEqual(SC.piiHint([{ rule: "private-ip", file: "a.js", line: 1 }]), []);
+  /* 改壞驗證：不印填法，上面「印出指令、一筆一行範本」的判斷要抓得到（改壞版在暫存資料夾跑，旁邊放同一份 image-meta.cjs） */
+  const src = fs.readFileSync(SCAN, "utf8"), mut = src.replace("for (const l of piiHint(J.medium)) console.log(l);", "");
+  assert.notEqual(mut, src, "改壞要真的改到");
+  const md = fs.mkdtempSync(path.join(os.tmpdir(), "xq-w69c-mut-")); made.push(md);
+  fs.writeFileSync(path.join(md, "scan-changed.cjs"), mut); fs.copyFileSync(path.join(__dirname, "image-meta.cjs"), path.join(md, "image-meta.cjs"));
+  const af = path.join(d, ".allow-test.json"); fs.writeFileSync(af, JSON.stringify({ items: [], inline: [] }));
+  const rm = spawnSync(process.execPath, [path.join(md, "scan-changed.cjs"), "HEAD~1", path.join(d, ".scan-tmp")], { cwd: d, encoding: "utf8", env: { ...process.env, OSS_SCAN: OSS, OSS_ALLOW: af } });
+  assert.equal(rm.status, 1, "改壞版照樣擋（只是不印填法）");
+  assert.ok(!rm.stdout.includes(SC.SHA_HOWTO) && tplOf(rm.stdout).length === 0, "改壞版不印填法：上面的判斷會紅");
+});
