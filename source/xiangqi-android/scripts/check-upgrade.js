@@ -98,7 +98,12 @@ async function main() {
     const bd = AB.bind(rb.rec, AB.sha256File(O.neu), "--new 的 APK"); if (!bd.ok) fail(2, bd.msg);
     Object.assign(R, bd.fields); console.log(`✔ --new 就是從送審 AAB（${R.aabSha256.slice(0, 12)}）產生的 APK`);
   } else console.log("⚠ 沒帶 --aab-apk：這份報告沒綁送審 AAB，p0-gate.js 不收");
-  try { R.device = { model: adb("shell", "getprop", "ro.product.model"), android: adb("shell", "getprop", "ro.build.version.release") } }
+  /* W308（12/03）：裝置資訊加 avdName（adb emu avd name，實體手機讀不到就空字串）、androidRelease（跟 android 同一個 getprop） */
+  try {
+    const rel = adb("shell", "getprop", "ro.build.version.release"); let avd = "";
+    try { avd = adb("emu", "avd", "name").split(/\r?\n/).map((x) => x.trim()).find((x) => x && x !== "OK") || "" } catch (e) { avd = "" }
+    R.device = { model: adb("shell", "getprop", "ro.product.model"), android: rel, androidRelease: rel, avdName: avd };
+  }
   catch (e) { fail(2, `找不到裝置 ${O.serial}（adb devices 看看）`) }
   { const g = checkDevice(adb, O.allowWipe); R.device.emulator = g.emulator; if (!g.ok) fail(2, g.message); if (g.message) console.log(g.message) }
 
