@@ -121,10 +121,10 @@ public class XQAuthPlugin extends Plugin {
         String url = authorizeUrl(provider, AUTH_URL, nonce, state);
         if (a == null || url == null) { call.reject("failed", "failed"); return; }
         call.setKeepAlive(true);
-        pending = call;
-        pendingProvider = provider;
+        pendingProvider = provider;   // 先放 provider、state，最後才放 pending：handleOnNewIntent 看到 pending 時兩個一定已經有值
         pendingState = state;
         leftApp = false;
+        pending = call;
         try {
             a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
             leftApp = true;
@@ -139,7 +139,9 @@ public class XQAuthPlugin extends Plugin {
         super.handleOnNewIntent(intent);
         JSObject r = intent == null ? null : parseReturn(intent.getData());
         if (r == null || pending == null) return;
-        if (!pendingState.equals(r.getString("state")) || !pendingProvider.equals(r.getString("provider")) || r.getString("idToken", "").isEmpty()) {
+        // state 不一樣＝不是這一次發出去的登入（例如上一次沒登完、瀏覽器分頁晚到）：不理它、這一次照常等，不把這一次打成失敗
+        if (!pendingState.equals(r.getString("state"))) return;
+        if (!pendingProvider.equals(r.getString("provider")) || r.getString("idToken", "").isEmpty()) {
             done(null, "failed");
             return;
         }
