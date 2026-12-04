@@ -133,8 +133,8 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "入局":"Enter the game",   /* 11/17 測試員 D Z5：原本 First Steps 像「新手入門」，「入局」是開始下這一局 */
   /* 11/17 測試員 D Y3：開頭畫面一開機就畫，外掛字典還沒到；「▶ 繼續（開場進行中）」那一版的小連結留中文 → 開頭畫面的字放進內建字典（第一個畫面就翻得出） */
   "象棋千秋 開頭畫面":"Xiangqi Qianqiu title screen","📂 讀入存檔檔案":"📂 Import Save File","📱 從舊手機搬資料":"📱 Move Data from Old Phone","新的旅程要存在哪一格？":"Which slot should the new journey be saved in?","覆蓋這格":"Overwrite this slot","用這格":"Use this slot","清掉並開始":"Clear and start",
-  /* 11/17 測試員 D Y4：3D 巨盤的控制鈕讀螢幕名稱（park3d.js 寫的中文 aria-label；src 不動，交給翻譯器的屬性翻譯）、太虛星尊的台詞泡泡（bossfx3d.js） */
-  "搖桿：移動要去的格子":"Joystick: move to the target square","望遠鏡：放大遠方":"Spyglass: zoom into the distance","關掉望遠鏡":"Close the spyglass","翻到棋盤背面":"Flip to the underside of the board","轉到棋盤背面":"Turn to the underside of the board","轉回棋盤正面":"Turn back to the top of the board",
+  /* 11/17 測試員 D Y4：3D 巨盤的控制鈕讀螢幕名稱（park3d.js 寫的中文 aria-label；src 不動，交給翻譯器的屬性翻譯）、太虛星尊的台詞泡泡（bossfx3d.js） */ /* 12/04 W345：黑洞十字鍵 ▲◀▶▼ 的 aria-label 和翻面提示也補上（check-3d 用中文找鍵，所以原文不改） */
+  "搖桿：移動要去的格子":"Joystick: move to the target square","望遠鏡：放大遠方":"Spyglass: zoom into the distance","關掉望遠鏡":"Close the spyglass","翻到棋盤背面":"Flip to the underside of the board","轉到棋盤背面":"Turn to the underside of the board","轉回棋盤正面":"Turn back to the top of the board","往上（對方陣地）":"Up (opponent's side)","往下（自己陣地）":"Down (your side)","往左":"Left","往右":"Right","回到棋盤正面":"Back to the top of the board","棋盤背面：鏡像的同一盤棋，照樣可以下":"Underside of the board: the same game, mirrored — you can still play",
   "調整棋距":"Adjust board spacing","棋盤格距":"Board spacing","星隕！":"Meteor fall!","畫地為牢。":"Bound where you stand.","退下！":"Stand back!",
   /* 11/17 測試員 D Y13：羈絆冊（園子棋友）上面的說明 */
   "石桌往事的園子裡，女棋手偶爾會請你看一盤棋；幫她解開，羈絆就多一級。她們大多在自己家鄉的朝代出現。":"In the Stone Table Tales gardens, women players sometimes ask you to look at a game; help her solve it and your bond grows a level. Most of them appear in their home dynasty.",
