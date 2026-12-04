@@ -431,6 +431,7 @@ const CLASSIFIED = new Set([
   "test-w344i-gate-oldtag-1204.js",   /* 12/04 W344（i）#500 審查建議：--old-aab 綁標籤的檢查搬進 gate()（直接呼叫也查、不能豁免）、閘門重算金絲雀每個樣本都要抓到有原因（直接跑真的 gate()） */
   "test-w347-android-review-share-1204.js",   /* 12/04 W347／W348 Android 原生：評分邀請用自己的小視窗＋開商店頁（不加 Google 閉源函式庫）、XQNative.share 走系統分享表、沒選 App＝AbortError；NATIVE_BRIDGE_JS 用 vm 實跑（行為 1）；兩個外掛、MainActivity 註冊、建置設定、字元（原始碼 4） */
   "test-w347-variant-native-gap-1204.js",   /* 12/04 W347／W348 build-variant.js 套完變體後，MainActivity 少了共用版的 registerPlugin／XQNative 方法就停（#476 預驗抓到 mini-26120301 蓋掉評分、分享），--allow-native-gap 才放行；用真共用版與真變體檔實跑、含改壞驗證（行為 5） */
+  "test-w349-roster-msg-1204.js",   /* 12/04 W349 客簿書頁說明文字（目前只有你在線上…）手機窄頁被切掉：mfMsgRows 照書頁寬度與字數算真正需要的列數、英文照英文算、lay 照列數換頁；第二版放不下一頁就截斷＋點一下或按 Enter 開小視窗看全文（預驗量到的 66×60、73×65 書頁）；取出真程式實跑＋原始碼，6 項，含改壞驗證 */
   "test-w51-qqev-words-1128.js",   /* 11/28 W51 攔路棋客「押」改「借」：畫面字串沒有押賭、內建字典有英文、句型實跑、改壞驗證 */
   "test-w54-widget-privacy-1129.js",   /* 11/29 W54 小工具（XQTodayWidget）自己的隱私清單：不追蹤、不收資料、用到的 Required Reason API 都有申報；add-widget-target.rb 複製並放進小工具 target 的資源；改壞驗證 */
   "test-w55-voice-deny-1130.js",   /* 11/30 W55（iMac P-7）聲控走棋權限被拒、沒網路等錯誤：提示說清楚可以直接點棋盤、不丟錯誤碼、不重試，英文字典有翻譯；vm 跑真 voiceMove＋改壞驗證 */
