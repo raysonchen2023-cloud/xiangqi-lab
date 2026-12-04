@@ -337,6 +337,8 @@ const CLASSIFIED = new Set([
   "test-w160-number-copy-1130.js",   /* 11/30 W160 數字文案：一盞茶 621＝古譜 511＋大師實戰 110、讀懂地圖題數從索引數不寫死、親手讀懂只數題庫內（不會 622／621）、困斃題不統稱將死（英文跟著）、README 18 級、測驗約 8～20 題、大師抽樣 409 盤沒關鍵手照實寫；改壞驗證 8 項都紅 */
   "test-w129-wenshi-1202.js",   /* 12/02 W129 文史：北周載入卡「帝制」照《周書》、唐代前院老樹補《太平廣記》「係」異文、魏晉那句《象經》跟今天象棋不同 */
   "test-w260-lib-filter-1202.js",   /* 12/02 W260 棋譜庫：年代晶片（年份取第一個四位數、取整到十位）、棋手面板最近選過的 5 位置頂 */
+  "test-w314-db-load-race-1203.js",   /* 12/03 W314 棋譜庫快速切冊：晚到的那一冊（成功或失敗）不蓋掉目前這冊的資料與畫面；vm 跑 Library＋可控 api，含改壞驗證 */
+  "test-w315-db-count-en-1203.js",   /* 12/03 W315 棋譜庫筆數那行英文：找到 N 局・共 M 局＋年代／執紅黑／勝負／冊子說明都翻得出、單複數；含改壞驗證 */
   "test-w161-yunhe-pics-1130.js",   /* 11/30 W161／W210 雲河七星：跟正文不符的 ch01_2、ch02_2、ch04_1、ch06_3 先從 YUNHE_PICS 拿掉，其餘 38 張照舊 */
   "test-w168-bcst-1202.js",   /* 12/2 W168 古戰場棋子冠人名＋吃子旁白（m/07g2-bcst.js，真的 core.js、battles2.json）：名牌放得上起始子、跟著走、吃子旁白、讓子重播冪等、守城接續讀存檔、過關結局；relay 掛點、m.html 順序 */
   "test-w170-teawind-1202.js",   /* 12/2 W170 茶館聽風・借勢帖（m/07sfz-teawind.js）：vm 跑今日聽風挑派（照 07z9b jhWind 真程式、同一天一樣、跨日會換）、一壺不看答案解開才發帖（一天一張）、24 小時邊界、包 hintInfo／useHint 只在那一派掌門盤或踢館免費一次（OSC、JH_KICK 真程式）、英文與旁白；接線用原始碼比對（標〔原始碼〕）；改壞驗證 6 種 */
@@ -367,6 +369,8 @@ const CLASSIFIED = new Set([
   "test-w245-master-goal-1202.js",   /* 12/2 W245 開局門派 22 課全過：掌門卡移到課程列表下方、加「課修完了：下一步挑戰掌門」、按鈕整列寬放大，沒修完照舊；vm 跑真 oscHome、照 CSS 實算、改壞驗證 */
   "test-w25-boss-hit-sound-1130.js",   /* 11/30 W25 太虛星尊三招打到棋盤有音效：bossfx3d 在隕星落地、虛空鎖、星河震那一下叫 api.snd，07bhf 接到 07bh bhHitSnd 合成重擊聲〔原始碼〕1 項、〔混合〕2 項 */
   "test-w251-rec-fallback-1129.js",   /* 11/29 W251 開發者 iPhone 回報：我的開局點推薦對局只跳「正在挑…」沒下文。04-stats recommendGames 挑不到退回中炮、棋庫讀不到也放說明；07z3 排好自動打開；vm 跑真函式、改壞驗證 */
+  "test-w324-ios-oldwv-key-1203.js",   /* 12/3 W324 iOS 電腦棋手啟動失敗時完整說明視窗永遠不跳（「不再跳出」的鍵用 WebView 版號，iOS 是空字串）：改成 iOS 用系統版本／App 版號、Android 用 WebView 版號（讀不到改用 App 版號）、空鍵不算按過；vm 跑 02-shell 真的那段、真的按「這個版本不再跳出」再重開，改壞驗證 */
+  "test-w254-oldwv-en-1203.js",   /* 12/03 W254 英文模式電腦棋手啟動失敗視窗（02-shell NATIVE_OLDWV／NWV_SITE／NWV_FAIL／coiWarn）：07i18n 字典新增詞條；vm 實跑 02-shell 那段（iOS、Android 舊／新 WebView、預覽站、網頁版）＋07i18n 純函式逐個文字節點翻，不留中文；中文跟改之前雜湊相同；改壞驗證 4 種（行為 4、原始碼 1） */
   "test-w255-spot-jitter-1129.js",   /* 11/29 W255 TestFlight 回饋：藏譜石窟貼邊標籤左右跳。07t3 ttSpotIn 同一份原位、同一個邊界、同步還原→量→推；ttFill、r07Push、07f shpFit 都叫它。vm 跑假版面 */
   "test-w256-stat-rack-1129.js",   /* 11/29 W256 開發者 iPhone 回報我的戰績朱紅榜「再 N 分升」和朱線被經典版夜景的卷軸架蓋住：07z2 jz2Rack 認出那張圖、jz2BoardSVG 段位整組上移；量自圖的架子位置當獨立對照、改壞驗證 */
   "test-w257-wheel-maphint-1129.js",   /* 11/29 W257 開發者 iPhone 回報車輪戰寫「南京到北京有多遠」：park3d 室內（opt.indoor）一開始就當地圖看過，三種提示、朱印、載地名都不跑；vm 跑真的 mhTick、室外對照組、改壞驗證 */
