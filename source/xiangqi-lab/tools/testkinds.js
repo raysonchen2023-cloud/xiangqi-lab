@@ -405,6 +405,7 @@ const CLASSIFIED = new Set([
   "test-w318-offline-dup-1203.js",   /* 12/03 W318 預演抓到離線整包 bundletool 拒絕「base 與 xq_art 都有同一檔」：make-offline-packs 給 www 就把 www/ 已有的（--home-art 首頁素材）留基本模組；實跑 makePacks 四種情境＋CLI --www＋build-variant 有傳 www（混合 1、行為 4） */
   "test-w330-slip-en-1203.js",   /* 12/03 W330 英文介面「我的開局」：中局著法紙籤（SVG 在翻譯跳過名單裡）照語言出字、04-stats 沒評過等的兩句字典補上；實跑 kj2SlipSVG 中英、i18nText 翻原句、改壞驗證（行為 5） */
   "test-w298-mnt-avoid-1203.js",   /* 12/3 W298 iPad 橫向關鍵步講解卡被小帥蓋：07z9o mntCard 建卡標 data-bot-avoid（vm 跑真 mntCard）、bot3d KO_T 認這個屬性〔原始碼〕、改壞驗證 1 種 */
+  "test-w299-yunhe-picv-1204.js",   /* 12/04 W299 雲河七星 14 張重畫插圖（齊轍新造型）網址帶 ?v=1204（vm 跑真的 yunhePics） */
   "test-w316-pikafish-credit-1203.js",   /* 12/03 W316 Pikafish 回信後署名照原信：關於頁中文（05、07x4）、英文（07x4）引擎介紹都連 pikafish.org；〔原始碼〕＋改壞驗證（換回 main 的 05 或 07x4 各紅 2 項） */
   "test-w308-avd-report-1203.js",   /* 12/3 W308 P0-3D、P0-UPD 報告記下 avdName、androidRelease（0947「Android 12」其實跑在 16）：假 adb（環境變數 ADB）實跑兩支工具主流程，讀 summary.json、upgrade.json 的欄位（一般、getprop 回空、emu 失敗、只回 OK 四種）；README emu-ready 範例帶 --expect-android；改壞後實跑要紅（#420 審查） */
   "test-w32-src-tag-1130.js",   /* 11/30 W32（GPL）App 內原始碼與授權連結指向這一版的 tag：05-settings aboutRef（正式版號→web-<版號>，其他→main）、05／07x4 不寫死 main；vm 跑真函式＋改壞驗證 */
