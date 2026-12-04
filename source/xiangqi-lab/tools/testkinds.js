@@ -449,7 +449,7 @@ const CLASSIFIED = new Set([
   "test-w318-dumpsys-bounds-1204.js",   /* 12/04 W318 P0-3D 在 Android 12 量 WebView 位置的備援：uiautomator dump 回 could not get idle state（3D 一直重繪）時，check-3d.js 改用 dumpsys activity top 的視圖樹算，只看本 App、照縮排累加祖先位移；本 App 沒有視圖樹不往下量、寬高 0 不算、報告記量法（行為 6，含改壞驗證） */
   "test-w333-test-mark-1204.js",   /* 12/04 W333 第二步 測試房、本機、PR 預覽站送出的回饋、檢舉、刪除請求內容自動加「測試：」，正式站、原生不加、不重複加、不改呼叫端紀錄；vm 跑真 postForm＋改壞驗證（行為 5） */
   "test-w341-rcpt-slow-1204.js",   /* 12/04 W341 檢舉、刪除請求第一次送收件處冷啟動逾時：照 W226 排隊補送，回條改說「收件處回得慢，App 會自動再確認」不說「現在送不出去」；斷線、回 500 照舊；送成功就拿掉（vm 實跑 sendRecord、lbsReportDone、srvDelGo，字典翻得出；行為 6，含改壞驗證） */
-  "test-w288c-feedback-chunk-1203.js",   /* 12/03 W288③（開發者選單：切小段送＋編號）一般意見回饋：小筆 sendBeacon 收下或 fetch 有回才算送出、fetch 丟錯進佇列；大筆切成 64KB 內小段全走 sendBeacon、同一個 F- 編號第 i／n 段、接回等於原文、截圖自己一段；任一段被拒整筆進佇列、補送編號不變；帶 rid 的照原本那一行（行為 6） */
+  "test-w288c-feedback-chunk-1203.js",   /* 12/03 W288③（開發者選單：切小段送＋編號）一般意見回饋：小筆 sendBeacon 收下或 fetch 有回才算送出、fetch 丟錯進佇列；大筆切成 64KB 內小段逐段 sendBeacon（被拒等額度釋放再試、約 8 秒放棄，切段不用 fetch）、同一個 F- 編號第 i／n 段、接回等於原文、截圖自己一段、每段最多 44000 字；送不完整筆排回佇列、編號不變、從沒送到的段接著送；flushFeedback 不被大筆拖住、R-／D- 照送；帶 rid 的照原本那一行（行為 6） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
