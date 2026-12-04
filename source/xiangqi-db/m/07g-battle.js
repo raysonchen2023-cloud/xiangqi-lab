@@ -120,7 +120,7 @@ async function battlePicks(k){const{B,T,D}=await battleData(),dn=BTL_PK_DN,key=b
   return BATTLE_PK[key]||[]}
 /* ---------- W213 古戰場特製局（12/2 開發者選單「兩手內將死才過關」）----------
    旗艦戰役不從題庫挑題，改用專門擺的局面，照 07c-canju.js 解題畫面同一套解答樹判：只有走完整條解答才算打下來，其他著法都算走錯（退回重想），不另起一套判定。
-   第一場：桂陵之戰（qin_1）。盤面用 Pikafish 深度 22 驗過（xiangqi-db/tools/w213-guiling-verify.js）：俥九平四將軍後黑方只有車9平6 一手，紅方只有俥四進二一手殺。
+   第一場：桂陵之戰（qin_1）。盤面用 Pikafish 深度 22 驗過（驗證腳本 w213-guiling-verify.js 在開發者本機的 xiangqi-db/tools，不在公開倉庫；要重現，把下面的 fen 交給 Pikafish 深度 22 逐手分析即可）：俥九平四將軍後黑方只有車9平6 一手，紅方只有俥四進二一手殺。
    黑車在 i7 順直線捉 i4 的紅傌＝魏軍圍趙；紅方不救傌、平俥將軍＝攻其必救；黑車只好放下傌回防，被吃絕殺＝桂陵大敗回師的魏軍。
    走錯的說明（XM.wrong）：wh＝被捉的那顆子（第一手動它＝救傌）、w0h／w0／w1＝第一手救傌／第一手其他／第二手走別的。說明文字 12/04 開發者選單選「送 Gemini 核」，照複核意見改過提示二與三句走錯說明（史料：《史記·孫子吳起列傳》）；解完卡與題目照原樣。 */
 const BTSP_GUILING={id:"btsp-guiling",t:"短殺",fen:"5k3/9/8r/9/R8/8N/9/9/9/4K4",side:"r",n:2,d:3,kill:"將死",src:{era:"",year:"",book:"古戰場特製局",title:"桂陵之戰"},
