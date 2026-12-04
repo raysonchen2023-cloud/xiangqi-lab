@@ -115,7 +115,29 @@ async function battlePicks(k){const{B,T,D}=await battleData(),dn=BTL_PK_DN,key=b
         const cand=pool.filter(ok);if(cand.length){cand.sort((a,b)=>battleHash(c.id+a.id)-battleHash(c.id+b.id));id=cand[0].id}}
       if(!id)id=fb.find(x=>!mine.has(x))||null;   /* 挑不到同主題的題：退回這一朝的千秋殘局題 */
       if(id){mine.add(id);used.add(id)}out[i]=id})}
+  /* W213 特製局：照上面挑完（其他場配到的題跟以前一模一樣）才把有特製局的那一場換成特製局，題目併進題庫 byId（解題頁、軍師獻策的開局棋盤都從這裡讀） */
+  for(const e of eras)(B.eras[e]||[]).forEach((c,i)=>{const sp=btspOf(c);if(sp&&battleMode(c)==="puzzle"){D.byId[sp.id]=sp;BATTLE_PK[e+"|"+dn][i]=sp.id}});
   return BATTLE_PK[key]||[]}
+/* ---------- W213 古戰場特製局（12/2 開發者選單「兩手內將死才過關」）----------
+   旗艦戰役不從題庫挑題，改用專門擺的局面，照 07c-canju.js 解題畫面同一套解答樹判：只有走完整條解答才算打下來，其他著法都算走錯（退回重想），不另起一套判定。
+   第一場：桂陵之戰（qin_1）。盤面用 Pikafish 深度 22 驗過（xiangqi-db/tools/w213-guiling-verify.js）：俥九平四將軍後黑方只有車9平6 一手，紅方只有俥四進二一手殺。
+   黑車在 i7 順直線捉 i4 的紅傌＝魏軍圍趙；紅方不救傌、平俥將軍＝攻其必救；黑車只好放下傌回防，被吃絕殺＝桂陵大敗回師的魏軍。
+   走錯的說明（XM.wrong）：wh＝被捉的那顆子（第一手動它＝救傌）、w0h／w0／w1＝第一手救傌／第一手其他／第二手走別的。說明文字 12/04 開發者選單選「送 Gemini 核」，照複核意見改過提示二與三句走錯說明（史料：《史記·孫子吳起列傳》）；解完卡與題目照原樣。 */
+const BTSP_GUILING={id:"btsp-guiling",t:"短殺",fen:"5k3/9/8r/9/R8/8N/9/9/9/4K4",side:"r",n:2,d:3,kill:"將死",src:{era:"",year:"",book:"古戰場特製局",title:"桂陵之戰"},
+  task:"黑車正在捉你的傌。2 步之內將死對方（對方每步都會用最頑強的應法）",
+  hint:["先別急著救傌：對方有沒有一定得回頭救的地方？","黑車放棄吃傌、回來擋將了——但它擋得住嗎？"],
+  line:["a5f5","i7f7","f5f7"],
+  tree:{o:{a5f5:["i7f7",{o:{f5f7:["",null]},w:"i4h2 x;i4g3 x;i4g5 x;i4h6 x;f5f0 x;f5f1 x;f5f2 x;f5f3 x;f5f4 x;f5a5 x;f5b5 x;f5c5 x;f5d5 x;f5e5 x;f5g5 x;f5h5 x;f5i5 x;f5f6 x;e0d0 x;e0f0 x;e0e1 x"}]},
+    w:"i4h2 x;i4g3 x;i4g5 x;i4h6 x;a5a0 x;a5a1 x;a5a2 x;a5a3 x;a5a4 x;a5b5 x;a5c5 x;a5d5 x;a5e5 x;a5g5 x;a5h5 x;a5i5 x;a5a6 x;a5a7 x;a5a8 x;a5a9 x;e0d0 x;e0e1 x"},
+  wh:"i4",
+  w0h:"你忙著救傌，就像田忌想直奔邯鄲救趙：去硬碰敵軍最強的地方。孫臏主張不救被圍之處，而是直搗對方一定得回頭救的地方。",
+  w0:"這一手沒攻在對方非救不可的地方。想想孫臏怎麼救趙：放棄被捉的傌，直搗對方一定得回頭救的要害。",
+  w1:"黑車放棄吃傌、回頭擋將，就像魏軍撤圍趕回大梁。趁它在半路陣腳未穩，這一步就要將它伏擊殲滅。",
+  end:"俥九平四不救傌、直接將軍＝攻其必救；黑車只好放下傌回防，俥四進二吃車絕殺＝齊軍在桂陵大敗回師的魏軍。這就是圍魏救趙。"};
+const BTSP={qin_1:BTSP_GUILING};
+const btspOf=c=>c&&Object.prototype.hasOwnProperty.call(BTSP,c.id)?BTSP[c.id]:null;
+/* 解題頁走錯時先說的那一句（07c-canju.js wrong 的 XM.wrong）：不是特製局回空字串，照原本的說明 */
+function btspWrong(P,u,step){if(!P||!Object.values(BTSP).includes(P))return"";if(step>0)return P.w1||"";return String(u).slice(0,2)===P.wh?P.w0h||"":P.w0||""}
 /* 守城、讓子在這個航行難度的設定 */
 function battleHoldCfg(B,c){const H=(B.holds||{})[c.play.pos];if(!H)return null;const d=diffNow()-1,r={...H,n:(H.n||[])[d]||H.n[0]||8,ai:(H.ai||[])[d]||H.ai[0]||3};return typeof battleEdgeHold==="function"?battleEdgeHold(r,c):r}
 /* W136／W159（外部審核：24 場讓子對弈只有三種初盤）：同一檔讓子備好幾種起始盤，價值相近（11/30 用 Pikafish 量，分數見 test-w136-odds-boards-1130.js），
@@ -430,7 +452,8 @@ function battleXM(k,i){const back=()=>"#/battle";if(eraLocked(k))return{err:eraL
   const c=battleCard(k,i)||{name:"戰役",lesson:""},cards=BATTLE_CARDS[k]||[];
   return{id:pk[i],rk:"cjRunB",back,gift:battleEdge(c)>0,top:"⚔ 古戰場",icon:"⚔",ans:"看答案這一場就不算打下來，也不能插旗，確定？",
     head:P=>`<b>⚔ ${esc(c.name)}</b>・${esc(c.year||"")}・道理：${esc(c.lesson)}・${cjLv(P.d)}　<span class="muted">${cjSrc(P)}</span><div class="shp-psay">🗡 ${esc(c.trick||"")}：${esc(c.line||"")}</div>`,
-    mark:o=>battleMark(k,i,pk[i],o),done:(o,ans)=>battleDoneHTML(k,i,o,ans)+(typeof chdEggDone==="function"?chdEggDone(k,i,pk[i],o,ans):""),   /* 意見回饋 774 本命定乾坤（07q-chardiff.js）：本命子絕殺解鎖歷史彩蛋卡 */
+    wrong:(u,st,P)=>btspWrong(P,u,st),   /* W213 特製局：走錯先說為什麼（救傌＝硬碰最強的地方） */
+    mark:o=>battleMark(k,i,pk[i],o),done:(o,ans)=>battleDoneHTML(k,i,o,ans)+(btspOf(c)&&btspOf(c).id===pk[i]&&!ans&&o?`<p class="bt-sp">📜 ${esc(btspOf(c).end)}</p>`:"")+(typeof chdEggDone==="function"?chdEggDone(k,i,pk[i],o,ans):""),   /* 意見回饋 774 本命定乾坤（07q-chardiff.js）：本命子絕殺解鎖歷史彩蛋卡 */
     next:()=>{const j=battleNextIdx(k,i);return j>=0&&cards[j]?battleHref(k,j,cards[j]):null},nextL:()=>battleNextIdx(k,i)>=0?"下一場":"回古戰場"}}
 function battleCard(k,i){try{return BATTLE_CARDS[k][i]}catch(e){return null}}
 let BATTLE_CARDS={};
