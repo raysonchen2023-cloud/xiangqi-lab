@@ -134,6 +134,7 @@ function preCss(){if(document.getElementById("precss"))return;const s=document.c
 #pgate .pg-ink i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(42,31,21,.78) 0,rgba(42,31,21,.45) 32%,rgba(42,31,21,.12) 58%,rgba(42,31,21,0) 72%);filter:blur(5px);transform:scale(.15);animation:pgInk 2.6s ease-out infinite}
 #pgate .pg-ink i:nth-child(2){animation-delay:.85s}#pgate .pg-ink i:nth-child(3){animation-delay:1.7s}
 #pgate .pg-t{font-family:var(--serif,serif);font-size:17px;color:#2A1F15;letter-spacing:.2em;opacity:0;animation:pgIn .4s .35s forwards}#pgate .pg-n{font-size:12px;color:#7A6A58;min-height:1em;opacity:0;animation:pgIn .4s .6s forwards}
+#pgate .pg-bar{width:min(220px,60vw);height:4px;border-radius:2px;background:rgba(42,31,21,.12);overflow:hidden;opacity:0;animation:pgIn .4s .6s forwards}#pgate .pg-bar i{display:block;height:100%;width:0;background:#8A6A3E;transition:width .3s}
 @keyframes pgInk{0%{transform:scale(.15);opacity:.95}70%{opacity:.35}100%{transform:scale(1.45);opacity:0}}@keyframes pgIn{to{opacity:1}}`;document.head.append(s)}
 /* 走進一頁要先有的檔：preload.json 的 pages 規則（{e}＝目前朝代、{1}＝網址第二段）＋目前朝代的首批（玩家換了朝代時，新朝代的棋盤、圖示還沒到） */
 function preNeed(p){if(!PRE.M||!PRE.pend.size)return[];const P=PRE.M.pages||{},e=store.get("era","classic"),k1=p[0]||"",k2=p.slice(0,2).join("/"),now=Date.now();
@@ -148,6 +149,9 @@ function preNeed(p){if(!PRE.M||!PRE.pend.size)return[];const P=PRE.M.pages||{},e
 const PRE_FILM="#bhxPg,#mnfPg,#mnvPg,#bhxBk";   /* 11/18 第 34 輪 N33-1：序局入局到淡出這段，黑洞底幕（#bhxBk，上面有「星盤展開中…」）也算：等待畫面不蓋在底幕上面 */
 function preFilmOn(){try{return!!document.querySelector(PRE_FILM)}catch(e){return false}}
 function preFilmHide(g){g=g||document.getElementById("pgate");if(!g)return false;const on=preFilmOn();g.classList.toggle("pg-film",on);if(!g._pfT)g._pfT=setInterval(()=>{if(!g.isConnected){clearInterval(g._pfT);g._pfT=0;return}g.classList.toggle("pg-film",preFilmOn())},250);return on}
+/* W319（12/04）：第一次進場景的等待畫面原本只有「研墨鋪紙…」，超過 512KB 才寫 MB；改成一律有百分比＋進度條（每下載完一個檔往前走），超過 512KB 另附 MB。got／total＝這頁還缺的檔的位元組 */
+function preGateUi(got,total){total=+total||0;got=Math.max(0,Math.min(+got||0,total));const pct=total?Math.min(100,Math.floor(got*100/total)):0;
+  return{pct,txt:pct+"%"+(total>=512*1024?`　${(got/1048576).toFixed(1)} ／ ${(total/1048576).toFixed(1)} MB`:"")}}
 function preGateOff(){PRE.gate=null;const g=document.getElementById("pgate");if(g&&!g.classList.contains("out")){g.classList.add("out");setTimeout(()=>{if(g.classList.contains("out"))g.remove()},400)}if(PRE.bgKick)PRE.bgKick(300)}
 /* 02-shell.js route() 一開始呼叫：這頁的圖都在了就回 false（照常畫）；還缺就蓋等待畫面、優先下載，好了再 route() 一次，回 true */
 function preGate(p){try{const h0=location.hash;
@@ -156,20 +160,17 @@ function preGate(p){try{const h0=location.hash;
   const need=preNeed(p);if(!need.length){preGateOff();return false}
   if(PRE.gate&&PRE.gate.h===h0)return true;
   preCss();let g=document.getElementById("pgate");if(g&&g.classList.contains("out")){g.remove();g=null}
-  if(!g){g=document.createElement("div");g.id="pgate";g.innerHTML=`<div class="pg-ink"><i></i><i></i><i></i></div><div class="pg-t">研墨鋪紙…</div><div class="pg-n"></div>`;document.body.append(g);keepAwake("pgate",()=>!!document.getElementById("pgate"))}preFilmHide(g);   /* N33-3：電影播放中不蓋上去 */
-  const G=PRE.gate={h:h0},n=g.querySelector(".pg-n"),total=need.reduce((t,x)=>t+x.sz,0);let got=0;preLine();
+  if(!g){g=document.createElement("div");g.id="pgate";g.innerHTML=`<div class="pg-ink"><i></i><i></i><i></i></div><div class="pg-t">研墨鋪紙…</div><div class="pg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><div class="pg-n" role="status"></div>`;document.body.append(g);keepAwake("pgate",()=>!!document.getElementById("pgate"))}preFilmHide(g);   /* N33-3：電影播放中不蓋上去 */
+  const G=PRE.gate={h:h0},n=g.querySelector(".pg-n"),bar=g.querySelector(".pg-bar"),total=need.reduce((t,x)=>t+x.sz,0);let got=0;preLine();
+  const show=()=>{const u=preGateUi(got,total);n.textContent=u.txt;if(bar){bar.setAttribute("aria-valuenow",String(u.pct));if(bar.firstChild)bar.firstChild.style.width=u.pct+"%"}};   /* W319：百分比＋進度條 */
   const fin=()=>{if(PRE.gate!==G)return;clearTimeout(G.to);PRE.pass=h0;if(location.hash===h0)route();else preGateOff()};
   G.to=setTimeout(fin,25000+total/1048576*4000);   /* 網路太慢也不要把人關在門外：時間到就先進去 */
-  if(total>=512*1024)n.textContent=`0 ／ ${(total/1048576).toFixed(1)} MB`;
-  prePool(need,24,8*1048576,x=>{got+=x.sz;if(PRE.gate===G&&total>=512*1024)n.textContent=`${(got/1048576).toFixed(1)} ／ ${(total/1048576).toFixed(1)} MB`}).then(fin);
+  show();
+  prePool(need,24,8*1048576,x=>{got+=x.sz;if(PRE.gate===G)show()}).then(fin);
   return true}catch(e){preGateOff();return false}}
 function preGateNow(){try{const p=(location.hash.replace(/^#/,"")||"/").split("/").filter(Boolean).map(decodeURIComponent);if(preNeed(p).length&&typeof route==="function")route()}catch(e){}}
 async function preloadAll(){if(!OFF||!("caches" in window))return PRE_FIRST_OK();
-  let M;try{M=await (await fetch("data/preload.json",{cache:"no-cache"})).json()}catch(e){return PRE_FIRST_OK()}
-  /* 開發者 11/4：每次開 App 都先蓋載入畫面、檢查全部檔案；回饋 845：缺的、換過的只先下載首批就進首頁（20 秒後可以先進去逛），其他在背景 */
-  let c;try{c=await caches.open("xqlab-look")}catch(e){return PRE_FIRST_OK()}
-  const MOBP=(()=>{try{return matchMedia("(pointer:coarse)").matches||innerWidth<820}catch(e){return false}})(),wantReal=store.get("pStyle","q")==="real"||store.get("oppLook","real")==="real";
-  M.items=M.items.filter(([u])=>/^data\/tripo_app\//.test(u)?wantReal:/^data\/eramap\//.test(u)?(/_m\.webp$/.test(u)===MOBP||!/\.webp$/.test(u)):true);   /* 真實 3D 模型只在選了真實版時下載；朝代地圖手機只抓手機版（清單檔兩邊都要） */
+  const abs=preAbs,H0=location.hash,preEnd=()=>{const h=preBackTo(H0,location.hash);if(h)location.hash=h};   /* W26（12/03）：下載畫面要在第一個 await 之前就蓋上，「先進去逛」也會用到 preEnd，一起提前 */
   let ov=null,bar=null,txt=null;const ovMake=()=>{ov=document.createElement("div");ov.id="preov";keepAwake("preload",()=>!!document.getElementById("preov"));
     ov.innerHTML=`<div class="ld-img"><img alt=""><img alt=""></div><div class="ld-q"><div class="ld-tt"></div><div class="ld-qt"></div><div class="ld-src"></div></div>
       <div class="pre-in"><div class="pre-t">象棋千秋</div><div class="pre-s">${preUi({phase:"check"}).main}</div>
@@ -180,7 +181,12 @@ async function preloadAll(){if(!OFF||!("caches" in window))return PRE_FIRST_OK()
     if(qu){ov.style.opacity="0";ov.style.pointerEvents="none";ov.classList.add("pv-quiet")}
     document.body.append(ov);bar=ov.querySelector(".pre-bar i");txt=ov.querySelector(".pre-n");if(!dk&&!qu)ldShow(ov);
     setTimeout(()=>{const k=ov&&ov.querySelector(".pre-skip");if(k){k.hidden=false;k.onclick=()=>{ov.remove();ov=null;PRE_FIRST_OK();preEnd()}}},4000)};ovMake();   /* 開發者 11/11 選 ChatGPT UI 報告 UI-12：「先進去逛」原本 20 秒後才出現，慢網路的人要乾等；改成 4 秒（網路快的人通常已經載完、看不到這顆） */
-  const abs=preAbs,H0=location.hash,preEnd=()=>{const h=preBackTo(H0,location.hash);if(h)location.hash=h};
+  const ovFail=()=>{if(ov){ov.remove();ov=null}return PRE_FIRST_OK()};   /* W26：清單或快取打不開時，先拿掉剛蓋上的下載畫面再放行 */
+  let M;try{M=await (await fetch("data/preload.json",{cache:"no-cache"})).json()}catch(e){return ovFail()}
+  /* 開發者 11/4：每次開 App 都先蓋載入畫面、檢查全部檔案；回饋 845：缺的、換過的只先下載首批就進首頁（20 秒後可以先進去逛），其他在背景 */
+  let c;try{c=await caches.open("xqlab-look")}catch(e){return ovFail()}
+  const MOBP=(()=>{try{return matchMedia("(pointer:coarse)").matches||innerWidth<820}catch(e){return false}})(),wantReal=store.get("pStyle","q")==="real"||store.get("oppLook","real")==="real";
+  M.items=M.items.filter(([u])=>/^data\/tripo_app\//.test(u)?wantReal:/^data\/eramap\//.test(u)?(/_m\.webp$/.test(u)===MOBP||!/\.webp$/.test(u)):true);   /* 真實 3D 模型只在選了真實版時下載；朝代地圖手機只抓手機版（清單檔兩邊都要） */
   const PH=store.get("preH",{}),NH={},miss=[];   /* 換過的圖（檔名一樣、內容不同）也要重新下載：秦、漢黑棋換新圖後手機一直是舊的 */
   /* 意見回饋 605（網路專家建議）：一次拿出快取裡全部的網址，比逐檔 match 快很多；有記內容雜湊的直接比對，沒記的才打開看大小 */
   let have=null;try{have=new Set((await c.keys()).map(r=>r.url))}catch(e){}

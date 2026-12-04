@@ -23,7 +23,7 @@ function load(save) {
   vm.runInContext(CODE, x); x.mem = mem; x.drawn = drawn; x.x = (js) => vm.runInContext(js, x); return x;
 }
 const era = (c) => c.id.replace(/_\d+$/, "");
-const plan = (c, o) => ({ battlePlan: { [era(c)]: { [c.id]: o } } });
+const plan = (c, o) => ({ battlePlan: { [era(c)]: { [c.id]: o && typeof o === "object" && "miss" in o && !("v" in o) ? { ...o, v: 2 } : o } } });   /* W288①：W202 起寫入的紀錄帶 v:2；沒帶 v 的舊紀錄另由 test-w288-battle-edge-v2-1202 鎖 */
 /* 假畫面：記按鈕的 onclick，按第 j 個選項 */
 async function council(x, c) {
   const btn = c.flag.opts.map((o, j) => ({ dataset: { o: String(j) }, disabled: false, classList: { remove() { } } })), rp = { innerHTML: "", querySelector: () => ({}), scrollIntoView() { } };

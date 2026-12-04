@@ -260,8 +260,13 @@ function bgmList(){return BGM.list||(BGM.list=fetch("data/bgm/index.json").then(
    改成先把整首抓成 Blob、給播放器 blob: 網址（不用伺服器支援分段）；網頁版直接向 CDN 要，本機和其他網址照原路徑（fetch 404 會自己轉 CDN）。
    清單一載好就先選好曲子、預先下載，第一次點畫面時已經下載好，就能在點選當下同步播放；還沒下載好就等好了再播，iPhone 不准的話下一次點畫面會播 */
 const BGM_BASE=/\.github\.io$/.test(location.hostname)?XQ_CDN:"";
-function bgmBlob(rel){const U=BGM.u||(BGM.u={});if(U[rel])return Promise.resolve(U[rel]);
-  return U[rel]=fetch(BGM_BASE+rel,BGM_BASE?{mode:"cors",credentials:"omit"}:undefined).then(r=>{if(!r.ok)throw new Error("http"+r.status);return r.blob()}).then(b=>U[rel]=URL.createObjectURL(b)).catch(e=>{delete U[rel];BGM.err="下載"+((e&&e.message)||"");return null})}
+/* W319（12/04）：背景音樂原本只在背景下載、失敗只記 BGM.err，玩家不知道為什麼沒聲音。改成：下載超過 BGM_SLOW 毫秒還沒好提示一句「下載中」，失敗提示一句「網路順了會再試」；
+   都是 toast，不擋操作；背景音樂關著、App 在背景時不提示；同一種提示每次開 App 只跳一次。已在手機裡的（iOS 全包、Android 正式整包、快取過的）很快就好，計時器先清掉，不會跳 */
+const BGM_SLOW=8000;
+function bgmWarn(k){const W=BGM.wn||(BGM.wn={});if(W[k]||!store.get("bgm",true)||document.hidden||(typeof sxmGain==="function"&&!(sxmGain("bgm")>0)))return false;W[k]=1;
+  try{toast(k==="fail"?"背景音樂這次沒下載到，網路順了會自動再試，不影響下棋":"背景音樂下載中，網路較慢，好了就會播放")}catch(e){}return true}
+function bgmBlob(rel){const U=BGM.u||(BGM.u={});if(U[rel])return Promise.resolve(U[rel]);const slow=setTimeout(()=>bgmWarn("slow"),BGM_SLOW);
+  return U[rel]=fetch(BGM_BASE+rel,BGM_BASE?{mode:"cors",credentials:"omit"}:undefined).then(r=>{if(!r.ok)throw new Error("http"+r.status);return r.blob()}).then(b=>{clearTimeout(slow);return U[rel]=URL.createObjectURL(b)}).catch(e=>{clearTimeout(slow);delete U[rel];BGM.err="下載"+((e&&e.message)||"");bgmWarn("fail");return null})}
 function bgmPick(era,L,next){if(!next&&BGM.era===era&&BGM.src)return;BGM.era=era;let n=Math.floor(Math.random()*L.length);if(L.length>1&&n===BGM.last)n=(n+1)%L.length;BGM.last=n;BGM.src=/\//.test(L[n])?`data/bgm/${L[n]}`:`data/bgm/${era}/${L[n]}`;   /* 11/16 開發者（西市四攤）：bgmForce 也收「朝代/檔名」（例如 han/paixiao_6.mp3），也收一組陣列（輪流放）；黑洞照舊只寫檔名＝blackhole 資料夾 */
   const U=BGM.u||{};for(const k of Object.keys(U))if(k!==BGM.src&&typeof U[k]==="string"&&U[k]!==BGM.cur){try{URL.revokeObjectURL(U[k])}catch(e){}delete U[k]}bgmBlob(BGM.src)}
 async function bgmSync(next){if(typeof OP!=="undefined"&&(OP.on||OP.fade)){if(BGM.a)BGM.a.pause();return}   /* 開場配樂（07bh OP）播的時候、淡出還沒結束時（W266），一般配樂暫停 */

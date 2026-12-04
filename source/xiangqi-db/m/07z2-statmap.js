@@ -48,6 +48,11 @@ function jz2Css(){if(document.getElementById("jz2Css"))return;const s=document.c
 /* 朱紅榜：左邊五邊形（最弱一角朱圈＋建議先練），右邊段位大字＋朱印，下緣朱線＝離下一段多遠 */
 /* W256（開發者 11/29 iPhone 回報「字被蓋掉了」）：經典版夜景圖（stat_night_classic.webp）榜面下半中間多畫了一座卷軸架（榜面座標 x 170～415、架頂約 y 173），
    段位底下的「再 N 分升」和朱線（y 212、224）被架子壓住。用這張圖時段位整組往上收（rack＝true），朱線停在架頂上方；其他三張圖沒有架子，照原本位置 */
+/* W344（f）（12/04 #447 預驗看到）：英文介面朱紅榜整張是 SVG，SVG 裡的字在 07i18n 的跳過名單裡（棋盤棋子字不能翻），軸名、段位、分數一直是中文——跟 W330 紙籤同因，這裡自己照語言出字。
+   先查這張榜自己的短字（軸名要短才擺得下），再交給 i18nText（段位名、「再 N 分升 X」），都翻不出才用原文；「段」是朱印圖樣，不翻 */
+const JZ2_EN={開局:"Opening",中局:"Middle",殘局:"Endgame",殺法:"Mating",穩定:"Steady",精準:"Accuracy",線上段位:"Online rank","電腦段位・晉級賽":"Computer rank · ranked",已是最高段位:"Top rank reached"};
+const jz2En=()=>typeof i18nLang==="function"&&i18nLang()==="en";
+function jz2T(s){if(!s||!jz2En())return s;if(JZ2_EN[s])return JZ2_EN[s];try{return(typeof i18nText==="function"&&i18nText(s))||s}catch(e){return s}}
 const JZ2_Y0={lab:58,rk:132,fs:58,seal:92,pts:166,nx:212,ln:224},JZ2_YR={lab:40,rk:100,fs:52,seal:62,pts:128,nx:148,ln:160};
 const jz2Rack=P=>{const im=P&&P.querySelector("img");return!!im&&/\/stat_night_classic\.webp/.test(im.getAttribute("src")||"")};
 function jz2BoardSVG(R,lab,A,pk,rack){const W=523,H=250,Y=rack?JZ2_YR:JZ2_Y0;let g="";
@@ -56,17 +61,19 @@ function jz2BoardSVG(R,lab,A,pk,rack){const W=523,H=250,Y=rack?JZ2_YR:JZ2_Y0;let
   for(const f of[1,.66,.33])g+=`<polygon points="${Array.from({length:n},(_,i)=>pt(i,f).map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="rgba(60,40,24,${f===1?.6:.28})" stroke-width="${f===1?1.4:1}"/>`;
   for(let i=0;i<n;i++){const[x,y]=pt(i,1);g+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(60,40,24,.25)"/>`}
   if(ax.length){const vs=ax.map((a,i)=>pt(i,a.v!=null?Math.max(.06,Math.min(1,a.v/100)):.06));g+=`<polygon points="${vs.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="rgba(178,58,38,.18)" stroke="#9a3020" stroke-width="1.8"/>`;
-    ax.forEach((a,i)=>{const[x,y]=pt(i,1.24);g+=`<text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="800" fill="#2a1d12" font-family="var(--kai,serif)">${esc(a.k)}</text>`});
-    if(pk&&pk.weak){const i=ax.indexOf(pk.weak);if(i>=0){const[x,y]=pt(i,1.24);g+=`<circle cx="${x.toFixed(1)}" cy="${(y).toFixed(1)}" r="16" fill="none" stroke="#b23a26" stroke-width="2.2"/><text x="${cx}" y="${H-10}" text-anchor="middle" font-size="13" font-weight="800" fill="#b23a26" font-family="var(--kai,serif)">建議先練・${esc(pk.weak.k)}</text>`}}}
-  else g+=`<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="12" fill="#6a5640" font-family="var(--serif,serif)">下完幾盤，畫出五邊形</text>`;
+    ax.forEach((a,i)=>{const[x,y]=pt(i,1.24);g+=`<text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="800" fill="#2a1d12" font-family="var(--kai,serif)">${esc(jz2T(a.k))}</text>`});
+    if(pk&&pk.weak){const i=ax.indexOf(pk.weak);if(i>=0){const[x,y]=pt(i,1.24);g+=`<circle cx="${x.toFixed(1)}" cy="${(y).toFixed(1)}" r="16" fill="none" stroke="#b23a26" stroke-width="2.2"/><text x="${cx}" y="${H-10}" text-anchor="middle" font-size="13" font-weight="800" fill="#b23a26" font-family="var(--kai,serif)">${jz2En()?"Practice first: "+esc(jz2T(pk.weak.k)):"建議先練・"+esc(pk.weak.k)}</text>`}}}
+  else g+=`<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="12" fill="#6a5640" font-family="var(--serif,serif)">${jz2En()?"Play a few games to draw it":"下完幾盤，畫出五邊形"}</text>`;
   /* 段位 */
-  const mx=372;if(R){g+=`<text x="${mx}" y="${Y.lab}" text-anchor="middle" font-size="15" fill="#5a4632" font-family="var(--serif,serif)">${esc(lab)}</text><text x="${mx}" y="${Y.rk}" text-anchor="middle" font-size="${Y.fs}" font-weight="900" fill="#2a1d12" font-family="var(--kai,serif)">${esc(R.rank)}</text>`;
+  /* 英文段位名比中文長（「入門1」→「Beginner 1」），字級照字數縮，寬度不超過約 170（右邊是朱印） */
+  const mx=372;if(R){const rk=jz2T(R.rank),fs=jz2En()?Math.min(Y.fs,Math.floor(170/Math.max(1,String(rk).length*.56))):Y.fs;
+    g+=`<text x="${mx}" y="${Y.lab}" text-anchor="middle" font-size="15" fill="#5a4632" font-family="var(--serif,serif)">${esc(jz2T(lab))}</text><text x="${mx}" y="${Y.rk}" text-anchor="middle" font-size="${fs}" font-weight="900" fill="#2a1d12" font-family="var(--kai,serif)">${esc(rk)}</text>`;
     g+=`<g transform="rotate(-8 ${mx+92} ${Y.seal+20})"><rect x="${mx+72}" y="${Y.seal}" width="40" height="40" rx="3" fill="rgba(255,236,226,.35)" stroke="#b23a26" stroke-width="2.6"/><text x="${mx+92}" y="${Y.seal+29}" text-anchor="middle" font-size="24" font-weight="900" fill="#b23a26" font-family="var(--kai,serif)">段</text></g>`;
-    g+=`<text x="${mx}" y="${Y.pts}" text-anchor="middle" font-size="15" fill="#3a2a1a" font-family="var(--serif,serif)">${R.pts} 分・${R.w} 勝 ${R.l} 負 ${R.d} 和</text>`;
+    g+=`<text x="${mx}" y="${Y.pts}" text-anchor="middle" font-size="15" fill="#3a2a1a" font-family="var(--serif,serif)">${jz2En()?`${R.pts} pts · ${R.w}W ${R.l}L ${R.d}D`:`${R.pts} 分・${R.w} 勝 ${R.l} 負 ${R.d} 和`}</text>`;
     const pc=R.hi?Math.max(0,Math.min(1,(R.pts-R.lo)/(R.hi-R.lo))):1,x0=250,x1=500;
     g+=`<line x1="${x0}" y1="${Y.ln}" x2="${x1}" y2="${Y.ln}" stroke="rgba(60,40,24,.25)" stroke-width="5" stroke-linecap="round"/><line x1="${x0}" y1="${Y.ln}" x2="${(x0+(x1-x0)*pc).toFixed(1)}" y2="${Y.ln}" stroke="#b23a26" stroke-width="5" stroke-linecap="round"/>`;
-    g+=`<text x="${mx}" y="${Y.nx}" text-anchor="middle" font-size="13" fill="#5a4632" font-family="var(--serif,serif)">${R.next?`再 ${R.toNext} 分升 ${esc(R.next)}`:"已是最高段位"}</text>`}
-  else g+=`<text x="${mx}" y="128" text-anchor="middle" font-size="16" fill="#5a4632" font-family="var(--serif,serif)">下一盤晉級賽或線上對局，就會上榜</text>`;
+    g+=`<text x="${mx}" y="${Y.nx}" text-anchor="middle" font-size="13" fill="#5a4632" font-family="var(--serif,serif)">${esc(jz2T(R.next?`再 ${R.toNext} 分升 ${R.next}`:"已是最高段位"))}</text>`}
+  else g+=`<text x="${mx}" y="128" text-anchor="middle" font-size="16" fill="#5a4632" font-family="var(--serif,serif)">${jz2En()?"Play a ranked or online game to get on the board":"下一盤晉級賽或線上對局，就會上榜"}</text>`;
   return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`}
 /* 棋桌：一副正確的棋盤（9 路 10 線、河界、九宮斜線）＋桌緣朱圈＝自選難度過關幾級 */
 function jz2TableSVG(nOk){const W=200,H=225,ox=14,oy=12,cw=(W-2*ox)/8,ch=(H-2*oy-16)/9;let g=`<rect x="0" y="0" width="${W}" height="${H}" fill="#d9c49a"/><rect x="4" y="4" width="${W-8}" height="${H-8}" fill="none" stroke="rgba(90,60,30,.5)" stroke-width="1.5"/>`;

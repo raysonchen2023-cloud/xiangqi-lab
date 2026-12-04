@@ -184,15 +184,21 @@ async function main() {
   const R = { serial: O.serial, apk: O.apk && path.basename(O.apk), state: O.fresh ? "空白存檔（新安裝第一次打開）" : "封測玩家狀態", startedAt: new Date().toISOString(), sweeps: [] };
   if (O.routing) R.routing = { cdnTo: O.cdnTo || null, flags: O.flagsFail ? "讀不到" : O.flagsFile ? path.basename(O.flagsFile) : null };
   const save = () => fs.writeFileSync(path.join(O.out, "scenes.json"), JSON.stringify(R, null, 1) + "\n");
+  let began = false;
   try {
     R.device = { model: adb("shell", "getprop", "ro.product.model"), android: adb("shell", "getprop", "ro.build.version.release") };
     { const g = checkDevice(adb, O.allowWipe); R.device.emulator = g.emulator; if (!g.ok) throw new Error(g.message); if (g.message) console.log(g.message) }
+    began = true;   /* W317 後續：過了裝置檢查才會裝 App、開 App、連大廳；之後出錯也要清測試房，之前出錯（不是模擬器等）不碰這台機器 */
     if (O.apk) { net(true); try { adb("uninstall", PKG) } catch (e) { } adb("install", "-r", "-d", O.apk) }
     R.installed = (adb("shell", "dumpsys", "package", PKG).match(/^\s*versionName=(\S+)\s*$/m) || [])[1] || null;
     if (O.fresh) { try { adb("shell", "cmd", "locale", "set-app-locales", PKG, "--locales", "zh-TW") } catch (e) { } }   /* 新安裝也照臺灣玩家：手機語言繁中 */
     else { R.player = await setupPlayer({ adb: ADB, serial: O.serial, companion: O.companion }); save(); console.log("封測玩家狀態：" + JSON.stringify(R.player)) }
     for (const m of O.mode === "both" ? ["online", "offline"] : [O.mode]) { R.sweeps.push(await sweep(m)); save() }
-  } catch (e) { R.error = String(e.message || e); save(); try { net(true) } catch (e2) { } console.error("✘ " + R.error); process.exit(2) }
+  } catch (e) {
+    R.error = String(e.message || e); save(); try { net(true) } catch (e2) { }
+    if (began && !O.keepRoom) { R.testRoom = await roomClean(); save(); console.log(TR.line(R.testRoom)) }   /* W317 後續：中途出錯也清這次的 h/、u/；清理結果只寫進報告，結束代碼照舊 2 */
+    console.error("✘ " + R.error); process.exit(2);
+  }
   try { net(true) } catch (e) { }
   if (!O.keepRoom) { R.testRoom = await roomClean(); save(); console.log(TR.line(R.testRoom)) }   /* W291③ */
   R.finishedAt = new Date().toISOString();

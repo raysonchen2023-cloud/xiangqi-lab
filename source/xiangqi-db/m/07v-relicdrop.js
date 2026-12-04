@@ -52,7 +52,8 @@ async function relicSightDrop(kind,era,name){
     if(t0.length)pick=A(t0[Math.floor(Math.random()*t0.length)]);
     else if(!FT){const a0=L.filter(x=>!own(era,x.id));if(a0.length)pick=rdPickW(a0.map(A))}
     if(!pick){const P=T.length?T:L;pick=A(P[Math.floor(Math.random()*P.length)]);dup=true}}
-  const e=pick.e,it=pick.it,N=(R[e]||[]).length,en=relicEra(e);vibrate(dup?[15,30,15]:[15,30,15,30,40]);
+  const e=pick.e,it=pick.it,N=(((await relicsData())||{})[e]||R[e]||[]).length,   /* W300：分母重讀一次完整清單（07v2 杜虎符暫換只在第一個 await 前有效），沒收杜虎符時 N 不少 1 */
+    en=relicEra(e);vibrate(dup?[15,30,15]:[15,30,15,30,40]);
   if(dup){const xp=RLD_DUP_XP[it.rarity]||15;
     if(typeof relicFx==="function")await relicFx(e,it,{from:`在〈${name}〉又撿到一件${en}的珍品`,cnt:`已經收藏過了・化為修為 +${xp}`,dup:1});
     if(typeof addXP==="function")addXP(xp,"珍品重複",F?null:"rdup:"+day+":"+key);return false}
