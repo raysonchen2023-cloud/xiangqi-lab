@@ -52,7 +52,7 @@ async function jhGongOpen(lv0){const G=jhGongGet(),L=JH_GONG_LV.find(x=>x.k===(l
     const $=s=>b.querySelector(s);let cur=null,board=null,tray=[],placed=[],sel=-1,stage="look";
     const later=(f,ms)=>{const t=setTimeout(()=>{if(b.isConnected)f()},ms);timers.push(t)};
     const bd=Board(x=>tap(x));$("#jhGb").append(bd.svg);
-    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{timers.forEach(clearTimeout);try{closeSheet()}catch(e){}setTimeout(()=>jhGongOpen(x.dataset.lv),250)});
+    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{timers.forEach(clearTimeout);sheetRe(()=>jhGongOpen(x.dataset.lv))});   /* 12/05：換難度不收起卡片 */
     const say=t=>{const s=$("#jhGs");s.style.display=t?"":"none";s.textContent=t||""};
     const drawTray=()=>{$("#jhGt").innerHTML=tray.map((x,k)=>`<button class="jh-gp-pc ${x.p===x.p.toUpperCase()?"r":"b"}${k===sel?" on":""}" data-t="${k}" aria-label="${esc(JH_GONG_NM[x.p])}">${esc(JH_GONG_NM[x.p])}</button>`).join("");
       $("#jhGt").querySelectorAll("[data-t]").forEach(x=>x.onclick=()=>{sel=+x.dataset.t===sel?-1:+x.dataset.t;drawTray()});$("#jhGk").style.display=stage==="place"&&!tray.length?"":"none"};

@@ -65,7 +65,7 @@ function jhQimaOpen(lv0){const G=jhQimaGet(),L=JH_QIMA_LV.find(x=>x.k===(lv0||G.
       <div class="jh-actions"><button class="btn ghost" id="jhQh">${esc(jhL("⚠ 亮出險格","⚠ Show danger"))}</button><button class="btn ghost" id="jhQr">${esc(jhL("↺ 重來","↺ Retry"))}</button><button class="btn" id="jhQn" style="display:none"></button></div>
       <p id="jhQs" class="jh-mate-say" style="display:none"></p>`;
     const $=s=>b.querySelector(s);let cur=null,bd=null,at=-1,steps=0,done=false,hint=false;const brd=Board(x=>tap(x));$("#jhQb").append(brd.svg);
-    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{try{closeSheet()}catch(e){}setTimeout(()=>jhQimaOpen(x.dataset.lv),250)});
+    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{sheetRe(()=>jhQimaOpen(x.dataset.lv))});   /* 12/05：換難度不收起卡片 */
     const say=t=>{const s=$("#jhQs");s.style.display=t?"":"none";s.textContent=t||""};
     const danger=()=>{const o=[];for(let s=0;s<90;s++){if(bd[s]&&s!==at)continue;const nb=s===at?bd:jhQimaMove(bd,at,s);if(jhQimaDanger(nb,s))o.push(s)}return o};
     const draw=()=>{const nx=done?[]:jhQimaSteps(bd,at);brd.draw(bd,{sel:at,targets:hint?[...new Set([...nx,...danger()])]:nx,hint:[cur.goal]})};
