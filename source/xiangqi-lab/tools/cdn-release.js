@@ -8,6 +8,8 @@
    用法（在本機 xiangqi-lab/tools 底下跑，cdn-deploy.js 在同一個資料夾；部署在 xiangqi-lab/cf，不在公開倉庫裡）：
      node xiangqi-lab/tools/cdn-release.js --only "^data/story1/"            組 stage → 只帶符合的路徑 → 上傳 → 等生效 → 逐檔核對 → 寫收據
      node xiangqi-lab/tools/cdn-release.js --only "^data/art/x\.webp$" --dry-run   只列出會帶哪些、換回哪些、先不帶哪些，不上傳
+       （--dry-run 一樣會先跑 cdn-deploy.js --stage 重組本機 cf/stage，計畫才會照最新的 site/ 算；只是不改 stage、不上傳。
+        改成組到暫存資料夾要把整批素材重抄一次，代價太高，所以不改；stage 裡有別人準備到一半的東西時，先別跑。W344（g））
    其他參數：
      --allow-delete "<正則>"   CDN 有、stage 沒有的檔，符合才准刪（預設一個都不准）
      --max <數字>              這次最多帶幾個檔（預設 300；超過就停，要整批上傳請改用 cdn-deploy.js 並先問）
@@ -96,7 +98,7 @@ async function run(opt, D) {
   D.log("換回 CDN 現有版本（" + P.rev.length + "）：" + (P.rev.join("、") || "沒有"));
   D.log("先不帶的新檔（" + P.del.length + "）：" + (P.del.join("、") || "沒有"));
   if (P.gone.length) D.log("會從 CDN 刪掉（--allow-delete 放行）：" + P.gone.join("、"));
-  if (opt.dryRun) { step("只列計畫（--dry-run），沒上傳", true); return { code: 0, rec } }
+  if (opt.dryRun) { step("只列計畫（--dry-run），沒上傳；本機 cf/stage 已照最新 site/ 重組過", true); return { code: 0, rec } }
   await applyPlan(ST, man, before, P, D);
   const want = man.files;
   step("stage 只留這次要帶的改動", true, { note: "帶 " + P.took.length + "、換回 " + P.rev.length + "、先不帶 " + P.del.length });

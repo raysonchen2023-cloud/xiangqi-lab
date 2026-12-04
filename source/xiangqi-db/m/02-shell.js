@@ -642,7 +642,8 @@ if(OFF&&!isStandalone()&&/iPhone|iPad|Android/.test(MY_KIND)){let instTry=0;cons
 // 網址上的 ?openExternalBrowser=1 只是給 LINE 看的，打開後拿掉
 if(/[?&]openExternalBrowser=1/.test(location.search))try{history.replaceState(history.state,"",location.pathname+location.hash)}catch(e){}
 async function shareSheet(){
-  const app=(OFF?xqShareBase():APP_HOME)+"?openExternalBrowser=1";   /* 11/17 iMac J P1-2：原生版、localhost 一律給公開網址 */   // LINE 裡點開會改用手機的瀏覽器
+  const app=(OFF?xqShareBase():APP_HOME)+"?openExternalBrowser=1";
+  const url=typeof rvShareUrl==="function"?rvShareUrl():app;   /* W348：原生 App 給商店連結（07rv-review.js），網頁照舊 */   /* 11/17 iMac J P1-2：原生版、localhost 一律給公開網址 */   // LINE 裡點開會改用手機的瀏覽器
   // 給一般玩家：只有 App 本身。連到電腦的 QR code 放在「🔗 連線到電腦」裡（只有連過電腦的裝置看得到）
   try{await loadScript("qrcode.min.js")}catch(e){return toast(e.message)}
   sheet("分享象棋千秋",b=>{
@@ -650,8 +651,9 @@ async function shareSheet(){
       <div class="qrbox" id="qrc"></div>
       ${xqNat()?"":`<p class="muted" style="text-align:center;margin:4px 0 10px">iPhone：Safari 打開 → 分享 →「加入主畫面」<br>Android：Chrome 選單 →「加到主畫面」<br>有新版會自動更新，不用再分享一次。</p>`}
       <button class="btn" id="sh">${navigator.share?"用 LINE／訊息分享連結":"複製連結"}</button>`;
-    new QRCode(b.querySelector("#qrc"),{text:app,width:220,height:220,correctLevel:QRCode.CorrectLevel.L});   /* 11/17 App Store 審查（測試員 E，指南 2.3.10）：原生 App 不放「加到主畫面」的瀏覽器安裝教學（裡面有 Android、Chrome），網頁版照舊 */
+    new QRCode(b.querySelector("#qrc"),{text:url,width:220,height:220,correctLevel:QRCode.CorrectLevel.L});   /* 11/17 App Store 審查（測試員 E，指南 2.3.10）：原生 App 不放「加到主畫面」的瀏覽器安裝教學（裡面有 Android、Chrome），網頁版照舊 */
     b.querySelector("#sh").onclick=async()=>{
+      if(typeof xqShareApp==="function"){await xqShareApp();return}   /* W348：先原生分享表，再 navigator.share，再複製 */
       if(navigator.share){try{await navigator.share({title:"象棋千秋",text:"一起來下象棋：",url:app})}catch(e){}return}
       try{await navigator.clipboard.writeText(app);toast("已複製連結")}catch(e){prompt("複製這個連結",app)}}})}
 // 給開發者：讓自己的另一台裝置也連到電腦（含存取碼，只給自己或信任的人）

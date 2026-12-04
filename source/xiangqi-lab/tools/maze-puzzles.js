@@ -9,7 +9,8 @@
         黑方每一步，主變的應著是「撐最久」的應法之一（不然題目的解答是在對方送死）；
      3. 照順序取 --door 題當石門、--trap 題當陷阱（石門優先取步數多的），寫進 --out 檔裡 /* ==JH_MZ_POOL:<名>== *\/ 那一段（const <名>={door:[…],trap:[…]}）。
    古譜優先（開發者 11/24：「你也可以從古譜找題目 比較可靠 古譜+pikafish」）：預設只收古譜題（src.book 不是「特級大師對局」），--allow-games 才收實戰對局；每題記出處 src（書名、局名）。
-   引擎結果記在 maze-puzzles-engine.json（局面＋走到第幾手 → 合格與否），沒有 PIKAFISH 時照紀錄重跑；--check 跟檔裡現在那一段逐字比對。
+   引擎結果記在 maze-puzzles-engine.json（局面＋走到第幾手 → 合格與否），沒有 PIKAFISH 時照紀錄重跑；--check 跟檔裡現在那一段逐字比對（W91c：--check 時有候選題缺引擎紀錄＝報錯、結束代碼 1，不再默默跳過）。
+   W91c：出處 src 帶原始資料的 part（殘局取自原局哪一段），沒有 part 的不寫。
    用法：PIKAFISH=<pikafish 執行檔> node xiangqi-lab/tools/maze-puzzles.js --name JH_MZ_POOL_CENTRAL --out xiangqi-db/m/07z9m-maze.js --mate C --door 3 --trap 6
         --title-door "石門機關：炮的殺法" --title-trap "被暗匪逮住了" … 見下面 ARGS */
 "use strict";
@@ -151,16 +152,20 @@ async function verifyMulti(E, x) {
   const E = process.env.PIKAFISH && !CHECK ? await require("./zm-engine.js").engine() : null;
   const ok = [];
   const altOut = [];   /* W188：重算超時或挑出問題而排除的題 */
-  for (const x of cand) { const r = MULTI ? await verifyMulti(E, x) : await verify(E, x); if (!r) continue; console.log((r.ok ? "✔ " : "✘ ") + x.id + " " + x.n + " 步" + (r.ok ? (r.alt ? "（有其他最快殺法）" : "") : "：" + r.why));
+  /* W91c：--check 時候選題缺引擎紀錄，原本默默跳過（少收的題剛好沒被選到時照樣「一樣」），改成列出缺哪幾題、結束代碼 1 */
+  const noRec = [];
+  for (const x of cand) { const r = MULTI ? await verifyMulti(E, x) : await verify(E, x); if (!r) { noRec.push(x.id); continue } console.log((r.ok ? "✔ " : "✘ ") + x.id + " " + x.n + " 步" + (r.ok ? (r.alt ? "（有其他最快殺法）" : "") : "：" + r.why));
     if (r.ok && r.alt) { const g = altGate(Object.assign({}, x, { alt: r.alt })); if (g.why) { altOut.push({ id: x.id, sec: g.sec, why: g.why }); console.log(`  ↳ 不收：core.js 重算 alt 樹${g.why === "timeout" ? `超過 ${ALT_MAX_SEC} 秒` : "挑出問題：" + g.why}（花 ${g.sec.toFixed(1)} 秒）`); continue } }
     if (r.ok) { if (r.alt) x.alt = r.alt; ok.push(x) } }
+  if (CHECK && noRec.length) { console.log(`✘ 缺引擎紀錄：${noRec.length} 題候選在 maze-puzzles-engine.json 裡沒有紀錄（${noRec.join("、")}），--check 沒辦法照紀錄重跑；要先用 PIKAFISH 補紀錄`); process.exit(1) }
   if (MULTI) console.log(altOut.length ? `排除 ${altOut.length} 題（重算上限 ${ALT_MAX_SEC} 秒）：` + altOut.map((o) => `${o.id}（${o.sec.toFixed(1)} 秒，${o.why === "timeout" ? "超時" : o.why}）`).join("、") : `alt 樹重算都在 ${ALT_MAX_SEC} 秒內、沒有問題，沒有排除`);
   if (E) { E.quit(); const o = {}; for (const k of Object.keys(ENG).sort()) o[k] = ENG[k]; fs.writeFileSync(ENG_F, JSON.stringify(o, null, 0).replace(/\},"/g, "},\n\"") + "\n") }
   /* 石門取步數多的、陷阱取剩下的；同一題不重複 */
   const ok2 = [...ok].sort((a, b) => pref(a) - pref(b)), byN = [...ok2].sort((a, b) => pref(a) - pref(b) || b.n - a.n || (a.id < b.id ? -1 : 1)), door = byN.slice(0, ARGS.door), used = new Set(door.map((x) => x.id)), trap = ok2.filter((x) => !used.has(x.id)).slice(0, ARGS.trap);
   if (door.length < ARGS.door || trap.length < ARGS.trap) { console.log(`✘ 題目不夠：石門 ${door.length}／${ARGS.door}、陷阱 ${trap.length}／${ARGS.trap}`); process.exit(1) }
   const fill = (t, n) => t.split("{n}").join(String(n));
-  const item = (x, T, Dd) => Object.assign({ id: x.id, src: { book: x.src.book, title: x.src.title || "" }, zh: [T[0], fill(Dd[0], x.n)], en: [T[1], fill(Dd[1], x.n)], fen: String(x.fen).split(" ")[0], line: x.line }, x.alt ? { alt: x.alt } : {});
+  /* W91c：出處帶 src.part（殘局取自原局的哪一段，例如「後段（原局第 9 回合起）」）；題庫原始資料沒有 part 的照舊只寫書名、局名 */
+  const item = (x, T, Dd) => Object.assign({ id: x.id, src: Object.assign({ book: x.src.book, title: x.src.title || "" }, x.src.part ? { part: String(x.src.part) } : {}), zh: [T[0], fill(Dd[0], x.n)], en: [T[1], fill(Dd[1], x.n)], fen: String(x.fen).split(" ")[0], line: x.line }, x.alt ? { alt: x.alt } : {});
   const body = `const ${ARGS.name}={door:[\n${door.map((x) => JSON.stringify(item(x, ARGS.tDoor, ARGS.dDoor))).join(",\n")}],\ntrap:[\n${trap.map((x) => JSON.stringify(item(x, ARGS.tTrap, ARGS.dTrap))).join(",\n")}]};\n`;
   const M0 = `/* ==JH_MZ_POOL:${ARGS.name}== */\n`, M1 = `/* ==/JH_MZ_POOL:${ARGS.name}== */`, OUT = path.resolve(ROOT, ARGS.out), SRC = fs.readFileSync(OUT, "utf8"), i0 = SRC.indexOf(M0), i1 = SRC.indexOf(M1);
   if (i0 < 0 || i1 < i0) { console.log(`✘ ${ARGS.out} 裡找不到 ${M0.trim()} 那一段`); process.exit(1) }

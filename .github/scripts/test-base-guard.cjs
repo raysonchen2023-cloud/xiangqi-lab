@@ -337,3 +337,14 @@ test("W189：tk-pool.js 算守門程式；相似檔名、測試檔不算", () =>
     "source/xiangqi-lab/tools/tkXpool.js", "x/source/xiangqi-lab/tools/tk-pool.js"]) assert.ok(!isGuard(f), f);
   assert.deepEqual(guardChanged(["source/xiangqi-lab/tools/tk-pool.js", "README.md"]), ["source/xiangqi-lab/tools/tk-pool.js"]);
 });
+
+/* W221 第三步：原地金絲雀（verify.yml 的 native-inplace 工作只跑它，它的結束碼就是原生檢查的紅綠）和它的自我測試算守門程式；舊版原文、相似檔名不算 */
+test("W221：canary-native-inplace.js／.sh 和 test-canary-native-inplace.cjs 算守門程式；inplace-old 的舊版原文、相似檔名不算", () => {
+  for (const f of ["source/xiangqi-ios/scripts/canary-native-inplace.js", "source/xiangqi-ios/scripts/canary-native-inplace.sh",
+    "source/xiangqi-ios/scripts/test-canary-native-inplace.cjs"]) assert.ok(isGuard(f), f + " 要守");
+  for (const f of ["source/xiangqi-ios/scripts/inplace-old/1a2b84c1-canary-native-inplace.js.txt", "source/xiangqi-ios/scripts/canary-native-inplace.js.bak",
+    "source/xiangqi-ios/scripts/canary-native-inplace2.js", "source/xiangqi-ios/canary-native-inplace.js", "x/source/xiangqi-ios/scripts/canary-native-inplace.sh",
+    "source/xiangqi-ios/scripts/test-canary-native-inplace.cjs.bak"]) assert.ok(!isGuard(f), f);
+  assert.deepEqual(guardChanged(["source/xiangqi-ios/scripts/canary-native-inplace.sh", "source/xiangqi-ios/scripts/inplace-old/e9c5aefd-canary-native-inplace.js.txt", "README.md"]),
+    ["source/xiangqi-ios/scripts/canary-native-inplace.sh"]);
+});
