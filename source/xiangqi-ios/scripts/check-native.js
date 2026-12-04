@@ -424,7 +424,7 @@ const RV_ENTRY = '  { name: "XQReviewPlugin.swift", type: "sourcecode.swift", ph
 const rvInst = (t) => t.split(RV_ENTRY).length !== 2 ? "" : t.replace(RV_ENTRY, "");
 /* W261 第 3 期（12/04，用 Apple 帳號綁定雲端存檔；照 W347 #478／#485 拆兩支計分規則 PR，這是第一支）：先「容許」原生外掛 XQAuthPlugin.swift（只做「使用 Apple 登入」，AuthenticationServices；不放寬任何連網規則）。
    兩份（native/ios、ios/App/App）都沒有：跟原本一模一樣（迴圈、install-native、兩份 entitlements 都不准提到它）。兩份都有：兩份相同、整份原文跟 AU_PIN 一樣，程式碼另鎖 CODE_PINS，只有它可以 import AuthenticationServices；
-   畫面檔迴圈要剛好一處「W347 的寫法後面接 + ["XQAuthPlugin"]」，capacitorDidLoad 本體、畫面檔整份、project.pbxproj（主 App 掛 App/App.entitlements）都換成加了它的那一組值；
+   畫面檔迴圈要剛好一處「舊陣列後接 + ["XQAuthPlugin"] + ["XQReviewPlugin"]」（XQAuthPlugin 放前面，W347 已鎖的壞樣本比對的原文才會一直在），capacitorDidLoad 本體、畫面檔整份、project.pbxproj（主 App 掛 App/App.entitlements）都換成加了它的那一組值；
    install-native.js 的 FILES 登記與 4b（建 entitlements、掛 CODE_SIGN_ENTITLEMENTS）整段鎖雜湊；ios/App/App/App.entitlements 只能是鎖住的那份（只有 applesignin）或跟 native/ios/App.entitlements 一樣（--gc-widget 蓋過去），native 那份整份鎖。
    只有一份、兩份不同、有檔但其他地方還是舊的、沒檔但其他地方是新的，都紅。第二支（加檔那支）改成一定要有、拿掉舊值 */
 const AUF = ["native/ios/XQAuthPlugin.swift", "ios/App/App/XQAuthPlugin.swift"], AU_PIN = "d183b9c603125572";
@@ -433,7 +433,7 @@ const AU_HAS = AUF.filter((f) => swiftDeep().some((x) => x.f === f)), AU_ON = AU
   const t = AU_HAS.map((f) => fs.lstatSync(path.join(HERE, f)).isSymbolicLink() ? "連結" : rd(path.join(HERE, f)));
   check(!AU_ON || (AU_HAS.length === 2 && t[0] === t[1] && sha(t[0]).slice(0, 16) === AU_PIN), "XQAuthPlugin.swift 兩份都沒有，或兩份都有、相同、整份原文跟鎖住的一樣（W261）" + (AU_ON ? "：現在有 " + AU_HAS.join("、") : ""));
 }
-const AU_NEW = RV_NEW + ' + ["XQAuthPlugin"]';
+const AU_NEW = RV_OLD + ' + ["XQAuthPlugin"] + ["XQReviewPlugin"]';   /* XQAuthPlugin 放在 XQReviewPlugin 前面：W347 已鎖的壞樣本比對「 + ["XQReviewPlugin"] {」，這段原文要一直在 */
 /* 有外掛：迴圈要剛好一處 AU_NEW，換回 W347 的寫法再給 rvLoop；沒外掛：有 AU_NEW 就給空字串（一定紅） */
 const auLoop = (t) => !AU_ON ? (t.includes(AU_NEW) ? "" : t) : t.split(AU_NEW).length !== 2 ? "" : t.replace(AU_NEW, RV_NEW);
 const AU_INST_PIN = "d8182e1820a5b8f7", AU_ENTRY_HEAD = "  /* 12/04 W261 第 3 期 用 Apple", AU_ENTRY_TAIL = '  { name: "XQAuthPlugin.swift", type: "sourcecode.swift", phase: "Sources" },\n', AU_4B = "/* ---------- 4b. 12/04 W261";
@@ -518,7 +518,7 @@ const auInst = (t) => {
     addTarget: { [SC]: 1 }, action: { [SC]: 1 }, selector: { [SC]: 1 },
   };
   /* W112 第十四輪審查：showCover 的 addTarget／action／selector 名額可以改成 addTarget(self.view, action: .init("g" + "oBack"))，按重試就回到沒驗證的頁面——本體也鎖雜湊（字串內容也算） */
-  const PIN2 = { "override func capacitorDidLoad()": AU_ON ? "198427e17729fcdc" : "5b3d3f1f409c7a5a", [SC]: "9d6cbd79a2806796" };   /* W261：有 XQAuthPlugin 時迴圈多登記它 */
+  const PIN2 = { "override func capacitorDidLoad()": AU_ON ? "83185b84a5ade953" : "5b3d3f1f409c7a5a", [SC]: "9d6cbd79a2806796" };   /* W261：有 XQAuthPlugin 時迴圈多登記它 */
   const tally = (c) => { const m = {}; for (const k of c.matchAll(DW)) m[k[1]] = (m[k[1]] || 0) + 1; return m };
   const bad = [];
   for (const x of swiftDeep()) {

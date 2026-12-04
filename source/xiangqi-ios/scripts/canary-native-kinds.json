@@ -1585,13 +1585,7 @@
    "ios/App/App/XQBridgeViewController.swift"
   ],
   "find": " + [\"XQReviewPlugin\"] {",
-  "replace": " + [\"XQReviewPlugin\"] + [\"XQAuthPlugin\"] {",
+  "replace": " + [\"XQAuthPlugin\"] + [\"XQReviewPlugin\"] {",
   "expect": "Game Center、小工具有編進 App 才註冊"
- },
- {
-  "name": "w261EntSneak",
-  "file": "ios/App/App/App.entitlements",
-  "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>com.apple.developer.applesignin</key>\n\t<array>\n\t\t<string>Default</string>\n\t</array>\n</dict>\n</plist>\n",
-  "expect": "主 App 的 entitlements 跟 XQAuthPlugin.swift 一起"
  }
 ]

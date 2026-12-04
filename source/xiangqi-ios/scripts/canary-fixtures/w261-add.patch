@@ -171,7 +171,7 @@ index 1560b16b..19c6114e 100644
          super.capacitorDidLoad()
          bridge?.registerPluginInstance(XQSpeechPlugin())
 -        for name in ["XQGameCenterPlugin", "XQWidgetDataPlugin"] + ["XQReviewPlugin"] {
-+        for name in ["XQGameCenterPlugin", "XQWidgetDataPlugin"] + ["XQReviewPlugin"] + ["XQAuthPlugin"] {
++        for name in ["XQGameCenterPlugin", "XQWidgetDataPlugin"] + ["XQAuthPlugin"] + ["XQReviewPlugin"] {
              if let type = NSClassFromString(name) as? CAPPlugin.Type {
                  bridge?.registerPluginInstance(type.init())
              }
@@ -295,7 +295,7 @@ index 1560b16b..19c6114e 100644
          super.capacitorDidLoad()
          bridge?.registerPluginInstance(XQSpeechPlugin())
 -        for name in ["XQGameCenterPlugin", "XQWidgetDataPlugin"] + ["XQReviewPlugin"] {
-+        for name in ["XQGameCenterPlugin", "XQWidgetDataPlugin"] + ["XQReviewPlugin"] + ["XQAuthPlugin"] {
++        for name in ["XQGameCenterPlugin", "XQWidgetDataPlugin"] + ["XQAuthPlugin"] + ["XQReviewPlugin"] {
              if let type = NSClassFromString(name) as? CAPPlugin.Type {
                  bridge?.registerPluginInstance(type.init())
              }
