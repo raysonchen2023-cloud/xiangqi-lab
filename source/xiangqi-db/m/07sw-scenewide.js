@@ -169,7 +169,14 @@ function scwKind(W,av,vw,vh){if(!SCW_ON||!(W>0&&av>=120))return"";return W/av>SC
 function scwMeasure(V,P){const cs=getComputedStyle(V),pb=parseFloat(cs.paddingBottom)||0,pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0;
   let top=0;if(P&&P.isConnected){const vr=V.getBoundingClientRect(),r=P.getBoundingClientRect();top=r.top-vr.top+V.scrollTop+(parseFloat(P.style.marginTop)||0)}
   return{W:V.clientWidth-pl-pr,av:V.clientHeight-pb-Math.max(0,top),vw:V.clientWidth,vh:document.documentElement.clientHeight||innerHeight}}
-const scwPick=(V,P,key)=>{const e=scwEntry(key);if(!e||!V)return"";const m=scwMeasure(V,P);return scwKind(m.W,m.av,m.vw,m.vh)};
+/* W107-E（12/05 手機橫放，酒肆等場景頁右半邊空白）：手機橫放短邊不到 600，scwKind 照舊回原圖，07t3 r07Wide 走側欄（直式圖縮成左邊 420 寬一欄、右邊只有幾顆入口鈕疊在模糊底上），
+   右半邊大半是空的。場景頁有橫式圖（SCW 條目）時，手機橫放也改用橫式圖、07fl xflHmw 照條目安全區 cover 填滿（圖約佔畫面寬 3/4，左右少量模糊底），入口標籤照條目座標擺在圖上。
+   條件：短邊不到 600（iPad、Duo 照舊走 scwKind）、可用寬 ÷ 可用高 ≥ SCW_PH_R（橫放）、可用高 ≥ SCW_PH_AV（太矮就照舊側欄）。scwKind 本身不改（07f 船上 shpLKind、07z4 書齋牆照舊用它，手機照舊原圖；書齋牆開頁也照 scwKind，見 SCW_PH_NO）。
+   首頁（07z HMW）不在這裡，照舊側欄。開關 SCW_PH */
+let SCW_PH=true;const SCW_PH_R=1.6,SCW_PH_AV=200;
+function scwKindPh(W,av,vw,vh){const k=scwKind(W,av,vw,vh);if(k||!SCW_PH||!SCW_ON)return k;return W>0&&av>=SCW_PH_AV&&W/av>=SCW_PH_R&&Math.min(vw,vh)<SCW_LMIN?"l1610":""}
+const SCW_PH_NO=/^studymap\//;   /* 07z4 書齋牆（studymap）轉向時 mzScwSync 照 scwKind 量，開頁也照 scwKind，手機橫放照舊原圖，免得開頁換橫式圖、馬上又換回來 */
+const scwPick=(V,P,key,noPh)=>{const e=scwEntry(key);if(!e||!V)return"";const m=scwMeasure(V,P);return(noPh||SCW_PH_NO.test(key)?scwKind:scwKindPh)(m.W,m.av,m.vw,m.vh)};   /* noPh：不走手機橫放那條 */
 /* 開頁前：這一頁（原圖 src）該不該一開始就用橫式圖；回傳 {src, k} */
 function scwPre(V,src){const key=scwKey(src),k=scwPick(V,null,key);return k?{src:scwSrc(SCW[key]),k}:{src,k:""}}
 /* 各頁掛上：P＝圖框（.shp-page.cq），o={key 原圖鍵, src0 原圖網址, ids 入口標籤的 id, pfx 走路角色前綴, cfg0 原圖的走路設定, apply(e) 換圖後各頁重畫疊圖, onCfg(cfg) 換了走路設定} */
