@@ -38,6 +38,7 @@ const CLASSIFIED = new Set([
   "test-bhmate.js",   /* 11/12 晚上逐項分類（第 8 輪證據頁） */
   "test-bhtd-select-1116.js",   /* 11/16 開發者「重新設計排版 太亂了 玩家不知道到底要玩哪個」「車輪戰和星門圍城也都能上線」：星淵遠征選關視窗改成一顆主按鈕（主卡＋關卡小格＋其他玩法＋收起來的出戰設定，m/07bht-td.js bhtdSelect）；觀星臺的黑洞車輪戰解鎖（m/07gxt-guanxing.js gxtWheel）（行為 1、原始碼 5） */
   "test-bhtd-view-1115.js",   /* 11/15 開發者「黑洞對戰 default 開成全局俯視」（m/07bht-td.js bhtdView）：記成臨陣斜角的重設回全局俯視一次，之後自己選的照舊記住（行為 5、原始碼 1） */
+  "test-bhx-exit-stuck-1204.js",   /* 12/04 P1 新玩家卡在黑洞底幕：邀局卡被換頁拿掉、jStart 讀不到對局時重開邀局卡（m/07bh-blackhole.js bhxInvWatch；行為 6） */
   "test-bhx-pad-turn-1128.js",   /* 11/28 黑洞序局：「輪到你」標籤照搖桿上緣擺、不壓 ▲（Android 12 P0-3D bhx-back）；英文十字鍵用字（落子＝Move、三句提示） */
   "test-blackhole.js",
   "test-blitz.js",   /* 11/13 第 12 輪 F3 快棋模式、動畫最短化、預走（行為 14、混合 1、原始碼 2） */
