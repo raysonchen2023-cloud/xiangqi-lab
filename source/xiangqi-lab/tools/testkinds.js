@@ -380,6 +380,7 @@ const CLASSIFIED = new Set([
   "test-w335-fbq-stall-1203.js",   /* 12/03 W335（#449 審查建議）：補送一筆一直連線錯誤時排到最後、不卡住後面；收件處限流（太多了）帶 limit、停這一輪那筆留原位；別的錯誤照舊接著送；刪除申請送出中再按不開確認框；改壞驗證 4 種（行為 5） */
   "test-w226-report-receipt-1202.js",   /* 12/2 W226 檢舉、刪除請求改走收件網址、收到回條才算送出：05-settings rcptPost；vm 跑真 postForm、假 fetch，回條錯、斷線、編號對不上都丟錯，改壞驗證 */
   "test-w226-retention-receipt-1203.js",   /* 12/3 W226 收件處的「回條紀錄」分頁：sheet-retention.gs 收件後一年進待刪預覽、RET_APPLY 才刪（vm 跑真的 .gs，行為 2 含改壞驗證 6 種）；privacy.html 中英文寫到回條紀錄、期限跟檢舉／刪除請求一致（原始碼 2 含改壞驗證 5 種） */
+  "test-w340-game-retention-1204.js",   /* 12/4 W340 線上對局棋譜「最多 30 天、空間不夠最短 7 天」：privacy.html 中英、設定頁與翻譯抽數字比對；mqtt-prune.js 的 judge 跟 --g-days 實跑（7～30 以外拒絕），含改壞 8 種 */
   "test-w227-settings-spots-1130.js",   /* 11/30 W227 設定房間「字體」「本命棋子」太近：iPhone 402、iPad 820 直、1180 橫三種尺寸中心 ≥48px、44px 點選範圍不疊；全部入口標籤不疊、真的 07z r07Solve 排完無相疊；橫式兩點還在筆筒、刻刀匣上；改壞驗證（混合 8） */
   "test-w228-passmap-landscape-1202.js",   /* 12/2 W228「驛路文牒・換手機」iPad 橫向改用橫式圖與 HQ_L 座標：選圖門檻、經典世界與載不到退回直式、座標對照另量的冊子／書笈／香爐框、走路表、直式逐值不變；vm 跑真 hqBuild 的 _fit／_mode、改壞驗證 */
   "test-w232-pano-variant-1128.js",   /* 11/28 W232 iPad 橫向開首頁再轉直向，長卷變回白天：07hmp hmpWvOf 補上真正的季節／夜景變體；vm 跑真函式＋改壞驗證 */
