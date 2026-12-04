@@ -30,7 +30,7 @@ function fmNetOff(){try{const c=fmCfg();return!c.net||c.kid}catch(e){return fals
 try{window.XQ_NETOFF=fmNetOff}catch(e){}   /* W242：net.js connect() 每次連線前問這個；關著就完全不連（送回饋、檢舉、刪除請求也不會順便連上大廳） */
 function fmX(){const x=store.get("fmX",null)||{},d=localDay();if(x.d!==d){x.d=d;x.add=0}return x}
 const fmP=h=>String(h==null?location.hash:h).replace(/^#\/?/,"").split("/").filter(Boolean);
-function fmBusy(h){const p=fmP(h),a=p[0]||"",b=p[1]||"";return["cpu","arena","pvp","qqev","quiz","guess","legend"].includes(a)||((a==="journey"||a==="redo")&&b==="play")||(["canju","battle","camp","theme"].includes(a)&&!!b)||(a==="ship"&&(b==="lv"||b==="pz"))}
+function fmBusy(h){const p=fmP(h),a=p[0]||"",b=p[1]||"";return["cpu","arena","pvp","qqev","quiz","guess","legend","simul"].includes(a)||((a==="journey"||a==="redo")&&b==="play")||(["canju","battle","camp","theme"].includes(a)&&!!b)||(a==="ship"&&(b==="lv"||b==="pz"))}   /* W268：車輪戰 #/simul 整頁都是對局，下到一半不跳護眼、休息卡片 */
 const fmFree=h=>{const a=fmP(h)[0]||"";return FM_FREE.includes(a)||a.startsWith("connect=")};
 function fmUsed(){let ms=0;try{ms=(store.get("useDay",null)||{})[localDay()]||0;if(!document.hidden&&typeof useT==="number")ms+=Math.max(0,Math.min(Date.now()-useT,6e4))}catch(e){}return ms/6e4}
 const fmMin=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(s||"");return m?(+m[1])*60+(+m[2]):null};

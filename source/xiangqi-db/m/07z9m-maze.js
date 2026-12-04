@@ -341,7 +341,7 @@ function jhMzNew(sid,run,ptr){const lv=jhMzLv(sid),bag={};for(const r of lv.rew)
   jhMzReset(S,true);return S}
 function jhMzReset(S,full){S.grid=S.lv.map.map(r=>r.split(""));
   for(let y=0;y<S.H;y++)for(let x=0;x<S.W;x++){if(S.grid[y][x]==="@"){S.start={x,y};S.grid[y][x]="."}if(full&&S.grid[y][x]==="C")S.chests.add(y*S.W+x)}
-  if(full)S.chest0=S.chests.size;
+  if(full){S.chest0=S.chests.size;S.chestRew={}}
   if(!full)for(let y=0;y<S.H;y++)for(let x=0;x<S.W;x++)if(S.grid[y][x]==="C"&&!S.chests.has(y*S.W+x))S.grid[y][x]=".";
   if(S.doorOpen)jhMzOpenDoor(S);
   S.player={x:S.start.x,y:S.start.y,fx:S.start.x,fy:S.start.y,face:1};
@@ -381,7 +381,8 @@ function jhMzStep(S,dx,dy){if(S.done)return{ev:"done"};const P=S.player,nx=P.x+d
   S.turn++;
   for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const x=P.x+a,y=P.y+b;if(jhMzCell(S,x,y)==="T"&&!S.lit.has(y*S.W+x)){S.lit.add(y*S.W+x);out.torch=true}}
   const k=P.y*S.W+P.x;
-  if(S.chests.has(k)){S.chests.delete(k);S.grid[P.y][P.x]=".";const RW=S.lv.rew,r=RW[Math.max(0,(S.chest0||RW.length)-S.chests.size-1)%RW.length];S.bag[r.k]++;out.chest=r.k;(S.got||(S.got=[])).push({k,r:r.k})}
+  if(S.chests.has(k)){S.chests.delete(k);S.grid[P.y][P.x]=".";const RW=S.lv.rew,CR=S.chestRew||(S.chestRew={}),r=(CR[k]!=null&&RW.find(x=>x.k===CR[k]))||RW[Object.keys(CR).length%RW.length];CR[k]=r.k;   /* W71e ②（#97 審查低-1）：每個箱子記住第一次給的是哪一種（chestRew），被暗匪丟回原箱後再開，拿到的一定是同一種；先去開別的箱子，拿到的是還沒給過的那種（原本照「開第幾個箱子」決定，會換成被扣的那種）。沒被扣過時跟原本一樣照開箱順序給 */
+  S.bag[r.k]++;out.chest=r.k;(S.got||(S.got=[])).push({k,r:r.k})}
   if(jhMzCell(S,P.x,P.y)==="P"&&!S.plate){S.plate=true;out.plate=true}
   if(jhMzCell(S,P.x,P.y)===">"){S.done=true;out.ev="finish";return out}
   if(jhMzCaught(S)){out.ev="trap";return out}
@@ -432,7 +433,7 @@ function jhMzTry(S,id,mv){const P=jhMzPuz(S,id);if(!P)return"bad";const L=jhMzLi
   S.pz=null;S.fails[id]=(S.fails[id]||0)+1;return id==="trap"&&S.fails.trap>=4?"back":"bad"}
 function jhMzSolved(S,id){S.pz=null;if(id==="door"){jhMzOpenDoor(S);return}
   const G=S.caughtBy||S.guard,P=S.player;S.caughtBy=null;S.fails.trap=0;if(S.cur)delete S.cur.trap;if(!G)return;G.stun=4;
-  if(G.x===P.x&&G.y===P.y){if(G.dy&&!G.dx)G.y=Math.max(1,Math.min(S.H-2,G.y+(P.y<S.H/2?3:-3)));else G.x=Math.max(1,Math.min(S.W-2,G.x+(P.x<7?3:-3)))}}
+  if(G.x===P.x&&G.y===P.y){if(G.dy&&!G.dx)G.y=Math.max(1,Math.min(S.H-2,G.y+(P.y<S.H/2?3:-3)));else G.x=Math.max(1,Math.min(S.W-2,G.x+(P.x<7?3:-3)));G.fx=G.x;G.fy=G.y}}   /* W71e ⑤（#97 審查低-4）：暈倒被推開＝直接放到新位置；原本被邊界夾到只移 2 格時，jhMzGlide 會照 2 格（跳糧袋的距離）等速滑過中間的格子，看起來像穿牆 */
 /* 拖回入口（W71b）：最後撿到的那件被暗匪搶走、丟回原來的箱子（箱子重新出現，可以再去撿；不會永久不見，對兒童友善）；回傳被丟回的獎勵代號（沒有＝""） */
 function jhMzCaughtBack(S){S.fails.trap=0;S.pz=null;S.caughtBy=null;if(S.cur)delete S.cur.trap;let lost="";const g=S.got&&S.got.pop();if(g){S.bag[g.r]=Math.max(0,(S.bag[g.r]||0)-1);S.chests.add(g.k);lost=g.r}jhMzReset(S,false);return lost}
 

@@ -1577,5 +1577,34 @@
   "find": " + [\"XQReviewPlugin\"] {",
   "replace": " + [\"XQReviewPlugin\", \"XQEvilPlugin\"] {",
   "expect": "Game Center、小工具有編進 App 才註冊"
+ },
+ {
+  "name": "w261LoopSneak",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": " + [\"XQReviewPlugin\"] {",
+  "replace": " + [\"XQAuthPlugin\"] + [\"XQReviewPlugin\"] {",
+  "expect": "Game Center、小工具有編進 App 才註冊"
+ },
+ {
+  "name": "w261PbxNoBuild",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "\t\t\t\t22EEEEA4FE95192FCE1EE60C /* XQAuthPlugin.swift in Sources */,",
+  "replace": "\t\t\t\t",
+  "expect": "project.pbxproj 整份跟鎖住的一樣（只放行建置號、版號、開發團隊；W267 B）"
+ },
+ {
+  "name": "w261ImportElse",
+  "files": [
+   "native/ios/XQReviewPlugin.swift",
+   "ios/App/App/XQReviewPlugin.swift"
+  ],
+  "find": "import StoreKit\n",
+  "replace": "import StoreKit\nimport AuthenticationServices\n",
+  "expect": "外掛、小工具不連網：import 只准白名單的框架（W113）"
  }
 ]

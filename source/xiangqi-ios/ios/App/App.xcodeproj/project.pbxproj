@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		22EEEEA4FE95192FCE1EE60C /* XQAuthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ABCD5D38D68941476D6B77C /* XQAuthPlugin.swift */; };
 		C3EFBB6D03CAA6396880DD33 /* XQReviewPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C539507329AD64B4C699D22C /* XQReviewPlugin.swift */; };
 		600E4B4EC27E330D7ACF3B9D /* XQSpeechPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4E6A1584F78D3BBB07F11BD /* XQSpeechPlugin.swift */; };
 		1FC14FA7D1F86BAE96C53189 /* XQBridgeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8CE4631696678C30BD5C049 /* XQBridgeViewController.swift */; };
@@ -25,6 +26,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		9ABCD5D38D68941476D6B77C /* XQAuthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XQAuthPlugin.swift; sourceTree = "<group>"; };
 		C539507329AD64B4C699D22C /* XQReviewPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XQReviewPlugin.swift; sourceTree = "<group>"; };
 		B4E6A1584F78D3BBB07F11BD /* XQSpeechPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XQSpeechPlugin.swift; sourceTree = "<group>"; };
 		016F608A965BA467C69DC07B /* XQLoopbackServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XQLoopbackServer.swift; sourceTree = "<group>"; };
@@ -77,6 +79,7 @@
 		504EC3061FED79650016851F /* App */ = {
 			isa = PBXGroup;
 			children = (
+				9ABCD5D38D68941476D6B77C /* XQAuthPlugin.swift */,
 				C539507329AD64B4C699D22C /* XQReviewPlugin.swift */,
 				B4E6A1584F78D3BBB07F11BD /* XQSpeechPlugin.swift */,
 				C77DD0B21F842D8CC6478775 /* PrivacyInfo.xcprivacy */,
@@ -181,6 +184,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				22EEEEA4FE95192FCE1EE60C /* XQAuthPlugin.swift in Sources */,
 				C3EFBB6D03CAA6396880DD33 /* XQReviewPlugin.swift in Sources */,
 				600E4B4EC27E330D7ACF3B9D /* XQSpeechPlugin.swift in Sources */,
 				1FC14FA7D1F86BAE96C53189 /* XQBridgeViewController.swift in Sources */,
@@ -350,6 +354,7 @@
 			buildSettings = {
 				SWIFT_ENABLE_BARE_SLASH_REGEX = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -375,6 +380,7 @@
 			buildSettings = {
 				SWIFT_ENABLE_BARE_SLASH_REGEX = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;

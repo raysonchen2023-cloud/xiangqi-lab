@@ -107,11 +107,11 @@ function delPhone(opt) {
   return ctx;
 }
 const form = (X, body) => { const p = new URLSearchParams(body), E = X.T.FEEDBACK_FORM.entries, o = {}; for (const k in E) if (p.has(E[k])) o[k] = p.get(E[k]); return o };
-test("刪除請求編號：D-月日-四碼，四碼不含 0 O 1 I L", () => {
+test("刪除請求編號：D-年月日-四碼（W338），四碼不含 0 O 1 I L", () => {
   const X = delPhone(), d = new Date(2026, 10, 11, 9, 30);
-  for (let i = 0; i < 300; i++) { const r = X.T.srvDelRid(d); assert.match(r, X.T.SRV_DEL_RE); assert.ok(r.startsWith("D-1111-"), r); assert.doesNotMatch(r.slice(7), /[01OIL]/) }
-  assert.equal(X.T.srvDelRid(new Date(2026, 0, 5), () => 0), "D-0105-2222");
-  assert.equal(X.T.srvDelRid(new Date(2026, 11, 31), () => -1), "D-1231-ZZZZ");
+  for (let i = 0; i < 300; i++) { const r = X.T.srvDelRid(d); assert.match(r, X.T.SRV_DEL_RE); assert.ok(r.startsWith("D-20261111-"), r); assert.doesNotMatch(r.slice(11), /[01OIL]/) }
+  assert.equal(X.T.srvDelRid(new Date(2026, 0, 5), () => 0), "D-20260105-2222");
+  assert.equal(X.T.srvDelRid(new Date(2026, 11, 31), () => -1), "D-20261231-ZZZZ");
   assert.equal(X.T.SRV_DEL_ABC, "23456789ABCDEFGHJKMNPQRSTUVWXYZ", "字表跟檢舉編號一樣");
   assert.ok(!X.T.SRV_DEL_RE.test("R-1111-7K3Q") && !X.T.SRV_DEL_RE.test("D-1111-7K3O") && !X.T.SRV_DEL_RE.test("D-111-7K3Q"));
 });
