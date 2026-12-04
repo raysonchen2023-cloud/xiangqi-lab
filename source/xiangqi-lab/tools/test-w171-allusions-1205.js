@@ -62,9 +62,9 @@ test("〔原始碼〕樣式：關著不畫底線；出處卡片借用 rd-pop", (
   assert.ok(cut("function yunheALPop(", "\nfunction ShipRead(").includes('d.id="rdPop";d.className="rd-pop"'));
 });
 
-test("資料檔（有的話）：每一筆的句子都在那一章原版正文裡，出處、白話都有寫", () => {
-  const F = path.join(ROOT, "data", "canju", "yunhe-allusions.json");
-  if (!fs.existsSync(F)) return;   // 資料檔另外跟發布走；沒有時閱讀頁不出按鈕（上面幾項已驗）
+test("資料檔：每一筆的句子都在那一章原版正文裡，出處、白話都有寫", () => {
+  const F = path.join(ROOT, "source", "xiangqi-db", "art", "canju", "yunhe-allusions.json");   /* 正本；發布時照原樣帶進 data/canju（data/ 不進一般 PR） */
+  assert.ok(fs.existsSync(F), "缺資料檔正本 source/xiangqi-db/art/canju/yunhe-allusions.json");
   const A = JSON.parse(fs.readFileSync(F, "utf8")), N = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "canju", "yunhe-novel.json"), "utf8"));
   assert.equal(typeof A.main, "object");
   let n = 0;
