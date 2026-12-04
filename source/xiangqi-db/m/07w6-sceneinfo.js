@@ -73,7 +73,8 @@ function sciLeft(D,P,I){if(P&&P._sci&&P._sci.D===D&&P._sci.cur)D=P._sci.cur();  
   const m=(store.get("sciLook",{})||{})[D.k]||{};return[...new Set(sciLive(D,P,I).map(x=>x.n))].filter(n=>!m[n]).length}
 let SCI_SAY=["",0];   /* 小帥說完這句的 4 秒內，其他閒聊（bot3d 的隨口一句）先不蓋掉它：在 window 上用捕獲先攔（同一個目標上捕獲的監聽先跑） */
 addEventListener("xq-bot-said",e=>{if(Date.now()<SCI_SAY[1]&&String(e.detail||"")!==SCI_SAY[0])e.stopImmediatePropagation()},true);
-function sciSay(t){if(!document.body.classList.contains("shw-on"))return false;SCI_SAY=[t,Date.now()+4000];try{window.dispatchEvent(new CustomEvent("xq-bot-said",{detail:t}))}catch(e){return false}return true}
+function sciSay(t){if(!document.body.classList.contains("shw-on"))return false;SCI_SAY=[t,Date.now()+4000];try{if(typeof ASK_NOQ!=="undefined")ASK_NOQ.add(t)}catch(e){}   /* W350：提示句不是問題，問小帥不放進建議問題（09-askbot） */
+  try{window.dispatchEvent(new CustomEvent("xq-bot-said",{detail:t}))}catch(e){return false}return true}
 function sciAfter(D,P,I,sh){const t0=Date.now(),w=()=>{if(!P.isConnected)return;const cur=document.getElementById("sheet");if(cur&&cur!==sh)return;if(cur===sh&&!sh.dataset.closing&&Date.now()-t0<600000){setTimeout(w,400);return}
   setTimeout(()=>{if(!P.isConnected||document.getElementById("sheet"))return;const n=sciLeft(D,P,I);sciSay(n?`這頁還有 ${n} 件東西沒看過`:"這頁的東西都看過了！")},500)};setTimeout(w,400)}
 function sciNag(P,I,D){const day=new Date().toDateString(),G=store.get("sciNag",{})||{};if(G[D.k]===day)return;const t0=Date.now();
