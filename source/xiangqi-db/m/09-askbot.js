@@ -1,5 +1,8 @@
 // ================= 問小帥（意見回饋 167）：點小人三下發問；用 App 裡的術語、開局、特級大師資料和常見問題回答，能示範的直接帶去棋盤 =================
-const BOT_SAID=[];window.addEventListener("xq-bot-said",e=>{const s=e.detail;if(s&&!BOT_SAID.includes(s)){BOT_SAID.unshift(s);BOT_SAID.length=Math.min(BOT_SAID.length,6)}});
+/* W350（12/04 開發者 iPhone 截圖「為什麼答非所問」）：場景提示「這頁還有 N 件東西沒看過，點點畫裡的東西吧」也走 xq-bot-said，被收進 BOT_SAID 放在建議問題最前面，
+   點了拿整句去查維基，第一筆是「李登輝」。不是問題的提示句（07w6-sceneinfo 的 sciSay）說出口前先登記在 ASK_NOQ，這裡不收 */
+const ASK_NOQ=new Set();
+const BOT_SAID=[];window.addEventListener("xq-bot-said",e=>{const s=e.detail;if(s&&!ASK_NOQ.has(s)&&!BOT_SAID.includes(s)){BOT_SAID.unshift(s);BOT_SAID.length=Math.min(BOT_SAID.length,6)}});
 window.addEventListener("xq-bot-ask",()=>askSheet());
 /* 意見回饋 607（圖文不符盤查）：設定的分頁是「🙂 角色／♟ 棋盤／🔊 聲音／⚙ 系統」，首頁是「⚔ 對戰／🪨 冒險／📚 學習」三區，路徑照實際改正；
    {BOT}＝小人的名字（小帥／小帥妹…，BOTN()），建題庫時換掉，不寫死「小帥」 */
@@ -240,8 +243,15 @@ function worldPoem(q){const t=q.replace(/\s/g,""),P=POEMS,full=p=>p[2].replace(/
   const au=POEM_AU.find(a=>t.includes(a)),pool=au?P.filter(p=>p[1]===au):/詞/.test(t)&&!/詩/.test(t)?P.filter(p=>p[0]==="水調歌頭"):/棋/.test(t)?P.filter(p=>/棋|陣/.test(p[2])):/詩|背一首|唐詩/.test(t)?P:[];
   if(pool.length){const p=pool[Math.random()*pool.length|0],r=show(p);if(pool.length>1)r.text+="\n\n再問一次會換一首喔！";return r}return null}
 async function worldWiki(q){const t=q.replace(/[？?！!。，,]/g," ").replace(/(請問|告訴我|幫我查|介紹一下|介紹|你知道|是什麼意思|是什麼|是誰|是啥|什麼是|誰是|在哪裡|在哪|有哪些|的意思|嗎|呢|啊)/g," ").trim();if(!t)return null;
-  const A="https://zh.wikipedia.org/w/api.php?format=json&origin=*&",sr=await fetch(A+"action=query&list=search&srlimit=1&srsearch="+encodeURIComponent(t)).then(r=>r.json());const hit=((sr.query||{}).search||[])[0];if(!hit)return null;
-  const ex=await fetch(A+"action=query&prop=extracts&exintro=1&explaintext=1&exsentences=4&redirects=1&variant=zh-tw&titles="+encodeURIComponent(hit.title)).then(r=>r.json());const pg=Object.values((ex.query||{}).pages||{})[0];
+  /* W350：原本整句丟全文搜尋、直接拿第一筆，不管跟問句有沒有關係（「這頁還有 6 件東西沒看過 點點畫裡的東西吧」第一筆是「李登輝」）。
+     改成：①先把問句當條目名直接查（converttitles 讓維基自己處理繁簡、redirects 跟著重新導向）；
+     ②查不到才全文搜尋前 5 筆，只採用條目名（去掉括號消歧義）出現在問句裡、而且至少佔問句三分之一的那一筆，或問句出現在條目名裡；都不符就不答（寧可說不懂，不要答錯） */
+  const A="https://zh.wikipedia.org/w/api.php?format=json&origin=*&",wk=s=>String(s||"").replace(/[（(][^）)]*[）)]/g,"").replace(/[\s·・•．.]/g,"").toLowerCase();
+  let title=null;
+  try{const d=await fetch(A+"action=query&redirects=1&converttitles=1&titles="+encodeURIComponent(t.replace(/\s+/g,""))).then(r=>r.json());const p=Object.values((d.query||{}).pages||{})[0];if(p&&p.title&&!("missing" in p)&&!("invalid" in p))title=p.title}catch(e){}
+  if(!title){const sr=await fetch(A+"action=query&list=search&srlimit=5&srsearch="+encodeURIComponent(t)).then(r=>r.json()),kt=wk(t);
+    const hit=((sr.query||{}).search||[]).find(h=>{const k=wk(h.title);return!!k&&!!kt&&((kt.includes(k)&&k.length*3>=kt.length)||k.includes(kt))});if(!hit)return null;title=hit.title}
+  const ex=await fetch(A+"action=query&prop=extracts&exintro=1&explaintext=1&exsentences=4&redirects=1&variant=zh-tw&titles="+encodeURIComponent(title)).then(r=>r.json());const pg=Object.values((ex.query||{}).pages||{})[0];
   if(!pg||!pg.extract)return null;return{title:pg.title,text:pg.extract.replace(/\n+/g,"\n\n").slice(0,600),src:"資料來源：維基百科",link:"https://zh.wikipedia.org/zh-tw/"+encodeURIComponent(pg.title)}}
 async function worldAsk(kind,q){try{if(kind==="wx")return await worldWeather(q);if(kind==="time")return worldTime();if(kind==="calc")return worldCalc(q);if(kind==="poem")return worldPoem(q)||await worldWiki(q);if(kind==="wiki")return await worldWiki(q)}
   catch(e){return{title:"要連網路",text:"這題要上網查，可是現在連不上 😢 等有網路再問我一次。"}}return null}
