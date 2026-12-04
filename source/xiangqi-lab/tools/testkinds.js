@@ -455,6 +455,8 @@ const CLASSIFIED = new Set([
   "test-zm-shijiao-1122.js",   /* 11/22 W48-S3 仕角炮門「當鋪算兌子」（開發者選單：193 八派第一批）：m/07z9e-shijiao.js 互吃窮舉 7 個手算案例（含雙方停手、過河卒、牽制）、60 題題庫用同一支程式重算、答錯說明、一輪 3 題不重複且打散、每天修為只給一次（行為 8） */
   "test-w323-canju-cold-1203.js",   /* 12/03 W323（P1）冷開每日同題解題網址 #/canju/dq/<日期>/<題號>：02-shell.js 的 canju 路由前先摸 07dq 的 const DQ，還沒初始化就等整支程式跑完再排一次（只排一次），原本那行不動（行為 5） */
   "test-w318-dumpsys-bounds-1204.js",   /* 12/04 W318 P0-3D 在 Android 12 量 WebView 位置的備援：uiautomator dump 回 could not get idle state（3D 一直重繪）時，check-3d.js 改用 dumpsys activity top 的視圖樹算，只看本 App、照縮排累加祖先位移；本 App 沒有視圖樹不往下量、寬高 0 不算、報告記量法（行為 6，含改壞驗證） */
+  "test-w347-review-share-1204.js",   /* 12/04 W347／W348（開發者選單：兩個都加）網頁層 07rv-review.js：評分邀請只在原生、贏棋或當天每日同題自己解出來後 2.5 秒、又走棋不叫，至少 3 次才第一次問、隔 60 天、一年最多 3 次；分享照平台給 App Store／Google Play／公開網址，原生→navigator.share→複製、取消就停；m.html、shareSheet、設定頁接線（行為 5，含改壞驗證） */
+  "test-w347-foss-hosts-1204.js",   /* 12/04 W347／W348 m.html、m/*.js 寫死的外部網域都要在 foss-audit HOSTS 分類過（照 build-site 拿掉 Google 字型那行）；商店頁兩個網域是 link；改壞驗證拿掉分類會抓到 07rv 兩個網域（行為 3） */
   "test-w333-test-mark-1204.js",   /* 12/04 W333 第二步 測試房、本機、PR 預覽站送出的回饋、檢舉、刪除請求內容自動加「測試：」，正式站、原生不加、不重複加、不改呼叫端紀錄；vm 跑真 postForm＋改壞驗證（行為 5） */
   "test-w341-rcpt-slow-1204.js",   /* 12/04 W341 檢舉、刪除請求第一次送收件處冷啟動逾時：照 W226 排隊補送，回條改說「收件處回得慢，App 會自動再確認」不說「現在送不出去」；斷線、回 500 照舊；送成功就拿掉（vm 實跑 sendRecord、lbsReportDone、srvDelGo，字典翻得出；行為 6，含改壞驗證） */
   "test-w350-askbot-1204.js",   /* 12/04 W350 問小帥答非所問：場景提示不進建議問題、維基只採用跟問句有關的條目（vm 跑真的程式＋假維基） */
