@@ -454,6 +454,7 @@ const CLASSIFIED = new Set([
   "test-sheet-swap-lv-1205.js",   /* 12/05 門派小遊戲換難度、篩法換一題：sheetRe 原位換卡片，不再收起再彈出（行為 1、原始碼 10、改壞驗證 2；含仙人指路門最後一題「回園子」收起卡片） */
   "test-w66-cdn-recheck-1126.js",   /* 11/26 W66 P0-IMG check-aab-assets.js 問 CDN：全部問完後沒確認到的低並行再問一輪（askCdn）；只有 404／410 算 ✘、還是連不上照樣 △（行為 2、原始碼 1） */
   "test-w69-runtests-gitignore-1203.js",   /* 12/03 W69 後續（#251 審查建議 2）run-tests.js 複製 source/ 照 .gitignore 過濾、非 git 環境全複製退路：真的 run-tests.js 跑迷你倉庫（行為 2、改壞驗證 1） */
+  "test-w69-fail-detail-1205.js",   /* 12/05 W69 後續第 2 步：tk-pool tapFailDetail 單元測試（同名、子測試、多行、截斷、TODO、控制字元、反引號，加一支真的 node --test；行為 6、改壞驗證 1（控制字元、反引號、子測試兩處，#554 審查）） */
   "test-w66d-cdn-giveup-1202.js",   /* 12/2 W66d #238 審查建議：askCdn 提早停到門檻先等並行的另一邊、連續遇 404／429 等歸零、全部 5xx 也提早停、拿到過 404 不提早停；manifest 讀得到時提早停只會是結束代碼 4；改壞驗證（行為 2、原始碼 1） */
   "test-w70-pzoom-lift-1128.js",   /* 11/28 W70 黑洞巨盤右下按鈕列蓋住落點：park3d p3PzLift 沿右邊往上讓開棋格；vm 跑真函式＋改壞驗證 */
   "test-w86-bank-build-1202.js",   /* 12/2 W86c 仕角炮當鋪算兌子出題條件：兌換帳淨得失不到 1 分的題不出（shijiao-build 的 fit）；用模組的 jhSjSee 重算原題庫 10 題 0.5 分的帳（標〔原始碼〕1 項） */
