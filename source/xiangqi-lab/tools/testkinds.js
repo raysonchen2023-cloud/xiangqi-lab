@@ -313,6 +313,7 @@ const CLASSIFIED = new Set([
   "test-w107-tablet-board-1125.js",   /* 11/25 W107 開發者「為大螢幕好好設計」第一步：對局頁 iPad 直向放大、橫向兩欄；手機與分割畫面不受影響（m.css；行為 3、原始碼 1） */
   "test-w107-termsmap-l1610.js",   /* 11/25 W107-L 第 1 批：名詞頁（07y4）iPad 橫向橫式圖：條目、三通碑格式與順序、標題牌與小動作從 stele 算、tbGeo（行為 4、原始碼 1） */
   "test-w107-thememap-l1610.js",   /* 11/25 W107-L 第 1 批：主題訓練頁（07y3）iPad 橫向橫式圖：條目、8 塊牌順序、小牌與小動作從 tmq 算、走路、天氣範圍（行為 4、原始碼 1） */
+  "test-w107b-battle-portrait-1203.js",   /* 12/3 W107-B 古戰場 iPad 直放改成上下排：07g btWide 只看方向、m.css 寬 ≥820 直式排回下方抽屜、直式戰役圖 36vh；假 matchMedia 跑真 btWide＋照來源順序疊 CSS 算各尺寸，改壞驗證 */
   "test-w108-sel-glow-1125.js",   /* 11/25 W108 玩家回饋：選中的棋子底下加柔和光暈（主題強調色、不擋點擊、不動畫；01-board.js；原始碼 3） */
   "test-w109-home-cdn.js",   /* 11/25 W109 首頁寬版圖同源 404 時先等 00-util 的 CDN 補抓、CDN 也失敗才退回原圖（07z hmwFail；載入 07z 和 00-util 真正的監聽，行為 3、〔混合〕2） */
   "test-w121-pk2d-tip-1202.js",   /* 12/2 W121-④ 3D 點偏提示（.pk2d-tip）不壓右下 ＋／－ 和「▦ 平面棋盤」、橫向放按鈕下面、選到棋子就收：解析 m.css 實算位置、vm 跑真 pkSwUi／pkSwTap、改壞驗證 */
