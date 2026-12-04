@@ -194,6 +194,9 @@ const SG2G=(()=>{
     {id:"luo4",ch:"x_miaogirl",lv:12,nm:"驛鈴回氣",cost:20,cd:4,tg:["ownHurt"],d:"一顆己子回 6 體力；這局下一次復活的子再回 10"},
     {id:"luo5",ch:"x_miaogirl",lv:16,nm:"馬腿解圍",cost:20,cd:3,tg:["ownLeg"],d:"己方傌被自己人蹩腿：把蹩腿的子移到己方半場最近的合法空位（只往左右或後方）"}];
   const SKM={};for(const s of SK)SKM[s.id]=s;
+  /* W177（開發者 12/03 選單「星門圍城每局一次『鎮印』」）：不屬任何夥伴、不花靈力、不放進 SK（夥伴招式池不會挑到）；有千秋金印才有（boot 記 td.zy），序章沒有；跟一般招一樣占「一回合一招」 */
+  const ZY={id:"zy",ch:"",lv:0,nm:"鎮印",cost:0,cd:0,tg:["own"],once:1,seal:1,d:"每局一次（要有千秋金印）：選一顆己子，它和周圍一圈（3×3）的己子兩回合內防禦力 +10"};SKM.zy=ZY;
+  const zyGold=()=>{try{return(typeof SEAL_ON==="undefined"||!!SEAL_ON)&&typeof sealGoldN==="function"&&sealGoldN()>0}catch(e){return false}};
   const PCS=["R","N","B","A","K","C","P"],JOIN_ORD=["x_swordboy","x_miaogirl","x_shuai","x_shi","x_spiritgirl","x_bing","x_martialgirl"];
   /* 上場的招：已加入（不是木棋靈）的每一位、照各自等級學會的全部都能用（11/16 開發者：不再限全隊帶 4 招）；照加入順序排。
      那位角色的棋子在盤上都倒了（例如兩顆俥都被吃），那位的招就不能放（開發者選單），回營復活後又能用 */
@@ -241,7 +244,7 @@ const SG2G=(()=>{
       sp:spInit(sq),spMax:spCap(sq),sk:skPick(sq),cd:{},used:{},sk1:-1,res:pl.res.slice(),dp:pl.dp,dep:0,
       ctl:{frz:[],lock:[],noCap:[],noTake:[],trap:null,imm:{}},buf:{},hurt:{r:0,b:0},hurt0:{r:0,b:0},last:{r:null,b:null},kmax:k>=0?S.x[k]:1,r3:r3Of(n,diff),rlim:SG2.RND_MAX,sq:sq||null};
     td.esp=ESP0;td.ecd={};td.elast=-99;td.ecR=-1;
-    td.tal=talOf(cfg);talApply(td);if(k>=0)td.kmax=S.x[k];if(+V.sp0>0)for(const c in td.sp)td.sp[c]=Math.min(td.spMax[c],+V.sp0);td.pro=V.pro?1:0;
+    td.tal=talOf(cfg);talApply(td);if(k>=0)td.kmax=S.x[k];if(+V.sp0>0)for(const c in td.sp)td.sp[c]=Math.min(td.spMax[c],+V.sp0);td.pro=V.pro?1:0;td.zy=!V.pro&&(cfg.zy!=null?!!cfg.zy:zyGold())?1:0;
     {const F=typeof dglXiangFx==="function"?dglXiangFx():null;if(F){if(F.kHp>0&&k>=0){S.x[k]+=F.kHp;td.kmax=S.x[k]}if(F.sp0>0)for(const c in td.sp)td.sp[c]=Math.min(td.spMax[c],td.sp[c]+F.sp0);td.xf=F}}   /* 11/16 二十八宿四象點齊的永久效果（07dgl dglXiangFx）：帥體力、開局靈力；每回合靈力在 roundEnd、過關星塵在結算 */
     ev(td,{k:"start",nm:V.nm,diff});return td}
   /* ===== 合法步（招式的限制：定身的不能動、不能攻擊的不攻擊、受保護的不能打）；全部濾光就照規則全部（不會因為招式變成困斃） ===== */
@@ -352,7 +355,7 @@ const SG2G=(()=>{
   /* 放不放得了（空字串＝可以） */
   function why(P,id,C){const td=P.td,s=SKM[id];if(!td||td.mode!==MODE)return"這盤不是星門圍城";const S=td.s,R=td.rnd;if(td.over||P.result)return"這局已經結束";if(!isMine(P))return"還沒輪到你";
     if(id==="dep"){if(!td.res.length)return"沒有後備";if(td.dep>=DEP_MAX)return"這局部署過 "+DEP_MAX+" 次了";if(!td.res.some(p=>spOf(td,ckOf(td,p))>=DEP_COST))return"後備子所屬的夥伴靈力都不到 "+DEP_COST+"（還沒加入的木棋靈不能部署）";if(!targets(P,"dep",[],C).length)return"補給點都有子";return""}
-    if(!s)return"沒有這一招";if(!td.sk.includes(id))return"這一招還沒學會";{const pc=PC_OF[s.ch];if(pc&&!S.b.includes(pc))return(typeof GSV!=="undefined"&&GSV.CH[s.ch]?GSV.CH[s.ch].n+"的":"")+(typeof GSV!=="undefined"?GSV.PCN[pc]:pc)+"都倒了，這一招不能放"}if(s.info)return"";
+    if(!s)return"沒有這一招";if(id==="zy"){if(!td.zy)return td.pro?"序章不能用鎮印":"要有一方千秋金印才能用鎮印"}else if(!td.sk.includes(id))return"這一招還沒學會";{const pc=PC_OF[s.ch];if(pc&&!S.b.includes(pc))return(typeof GSV!=="undefined"&&GSV.CH[s.ch]?GSV.CH[s.ch].n+"的":"")+(typeof GSV!=="undefined"?GSV.PCN[pc]:pc)+"都倒了，這一招不能放"}if(s.info)return"";
     if(s.once&&(td.used[id]||0)>=(id==="qi1"&&hasT(td,"q_sr")?2:1))return id==="qi1"&&hasT(td,"q_sr")?"每局只能用兩次":"每局只能用一次";if(s.max&&(td.used[id]||0)>=s.max)return"每局最多 "+s.max+" 次";
     if(td.sk1===R)return"這回合已經放過招";if((td.cd[id]==null?-1:td.cd[id])>R)return"冷卻中（還要 "+(td.cd[id]-R)+" 回合）";
     if(spOf(td,s.ch)<costOf(td,id))return(typeof GSV!=="undefined"&&GSV.CH[s.ch]?GSV.CH[s.ch].n:"")+"的靈力不夠（要 "+costOf(td,id)+"，現在 "+spOf(td,s.ch)+"）";
@@ -379,11 +382,12 @@ const SG2G=(()=>{
     if(s.tg){const need=s.tg.length;if(tg.length<need)return{err:"還沒選好目標"};for(let i=0;i<need;i++)if(!targets(P,id,tg.slice(0,i),C).includes(tg[i]))return{err:"這個目標不行"}}
     const run=RUN[id];if(!run)return{err:"這一招還沒做"};const c=costOf(td,id);
     const r=run({P,td,S,R,C},tg)||{};
-    td.sp[s.ch]-=c;const cd0=(s.cd||0)-(id==="lei2"&&hasT(td,"r_lf")?1:0);if(r.pass){const o={ok:1,pass:1};if(r.end)o.end=r.end;delete r.pass;delete r.end;td.cd[id]=R+cd0;td.used[id]=(td.used[id]||0)+1;td.sk1=R;ev(td,Object.assign({k:"skill",id,nm:s.nm,cost:c,tg,ch:s.ch},r));return o}if(td.buf.disc&&id!=="bu5"&&c>0)delete td.buf.disc;td.cd[id]=R+cd0;td.used[id]=(td.used[id]||0)+1;td.sk1=R;sync(P,C);
+    if(c)td.sp[s.ch]-=c;const cd0=(s.cd||0)-(id==="lei2"&&hasT(td,"r_lf")?1:0);if(r.pass){const o={ok:1,pass:1};if(r.end)o.end=r.end;delete r.pass;delete r.end;td.cd[id]=R+cd0;td.used[id]=(td.used[id]||0)+1;td.sk1=R;ev(td,Object.assign({k:"skill",id,nm:s.nm,cost:c,tg,ch:s.ch},r));return o}if(td.buf.disc&&id!=="bu5"&&c>0)delete td.buf.disc;td.cd[id]=R+cd0;td.used[id]=(td.used[id]||0)+1;td.sk1=R;sync(P,C);
     ev(td,Object.assign({k:"skill",id,nm:s.nm,cost:c,tg,ch:s.ch},r));
     return{ok:1}}
   const K=X=>SG2.kingOf(X.S.b,"r"),near8=(q,k)=>k>=0&&q!==k&&Math.abs(RW(q)-RW(k))<=1&&Math.abs(CL(q)-CL(k))<=1;
   const RUN={
+    zy:(X,tg)=>{const c=tg[0],L=own(X.S,(p,q)=>Math.abs(RW(q)-RW(c))<=1&&Math.abs(CL(q)-CL(c))<=1);for(const q of L)defUp(X.td,q,10,X.R+1);return{hit:L}},
     shen1:(X,tg)=>({n:heal(X.td,tg[0],15+(hasT(X.td,"s_dd")?4:0),"重金懸賞")}),
     shen2:X=>{const ck=X.td.last.b&&X.td.last.b.ck;return{n:heal(X.td,K(X),(ck?12:8)+(hasT(X.td,"s_dd")?4:0),"庭院小息")}},
     shen3:X=>{defUp(X.td,K(X),10,X.R+1);return{}},
@@ -456,7 +460,7 @@ const SG2G=(()=>{
   const LOST2=2;
   function stars(td){const w=td.over&&td.over.w==="r";return[w?1:0,w&&(td.lostN||0)<=LOST2?1:0,w&&td.rnd<td.r3?1:0]}
   const goals=td=>[{t:"打倒敵方將帥（體力歸零或將死）"},{t:"被吃不超過 "+LOST2+" 顆子"},{t:td.r3+" 回合內贏"}];
-  return{defBase,ESK,ESP0,ERG,enemySkill,TALC,TALM,TAL_CK,TAL_MAX,talNorm,talSpent,talWhy,talNeedL,PC_OF,GRP,ORD,ELVM,r3Of,nameOf,lockWhy,MODE,MV,SK,SKM,SP0,RG,KILL_SP,CUT_SP,spMaxOf,spOf,ckOf,DEP_COST,DEP_MAX,ELV,R3,skOfSq,skPick,boot,legal,play,roundEnd,spawn,fore,cast,why,targets,costOf,decide,rebuild,check,stars,goals,pv,hit,horseFoes,lineFoes,canT,horseT,legBlocked,legSpot,guardedBy,dirSq}})();
+  return{ZY,zyGold,defBase,ESK,ESP0,ERG,enemySkill,TALC,TALM,TAL_CK,TAL_MAX,talNorm,talSpent,talWhy,talNeedL,PC_OF,GRP,ORD,ELVM,r3Of,nameOf,lockWhy,MODE,MV,SK,SKM,SP0,RG,KILL_SP,CUT_SP,spMaxOf,spOf,ckOf,DEP_COST,DEP_MAX,ELV,R3,skOfSq,skPick,boot,legal,play,roundEnd,spawn,fore,cast,why,targets,costOf,decide,rebuild,check,stars,goals,pv,hit,horseFoes,lineFoes,canT,horseT,legBlocked,legSpot,guardedBy,dirSq}})();
 /* 接線：local.js 只認 window.XQ_TD。v2 的盤由 SG2G 全權處理（own＝這盤歸 v2 管：local.js 走子、合法步、電腦出步、重建都改問這裡） */
 if(typeof window!=="undefined"&&window.XQ_TD&&!window.XQ_TD.sg2){const O=window.XQ_TD,isV=td=>!!(td&&td.mode===SG2G.MODE);
   window.XQ_TD=Object.assign({},O,{sg2:1,own:P=>!!(P&&isV(P.td)),
@@ -592,14 +596,14 @@ function sg2Paint(){sg2Css();const st=GSV_ST,en=document.getElementById("gsvEn")
   en.innerHTML=`<div class="gsv-r"><span class="gsv-nm en">星樞</span>${bar(kb,"en","將")}<span class="gsv-st">${esc(td.dnm)}・Lv <b>${td.elv}</b>${td.diff>1?`・<span>靈</span> <b>${td.esp||0}</b>`:""}</span></div>
     <div class="gsv-r"><span class="gsv-ln">${sg2Foe(td)}</span></div>`;
   const sk=id=>{const s=SG2G.SKM[id],w=C?SG2G.why(st,id,C):"…",cdn=Math.max(0,(td.cd[id]==null?0:td.cd[id])-td.rnd),cost=SG2G.costOf(td,id),on=GSV_TG&&GSV_TG.id===id;
-    const lab=id==="dep"?`<b>部署</b><small>${SG2G.DEP_COST} 靈・後備 ${td.res.length}</small>`:`<b>${esc(s.nm)}</b><small>${s.info?(GSV_INFO?"顯示中":"情報"):cdn?`冷卻 ${cdn}`:`${cost} 靈`}</small>`;
+    const lab=id==="dep"?`<b>部署</b><small>${SG2G.DEP_COST} 靈・後備 ${td.res.length}</small>`:id==="zy"?`<b>🔏 ${esc(s.nm)}</b><small>${td.used.zy?"已用":"每局一次"}</small>`:`<b>${esc(s.nm)}</b><small>${s.info?(GSV_INFO?"顯示中":"情報"):cdn?`冷卻 ${cdn}`:`${cost} 靈`}</small>`;
     return`<button type="button" class="gsv-sk${w&&!(s&&s.info)?" off":""}${on||(s&&s.info&&GSV_INFO)?" on":""}" data-k="${id}"${w?` data-w="${esc(w)}"`:""} aria-label="${esc((s?s.nm:"部署後備")+"："+(s?s.d:"花 20 靈力把一顆後備子放到補給點，用掉這一步")+(w?"（"+w+"）":""))}">${lab}</button>`};
   const tip=GSV_TG?`<div class="gsv-tip"><span>${GSV_TG.arm?"再點一次同一顆招就放出":GSV_TG.id==="dep"?"點盤上發光的補給點":"點盤上發光的目標"}</span><button type="button" data-x="cancel">取消</button></div>`:"";
   me.innerHTML=`${tip}<div class="gsv-r"><span class="gsv-nm">我方</span>${bar(kr,"","帥")}</div>
     <div class="sg2-inf" aria-live="polite">${sg2Info(st)}</div>
     <div class="gsv-r sg2-round"><span class="gsv-st"><b>第 ${td.rnd+1}／${td.rlim} 回合</b></span><span class="sg2-guide">點棋子看攻防</span>
       <button type="button" class="gsv-fx" data-x="rules" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);color:#f1e7cf">規則</button></div>
-    <div class="sg2-skw">${sg2SkRows(td.sk,sk,td)}${td.res.length?`<div class="sg2-skr"><span>後備</span>${sk("dep")}</div>`:""}</div>`;sg2DockObserve(en,me)}
+    <div class="sg2-skw">${sg2SkRows(td.sk,sk,td)}${td.zy?`<div class="sg2-skr"><span>千秋印</span>${sk("zy")}</div>`:""}${td.res.length?`<div class="sg2-skr"><span>後備</span>${sk("dep")}</div>`:""}</div>`;sg2DockObserve(en,me)}
 /* 招式按角色分行（07pty 的名字；沒有就用 GSV.CH） */
 function sg2SkRows(ids,btn,td){const by={};for(const id of ids){const s=SG2G.SKM[id];if(s)(by[s.ch]=by[s.ch]||[]).push(id)}
   const nm=c=>{try{if(typeof ptyNm==="function")return ptyNm(c)}catch(e){}return GSV.CH[c]?GSV.CH[c].n:""};
@@ -616,6 +620,7 @@ function sg2RulesHTML(){return`<ul class="gsv-rules">
   <li><b>一回合</b>＝你走一步＋最多放一招（先後自選），星樞走完回合結束。體力、被降的防禦不會自己回，只靠招式。</li>
   <li><b>靈力</b>：每位夥伴各自一份（多少照等級），放招扣放招那位的；每回合每位 +${SG2G.RG}，吃掉子的那位 +${SG2G.KILL_SP}。部署後備花那顆子所屬夥伴的 ${SG2G.DEP_COST}。</li>
   <li><b>星樞的招</b>：中、難的星樞也會放招——回氣（回 15 體力）、星落（打你一顆子）、星樞護盾（防禦 +10）；易不放。</li>
+  <li><b>鎮印</b>：至少有一方千秋印鑄成金印，每局可以用一次（序章沒有）：選一顆己子，它和周圍一圈（3×3）的己子兩回合內防禦力 +10，不花靈力，算這回合放的招。難組 8 關各自第一次打贏，送 1 件還沒收的珍品。</li>
   <li><b>星門</b>：敵方會從星門分波補子；你的子站在門格上就擋掉那一顆（截援，站門那位 +${SG2G.CUT_SP} 靈）。</li></ul>`}
 function sg2Click(e){const st=GSV_ST;if(!st)return;const C=gsvC(),x=e.target.closest("[data-x]");if(x){const k=x.dataset.x;try{vibrate(5)}catch(z){}
     if(k==="cancel"){GSV_TG=null;GSV_MK="";GSV_HK="";sg2Paint();return}
@@ -702,7 +707,11 @@ function sg2End(st){if(!sg2On(st)||!st.result)return;try{sg2Award(st)}catch(e){c
   const R=P.v2[n][d]=Object.assign({w:0,l:0,d:0,st:[0,0,0]},P.v2[n][d]),w=st.result.w;
   if(!w)R.d++;else if(w===st.human){const s=SG2G.stars(td);R.st=R.st.map((x,i)=>x||s[i]?1:0);R.w++;const k=SG2.kingOf(td.s.b,"r"),b={rnd:td.rnd,hp:k>=0?td.s.h[k]:0};if(!R.best||b.rnd<R.best.rnd||(b.rnd===R.best.rnd&&b.hp>R.best.hp))R.best=b}else R.l++;
   {const T=d===3?P.h:P.c,O=T[n]=Object.assign({w:0,l:0,d:0},T[n]);if(!w)O.d++;else if(w===st.human)O.w++;else O.l++}   /* 舊的逐關解鎖（GSV.lockWhy）照 c／h 的勝場算：易、中記在 c，難記在 h；第二期改選關時再換 */
-  P.g=P.g.concat([st.id]).slice(-20);store.set("gsv",P)}
+  P.g=P.g.concat([st.id]).slice(-20);store.set("gsv",P);if(w&&w===st.human)try{sg2ZyRelic(td,P)}catch(e){console.warn("[sg2]",e)}}
+/* W177：難組 8 關各自第一次打贏（哪個難度都算），送 1 件還沒收的珍品（07c-canju cjRelic，現有 130 件，不出新圖）；記在 sg2Relic，一關只送一次 */
+function sg2ZyRelic(td,P){const H=(SG2G.GRP.find(g=>g.id==="h")||{lv:[]}).lv;if(!H.includes(td.lv))return null;const V=((P&&P.v2)||{})[td.lv]||{};let w=0;for(const d in V)w+=(V[d]&&V[d].w)|0;if(w!==1)return null;
+  const G=store.get("sg2Relic",{})||{};if(G[td.lv])return null;G[td.lv]=Date.now();store.set("sg2Relic",G);if(typeof cjRelic!=="function")return null;
+  return Promise.resolve(cjRelic(store.get("era","classic"),{from:"星門圍城・"+SG2G.nameOf(td.lv)+" 第一次通關"})).catch(()=>null)}
 function sg2Result(st,win,draw0,XPR){gsvCss();const td=st.td,n=td.lv,V=GSV.LV[n]||{},R=store.get("bhRet",null),k=R&&R.k,cv=R&&R.cover,why=st.result.why||"",S=td.s;
   const used=Object.keys(td.used).filter(id=>SG2G.SKM[id]).map(id=>SG2G.SKM[id].nm+(td.used[id]>1?"×"+td.used[id]:"")).join("、")||"沒有";
   const P=gsvProg(),rec=((P.v2||{})[n]||{})[td.diff],now=win?SG2G.stars(td):[0,0,0],have=[0,1,2].map(i=>now[i]||(rec&&rec.st&&rec.st[i])?1:0);
