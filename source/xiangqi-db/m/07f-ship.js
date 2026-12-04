@@ -801,6 +801,18 @@ const yunheKLon=()=>store.get("yunheKL",true)!==false;
 /* W＝原本把段落轉成 HTML 的函式（會跳脫、標名詞小辭典）；重點句裡外分段各自交給 W，所以照樣跳脫 */
 function yunheKLW(W,L){if(!L||!L.length)return W;return p=>{p=String(p);const M=[];L.forEach(s=>{const j=s?p.indexOf(s):-1;if(j>=0)M.push([j,s.length])});if(!M.length)return W(p);
   M.sort((a,b)=>a[0]-b[0]);let o="",k=0;for(const[j,n]of M){if(j<k)continue;if(j>k)o+=W(p.slice(k,j));o+='<strong class="kl">'+W(p.slice(j,j+n))+"</strong>";k=j+n}return o+(k<p.length?W(p.slice(k)):"")}}
+/* W171②（12/05）：引經據典 data/canju/yunhe-allusions.json（{v, main:{章:[{s:正文裡化用古籍的那一句, src:出處, orig:典籍原文, note:白話說明}]}}）。只標原版（第三人稱）正文。
+   頁首「📜 引經據典：開／關」存在這台裝置（yunheAL，預設關）；關著時不畫底線、點了也不跳卡片。載不到、句子找不到就照舊顯示，不報錯 */
+let YUNHE_AL_P=null;
+function yunheAL(){return YUNHE_AL_P||(YUNHE_AL_P=fetch("data/canju/yunhe-allusions.json").then(r=>r.ok?r.json():null).catch(()=>null).then(x=>{if(!x)YUNHE_AL_P=null;return x}))}
+const yunheALon=()=>store.get("yunheAL",false)===true;
+/* 跟 yunheKLW 同一套：典故句裡外分段各自交給 W（照樣跳脫、標重點句和名詞小辭典），典故句包成 <span class="al" data-al="第幾筆"> */
+function yunheALW(W,A){if(!A||!A.length)return W;return p=>{p=String(p);const M=[];A.forEach((a,i)=>{const j=a&&a.s?p.indexOf(a.s):-1;if(j>=0)M.push([j,a.s.length,i])});if(!M.length)return W(p);
+  M.sort((a,b)=>a[0]-b[0]);let o="",k=0;for(const[j,n,i]of M){if(j<k)continue;if(j>k)o+=W(p.slice(k,j));o+='<span class="al" data-al="'+i+'" role="button">'+W(p.slice(j,j+n))+"</span>";k=j+n}return o+(k<p.length?W(p.slice(k)):"")}}
+/* 出處卡片借用名詞小辭典的彈出框（07-legend.js rdPop 的 #rdPop／.rd-pop 樣式；換頁、Esc、點任何地方都會關） */
+function yunheALPop(a){rdPopClose();const d=document.createElement("div");d.id="rdPop";d.className="rd-pop";
+  d.innerHTML=`<div class="rd-pop-c al-pop" role="dialog" aria-label="典故出處"><div class="rd-pop-t"><small>📜 典出</small><b>${esc(a.src||"")}</b>${a.orig?`<blockquote>${esc(a.orig)}</blockquote>`:""}<p>${esc(a.note||"")}</p><span>點任何地方關掉</span></div><button class="rd-pop-x" aria-label="關閉">✕</button></div>`;
+  d.onclick=()=>{vibrate(5);rdPopClose()};document.body.appendChild(d);try{d.querySelector(".rd-pop-x").focus({preventScroll:true})}catch(e){}}
 /* 意見回饋 728：《雲河七星》合集的章節插畫。[原版第幾段之前, 圖檔, 圖說]；第一人稱版段數不同，照比例換算位置 */
 /* W161／W210（11/30）：ch01_2、ch02_2、ch04_1、ch06_3 原圖畫了正文沒有的情節，照正文重畫（Gemini，開發者 11/30 看過「w210 ok」）放回，圖說也照正文改。對照報告 output/a11y/W210_W161_雲河七星正文摘要插圖對照_1128.md */
 const YUNHE_PICS={classic:[[3,"ch01_1","齊轍跌進渭水，星槎上伸下一隻溫暖的手"],[58,"ch01_2","雲河遠處浮出幾點亮光，齊轍跟著說書人望過去"],[152,"ch01_3","石桌邊的一小段刻痕，泛起極淡的微光"]],
@@ -824,7 +836,7 @@ const YUNHE_PICV={ch01_2:"1130",ch02_2:"1130",ch06_3:"1130",ch05_1:"1110",ch04_1
   ch01_1:"1204",ch01_3:"1204",ch02_1:"1204",ch02_3:"1204",ch03_1:"1204",ch03_2:"1204",ch03_3:"1204",ch05_2:"1204",ch05_3:"1204",ch06_1:"1204",ch06_2:"1204",ch07_3:"1204",ch14_1:"1204",ch14_2:"1204"};
 function yunhePics(k,n0,n){const L=YUNHE_PICS[k]||[],P={};L.forEach(([a,f,cap])=>{const j=Math.min(n-1,Math.max(0,Math.round(a*n/Math.max(1,n0))));P[j]=(P[j]||"")+`<figure class="shp-fig"><img src="data/shipmap/novel/${f}.webp${YUNHE_PICV[f]?"?v="+YUNHE_PICV[f]:""}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`});return P}
 function ShipRead(v,k,at){setTabs(false);v.className="view";v.innerHTML='<div class="pad muted">正文載入中…</div>';setTop("📖 雲河七星",k?SHIP_RD_BACK||"#/ship/read":"#/adventure");
-  Promise.all([yunheData(),yunhePov(),k?rdAidQ():null,k?yunheKL():null]).then(([N,PV,RA,KL])=>{if(!v.isConnected)return;   /* RA＝閱讀輔助（07-legend.js：百字精華、名詞小辭典），載不到是 null */const R=store.get("shipRead",{})||{},kz=c=>Math.round(c.paras.join("").length/100)/10,M=yunheMine(PV),org=yunheOrig(),me=M?WX_CHARS[myChar()]:null,meN=me?(me.nk||me.n):"";
+  Promise.all([yunheData(),yunhePov(),k?rdAidQ():null,k?yunheKL():null,k?yunheAL():null]).then(([N,PV,RA,KL,AL])=>{if(!v.isConnected)return;   /* RA＝閱讀輔助（07-legend.js：百字精華、名詞小辭典），載不到是 null */const R=store.get("shipRead",{})||{},kz=c=>Math.round(c.paras.join("").length/100)/10,M=yunheMine(PV),org=yunheOrig(),me=M?WX_CHARS[myChar()]:null,meN=me?(me.nk||me.n):"";
     const sw=M?`<button class="lk shp-povsw" id="rdOrig">${org?`👤 換回${esc(meN)}的視角`:"📜 看原本的版本"}</button>`:"";
     const mkDone=c=>{const m=c.marks[0];return!!(m&&(shipRec(m.k,m.id)||(store.get("shipGal",{})||{})[m.id]))};
     if(!k){v.innerHTML=`<div class="pad shp-rd"><div class="card shp-rdi"><b>🌌 ${esc(N.title||"雲河七星")}</b><p class="muted">${esc(N.note||"")}</p>${M?`<p class="muted shp-povn">${org?"📜 現在讀的是原本的版本（第三人稱）。":`👤 你是${esc(meN)}：標「你的視角」的兩章，是${esc(meN)}自己說的故事；其他章的最後，多一段「我在旁邊看見的」。`}</p>${sw}`:""}</div>
@@ -840,12 +852,16 @@ function ShipRead(v,k,at){setTabs(false);v.className="view";v.innerHTML='<div cl
     const mk=m?`<div class="card shp-mk" id="rdMk"><b>♟ 跟${esc(Pl.who||"大家")}一起解這一局</b><span class="muted">${esc(m.label)}</span>
       <button class="btn" id="rdGo">${done?"✅ 解開了・再看一次":"♟ 解這一局"}</button>${lock&&!done?`<p class="muted">${k==="finale"?"十三站還沒走完，也能先在這裡解。":"星槎還沒停靠"+esc(eraLabel(k))+"，也能先在這裡解。"}</p>`:""}<button class="lk" id="rdSkip">先往下讀 ›</button></div>`:"";
     const KP=(KL&&M&&KL.pov&&KL.pov[M.n])||{},Lc=KL?(V.pov?KP[c.n]:KL.main&&KL.main[c.n]):null,klOn=yunheKLon(),klT=o=>"✒ 重點句："+(o?"開":"關");
-    v.innerHTML=`<div class="pad shp-rd${klOn?"":" kl-off"}"><h2 class="shp-rh">${esc(c.title)}</h2><p class="muted shp-rs">${provChip(c.tags?c:{tags:N.tags||["fiction"]})}《${esc(N.title||"雲河七星")}》・⛵ ${esc(shipShort(k))}・${esc((SHIP_STOP[k]||{}).place||"")}${V.pov?`・<em class="shp-povt">👤 你的視角：${esc(meN)}</em>`:""}</p>${KL?`<div class="shp-klbar"><button class="lk shp-klsw" id="rdKl" aria-pressed="${klOn}" title="重點句用朱紅粗體標出來">${klT(klOn)}</button></div>`:""}${M?`<div class="shp-povbar">${sw}</div>`:""}${rdGistHTML(RA,"yh",c.n)}
-      ${((PIC,mkW)=>c.paras.map((p,j)=>(PIC[j]||"")+(m&&m.at===j?mk:"")+`<p${m&&m.at===j?' id="rdAfter"':""}>${mkW(p)}</p>`).join(""))(yunhePics(k,N.chapters[i].paras.length,c.paras.length),yunheKLW(rdMarker(RA,"yh"),Lc))}${m&&m.at>=c.paras.length?mk:""}
+    const Ac=(AL&&!V.pov&&AL.main&&Array.isArray(AL.main[c.n])&&AL.main[c.n].length)?AL.main[c.n]:null,alOn=yunheALon(),alT=o=>"📜 引經據典："+(o?"開":"關");
+    v.innerHTML=`<div class="pad shp-rd${klOn?"":" kl-off"}${alOn?"":" al-off"}"><h2 class="shp-rh">${esc(c.title)}</h2><p class="muted shp-rs">${provChip(c.tags?c:{tags:N.tags||["fiction"]})}《${esc(N.title||"雲河七星")}》・⛵ ${esc(shipShort(k))}・${esc((SHIP_STOP[k]||{}).place||"")}${V.pov?`・<em class="shp-povt">👤 你的視角：${esc(meN)}</em>`:""}</p>${KL?`<div class="shp-klbar"><button class="lk shp-klsw" id="rdKl" aria-pressed="${klOn}" title="重點句用朱紅粗體標出來">${klT(klOn)}</button></div>`:""}${Ac?`<div class="shp-klbar shp-albar"><button class="lk shp-klsw shp-alsw" id="rdAl" aria-pressed="${alOn}" title="化用古籍的句子加上底線，點一下看出處">${alT(alOn)}</button></div>`:""}${M?`<div class="shp-povbar">${sw}</div>`:""}${rdGistHTML(RA,"yh",c.n)}
+      ${((PIC,mkW)=>c.paras.map((p,j)=>(PIC[j]||"")+(m&&m.at===j?mk:"")+`<p${m&&m.at===j?' id="rdAfter"':""}>${mkW(p)}</p>`).join(""))(yunhePics(k,N.chapters[i].paras.length,c.paras.length),yunheALW(yunheKLW(rdMarker(RA,"yh"),Lc),Ac))}${m&&m.at>=c.paras.length?mk:""}
       ${V.side&&V.side.length?`<div class="shp-side"><h3>我在旁邊看見的</h3><p class="muted shp-sidew">——${esc(meN)}</p>${(W=>V.side.map(p=>`<p>${W(p)}</p>`).join(""))(yunheKLW(esc,KP[c.n]))}</div>`:""}
       <div class="row" style="gap:8px;margin-top:16px">${pv?'<button class="btn ghost" id="rdP" style="flex:1">‹ 上一章</button>':""}${nx?'<button class="btn" id="rdN" style="flex:1">下一章 ›</button>':""}</div>
       <button class="lk" id="rdShip" style="margin-top:6px">⛵ 回星槎頁 ›</button></div>`;
-    rdBind(v.querySelector(".shp-rd"),RA,"yh");const on=(q,fn)=>{const e=v.querySelector(q);if(e)e.onclick=()=>{vibrate(5);fn()}},to=(q,blk)=>{const e=v.querySelector(q);if(e)try{e.scrollIntoView({block:blk||"start",behavior:"smooth"})}catch(x){e.scrollIntoView()}};
+    rdBind(v.querySelector(".shp-rd"),RA,"yh");
+    {const r=v.querySelector(".shp-rd"),ti=o=>r.querySelectorAll(".al").forEach(e=>{e.tabIndex=o?0:-1});if(r&&Ac){ti(alOn);const go=e=>{if(r.classList.contains("al-off")||!e.target.closest||e.target.closest(".rd-w"))return;const s=e.target.closest(".al"),a=s&&Ac[+s.dataset.al];if(!a)return;e.preventDefault();vibrate(5);yunheALPop(a)};
+      r.addEventListener("click",go);r.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")go(e)});
+      const b=v.querySelector("#rdAl");if(b)b.onclick=()=>{vibrate(5);const o=!yunheALon();store.set("yunheAL",o);r.classList.toggle("al-off",!o);ti(o);b.textContent=alT(o);b.setAttribute("aria-pressed",String(o))}}}const on=(q,fn)=>{const e=v.querySelector(q);if(e)e.onclick=()=>{vibrate(5);fn()}},to=(q,blk)=>{const e=v.querySelector(q);if(e)try{e.scrollIntoView({block:blk||"start",behavior:"smooth"})}catch(x){e.scrollIntoView()}};
     on("#rdGo",()=>{location.hash=shipHref(k,m.id,true)});on("#rdOrig",()=>{store.set("yunheOrig",!org);route()});on("#rdSkip",()=>to("#rdAfter"));
     on("#rdKl",()=>{const o=!yunheKLon(),b=v.querySelector("#rdKl"),r=v.querySelector(".shp-rd");store.set("yunheKL",o);if(r)r.classList.toggle("kl-off",!o);if(b){b.textContent=klT(o);b.setAttribute("aria-pressed",String(o))}});
     on("#rdP",()=>{location.hash="#/ship/read/"+pv.k});on("#rdN",()=>{location.hash="#/ship/read/"+nx.k});on("#rdShip",()=>{goUp("#/adventure")});

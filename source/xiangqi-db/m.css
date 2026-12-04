@@ -943,6 +943,12 @@ html[data-theme=dark]:not([data-era]) .shp-rd strong.kl,html[data-era=qin] .shp-
 @media (prefers-color-scheme:dark){html:not([data-theme=light]):not([data-era]) .shp-rd strong.kl{--kl:#F2967C;--klb:rgba(242,150,124,.16)}}
 .shp-rd.kl-off strong.kl{font-weight:inherit;color:inherit;background:none;padding:0}
 .shp-klbar{text-align:right;margin:-10px 0 8px}.shp-klsw{font-size:12.5px}.shp-rd.kl-off .shp-klsw{opacity:.7}
+/* W171②：引經據典——化用古籍的句子加墨綠點狀底線，點了跳出處卡片（借用 .rd-pop）；.al-off＝頁首開關關掉（預設關） */
+.shp-rd .al{text-decoration:underline;text-decoration-style:dotted;text-decoration-color:rgba(46,106,79,.75);text-decoration-thickness:2px;text-underline-offset:6px;cursor:pointer;border-radius:3px;-webkit-tap-highlight-color:transparent}
+.shp-rd .al:active{background:rgba(46,106,79,.12)}.shp-rd .al:focus-visible{outline:3px solid #1F6FEB;outline-offset:-3px}
+.shp-rd.al-off .al{text-decoration:none;cursor:auto;background:none}
+.shp-albar{margin-top:0}.shp-rd.al-off .shp-alsw{opacity:.7}
+.al-pop{padding-left:14px}.al-pop blockquote{margin:2px 0 6px;padding:4px 0 4px 10px;border-left:3px solid var(--line);font-family:var(--serif);font-size:15px;line-height:1.7;color:var(--muted)}
 .shp-side{margin-top:22px;padding-top:12px;border-top:1px dashed var(--line)}.shp-side h3{font-family:var(--serif);font-size:17px;margin:0 2px 2px}.shp-side .shp-sidew{font-size:12.5px;margin:0 2px 10px!important}
 .shp-mk{display:flex;flex-direction:column;gap:6px;align-items:stretch;margin:6px 0 16px;border:2px solid color-mix(in srgb,var(--accent) 50%,var(--line));scroll-margin-top:80px}
 .shp-mk b{font-family:var(--serif);font-size:16px}.shp-mk .muted{font-size:12.5px}.shp-mk p{font-size:13.5px!important;margin:0!important}.shp-mk .btn{margin-top:4px}.shp-mk .lk{align-self:center;font-size:13.5px}
