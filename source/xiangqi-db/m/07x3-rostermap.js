@@ -138,18 +138,15 @@ function mfWrap(v){const dw=v.querySelector(".lm-dw"),lb=v.querySelector("#lb"),
       while(n&&!n.classList.contains("sec-t")){if(n.matches(".card.row[data-p]")){const b=n.querySelector(".gc-p b"),r=n.querySelector(".gc-p small"),sub=n.querySelector(".gc-sub");E.push({n:mfTx(b&&b.textContent),on:true,el:n,a:[mfTx(r&&r.textContent),mfTx(sub&&sub.textContent)].filter(Boolean).join("・")})}
         else if(n.classList.contains("muted"))E.push({m:mfTx(n.textContent)});n=n.nextElementSibling}}
     if(!E.length){const c=lb.querySelector(".muted");E.push({m:c?mfTx(c.textContent):"連線中"})}return E};
-  /* W349（12/04）：說明文字原本固定佔三列（60px，只排得下三行），手機書頁窄時「目前只有你在線上…」第四行被切掉。改成照書頁寬度估要幾行：中日韓字一個 13px、其他字 7.2px；英文介面照 I18N_EN 的英文估；最少兩列，最多一整頁 */
-  const mfMsgRows=(t,w,rh,R)=>{let x=String(t||"");try{if(document.documentElement.lang==="en"&&typeof I18N_EN==="object"&&I18N_EN[x])x=I18N_EN[x]}catch(e){}
-    let px=0;for(const ch of x)px+=ch.codePointAt(0)>=0x2e80?13:7.2;const lines=Math.max(1,Math.ceil(px/Math.max(40,w-14)));return Math.max(2,Math.min(R,Math.ceil(lines*13*1.45/rh)))};
-  /* 排頁：一列一格，標題佔一整列；說明文字照字數佔兩列以上（W349） */
+  /* 排頁：一列一格，標題佔一整列；說明文字佔三列 */
   const lay=(E,C,R)=>{const pages=[];let pg=[],r=0,c=0;const nl=()=>{if(c){r++;c=0}if(r>=R){pages.push(pg);pg=[];r=0}};
-    for(const e of E){if(e.h||e.m){nl();if(e.m&&r+(e.r||3)>R){pages.push(pg);pg=[];r=0}pg.push(e);r+=e.m?(e.r||3):1;c=0;if(r>=R){pages.push(pg);pg=[];r=0}continue}
+    for(const e of E){if(e.h||e.m){nl();if(e.m&&r+3>R){pages.push(pg);pg=[];r=0}pg.push(e);r+=e.m?3:1;c=0;if(r>=R){pages.push(pg);pg=[];r=0}continue}
       if(r>=R){pages.push(pg);pg=[];r=0}pg.push(e);c++;if(c>=C){c=0;r++}}if(pg.length)pages.push(pg);return pages.length?pages:[[]]};
-  function paint(){const E=read(),C=S.Z?2:1,rh=S.Z?21:20,R=Math.max(2,Math.floor((Math.min(S.h[0],S.h[1])-6)/rh));S.rows=R;S.cols=C;const mw=Math.min(S.w[0],S.w[1]);E.forEach(e=>{if(e.m)e.r=mfMsgRows(e.m,mw,rh,R)});S.pages=lay(E,C,R);
+  function paint(){const E=read(),C=S.Z?2:1,rh=S.Z?21:20,R=Math.max(2,Math.floor((Math.min(S.h[0],S.h[1])-6)/rh));S.rows=R;S.cols=C;S.pages=lay(E,C,R);
     if(S.pi>=S.pages.length)S.pi=Math.max(0,S.pages.length-1);
     const sp=S.Z?S.pi-(S.pi%2):0;
     P.forEach((p,i)=>{const g=p.querySelector(".mf-g");g.style.gridTemplateColumns=`repeat(${C},minmax(0,1fr))`;g.style.gridAutoRows=rh+"px";
-      const pg=S.pages[sp+i]||[];g.innerHTML=pg.map((e,j)=>e.h?`<div class="mf-h">${esc(e.h)}</div>`:e.m?`<div class="mf-m" style="grid-row:span ${e.r||3}">${esc(e.m)}</div>`:
+      const pg=S.pages[sp+i]||[];g.innerHTML=pg.map((e,j)=>e.h?`<div class="mf-h">${esc(e.h)}</div>`:e.m?`<div class="mf-m">${esc(e.m)}</div>`:
         `<button type="button" class="mf-e${e.el?"":" off"}" data-k="${sp+i}:${j}" aria-label="${esc(e.n+(e.a?"，"+e.a:""))}"${e.el?"":" tabindex=\"-1\""}><i></i><span>${esc(e.n)}</span></button>`).join("");
       g.querySelectorAll(".mf-e").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const[a,j]=b.dataset.k.split(":").map(Number),e=(S.pages[a]||[])[j];if(e&&e.el&&e.el.isConnected){vibrate(5);e.el.click()}})});
     const nNames=E.filter(e=>e.n).length,shown=S.pages.slice(0,2).reduce((t,p)=>t+p.filter(e=>e.n).length,0);

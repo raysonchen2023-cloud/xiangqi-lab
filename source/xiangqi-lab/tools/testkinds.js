@@ -445,7 +445,6 @@ const CLASSIFIED = new Set([
   "test-w318-dumpsys-bounds-1204.js",   /* 12/04 W318 P0-3D 在 Android 12 量 WebView 位置的備援：uiautomator dump 回 could not get idle state（3D 一直重繪）時，check-3d.js 改用 dumpsys activity top 的視圖樹算，只看本 App、照縮排累加祖先位移；本 App 沒有視圖樹不往下量、寬高 0 不算、報告記量法（行為 6，含改壞驗證） */
   "test-w333-test-mark-1204.js",   /* 12/04 W333 第二步 測試房、本機、PR 預覽站送出的回饋、檢舉、刪除請求內容自動加「測試：」，正式站、原生不加、不重複加、不改呼叫端紀錄；vm 跑真 postForm＋改壞驗證（行為 5） */
   "test-w341-rcpt-slow-1204.js",   /* 12/04 W341 檢舉、刪除請求第一次送收件處冷啟動逾時：照 W226 排隊補送，回條改說「收件處回得慢，App 會自動再確認」不說「現在送不出去」；斷線、回 500 照舊；送成功就拿掉（vm 實跑 sendRecord、lbsReportDone、srvDelGo，字典翻得出；行為 6，含改壞驗證） */
-  "test-w349-roster-msg-1204.js",   /* 12/04 W349 客簿書頁說明文字（目前只有你在線上…）手機窄頁第四行被切掉：mfMsgRows 照書頁寬度與字數算列數、英文照英文算、lay 照列數換頁；取出真程式實跑（行為 4，含改壞驗證） */
   "test-w319-scene-progress-1204.js",   /* 12/04 W319 第一次進場景的等待畫面有百分比＋進度條（每下載完一個檔往前走，超過 512KB 另附 MB）、這頁的檔都在手機裡不蓋畫面；背景音樂下載慢或失敗各提示一次（toast 不擋操作），很快就好、音樂關著、在背景不提示（vm 實跑 preGate、bgmBlob；行為 8，含改壞驗證） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
