@@ -9,12 +9,12 @@ const OSS = path.join(__dirname, "..", "..", "source", "xiangqi-lab", "tools", "
 const made = [];
 test.after(() => { for (const d of made) fs.rmSync(d, { recursive: true, force: true }); });
 
-function repo(change) {
+function repo(change, extra = []) {   /* extra：基準提交另外要有的檔（W344（a）刪除測試用） */
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "xq-guard-")); made.push(d);
   const git = (...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false", ...a], { cwd: d });
   const put = (f, s) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), s); };
   git("init", "-q");
-  for (const f of ["index.html", "sw.js", "release.json", "source/a.js", "data/x.json"]) put(f, "base\n");
+  for (const f of ["index.html", "sw.js", "release.json", "source/a.js", "data/x.json", ...extra]) put(f, "base\n");
   git("add", "-A"); git("commit", "-q", "-m", "base");
   change({ put, rm: f => fs.rmSync(path.join(d, f)), mv: (a, b) => { fs.mkdirSync(path.dirname(path.join(d, b)), { recursive: true }); git("mv", a, b); } });
   git("add", "-A"); git("commit", "-q", "-m", "change");
@@ -70,6 +70,24 @@ test("守門：根目錄的 CONTRIBUTING.md（貢獻流程說明，W39）→ 通
     assert.equal(r.status, 1, name + "：" + r.stdout);
     assert.match(r.stdout, new RegExp("\\n  " + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\n|$)"), name);
   }
+});
+test("守門（W344（a））：根目錄三個說明檔可以改、不能刪或改名搬走；刪的時候逐一列出，刪別的 source/ 檔照舊通過", () => {
+  const KEEP = ["AGENTS.md", "LICENSE-ASSETS.md", "CONTRIBUTING.md"];
+  const edit = guard(repo(({ put }) => { for (const f of KEEP) put(f, "改了\n"); }, KEEP));
+  assert.equal(edit.status, 0, "改內容要過：" + edit.stdout + edit.stderr);
+  for (const f of KEEP) {
+    const r = guard(repo(({ rm }) => rm(f), KEEP));
+    assert.equal(r.status, 1, "刪 " + f + " 要擋：" + r.stdout);
+    assert.match(r.stdout, /只能改、不能刪或改名搬走/);
+    assert.match(r.stdout, new RegExp("\\n  " + f.replace(/[.]/g, "\\.") + "(\\n|$)"));
+    const mv = guard(repo(({ mv }) => mv(f, "source/" + f), KEEP));
+    assert.equal(mv.status, 1, "改名搬走 " + f + " 要擋：" + mv.stdout);
+  }
+  const all = guard(repo(({ rm }) => { for (const f of KEEP) rm(f); }, KEEP));
+  assert.equal(all.status, 1);
+  for (const f of KEEP) assert.match(all.stdout, new RegExp("\\n  " + f.replace(/[.]/g, "\\.") + "(\\n|$)"), f);
+  const src = guard(repo(({ rm }) => rm("source/a.js"), KEEP));
+  assert.equal(src.status, 0, "刪 source/ 的檔照舊通過：" + src.stdout);
 });
 test("私密掃描補強：PR 改到的 source/ 以外的檔有私鑰 → 擋下；乾淨 → 通過；沒改檔 → 略過", () => {
   const key = "-----BEGIN " + "RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA" + "x".repeat(60) + "\n-----END " + "RSA PRIVATE KEY-----\n";
