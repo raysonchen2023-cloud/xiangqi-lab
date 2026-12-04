@@ -14,7 +14,8 @@ const swap = (S, a, b) => { assert.equal(S.split(a).length - 1, 1, "改壞驗證
 const tick = () => new Promise(r => setImmediate(r));
 const sha = s => crypto.createHash("sha256").update(s).digest("hex");
 
-/* 一支假手機：opt.plat＝"ios"/"android"/"web"、opt.plugin＝有沒有 XQAuth 外掛、opt.kid、opt.api＝(method,path,body,headers)=>[status, json] */
+/* 一支假手機：opt.plat＝"ios"/"android"/"web"、opt.plugin＝XQAuth 外掛（true＝Apple、Google 都有；"apple"＝只有 signInApple，同 iOS 第 3 期 #517）、
+   opt.plugErr＝外掛 reject 的代碼（busy／canceled／failed）、opt.viaNative＝外掛掛在 XQNative.plug 而不是 Capacitor.Plugins、opt.kid、opt.api＝(method,path,body,headers)=>[status, json] */
 function phone(opt, S) {
   opt = opt || {};
   const ls = new Map(Object.entries(opt.ls || { "m_xp": "5", xq_me: '{"id":"dev1","name":"甲"}' })), calls = [], modals = [], toasts = [], loads = [], signIns = [];
@@ -24,12 +25,14 @@ function phone(opt, S) {
   const XQSave = { dump() { const o = {}; for (const [k, v] of ls) o[k] = v; return o }, load(o, done) { ls.clear(); for (const k in o) ls.set(k, o[k]); loads.push(o); if (done) done() } };
   const fetch = async (u, o) => { const p = u.replace(URL, ""), body = o.body ? JSON.parse(o.body) : null; calls.push({ m: o.method, p, body, auth: o.headers.Authorization || "" });
     const [st, j] = (opt.api || (() => [500, {}]))(o.method, p, body, o.headers); return { status: st, ok: st >= 200 && st < 300, json: async () => j } };
-  const plugin = opt.plugin ? { signIn: async a => { signIns.push(a); return { id_token: "TOK" } } } : null;
+  const mk = fn => async a => { signIns.push(Object.assign({ fn }, a)); if (opt.plugErr) { const e = new Error(opt.plugErr); e.code = opt.plugErr; throw e } return { idToken: "TOK", code: "CODE" } };
+  const plugin = opt.plugin ? Object.assign({ signInApple: mk("signInApple") }, opt.plugin === "apple" ? {} : { signInGoogle: mk("signInGoogle") }) : null;
   const ctx = vm.createContext({
     console, TextEncoder, TextDecoder, crypto: crypto.webcrypto, fetch, localStorage, store, XQSave,
     XF_DROP: ["xq_net", "m_srvDelReq", "xq_netBind", "m_srvKey"],
     navigator: { onLine: true }, location: { origin: "https://x.test", pathname: "/", replace() {}, reload() {} },
-    window: { Capacitor: opt.plat && opt.plat !== "web" ? { getPlatform: () => opt.plat, Plugins: plugin ? { XQAuth: plugin } : {} } : undefined },
+    window: { Capacitor: opt.plat && opt.plat !== "web" ? { getPlatform: () => opt.plat, Plugins: plugin && !opt.viaNative ? { XQAuth: plugin } : {} } : undefined,
+      XQNative: plugin && opt.viaNative ? { plug: n => (n === "XQAuth" ? plugin : null) } : undefined },
     document: { getElementById: () => null, querySelector: () => null, head: { append() {} }, createElement: () => ({ style: {} }), addEventListener() {} },
     setTimeout: (f) => 0, setInterval: () => 0, addEventListener() {},
     xfGamesAll: async () => ({}), slotAll: async () => ({ 1: { v: 1 } }), xfGamesPut: async () => {}, slotPutAll: async () => {},
@@ -70,6 +73,8 @@ test("b：登入方式照平台排順序；原生沒有外掛、網頁沒有用�
   assert.deepEqual([...run(phone({ plat: "ios", plugin: true }), "acctProviders()")], ["apple", "google"]);
   assert.deepEqual([...run(phone({ plat: "android", plugin: true }), "acctProviders()")], ["google", "apple"]);
   assert.deepEqual([...run(phone({ plat: "ios", plugin: false }), "acctProviders()")], []);
+  assert.deepEqual([...run(phone({ plat: "ios", plugin: "apple" }), "acctProviders()")], ["apple"], "iOS 第 3 期外掛只有 signInApple：只列 Apple");
+  assert.deepEqual([...run(phone({ plat: "ios", plugin: "apple", viaNative: true }), "acctProviders()")], ["apple"], "外掛掛在 XQNative.plug 也找得到");
   assert.deepEqual([...run(phone({ plat: "web" }), "acctProviders()")], []);
   const W = phone({ plat: "web" }, SRC.replace('const ACCT_APPLE_SID="",ACCT_GOOGLE_CID="";', 'const ACCT_APPLE_SID="sid",ACCT_GOOGLE_CID="";'));
   assert.deepEqual([...run(W, "acctProviders()")], ["apple"]);
@@ -82,13 +87,37 @@ test("b：登入時交給平台 SHA-256(nonce)、交給 Worker 原文；記下 s
   assert.ok(login, "有呼叫 /v1/login");
   assert.equal(login.body.provider, "apple"); assert.equal(login.body.platform, "ios"); assert.equal(login.body.id_token, "TOK");
   assert.match(login.body.nonce, /^[0-9a-f]{32}$/);
-  assert.equal(P.signIns[0].nonce, sha(login.body.nonce), "平台拿到的是原文的 SHA-256");
+  assert.equal(P.signIns[0].fn, "signInApple", "照 #517 的方法名呼叫");
+  assert.equal(P.signIns[0].nonceHash, sha(login.body.nonce), "平台拿到的是原文的 SHA-256");
+  assert.equal(login.body.code, "CODE", "外掛回的 code 要交給 Worker（換 refresh token，刪帳號時撤銷）");
   const a = P.store.get("acct");
   assert.equal(a.session, "S1"); assert.equal(a.provider, "apple");
   const put = P.calls.find(c => c.m === "PUT");
   assert.ok(put, "雲端沒存檔就上傳"); assert.equal(put.auth, "Bearer S1"); assert.equal(put.body.baseVersion, 0);
   assert.deepEqual({ ...put.body.summary }, { story: 7, level: 4 });
   assert.equal(P.store.get("acct").version, 1);
+});
+
+test("b：外掛 reject busy／canceled／failed（#517 的三種代碼）各自給提示，不呼叫 /v1/login", async () => {
+  for (const [err, msg] of [["busy", "上一次登入還沒結束，等一下再試"], ["canceled", "登入取消了"], ["failed", "登入沒有成功，請再試一次"]]) {
+    const P = phone({ plat: "ios", plugin: "apple", plugErr: err, api: () => [200, {}] });
+    await run(P, "acctLogin('apple')"); for (let i = 0; i < 5; i++) await tick();
+    assert.equal(P.signIns.length, 1, err + "：有叫外掛");
+    assert.equal(P.calls.filter(c => c.p === "/v1/login").length, 0, err + "：不呼叫 /v1/login");
+    assert.ok(P.toasts.includes(msg), err + " 要提示「" + msg + "」，實際：" + JSON.stringify(P.toasts));
+  }
+});
+
+test("改壞驗證：code 不交給 Worker、錯誤代碼不分辨，都要抓得到", async () => {
+  const okApi = (m, p) => p === "/v1/login" ? [200, { session: "S1", expiresAt: Date.now() + 864e5, uid: "u", hasSave: true }] : [404, {}];
+  const B1 = swap(SRC, ",code?{code}:{})", ",{})");
+  const P1 = phone({ plat: "ios", plugin: "apple", api: okApi }, B1);
+  await run(P1, "acctLogin('apple')"); for (let i = 0; i < 5; i++) await tick();
+  assert.equal((P1.calls.find(c => c.p === "/v1/login") || { body: {} }).body.code, undefined, "改壞後 Worker 拿不到 code（上面那項的斷言會抓到）");
+  const B2 = swap(SRC, 'c==="busy"?"上一次登入還沒結束，等一下再試":', "");
+  const P2 = phone({ plat: "ios", plugin: "apple", plugErr: "busy", api: okApi }, B2);
+  await run(P2, "acctLogin('apple')"); for (let i = 0; i < 5; i++) await tick();
+  assert.ok(!P2.toasts.includes("上一次登入還沒結束，等一下再試"), "改壞後 busy 不再有專屬提示（上面那項會抓到）");
 });
 
 test("b：兒童模式＝acctReady 是 false、登入與同步都不呼叫 /v1/*（帳號保留）", async () => {
@@ -194,10 +223,10 @@ test("改壞驗證：拿掉保留 m_acct、拿掉 XF_DROP、交給平台改成�
   await vm.runInContext("acctSync('force')", P2.ctx);
   assert.ok(P2.calls[0].body.data.includes("S1"), "改壞後雲端存檔帶到 session（測試抓得到）");
   /* ③ 交給平台原文 nonce → 跟 Worker 拿到的一樣 */
-  const B3 = swap(SRC, "await P.signIn({provider:prov,nonce:nh})", "await P.signIn({provider:prov,nonce:raw})");
+  const B3 = swap(SRC, "await P[ACCT_FN[prov]]({nonceHash:nh})", "await P[ACCT_FN[prov]]({nonceHash:raw})");
   const P3 = phone({ plat: "ios", plugin: true, api: (m, p) => p === "/v1/login" ? [401, {}] : [404, {}] }, B3);
   await vm.runInContext("acctLogin('apple')", P3.ctx);
-  assert.equal(P3.signIns[0].nonce, P3.calls[0].body.nonce, "改壞後平台拿到原文（測試抓得到）");
+  assert.equal(P3.signIns[0].nonceHash, P3.calls[0].body.nonce, "改壞後平台拿到原文（測試抓得到）");
   /* ④ 拿掉兒童模式檢查 → 兒童模式也會呼叫 */
   const B4 = swap(SRC, "if(!acctOn()||acctKid()||ACCT_BUSY||!acctLive())return\"skip\";if(typeof navigator", "if(!acctOn()||ACCT_BUSY||!acctLive())return\"skip\";if(typeof navigator");
   const P4 = phone({ plat: "ios", plugin: true, kid: true, api: () => [200, { version: 4 }] }, B4);
