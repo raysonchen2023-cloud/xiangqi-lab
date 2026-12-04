@@ -802,9 +802,10 @@ const yunheKLon=()=>store.get("yunheKL",true)!==false;
 function yunheKLW(W,L){if(!L||!L.length)return W;return p=>{p=String(p);const M=[];L.forEach(s=>{const j=s?p.indexOf(s):-1;if(j>=0)M.push([j,s.length])});if(!M.length)return W(p);
   M.sort((a,b)=>a[0]-b[0]);let o="",k=0;for(const[j,n]of M){if(j<k)continue;if(j>k)o+=W(p.slice(k,j));o+='<strong class="kl">'+W(p.slice(j,j+n))+"</strong>";k=j+n}return o+(k<p.length?W(p.slice(k)):"")}}
 /* W171②（12/05）：引經據典 data/canju/yunhe-allusions.json（{v, main:{章:[{s:正文裡化用古籍的那一句, src:出處, orig:典籍原文, note:白話說明}]}}）。只標原版（第三人稱）正文。
-   頁首「📜 引經據典：開／關」存在這台裝置（yunheAL，預設關）；關著時不畫底線、點了也不跳卡片。載不到、句子找不到就照舊顯示，不報錯 */
+   頁首「📜 引經據典：開／關」存在這台裝置（yunheAL，預設關）；關著時不畫底線、點了也不跳卡片。載不到、句子找不到就照舊顯示，不報錯。
+   資料檔不存在（404）記成空資料，這次開 App 不再每章重抓；網路錯誤才下次重試 */
 let YUNHE_AL_P=null;
-function yunheAL(){return YUNHE_AL_P||(YUNHE_AL_P=fetch("data/canju/yunhe-allusions.json").then(r=>r.ok?r.json():null).catch(()=>null).then(x=>{if(!x)YUNHE_AL_P=null;return x}))}
+function yunheAL(){return YUNHE_AL_P||(YUNHE_AL_P=fetch("data/canju/yunhe-allusions.json").then(r=>r.ok?r.json():r.status===404?{}:null).catch(()=>null).then(x=>{if(!x)YUNHE_AL_P=null;return x}))}
 const yunheALon=()=>store.get("yunheAL",false)===true;
 /* 跟 yunheKLW 同一套：典故句裡外分段各自交給 W（照樣跳脫、標重點句和名詞小辭典），典故句包成 <span class="al" data-al="第幾筆"> */
 function yunheALW(W,A){if(!A||!A.length)return W;return p=>{p=String(p);const M=[];A.forEach((a,i)=>{const j=a&&a.s?p.indexOf(a.s):-1;if(j>=0)M.push([j,a.s.length,i])});if(!M.length)return W(p);

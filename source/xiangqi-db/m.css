@@ -945,6 +945,8 @@ html[data-theme=dark]:not([data-era]) .shp-rd strong.kl,html[data-era=qin] .shp-
 .shp-klbar{text-align:right;margin:-10px 0 8px}.shp-klsw{font-size:12.5px}.shp-rd.kl-off .shp-klsw{opacity:.7}
 /* W171②：引經據典——化用古籍的句子加墨綠點狀底線，點了跳出處卡片（借用 .rd-pop）；.al-off＝頁首開關關掉（預設關） */
 .shp-rd .al{text-decoration:underline;text-decoration-style:dotted;text-decoration-color:rgba(46,106,79,.75);text-decoration-thickness:2px;text-underline-offset:6px;cursor:pointer;border-radius:3px;-webkit-tap-highlight-color:transparent}
+html[data-theme=dark]:not([data-era]) .shp-rd .al,html[data-era=qin] .shp-rd .al,html[data-era=wudai] .shp-rd .al{text-decoration-color:rgba(134,214,170,.85)}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]):not([data-era]) .shp-rd .al{text-decoration-color:rgba(134,214,170,.85)}}
 .shp-rd .al:active{background:rgba(46,106,79,.12)}.shp-rd .al:focus-visible{outline:3px solid #1F6FEB;outline-offset:-3px}
 .shp-rd.al-off .al{text-decoration:none;cursor:auto;background:none}
 .shp-albar{margin-top:0}.shp-rd.al-off .shp-alsw{opacity:.7}

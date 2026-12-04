@@ -45,7 +45,7 @@ test("開關預設關：沒存過、存成 false 都算關，只有存 true 才�
 
 test("〔原始碼〕ShipRead 接線：載 yunhe-allusions.json、只標原版、該章有資料才出按鈕、關著加 al-off、點了才跳卡片", () => {
   const R = cut("function ShipRead(", "\n  return{}}");
-  assert.match(SRC, /fetch\("data\/canju\/yunhe-allusions\.json"\)/);
+  assert.match(SRC, /fetch\("data\/canju\/yunhe-allusions\.json"\)\.then\(r=>r\.ok\?r\.json\(\):r\.status===404\?\{\}:null\)/, "404 要記成空資料（不再每章重抓）");
   assert.ok(R.includes("k?yunheAL():null]).then(([N,PV,RA,KL,AL])"), "Promise.all 要多載 yunheAL");
   assert.ok(R.includes("AL&&!V.pov&&AL.main&&Array.isArray(AL.main[c.n])&&AL.main[c.n].length"), "Ac 只在原版、那一章有資料時才有");
   assert.ok(R.includes('${alOn?"":" al-off"}'), "關著時 .shp-rd 要有 al-off");
@@ -59,6 +59,7 @@ test("〔原始碼〕ShipRead 接線：載 yunhe-allusions.json、只標原版�
 test("〔原始碼〕樣式：關著不畫底線；出處卡片借用 rd-pop", () => {
   assert.match(CSS, /\.shp-rd \.al\{text-decoration:underline;text-decoration-style:dotted/);
   assert.match(CSS, /\.shp-rd\.al-off \.al\{text-decoration:none;cursor:auto;background:none\}/);
+  assert.match(CSS, /html\[data-theme=dark\]:not\(\[data-era\]\) \.shp-rd \.al[^{]*\{text-decoration-color:rgba\(134,214,170/, "深色主題底線要換亮綠");
   assert.ok(cut("function yunheALPop(", "\nfunction ShipRead(").includes('d.id="rdPop";d.className="rd-pop"'));
 });
 
