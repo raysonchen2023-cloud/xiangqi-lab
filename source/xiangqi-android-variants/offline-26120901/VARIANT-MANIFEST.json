@@ -31,8 +31,8 @@
  },
  "nativeNote": "12/05 W353：從 offline-26120302 複製。MainActivity 照共用建置鏈補 W347 評分邀請、W348 分享：XQNative.share 三行與 registerPlugin(XQReviewPlugin／XQSharePlugin) 兩行逐字搬自 source/xiangqi-android（build-variant.js 的外掛缺口檢查會擋）；XQWebViewClient、XQCdnFallback、capacitor.config.json 跟 offline-26120302 逐位元相同。 上一版說明：原生差異跟 mini-26120301 逐位元相同（MainActivity、XQWebViewClient、XQCdnFallback、capacitor.config.json），只是不放 settings.gradle、app/build.gradle：那兩檔在 mini-26120301 沒有 xqOffline 段，放了會蓋掉共用建置鏈的離線開關。離線時 XQOfflineAssets 先攔（手機裡有就回本機），XQCdnFallback 遇到安裝包裡有的檔直接交給本機伺服器、不下載；只有留在線上的檔（data/evidence/）和 LIVE 名單才上網",
  "gradlePropertiesNote": "12/05 W353：不再自帶 android/gradle.properties。offline-26120302 自帶是因為 6g 設定（353fee29）還沒進 tag；353fee29 已在 main，下一版網頁 tag 就有，build-variant.js 從 tag 複製的共用版即可",
- "sameAsBase": 66,
- "sameAsBaseNote": "共用建置鏈 source/xiangqi-android/android/ 的 git 追蹤檔 70 份，扣掉這個變體覆蓋的 4 份（3 份原生差異＋gradle.properties）；四個 xq_*/build.gradle 這次有掛上（-PxqOffline=true）",
+ "sameAsBase": 69,
+ "sameAsBaseNote": "12/05 重算：共用建置鏈 source/xiangqi-android/android/ 的 git 追蹤檔 72 份（main 29396cd9），扣掉這個變體覆蓋的 3 份原生差異；gradle.properties 不再自帶、改用共用版；四個 xq_*/build.gradle 照舊掛上（-PxqOffline=true）",
  "notInThisBuild": [],
  "missing": {},
  "webRemove": [
