@@ -123,7 +123,7 @@ function checkHtml(html) {
   /* 跟 .gs 的天數一致 */
   assert.equal(+((GS.match(/const RET_RECEIPT_DAYS = (\d+);/) || [])[1]), want, "sheet-retention.gs 的 RET_RECEIPT_DAYS 跟政策寫的期限一致");
   /* 最後更新 */
-  assert.match(html, /最後更新：2026 年 12 月 3 日。/); assert.match(html, /Last updated: 3 December 2026\./);
+  assert.match(html, /最後更新：2026 年 12 月 4 日。/); assert.match(html, /Last updated: 4 December 2026\./);   /* W340 12/04 改棋譜保留寫法，更新日期跟著改 */
 }
 test("〔原始碼〕privacy.html：中英文都寫到回條紀錄存什麼、為什麼、存多久，期限跟檢舉／刪除請求一致，也跟 sheet-retention.gs 一致", () => checkHtml(HTML));
 
