@@ -237,19 +237,22 @@ async function deleteAccount(req, env, a) {
   return json(req, env, 200, { deleted: true, revoked });
 }
 
-/* Apple 網頁登入（Android、網頁版）用 form_post 打回這裡；轉回前端時資料放在 # 後面，不會進任何伺服器紀錄 */
-async function appleCallback(req, env) {
+/* 網頁登入回呼：Apple（Android、網頁版）、Google（iPhone 的系統登入視窗、Android、網頁版）都用 form_post 打回這裡。
+   state 寫成「鍵.亂數」，鍵要在 AUTH_RETURNS 清單裡；只轉回 https 網址或 App 的 xqqianqiu://auth（iPhone 系統登入視窗接這個）。
+   資料放在 # 後面，不會進任何伺服器紀錄；這裡不驗 id_token（前端拿去 /v1/login 才驗）。 */
+function okReturn(to) { return typeof to === "string" && (/^https:\/\/[^\s#]+$/.test(to) || /^xqqianqiu:\/\/auth(\/[^\s#]*)?$/.test(to)); }
+async function formCallback(req, env, provider) {
   const b = await readBody(req, MAX_SMALL);
   if (b.tooLarge) return err(req, env, 413, "too_large");
   const f = new URLSearchParams(b.text || "");
   const state = f.get("state") || "", idt = f.get("id_token") || "", code = f.get("code") || "";
   let returns = {};
-  try { returns = JSON.parse(env.APPLE_RETURNS || "{}"); } catch { returns = {}; }
+  try { returns = JSON.parse(env.AUTH_RETURNS || "{}"); } catch { returns = {}; }
   const m = /^([a-z0-9_-]{1,32})\.([A-Za-z0-9_-]{8,128})$/.exec(state);
   const to = m && Object.prototype.hasOwnProperty.call(returns, m[1]) ? returns[m[1]] : null;
-  if (!to || !/^https:\/\//.test(to)) return err(req, env, 400, "bad_state");
+  if (!okReturn(to)) return err(req, env, 400, "bad_state");
   if (!idt || idt.length > 8192 || code.length > 2048) return err(req, env, 400, "bad_request");
-  const frag = new URLSearchParams({ provider: "apple", id_token: idt, code, state }).toString();
+  const frag = new URLSearchParams({ provider, id_token: idt, ...(code ? { code } : {}), state }).toString();
   return new Response(null, { status: 303, headers: { Location: to + "#" + frag, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
 }
 
@@ -261,12 +264,13 @@ export async function handle(req, env) {
     return new Response(null, { status: 204, headers: { ...c, "Access-Control-Allow-Methods": "GET, PUT, POST, DELETE", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "600" } });
   }
   if (path === "/" && method === "GET") return json(req, env, 200, { ok: true, api: "v1" });
-  const routes = { "/v1/login": ["POST"], "/v1/save": ["GET", "PUT"], "/v1/account": ["DELETE"], "/v1/apple/callback": ["POST"] };
+  const routes = { "/v1/login": ["POST"], "/v1/save": ["GET", "PUT"], "/v1/account": ["DELETE"], "/v1/apple/callback": ["POST"], "/v1/google/callback": ["POST"] };
   if (!routes[path]) return err(req, env, 404, "not_found");
   if (!routes[path].includes(method)) return err(req, env, 405, "method_not_allowed");
   if (!env.SAVES || !env.SESSION_SECRET || String(env.SESSION_SECRET).length < 32 || !env.UID_PEPPER || String(env.UID_PEPPER).length < 32) return err(req, env, 503, "not_configured");
   if (path === "/v1/login") return login(req, env);
-  if (path === "/v1/apple/callback") return appleCallback(req, env);
+  if (path === "/v1/apple/callback") return formCallback(req, env, "apple");
+  if (path === "/v1/google/callback") return formCallback(req, env, "google");
   const a = await auth(req, env);
   if (!a) return err(req, env, 401, "unauthorized");
   if (path === "/v1/save") return method === "GET" ? getSave(req, env, a) : putSave(req, env, a);

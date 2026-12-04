@@ -19,5 +19,5 @@ APPLE_TEAM_ID = "Z7XGW5BGQB"
 GOOGLE_AUDS = ""
 # 網頁版、iPhone（capacitor://localhost）、Android（https://localhost）
 ALLOW_ORIGINS = "https://raysonchen2023-cloud.github.io,capacitor://localhost,https://localhost"
-# Apple 網頁登入打回 /v1/apple/callback 後轉去哪裡：state 寫成「鍵.亂數」，鍵要在這裡
-APPLE_RETURNS = '{"web":"https://raysonchen2023-cloud.github.io/xiangqi-lab/"}'
+# Apple／Google 網頁登入打回 /v1/apple/callback、/v1/google/callback 後轉去哪裡：state 寫成「鍵.亂數」，鍵要在這裡（只准 https 或 xqqianqiu://auth）
+AUTH_RETURNS = '{"web":"https://raysonchen2023-cloud.github.io/xiangqi-lab/","ios":"xqqianqiu://auth"}'

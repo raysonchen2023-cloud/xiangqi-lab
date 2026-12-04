@@ -51,7 +51,7 @@ function mkEnv(over = {}) {
     APPLE_TEAM_ID: "TEAM123456", APPLE_KEY_ID: "KEY1234567", APPLE_P8: EC.privateKey.export({ type: "pkcs8", format: "pem" }),
     GOOGLE_AUDS: "gweb.apps.googleusercontent.com",
     ALLOW_ORIGINS: "https://raysonchen2023-cloud.github.io,capacitor://localhost",
-    APPLE_RETURNS: JSON.stringify({ web: "https://raysonchen2023-cloud.github.io/xiangqi-lab/" }),
+    AUTH_RETURNS: JSON.stringify({ web: "https://raysonchen2023-cloud.github.io/xiangqi-lab/", ios: "xqqianqiu://auth" }),
     NOW: () => t, tick(ms) { t += ms; }, calls,
     FETCH: async (url, init) => {
       calls.push({ url, init });
@@ -266,7 +266,7 @@ test("CORS 只回允許的來源；預檢不允許的來源回 403", async () =>
   assert.equal((await call(env, "OPTIONS", "/v1/save", undefined, { Origin: "https://evil.example" })).status, 403);
 });
 
-test("Apple 網頁登入回呼：state 的鍵在清單裡才轉回，資料放 # 後面；不在清單、亂寫 state 回 400", async () => {
+test("網頁登入回呼（Apple、Google）：state 的鍵在清單裡才轉回 https 或 xqqianqiu://auth，資料放 # 後面；不在清單、亂寫 state、別的網址回 400", async () => {
   const env = mkEnv();
   const form = o => new URLSearchParams({ id_token: "IDT", code: "CODE", ...o }).toString();
   let r = await call(env, "POST", "/v1/apple/callback", form({ state: "web.abcdefgh12" }), { "Content-Type": "application/x-www-form-urlencoded" });
@@ -277,8 +277,18 @@ test("Apple 網頁登入回呼：state 的鍵在清單裡才轉回，資料放 #
   assert.equal(f.get("id_token"), "IDT"); assert.equal(f.get("code"), "CODE"); assert.equal(f.get("state"), "web.abcdefgh12");
   for (const st of ["evil.abcdefgh12", "web", "web.short", "__proto__.abcdefgh12", ""])
     assert.equal((await call(env, "POST", "/v1/apple/callback", form({ state: st }))).status, 400, st);
-  const env2 = mkEnv({ APPLE_RETURNS: JSON.stringify({ web: "http://insecure.example/" }) });
-  assert.equal((await call(env2, "POST", "/v1/apple/callback", form({ state: "web.abcdefgh12" }))).status, 400, "只轉回 https");
+  for (const bad of ["http://insecure.example/", "xqqianqiu://evil", "xqqianqiu://auth#x", "javascript:alert(1)", "https://a.example/ x"]) {
+    const e = mkEnv({ AUTH_RETURNS: JSON.stringify({ web: bad }) });
+    assert.equal((await call(e, "POST", "/v1/apple/callback", form({ state: "web.abcdefgh12" }))).status, 400, "只轉回 https 或 xqqianqiu://auth：" + bad);
+  }
+  /* iPhone 的 Google 登入：系統登入視窗 → Google form_post 打回 /v1/google/callback → 轉成 xqqianqiu://auth#...（沒有 code 就不帶 code） */
+  r = await call(env, "POST", "/v1/google/callback", new URLSearchParams({ id_token: "GIDT", state: "ios.abcdefgh12" }).toString(), { "Content-Type": "application/x-www-form-urlencoded" });
+  assert.equal(r.status, 303);
+  const g = r.h.get("location");
+  assert.ok(g.startsWith("xqqianqiu://auth#"), g);
+  const gf = new URLSearchParams(g.split("#")[1]);
+  assert.equal(gf.get("provider"), "google"); assert.equal(gf.get("id_token"), "GIDT"); assert.equal(gf.get("code"), null);
+  assert.equal((await call(env, "GET", "/v1/google/callback")).status, 405);
 });
 
 test("頻率限制：同一個 IP 一分鐘第 11 次登入回 429，過一分鐘恢復", async () => {
