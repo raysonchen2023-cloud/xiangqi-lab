@@ -43,7 +43,7 @@ public class XQAuthPlugin extends Plugin {
     /** Apple Services ID（Worker wrangler.toml 的 APPLE_SERVICES_ID）。 */
     static final String APPLE_SERVICES_ID = "com.raysonchen.xiangqiqianqiu.signin";
     /** Google「網頁應用程式」OAuth 用戶端 ID（要放進 Worker 的 GOOGLE_AUDS）。 */
-    static final String GOOGLE_CLIENT_ID = "";
+    static final String GOOGLE_CLIENT_ID = "179279074727-3ibkc07ivphim819oo1gsji4i848duta.apps.googleusercontent.com";   // 12/05 建（網頁應用程式，重新導向 URI＝AUTH_URL/v1/google/callback）
 
     static final String RETURN_SCHEME = "xqqianqiu", RETURN_HOST = "auth", STATE_KEY = "android";
 

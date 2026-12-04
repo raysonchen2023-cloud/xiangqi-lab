@@ -85,6 +85,10 @@ async function cb(returns, provider, state) {
 test("⑤ Worker：android. 的 state 轉回 xqqianqiu://auth#…（Apple、Google 都一樣）", async () => {
   const R = tomlReturns(TOML);
   assert.equal(JSON.parse(R).android, "xqqianqiu://auth");
+  /* 外掛的 Google 用戶端 ID 要在 Worker 的 GOOGLE_AUDS 裡，不然 id_token 的 aud 對不上、登入一律 401 */
+  const gid = (AUTH.match(/GOOGLE_CLIENT_ID = "([^"]*)"/) || [])[1];
+  const auds = ((TOML.match(/^GOOGLE_AUDS = "(.*)"$/m) || [])[1] || "").split(",").map((x) => x.trim());
+  if (gid) assert.ok(auds.includes(gid), "外掛的 GOOGLE_CLIENT_ID 不在 wrangler.toml 的 GOOGLE_AUDS");
   for (const p of ["apple", "google"]) {
     const r = await cb(R, p, "android.0123456789abcdef0123456789abcdef");
     assert.equal(r.status, 303, p);
