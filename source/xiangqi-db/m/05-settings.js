@@ -157,6 +157,9 @@ const XQDOC={privacy:["privacy","🔒 隱私與資料使用"],family:["family","
       標記各自計數（巢狀、多出來的結束標記都不會提早結束別種段落；沒關好的照舊藏到文件結尾）。
    ③ 原生版玩家登記預設關（store repOff 沒選過＝關；選過的照他選的），隱私卡片最上面寫明；進階（開發者模式登入）、老闆鍵開關不出現；震動說明改原生的說法。網頁版全部照舊 */
 function setNat(){try{return typeof xqNat==="function"?xqNat():!!window.XQ_NATIVE||String(navigator.userAgent||"").indexOf("XQQianqiuApp/")>=0}catch(e){return false}}
+/* W28（12/2）：原生 App 的檢查更新鈕，畫出來就寫由商店更新、不能按（原本要先按一下 updCheck 才換字）。Android 寫「應用程式商店」：test-review-e 5d（2.3.10）不准程式字串出現別的平台名 */
+function updNatTxt(){if(!setNat())return"";return/Android/i.test(String(navigator.userAgent||""))?"新版由應用程式商店更新":"新版由 App Store 更新"}
+function updBtnHtml(){const t=updNatTxt();return t?`<button class="pill" id="aUpd" disabled>${t}</button>`:'<button class="pill" id="aUpd">檢查更新</button>'}
 const XQDOC_NAT=["privacy","family","credits","rules","support"],XQDOC_NATNO=["release","evidence","funnel","android","a11y"];
 /* 11/17 第 18 輪複驗（測試員 E E-2）：原本是黑名單（XQDOC_NATNO），rules.md 裡 data-xqdoc="architecture" 的鈕在原生版還打得開被藏起來的「連線與資料」→ 原生版改成白名單 XQDOC_NATOK：不在名單裡的連結只留文字、直接點也不開 */const XQDOC_NATOK=["tour","family","privacy","credits","rules","support"];const xqDocShow=k=>!setNat()||XQDOC_NATOK.includes(k);/* 11/17 第 19 輪 E19-1（2.1）：原生版白名單只擋打開，按鈕還畫出來（語言視窗的「英文介面說明」、選級數的「各級怎麼下」、聲音頁的「音效設計」按了沒反應）→ 全站統一：原生版不在 XQDOC_NATOK 的 [data-xqdoc] 一律藏起來（各模組另外也用 xqDocShow 不畫） */function xqDocNatCss(){try{if(!setNat()||typeof document==="undefined"||document.getElementById("xqDocNat"))return;const s=document.createElement("style");s.id="xqDocNat";s.textContent="[data-xqdoc]"+XQDOC_NATOK.map(k=>':not([data-xqdoc="'+k+'"])').join("")+"{display:none!important}";(document.head||document.documentElement).append(s)}catch(e){}}xqDocNatCss();try{addEventListener("DOMContentLoaded",xqDocNatCss);addEventListener("load",xqDocNatCss)}catch(e){}
 function xqDocPlat(){try{const W=typeof window!=="undefined"?window:{},C=W.Capacitor,N=W.XQNative;let p="";try{p=C&&typeof C.getPlatform==="function"?String(C.getPlatform()||""):""}catch(e){p=""}
@@ -345,7 +348,7 @@ function Settings(v){
     <div class="sec-t" data-i18n="set.about">關於</div><div class="card" id="about" style="line-height:1.9">
       <div class="row" style="justify-content:space-between">${aboutK("App")}<b>象棋千秋</b></div>
       <div class="row" style="justify-content:space-between">${aboutK("開發者")}<b>Hung-Sheng Chen</b></div>
-      <div class="row" style="justify-content:space-between;align-items:center">${aboutK("版本")}<span class="row" style="gap:8px;align-items:center"><b>${esc(window.XQ_BUILD&&!/__BUILD__/.test(window.XQ_BUILD)?window.XQ_BUILD:"開發中")}</b>${OFF?'<button class="pill" id="aUpd">檢查更新</button>':""}</span></div>   <!-- 意見回饋 531：系統更新從首頁搬到這裡 -->
+      <div class="row" style="justify-content:space-between;align-items:center">${aboutK("版本")}<span class="row" style="gap:8px;align-items:center"><b>${esc(window.XQ_BUILD&&!/__BUILD__/.test(window.XQ_BUILD)?window.XQ_BUILD:"開發中")}</b>${OFF?updBtnHtml():""}</span></div>   <!-- 意見回饋 531：系統更新從首頁搬到這裡 -->
       ${aboutSizes()}   <!-- 意見回饋 661：整包大小、這支手機已用多少 -->
       <button class="btn ghost" id="aLic" style="width:100%;margin-top:8px">📜 關於與開源授權</button>   <!-- 開發者 11/11 選規劃書方案 10 -->
       ${(typeof DEVTOOLS==="function"&&DEVTOOLS())?`<details style="margin-top:4px"><summary class="muted">${/* 意見回饋 355：開發者模式才看得到 */""}🛠 用了哪些語言寫的（開發者）</summary>
@@ -547,10 +550,13 @@ const RCPT_URL="https://script.google.com/macros/s/AKfycby6G9wxnC2JLsJByBPzEtr3C
 async function rcptPost(rec,body){const b=new URLSearchParams(body);b.set("rid",String(rec.rid));const ac=typeof AbortController==="function"?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),RCPT_MS):0;
   try{let r;try{r=await fetch(RCPT_URL,{method:"POST",body:b,signal:ac?ac.signal:undefined})}catch(e){const x=new Error((e&&e.name==="AbortError"?"收件網址逾時":"連不上收件網址")+"："+(e&&e.message||e));x.timeout=!!(e&&e.name==="AbortError");x.net=true;throw x}
     if(!r.ok)throw new Error("收件網址回 "+r.status);const j=await r.json();
-    if(!j||j.ok!==true||j.no!==rec.rid)throw new Error((j&&j.err)||"收件網址沒有回條");return true}finally{if(t)clearTimeout(t)}}
+    if(!j||j.ok!==true||j.no!==rec.rid){const x=new Error((j&&j.err)||"收件網址沒有回條");if(j&&typeof j.err==="string"&&/^太多了/.test(j.err))x.limit=true;throw x}return true}finally{if(t)clearTimeout(t)}}   /* W335：收件處一小時 30 筆上限回「太多了，晚點再送」，錯誤帶 limit */
 async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[];
-  let i=0;for(;i<q.length;i++){const r=q[i];try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){left.push(r);if(fbqNetErr(e)){i++;break}}}
-  fbqSave(left.concat(q.slice(i)),q)}   /* W226 後續：連線錯誤（斷線、逾時）就停止這一輪，後面的照原順序留在佇列，等下次開 App、恢復連線再補送；收件處回錯誤內容的那筆留著、接著送下一筆 */
+  let i=0,stop=null;for(;i<q.length;i++){const r=q[i];try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){if(fbqNetErr(e)){stop={r,last:true};i++;break}if(e&&e.limit){stop={r,last:false};i++;break}left.push(r)}}
+  const rest=q.slice(i);fbqSave(!stop?left.concat(rest):stop.last?left.concat(rest,[stop.r]):left.concat([stop.r],rest),q)}
+/* W226 後續：連線錯誤（斷線、逾時）就停止這一輪，等下次開 App、恢復連線再補送；收件處回錯誤內容的那筆留著、接著送下一筆。
+   W335（#449 審查建議）：連線錯誤時，這次失敗的那一筆排到佇列最後，其他照原順序在前——某一筆每次都連線錯誤（例如收件處對它回沒有 CORS 標頭的錯誤頁）時，不會永遠擋在最前面、卡住後面全部（含一般意見回饋）。
+   收件處限流（limit）也停止這一輪，那筆留在原位：不是那一筆的問題，一小時內再送也一樣被拒 */
 /* W341（12/04）：收件處（Apps Script）冷啟動常超過 RCPT_MS，第一次逾時排進佇列，其實收件處多半已經收到（補送時回 dup）。
    逾時排隊的編號記在 FBQ_SLOW（只在這次開 App 期間），回條改說「收件處回得慢，App 會自動再確認」，不說「現在送不出去」。補送照 W226 走佇列 */
 const FBQ_SLOW=new Set();
