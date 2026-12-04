@@ -193,8 +193,13 @@ test("〔混合〕掛鉤：開箱訊息帶小圖（jhMzPrizePic）、走完浮�
   assert.equal(c.jhMzPrizeFin(c.jhMzNew(c.jhMzLvN("horse", 1))), "", "第一層沒有圖：不放");
   /* 選層視窗：包一層、插一顆 data-a="mzprize" */
   const ins = []; const row = { querySelector: () => null, insertBefore: (b) => ins.push(b), firstChild: null };
-  c.document.createElement = () => ({ style: {}, dataset: {}, classList: { add() {} }, addEventListener() {}, querySelector: (q) => (q === ".jh-mz-row" ? row : null) });
+  const lis = []; c.document.createElement = () => ({ style: {}, dataset: {}, classList: { add() {} }, addEventListener(t, f) { lis.push([t, f]) }, querySelector: (q) => (q === ".jh-mz-row" ? row : null) });
   c.jhMzPick("central"); assert.equal(ins.length, 1); assert.equal(ins[0].dataset.a, "mzprize"); assert.match(ins[0].textContent, /地底珍藏/);
+  /* #536 Android 預驗：點這顆不能冒到選層視窗（它對任何按鈕都先 remove），要自己 stopPropagation 再開珍藏頁 */
+  const ck = lis.filter(([t]) => t === "click"); assert.ok(ck.length >= 1, "入口鈕自己綁 click");
+  let stopped = 0, opened = 0; const p0 = c.jhMzPrizePage; c.jhMzPrizePage = () => { opened++ };
+  try { ck[ck.length - 1][1]({ stopPropagation() { stopped++ } }) } finally { c.jhMzPrizePage = p0 }
+  assert.equal(stopped, 1, "有擋住冒泡"); assert.equal(opened, 1, "有打開珍藏頁");
 });
 test("〔原始碼〕m.html 在 07sfz-bounty.js 後面 include；檔案只用 LF、沒有控制字元、沒有 // 註解；全域名稱都是 JH_MZ_PRIZE／jhMzPrize 開頭", () => {
   assert.ok(HTML.includes("//#include m/07sfz-bounty.js\n//#include m/07z9p-mazeprize.js\n"));

@@ -87,6 +87,6 @@ function jhMzPrizeCss(){if(typeof document==="undefined"||!document.getElementBy
 .jh-mzp-n{overflow-wrap:anywhere}.jh-mzp-w{opacity:.7;overflow-wrap:anywhere}`;document.head.append(s)}
 /* 入口：選層視窗多一顆「地底珍藏」；走完一層的浮層那一顆由 jhMzPrizeFin 放。兩顆都用 data-a="mzprize"，點了由下面的監聽打開 */
 try{if(typeof jhMzPick==="function"&&!jhMzPick.mzp){const p0=jhMzPick;jhMzPick=function(sid){const o=p0.apply(this,arguments);
-  try{const r=o&&o.querySelector&&o.querySelector(".jh-mz-row");if(r&&!r.querySelector('[data-a="mzprize"]')){const b=document.createElement("button");b.type="button";b.dataset.a="mzprize";b.textContent=jhL("🗝 地底珍藏","🗝 Underground treasures");r.insertBefore(b,r.firstChild)}}catch(e){}
+  try{const r=o&&o.querySelector&&o.querySelector(".jh-mz-row");if(r&&!r.querySelector('[data-a="mzprize"]')){const b=document.createElement("button");b.type="button";b.dataset.a="mzprize";b.textContent=jhL("🗝 地底珍藏","🗝 Underground treasures");b.addEventListener("click",e=>{e.stopPropagation();try{jhMzPrizePage()}catch(x){}});r.insertBefore(b,r.firstChild)}}catch(e){}   /* #536 Android 預驗（Windows Claude 1）：選層視窗對任何按鈕都先 o.remove()，這顆自己處理、不往上冒，選層視窗才不會被關掉 */
   return o};jhMzPick.mzp=1}}catch(e){}
 if(typeof document!=="undefined"&&document.addEventListener)document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-a="mzprize"]');if(!b)return;try{jhMzPrizePage()}catch(x){}});
