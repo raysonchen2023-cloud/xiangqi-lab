@@ -354,7 +354,7 @@ async function xf4Back(K,meta){for(let k=0;k<2;k++){let m=null;try{m=await XQNet
 async function xf4Upload(code){const c=xfNorm(code);if(c.length!==XF4_LEN)throw new Error("轉移碼要 10 碼");
   const kid=xf4KidOff(),pg=kid&&XF4_PGT>Date.now();XF4_PGT=0;if(kid&&!pg)throw new Error(XF4_KIDMSG);
   const K=await xf4Keys(c);let games={};try{games=await xfGamesAll()}catch(e){}
-  const dump=XQSave.dump();delete dump.xq_xfOut;delete dump.xq_xfMoved;delete dump[XF4_USED];delete dump[XF4_ACKQ];delete dump.xqTtsBad;
+  const dump=XQSave.dump();delete dump.xq_xfOut;delete dump.xq_xfMoved;delete dump[XF4_USED];delete dump[XF4_ACKQ];delete dump.xqTtsBad;delete dump.m_acct;   /* W261（#526 預驗）：帳號登入的 session 不離開這支手機，上傳端就拿掉（新手機 XF_DROP 是第二道） */
   const te=new TextEncoder(),zip=await xfZip(te.encode(JSON.stringify({v:2,at:Date.now(),data:dump,slots:await slotAll(),games}))),n=Math.max(1,Math.ceil(zip.length/XF4_PB));
   if(n>500)throw new Error("資料太大，轉移碼帶不動：請改用「匯出成檔案」");
   const exp=Date.now()+XF_TTL,sid=xf4Hx(crypto.getRandomValues(new Uint8Array(16))),parts=[];

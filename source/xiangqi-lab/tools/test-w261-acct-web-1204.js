@@ -134,6 +134,20 @@ test("b：兒童模式＝acctReady 是 false、登入與同步都不呼叫 /v1/*
 
 function loggedIn(api, extra) { const P = phone(Object.assign({ plat: "ios", plugin: true, api }, extra)); P.store.set("acct", { provider: "apple", uid: "u", session: "S1", expiresAt: Date.now() + 864e5, lastSync: 0, version: 3, hash: "" }); return P }
 
+/* #526 預驗（Windows Claude 2）：XF_DROP 只在新手機 xfLocalize 才套用，舊手機上傳的那份還帶著 m_acct（含 session）。上傳端 xf4Upload 也要拿掉。 */
+const SAVE = fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db", "m", "05b-save.js"), "utf8");
+function chkUp(src) {
+  const i = src.indexOf("async function xf4Upload("), j = src.indexOf("\nasync function ", i + 1);
+  assert.ok(i >= 0, "找得到 xf4Upload");
+  const body = src.slice(i, j < 0 ? undefined : j), d = body.indexOf("const dump=XQSave.dump();"), z = body.indexOf("JSON.stringify({v:2,at:Date.now(),data:dump");
+  assert.ok(d >= 0 && z > d, "找得到取資料和打包那兩處");
+  assert.ok(body.slice(d, z).includes("delete dump.m_acct;"), "上傳前要拿掉 m_acct（session 不離開這支手機）");
+}
+test("〔原始碼〕c：換手機轉移碼的上傳端（xf4Upload）就拿掉 m_acct，不只靠新手機的 XF_DROP", () => {
+  chkUp(SAVE);
+  assert.throws(() => chkUp(SAVE.replace("delete dump.m_acct;", "")), "改壞驗證：拿掉那一句要抓得到");
+});
+
 test("c：雲端存檔不帶 session（m_acct）；m_acct 也加進 XF_DROP，換手機轉移碼不帶走", async () => {
   const P = loggedIn((m) => m === "PUT" ? [200, { version: 4, updatedAt: 1 }] : [404, {}]);
   assert.ok(run(P, "XF_DROP.includes('m_acct')"));
