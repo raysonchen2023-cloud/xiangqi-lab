@@ -89,6 +89,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "送出申請":"Send request","匯入":"Import","題目":"Puzzle","完成":"Completed","匯出 CSV":"Export CSV","複製 CSV":"Copy CSV",
   "校驗碼對不上（被改過或沒貼完整）":"Checksum mismatch (altered or incomplete report)",
   "背景音樂已開始播放，可到設定→聲音調整":"Music is playing. Adjust it in Settings → Sound.",
+  "背景音樂這次沒下載到，網路順了會自動再試，不影響下棋":"Couldn't download the music this time. It will retry when the connection improves; you can keep playing.","背景音樂下載中，網路較慢，好了就會播放":"Music is downloading on a slow connection and will start when ready.","研墨鋪紙…":"Preparing ink and paper…",   /* W319（12/04）背景音樂下載提示、場景等待畫面 */
   "小帥Q版":"Little General — Chibi",
   "關掉後定軌力不扣、不會化墨退場回星槎，也沒有「心定則棋穩」修為加成，頂欄和各地點的兩條收起來；星芒照常累積，進黑洞、點亮星圖照樣能用":"When off, Stability is not spent and you will not be sent back to the raft. Its cultivation bonus and both status bars are hidden. Starlight still accumulates and can be used for the Black Hole and star chart.",
   "怎麼跟":"How to",
