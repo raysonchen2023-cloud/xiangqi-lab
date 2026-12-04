@@ -1577,5 +1577,15 @@
   "find": " + [\"XQReviewPlugin\"] {",
   "replace": " + [\"XQReviewPlugin\", \"XQEvilPlugin\"] {",
   "expect": "Game Center、小工具有編進 App 才註冊"
+ },
+ {
+  "name": "w261LoopSneak",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": " + [\"XQReviewPlugin\"] {",
+  "replace": " + [\"XQAuthPlugin\"] + [\"XQReviewPlugin\"] {",
+  "expect": "Game Center、小工具有編進 App 才註冊"
  }
 ]
