@@ -425,7 +425,7 @@ const rvInst = (t) => t.split(RV_ENTRY).length !== 2 ? "" : t.replace(RV_ENTRY, 
 /* W261 第 3 期（12/04，用 Apple 帳號綁定雲端存檔；照 W347 #478／#485 拆兩支計分規則 PR，這是第一支）：先「容許」原生外掛 XQAuthPlugin.swift（只做「使用 Apple 登入」，AuthenticationServices；不放寬任何連網規則）。
    兩份（native/ios、ios/App/App）都沒有：跟原本一模一樣（迴圈、install-native、兩份 entitlements 都不准提到它）。兩份都有：兩份相同、整份原文跟 AU_PIN 一樣，程式碼另鎖 CODE_PINS，只有它可以 import AuthenticationServices；
    畫面檔迴圈要剛好一處「W347 的寫法後面接 + ["XQAuthPlugin"]」，capacitorDidLoad 本體、畫面檔整份、project.pbxproj（主 App 掛 App/App.entitlements）都換成加了它的那一組值；
-   install-native.js 的 FILES 登記與 4b（建 entitlements、掛 CODE_SIGN_ENTITLEMENTS）整段鎖雜湊；ios/App/App/App.entitlements 只能是鎖住的那份（只有 applesignin）或跟 native/ios/App.entitlements 一樣（--gc-widget 蓋過去），兩份都要有 applesignin。
+   install-native.js 的 FILES 登記與 4b（建 entitlements、掛 CODE_SIGN_ENTITLEMENTS）整段鎖雜湊；ios/App/App/App.entitlements 只能是鎖住的那份（只有 applesignin）或跟 native/ios/App.entitlements 一樣（--gc-widget 蓋過去），native 那份整份鎖。
    只有一份、兩份不同、有檔但其他地方還是舊的、沒檔但其他地方是新的，都紅。第二支（加檔那支）改成一定要有、拿掉舊值 */
 const AUF = ["native/ios/XQAuthPlugin.swift", "ios/App/App/XQAuthPlugin.swift"], AU_PIN = "d183b9c603125572";
 const AU_HAS = AUF.filter((f) => swiftDeep().some((x) => x.f === f)), AU_ON = AU_HAS.length > 0;
@@ -866,12 +866,12 @@ else {
 /* install-native.js 會複製這兩支 */
 const instRaw = rd(path.join(__dirname, "install-native.js")), inst = rvInst(auInst(instRaw));
 check(auInst(instRaw) !== "", "install-native.js 跟 XQAuthPlugin.swift 一起：有外掛才登記、建 entitlements（整段跟鎖住的一樣），沒外掛不提（W261）");
-/* W261：主 App 的 entitlements。有外掛：ios/App/App/App.entitlements 是鎖住的那份（只有 applesignin），或跟 native/ios/App.entitlements 一樣（--gc-widget 蓋過去）；native/ios/App.entitlements 也要有 applesignin。沒外掛：ios/App/App/App.entitlements 不准有、native 那份不准有 applesignin */
+/* W261：主 App 的 entitlements。有外掛：ios/App/App/App.entitlements 是鎖住的那份（只有 applesignin），或跟 native/ios/App.entitlements 一樣（--gc-widget 蓋過去）；native/ios/App.entitlements 整份鎖（原本的加 applesignin）。沒外掛：ios/App/App/App.entitlements 不准有、native 那份不准有 applesignin */
 {
   const ef = path.join(HERE, "ios", "App", "App", "App.entitlements"), nf = path.join(HERE, "native", "ios", "App.entitlements");
   const e = fs.existsSync(ef) && !fs.lstatSync(ef).isSymbolicLink() ? rd(ef) : null, n = fs.existsSync(nf) ? rd(nf) : "";
-  const SIWA = "<key>com.apple.developer.applesignin</key>\n\t<array>\n\t\t<string>Default</string>\n\t</array>";
-  check(AU_ON ? e != null && (sha(e).slice(0, 16) === "b2cff52cf90d8cc5" || e === n) && n.split(SIWA).length === 2 : !fs.existsSync(ef) && !/applesignin/.test(n), "主 App 的 entitlements 跟 XQAuthPlugin.swift 一起：有外掛才掛 Sign in with Apple（App.entitlements 只能是鎖住的那份或 native 那份），沒外掛兩份都不提（W261）");
+  /* native 那份也整份鎖（原本的 Game Center、App Group 加 applesignin）：不然兩份一起偷加別的能力，e === n 就放行 */
+  check(AU_ON ? e != null && (sha(e).slice(0, 16) === "b2cff52cf90d8cc5" || e === n) && sha(n).slice(0, 16) === "7441b9a9a1086276" : !fs.existsSync(ef) && !/applesignin/.test(n), "主 App 的 entitlements 跟 XQAuthPlugin.swift 一起：有外掛才掛 Sign in with Apple（App.entitlements 只能是鎖住的那份或 native 那份），沒外掛兩份都不提（W261）");
 }
 check(inst !== "", "install-native.js 的 FILES 剛好一行複製、登記 XQReviewPlugin.swift（W347）");
 check(inst.includes("\"XQLoopbackServer.swift\"") && inst.includes("\"XQBridgeViewController.swift\""), "install-native.js 會複製兩支 Swift");
