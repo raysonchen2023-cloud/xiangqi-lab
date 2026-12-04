@@ -21,7 +21,8 @@ const SHW_MF={W:768,H:1376,el:40,h:[.072,88,.0012],look0:[50,60],home:"home",N:{
   HS:{mfMe:["r",75,62,"bow"],mfCup:["r",80,53,"bow"],mfBox:["l",17,50,"wave"]}};
 let MF_GO=null;   /* 從大廳場景的「＋N 人」（翻開客簿）或「更多棋局」（列出全部棋局）進來 */
 const mfDark=()=>{const t=store.get("pageTheme","auto"),h=new Date().getHours();return t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)||(typeof xqNight==="function"?xqNight():h>=19||h<5)};   /* 11/17 開發者選單「日夜全部照實際日落」：原本固定 19～5 點，改問 00-util xqNight（跟首頁同一個判斷）；深色主題照舊 */
-const mfTx=t=>String(t||"").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}️‍›]/gu,"").replace(/\s+/g," ").trim();
+const mfTx=t=>String(t||"").replace(/\s*📤\s*分享/g,"分享鈕").replace(/share with 📤/g,"tap the share button").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}️‍›]/gu,"").replace(/\s+/g," ").trim();   /* W343⑩：書頁不放 emoji，但「按右上角 📤 分享」濾掉 📤 會缺字，先換成文字 */
+const mfAlt=el=>{if(!el)return"";try{const c=el.cloneNode(true);c.querySelectorAll("img[alt]").forEach(i=>i.replaceWith(i.alt));return c.textContent}catch(e){return el.textContent||""}};   /* W343⑩（#524 預驗）：大廳卡片的 emoji 早被 02-shell 換成 <img class="eic emi" alt="📤">，textContent 讀不到，先把圖換回 alt 文字 */
 function mfM3(w,h,q){const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q,dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3,den=dx1*dy2-dx2*dy1;
   const g=(dx3*dy2-dx2*dy3)/den,hh=(dx1*dy3-dx3*dy1)/den,a=x1-x0+g*x1,b=x3-x0+hh*x3,d=y1-y0+g*y1,e=y3-y0+hh*y3;
   return`matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${hh/h},0,0,1,0,${x0},${y0},0,1)`}
@@ -137,8 +138,8 @@ function mfWrap(v){const dw=v.querySelector(".lm-dw"),lb=v.querySelector("#lb"),
     const fs=st("熟面孔");if(fs){E.push({h:sh(fs.textContent)});lb.querySelectorAll(".famg .famc").forEach(x=>{const b=x.querySelector("b"),sm=x.querySelector("small");E.push({n:mfTx(b&&b.textContent),on:x.classList.contains("on"),el:x.dataset.p?x:null,a:mfTx(sm&&sm.textContent)})})}
     const is=st("可以邀請");if(is){E.push({h:sh(is.textContent)});let n=is.nextElementSibling;
       while(n&&!n.classList.contains("sec-t")){if(n.matches(".card.row[data-p]")){const b=n.querySelector(".gc-p b"),r=n.querySelector(".gc-p small"),sub=n.querySelector(".gc-sub");E.push({n:mfTx(b&&b.textContent),on:true,el:n,a:[mfTx(r&&r.textContent),mfTx(sub&&sub.textContent)].filter(Boolean).join("・")})}
-        else if(n.classList.contains("muted"))E.push({m:mfTx(n.textContent)});n=n.nextElementSibling}}
-    if(!E.length){const c=lb.querySelector(".muted");E.push({m:c?mfTx(c.textContent):"連線中"})}return E};
+        else if(n.classList.contains("muted"))E.push({m:mfTx(mfAlt(n))});n=n.nextElementSibling}}
+    if(!E.length){const c=lb.querySelector(".muted");E.push({m:c?mfTx(mfAlt(c)):"連線中"})}return E};
   /* W349（12/04）：說明文字原本固定佔三列（60px，只排得下三行），手機書頁窄時「目前只有你在線上…」第四行被切掉。改成照書頁寬度估要幾行：中日韓字一個 13px、其他字 7.2px；英文介面照 I18N_EN 的英文估；最少兩列，最多一整頁 */
   const mfMsgRows=(t,w,rh,R)=>{let x=String(t||"");try{if(document.documentElement.lang==="en"&&typeof I18N_EN==="object"&&I18N_EN[x])x=I18N_EN[x]}catch(e){}
     let px=0;for(const ch of x)px+=ch.codePointAt(0)>=0x2e80?13:7.2;const lines=Math.max(1,Math.ceil(px/Math.max(40,w-14)));return Math.max(2,Math.ceil(lines*13*1.45/rh))};
