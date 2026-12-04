@@ -12,6 +12,7 @@ const KINDS = ["home", "zeroJs", "jks", "yellow", "shrink", "debug", "media"];
 const kind = (k, n, pool, names) => { const s = (names || [...Array(n).keys()].map((i) => k + "-" + i + ".x")).map((f) => ({ f, ok: true, hit: "抓到 " + f })); const c = { ok: true, f: s[0] && s[0].f, hit: s[0] && s[0].hit, samples: s }; if (pool !== undefined) c.pool = pool; return c };
 const canary = (patch = {}) => { const c = { ok: true }; for (const k of KINDS) c[k] = kind(k, 3, 9); return Object.assign(c, patch) };
 const RE = (can) => ({ red: [], yellow: [], acked: [], allowed: 0, canaryOk: true, canary: can, newSha256: A, oldSha256: D, oldCode: 26112301, newCode: 26112401, changed: 40, oldTag: { name: "android-26112301", object: "t", sha256: D, why: "" } });
+const headP = (can) => G.gate(A, "20261204-1400", [rep], [], { mainSha: () => "", diffRe: RE(can), oldSha: D, today: TODAY }).problems.filter((p) => /總結寫的檔名或抓到的原因跟第一個樣本不一樣/.test(p));
 const poolP = (can) => G.gate(A, "20261204-1400", [rep], [], { mainSha: () => "", diffRe: RE(can), oldSha: D, today: TODAY }).problems.filter((p) => /樣本數（.*跟候選數/.test(p));
 
 test("① 閘門的上限跟 aab-diff.js 抽樣上限一樣", () => {
@@ -40,6 +41,11 @@ test("③ 少抽、重複、沒寫 pool、pool 0、比 pool 多，都擋，而�
     assert.equal(p.length, 1, nm + "：要擋一條");
     assert.match(p[0], new RegExp("金絲雀「" + k + "」樣本數"), nm);
   }
+  /* #559 審查：總結的 f、hit 跟第一個樣本不一樣也擋（不算樣本數那條） */
+  const h1 = kind("home", 3, 9); h1.f = "別的檔.webp";
+  const h2 = kind("home", 3, 9); h2.hit = "改過的原因";
+  for (const [nm, c] of [["f 不一樣", h1], ["hit 不一樣", h2]]) { assert.equal(headP(canary({ home: c })).length, 1, nm); assert.deepEqual(poolP(canary({ home: c })), [], nm + "：樣本數那條不該報") }
+  assert.deepEqual(headP(canary()), [], "一樣的不擋");
   /* 擋了就不能過 */
   assert.equal(G.gate(A, "20261204-1400", [rep], [], { mainSha: () => "", diffRe: RE(canary({ home: kind("home", 1, 9) })), oldSha: D, today: TODAY }).ok, false);
 });

@@ -258,7 +258,7 @@ function canaryRun(A, B, opts = {}) {
   const cands = (re) => [...B.keys()].filter((n) => A.has(n) && re.test(n) && B.get(n).size > 0);
   const out = {};
   const run = (k, list, mut, where) => {
-    const fs0 = (list || []).filter(Boolean), pool = fs0.length, picked = spreadPick(fs0);
+    const fs0 = (list || []).filter(Boolean), pool = new Set(fs0).size, picked = spreadPick(fs0);   /* pool 去重，跟 spreadPick 一樣（#559 審查不擋建議） */
     if (!picked.length) { out[k] = { f: null, ok: false, why: "包裡找不到可以拿來做壞樣本的檔", samples: [], pool }; return }
     const samples = picked.map((f) => {
       const B2 = new Map(B); mut(B2, f);

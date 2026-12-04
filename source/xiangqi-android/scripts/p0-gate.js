@@ -231,7 +231,9 @@ function gate(aabSha, build, reports, waivers = [], opts = {}) {
           /* W344（i）（#500 審查建議②）：W91c 起每種抽頭、中、尾最多三個樣本，原本只看第一個樣本的 hit；改成每個樣本都要有檔名、ok、抓到的原因 */
           else if (!Array.isArray(c.samples) || !c.samples.length || c.samples.some((x) => !x || x.ok !== true || typeof x.f !== "string" || !x.f || typeof x.hit !== "string" || !x.hit)) add(`${key}：閘門重算的金絲雀「${k}」不是每個壞樣本都抓到（要逐個樣本有檔名和比對抓到的原因）`)
           /* W344（k）②：樣本少抽（例如只交一個樣本、其他砍掉）或重複抽同一個檔，上面那條看不出來；pool 要是正整數，樣本數要等於 min(GATE_CANARY_SAMPLES, pool)、檔名不重複 */
-          else if (!Number.isInteger(c.pool) || c.pool < 1 || c.samples.length !== Math.min(GATE_CANARY_SAMPLES, c.pool) || new Set(c.samples.map((x) => x.f)).size !== c.samples.length) add(`${key}：閘門重算的金絲雀「${k}」樣本數（${c.samples.length}）跟候選數（${c.pool}）對不上：候選不到 ${GATE_CANARY_SAMPLES} 個要全抽，否則抽頭、中、尾 ${GATE_CANARY_SAMPLES} 個，檔名不能重複`) }
+          else if (!Number.isInteger(c.pool) || c.samples.length !== Math.min(GATE_CANARY_SAMPLES, c.pool) || new Set(c.samples.map((x) => x.f)).size !== c.samples.length) add(`${key}：閘門重算的金絲雀「${k}」樣本數（${c.samples.length}）跟候選數（${c.pool}）對不上：候選不到 ${GATE_CANARY_SAMPLES} 個要全抽，否則抽頭、中、尾 ${GATE_CANARY_SAMPLES} 個，檔名不能重複`)
+          /* #559 審查不擋建議：總結的 f、hit（舊版閘門只看這兩個）要跟第一個樣本一樣，不一樣表示被改過 */
+          else if (c.samples[0].f !== c.f || c.samples[0].hit !== c.hit) add(`${key}：閘門重算的金絲雀「${k}」總結寫的檔名或抓到的原因跟第一個樣本不一樣：結果可能被改過`) }
         /* #102 第四輪複審：新舊兩包幾乎一樣（不到 3 個檔不同；正常發版至少 index.html、sw.js、manifest 都會變），舊包可能是從候選包改出來的 */
         if (!Number.isInteger(RE.changed) || RE.changed < 3) add(`${key}：新舊兩包只差 ${RE.changed} 個檔：舊包可能不是 Play 上的那一包，請用從 Play 下載或封存的原檔`);
       }
