@@ -594,6 +594,8 @@ function wrongTree() {
   if (miss.length) return "找不到 " + miss.join("、") + "（不在倉庫工作樹裡）。金絲雀要在倉庫工作樹的 source/xiangqi-ios 跑";
   return null;
 }
+/* W344（j）（12/04 CI #494 偶發 ENOTEMPTY）：SIGKILL 只殺掉金絲雀本身，它開的子程序（例如帶讀檔掛鉤跑 check-native 的那支）還會往暫存寫檔，刪到一半又冒出新檔；
+   rmSync 加 maxRetries（Node 遇到 ENOTEMPTY、EBUSY 會退避重試），等孤兒程序寫完再刪。測試照樣要求「清掉」，不放寬 */
 /* W236：被 Ctrl-C、kill 中斷時 finally 不會跑，暫存會留下（建置號 3 那次中斷後留下約 700 GB）。整段是同步執行，訊號處理函式等不到，
    所以改成：每次開始前，清掉 .pid 記的程序已經不在的舊暫存；沒有 .pid、或程序還在的不動 */
 function sweepStale(tmp, log) {
@@ -604,7 +606,7 @@ function sweepStale(tmp, log) {
     try { pid = Number(fs.readFileSync(path.join(d, ".pid"), "utf8")) } catch (e) { continue }
     if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) continue;
     try { process.kill(pid, 0); continue } catch (e) { if (e.code !== "ESRCH") continue }
-    try { fs.rmSync(d, { recursive: true, force: true }); log("ⓘ 清掉上次中斷留下的暫存：" + n) } catch (e) { log("ⓘ 舊暫存清不掉（" + e.code + "），跳過：" + n) }   /* #293 審查 (c)：共用 /tmp 碰到別人的不能讓整支變結束代碼 1 */
+    try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); log("ⓘ 清掉上次中斷留下的暫存：" + n) } catch (e) { log("ⓘ 舊暫存清不掉（" + e.code + "），跳過：" + n) }   /* #293 審查 (c)：共用 /tmp 碰到別人的不能讓整支變結束代碼 1 */
   }
 }
 /* #293 第三輪審查（擋）：不複製的規則改成「路徑任一段命中」，第二層的 ios/App/output、scripts/p03d/dd、*.xcarchive 也排除（倉庫的 .gitignore 就預期它們會出現）；
