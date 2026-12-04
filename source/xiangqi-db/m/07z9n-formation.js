@@ -103,8 +103,14 @@ function formSvg(el,X,Y,f){formCss();const cb=formCbOn(),rm=formRm(),t=Math.max(
   for(const[a,b]of f.links){const x1=X(a),y1=Y(a),x2=X(b),y2=Y(b),mx=(x1+x2)/2,my=(y1+y2)/2,len=Math.hypot(x2-x1,y2-y1)||1,gx=(x2-x1)/len*9,gy=(y2-y1)/len*9;
     /* 斷開：線從中間裂開（兩半各退 9 單位）再淡出；擺成、淡出畫整條 */
     const segs=brk?[[x1,y1,mx-gx,my-gy],[x2,y2,mx+gx,my+gy]]:[[x1,y1,x2,y2]];
-    for(const[a1,b1,a2,b2]of segs){g.append(el("line",{x1:a1,y1:b1,x2:a2,y2:b2,stroke:col,"stroke-width":15,"stroke-linecap":"round",opacity:.25}));
-      const ln=el("line",{x1:a1,y1:b1,x2:a2,y2:b2,stroke:col,"stroke-width":4.5,"stroke-linecap":"round"});if(cb)ln.setAttribute("stroke-dasharray","11 7");g.append(ln)}}
+    /* 三層：深色描邊（木紋、淺色棋盤上才看得到）、金色光暈、金色實線 */
+    for(const[a1,b1,a2,b2]of segs){g.append(el("line",{x1:a1,y1:b1,x2:a2,y2:b2,stroke:"#3B2400","stroke-width":9,"stroke-linecap":"round",opacity:.45}));
+      g.append(el("line",{x1:a1,y1:b1,x2:a2,y2:b2,stroke:col,"stroke-width":18,"stroke-linecap":"round",opacity:.35}));
+      const ln=el("line",{class:"fm-ln",x1:a1,y1:b1,x2:a2,y2:b2,stroke:col,"stroke-width":5,"stroke-linecap":"round"});if(cb)ln.setAttribute("stroke-dasharray","11 7");g.append(ln)}}
+  /* 陣型裡的每顆子外圍一圈金環（棋子半徑約 28）：上下相鄰的兩顆子之間線很短、大半被棋子蓋住，靠環看出是哪幾顆 */
+  const seen=new Set();for(const[a,b]of f.links)for(const i of[a,b]){if(seen.has(i))continue;seen.add(i);
+    g.append(el("circle",{class:"fm-rg",cx:X(i),cy:Y(i),r:32,fill:"none",stroke:"#3B2400","stroke-width":7,opacity:.35}));
+    const rg=el("circle",{class:"fm-rg",cx:X(i),cy:Y(i),r:32,fill:"none",stroke:col,"stroke-width":3.5});if(cb)rg.setAttribute("stroke-dasharray","8 5");g.append(rg)}
   /* 重畫棋盤會整個重建 svg：用負的 animation-delay 接著上次播到的地方，不會每 1.5 秒重播一次 */
   if(rm){if(out)g.setAttribute("opacity","0")}else if(f.at){g.style.animation=out?"fmOut .4s ease-out forwards":"fmIn .6s ease-out both";g.style.animationDelay=(-t)+"s"}
   return g}
