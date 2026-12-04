@@ -17,6 +17,8 @@
 //     之前失敗過的嘗試（failedBefore）照實列出，不擋但看得到
 //   ・AAB-DIFF（aab-diff.js --strict --old-code --json，對 Play 現行版；W91，2026-11-24）一份：新版雜湊＝送審 AAB、舊版寫明 versionCode 且不是同一個檔、
 //     紅項 0、沒確認的黃項 0、結束代碼 0、金絲雀（候選包自己做的四種壞樣本）都抓到；不能豁免。放行參數與確認過的黃項由 aabDiffInfo() 帶出、印在結果裡
+//     W91c（2026-12-03）：--old-aab 的 SHA-256 要等於公開倉庫 android-<舊版 versionCode> 標籤記的安裝包 SHA-256（readOldTag）；沒標籤、沒記、對不上都不能送審、不能豁免。
+//     收據逐筆列放行的檔、新舊有差異的檔、金絲雀每個樣本；沒通過時紅項、黃項、放行的檔逐筆印出
 // 例外（W69 流程盤點第 5 項，開發者 11/23 選「寫進倉庫豁免檔」）：
 //   只有 WAIVABLE 列的四種能豁免，而且要寫在倉庫的 .github/p0-waivers.json（走 PR、iMac Claude 2 逐行審）；
 //   每筆要綁同一個 AAB 的 SHA-256、寫原因（≥4 字）、決定人、決定日期（YYYY-MM-DD）、到期日 expires（YYYY-MM-DD，臺灣日期，到期當天仍有效；W269，開發者 12/1 選「沒填視為無效」）。別處轉述的決定一律不算。
@@ -335,7 +337,45 @@ function recomputeDiff(AD, A, B, args, ack) {
   const re = (k) => (args && typeof args[k] === "string" && args[k] ? new RegExp(args[k]) : undefined);
   const o = { expectRemoved: re("expect-removed"), expectAdded: re("expect-added"), expectShrunk: re("expect-shrunk"), ack: ack instanceof Set ? ack : new Set() };
   const r = AD.diffIndex(A, B, o), c = AD.canaryRun(A, B, o);
-  return { red: r.red, yellow: r.yellow, acked: r.acked.map((y) => y.ack), allowed: r.allowed.length, canaryOk: c.ok === true, canary: c };
+  /* W91c：收據逐筆列檔名——放行的檔（檔名、內容碼、原因）、新舊有差異的檔（拿掉／新增／改變），不只記數量 */
+  const changedFiles = [];
+  for (const [k, v] of B) { const a = A.get(k); if (!a) changedFiles.push({ f: k, kind: "新增" }); else if (a.size !== v.size || a.crc !== v.crc) changedFiles.push({ f: k, kind: "改變" }) }
+  for (const k of A.keys()) if (!B.has(k)) changedFiles.push({ f: k, kind: "拿掉" });
+  changedFiles.sort((x, y) => (x.f < y.f ? -1 : x.f > y.f ? 1 : 0));
+  return { red: r.red, yellow: r.yellow, acked: r.acked.map((y) => y.ack), allowed: r.allowed.length, allowedFiles: r.allowed.map((x) => ({ f: x.f, crc: x.crc, why: x.why })), changedFiles, canaryOk: c.ok === true, canary: c };
+}
+/* W91c：--old-aab 綁 android-<oldCode> 標籤記的安裝包 SHA-256（#102 第六輪照實寫「確認不了舊包真的是 Play 上那一包」）。
+   標籤說明有兩種寫法：CI（tag-native.cjs）寫「安裝包 SHA-256：<64 碼>」，W32 手補的寫「AAB SHA-256 <64 碼>」；兩種都照「SHA-256」後面的 64 碼小寫十六進位讀。
+   一個都沒有、或有兩個以上不同的，一律當讀不到（不猜）。回傳 { sha256, why }，sha256＝null 時 why 寫原因 */
+const TAG_SHA_RE = /SHA-256[：: ]*([0-9a-f]{64})(?![0-9A-Fa-f])/g;
+function tagPkgSha256(msg) {
+  const u = [...new Set([...String(msg || "").matchAll(TAG_SHA_RE)].map((m) => m[1]))];
+  if (u.length === 1) return { sha256: u[0], why: "" };
+  return { sha256: null, why: u.length ? `標籤說明裡有 ${u.length} 個不同的 SHA-256，不知道哪個是安裝包` : "標籤說明裡沒有記安裝包 SHA-256" };
+}
+/* 讀 origin 上的 android-<code> 標籤（不信本機同名標籤：用 fetch 拿遠端那一個，只寫進 FETCH_HEAD，不動本機的標籤）。
+   git(args) 回傳標準輸出字串、失敗丟例外（測試可以注入）。要是附註標籤（annotated），標籤物件裡的名字也要一樣。回傳 { name, object, sha256, why } */
+function readOldTag(code, git) {
+  const name = "android-" + code;
+  if (!/^[1-9]\d{0,9}$/.test(String(code))) return { name, object: null, sha256: null, why: "舊版 versionCode 不對：" + code };
+  let object, body;
+  try {
+    git(["fetch", "-q", "--no-tags", "origin", "refs/tags/" + name]);
+    object = String(git(["rev-parse", "FETCH_HEAD"])).trim();
+    if (String(git(["cat-file", "-t", object])).trim() !== "tag") return { name, object, sha256: null, why: `標籤 ${name} 不是附註標籤（沒有標籤說明，記不了安裝包 SHA-256）` };
+    body = String(git(["cat-file", "tag", object])).replace(/\r\n/g, "\n");
+  } catch (e) { return { name, object: object || null, sha256: null, why: `公開倉庫（origin）讀不到標籤 ${name}` } }
+  const cut = body.indexOf("\n\n"), head = cut < 0 ? body : body.slice(0, cut), msg = cut < 0 ? "" : body.slice(cut + 2);
+  if (!head.split("\n").includes("tag " + name)) return { name, object, sha256: null, why: `標籤物件裡的名字不是 ${name}` };
+  const t = tagPkgSha256(msg);
+  return { name, object, sha256: t.sha256, why: t.why };
+}
+/* 舊包的 SHA-256 要等於標籤記的；沒有標籤、沒記、對不上都擋（不能豁免）。回傳問題字串，空字串＝沒問題 */
+function oldTagProblem(tag, oldSha) {
+  const nm = tag && tag.name ? tag.name : "android-<舊版 versionCode>";
+  if (!tag || !HEX64.test(String(tag.sha256 || ""))) return `AAB-DIFF：--old-aab 綁不到公開倉庫標籤 ${nm} 記的安裝包 SHA-256（${(tag && tag.why) || "沒有讀標籤"}）：確認不了舊包是 Play 上那一包，不能送審、也不能豁免`;
+  if (!HEX64.test(String(oldSha || "")) || tag.sha256 !== oldSha) return `AAB-DIFF：--old-aab 這一包的 SHA-256（${String(oldSha || "沒有").slice(0, 12)}）跟標籤 ${nm} 記的（${tag.sha256.slice(0, 12)}）不一樣：舊包不是送審時那一包，不能送審、也不能豁免`;
+  return "";
 }
 /* #102 複審（高）：從兩個檔重算——先跟 aab-diff 命令列一樣核對輸入（兩包都要是 AAB、不能是同一個檔、不能每個檔都一樣），不合格丟例外（閘門判沒驗到、結束代碼 2）；
    複審（中）：主程式只呼叫這一支，測試直接拿真的 zip 跑，新舊讀錯檔會被抓到 */
@@ -350,23 +390,34 @@ function recomputeFromFiles(AD, oldPath, newPath, args, ack) {
 }
 /* #102 第三輪複審（中）：main 的串接抽出來測——--old-aab＝舊版、--aab＝新版（順序不能反）、確認清單只用閘門自己收的 --ack（不用報告裡寫的）、
    放行參數照報告記的。任何一步不對丟例外（main 結束代碼 2）。o＝{ AD, oldPath, aabPath, ackPath, reports } */
-function prepareDiff(o) {
+let MAIN_TAG_GIT = null;   /* W91c：只有命令列 main 會設；測試 require 進來時是 null，prepareDiff 不讀標籤 */
+function prepareDiff(o, git) {
+  git = git || MAIN_TAG_GIT;
   if (!o.oldPath) return null;
   if (!fs.existsSync(o.oldPath)) throw new Error("找不到 --old-aab：" + o.oldPath);
   let ack = new Set();
   if (o.ackPath) { let j; try { j = JSON.parse(fs.readFileSync(o.ackPath, "utf8")) } catch (e) { j = null } if (!Array.isArray(j) || !j.every((x) => typeof x === "string")) throw new Error("--ack 清單讀不到或格式不對（要是確認碼字串的陣列）：" + o.ackPath); ack = new Set(j) }
   const rep = (o.reports || []).find(({ json }) => json && json.tool === "AAB-DIFF");
   /* #102 第六輪複審：回傳前深凍結——之後誰想清空 red／yellow、改 canaryOk 都改不動（嚴格模式丟錯、一般模式無效） */
-  return deepFreeze(recomputeFromFiles(o.AD || require("./aab-diff.js"), o.oldPath, o.aabPath, rep && rep.json && rep.json.args, ack));
+  const re = recomputeFromFiles(o.AD || require("./aab-diff.js"), o.oldPath, o.aabPath, rep && rep.json && rep.json.args, ack);
+  /* W91c：給了 git（第二個參數；命令列 main 一律用 MAIN_TAG_GIT）就照舊包 manifest 的 versionCode 讀 android-<versionCode> 標籤，結果跟著深凍結 */
+  if (git) re.oldTag = Number.isInteger(re.oldCode) ? readOldTag(re.oldCode, git) : { name: null, object: null, sha256: null, why: "讀不到舊包 manifest 的 versionCode" };
+  return deepFreeze(re);
 }
 function deepFreeze(x) { if (x && typeof x === "object" && !Object.isFrozen(x)) { Object.freeze(x); for (const k of Object.keys(x)) deepFreeze(x[k]) } return x }
 /* #102 審查④：收據（JSON）——送審 AAB、舊版、放行參數原樣、確認過的黃項確認碼逐筆、工具雜湊。閘門通過才寫 */
 function aabDiffReceipt(aabSha, reports, re) {
+  const oldTag = re && re.oldTag;
   const x = (reports || []).find((r) => r && r.json && r.json.tool === "AAB-DIFF"), j = x && x.json;
   if (!j) return null;
   const args = {}; for (const k of ["expect-removed", "expect-added", "expect-shrunk"]) if (j.args && typeof j.args[k] === "string") args[k] = j.args[k];
+  /* W91c：逐筆列放行的檔、新舊有差異的檔、每種金絲雀抽到的每一個樣本；記舊包綁到的標籤 */
+  const samples = {}; if (re && re.canary) for (const k of GATE_CANARY_KINDS) { const c = re.canary[k]; samples[k] = c && Array.isArray(c.samples) ? c.samples.map((s) => s.f) : [] }
   return { tool: "AAB-DIFF", aabSha256: aabSha, oldCode: j.oldCode || null, newCode: j.newCode || null, oldSha256: j.oldSha256 || null, args,
-    acked: re ? re.acked.slice() : [], allowed: re ? re.allowed : null, recomputed: !!re, toolPins: j.toolPins || null, gatePins: gatePins() };
+    acked: re ? re.acked.slice() : [], allowed: re ? re.allowed : null, allowedFiles: re && Array.isArray(re.allowedFiles) ? re.allowedFiles.map((y) => Object.assign({}, y)) : [],
+    changedFiles: re && Array.isArray(re.changedFiles) ? re.changedFiles.map((y) => Object.assign({}, y)) : [], canarySamples: samples,
+    oldTag: oldTag ? { name: oldTag.name || null, object: oldTag.object || null, sha256: oldTag.sha256 || null } : null,
+    recomputed: !!re, toolPins: j.toolPins || null, gatePins: gatePins() };
 }
 /* #102 第八輪複審（不擋，照做）：收據的 toolPins 是報告抄來的；另外記閘門自己重算時用的 aab-diff.js、p0-gate.js 的 SHA-256 */
 function gatePins() { const o = {}; for (const f of ["aab-diff.js", "p0-gate.js"]) { try { o[f] = crypto.createHash("sha256").update(fs.readFileSync(path.join(__dirname, f))).digest("hex") } catch (e) { o[f] = null } } return o }
@@ -425,18 +476,28 @@ async function main() {
   /* #102 審查建議①：產物比對由閘門自己重算（--old-aab＝Play 現行版、--ack＝人寫的確認清單）；放行參數照報告記的 */
   let diffRe = null, oldSha = null;
   const OLD = a("--old-aab"), ACK = a("--ack");
+  /* W91c：讀 android-<舊版 versionCode> 標籤用（只讀 origin 的標籤，寫進 FETCH_HEAD）；prepareDiff 沒收到第二個參數時用這一支 */
+  MAIN_TAG_GIT = (args) => cp.execFileSync("git", ["-C", ROOT, ...args], { maxBuffer: 16e6, stdio: ["ignore", "pipe", "ignore"], timeout: 60000 }).toString();
   if (OLD) {
     try { diffRe = prepareDiff({ oldPath: OLD, aabPath: AAB, ackPath: ACK, reports }); oldSha = diffRe.oldSha256 }
     catch (e) { console.error("✘ 閘門重算產物比對失敗：" + (e && e.message)); process.exit(2) }
   }
   const r = gate(sha, BUILD, reports, fromRepo ? waivers : [], { mainSha, cdnProbe, diffRe, oldSha });
+  /* W91c：--old-aab 綁 android-<舊版 versionCode> 標籤記的安裝包 SHA-256（versionCode 用閘門自己從舊包 manifest 讀的）；綁不到、對不上一律不能送審 */
+  if (diffRe) {
+    const oldTag = diffRe.oldTag || { name: null, object: null, sha256: null, why: "沒有讀標籤" }, tp = oldTagProblem(oldTag, diffRe.oldSha256);
+    console.log(`舊版標籤：${oldTag.name || "（不知道）"}${oldTag.sha256 ? "，記的安裝包 SHA-256 " + oldTag.sha256 : "（" + argShow(oldTag.why || "沒記") + "）"}`);
+    if (tp) { r.problems.push(tp); r.ok = false }
+  }
   console.log(`要送審的 AAB：${AAB}（版號 ${BUILD}）\n  SHA-256 ${sha}`);
   if (a("--waivers") && !fromRepo) console.log("⚠ 豁免檔不是倉庫的 .github/p0-waivers.json：沒經過逐行審，裡面的豁免一律不算");
   const AD = aabDiffInfo(reports);
   /* #102 第八輪複審（不擋，照做）：參數值裡的換行、控制字元轉成 \uXXXX 再印，不能用換行偽造一行看起來像通過的輸出 */
   if (AD) { const d = AD, args = Object.entries(d.args).filter(([k]) => k !== "ack").map(([k, v]) => `--${argShow(k)}=${argShow(v)}`);
     console.log(argShow(`產物比對（AAB-DIFF）：舊版 versionCode ${d.oldCode}（${String(d.oldSha256 || "").slice(0, 12)}）；放行參數 ${args.length ? args.join(" ") : "沒有"}；${diffRe ? `閘門重算：紅 ${diffRe.red.length}、沒確認的黃 ${diffRe.yellow.length}、金絲雀${diffRe.canaryOk ? "都抓到" : "沒抓到"}、照參數放行 ${diffRe.allowed} 個` : "閘門沒有重算（沒給 --old-aab）"}`));
-    if (diffRe) for (const k of diffRe.acked) console.log("  確認過的黃項：" + argShow(k)) }
+    if (diffRe) for (const k of diffRe.acked) console.log("  確認過的黃項：" + argShow(k));
+    /* W91c：被擋下的、照參數放行的檔逐筆印出（不只印數量；閘門的問題訊息只列前三個） */
+    if (diffRe) { for (const x of diffRe.red) console.log("  紅項：" + argShow(x.f) + "（" + argShow(x.why) + "）"); for (const x of diffRe.yellow) console.log("  沒確認的黃項：" + argShow(x.f) + "（" + argShow(x.why) + "；確認碼 " + argShow(x.ack) + "）"); for (const x of diffRe.allowedFiles || []) console.log("  照參數放行：" + argShow(x.f) + "（" + argShow(x.why) + "）") } }
   for (const n of r.notes) console.log("⚠ " + argShow(n));
   for (const w of r.waived) console.log("△ " + argShow(w));
   /* #102 審查④：通過時寫出產物比對的收據 JSON（--diff-receipt） */
@@ -446,5 +507,5 @@ async function main() {
   for (const p of r.problems) console.log("✘ " + p);
   console.log("✘ 不能送審"); process.exit(1);
 }
-module.exports = { probeCdn, GATE_CDN, MAX_WAIVER_DAYS, gate, aabDiffInfo, recomputeDiff, recomputeFromFiles, prepareDiff, deepFreeze, aabDiffReceipt, validWaiver, expiryProblem, scopeProblem, ranScenarios, ranProblem, SCENARIOS_3D, ANDROID_BOUND, onlyCdnDown, TOOLS, ANDROID_3D, ROUNDS_3D, WAIVABLE };
+module.exports = { probeCdn, GATE_CDN, MAX_WAIVER_DAYS, gate, aabDiffInfo, recomputeDiff, recomputeFromFiles, prepareDiff, deepFreeze, aabDiffReceipt, tagPkgSha256, readOldTag, oldTagProblem, validWaiver, expiryProblem, scopeProblem, ranScenarios, ranProblem, SCENARIOS_3D, ANDROID_BOUND, onlyCdnDown, TOOLS, ANDROID_3D, ROUNDS_3D, WAIVABLE };
 if (require.main === module) main().catch((e) => { console.error("✘ " + (e && e.message)); process.exit(2) });

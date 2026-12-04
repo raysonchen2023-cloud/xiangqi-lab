@@ -731,6 +731,8 @@ function e2eRun({ oldF, newF, args = {}, ack = null, extra = [], repAcked = [] }
   fs.cpSync(path.join(ROOT, "xiangqi-android", "scripts"), SD, { recursive: true });
   const git = (...a) => cp.execFileSync("git", ["-C", T, ...a], { stdio: ["ignore", "pipe", "pipe"] }).toString();
   git("init", "-q"); git("checkout", "-q", "-b", "main"); git("-c", "user.name=t", "-c", "user.email=t@t", "add", "-A"); git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "e2e");
+  /* W91c：閘門要 --old-aab 綁 android-<舊版 versionCode> 標籤記的安裝包 SHA-256；這裡照真的 CI 標籤說明格式打一個（標籤對不上的情境在 test-w91c-aab-followup-1203.js） */
+  git("-c", "user.name=t", "-c", "user.email=t@t", "tag", "-a", "android-26112301", "-m", "Android versionCode 26112301\n安裝包 SHA-256：" + sh(oldF));
   git("remote", "add", "origin", T); git("fetch", "-q", "origin");
   const TP = require(path.join(SD, "tool-pin.js")), A = sh(newF), K = "c".repeat(64), V = "20261124-0528", RD = path.join(T, "rep");
   fs.mkdirSync(RD);

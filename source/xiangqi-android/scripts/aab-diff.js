@@ -248,32 +248,45 @@ function checkInputs(A, B, pathA, pathB) {
    ①刪一個首頁素材 ②把一個根目錄的 js 縮成 0 位元組 ③多帶一個 .jks——都要變紅；④多一個沒確認過的根目錄說明檔（W91d 起 AGENTS*.md 算硬規則紅，改用 stray-canary-*.md）——要變黃（--strict 擋）。
    參數放太寬（例如 --expect-removed=.）會讓①不紅，金絲雀就判失靈。回傳 { home, zeroJs, jks, yellow: {f, ok}, ok } */
 const CANARY_KINDS = ["home", "zeroJs", "jks", "yellow", "shrink", "debug", "media"];
+/* W91c（W91b 那批「金絲雀挑檔改頭中尾」）：每種金絲雀不再只抽排序第一的那一個檔，改抽頭、中、尾最多 CANARY_SAMPLES 個（候選不到 3 個就全抽），
+   每一個壞樣本各自做一包、各自比對，全部都被抓到才算這種金絲雀有效。原本窄的放行參數只要避開排序第一的那個檔，金絲雀就照樣過。
+   新造檔名的三種（jks、yellow、debug）改放在三個不同的位置（網頁根目錄、data/ 或包的其他層），不是只測一個位置。
+   回傳每種 { f, ok, hit, samples: [{ f, ok, hit }], pool }：f、hit 是第一個樣本（閘門照舊看），samples 逐筆列出每個樣本，pool＝候選有幾個 */
+const CANARY_SAMPLES = 3;
+const spreadPick = (list) => { const s = [...new Set(list)].sort(); if (s.length <= CANARY_SAMPLES) return s; return [...new Set([s[0], s[Math.floor((s.length - 1) / 2)], s[s.length - 1]])] };
 function canaryRun(A, B, opts = {}) {
-  const pick = (re) => [...B.keys()].filter((n) => A.has(n) && re.test(n) && B.get(n).size > 0).sort()[0] || null;
+  const cands = (re) => [...B.keys()].filter((n) => A.has(n) && re.test(n) && B.get(n).size > 0);
   const out = {};
-  const run = (k, f, mut, where) => {
-    if (!f) { out[k] = { f: null, ok: false, why: "包裡找不到可以拿來做壞樣本的檔" }; return }
-    const B2 = new Map(B); mut(B2, f);
-    const r = diffIndex(A, B2, opts);
-    /* #102 第五輪複審：每種金絲雀記下比對真的抓到的那一項的原因（hit），閘門要看得到，不只看 ok */
-    const h = r[where].find((x) => x.f === f);
-    out[k] = { f, ok: !!h, hit: h ? String(h.why || where) : null };
+  const run = (k, list, mut, where) => {
+    const fs0 = (list || []).filter(Boolean), pool = fs0.length, picked = spreadPick(fs0);
+    if (!picked.length) { out[k] = { f: null, ok: false, why: "包裡找不到可以拿來做壞樣本的檔", samples: [], pool }; return }
+    const samples = picked.map((f) => {
+      const B2 = new Map(B); mut(B2, f);
+      const r = diffIndex(A, B2, opts);
+      /* #102 第五輪複審：每種金絲雀記下比對真的抓到的那一項的原因（hit），閘門要看得到，不只看 ok */
+      const h = r[where].find((x) => x.f === f);
+      return { f, ok: !!h, hit: h ? String(h.why || where) : null };
+    });
+    out[k] = { f: samples[0].f, ok: samples.every((s) => s.ok === true), hit: samples[0].hit, samples, pool };
   };
-  run("home", pick(/^base\/assets\/public\/data\/homemap\/[^/]+\.(webp|png|jpe?g)$/) || pick(/^base\/assets\/public\/data\/.+\.(webp|png|jpe?g)$/), (M, f) => M.delete(f), "red");
-  run("zeroJs", pick(/^base\/assets\/public\/[^/]+\.js$/), (M, f) => M.set(f, { size: 0, csize: 0, crc: 0 }), "red");
+  const homeC = cands(/^base\/assets\/public\/data\/homemap\/[^/]+\.(webp|png|jpe?g)$/);
+  run("home", homeC.length ? homeC : cands(/^base\/assets\/public\/data\/.+\.(webp|png|jpe?g)$/), (M, f) => M.delete(f), "red");
+  run("zeroJs", cands(/^base\/assets\/public\/[^/]+\.js$/), (M, f) => M.set(f, { size: 0, csize: 0, crc: 0 }), "red");
   /* #102 審查①：壞樣本的檔名要新舊兩包都沒有（原本寫死 AGENTS.md：舊版帶著、新版正確拿掉時，放回去算「內容改變」不算「新增」，金絲雀誤判失靈）。
      檔名後綴照新版整份清單算（同一個包每次一樣、可重現），撞名就再換 */
   const z = require("zlib"), tag = (z.crc32([...B.keys()].sort().join("\n")) >>> 0).toString(16), fresh = (pre, ext) => { for (let i = 0; i < 50; i++) { const f = pre + tag + (i ? "-" + i : "") + ext; if (!A.has(f) && !B.has(f)) return f } return null };
-  run("jks", fresh("base/assets/public/upload-canary-", ".jks"), (M, f) => M.set(f, { size: 2048, csize: 2000, crc: 0x1234abcd }), "red");
-  run("yellow", fresh("base/assets/public/stray-canary-", ".md"), (M, f) => M.set(f, { size: 4096, csize: 1500, crc: 0x5a5a5a5a }), "yellow");
+  const freshAll = (pres, ext) => pres.map((p) => fresh(p, ext));
+  run("jks", freshAll(["base/assets/public/upload-canary-", "base/assets/public/data/upload-canary-", "base/res/raw/upload-canary-"], ".jks"), (M, f) => M.set(f, { size: 2048, csize: 2000, crc: 0x1234abcd }), "red");
+  /* yellow 的三個位置都要在 NEW_OK 以外（data/ 底下新增本來就允許，不會亮黃） */
+  run("yellow", freshAll(["base/assets/public/stray-canary-", "base/assets/stray-canary-", "stray-canary-"], ".md"), (M, f) => M.set(f, { size: 4096, csize: 1500, crc: 0x5a5a5a5a }), "yellow");
   /* #102 第八輪複審（中）：前四種都沒走「縮小」和「新增 debug 檔」這兩條放行路徑。--expect-shrunk=. 加一筆確認，首頁圖換成 Git LFS 指標檔（約 130 位元組，封測出過的 P0）也能過。
      shrink：把一張首頁素材縮成 131 位元組，必須紅；debug：多帶一個新的 .map，必須紅。--expect-shrunk／--expect-added 只要蓋到首頁素材或 debug 檔，金絲雀就失靈、報告 pass:false */
   /* #102 第九輪：首頁素材改由硬規則擋（HOME_RE，任何放行參數都不放過），上面的 home 金絲雀證明那條硬規則還活著。
      shrink、media 改挑「非首頁」的素材，測的是放太寬的參數：--expect-shrunk／--expect-removed 只要蓋到一般素材（例如寫成 .、data/），就失靈 */
-  const pickMedia = () => [...B.keys()].filter((n) => A.has(n) && /^base\/assets\/public\/data\/.+\.(webp|png|jpe?g)$/.test(n) && !isHome(n) && B.get(n).size > 0).sort()[0] || null;   /* #102 第十輪：避開整份首頁必要素材名單，不只 homemap/ */
+  const pickMedia = () => cands(/^base\/assets\/public\/data\/.+\.(webp|png|jpe?g)$/).filter((n) => !isHome(n));   /* #102 第十輪：避開整份首頁必要素材名單，不只 homemap/ */
   run("shrink", pickMedia(), (M, f) => M.set(f, { size: 131, csize: 131, crc: 0x7f13ab01 }), "red");
   run("media", pickMedia(), (M, f) => M.delete(f), "red");
-  run("debug", fresh("base/assets/public/canary-debug-", ".js.map"), (M, f) => M.set(f, { size: 5120, csize: 1400, crc: 0x3c3c3c3c }), "red");
+  run("debug", freshAll(["base/assets/public/canary-debug-", "base/assets/public/data/canary-debug-", "base/res/raw/canary-debug-"], ".js.map"), (M, f) => M.set(f, { size: 5120, csize: 1400, crc: 0x3c3c3c3c }), "red");
   out.ok = CANARY_KINDS.every((k) => out[k].ok === true);
   return out;
 }
@@ -351,9 +364,9 @@ if (require.main === module) {
   Object.assign(r, { tool: "AAB-DIFF", args: P.raw, strict: P.strict, oldName: P.pos[0].split(/[\\/]/).pop(), newName: P.pos[1].split(/[\\/]/).pop(), oldSha256, newSha256,
     oldCode: P.opt["old-code"] || null, newCode: P.opt["new-code"] || null, oldCodeManifest, newCodeManifest, canary, exitCode: code, pass: code === 0 && P.strict === true && canary.ok === true, toolPins: TOOL_PINS });
   const md = renderMd(r, r.oldName, r.newName, P.raw) + "\n\n## 金絲雀（從這個候選包做的壞樣本，同一套參數與確認清單）：" + (canary.ok ? "✔ 都抓到" : "✘ 沒抓到，這次比對不可信") + "\n" +
-    CANARY_KINDS.map((k) => "- " + { home: "刪一個首頁素材→紅", zeroJs: "一個 js 縮成 0 位元組→紅", jks: "多帶一個 .jks→紅", yellow: "多一個沒確認的根目錄說明檔（.md）→黃", shrink: "一張非首頁素材縮成 131 位元組（像 LFS 指標檔）→紅", debug: "多帶一個 .map→紅", media: "刪一張非首頁素材→紅" }[k] + "：" + (canary[k].ok ? "✔" : "✘") + "（" + (canary[k].f || canary[k].why) + "）").join("\n");
+    CANARY_KINDS.map((k) => "- " + { home: "刪一個首頁素材→紅", zeroJs: "一個 js 縮成 0 位元組→紅", jks: "多帶一個 .jks→紅", yellow: "多一個沒確認的根目錄說明檔（.md）→黃", shrink: "一張非首頁素材縮成 131 位元組（像 LFS 指標檔）→紅", debug: "多帶一個 .map→紅", media: "刪一張非首頁素材→紅" }[k] + "：" + (canary[k].ok ? "✔" : "✘") + "（" + ((canary[k].samples || []).length ? canary[k].samples.map((s) => (s.ok ? "✔ " : "✘ ") + s.f).join("、") : canary[k].why) + "）").join("\n");
   try { if (P.opt.json) fs.writeFileSync(P.opt.json, JSON.stringify(r, null, 1) + "\n"); if (P.opt.md) fs.writeFileSync(P.opt.md, md + "\n") } catch (e) { no("寫不出報告：" + e.message) }
   console.log(md);
   process.exit(code);
 }
-module.exports = { CANARY_KINDS, readEntry, versionCodeOf, readZipIndex, diffIndex, checkInputs, renderMd, parseArgs, canaryRun, sha256File, DEBUG_RE, DEBUG_OK, SECRET_RE, MEDIA_RE, CODE_RE, AAB_MUST, NEW_OK, NEW_SUSPECT, normName };
+module.exports = { CANARY_KINDS, CANARY_SAMPLES, readEntry, versionCodeOf, readZipIndex, diffIndex, checkInputs, renderMd, parseArgs, canaryRun, sha256File, DEBUG_RE, DEBUG_OK, SECRET_RE, MEDIA_RE, CODE_RE, AAB_MUST, NEW_OK, NEW_SUSPECT, normName };
