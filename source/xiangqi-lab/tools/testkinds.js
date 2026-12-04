@@ -215,6 +215,7 @@ const CLASSIFIED = new Set([
   "test-osc-fellows-en-1124.js",   /* 11/24 #107 審查後續：修行頁英文「師友」句 oscFellows(sid)[1]——沒找到的秘境人物不列、名單跟中文一一對應並翻譯、全空用英文空句（m/07z9-school.js；行為 2） */
   "test-osc-formation-1128.js",   /* 11/28 W166 門派陣法連線純函式（07z9n-formation：十派陣型 OSC_FORM、formFind 左右／上下翻轉、順列炮與過宮／仕角炮照炮的來處分、formStep 狀態機、效能）；局面用 core.js 實際走出來 */
   "test-w166-form-2d-1205.js",   /* 12/05 W166 第 3 期 2D 陣法連線：formTick 擺成只響一次、對方打散有「啪」、自己走開不響、悔棋與接續不響、超過 30 手淡出、擂台／練習／盲棋／沒入派不畫、英文報讀、音效開關；formSvg 不擋點選、斷開裂兩段、色弱虛線、減少動態；01-board／08b 有接上（行為 9、原始碼 1、改壞驗證 4） */
+  "test-w166-form-3d-1205.js",   /* 12/05 W166 第 4 期 3D 陣法連線（park3d fm3Sync）：帶子兩層＋金環、位置跟棋子同一套 pos()、只在內容／翻盤／格距／色弱變了才重建、斷開裂兩段淡出後拿掉、減少動態、黑洞巨盤放大；draw() 翻盤後才呼叫（行為 6、改壞驗證 4） */
   "test-oss-scan.js",   /* 11/13 原始碼公開前的機密與個資掃描 tools/oss-scan.js（行為 7） */
   "test-p0-aab-bound-1122.js",   /* 11/22 W69 流程盤點第 3 項：P0 證據綁住送審 AAB（p0-gate 三份報告同一個 AAB 雜湊、P0-IMG 要 --cdn 且 0、P0-UPD 不准 --no-old-worker）、包裡素材跟 CDN 現行版交叉核對、建包只換清單內舊副本、簽章密碼不上命令列、建包腳本 --home-art 必填；PR #42 審查：版號要等於送審版號、P0-3D Android 12／16 各一份且完整跑、已知問題清單用倉庫那份（行為 7、原始碼 1） */
   "test-p0-canary-1123.js",   /* 11/23 AGENTS.md「P0 出口驗證要難作假」：P0 工具鎖定 tool-pin.js（報告記工具雜湊、閘門比 origin/main）、三項金絲雀（破圖拿掉首頁素材／改雜湊／CDN 404、更新檢查假視窗、3D 自我反測遮罩）、閘門收 Android 12／16 金絲雀；行為 36、混合 2、原始碼 6 */
