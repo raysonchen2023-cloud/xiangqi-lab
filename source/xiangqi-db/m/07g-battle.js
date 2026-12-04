@@ -134,8 +134,8 @@ function btOddsCut(rm){const n=rm.filter(x=>/^[bh]0$/.test(x)).length,p=rm.lengt
 function battleOddsCfg(B,c){const O=(B.odds||{})[c.play.bk];if(!O)return null;const d=diffNow()-1,r={...O,cut:(O.cut||[])[d]||"",rm:(O.rm||[])[d]||[],lv:(O.lv||[])[d]||1},t=btOddsTier(r.rm),ix0=BT_ODDS_IX[c.id],ix=ix0&&typeof ix0==="object"?(ix0[c.play.bk+":"+t]!=null?ix0[c.play.bk+":"+t]:ix0[t]):ix0;
   if(t&&ix!=null){const L=BT_ODDS_BD[t];r.rm=L[ix%L.length].slice();r.cut=btOddsCut(r.rm)}return typeof battleEdgeOdds==="function"?battleEdgeOdds(r,c):r}
 /* W202 軍師三策的開局優勢（旗艦 19 場才有）：第一次就選對＝1（得計）、第二次＝0（照原樣）、第三次＝-1（失機）。照第一次選對那次算，之後重選不改；
-   舊存檔沒有 miss＝照原樣。讓子：電腦低／高 1 級（已經是第 1 級就改成還你一個兵）；守城：少／多撐 2 步（最少 4 步）；殘局題：第一次就選對送 1 次提示、不算空心旗 */
-function battleEdge(c){try{if(!c||!c.flag)return 0;const k=String(c.id).replace(/_\d+$/,""),o=((store.get("battlePlan",{})||{})[k]||{})[battleKey(k,c.id)];if(!o||typeof o.miss!=="number")return 0;return o.miss<=0?1:o.miss>=2?-1:0}catch(e){return 0}}
+   舊存檔沒有 miss、或沒帶 v:2（W202 之前寫的，miss 不可信，W288①）＝照原樣。讓子：電腦低／高 1 級（已經是第 1 級就改成還你一個兵）；守城：少／多撐 2 步（最少 4 步）；殘局題：第一次就選對送 1 次提示、不算空心旗 */
+function battleEdge(c){try{if(!c||!c.flag)return 0;const k=String(c.id).replace(/_\d+$/,""),o=((store.get("battlePlan",{})||{})[k]||{})[battleKey(k,c.id)];if(!o||o.v!==2||typeof o.miss!=="number")return 0;return o.miss<=0?1:o.miss>=2?-1:0}catch(e){return 0}}   /* W288①：W202 之前的程式重進同一場、選對時會用 Math.min 把 miss 壓成 0，舊紀錄的 miss 不可信，會被當成第一次就選對 → 只認 W202 起寫入、帶 v:2 的紀錄 */
 function battleEdgeHold(r,c){const e=battleEdge(c);return e?{...r,n:Math.max(4,r.n-2*e)}:r}
 function battleEdgeOdds(r,c){const e=battleEdge(c);if(!e)return r;const lv=Math.max(1,Math.min(18,r.lv-e));if(lv!==r.lv)return{...r,lv};
   const p=e>0?r.rm.findIndex(x=>/^[acegi]3$/.test(x)):-1;if(p<0)return r;const rm=r.rm.filter((x,j)=>j!==p),n=rm.filter(x=>/^[bh]0$/.test(x)).length,q=rm.length-n;
@@ -266,7 +266,9 @@ function battleAtGet(k){try{const m=/^(\w+):(\d+)$/.exec(sessionStorage.getItem(
 /* 11/17 第 20 輪 B N20-2：820×375、844×390、932×430 這類寬但矮的橫式套的是 m.css 寬螢幕那一套（圖 max-height:none），標題被擠到按鈕列底下 → 也看高度：橫式而且高度 ≤500 一樣套這一段
    N20-5：直式拉把（.bt2-hd）28 高 → ::before 往上下撐到 44（外觀不變）；N20-7：橫式抽屜開著時，右下的小帥和泡泡會蓋到抽屜 → 藏起來 */
 const BTL_LAND_CSS="@media (orientation:landscape) and (max-width:819.98px),(orientation:landscape) and (max-height:500px){.bt2-map{right:min(420px,42%)}.bt2-sh,.bt2-sh.full{left:auto;right:0;top:0;bottom:0;width:min(420px,42%);height:auto;border-radius:0;box-shadow:-3px 0 14px rgba(40,25,10,.22)}.bt2-hd{display:none}.bt2-bd{padding:10px 12px calc(10px + env(safe-area-inset-bottom));scroll-padding-bottom:72px}.bt2-bar{right:auto;max-width:calc(58% - 84px)}.bt2-info{right:calc(min(420px,42%) + 10px)}.bt2-lst{left:12px;transform:none;height:44px;padding:0 16px}.bt2.sh .bt2-lst{display:block}.bt2-vt{right:calc(min(420px,42%) + 10px)}.bt2-pic{max-height:40vh}.bt2-sh.full .bt2-pic{max-height:40vh}.bt2-tx b{font-size:16px}.bt2-nav{gap:6px;margin-top:10px}.bt2-nav .btn{min-height:44px;font-size:13.5px;line-height:1.2}.bt2:not(.sh) .bt2-map{right:0}.bt2:not(.sh) .bt2-info{right:10px}.bt2:not(.sh) .bt2-vt{right:10px}}"+".bt2-hd{position:relative;z-index:2}.bt2-hd::before{content:\"\";position:absolute;left:0;right:0;top:-8px;bottom:-8px}"+"@media (orientation:landscape){body:has(.bt2.sh) .xqbot{visibility:hidden!important}}";
-function btWide(){try{return matchMedia("(min-width:820px),(orientation:landscape)").matches}catch(e){return false}}
+/* W107-B（12/03 開發者選「直放改成上下排」）：iPad 直放（820×1180）原本因為寬 ≥820 套右側抽屜，內容只用到上半部、下面半個畫面空白 → 只看方向：橫式用右側抽屜，直式（不管多寬）用手機那套上下排（地圖在上、戰役抽屜從下面升起橫向佔滿）；
+   m.css 寬螢幕那一段照舊，另加「≥820 而且直式」把它排回上下排，戰役圖在寬的直式放大 */
+function btWide(){try{return matchMedia("(orientation:landscape)").matches}catch(e){return false}}
 function btCss(){if(typeof document==="undefined"||document.getElementById("btCss"))return;const s=document.createElement("style");s.id="btCss";s.textContent="@media (min-width:820px){.bt2:not(.sh) .bt2-map{right:0}.bt2:not(.sh) .bt2-info{right:10px}.bt2:not(.sh) .bt2-vt{right:10px}}"+BTL_LAND_CSS;document.head.append(s)}
 /* 11/17 測試員 B／D 第 13 輪 (b)：估算的字框跟實際畫出來的有落差（字型、光暈）→ 畫完、字型載完以後量實際的框（getBoundingClientRect，跟頁面上的分頁、按鈕同一套座標）：
    障礙＝每個戰役點畫出來的圖形（星形、光暈、金圈、印，不含看不見的點選熱區）、頁名條、卷分頁（含「全部／All」）、ⓘ、「☰ 戰役清單」、前面已經放好的字；
@@ -376,7 +378,7 @@ function battleCouncil(v,k,i,c,B){battleMig();const F=c.flag,old=((store.get("ba
     v.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const o=F.opts[+b.dataset.o];
       if(!o.ok){miss++;BATTLE_PLAN_MS[mk]=miss;b.disabled=true;vibrate([20,40,20]);rp.innerHTML=`<div class="card lvsay lvno">💭 ${esc(o.re)}<br><span class="muted">這一策在當時行不通，再選一次。</span></div>`;return}
       vibrate(15);v.querySelectorAll("[data-o]").forEach(z=>z.disabled=true);b.classList.remove("ghost");
-      const A=store.get("battlePlan",{})||{},E=A[k]||(A[k]={}),q=battleKey(k,c.id);E[q]=E[q]?{...E[q],last:Date.now()}:{at:Date.now(),miss};store.set("battlePlan",A);delete BATTLE_PLAN_MS[mk];
+      const A=store.get("battlePlan",{})||{},E=A[k]||(A[k]={}),q=battleKey(k,c.id);E[q]=E[q]?{...E[q],last:Date.now()}:{at:Date.now(),miss,v:2};store.set("battlePlan",A);delete BATTLE_PLAN_MS[mk];
       const eg=battleEdgeTxt(c,B);if(bd&&battleMode(c)==="odds")try{const p2=battleStartPos(B,k,i,c);if(p2)bd.draw(p2.b,{flip:p2.flip})}catch(e){}
       rp.innerHTML=`<div class="card lvsay">✅ ${esc(o.re)}${eg?`<br><b>${eg}</b>`:""}</div><button class="btn" id="btFight" style="width:100%">⚔ 照這一策開打</button>`;rp.querySelector("#btFight").onclick=()=>battleFight(k,i,c);rp.scrollIntoView({behavior:"smooth",block:"nearest"})});
     {const sk=v.querySelector("#btSkip");if(sk)sk.onclick=()=>battleFight(k,i,c)}})}

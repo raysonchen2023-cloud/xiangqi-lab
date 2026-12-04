@@ -53,19 +53,19 @@ function lbsBlockAsk(p,after){if(!p||!p.id)return;const ing=lbsInGameWith(p.id)&
 function lbsInviteBtn(x){return["🚫 婉拒並封鎖",()=>{try{XQNet.respond(x,false)}catch(e){}lbsBlockAsk({id:x.from&&x.from.id,name:x.from&&x.from.name})},true]}
 
 /* ---------- 檢舉追蹤編號（評審「互動安全與營運閉環」：檢舉要分排隊、送出、處理，給可追查的編號） ----------
-   編號 R-月日-四碼（例 R-1111-7K3Q）：四碼從 LBS_RID_ABC 抽（去掉 0 O 1 I L，好念好抄），不含任何個資；送出時寫在表單「內容」最前面「[R-1111-7K3Q] 🚩 檢舉線上玩家…」，表單結構不動。
+   編號 R-年月日-四碼（例 R-20261111-7K3Q；W338 12/04 起帶年份，跨年同月日才不會撞號，以前送出的 R-月日-四碼 照認）：四碼從 LBS_RID_ABC 抽（去掉 0 O 1 I L，好念好抄），不含任何個資；送出時寫在表單「內容」最前面「[R-1111-7K3Q] 🚩 檢舉線上玩家…」，表單結構不動。
    手機自己存「我的檢舉」（m_lbRepMine，最多 100 筆；只存編號、時間、畫面上顯示的名字、狀態，不存原因、聊天、對方 ID）：
      q 📮 排隊中＝還沒送出（在 fbQueue 排隊，開 App、恢復連線時 flushFeedback 補送）
      sent ✅ 已送出＝postForm 拿到開發者收件處的回條（W226 起送 05-settings 的 RCPT_URL，回 {ok:true,no:編號} 或 {ok:true,dup:true} 才算；以前直接送 Google 表單、讀不到回覆，只能說「已從手機送出」）
      seen 👀 開發者已收到、done 🛠 已處理＝開發者在回饋表標了（「開發者決定」核准＝seen；「已修復」打勾或「不處理」＝done），
-       tools/fixes-export.snippet.js 匯出到 fixes.json 的 reports：{"R-1111-7K3Q":{"s":"done","at":"11/12"}}（只有編號和狀態，看不出誰檢舉誰），發布後手機讀到就改狀態
+       tools/fixes-export.snippet.js 匯出到 fixes.json 的 reports：{"R-20261111-7K3Q":{"s":"done","at":"11/12"}}（只有編號和狀態，看不出誰檢舉誰），發布後手機讀到就改狀態
      lost ⚠ 沒送出＝待送的太多（fbQueue 只留 30 筆）被擠掉了，老實講。
    帶 rid 的那筆沒拿到回條（逾時、斷線、到不了 Google、回 ok:false、編號對不上）postForm 一律丟錯，讓 sendRecord 放進 fbQueue，之後重送（收件處照編號去重）；navigator.onLine===false 時下面的包裝先丟錯，不用等逾時。
    這一段到「檢舉追蹤編號：以上」為止只用 store、navigator、crypto，xiangqi-lab/tools/test-report-id.js 直接切出來測 */
-const LBS_RID_ABC="23456789ABCDEFGHJKMNPQRSTUVWXYZ",LBS_RID_RE=/^R-\d{4}-[2-9A-HJKMNP-Z]{4}$/,LBS_MINE_MAX=100;
+const LBS_RID_ABC="23456789ABCDEFGHJKMNPQRSTUVWXYZ",LBS_RID_RE=/^R-(?:\d{8}|\d{4})-[2-9A-HJKMNP-Z]{4}$/,LBS_MINE_MAX=100;
 function lbsRidNew(d,rnd){d=d||new Date();const p=n=>String(n).padStart(2,"0");
   const r=rnd||(()=>{try{const a=new Uint8Array(1);for(let k=0;k<64;k++){crypto.getRandomValues(a);if(a[0]<248)return a[0]%31}}catch(e){}return Math.floor(Math.random()*31)});
-  let s="";for(let i=0;i<4;i++)s+=LBS_RID_ABC[((r()%31)+31)%31];return"R-"+p(d.getMonth()+1)+p(d.getDate())+"-"+s}
+  let s="";for(let i=0;i<4;i++)s+=LBS_RID_ABC[((r()%31)+31)%31];return"R-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+s}
 function lbsMine(){const L=store.get("lbRepMine",[]);return Array.isArray(L)?L.filter(x=>x&&typeof x.rid==="string"&&x.rid):[]}
 function lbsMineSave(L){store.set("lbRepMine",L.slice(-LBS_MINE_MAX))}
 function lbsMineRid(d){const have=new Set(lbsMine().map(x=>x.rid));let r=lbsRidNew(d);for(let k=0;k<20&&have.has(r);k++)r=lbsRidNew(d);return r}
@@ -116,21 +116,21 @@ function lbsReport(p){if(!p||!p.id)return;const R=store.get("lbRep",{})||{},last
       let live=p.info||null;try{if(!live)live=(store.get("oppSnap",{})||{})[p.id]||null}catch(e){}
       let chat=[];try{chat=XQNet.chatOf?XQNet.chatOf(p.id).slice(-5).map(x=>x.text?"「"+x.text+"」":"〔快捷語〕"+(((typeof EMOTES!=="undefined"?EMOTES:[]).find(q=>q[0]===x.e)||[])[2]||x.e)):[]}catch(e){}   /* 回饋 850：快捷語（表情代號）也寫成原句 */   /* chatOf：這盤收到他的聊天（封鎖了也拿得到，給開發者當證據） */
       const d=new Date();let tw="";try{tw=d.toLocaleString("zh-TW",{hour12:false,timeZone:"Asia/Taipei"})}catch(e){tw=d.toLocaleString()}
-      const rid=lbsMineRid(d);   /* 檢舉追蹤編號：寫在「內容」最前面 [R-1111-7K3Q]，表單結構不動 */
+      const rid=lbsMineRid(d);   /* 檢舉追蹤編號：寫在「內容」最前面 [R-20261111-7K3Q]，表單結構不動 */
       const text=["["+rid+"] 🚩 檢舉線上玩家",`被檢舉的人：${p.name||"（沒有名字）"}${lbnShow(p)!==String(p.name||"")?"（畫面上顯示成「"+lbnShow(p)+"」）":""}`,`對方 ID：${p.id}`,`原因：${W?W[1]:why}`,note?`補充：${note}`:"",`在哪裡：${lbsWhere(p.id)}`,`時間：${tw}（臺灣時間）／${d.toISOString()}`,
         live&&live.pts!=null&&window.XQNet&&XQNet.rankOf?`對方資料：${XQNet.rankOf(live.pts)} ${live.pts} 分${live.city?"・"+live.city:""}${live.kind?"・"+live.kind:""}`:"",
         chat.length?"對方最近的聊天：\n"+chat.join("\n"):"",also?"（檢舉的人同時封鎖了他）":""].filter(Boolean).join("\n");
       lbsMineAdd(rid,lbnShow(p),Date.now());   /* R05：「我的檢舉」只存畫面上顯示的名字（不合格的、兒童在看的都是稱號） */
       let ok=false;try{const info=await feedbackInfo();ok=await sendRecord(Object.assign({},info,{type:"🚩 檢舉",text,contact:"",rid}))}catch(err){ok=false;try{lbsMineSet(rid,"lost")}catch(e){}}   /* rid 不是 FEEDBACK_FORM.entries 的表單欄位；W226 起 postForm 看到 rid 就改送收件網址，rid 另外帶一格給收件處去重、回條對編號（收件網址 POST 後 302 轉到 googleusercontent，兩段都帶 ACAO *，CORS 讀得到回應），也拿來在 fbQueue 裡認出是哪一筆 */
-      let st=ok?"sent":"q";try{if(!ok)st=lbsMineState(lbsMine().find(x=>x.rid===rid))}catch(e){}   /* W158①：回條照「我的檢舉」的實際狀態講；沒送出（lost）不記 30 分鐘防重複，讓他可以馬上再檢舉一次 */
+      let st=ok?"sent":"q";try{if(!ok)st=lbsMineState(lbsMine().find(x=>x.rid===rid))}catch(e){}try{if(st==="q"&&typeof fbqSlow==="function"&&fbqSlow(rid))st="slow"}catch(e){}   /* W341：逾時排隊另外說 */   /* W158①：回條照「我的檢舉」的實際狀態講；沒送出（lost）不記 30 分鐘防重複，讓他可以馬上再檢舉一次 */
       if(st!=="lost")try{const R3=store.get("lbRep",{})||{};R3[p.id]=Date.now();for(const k in R3)if(Date.now()-R3[k]>864e5)delete R3[k];store.set("lbRep",R3)}catch(e){}   /* W226 後續：已經送出後，記防重複寫不進手機（空間滿）不能讓整筆變成「送出失敗」 */
       closeSheet();if(also)lbsBlock(p);setTimeout(()=>lbsReportDone(rid,st),280)}catch(err){lbsGoBack(e.target,err)}}})}   /* 開發者 11/11 選 ChatGPT UI-13、大廳規劃書案 01：當時表單送不回收件確認，只說「從手機送出」；W226（12/03 收件網址部署）起收件處回了回條才說「已送出」（「開發者已收到」仍留給 seen：開發者看過才標）；沒拿到回條就真的排在手機裡（fbQueue，開 App、恢復連線時補送） */
 /* W226 後續：檢舉還沒送出就出錯（例如「我的檢舉」寫不進手機）時，按鈕恢復成「送出檢舉」、可以再按，並說送不出去 */
 function lbsGoBack(btn,err){try{if(btn){btn.disabled=false;btn.textContent="送出檢舉"}}catch(x){}try{toast("送出檢舉失敗，請再試一次")}catch(x){}try{console.warn("lbsReport",err)}catch(x){}}
 /* 送出後的回條：給編號、說現在是排隊中、已送出（收件處回了回條）還是沒送出 */
-function lbsReportDone(rid,st){lbsCss();st=st===true?"sent":st==="sent"||st==="lost"?st:"q";   /* W158①：st＝sent／q／lost（舊呼叫傳 true／false 也接） */
+function lbsReportDone(rid,st){lbsCss();st=st===true?"sent":st==="sent"||st==="lost"||st==="slow"?st:"q";   /* W158①：st＝sent／q／lost（舊呼叫傳 true／false 也接） */
   modal(`<div class="em">🚩</div><h2 style="margin-bottom:4px">檢舉編號</h2><div class="lbs-rid" style="font-size:24px;font-weight:900;margin:0 0 8px">${esc(rid)}</div>
-    <p style="text-align:left;line-height:1.75;font-size:14.5px;margin:6px 0">${st==="sent"?"✅ <b>已送出</b>：開發者的收件處已經收到這筆檢舉。開發者處理好以後，「🚩 我的檢舉」會標成「🛠 已處理」。":st==="lost"?"⚠ <b>沒送出</b>：這筆檢舉沒有送出去，也沒有排進待送清單，請再檢舉一次。":"📮 <b>還沒送出</b>：現在送不出去，檢舉先存在這支手機，連上網路會自動再試。送出後，「🚩 我的檢舉」會更新狀態。"}</p>
+    <p style="text-align:left;line-height:1.75;font-size:14.5px;margin:6px 0">${st==="sent"?"✅ <b>已送出</b>：開發者的收件處已經收到這筆檢舉。開發者處理好以後，「🚩 我的檢舉」會標成「🛠 已處理」。":st==="lost"?"⚠ <b>沒送出</b>：這筆檢舉沒有送出去，也沒有排進待送清單，請再檢舉一次。":st==="slow"?"📮 <b>收件處回得慢</b>：這次等太久還沒拿到收件確認，收件處可能已經收到。檢舉先存在這支手機，App 會自動再確認一次（同一個編號不會重複收）。確認後，「🚩 我的檢舉」會更新狀態。":"📮 <b>還沒送出</b>：現在送不出去，檢舉先存在這支手機，連上網路會自動再試。送出後，「🚩 我的檢舉」會更新狀態。"}</p>
     <p class="muted" style="font-size:13px;margin:4px 0">如果要詢問進度，告訴開發者這個編號。對方不會知道是誰檢舉的。</p>`,[["知道了",null],["看我的檢舉",()=>lbsMineSheet(),true]])}
 
 /* ---------- 回饋 841：資料卡加按鈕（包一層 oppCard；07x3-rostermap.js 的名帖外觀也包在裡面） ---------- */

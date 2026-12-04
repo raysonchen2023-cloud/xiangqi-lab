@@ -636,7 +636,7 @@ test("#102 第三輪：prepareDiff（main 的串接）——舊＝--old-aab、�
   assert.throws(() => G.prepareDiff({ oldPath: path.join(TMP, "nope.zip"), aabPath: neu, reports: [rep()] }), /找不到 --old-aab/);
   assert.equal(G.prepareDiff({ aabPath: neu, reports: [] }), null, "沒給 --old-aab：不重算（閘門會擋「沒有自己重算」）");
   /* 把重算結果交給閘門裡 AAB-DIFF 那一段，只看那一段的問題 */
-  const problems = (r, R) => G.gate(sh(neu), "20261124-0528", [R || rep()], [], { mainSha: () => "", diffRe: r }).problems.filter((p) => /^AAB-DIFF：/.test(p) && !/工具雜湊|toolPins|金絲雀沒抓到（home/.test(p));   /* 只看閘門重算那幾條；假報告沒帶 toolPins、canary，那兩條不算 */
+  const problems = (r, R) => G.gate(sh(neu), "20261124-0528", [R || rep()], [], { mainSha: () => "", diffRe: r }).problems.filter((p) => /^AAB-DIFF：/.test(p) && !/工具雜湊|toolPins|金絲雀沒抓到（home|綁不到公開倉庫標籤/.test(p));   /* 只看閘門重算那幾條；假報告沒帶 toolPins、canary，那兩條不算；W344（i）：這裡的 prepareDiff 不經 git 讀標籤，標籤那條由 test-w91c 端到端測 */
   const good = G.prepareDiff({ oldPath: old, aabPath: neu, ackPath: (fs.writeFileSync(ackF, JSON.stringify([ackOfReport])), ackF), reports: [rep()] });
   assert.deepEqual(problems(good).filter((p) => /versionCode|舊版|新版|重算/.test(p)), [], "正常：版本碼、雜湊都對得上：" + problems(good).join("；"));
   /* 代理人實跑的攻擊 1：從候選包改出來的假舊包（版本碼跟候選包一樣） */
@@ -665,7 +665,7 @@ test("#102 第三輪：aab-diff 命令列的 --old-code／--new-code 跟 manifes
 test("#102 第四輪：閘門逐項核對四種金絲雀（總結說都抓到、但第④種沒抓到也擋）；新舊兩包不到 3 個檔不同就擋；--diff-receipt 指到輸入檔結束代碼 2", () => {
   const G = require(path.join(ROOT, "xiangqi-android/scripts/p0-gate.js")), A = "a".repeat(64), D = "d".repeat(64);
   const rep = { file: "aab-diff.json", json: { tool: "AAB-DIFF", strict: true, newSha256: A, oldSha256: D, oldCode: "26112301", newCode: "26112401", red: [], yellow: [], acked: [], allowed: [], exitCode: 0, pass: true, args: {} } };
-  const RE = (o = {}) => Object.assign({ red: [], yellow: [], acked: [], allowed: 0, canaryOk: true, canary: { ok: true, home: { ok: true, f: "h.webp", hit: "拿掉" }, zeroJs: { ok: true, f: "a.js", hit: "0 位元組" }, jks: { ok: true, f: "x.jks", hit: "金鑰" }, yellow: { ok: true, f: "A.md", hit: "不在" }, shrink: { ok: true, f: "h.webp", hit: "大幅縮小" }, debug: { ok: true, f: "c.js.map", hit: "debug" }, media: { ok: true, f: "p.webp", hit: "少了" } }, newSha256: A, oldSha256: D, oldCode: 26112301, newCode: 26112401, changed: 40 }, o);
+  const RE = (o = {}) => Object.assign({ red: [], yellow: [], acked: [], allowed: 0, canaryOk: true, canary: { ok: true, home: { ok: true, f: "h.webp", hit: "拿掉", samples: [{ f: "h.webp", ok: true, hit: "拿掉" }] }, zeroJs: { ok: true, f: "a.js", hit: "0 位元組", samples: [{ f: "a.js", ok: true, hit: "0 位元組" }] }, jks: { ok: true, f: "x.jks", hit: "金鑰", samples: [{ f: "x.jks", ok: true, hit: "金鑰" }] }, yellow: { ok: true, f: "A.md", hit: "不在", samples: [{ f: "A.md", ok: true, hit: "不在" }] }, shrink: { ok: true, f: "h.webp", hit: "大幅縮小", samples: [{ f: "h.webp", ok: true, hit: "大幅縮小" }] }, debug: { ok: true, f: "c.js.map", hit: "debug", samples: [{ f: "c.js.map", ok: true, hit: "debug" }] }, media: { ok: true, f: "p.webp", hit: "少了", samples: [{ f: "p.webp", ok: true, hit: "少了" }] } }, newSha256: A, oldSha256: D, oldCode: 26112301, newCode: 26112401, changed: 40, oldTag: { name: "android-26112301", object: "t", sha256: D, why: "" } }, o);
   const PB = (re) => G.gate(A, "20261124-0528", [rep], [], { mainSha: () => "", diffRe: re }).problems.filter((p) => /^AAB-DIFF：/.test(p) && !/工具雜湊|toolPins|金絲雀沒抓到（home/.test(p));
   assert.deepEqual(PB(RE()), [], "全部正常");
   assert.ok(PB(RE({ canary: { ok: true, home: { ok: true, f: "h.webp", hit: "拿掉" }, zeroJs: { ok: true, f: "a.js", hit: "0 位元組" }, jks: { ok: true, f: "x.jks", hit: "金鑰" }, yellow: { ok: false, f: "A.md", hit: null } } })).some((p) => /金絲雀「yellow」沒抓到/.test(p)), "第④種失靈：就算總結 canaryOk 是 true 也擋");
@@ -731,6 +731,8 @@ function e2eRun({ oldF, newF, args = {}, ack = null, extra = [], repAcked = [] }
   fs.cpSync(path.join(ROOT, "xiangqi-android", "scripts"), SD, { recursive: true });
   const git = (...a) => cp.execFileSync("git", ["-C", T, ...a], { stdio: ["ignore", "pipe", "pipe"] }).toString();
   git("init", "-q"); git("checkout", "-q", "-b", "main"); git("-c", "user.name=t", "-c", "user.email=t@t", "add", "-A"); git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "e2e");
+  /* W91c：閘門要 --old-aab 綁 android-<舊版 versionCode> 標籤記的安裝包 SHA-256；這裡照真的 CI 標籤說明格式打一個（標籤對不上的情境在 test-w91c-aab-followup-1203.js） */
+  git("-c", "user.name=t", "-c", "user.email=t@t", "tag", "-a", "android-26112301", "-m", "Android versionCode 26112301\n安裝包 SHA-256：" + sh(oldF));
   git("remote", "add", "origin", T); git("fetch", "-q", "origin");
   const TP = require(path.join(SD, "tool-pin.js")), A = sh(newF), K = "c".repeat(64), V = "20261124-0528", RD = path.join(T, "rep");
   fs.mkdirSync(RD);
@@ -740,8 +742,8 @@ function e2eRun({ oldF, newF, args = {}, ack = null, extra = [], repAcked = [] }
     "aab-diff.json": { tool: "AAB-DIFF", strict: true, newSha256: A, oldSha256: sh(oldF), oldCode: "26112301", newCode: "26112401", red: [], yellow: [], acked: repAcked, allowed: [], exitCode: 0, pass: true, args, canary: { ok: true, home: { ok: true }, zeroJs: { ok: true }, jks: { ok: true }, yellow: { ok: true }, shrink: { ok: true }, debug: { ok: true }, media: { ok: true } }, toolPins: TP.pinsFor("AAB-DIFF") },
   };
   for (const an of ["12", "16"]) {
-    reps["3d-" + an + ".json"] = { tool: "P0-3D", aabSha256: A, apkSha256: K, apkBound: true, pass: true, build: V, android: an, full: true, rounds: 2, roundsPassed: 2, results: [1, 2].flatMap((round) => ["cpu", "inn", "pvp-red", "pvp-black", "simul", "bhx-front", "bhx-back", "siege-top", "siege-iso"].map((name) => ({ name, round, pass: true }))), knownFile: { fromRepo: true }, toolPins: TP.pinsFor("P0-3D") };
-    reps["3d-canary-" + an + ".json"] = { tool: "P0-3D", selfTest: true, aabSha256: A, apkSha256: K, apkBound: true, pass: true, build: V, android: an, full: false, toolPins: TP.pinsFor("P0-3D") };
+    reps["3d-" + an + ".json"] = { tool: "P0-3D", aabSha256: A, apkSha256: K, apkBound: true, pass: true, build: V, android: an, androidRelease: an, avdName: "xq_p0_" + an, full: true, rounds: 2, roundsPassed: 2, results: [1, 2].flatMap((round) => ["cpu", "inn", "pvp-red", "pvp-black", "simul", "bhx-front", "bhx-back", "siege-top", "siege-iso"].map((name) => ({ name, round, pass: true }))), knownFile: { fromRepo: true }, toolPins: TP.pinsFor("P0-3D") };
+    reps["3d-canary-" + an + ".json"] = { tool: "P0-3D", selfTest: true, aabSha256: A, apkSha256: K, apkBound: true, pass: true, build: V, android: an, androidRelease: an, avdName: "xq_p0_" + an, full: false, toolPins: TP.pinsFor("P0-3D") };
   }
   for (const [n, j] of Object.entries(reps)) fs.writeFileSync(path.join(RD, n), JSON.stringify(j));
   const rc = path.join(T, "receipt.json"), argv = [path.join(SD, "p0-gate.js"), "--aab", newF, "--build", V, "--old-aab", oldF, "--diff-receipt", rc, ...extra];

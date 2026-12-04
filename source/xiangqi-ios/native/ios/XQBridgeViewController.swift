@@ -82,7 +82,7 @@ final class XQBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(XQSpeechPlugin())
-        for name in ["XQGameCenterPlugin", "XQWidgetDataPlugin"] {
+        for name in ["XQGameCenterPlugin", "XQWidgetDataPlugin"] + ["XQAuthPlugin"] + ["XQReviewPlugin"] {
             if let type = NSClassFromString(name) as? CAPPlugin.Type {
                 bridge?.registerPluginInstance(type.init())
             }

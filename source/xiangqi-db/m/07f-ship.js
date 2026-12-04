@@ -818,7 +818,10 @@ const YUNHE_PICS={classic:[[3,"ch01_1","齊轍跌進渭水，星槎上伸下一�
   qing:[[6,"ch13_1","雪落揚州碼頭，溪兒認出老船工"],[68,"ch13_2","溪兒和管事對坐，先把整盤棋看一遍"],[107,"ch13_3","青石擦過旗角，斷開的舊絲接上了"]],
   finale:[[20,"ch14_1","七雙眼睛圍著桌邊，誰也不催誰"],[25,"ch14_2","青石嵌回缺槽，桌上的光連成一片"],[125,"ch14_3","連城跟上商隊，回頭用力揮手"]]};
 /* 換過圖的插圖（同檔名）帶版本，手機才會重抓：11/10 第 4、5 章的圍棋改成六博；11/30 W210 重畫四張 */
-const YUNHE_PICV={ch01_2:"1130",ch02_2:"1130",ch04_1:"1130",ch06_3:"1130",ch05_1:"1110"};
+/* W351（12/04）：ch04_1 的鐵連城、沈方庭改成現行棋子人造型（Gemini 修圖，開發者選「用新圖」），12/04 上 CDN，版號從 1130 改 1204 */
+/* W299（12/04 開發者 iPhone 截圖「這不是最新的齊角，請立刻修正到更新版本」）：14 張插圖裡的齊轍是舊造型，12/02 iMac Claude 1 照現行造型重畫，12/04 上 CDN；同檔名，帶 1204 手機才會重抓 */
+const YUNHE_PICV={ch01_2:"1130",ch02_2:"1130",ch06_3:"1130",ch05_1:"1110",ch04_1:"1204",
+  ch01_1:"1204",ch01_3:"1204",ch02_1:"1204",ch02_3:"1204",ch03_1:"1204",ch03_2:"1204",ch03_3:"1204",ch05_2:"1204",ch05_3:"1204",ch06_1:"1204",ch06_2:"1204",ch07_3:"1204",ch14_1:"1204",ch14_2:"1204"};
 function yunhePics(k,n0,n){const L=YUNHE_PICS[k]||[],P={};L.forEach(([a,f,cap])=>{const j=Math.min(n-1,Math.max(0,Math.round(a*n/Math.max(1,n0))));P[j]=(P[j]||"")+`<figure class="shp-fig"><img src="data/shipmap/novel/${f}.webp${YUNHE_PICV[f]?"?v="+YUNHE_PICV[f]:""}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`});return P}
 function ShipRead(v,k,at){setTabs(false);v.className="view";v.innerHTML='<div class="pad muted">正文載入中…</div>';setTop("📖 雲河七星",k?SHIP_RD_BACK||"#/ship/read":"#/adventure");
   Promise.all([yunheData(),yunhePov(),k?rdAidQ():null,k?yunheKL():null]).then(([N,PV,RA,KL])=>{if(!v.isConnected)return;   /* RA＝閱讀輔助（07-legend.js：百字精華、名詞小辭典），載不到是 null */const R=store.get("shipRead",{})||{},kz=c=>Math.round(c.paras.join("").length/100)/10,M=yunheMine(PV),org=yunheOrig(),me=M?WX_CHARS[myChar()]:null,meN=me?(me.nk||me.n):"";

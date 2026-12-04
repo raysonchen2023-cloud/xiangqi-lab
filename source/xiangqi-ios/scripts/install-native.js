@@ -39,6 +39,10 @@ const FILES = [
   { name: "PrivacyInfo.xcprivacy", type: "text.xml", phase: "Resources" },
   /* 11/18 語音報棋改用 iOS 系統語音（AVSpeechSynthesizer，在自己的佇列朗讀，不碰主執行緒；JS 名稱 XQSpeech）。預設就裝：不需要付費帳號、不需要權限 */
   { name: "XQSpeechPlugin.swift", type: "sourcecode.swift", phase: "Sources" },
+  /* 12/04 W347 App 內評分邀請（StoreKit，JS 名稱 XQReview）。預設就裝；由 XQBridgeViewController 的迴圈用 NSClassFromString 註冊（不用列進 BASE_CLASSES：那份只清 packageClassList 的舊登記，它從沒登記過） */
+  { name: "XQReviewPlugin.swift", type: "sourcecode.swift", phase: "Sources" },
+  /* 12/04 W261 第 3 期 用 Apple 帳號綁定雲端存檔（AuthenticationServices，JS 名稱 XQAuth）。預設就裝；要 Sign in with Apple 能力（App.entitlements），由 XQBridgeViewController 的迴圈用 NSClassFromString 註冊 */
+  { name: "XQAuthPlugin.swift", type: "sourcecode.swift", phase: "Sources" },
 ];
 /* 預設就裝的外掛（不用 --gc-widget）；名單只拿來清 packageClassList 舊的登記 */
 const BASE_CLASSES = ["XQSpeechPlugin"];
@@ -87,6 +91,15 @@ fs.writeFileSync(PBX, pbx);
   let s = fs.readFileSync(p, "utf8");
   const a = 'customClass="CAPBridgeViewController" customModule="Capacitor"';
   if (s.includes(a)) { s = s.replace(a, 'customClass="XQBridgeViewController" customModule="App" customModuleProvider="target"'); fs.writeFileSync(p, s); changed.push("Main.storyboard 改用 XQBridgeViewController"); }
+}
+
+/* ---------- 4b. 12/04 W261 第 3 期：Sign in with Apple 能力（XQAuthPlugin 要用）。主 App 一律掛 App/App.entitlements；沒有就建一份只有 applesignin 的。
+   --gc-widget 的 add-widget-target.rb 會用 native/ios/App.entitlements 蓋過去，那份也有 applesignin。免費 Personal Team 沒有這個能力，簽不過，要用付費帳號 ---------- */
+{
+  const ent = path.join(APP, "App.entitlements");
+  if (!fs.existsSync(ent)) { fs.writeFileSync(ent, '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>com.apple.developer.applesignin</key>\n\t<array>\n\t\t<string>Default</string>\n\t</array>\n</dict>\n</plist>\n'); changed.push("App.entitlements（Sign in with Apple）"); }
+  const t = fs.readFileSync(PBX, "utf8");
+  if (!t.includes("CODE_SIGN_ENTITLEMENTS")) { fs.writeFileSync(PBX, t.split("\t\t\t\tCODE_SIGN_STYLE = Automatic;\n").join("\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n\t\t\t\tCODE_SIGN_STYLE = Automatic;\n")); changed.push("Xcode 專案：主 App 掛 App/App.entitlements"); }
 }
 
 /* ---------- 4. Info.plist ---------- */

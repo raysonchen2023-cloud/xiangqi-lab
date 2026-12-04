@@ -157,7 +157,7 @@ async function main() {
     console.log(`安裝包：${sum.aab}（網站 ${sum.siteVersion}，網頁 ${String(sum.sharedWebCommit).slice(0, 7)}）`);
     console.log(`原生：CDN 補抓 ${native.cdnFallback ? "有" : "沒有"}｜切塊接回 ${native.partsJoin ? "有" : "沒有"}｜離線素材包 ${native.assetPacks.length ? native.assetPacks.join("、") : "沒有"}`);
     console.log(`需求 ${sum.need} 項：在安裝包 ${sum.inPack}、靠 CDN ${sum.viaCdn}${CDN_CHECK ? "（已問過 CDN）" : "（沒問 CDN，加 --cdn 才會實際核對）"}`);
-    if (R.cdnRecheck && R.cdnRecheck.asked) console.log(`CDN 重問一輪（W66）：第一輪沒確認到 ${R.cdnRecheck.asked} 項，重問後連上 ${R.cdnRecheck.ok}、確定沒有 ${R.cdnRecheck.miss}、還是沒確認到 ${R.cdnRecheck.asked - R.cdnRecheck.ok - R.cdnRecheck.miss}${R.cdnRecheck.skipped ? `（CDN 整個連不上，其中 ${R.cdnRecheck.skipped} 項沒再問，W66b）` : ""}`);
+    if (R.cdnRecheck && R.cdnRecheck.asked) console.log(`CDN 重問一輪（W66）：第一輪沒確認到 ${R.cdnRecheck.asked} 項，重問後連上 ${R.cdnRecheck.ok}、確定沒有 ${R.cdnRecheck.miss}、還是沒確認到 ${R.cdnRecheck.asked - R.cdnRecheck.ok - R.cdnRecheck.miss}${R.cdnRecheck.skipped ? `（CDN 整個連不上或一直回 5xx，其中 ${R.cdnRecheck.skipped} 項沒再問，W66b／W66d）` : ""}`);
     const group = list => { const g = new Map(); for (const x of list) g.set(x.why, (g.get(x.why) || []).concat(x.f)); return g };
     for (const [why, fs_] of group(R.red)) console.log(`✘ ${fs_.length} 項｜${why}\n    例：${fs_.slice(0, 5).join("、")}`);
     for (const [why, fs_] of group(R.warn)) console.log(`△ ${fs_.length} 項｜${why}\n    例：${fs_.slice(0, 5).join("、")}`);
@@ -270,8 +270,14 @@ function deepOk(d, needW42) { return !!d && ["w21", "w30", "home", "hash"].every
    第一輪 conc 個並行、每檔最多 4 次；全部問完後，沒確認到的（連不上、429、5xx）等 reWait 毫秒，再用 reConc 個並行問一輪（每檔最多 3 次）。
    只有 404／410 算確定沒有（✘）；重問一輪還是沒確認到的照樣是 △（缺驗，結束代碼 3），不會被當成通過。
    11/22 26112201 閘門九次重跑都有 1～41 項偶發連不上（Node fetch），單次拿不到結束代碼 0，所以加這一輪。
-   W66b（#221 審查建議）：CDN 整個斷掉時（這一次從頭到尾沒有任何一項拿到 200），重問那一輪連續 giveUp 項（預設 4）都連不上，就不再問剩下的，
-   剩下的直接記成連不上（狀態 -1）留在 △；免得 500 項多等 25 分鐘。只要有任何一項拿到過 200 就照常問完。判定不變：沒問的照樣是缺驗，不會變成通過。 */
+   W66b（#221 審查建議）：CDN 整個斷掉時（這一次從頭到尾沒有任何一項拿到 200），重問那一輪連續 giveUp 項（預設 4）都連不上，就先不問剩下的；免得 500 項多等 25 分鐘。
+   W66d（#238 審查建議）：
+   ①「連續」：連不上（-1）和 5xx 都算 CDN 掛了、往上加；404／410／429 等其他結果歸零（CDN 有在回話，不是整個掛了）。
+      這一次只要拿到過 404／410（不管第一輪或重問，CDN 有回確定答案，跟閘門 probeCdn「404／410＝連得上」同一個意思），就一律歸零、不提早停：
+      免得 CDN 時好時壞時，把會回 404 的缺檔（✘，結束代碼 1）提早記成連不上（△，結束代碼 3）。
+   ② 重問是並行的：一邊到了門檻時，另一邊可能還在問、晚一點才拿到 200。所以到門檻先等其他還在問的都回來，再看一次：
+      期間有任何一項拿到 200（CDN 連得上），連續就歸零、照常問完；還是連續 giveUp 項掛掉、從頭到尾都沒有 200，才把剩下的記成連不上（狀態 -1）留在 △。
+   判定不變：沒問的照樣是缺驗，不會變成通過。 */
 async function askCdn(queue, head, { sleep = (ms) => new Promise((r) => setTimeout(r, ms)), conc = 6, reConc = 2, reWait = 5000, giveUp = 4 } = {}) {
   const miss = [], unknown = [], first = []; let ok200 = 0;
   const ask = async (f, split, tries, gap) => { let st = -1; for (let t = 0; t < tries && st !== 200; t++) { if (t) await sleep(gap * t); try { st = await head(f + (split ? ".parts.json" : "")) } catch (e) { st = -1 } } return st };
@@ -284,9 +290,15 @@ async function askCdn(queue, head, { sleep = (ms) => new Promise((r) => setTimeo
   await pool(queue, conc, async ([f, split]) => sort(f, split, await ask(f, split, 4, 800), () => first.push([f, split])));
   const recheck = { asked: first.length, ok: 0, miss: 0, skipped: 0 };
   if (first.length) { await sleep(reWait); const ok0 = ok200, miss0 = miss.length;
-    let down = 0;
-    await pool(first, reConc, async ([f, split]) => { if (down >= giveUp) { recheck.skipped++; unknown.push({ f, st: -1, why: unknownWhy(-1) }); return }
-      const st = await ask(f, split, 3, 2000); down = st === -1 && ok200 === 0 ? down + 1 : 0; sort(f, split, st, (st2) => unknown.push({ f, st: st2, why: unknownWhy(st2) })) });
+    let down = 0; const live = new Set();
+    /* tick 收到的 st：拿到過 404／410 就給 0（歸零）；否則 5xx 先換成 -1（跟連不上一樣算 CDN 掛了），其他照原值 */
+    const tick = (st) => { down = st === -1 && ok200 === 0 ? down + 1 : 0; };
+    const one = (f, split) => { const p = (async () => { const st = await ask(f, split, 3, 2000); tick(miss.length ? 0 : st >= 500 ? -1 : st); sort(f, split, st, (st2) => unknown.push({ f, st: st2, why: unknownWhy(st2) })) })(); live.add(p); return p.finally(() => live.delete(p)) };
+    await pool(first, reConc, async ([f, split]) => {
+      /* 到門檻先等其他還在問的回來（它拿到 200 會把連續歸零），再決定要不要停 */
+      if (down >= giveUp) await Promise.all([...live]);
+      if (down >= giveUp) { recheck.skipped++; unknown.push({ f, st: -1, why: unknownWhy(-1) }); return }
+      await one(f, split) });
     recheck.ok = ok200 - ok0; recheck.miss = miss.length - miss0 }
   return { miss, unknown, ok200, recheck };
 }

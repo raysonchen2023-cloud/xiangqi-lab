@@ -271,10 +271,10 @@ async function bdGift(e){const S=bdSt(),M=S.ml[e],L=BD_ML[e];if(!L||!bdGiftReady
   if(L.gift&&bdCan(L.gift[0])&&!(mine[L.gift[0]]||[]).includes(L.gift[1])&&(R[L.gift[0]]||[]).some(x=>x.id===L.gift[1]))pick=L.gift;
   if(!pick&&bdCan(e)){const left=(R[e]||[]).filter(x=>!(mine[e]||[]).includes(x.id)),c=left.filter(x=>x.rarity==="common"),P=c.length?c:left;if(P.length)pick=[e,P[Math.floor(Math.random()*P.length)].id]}
   const S2=bdSt(),M2=S2.ml[e];
-  if(pick){const it=(R[pick[0]]||[]).find(x=>x.id===pick[1]);mine[pick[0]]=(mine[pick[0]]||[]).concat(it.id);store.set("relics",mine);M2.gi=pick;bdSave(S2);
+  if(pick){const it=(R[pick[0]]||[]).find(x=>x.id===pick[1]);mine[pick[0]]=(mine[pick[0]]||[]).concat(it.id);store.set("relics",mine);M2.gi=pick;bdSave(S2);let N=(R[pick[0]]||[]).length;try{N=(((await relicsData())||{})[pick[0]]||R[pick[0]]||[]).length}catch(x){}   /* W300：分母重讀完整清單，不吃 07v2 杜虎符的暫換 */
     const tell=()=>sheet("🎁 "+nk+"的回禮",b=>{b.innerHTML=`${bdSay(L.c,L.gl)}<div class="bd-rl"><div class="im">${typeof relicImg==="function"?relicImg(pick[0],it.id):"🏺"}</div><div><b>${esc(it.name)}</b><div class="muted" style="font-size:13px">${esc(typeof relicEra==="function"?relicEra(pick[0]):eraLabel(pick[0]))}的珍品・收進「我的角色 → 🏺 珍品」</div></div></div>
       ${BD_KN[L.c]&&BD_KN[L.c].rl[1]===it.id&&bdKnReady(L.c)?`<p style="line-height:1.8;font-size:14.5px">💭 這件珍品，正好可以解開${esc(nk)}信裡說的心結。到驛站信箱的「💭 ${esc(nk)}的心結」拿給她看吧。</p>`:""}<button class="btn" id="bdOk" style="width:100%">收下</button>`;b.querySelector("#bdOk").onclick=()=>closeSheet()});
-    if(typeof relicFx==="function")Promise.resolve(relicFx(pick[0],it,{from:nk+"的回禮",cnt:`${typeof relicEra==="function"?relicEra(pick[0]):eraLabel(pick[0])}的珍品 ${mine[pick[0]].length}／${(R[pick[0]]||[]).length}`})).then(tell,tell);else tell();return{era:pick[0],it}}
+    if(typeof relicFx==="function")Promise.resolve(relicFx(pick[0],it,{from:nk+"的回禮",cnt:`${typeof relicEra==="function"?relicEra(pick[0]):eraLabel(pick[0])}的珍品 ${mine[pick[0]].length}／${N}`})).then(tell,tell);else tell();return{era:pick[0],it}}
   M2.gi="xp";bdSave(S2);if(typeof addXP==="function")addXP(BD_XP.gift,"飛書回禮","bd:gift:"+e);toast(`🎁 ${nk}的回禮：修為 +${BD_XP.gift}`);return{xp:BD_XP.gift}}
 function bdMlXM(e){const S=bdSt(),back=()=>bdSt().lb||"#/journey/inn",L=BD_ML[e],M=S.ml[e];if(!bdOk()||!L||!M||L.c===bdMe())return{err:"這封信還沒寄到。",back};const nk=bdNk(L.c),pc=bdPc(L.c);
   return{id:L.pz,rk:"cjRunBd",back,top:"🕊 驛站飛書",icon:"🕊",noXP:true,nudgeN:2,ans:"看答案的話，這封回信先不寄出（也沒有修為），確定？",

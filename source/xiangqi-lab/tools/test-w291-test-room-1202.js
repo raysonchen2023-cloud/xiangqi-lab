@@ -81,5 +81,8 @@ test("〔原始碼〕check-scenes、check-flags 跑完都接上清理（預設�
     for (const k of Object.keys(TR)) assert.ok(!new RegExp("function " + k + "\\b").test(s), n + " 不能有同名函式 " + k);
   }
   assert.match(S, /if \(!O\.keepRoom\) \{ R\.testRoom = await roomClean\(\); save\(\); console\.log\(TR\.line\(R\.testRoom\)\) \}/);
-  assert.ok(S.indexOf("R.testRoom = await roomClean()") > S.lastIndexOf("try { net(true) } catch (e) { }"), "check-scenes 要在網路恢復之後才清");
+  assert.ok(S.lastIndexOf("R.testRoom = await roomClean()") > S.lastIndexOf("try { net(true) } catch (e) { }"), "check-scenes 跑完的清理要在網路恢復之後");
+  /* W317 後續：catch 裡也會清（中途出錯），那一處要在同一段 catch 先恢復網路 */
+  const ci = S.indexOf("R.testRoom = await roomClean()"), cs = S.lastIndexOf("} catch (e) {", ci);
+  assert.ok(cs >= 0 && S.slice(cs, ci).includes("try { net(true) } catch (e2) { }"), "check-scenes catch 裡的清理也要先恢復網路");
 });

@@ -27,6 +27,8 @@
 
 建包步驟已寫成 [`source/xiangqi-android/scripts/build-variant.js`](../xiangqi-android/scripts/build-variant.js)，不再手寫 build.sh。26112201 第一版就是漏了 `--home-art`，少了 81 個首頁素材。
 
+**新一版的變體要帶上共用版新加的原生外掛**（W347／W348，2026-12-04）：變體的 `MainActivity.java` 會整個蓋掉共用版的。共用版新加的 `registerPlugin(…)`、`NATIVE_BRIDGE_JS` 裡新加的 `XQNative` 方法（例如 W347 評分邀請、W348 系統分享），變體沒照抄，外掛會編進去卻叫不到，建置照樣成功。所以 `build-variant.js` 套完變體後會比對兩份，少了就停（結束代碼 2）。已散佈的舊變體不改（要跟發出去的版本一致）：從它複製新一版變體時，把共用版這幾行補進去；重建比這些外掛還早的舊版，才加 `--allow-native-gap`（會記進 build-record）。
+
 ```
 # 1. 建 AAB：從網頁發布的 tag＋這一版的原生差異（每一步都檢查，任何一步不對就停）
 node scripts/build-variant.js --repo <公開倉庫> --tag web-<版號> --variant <變體> --code <versionCode> --name <versionName> \
@@ -44,7 +46,8 @@ node scripts/aab-to-apk.js --aab <上一步的 AAB> --signing <signing.propertie
 #    ANDROID_AVD_HOME；Windows 上 --emulator 要用 C:/… 或 C:\… 開頭的路徑（Git Bash 的 /c/… 路徑 node 認不得）。
 #    只做檢查，不寫 P0 報告，p0-gate.js 也不收它；P0 的判斷和「連續 2 輪」規定都不變。
 #    加 --restart-avd <AVD 名稱> 才會在不合格時自動重開那台模擬器再檢查（最多 --retries 次，預設 2）；重開前照 AGENTS.md 先問同機另一位有沒有在用。
-node scripts/emu-ready.js --serial <emulator-5554> --aab-apk <第 2 步的 aab-apk.json> --build <版號> [--restart-avd <AVD 名稱>] --out emu-ready.json
+node scripts/emu-ready.js --serial <emulator-5554> --aab-apk <第 2 步的 aab-apk.json> --build <版號> --expect-android <12 或 16> [--restart-avd <AVD 名稱>] --out emu-ready.json
+#    P0-3D、P0-UPD 的報告會記下 avdName（AVD 名稱）和 androidRelease（Android 版本原字串），跟 emu-ready.json 對得起來才知道這一輪真的跑在哪一台（W308）。
 #    P0-IMG（check-aab-assets.js）和它的金絲雀只讀 AAB、問 CDN，不用模擬器：可以跟 P0-UPD／P0-3D 同時跑，不用排在它們後面。
 node scripts/check-aab-assets.js --aab <AAB> --cdn --out p0-img.json                         # P0-IMG（報告自己算 AAB 雜湊）
 node scripts/check-upgrade.js --old <上一版 APK> --new <第 2 步的 APK> … --aab-apk <第 2 步的 aab-apk.json> --out <資料夾>   # P0-UPD（upgrade.json）

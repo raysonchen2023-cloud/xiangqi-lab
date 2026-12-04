@@ -157,6 +157,9 @@ const XQDOC={privacy:["privacy","🔒 隱私與資料使用"],family:["family","
       標記各自計數（巢狀、多出來的結束標記都不會提早結束別種段落；沒關好的照舊藏到文件結尾）。
    ③ 原生版玩家登記預設關（store repOff 沒選過＝關；選過的照他選的），隱私卡片最上面寫明；進階（開發者模式登入）、老闆鍵開關不出現；震動說明改原生的說法。網頁版全部照舊 */
 function setNat(){try{return typeof xqNat==="function"?xqNat():!!window.XQ_NATIVE||String(navigator.userAgent||"").indexOf("XQQianqiuApp/")>=0}catch(e){return false}}
+/* W28（12/2）：原生 App 的檢查更新鈕，畫出來就寫由商店更新、不能按（原本要先按一下 updCheck 才換字）。Android 寫「應用程式商店」：test-review-e 5d（2.3.10）不准程式字串出現別的平台名 */
+function updNatTxt(){if(!setNat())return"";return/Android/i.test(String(navigator.userAgent||""))?"新版由應用程式商店更新":"新版由 App Store 更新"}
+function updBtnHtml(){const t=updNatTxt();return t?`<button class="pill" id="aUpd" disabled>${t}</button>`:'<button class="pill" id="aUpd">檢查更新</button>'}
 const XQDOC_NAT=["privacy","family","credits","rules","support"],XQDOC_NATNO=["release","evidence","funnel","android","a11y"];
 /* 11/17 第 18 輪複驗（測試員 E E-2）：原本是黑名單（XQDOC_NATNO），rules.md 裡 data-xqdoc="architecture" 的鈕在原生版還打得開被藏起來的「連線與資料」→ 原生版改成白名單 XQDOC_NATOK：不在名單裡的連結只留文字、直接點也不開 */const XQDOC_NATOK=["tour","family","privacy","credits","rules","support"];const xqDocShow=k=>!setNat()||XQDOC_NATOK.includes(k);/* 11/17 第 19 輪 E19-1（2.1）：原生版白名單只擋打開，按鈕還畫出來（語言視窗的「英文介面說明」、選級數的「各級怎麼下」、聲音頁的「音效設計」按了沒反應）→ 全站統一：原生版不在 XQDOC_NATOK 的 [data-xqdoc] 一律藏起來（各模組另外也用 xqDocShow 不畫） */function xqDocNatCss(){try{if(!setNat()||typeof document==="undefined"||document.getElementById("xqDocNat"))return;const s=document.createElement("style");s.id="xqDocNat";s.textContent="[data-xqdoc]"+XQDOC_NATOK.map(k=>':not([data-xqdoc="'+k+'"])').join("")+"{display:none!important}";(document.head||document.documentElement).append(s)}catch(e){}}xqDocNatCss();try{addEventListener("DOMContentLoaded",xqDocNatCss);addEventListener("load",xqDocNatCss)}catch(e){}
 function xqDocPlat(){try{const W=typeof window!=="undefined"?window:{},C=W.Capacitor,N=W.XQNative;let p="";try{p=C&&typeof C.getPlatform==="function"?String(C.getPlatform()||""):""}catch(e){p=""}
@@ -345,7 +348,7 @@ function Settings(v){
     <div class="sec-t" data-i18n="set.about">關於</div><div class="card" id="about" style="line-height:1.9">
       <div class="row" style="justify-content:space-between">${aboutK("App")}<b>象棋千秋</b></div>
       <div class="row" style="justify-content:space-between">${aboutK("開發者")}<b>Hung-Sheng Chen</b></div>
-      <div class="row" style="justify-content:space-between;align-items:center">${aboutK("版本")}<span class="row" style="gap:8px;align-items:center"><b>${esc(window.XQ_BUILD&&!/__BUILD__/.test(window.XQ_BUILD)?window.XQ_BUILD:"開發中")}</b>${OFF?'<button class="pill" id="aUpd">檢查更新</button>':""}</span></div>   <!-- 意見回饋 531：系統更新從首頁搬到這裡 -->
+      <div class="row" style="justify-content:space-between;align-items:center">${aboutK("版本")}<span class="row" style="gap:8px;align-items:center"><b>${esc(window.XQ_BUILD&&!/__BUILD__/.test(window.XQ_BUILD)?window.XQ_BUILD:"開發中")}</b>${OFF?updBtnHtml():""}</span></div>   <!-- 意見回饋 531：系統更新從首頁搬到這裡 -->
       ${aboutSizes()}   <!-- 意見回饋 661：整包大小、這支手機已用多少 -->
       <button class="btn ghost" id="aLic" style="width:100%;margin-top:8px">📜 關於與開源授權</button>   <!-- 開發者 11/11 選規劃書方案 10 -->
       ${(typeof DEVTOOLS==="function"&&DEVTOOLS())?`<details style="margin-top:4px"><summary class="muted">${/* 意見回饋 355：開發者模式才看得到 */""}🛠 用了哪些語言寫的（開發者）</summary>
@@ -422,7 +425,7 @@ function Settings(v){
     {const ew=v.querySelector("#era"),on=ew&&ew.querySelector(".on");if(ew){ew._quiet=true;if(on)ew.scrollLeft=Math.max(0,on.offsetLeft-12);setTimeout(()=>{ew._quiet=false},250);
       ew.onscroll=()=>{return;if(ew._quiet)return;clearTimeout(ew._t);ew._t=setTimeout(()=>{const mid=ew.scrollLeft+ew.clientWidth/2;let best=null,bd=1e9;for(const x of ew.querySelectorAll("[data-e]")){const d=Math.abs(x.offsetLeft+x.offsetWidth/2-mid);if(d<bd){bd=d;best=x}}if(best&&best.dataset.e!==store.get("era","classic"))best.click()},170)}}}
     const tg=(k,label,sub)=>`<label class="row" style="justify-content:space-between;padding:6px 0"><span><b>${label}</b><br><span class="muted">${sub}</span></span><input type="checkbox" class="sw" data-t="${k}" ${store.get(k,k!=="mvSound"&&k!=="mvConfirm")?"checked":""}></label>`;
-    v.querySelector("#mv").innerHTML=tg("mvArrow","箭頭","從原來位置畫箭頭指到新位置")+'<div style="border-top:1px solid var(--line)"></div>'+tg("mvAnim","動畫","棋子滑過去，被吃的棋子淡出")+'<div style="border-top:1px solid var(--line)"></div>'+tg("mvConfirm","落子前再確認","點了落點（或拖過去放下）先標出來，同一點再點一次才走，不怕手滑點錯")+'<div style="border-top:1px solid var(--line)"></div>'+tg("capSound","吃子音效","吃子時重重「啪」一聲、將軍時「鏘」一聲")+'<div style="border-top:1px solid var(--line)"></div>'+tg("gateDrum","🥁 過場鼓聲","進園子、上擂台、千秋穿梭時，敲一段那個朝代戰場上的鼓和鑼")+'<div style="border-top:1px solid var(--line)"></div>'+tg("bgm","🎵 背景音樂","")+'<div style="border-top:1px solid var(--line)"></div>'+`<div style="padding:6px 0" id="vcRow"><b>語音報「吃」「將軍」</b><br><span class="muted">吃子喊「吃！」、將軍喊「將軍！」；點一下可以試聽；可調語速</span><div class="st-res" style="margin:8px 0 0">${[["off","關"],["m","男聲"],["f","女聲"]].map(([k,l])=>`<button data-vc="${k}" class="${(store.get("voiceCall",true)?store.get("voiceSex","m"):"off")===k?"on":""}">${l}</button>`).join("")}</div><div class="st-res" style="margin:8px 0 0;align-items:center"><span class="muted" style="font-size:13px">語速</span>${[["s","慢"],["n","中"],["f","快"]].map(([k,l])=>`<button data-vr="${k}" class="${store.get("voiceRate","n")===k?"on":""}">${l}</button>`).join("")}</div></div>`+'<div style="border-top:1px solid var(--line)"></div>'+sndPicker()+'<div style="border-top:1px solid var(--line)"></div>'+tg("ckFx","將軍特效","被將軍或將對方軍時，棋盤上蓋「將軍！」字樣")+'<div style="border-top:1px solid var(--line)"></div>'+tg("capFx","吃子特效","吃子時被吃的那格蓋一個水墨「吃」字")+'<div style="border-top:1px solid var(--line)"></div>'+'<div style="border-top:1px solid var(--line)"></div>'+tg("voiceMove","🎤 聲控走棋","下棋時右上角多一個 🎤，按下去說「馬八進七」「炮二平五」就會走"+(vcOK()?"":"（這個瀏覽器不支援語音辨識）"))+'<div style="border-top:1px solid var(--line)"></div>'+tg("opFx","開局名稱動畫","走出中炮、仙人指路、屏風馬…時，棋盤上展開卷軸寫出開局名");
+    v.querySelector("#mv").innerHTML=tg("mvArrow","箭頭","從原來位置畫箭頭指到新位置")+'<div style="border-top:1px solid var(--line)"></div>'+tg("mvAnim","動畫","棋子滑過去，被吃的棋子淡出")+'<div style="border-top:1px solid var(--line)"></div>'+tg("mvConfirm","落子前再確認","點了落點（或拖過去放下）先標出來，同一點再點一次才走，不怕手滑點錯")+'<div style="border-top:1px solid var(--line)"></div>'+tg("capSound","吃子音效","吃子時重重「啪」一聲、將軍時「鏘」一聲")+'<div style="border-top:1px solid var(--line)"></div>'+tg("gateDrum","🥁 過場鼓聲","進園子、上擂台、千秋穿梭時，敲一段那個朝代戰場上的鼓和鑼")+'<div style="border-top:1px solid var(--line)"></div>'+tg("bgm","🎵 背景音樂","")+'<div style="border-top:1px solid var(--line)"></div>'+`<div style="padding:6px 0" id="vcRow"><b>語音報「吃」「將軍」</b><br><span class="muted">吃子喊「吃！」、將軍喊「將軍！」；點一下可以試聽；可調語速</span><div class="st-res" style="margin:8px 0 0">${[["off","關"],["m","男聲"],["f","女聲"]].map(([k,l])=>`<button data-vc="${k}" class="${(store.get("voiceCall",true)?store.get("voiceSex","m"):"off")===k?"on":""}">${l}</button>`).join("")}</div><div class="st-res" style="margin:8px 0 0;align-items:center"><span class="muted" style="font-size:13px">語速</span>${[["s","慢"],["n","中"],["f","快"]].map(([k,l])=>`<button data-vr="${k}" class="${store.get("voiceRate","n")===k?"on":""}">${l}</button>`).join("")}</div></div>`+'<div style="border-top:1px solid var(--line)"></div>'+sndPicker()+'<div style="border-top:1px solid var(--line)"></div>'+tg("ckFx","將軍特效","被將軍或將對方軍時，棋盤上蓋「將軍！」字樣")+'<div style="border-top:1px solid var(--line)"></div>'+tg("capFx","吃子特效","吃子時被吃的那格蓋一個水墨「吃」字")+'<div style="border-top:1px solid var(--line)"></div>'+'<div style="border-top:1px solid var(--line)"></div>'+tg("voiceMove","🎤 聲控走棋","下棋時右上角多一個 🎤，按下去說「馬八進七」「炮二平五」就會走"+(vcOK()?"":"（這個瀏覽器不支援語音辨識）"))+'<div style="border-top:1px solid var(--line)"></div>'+tg("opFx","開局名稱動畫","走出中炮、仙人指路、屏風馬…時，棋盤上展開卷軸寫出開局名")+'<div style="border-top:1px solid var(--line)"></div>'+tg("ryFx","珍品靈韻","解開一件珍品藏局後，同一朝代的對局開局多一道光");
     {const mvB=v.querySelector("#mv"),sdB=v.querySelector("#snd");sdB.innerHTML="";mvB.querySelectorAll(":scope>div[style*='border-top']").forEach(x=>x.remove());
       const st=mvB.querySelector("#sndSt");if(st)sdB.append(st.parentElement);
       {const x=mvB.querySelector('[data-t="capSound"]');if(x)sdB.append(x.closest("label"))}
@@ -462,15 +465,15 @@ function Settings(v){
 
 /* ---------- 申請刪除伺服器資料（開發者 11/11 核准資料保留期限；開發者怎麼處理見 xiangqi-db/story/91_資料保留期限與清理.md） ----------
    設定 → 隱私「🗑 申請刪除我在伺服器上的資料」：確認後用意見回饋同一條路（sendRecord → Google 表單）送一筆類型「🗑 刪除請求」，
-   內容最前面寫請求編號 [D-月日-四碼]（四碼字表跟檢舉編號 R-… 一樣，去掉 0 O 1 I L），再寫裝置代號（meInfo().id，試算表「線上ID」欄也是它，開發者照它篩選）。
+   內容最前面寫請求編號 [D-年月日-四碼]（W338 起帶年份）（四碼字表跟檢舉編號 R-… 一樣，去掉 0 O 1 I L），再寫裝置代號（meInfo().id，試算表「線上ID」欄也是它，開發者照它篩選）。
    同時 XQNet.forget() 清掉自己在線上大廳的在線狀態和戰績摘要（沒連上大廳就清不到，內容裡寫明，請開發者用 mqtt-prune.js --id 清）；對局棋譜由開發者清。
    也順手關掉「📨 送出玩家登記」（store repOff），不然 7 天後又會送新的登記。手機記住請求（store srvDelReq，最多 10 筆：編號、時間、st q 排隊中／sent 已送出（W226 起收件處回了回條才記）、forgot），顯示在按鈕下面。
    匿名資料（卡關、對局評分、學習進度）沒有名字和裝置代號、對不到人，照實說不需要也沒辦法刪。
    這一段到「申請刪除伺服器資料：以上」為止只用 store、meInfo、sendRecord、XQNet、crypto，xiangqi-lab/tools/test-retention.js 直接切出來測（modal、toast、esc 只在按鈕流程用） */
-const SRV_DEL_ABC="23456789ABCDEFGHJKMNPQRSTUVWXYZ",SRV_DEL_RE=/^D-\d{4}-[2-9A-HJKMNP-Z]{4}$/;
+const SRV_DEL_ABC="23456789ABCDEFGHJKMNPQRSTUVWXYZ",SRV_DEL_RE=/^D-(?:\d{8}|\d{4})-[2-9A-HJKMNP-Z]{4}$/;   /* W338：D-年月日-四碼，舊的 D-月日-四碼 照認 */
 function srvDelRid(d,rnd){d=d||new Date();const p=n=>String(n).padStart(2,"0");
   const r=rnd||(()=>{try{const a=new Uint8Array(1);for(let k=0;k<64;k++){crypto.getRandomValues(a);if(a[0]<248)return a[0]%31}}catch(e){}return Math.floor(Math.random()*31)});
-  let s="";for(let i=0;i<4;i++)s+=SRV_DEL_ABC[((r()%31)+31)%31];return"D-"+p(d.getMonth()+1)+p(d.getDate())+"-"+s}
+  let s="";for(let i=0;i<4;i++)s+=SRV_DEL_ABC[((r()%31)+31)%31];return"D-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+s}
 function srvDelTw(t){return new Date(+t+8*3600e3).toISOString().slice(0,16).replace("T"," ")}
 /* 本人證明（11/14 隱私審查：裝置代號會在線上大廳公開廣播，拿到別人的代號就能冒名送刪除請求；開發者決定要修）：
    手機第一次用到時產生一組只存在這支手機的祕密值（store srvKey，32 位 16 進位；轉移存檔不帶，新手機自己產生），
@@ -499,8 +502,8 @@ function srvDelAsk(){if(SRV_DEL_BUSY)return toast("🗑 刪除申請送出中…
 async function srvDelGo(){if(SRV_DEL_BUSY)return toast("🗑 刪除申請送出中…");SRV_DEL_BUSY=true;srvDelBtn(true);try{toast("🗑 刪除申請送出中…")}catch(e){}
   let r;try{r=await srvDelSend()}catch(e){return toast("送不出去："+(e&&e.message||e))}finally{SRV_DEL_BUSY=false;srvDelBtn(false)}
   const s=document.getElementById("srvDelSt");if(s)s.textContent=srvDelLine();const rp=document.getElementById("repS");if(rp)rp.checked=false;
-  let k=r.ok?"sent":"q";try{if(!r.ok)k=srvDelState(srvDelList().find(x=>x.rid===r.rid))||"q"}catch(e){}   /* W158①：照實際狀態講，送不出去、被擠掉都不說「已申請」 */
-  modal(`<div class="em">${k==="sent"?"📨":k==="lost"?"⚠":"📮"}</div><h2>${k==="sent"?"已申請刪除":k==="lost"?"刪除申請沒送出":"刪除申請還沒送出"}</h2><p>請求編號：<b>${esc(r.rid)}</b></p><p>${k==="sent"?"開發者的收件處已經收到。開發者會在 30 天內處理。":k==="lost"?"手機裡待送的東西太多，這筆被擠掉了，請再申請一次。":"現在送不出去，先排在手機裡，連上網路會自動再試。送出後開發者會在 30 天內處理。"}</p><p class="muted" style="font-size:13px;text-align:left">${r.forgot?"線上大廳的上線狀態和戰績摘要，手機已經先清掉了。":"現在沒連上線上大廳，戰績摘要會由開發者一起清。"}之後再進線上大廳下棋，會產生新的戰績摘要。玩家登記已經關掉（設定 → 隱私可以再打開）。編號會記在設定 → 隱私這個按鈕下面。</p>`,[["好",null]])}
+  let k=r.ok?"sent":"q";try{if(!r.ok)k=srvDelState(srvDelList().find(x=>x.rid===r.rid))||"q"}catch(e){}if(k==="q"&&typeof fbqSlow==="function"&&fbqSlow(r.rid))k="slow";   /* W341：逾時排隊另外說 */   /* W158①：照實際狀態講，送不出去、被擠掉都不說「已申請」 */
+  modal(`<div class="em">${k==="sent"?"📨":k==="lost"?"⚠":"📮"}</div><h2>${k==="sent"?"已申請刪除":k==="lost"?"刪除申請沒送出":k==="slow"?"刪除申請還在確認":"刪除申請還沒送出"}</h2><p>請求編號：<b>${esc(r.rid)}</b></p><p>${k==="sent"?"開發者的收件處已經收到。開發者會在 30 天內處理。":k==="lost"?"手機裡待送的東西太多，這筆被擠掉了，請再申請一次。":k==="slow"?"收件處回得慢：這次等太久還沒拿到收件確認，收件處可能已經收到。App 會自動再確認一次（同一個編號不會重複收），確認後開發者會在 30 天內處理。":"現在送不出去，先排在手機裡，連上網路會自動再試。送出後開發者會在 30 天內處理。"}</p><p class="muted" style="font-size:13px;text-align:left">${r.forgot?"線上大廳的上線狀態和戰績摘要，手機已經先清掉了。":"現在沒連上線上大廳，戰績摘要會由開發者一起清。"}之後再進線上大廳下棋，會產生新的戰績摘要。玩家登記已經關掉（設定 → 隱私可以再打開）。編號會記在設定 → 隱私這個按鈕下面。</p>`,[["好",null]])}
 /* W226 後續（12/03）：送出中（最多等收件網址 20 秒）按鈕先停用、改成「送出中…」，避免連點送出兩筆刪除請求；送完、失敗都在 finally 恢復。英文由 07i18n 字典翻 */
 let SRV_DEL_BUSY=false;
 function srvDelBtn(on){try{const b=document.getElementById("srvDelB");if(!b)return;if(on){if(b.dataset.t0==null)b.dataset.t0=b.textContent;b.disabled=true;b.textContent="🗑 送出中…"}else{b.disabled=false;if(b.dataset.t0!=null){b.textContent=b.dataset.t0;delete b.dataset.t0}}}catch(e){}}
@@ -521,7 +524,32 @@ function shrinkImage(file){return new Promise((ok,no)=>{const u=URL.createObject
 async function feedbackInfo(){const m=meInfo(),r=window.XQNet&&XQNet.rating?XQNet.rating():null;
   return{id:m.id||"",name:m.name||"",rank:r?`${r.rank} ${r.pts}分（${r.w}勝${r.l}負${r.d}和）`:"",ver:(A=>{const run=window.XQ_BUILD&&!/__/.test(XQ_BUILD)?XQ_BUILD:"";return run&&A&&A!==run?`${run}（已下載 ${A}，換頁後套用）`:(A||run)})(await appVer())||"",
     dev:(MY_KIND||"其他")+(/XQQianqiuApp\//.test(navigator.userAgent)?"・原生App":(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"・主畫面App":"・瀏覽器")+`・${innerWidth}x${innerHeight}`+(DEVMODE()&&typeof bgmDiag==="function"?"・"+bgmDiag():""),page:location.hash||"#/",role:DEVMODE()?"開發者":"玩家"}}
+/* W333（12/04）：測試房（設了 xq_netRoot）、本機、PR 預覽站（*.pages.dev）送出的意見回饋、檢舉、刪除請求，內容前面自動加「測試：」；
+   收件程式 feedback-api.gs 看到「測試：」開頭就歸「測試」，不算玩家回饋、不進管理頁「等你決定」（12/03 #432 預驗送的三筆就是這樣掛上去的）。正式站、原生 App 不動 */
+function fbTestEnv(){try{if(typeof fnTest==='function'&&fnTest())return true;return typeof location!=='undefined'&&!window.XQ_NATIVE&&/\.pages\.dev$/.test(location.hostname)}catch(e){return false}}
+function fbTestMark(rec){try{if(!rec||!fbTestEnv())return rec;const t=String(rec.text==null?'':rec.text);return /^測試：/.test(t)?rec:{...rec,text:'測試：'+t}}catch(e){return rec}}
+/* W288③（開發者 12/03 選單「切小段送＋編號」）：一般意見回饋（沒有 rid）在跨網域隔離下，sendBeacon 超過約 64KB 一定被拒，改走 fetch 又讀不到回覆會丟錯，
+   原本有網路就當成送出（可能根本沒送到）。現在：整筆超過 FB_BEACON_MAX 就把文字切成小段、每段都在上限內；每筆先給一個 F- 編號，
+   每段文字開頭標「［F-編號・第 i／n 段］」，開發者用編號把段落接回來、去掉重送的重複；截圖放在自己那一段。
+   切成多段時逐段用 sendBeacon：瀏覽器的 64KB 只算「還在送的」beacon，前一段送完就釋放，所以被拒時等一下再試（fbBeacon：300ms、600ms、1.2 秒……合計約 8 秒）；
+   等完還被拒才丟錯（不是連線錯誤，flushFeedback 不會因此停下，後面的檢舉、刪除請求照送）。切段不用 fetch：App 開了跨網域隔離（COEP），
+   對 docs.google.com 的 no-cors fetch 一定丟 TypeError（其實常常已送到），會讓整筆永遠卡在第 1 段。丟錯時記下已送到第幾段（fsent／ftot），
+   排回佇列後從那一段接著送、編號不變；段數不一樣（例如版本換了切法）就從第 1 段重送，重複的段靠 F- 編號和段號去重。
+   沒有 sendBeacon 的瀏覽器（很少見）大筆才逐段 fetch，照小筆舊路：有網路就吞掉錯誤（可能漏段，玩家這邊看不出來），沒網路才丟錯。
+   大筆在 sendRecord 先存進佇列再送（等待期間玩家離開頁面也不會丟），送完才拿掉；flushFeedback 裡等待縮短成約 0.9 秒、送不完交給下一輪，不拖住後面的檢舉、刪除請求。小筆的照舊：sendBeacon 被拒再試 fetch，跟 main 一樣有網路時 fetch 丟錯不算失敗（隔離下送到了也丟 TypeError），沒網路才丟錯進佇列。帶 rid 的檢舉、刪除請求照原本那一行 */
+/* 跟 W333 一起：編號由 fbFid 給在一份複本上（不改呼叫端的物件）；sendRecord、flushFeedback 先給好編號、排進佇列的是帶編號的那份，補送才不變。再標「測試：」；
+   「測試：」放在 F- 標頭前面（收件程式看開頭的「測試：」歸類），每一段都帶 */
 async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error("表單還沒設定");
+  if(typeof fbFid==="function")rec=fbFid(rec);
+  if(typeof fbTestMark==="function")rec=fbTestMark(rec);
+  if(!rec.rid){const t0=String(rec.text==null?"":rec.text),pre=/^測試：/.test(t0)?"測試：":"",t=t0.slice(pre.length);
+    const one=fbBody({...rec,text:pre+"［"+rec.fid+"］"+t},F);
+    if(one.toString().length>FB_BEACON_MAX){const L=fbChunks({...rec,text:t},F,pre);if(!L)throw new Error("意見回饋太長，送不出去");
+      let k=rec.ftot===L.length&&rec.fsent>0&&rec.fsent<L.length?rec.fsent:0;const no=e=>Object.assign(e,{fsent:k,ftot:L.length});   /* 上次送到第幾段：段數一樣才接著送 */
+      if(navigator.sendBeacon){for(;k<L.length;k++)if(!await fbBeacon(F.action,L[k]))throw no(new Error("意見回饋沒送出（sendBeacon 被拒）"));return}
+      for(;k<L.length;k++)try{await fetch(F.action,{method:"POST",mode:"no-cors",body:L[k]})}catch(e){if(!navigator.onLine)throw no(e)}return}
+    if(navigator.sendBeacon&&navigator.sendBeacon(F.action,one))return;
+    try{await fetch(F.action,{method:"POST",mode:"no-cors",body:one})}catch(e){if(!navigator.onLine)throw e}return}   /* 跟 main 一樣：有網路時一般回饋的 fetch 丟錯不算失敗（跨網域隔離下 no-cors 送到了也丟 TypeError；不吞掉的話 fbqNetErr 當斷線，佇列後面的 R-、D- 會被擋住） */
   const body=new URLSearchParams();for(const k in F.entries)if(F.entries[k]&&rec[k]!=null)body.append(F.entries[k],String(rec[k]).slice(0,k==="img"?31000:k==="text"?45000:2000));
   if(rec.rid&&typeof RCPT_URL!=="undefined"&&RCPT_URL&&typeof rcptPost==="function")return rcptPost(rec,body);   /* W226：檢舉、刪除請求有收件網址時改走收件網址，收到回條才算送出 */
   /* 一般意見回饋（沒有 rid；或收件網址沒設時的檢舉、刪除請求）用 sendBeacon「送出就好、不等回覆」：App 為了跑 Pikafish 開了嚴格的跨網域模式，fetch 讀不到 Google 表單的回覆會被當成失敗（其實已經送到），造成重複送出 */
@@ -540,20 +568,52 @@ async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error(
    連線錯誤（fetch 本身丟錯：斷線、到不了、逾時）丟出的錯帶 net:true，flushFeedback 看到就停止這一輪補送，不一筆筆繼續撞；收件處有回、但內容不對的那筆照舊留在佇列，接著送下一筆 */
 const RCPT_URL="https://script.google.com/macros/s/AKfycby6G9wxnC2JLsJByBPzEtr3C2GWgnTSLvtJ1dAuC7OBgtGg2MANLQYhaCxJPE3WNZU00g/exec",RCPT_MS=20000;
 async function rcptPost(rec,body){const b=new URLSearchParams(body);b.set("rid",String(rec.rid));const ac=typeof AbortController==="function"?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),RCPT_MS):0;
-  try{let r;try{r=await fetch(RCPT_URL,{method:"POST",body:b,signal:ac?ac.signal:undefined})}catch(e){const x=new Error((e&&e.name==="AbortError"?"收件網址逾時":"連不上收件網址")+"："+(e&&e.message||e));x.net=true;throw x}
+  try{let r;try{r=await fetch(RCPT_URL,{method:"POST",body:b,signal:ac?ac.signal:undefined})}catch(e){const x=new Error((e&&e.name==="AbortError"?"收件網址逾時":"連不上收件網址")+"："+(e&&e.message||e));x.timeout=!!(e&&e.name==="AbortError");x.net=true;throw x}
     if(!r.ok)throw new Error("收件網址回 "+r.status);const j=await r.json();
-    if(!j||j.ok!==true||j.no!==rec.rid)throw new Error((j&&j.err)||"收件網址沒有回條");return true}finally{if(t)clearTimeout(t)}}
-async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[];
-  let i=0;for(;i<q.length;i++){const r=q[i];try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){left.push(r);if(fbqNetErr(e)){i++;break}}}
-  fbqSave(left.concat(q.slice(i)),q)}   /* W226 後續：連線錯誤（斷線、逾時）就停止這一輪，後面的照原順序留在佇列，等下次開 App、恢復連線再補送；收件處回錯誤內容的那筆留著、接著送下一筆 */
-async function sendRecord(rec){try{await postForm(rec);fbqSent(rec);if(rec.type&&!/玩家/.test(rec.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:rec.type,img:!!rec.img,role:rec.role||""});return true}catch(e){const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[];q.push(rec);store.set("fbQueue",fbqTrim(q));return false}}
+    if(!j||j.ok!==true||j.no!==rec.rid){const x=new Error((j&&j.err)||"收件網址沒有回條");if(j&&typeof j.err==="string"&&/^太多了/.test(j.err))x.limit=true;throw x}return true}finally{if(t)clearTimeout(t)}}   /* W335：收件處一小時 30 筆上限回「太多了，晚點再送」，錯誤帶 limit */
+const FB_BEACON_MAX=60000;
+/* 切段送出的等待：FB_WAIT 合計約 8 秒；flushFeedback 補送時用 FB_WAIT_FLUSH（約 0.9 秒），送不完記下段數交給下一輪。
+   FBS.busy：sendRecord 正在送的大筆（flushFeedback 先跳過，不同時送兩次）；FBS.done：這次開 App 已經送完的大筆（寫回佇列時濾掉）；FBS.flush：flushFeedback 進行中 */
+const FB_WAIT=[300,600,1200,2400,3600],FB_WAIT_FLUSH=[300,600],FBS={busy:new Set(),done:new Set(),flush:0};
+function fbSleep(ms){return new Promise(r=>setTimeout(r,ms))}
+async function fbBeacon(u,b){if(navigator.sendBeacon(u,b))return true;for(const ms of(FBS.flush?FB_WAIT_FLUSH:FB_WAIT)){await fbSleep(ms);if(navigator.sendBeacon(u,b))return true}return false}
+function fbBig(rec){try{return!!rec&&!rec.rid&&fbBody({...rec,text:"［"+rec.fid+"］"+String(rec.text==null?"":rec.text)},FEEDBACK_FORM).toString().length>FB_BEACON_MAX}catch(e){return false}}
+function fbProg(r,e){return e&&e.fsent>0&&r&&!r.rid?{...r,fsent:e.fsent,ftot:e.ftot}:r}
+function fbqPut(r){const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[],i=q.findIndex(x=>x&&x.fid&&x.fid===r.fid);if(i>=0)q[i]=r;else q.push(r);store.set("fbQueue",fbqTrim(q))}
+function fbqDrop(fid){const q=store.get("fbQueue",[]);if(Array.isArray(q))store.set("fbQueue",q.filter(x=>!(x&&x.fid===fid)))}
+/* 一般意見回饋（沒有 rid）還沒有 F- 編號就給一個，回傳複本、不改呼叫端傳進來的物件；有編號或帶 rid 的原樣回傳 */
+function fbFid(rec){return rec&&typeof rec==="object"&&!rec.rid&&!rec.fid?{...rec,fid:"F-"+Date.now().toString(36).toUpperCase().slice(-6)+"-"+Math.random().toString(36).slice(2,6).toUpperCase()}:rec}
+function fbBody(rec,F){const body=new URLSearchParams();for(const k in F.entries)if(F.entries[k]&&rec[k]!=null)body.append(F.entries[k],String(rec[k]).slice(0,k==="img"?31000:k==="text"?45000:2000));return body}
+function fbChunks(rec,F,pre){pre=pre||"";const fid=rec.fid,txt=String(rec.text==null?"":rec.text).slice(0,45000),base={...rec,text:"",img:null},out=[],lim=FB_BEACON_MAX-200;
+  const room=lim-fbBody({...base,text:pre},F).toString().length;if(room<2000)return null;
+  /* 每個字的大小照 URLSearchParams 實際編碼量（跟 fbBody 送出的一樣；encodeURIComponent 會把 ! ' ( ) ~ 少算成 1，實際是 %21 等 3 個）；每段也不超過 44000 字，免得被 fbBody 截到 45000 */
+  const W=new Map(),wid=ch=>{let w=W.get(ch);if(w==null){w=new URLSearchParams([["x",ch]]).toString().length-2;W.set(ch,w)}return w};
+  const parts=[];let cur="",n=0;for(const ch of txt){const w=wid(ch);if((n+w>room-120||cur.length>=44000)&&cur){parts.push(cur);cur="";n=0}cur+=ch;n+=w}if(cur||!parts.length)parts.push(cur);
+  const tot=parts.length+(rec.img?1:0);parts.forEach((p,i)=>out.push(fbBody({...base,text:pre+"［"+fid+"・第 "+(i+1)+"／"+tot+" 段］"+p},F)));
+  if(rec.img){const ib=fbBody({...base,text:pre+"［"+fid+"・第 "+tot+"／"+tot+" 段：截圖］",img:rec.img},F);if(ib.toString().length>FB_BEACON_MAX)return null;out.push(ib)}
+  return out.every(x=>x.toString().length<=FB_BEACON_MAX)?out:null}
+async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[],B=typeof FBS==="object"?FBS:null;
+  if(B)B.flush++;try{
+  let i=0,stop=null;for(;i<q.length;i++){let r=typeof fbFid==="function"?fbFid(q[i]):q[i];if(B&&r&&r.fid&&(B.busy.has(r.fid)||B.done.has(r.fid))){left.push(q[i]);continue}   /* sendRecord 正在送或已送完的大筆：這輪不碰 */
+    try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){if(typeof fbProg==="function")r=fbProg(r,e);if(fbqNetErr(e)){stop={r,last:true};i++;break}if(e&&e.limit){stop={r,last:false};i++;break}left.push(r)}}
+  const rest=q.slice(i);fbqSave(!stop?left.concat(rest):stop.last?left.concat(rest,[stop.r]):left.concat([stop.r],rest),q)}finally{if(B)B.flush--}}
+/* W226 後續：連線錯誤（斷線、逾時）就停止這一輪，等下次開 App、恢復連線再補送；收件處回錯誤內容的那筆留著、接著送下一筆。
+   W335（#449 審查建議）：連線錯誤時，這次失敗的那一筆排到佇列最後，其他照原順序在前——某一筆每次都連線錯誤（例如收件處對它回沒有 CORS 標頭的錯誤頁）時，不會永遠擋在最前面、卡住後面全部（含一般意見回饋）。
+   收件處限流（limit）也停止這一輪，那筆留在原位：不是那一筆的問題，一小時內再送也一樣被拒 */
+/* W341（12/04）：收件處（Apps Script）冷啟動常超過 RCPT_MS，第一次逾時排進佇列，其實收件處多半已經收到（補送時回 dup）。
+   逾時排隊的編號記在 FBQ_SLOW（只在這次開 App 期間），回條改說「收件處回得慢，App 會自動再確認」，不說「現在送不出去」。補送照 W226 走佇列 */
+const FBQ_SLOW=new Set();
+function fbqSlow(rid){return!!rid&&FBQ_SLOW.has(rid)}
+async function sendRecord(rec){if(typeof fbFid==="function")rec=fbFid(rec);const B=typeof FBS==="object"?FBS:null,big=!!B&&typeof fbBig==="function"&&fbBig(rec);
+  if(big){B.busy.add(rec.fid);fbqPut(rec);try{if(typeof toast==="function")toast("內容較長，已先存在手機裡，正在分段送出…")}catch(x){}}   /* 大筆可能要等好幾秒：先存進佇列，玩家中途離開也不會丟 */
+  try{await postForm(rec);if(big){B.done.add(rec.fid);fbqDrop(rec.fid)}try{if(rec&&rec.rid)FBQ_SLOW.delete(rec.rid)}catch(x){}fbqSent(rec);if(rec.type&&!/玩家/.test(rec.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:rec.type,img:!!rec.img,role:rec.role||""});return true}catch(e){try{if(e&&e.timeout&&rec&&rec.rid)FBQ_SLOW.add(rec.rid)}catch(x){}if(big){fbqPut(fbProg(rec,e));return false}const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[];q.push(rec);store.set("fbQueue",fbqTrim(q));return false}finally{if(big)B.busy.delete(rec.fid)}}
 /* ---------- W158①（App Store 1.2、5.1.1）：待送佇列不能默默丟掉檢舉、刪除請求 ----------
    原本 fbQueue 只留最新 30 筆（slice(-30)），排隊中的檢舉、刪除請求會被後面的意見回饋擠掉，畫面卻還寫「已從手機送出」。
    現在分兩組：帶 rid 的重要請求（R- 檢舉、D- 刪除請求）另外最多留 FBQ_IMP_MAX 筆，不會被一般回饋擠掉；一般回饋照舊最多 FBQ_MAX 筆。
    重要請求真的多到被擠掉時，明確記「沒送出」（我的檢舉 lost、刪除請求 st:"lost"）並跳提示，不默默消失。送出成功（含補送）記「已送出」。前綴 fbq */
 const FBQ_MAX=30,FBQ_IMP_MAX=60;
 function fbqNetErr(e){if(e&&(e.net===true||e.name==="TypeError"||e.name==="AbortError"))return true;try{return navigator.onLine===false}catch(x){return false}}   /* W226 後續：fetch 斷線丟 TypeError、逾時丟 AbortError、rcptPost 包過的帶 net；名字比對不用 instanceof（跨 realm 也認得） */
-function fbqImp(r){return!!(r&&typeof r.rid==="string"&&/^[RD]-\d{4}-/.test(r.rid))}
+function fbqImp(r){return!!(r&&typeof r.rid==="string"&&/^[RD]-(?:\d{8}|\d{4})-/.test(r.rid))}
 function fbqDel(rid,st){try{const L=store.get("srvDelReq",[]);if(!Array.isArray(L))return;const x=L.find(q=>q&&q.rid===rid);if(x&&x.st!==st){x.st=st;store.set("srvDelReq",L)}}catch(e){}}
 function fbqSent(r){if(!fbqImp(r))return;if(/^D-/.test(r.rid))fbqDel(r.rid,"sent");else if(typeof lbsMineSet==="function")try{lbsMineSet(r.rid,"sent")}catch(e){}}
 function fbqLost(L){for(const r of L){if(/^D-/.test(r.rid))fbqDel(r.rid,"lost");else if(typeof lbsMineSet==="function")try{lbsMineSet(r.rid,"lost")}catch(e){}}
@@ -561,7 +621,9 @@ function fbqLost(L){for(const r of L){if(/^D-/.test(r.rid))fbqDel(r.rid,"lost");
 function fbqTrim(q){q=(Array.isArray(q)?q:[]).filter(r=>r&&typeof r==="object");const I=q.filter(fbqImp),O=q.filter(r=>!fbqImp(r)),kI=new Set(I.slice(-FBQ_IMP_MAX)),kO=new Set(O.slice(-FBQ_MAX)),lost=I.filter(r=>!kI.has(r));
   if(lost.length)fbqLost(lost);return q.filter(r=>kI.has(r)||kO.has(r))}
 /* flushFeedback 送的時候（await 期間）又有新的一筆排進來：寫回時要接上，不能被開始時的舊快照蓋掉 */
-function fbqSave(left,snap){let now=store.get("fbQueue",[]);now=Array.isArray(now)?now:[];const S=new Set((snap||[]).map(r=>JSON.stringify(r))),add=now.filter(r=>!S.has(JSON.stringify(r)));store.set("fbQueue",fbqTrim(left.concat(add)))}
+function fbqSave(left,snap){let now=store.get("fbQueue",[]);now=Array.isArray(now)?now:[];const S=new Set((snap||[]).map(r=>JSON.stringify(r))),add=now.filter(r=>!S.has(JSON.stringify(r)));
+  let L=left.concat(add);if(typeof FBS==="object")L=L.filter(r=>!(r&&r.fid&&FBS.done.has(r.fid)));   /* W288③：已送完的大筆不寫回；同一個 F- 編號只留最後一份（sendRecord 送到一半更新過段數的那份） */
+  const seen=new Set();L=L.reverse().filter(r=>{const f=r&&r.fid;if(!f)return true;if(seen.has(f))return false;seen.add(f);return true}).reverse();store.set("fbQueue",fbqTrim(L))}
 /* ---------- W158①：以上 ---------- */
 // 走棋音效選單（意見回饋 199、200）：開關＋分組卡片
 function sndPicker(){const on=store.get("mvSound",false),cur=store.get("sndStyle","wood");

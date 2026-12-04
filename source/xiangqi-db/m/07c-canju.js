@@ -80,6 +80,7 @@ function cjToday(D,S){const k=cjDay();if(S.day===k&&Array.isArray(S.list)&&S.lis
   const wd=new Date(Date.parse(k+"T12:00:00Z")).getUTCDay(),wkend=wd===0||wd===6,R=cjRand(k+cjAid()),used=new Set(),skip=new Set([...S.seen,...Object.keys(S.solved),...(typeof cjReserved==="function"?cjReserved():[]),...(typeof shipReserved==="function"?shipReserved(D):[]),...(typeof shipMoreIds==="function"?shipMoreIds():[])]);   /* 意見回饋 762：石桌續局分到的題也不排進茶單 */   /* 意見回饋 674：星槎主場殘局的題也不排進茶單 */   /* 意見回饋 658：棋史卡、輿圖遊歷、消寒圖的題不排進茶單（07e-garden2.js cjReserved） */
   const want=[["sip",["一步定勝負","短殺"],S.r-1.5],["cup",["短殺","中殺","大師收官"],S.r],["pot",wkend?["古譜校錯","中殺","大師收官"]:["中殺","大師收官","古譜校錯"],S.r+1]];
   S.list=want.map(([slot,ts,tg])=>{const w=slot==="pot"&&wkend?2.5:.4;let pool=D.items.filter(x=>ts.includes(x.t)&&!skip.has(x.id)&&!used.has(x.id));if(!pool.length)pool=D.items.filter(x=>ts.includes(x.t)&&!used.has(x.id));
+    if(slot==="pot"&&typeof twPotPool==="function"){try{const P=twPotPool(pool,k);if(P&&P.length)pool=P}catch(e){}}   /* W170②（12/03）：一壺改從今日聽風那一派的殺法挑（07sfz-teawind.js）；挑不到照原樣 */
     let best=pool[0]||D.items[0],bs=1e9;for(const x of pool){const s=Math.abs(x.d-tg)+ts.indexOf(x.t)*w+R()*1.2;if(s<bs){bs=s;best=x}}used.add(best.id);return{slot,id:best.id,st:"todo"}});
   S.day=k;cjSave(S);return S.list}
 const cjCleared=L=>!!L&&L.length===3&&L[0].st==="done"&&L[1].st==="done"&&(L[2].st==="done"||L[2].st==="skip");
@@ -115,7 +116,8 @@ async function cjRelic(era,o){if(typeof relicsData!=="function"||typeof relicsMi
   const eras=[era].concat(Object.keys(R).filter(e=>e!==era));
   for(const e of eras){const L=R[e];if(!Array.isArray(L))continue;const have=mine[e]||[],left=L.filter(x=>!have.includes(x.id));if(!left.length)continue;
     const W={common:70,rare:25,legend:5},tot=left.reduce((a,x)=>a+(W[x.rarity]||10),0);let r=Math.random()*tot,it=left[0];for(const x of left){r-=W[x.rarity]||10;if(r<=0){it=x;break}}
-    mine[e]=have.concat(it.id);store.set("relics",mine);if(!(o&&o.quiet)&&typeof relicFx==="function")relicFx(e,it,{from:(o&&o.from)||"一盞茶連續 7 天的獎勵",cnt:`${typeof relicEra==="function"?relicEra(e):e}的珍品 ${mine[e].length}／${L.length}`});return{era:e,it}}   /* Gemini 評估 11/8：得到珍品統一播開箱（07i-codex.js） */
+    mine[e]=have.concat(it.id);store.set("relics",mine);const N=(((await relicsData())||{})[e]||L).length;   /* W300：分母重讀完整清單，不吃 07v2 杜虎符的暫換 */
+    if(!(o&&o.quiet)&&typeof relicFx==="function")relicFx(e,it,{from:(o&&o.from)||"一盞茶連續 7 天的獎勵",cnt:`${typeof relicEra==="function"?relicEra(e):e}的珍品 ${mine[e].length}／${N}`});return{era:e,it}}   /* Gemini 評估 11/8：得到珍品統一播開箱（07i-codex.js） */
   /* 意見回饋 644：珍品都收齊了——改成指名一局還沒解的藏局（優先 era 那個朝代）；藏局也全解開了才回傳 null */
   const Z=store.get("relicSolved",{}),cand=[];for(const e of eras)for(const x of R[e]||[])if(x.cj&&!Z[x.id])cand.push({era:e,it:x});if(!cand.length)return null;
   const pref=cand.filter(c=>c.era===era),pool=pref.length?pref:cand;return{...pool[Math.floor(Math.random()*pool.length)],named:true}}
