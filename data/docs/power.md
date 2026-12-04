@@ -1,5 +1,7 @@
 # 90　3D 園子：入座運鏡＋省電模式（評比循環第 2 輪）
 
+最後核對：2026 年 12 月 3 日（「相關檔案」裡 05-settings.js 的行號拿掉，改寫成在哪一區；函式名稱、設定路徑、閒置畫幾格的數字、17 項測試對照程式重新核對，內容沒變）。
+
 日期：2026-11-11
 回應：
 - **Gemini**：「修正手機預設視角，找回敘事沉浸感」。上一輪把手機直式的預設視角改成 topfit（俯視＋拉近），格子變大了，但坐在對面的人和小帥都看不到。
@@ -8,7 +10,7 @@
 相關檔案：
 - `xiangqi-lab/src/park3d.js`：`PKPOWER` 區塊（純函式），以及 create() 裡的 `IN`（運鏡）、`PW`／`pwApply`／`pwFps`（省電），動畫迴圈 `frame()`
 - `xiangqi-db/m/06-cpu.js`：`pkIntroKey`、`pkPwRow`／`pkPwSet`／`pkPwNowTxt`／`pkPwLive`，`parkDraw` 傳 `intro`
-- `xiangqi-db/m/05-settings.js` 第 206 行：在「專注棋盤模式」那一列後面插入 `pkPwRow()`（只加這一段）
+- `xiangqi-db/m/05-settings.js`：設定頁「♟ 棋盤」分頁的「⚙ 更多設定」裡，在「專注棋盤模式」那一列後面插入 `pkPwRow()`（只加這一段）
 - `xiangqi-db/m/08b-cpugame.js`、`09b-preload.js`：把這一盤的代號 `gid` 傳給園子
 - 測試：`xiangqi-lab/tools/test-park3d-power.js`（17 項）
 

@@ -130,7 +130,7 @@ test("刪除請求：送一筆「🗑 刪除請求」（編號＋裝置代號）
   assert.equal(X.T.srvKey(), key, "同一支手機一直用同一組");
   assert.equal(await X.T.srvKeyV(key), require("crypto").createHash("sha256").update("xqkey:" + key).digest("hex").slice(0, 16), "驗證碼＝管理頁 delCheck_ 的算法");
   assert.equal(f.name, "", "不送名字"); assert.equal(new URLSearchParams(X.rcpts[0]).get("rid"), r.rid, "W226：rid 另外一格給收件處去重、對回條");
-  assert.ok(!Object.values(X.T.FEEDBACK_FORM.entries).includes("rid"), "rid 不是表單欄位（收件處不會把它當表單答案轉送）");
+  assert.ok(!Object.keys(X.T.FEEDBACK_FORM.entries).includes("rid"), "rid 不是表單欄位（收件處不會把它當表單答案轉送）");   /* 12/03 改正：entries 的值是 entry.數字，要看鍵 */
   assert.deepEqual(X.bells.map(b => b.type), ["🗑 刪除請求"], "大廳送不含內容的提醒");
   assert.equal(JSON.parse(X.ls.get("m_repOff")), true, "關掉玩家登記");
   assert.deepEqual(X.T.srvDelList(), [{ rid: r.rid, at: now, st: "sent", forgot: true }]);

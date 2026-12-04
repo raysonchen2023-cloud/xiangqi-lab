@@ -25,7 +25,9 @@ const PACKS = [
   { name: "xq_art", test: f => /^data\//.test(f) },
 ];
 /* 留在線上：示範影片（只有說明文件連過去）；engine/ 一律用公開倉庫的（原生版不從網路抓程式碼） */
-const ONLINE_ONLY = [/^data\/evidence\//, /^data\/docs\/evidence\//];
+/* W318（12/04 驗包抓到 AAB-DIFF 紅項）：驗證紀錄、證據頁、AGENTS／CLAUDE 說明、releases/ 不能進安裝包（aab-diff.js NEW_SUSPECT 同一類，任何放行參數都不放過）。
+   make-www.js 的 EXCLUDE_FILES 擋了基本模組那條路，但這些檔在 CDN manifest 裡、不在公開倉庫，會從這裡分進 xq_art；一律留在線上 */
+const ONLINE_ONLY = [/^data\/evidence\//, /^data\/docs\/evidence/i, /(^|\/)verification-log[^/]*$/i, /(^|\/)(AGENTS|CLAUDE)[^/]*\.(md|txt)$/i, /(^|\/)releases\//i];
 
 const sha1 = b => crypto.createHash("sha1").update(b).digest("hex");
 

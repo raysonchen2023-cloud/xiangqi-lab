@@ -2,13 +2,14 @@
 /* W48-S3 仕角炮門「當鋪算兌子」出題腳本（不是測試，CI 不跑：要讀 33 MB 的大師對局）。
    從 data/gmgames.json 主線第 16～60 手、輪紅走的局面，找「紅方可以吃、吃了會引發一串互吃」的格子，
    用 m/07z9e-shijiao.js 自己的 jhSjSee 窮舉（同一支程式，App 和題庫算法一定一樣），寫回模組裡 JH_SJ_Q 那一段。
-   篩選：輪紅走且沒被將軍；被捉的是黑方非將的子；帳裡沒有任何一步是將軍；淨得失不是 0；每盤棋最多一題；同一個局面同一格不重複出；每一級同一種「誰吃誰」（第一步）最多 3 題。
+   篩選：輪紅走且沒被將軍；被捉的是黑方非將的子；帳裡沒有任何一步是將軍；淨得失至少 1 分（W86c）；每盤棋最多一題；同一個局面同一格不重複出；每一級同一種「誰吃誰」（第一步）最多 3 題。
    難度：高級＝互吃 3～4 步且帳裡有炮或車；中級＝2～3 步且帳裡有過河兵或仕象；初級＝1～2 步的其餘。
    每級 20 題：吃 10、不吃 10（初級「吃」裡一步就吃完、對方吃不回的最多 4 題）。
    gmgames.json 本機沒有（或 --gm 沒指定）就照 CDN 的分塊清單下載接回、核對 sha1（只讀，不存檔）。
    W73（11/23 Windows Claude 1 用 Pikafish 驗出 13 題「吃」實戰大虧）：加引擎紀錄 shijiao-engine.json（紅方觀點的分數，cp；殺棋換算成 ±30000）：
      cap＝只搜「吃這一格」的著法、alt＝只搜其他著法。答案「吃」：alt−cap ≤ 50（吃是最佳或差不多）；答案「不吃」：alt−cap ≥ 100。
      答案「不吃」但吃了會被殺（cap ≤ −20000）的不出（11/24 盤整：原 s26 說明寫淨賠 2.5 分，其實吃了被一步殺）。
+     W86c（12/2）：兌換帳的淨得失不到 1 分的不出（FIT_MIN）——只差 0.5 分的帳，實戰該不該吃多半由別的因素決定，說明只寫「淨賺／淨賠 0.5」會誤導（原 s57 gm6960@46：引擎看吃 4、不吃 557）。
      紀錄裡沒有的候選題跳過；加 --engine（要設 PIKAFISH）才會現場算、補進紀錄。深度 20、Threads 4、Hash 256（照 Windows 的驗證）。
    用法：node xiangqi-lab/tools/shijiao-build.js --engine  用本機 Pikafish 算候選題、更新紀錄後寫回模組
          node xiangqi-lab/tools/shijiao-build.js           寫回模組
@@ -47,6 +48,9 @@ function level(r) {
   if (n <= 2) return 1;
   return 0;
 }
+/* 兌換帳本身合不合出題條件（不含難度、配額、引擎）：吃得到、帳裡沒有將軍、最多 4 步、淨得失至少 FIT_MIN 分（W86c；0 分也在裡面擋掉） */
+const FIT_MIN = 1;
+const fit = (r) => !!r && !r.chk && r.pv.length <= 4 && Math.abs(r.v) >= FIT_MIN;
 const ENG_F = path.join(__dirname, "shijiao-engine.json"), USE_ENG = process.argv.includes("--engine");
 const ENG = fs.existsSync(ENG_F) ? JSON.parse(fs.readFileSync(ENG_F, "utf8")) : {};
 const sc = (x) => x.mate != null ? (x.mate > 0 ? 30000 - x.mate : -30000 - x.mate) : x.cp;
@@ -57,7 +61,7 @@ async function engJudge(E, bd, T) {
   const fen = C.fen(bd).split(" ")[0], a = await E.analyse(fen, "r", { depth: 20, searchmoves: capM }), b = await E.analyse(fen, "r", { depth: 20, searchmoves: altM });
   return { cap: sc(a), alt: sc(b) };
 }
-(async () => {
+const main = async () => {
   const E = USE_ENG ? await require("./zm-engine.js").engine() : null;
   const G = await loadGm(), N = G.length;
   const want = { 1: { y: 10, n: 10 }, 2: { y: 10, n: 10 }, 3: { y: 10, n: 10 } }, have = { 1: { y: 0, n: 0, y1: 0 }, 2: { y: 0, n: 0 }, 3: { y: 0, n: 0 } }, out = [];
@@ -73,7 +77,7 @@ async function engJudge(E, bd, T) {
         const tgt = [...new Set(C.legal(bd, "r").filter(([f, t]) => bd[t] && bd[t].toUpperCase() !== "K").map(([, t]) => t))].sort((x, y) => x - y);
         for (const T of tgt) {
           const r = X.jhSjSee(C, bd, "r", T, true);
-          if (!r || r.chk || r.v === 0 || r.pv.length > 4) continue;
+          if (!fit(r)) continue;
           if (seen.has(C.fen(bd, "r") + "|" + T)) continue;
           const lv = level(r), ans = r.v > 0 ? "y" : "n";
           if (!lv || have[lv][ans] >= want[lv][ans]) continue;
@@ -113,4 +117,7 @@ async function engJudge(E, bd, T) {
   if (CHECK) { const same = next === SRC; console.log(same ? "✔ 一樣：模組裡的題庫跟重跑結果逐字相同" : "✘ 不一樣：模組裡的題庫跟重跑結果不同"); process.exit(same ? 0 : 1) }
   fs.writeFileSync(MOD, next);
   console.log("✔ 寫回 " + path.relative(ROOT, MOD) + "（" + items.length + " 題）");
-})().catch((e) => { console.error("✘", e.message || e); process.exit(1) });
+};
+/* 直接執行才出題；被測試 require 時只給條件函式，不讀 33 MB 的對局檔 */
+if (require.main === module) main().catch((e) => { console.error("✘", e.message || e); process.exit(1) });
+else module.exports = { fit, FIT_MIN };

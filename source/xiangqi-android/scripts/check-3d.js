@@ -94,6 +94,32 @@ function webViewBounds(xml) {
   const m = /class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(xml) || /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"[^>]*class="android\.webkit\.WebView"/.exec(xml);
   return m ? { x: +m[1], y: +m[2], right: +m[3], bottom: +m[4] } : null;
 }
+/* W318（12/04）：dumpsys activity top 裡 WebView 在螢幕上的位置（純函式）。Android 12 的 3D 畫面一直重繪時 uiautomator dump 回
+   「could not get idle state」量不到，改從這份視圖樹算：只看本 App（pkg）那個 ACTIVITY 之後的第一段 View Hierarchy，
+   每一行是「類別{… 左,上-右,下 …}」、座標相對上一層，照縮排把祖先的左、上加起來；DecorView 那行沒有座標，當 0。
+   找名稱以 WebView 結尾、看得見（旗標第一個字是 V）的那一個；找不到回 null */
+function dumpsysWebViewBounds(text, pkg) {
+  const lines = String(text || "").replace(/\r/g, "").split("\n");
+  let i = lines.findIndex((l) => l.includes("ACTIVITY " + pkg + "/"));
+  if (i < 0) return null;
+  /* #463 審查①：本 App 那段沒有視圖樹就停，不往下量到別的 App（TASK／ACTIVITY 開頭的下一段） */
+  for (i++; i < lines.length && !/^\s*View Hierarchy:\s*$/.test(lines[i]); i++) if (/^\s*(TASK|ACTIVITY) /.test(lines[i])) return null;
+  if (i >= lines.length) return null;
+  const base = lines[i].search(/\S/), stack = [];
+  for (let j = i + 1; j < lines.length; j++) {
+    const l = lines[j], ind = l.search(/\S/);
+    if (ind <= base) break;
+    const m = /^\s*([\w.$]+)(?:\{\S+ (\S+) \S+ (-?\d+),(-?\d+)-(-?\d+),(-?\d+)|@)/.exec(l);
+    if (!m) continue;
+    while (stack.length && stack[stack.length - 1].ind >= ind) stack.pop();
+    const ox = stack.reduce((a, p) => a + p.x, 0), oy = stack.reduce((a, p) => a + p.y, 0);
+    const x = m[3] == null ? 0 : +m[3], y = m[4] == null ? 0 : +m[4];
+    /* #463 審查②：寬或高是 0 的不算 */
+    if (m[3] != null && /WebView$/.test(m[1]) && m[2][0] === "V" && +m[5] > x && +m[6] > y) return { x: ox + x, y: oy + y, right: ox + +m[5], bottom: oy + +m[6] };
+    stack.push({ ind, x, y });
+  }
+  return null;
+}
 /* 嘗試紀錄（W69 流程盤點第 5 項）：同一個 AAB＋同一個 Android 版本，之前跑過幾次、失敗幾次（純函式） */
 function priorAttempts(lines, aabSha256, android) {
   const same = lines.map((l) => { try { return JSON.parse(l) } catch (e) { return null } }).filter((x) => x && x.aabSha256 && x.aabSha256 === aabSha256 && String(x.android) === String(android));
@@ -126,7 +152,16 @@ function eyeResetOk(r) {
 }
 /* 報告用：每一個有跑到開局的情境都歸零成功才是 true（純函式） */
 const eyeResetAll = (results) => results.length > 0 && results.every((r) => eyeResetOk(r.eyeReset));
-module.exports = { priorAttempts, roundPass, selfTestOk, siegeView, EYE_RESET, eyeResetOk, eyeResetAll, SCENARIOS, SAFE, PREFER, ONLY, BODY_TRIES, BODY, inSafe, inTop, bodyPoint, padPresses, knownFor, covered, chooseMoves, settled, toDevice, moved, webViewBounds };
+/* W308（12/03，W296 第二支）：報告記下這一輪實際跑在哪一台 AVD、哪一版 Android（0947 那份「Android 12」其實跑在 16 上，事後才查出來）。
+   android 照舊給 p0-gate 用，androidRelease 是同一個 getprop 的原字串，avdName 讀 adb emu avd name（實體手機讀不到、指令失敗都是空字串）。
+   抽成函式匯出，測試拿假 adb 實跑（#420 審查） */
+function devInfo(adb) {
+  const rel = adb("shell", "getprop", "ro.build.version.release");
+  let avd = "";
+  try { avd = adb("emu", "avd", "name").split(/\r?\n/).map((x) => x.trim()).find((x) => x && x !== "OK") || "" } catch (e) { avd = "" }
+  return { android: rel, androidRelease: rel, avdName: avd };
+}
+module.exports = { devInfo, priorAttempts, roundPass, selfTestOk, siegeView, EYE_RESET, eyeResetOk, eyeResetAll, SCENARIOS, SAFE, PREFER, ONLY, BODY_TRIES, BODY, inSafe, inTop, bodyPoint, padPresses, knownFor, covered, chooseMoves, settled, toDevice, moved, webViewBounds, dumpsysWebViewBounds };
 if (require.main !== module) return;
 
 /* ---- 實機流程 ---- */
@@ -188,7 +223,11 @@ async function ready() {
 }
 function bounds() {
   for (let i = 0; i < 3; i++) {
-    try { adb("shell", "uiautomator", "dump", "/sdcard/xq-3d-window.xml"); const b = webViewBounds(adb("shell", "cat", "/sdcard/xq-3d-window.xml")); if (b) return b } catch (e) { }
+    try { adb("shell", "uiautomator", "dump", "/sdcard/xq-3d-window.xml"); const b = webViewBounds(adb("shell", "cat", "/sdcard/xq-3d-window.xml")); if (b) return { ...b, webViewFrom: "uiautomator" } } catch (e) { }
+  }
+  /* W318：Android 12 的 3D 畫面一直重繪，uiautomator dump 等不到畫面靜止（could not get idle state），改用 dumpsys 的視圖樹算 */
+  for (let i = 0; i < 3; i++) {
+    try { const b = dumpsysWebViewBounds(adb("shell", "dumpsys", "activity", "top"), PKG); if (b) { console.log("  WebView 位置改用 dumpsys 量（uiautomator 量不到）"); return { ...b, webViewFrom: "dumpsys" } }  /* #463 審查③：報告 R.webView 記下用哪個方法量的 */ } catch (e) { }
   }
   throw new Unfit("量不到 WebView 在螢幕上的位置");
 }
@@ -353,7 +392,8 @@ async function run(name, inject) {
     const bd = AB.bind(rb.rec, ia.sha, "手機上實際安裝的 APK"); if (!bd.ok) throw new Unfit(bd.msg);
     BIND = bd.fields; CUR.aabSha256 = BIND.aabSha256; console.log(`✔ 手機上的 App 就是從送審 AAB（${BIND.aabSha256.slice(0, 12)}）產生的 APK`);
   } else console.log("⚠ 沒帶 --aab-apk：這份報告沒綁送審 AAB，p0-gate.js 不收");
-  const S = { tool: "P0-3D", build: O.build, serial: O.serial, android: adb("shell", "getprop", "ro.build.version.release"),
+  /* W308：android、androidRelease、avdName 由 devInfo() 讀（見上方） */
+  const S = { tool: "P0-3D", build: O.build, serial: O.serial, ...devInfo(adb),
     webview: (adb("shell", "dumpsys", "package", "com.google.android.webview").match(/versionName=(\S+)/) || [])[1] || "", at: new Date().toISOString(),
     ...BIND, known: KNOWN.map((x) => x.id + "≤" + x.until),
     knownFile: { path: O.known || "（沒有）", sha256: KNOWN_RAW ? require("crypto").createHash("sha256").update(KNOWN_RAW).digest("hex") : null, fromRepo: KNOWN_FROM_REPO },

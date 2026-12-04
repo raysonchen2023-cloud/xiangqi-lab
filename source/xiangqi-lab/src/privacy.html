@@ -34,7 +34,7 @@ section[lang=en]{margin-top:3em}
 
 <section id="zh" lang="zh-Hant">
 <h1>象棋千秋 隱私權政策</h1>
-<p class="mut">最後更新：2026 年 12 月 2 日。適用於 App Store 上的《象棋千秋》App（iPhone 和 iPad）、Google Play 上的 Android App（目前是封閉測試）和網頁版（raysonchen2023-cloud.github.io/xiangqi-lab）。下面寫「App 版」的，iOS 和 Android 都一樣；不一樣的地方會分開寫。</p>
+<p class="mut">最後更新：2026 年 12 月 3 日。適用於 App Store 上的《象棋千秋》App（iPhone 和 iPad）、Google Play 上的 Android App（目前是封閉測試）和網頁版（raysonchen2023-cloud.github.io/xiangqi-lab）。下面寫「App 版」的，iOS 和 Android 都一樣；不一樣的地方會分開寫。</p>
 
 <div class="box">
 <p><b>重點</b></p>
@@ -96,6 +96,7 @@ section[lang=en]{margin-top:3em}
 <li>意見回饋：你寫的內容、你選擇附上的截圖或照片、文字檔（例如程式碼、紀錄檔，整份內容一起送出）和聯絡方式（選填，例如 LINE ID、Email 或電話），加上裝置代號、你取的名字、段位、App 版本、裝置、當時在哪一頁。送到開發者的 Google 表單；沒網路時先存在裝置裡，之後補送。<b>聯絡方式請由家長填寫。</b></li>
 <li>檢舉：原因、補充說明、對方的代號和名字、對方在大廳公開的段位、積分、城市和裝置種類、在哪裡發生、對方最近的快捷語，加上你的裝置代號、名字、段位、App 版本、裝置和當時在哪一頁。對方不會知道是誰檢舉的。</li>
 <li>送出成功後，App 會在大廳送一個不含內容的提醒，讓開發者知道有新回饋。</li>
+<li>檢舉和刪除請求（見下面「怎麼刪除」）會先送到開發者自己的收件處（一支 Google Apps Script 程式，用開發者的帳號執行），再由它轉送到同一個 Google 表單。收件處另外在同一份試算表的「回條紀錄」分頁記三樣：請求編號、收件時間、表單回應碼，用來在 App 補送同一筆時認出已經收過，不重複登記；不記裝置代號，也不記內容。回條紀錄保留到收件後一年。為了擋同一台裝置大量送出，收件處會在 Apps Script 的暫存區記「這個裝置代號一小時內送了幾筆」，1 小時後自動消失。</li>
 <li>保留：處理完後一年；讓對方被停權的檢舉保留到停權結束。</li>
 </ul>
 
@@ -156,6 +157,7 @@ section[lang=en]{margin-top:3em}
 <ul>
 <li>意見回饋、檢舉：處理完後一年（讓對方被停權的檢舉保留到停權結束）。</li>
 <li>玩家登記：最後一次登記後一年。刪除請求：處理完後一年，當作處理紀錄。</li>
+<li>檢舉、刪除請求的回條紀錄（請求編號、收件時間、表單回應碼）：收件後一年。收件處限制送出次數用的每小時筆數：1 小時自動消失。</li>
 <li>線上大廳戰績摘要：90 天沒更新就清。線上對局棋譜：30 天。</li>
 <li>匿名卡關訊號、匿名健康摘要：90 天。匿名對局評分、匿名學習進度：一年。</li>
 <li>換手機的加密存檔：新手機收到或作廢就刪；30 分鐘失效。</li>
@@ -190,7 +192,7 @@ section[lang=en]{margin-top:3em}
 
 <section id="en" lang="en">
 <h1>Xiangqi Qianqiu Privacy Policy</h1>
-<p class="mut">Last updated: 2 December 2026. Applies to the Xiangqi Qianqiu app on the App Store (iPhone and iPad), the Android app on Google Play (currently in closed testing) and the web version (raysonchen2023-cloud.github.io/xiangqi-lab). "The app" below means both iOS and Android; where they differ, each is described.</p>
+<p class="mut">Last updated: 3 December 2026. Applies to the Xiangqi Qianqiu app on the App Store (iPhone and iPad), the Android app on Google Play (currently in closed testing) and the web version (raysonchen2023-cloud.github.io/xiangqi-lab). "The app" below means both iOS and Android; where they differ, each is described.</p>
 
 <div class="box">
 <p><b>In short</b></p>
@@ -252,6 +254,7 @@ section[lang=en]{margin-top:3em}
 <li>Feedback: what you write, any screenshots or photos, text files (such as code or logs; the whole file is sent) and contact details you choose to attach (optional, e.g. LINE ID, email or phone number), plus device ID, your chosen name, rank, app version, device, and the page you were on. Sent to the developer's Google Form; if offline, it waits on the device and is sent later. <b>Contact details should be filled in by a parent.</b></li>
 <li>Reports: reason, notes, the other player's ID and name, the rank, rating, city and device type they show in the lobby, where it happened, their recent quick messages, plus your device ID, name, rank, app version, device and the page you were on. The other player is not told who reported them.</li>
 <li>After a successful send, the app posts a content-free notice in the lobby so the developer knows there is new feedback.</li>
+<li>Reports and deletion requests (see "How to delete your data" below) first go to the developer's own intake (a Google Apps Script program that runs under the developer's account), which forwards them to the same Google Form. The intake also keeps a "receipt log" sheet in the same spreadsheet with three things: the request number, the time it was received and the form's response code, so that when the app re-sends the same request it is recognised and not recorded twice; it does not keep your device ID or the content. Receipt log entries are kept for one year after receipt. To stop one device from sending in bulk, the intake keeps a count of "how many requests this device ID sent in the past hour" in the Apps Script cache, which disappears automatically after 1 hour.</li>
 <li>Retention: one year after it is resolved; reports that led to a suspension are kept until the suspension ends.</li>
 </ul>
 
@@ -312,6 +315,7 @@ section[lang=en]{margin-top:3em}
 <ul>
 <li>Feedback and reports: one year after resolution (reports that led to a suspension: until the suspension ends).</li>
 <li>Player registration: one year after the last registration. Deletion requests: one year after handling, as a record.</li>
+<li>Receipt log for reports and deletion requests (request number, time received, form response code): one year after receipt. The hourly count the intake uses to limit sending: disappears automatically after 1 hour.</li>
 <li>Online lobby game summaries: cleared after 90 days without updates. Online game records: 30 days.</li>
 <li>Anonymous stuck signals and health summaries: 90 days. Anonymous game evaluations and learning progress: one year.</li>
 <li>Encrypted transfer data: deleted when received or cancelled; expires after 30 minutes.</li>

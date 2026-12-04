@@ -168,11 +168,14 @@ let SHIP_BANK=null;
 const shipKey=()=>diffNow()+"|"+shipPiece("classic");
 function shipFirstPiece(P){try{const mv=(P.line||[])[0];if(!mv)return"";const f=mv.charCodeAt(0)-97,r=+mv[1],row=String(P.fen).split(" ")[0].split("/")[9-r]||"";let c=0;
   for(const ch of row){if(/\d/.test(ch)){c+=+ch;continue}if(c===f)return ch.toUpperCase();c++}}catch(e){}return""}
-function shipBuild(D){const key=shipKey();if(SHIP_BANK&&SHIP_BANK.D===D&&SHIP_BANK.key===key)return SHIP_BANK;
+/* W159（12/03 預驗抓到）：古戰場的題固定照「入局」挑，要排除的星槎題也要照入局算，不能跟著目前難度變 → 可以指定難度 dn0；
+   指定的不是目前難度時另外存在 SHIP_BANK_X，不蓋掉星槎本身用的 SHIP_BANK（shipPuzzles／shipExtras 照舊只認目前難度那份） */
+const SHIP_BANK_X={};
+function shipBuild(D,dn0){const cur=dn0==null||+dn0===diffNow(),key=cur?shipKey():(+dn0)+"|"+shipPiece("classic");if(cur&&SHIP_BANK&&SHIP_BANK.D===D&&SHIP_BANK.key===key)return SHIP_BANK;if(!cur&&SHIP_BANK_X[key]&&SHIP_BANK_X[key].D===D)return SHIP_BANK_X[key];
   /* 換成 benming-pool.json：把下面「by＝每種本命子 → 題目」這段換掉即可（只收一盞茶題庫裡有的題，解題頁才畫得出來） */
   const skip=new Set(typeof cjReserved==="function"?cjReserved():[]),by={};
   for(const P of D.items||[]){if(skip.has(P.id))continue;const pc=shipFirstPiece(P);if(pc)(by[pc]=by[pc]||[]).push(P)}
-  const [lo,hi]=diffOf().band,used=new Set(),stops={},extra={},dn=diffNow();
+  const [lo,hi]=(cur?diffOf():DIFF[+dn0-1]).band,used=new Set(),stops={},extra={},dn=cur?diffNow():+dn0;
   const pick=(k,pcC,n)=>{n=n||SHIP_PER;const Ls=SHIP_LESSON[k]||{},all=(by[SHIP_PC[pcC]]||[]).filter(P=>!used.has(P.id));
     const sc=P=>((Ls.kill||[]).includes(P.kill)?2:0)+((Ls.books||[]).includes((P.src||{}).book)?1:0)+(Ls.one&&P.t==="一步定勝負"?2:0);
     let out=[];for(let w=0;w<=8&&out.length<n;w++){const c=all.filter(P=>{const d=+P.d||0;return d>=lo-w&&d<hi+1+w});if(c.length>=n||w===8)out=c.sort((a,b)=>sc(b)-sc(a)||(+a.d||0)-(+b.d||0)||String(a.id).localeCompare(String(b.id))).slice(0,n)}
@@ -189,12 +192,12 @@ function shipBuild(D){const key=shipKey();if(SHIP_BANK&&SHIP_BANK.D===D&&SHIP_BA
   /* 意見回饋 683：每站另挑一題當「示範棋局」（同本命子、同棋理、偏簡單），不跟任何一站的千秋殘局重複，免得先看到答案 */
   const demo={};[...SHIP_ROUTE].forEach(k=>{const pcC=k==="classic"?shipPiece("classic"):WX_CHARS[SHIP_STOP[k].who[0]].pc,Ls=SHIP_LESSON[k]||{},c=(by[SHIP_PC[pcC]]||[]).filter(P=>!used.has(P.id)&&P.tree&&P.tree.o);
     const nM=P=>{try{const f=(P.line||[])[0];return f?1+(((P.tree.o[f]||[])[0]||"").length/4|0):0}catch(e){return 0}},sc=P=>((Ls.kill||[]).includes(P.kill)?4:0)+((Ls.books||[]).includes((P.src||{}).book)?1:0)-(+P.d||0)*.5+(nM(P)>=3&&nM(P)%2?6:0);   /* 至少三步、最後一步是我方走的（示範才看得到殺棋收尾） */const P=c.sort((a,b)=>sc(b)-sc(a)||String(a.id).localeCompare(String(b.id)))[0];if(P){demo[k]=P.id;used.add(P.id)}});
-  return SHIP_BANK={D,key,stops,demo,extra}}
+  const R={D,key,stops,demo,extra};if(cur)SHIP_BANK=R;else SHIP_BANK_X[key]=R;return R}
 function shipBank(){return cjData().then(shipBuild)}
 function shipPuzzles(k){if(!SHIP_BANK||SHIP_BANK.key!==shipKey())return null;return SHIP_BANK.stops[k]||[]}
 /* 選做的題（國手、千秋的熱身、船艙的七星同局圖鑑）：不計解題點、不給修為 */
 function shipExtras(k){if(!SHIP_BANK||SHIP_BANK.key!==shipKey())return[];return(SHIP_BANK.extra||{})[k]||[]}
-function shipReserved(D){try{const B=shipBuild(D),o=[];for(const k in B.stops)o.push(...B.stops[k]);for(const k in B.extra||{})o.push(...B.extra[k]);return o}catch(e){return[]}}
+function shipReserved(D,dn0){try{const B=shipBuild(D,dn0),o=[];for(const k in B.stops)o.push(...B.stops[k]);for(const k in B.extra||{})o.push(...B.extra[k]);return o}catch(e){return[]}}
 /* 題目清單上的小標：劇情局／換一子／變化題／古譜〈題名〉／實戰〈…〉 */
 function shipSlotName(k,i,P){if(!SHIP_PLAN[k]||!SHIP_PLAN[k].story)return`${esc(shipPiece(k))}的妙著`;const s=(P&&P.src)||{};
   if(i===0)return"劇情局";if(P&&P.lv)return"玩法・"+esc(String(s.title||"").replace(/^.*・/,""));if(i===1&&k==="classic")return"換一子";if(i===1&&diffNow()<=3)return"變化題";

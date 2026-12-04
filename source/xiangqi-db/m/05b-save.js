@@ -282,9 +282,13 @@ async function xf2Check(){let O=null;try{O=JSON.parse(localStorage.getItem("xq_x
 /* XFER2:END */
 /* 舊手機：碼還有效時每 45 秒查一次回條；之後只在打開 App 時查一次（24 小時內）。看到回條跳「進度已經轉到新手機」 */
 let XF2_T=null;
+/* W302（12/3）：舊機冷開機讀到回條時，開頭畫面（body.xqt-on）或載入畫面（#preov）常常還開著，提示直接疊在上面不好讀 →
+   跟加到主畫面、季節小籤一樣，等這兩個都關掉才跳（每 1.5 秒看一次）；沒有開頭畫面時照舊馬上跳 */
+function xf2Moved(at){let busy=false;try{busy=document.body.classList.contains("xqt-on")||!!document.getElementById("preov")}catch(e){}if(busy){setTimeout(()=>xf2Moved(at),1500);return}   /* 讀不到畫面狀態＝當成沒有開頭畫面，照舊馬上跳 */
+  modal(`<div class="em">📱</div><h2>進度已經轉到新手機</h2><p class="muted">新手機在 ${fmtAt(at)} 收下了這支手機的進度（修為、戰績、存檔、棋譜）。之後請用新手機玩：這支手機的進度不會再跟新手機同步，兩支一起玩會各記各的。這支手機的資料沒有被刪掉。</p>`,[["知道了",null]])}
 function xf2Watch(){clearTimeout(XF2_T);XF2_T=null;let O=null;try{O=JSON.parse(localStorage.getItem("xq_xfOut")||"null")}catch(e){}if(!O||!window.XQNet)return;
   if(xf4KidOff()&&!O.pg){try{localStorage.removeItem("xq_xfOut")}catch(e){}return}   /* W158②：兒童模式（或家長關掉大廳）下，沒有經過家長確認的那筆不連線、直接清掉（xf4KidOff 在下面 XFER4 區段） */
-  xf2Check().then(r=>{if(r.st==="moved"){modal(`<div class="em">📱</div><h2>進度已經轉到新手機</h2><p class="muted">新手機在 ${fmtAt(r.at)} 收下了這支手機的進度（修為、戰績、存檔、棋譜）。之後請用新手機玩：這支手機的進度不會再跟新手機同步，兩支一起玩會各記各的。這支手機的資料沒有被刪掉。</p>`,[["知道了",null]]);return}
+  xf2Check().then(r=>{if(r.st==="moved"){xf2Moved(r.at);return}
     if(r.st==="pending"||(r.st==="unknown"&&Date.now()<=(+O.exp||0)))XF2_T=setTimeout(xf2Watch,45000)}).catch(()=>{XF2_T=setTimeout(xf2Watch,45000)})}
 if(typeof xfUpload==="function"&&typeof xfDownload==="function"){xfUpload=xf2Upload;xfDownload=xf2Download}
 /* ---------- 📱 轉移碼 v4（紅藍隊 r15 R03＝威脅模型 I5，11/13；測試 xiangqi-lab/tools/test-xfer4.js、重現 review_loop/rounds/r15/redblue/repro-xfer-topic-bruteforce-v4.js）----------
@@ -706,9 +710,14 @@ const STK={sid:"",t0:Date.now(),p:[],e:[],pg:"",h:"",pgT:Date.now(),act:Date.now
    測試流量一律不記、不送：網頁版只有正式站（APP_HOME 的網址）才送——本機、區網、預覽站都不送；開了測試房（xq_netRoot）不送；
    原生 App 在模擬器不送（iOS 模擬器由 XQBridgeViewController 在識別字串加 XQSim/1；Android 模擬器的機型是 sdk_gphone…／Android SDK built for…）。真機照舊 */
 function stkTestEnv(){try{if(localStorage.getItem("xq_netRoot")!=null)return true;const ua=String(navigator.userAgent||""),nat=typeof xqNat==="function"?xqNat():!!window.XQ_NATIVE;
+  if(/sdk_gphone|Android SDK built for/i.test(String(stkTestEnv.mdl||"")))return true;
   if(nat)return/XQSim\/|sdk_gphone|Android SDK built for|\bEmulator\b/i.test(ua);
   return String(location.origin||"")!==new URL(typeof APP_HOME==="string"?APP_HOME:"https://raysonchen2023-cloud.github.io/").origin}catch(e){return true}}
 function stkOn(){try{return!store.get("stkOff",false)&&!navigator.webdriver&&!stkTestEnv()&&(!(typeof DEVMODE==="function"&&DEVMODE())||fnTest())}catch(e){return false}}
+/* W336（12/03 開發者手機 18:46 收到假的「3 分鐘沒動」：我們在 Android 模擬器的 Chrome 開正式站）：Chrome 的精簡識別字串不帶機型（只寫 Android 10; K），
+   網頁版要另外問 userAgentData 的機型；這是非同步的，啟動時問一次存在 stkTestEnv.mdl。live 包要 3 分鐘後才送、送前 stkSend 會再問 stkOn，來得及擋下。
+   沒有 userAgentData 的瀏覽器（Safari、Firefox）照舊，真機機型（Pixel 9 等）照舊送 */
+try{const d=navigator.userAgentData;if(d&&typeof d.getHighEntropyValues==="function")d.getHighEntropyValues(["model"]).then(v=>{stkTestEnv.mdl=String(v&&v.model||"")}).catch(()=>{})}catch(e){}
 const stkSec=()=>Math.round((Date.now()-STK.t0)/1000);
 /* usePlace 沒對照的頁會回英文路徑，補常見的中文名 */
 const STK_PN={feedback:"意見回饋",lobby:"線上大廳",pvp:"同桌對弈",cpu:"挑戰電腦",camp:"新手訓練營",hub:"書院／茶樓",settings:"設定",db:"棋譜庫",quiz:"測驗",guess:"猜著法",me:"我的角色",today:"今日推薦",stats:"戰績",openings:"開局",redo:"錯棋重練",terms:"規則碑林",canju:"殘局",cup:"千秋盃",cpuroom:"練功房",arena:"擂台",theme:"主題練習",gm:"大師對局",simul:"車輪戰"};

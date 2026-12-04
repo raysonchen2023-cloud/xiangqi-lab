@@ -740,8 +740,8 @@ function e2eRun({ oldF, newF, args = {}, ack = null, extra = [], repAcked = [] }
     "aab-diff.json": { tool: "AAB-DIFF", strict: true, newSha256: A, oldSha256: sh(oldF), oldCode: "26112301", newCode: "26112401", red: [], yellow: [], acked: repAcked, allowed: [], exitCode: 0, pass: true, args, canary: { ok: true, home: { ok: true }, zeroJs: { ok: true }, jks: { ok: true }, yellow: { ok: true }, shrink: { ok: true }, debug: { ok: true }, media: { ok: true } }, toolPins: TP.pinsFor("AAB-DIFF") },
   };
   for (const an of ["12", "16"]) {
-    reps["3d-" + an + ".json"] = { tool: "P0-3D", aabSha256: A, apkSha256: K, apkBound: true, pass: true, build: V, android: an, full: true, rounds: 2, roundsPassed: 2, results: [1, 2].flatMap((round) => ["cpu", "inn", "pvp-red", "pvp-black", "simul", "bhx-front", "bhx-back", "siege-top", "siege-iso"].map((name) => ({ name, round, pass: true }))), knownFile: { fromRepo: true }, toolPins: TP.pinsFor("P0-3D") };
-    reps["3d-canary-" + an + ".json"] = { tool: "P0-3D", selfTest: true, aabSha256: A, apkSha256: K, apkBound: true, pass: true, build: V, android: an, full: false, toolPins: TP.pinsFor("P0-3D") };
+    reps["3d-" + an + ".json"] = { tool: "P0-3D", aabSha256: A, apkSha256: K, apkBound: true, pass: true, build: V, android: an, androidRelease: an, avdName: "xq_p0_" + an, full: true, rounds: 2, roundsPassed: 2, results: [1, 2].flatMap((round) => ["cpu", "inn", "pvp-red", "pvp-black", "simul", "bhx-front", "bhx-back", "siege-top", "siege-iso"].map((name) => ({ name, round, pass: true }))), knownFile: { fromRepo: true }, toolPins: TP.pinsFor("P0-3D") };
+    reps["3d-canary-" + an + ".json"] = { tool: "P0-3D", selfTest: true, aabSha256: A, apkSha256: K, apkBound: true, pass: true, build: V, android: an, androidRelease: an, avdName: "xq_p0_" + an, full: false, toolPins: TP.pinsFor("P0-3D") };
   }
   for (const [n, j] of Object.entries(reps)) fs.writeFileSync(path.join(RD, n), JSON.stringify(j));
   const rc = path.join(T, "receipt.json"), argv = [path.join(SD, "p0-gate.js"), "--aab", newF, "--build", V, "--old-aab", oldF, "--diff-receipt", rc, ...extra];
