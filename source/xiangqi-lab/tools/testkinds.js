@@ -357,6 +357,7 @@ const CLASSIFIED = new Set([
   "test-w170-redraw-1203.js",   /* 12/3 W170 補：解完發帖後茶單頁還開著，900／2600 毫秒重畫借勢帖小卡（07sfz-teawind twAfterSolve→twDeco）；茶單頁不在不畫；改壞驗證 */
   "test-w170-finale-tags-1203.js",   /* 12/3 W170② 茶單一壺改從今日聽風那一派的殺法標籤挑：07c cjToday 一壺掛鉤 twPotPool、07sfz-teawind twTh（JH_CANAL 的 th，順炮列炮照中炮）；真的 cjToday＋canju-set，改壞驗證 */
   "test-w174-borrow-1203.js",   /* 12/3 W174 第二支 星門圍城強敵關借將（m/07sgbr-borrow.js）：vm 跑真的 07bhg／07sg2／07bhg-elite＋全部 07z9m-*.js＋07z9r-rank 總帳，只有強敵關、開局扣 3 點留紀錄、貢獻不夠不能借、每局 1 次、只那一局、弟子等級＝修為−2、英文；改壞驗證 9 種（行為 8、〔原始碼〕1） */
+  "test-w171-lore-tell-1203.js",   /* 12/3 W171① 門派迷宮碑刻讀到時碑文後接說書人講解（JH_MZ_LORE_TELL，史學顧問複核後才填）：vm 跑真的 07z9m-lore.js，中英各接一段、跳脫 HTML、格式不對或別的 sid／鍵不算、沒 id 的件用 jhMzLoreKey 算出的鍵；改壞驗證 */
   "test-w174-siege-elite-1202.js",   /* 12/2 W174 星門圍城強敵關第一支（m/07bhg-elite.js）：vm 對照 main 的行為，第 5／10／15／20 關強將、伏兵、急援、鐵壁，伏兵盤面用 core.js 驗、開局吐司與英文、改壞驗證 5 種（行為 8、原始碼 1） */
   "test-w239-pk2d-lift-1202.js",   /* 12/2 W239：巨盤左下「平面棋盤」鈕往上讓開格點（park3d p3PkUp、--pk2d-up） */
   "test-w167-ghost-1202.js",   /* 12/2 W167 第一支古譜顯靈（m/07gp-ghost.js）：vm 用真的三本古譜跑索引（只收標準開局、局數獨立重算）、挑法（最長→書序→局號）、第 6～12 手才顯靈且一盤一次、不啟用的盤、沒輸才收 gpSeen、評註（comments）不准出現；接線用原始碼比對（標〔原始碼〕）；改壞驗證 6 種 */
