@@ -27,7 +27,7 @@ function mfM3(w,h,q){const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q,dx1=x1-x2,dx2=x3-x
   const g=(dx3*dy2-dx2*dy3)/den,hh=(dx1*dy3-dx3*dy1)/den,a=x1-x0+g*x1,b=x3-x0+hh*x3,d=y1-y0+g*y1,e=y3-y0+hh*y3;
   return`matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${hh/h},0,0,1,0,${x0},${y0},0,1)`}
 function mfCss(){if(document.getElementById("mfCss"))return;const s=document.createElement("style");s.id="mfCss";s.textContent=`
-.lm-dw.mf-pn{top:var(--xqT,0px);bottom:var(--xqB,0px);max-height:none;border:0;border-radius:0;background:#2a2018;overflow:hidden;box-shadow:none}
+.lm-dw.mf-pn{top:var(--xqT,0px);bottom:var(--xqBF,var(--xqB,0px));max-height:none;border:0;border-radius:0;background:#2a2018;overflow:hidden;box-shadow:none}
 .lm-dw.mf-pn.mf-dk{background:#121826}
 .mf-pn .lm-dw-b{display:none}
 .lm-dw.mf-pn:not(.open){transform:translateY(calc(100% + var(--xqB,0px) + 24px))}   /* 822：面板夾在頂欄和底欄中間 */

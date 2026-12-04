@@ -32,7 +32,7 @@ function hqLFit(W,H){const G=HQ_L,C=G.C,k=Math.min(Math.max(W/G.W,H/G.H),W/(C[2]
 let HQ_ACT=null;   /* 這支手機剛產生、還有效的轉移碼 {code, exp}（只放記憶體） */
 const hqDark=()=>{const t=store.get("pageTheme","auto"),h=new Date().getHours();return t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)||(typeof xqNight==="function"?xqNight():h>=19||h<5)};   /* 11/17 開發者選單「日夜全部照實際日落」：原本固定 19～5 點，改問 00-util xqNight（跟首頁同一個判斷）；深色主題照舊 */
 function hqCss(){if(document.getElementById("hqCss"))return;const s=document.createElement("style");s.id="hqCss";s.textContent=`
-.hq-pn{position:fixed;left:0;right:0;top:var(--xqT,0px);bottom:var(--xqB,0px);z-index:950;background:#2a2018;overflow:hidden;transform:translateY(calc(100% + var(--xqB,0px) + 24px));transition:transform .3s ease;color:#2a1f15}
+.hq-pn{position:fixed;left:0;right:0;top:var(--xqT,0px);bottom:var(--xqBF,var(--xqB,0px));z-index:950;background:#2a2018;overflow:hidden;transform:translateY(calc(100% + var(--xqB,0px) + 24px));transition:transform .3s ease;color:#2a1f15}
 .hq-pn.open{transform:none}.hq-pn.hq-dk{background:#121826}
 .hq-h{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;gap:8px;padding:8px 14px 10px;font:900 16px var(--serif,serif);background:linear-gradient(rgba(246,239,223,.94) 70%,rgba(246,239,223,0))}
 .hq-dk .hq-h{background:linear-gradient(rgba(22,28,42,.94) 70%,rgba(22,28,42,0));color:#efe6d2}
