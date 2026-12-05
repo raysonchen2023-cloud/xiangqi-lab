@@ -63,6 +63,7 @@ const CLASSIFIED = new Set([
   "test-w215-hufu-1202.js",   /* 12/2 W215 第一支 杜虎符合符（m/07v2-hufu.js）：vm 跑真的 battleMarkId、07v-relicdrop 整支、relicsData；攻下長平之戰得左半、邯鄲之戰得右半，兩半合符才收進珍品冊；看答案、別場不給；舊存檔不收回；照戰役印補發；景點掉寶（含烽火台緣分）、07c cjRelic、07q bdGift 都拿不到；改壞驗證 10 種 */
   "test-w224-vault-more-1202.js",   /* 12/2 W224 迷宮密室再補兩種情境（m/07z9m-vault.js；#263 第四輪審查選做）：開過自己那一派的門後撞別派的門照樣擋（12 組配對）、三派都拿到鑰匙時第四派照樣擋（只拿鑰匙、都開過門兩種）；vm 跑真程式＋改壞驗證 2 種（行為 3） */
   "test-w261-android-auth-1205.js",   /* 12/05 W261 Android 帳號登入外掛 XQAuthPlugin：共用與離線變體都註冊（缺口 0）、錯誤碼只有 busy／canceled／failed、state 與 nonce 核對、沒加閉源相依、Manifest 收 xqqianqiu://auth、Worker 的 android 回程實打 303；含改壞驗證 */
+  "test-w261-client-ids-1205.js",   /* 12/05 W261 #569 審查不擋①：網頁版、Android 的 Apple／Google 用戶端 ID 要在 Worker wrangler.toml 的 APPLE_AUDS／GOOGLE_AUDS 裡、Apple Services ID 一致；改錯一個字要被抓到 */
   "test-w268-simul-busy-1202.js",   /* 12/2 W268：車輪戰算對局中（07m5 fmBusy），不跳護眼、休息卡片 */
   "test-w28-upd-btn-1202.js",   /* 12/2 W28 原生 App 檢查更新鈕畫出來就寫「新版由 App Store／應用程式商店更新」並停用，網頁版照舊；vm 跑真的樣板運算式＋改壞驗證 */
   "test-w288-dqxm-nr-1202.js",   /* 12/02 W288② 直接打開 #/canju/dq/<日期>/<題號> 時名冊 nr 還沒載，第 2 版正確題號被誤判對不上（m/07dq-daily.js dqXM）：vm 實跑還沒載先等名冊再重畫放行、載過後改過的題號照擋、換頁不重畫、離線只試一次、本來對得上不用等（行為 6） */
@@ -374,6 +375,7 @@ const CLASSIFIED = new Set([
   "test-w302-xfer-after-splash-1203.js",   /* 12/3 W302 舊機冷開機讀到回條，「進度已經轉到新手機」等開頭畫面（xqt-on）、載入畫面（#preov）關掉才跳：05b-save xf2Moved；vm 跑真 xf2Watch、假計時器，改壞驗證 */
   "test-w304-preview-site-1202.js",   /* 12/2 W304＋W253 PR 預覽站：vm 實跑 src/sw.js（預覽網域先問自己、沒有才問 CDN、不讀快取；正式站拿掉 W304 段落跟修正前逐字相同）、preview-build syncSw、02-shell nwvKind（預覽站不跳 WebView 太舊）；改壞驗證 */
   "test-preview-test-room-1205.js",   /* 12/05 開發者 hard rule「測試不可以跑進真實大廳」：src/net.js PR 預覽站（*.pages.dev）沒設 xq_netRoot 一律進測試房；vm 跑真的 ROOT 那段，正式站、原生 App 對照，拿掉那一行要被抓到 */
+  "test-pty-stale-join-1205.js",   /* 12/05 開發者回報漢朝沒解 xs-han-0、青石園下完棋卻跳「駱躍梅加入了！」：07pty 補播加入卡前對隊伍、新旅程清佇列、ptyJoinPend 跟存檔格走；三處各自改壞要被抓到 */
   "test-w202-plan-edge-1201.js",   /* 12/1 W202 古戰場軍師三策第幾次選對的開局優勢（07g battleEdge／battleEdgeHold／battleEdgeOdds，真的 battles2.json；假畫面實跑 battleCouncil）、07c 送 1 次提示；守城 53、讓子 24 場五檔都不同 */
   "test-w288-battle-edge-v2-1202.js",   /* 12/2 W288① 古戰場軍師三策舊紀錄（W202 前 Math.min 壓成 0）不可信：07g battleEdge 只認 v:2，沒帶 v 的舊紀錄不加不減；真的 battles2.json、假畫面實跑 battleCouncil */
   "test-w334-widget-cold-1205.js",   /* 12/05 W334 驗收 P3：冷啟動點小工具，開頭畫面「繼續」「之後再選」不洗掉 #/canju（07gc gcnGoLink 記 GCN.link、gcnLinkTake 拿一次；05b tsmLink）；vm 跑真函式、2 分鐘與白名單、對照組、改壞驗證 1 */
@@ -466,6 +468,7 @@ const CLASSIFIED = new Set([
   "test-w66-cdn-recheck-1126.js",   /* 11/26 W66 P0-IMG check-aab-assets.js 問 CDN：全部問完後沒確認到的低並行再問一輪（askCdn）；只有 404／410 算 ✘、還是連不上照樣 △（行為 2、原始碼 1） */
   "test-w69-runtests-gitignore-1203.js",   /* 12/03 W69 後續（#251 審查建議 2）run-tests.js 複製 source/ 照 .gitignore 過濾、非 git 環境全複製退路：真的 run-tests.js 跑迷你倉庫（行為 2、改壞驗證 1） */
   "test-w69-fail-detail-1205.js",   /* 12/05 W69 後續第 2 步：tk-pool tapFailDetail 單元測試（同名、子測試、多行、截斷、TODO、控制字元、反引號，加一支真的 node --test；行為 6、改壞驗證 1（控制字元、反引號、子測試兩處，#554 審查）） */
+  "test-w69-fail-detail-2c-1205.js",   /* 12/05 W69 第 2 步之三（#575 審查建議）tk-pool tapFailDetail：C1 控制字元、單／雙／反引號跳脫還原、子測試名稱行數上限 maxLines＋10；每段新程式各自拿掉要被抓到 */
   "test-w66d-cdn-giveup-1202.js",   /* 12/2 W66d #238 審查建議：askCdn 提早停到門檻先等並行的另一邊、連續遇 404／429 等歸零、全部 5xx 也提早停、拿到過 404 不提早停；manifest 讀得到時提早停只會是結束代碼 4；改壞驗證（行為 2、原始碼 1） */
   "test-w70-pzoom-lift-1128.js",   /* 11/28 W70 黑洞巨盤右下按鈕列蓋住落點：park3d p3PzLift 沿右邊往上讓開棋格；vm 跑真函式＋改壞驗證 */
   "test-w86-bank-build-1202.js",   /* 12/2 W86c 仕角炮當鋪算兌子出題條件：兌換帳淨得失不到 1 分的題不出（shijiao-build 的 fit）；用模組的 jhSjSee 重算原題庫 10 題 0.5 分的帳（標〔原始碼〕1 項） */

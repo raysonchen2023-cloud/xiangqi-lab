@@ -31,8 +31,9 @@ AntiFeatures:
     zh-TW: App 的美術、3D 模型、音樂和劇情文字用 CC BY-NC-SA 4.0（限非商業）；Pikafish 神經網路權重（engine/pikafish.nnue）未經許可不得商用。
   NonFreeNet:
     en-US: The online lobby connects to a hosted EMQX Cloud MQTT broker, and in-app feedback
-      is sent to a Google Form.
-    zh-TW: 線上大廳連到租用的 EMQX Cloud MQTT 伺服器；App 內的意見回饋送到 Google 表單。
+      is sent to a Google Form. Optional cloud save signs in with Apple or Google (only when
+      the player taps sign-in) and stores the save on the developer's Cloudflare Worker.
+    zh-TW: 線上大廳連到租用的 EMQX Cloud MQTT 伺服器；App 內的意見回饋送到 Google 表單；選用的雲端存檔用 Apple 或 Google 登入（玩家自己按登入才連），存檔放在開發者的 Cloudflare Worker。
   Tracking:
     en-US: Anonymous stuck-point signals, game ratings and learning progress are sent by default
       to improve puzzles; they can be turned off in Settings. Remove this anti-feature if they

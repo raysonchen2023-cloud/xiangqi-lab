@@ -95,7 +95,7 @@ function ptyGive(c,amt){const P=ptyGet();if(!P)return 0;const g=PTY.give(P,c,amt
 function ptySquad(){const P=ptyGet();return P?PTY.squadOf(P,ptyL()):null}
 /* 吃子扣血跳字旁的小頭像（開發者選單）：這種棋子（R、N…）已加入就回他的頭像；木棋靈不顯示 */
 function ptyAv(pc){try{const c=PTY.PCOF[String(pc||"").toUpperCase()];return c&&ptyHas(c)?"data/xs/prev_"+c+".webp":null}catch(e){return null}}
-function ptyFresh(){const P=PTY.fresh(Date.now());ptySave(P);return P}
+function ptyFresh(){const P=PTY.fresh(Date.now());ptySave(P);try{store.set("ptyJoinPend",[])}catch(e){}return P}   /* 12/05 開發者回報（漢朝還沒解小梅那題，去青石園下完棋卻跳「駱躍梅加入了！」）：新旅程把上一趟沒補播完的加入卡清掉 */
 /* 加入（星槎下船幫忙解開那一題以後） */
 function ptyJoin(c,how){const P=ptyGet();if(!P)return false;const j=PTY.join(P,c,ptyL(),Date.now(),how);if(j)ptySave(P);return j}
 
@@ -240,13 +240,15 @@ function ptyJoinToast(L){try{if(L&&L.length&&typeof toast==="function")toast("�
    之後每次換頁、開 App 時看：不在對局或解題頁（dglBusy）、沒有卡片或視窗、主線電影沒在播，就補播過場和加入卡 */
 function ptyJoinDefer(k,L,cut){try{if(!L||!L.length)return;const Q=store.get("ptyJoinPend",[])||[];Q.push({k,L,cut:!!cut,at:Date.now()});store.set("ptyJoinPend",Q.slice(-6))}catch(e){ptyJoinToast(L)}}
 function ptyJoinSafe(){try{if(typeof dglBusy==="function"&&dglBusy(location.hash))return false;if(ptyResOpen()||document.querySelector(".modal"))return false;if(typeof mnfBusy==="function"&&mnfBusy())return false;return true}catch(e){return false}}
-function ptyJoinFlush(){try{const Q=store.get("ptyJoinPend",[])||[];if(!Q.length||!ptyJoinSafe())return;const x=Q.shift();store.set("ptyJoinPend",Q);const at=ptyJoinAt(),card=()=>{if(ptyJoinGone(at))return ptyJoinDefer(x.k,x.L,false);ptyJoinCard(x.L)};
+/* 12/05 同一個回報：補播前先對現在的隊伍——只留真的已加入、加入卡還沒看過的人（ptyJoinLive）；都不是就丟掉這筆、看下一筆，不播過場也不出卡 */
+function ptyJoinLive(L){try{const P=ptyGet();if(!P)return[];return(L||[]).filter(c=>PTY.has(P,c)&&!(P.seen&&P.seen[c]))}catch(e){return[]}}
+function ptyJoinFlush(){try{const Q=store.get("ptyJoinPend",[])||[];if(!Q.length||!ptyJoinSafe())return;let x=null;while(Q.length){const y=Q.shift(),L=ptyJoinLive(y&&y.L);if(L.length){x=Object.assign({},y,{L});break}}store.set("ptyJoinPend",Q);if(!x)return;const at=ptyJoinAt(),card=()=>{if(ptyJoinGone(at))return ptyJoinDefer(x.k,x.L,false);ptyJoinCard(x.L)};
   if(x.cut&&typeof pjcPlay==="function"){let d=0;const go=()=>{if(d)return;d=1;card()};try{pjcPlay(x.k,x.L,go)}catch(e){go()}}else card()}catch(e){}}
 try{if(typeof addEventListener==="function"){addEventListener("hashchange",()=>setTimeout(ptyJoinFlush,1200));setTimeout(ptyJoinFlush,4000)}}catch(e){}
 function ptyJoinCutLater(k,L,n,at){at=at||ptyJoinAt();setTimeout(()=>{if(ptyJoinGone(at))return ptyJoinDefer(k,L,true);const busy=ptyResOpen()||document.querySelector(".modal")||(typeof mnfBusy==="function"&&mnfBusy());if(busy)return n<PTY_JOIN_MAX?ptyJoinCutLater(k,L,n+1,at):ptyJoinDefer(k,L,true);
   let d=0;const go=()=>{if(d)return;d=1;if(ptyJoinGone(at))return ptyJoinDefer(k,L,false);if(document.querySelector(".modal"))ptyJoinCardLater(L,1,at);else ptyJoinCard(L)};try{pjcPlay(k,L,go)}catch(e){go()}},n?1500:2500)}
 function ptyJoinCardLater(L,n,at){at=at||ptyJoinAt();setTimeout(()=>{if(ptyJoinGone(at))return ptyJoinDefer(null,L,false);if(ptyResOpen()||document.querySelector(".modal"))return n<PTY_JOIN_MAX?ptyJoinCardLater(L,n+1,at):ptyJoinDefer(null,L,false);ptyJoinCard(L)},n?1500:2500)}
-function ptyJoinCard(L){if(typeof modal!=="function"||!L||!L.length)return;const P=ptyGet();if(!P)return;
+function ptyJoinCard(L){L=ptyJoinLive(L);if(typeof modal!=="function"||!L.length)return;const P=ptyGet();if(!P)return;   /* 12/05：沒真的加入、或加入卡看過的人不出卡 */
   const nm=L.map(ptyNm).join("、"),c=L[0];
   modal(`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><h2>${esc(nm)}加入了！</h2>${L.map(x=>PTY_SAY[x]?`<p class="pl-say">${esc(ptyNm(x))}：「${esc(PTY_SAY[x])}」</p>`:"").join("")}<p class="muted">${ptyTa(L)}的招式黑洞裡就能帶；在「雲河七星」卡冊可以換隨行的人，也可以分星輝給${ptyTa(L)}。</p>`,
     [["設為隨行",()=>{const ok=ptySetLook(c);if(ok)try{toast("🚶 "+ptyNm(c)+"現在跟著你")}catch(e){}ptyJoinTrans(c,{look:ok})}],["好",()=>ptyJoinTrans(c,{look:false}),true]],"prolog");   /* 11/18 開發者：關掉加入卡不再直接跳回星槎，先播小轉場（ptyJoinTrans） */   /* 11/17 iMac 模擬器第 15 項：按了沒有任何提示（要到「我的角色」才看得到換人）→ 換好就說一聲；英文在 07i18n I18N_PAT */
