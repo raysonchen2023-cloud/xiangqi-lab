@@ -54,7 +54,7 @@ const GCN_TERM_EN={"小寒":"Minor Cold","大寒":"Major Cold","立春":"Start o
 const GCN_SLOT={sip:["☕","一口","One sip"],cup:["🍵","一盞","One cup"],pot:["🫖","一壺","One pot"]};
 const GCN_TYPE_EN={"一步定勝負":"One move decides","短殺":"Short mate","中殺":"Medium mate","大師收官":"Master finish","古譜校錯":"Old manual corrections"};
 const GCN_LV_EN={"入門":"Beginner","初級":"Elementary","中級":"Intermediate","中高級":"Upper intermediate","高級":"Advanced"};
-const GCN={inst:false,auth:false,done:{},lb:{},busy:false,again:false,kickT:0,wDirty:false,wLast:"",R:null,rAsk:false};
+const GCN={inst:false,auth:false,done:{},lb:{},busy:false,again:false,kickT:0,wDirty:false,wLast:"",R:null,rAsk:false,link:null};
 
 function gcnNat(){try{return GCN_ON&&typeof xqNat==="function"&&!!xqNat()&&!!window.XQNative&&typeof window.XQNative.plug==="function"}catch(e){return false}}
 const gcnLang=()=>{try{return typeof i18nLang==="function"&&i18nLang()==="en"?"en":"zh"}catch(e){return"zh"}};
@@ -77,8 +77,13 @@ const gcnGC=()=>{try{return window.XQNative&&window.XQNative.gc||null}catch(e){r
 const gcnWG=()=>{try{return window.XQNative&&window.XQNative.widget||null}catch(e){return null}};
 /* 小工具網址 → 頁面（只認 GCN_LINKS） */
 function gcnLinkHash(u){const m=/^xqqianqiu:\/\/([a-z]*)\/?(?:[?#].*)?$/i.exec(String(u||""));if(!m)return"";const k=m[1].toLowerCase();return Object.prototype.hasOwnProperty.call(GCN_LINKS,k)?GCN_LINKS[k]:""}
-function gcnGoLink(u){const h=gcnLinkHash(u);if(!h)return"";const run=()=>{try{if(location.hash!==h)location.hash=h}catch(e){}};
+function gcnGoLink(u){const h=gcnLinkHash(u);if(!h)return"";GCN.link={h,t:Date.now()};const run=()=>{try{if(location.hash!==h)location.hash=h}catch(e){}};
   if(document.readyState==="complete")setTimeout(run,300);else addEventListener("load",()=>setTimeout(run,800));return h}
+/* W334 驗收 P3：App 關著時點小工具，開頭畫面會蓋在上面，按「繼續」原本會 goHome 把 #/canju 洗掉。
+   gcnGoLink 先把要去的頁記在 GCN.link（只放記憶體，不寫存檔：這支檔「不新增存檔鍵」）；冷啟動時開頭畫面跟小工具網址在同一次載入裡，
+   所以開頭畫面的「繼續」「之後再選」用 gcnLinkTake 拿得到（拿了就清），2 分鐘內、而且是 GCN_LINKS 裡的頁才算 */
+function gcnLinkTake(){const o=GCN.link;GCN.link=null;
+  return o&&typeof o.h==="string"&&Date.now()-(+o.t||0)<120000&&Object.keys(GCN_LINKS).some(k=>GCN_LINKS[k]===o.h)?o.h:""}
 function gcnLinks(){try{const A=window.XQNative.plug("App");if(A&&typeof A.addListener==="function")A.addListener("appUrlOpen",ev=>gcnGoLink(ev&&ev.url))}catch(e){}}
 
 /* ---------- ② Game Center ---------- */
