@@ -97,7 +97,7 @@ function crPaint(P){const rk=crRanked(),bl=crBlind(),lv=crLevel(),sd=crSide(),CR
   {const gb=P.querySelector("#crGo"),ic=crEra()==="han"?"🍶":"🍵";if(gb){gb.querySelector("b").textContent=ic+" "+CR_GO[md];gb.setAttribute("aria-label",crEn()?crT(CR_GO[md])+": "+(zx?crT(info):info):CR_GO[md]+"："+info)}}
   P.querySelector(".cr-card").innerHTML=`<p class="cr-one">${esc(info)}</p>`+(rk?`<p class="cr-rule">⚠ ${esc(CR_RULE)}</p>`:"")+
     (live?`<div class="cr-cont"><span>上一盤${lm}還沒下完</span><button type="button" id="crCont">繼續上一盤 ›</button></div>`:"")+
-    `<button type="button" class="cr-more" id="crDiff" aria-haspopup="dialog">模式差在哪？</button>`+(zo?"":`<button type="button" class="cr-more" id="crStyB" aria-haspopup="dialog" data-noi18n>🎭 ${crEn()?"Style: ":"棋風："}${esc(crStyNm(crSty())||crStyNm(""))}</button>`);
+    `<button type="button" class="cr-more" id="crDiff" aria-haspopup="dialog">模式差在哪？</button>`+(zo?"":`<button type="button" class="cr-more" id="crStyB" aria-haspopup="dialog" data-noi18n>🎭 ${crEn()?"Style: ":"棋風："}${esc(crStyNm((rk||crStyOk(crLevel()).includes(crSty()))?crSty():"")||crStyNm(""))}</button>`);
   const cb=P.querySelector("#crCont");if(cb)cb.onclick=e=>{e.stopPropagation();vibrate(5);location.hash="#/cpu"};
   const db=P.querySelector("#crDiff");if(db)db.onclick=e=>{e.stopPropagation();vibrate(5);crDiffSheet()};
   const yb=P.querySelector("#crStyB");if(yb)yb.onclick=e=>{e.stopPropagation();vibrate(5);crStySheet(P)};

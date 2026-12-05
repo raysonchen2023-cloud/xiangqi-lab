@@ -90,6 +90,7 @@ test("⑤ 練功房：開新局帶 sty（笑面掌櫃不帶）；按鈕的型跟
   assert.deepEqual(ui, ks);
   assert.match(CR, /crStyRow\(lv0\)/, "選難度表單有棋風一排");
   assert.match(CR, /id="crStyB"/, "卡片有棋風鈕（晉級賽沒有卷軸也能換）");
+  assert.match(CR, /rk\|\|crStyOk\(crLevel\(\)\)\.includes\(crSty\(\)\)/, "卡片：這一級沒開的棋風顯示預設（預覽站 12/06 看到第 5 級還寫棄子型）");
 });
 
 test("⑥ 校準表：只有第 10～16 級、認得的型，k > 0、門檻 30～200", () => {
