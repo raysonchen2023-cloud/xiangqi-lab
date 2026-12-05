@@ -22,3 +22,7 @@ PIKAFISH=/path/to/pikafish OUT=/path/to/out STYLES=atk,def SCAN=60 BASE=60 VAL=1
 
 - **第 14～16 級的強度設定：** App 是每步想 0.3／0.5／1.2 秒（手機 wasm），這裡改成固定 12 萬／20 萬／48 萬個節點（原生引擎快很多）。校準的是「跟同級預設比」，雙方用同一個設定。
 - **判和：** 同一局面出現 3 次就和，不判長將、長捉；雙方評分懸殊（超過 900）連續 8 手就判勝負；300 手判和。
+
+## 產生參數表
+
+訓練跑完後執行 `OUT_DIR=<放 out/、out2/ 的資料夾> node tools/style-train/mktune.js`，印出 `KM_STY_TUNE`。只收驗證得分 ≥ 0.44、而且驗證時棋風明顯度 > 0 的格子；略過的格子印在 stderr。
