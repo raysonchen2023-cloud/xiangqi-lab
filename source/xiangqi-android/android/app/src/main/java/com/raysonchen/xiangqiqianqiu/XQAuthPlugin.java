@@ -47,9 +47,10 @@ public class XQAuthPlugin extends Plugin {
 
     static final String RETURN_SCHEME = "xqqianqiu", RETURN_HOST = "auth", STATE_KEY = "android";
 
-    private PluginCall pending;
-    private String pendingProvider, pendingState;
-    private boolean leftApp;
+    // @PluginMethod 在 Capacitor 的外掛執行緒跑，onNewIntent／onResume 在主執行緒跑：欄位加 volatile，兩邊看到的值一致
+    private volatile PluginCall pending;
+    private volatile String pendingProvider, pendingState;
+    private volatile boolean leftApp;
 
     /** nonceHash 要是 64 碼 hex（SHA-256），跟 iOS 一樣。 */
     static boolean okNonce(String n) {
@@ -139,7 +140,8 @@ public class XQAuthPlugin extends Plugin {
         super.handleOnNewIntent(intent);
         JSObject r = intent == null ? null : parseReturn(intent.getData());
         if (r == null || pending == null) return;
-        // state 不一樣＝不是這一次發出去的登入（例如上一次沒登完、瀏覽器分頁晚到）：不理它、這一次照常等，不把這一次打成失敗
+        // state 不一樣＝不是這一次發出去的登入（例如上一次沒登完、瀏覽器分頁晚到）：不把這一次打成 failed。
+        // 玩家既然已經回到 App，接著的 handleOnResume 會在 1.5 秒後把這一次當「取消」結束（不能一直掛著，不然下一次登入會一直是 busy）
         if (!pendingState.equals(r.getString("state"))) return;
         if (!pendingProvider.equals(r.getString("provider")) || r.getString("idToken", "").isEmpty()) {
             done(null, "failed");
