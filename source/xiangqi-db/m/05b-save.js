@@ -506,9 +506,11 @@ function tsmContTxt(L){try{if(L&&L.g){const g=L.g,W=typeof rsWho==="function"?rs
   return{t:"▶ 繼續",s:"回到首頁・戰績和進度都還在"}}
 function tsmLatest(){try{return typeof rsLatest==="function"?rsLatest():null}catch(e){return null}}
 /* 按 cont：回那一盤（rsGo 會先換到桌上、記成「問過了」，進對局頁不會再問一次）／那一題；都沒有就留在首頁 */
-function tsmGoOn(){const L=tsmLatest();titleClose();try{if(L&&L.g&&typeof rsGo==="function"){rsGo(L.g);return}if(L&&L.cj&&L.cj.h){if(typeof rsAsk==="function")rsAsk(L.cj.t+":"+(L.cj.rk||"")+":"+L.cj.id);location.hash=L.cj.h;return}}catch(e){}if(!/^(#\/?)?$/.test(location.hash||""))goHome()}
+/* W334 驗收 P3：剛從小工具點進來（07gc gcnLinkTake 拿得到要去的頁）就照小工具的頁走，不接著下、也不回首頁 */
+function tsmLink(){let h="";try{h=typeof gcnLinkTake==="function"?gcnLinkTake():""}catch(e){h=""}if(!h)return false;titleClose();try{if(location.hash!==h)location.hash=h}catch(e){}return true}
+function tsmGoOn(){if(tsmLink())return;const L=tsmLatest();titleClose();try{if(L&&L.g&&typeof rsGo==="function"){rsGo(L.g);return}if(L&&L.cj&&L.cj.h){if(typeof rsAsk==="function")rsAsk(L.cj.t+":"+(L.cj.rk||"")+":"+L.cj.id);location.hash=L.cj.h;return}}catch(e){}if(!/^(#\/?)?$/.test(location.hash||""))goHome()}
 /* 之後再選：關掉開頭畫面進首頁（第一課選了「下一盤簡單的棋」就照樣開練功房第 1 級——只在沒有下到一半的棋時開，免得蓋掉） */
-function tsmLater(){titleClose();let nx=0;try{nx=+sessionStorage.getItem("xqFwNext")||0;sessionStorage.removeItem("xqFwNext")}catch(e){}
+function tsmLater(){if(tsmLink())return;titleClose();let nx=0;try{nx=+sessionStorage.getItem("xqFwNext")||0;sessionStorage.removeItem("xqFwNext")}catch(e){}
   if(nx&&Date.now()-nx<9e5&&!tsmProgNow().game){api("/play/new",{human:"r",lx:1,ranked:false}).then(()=>{location.hash="#/cpu"}).catch(()=>{});return}
   if(!/^(#\/?)?$/.test(location.hash||""))goHome()}
 /* ---------- 開頭畫面狀態機：以上 ---------- */
@@ -553,9 +555,9 @@ function titlePaint(view,opt){const o=TITLE;if(!o)return;opt=opt||{};const inn=o
       else if(k==="im")lk.push('<button type="button" id="tIm">📂 讀入存檔檔案</button>')}
     b.innerHTML=h+(lk.length?`<div class="xqt-lk">${lk.join("")}</div>`:"");
     const on=(id,fn)=>{const e=b.querySelector(id);if(e)e.onclick=()=>{vibrate(6);fn()}};
-    on("#tGo",()=>{titleClose();let mid="";try{mid=typeof stqXuMid==="function"?stqXuMid():""}catch(e){}if(!/^(xu|land|pro)$/.test(mid)&&!/^(#\/?)?$/.test(location.hash||""))goHome();try{   /* 11/17 測試員 B 第 29 輪 N29-3：序幕卡「回開頭畫面」再「▶ 繼續」：goHome 用 history.go 往回跳是非同步的，會在 stqXuMidGo 換到 #/adventure 之後才跳回首頁，序幕卡疊在首頁上 → 開場途中（xu／land／pro）不先回首頁，交給 stqXuMidGo 去那一段該在的頁 */if(typeof stqXuResume==="function")stqXuResume()}catch(e){}});on("#tCont",tsmGoOn);   /* 11/17 晚開場順序（07stq stqXuResume）：練習做到一半＝接著練；沒看過開場的舊存檔＝補播一次電影＋黑洞序局 */on("#tLater",tsmLater);
+    on("#tGo",()=>{if(tsmLink())return;titleClose();let mid="";try{mid=typeof stqXuMid==="function"?stqXuMid():""}catch(e){}if(!/^(xu|land|pro)$/.test(mid)&&!/^(#\/?)?$/.test(location.hash||""))goHome();try{   /* 11/17 測試員 B 第 29 輪 N29-3：序幕卡「回開頭畫面」再「▶ 繼續」：goHome 用 history.go 往回跳是非同步的，會在 stqXuMidGo 換到 #/adventure 之後才跳回首頁，序幕卡疊在首頁上 → 開場途中（xu／land／pro）不先回首頁，交給 stqXuMidGo 去那一段該在的頁 */if(typeof stqXuResume==="function")stqXuResume()}catch(e){}});on("#tCont",tsmGoOn);   /* 11/17 晚開場順序（07stq stqXuResume）：練習做到一半＝接著練；沒看過開場的舊存檔＝補播一次電影＋黑洞序局 */on("#tLater",tsmLater);
     on("#tNew",()=>{if(J)titlePaint("slots",{mode:"new"});else{const e=[1,2,3].find(n=>!M[n])||1;titlePaint("pick",{mode:"new",slot:e})}});
-    on("#tXm",()=>{try{if(typeof stqXuMidGo==="function")stqXuMidGo()}catch(e){}titleClose()});   /* 先接回（07bh 會先蓋黑洞底幕）再關開頭畫面 */
+    on("#tXm",()=>{if(tsmLink())return;try{if(typeof stqXuMidGo==="function")stqXuMidGo()}catch(e){}titleClose()});   /* 先接回（07bh 會先蓋黑洞底幕）再關開頭畫面；W334：已開旅程的「▶ 繼續」（tGo、tXm）跟 tsmGoOn 一樣，冷啟動從小工具進來就先照小工具的頁走（iMac Claude 2 預驗 #564） */
     on("#tSv",()=>titlePaint("save",{}));on("#tXf",()=>{titleClose();xfRecv()});on("#tIm",()=>slotImportPick([1,2,3].find(n=>!M[n])||1,null,true))}
   else if(view==="slots"){const cur=curSlot();if(opt.mode==="new"&&typeof opPre==="function")try{opPre()}catch(e){}   /* 11/13 晚：新旅程一定從開場來，選格這幾秒先下載開場曲與圖 */
     b.innerHTML=`<p class="xqt-h">新的旅程要存在哪一格？</p>`+[1,2,3].map(n=>slotCardHTML(n,M[n],n===cur&&!!J)+`<div class="sv-a">${M[n]?`<button data-ns="${n}" class="warn">覆蓋這格</button>`:`<button data-ns="${n}" class="main">用這格</button>`}</div>`).join("")+back();
