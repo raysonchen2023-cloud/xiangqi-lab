@@ -1,6 +1,6 @@
 # 象棋千秋 隱私資料總表（W50）
 
-最後核對：2026 年 12 月 4 日（接上 main `3cb5705f` 後重新核對 1-3 補送那段，內容沒變）。12 月 3 日（W335：1-3 補送那段與不一致清單第 16 列照程式改正；1-3 照 W226（#432）改：檢舉、刪除請求改經收件處，多一個存放位置「回條紀錄」；其他各節沒動）。上一次：2026 年 11 月 29 日，對照 main `388cf1f`（W232 合併後）的程式。
+最後核對：2026 年 12 月 5 日（W261：新增 1-9 帳號登入與雲端存檔，照 `m/07m6-acct.js`、`tools/xq-account/worker.js` 寫；前一次 12 月 4 日：接上 main `3cb5705f` 後重新核對 1-3 補送那段，內容沒變）。12 月 3 日（W335：1-3 補送那段與不一致清單第 16 列照程式改正；1-3 照 W226（#432）改：檢舉、刪除請求改經收件處，多一個存放位置「回條紀錄」；其他各節沒動）。上一次：2026 年 11 月 29 日，對照 main `388cf1f`（W232 合併後）的程式。
 
 這份是開發用的總表：把 App 對外送出的每一種資料，照程式實際寫的整理成一張表，再拿去對齊三份對外文件：
 
@@ -115,6 +115,22 @@ App 裡放的是公開的低權限帳號，訊息沒有端對端加密；連線�
   1. 隱私清單 `PrivacyInfo.xcprivacy:65` 宣告了 `NSPrivacyCollectedDataTypePhoneNumber`。檔頭註解說依據是 `xiangqi-ios/appstore/app-privacy.md`（**不在公開倉庫**，只在開發者電腦），那份 App 隱私權填答草稿的表格寫「聯絡資訊 → 電話號碼 ✔：同上（聯絡方式可能填電話）」，也就是因為「聯絡方式」自由輸入、玩家可能自己填電話，保守起見勾了。
   2. 隱私政策 `privacy.md`（第 6 項）、`privacy.html` 在 11/25 補了「聯絡方式（選填，例如 LINE ID、Email 或電話）」（privacy.md 最後核對那行寫「11 月 25 日補…聯絡方式可填電話」）。
 - 結論：不是程式蒐集電話，是「自由輸入欄可能被填電話」的保守申報。要不要留，見第 3 節 D2。
+
+### 1-9 帳號登入與雲端存檔（W261，玩家選擇登入才有）
+
+送到開發者的 Cloudflare Worker `xq-account.preview-w36.workers.dev`（`m/07m6-acct.js` 的 `XQ_ACCT_URL`；原始碼 `source/xiangqi-lab/tools/xq-account/worker.js`），存在 Cloudflare R2（`wrangler.toml` 的 `SAVES`）。不登入就完全不連。
+
+| 項目 | 送什麼 | 什麼時候 | 預設 | 能不能關 | 其他玩家 | 程式位置 |
+|---|---|---|---|---|---|---|
+| 登入 `POST /v1/login` | Apple 或 Google 的 id_token（只要 `sub`，Apple 不帶 scope、Google 只要 `openid`，**不要名字、不要 email**）、原始 nonce、平台（web／ios／android）；Apple 另帶一次性授權碼 | 玩家按「用 Apple／Google 登入」 | 沒登入 | 不登入就不送 | 看不到 | `07m6-acct.js:99`（grep `/v1/login`）、`worker.js:181` |
+| 帳號紀錄 `a/<uid>.json` | uid＝SHA-256(平台商＋`sub`＋伺服器端的 pepper)，看不出原本的帳號；平台商、建立時間、gen；Apple 帳號另存 refresh token（刪帳號時拿去撤銷） | 第一次登入 | — | 刪帳號就清 | 看不到 | `worker.js:2`、`:186` |
+| 雲端存檔 `PUT /v1/save` | **整份存檔**（等於這支手機的 localStorage 存檔，含暱稱、家長設定、裝置代號等）＋摘要（故事第幾回、修為等級）；**沒有另外加密**，靠 HTTPS 和 R2 存放 | 登入後存檔變動時 | 登入才有 | 登出或刪帳號 | 看不到 | `07m6-acct.js:67`、`:49`（grep `acctSum`）、`worker.js:215` |
+| 本機備份 IndexedDB `xqacct` | 被雲端存檔取代前的那份，留在這支手機 7 天可還原；**不送出** | 選「用雲端的」時 | — | 「🗑 刪除這支手機的全部資料」會清（12/05 補進清單） | — | `07m6-acct.js:52-53`、`m/05-settings.js`（grep `xqacct`） |
+| 刪帳號 `DELETE /v1/account` | 工作階段 token | 玩家按「刪除雲端帳號」並再確認一次 | — | — | — | `07m6-acct.js:107`、`worker.js:235-236`（刪 `s/`、`a/` 兩個檔；Apple 帳號同時向 Apple 撤銷） |
+
+- 伺服器看得到連線 IP：只拿來做登入次數限制（每個 IP 10 次，存在 Worker 記憶體），不寫進 R2（`worker.js:176-177`）。
+- 兒童模式：不顯示登入卡片、不呼叫任何 `/v1/*`；開兒童模式前登入過的帳號保留、暫停同步（`07m6-acct.js:7`、`:17`）。
+- 對外文件：`privacy.html` 新增「帳號與雲端存檔」段（`#zh-account`、`#en-account`），`privacy.md` 第 14 項、`family.md` 兒童模式那條，都是 12 月 5 日。商店填報（App Store「App 隱私權」、Play「資料安全」）要不要加「使用者 ID」「遊戲內容」，倉庫裡沒有填報紀錄，等開發者在後台核對（見第 6 節）。
 
 ## 2. 不一致清單
 

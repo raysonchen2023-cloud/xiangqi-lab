@@ -1,5 +1,5 @@
 // W261（12/04）帳號登入・網頁前端（m/07m6-acct.js）。用 vm 跑整個模組的真程式，假的 store／localStorage／XQSave／fetch／彈窗。
-//   a 網址常數空的＝功能不出現：不掛設定那一節、開頭畫面不加卡片、不呼叫 fetch。
+//   a 網址常數空的＝功能不出現（12/05 起正式值已填，測試先把常數換回空的）：不掛設定那一節、開頭畫面不加卡片、不呼叫 fetch。
 //   b 登入：交給平台的是 SHA-256(nonce)、交給 Worker 的是原文；記下 session；雲端沒存檔就上傳；兒童模式不呼叫 /v1/*。
 //   c 同步：內容沒變不傳；409 出比較卡；401 安靜變回沒登入；session 不進雲端存檔、也不進換手機轉移碼（XF_DROP）。
 //   d 套用雲端存檔：XQSave.load 會清掉本機所有鍵，寫回的資料裡要保留 m_acct（不然一套用就被登出）。
@@ -9,7 +9,8 @@
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm"), crypto = require("crypto");
 const M = path.join(__dirname, "..", "..", "xiangqi-db", "m");
 const rd = f => fs.readFileSync(path.join(M, f), "utf8").replace(/\r\n/g, "\n");
-const SRC0 = rd("07m6-acct.js"), URL = "https://acct.test", SRC = SRC0.replace('const XQ_ACCT_URL="";', 'const XQ_ACCT_URL="' + URL + '";');
+/* 12/05 #569 開放登入入口後，07m6-acct.js 的網址、Apple／Google 用戶端常數已經填上；這裡先換回空的，「功能關著」那幾項照樣有東西測，其他情境再各自填測試值 */
+const SRC0 = rd("07m6-acct.js").replace(/const XQ_ACCT_URL="[^"]*";/, () => 'const XQ_ACCT_URL="";').replace(/const ACCT_APPLE_SID="[^"]*",ACCT_GOOGLE_CID="[^"]*";/, () => 'const ACCT_APPLE_SID="",ACCT_GOOGLE_CID="";'), URL = "https://acct.test", SRC = SRC0.replace('const XQ_ACCT_URL="";', 'const XQ_ACCT_URL="' + URL + '";');
 const swap = (S, a, b) => { assert.equal(S.split(a).length - 1, 1, "改壞驗證換不到：" + a.slice(0, 60)); return S.replace(a, () => b) };
 const tick = () => new Promise(r => setImmediate(r));
 const sha = s => crypto.createHash("sha256").update(s).digest("hex");
@@ -47,7 +48,7 @@ function phone(opt, S) {
 }
 const run = (P, expr) => vm.runInContext(expr, P.ctx);
 
-test("a：網址常數空的（main 現狀）＝acctOn 是 false、不出現任何登入方式、同步直接略過不呼叫 fetch", async () => {
+test("a：網址常數空的（功能關著）＝acctOn 是 false、不出現任何登入方式、同步直接略過不呼叫 fetch", async () => {
   const P = phone({ plat: "ios", plugin: true }, SRC0);
   assert.equal(run(P, "acctOn()"), false);
   assert.equal(run(P, "acctReady()"), false);
