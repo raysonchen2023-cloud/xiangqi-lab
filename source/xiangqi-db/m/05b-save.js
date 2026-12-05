@@ -506,9 +506,11 @@ function tsmContTxt(L){try{if(L&&L.g){const g=L.g,W=typeof rsWho==="function"?rs
   return{t:"▶ 繼續",s:"回到首頁・戰績和進度都還在"}}
 function tsmLatest(){try{return typeof rsLatest==="function"?rsLatest():null}catch(e){return null}}
 /* 按 cont：回那一盤（rsGo 會先換到桌上、記成「問過了」，進對局頁不會再問一次）／那一題；都沒有就留在首頁 */
-function tsmGoOn(){const L=tsmLatest();titleClose();try{if(L&&L.g&&typeof rsGo==="function"){rsGo(L.g);return}if(L&&L.cj&&L.cj.h){if(typeof rsAsk==="function")rsAsk(L.cj.t+":"+(L.cj.rk||"")+":"+L.cj.id);location.hash=L.cj.h;return}}catch(e){}if(!/^(#\/?)?$/.test(location.hash||""))goHome()}
+/* W334 驗收 P3：剛從小工具點進來（07gc gcnLinkTake 拿得到要去的頁）就照小工具的頁走，不接著下、也不回首頁 */
+function tsmLink(){let h="";try{h=typeof gcnLinkTake==="function"?gcnLinkTake():""}catch(e){h=""}if(!h)return false;titleClose();try{if(location.hash!==h)location.hash=h}catch(e){}return true}
+function tsmGoOn(){if(tsmLink())return;const L=tsmLatest();titleClose();try{if(L&&L.g&&typeof rsGo==="function"){rsGo(L.g);return}if(L&&L.cj&&L.cj.h){if(typeof rsAsk==="function")rsAsk(L.cj.t+":"+(L.cj.rk||"")+":"+L.cj.id);location.hash=L.cj.h;return}}catch(e){}if(!/^(#\/?)?$/.test(location.hash||""))goHome()}
 /* 之後再選：關掉開頭畫面進首頁（第一課選了「下一盤簡單的棋」就照樣開練功房第 1 級——只在沒有下到一半的棋時開，免得蓋掉） */
-function tsmLater(){titleClose();let nx=0;try{nx=+sessionStorage.getItem("xqFwNext")||0;sessionStorage.removeItem("xqFwNext")}catch(e){}
+function tsmLater(){if(tsmLink())return;titleClose();let nx=0;try{nx=+sessionStorage.getItem("xqFwNext")||0;sessionStorage.removeItem("xqFwNext")}catch(e){}
   if(nx&&Date.now()-nx<9e5&&!tsmProgNow().game){api("/play/new",{human:"r",lx:1,ranked:false}).then(()=>{location.hash="#/cpu"}).catch(()=>{});return}
   if(!/^(#\/?)?$/.test(location.hash||""))goHome()}
 /* ---------- 開頭畫面狀態機：以上 ---------- */
