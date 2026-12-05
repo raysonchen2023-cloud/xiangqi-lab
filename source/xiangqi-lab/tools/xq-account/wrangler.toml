@@ -3,7 +3,7 @@ main = "worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 # W261 第 1 期帳號綁定（API v1 見 issue #310）。部署要開發者的 Cloudflare 帳號；四個 secret 見 worker.js 檔頭。
-# 部署紀錄：（還沒部署）
+# 部署紀錄：12/05 部署到 xq-account.preview-w36.workers.dev（發布看板 #116 有紀錄）；同日填 GOOGLE_AUDS 後重新部署
 
 [[r2_buckets]]
 binding = "SAVES"
@@ -15,9 +15,9 @@ APPLE_AUDS = "com.raysonchen.xiangqiqianqiu,com.raysonchen.xiangqiqianqiu.signin
 APPLE_BUNDLE_ID = "com.raysonchen.xiangqiqianqiu"
 APPLE_SERVICES_ID = "com.raysonchen.xiangqiqianqiu.signin"
 APPLE_TEAM_ID = "Z7XGW5BGQB"
-# Google：等開發者建好 iOS、Android、網頁三個 OAuth 用戶端後，把三個 client id 用逗號填進來；空的時候 Google 登入一律回 401
-GOOGLE_AUDS = ""
-# 網頁版、iPhone（capacitor://localhost）、Android（https://localhost）
-ALLOW_ORIGINS = "https://raysonchen2023-cloud.github.io,capacitor://localhost,https://localhost"
+# Google：id_token 的 aud＝Android 與網頁的瀏覽器登入用「網頁應用程式」用戶端；iOS 用戶端是預留給 iPhone 原生 Google 登入（目前還沒用到，留著不影響安全：aud 只收這兩個本專案的用戶端）（12/05 建，重新導向 URI 是本 Worker 的 /v1/google/callback）；空的時候 Google 登入一律回 401
+GOOGLE_AUDS = "179279074727-q4ccejksgd8nae93ndem4cqb1a2sbc0m.apps.googleusercontent.com,179279074727-3ibkc07ivphim819oo1gsji4i848duta.apps.googleusercontent.com"
+# 網頁版、iPhone（capacitor://localhost）、Android（https://localhost）、本機測試（http://localhost:8080，12/05 開發者選單同意）
+ALLOW_ORIGINS = "https://raysonchen2023-cloud.github.io,capacitor://localhost,https://localhost,http://localhost:8080"
 # Apple／Google 網頁登入打回 /v1/apple/callback、/v1/google/callback 後轉去哪裡：state 寫成「鍵.亂數」，鍵要在這裡（只准 https 或 xqqianqiu://auth）
-AUTH_RETURNS = '{"web":"https://raysonchen2023-cloud.github.io/xiangqi-lab/","ios":"xqqianqiu://auth"}'
+AUTH_RETURNS = '{"web":"https://raysonchen2023-cloud.github.io/xiangqi-lab/","ios":"xqqianqiu://auth","android":"xqqianqiu://auth"}'

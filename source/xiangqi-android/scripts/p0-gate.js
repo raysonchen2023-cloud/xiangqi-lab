@@ -32,6 +32,9 @@ const fs = require("fs"), path = require("path"), crypto = require("crypto");
 /* #102 第八輪複審：AAB-DIFF 金絲雀要逐項核對的種類，閘門自己寫死（不讀 aab-diff.js 匯出的名單：那邊少一種，閘門不能跟著放寬）。
    shrink（非首頁素材縮成 LFS 指標檔那麼小）、debug（多帶 .map）第八輪補，media（刪非首頁素材）第九輪補；首頁素材、debug 檔第九輪起改由 aab-diff 的硬規則擋 */
 const GATE_CANARY_KINDS = ["home", "zeroJs", "jks", "yellow", "shrink", "debug", "media"];
+/* W344（k）②（#508 審查建議）：aab-diff.js 每種金絲雀抽頭、中、尾最多 CANARY_SAMPLES 個（候選不到就全抽）；閘門核對樣本數＝min(這個數, pool)。
+   跟 aab-diff.js 的 CANARY_SAMPLES 要一樣，test-w344k2-gate-pool-1205.js 有核對 */
+const GATE_CANARY_SAMPLES = 3;
 const TP = require("./tool-pin.js");
 const { MEDIA, NOTE_VIA_WEB, MAN_MISS_WHY, unknownWhy, cdnCanary } = require("./check-aab-assets.js");   /* 第十三、十四次複審：媒體檔、提醒與缺驗的固定文字都照破圖工具自己的定義；所以 check-aab-assets.js 也列進閘門的自我鎖定 */
 const PROBE_RE = /^data\/__xq_p0_canary_[0-9a-f]{12}\.webp$/;   /* 金絲雀③的探測檔（check-aab-assets.js 產生的檔名），不是真的要補抓的檔 */
@@ -226,7 +229,11 @@ function gate(aabSha, build, reports, waivers = [], opts = {}) {
         /* #102 第四輪複審：金絲雀逐項核對（不只看總結的 canaryOk）；第九輪起七種，見 GATE_CANARY_KINDS */
         for (const k of GATE_CANARY_KINDS) { const c = RE.canary && RE.canary[k]; if (!c || c.ok !== true || typeof c.f !== "string" || !c.f || typeof c.hit !== "string" || !c.hit) add(`${key}：閘門重算的金絲雀「${k}」沒抓到（要有壞樣本檔名和比對抓到的原因）`);
           /* W344（i）（#500 審查建議②）：W91c 起每種抽頭、中、尾最多三個樣本，原本只看第一個樣本的 hit；改成每個樣本都要有檔名、ok、抓到的原因 */
-          else if (!Array.isArray(c.samples) || !c.samples.length || c.samples.some((x) => !x || x.ok !== true || typeof x.f !== "string" || !x.f || typeof x.hit !== "string" || !x.hit)) add(`${key}：閘門重算的金絲雀「${k}」不是每個壞樣本都抓到（要逐個樣本有檔名和比對抓到的原因）`) }
+          else if (!Array.isArray(c.samples) || !c.samples.length || c.samples.some((x) => !x || x.ok !== true || typeof x.f !== "string" || !x.f || typeof x.hit !== "string" || !x.hit)) add(`${key}：閘門重算的金絲雀「${k}」不是每個壞樣本都抓到（要逐個樣本有檔名和比對抓到的原因）`)
+          /* W344（k）②：樣本少抽（例如只交一個樣本、其他砍掉）或重複抽同一個檔，上面那條看不出來；pool 要是正整數，樣本數要等於 min(GATE_CANARY_SAMPLES, pool)、檔名不重複 */
+          else if (!Number.isInteger(c.pool) || c.samples.length !== Math.min(GATE_CANARY_SAMPLES, c.pool) || new Set(c.samples.map((x) => x.f)).size !== c.samples.length) add(`${key}：閘門重算的金絲雀「${k}」樣本數（${c.samples.length}）跟候選數（${c.pool}）對不上：候選不到 ${GATE_CANARY_SAMPLES} 個要全抽，否則抽頭、中、尾 ${GATE_CANARY_SAMPLES} 個，檔名不能重複`)
+          /* #559 審查不擋建議：總結的 f、hit（舊版閘門只看這兩個）要跟第一個樣本一樣，不一樣表示被改過 */
+          else if (c.samples[0].f !== c.f || c.samples[0].hit !== c.hit) add(`${key}：閘門重算的金絲雀「${k}」總結寫的檔名或抓到的原因跟第一個樣本不一樣：結果可能被改過`) }
         /* #102 第四輪複審：新舊兩包幾乎一樣（不到 3 個檔不同；正常發版至少 index.html、sw.js、manifest 都會變），舊包可能是從候選包改出來的 */
         if (!Number.isInteger(RE.changed) || RE.changed < 3) add(`${key}：新舊兩包只差 ${RE.changed} 個檔：舊包可能不是 Play 上的那一包，請用從 Play 下載或封存的原檔`);
       }
@@ -512,5 +519,5 @@ async function main() {
   for (const p of r.problems) console.log("✘ " + p);
   console.log("✘ 不能送審"); process.exit(1);
 }
-module.exports = { probeCdn, GATE_CDN, MAX_WAIVER_DAYS, gate, aabDiffInfo, recomputeDiff, recomputeFromFiles, prepareDiff, deepFreeze, aabDiffReceipt, tagPkgSha256, readOldTag, oldTagProblem, validWaiver, expiryProblem, scopeProblem, ranScenarios, ranProblem, SCENARIOS_3D, ANDROID_BOUND, onlyCdnDown, TOOLS, ANDROID_3D, ROUNDS_3D, WAIVABLE };
+module.exports = { probeCdn, GATE_CDN, GATE_CANARY_SAMPLES, MAX_WAIVER_DAYS, gate, aabDiffInfo, recomputeDiff, recomputeFromFiles, prepareDiff, deepFreeze, aabDiffReceipt, tagPkgSha256, readOldTag, oldTagProblem, validWaiver, expiryProblem, scopeProblem, ranScenarios, ranProblem, SCENARIOS_3D, ANDROID_BOUND, onlyCdnDown, TOOLS, ANDROID_3D, ROUNDS_3D, WAIVABLE };
 if (require.main === module) main().catch((e) => { console.error("✘ " + (e && e.message)); process.exit(2) });

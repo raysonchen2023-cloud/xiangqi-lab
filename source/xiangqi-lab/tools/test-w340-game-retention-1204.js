@@ -5,7 +5,7 @@
 //   ④ 改壞驗證：天數改掉、下限拿掉、中英不一致，都會被抓到
 // 用法：node --test xiangqi-lab/tools/test-w340-game-retention-1204.js
 "use strict";
-const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), cp = require("child_process");
+const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), cp = require("child_process"), os = require("os");
 const LAB = path.join(__dirname, ".."), DB = path.join(LAB, "..", "xiangqi-db");
 const rd = f => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 const HTML = rd(path.join(LAB, "src/privacy.html")), SET = rd(path.join(DB, "m/05-settings.js")), I18N = rd(path.join(DB, "m/07i18n.js"));
@@ -59,8 +59,10 @@ test("mqtt-prune.js：期限 30 天、下限 7 天；gDays 超出範圍拒絕，
   assert.equal(P.judge("g/abc/s", msg, now, { gDays: 30 }).expire, false);
   for (const bad of [0, 6, 6.9, 31, 365]) assert.throws(() => P.judge("g/abc/s", msg, now, { gDays: bad }), /7～30/, "gDays " + bad + " 要拒絕");
   assert.equal(P.judge("h/abc", JSON.stringify({ at: now - 10 * DAY }), now, { gDays: 7 }).expire, false, "戰績摘要不受棋譜期限影響");
+  /* W344（o）③（#535 審查意見）：多帶一份不存在的設定檔——改壞範圍檢查做實驗時，程式只會停在「找不到 MQTT 設定檔」（訊息不符照樣紅），不會連到大廳 */
+  const NOPE = path.join(os.tmpdir(), "w340-沒有這個設定-" + process.pid + ".json");
   for (const bad of ["6", "31", "abc"]) {
-    const r = cp.spawnSync(process.execPath, [PRUNE, "--g-days", bad], { encoding: "utf8", timeout: 20000 });
+    const r = cp.spawnSync(process.execPath, [PRUNE, "--g-days", bad, "--mqtt-config", NOPE], { encoding: "utf8", timeout: 20000 });
     assert.equal(r.status, 1, "--g-days " + bad + " 要直接結束"); assert.match(r.stdout, /--g-days 要是 7～30 的整數/);
   }
 });

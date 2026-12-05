@@ -63,14 +63,31 @@ function judgeX(entries, now) {
   return out;
 }
 function rootOf(arg) { if (!arg || arg === "live") return LIVE_ROOT; if (!/^[\w-]{3,40}$/.test(arg)) throw new Error("房間名稱只能用英數字、底線、減號（3～40 字）"); return "xqlab-test-" + arg + "/v1" }
-module.exports = { judge, judgeX, kindOf, msgTime, rootOf, H_DAYS, G_DAYS, G_MIN_DAYS, LIVE_ROOT, X_GRACE };
+/* 命令列（W344（o）抽成純函式好測）：要帶值的旗標後面沒值、或下一個又是 -- 旗標，就報錯，不默默當沒給——
+   以前 --g-days 漏值會默默照 30 天算，--root 漏值會落到預設房間（正式大廳） */
+const VAL_FLAGS = ["--id", "--g-days", "--root"];
+function parseCli(argv) {
+  for (const k of VAL_FLAGS) { const i = argv.indexOf(k); if (i >= 0 && (i + 1 >= argv.length || /^--/.test(argv[i + 1]))) return { err: k + " 後面要接值" } }
+  const opt = k => argv.includes(k) ? argv[argv.indexOf(k) + 1] : null, GD = opt("--g-days");
+  if (GD != null && !(/^[0-9]+$/.test(GD) && +GD >= G_MIN_DAYS && +GD <= G_DAYS)) return { err: "--g-days 要是 " + G_MIN_DAYS + "～" + G_DAYS + " 的整數" };
+  return { apply: argv.includes("--apply"), id: opt("--id"), root: opt("--root"), gDays: GD == null ? undefined : +GD };
+}
+/* 收到的全部保留訊息 → 要列出的每一則（主程式和測試共用，確保 --g-days、--id 真的傳進 judge） */
+function judgeAll(got, now, P) {
+  const rows = [], ID = P.id;
+  for (const [rel, msg] of got) { const j = judge(rel, msg, now, { id: ID, gDays: P.gDays }); if (j.kind) rows.push({ rel, msg, ...j }) }
+  if (!ID) rows.push(...judgeX(got, now));
+  return rows;
+}
+
+module.exports = { judge, judgeX, judgeAll, parseCli, kindOf, msgTime, rootOf, H_DAYS, G_DAYS, G_MIN_DAYS, LIVE_ROOT, X_GRACE };
 
 /* ---------- 以下是直接執行時才跑的連線部分（MQTT 3.1.1 over WebSocket，寫法跟 collect-anon.js 一樣） ---------- */
 if (require.main === module) {
-  const argv = process.argv.slice(2), opt = k => argv.includes(k) ? argv[argv.indexOf(k) + 1] : null;
-  const APPLY = argv.includes("--apply"), ID = opt("--id"), GD = opt("--g-days");
-  if (GD != null && !(/^[0-9]+$/.test(GD) && +GD >= G_MIN_DAYS && +GD <= G_DAYS)) { console.log("--g-days 要是 " + G_MIN_DAYS + "～" + G_DAYS + " 的整數"); process.exit(1) }
-  let ROOT; try { ROOT = rootOf(opt("--root")) } catch (e) { console.log(e.message); process.exit(1) }
+  const argv = process.argv.slice(2), P = parseCli(argv);
+  if (P.err) { console.log(P.err); process.exit(1) }
+  const APPLY = P.apply, ID = P.id;
+  let ROOT; try { ROOT = rootOf(P.root) } catch (e) { console.log(e.message); process.exit(1) }
   if (ID != null && !/^[A-Za-z0-9_-]{3,40}$/.test(ID)) { console.log("裝置代號不對：要 3～40 個英數字"); process.exit(1) }
   const MQ = require("./mqtt-config.js"); let CFG; try { CFG = MQ.load(argv) } catch (e) { console.log("❌ " + e.message); process.exit(1) }
   const te = new TextEncoder(), td = new TextDecoder();
@@ -114,9 +131,7 @@ if (require.main === module) {
   (async () => {
     console.log(`連線到 ${CFG.url}，房間 ${ROOT}${ROOT === LIVE_ROOT ? "（正式大廳）" : "（測試）"}，${APPLY ? "會真的清" : "只列出、不刪（加 --apply 才清）"}${ID ? "，刪除請求：" + ID : ""}`);
     if (APPLY && ROOT === LIVE_ROOT) { console.log("⚠ 這是正式大廳，8 秒後開始清；不要清請按 Ctrl+C"); await wait(8000) }
-    const now = Date.now(), c = await collect(), rows = [];
-    for (const [rel, msg] of c.got) { const j = judge(rel, msg, now, { id: ID, gDays: GD == null ? undefined : +GD }); if (j.kind) rows.push({ rel, msg, ...j }) }
-    if (!ID) rows.push(...judgeX(c.got, now));
+    const now = Date.now(), c = await collect(), rows = judgeAll(c.got, now, P);
     const cnt = k => rows.filter(r => r.kind === k).length, kill = rows.filter(r => r.expire), unk = rows.filter(r => !r.expire && /看不出時間/.test(r.why));
     console.log(`收到保留訊息：戰績摘要 h ${cnt("h")} 則、棋譜 g ${cnt("g")} 則、轉移碼暫存 x ${cnt("x")} 則`);
     console.log(`要清 ${kill.length} 則（戰績摘要 ${kill.filter(r => r.kind === "h").length}、棋譜 ${kill.filter(r => r.kind === "g").length}、轉移碼暫存 ${kill.filter(r => r.kind === "x").length}）：`);

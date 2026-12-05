@@ -1606,5 +1606,189 @@
   "find": "import StoreKit\n",
   "replace": "import StoreKit\nimport AuthenticationServices\n",
   "expect": "外掛、小工具不連網：import 只准白名單的框架（W113）"
+ },
+ {
+  "name": "w270VerCount",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; if outcome == .verifiedAgain { }",
+  "expect": "畫面只在 handle 的 if outcome == .verified 判斷驗證結果，沒有別的地方寫 .verified（W112：擋直接 handle(.verified)）"
+ },
+ {
+  "name": "w270HdlFuncHandle",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "    private func handle(_ outcome: XQLoopbackServer.Outcome) {",
+  "replace": "    private func  handle(_ outcome: XQLoopbackServer.Outcome) {",
+  "expect": "handle 只由 runCheck 收到 establish 的結果時呼叫一次（self.handle(outcome)），outcome 沒有被換掉（W112）"
+ },
+ {
+  "name": "w270HdlRcRegex",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "XQLoopbackServer.shared.establish { [weak self] outcome in",
+  "replace": "XQLoopbackServer.shared.establish { [weak self] (outcome) in",
+  "expect": "handle 只由 runCheck 收到 establish 的結果時呼叫一次（self.handle(outcome)），outcome 沒有被換掉（W112）"
+ },
+ {
+  "name": "w270HdlODecl",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "            guard let self = self else { return }\n            self.checking = false\n            self.handle(outcome)",
+  "replace": "            guard let self = self else { return }\n            let outcome = outcome\n            self.checking = false\n            self.handle(outcome)",
+  "expect": "handle 只由 runCheck 收到 establish 的結果時呼叫一次（self.handle(outcome)），outcome 沒有被換掉（W112）"
+ },
+ {
+  "name": "w270DeclUnsafe",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; _ = unsafeBitCast(0, to: Int.self)",
+  "expect": "畫面檔沒有自己宣告 establish、verifyNow 這類驗證函式，也沒有 unsafeBitCast、withUnsafe…、Unmanaged（W112 審查）"
+ },
+ {
+  "name": "w270LvpCount",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "        retryIndex = retryDelays.count",
+  "replace": "        retryIndex = retryDelays.count; loadVerifiedPage()",
+  "expect": "loadVerifiedPage、loadWebView 只准直接呼叫、不准當成值傳；loadVerifiedPage() 只在 handle 裡呼叫一次（W112 審查：擋 let go = loadVerifiedPage; go()）"
+ },
+ {
+  "name": "w270LvpInHandle",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "            removeCover()\n            loadVerifiedPage()\n            return\n        }\n",
+  "replace": "            xqShow()\n            return\n        }\n        xqRest(outcome)\n    }\n\n    private func xqShow() {\n        removeCover()\n        loadVerifiedPage()\n    }\n\n    private func xqRest(_ outcome: XQLoopbackServer.Outcome) {\n",
+  "expect": "loadVerifiedPage、loadWebView 只准直接呼叫、不准當成值傳；loadVerifiedPage() 只在 handle 裡呼叫一次（W112 審查：擋 let go = loadVerifiedPage; go()）"
+ },
+ {
+  "name": "w270NmRealDecl",
+  "files": [
+   "native/ios/XQLoopbackServer.swift",
+   "ios/App/App/XQLoopbackServer.swift"
+  ],
+  "find": "final class XQLoopbackServer {",
+  "replace": "final class XQLoopbackServer: NSObject {",
+  "expect": "XQLoopbackServer 只由 XQLoopbackServer.swift 的 final class 宣告，別處沒有同名的 typealias、型別、參數或變數（W112 複審：擋換成假伺服器）"
+ },
+ {
+  "name": "w270LwvInLvp",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "    private func loadVerifiedPage() {\n        guard let wv = webView else { return }",
+  "replace": "    private func loadVerifiedPage() {\n        xqLoad()\n    }\n\n    private func xqLoad() {\n        guard let wv = webView else { return }",
+  "expect": "loadWebView 的呼叫（括號前有沒有空白都算）只有一次，就在 loadVerifiedPage 裡（W112 複審：擋 loadWebView () 躲逐字計次）"
+ },
+ {
+  "name": "w270RunInHandle",
+  "files": [
+   "native/ios/XQBridgeViewController.swift",
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "            phase = .running\n            removeCover()\n            loadVerifiedPage()\n            return\n        }\n",
+  "replace": "            xqRunning()\n            removeCover()\n            loadVerifiedPage()\n            return\n        }\n        xqRest(outcome)\n    }\n\n    private func xqRunning() {\n        phase = .running\n    }\n\n    private func xqRest(_ outcome: XQLoopbackServer.Outcome) {\n",
+  "expect": "phase 設成 .running（空白怎麼寫都算）只有一次，就在 handle 驗證通過那段（W112 複審 J：擋在別處自己設 running）"
+ },
+ {
+  "name": "w270PbxKnownName",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "lastKnownFileType = sourcecode.swift; path = XQSpeechPlugin.swift;",
+  "replace": "lastKnownFileType = sourcecode.swift; path = XQSpeechExtra.swift;",
+  "expect": "pbxproj 裡的 Swift 檔參照都是 App 群組裡的已知檔名（sourceTree 是 <group>、路徑不帶斜線；W112 第三輪：擋用 SOURCE_ROOT 登記別的檔）"
+ },
+ {
+  "name": "w270PbxExplicit",
+  "files": [
+   "ios/App/App.xcodeproj/project.pbxproj"
+  ],
+  "find": "isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XQSpeechPlugin.swift;",
+  "replace": "isa = PBXFileReference; explicitFileType = sourcecode.swift; path = XQSpeechPlugin.swift;",
+  "expect": "pbxproj 裡的 Swift 檔參照都是 App 群組裡的已知檔名（sourceTree 是 <group>、路徑不帶斜線；W112 第三輪：擋用 SOURCE_ROOT 登記別的檔）"
+ },
+ {
+  "name": "w270W8LoadHTMLString",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = (window?.rootViewController?.view as AnyObject).loadHTMLString?(\"<p>x</p>\", baseURL: nil)",
+  "expect": "網頁只從 loadVerifiedPage 載入：super.viewDidLoad、loadWebView、load(、loadHTMLString、evaluateJavaScript 照位置白名單（W112 第八輪）"
+ },
+ {
+  "name": "w270W8OtherApi",
+  "files": [
+   "ios/App/App/SceneDelegate.swift"
+  ],
+  "find": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+  "replace": "func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {\n        _ = (window?.rootViewController?.view as AnyObject).loadFileURL?(URL(fileURLWithPath: \"/\"), allowingReadAccessTo: URL(fileURLWithPath: \"/\"))",
+  "expect": "網頁只從 loadVerifiedPage 載入：super.viewDidLoad、loadWebView、load(、loadHTMLString、evaluateJavaScript 照位置白名單（W112 第八輪）"
+ },
+ {
+  "name": "w270W8Where",
+  "files": [
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "    private func unloadPage() {\n        guard pageLoaded, let wv = webView else { return }",
+  "replace": "    private func unloadPage() {\n        xqUnload()\n    }\n\n    private func xqUnload() {\n        guard pageLoaded, let wv = webView else { return }",
+  "expect": "網頁只從 loadVerifiedPage 載入：super.viewDidLoad、loadWebView、load(、loadHTMLString、evaluateJavaScript 照位置白名單（W112 第八輪）"
+ },
+ {
+  "name": "w270W9Where",
+  "files": [
+   "ios/App/App/XQBridgeViewController.swift"
+  ],
+  "find": "    private func rememberLanguage() {\n        guard phase == .running, pageLoaded, let wv = webView else { return }",
+  "replace": "    private func rememberLanguage() {\n        xqLang()\n    }\n\n    private func xqLang() {\n        guard phase == .running, pageLoaded, let wv = webView else { return }",
+  "expect": "碰 WebView／bridge／載入／執行 JS／ObjC 反射的字照白名單：畫面檔只在鎖住的本體、次數寫死，其他 Swift 不准（W112 第九輪）"
+ },
+ {
+  "name": "w270OutHdrRawType",
+  "files": [
+   "native/ios/XQLoopbackServer.swift",
+   "ios/App/App/XQLoopbackServer.swift"
+  ],
+  "find": "    enum Outcome {",
+  "replace": "    enum Outcome: Int {",
+  "expect": "Outcome 是鎖住的四種、沒有原始型別和 init(rawValue:)，establish 本體跟鎖住的一樣（W112 第五輪）"
+ },
+ {
+  "name": "w270OutOcPin",
+  "files": [
+   "native/ios/XQLoopbackServer.swift",
+   "ios/App/App/XQLoopbackServer.swift"
+  ],
+  "find": "        /// 其他原因開不起來\n        case failed\n",
+  "replace": "        /// 其他原因開不起來\n        case failed\n        case skipped\n",
+  "expect": "Outcome 是鎖住的四種、沒有原始型別和 init(rawValue:)，establish 本體跟鎖住的一樣（W112 第五輪）"
+ },
+ {
+  "name": "w270OutEstPin",
+  "files": [
+   "native/ios/XQLoopbackServer.swift",
+   "ios/App/App/XQLoopbackServer.swift"
+  ],
+  "find": "            let outcome = self?.establishNow() ?? .failed",
+  "replace": "            let outcome = self?.establishNow() ?? .verified",
+  "expect": "Outcome 是鎖住的四種、沒有原始型別和 init(rawValue:)，establish 本體跟鎖住的一樣（W112 第五輪）"
  }
 ]
