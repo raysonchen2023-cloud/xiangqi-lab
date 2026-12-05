@@ -214,6 +214,8 @@ const CLASSIFIED = new Set([
   "test-osc-err-pace-1124.js",   /* 11/24 開發者截圖（看懂失誤）「棋子動太快，玩家看不清楚」：lsnPlay 加節奏參數；修行課常見錯法先停 1.2 秒、每步 1.6 秒、可重看，走錯後反駁每步 1.4 秒；其他課照舊（m/07z7-lesson.js、m/07z9-school.js；行為 3、原始碼 1） */
   "test-osc-fellows-en-1124.js",   /* 11/24 #107 審查後續：修行頁英文「師友」句 oscFellows(sid)[1]——沒找到的秘境人物不列、名單跟中文一一對應並翻譯、全空用英文空句（m/07z9-school.js；行為 2） */
   "test-osc-formation-1128.js",   /* 11/28 W166 門派陣法連線純函式（07z9n-formation：十派陣型 OSC_FORM、formFind 左右／上下翻轉、順列炮與過宮／仕角炮照炮的來處分、formStep 狀態機、效能）；局面用 core.js 實際走出來 */
+  "test-w166-form-2d-1205.js",   /* 12/05 W166 第 3 期 2D 陣法連線：formTick 擺成只響一次、對方打散有「啪」、自己走開不響、悔棋與接續不響、超過 30 手淡出、擂台／練習／盲棋／沒入派不畫、英文報讀、音效開關；formSvg 不擋點選、斷開裂兩段、色弱虛線、減少動態；01-board／08b 有接上（行為 9、原始碼 1、改壞驗證 4） */
+  "test-w166-form-3d-1205.js",   /* 12/05 W166 第 4 期 3D 陣法連線（park3d fm3Sync）：帶子兩層＋金環、位置跟棋子同一套 pos()、只在內容／翻盤／格距／色弱變了才重建、斷開裂兩段淡出後拿掉、減少動態、黑洞巨盤放大；draw() 翻盤後才呼叫（行為 6、改壞驗證 4） */
   "test-oss-scan.js",   /* 11/13 原始碼公開前的機密與個資掃描 tools/oss-scan.js（行為 7） */
   "test-p0-aab-bound-1122.js",   /* 11/22 W69 流程盤點第 3 項：P0 證據綁住送審 AAB（p0-gate 三份報告同一個 AAB 雜湊、P0-IMG 要 --cdn 且 0、P0-UPD 不准 --no-old-worker）、包裡素材跟 CDN 現行版交叉核對、建包只換清單內舊副本、簽章密碼不上命令列、建包腳本 --home-art 必填；PR #42 審查：版號要等於送審版號、P0-3D Android 12／16 各一份且完整跑、已知問題清單用倉庫那份（行為 7、原始碼 1） */
   "test-p0-canary-1123.js",   /* 11/23 AGENTS.md「P0 出口驗證要難作假」：P0 工具鎖定 tool-pin.js（報告記工具雜湊、閘門比 origin/main）、三項金絲雀（破圖拿掉首頁素材／改雜湊／CDN 404、更新檢查假視窗、3D 自我反測遮罩）、閘門收 Android 12／16 金絲雀；行為 36、混合 2、原始碼 6 */
@@ -441,6 +443,10 @@ const CLASSIFIED = new Set([
   "test-w344f-statmap-en-1204.js",   /* 12/04 W344（f）英文介面「我的戰績」朱紅榜 SVG（07z2-statmap jz2BoardSVG）照語言出字：軸名、段位標籤、段位名、分數勝負和、再 N 分升、建議先練、沒資料兩句；vm 跑真函式＋07i18n 純函式區段，五種情境、繁中原句不變、英文字級縮小、改壞驗證（行為 4） */
   "test-w344h-xfer-en-1205.js",   /* 12/05 W344(h) 換機收資料確認視窗「收到 N 筆資料、M 盤棋譜（時間 產生）。」英文句型（m/07i18n.js I18N_PAT）：照 05b-save.js 樣板組句、純函式區實跑 i18nText，有棋譜／沒棋譜／單數 */
   "test-w344i-gate-oldtag-1204.js",   /* 12/04 W344（i）#500 審查建議：--old-aab 綁標籤的檢查搬進 gate()（直接呼叫也查、不能豁免）、閘門重算金絲雀每個樣本都要抓到有原因（直接跑真的 gate()） */
+  "test-w344k2-gate-pool-1205.js",   /* 12/05 W344（k）② #508 審查建議：p0-gate 閘門重算的金絲雀樣本數要等於 min(上限, pool)、pool 正整數、檔名不重複；上限跟 aab-diff.js 一致（直接跑真的 gate()） */
+  "test-w344k508-gate-1205.js",   /* 12/05 W344（k）#508 審查不擋建議①③：p0-gate gate() 沒有 AAB-DIFF 報告、只有閘門重算時照樣查舊版標籤；有報告沒重算時「閘門沒有自己重算」那條要擋（只加測試，不改閘門） */
+  "test-w344o-prune-cli-1205.js",   /* 12/05 W344（o）#535 審查意見：mqtt-prune.js 命令列 --id／--g-days／--root 漏值要報錯（parseCli），--g-days 真的傳進 judge（judgeAll），直接執行漏值在連線前結束 */
+  "test-w344q-batch-tk-addonly-1205.js",   /* 12/05 W344（q）batch-merge.js：testkinds.js 只新增登記行的 PR 不標計分規則（照 AGENTS.md），有刪改、讀不到舊版、.github 照樣標；tkAdded 單元＋假 gh／git 實跑 build */
   "test-w347-android-review-share-1204.js",   /* 12/04 W347／W348 Android 原生：評分邀請用自己的小視窗＋開商店頁（不加 Google 閉源函式庫）、XQNative.share 走系統分享表、沒選 App＝AbortError；NATIVE_BRIDGE_JS 用 vm 實跑（行為 1）；兩個外掛、MainActivity 註冊、建置設定、字元（原始碼 4） */
   "test-w347-variant-native-gap-1204.js",   /* 12/04 W347／W348 build-variant.js 套完變體後，MainActivity 少了共用版的 registerPlugin／XQNative 方法就停（#476 預驗抓到 mini-26120301 蓋掉評分、分享），--allow-native-gap 才放行；用真共用版與真變體檔實跑、含改壞驗證（行為 5） */
   "test-w349-roster-msg-1204.js",   /* 12/04 W349 客簿書頁說明文字（目前只有你在線上…）手機窄頁被切掉：mfMsgRows 照書頁寬度與字數算真正需要的列數、英文照英文算、lay 照列數換頁；第二版放不下一頁就截斷＋點一下或按 Enter 開小視窗看全文（預驗量到的 66×60、73×65 書頁）；取出真程式實跑＋原始碼，6 項，含改壞驗證 */
