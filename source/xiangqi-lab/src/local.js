@@ -569,7 +569,7 @@ var XQ=(function(){
   /* 幻影棋客棋風（開發者 12/05 選單）：只在挑戰電腦（練功房、盲棋、快速對局、晉級賽）第 10～16 級；石桌往事、擂台、練習、笑面掌櫃、驛站旅人都不套。
      KM_STY_TUNE＝訓練循環（output/style-train，報告 output/style-train/REPORT.md）校準的 {k 強度, gate 門檻}：對同級預設驗證 160 盤、得分 ≥ 0.44 才收；沒收的格子不開那一型 */
   const KM_STY=["atk","def","sac","grind","harass","pawn"];
-  const KM_STY_TUNE={};
+  const KM_STY_TUNE={10:{atk:{k:4,gate:30},def:{k:0.5,gate:60}},11:{atk:{k:2.5,gate:30},def:{k:1.5,gate:30}},12:{atk:{k:0.5,gate:30},def:{k:1,gate:30}},13:{atk:{k:1,gate:30},def:{k:1,gate:60}},14:{atk:{k:0.5,gate:30},def:{k:0.5,gate:60}},15:{atk:{k:1,gate:30},def:{k:0.5,gate:60}},16:{atk:{k:0.5,gate:60},def:{k:0.5,gate:30}}};
   const kmStyLv=G=>!G?0:G.ranked?(G.rk|0)+1:G.rlv!=null?0:(G.level|0);
   const kmStyTune=G=>{if(!G||!KM_STY.includes(G.sty)||kindOf(G)!=="cpu"||G.journey||G.practice||G.arena||G.reward||zgOn(G))return null;const T=KM_STY_TUNE[kmStyLv(G)];return T&&T[G.sty]||null};
   /* 開新局帶 sty：剛開的這盤是挑戰電腦才記上（實際有沒有效看 kmStyTune：這一級這一型有校準過才換選步） */
