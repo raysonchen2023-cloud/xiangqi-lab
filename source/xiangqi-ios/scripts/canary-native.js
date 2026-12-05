@@ -68,7 +68,8 @@ const xcAdd = (line) => (R) => edit(R, "ios/debug.xcconfig", (s) => s + "\n" + l
 const xcCap = (to) => (R) => edit(R, "ios/debug.xcconfig", rep("CAPACITOR_DEBUG = true", to));
 const xcHidden = (inc) => (R) => { xcAdd(inc)(R); fs.mkdirSync(iosp(R, "ios/XQInc"), { recursive: true }); fs.writeFileSync(iosp(R, "ios/XQInc/extra.xcconfig"), "OTHER_SWIFT_FLAGS = $(inherited) -enable-bare-slash-regex\n") };
 /* pbxproj 的 debug.xcconfig 參照改到 ios/App 底下的子資料夾：bad 那份有壞旗標、ok 那份乾淨（放寬後讀到 ok 那份就會放行） */
-const xcRefTo = (p, bad, ok) => (R) => { edit(R, PBXF, repAll("path = ../debug.xcconfig;", "path = " + p + ";")); for (const [f, t] of [[bad, "CAPACITOR_DEBUG = true\nOTHER_SWIFT_FLAGS = $(inherited) -enable-bare-slash-regex\n"], [ok, "CAPACITOR_DEBUG = true\n"]]) { if (!f) continue; fs.mkdirSync(path.dirname(iosp(R, f)), { recursive: true }); fs.writeFileSync(iosp(R, f), t) } };
+const xcRefTo = (p, bad, ok) => (R) => { if (bad && ok && path.resolve(iosp(R, bad)) === path.resolve(iosp(R, ok))) throw new Error("這台的檔案系統分不出 " + bad + " 和 " + ok + "（Windows 把反斜線當成資料夾分隔），做不出這個壞樣本");   /* W243：Windows 上壞的、好的寫到同一個檔，後寫的好樣本蓋掉壞的，原本回 4（沒抓到）；現在記成做壞樣本失敗（結束代碼 2，測試不成立） */
+  edit(R, PBXF, repAll("path = ../debug.xcconfig;", "path = " + p + ";")); for (const [f, t] of [[bad, "CAPACITOR_DEBUG = true\nOTHER_SWIFT_FLAGS = $(inherited) -enable-bare-slash-regex\n"], [ok, "CAPACITOR_DEBUG = true\n"]]) { if (!f) continue; fs.mkdirSync(path.dirname(iosp(R, f)), { recursive: true }); fs.writeFileSync(iosp(R, f), t) } };
 /* #204 第五輪：debug.xcconfig 參照改成 <group>、掛到新群組底下（grpOne 一個上層、grpTwo 兩個上層 XQA、XQB）；xcPut 寫 xcconfig（bad＝有壞旗標） */
 const grpRef = (s) => rep("path = ../debug.xcconfig; sourceTree = SOURCE_ROOT;", 'path = debug.xcconfig; sourceTree = "<group>";')(s);
 const grpOne = (s, id, attrs) => rep("/* Begin PBXGroup section */\n", "/* Begin PBXGroup section */\n\t\t" + id + " = {isa = PBXGroup; children = (958DCC722DB07C7200EA8C5F, ); " + attrs + " };\n")(rep("\t\t\t\t958DCC722DB07C7200EA8C5F /* debug.xcconfig */,\n", "\t\t\t\t" + id + ",\n")(grpRef(s)));
@@ -685,16 +686,16 @@ function overlayFrom(R0, list, against, done, budget) {
 /* #293 第四輪（不擋）：收據記建包專案的版號與建置號 */
 const buildOf = (root) => { try { const s = fs.readFileSync(path.join(root, "ios", "App", "App.xcodeproj", "project.pbxproj"), "utf8"), g = (k) => [...new Set([...s.matchAll(new RegExp(k + " = ([^;]+);", "g"))].map((m) => m[1].trim()))]; return { marketing: g("MARKETING_VERSION"), project: g("CURRENT_PROJECT_VERSION") } } catch (e) { return null } };
 const tilde = (p) => { const h = os.homedir(); return h && (p === h || p.startsWith(h + path.sep)) ? "~" + p.slice(h.length) : p };   /* #293 複審（不擋）：收據不寫使用者名稱 */
-/* W295（12/2 建置 6 實際碰到）：建包專案的 project.pbxproj 填了開發團隊（10 碼）和建置號（例如 6），check-native 的 W267 B 本來就只放行這兩種值不同；
+/* W295（12/2 建置 6 實際碰到）：建包專案的 project.pbxproj 填了開發團隊（10 碼）和建置號（例如 6），check-native 的 W267 B 本來就只放行開發團隊、建置號、版號三種值不同（版號：W295 後續，升 1.0.1 時 w267BVersion、w267BVersionSneak 寫死 1.0 也會做不出來）；
    但 find 寫死標籤原文值（DEVELOPMENT_TEAM = "";、CURRENT_PROJECT_VERSION = 1;）的壞樣本，在 --against 的副本裡找不到要改的那段，判「做壞樣本失敗」。
-   做法：只在 --against、只在某個壞樣本照原樣做不出來時，重新複製那個壞樣本的副本，把 project.pbxproj 的這兩種欄位照出現順序換回工作樹（標籤）那一份的值，再做一次：
-   - 只換這兩種 key；兩份的出現次數要一樣，每個值都要是 check-native 放行的寫法（團隊：空字串或 10 碼大寫英數；建置號：純數字），有一個不是就不換；
-   - 換完把兩種欄位的值都抹成同一個記號，要跟換之前抹出來的一模一樣（只動到值，沒動到別的字）；
+   做法：只在 --against、只在某個壞樣本照原樣做不出來時，重新複製那個壞樣本的副本，把 project.pbxproj 的這三種欄位照出現順序換回工作樹（標籤）那一份的值，再做一次：
+   - 只換這三種 key；兩份的出現次數要一樣，每個值都要是 check-native 放行的寫法（團隊：空字串或 10 碼大寫英數；建置號：純數字；版號：數字.數字，最多三段，跟 check-native 第 703 行同一條），有一個不是就不換；
+   - 換完把三種欄位的值都抹成同一個記號，要跟換之前抹出來的一模一樣（只動到值，沒動到別的字）；
    - 第一次要換時，先拿乾淨副本照樣換一份給 check-native 跑（對照組），要全過，證明換值本身不會讓 check-native 失敗，壞樣本是被它自己的改動抓到的；
    - 收據 against.normalized 記哪幾個壞樣本換了、每種欄位換了幾處（不記團隊的值），against.normControl 記對照組的結果。
    乾淨副本、讀檔紀錄、checkedCandidate 都不換，check-native 檢查的仍是建包專案那一份；不帶 --against 時完全不換 */
 const PBX_REL = "ios/App/App.xcodeproj/project.pbxproj";
-const PBX_NORM = [["DEVELOPMENT_TEAM", "^(?:\"\"|[A-Z0-9]{10})$"], ["CURRENT_PROJECT_VERSION", "^[0-9]+$"]];
+const PBX_NORM = [["DEVELOPMENT_TEAM", "^(?:\"\"|[A-Z0-9]{10})$"], ["CURRENT_PROJECT_VERSION", "^[0-9]+$"], ["MARKETING_VERSION", "^[0-9]+(?:\\.[0-9]+){1,2}$"]];
 function pbxNorm(R, ref) {
   const p = path.join(R, "source", "xiangqi-ios", ...PBX_REL.split("/"));
   if (typeof ref !== "string" || !fs.existsSync(p) || fs.lstatSync(p).isSymbolicLink() || !fs.lstatSync(p).isFile()) return null;
@@ -711,6 +712,17 @@ function pbxNorm(R, ref) {
   if (t === s || mask(t) !== mask(s)) return null;
   fs.writeFileSync(p, t);
   return changed;
+}
+/* W271（#350 審查新代理人發現；PDCA）：「抓到」原本是錯誤行裡有 expect 就算（l.includes），check-native 會把檔名、檔案內容印進錯誤行，
+   expect 剛好等於檔名或內容裡的字時，別條規則觸發也被算成抓到。改成比對規則名稱：「✘ 」後面（或去掉開頭一段「範圍：」，例如「Game Center：」
+   「XQLoopbackServer.swift 第 792 行附近：」）再去掉開頭的「第 N 行的」，要以 expect 開頭。12/3 實測 615 個樣本：593 個 expect 在錯誤行開頭、
+   21 個在第一段「：」後面、只有 brace 在「第 N 行的「{」」後面（訊息是動態組的，W110 要 expect 原樣出現在 check-native.js，所以不改 expect，改成連「第 N 行的「x」」一起去掉） */
+const RULE_SCOPES = ["Game Center", "Game Center 登入", "XQWidgetData", "XQBridgeViewController"];   /* W271：可以去掉的「範圍：」只限這幾個固定名稱和 Swift 檔名（含「第 N 行附近」）；別的前綴（規則名：細節）不去，細節剛好以 expect 開頭也不算 */
+function ruleHit(line, expect) {
+  if (typeof line !== "string" || !line.startsWith("✘ ") || typeof expect !== "string" || !expect) return false;
+  const t = line.slice(2), i = t.indexOf("："), p = i >= 0 ? t.slice(0, i) : null;
+  const scoped = p != null && (RULE_SCOPES.includes(p) || /^[A-Za-z0-9_]+\.swift(?: 第 \d+ 行附近)?$/.test(p));
+  return [t, scoped ? t.slice(i + 1) : null].some((x) => x != null && [x.replace(/^第 \d+ 行的/, "")].some((y) => y.startsWith(expect) || y.replace(/^「[^」\n]{1,4}」/, "").startsWith(expect)));
 }
 /* W249：送審用收據的判斷抽成純函式，每個條件不成立都要回 false（自我測試逐一驗） */
 function submittableOf(o) { return !!(o && o.code === 0 && o.only == null && o.against && o.checkedCandidate === true && o.toolsAreMain === true && o.dirty === 0 && typeof o.head === "string" && /^[0-9a-f]{40}$/.test(o.head)) }
@@ -795,19 +807,19 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null
       const K = KINDS[k], R = path.join(base, k);
       fs.cpSync(R0, R, { recursive: true });
       let made = null; try { K.break(R) } catch (e) { made = e }
-      if (made && against) {   /* W295：照原樣做不出來，才換 project.pbxproj 的開發團隊、建置號再做一次（說明見 pbxNorm） */
+      if (made && against) {   /* W295：照原樣做不出來，才換 project.pbxproj 的開發團隊、建置號、版號再做一次（說明見 pbxNorm） */
         fs.rmSync(R, { recursive: true, force: true }); fs.cpSync(R0, R, { recursive: true });
         const n = pbxNorm(R, pbxRef);
         if (n) {
           if (normControl == null) { const N = path.join(base, "_norm-clean"); fs.cpSync(R0, N, { recursive: true }); const ok = pbxNorm(N, pbxRef), r = ok ? check(N) : null; normControl = !ok ? "換不了" : hung(r) ? "卡住" : r.status === 0 ? true : "結束代碼 " + r.status; fs.rmSync(N, { recursive: true, force: true }) }
-          if (normControl !== true) made = new Error("project.pbxproj 換回工作樹的開發團隊、建置號之後，乾淨的副本沒過 check-native（" + normControl + "）");
-          else { try { K.break(R); made = null; normalized.push({ kind: k, file: PBX_REL, changed: n }); log("ⓘ " + k + "：project.pbxproj 的開發團隊、建置號換回工作樹的值才做得出來") } catch (e) { made = e } }
+          if (normControl !== true) made = new Error("project.pbxproj 換回工作樹的開發團隊、建置號、版號之後，乾淨的副本沒過 check-native（" + normControl + "）");
+          else { try { K.break(R); made = null; normalized.push({ kind: k, file: PBX_REL, changed: n }); log("ⓘ " + k + "：project.pbxproj 的開發團隊、建置號、版號換回工作樹的值才做得出來") } catch (e) { made = e } }
         }
       }
       if (made) { results.push({ kind: k, caught: false, unfit: true, why: "做壞樣本失敗：" + made.message }); log("✘ " + k + "：做壞樣本失敗（" + made.message + "）"); continue }
       const r = check(R);
       if (hung(r)) { results.push({ kind: k, caught: false, unfit: true, why: "check-native.js 卡住" }); log("✘ " + k + "：check-native.js 卡住"); fs.rmSync(R, { recursive: true, force: true }); continue }
-      const err = String(r.stderr), line = err.split("\n").find((l) => l.startsWith("✘ ") && l.includes(K.expect));
+      const err = String(r.stderr), line = err.split("\n").find((l) => ruleHit(l, K.expect));   /* W271：比對規則名稱，不是整行 includes */
       const caught = r.status === 1 && !!line;
       results.push({ kind: k, expect: K.expect, exit: r.status, caught });
       log((caught ? "✔ " : "✘ ") + k + (caught ? " 被抓到" : " 沒被抓到（結束代碼 " + r.status + "，錯誤裡" + (line ? "有" : "沒有") + "「" + K.expect + "」）"));
@@ -827,7 +839,7 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null
       mainCommit: fromMain("@commit"),
       full: code === 0 && only == null,
       /* #293 複審③：送審用＝完整跑完、有 --against、每一項檢查的都是建包專案那一份 */
-      submittable: submittableOf({ code, only, against, checkedCandidate: against ? readSet.every((x) => x.checkedCandidate !== false) : false, toolsAreMain, dirty, head }),   /* W252：走到這裡時有 --against 的 checkedCandidate 一定是 true（不是的話前面 :699 已判 2），這裡照算一次是第二道保險，不是另一條判斷 */   /* #293 第三輪（不擋）：工具要是 main 版、source/xiangqi-ios 沒有未提交的改動、讀得到 HEAD */
+      submittable: submittableOf({ code, only, against, checkedCandidate: against ? readSet.every((x) => x.checkedCandidate !== false) : false, toolsAreMain, dirty, head }),   /* W252：走到這裡時有 --against 的 checkedCandidate 一定是 true（前面 if (against) 那段只要有一項 checkedCandidate 是 false，就用 unfit 判結束代碼 2），這裡照算一次是第二道保險，不是另一條判斷 */   /* #293 第三輪（不擋）：工具要是 main 版、source/xiangqi-ios 沒有未提交的改動、讀得到 HEAD */
       /* #293 審查①：在哪裡跑、check-native 讀了哪些檔（雜湊）、跟建包專案逐項比對的結果 */
       where: { ios: tilde(fs.realpathSync(IOS)), repoCommit: head, iosDirty: dirty },
       readSet,
@@ -838,7 +850,7 @@ function run({ only = null, tmp = os.tmpdir(), log = console.log, against = null
   } finally { fs.rmSync(base, { recursive: true, force: true }) }
 }
 
-module.exports = { run, KINDS, exitOf, toolSha, READHOOK, submittableOf, MAX_ROUNDS };
+module.exports = { run, KINDS, exitOf, toolSha, READHOOK, submittableOf, MAX_ROUNDS, ruleHit };
 if (require.main === module) {
   const argv = process.argv.slice(2).flatMap((a) => { const m = /^(--[a-z-]+)=(.*)$/s.exec(a); return m ? [m[1], m[2]] : [a] });
   const KNOWN = ["--only", "--out", "--against"];
