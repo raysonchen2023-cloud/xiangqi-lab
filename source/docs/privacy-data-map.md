@@ -122,7 +122,7 @@ App 裡放的是公開的低權限帳號，訊息沒有端對端加密；連線�
 
 | 項目 | 送什麼 | 什麼時候 | 預設 | 能不能關 | 其他玩家 | 程式位置 |
 |---|---|---|---|---|---|---|
-| 登入 `POST /v1/login` | Apple 或 Google 的 id_token（只要 `sub`，Apple 不帶 scope、Google 只要 `openid`，**不要名字、不要 email**）、原始 nonce、平台（web／ios／android）；Apple 另帶一次性授權碼 | 玩家按「用 Apple／Google 登入」 | 沒登入 | 不登入就不送 | 看不到 | `07m6-acct.js:99`（grep `/v1/login`）、`worker.js:181` |
+| 登入 `POST /v1/login` | Apple 或 Google 的 id_token（伺服器只取 `sub`。Apple 不帶 scope，不申請名字和 email。Google 分平台：Android 只要 `openid`（`XQAuthPlugin.java:84`）；iPhone 這一期沒有 Google 登入（`XQAuthPlugin.swift:9`）；網頁版用 Google Identity Services，Google 交回的 id_token 照它的做法會附上 email 和名字——**Worker 只取 `sub`，email、名字不用、不存**（`worker.js:4`）。privacy.html「帳號與雲端存檔」同樣寫法）、原始 nonce、平台（web／ios／android）；Apple 另帶一次性授權碼 | 玩家按「用 Apple／Google 登入」 | 沒登入 | 不登入就不送 | 看不到 | `07m6-acct.js:99`（grep `/v1/login`）、`worker.js:181` |
 | 帳號紀錄 `a/<uid>.json` | uid＝SHA-256(平台商＋`sub`＋伺服器端的 pepper)，看不出原本的帳號；平台商、建立時間、gen；Apple 帳號另存 refresh token（刪帳號時拿去撤銷） | 第一次登入 | — | 刪帳號就清 | 看不到 | `worker.js:2`、`:186` |
 | 雲端存檔 `PUT /v1/save` | **整份存檔**（等於這支手機的 localStorage 存檔，含暱稱、家長設定、裝置代號等）＋摘要（故事第幾回、修為等級）；**沒有另外加密**，靠 HTTPS 和 R2 存放 | 登入後存檔變動時 | 登入才有 | 登出或刪帳號 | 看不到 | `07m6-acct.js:67`、`:49`（grep `acctSum`）、`worker.js:215` |
 | 本機備份 IndexedDB `xqacct` | 被雲端存檔取代前的那份，留在這支手機 7 天可還原；**不送出** | 選「用雲端的」時 | — | 「🗑 刪除這支手機的全部資料」會清（12/05 補進清單） | — | `07m6-acct.js:52-53`、`m/05-settings.js`（grep `xqacct`） |

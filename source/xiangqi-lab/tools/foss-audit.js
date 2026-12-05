@@ -59,7 +59,7 @@ const HOSTS = [
   [/^(apps\.apple\.com|play\.google\.com)$/, "分享給朋友、評分邀請的商店頁連結（W347／W348；玩家按了才開，非自由網路服務）", "link"],
   [/^(appleid\.cdn-apple\.com|accounts\.google\.com)$/, "帳號登入（W261：網頁版 Apple、Google 的登入腳本，玩家自己按登入才載入；沒設定用戶端 ID 時不出現、不載入；非自由網路服務）", "net"],
   [/^xq-account\.preview-w36\.workers\.dev$/, "帳號登入、雲端存檔的伺服器（W261：開發者自己的 Cloudflare Worker，原始碼 tools/xq-account/；玩家自己按登入才連，兒童模式不連）", "own"],
-  [/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/, "Google 登入的網頁用戶端 ID（W261：只是識別碼，不是連線的網址；登入時帶給 accounts.google.com）", "net"],
+  [/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/, "Google 登入的網頁用戶端 ID（W261：只是識別碼，不是連線的網址；登入時帶給 accounts.google.com，那一條算在上面的「帳號登入」）", "ns"],
   [/^ntfy\.sh$/, "開發者模式找電腦位址（ntfy，自由軟體服務；玩家用不到）", "net"],
   [/^github\.com$/, "說明連結", "link"],
   [/^pikafish\.org$/, "說明連結（Pikafish 官網；W316 照 Pikafish 團隊 12/03 回信的署名方式，在關於頁列出）", "link"],
