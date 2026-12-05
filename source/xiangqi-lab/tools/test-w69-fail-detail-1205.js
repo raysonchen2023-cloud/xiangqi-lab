@@ -34,7 +34,7 @@ t("外層",async(s)=>{await s.test("裡層",()=>{a.deepEqual({x:1},{x:2})})});
 t("引號",()=>{throw new Error("it's \\"q\\"")});
 t("過",()=>{});`);
   let out = "";
-  const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;   /* 被 node --test 跑的時候會帶這個變數，子程序就不印 TAP，要拿掉 */
+  const env = { ...process.env }; delete env.NODE_TEST_CONTEXT; delete env.XQ_ASSERT_DIR;   /* XQ_ASSERT_DIR：CI 斷言計數器的變數，不拿掉的話夾具 fail.js 裡故意不做斷言的項目也會被記成「0 次斷言」（#561 CI 紅） */   /* 被 node --test 跑的時候會帶這個變數，子程序就不印 TAP，要拿掉 */
   try { out = cp.execFileSync(process.execPath, ["--test", "--test-reporter=tap", f], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env }) } catch (e) { out = String(e.stdout || "") }
   fs.rmSync(dir, { recursive: true, force: true });
   const d = tapFailDetail(out), by = (n) => d.find((x) => x.name === n);
