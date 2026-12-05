@@ -58,9 +58,11 @@ const CLASSIFIED = new Set([
   "test-cpuroom-copy.js",
   "test-cup-sign.js",   /* 第 9 輪評審：千秋盃報名與賽程廣播簽名（行為 6、原始碼 1） */
   "test-daily-norepeat-1128.js",   /* 11/28 W208 每日同題真的一個月內不重複（m/07dq-daily.js 挑題規則第 2 版，要不要生效、從哪天起看公開名冊檔 data/daily-roster.json 的 nr，沒有 nr＝第 1 版）：vm 實跑名冊有 nr 時 400 天以上任兩次同題隔 ≥30 天、同一天多算幾次一樣、跨年閏年、題少輪完才重複；沒有 nr 跟獨立重算的舊規則逐日一樣、網頁載 nr；verify-daily.js 配沒有 nr 的公開名冊檔全綠、--write --nr（行為 6） */
+  "test-look-theme-scroll-1205.js",   /* 12/05 P3（iMac Claude 1，#563 預驗發現）設定 → 外觀棋盤風格：剛畫出來還沒排版時，下一格畫面再捲到選中那張；vm 跑真的那段，拿掉下一格再捲要被抓到 */
   "test-w107e-phone-landscape-1205.js",   /* 12/05 W107-E 手機橫放酒肆等場景頁右半邊空白：07sw scwKindPh 讓手機橫放也用場景頁橫式圖（scwPre／scwPick），scwKind 不變、書齋牆用 SCW_PH_NO 排除照舊；vm 跑真的 07sw */
   "test-w215-hufu-1202.js",   /* 12/2 W215 第一支 杜虎符合符（m/07v2-hufu.js）：vm 跑真的 battleMarkId、07v-relicdrop 整支、relicsData；攻下長平之戰得左半、邯鄲之戰得右半，兩半合符才收進珍品冊；看答案、別場不給；舊存檔不收回；照戰役印補發；景點掉寶（含烽火台緣分）、07c cjRelic、07q bdGift 都拿不到；改壞驗證 10 種 */
   "test-w224-vault-more-1202.js",   /* 12/2 W224 迷宮密室再補兩種情境（m/07z9m-vault.js；#263 第四輪審查選做）：開過自己那一派的門後撞別派的門照樣擋（12 組配對）、三派都拿到鑰匙時第四派照樣擋（只拿鑰匙、都開過門兩種）；vm 跑真程式＋改壞驗證 2 種（行為 3） */
+  "test-w261-android-auth-1205.js",   /* 12/05 W261 Android 帳號登入外掛 XQAuthPlugin：共用與離線變體都註冊（缺口 0）、錯誤碼只有 busy／canceled／failed、state 與 nonce 核對、沒加閉源相依、Manifest 收 xqqianqiu://auth、Worker 的 android 回程實打 303；含改壞驗證 */
   "test-w268-simul-busy-1202.js",   /* 12/2 W268：車輪戰算對局中（07m5 fmBusy），不跳護眼、休息卡片 */
   "test-w28-upd-btn-1202.js",   /* 12/2 W28 原生 App 檢查更新鈕畫出來就寫「新版由 App Store／應用程式商店更新」並停用，網頁版照舊；vm 跑真的樣板運算式＋改壞驗證 */
   "test-w288-dqxm-nr-1202.js",   /* 12/02 W288② 直接打開 #/canju/dq/<日期>/<題號> 時名冊 nr 還沒載，第 2 版正確題號被誤判對不上（m/07dq-daily.js dqXM）：vm 實跑還沒載先等名冊再重畫放行、載過後改過的題號照擋、換頁不重畫、離線只試一次、本來對得上不用等（行為 6） */
@@ -371,8 +373,10 @@ const CLASSIFIED = new Set([
   "test-w301-duo-narrow-1203.js",   /* 12/3 W301／W303 iPhone Duo 內螢幕右欄窄：3D 同桌 6 顆動作鈕擠成直排 → 排兩列；3D 場景鈕壓到本局棋規膠囊 → 往下一行。m.css 具名容器查詢 xqacts（<346px）、xq3db（<400px）只在兩欄版面設；照尺寸實算 Duo 進、iPad 不進，改壞驗證 */
   "test-w302-xfer-after-splash-1203.js",   /* 12/3 W302 舊機冷開機讀到回條，「進度已經轉到新手機」等開頭畫面（xqt-on）、載入畫面（#preov）關掉才跳：05b-save xf2Moved；vm 跑真 xf2Watch、假計時器，改壞驗證 */
   "test-w304-preview-site-1202.js",   /* 12/2 W304＋W253 PR 預覽站：vm 實跑 src/sw.js（預覽網域先問自己、沒有才問 CDN、不讀快取；正式站拿掉 W304 段落跟修正前逐字相同）、preview-build syncSw、02-shell nwvKind（預覽站不跳 WebView 太舊）；改壞驗證 */
+  "test-preview-test-room-1205.js",   /* 12/05 開發者 hard rule「測試不可以跑進真實大廳」：src/net.js PR 預覽站（*.pages.dev）沒設 xq_netRoot 一律進測試房；vm 跑真的 ROOT 那段，正式站、原生 App 對照，拿掉那一行要被抓到 */
   "test-w202-plan-edge-1201.js",   /* 12/1 W202 古戰場軍師三策第幾次選對的開局優勢（07g battleEdge／battleEdgeHold／battleEdgeOdds，真的 battles2.json；假畫面實跑 battleCouncil）、07c 送 1 次提示；守城 53、讓子 24 場五檔都不同 */
   "test-w288-battle-edge-v2-1202.js",   /* 12/2 W288① 古戰場軍師三策舊紀錄（W202 前 Math.min 壓成 0）不可信：07g battleEdge 只認 v:2，沒帶 v 的舊紀錄不加不減；真的 battles2.json、假畫面實跑 battleCouncil */
+  "test-w334-widget-cold-1205.js",   /* 12/05 W334 驗收 P3：冷啟動點小工具，開頭畫面「繼續」「之後再選」不洗掉 #/canju（07gc gcnGoLink 記 GCN.link、gcnLinkTake 拿一次；05b tsmLink）；vm 跑真函式、2 分鐘與白名單、對照組、改壞驗證 1 */
   "test-w288-miss-lock-1205.js",   /* 12/05 W288①後續（#474 審查不擋第 3 點）07g battleEdge 的 typeof miss 關：帶 v:2 但 miss 不是數字（沒有、字串、null、陣列、布林）照原樣；vm 跑真 battleEdge＋battleKey；行為 2（含對照組）、改壞驗證 1（拿掉 typeof 那一關要抓到） */
   "test-w204-battle-src-1202.js",   /* 12/2 W204（外部審核第 18 項）古戰場 300 張戰役卡都有出處（flag.src 或 histSrc）、正史和《資治通鑑》要寫到篇名或卷次；W204 待查 3 張列白名單；正本放 xiangqi-db/art/canju/battles2.json，跟網站那份比只多出處；改壞驗證（原始碼 3） */
   "test-w203-map-same-1128.js",   /* 11/28 W203 古戰場地圖兩場座標完全一樣（邯鄲）時推不開：07g-battle.js btPushApart 重疊給固定方向；vm 跑真函式＋改壞驗證 */
@@ -449,6 +453,7 @@ const CLASSIFIED = new Set([
   "test-w344q-batch-tk-addonly-1205.js",   /* 12/05 W344（q）batch-merge.js：testkinds.js 只新增登記行的 PR 不標計分規則（照 AGENTS.md），有刪改、讀不到舊版、.github 照樣標；tkAdded 單元＋假 gh／git 實跑 build */
   "test-w347-android-review-share-1204.js",   /* 12/04 W347／W348 Android 原生：評分邀請用自己的小視窗＋開商店頁（不加 Google 閉源函式庫）、XQNative.share 走系統分享表、沒選 App＝AbortError；NATIVE_BRIDGE_JS 用 vm 實跑（行為 1）；兩個外掛、MainActivity 註冊、建置設定、字元（原始碼 4） */
   "test-w347-variant-native-gap-1204.js",   /* 12/04 W347／W348 build-variant.js 套完變體後，MainActivity 少了共用版的 registerPlugin／XQNative 方法就停（#476 預驗抓到 mini-26120301 蓋掉評分、分享），--allow-native-gap 才放行；用真共用版與真變體檔實跑、含改壞驗證（行為 5） */
+  "test-w261-wipe-all-dbs-1205.js",   /* 12/05 W261 帳號：m/*.js 開過的每個 IndexedDB（含帳號本機備份 xqacct）都在「刪除這支手機的全部資料」的清單和 WIPE_NAME 裡；含改壞驗證（行為 2） */
   "test-w349-roster-msg-1204.js",   /* 12/04 W349 客簿書頁說明文字（目前只有你在線上…）手機窄頁被切掉：mfMsgRows 照書頁寬度與字數算真正需要的列數、英文照英文算、lay 照列數換頁；第二版放不下一頁就截斷＋點一下或按 Enter 開小視窗看全文（預驗量到的 66×60、73×65 書頁）；取出真程式實跑＋原始碼，6 項，含改壞驗證 */
   "test-w343-roster-share-1204.js",   /* 12/04 W343⑩ 名冊客簿那句的 📤 被 mfTx 濾掉會缺字：先換成「分享鈕」／「tap the share button」（取出真 mfTx 跑中英原文） */
   "test-w353-offline-variant-1205.js",   /* 12/05 W353 下一版離線整包變體 offline-26120901：MainActivity 對共用建置鏈缺口 0（評分邀請、分享）、設定檔雜湊一致、index.html.patch 照 W324 後的 wvKey 重做第 4 段；含改壞驗證 */
@@ -503,7 +508,11 @@ const CLASSIFIED = new Set([
   "test-w71e-maze-1203.js",   /* 12/03 W71e ②④⑤（#97 審查低-1、低-3、低-4）中炮門地底迷宮：每個箱子記住給過哪一種（丟回原箱再開同一種、先開別箱拿沒給過的）、起點→跳上踏板→石門整條用 jhMzStep 走得通、暗匪暈倒被推開直接放到不滑過中間格（行為 4） */
   "test-w350-askbot-1204.js",   /* 12/04 W350 問小帥答非所問：場景提示不進建議問題、維基只採用跟問句有關的條目（vm 跑真的程式＋假維基） */
   "test-w288c-feedback-chunk-1203.js",   /* 12/03 W288③（開發者選單：切小段送＋編號）一般意見回饋：小筆 sendBeacon 被拒退回 fetch、有網路時 fetch 丟錯不算失敗（不擋後面的 R-／D-）；大筆切成 64KB 內小段逐段 sendBeacon（被拒等額度釋放再試、約 8 秒放棄，切段不用 fetch）、同一個 F- 編號第 i／n 段、接回等於原文、截圖自己一段、每段最多 44000 字；送不完整筆排回佇列、編號不變、從沒送到的段接著送；flushFeedback 不被大筆拖住、R-／D- 照送；帶 rid 的照原本那一行（行為 6） */
+  "test-w176-tactic-1205.js",   /* 12/05 W176 實戰觸發門派絕學第一塊（07z9n-formation 的 osc-tac）：十派戰術表、tacFind 每派觸發與差一個條件不觸發（局面用 core.js 檢查合規）、執黑翻轉、著法格式、效能；oscDengtang 用真 osc-core 走完入門六課；改壞驗證 11 種（行為 16、原始碼 1） */
+  "test-w176-ui-1205.js",   /* 12/05 W176 第 5 期畫面（07z9n osc-tac-ui）：登堂才觸發、只看自己剛走的那一步、cpu／旅程以外不算、接續存檔不回頭判、一盤一次；題字卡、報讀、英文、減少動態；結算加倍一派一天一次；08b 有接上；5 種改壞 */
   "test-w261-acct-web-1204.js",   /* 12/04 W261 帳號登入網頁前端（07m6-acct.js）：網址常數空的不出現、nonce 雜湊給平台原文給 Worker、兒童模式不呼叫、內容沒變不傳、409 比較卡、401 安靜登出、session 不進雲端存檔與轉移碼、套用雲端保留登入、刪帳號兩次確認；含改壞驗證；12/04 W341 檢舉、刪除請求第一次送收件處冷啟動逾時：照 W226 排隊補送，回條改說「收件處回得慢，App 會自動再確認」不說「現在送不出去」；斷線、回 500 照舊；送成功就拿掉（vm 實跑 sendRecord、lbsReportDone、srvDelGo，字典翻得出；行為 6，含改壞驗證） */
+  "test-w346-bhx-inv-close-1205.js",   /* 12/05 W346 #501 後續：jStart 超過 12 秒才回來時，進場把看門機制重開的邀局卡收掉（m/07bh-blackhole.js bhxGo；行為 3） */
+  "test-w346-feedback-flush-lock-1205.js",   /* 12/05 W346 #509①②③ 意見回饋補送：flushFeedback 互斥、舊紀錄先寫回 F- 編號、手動送大筆不被補送縮短等待（m/05-settings.js；行為 10） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

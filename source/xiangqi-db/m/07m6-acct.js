@@ -8,8 +8,8 @@
    ・同步時機（規格 2.4）：下完一盤（xq-result）、App 進背景、每 10 分鐘；上傳前比對內容雜湊，沒變不傳。開 App 讀一次雲端，雲端版本比較新就照 2.3 出比較卡。
    ・409／登入時雲端已有存檔：比較卡「用雲端的」「用這支手機的」「先不要」；被取代的本機那份先備份到 IndexedDB「xqacct」（保留 7 天），設定裡可以「還原上一份」。
    ・401（session 過期或被撤銷）：安靜變回沒登入，不跳錯誤視窗。 */
-const XQ_ACCT_URL="";
-const ACCT_APPLE_SID="",ACCT_GOOGLE_CID="";
+const XQ_ACCT_URL="https://xq-account.preview-w36.workers.dev";
+const ACCT_APPLE_SID="com.raysonchen.xiangqiqianqiu.signin",ACCT_GOOGLE_CID="179279074727-3ibkc07ivphim819oo1gsji4i848duta.apps.googleusercontent.com";
 const ACCT_SYNC_MS=10*60000,ACCT_BAK_MS=7*864e5,ACCT_MAX=2e6;
 try{XF_DROP.push("m_acct")}catch(e){}
 let ACCT_BUSY=false,ACCT_ASKED=false;

@@ -34,12 +34,12 @@ section[lang=en]{margin-top:3em}
 
 <section id="zh" lang="zh-Hant">
 <h1>象棋千秋 隱私權政策</h1>
-<p class="mut">最後更新：2026 年 12 月 4 日。適用於 App Store 上的《象棋千秋》App（iPhone 和 iPad）、Google Play 上的 Android App（目前是封閉測試）和網頁版（raysonchen2023-cloud.github.io/xiangqi-lab）。下面寫「App 版」的，iOS 和 Android 都一樣；不一樣的地方會分開寫。</p>
+<p class="mut">最後更新：2026 年 12 月 5 日。適用於 App Store 上的《象棋千秋》App（iPhone 和 iPad）、Google Play 上的 Android App（目前是封閉測試）和網頁版（raysonchen2023-cloud.github.io/xiangqi-lab）。下面寫「App 版」的，iOS 和 Android 都一樣；不一樣的地方會分開寫。</p>
 
 <div class="box">
 <p><b>重點</b></p>
 <ul>
-<li>不用註冊帳號；沒有廣告、沒有內購，也沒有放任何分析、追蹤或廣告 SDK；不賣資料、不跨 App 追蹤。</li>
+<li>不用註冊帳號也能玩；想把進度存到雲端，可以選擇用 Apple 或 Google 登入（見下面「帳號與雲端存檔」）。沒有廣告、沒有內購，也沒有放任何分析、追蹤或廣告 SDK；不賣資料、不跨 App 追蹤。</li>
 <li>大部分資料只存在你的裝置裡。會送出去的，下面一項一項寫清楚。</li>
 <li>App 版的三種匿名統計和玩家登記<b>預設關閉</b>，你自己打開才送。</li>
 <li>兒童模式一次關掉線上大廳和所有資料上傳。</li>
@@ -52,6 +52,7 @@ section[lang=en]{margin-top:3em}
 <li>對局紀錄和棋譜、解題和故事進度、存檔、角色與收藏、設定、暱稱、家長設定、封鎖名單。App 版存在 App 自己的儲存空間（別的 App 讀不到）；網頁版存在瀏覽器裡這個網站的資料。</li>
 <li>一組 App 自己產生的隨機「裝置代號」（不是手機序號），線上大廳和玩家登記會用到。</li>
 <li>每天用了多久（只留 60 天），只在裝置裡算，給學習週報和家長時段用。</li>
+<li>登入以後才有：登入狀態（用哪一家登入、帳號編號、登入憑證和到期時間、上次同步時間），以及被雲端存檔取代、留著 7 天可以還原的那一份進度。都只在裝置裡，不上傳。</li>
 <li>本機使用與健康紀錄：功能使用次數、使用天數、錯誤、載入情形、啟動時間等。只存在裝置裡，預設不送出；你可以在設定 →「🔒 系統・隱私・家長」→ 隱私「📊 本機使用與健康紀錄」查看、複製、存成檔案或清除。不記名字、裝置代號、棋譜、存檔、你打的字、位置、IP。</li>
 <li>iOS App 的圖片、音樂、引擎和大師棋譜都在安裝包裡；Android App 封閉測試版的安裝包放程式、引擎和一部分素材，安裝包裡沒有的素材用到時才下載，存在手機上這個 App 的快取裡（見下面「下載和更新」）；網頁版下載過的放在瀏覽器快取。這些不是個人資料。</li>
 </ul>
@@ -129,6 +130,20 @@ section[lang=en]{margin-top:3em}
 <li>只有你按「🎒 換手機」產生轉移碼時才會送：整份存檔和棋譜庫用 10 碼轉移碼加密（AES-GCM）後，暫放在線上大廳的伺服器。新手機收到後馬上刪除，或你按「作廢這組碼」刪除；30 分鐘後失效，過期沒人收的會被清掉。</li>
 </ul>
 
+<h3 id="zh-account">帳號與雲端存檔（你選擇登入才有）</h3>
+<ul>
+<li><b>登入是選擇性的</b>：不登入（訪客）照舊全部能玩，進度只在裝置裡。想把進度存到雲端、換手機也接得上，可以在開頭畫面或設定 →「☁ 帳號」用 Apple 或 Google 登入（各平台能用的登入方式不一樣，畫面上有哪一顆就能用哪一種）。</li>
+<li>登入畫面由 Apple 或 Google 提供，照它們各自的隱私政策處理；網頁版按登入時，會從 Apple 或 Google 載入它們的登入元件。App 只要「認得出是同一個人」的帳號代碼：用 Apple 登入時不申請名字和 email；用 Google 登入時，Google 交回來的登入憑證照 Google 的做法會附上 email 和名字，帳號伺服器只取帳號代碼，其餘不用、不存。</li>
+<li>送到：開發者在 Cloudflare 架的帳號伺服器（Cloudflare Workers），雲端存檔存在開發者的 Cloudflare R2 儲存空間，連線一律 HTTPS。</li>
+<li>帳號紀錄只有：帳號編號（Apple 或 Google 給的帳號代碼，加上只有伺服器知道的祕密值，算 SHA-256 得出；從編號反推不回你的 Apple 或 Google 帳號）、用哪一家登入、建立時間，和一組亂數（刪除帳號後讓舊的登入全部失效用）。用 Apple 登入時，另外存 Apple 給的更新權杖（refresh token），只在你刪除帳號時拿來向 Apple 撤銷這次授權。不存 email、名字、IP 位址。</li>
+<li>雲端存檔：跟「🎒 換手機」打包的內容一樣：存檔、存檔格、棋譜庫，加上 App 在裝置裡記的設定和紀錄（例如暱稱、家長設定、封鎖名單、本機使用紀錄和裝置代號；套用到另一台裝置時，裝置代號會換成那台自己的）；不帶登入狀態和線上大廳的連線資料。另外存版本號、更新時間和一小段摘要（故事第幾回、修為等級，兩邊進度不一樣時給你比較用）。整份最多 2 MB。雲端存檔原樣存放，沒有另外用密碼加密（跟換手機的轉移碼不一樣），開發者在技術上看得到內容；只用來讓你在別台裝置接回進度。</li>
+<li>什麼時候同步：下完一盤、App 切到背景、開著的時候每 10 分鐘一次；內容沒變、沒網路時不傳。打開 App 時讀一次雲端；雲端比較新（例如別台裝置玩過），會讓你選「用雲端的」「用這支手機的」「先不要」。選「用雲端的」（或登入時裝置裡還沒有進度、直接套用雲端存檔）時，裝置原本的進度先備份在裝置裡 7 天（不上傳），可以從設定 →「☁ 帳號」→「↩ 還原上一份」救回。</li>
+<li>登入有效 30 天，過期就變回訪客（裝置裡的進度還在）。「登出」只清掉這台裝置的登入狀態，雲端存檔還在。</li>
+<li>防止濫用：登入時，帳號伺服器用連線的 IP 位址算一分鐘內登入了幾次，只放在伺服器的記憶體裡，不寫進帳號紀錄或存檔。跟任何連線一樣，Cloudflare 看得到你的 IP 位址。</li>
+<li>保留與刪除：帳號紀錄和雲端存檔保留到你刪除帳號為止，很久沒登入也不會自動刪。登入時到設定 →「☁ 帳號」→「刪除帳號」（確認兩次），帳號伺服器馬上刪掉帳號紀錄和雲端存檔，用 Apple 登入的同時向 Apple 撤銷授權；裝置裡的進度保留，之後變回訪客。</li>
+<li>兒童模式開著時，不顯示登入、不連帳號伺服器；之前登入過的帳號保留、暫停同步。</li>
+</ul>
+
 <h3 id="zh-daily">每日同題的分享成績</h3>
 <ul>
 <li>只有你按「📤 分享成績」或「🖼 成績圖」時，才把成績交給裝置的分享選單（或剪貼簿、圖片），送給誰由你決定；App 自己不送到任何伺服器。內容只有方格、步數、走錯次數這類成績，看不出答案，不含名字和代號。</li>
@@ -161,6 +176,7 @@ section[lang=en]{margin-top:3em}
 <li>線上大廳戰績摘要：90 天沒更新就清。線上對局棋譜：最多 30 天，伺服器空間不夠時會提早清（最短 7 天）。</li>
 <li>匿名卡關訊號、匿名健康摘要：90 天。匿名對局評分、匿名學習進度：一年。</li>
 <li>換手機的加密存檔：新手機收到或作廢就刪；30 分鐘失效。</li>
+<li>帳號紀錄和雲端存檔：保留到你刪除帳號為止，刪除帳號時馬上刪。被雲端存檔取代的備份（只在裝置裡）：7 天內可以還原。</li>
 </ul>
 
 <h2 id="zh-not">我們不做的事</h2>
@@ -174,6 +190,7 @@ section[lang=en]{margin-top:3em}
 <ul>
 <li>伺服器上的資料：設定 →「🔒 系統・隱私・家長」→ 隱私「🗑 申請刪除我在伺服器上的資料」，App 會連同請求編號、裝置代號和一組只存在裝置裡的本人證明一起送出，開發者拿它跟玩家登記的驗證碼比對，防止別人冒名刪除；或寫信到下面的信箱（主旨寫「刪除資料」，附上裝置代號；裝置代號在設定房間書案上的驛路文牒「🔒 隱私說明」裡，可以按「📋 複製」）。開發者會在 30 天內刪掉這個裝置代號送過的意見回饋、檢舉、玩家登記，以及線上大廳伺服器上你的戰績摘要和對局棋譜。</li>
 <li>裝置裡的資料：設定裡的「🗑 刪除這支手機的全部資料」（會確認兩次，刪了不能復原），或直接刪掉 App；網頁版也可以在瀏覽器清除這個網站的資料。</li>
+<li>帳號和雲端存檔：登入時到設定 →「☁ 帳號」→「刪除帳號」，確認兩次後，帳號伺服器馬上刪掉帳號紀錄和雲端存檔，用 Apple 登入的同時向 Apple 撤銷授權；登入過期了，先重新登入再刪。「申請刪除我在伺服器上的資料」是用裝置代號對，不包含帳號和雲端存檔，兩邊要各自刪。只刪裝置裡的資料不會刪到雲端存檔。</li>
 <li>請先申請刪除伺服器上的資料，再刪裝置裡的：裝置資料刪掉後裝置代號會換新，就對不到以前送出的資料了。</li>
 <li>匿名資料沒有名字和裝置代號，對不到是誰，所以沒辦法單獨刪，會照上面的期限自動刪除。</li>
 </ul>
@@ -182,7 +199,7 @@ section[lang=en]{margin-top:3em}
 <ul>
 <li>App 不問年齡。新玩家在大廳預設用系統稱號；要改回自己取的名字，要先答對家長確認題。</li>
 <li>家長可以在設定 →「🔒 系統・隱私・家長」→「👪 家長與護眼」整個關掉線上大廳，也可以設每天時間上限和晚上幾點以後不能玩。關掉線上大廳時，玩家登記、匿名統計、健康摘要都不送，修正清單和停權名單也不下載；打開 App 時也不連線上大廳伺服器，所以收不到大廳送的新版通知（App 本身照常更新）；送出意見回饋、檢舉或刪除請求時也不會連上。</li>
-<li>「👧 兒童模式」（開、關都要先答對家長確認題）一次做到：線上大廳、千秋盃、觀戰關閉（同一台裝置兩個人輪流下的同桌對弈照常）；玩家登記、匿名統計、健康摘要都不送，開啟時裝置裡排隊中的也一起丟掉；意見回饋只送孩子寫的文字、App 版本和裝置類型（不附截圖、聯絡方式、裝置代號、名字）；問小帥不查天氣和百科；Game Center 成就不回報；修正清單和停權名單不下載。</li>
+<li>「👧 兒童模式」（開、關都要先答對家長確認題）一次做到：線上大廳、千秋盃、觀戰關閉（同一台裝置兩個人輪流下的同桌對弈照常）；玩家登記、匿名統計、健康摘要都不送，開啟時裝置裡排隊中的也一起丟掉；意見回饋只送孩子寫的文字、App 版本和裝置類型（不附截圖、聯絡方式、裝置代號、名字）；問小帥不查天氣和百科；不顯示帳號登入、不連帳號伺服器（之前登入過的帳號保留、暫停同步）；Game Center 成就不回報；修正清單和停權名單不下載。</li>
 <li>功能開關清單在兒童模式照樣下載（公開檔案，不帶任何資料，只用來在某個功能出問題時先把它關掉；見上面「公開資料檔」）。</li>
 </ul>
 
@@ -192,12 +209,12 @@ section[lang=en]{margin-top:3em}
 
 <section id="en" lang="en">
 <h1>Xiangqi Qianqiu Privacy Policy</h1>
-<p class="mut">Last updated: 4 December 2026. Applies to the Xiangqi Qianqiu app on the App Store (iPhone and iPad), the Android app on Google Play (currently in closed testing) and the web version (raysonchen2023-cloud.github.io/xiangqi-lab). "The app" below means both iOS and Android; where they differ, each is described.</p>
+<p class="mut">Last updated: 5 December 2026. Applies to the Xiangqi Qianqiu app on the App Store (iPhone and iPad), the Android app on Google Play (currently in closed testing) and the web version (raysonchen2023-cloud.github.io/xiangqi-lab). "The app" below means both iOS and Android; where they differ, each is described.</p>
 
 <div class="box">
 <p><b>In short</b></p>
 <ul>
-<li>No account needed. No ads, no in-app purchases, and no analytics, tracking or advertising SDKs. We don't sell data or track you across apps.</li>
+<li>No account needed to play; to keep your progress in the cloud you can choose to sign in with Apple or Google (see "Account and cloud save" below). No ads, no in-app purchases, and no analytics, tracking or advertising SDKs. We don't sell data or track you across apps.</li>
 <li>Most data stays on your device. Everything that is sent is listed below.</li>
 <li>In the app, the three anonymous statistics and player registration are <b>off by default</b>; they are sent only if you turn them on.</li>
 <li>Kids Mode turns off the online lobby and all data uploads at once.</li>
@@ -210,6 +227,7 @@ section[lang=en]{margin-top:3em}
 <li>Game records, puzzle and story progress, saves, characters and collections, settings, nickname, parental settings and your block list. The app keeps them in its own storage (other apps can't read it); the web version keeps them in your browser's data for this site.</li>
 <li>A random "device ID" generated by the app (not a hardware serial number), used by the online lobby and player registration.</li>
 <li>Daily play time (last 60 days), computed only on the device for the weekly study report and parental time limits.</li>
+<li>Only after you sign in: the sign-in status (provider, account number, sign-in token and its expiry, last sync time), and the copy of your progress that a cloud save replaced, kept for 7 days so it can be restored. Both stay on the device and are not uploaded.</li>
 <li>Local usage and health log: feature use counts, days used, errors, loading and startup times. Stored only on the device and not sent by default. View, copy, export or clear it in Settings → "🔒 System · Privacy · Parents" → Privacy → "📊 Usage and health log on this device". It contains no name, device ID, game record, save, typed text, location or IP.</li>
 <li>In the iOS app, images, music, the engine and master games are part of the install package. The Android closed-testing build packages the code, the engine and some of the media; media not in the package is downloaded when first needed and kept in the app's cache on the phone (see "Downloads and updates" below). The web version keeps downloaded files in the browser cache. These are not personal data.</li>
 </ul>
@@ -287,6 +305,20 @@ section[lang=en]{margin-top:3em}
 <li>Sent only when you tap "🎒 Move to a new phone" and create a transfer code: your whole save and game library are encrypted (AES-GCM) with the 10-character transfer code and held briefly on the online lobby server. They are deleted as soon as the new phone receives them or you tap "Cancel This Code"; the code expires after 30 minutes, and unclaimed data is cleared.</li>
 </ul>
 
+<h3 id="en-account">Account and cloud save (only if you choose to sign in)</h3>
+<ul>
+<li><b>Signing in is optional</b>: as a guest you can still play everything, and your progress stays on the device. To keep your progress in the cloud and pick it up on another phone, you can sign in with Apple or Google from the title screen or Settings → "☁ Account" (the sign-in options differ by platform; use whichever buttons appear).</li>
+<li>The sign-in screen is provided by Apple or Google and handled under their own privacy policies; on the web, tapping sign-in loads their sign-in component from Apple or Google. The app only needs an account identifier that tells it you are the same person: Sign in with Apple asks for no name or email; with Google, the sign-in token Google returns includes your email and name (that is how Google does it), but the account server reads only the account identifier and does not use or keep the rest.</li>
+<li>Sent to: an account server the developer runs on Cloudflare (Cloudflare Workers); cloud saves are stored in the developer's Cloudflare R2 storage. All connections use HTTPS.</li>
+<li>The account record holds only: an account number (a SHA-256 of the identifier Apple or Google gives plus a secret known only to the server, so it can't be traced back to your Apple or Google account), which provider you used, when it was created, and a random value (used to invalidate all old sign-ins after the account is deleted). For Sign in with Apple, the refresh token Apple issues is also kept, and used only to revoke this authorization with Apple when you delete your account. No email, name or IP address is stored.</li>
+<li>Cloud save: the same contents as the "🎒 Move to a new phone" package: your save, save slots and game library, plus the settings and records the app keeps on the device (such as nickname, parental settings, block list, local usage log and device ID; when applied on another device, the device ID is replaced with that device's own). Sign-in status and online-lobby connection data are not included. A version number, update time and a short summary (story chapter and level, used to compare when the two copies differ) are stored with it. Up to 2 MB in total. The cloud save is stored as is, without extra password encryption (unlike the transfer code), so the developer can technically see its contents; it is used only to let you continue on another device.</li>
+<li>When it syncs: after each game, when the app goes to the background, and every 10 minutes while it is open; nothing is sent if nothing changed or you are offline. When the app opens it reads the cloud once; if the cloud copy is newer (for example, you played on another device), you choose "Use the cloud copy", "Use this phone's copy" or "Not now". If you pick "Use the cloud copy" (or the device has no progress yet when you sign in and the cloud save is applied directly), the device's previous progress is first backed up on the device for 7 days (never uploaded) and can be restored from Settings → "☁ Account" → "↩ Restore previous".</li>
+<li>A sign-in lasts 30 days; after that you quietly become a guest again (your progress on the device stays). "Sign out" only clears the sign-in on this device; the cloud save remains.</li>
+<li>Abuse prevention: when you sign in, the account server counts sign-ins per minute by connection IP address, in the server's memory only; it is not written to the account record or the save. Like any connection, Cloudflare can see your IP address.</li>
+<li>Retention and deletion: the account record and cloud save are kept until you delete the account; they are not deleted automatically even after a long time without signing in. While signed in, go to Settings → "☁ Account" → "Delete account" (confirmed twice): the account server immediately deletes the account record and cloud save, and for Apple sign-in also revokes the authorization with Apple. Progress on the device stays, and you become a guest.</li>
+<li>With Kids Mode on, sign-in is not shown and the account server is not contacted; an account signed in earlier is kept but syncing is paused.</li>
+</ul>
+
 <h3 id="en-daily">Sharing Daily Puzzle results</h3>
 <ul>
 <li>Only when you tap "📤 Share result" or "🖼 Result image" is your result handed to the device's share sheet (or clipboard, or an image); you choose where it goes. The app itself sends it to no server. It contains only the result grid, move count and mistakes, which don't reveal the answer, and no name or ID.</li>
@@ -319,6 +351,7 @@ section[lang=en]{margin-top:3em}
 <li>Online lobby game summaries: cleared after 90 days without updates. Online game records: at most 30 days; cleared sooner (down to 7 days) if server space runs low.</li>
 <li>Anonymous stuck signals and health summaries: 90 days. Anonymous game evaluations and learning progress: one year.</li>
 <li>Encrypted transfer data: deleted when received or cancelled; expires after 30 minutes.</li>
+<li>Account record and cloud save: kept until you delete the account, and deleted immediately when you do. The backup of a copy replaced by a cloud save (on the device only): can be restored for 7 days.</li>
 </ul>
 
 <h2 id="en-not">What we don't do</h2>
@@ -332,6 +365,7 @@ section[lang=en]{margin-top:3em}
 <ul>
 <li>Data on our servers: Settings → "🔒 System · Privacy · Parents" → Privacy → "🗑 Request deletion of my data on the server", which sends the request number, your device ID and a proof-of-ownership value kept only on the device, which the developer checks against the verification code in your player registration so nobody else can delete your data; or email the address below (subject "Delete data", with your device ID, which is under "🔒 Privacy" on the Courier Pass on the desk in the Settings room; tap "📋 Copy"). Within 30 days the developer deletes the feedback, reports and player registrations sent from that device ID, and your game summaries and game records on the online lobby server.</li>
 <li>Data on the device: "🗑 Delete all data on this phone" in Settings (confirmed twice; can't be undone), or simply delete the app. On the web you can also clear this site's data in your browser.</li>
+<li>Account and cloud save: while signed in, go to Settings → "☁ Account" → "Delete account"; after you confirm twice, the account server immediately deletes the account record and cloud save, and for Apple sign-in also revokes the authorization with Apple. If your sign-in has expired, sign in again first. "Request deletion of my data on the server" matches by device ID and does not cover the account or cloud save, so each must be deleted separately. Deleting only the data on the device does not delete the cloud save.</li>
 <li>Please request server deletion first: after the device data is deleted the device ID changes, and earlier submissions can no longer be matched.</li>
 <li>Anonymous data has no name or device ID and can't be matched to you, so it can't be deleted individually; it is deleted automatically after the periods above.</li>
 </ul>
@@ -340,7 +374,7 @@ section[lang=en]{margin-top:3em}
 <ul>
 <li>The app doesn't ask for age. New players use a system-given title in the lobby; switching back to a self-chosen name requires answering a parent check question.</li>
 <li>In Settings → "🔒 System · Privacy · Parents" → "👪 Parents and eye breaks", a parent can turn off the online lobby entirely and set a daily time limit and a bedtime. With the lobby off, player registration, anonymous statistics and health summaries are not sent, and the fix list and ban list are not downloaded; the app also doesn't connect to the online lobby server when it opens, so it doesn't receive the lobby's new-version notices (the app itself still updates normally); sending feedback, a report or a deletion request does not connect either.</li>
-<li>"👧 Kids Mode" (turning it on or off requires a parent check question) does all of this at once: the online lobby, Qianqiu Cup and watching games are closed (two players taking turns on one device still works); player registration, anonymous statistics and health summaries are not sent, and anything queued is discarded when it is turned on; feedback sends only the child's text, app version and device type (no screenshots, contact details, device ID or name); Ask Xiao Shuai doesn't look up weather or the encyclopedia; Game Center achievements are not reported; the fix list and ban list are not downloaded.</li>
+<li>"👧 Kids Mode" (turning it on or off requires a parent check question) does all of this at once: the online lobby, Qianqiu Cup and watching games are closed (two players taking turns on one device still works); player registration, anonymous statistics and health summaries are not sent, and anything queued is discarded when it is turned on; feedback sends only the child's text, app version and device type (no screenshots, contact details, device ID or name); Ask Xiao Shuai doesn't look up weather or the encyclopedia; account sign-in is hidden and the account server is not contacted (an account signed in earlier is kept, with syncing paused); Game Center achievements are not reported; the fix list and ban list are not downloaded.</li>
 <li>The feature switch list is still downloaded in Kids Mode (a public file that carries no data; it is only used to turn off a feature that has a problem; see "Public data files" above).</li>
 </ul>
 

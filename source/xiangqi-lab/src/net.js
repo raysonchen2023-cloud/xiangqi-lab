@@ -37,6 +37,9 @@ var XQNet=(function(){
   /* 11/13 Android 三方實測 P1：Android App（Capacitor）網址主機也是 localhost，以前被當成本機開發、強制進測試房，上架後玩家會進不了正式大廳。
      App 裡（UA 有 XQQianqiuApp 或 Capacitor 原生平台）不套用本機網址這一條；模擬器（UA 有 sdk_gphone 等）和自動化瀏覽器照舊只進測試房 */
   try{const h=String(location.hostname||""),ua=typeof navigator!=="undefined"&&navigator.userAgent||"",app=/XQQianqiuApp\//.test(ua)||!!(typeof window!=="undefined"&&window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform());if(ROOT==="xqlab-r7k2q/v1"&&((typeof navigator!=="undefined"&&navigator.webdriver)||/sdk_gphone|Android SDK built for|google_sdk|generic_x86|Emulator/i.test(ua)||(!app&&(/^(localhost|127\.|\[::1\]|192\.168\.|10\.)/.test(h)||/\.localhost$/.test(h)))))ROOT="xqlab-test-local/v1"}catch(e){}
+  /* 12/05 開發者 hard rule「你測試的不可以跑進真實大廳」：PR 預覽站（*.xiangqi-pr-preview.pages.dev 等 *.pages.dev）上的測試分頁沒設 xq_netRoot 時，以前會連到正式大廳，
+     以訪客名帖出現在玩家的名單上（12/05 上午「在線上・閒置中・Mac」）。正式站在 github.io，不在 pages.dev；*.pages.dev 一律進測試房 xqlab-test-local，原生 App 不套用 */
+  try{const h=String(location.hostname||"");if(ROOT==="xqlab-r7k2q/v1"&&/\.pages\.dev$/i.test(h)&&!(typeof window!=="undefined"&&window.XQ_NATIVE===true))ROOT="xqlab-test-local/v1"}catch(e){}
   const MQA={user:MQ.user,pass:MQ.pass};
   if(/^xqlab-test-/.test(ROOT))try{const t=JSON.parse(localStorage.getItem("xq_mqtt")||"null");if(t&&typeof t.url==="string"&&mqUrlOk(t.url)){URLS[0]=t.url;MQA.user=String(t.user||"");MQA.pass=String(t.pass||"")}
     if(t&&Array.isArray(t.urls)){const L=t.urls.filter(mqUrlOk).slice(0,4);if(L.length){URLS.splice(0,URLS.length,...L);MQA.user=String(t.user||"");MQA.pass=String(t.pass||"")}}}catch(e){}   /* W53：測試房可以放好幾個網址（urls），試「連不上換下一個」 */
