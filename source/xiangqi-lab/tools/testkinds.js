@@ -451,6 +451,7 @@ const CLASSIFIED = new Set([
   "test-w344q-batch-tk-addonly-1205.js",   /* 12/05 W344（q）batch-merge.js：testkinds.js 只新增登記行的 PR 不標計分規則（照 AGENTS.md），有刪改、讀不到舊版、.github 照樣標；tkAdded 單元＋假 gh／git 實跑 build */
   "test-w347-android-review-share-1204.js",   /* 12/04 W347／W348 Android 原生：評分邀請用自己的小視窗＋開商店頁（不加 Google 閉源函式庫）、XQNative.share 走系統分享表、沒選 App＝AbortError；NATIVE_BRIDGE_JS 用 vm 實跑（行為 1）；兩個外掛、MainActivity 註冊、建置設定、字元（原始碼 4） */
   "test-w347-variant-native-gap-1204.js",   /* 12/04 W347／W348 build-variant.js 套完變體後，MainActivity 少了共用版的 registerPlugin／XQNative 方法就停（#476 預驗抓到 mini-26120301 蓋掉評分、分享），--allow-native-gap 才放行；用真共用版與真變體檔實跑、含改壞驗證（行為 5） */
+  "test-w261-wipe-all-dbs-1205.js",   /* 12/05 W261 帳號：m/*.js 開過的每個 IndexedDB（含帳號本機備份 xqacct）都在「刪除這支手機的全部資料」的清單和 WIPE_NAME 裡；含改壞驗證（行為 2） */
   "test-w349-roster-msg-1204.js",   /* 12/04 W349 客簿書頁說明文字（目前只有你在線上…）手機窄頁被切掉：mfMsgRows 照書頁寬度與字數算真正需要的列數、英文照英文算、lay 照列數換頁；第二版放不下一頁就截斷＋點一下或按 Enter 開小視窗看全文（預驗量到的 66×60、73×65 書頁）；取出真程式實跑＋原始碼，6 項，含改壞驗證 */
   "test-w343-roster-share-1204.js",   /* 12/04 W343⑩ 名冊客簿那句的 📤 被 mfTx 濾掉會缺字：先換成「分享鈕」／「tap the share button」（取出真 mfTx 跑中英原文） */
   "test-w353-offline-variant-1205.js",   /* 12/05 W353 下一版離線整包變體 offline-26120901：MainActivity 對共用建置鏈缺口 0（評分邀請、分享）、設定檔雜湊一致、index.html.patch 照 W324 後的 wvKey 重做第 4 段；含改壞驗證 */

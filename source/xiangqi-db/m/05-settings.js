@@ -231,12 +231,12 @@ function wipeDb(n,ms){return new Promise(res=>{let done=false,fresh=false;const 
     q.onsuccess=()=>{const db=q.result;try{const names=[...db.objectStoreNames];if(!names.length){db.close();return fin("empty")}
       const tx=db.transaction(names,"readwrite");names.forEach(s=>tx.objectStore(s).clear());
       tx.oncomplete=()=>{try{db.close()}catch(e){}fin("done")};tx.onerror=tx.onabort=()=>{try{db.close()}catch(e){}fin("error",tx.error&&tx.error.name)}}catch(e){try{db.close()}catch(_){}fin("error",e.name)}}}catch(e){fin("error",e.name)}})}
-const WIPE_NAME={"xqlab":"對局紀錄和棋譜","xqlab-save":"目前的進度","xqlab-slots":"存檔格"},WIPE_WHY={error:"刪的時候出錯",blocked:"被另一個開著的 App 分頁擋住",timeout:"手機太久沒回應"};
+const WIPE_NAME={"xqlab":"對局紀錄和棋譜","xqlab-save":"目前的進度","xqlab-slots":"存檔格","xqacct":"帳號的本機備份"},WIPE_WHY={error:"刪的時候出錯",blocked:"被另一個開著的 App 分頁擋住",timeout:"手機太久沒回應"};
 async function wipeAllData(){toast("正在刪除這支手機的資料…");
   try{window.XQNet&&XQNet.forget&&XQNet.forget()}catch(e){}try{window.XQNative&&XQNative.daily&&XQNative.daily.disable()}catch(e){}await new Promise(r=>setTimeout(r,500));   /* 伺服器上保留的在線狀態、戰績摘要先清掉 */
   try{Storage.prototype.setItem=function(){}}catch(e){}
   for(const S of[localStorage,sessionStorage])try{Object.keys(S).filter(k=>/^(m_|xq|rsAsked|rsBoot|btAt|pq_)/.test(k)).forEach(k=>S.removeItem(k))}catch(e){}
-  const R=[];for(const n of["xqlab","xqlab-save","xqlab-slots"])R.push(await wipeDb(n));
+  const R=[];for(const n of["xqlab","xqlab-save","xqlab-slots","xqacct"])R.push(await wipeDb(n));   /* W261：被雲端存檔取代、留 7 天可還原的那份（07m6-acct.js 的 xqacct）也要清 */
   /* R06：有任何一個沒刪成，就不要重開假裝刪好了；講清楚哪一份、為什麼，可以再試一次（文字設定已經清掉，再試只會補刪資料庫） */
   const bad=R.filter(r=>!/^(done|empty|none)$/.test(r.st));
   if(bad.length)return modal(`<div class="em">⚠️</div><h2>有些資料還沒刪掉</h2><p>${bad.map(r=>`・${esc(WIPE_NAME[r.n]||r.n)}：${esc(WIPE_WHY[r.st]||r.st)}`).join("<br>")}</p><p class="muted" style="font-size:13px">先把其他開著這個 App 的分頁或視窗關掉，再按「再試一次」。</p>`,[["🗑 再試一次",wipeAllData],["先這樣",()=>{try{history.replaceState(null,"",location.pathname+"#/")}catch(e){}location.reload()},true]]);
