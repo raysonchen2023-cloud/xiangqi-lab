@@ -389,7 +389,7 @@ function Settings(v){
       b.append(bd.svg);const s=document.createElement("span");s.textContent=name;b.append(s);
       b.onclick=()=>{vibrate(5);store.set("boardTheme",k);paint();show(true)};th.append(b)}
     /* 意見回饋 537：棋盤風格也左右滑動，停在中間的那張就套用 */
-    {const on=th.querySelector(".on");th._quiet=true;if(on)th.scrollLeft=Math.max(0,on.offsetLeft-12);setTimeout(()=>{th._quiet=false},250);
+    {const go=()=>{const on=th.querySelector(".on");if(on)th.scrollLeft=Math.max(0,on.offsetLeft-12)};th._quiet=true;go();requestAnimationFrame(go);setTimeout(()=>{th._quiet=false},250);   /* P3（iMac Claude 1，12/05）：設定頁剛畫出來時還沒排版，offsetLeft 是 0，捲不過去；下一格畫面再捲一次 */
       th.onscroll=()=>{return;if(th._quiet)return;clearTimeout(th._t);th._t=setTimeout(()=>{const mid=th.scrollLeft+th.clientWidth/2;let best=null,bd=1e9,i=0;const ks=BOARD_THEMES.map(x=>x[0]);for(const x of th.children){const d=Math.abs(x.offsetLeft+x.offsetWidth/2-mid);if(d<bd){bd=d;best=i}i++}if(best!=null&&ks[best]!==store.get("boardTheme","wood3d"))th.children[best].click()},170)}}
     {const xo=v.querySelector("#xfOut"),xi=v.querySelector("#xfIn");if(xo)xo.onclick=()=>{vibrate(5);xfSend()};if(xi)xi.onclick=()=>{vibrate(5);xfRecv()}}
     /* 意見回饋 574（開發者）：外觀頁的 3D 園子棋盤、對手形象、棋子樣式拿掉 emoji */
