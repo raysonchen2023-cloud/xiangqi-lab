@@ -648,8 +648,9 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   for (const x of swiftDeep()) {
     const bn = path.basename(x.f); if (SKIP.includes(x.f) || x.link || !(bn in CODE_PINS)) continue;
     seenPin.add(bn); const n0 = bad0.length, c = swiftCode(rd(path.join(HERE, x.f)), bn); bad0.length = n0;
-    const h = sha(c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n")).slice(0, 16);
-    if (h !== CODE_PINS[bn] && !(Object.prototype.hasOwnProperty.call(CODE_PINS_NEXT, bn) && h === CODE_PINS_NEXT[bn])) hit("pins", x.f + "：程式碼跟鎖住的不一樣（改了要在計分規則 PR 裡更新 CODE_PINS）");
+    const h0 = sha(c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n")).slice(0, 16);
+    const h = Object.prototype.hasOwnProperty.call(CODE_PINS_NEXT, bn) && h0 === CODE_PINS_NEXT[bn] ? CODE_PINS[bn] : h0;   /* 下一版雜湊視同現行鎖；下一行原文不動，金絲雀改壞清單（W113 pins）照樣對得到 */
+    if (h !== CODE_PINS[bn]) hit("pins", x.f + "：程式碼跟鎖住的不一樣（改了要在計分規則 PR 裡更新 CODE_PINS）");
   }
   for (const bn of Object.keys(CODE_PINS)) if (!seenPin.has(bn)) hit("pins", bn + " 找不到");
   /* 第四輪審查：SwiftPM 會把 CapApp-SPM/Sources 底下所有程式檔編進 App（不經過 pbxproj），放一個新檔就能用 Capacitor 自帶的 HttpRequestHandler 連網，或用同名 @objc 類別冒充外掛。
