@@ -124,3 +124,36 @@ test("改壞驗證：把關鍵條件改掉，上面的情境要變結果", () =>
     cur = SRC; assert.ok(!bad(), "對照組要正常：" + nm);
   }
 });
+
+/* #566 預驗（iMac Claude 2，12/05）：實戰 /play/state 的走子紀錄經過 xiangqi-referee.js 的 moveOut，只帶 f、t、by…，不帶 cap。
+   tacTick 要從上一次看到的棋盤推出被吃的子；隔了不只一步的舊棋盤不能拿來推 */
+const OUT = (m) => ({ f: m.f, t: m.t, by: m.by });   /* moveOut 的形狀（不帶 cap） */
+const FIX = "hist=st.moves.slice(0,-1).concat([{f:lm.f,t:lm.t,cap:pb[lm.t]}]);";
+
+test("實戰的走子紀錄不帶 cap（referee moveOut 的形狀）：從上一次的棋盤推出吃了中卒，照樣觸發炮鎮中宮", () => {
+  const E = mk(), P = hitPos(), g = { id: "g1", human: "r", board: P.before, moves: [] };
+  E.A.tacTick(g, "cpu");
+  g.board = P.after; g.moves = [OUT(P.mv)];
+  assert.ok(!("cap" in g.moves[0]), "餵進去的真的沒有 cap");
+  const r = E.A.tacTick(g, "cpu");
+  assert.ok(r && r.tac === "c_zhong", "要觸發；拿到 " + JSON.stringify(r));
+  assert.equal(E.R.cards.length, 1);
+});
+
+test("隔了不只一步才看到（舊棋盤不準）：不拿舊棋盤推吃子，不亂觸發", () => {
+  const E = mk(), P = hitPos(), g = { id: "g1", human: "r", board: P.before, moves: [] };
+  E.A.tacTick(g, "cpu");
+  g.board = P.after; g.moves = [{ f: 0, t: 0, by: "b" }, { f: 0, t: 0, by: "r" }, OUT(P.mv)];   /* 中間兩步沒看到 */
+  assert.equal(E.A.tacTick(g, "cpu"), null);
+  assert.equal(E.R.cards.length, 0);
+});
+
+test("改壞驗證：拿掉「從上一次棋盤推吃子」那一句，moveOut 形狀就觸發不了（#566 預驗看到的樣子）", () => {
+  assert.equal(SRC.split(FIX).length, 2, "07z9n-formation.js 要剛好一處：" + FIX);
+  const bad = SRC.replace(FIX, ";");   /* 換成空敘述（直接刪會讓 if 沒有本體，整支檔語法錯） */
+  assert.notEqual(bad, SRC, "改壞要真的套上");
+  console.log("改壞：" + FIX + " → ;");
+  const E = mk({ src: bad }), P = hitPos(), g = { id: "g1", human: "r", board: P.before, moves: [] };
+  E.A.tacTick(g, "cpu"); g.board = P.after; g.moves = [OUT(P.mv)];
+  assert.equal(E.A.tacTick(g, "cpu"), null, "拿掉之後應該觸發不了");
+});

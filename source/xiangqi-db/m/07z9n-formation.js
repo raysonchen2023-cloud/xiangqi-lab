@@ -245,10 +245,13 @@ let TACS=null;
 function tacTick(st,mode){try{const ctx=formCtx(st,mode);if(!ctx||!st.id||st.result)return null;
   const n=st.moves.length,key=st.id+"|"+ctx.sid;
   if(!TACS||TACS.key!==key){const h=store.get("tacHit",null);TACS={key,n,hit:h&&h.id===st.id?h:null}}   /* 剛進這盤（接續存檔）：已經走過的步不回頭判 */
+  const pb=TACS.pb,pn=TACS.n;TACS.pb=Array.isArray(st.board)?st.board.slice():null;   /* #566 預驗：實戰的走子紀錄（referee moveOut）不帶 cap，被吃的子要從上一次看到的棋盤推；只有剛好差一步時才推，隔了好幾步的舊棋盤會推錯 */
   if(TACS.hit||n<=TACS.n){TACS.n=n;return TACS.hit}
   TACS.n=n;const last=st.moves[n-1];if(!last||last.by!==ctx.side)return null;
   const c=ptyLook();if(!oscDengtang(oscGet(),ctx.sid,c))return null;
-  const id=tacFind(st.board,st.moves,ctx.side,ctx.sid);if(!id)return null;
+  let hist=st.moves;const lm=tacMv(last);
+  if(lm&&!lm.cap&&n===pn+1&&Array.isArray(pb)&&pb.length===90&&pb[lm.t]&&tacSd(pb[lm.t])!==ctx.side)hist=st.moves.slice(0,-1).concat([{f:lm.f,t:lm.t,cap:pb[lm.t]}]);
+  const id=tacFind(st.board,hist,ctx.side,ctx.sid);if(!id)return null;
   const T=(OSC_TAC[ctx.sid]||[]).find(x=>x.id===id);if(!T)return null;
   const day=localDay(),dbl=store.get("tacDay",{})[ctx.sid]!==day;
   TACS.hit={id:st.id,sid:ctx.sid,tac:id,dbl,day};store.set("tacHit",TACS.hit);
