@@ -2,7 +2,7 @@
  "schema": "xq-android-export/1",
  "madeAt": "2026-11-21T08:26:14.091Z",
  "files": 123,
- "treeSha256": "29131c176c3fb080dd70db7f717a244f0c2a28ee3714fc58138e7de443ff0b1b",
+ "treeSha256": "b0fc8a6762679a956aeaec914c5f5f175f9496013e9174acbca3a942c6e5e5d0",
  "note": "樹雜湊＝每個檔「相對路徑＋NUL＋SHA-256」照路徑排序、換行連起來再算 SHA-256（跟 clean-rebuild.js 的 source.treeSha256 同一種算法）",
  "excluded": [
   {
@@ -81,7 +81,7 @@
   "android/capacitor-cordova-android-plugins/src/main/res/.gitkeep": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
   "android/capacitor.settings.gradle": "b488e162f552d6efb8286793c7871bbc1061c9bf5ca3a6a495fdeb8988a541c7",
   "android/gradle.properties": "3bab15c5b8bc4c2f4b6cf525497d15ad4abca53a460e6dd2eb0f0135817d31e6",
-  "android/gradle/verification-metadata.xml": "030c3ee57aa6e35a69f61e68b118410be115d99bafda495b912bf3f1846a9bdb",
+  "android/gradle/verification-metadata.xml": "3e1dc8bcc4b008d62dc2aa93ed900f855e48426716550024d1f346f84efb28a0",
   "android/gradle/wrapper/gradle-wrapper.jar": "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172",
   "android/gradle/wrapper/gradle-wrapper.properties": "f004e7f70af822a6441abf79e46cc9ae34419198b5a91988210acf7ebf1d25e8",
   "android/gradlew": "b187b4c52e749f5760afdd6fadc31b2a98ad35fb249bf0dff03b72650f320409",
