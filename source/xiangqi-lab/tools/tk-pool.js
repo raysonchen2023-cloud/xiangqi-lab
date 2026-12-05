@@ -76,7 +76,7 @@ function tapFailDetail(out, maxLines = 5, maxChars = 300) {
   const L = String(out).split(/\r?\n/), res = [], ind = (s) => s.length - s.trimStart().length;
   /* W69 第 2 步之三（#554 審查不擋：還原反斜線跳脫）：Node 的 TAP 把訊息裡的反斜線、Tab、控制字元寫成 \\、\t、\x1B 這種跳脫（單引號、反引號都會），這裡解回原字元（之後控制字元一律換成 �，不會原樣印出） */
   const unesc = (s) => s.replace(/\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|[\\'"`#tnrbfv0])/g, (m, e) => e[0] === "x" || e[0] === "u" ? String.fromCharCode(parseInt(e.slice(1), 16)) : ({ t: "\t", n: "\n", r: "\r", b: "\b", f: "\f", v: "\v", 0: "\0" })[e] || e);
-  const unq = (v) => { v = v.trim(); if (/^'.*'$/.test(v)) return unesc(v.slice(1, -1).replace(/''/g, "'")); if (/^".*"$/.test(v)) { try { return JSON.parse(v) } catch (e) { return v.slice(1, -1) } } if (/^`(?:[^`\\]|\\[^])*`$/.test(v)) return unesc(v.slice(1, -1)); return v };   /* W69 第 2 步（#545 審查不擋②）：Node 的 TAP 遇到同時含單、雙引號的訊息會用反引號包起來，也要還原 */
+  const unq = (v) => { v = v.trim(); if (/^'.*'$/.test(v)) return unesc(v.slice(1, -1).replace(/''/g, "'")); if (/^".*"$/.test(v)) { try { return JSON.parse(v) } catch (e) { return unesc(v.slice(1, -1)) } } if (/^`(?:[^`\\]|\\[^])*`$/.test(v)) return unesc(v.slice(1, -1)); return v };   /* W69 第 2 步（#545 審查不擋②）：Node 的 TAP 遇到同時含單、雙引號的訊息會用反引號包起來，也要還原 */
   /* 從第 i 行（not ok 那一行）往下找它的 YAML 區塊，取 error（沒有就 message） */
   const errOf = (i, base) => {
     if (!L[i + 1] || L[i + 1].trim() !== "---" || ind(L[i + 1]) <= base) return [];
