@@ -17,7 +17,7 @@ APPLE_SERVICES_ID = "com.raysonchen.xiangqiqianqiu.signin"
 APPLE_TEAM_ID = "Z7XGW5BGQB"
 # Google：id_token 的 aud＝iPhone 原生登入用 iOS 用戶端、Android 與網頁的瀏覽器登入用「網頁應用程式」用戶端（12/05 建，重新導向 URI 是本 Worker 的 /v1/google/callback）；空的時候 Google 登入一律回 401
 GOOGLE_AUDS = "179279074727-q4ccejksgd8nae93ndem4cqb1a2sbc0m.apps.googleusercontent.com,179279074727-3ibkc07ivphim819oo1gsji4i848duta.apps.googleusercontent.com"
-# 網頁版、iPhone（capacitor://localhost）、Android（https://localhost）
-ALLOW_ORIGINS = "https://raysonchen2023-cloud.github.io,capacitor://localhost,https://localhost"
+# 網頁版、iPhone（capacitor://localhost）、Android（https://localhost）、本機測試（http://localhost:8080，12/05 開發者選單同意）
+ALLOW_ORIGINS = "https://raysonchen2023-cloud.github.io,capacitor://localhost,https://localhost,http://localhost:8080"
 # Apple／Google 網頁登入打回 /v1/apple/callback、/v1/google/callback 後轉去哪裡：state 寫成「鍵.亂數」，鍵要在這裡（只准 https 或 xqqianqiu://auth）
 AUTH_RETURNS = '{"web":"https://raysonchen2023-cloud.github.io/xiangqi-lab/","ios":"xqqianqiu://auth","android":"xqqianqiu://auth"}'
