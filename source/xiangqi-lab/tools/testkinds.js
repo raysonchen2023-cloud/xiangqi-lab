@@ -371,6 +371,7 @@ const CLASSIFIED = new Set([
   "test-w301-duo-narrow-1203.js",   /* 12/3 W301／W303 iPhone Duo 內螢幕右欄窄：3D 同桌 6 顆動作鈕擠成直排 → 排兩列；3D 場景鈕壓到本局棋規膠囊 → 往下一行。m.css 具名容器查詢 xqacts（<346px）、xq3db（<400px）只在兩欄版面設；照尺寸實算 Duo 進、iPad 不進，改壞驗證 */
   "test-w302-xfer-after-splash-1203.js",   /* 12/3 W302 舊機冷開機讀到回條，「進度已經轉到新手機」等開頭畫面（xqt-on）、載入畫面（#preov）關掉才跳：05b-save xf2Moved；vm 跑真 xf2Watch、假計時器，改壞驗證 */
   "test-w304-preview-site-1202.js",   /* 12/2 W304＋W253 PR 預覽站：vm 實跑 src/sw.js（預覽網域先問自己、沒有才問 CDN、不讀快取；正式站拿掉 W304 段落跟修正前逐字相同）、preview-build syncSw、02-shell nwvKind（預覽站不跳 WebView 太舊）；改壞驗證 */
+  "test-preview-test-room-1205.js",   /* 12/05 開發者 hard rule「測試不可以跑進真實大廳」：src/net.js PR 預覽站（*.pages.dev）沒設 xq_netRoot 一律進測試房；vm 跑真的 ROOT 那段，正式站、原生 App 對照，拿掉那一行要被抓到 */
   "test-w202-plan-edge-1201.js",   /* 12/1 W202 古戰場軍師三策第幾次選對的開局優勢（07g battleEdge／battleEdgeHold／battleEdgeOdds，真的 battles2.json；假畫面實跑 battleCouncil）、07c 送 1 次提示；守城 53、讓子 24 場五檔都不同 */
   "test-w288-battle-edge-v2-1202.js",   /* 12/2 W288① 古戰場軍師三策舊紀錄（W202 前 Math.min 壓成 0）不可信：07g battleEdge 只認 v:2，沒帶 v 的舊紀錄不加不減；真的 battles2.json、假畫面實跑 battleCouncil */
   "test-w288-miss-lock-1205.js",   /* 12/05 W288①後續（#474 審查不擋第 3 點）07g battleEdge 的 typeof miss 關：帶 v:2 但 miss 不是數字（沒有、字串、null、陣列、布林）照原樣；vm 跑真 battleEdge＋battleKey；行為 2（含對照組）、改壞驗證 1（拿掉 typeof 那一關要抓到） */
