@@ -278,6 +278,7 @@ function keepAwake(key,pred){if(pred)WAKE[key]={f:pred,seen:false,at:Date.now()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wakeSync()});
 bgpEvery(()=>{if(wakeLk||Object.keys(WAKE).length)wakeSync()},3000);   /* 評比第 17、18 輪第 5 項：在背景不用每 3 秒檢查（回前景時上面 visibilitychange 會重新要求） */
 function sheet(title,build){
+  const re=sheetReNow();   /* 12/05 開發者錄影：門派小遊戲換難度，卡片先收下去再彈上來 → 用 sheetRe 換內容時，新卡片直接放在原位，不再收起、彈出 */
   try{if(!(history.state&&history.state.xqSheet)){const d=NAV_D+1;history.pushState({xqSheet:1,d},"",location.href);NAV_D=d;navMark(d,true,true)}}catch(e){}   /* 意見回饋 607：卡片那一層也登記（goUp 會跳過它） */
   document.querySelectorAll("#scrim,#sheet").forEach(e=>e.remove());const sc=document.createElement("div");sc.className="scrim";sc.id="scrim";
   const sh=document.createElement("div");sh.className="sheet";sh.id="sheet";
@@ -285,7 +286,8 @@ function sheet(title,build){
   document.body.append(sc,sh);build(sh.querySelector(".sh-b"));
   /* 11/11 模擬玩家問題 8：介紹卡（園子裡點人、點物件）沒有關閉鈕、Esc 也沒用。卡片右上角一律補一顆 ✕（卡片裡已經有 ✕ 按鈕的就不重複）；Esc 見下方 shEsc */
   try{if(![...sh.querySelectorAll("button")].some(x=>/^\s*✕/.test(x.textContent||""))){const x=document.createElement("button");x.type="button";x.className="sh-x";x.textContent="✕";x.title="關閉";x.setAttribute("aria-label","關閉");x.onclick=e=>{e.stopPropagation();closeSheet()};sh.append(x)}}catch(e){}
-  sh.getBoundingClientRect();setTimeout(()=>{sc.classList.add("show");sh.classList.add("show")},16);
+  if(re){sc.style.transition=sh.style.transition="none";sc.classList.add("show");sh.classList.add("show");sh.getBoundingClientRect();requestAnimationFrame(()=>requestAnimationFrame(()=>{sc.style.transition=sh.style.transition=""}))}
+  else{sh.getBoundingClientRect();setTimeout(()=>{sc.classList.add("show");sh.classList.add("show")},16)}
   {const t0=Date.now();sc.onclick=()=>{if(Date.now()-t0<350)return;closeSheet()}}   /* 11/17 第 23 輪（測試員 B 備註）：「⋯」選單連點兩下時，第二下落在剛開的卡片暗幕上，卡片馬上又關掉 → 暗幕剛出現 0.35 秒內點到不關 */
   // 往下拉關閉
   let y0=null;sh.querySelector(".grab").parentElement.addEventListener("touchstart",e=>{if(e.target.closest(".sh-b"))return;y0=e.touches[0].clientY},{passive:true});
@@ -294,6 +296,11 @@ function sheet(title,build){
 /* 11/11 模擬玩家問題 8：按 Esc 關掉最上面的卡片（上面還蓋著確認框時先不動，免得一次關兩層） */
 function shEsc(e){if(e.key!=="Escape"||e.defaultPrevented)return;const b=document.getElementById("sheet");if(!b||!b.classList.contains("show")||b.dataset.closing||document.querySelector(".modal"))return;e.preventDefault();closeSheet()}
 addEventListener("keydown",shEsc);
+/* 12/05：sheetRe(開卡片的函式)＝卡片開著時換一張同位置的卡片（換難度、換一題）。不先 closeSheet：舊卡片留在畫面上，新卡片做好（可能要等資料）直接蓋上去，不收起、不彈出；
+   history 那一筆沿用（xqSheet 已在）。3 秒內沒開成卡片（例如資料載不到只跳 toast）就作廢，免得之後別的卡片也沒動畫 */
+let SH_RE=0;
+function sheetRe(open){SH_RE=Date.now();try{const r=open();if(r&&typeof r.catch==="function")r.catch(()=>{SH_RE=0})}catch(e){SH_RE=0}}
+function sheetReNow(){const t=SH_RE;SH_RE=0;if(!t||Date.now()-t>3000)return false;const o=document.getElementById("sheet");return!!(o&&!o.dataset.closing&&o.classList.contains("show"))}
 function closeSheet(fromPop){const a=$("#scrim"),b=$("#sheet");if(!b||b.dataset.closing)return;b.dataset.closing=1;b.classList.remove("show");a&&a.classList.remove("show");setTimeout(()=>{a&&a.remove();b.remove()},220);
   if(fromPop===true)return;const href=location.href;
   /* 用按鈕、點背景、往下拉關掉：把開卡片時推進去的那筆退掉；緊接著換頁或又開了一張卡片就不退 */

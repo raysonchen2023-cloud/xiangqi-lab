@@ -81,7 +81,7 @@ async function jhFanggongOpen(lv0){const G=jhFgGet(),L=JH_FG_LV.find(x=>x.k===(l
       <div class="jh-actions"><button class="btn ghost" id="jhFgU">${esc(jhL("↶ 撤回一張","↶ Undo"))}</button><button class="btn ghost" id="jhFgH">${esc(jhL("💡 亮出下一張","💡 Show next"))}</button><button class="btn" id="jhFgN" style="display:none"></button></div>
       <p id="jhFgM" class="jh-mate-say" style="display:none"></p>`;
     const $=s=>b.querySelector(s),C=window.XQCore,brd=Board();$("#jhFgB").append(brd.svg);
-    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{try{closeSheet()}catch(e){}setTimeout(()=>jhFanggongOpen(x.dataset.lv),250)});
+    b.querySelectorAll("[data-lv]").forEach(x=>x.onclick=()=>{sheetRe(()=>jhFanggongOpen(x.dataset.lv))});   /* 12/05：換難度不收起卡片 */
     let q=null,used=[],done=false;
     const say=t=>{const s=$("#jhFgM");s.style.display=t?"":"none";s.textContent=t||""};
     /* 目前排出來的完整序列：固定的步照主線，打散的步依玩家點的順序填 */
