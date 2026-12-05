@@ -634,7 +634,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   /* 第三輪審查：泛型推論、不帶標籤的 Data.init、class_replaceMethod、.init(data:)、.open 方法參照…黑名單補不完。改成外掛、小工具、代理檔的程式碼整份鎖雜湊
      （去註解、字串內容清空、每行去頭尾空白、空行不算；內插裡的程式照算），同名的每一份（native/、ios/App/App、ios/App/XQTodayWidget）都比；
      要改這幾份，就在計分規則 PR 裡一起更新。pbxproj 只准登記已知檔名；CapApp-SPM 另外限定檔案（見下）；上面的黑名單照留，管還沒列進清單的新檔 */
-  const CODE_PINS = { "XQSpeechPlugin.swift": "46c878a008eca7a4", "XQGameCenterPlugin.swift": "5f9186e6b21efc15", "XQWidgetDataPlugin.swift": "63d069aeb0c69b14", "XQTodayWidget.swift": "2d966e83fd6c5bfb", "AppDelegate.swift": "57f55f9dbe91612c", "SceneDelegate.swift": "c406c06fe21ab38d", "CapApp-SPM.swift": "6a2389b9054a6089" };
+  const CODE_PINS = { "XQSpeechPlugin.swift": "46c878a008eca7a4", "XQGameCenterPlugin.swift": "5f9186e6b21efc15", "XQWidgetDataPlugin.swift": "63d069aeb0c69b14", "XQTodayWidget.swift": "01baefbc7cd79054", "AppDelegate.swift": "57f55f9dbe91612c", "SceneDelegate.swift": "c406c06fe21ab38d", "CapApp-SPM.swift": "6a2389b9054a6089" };
   CODE_PINS["XQReviewPlugin.swift"] = "16b5ed60fcf3aa3a";   /* W347（兩份都要在、不准放別處，照下面 PLACE、找不到的規則） */
   CODE_PINS["XQAuthPlugin.swift"] = "3ef33219c5bbfd79";   /* W261（兩份都要在、不准放別處，照下面 PLACE、找不到的規則） */
   /* 第七輪審查：檔名要綁資料夾——XQBridgeViewController.swift 改從 XQTodayWidget 登記，就繞過畫面鎖和 CODE_PINS。已知檔名只准放在這幾個完整路徑，別處同名一律違規 */

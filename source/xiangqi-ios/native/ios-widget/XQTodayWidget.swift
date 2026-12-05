@@ -118,7 +118,7 @@ enum XQText {
     static func appName(_ en: Bool) -> String { en ? "Xiangqi Qianqiu" : "象棋千秋" }
     static func empty(_ en: Bool) -> String { en ? "Open the app to brew today's three puzzles." : "打開 App，泡今天的三題殘局。" }
     static func stale(_ en: Bool) -> String { en ? "A new menu is ready. Open the app to see it." : "今天的茶單換新了，打開 App 看看。" }
-    static func allDone(_ en: Bool) -> String { en ? "All done today ✔" : "今天的茶喝完了 ✔" }
+    static func allDone(_ en: Bool) -> String { en ? "All done today ✔︎" : "今天的茶喝完了 ✔︎" }
     static func progress(_ en: Bool, _ n: Int) -> String { en ? "\(n)/3 done" : "已完成 \(n)／3" }
     static func streak(_ en: Bool, _ n: Int) -> String { en ? "🔥 \(n)-day streak" : "🔥 連續 \(n) 天" }
     static let displayName = "今日茶單 Today's tea"
@@ -309,8 +309,9 @@ struct XQTodayView: View {
                 .opacity(done ? 0.7 : 1)   // 做完的只淡題名，✔ 照原亮度
             Spacer(minLength: 0)
             if done {
-                // W334 驗收 P3：原本整列 0.7 透明、✔ 又是淺綠，在棕底上看不清；改成不透明、亮綠、粗體
-                Text("✔").font(.footnote.weight(.heavy)).foregroundColor(Color(red: 0.62, green: 0.93, blue: 0.55))
+                // W334 驗收 P3：原本整列 0.7 透明、✔ 又是淺綠，在棕底上看不清；改成不透明、亮綠、粗體。
+                // #581 預驗：Text("✔") 會被畫成 emoji（自帶灰色，foregroundColor 套不上），改用系統符號 checkmark
+                Image(systemName: "checkmark").font(.footnote.weight(.heavy)).foregroundColor(Color(red: 0.62, green: 0.93, blue: 0.55))
             }
         }
     }
