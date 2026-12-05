@@ -48,6 +48,7 @@ const JOURNEY_KEYS=["sw7Box","pSex","pChar","pStyle","party","botPiece","onboard
   .concat(["cpuRate","bonusKeys","record","arenaStamps","play","play2","playPrev","playBak"].map(k=>"xq_"+k));   /* 評比循環第 2 輪：playPrev（上一版，存檔壞掉時讀）、playBak（被別的分頁換掉的棋）跟著存檔格走；保存紀錄 xq_saveLog 是這支手機的，不跟格子走 */
 JOURNEY_KEYS.push("m_gxdOmen","m_gxdFree","m_gxdDone");   /* 11/16 開發者：觀星臺今日異象（當天成績）、自由擺陣（上次擺的陣、難度、戰績）、結算過的那一盤（07gxd-daily.js）；另加一行，不動上面清單的字 */
 JOURNEY_KEYS.push("m_bhDrift1");   /* 11/16 hspx P1（開發者「還沒起航偏離軌道就馬上跳出觀星臺和西市的過場」）：bhDrift1＝這一趟第一次起航必定偏航用過了沒（07bh bhFirstDrift），原本整支手機共用，舊旅程用過、新旅程就不偏航。另外加一行，不動上面清單的字（好幾支測試比對清單結尾） */
+JOURNEY_KEYS.push("m_ptyJoinPend");   /* 12/05 開發者回報（漢朝沒解小梅那題，青石園下完棋跳「駱躍梅加入了！」）：還沒補播的加入卡（07pty ptyJoinPend）跟著存檔格走，換格、開新旅程不會帶到別的旅程。另外加一行，不動上面清單的字 */
 JOURNEY_KEYS.push("m_opSeen");   /* 11/17 晚開場順序（07stq 檔尾 stqXu*）：opSeen＝這段旅程看過開場（電影＋黑洞序局，或補播過一次）；跟存檔格走，換手機轉移碼（XQSave.dump 整份 localStorage）也帶到。另外加一行，不動上面清單的字 */
 JOURNEY_KEYS.push("m_xsmStall");   /* 11/16 開發者（西市四攤，07xsm-ximarket.js）：xsmStall＝找棋子（這一副找到第幾顆、湊齊幾副、哪天找過）、老槐樹下今天是誰來、見過了沒、小禮收了沒。另外加一行，不動上面清單的字（好幾支測試比對清單結尾） */
 JOURNEY_KEYS.push("m_zm","m_zmCur");   /* 11/18 開發者（十派掌門，07z9-school.js）：zm＝各掌門目前強度、各角色對各掌門的勝和負；zmCur＝這一盤是哪位掌門、哪位角色（帳號第一次贏的修為去重在 oscClaim） */
