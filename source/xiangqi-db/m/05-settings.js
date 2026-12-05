@@ -546,6 +546,7 @@ async function postForm(rec){const F=FEEDBACK_FORM;if(!F.action)throw new Error(
     const one=fbBody({...rec,text:pre+"［"+rec.fid+"］"+t},F);
     if(one.toString().length>FB_BEACON_MAX){const L=fbChunks({...rec,text:t},F,pre);if(!L)throw new Error("意見回饋太長，送不出去");
       let k=rec.ftot===L.length&&rec.fsent>0&&rec.fsent<L.length?rec.fsent:0;const no=e=>Object.assign(e,{fsent:k,ftot:L.length});   /* 上次送到第幾段：段數一樣才接著送 */
+      if(typeof FBS==="object"&&FBS.man&&FBS.busy.has(rec.fid))for(const x of L)FBS.man.add(x);   /* W346 #509③：sendRecord 手動送的大筆（在 FBS.busy 裡）每一段都記成「手動」，fbBeacon 照手動的等法（約 8 秒），不被同時在跑的補送縮成 0.9 秒 */
       if(navigator.sendBeacon){for(;k<L.length;k++)if(!await fbBeacon(F.action,L[k]))throw no(new Error("意見回饋沒送出（sendBeacon 被拒）"));return}
       for(;k<L.length;k++)try{await fetch(F.action,{method:"POST",mode:"no-cors",body:L[k]})}catch(e){if(!navigator.onLine)throw no(e)}return}
     if(navigator.sendBeacon&&navigator.sendBeacon(F.action,one))return;
@@ -573,10 +574,13 @@ async function rcptPost(rec,body){const b=new URLSearchParams(body);b.set("rid",
     if(!j||j.ok!==true||j.no!==rec.rid){const x=new Error((j&&j.err)||"收件網址沒有回條");if(j&&typeof j.err==="string"&&/^太多了/.test(j.err))x.limit=true;throw x}return true}finally{if(t)clearTimeout(t)}}   /* W335：收件處一小時 30 筆上限回「太多了，晚點再送」，錯誤帶 limit */
 const FB_BEACON_MAX=60000;
 /* 切段送出的等待：FB_WAIT 合計約 8 秒；flushFeedback 補送時用 FB_WAIT_FLUSH（約 0.9 秒），送不完記下段數交給下一輪。
-   FBS.busy：sendRecord 正在送的大筆（flushFeedback 先跳過，不同時送兩次）；FBS.done：這次開 App 已經送完的大筆（寫回佇列時濾掉）；FBS.flush：flushFeedback 進行中 */
-const FB_WAIT=[300,600,1200,2400,3600],FB_WAIT_FLUSH=[300,600],FBS={busy:new Set(),done:new Set(),flush:0};
+   FBS.busy：sendRecord 正在送的大筆（flushFeedback 先跳過，不同時送兩次）；FBS.done：這次開 App 已經送完的大筆（寫回佇列時濾掉）；FBS.flush：flushFeedback 進行中
+   W346 #509：FBS.man＝手動送（sendRecord）的段落，等待不受 FBS.flush 影響（fbBeaconWait）；FBS.run／again／inner＝flushFeedback 互斥（同時只跑一輪，見 flushFeedback 開頭） */
+const FB_WAIT=[300,600,1200,2400,3600],FB_WAIT_FLUSH=[300,600],FBS={busy:new Set(),done:new Set(),flush:0,man:new WeakSet(),run:null,again:0,inner:0};
 function fbSleep(ms){return new Promise(r=>setTimeout(r,ms))}
-async function fbBeacon(u,b){if(navigator.sendBeacon(u,b))return true;for(const ms of(FBS.flush?FB_WAIT_FLUSH:FB_WAIT)){await fbSleep(ms);if(navigator.sendBeacon(u,b))return true}return false}
+/* W346 #509③：FBS.flush 是全域的，補送途中玩家手動送大筆，原本等待也會縮成約 0.9 秒。fbBeacon 裡的 FBS 改成這一段自己的設定（fbBeaconWait）：補送在跑、而且這段不是手動送的，才用短的等法 */
+function fbBeaconWait(b){return{flush:!!(FBS.flush&&!(FBS.man&&FBS.man.has(b)))}}
+async function fbBeacon(u,b){if(navigator.sendBeacon(u,b))return true;const FBS=fbBeaconWait(b);for(const ms of(FBS.flush?FB_WAIT_FLUSH:FB_WAIT)){await fbSleep(ms);if(navigator.sendBeacon(u,b))return true}return false}
 function fbBig(rec){try{return!!rec&&!rec.rid&&fbBody({...rec,text:"［"+rec.fid+"］"+String(rec.text==null?"":rec.text)},FEEDBACK_FORM).toString().length>FB_BEACON_MAX}catch(e){return false}}
 function fbProg(r,e){return e&&e.fsent>0&&r&&!r.rid?{...r,fsent:e.fsent,ftot:e.ftot}:r}
 function fbqPut(r){const q0=store.get("fbQueue",[]),q=Array.isArray(q0)?q0:[],i=q.findIndex(x=>x&&x.fid&&x.fid===r.fid);if(i>=0)q[i]=r;else q.push(r);store.set("fbQueue",fbqTrim(q))}
@@ -592,7 +596,13 @@ function fbChunks(rec,F,pre){pre=pre||"";const fid=rec.fid,txt=String(rec.text==
   const tot=parts.length+(rec.img?1:0);parts.forEach((p,i)=>out.push(fbBody({...base,text:pre+"［"+fid+"・第 "+(i+1)+"／"+tot+" 段］"+p},F)));
   if(rec.img){const ib=fbBody({...base,text:pre+"［"+fid+"・第 "+tot+"／"+tot+" 段：截圖］",img:rec.img},F);if(ib.toString().length>FB_BEACON_MAX)return null;out.push(ib)}
   return out.every(x=>x.toString().length<=FB_BEACON_MAX)?out:null}
-async function flushFeedback(){const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[],B=typeof FBS==="object"?FBS:null;
+async function flushFeedback(){const G=typeof FBS==="object"?FBS:null;
+  /* W346 #509①②：同時只跑一輪。開 App 8 秒那次和恢復連線那次撞在一起時，原本大筆第 1 段會送兩次、沒有編號的舊紀錄會拿到兩個不同的 F- 編號；
+     現在第二個呼叫拿到同一個 promise，等這一輪跑完再補跑一輪（中間新排進來的也會送到）。G.inner：這裡自己叫的那一次才往下跑 */
+  if(G&&!G.inner){if(G.run){G.again=1;return G.run}
+    G.run=(async()=>{try{do{G.again=0;G.inner=1;let p;try{p=flushFeedback()}finally{G.inner=0}await p}while(G.again)}finally{G.run=null}})();return G.run}
+  const q=store.get("fbQueue",[]);if(!Array.isArray(q)||!q.length||!FEEDBACK_FORM.action||!navigator.onLine)return;const left=[],B=typeof FBS==="object"?FBS:null;
+  if(typeof fbFid==="function"){let ch=0;for(let j=0;j<q.length;j++){const x=fbFid(q[j]);if(x!==q[j]){q[j]=x;ch=1}}if(ch)store.set("fbQueue",q)}   /* W346 #509②：沒有編號的舊紀錄先給好編號、寫回佇列再送（送到一半關掉 App，下次補送也是同一個編號） */
   if(B)B.flush++;try{
   let i=0,stop=null;for(;i<q.length;i++){let r=typeof fbFid==="function"?fbFid(q[i]):q[i];if(B&&r&&r.fid&&(B.busy.has(r.fid)||B.done.has(r.fid))){left.push(q[i]);continue}   /* sendRecord 正在送或已送完的大筆：這輪不碰 */
     try{await postForm(r);fbqSent(r);if(r.type&&!/玩家/.test(r.type)&&window.XQNet&&XQNet.bell)XQNet.bell({type:r.type,img:!!r.img,role:r.role||""})}catch(e){if(typeof fbProg==="function")r=fbProg(r,e);if(fbqNetErr(e)){stop={r,last:true};i++;break}if(e&&e.limit){stop={r,last:false};i++;break}left.push(r)}}
