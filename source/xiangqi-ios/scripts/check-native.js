@@ -634,13 +634,9 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   /* 第三輪審查：泛型推論、不帶標籤的 Data.init、class_replaceMethod、.init(data:)、.open 方法參照…黑名單補不完。改成外掛、小工具、代理檔的程式碼整份鎖雜湊
      （去註解、字串內容清空、每行去頭尾空白、空行不算；內插裡的程式照算），同名的每一份（native/、ios/App/App、ios/App/XQTodayWidget）都比；
      要改這幾份，就在計分規則 PR 裡一起更新。pbxproj 只准登記已知檔名；CapApp-SPM 另外限定檔案（見下）；上面的黑名單照留，管還沒列進清單的新檔 */
-  const CODE_PINS = { "XQSpeechPlugin.swift": "46c878a008eca7a4", "XQGameCenterPlugin.swift": "5f9186e6b21efc15", "XQWidgetDataPlugin.swift": "63d069aeb0c69b14", "XQTodayWidget.swift": "3ae2ff1ee0e99625", "AppDelegate.swift": "57f55f9dbe91612c", "SceneDelegate.swift": "c406c06fe21ab38d", "CapApp-SPM.swift": "6a2389b9054a6089" };
+  const CODE_PINS = { "XQSpeechPlugin.swift": "46c878a008eca7a4", "XQGameCenterPlugin.swift": "5f9186e6b21efc15", "XQWidgetDataPlugin.swift": "63d069aeb0c69b14", "XQTodayWidget.swift": "2d966e83fd6c5bfb", "AppDelegate.swift": "57f55f9dbe91612c", "SceneDelegate.swift": "c406c06fe21ab38d", "CapApp-SPM.swift": "6a2389b9054a6089" };
   CODE_PINS["XQReviewPlugin.swift"] = "16b5ed60fcf3aa3a";   /* W347（兩份都要在、不准放別處，照下面 PLACE、找不到的規則） */
   CODE_PINS["XQAuthPlugin.swift"] = "3ef33219c5bbfd79";   /* W261（兩份都要在、不准放別處，照下面 PLACE、找不到的規則） */
-  /* W334 驗收 P3（12/05）兩步換鎖的第 1 步：小工具中尺寸英文截字、✔ 太淡，要改 XQTodayWidget.swift。check-native 在 guard-base 守門清單裡，
-     同一支 PR 又改 Swift 又改鎖，換回 main 版就紅，所以先在這裡多認一個「下一版」的雜湊（只有這一個檔、只有這一個值）；
-     第 2 步的 PR 改 Swift、把 CODE_PINS 換成這個值，並刪掉這一行。值是第 2 步 Swift 照上面同一套算法（去註解、字串清空、每行去空白）算出來的 */
-  const CODE_PINS_NEXT = { "XQTodayWidget.swift": "2d966e83fd6c5bfb" };
   /* 第七輪審查：檔名要綁資料夾——XQBridgeViewController.swift 改從 XQTodayWidget 登記，就繞過畫面鎖和 CODE_PINS。已知檔名只准放在這幾個完整路徑，別處同名一律違規 */
   const PLACE = (bn) => bn === "CapApp-SPM.swift" ? ["ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift"] : bn === "XQTodayWidget.swift" ? ["native/ios-widget/" + bn, "ios/App/XQTodayWidget/" + bn] : ["AppDelegate.swift", "SceneDelegate.swift"].includes(bn) ? ["ios/App/App/" + bn] : ["native/ios/" + bn, "ios/App/App/" + bn];
   for (const x of swiftDeep()) { const bn = path.basename(x.f); if ((bn in CODE_PINS || SKIP.some((y) => path.basename(y) === bn)) && !PLACE(bn).includes(x.f)) hit("place", x.f + "：這個檔名不准放在這裡") }
@@ -648,8 +644,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   for (const x of swiftDeep()) {
     const bn = path.basename(x.f); if (SKIP.includes(x.f) || x.link || !(bn in CODE_PINS)) continue;
     seenPin.add(bn); const n0 = bad0.length, c = swiftCode(rd(path.join(HERE, x.f)), bn); bad0.length = n0;
-    const h0 = sha(c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n")).slice(0, 16);
-    const h = Object.prototype.hasOwnProperty.call(CODE_PINS_NEXT, bn) && h0 === CODE_PINS_NEXT[bn] ? CODE_PINS[bn] : h0;   /* 下一版雜湊視同現行鎖；下一行原文不動，金絲雀改壞清單（W113 pins）照樣對得到 */
+    const h = sha(c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n")).slice(0, 16);
     if (h !== CODE_PINS[bn]) hit("pins", x.f + "：程式碼跟鎖住的不一樣（改了要在計分規則 PR 裡更新 CODE_PINS）");
   }
   for (const bn of Object.keys(CODE_PINS)) if (!seenPin.has(bn)) hit("pins", bn + " 找不到");

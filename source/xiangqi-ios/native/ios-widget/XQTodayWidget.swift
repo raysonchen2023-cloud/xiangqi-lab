@@ -250,15 +250,11 @@ struct XQTodayView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(term ?? XQText.appName(en))
-                            .font(.system(.headline, design: .serif).weight(.bold))
-                            .foregroundColor(xqInk)
-                            .lineLimit(1)
-                        Text(XQText.title(en))
-                            .font(.caption)
-                            .foregroundColor(xqInk.opacity(0.8))
-                            .lineLimit(1)
+                    if en {
+                        // W334 驗收 P3：英文的節氣名、標題比中文長，擠在同一行會被截成「Minor Sn...」，英文改成上下兩行
+                        VStack(alignment: .leading, spacing: 0) { mediumTerm; mediumTitle }
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) { mediumTerm; mediumTitle }
                     }
                     if items.isEmpty {
                         Text(statusLine)
@@ -284,6 +280,22 @@ struct XQTodayView: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var mediumTerm: some View {
+        Text(term ?? XQText.appName(en))
+            .font(.system(.headline, design: .serif).weight(.bold))
+            .foregroundColor(xqInk)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    private var mediumTitle: some View {
+        Text(XQText.title(en))
+            .font(.caption)
+            .foregroundColor(xqInk.opacity(0.8))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
     private func row(_ it: XQTodayItem) -> some View {
         let text = (en ? (it.en ?? it.zh) : (it.zh ?? it.en)) ?? ""
         let done = it.done ?? false
@@ -293,13 +305,14 @@ struct XQTodayView: View {
                 .font(.footnote)
                 .foregroundColor(xqInk)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(en ? 0.6 : 0.75)   // W334 驗收 P3：英文題名較長，可以縮得更小
+                .opacity(done ? 0.7 : 1)   // 做完的只淡題名，✔ 照原亮度
             Spacer(minLength: 0)
             if done {
-                Text("✔").font(.footnote.weight(.bold)).foregroundColor(Color(red: 0.55, green: 0.82, blue: 0.55))
+                // W334 驗收 P3：原本整列 0.7 透明、✔ 又是淺綠，在棕底上看不清；改成不透明、亮綠、粗體
+                Text("✔").font(.footnote.weight(.heavy)).foregroundColor(Color(red: 0.62, green: 0.93, blue: 0.55))
             }
         }
-        .opacity(done ? 0.7 : 1)
     }
 }
 
