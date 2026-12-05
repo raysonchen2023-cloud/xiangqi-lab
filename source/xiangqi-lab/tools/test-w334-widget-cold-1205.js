@@ -2,6 +2,7 @@
 // 修法：07gc-native.js gcnGoLink 先把要去的頁記在 GCN.link（只放記憶體：那支檔有測試鎖「不寫存檔」），05b-save.js 開頭畫面的「繼續」（tsmGoOn）、「之後再選」（tsmLater）先用 gcnLinkTake 拿一次：
 //   拿得到就關開頭畫面、照小工具的頁走（不接著下那一盤、不回首頁）；拿了就清，2 分鐘內、GCN_LINKS 裡的頁才算。
 // 這裡用 vm 跑兩支檔案真的函式（逐行抓出來），假的 location、titleClose、goHome、rsGo；最後拿掉 tsmLink 那一關跑一次，確認測試抓得到。
+// 12/05 iMac Claude 2 預驗 #564 第二輪：已開旅程的「▶ 繼續」是 #tGo（新旅程開到一半是 #tXm），各有自己的處理函式、不經過 tsmGoOn，也要先 tsmLink。
 // 用法：node source/run-tests.js test-w334-widget-cold-1205.js
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
@@ -17,6 +18,8 @@ const TLINK = grab(SV, /\nfunction tsmLink\(\)\{[^\n]*\n/, "tsmLink");
 const ON = grab(SV, /\nfunction tsmGoOn\(\)\{[^\n]*\n/, "tsmGoOn");
 const LATER = grab(SV, /\nfunction tsmLater\(\)\{[^\n]*\n[^\n]*\n[^\n]*\n/, "tsmLater（三行）");
 
+const TGO = grab(SV, /on\("#tGo",\(\)=>\{[^\n]*?\}\);(?=on\("#tCont")/, "開頭畫面 #tGo 的處理函式");
+const TXM = grab(SV, /on\("#tXm",\(\)=>\{[^\n]*?titleClose\(\)\}\);/, "開頭畫面 #tXm 的處理函式");
 /* o.hash＝一開始的網址；o.game＝有下到一半的那一盤；o.now＝現在時間（毫秒） */
 function mk(o, code) {
   o = o || {};
@@ -28,6 +31,8 @@ function mk(o, code) {
     titleClose: () => log.push("titleClose"), goHome: () => { log.push("goHome"); x.location.hash = "" },
     rsLatest: () => o.game ? { g: "g1" } : null, rsGo: (g) => { log.push("rsGo:" + g); x.location.hash = "#/cpu" },
     api: () => Promise.resolve(), tsmProgNow: () => ({ game: !!o.game }),
+    stqXuMid: () => o.mid || "", stqXuResume: () => { log.push("stqXuResume"); x.location.hash = "#/adventure" },
+    stqXuMidGo: () => { log.push("stqXuMidGo"); x.location.hash = "#/adventure" }, H: {}, on: (id, fn) => { x.H[id] = fn },
   };
   x.tsmLatest = () => { try { return x.rsLatest() } catch (e) { return null } };
   vm.createContext(x);
@@ -106,4 +111,47 @@ test("改壞驗證：拿掉 tsmGoOn 開頭的 tsmLink 那一關，冷啟動那�
   x.gcnGoLink("xqqianqiu://canju");
   x.tsmGoOn();
   assert.ok(log.includes("goHome") && x.location.hash !== "#/canju", "拿掉之後應該會回首頁（原本的錯）；印出：" + log.join(",") + " hash=" + x.location.hash);
+});
+
+/* 開頭畫面的 #tGo、#tXm：把那一句 on(...) 原文跑起來，拿到真的處理函式 */
+const btn = (o, id, code) => { const E = mk(o, TLINK + ON + LATER + (code || (TGO + TXM))); return { ...E, fire: () => E.x.H[id]() } };
+
+test("已開旅程按「▶ 繼續」（#tGo）：冷啟動從小工具進來 → 留在今日茶單，不 goHome、不 stqXuResume", () => {
+  const { x, log, fire } = btn({ hash: "" }, "#tGo");
+  x.gcnGoLink("xqqianqiu://canju");
+  fire();
+  assert.equal(x.location.hash, "#/canju", "印出：" + log.join(","));
+  assert.ok(log.includes("titleClose"));
+  assert.ok(!log.includes("goHome") && !log.includes("stqXuResume"));
+});
+
+test("新旅程開到一半按「▶ 繼續」（#tXm）：冷啟動從小工具進來 → 留在小工具的頁", () => {
+  const { x, log, fire } = btn({ hash: "" }, "#tXm");
+  x.gcnGoLink("xqqianqiu://today");
+  fire();
+  assert.equal(x.location.hash, "#/today");
+  assert.ok(!log.includes("stqXuMidGo"));
+});
+
+test("對照組：沒有小工具紀錄，#tGo 照舊 stqXuResume、#tXm 照舊 stqXuMidGo", () => {
+  let E = btn({ hash: "" }, "#tGo"); E.fire();
+  assert.ok(E.log.includes("stqXuResume"));
+  E = btn({ hash: "#/canju" }, "#tGo"); E.fire();
+  assert.ok(E.log.includes("goHome"), "網址不是首頁照舊回首頁");
+  E = btn({ hash: "" }, "#tXm"); E.fire();
+  assert.ok(E.log.includes("stqXuMidGo"));
+});
+
+test("改壞驗證：#tGo、#tXm 各自拿掉 tsmLink 那一關都要抓到", () => {
+  const GUARD = "if(tsmLink())return;";
+  for (const [id, code, other] of [["#tGo", TGO, TXM], ["#tXm", TXM, TGO]]) {
+    assert.equal(code.split(GUARD).length, 2, id + " 開頭要有 " + GUARD);
+    const bad = code.replace(GUARD, "");
+    assert.notEqual(bad, code, "改壞要真的套上");
+    console.log("改壞：" + id + " 拿掉 " + GUARD);
+    const { x, log, fire } = btn({ hash: "" }, id, bad + other);
+    x.gcnGoLink("xqqianqiu://canju");
+    fire();
+    assert.notEqual(x.location.hash, "#/canju", id + " 拿掉之後應該被帶走（原本的錯）；印出：" + log.join(","));
+  }
 });
