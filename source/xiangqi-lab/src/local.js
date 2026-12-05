@@ -496,6 +496,84 @@ var XQ=(function(){
     return{DEF,bookParse,bookPick,feats,bonus,stateOf,gateOf,mpvOf,pick,material,majors,mirBoard,mirMv}};
   /* STYLEPICK:END */
   const SP=STYLEPICK(C);
+  /* STYLE2:BEGIN */
+  /* 幻影棋客的進攻型／防守型棋風（開發者 12/05 選單：「棋風選步＋自我對局校準」「挑戰電腦選級數時多一排」；第 10～16 級＝業6～專2-1）。
+     純函式：只吃 XQCore（C），不碰 P、localStorage、畫面、引擎。output/style-train 的訓練循環會把 BEGIN～END 原封不動抽出去用，所以這一段不能用 local.js 其他地方的變數。
+     做法跟笑面掌櫃（STYLEPICK）一樣：先照幻影棋客這一級的規則抽「基準步」ref，再在「跟 ref 差 ≤ 門檻、不比最佳差超過 max(margin,門檻)」的候選裡，
+     算 棋風加分×強度 k − |跟 ref 的分差|×dev，最高的那步。殘局（車馬炮合計 ≤ 4）、有殺棋、被將軍時一律走 ref，不為了人設漏應將。
+     棋風加分的特徵（走這步之後看）：
+       chk 將軍；cap 吃子（子力分）；fwd 往前走幾步（帥仕相不算）；cross 這步過河；press 自己的車馬炮兵在對方九宮附近（對方底三排、3～5 路左右各擴一路）的數目變化；
+       guard 自己九宮附近（己方底三排 2～6 路）的自己子數變化；ab 走仕相；ret 往回走幾步；exchange 兌子；sac 棄子（主變 6 手淨少 ≥ 3 分、不是連將攻殺）。
+     k、gate 由訓練循環照等級校準（強度不變：對同級預設的勝率在五成上下），寫在 STYLE2_TUNE（local.js 另一行，不在這段裡）。 */
+  const STYLE2=function(C){
+    const W={
+      atk:{chk:22,cap:3,fwd:4,cross:10,press:14,guard:-4,ab:-6,ret:-6,exchange:-14,sac:0},
+      def:{chk:0,cap:2,fwd:-3,cross:-8,press:-4,guard:12,ab:10,ret:3,exchange:22,sac:-60},
+      sac:{chk:14,press:10,cross:6,fwd:2,sacAtk:45,exchange:-10,guard:-4,ret:-6},   /* 棄子型：主變 6 手內少子、但換來將軍或壓九宮（sacAtk）就加分 */
+      grind:{exchange:-30,rep:-45,sac:-40,fwd:1,guard:2,cap:1},                     /* 纏鬥型：不兌子、不走回頭路（rep＝走完的局面以前出現過）、不棄子，把棋拖長 */
+      harass:{threat:16,chk:8,cap:3,exchange:-6,ret:-3},                            /* 騷擾型：走完以後多打到幾個對方沒人保護的子（threat） */
+      pawn:{pawnMv:14,pawnHalf:10,cross:6,fwd:2,exchange:-4}                         /* 兵卒衝鋒型：挺兵、兵過河（pawnHalf＝過河的兵卒數變化） */
+    };
+    const UP=p=>p?p.toUpperCase():"",val=p=>p?(C.VAL[UP(p)]||0):0,red=p=>!!p&&p===UP(p);
+    const mine=(p,s)=>!!p&&(s==="r")===red(p);
+    const mvOf=u=>[C.parseSq(u.slice(0,2)),C.parseSq(u.slice(2,4))];
+    const rowOf=i=>Math.floor(i/9),colOf=i=>i%9;
+    /* 紅在下（第 9 排是紅方底線）。對 s 來說「往前」＝紅往上、黑往下 */
+    const ahead=(s,a,b)=>s==="r"?rowOf(a)-rowOf(b):rowOf(b)-rowOf(a);
+    const enemyHalf=(s,i)=>s==="r"?rowOf(i)<=4:rowOf(i)>=5;
+    const nearEnemyKing=(s,i)=>{const r=rowOf(i),c=colOf(i);return c>=2&&c<=6&&(s==="r"?r<=2:r>=7)};
+    const nearOwnKing=(s,i)=>{const r=rowOf(i),c=colOf(i);return c>=2&&c<=6&&(s==="r"?r>=7:r<=2)};
+    function count(b,s,f,kinds){let n=0;for(let i=0;i<90;i++){const p=b[i];if(mine(p,s)&&kinds.includes(UP(p))&&f(s,i))n++}return n}
+    function material(b,s){let m=0;for(const p of b)if(p&&UP(p)!=="K")m+=mine(p,s)?val(p):-val(p);return m}
+    function majors(b){let n=0;for(const p of b)if(p&&"RNC".includes(UP(p)))n++;return n}
+    /* 一條候選的特徵 */
+    function feats(b,s,line,seen){const pv=(line.pv&&line.pv.length?line.pv:[line.mv]).filter(u=>typeof u==="string"&&u.length>=4),o=C.opp(s);
+      const[f,t]=mvOf(pv[0]||line.mv),pc=b[f],cap=b[t],b1=C.make(b,f,t),K=UP(pc);
+      const F={chk:C.inCheck(b1,o)?1:0,cap:cap?val(cap):0,fwd:0,cross:0,press:0,guard:0,ab:(K==="A"||K==="B")?1:0,ret:0,exchange:0,sac:0,sacAtk:0,threat:0,pawnMv:K==="P"?1:0,pawnHalf:0,rep:0};
+      if(K!=="K"&&K!=="A"&&K!=="B"){const d=ahead(s,f,t);if(d>0)F.fwd=d;else if(d<0)F.ret=-d;if(!enemyHalf(s,f)&&enemyHalf(s,t))F.cross=1}
+      F.press=count(b1,s,nearEnemyKing,"RNCP")-count(b,s,nearEnemyKing,"RNCP");
+      F.guard=count(b1,s,nearOwnKing,"RNCPAB")-count(b,s,nearOwnKing,"RNCPAB");
+      if(cap&&val(cap)>=2&&Math.abs(val(cap)-val(pc))<=1&&C.legal(b1,o).some(([,y])=>y===t))F.exchange=1;
+      else if(!cap&&pv.length>=3&&val(pc)>=2){const[f1,t1]=mvOf(pv[1]),[,t2]=mvOf(pv[2]),q=b1[f1];if(t1===t&&t2===t&&q&&Math.abs(val(q)-val(pc))<=1)F.exchange=1}
+      let bb=b,run=0,best=0,n=Math.min(pv.length,6);if(n%2)n--;
+      for(let i=0;i<n;i++){const[x,y]=mvOf(pv[i]);if(!bb[x])break;bb=C.make(bb,x,y);if(i%2===0){if(C.inCheck(bb,o)){run++;best=Math.max(best,run)}else run=0}}
+      const loss=n>=2?material(b,s)-material(bb,s):0;
+      if(loss>=3&&!(line.mate!=null&&line.mate>0)&&best<2)F.sac=1;
+      if(loss>=2&&(best>=1||F.press>0||F.chk))F.sacAtk=1;
+      F.pawnHalf=count(b1,s,enemyHalf,"P")-count(b,s,enemyHalf,"P");
+      F.threat=hang(b1,s)-hang(b,s);
+      if(seen&&seen.has(C.fen(b1,o)))F.rep=1;
+      return F}
+    /* s 這一方「打得到、對方又沒人保護」的對方子（車馬炮）數：假設輪到 s 走，吃過去以後對方回吃不到 */
+    function hang(b,s){const o=C.opp(s),hit=new Set();for(const[x,y]of C.legal(b,s)){const q=b[y];if(!q||mine(q,s)||!"RNC".includes(UP(q))||hit.has(y))continue;
+        const b2=C.make(b,x,y);if(!C.legal(b2,o).some(([,z])=>z===y))hit.add(y)}return hit.size}
+    function bonus(F,w){let x=0;for(const k in w)x+=(F[k]||0)*w[k];return x}
+    /* tune＝{k 強度, gate 門檻（厘兵）, dev}；沒有 margin 的全力級 ref＝最佳 */
+    function pick(r,lv,b,s,style,tune,rnd,seen){const R=rnd||Math.random,T=tune||{},k=+T.k||0,G=+T.gate||30,dev=T.dev!=null?+T.dev:1,w=W[style];
+      const lines=((r&&r.lines)||[]).filter(x=>x&&typeof x.mv==="string"&&x.mv.length>=4);
+      if(!lines.length)return{mv:r&&r.best,why:"none"};
+      const top=lines[0].v,margin=+(lv&&lv.margin)||0,pool=lines.slice(0,Math.max(1,+(lv&&lv.multipv)||1)).filter(x=>x.v>=top-margin),ref=margin?(pool[Math.floor(R()*pool.length)]||lines[0]):lines[0];   /* 基準步只從這一級平常的前 multipv 條裡抽，跟預設幻影棋客一樣（多要的候選只給棋風用） */
+      if(!w||!k||lines.length<2)return{mv:ref.mv,why:"ref"};
+      if(majors(b)<=4)return{mv:ref.mv,why:"endgame"};
+      if(lines.some(x=>x.mate!=null)||C.inCheck(b,s))return{mv:ref.mv,why:"forced"};
+      const floor=top-Math.max(margin,G);let best=null;
+      for(const x of lines){if(x.v<floor||Math.abs(x.v-ref.v)>G)continue;const F=feats(b,s,x,seen),sc=bonus(F,w)*k-Math.abs(x.v-ref.v)*dev+(R()*2-1)*2+(x===ref?0.001:0);
+        if(!best||sc>best.sc)best={x,F,sc}}
+      if(!best)return{mv:ref.mv,why:"ref"};
+      return{mv:best.x.mv,why:best.x===ref?"ref":"style",ref:ref.mv,feats:best.F}}
+    /* 候選數：至少 5 條（預設級只要 lv.multipv 條） */
+    const mpvOf=lv=>Math.max(+(lv&&lv.multipv)||1,5);
+    return{W,feats,bonus,pick,mpvOf,material,majors,enemyHalf}};
+  /* STYLE2:END */
+  const S2=STYLE2(C);
+  /* 幻影棋客棋風（開發者 12/05 選單）：只在挑戰電腦（練功房、盲棋、快速對局、晉級賽）第 10～16 級；石桌往事、擂台、練習、笑面掌櫃、驛站旅人都不套。
+     KM_STY_TUNE＝訓練循環（output/style-train，報告 output/style-train/REPORT.md）校準的 {k 強度, gate 門檻}：對同級預設驗證 160 盤、得分 ≥ 0.44 才收；沒收的格子不開那一型 */
+  const KM_STY=["atk","def","sac","grind","harass","pawn"];
+  const KM_STY_TUNE={10:{atk:{k:4,gate:30},def:{k:0.5,gate:60},sac:{k:1.5,gate:60},grind:{k:4,gate:30},harass:{k:2.5,gate:60},pawn:{k:1.5,gate:30}},11:{atk:{k:2.5,gate:30},def:{k:1.5,gate:30},sac:{k:0.5,gate:60},grind:{k:1,gate:30},harass:{k:1,gate:60},pawn:{k:2.5,gate:30}},12:{atk:{k:0.5,gate:30},def:{k:1,gate:30},sac:{k:2.5,gate:30},grind:{k:0.5,gate:60},harass:{k:1,gate:30},pawn:{k:1,gate:30}},13:{atk:{k:1,gate:30},def:{k:1,gate:60},sac:{k:1.5,gate:30},grind:{k:1.5,gate:60},harass:{k:4,gate:30}},14:{atk:{k:0.5,gate:30},def:{k:0.5,gate:60},sac:{k:1,gate:60},grind:{k:0.5,gate:30},harass:{k:1,gate:60}},15:{atk:{k:1,gate:30},def:{k:0.5,gate:60},sac:{k:1,gate:60},grind:{k:1,gate:30},harass:{k:1.5,gate:30}},16:{atk:{k:0.5,gate:60},def:{k:0.5,gate:30}}};
+  const kmStyLv=G=>!G?0:G.ranked?(G.rk|0)+1:G.rlv!=null?0:(G.level|0);
+  const kmStyTune=G=>{if(!G||!KM_STY.includes(G.sty)||kindOf(G)!=="cpu"||G.journey||G.practice||G.arena||G.reward||zgOn(G))return null;const T=KM_STY_TUNE[kmStyLv(G)];return T&&T[G.sty]||null};
+  /* 開新局帶 sty：剛開的這盤是挑戰電腦才記上（實際有沒有效看 kmStyTune：這一級這一型有校準過才換選步） */
+  function kmStySet(b){if(!P||P.result)return;const s=b&&b.sty;if(KM_STY.includes(s)&&kindOf(P)==="cpu"&&!P.journey&&!P.practice&&!P.arena&&!P.reward&&!zgOn(P)){P.sty=s;savePlay()}}
   /* 笑面掌櫃（opp:"zhanggui"）：只在練功房、快速對局、盲棋（kind cpu、不是晉級賽）；舊存檔沒有 opp＝幻影棋客。開局庫第一次輪到掌櫃走時才下載（data/xyc/xyc_book.json，約 130 KB），下載不到就直接叫引擎 */
   const zgOn=G=>!!(G&&G.opp==="zhanggui"&&!G.ranked&&!G.practice&&!G.journey&&!G.arena&&!G.reward);
   let zgBookP=null;
@@ -579,8 +657,10 @@ var XQ=(function(){
         {const w=1100-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}if(!P||P.id!==id||P.moves.length!==n||P.result)return;
         const f=parseSq(mv.slice(0,2)),t=parseSq(mv.slice(2,4));if(!legal(P.board,P.turn).some(([a,b])=>a===f&&b===t))throw new Error("引擎給出不合法著法 "+mv);playApply(f,t);playMsg="";engFail=0;return}
       const hp=!zg&&HP.on(lv),zl=zg?zgLv(P,lv):lv;   /* 低段（新手～業1）擬人選步：見上面 HUMANPICK；zl＝掌櫃這一盤用的設定（真功夫＝固定節點數） */
-      const r=await engRace(XQEngine.search(engPos(),zl.nodes?{nodes:zl.nodes}:lv.movetime?{movetime:lv.movetime}:{depth:lv.depth},zg?SP.mpvOf(zl):hp?HP.mpvOf(lv):lv.multipv||1),engTmo());
-      let mv=zg?SP.pick(r,zl,P.board,P.turn,Math.random).mv:hp?HP.pick(r,lv,P.board,P.turn,Math.random).mv:pickMove(r,lv);   /* 先挑好這一步，思考時間才看得到是不是回吃（F4） */
+      const sy=!zg&&!hp?kmStyTune(P):null;   /* 幻影棋客棋風（第 10～16 級）：多要幾條候選，照棋風在安全範圍內挑（見 STYLE2） */
+      const r=await engRace(XQEngine.search(engPos(),zl.nodes?{nodes:zl.nodes}:lv.movetime?{movetime:lv.movetime}:{depth:lv.depth},Math.max(sy?S2.mpvOf(lv):1,zg?SP.mpvOf(zl):hp?HP.mpvOf(lv):lv.multipv||1)),engTmo());
+      let mv=zg?SP.pick(r,zl,P.board,P.turn,Math.random).mv:hp?HP.pick(r,lv,P.board,P.turn,Math.random).mv:pickMove(r,lv);
+      if(sy)mv=S2.pick(r,lv,P.board,P.turn,P.sty,sy,Math.random,new Set(P.pos||[])).mv;   /* 棋風：基準步照這一級的前 multipv 條重抽，再照棋風在門檻內換 */   /* 先挑好這一步，思考時間才看得到是不是回吃（F4） */
       {const nk=!zg&&npcKeyOf(P,localStorage);if(nk){const sw=npcStylePick(r,mv,NPC_SCH[nk][P.npcOrd?1:0],P.board,P.turn,lv.margin);if(sw.sw){mv=sw.mv;P.npcSty=(P.npcSty|0)+1}}}   /* 出表後的棋風偏好：只在候選裡、安全範圍內換（見 npcStylePick） */
       {const w=TP.ms(P,mv,r,lv,cpuPace())-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}
       if(!P||P.id!==id||P.moves.length!==n||P.result)return;
@@ -598,7 +678,7 @@ var XQ=(function(){
   function playState(){ensureP();
     const CR=cpuRate(),ci=heldIdx(CR),nx=RANKS[ci+1];
     const SA=stashAll(),others=Object.values(SA).filter(g=>kindOf(g)!==kindOf(P)).map(g=>({kind:kindOf(g),opp:zgOn(g)?"zhanggui":null,arena:g.arena||null,journey:g.journey||null,ranked:!!g.ranked,reward:!!g.reward,level:g.level,n:g.moves.length,human:g.human}));
-    return{rules:C.REP_RULES,rc:P.rc||null,repetition:P.repetition||null,kind:kindOf(P),opp:zgOn(P)?"zhanggui":null,zgx:zgOn(P)&&!!P.zgx,others,other:others[0]||null,journey:P.journey||null,noPerp:!!P.noPerp,start:P.start||null,startTurn:P.startTurn||"r",id:P.id,blind:/-b$/.test(String(P.id)),board:P.board,turn:P.turn,human:P.human,level:P.level,rlv:P.rlv==null?null:P.rlv,ranked:!!P.ranked,reward:!!P.reward,arena:P.arena||null,stamp:P.stamp||null,prize:P.prize||null,rkName:P.ranked?RANKS[P.rk][0]:null,rate:P.rate||null,
+    return{rules:C.REP_RULES,rc:P.rc||null,repetition:P.repetition||null,kind:kindOf(P),opp:zgOn(P)?"zhanggui":null,zgx:zgOn(P)&&!!P.zgx,sty:kmStyTune(P)?P.sty:null,styOk:Object.fromEntries(Object.entries(KM_STY_TUNE).map(([n,T])=>[n,KM_STY.filter(k=>T[k])])),others,other:others[0]||null,journey:P.journey||null,noPerp:!!P.noPerp,start:P.start||null,startTurn:P.startTurn||"r",id:P.id,blind:/-b$/.test(String(P.id)),board:P.board,turn:P.turn,human:P.human,level:P.level,rlv:P.rlv==null?null:P.rlv,ranked:!!P.ranked,reward:!!P.reward,arena:P.arena||null,stamp:P.stamp||null,prize:P.prize||null,rkName:P.ranked?RANKS[P.rk][0]:null,rate:P.rate||null,
       cpuRate:{pts:CR.pts,rank:RANKS[ci][0],w:CR.w,l:CR.l,d:CR.d,next:nx?nx[0]:null,toNext:nx?nx[1]-CR.pts:0,lo:RANKS[ci][1],hi:nx?nx[1]:null,hist:CR.hist},
       levels:LEVELS.map(l=>({n:l.n,name:l.name,desc:l.desc})),record:ls.get("record",{}),
       moves:P.moves.map(moveOut),result:P.result,practice:P.practice||null,thinking:playBusy&&P.turn!==P.human,msg:playMsg,eval:lastEv(P.moves),hint:P.hint,hintN:P.hintN||0,undoN:P.undoN||0,   /* 開發者 11/11 選 v3 規劃書 B03：這盤用過幾次提示、悔棋，給畫面標示用 */
@@ -608,7 +688,7 @@ var XQ=(function(){
   async function playPostIn(p,b){if(ensureP()&&PLAY_MUT.has(p)){saveLog("clash",P);try{window.dispatchEvent(new CustomEvent("xq-play-newer",{detail:{id:P.id}}))}catch(e){}return playState()}   /* 評比循環第 2 輪：畫面上那盤已經被另一個分頁下過＝這一下不算，改看最新的 */
     if(p==="/play/new"){if(playBusy&&Date.now()-playSince>15000)try{if(typeof XQEngine!=="undefined"&&XQEngine.abort)XQEngine.abort()}catch(x){}playBusy=false;engFail=0;playNew(   /* 11/13 晚：卡住的那一步還在引擎排隊，新局不要排在它後面 */b.human==="b"?"b":"r",lvAdj(b,lvIn(b)),!b.pre&&!!b.ranked,b.pre||null,false,typeof b.arena==="string"&&/^[a-z]{2,8}$/.test(b.arena)?b.arena:null,false,jid(b.journey),b.lv);
       /* 開發者 11/11：茶肆盲棋（練功房的級數、看不到棋子）。對局編號結尾加 -b 當記號（存檔、收起來、換盤都帶著）：不記練功房戰績、不算我的棋力（04-stats skillRows） */
-      if(b.blind&&P&&!P.ranked&&kindOf(P)==="cpu"&&!/-b$/.test(P.id)){P.id+="-b";savePlay()}if(P&&!P.ranked&&b.rlv!=null&&Number.isInteger(+b.rlv)){P.rlv=Math.max(0,Math.min(RLV.length-1,+b.rlv+dxOf(b)));savePlay()}zgSet(b);if(b.td&&P&&P.journey&&window.XQ_TD){try{P.td=window.XQ_TD.boot(b.td,P,C)}catch(e){console.warn("[td]",e);P.td=null}savePlay()}playMsg="";setTimeout(playEngine,0)}   /* 黑洞陣地塔防：開局帶 td（m/07bht-td.js 的關卡設定） */
+      if(b.blind&&P&&!P.ranked&&kindOf(P)==="cpu"&&!/-b$/.test(P.id)){P.id+="-b";savePlay()}if(P&&!P.ranked&&b.rlv!=null&&Number.isInteger(+b.rlv)){P.rlv=Math.max(0,Math.min(RLV.length-1,+b.rlv+dxOf(b)));savePlay()}zgSet(b);kmStySet(b);if(b.td&&P&&P.journey&&window.XQ_TD){try{P.td=window.XQ_TD.boot(b.td,P,C)}catch(e){console.warn("[td]",e);P.td=null}savePlay()}playMsg="";setTimeout(playEngine,0)}   /* 黑洞陣地塔防：開局帶 td（m/07bht-td.js 的關卡設定） */
     else if(p==="/play/bonus"){   /* 意見回饋 313：石桌往事「回到當年」答對轉折加段位積分；每個轉折只能領一次 */
       const key=String(b.key||"").slice(0,80),pts=Math.max(1,Math.min(20,Math.round(+b.pts)||0)),K=ls.get("bonusKeys",{});
       if(!key)throw new Error("缺少題目代號");const R=cpuRate();
