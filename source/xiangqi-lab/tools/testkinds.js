@@ -375,6 +375,7 @@ const CLASSIFIED = new Set([
   "test-w302-xfer-after-splash-1203.js",   /* 12/3 W302 舊機冷開機讀到回條，「進度已經轉到新手機」等開頭畫面（xqt-on）、載入畫面（#preov）關掉才跳：05b-save xf2Moved；vm 跑真 xf2Watch、假計時器，改壞驗證 */
   "test-w304-preview-site-1202.js",   /* 12/2 W304＋W253 PR 預覽站：vm 實跑 src/sw.js（預覽網域先問自己、沒有才問 CDN、不讀快取；正式站拿掉 W304 段落跟修正前逐字相同）、preview-build syncSw、02-shell nwvKind（預覽站不跳 WebView 太舊）；改壞驗證 */
   "test-preview-test-room-1205.js",   /* 12/05 開發者 hard rule「測試不可以跑進真實大廳」：src/net.js PR 預覽站（*.pages.dev）沒設 xq_netRoot 一律進測試房；vm 跑真的 ROOT 那段，正式站、原生 App 對照，拿掉那一行要被抓到 */
+  "test-km-style-1205.js",   /* 12/05 開發者選單：幻影棋客第 10～16 級六種棋風（STYLE2）：特徵、安全（被將軍／殺棋／殘局／門檻）、只在挑戰電腦校準過的格子生效、練功房帶 sty；三處改壞要被抓到 */
   "test-pty-stale-join-1205.js",   /* 12/05 開發者回報漢朝沒解 xs-han-0、青石園下完棋卻跳「駱躍梅加入了！」：07pty 補播加入卡前對隊伍、新旅程清佇列、ptyJoinPend 跟存檔格走；三處各自改壞要被抓到 */
   "test-w202-plan-edge-1201.js",   /* 12/1 W202 古戰場軍師三策第幾次選對的開局優勢（07g battleEdge／battleEdgeHold／battleEdgeOdds，真的 battles2.json；假畫面實跑 battleCouncil）、07c 送 1 次提示；守城 53、讓子 24 場五檔都不同 */
   "test-w288-battle-edge-v2-1202.js",   /* 12/2 W288① 古戰場軍師三策舊紀錄（W202 前 Math.min 壓成 0）不可信：07g battleEdge 只認 v:2，沒帶 v 的舊紀錄不加不減；真的 battles2.json、假畫面實跑 battleCouncil */
