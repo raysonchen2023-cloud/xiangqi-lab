@@ -95,7 +95,8 @@ function draftPrCmds(name, title, bodyFile) {
    其他任何改法都不自動合，照樣當衝突跳過。合完的結果在 CI 上照樣由 guard-base、check-test-classified 檢查。 */
 const TK_PATH = "source/xiangqi-lab/tools/testkinds.js";
 const TK_ENTRY = /^  "(test-[a-z0-9-]+\.js)",\s+\/\*(?:(?!\*\/)[^\n])*\*\/$/;
-function mergeTestkinds(ours, base, theirs) {
+/* theirs 跟 base 比「只新增登記行、沒刪沒改」時回傳新增的那幾行，否則 null */
+function tkAdded(base, theirs) {
   const B = base.split("\n"), T = theirs.split("\n"), added = [];
   let i = 0;
   for (const line of T) {
@@ -104,6 +105,11 @@ function mergeTestkinds(ours, base, theirs) {
     added.push(line);
   }
   if (i !== B.length || !added.length) return null;
+  return added;
+}
+function mergeTestkinds(ours, base, theirs) {
+  const added = tkAdded(base, theirs);
+  if (!added) return null;
   const O = ours.split("\n");
   const a = O.findIndex((l) => l.startsWith("const CLASSIFIED = new Set(["));
   let end = a < 0 ? -1 : O.findIndex((l, k) => k > a && l === "]);");
@@ -175,10 +181,17 @@ function build(o, env) {
       }
       if (exec("git", ["diff", "--cached", "--quiet"], { cwd: tmp }).status === 0) { skipped.push({ pr: +n, reason: "沒有改動（已在 main 或前面幾支裡）" }); continue }
       const changed = exec("git", ["diff", "--cached", "--name-only"], { cwd: tmp }).stdout.split("\n").map((x) => x.trim()).filter(Boolean);
-      const scoring = changed.filter(isScoringPath);
+      let scoring = changed.filter(isScoringPath), tkOnly = false;
+      /* AGENTS.md：testkinds.js 只為新測試新增登記行、不改不刪既有登記，算一般 PR。比的是整批合併前（HEAD）和合併後（index），讀不到任一版就照樣當計分規則 */
+      if (scoring.includes(TK_PATH)) {
+        const ver = (rev) => { const x = exec("git", ["show", `${rev}:${TK_PATH}`], { cwd: tmp }); return x.status === 0 ? x.stdout : null };
+        const before = ver("HEAD"), after = ver("");
+        tkOnly = before !== null && after !== null && tkAdded(before, after) !== null;
+        if (tkOnly) scoring = scoring.filter((f) => f !== TK_PATH);
+      }
       const msg = `${info.title} (#${n})\n\n整批合併 ${name}：PR #${n} 頭 ${got.slice(0, 12)} 壓成一筆。\n`;
       must(exec("git", ["commit", "-q", "--no-verify", "-F", "-"], { cwd: tmp, input: msg }), `提交 #${n}`);
-      entries.push({ pr: +n, title: info.title, headRefName: info.headRefName, headSha: got, autoTestkinds: autoTk, scoring, commit: must(exec("git", ["rev-parse", "HEAD"], { cwd: tmp }), "讀提交") });
+      entries.push({ pr: +n, title: info.title, headRefName: info.headRefName, headSha: got, autoTestkinds: autoTk, tkAddOnly: tkOnly, scoring, commit: must(exec("git", ["rev-parse", "HEAD"], { cwd: tmp }), "讀提交") });
     }
     if (entries.length) must(exec("git", ["branch", "-f", name, "HEAD"], { cwd: tmp }), "建整批分支");
   } finally {
@@ -186,7 +199,7 @@ function build(o, env) {
   }
 
   log(`整批分支：${name}（基準 origin/main ${base.slice(0, 12)}）`);
-  entries.forEach((e, i) => log(`  ${i + 1}. #${e.pr} ${e.title}　→ ${e.commit.slice(0, 12)}${e.autoTestkinds ? "（testkinds.js 只新增登記行，自動合）" : ""}${e.scoring.length ? "（計分規則 PR，合併前確認已由另一位審過：" + e.scoring.join("、") + "）" : ""}`));
+  entries.forEach((e, i) => log(`  ${i + 1}. #${e.pr} ${e.title}　→ ${e.commit.slice(0, 12)}${e.autoTestkinds ? "（testkinds.js 只新增登記行，自動合）" : ""}${e.tkAddOnly && !e.autoTestkinds ? "（testkinds.js 只新增登記行，算一般 PR）" : ""}${e.scoring.length ? "（計分規則 PR，合併前確認已由另一位審過：" + e.scoring.join("、") + "）" : ""}`));
   for (const s of skipped) log(`  跳過 #${s.pr}：${s.reason}${s.files && s.files.length ? "：" + s.files.join("、") : ""}`);
   if (!entries.length) { log("沒有任何一支疊得上去，不建分支。"); return { code: 1, entries, skipped } }
 
@@ -318,7 +331,7 @@ function main(argv, env) {
   throw Object.assign(new Error("用法：batch-merge.js build <PR…> [--name batch/x] [--push]｜status <batch/x> [--push]"), { code: 2 });
 }
 
-module.exports = { main, build, status, mergeTestkinds, isScoringPath, parseArgs, prProblems, ciResult, bisectStep, taipeiStamp, validName, REQUIRED };
+module.exports = { main, build, status, mergeTestkinds, tkAdded, isScoringPath, parseArgs, prProblems, ciResult, bisectStep, taipeiStamp, validName, REQUIRED };
 
 if (require.main === module) {
   const env = { exec: realExec, cwd: process.cwd(), log: (s) => console.log(s), now: () => new Date(), tmpdir: () => os.tmpdir(), writeFile: (p, t) => fs.writeFileSync(p, t) };
