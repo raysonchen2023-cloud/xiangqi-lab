@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- W261 帳號登入：瀏覽器登完由帳號 Worker 轉回 xqqianqiu://auth#…，交給 XQAuthPlugin（singleTask，走 onNewIntent） -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="xqqianqiu" android:host="auth" />
+            </intent-filter>
+
         </activity>
 
         <provider

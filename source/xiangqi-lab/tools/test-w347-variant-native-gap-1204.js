@@ -20,12 +20,12 @@ function fixed(v) {
   const rep = (a, b) => { assert.equal(s.split(a).length - 1, 1, "補不到：" + a.slice(0, 60)); s = s.replace(a, () => b) };
   rep(`(n):P(n))}catch(e){return false}}};})();";`,
     `(n):P(n))}catch(e){return false}},"\n        + "share:function(o){var S=P('XQShare');return S.share(o||{})}};})();";`);
-  rep(`registerPlugin(XQSpeechPlugin.class);`, `registerPlugin(XQSpeechPlugin.class);\n        registerPlugin(XQReviewPlugin.class);\n        registerPlugin(XQSharePlugin.class);`);
+  rep(`registerPlugin(XQSpeechPlugin.class);`, `registerPlugin(XQSpeechPlugin.class);\n        registerPlugin(XQReviewPlugin.class);\n        registerPlugin(XQSharePlugin.class);\n        registerPlugin(XQAuthPlugin.class);`);   /* 12/05 W261 Android 共用版加了 XQAuthPlugin */
   return s;
 }
 
-test("① 現在的封測小包、正式離線包變體，套上去會少評分、分享兩個外掛和 XQNative.share", () => {
-  for (const v of [MINI, OFF]) assert.deepEqual(nativeGapMissing(BASE, v), ["registerPlugin(XQReviewPlugin.class)", "registerPlugin(XQSharePlugin.class)", "XQNative.share"]);
+test("① 現在的封測小包、正式離線包變體，套上去會少評分、分享、帳號登入（W261 Android，12/05 加）三個外掛和 XQNative.share", () => {
+  for (const v of [MINI, OFF]) assert.deepEqual(nativeGapMissing(BASE, v), ["registerPlugin(XQReviewPlugin.class)", "registerPlugin(XQSharePlugin.class)", "registerPlugin(XQAuthPlugin.class)", "XQNative.share"]);
 });
 
 test("② 變體照共用版補好就不擋；變體多註冊別的外掛也不擋", () => {

@@ -59,6 +59,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(XQSpeechPlugin.class);   // 要在 super.onCreate 之前註冊，Bridge 建立時才會載入
         registerPlugin(XQReviewPlugin.class);   // W347 評分邀請（自己的小視窗＋開商店頁）
         registerPlugin(XQSharePlugin.class);    // W348 系統分享表（XQNative.share 轉過去）
+        registerPlugin(XQAuthPlugin.class);     // W261 帳號登入（瀏覽器登入，xqqianqiu://auth 轉回來）
         super.onCreate(savedInstanceState);
     }
 
