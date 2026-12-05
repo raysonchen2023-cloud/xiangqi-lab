@@ -49,6 +49,15 @@ test("② 外掛：介面同 iOS、錯誤碼只有 busy／canceled／failed、st
   assert.ok(AUTH.includes('n.matches("[0-9a-f]{64}")'), "nonceHash 要驗 64 碼 hex");
   assert.ok(/STATE_KEY = "android"/.test(AUTH) && AUTH.includes("pendingState.equals(r.getString(\"state\"))"), "state 回來要跟發出去的一樣");
   assert.ok(AUTH.includes("pendingProvider.equals(r.getString(\"provider\"))"), "provider 回來要跟發出去的一樣");
+  /* c96c3251 的兩個行為：state 不符直接 return（排在 provider 檢查、done(null, "failed") 之前，不把這一次打成 failed）；
+     start() 先放 provider、state，最後才放 pending（handleOnNewIntent 看到 pending 時兩個一定有值） */
+  const ni = AUTH.slice(AUTH.indexOf("protected void handleOnNewIntent"), AUTH.indexOf("protected void handleOnResume"));
+  const stateIx = ni.indexOf('if (!pendingState.equals(r.getString("state"))) return;');
+  assert.ok(stateIx > 0, "state 不符要直接 return");
+  assert.ok(stateIx < ni.indexOf("pendingProvider.equals") && stateIx < ni.indexOf('done(null, "failed")'), "state 檢查要在 provider 檢查和 failed 之前");
+  const st = AUTH.slice(AUTH.indexOf("private void start("), AUTH.indexOf("a.startActivity("));
+  assert.ok(st.indexOf("pending = call;") > st.indexOf("pendingProvider = provider;") && st.indexOf("pending = call;") > st.indexOf("pendingState = state;"), "pending 要最後才放");
+  assert.match(AUTH, /private volatile PluginCall pending;/, "跨執行緒的欄位要 volatile");
   /* 組網址：兩家都 form_post＋nonce＋state，回呼走 Worker 的 /v1/<家>/callback */
   for (const s of ['"response_mode", "form_post"', '"nonce", nonceHash', '"state", state', '"/v1/" + provider + "/callback"']) assert.ok(AUTH.includes(s), "少了 " + s);
   const apple = AUTH.slice(AUTH.indexOf('if ("apple".equals(provider))'), AUTH.indexOf('} else if ("google".equals(provider))'));
@@ -88,7 +97,8 @@ test("⑤ Worker：android. 的 state 轉回 xqqianqiu://auth#…（Apple、Goog
   /* 外掛的 Google 用戶端 ID 要在 Worker 的 GOOGLE_AUDS 裡，不然 id_token 的 aud 對不上、登入一律 401 */
   const gid = (AUTH.match(/GOOGLE_CLIENT_ID = "([^"]*)"/) || [])[1];
   const auds = ((TOML.match(/^GOOGLE_AUDS = "(.*)"$/m) || [])[1] || "").split(",").map((x) => x.trim());
-  if (gid) assert.ok(auds.includes(gid), "外掛的 GOOGLE_CLIENT_ID 不在 wrangler.toml 的 GOOGLE_AUDS");
+  assert.ok(gid, "外掛的 GOOGLE_CLIENT_ID 是空的（12/05 起已建好用戶端，不該再空）");
+  assert.ok(auds.includes(gid), "外掛的 GOOGLE_CLIENT_ID 不在 wrangler.toml 的 GOOGLE_AUDS");
   for (const p of ["apple", "google"]) {
     const r = await cb(R, p, "android.0123456789abcdef0123456789abcdef");
     assert.equal(r.status, 303, p);
