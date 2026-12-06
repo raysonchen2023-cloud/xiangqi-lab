@@ -1,13 +1,13 @@
 {
  "schema": "xq-android-variant/1",
  "name": "offline-26120302",
- "nameNote": "資料夾名暫定；建包當天由 Windows Claude 1 照實際 versionCode 改名，name 跟著改",
+ "nameNote": "資料夾名照 versionCode 26120302（12/04 Google Play 正式版上架那一包）",
  "derivedFrom": "mini-26120301",
  "kind": "Google Play 正式版離線整包：素材分進四個 install-time 素材包（xq_bgm、xq_models、xq_games、xq_art），跟著安裝一起下載（AGENTS.md「安裝包」）",
- "versionName": "待定（建包當天由 Windows Claude 1 定）",
- "versionCode": "待定（建包當天由 Windows Claude 1 定）",
- "siteVersion": "待定（建包當天由 Windows Claude 1 定）",
- "webCommit": "待定（建包當天由 Windows Claude 1 定）",
+ "versionName": "20261203-1526-offline",
+ "versionCode": 26120302,
+ "siteVersion": "20261203-1526",
+ "webCommit": "62f414d48ed41178cf0b39c7f444c5fb84037ca3",
  "base": "source/xiangqi-android",
  "androidNativeFixes": [
   "retire-pwa-cache-recheck",
@@ -57,6 +57,8 @@
   "note": "一定要帶 --offline-stage：沒帶就是小包。build-variant.js 會檢查套完變體後兩個 Gradle 檔都有 xqOffline、素材包沒有缺檔，任何一項不對就停"
  },
  "aab": {
-  "note": "還沒建包（W318，2026-12-03 開的變體）。versionName、versionCode、siteVersion、webCommit 建包當天填；AAB 的 SHA-256、各素材包大小照 build-record.json 填"
+  "note": "12/04 00:17～00:20 從 web-20261203-1526 建（build-variant.js --variant-from 指定工作樹裡這個資料夾，因為變體 #454 在 tag 之後才進 main）；建包用的變體檔跟 main 這份逐位元相同（12/07 diff -r 核對，只差本 manifest 的說明欄）。12/04 上架 Google Play 正式版（台灣、全離線）。當時漏填 versionCode 等欄位、沒打 android-26120302 標籤，12/07 補（W91c 送審閘門要拿這個標籤核對舊版 AAB）",
+  "sha256": "852403cc8a5766a3a6f48a63173d152a25a7fc7ccc21124bdb1a597ad9d745f5",
+  "builtAt": "2026-12-03T16:20:34Z"
  }
 }
