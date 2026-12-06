@@ -31,8 +31,8 @@ const CANARY_SHA = "bbbed74c33c51181";   /* W344（j）：sweepStale 刪暫存�
    下一版：判「抓到」改成比對規則名稱（新增 RULE_SCOPES、ruleHit，改 run、module.exports）；--against 時版號 MARKETING_VERSION 也照開發團隊、建置號換值（改 PBX_NORM）。
    guard-base 會把本檔換回 main 版，只有一組雜湊的話，任何改 canary-native.js 的 PR 都會紅；照 W295（#415）、W344（j）（#519）的做法，先在這裡寫死「剛好那一份」，下一支 PR 才換。
    整支雜湊對得上才用這一組，其他內容照舊只認 CANARY_SHA；換完那支 PR 就把這一組升成唯一的一組 */
-const CANARY_NEXT = {"sha": "7bd23356e24ce736", "segs": {"top:xcRefTo": "5944058a77660fc1", "top:PBX_NORM": "c72890f7886e2625", "top:run": "69da9f0d1af78b9f", "stmt:module.exports = { run, KINDS, exitOf, toolSha, READHOOK, su": "8c54dca4fc8cf17e", "top:RULE_SCOPES": "15397858e985bac9", "top:ruleHit": "7f098b7b58ac8e23"}};
-const CANARY_NEXT_ADD = ["top:RULE_SCOPES", "top:ruleHit"];   /* 下一版新增的段（只有這兩段可以不在 BREAK_SEGS） */
+const CANARY_NEXT = {"sha": "f64966277de56dba", "segs": {"top:dataKind": "9b67c7e4f524dce7", "top:PBX_VER1": "4bdc86806c6d847c", "top:xcRefTo": "5944058a77660fc1", "top:PBX_NORM": "c72890f7886e2625", "top:run": "69da9f0d1af78b9f", "stmt:module.exports = { run, KINDS, exitOf, toolSha, READHOOK, su": "8c54dca4fc8cf17e", "top:RULE_SCOPES": "15397858e985bac9", "top:ruleHit": "7f098b7b58ac8e23"}};
+const CANARY_NEXT_ADD = ["top:PBX_VER1", "top:RULE_SCOPES", "top:ruleHit"];   /* W305（#584 審查要改）：下一版改成 f64966277de56dba（原本 7bd23356e24ce736），多 dataKind 改、PBX_VER1 新增 */   /* 下一版新增的段（只有這兩段可以不在 BREAK_SEGS） */
 const lockFor = (whole) => (whole === CANARY_NEXT.sha ? { sha: CANARY_NEXT.sha, segs: { ...BREAK_SEGS, ...CANARY_NEXT.segs } } : { sha: CANARY_SHA, segs: BREAK_SEGS });
 /* W187 第三版（#262 第二輪審查：寫死文字擋不完，edit 這類名字可以在載入時被換掉）：再加「行為鎖」。
    子行程對每個壞樣本，用系統 cp 複製一份乾淨的專案、實際跑它的 break，再用系統 diff 記下改了、多了、少了哪些檔：原本有的檔只記改掉、加上的那幾行，新建的檔用 shasum 記整份內容，
@@ -727,9 +727,9 @@ const PRE = (() => {
 test("下一版金絲雀的鎖：只有整支雜湊剛好對上才用，其他內容一律只認現在這一版（W271＋W305 依序合併第 1 步，照 W295、W344（j））", () => {
   assert.match(CANARY_NEXT.sha, /^[0-9a-f]{16}$/); assert.notEqual(CANARY_NEXT.sha, CANARY_SHA);
   for (const v of Object.values(CANARY_NEXT.segs)) assert.match(v, /^[0-9a-f]{16}$/);
-  assert.deepEqual(Object.keys(CANARY_NEXT.segs).filter((k) => !(k in BREAK_SEGS)), CANARY_NEXT_ADD, "新增的段只准 RULE_SCOPES、ruleHit 兩段");
+  assert.deepEqual(Object.keys(CANARY_NEXT.segs).filter((k) => !(k in BREAK_SEGS)), CANARY_NEXT_ADD, "新增的段只准 PBX_VER1、RULE_SCOPES、ruleHit 三段");
   for (const k of Object.keys(CANARY_NEXT.segs).filter((k) => k in BREAK_SEGS)) assert.notEqual(CANARY_NEXT.segs[k], BREAK_SEGS[k], "改的段要真的不同：" + k);
-  assert.deepEqual(Object.keys(CANARY_NEXT.segs).filter((k) => k in BREAK_SEGS).sort(), ["stmt:module.exports = { run, KINDS, exitOf, toolSha, READHOOK, su", "top:PBX_NORM", "top:run", "top:xcRefTo"].sort(), "只准改 PBX_NORM、run、module.exports、xcRefTo（W243）四段");
+  assert.deepEqual(Object.keys(CANARY_NEXT.segs).filter((k) => k in BREAK_SEGS).sort(), ["stmt:module.exports = { run, KINDS, exitOf, toolSha, READHOOK, su", "top:PBX_NORM", "top:dataKind", "top:run", "top:xcRefTo"].sort(), "只准改 PBX_NORM、run、module.exports、xcRefTo（W243）、dataKind（#584 審查 W305）五段");
   assert.deepEqual(lockFor(CANARY_SHA), { sha: CANARY_SHA, segs: BREAK_SEGS });
   for (const x of ["", undefined, "0000000000000000", CANARY_NEXT.sha.slice(0, 15), CANARY_NEXT.sha + "0"]) { const l = lockFor(x); assert.equal(l.sha, CANARY_SHA, String(x)); assert.equal(l.segs, BREAK_SEGS); assert.notEqual(x, l.sha) }
   assert.deepEqual(lockFor(CANARY_NEXT.sha), { sha: CANARY_NEXT.sha, segs: { ...BREAK_SEGS, ...CANARY_NEXT.segs } });
@@ -1552,7 +1552,7 @@ test("W295：--against 的建包專案填了開發團隊、建置號（check-nat
   if (NEXT) {
     assert.equal(r.status, 0, r.stdout + r.stderr);
     for (const x of rc.results) assert.equal(x.caught, true, "下一版：版號換值後要被抓到：" + x.kind);
-    assert.deepEqual(rc.against.normalized.map((x) => x.kind), ["w267BVersion", "w267BTeam"]);
+    assert.deepEqual(rc.against.normalized.map((x) => x.kind), ["w267BTeam"], "#584 審查後下一版的 w267BVersion 第一次就用副本的實際版號做得出來（dataKind 的 verOf），不用再換值");
   } else {
     assert.equal(r.status, 2, r.stdout + r.stderr);
     const v = rc.results.find((x) => x.kind === "w267BVersion"); assert.ok(v && v.unfit === true && /做壞樣本失敗/.test(v.why), "版號不換：" + JSON.stringify(v));
