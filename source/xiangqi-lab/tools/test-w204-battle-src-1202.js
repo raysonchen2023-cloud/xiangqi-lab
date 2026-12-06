@@ -46,10 +46,12 @@ test("〔原始碼〕素材原始資料跟網站那份比：只多了出處，�
   if (!WEB) return t.skip("沒有網站的 data/canju/battles2.json 可比");
   const W = JSON.parse(fs.readFileSync(WEB, "utf8"));
   const strip = (d) => { const c = JSON.parse(JSON.stringify(d)); for (const x of Object.values(c.eras).flat()) if (!x.hist && !x.flag) delete x.histSrc; return c };
-  /* 12/04 史學顧問複核：han_24 原本的出處夾了現代新聞（新華網），刻意改成只留史書。只准這一筆、而且新舊值都要對得上 */
+  /* 12/04 史學顧問複核：han_24 原本的出處夾了現代新聞（新華網），刻意改成只留史書。只准這一筆、而且新舊值都要對得上。
+     12/07 發布要把正本複製到網站：發布前網站還是舊值（換成新值再比），發布後網站跟正本同一份（直接比，一字都不能差）。
+     兩種以外的值都算錯 */
   const HAN24 = ["《後漢書．竇融列傳》（附竇憲）；新華網 2017-08-15 報導", "《後漢書．竇融列傳》（附竇憲）"];
   const w2 = strip(W), h = Object.values(w2.eras).flat().find((c) => c.id === "han_24");
-  assert.equal(h.histSrc, HAN24[0], "網站那份 han_24 的出處跟預期的舊值不同（網站已改過就拿掉這段）");
+  assert.ok(HAN24.includes(h.histSrc), "網站那份 han_24 的出處既不是發布前的舊值、也不是正本的新值：" + h.histSrc);
   h.histSrc = HAN24[1];
   assert.deepEqual(strip(B), w2);
 });
