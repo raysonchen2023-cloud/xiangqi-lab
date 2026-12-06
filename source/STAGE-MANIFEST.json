@@ -1,6 +1,6 @@
 {
  "ref": "origin/main",
- "madeAt": "2026-12-06T17:27:36.173Z",
+ "madeAt": "2026-12-06T17:59:08.936Z",
  "files": {
   "xiangqi-db/m/00-util.js": "local=live",
   "xiangqi-db/m/01-board.js": "local=live",
@@ -618,7 +618,7 @@
   "test-zm-masters-1118.js": "指令排除：要讀掌門立繪 npc/zm_*.webp 與棋友開局表（只在開發者電腦與 CDN）"
  },
  "version": "20261207-0127",
- "indexSha1": "90ae3fb665f8",
+ "indexSha1": "dbf6ab24c8ae",
  "toLF": [],
  "scrubbed": [
   "xiangqi-lab/tools/qa/colorblind-scan.js（1 處）",
