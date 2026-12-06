@@ -1575,6 +1575,7 @@ test("W295：--against 的建包專案填了開發團隊、建置號（check-nat
   ({ r, rc } = go(B2, "w267BVersion,w267BTeam"));
   /* W305（W342 ⑤，升 1.0.1 前要做）：寫死 1.0 的 w267BVersion 照樣做得出來、被抓到（#584 審查後由 dataKind 的 verOf 直接用副本的實際版號，不經過 --against 換值） */
   assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.deepEqual(rc.results.map((x) => x.kind), ["w267BVersion", "w267BTeam"], "兩個樣本都要真的跑到（#585 審查不擋：空清單不能算過）");
   for (const x of rc.results) assert.equal(x.caught, true, "版號換值後要被抓到：" + x.kind);
   assert.deepEqual(rc.against.normalized.map((x) => x.kind), ["w267BTeam"], "#584 審查後 w267BVersion 第一次就用副本（建包專案）的實際版號做得出來，不用再換值；只有 w267BTeam 要換");
   /* ③ 建包專案跟工作樹一樣（標籤原文值）：一個都不換 */
