@@ -97,21 +97,41 @@ function crPaint(P){const rk=crRanked(),bl=crBlind(),lv=crLevel(),sd=crSide(),CR
   {const gb=P.querySelector("#crGo"),ic=crEra()==="han"?"🍶":"🍵";if(gb){gb.querySelector("b").textContent=ic+" "+CR_GO[md];gb.setAttribute("aria-label",crEn()?crT(CR_GO[md])+": "+(zx?crT(info):info):CR_GO[md]+"："+info)}}
   P.querySelector(".cr-card").innerHTML=`<p class="cr-one">${esc(info)}</p>`+(rk?`<p class="cr-rule">⚠ ${esc(CR_RULE)}</p>`:"")+
     (live?`<div class="cr-cont"><span>上一盤${lm}還沒下完</span><button type="button" id="crCont">繼續上一盤 ›</button></div>`:"")+
-    `<button type="button" class="cr-more" id="crDiff" aria-haspopup="dialog">模式差在哪？</button>`;
+    `<button type="button" class="cr-more" id="crDiff" aria-haspopup="dialog">模式差在哪？</button>`+(zo?"":`<button type="button" class="cr-more" id="crStyB" aria-haspopup="dialog" data-noi18n>🎭 ${crEn()?"Style: ":"棋風："}${esc(crStyNm((rk||crStyOk(crLevel()).includes(crSty()))?crSty():"")||crStyNm(""))}</button>`);
   const cb=P.querySelector("#crCont");if(cb)cb.onclick=e=>{e.stopPropagation();vibrate(5);location.hash="#/cpu"};
   const db=P.querySelector("#crDiff");if(db)db.onclick=e=>{e.stopPropagation();vibrate(5);crDiffSheet()};
+  const yb=P.querySelector("#crStyB");if(yb)yb.onclick=e=>{e.stopPropagation();vibrate(5);crStySheet(P)};
   try{crFit(P)}catch(e){}}
+/* 幻影棋客棋風（開發者 12/05 選單：「挑戰電腦選級數時多一排」「一排小按鈕＋一句說明」；第 10～16 級＝業6～專2-1）。
+   哪一級開哪幾型照 local.js 回的 styOk（訓練循環驗證過強度不變的才開）；選的存 cpuSty，開新局帶 sty。笑面掌櫃不套 */
+const KM_STY_UI=[["","預設","照這一級平常的下法","Default","plays this level's usual way"],["atk","進攻型","愛將軍、壓九宮、子力早早過河","Attacking","loves checks and piling pressure on your palace"],
+  ["def","防守型","愛兌子、補仕相、子力回防，不棄子","Defensive","trades pieces, shores up advisors and elephants, never sacrifices"],["sac","棄子型","敢送子換攻勢，常走險棋","Sacrificial","gives up material for an attack; expect risky shots"],
+  ["grind","纏鬥型","不兌子、不走回頭路，把棋拖長磨你","Grinding","avoids trades and repetitions, drags the game out"],["harass","騷擾型","一直捉你沒人保護的子，每步都要先顧子","Harassing","keeps attacking your unprotected pieces"],
+  ["pawn","兵卒衝鋒型","早早挺兵過河，用兵卒當前鋒","Pawn storm","pushes pawns across the river to lead the attack"]];
+const crStyOk=n=>((CR_ST&&CR_ST.styOk)||{})[n]||[];
+const crSty=()=>{const s=store.get("cpuSty","");return KM_STY_UI.some(x=>x[0]&&x[0]===s)?s:""};
+const crStyNm=s=>{const x=KM_STY_UI.find(y=>y[0]===s);return x?(crEn()?x[3]:x[1]):""};
+/* 一排棋風按鈕＋一句說明；n＝要看的級數（晉級賽不知道會配到幾級，n＝0：列全部、說明寫「第 10～16 級才有」） */
+function crStyRow(n){const ok=n?crStyOk(n):KM_STY_UI.map(x=>x[0]).filter(Boolean),cur=crSty(),on=!n||ok.length>0,L=KM_STY_UI.filter(x=>!x[0]||ok.includes(x[0]));
+  const d=KM_STY_UI.find(x=>x[0]===(ok.includes(cur)?cur:""))||KM_STY_UI[0];
+  return`<div class="cr-sec${on?"":" dim"}" id="crStySec"><h4><span>${crEn()?"Phantom's style":"棋風"}</span><small data-noi18n>${crEn()?"Levels 10–16; same strength, different way of playing":"第 10～16 級；強度一樣、下法不同"}</small></h4>`+
+    (on?`<div class="cr-lvs">${L.map(x=>`<button type="button" data-sty="${x[0]}" class="${(x[0]===cur||(!x[0]&&!ok.includes(cur)))?"on":""}" data-noi18n><b>${esc(crEn()?x[3]:x[1])}</b></button>`).join("")}</div><p class="muted" id="crStyD" data-noi18n style="margin:6px 2px 0;font-size:13px">${esc(crEn()?d[4]:d[2])}</p>`:
+      `<p class="muted" data-noi18n style="margin:0;font-size:13px">${crEn()?"Pick a level from 10 to 16 to choose a style.":"選第 10～16 級才能換棋風。"}</p>`)+`</div>`}
+function crStyBind(b,after){b.querySelectorAll("[data-sty]").forEach(x=>x.onclick=()=>{vibrate(5);store.set("cpuSty",x.dataset.sty);b.querySelectorAll("[data-sty]").forEach(y=>y.classList.toggle("on",y===x));
+  const d=KM_STY_UI.find(y=>y[0]===x.dataset.sty)||KM_STY_UI[0],p=b.querySelector("#crStyD");if(p)p.textContent=crEn()?d[4]:d[2];if(after)after()})}
+function crStySheet(P){sheet(crEn()?"🎭 Phantom's style":"🎭 幻影棋客的棋風",b=>{b.innerHTML=`<div class="cr-pick">${crStyRow(crRanked()?0:crLevel())}</div>`;crStyBind(b,()=>crPaint(P))})}
 function crPick(P){const lv0=crLevel();
   sheet("📚 練功房・選難度",b=>{b.innerHTML=`<p class="muted"${crEn()?" data-noi18n":""} style="margin:0 0 10px;font-size:13.5px;line-height:1.6">${crEn()?CR_LVTIP_EN:CR_LVTIP}</p><div class="cr-pick">${CR_LV.map(([a,z,nm,note],i)=>{const dim=crGrpDim(i);let h="";for(let n=a;n<=z;n++)h+=`<button type="button" data-l="${n}" class="${n===lv0?"on":""}"><b>${n}</b>${esc(rkTw(crLvName(n)||""))}${crPassed(n)?"<i>✔ 通關</i>":""}</button>`;
-      return`<div class="cr-sec${dim?" dim":""}"><h4><span>${esc(nm)}</span><small${crEn()?" data-noi18n":""}>${crEn()?`Levels ${a}–${z}${note?" · "+esc(crT(note)):""}${dim?" · open to play; beating the previous scroll first is suggested":""}`:`第 ${a}～${z} 級${note?"・"+esc(note):""}${dim?"・可以直接選，建議先贏過前一卷":""}`}</small></h4><div class="cr-lvs">${h}</div></div>`}).join("")}${crOpp()==="zhanggui"?`<div class="cr-sec"><h4><span>${esc(OPT_ZG.name)}</span><small>${esc(ZG_X.desc)}</small></h4><div class="cr-lvs"><button type="button" data-zx="1" class="${zgXOn("zhanggui")?"on":""}"><b>${esc(ZG_X.short)}</b>${esc(ZG_X.name)}</button></div></div>`:""}</div>`;   /* 開發者 11/12：笑面掌櫃多一格「掌櫃真功夫」 */
+      return`<div class="cr-sec${dim?" dim":""}"><h4><span>${esc(nm)}</span><small${crEn()?" data-noi18n":""}>${crEn()?`Levels ${a}–${z}${note?" · "+esc(crT(note)):""}${dim?" · open to play; beating the previous scroll first is suggested":""}`:`第 ${a}～${z} 級${note?"・"+esc(note):""}${dim?"・可以直接選，建議先贏過前一卷":""}`}</small></h4><div class="cr-lvs">${h}</div></div>`}).join("")}${crOpp()==="zhanggui"?`<div class="cr-sec"><h4><span>${esc(OPT_ZG.name)}</span><small>${esc(ZG_X.desc)}</small></h4><div class="cr-lvs"><button type="button" data-zx="1" class="${zgXOn("zhanggui")?"on":""}"><b>${esc(ZG_X.short)}</b>${esc(ZG_X.name)}</button></div></div>`:crStyRow(lv0)}</div>`;   /* 開發者 11/12：笑面掌櫃多一格「掌櫃真功夫」 */
     b.querySelectorAll("[data-l]").forEach(x=>x.onclick=()=>{vibrate(5);store.set("cpuLevel",+x.dataset.l);store.set("zgX",false);closeSheet();crPaint(P)});
-    {const z=b.querySelector("[data-zx]");if(z)z.onclick=()=>{vibrate(5);store.set("zgX",true);closeSheet();crPaint(P)}}})}
+    {const z=b.querySelector("[data-zx]");if(z)z.onclick=()=>{vibrate(5);store.set("zgX",true);closeSheet();crPaint(P)}}
+    crStyBind(b,()=>crPaint(P))})}
 function crRankSheet(){const CR=(CR_ST&&CR_ST.cpuRate)||{},span=CR.hi!=null?CR.hi-CR.lo:0,pct=span?Math.round(100*(CR.pts-CR.lo)/span):100;
   sheet("🏅 我的晉級賽段位",b=>{b.innerHTML=`<div class="cpu-rk"><div class="mid"><span class="muted">段位</span><span class="pt"><b>${CR.pts||0}</b> 分</span></div><div class="rk">${esc(CR.rank||"新手")}</div>
     <div class="st-bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${CR.next?`再 ${CR.toNext} 分升「${esc(CR.next)}」`:"已經是最高段位"}・${CR.w||0} 勝 ${CR.l||0} 負 ${CR.d||0} 和</div>
     <p>晉級賽的對手照你的段位配：跟實力差不多的幻影棋客下，贏約 +16、輸約 −16，跟線上對戰分開記分。</p></div>`})}
 async function crStart(){const rk=crRanked(),lv=crLevel(),sd=crSide();
-  const go=async()=>{try{await api("/play/new",{human:sd,lx:lv,ranked:rk,...(crBlind()?{blind:true}:{}),...zgArg(crOpp(),rk,zgXOn(crOpp()))});if(OFF)store.set("cpuRanked",rk);location.hash="#/cpu"}catch(e){toast(e.message||"開不了局")}};
+  const go=async()=>{try{await api("/play/new",{human:sd,lx:lv,ranked:rk,...(crBlind()?{blind:true}:{}),...zgArg(crOpp(),rk,zgXOn(crOpp())),...(crOpp()!=="zhanggui"&&crSty()?{sty:crSty()}:{})});if(OFF)store.set("cpuRanked",rk);location.hash="#/cpu"}catch(e){toast(e.message||"開不了局")}};
   if(crLive()){const s=CR_ST;modal(`<div class="em">🀄</div><h2>上一盤還沒下完</h2><p class="muted">${s.ranked?"晉級賽下到一半開新局會算輸。":"可以接著下，或放棄那盤開新局。"}</p>`,
     [["繼續上一盤",()=>{location.hash="#/cpu"}],[s.ranked?"開新局（上一盤算輸）":"開新局",go],["取消",null,true]]);return}
   go()}
