@@ -640,7 +640,7 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   /* W334 驗收 P3（12/05）兩步換鎖的第 1 步：小工具中尺寸英文截字、✔ 太淡，要改 XQTodayWidget.swift。check-native 在 guard-base 守門清單裡，
      同一支 PR 又改 Swift 又改鎖，換回 main 版就紅，所以先在這裡多認一個「下一版」的雜湊（只有這一個檔、只有這一個值）；
      第 2 步的 PR 改 Swift、把 CODE_PINS 換成這個值，並刪掉這一行。值是第 2 步 Swift 照上面同一套算法（去註解、字串清空、每行去空白）算出來的 */
-  const CODE_PINS_NEXT = { "XQTodayWidget.swift": "2d966e83fd6c5bfb" };
+  const CODE_PINS_NEXT = { "XQTodayWidget.swift": "01baefbc7cd79054" };
   /* 第七輪審查：檔名要綁資料夾——XQBridgeViewController.swift 改從 XQTodayWidget 登記，就繞過畫面鎖和 CODE_PINS。已知檔名只准放在這幾個完整路徑，別處同名一律違規 */
   const PLACE = (bn) => bn === "CapApp-SPM.swift" ? ["ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift"] : bn === "XQTodayWidget.swift" ? ["native/ios-widget/" + bn, "ios/App/XQTodayWidget/" + bn] : ["AppDelegate.swift", "SceneDelegate.swift"].includes(bn) ? ["ios/App/App/" + bn] : ["native/ios/" + bn, "ios/App/App/" + bn];
   for (const x of swiftDeep()) { const bn = path.basename(x.f); if ((bn in CODE_PINS || SKIP.some((y) => path.basename(y) === bn)) && !PLACE(bn).includes(x.f)) hit("place", x.f + "：這個檔名不准放在這裡") }
