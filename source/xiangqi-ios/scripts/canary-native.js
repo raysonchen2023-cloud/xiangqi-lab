@@ -568,6 +568,12 @@ function dataKind(d, i) {
   if (d.find === d.replace) throw bad("的 find 跟 replace 一樣，什麼都沒改");
   if (!Array.isArray(d.files) || !d.files.length || d.files.length > 4 || !d.files.every(okFile) || new Set(d.files).size !== d.files.length) throw bad("的 files 要是 1～4 個相對 source/xiangqi-ios 的路徑（不准有 ..、絕對路徑、反斜線、scripts/、node_modules/）");
   const files = d.files.slice(), find = d.find, replace = d.replace;
+  /* W305（#584 審查）：w267BVersion、w267BVersionSneak 的 find 寫死「MARKETING_VERSION = 1.0;」（資料檔只准往後加，不能改）。倉庫升 1.0.1 之後照原樣找不到，P0 閘門會卡住。
+     做法：只對 project.pbxproj、只在 find 含這段原文時，把 find、replace 裡的這段換成這個副本 pbxproj 第一個 MARKETING_VERSION 的實際值；
+     實際值要是 check-native 放行的版號寫法（PBX_NORM 那一條：數字.數字，最多三段），不是就照原樣做、做不出來就丟錯。換完 find 跟 replace 一樣也丟錯 */
+  const verOf = (f, s) => { if (f !== PBX_REL || !find.includes(PBX_VER1)) return [find, replace]; const m = s.match(/MARKETING_VERSION = ([^;\n]+);/), v = m && m[1].trim();
+    if (!v || !new RegExp(PBX_NORM[2][1]).test(v)) return [find, replace]; const t = "MARKETING_VERSION = " + v + ";", f2 = find.split(PBX_VER1).join(t), r2 = replace.split(PBX_VER1).join(t);
+    if (f2 === r2) throw new Error(f + " 換成實際版號 " + v + " 之後 find 跟 replace 一樣"); return [f2, r2] };
   return { break: (R) => {
     const root = fs.realpathSync(path.join(R, "source", "xiangqi-ios"));
     for (const f of files) {
@@ -575,8 +581,9 @@ function dataKind(d, i) {
       if (!fs.existsSync(p) || fs.lstatSync(p).isSymbolicLink() || !fs.lstatSync(p).isFile()) throw new Error("找不到 " + f);
       if (!fs.realpathSync(p).startsWith(root + path.sep)) throw new Error(f + " 不在副本的 source/xiangqi-ios 裡");
       const s = fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n");
-      if (!s.includes(find)) throw new Error(f + " 找不到「" + find.slice(0, 40) + "」");
-      fs.writeFileSync(p, s.replace(find, () => replace));
+      const [fd, rp] = verOf(f, s);
+      if (!s.includes(fd)) throw new Error(f + " 找不到「" + fd.slice(0, 40) + "」");
+      fs.writeFileSync(p, s.replace(fd, () => rp));
     }
   }, expect: d.expect, data: true };
 }
@@ -689,12 +696,13 @@ const tilde = (p) => { const h = os.homedir(); return h && (p === h || p.startsW
 /* W295（12/2 建置 6 實際碰到）：建包專案的 project.pbxproj 填了開發團隊（10 碼）和建置號（例如 6），check-native 的 W267 B 本來就只放行開發團隊、建置號、版號三種值不同（版號：W295 後續，升 1.0.1 時 w267BVersion、w267BVersionSneak 寫死 1.0 也會做不出來）；
    但 find 寫死標籤原文值（DEVELOPMENT_TEAM = "";、CURRENT_PROJECT_VERSION = 1;）的壞樣本，在 --against 的副本裡找不到要改的那段，判「做壞樣本失敗」。
    做法：只在 --against、只在某個壞樣本照原樣做不出來時，重新複製那個壞樣本的副本，把 project.pbxproj 的這三種欄位照出現順序換回工作樹（標籤）那一份的值，再做一次：
-   - 只換這三種 key；兩份的出現次數要一樣，每個值都要是 check-native 放行的寫法（團隊：空字串或 10 碼大寫英數；建置號：純數字；版號：數字.數字，最多三段，跟 check-native 第 703 行同一條），有一個不是就不換；
+   - 只換這三種 key；兩份的出現次數要一樣，每個值都要是 check-native 放行的寫法（團隊：空字串或 10 碼大寫英數；建置號：純數字；版號：數字.數字，最多三段，跟 check-native 的 W267 B 版號放行同一條），有一個不是就不換；
    - 換完把三種欄位的值都抹成同一個記號，要跟換之前抹出來的一模一樣（只動到值，沒動到別的字）；
    - 第一次要換時，先拿乾淨副本照樣換一份給 check-native 跑（對照組），要全過，證明換值本身不會讓 check-native 失敗，壞樣本是被它自己的改動抓到的；
    - 收據 against.normalized 記哪幾個壞樣本換了、每種欄位換了幾處（不記團隊的值），against.normControl 記對照組的結果。
    乾淨副本、讀檔紀錄、checkedCandidate 都不換，check-native 檢查的仍是建包專案那一份；不帶 --against 時完全不換 */
 const PBX_REL = "ios/App/App.xcodeproj/project.pbxproj";
+const PBX_VER1 = "MARKETING_VERSION = 1.0;";   /* W305：kinds 資料裡寫死的版號原文（dataKind 的 verOf 換成實際版號） */
 const PBX_NORM = [["DEVELOPMENT_TEAM", "^(?:\"\"|[A-Z0-9]{10})$"], ["CURRENT_PROJECT_VERSION", "^[0-9]+$"], ["MARKETING_VERSION", "^[0-9]+(?:\\.[0-9]+){1,2}$"]];
 function pbxNorm(R, ref) {
   const p = path.join(R, "source", "xiangqi-ios", ...PBX_REL.split("/"));
