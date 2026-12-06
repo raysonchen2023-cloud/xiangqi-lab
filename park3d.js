@@ -649,6 +649,8 @@
      H＝畫面高；colH＝按鈕列高；colL／colR＝按鈕列左右；pts＝每個交叉點在畫面裡的位置（相對 el）；pad＝格點周圍留白；step＝每次往上幾 px；minTop＝上方要留給右上角工具列的高度。回傳 bottom（px）。 */
   function p3PzLift(H,colH,colL,colR,pts,pad,step,minTop){const hit=b=>{const top=H-b-colH,bot=H-b;let n=0;for(const p of pts)if(p&&p.x>=colL-pad&&p.x<=colR+pad&&p.y>=top-pad&&p.y<=bot+pad)n++;return n};
     let best=8,bn=hit(8);if(!bn)return 8;for(let b=8+step;H-b-colH>=minTop;b+=step){const n=hit(b);if(!n)return b;if(n<bn){bn=n;best=b}}return best}
+  /* W239：左下「▦ 平面棋盤」要多抬幾 px 才不蓋格點。g0＝沒抬時離底多遠（各處樣式不同），換算成 p3PzLift 的「離底 8px 起算」再減回去；回傳 0＝不用抬 */
+  function p3PkUp(H,g0,kh,kl,kr,pts){return p3PzLift(H-g0+8,kh,kl,kr,pts,14,24,60)-8}
   /* W219（11/28，Android 12 P0-3D 黑洞背面）：iMac 在 Android 12 模擬器記錄每一下點擊，失敗那幾輪頁面隔 600～900 ms 才收到 pointerup（主執行緒忙著跑 3D），
      之後瀏覽器就不再合成 click；十字鍵五顆鈕原本只掛 onclick，所以 ▲ 沒動、落子沒送出。慢手機上的玩家也會碰到。
      改成：同一顆鈕先收到 pointerdown、再收到同一根手指的 pointerup，就在 pointerup 當下動作；之後由觸控合成的 click（detail>0）略過一次，避免動兩次。
@@ -2356,11 +2358,31 @@
     const gntPad=o=>{const sel=o.sel!=null&&o.sel>=0?o.sel:-1,T2=Array.isArray(o.targets)?o.targets.slice():[];
       if(sel<0||!T2.length){padSel=-1;padCur=-1;padT=[];if(PAD)PAD.style.display="none";padRing.visible=padBeam.visible=false;return}
       padUI();PAD.style.display="grid";if(sel!==padSel){padSel=sel;padCur=sel}padT=T2;padShow()};
+    /* W166 第 4 期：門派陣法連線的 3D 版（判定、音效、報讀在 m/07z9n-formation.js formTick，這裡只畫；o.form＝{links, ev:"form"|"break"|"fade", at}）。
+       棋盤面（TOP）上方一點點鋪金色發光帶子連住陣型裡的子，每顆子底下一圈金環；位置用 pos()，翻盤、黑洞巨盤（GS）、背面都跟棋子同一套座標。
+       只在連線內容、翻盤、格距變了才重建，不在每一幀重建（規格第 7 節）；擺成淡入 .6 秒、斷開／淡出 .4 秒，減少動態直接出現、消失。色弱模式（LOOK.cb）改黃色。前綴 fm3 */
+    let FM3=null,FM3K="";
+    const fm3Free=g=>{if(!g)return;sc.remove(g);g.traverse(x=>{try{if(x.geometry)x.geometry.dispose();if(x.material)x.material.dispose()}catch(e){}})};
+    const fm3Op=(g,p)=>g.traverse(x=>{if(x.material&&x.userData.op!=null)x.material.opacity=x.userData.op*p});
+    function fm3Sync(f){const on=!!(f&&Array.isArray(f.links)&&f.links.length),cb=!!(LOOK&&LOOK.cb),k=on?[f.ev,f.at,JSON.stringify(f.links),flip,GS,cb].join("|"):"";if(k===FM3K)return;FM3K=k;
+      const old=FM3;FM3=null;fm3Free(old);if(!on)return;
+      const g=new T.Group(),col=cb?0xF5D000:0xE9B949,y=TOP+.03,out=f.ev==="break"||f.ev==="fade",mat=op=>{const m=new T.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false});return m};
+      const add=(geo,op,x,z,ry)=>{const m=new T.Mesh(geo,mat(op));m.userData.op=op;m.rotation.x=-PI/2;const h=new T.Group();h.add(m);h.position.set(x,y,z);h.rotation.y=ry||0;m.renderOrder=3;g.add(h);return h};
+      const seen=new Set();
+      for(const[a,b]of f.links){const[x1,z1]=pos(a),[x2,z2]=pos(b),dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz)||1,ry=Math.atan2(-dz,dx);
+        /* 斷開：帶子從中間裂開（兩半各縮到 42%，往兩端退） */
+        const segs=f.ev==="break"?[[x1+dx*.21,z1+dz*.21,len*.42],[x2-dx*.21,z2-dz*.21,len*.42]]:[[(x1+x2)/2,(z1+z2)/2,len]];
+        for(const[mx,mz,L]of segs){add(new T.PlaneGeometry(L,.3*GS),.3,mx,mz,ry);add(new T.PlaneGeometry(L,.09*GS),.95,mx,mz,ry)}
+        for(const i of[a,b]){if(seen.has(i))continue;seen.add(i);const[x,z]=pos(i);add(new T.RingGeometry(.5*GS,.57*GS,40),.9,x,z,0)}}
+      sc.add(g);FM3=g;
+      const t0=f.at?Math.max(0,(Date.now()-f.at)/1000):9,d=out?.4:.6;
+      if(RDM||t0>=d){fm3Op(g,out?0:1);if(out){FM3=null;fm3Free(g)}return}   /* FM3K 留著：同一個斷開狀態重畫時不再重建 */
+      fm3Op(g,out?1:0);anims.push({t:t0,d,rt:true,f:p=>{if(FM3===g)fm3Op(g,out?1-p:p)},end:()=>{if(out&&FM3===g){FM3=null;fm3Free(g)}}})}
     function draw(board,o,ex){o=o||{};ex=ex||{};drawn=true;GALL=!!ex.allStars;gxSet(ex.gx);BLZ=!!ex.blitz;LBK=(board||[]).join(",");{const ck=(ex.gid||"")+"|"+(ex.start||"");if(ck!==CAPKEY){CAPKEY=ck;CAPPK=null}CAPPK=capPeak(CAPPK,board);CAPBS=capBase(ex.start||null,CAPPK)}if(ANIMK!==CAPKEY){if(GIANT&&ANIMK!==null)animCut();ANIMK=CAPKEY}if(MATED&&LBK!==MATED.k){MATED.g.visible=true;MATED.g.scale.setScalar(MATED.s0);if(GFOC===MATED.an)GFOC=null;sc.remove(MATED.an);MATED=null}if(GIANT){const bk=ex.bhBoss&&ex.bhBoss.k?ex.bhBoss:null,bkk=bk?bk.k+"|"+(bk.s||1):"";if(bkk!==GBOSSK){GBOSSK=bkk;GBOSS=bk;prevB=null}}if(GIANT)tdSet(ex.tdCam||null,ex.tdFx!=null?ex.tdFx:null);   /* 11/14 塔防固定鏡頭（07bht-td.js bhtdParkEx） */if(GIANT){const R=ex.result||null;if(R!==gntRes){gntRes=R;if(R)setTimeout(()=>{for(const g of Object.values(pieces))if(g&&g.userData&&g.userData.B)gntAct(g,R==="r"?"cheer":R==="b"?"bow":"idle",4200)},600)}}try{const dk=[(board||[]).join(","),o.sel,(o.targets||[]).join(" "),o.last?o.last.f+"-"+o.last.t:"",o.check,o.flip?1:0,ex.thinking?1:0,ex.result||"",(ex.hint||[]).join(" "),o.pre?o.pre.f+">"+o.pre.t:"",o.pmOpp?o.pmOpp.f+">"+o.pmOpp.t:""].join("|");if(dk!==PW.dk){PW.dk=dk;pwPoke(1500)}}catch(e){pwPoke(1500)}   /* 11/11 省電：App 每 1.5 秒輪詢都會呼叫 draw，盤面真的有變才算「畫面在動」 */const nf=!!o.flip;
       {const lk=JSON.stringify(ex.look?[ex.look.k,ex.look.img,!!ex.look.gly,ex.look.pset,ex.look.pieces&&ex.look.pieces.r,ex.look.grid,!!ex.look.hc,!!ex.look.cb]:null);   /* 11/13：高對比／色弱模式切換也要重畫棋面（PKCB） */if(lk!==lookKey){lookKey=lk;LOOK=ex.look||null;
         if(LOOK){let n=0;const L0=[LOOK.img,LOOK.pieces&&LOOK.pieces.r,LOOK.pieces&&LOOK.pieces.b,...(LOOK.pset?PSRC(LOOK.pset):[])],done=()=>{if(++n>=L0.length&&LOOK===ex.look)refreshLook()};L0.forEach(src=>{if(!src||loadImg(src,done))done()})}
         refreshLook()}}
-      if(nf!==flip){flip=nf;prevB=null}if(GIANT)try{gntPad(o);gsUI();unUI();teleUI();storySet(ex.bhStars);gntHorseLock(o.sel!=null?o.sel:-1,board)}catch(e){}if(ex.bkey!==undefined)bkeySwap(ex.bkey);   /* 11/15 車輪戰 3D：換了一盤就直接擺好（bkeySwap） */   /* 搖桿：翻盤更新後才算方向；棋距拉桿 */
+      if(nf!==flip){flip=nf;prevB=null}try{fm3Sync(o.form)}catch(e){}   /* W166 第 4 期：3D 陣法連線（fm3Sync） */if(GIANT)try{gntPad(o);gsUI();unUI();teleUI();storySet(ex.bhStars);gntHorseLock(o.sel!=null?o.sel:-1,board)}catch(e){}if(ex.bkey!==undefined)bkeySwap(ex.bkey);   /* 11/15 車輪戰 3D：換了一盤就直接擺好（bkeySwap） */   /* 搖桿：翻盤更新後才算方向；棋距拉桿 */
       const L=o.last&&o.last.f!=null&&o.last.t!=null?o.last:null,lk=L?L.f+"-"+L.t:"";
       const moved=prevB&&L&&lk!==prevLast&&board[L.t]&&board[L.t]===prevB[L.f]&&!board[L.f]&&pieces[L.f]&&board.filter(Boolean).length>=prevB.filter(Boolean).length-1;
       if(moved){const g=pieces[L.f],cap=pieces[L.t];delete pieces[L.f];pieces[L.t]=g;const[x0,z0]=pos(L.f),[x1,z1]=pos(L.t);
@@ -2628,7 +2650,13 @@
       /* W70：巨盤的按鈕列不蓋棋格（見 p3PzLift）。鏡頭會動，所以每 400ms 重算；關掉場景（stopped）就停。
          黑洞滿版（07bh bhx-full）用 !important 把 bottom 改成 calc(var(--pz-lift,8px) + 安全區)：所以同時設 --pz-lift，並先量出別的樣式額外加的距離 ex（實際離底 − 我設的 pzB），用 H−ex 當可用高度 */
       if(GIANT){let pzB=8;const pzT=setInterval(()=>{if(stopped){clearInterval(pzT);return}try{const r=el.getBoundingClientRect(),zr=zb.getBoundingClientRect();if(!r.height||!zr.height)return;const pts=[];for(let i=0;i<90;i++){const q=screenOf(i);if(q)pts.push({x:q.x-r.left,y:q.y-r.top})}
-        const ex=Math.max(0,Math.round(r.bottom-zr.bottom)-pzB),b=p3PzLift(r.height-ex,zr.height,zr.left-r.left,zr.right-r.left,pts,14,24,60);if(b!==pzB){pzB=b;zb.style.bottom=b+"px";zb.style.setProperty("--pz-lift",b+"px")}}catch(e){}},400)}}
+        const ex=Math.max(0,Math.round(r.bottom-zr.bottom)-pzB),b=p3PzLift(r.height-ex,zr.height,zr.left-r.left,zr.right-r.left,pts,14,24,60);if(b!==pzB){pzB=b;zb.style.bottom=b+"px";zb.style.setProperty("--pz-lift",b+"px")}}catch(e){}},400)}
+      /* W239（11/29 黑洞第一戰正面 412×846：60 號格被左下「▦ 平面棋盤」.pk2d 蓋住）：左下鈕也照 p3PkUp 往上讓，跟 W70 的迴圈分開跑。.pk2d 由 06-cpu 掛在外層（不在 el 裡），
+         要抬時鈕和提示泡泡 .pk2d-tip 加 .pk2d-up（m.css、07bh 另有 .pk2d-up 規則：原本的距離＋var(--pk2d-up)），這裡只算多抬幾 px（u），設在鈕的父層；每輪都同步 class（提示泡泡會晚出現）；鈕在上半部（橫向 top:10px）或收進 .pk-control-dock 就不動；關掉場景清掉變數 */
+      if(GIANT){let pkU=0,pkH=null;const pkC=on=>{if(pkH)for(const t of pkH.querySelectorAll(".pk2d,.pk2d-tip"))t.classList.toggle("pk2d-up",on)};const pkT=setInterval(()=>{if(stopped){clearInterval(pkT);if(pkH){pkC(false);pkH.style.removeProperty("--pk2d-up")}return}try{const r=el.getBoundingClientRect();if(!r.height)return;
+        const k=[...document.querySelectorAll(".pk2d")].find(x=>!x.hidden&&x.offsetParent&&!x.closest(".pk-control-dock"));if(!k)return;const kr=k.getBoundingClientRect();let u=0;
+        if(kr.height&&kr.top+pkU>r.top+r.height/2){const pts=[];for(let i=0;i<90;i++){const q=screenOf(i);if(q)pts.push({x:q.x-r.left,y:q.y-r.top})}const g0=Math.round(r.bottom-kr.bottom)-pkU;u=p3PkUp(r.height,g0,kr.height,kr.left-r.left,kr.right-r.left,pts)}
+        if(u!==pkU){pkU=u;pkH=k.parentElement;pkH.style.setProperty("--pk2d-up",u+"px")}pkC(pkU>0)}catch(e){}},400)}}
     const reset=()=>{inEnd(false);if(GIANT)GFOC=null;if(TELE){yaw-=Math.round(yaw/TAU)*TAU;tyaw=0;tpitch=0;tzoom=1;return}   /* 望遠鏡裡點兩下：回 1 倍、正前方 */yaw-=Math.round(yaw/TAU)*TAU;if(GIANT){const P2=TAU/1.2;pitch-=Math.round((pitch-HOME.p)/P2)*P2}   /* 繞了好幾圈也走最近的路回正 */tyaw=0;tpitch=HOME.p;tzoom=HOME.z;userZ=false};   // 轉了好幾圈也走最近的路回正
     const spread=()=>{const a=[...ptrs.values()];return Math.max(20,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y))};
     /* ---------- 11/14 塔防固定鏡頭的手指操作（點選為主＋拖曳；不轉鏡頭、不捏合）----------
