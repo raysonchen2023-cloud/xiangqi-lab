@@ -1,6 +1,6 @@
 # 連線與資料架構
 
-最後核對：2026 年 12 月 3 日（12/03 模組表 `07dv-devtest.js` 一列補 W33：發布的三版都不是開發者模式，對照 `m/02-shell.js`；送到 Google 表單的三處補 W226：檢舉、刪除請求改經收件處（Apps Script）、回收件確認，對照 `m/05-settings.js` 的 `RCPT_URL`；其他各節沒動）。上一次：2026 年 11 月 29 日（11/29 改「換手機」：照 W158②（#277）的程式寫新手機按「取代」寫完才用掉碼、按「取消」不用掉、回條補送、兒童模式產碼要家長確認、驛券 5-5，逐項對照 `m/05b-save.js`、`m/07x4-lobbysafe.js`；其他各節沒動）。上一次：2026 年 11 月 28 日（11/28 發布的那一版；補了漕運鑰匙密室的存檔鍵 `jhMzKey`，「只放 CDN 的資料」補首頁經典世界四季日夜與星槎船艙的 iPad 橫式圖，其他各節重新核對，內容沒變）。上一次：2026 年 11 月 27 日（補了地底迷宮的存檔鍵、iPad 橫式場景圖與首頁橫式長卷兩項只放 CDN 的資料）。連線、同步、簽名、換手機各節是 11/11～11/13 逐項對照 App 程式寫的（`xiangqi-lab/src/net.js`、`site/sw.js`、`m/05-settings.js`、`m/05b-save.js`、`m/07x4-lobbysafe.js`、`tools/mqtt-prune.js`），這次沒有改；11/17 補了「App 玩法模組」「電腦引擎的分工」「只放 CDN 的資料」三節（對照 `m/07sg2-siege2.js`、`m/07pty-party.js`、`m/07gxt-guanxing.js`、`m/07gxd-daily.js`、`m/07xsm-ximarket.js`、`src/local.js`、`src/varengine.js` 等）。
+最後核對：2026 年 12 月 6 日（12/06「只放 CDN 的資料」補 W115 載入卡橫式圖 `data/loading/*_l1610`、W87 地底珍藏 `data/mazeprize/` 兩列，對照 main 的 `m/09b-preload.js`（`LD_L_CDN=true`）、`m/07z9p-mazeprize.js`；其他各節沒動）。上一次：2026 年 12 月 3 日（12/03 模組表 `07dv-devtest.js` 一列補 W33：發布的三版都不是開發者模式，對照 `m/02-shell.js`；送到 Google 表單的三處補 W226：檢舉、刪除請求改經收件處（Apps Script）、回收件確認，對照 `m/05-settings.js` 的 `RCPT_URL`；其他各節沒動）。上一次：2026 年 11 月 29 日（11/29 改「換手機」：照 W158②（#277）的程式寫新手機按「取代」寫完才用掉碼、按「取消」不用掉、回條補送、兒童模式產碼要家長確認、驛券 5-5，逐項對照 `m/05b-save.js`、`m/07x4-lobbysafe.js`；其他各節沒動）。上一次：2026 年 11 月 28 日（11/28 發布的那一版；補了漕運鑰匙密室的存檔鍵 `jhMzKey`，「只放 CDN 的資料」補首頁經典世界四季日夜與星槎船艙的 iPad 橫式圖，其他各節重新核對，內容沒變）。上一次：2026 年 11 月 27 日（補了地底迷宮的存檔鍵、iPad 橫式場景圖與首頁橫式長卷兩項只放 CDN 的資料）。連線、同步、簽名、換手機各節是 11/11～11/13 逐項對照 App 程式寫的（`xiangqi-lab/src/net.js`、`site/sw.js`、`m/05-settings.js`、`m/05b-save.js`、`m/07x4-lobbysafe.js`、`tools/mqtt-prune.js`），這次沒有改；11/17 補了「App 玩法模組」「電腦引擎的分工」「只放 CDN 的資料」三節（對照 `m/07sg2-siege2.js`、`m/07pty-party.js`、`m/07gxt-guanxing.js`、`m/07gxd-daily.js`、`m/07xsm-ximarket.js`、`src/local.js`、`src/varengine.js` 等）。
 
 這份說明《象棋千秋》哪些東西在手機、哪些經過網路、斷線或伺服器出事時各功能會怎樣，以及**哪些事目前不保證**。隱私面（送什麼、留多久、怎麼刪）請看「🔒 隱私與資料使用」。
 
@@ -52,6 +52,8 @@
 | `data/homemap/home_l1610.webp`、`home_p34.webp` | 首頁長卷的橫版（iPad 橫放）與直版（iPad 直向） | `m/07z-homemap.js` |
 | `data/homemap/home_classic_<季節>_l1610.webp`、`home_classic_<季節>_night_l1610.webp`（春夏秋冬 × 日夜，共 8 張） | iPad 橫放時首頁經典世界的四季日夜橫式圖（11/28 這一版起打開；其他朝代、晨昏用經典同季節那張） | `m/07z-homemap.js`（`HMW_CL`） |
 | `data/<各場景資料夾>/*_l1610.webp`（例如 `redomap/redo_day_classic_l1610`、`shipmap/ship_map_l1610`） | iPad 橫放時各場景頁的橫式專用圖，含季節、夜景版（11/27 這一版起打開；星槎船艙那張 11/28 起） | `m/07sw-scenewide.js`（登記表 `SCW`） |
+| `data/loading/<名>_l1610.webp`（ld01～ld10 共 10 張，2560×1600） | iPad 橫放時的載入卡橫式圖（W115，下一版起打開） | `m/09b-preload.js`（開關 `LD_L_CDN`） |
+| `data/mazeprize/<名>.webp`（24 張，最長邊 512） | 九派地底迷宮的頭像框、頭像、收藏品、棋盤／棋子外觀圖，在「地底珍藏」頁和開寶箱時顯示；讀的是迷宮原有的存檔，沒有新的存檔鍵；圖載不到只留文字（W87，下一版起） | `m/07z9p-mazeprize.js`（對照表 `JH_MZ_PRIZE`） |
 
 - 公開副本沒有這些檔，相關測試會跳過那部分檢查（有幾支是直接算通過）；外人只能在正式站上看。
 - CDN 掛掉時改抓 GitHub 的退路，對這些檔沒有用（GitHub 上沒有），會缺圖或沒有配樂；過場圖載不到會跳過那張，Magellan 改用內建權重。
