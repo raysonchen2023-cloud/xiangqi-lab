@@ -42,7 +42,8 @@ function mkRepo({ withGone = false, noHash = false } = {}) {
   fs.writeFileSync(mf, JSON.stringify({ files: man }));
   return { root, mf, man, canju, pre };
 }
-const info = (root) => (f) => { const p = path.join(root, f); if (!fs.existsSync(p)) return null; const b = fs.readFileSync(p); return { size: b.length, sha12: sha(b).slice(0, 12) } };
+/* 假倉庫查檔：有檔回大小與指紋，沒檔回 null（「倉庫沒有」是要測的情況，不是略過） */
+const info = (root) => (f) => { let b = null; try { b = fs.readFileSync(path.join(root, f)) } catch (e) { } return b && { size: b.length, sha12: sha(b).slice(0, 12) } };
 const readPre = (root) => JSON.parse(fs.readFileSync(path.join(root, "data", "preload.json"), "utf8"));
 const quiet = () => {};
 
