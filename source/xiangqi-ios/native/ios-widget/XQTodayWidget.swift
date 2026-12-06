@@ -118,7 +118,7 @@ enum XQText {
     static func appName(_ en: Bool) -> String { en ? "Xiangqi Qianqiu" : "象棋千秋" }
     static func empty(_ en: Bool) -> String { en ? "Open the app to brew today's three puzzles." : "打開 App，泡今天的三題殘局。" }
     static func stale(_ en: Bool) -> String { en ? "A new menu is ready. Open the app to see it." : "今天的茶單換新了，打開 App 看看。" }
-    static func allDone(_ en: Bool) -> String { en ? "All done today ✔" : "今天的茶喝完了 ✔" }
+    static func allDone(_ en: Bool) -> String { en ? "All done today ✔︎" : "今天的茶喝完了 ✔︎" }
     static func progress(_ en: Bool, _ n: Int) -> String { en ? "\(n)/3 done" : "已完成 \(n)／3" }
     static func streak(_ en: Bool, _ n: Int) -> String { en ? "🔥 \(n)-day streak" : "🔥 連續 \(n) 天" }
     static let displayName = "今日茶單 Today's tea"
@@ -250,15 +250,11 @@ struct XQTodayView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(term ?? XQText.appName(en))
-                            .font(.system(.headline, design: .serif).weight(.bold))
-                            .foregroundColor(xqInk)
-                            .lineLimit(1)
-                        Text(XQText.title(en))
-                            .font(.caption)
-                            .foregroundColor(xqInk.opacity(0.8))
-                            .lineLimit(1)
+                    if en {
+                        // W334 驗收 P3：英文的節氣名、標題比中文長，擠在同一行會被截成「Minor Sn...」，英文改成上下兩行
+                        VStack(alignment: .leading, spacing: 0) { mediumTerm; mediumTitle }
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) { mediumTerm; mediumTitle }
                     }
                     if items.isEmpty {
                         Text(statusLine)
@@ -284,6 +280,22 @@ struct XQTodayView: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var mediumTerm: some View {
+        Text(term ?? XQText.appName(en))
+            .font(.system(.headline, design: .serif).weight(.bold))
+            .foregroundColor(xqInk)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    private var mediumTitle: some View {
+        Text(XQText.title(en))
+            .font(.caption)
+            .foregroundColor(xqInk.opacity(0.8))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
     private func row(_ it: XQTodayItem) -> some View {
         let text = (en ? (it.en ?? it.zh) : (it.zh ?? it.en)) ?? ""
         let done = it.done ?? false
@@ -293,13 +305,15 @@ struct XQTodayView: View {
                 .font(.footnote)
                 .foregroundColor(xqInk)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(en ? 0.6 : 0.75)   // W334 驗收 P3：英文題名較長，可以縮得更小
+                .opacity(done ? 0.7 : 1)   // 做完的只淡題名，✔ 照原亮度
             Spacer(minLength: 0)
             if done {
-                Text("✔").font(.footnote.weight(.bold)).foregroundColor(Color(red: 0.55, green: 0.82, blue: 0.55))
+                // W334 驗收 P3：原本整列 0.7 透明、✔ 又是淺綠，在棕底上看不清；改成不透明、亮綠、粗體。
+                // #581 預驗：Text("✔") 會被畫成 emoji（自帶灰色，foregroundColor 套不上），改用系統符號 checkmark
+                Image(systemName: "checkmark").font(.footnote.weight(.heavy)).foregroundColor(Color(red: 0.62, green: 0.93, blue: 0.55))
             }
         }
-        .opacity(done ? 0.7 : 1)
     }
 }
 
