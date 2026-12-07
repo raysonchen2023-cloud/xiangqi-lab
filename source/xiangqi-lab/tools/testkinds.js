@@ -525,7 +525,7 @@ const CLASSIFIED = new Set([
   "test-w346-bhx-inv-close-1205.js",   /* 12/05 W346 #501 後續：jStart 超過 12 秒才回來時，進場把看門機制重開的邀局卡收掉（m/07bh-blackhole.js bhxGo；行為 3） */
   "test-w346-feedback-flush-lock-1205.js",   /* 12/05 W346 #509①②③ 意見回饋補送：flushFeedback 互斥、舊紀錄先寫回 F- 編號、手動送大筆不被補送縮短等待（m/05-settings.js；行為 10） */
   "test-w354-preload-sync-1207.js",   /* 12/07 W354 preload-sync.js：preload.json 照倉庫的檔優先、其次 CDN 清單補正大小與指紋，重算 v、bytes、first0；--check 不寫、兩邊都沒有不刪；改壞驗證（只看 CDN 會被抓） */
-  "test-w358-pad-grid-1207.js",   /* 12/07 W358① P0-3D check-3d.js 黑洞背面十字鍵改照格線位置找（PAD_GRID、padKeys），英文模式 aria-label 翻成英文也找得到；缺鍵、重複回 null；PAD_GRID 跟 park3d.js padUI 實際位置一致（行為 3 含改壞驗證；〔原始碼〕2：PAD_GRID 對 park3d.js、check-3d.js 改用 padKeys） */
+  "test-w358-pad-grid-1207.js",   /* 12/07 W358① P0-3D check-3d.js 黑洞背面十字鍵改照格線位置找（PAD_GRID、padKeys），英文模式 aria-label 翻成英文也找得到；缺鍵、重複回 null；PAD_GRID 跟 park3d.js padUI 實際位置一致；12/08 W358③④ 缺鍵判斷抽成 padMissing 直接測、改壞驗證改成在記憶體裡真的改壞 check-3d.js 三處（行為 5 含兩項改壞驗證；〔原始碼〕2：PAD_GRID 對 park3d.js、check-3d.js 改用 padKeys 並呼叫 padMissing） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

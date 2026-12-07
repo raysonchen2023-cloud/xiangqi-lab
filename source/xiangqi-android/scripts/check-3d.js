@@ -91,6 +91,11 @@ function padKeys(P, grid) {
   }
   return o;
 }
+/* W358④：頁面量回來的四個方向鍵座標，缺任何一顆就丟錯（不要拿半套十字鍵去按，按錯方向會被誤判成 3D 落點壞了）。抽成函式讓測試直接呼叫 */
+function padMissing(G) {
+  const lack = ["up", "dn", "lf", "rt"].filter((k) => !G[k]);
+  if (lack.length) throw Error("十字鍵找不到 " + lack.join("、") + "（W358：照格線位置找，見 PAD_GRID）");
+}
 /* 已知問題（流程盤點第 4 項）：只認 .github/p0-known.json 裡、情境與種類相符、版號沒超過期限的那一筆；清單沒有或過期就不放行 */
 function knownFor(list, scenario, kind, build) {
   const b = String(build || "").slice(0, 8);
@@ -174,7 +179,7 @@ function devInfo(adb) {
   try { avd = adb("emu", "avd", "name").split(/\r?\n/).map((x) => x.trim()).find((x) => x && x !== "OK") || "" } catch (e) { avd = "" }
   return { android: rel, androidRelease: rel, avdName: avd };
 }
-module.exports = { devInfo, priorAttempts, roundPass, selfTestOk, siegeView, EYE_RESET, eyeResetOk, eyeResetAll, SCENARIOS, SAFE, PREFER, ONLY, BODY_TRIES, BODY, inSafe, inTop, bodyPoint, padPresses, PAD_GRID, padKeys, knownFor, covered, chooseMoves, settled, toDevice, moved, webViewBounds, dumpsysWebViewBounds };
+module.exports = { devInfo, priorAttempts, roundPass, selfTestOk, siegeView, EYE_RESET, eyeResetOk, eyeResetAll, SCENARIOS, SAFE, PREFER, ONLY, BODY_TRIES, BODY, inSafe, inTop, bodyPoint, padPresses, PAD_GRID, padKeys, padMissing, knownFor, covered, chooseMoves, settled, toDevice, moved, webViewBounds, dumpsysWebViewBounds };
 if (require.main !== module) return;
 
 /* ---- 實機流程 ---- */
@@ -308,8 +313,7 @@ async function step(c, kind, tb, off, name, R, inject, usePad) {
         const r0=${mv[0]}/9|0,c0=${mv[0]}%9,c1=c0<8?c0+1:c0-1,a=PARK.v.screenOf(r0*9+c0),b=PARK.v.screenOf(r0*9+c1);
         return {up:r(K.up),dn:r(K.dn),lf:r(K.lf),rt:r(K.rt),go:r(P.querySelector('.pad-go')),flip:PARK.last.o.flip===true,right:(b.x>a.x)===(c1>c0)?1:-1}})()`);
       if (!G || !G.go) throw Error("選子後沒出現十字鍵");
-      const lack = ["up", "dn", "lf", "rt"].filter((k) => !G[k]);
-      if (lack.length) throw Error("十字鍵找不到 " + lack.join("、") + "（W358：照格線位置找，見 PAD_GRID）");
+      padMissing(G);
       const plan = padPresses(mv[0], mv[1], G.flip ? 1 : -1, G.right);
       R.pad = plan;
       for (const { key, n } of plan) for (let i = 0; i < n; i++) { const q = toDevice(G[key], pts.dpr, off); adb("shell", "input", "tap", String(q.x), String(q.y)); await sleep(300) }
