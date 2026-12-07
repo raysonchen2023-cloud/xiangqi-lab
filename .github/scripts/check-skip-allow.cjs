@@ -38,33 +38,46 @@ function norm(p) {
 /* 拿掉 JS 原始碼裡的註解（雙斜線到行尾、斜線星號到星號斜線），字串、樣板字串、regex 字面值裡的照留：
    缺檔的檔名只寫在註解裡不算（PR #62 Codex 審查）。斜線前面是運算子、括號、逗號或 return 之類的關鍵字，就當成 regex 字面值開頭。
    自我測試會把倉庫裡每一支測試檔拿掉註解後再編譯一次，確認沒有掃錯 */
-function stripComments(src) {
-  const s = String(src).replace(/^#![^\n]*/, ""); let out = "", i = 0;
-  const regexOk = () => { const t = out.replace(/\s+$/, ""), c = t[t.length - 1]; return !c || /[(,=:[!&|?{};+\-*%<>~^]/.test(c) || /(^|[^\w$])(return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await)$/.test(t) };
+/* W346（#62 第五輪審查不擋；#606 第一輪審查要改）：樣板字串 ${…} 裡面是一段程式，跟頂層用同一套掃描——
+   裡面的字串、巢狀樣板、regex 字面值、註解都照頂層的規則處理（註解一樣拿掉），大括號只數這些之外的，數到配對的 } 才回到樣板。
+   以前只數大括號：${ "}" }、${ '`' } 會讓樣板提早結束；${ "${" }、${ /'/.test(s) }、${ a （區塊註解裡有單引號）} 會讓樣板一路吃到檔尾，後面的註解沒拿掉 */
+function scanCode(s, i, inExpr) {
+  let out = "", depth = 0;
+  /* #606 複審（要改）：結尾是「識別字、) 或 ] 後面接 ++／--」（n++ / 2）時，斜線是除號，不是 regex 開頭；以前看到 + 結尾就當 regex，${…} 裡會一路吃到檔尾 */
+  const regexOk = () => { const t = out.replace(/\s+$/, ""), c = t[t.length - 1]; if (/[\w$)\]]\s*(\+\+|--)$/.test(t)) return false; return !c || /[(,=:[!&|?{};+\-*%<>~^]/.test(c) || /(^|[^\w$])(return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await)$/.test(t) };
   while (i < s.length) {
     const c = s[i], d = s[i + 1];
     if (c === "/" && d === "/") { while (i < s.length && s[i] !== "\n") i++; continue }
     if (c === "/" && d === "*") { const j = s.indexOf("*/", i + 2); i = j < 0 ? s.length : j + 2; out += " "; continue }
-    if (c === "'" || c === '"' || c === "`") {
-      let j = i + 1, depth = 0;
-      for (; j < s.length; j++) {
-        if (s[j] === "\\") { j++; continue }
-        if (c === "`" && s[j] === "$" && s[j + 1] === "{") { depth++; j++; continue }
-        if (c === "`" && depth && s[j] === "}") { depth--; continue }
-        if (!depth && s[j] === c) break;
-        if (c !== "`" && s[j] === "\n") break;
-      }
+    if (c === "'" || c === '"') {
+      let j = i + 1;
+      for (; j < s.length; j++) { if (s[j] === "\\") { j++; continue } if (s[j] === c || s[j] === "\n") break }
       out += s.slice(i, j + 1); i = j + 1; continue;
     }
+    if (c === "`") { const [t, e] = scanTpl(s, i); out += t; i = e + 1; continue }
     if (c === "/" && regexOk()) {
       let j = i + 1, cls = false;
       for (; j < s.length && s[j] !== "\n"; j++) { if (s[j] === "\\") { j++; continue } if (s[j] === "[") cls = true; else if (s[j] === "]") cls = false; else if (s[j] === "/" && !cls) break }
       out += s.slice(i, j + 1); i = j + 1; continue;
     }
+    if (inExpr && c === "{") depth++;
+    else if (inExpr && c === "}") { if (!depth) return [out, i]; depth-- }
     out += c; i++;
   }
-  return out;
+  return [out, s.length];
 }
+/* 樣板字串：從 i（開頭反引號）走到結尾反引號，回 [照留的文字, 結尾位置]；${…} 交給 scanCode */
+function scanTpl(s, i) {
+  let out = "`", j = i + 1;
+  while (j < s.length) {
+    if (s[j] === "\\") { out += s.slice(j, j + 2); j += 2; continue }
+    if (s[j] === "`") return [out + "`", j];
+    if (s[j] === "$" && s[j + 1] === "{") { const [t, e] = scanCode(s, j + 2, true); out += "${" + t + "}"; j = e + 1; continue }
+    out += s[j]; j++;
+  }
+  return [out, s.length];
+}
+function stripComments(src) { return scanCode(String(src).replace(/^#![^\n]*/, ""), 0, false)[0] }
 
 /* 純函式：allow＝這一版的條目；missing＝{條目: [倉庫裡的路徑…]}；outside＝{條目: [倉庫外的路徑…]}（開發者電腦暫存區之類，照實寫）；
    baseAllow＝基準那一版的條目；baseHas(檔名)＝基準有沒有這支測試檔；top＝倉庫的頂層資料夾（git ls-files 的第一段）；
