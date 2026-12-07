@@ -64,6 +64,19 @@ test("④ 07-legend.js、07g-battle.js 英文分支沒有中文", () => {
   assert.doesNotMatch(en.replace(/\$\{[^}]*\}/g, ""), CJK, "古戰場英文分支還有中文");
 });
 
+test("⑥ W362：英文窄螢幕對局頁，對手說明一行、棋規徽章收起時跟 3D 鈕同一列（棋盤不被擠小）", () => {
+  const old = I.indexOf('"@media (max-width:600px){html[lang=en] .rule-note+.pk3d-back{margin-top:2px}');
+  const a = I.indexOf('"@media (max-width:600px){html[lang=en] .view.fixed .player .nm span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}');
+  assert.ok(old >= 0, "找不到 11/17 那條（3D 鈕放下一列）");
+  assert.ok(a > old, "W362 那條要排在 11/17 那條後面，才蓋得過");
+  const line = I.slice(a, I.indexOf("\n", a));
+  assert.match(line, /html\[lang=en\] \.rule-note:not\(\[open\]\)\+\.pk3d-back\{margin-top:-46px\}/, "收起時 3D 鈕要回到同一列");
+  assert.match(line, /html\[lang=en\] \.rule-note:not\(\[open\]\)>summary\{display:block!important;max-width:calc\(100% - 128px\)[^}]*text-overflow:ellipsis/, "收起時徽章一行、留位置給 3D 鈕");
+  assert.doesNotMatch(line, /\.rule-note\[open\]/, "點開時照 11/17 那條放下一列，W362 不動點開的樣子");
+  /* 改壞：拿掉 W362 這條就找不到（對照組） */
+  assert.equal(I.replace(line, () => "").indexOf('html[lang=en] .rule-note:not([open])+.pk3d-back{margin-top:-46px}'), -1, "改壞後應該找不到");
+});
+
 test("⑤ 改壞驗證：拿掉字典條目、千秋印句型就翻不出", () => {
   const B = block(I), [zh] = B[0], line = "  " + JSON.stringify(zh) + ":" + JSON.stringify(B[0][1]) + ",\n";
   assert.equal(I.split(line).length - 1, 1, "改壞換不到第一條");

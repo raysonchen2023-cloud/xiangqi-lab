@@ -1821,6 +1821,11 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   /* 11/17 測試員 D 第 7 輪：快速對局平面棋盤底部「📜 Rules this game: Asian rules (direct capture)」（00-util 棋規徽章 .rule-note）跟右邊「🧊 3D scene」鈕（06-cpu .pk3d-back，m.css 用負邊界疊在同一行）擠在一起，尾巴被蓋住
      → 英文窄螢幕那顆鈕改放下一行靠右（跟 m.css 橫向手機的做法一樣），棋規徽章整句看得到 */
   "@media (max-width:600px){html[lang=en] .rule-note+.pk3d-back{margin-top:2px}html[lang=en] .rule-note+.pk3d-back button{margin-top:0}}",
+  /* 12/08 W362（iPhone Duo 外螢幕 466×678 商店截圖：英文練功房棋盤寬只有中文約七成）：一般版面的棋盤（.view.fixed .boardbox）吃剩下的高度，
+     英文多了兩塊——對手說明「Looks 2 moves ahead, sometimes misses things…」換成兩行、上一條把「🧊 3D scene」推到下一列——合計約 68pt，棋盤從 225pt 縮到 159pt。
+     → 英文窄螢幕：對手說明一行放不下就刪節號（點頭像的介紹卡照樣有全文）；棋規徽章收起時一行、放不下就刪節號，3D 鈕回到同一列靠右（徽章點開看全文時照上一條放下一列）。
+     模擬器量：中文 225pt、英文 159→234pt（差 4%，驗收 ≤5%） */
+  "@media (max-width:600px){html[lang=en] .view.fixed .player .nm span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html[lang=en] .rule-note:not([open])+.pk3d-back{margin-top:-46px}html[lang=en] .rule-note:not([open])>summary{display:block!important;max-width:calc(100% - 128px);box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:22px!important}}",
   /* 11/17 測試員 D 第 8 輪 P3-2：我的角色頁書齋牆（07z4-studymap.js .mz-lb，m.css 外的模組樣式一行不換行）英文標籤太長：「35 days until Winter Solstice」右邊被切、「Qianqiu seal album」跟「Garden players」貼在一起
      → 英文時標籤可以換行（寬度照字、最多約螢幕 26%）、字小一點；往上長的標籤（.a）底邊不動，不會往下壓到「回棋鎮」出口 */
   "html[lang=en] .mz-lb{white-space:normal;width:max-content;max-width:min(26vw,124px);text-align:center;padding:2px 4px 3px}html[lang=en] .mz-lb b{font-size:11.5px;line-height:1.15;letter-spacing:0}html[lang=en] .mz-lb small{font-size:11px;line-height:1.15}",
