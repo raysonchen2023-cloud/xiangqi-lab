@@ -265,7 +265,7 @@ function PvpGame(v){
       b.innerHTML=`<p style="text-align:center">對手用手機相機掃這個 QR code，會自動<b>執${other==="r"?"紅":"黑"}</b>進到這盤棋。<br><span class="muted">你這支手機執${seat==="r"?"紅":"黑"}</span></p><div class="qrbox" id="qrc"></div>
         <button class="btn ghost" id="cp">複製連結（用訊息傳給對手）</button>`;
       new QRCode(b.querySelector("#qrc"),{text:link,width:220,height:220,correctLevel:QRCode.CorrectLevel.L});
-      b.querySelector("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("已複製連結")}catch(e){prompt("複製這個連結",link)}}})}
+      b.querySelector("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("已複製連結")}catch(e){prompt(typeof i18nUi==="function"?i18nUi("複製這個連結"):"複製這個連結",link)}}})}
   // 表情：只在連線對戰時用
   let lastEmo=null;
   function emoteSheet(){sheet(NET?"跟對手說話":"傳個表情給對手",b=>{const qt=x=>x.text||((EMOTES.find(q=>q[0]===x.e)||[])[2]||""),qn=x=>{const G=window.XQNet&&XQNet.game&&XQNet.game(),o=G&&(x.by==="r"?G.red:x.by==="b"?G.black:null);return(typeof lbnShow==="function"&&lbnShow(o&&o.id||"",x.name||(o&&o.name)||""))||x.name||(o&&o.name)||PLAYER[x.by]||""};   /* 回饋 850（線上聊天只能用快捷語，開發者 11/9）：拿掉打字框、只留快捷語按鈕；上面列最近 8 句快捷語 */

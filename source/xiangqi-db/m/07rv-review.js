@@ -41,4 +41,4 @@ function xqCanShare(){let N=null;try{N=window.XQNative}catch(e){}return!!(N&&typ
 async function xqShareApp(){const url=rvShareUrl(),d={title:"象棋千秋",text:"一起來下象棋：",url};let N=null;try{N=window.XQNative}catch(e){}
   if(N&&typeof N.share==="function"){try{await N.share(d);return"native"}catch(e){if(rvAbort(e))return"abort"}}
   if(typeof navigator!=="undefined"&&navigator.share){try{await navigator.share(d);return"share"}catch(e){if(rvAbort(e))return"abort"}}
-  try{await navigator.clipboard.writeText(url);toast("已複製連結");return"copy"}catch(e){try{prompt("複製這個連結",url)}catch(z){}return"prompt"}}
+  try{await navigator.clipboard.writeText(url);toast("已複製連結");return"copy"}catch(e){try{prompt(typeof i18nUi==="function"?i18nUi("複製這個連結"):"複製這個連結",url)}catch(z){}return"prompt"}}
