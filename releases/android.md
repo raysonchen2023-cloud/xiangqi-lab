@@ -36,6 +36,13 @@
       - json 截到 2 位元組以上的很小（例如 20000 → 2），配窄的 `--expect-shrunk` 照舊能放行；資料清單可能真的清空成 `[]`，所以不套比例門檻。截到 1 位元組、0 位元組不能放；dex、so、wasm 等 #387 起已改成硬規則紅。
     - 確認清單只用閘門自己收的 `--ack`；報告裡記的 ack 不算數。
     - 閘門會印出舊版 versionCode、放行參數、重算結果，確認過的黃項確認碼逐筆印出；通過時寫出 `--diff-receipt` 收據 JSON（送審 AAB、舊版、新版版本碼、放行參數原樣、確認碼逐筆、工具雜湊），送審收據附這份。W91c 起收據另外逐筆列：照參數放行的檔（`allowedFiles`：檔名、內容碼、原因）、新舊有差異的檔（`changedFiles`：拿掉／新增／改變）、金絲雀每種抽到的樣本（`canarySamples`）、舊版綁到的標籤（`oldTag`：名字、標籤物件、記的 SHA-256）；沒通過時，紅項、沒確認的黃項、照參數放行的檔逐筆印出。
+  - **模擬器關機要確認 qemu 真的結束（W358，2026-12-07 起）：** 上面 P0-3D 的報告（`check-3d.js`）是在模擬器上跑的。跑完關模擬器時，`adb emu kill` 回 OK 不代表模擬器真的關了。2026-12-07 跑 P0-3D 時就是回了 OK，`qemu-system` 程序卻還在，後面卡了 17 分鐘。所以關機要這樣做：
+    - `adb -s <序號> emu kill` 之後等 10 秒，再數 `qemu-system` 程序還剩幾個：
+      - Windows（PowerShell）：`(Get-Process qemu-system* -ErrorAction SilentlyContinue | Measure-Object).Count` 要是 0。
+      - macOS／Linux：`pgrep -f qemu-system` 要沒有輸出。
+    - 等 10 秒還在，才強制結束（Windows 用 `Stop-Process -Force`，macOS／Linux 用 `kill -9`）。
+    - 強制結束前，先確認那是自己開的那一台（例如命令列帶的 `-avd` 名稱、埠號對得上）。同一台機器一次只開一台模擬器，別人正在用的不要關。
+    - 關完再數一次，是 0 才算關好；把剩幾個記進跑法紀錄。
 
 | versionCode | versionName | 種類 | 網頁基底 | 原生原始碼 | 對應程度 |
 |---|---|---|---|---|---|
