@@ -1155,6 +1155,8 @@ const I18N_PAT=[
   [/^下一步・(.+)$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Next: "+r}],
   [/^第([一二三四五六七八九十]{1,3})章$/,m=>{const n=i18nCnNum(m[1]);return n?"Chapter "+n:null}],
   [/^第([一二三四五六七八九十]{1,3})章即將開放$/,m=>{const n=i18nCnNum(m[1]);return n?"Chapter "+n+" coming soon":null}],
+  /* 12/07 W63 Duo 英文截圖：石桌往事書籤卡「🔖 讀到第一回」（07-legend.js 用 CNUM 組回數）英文外掛字典只有「石桌往事讀到第一回」整句，書籤卡這句還是中文。回目標題是故事正文，照舊不翻 */
+  [/^讀到第([一二三四五六七八九十]{1,3})回$/,m=>{const n=i18nCnNum(m[1]);return n?"Bookmark: Chapter "+n:null}],
   [/^開往(.+)$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Heading to "+r}],
   [/^(.+?)陪你走了$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" is traveling with you now"}],   /* 11/17 07pty 加入卡按「帶她出門」的提示（駱躍梅陪你走了） */
   [/^(.+?)現在跟著你$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" is with you now"}],   /* 11/18「帶誰出門」改叫「隨行」：卡冊、加入卡按「設為隨行」的提示（駱躍梅現在跟著你） */
