@@ -221,12 +221,17 @@ function mnqGo(n){n=n||mnqNextOf(mnqSt(),mnqEnv());if(typeof vibrate==="function
 function mnqHomeBtn(v){const P=v&&v.querySelector&&v.querySelector(".home-page"),bar=P&&P.querySelector(".hm-go-bar");if(!bar||bar.querySelector(".mnq-next"))return;mnqCss();
   const b=document.createElement("button");b.type="button";b.className="mnq-next";b.id="mnqNext";bar.insertBefore(b,bar.firstChild);
   b.onclick=e=>{e.stopPropagation();if(typeof stqHomeGo==="function"&&stqHomeGo())return;mnqGo()};mnqHomeSync();   /* 11/15 新手練習（07stq）：首頁這顆改成「更多玩法」清單／練習做到一半＝接著練 */
-  const dg=()=>{if(!P.isConnected)return;try{mnqDodge(P,bar)}catch(e){}},rs=()=>{if(!P.isConnected){removeEventListener("resize",rs);return}setTimeout(dg,320)};addEventListener("resize",rs);requestAnimationFrame(dg);setTimeout(dg,90);setTimeout(dg,760)}
+  const dg=()=>{if(!P.isConnected)return;try{mnqDodge(P,bar)}catch(e){}},rs=()=>{if(!P.isConnected){removeEventListener("resize",rs);return}setTimeout(dg,320)};addEventListener("resize",rs);requestAnimationFrame(dg);setTimeout(dg,90);setTimeout(dg,760);
+  /* 12/08 W361：Duo 外螢幕（466×678）「更多玩法 ›」、英文換行、字型載入都在 760ms 之後才讓底部那條變高，「楔子」往上長、壓到已經量過的「同桌對弈」→ 底部那條一變大小就再讓一次 */
+  try{if(typeof ResizeObserver==="function"){const ro=new ResizeObserver(()=>{if(!P.isConnected){ro.disconnect();return}dg()});ro.observe(bar)}}catch(e){}
+  try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(dg,()=>{})}catch(e){}}
 /* 11/13 第 16 輪 device-fit：iPhone Duo 闔起（466×678）等矮螢幕，底部那條多了「下一步」變高，蓋到圖上的「同桌對弈」標籤。
    被底部那條蓋到的標籤用 marginTop 往上推到它上面（跟 07z hmClamp 用 marginLeft 推左右同一套，先歸零再量，不會越推越多），推完通知 r07HitSoon 重算點選範圍 */
+/* 標籤 q 跟底部那條 R（都是 getBoundingClientRect）重疊或貼太近（上下 6px、左右 4px）時，回要往上推幾 px；不用推回 0。純函式（W361 測試直接跑） */
+function mnqHit(q,R){return q.bottom>R.top-6&&q.top<R.bottom&&q.right>R.left-4&&q.left<R.right+4?Math.ceil(q.bottom-R.top+6):0}
 function mnqDodge(P,bar){const R=bar.getBoundingClientRect();if(!R.height)return;let mv=0;
   P.querySelectorAll(".shp-spot").forEach(s=>{if(bar.contains(s))return;const was=s.classList.contains("mnq-dg");if(was){s.style.marginTop="";s.classList.remove("mnq-dg")}const q=s.getBoundingClientRect();if(!q.width)return;
-    if(q.bottom>R.top-6&&q.top<R.bottom&&q.right>R.left-4&&q.left<R.right+4){s.style.marginTop=-Math.ceil(q.bottom-R.top+6)+"px";s.classList.add("mnq-dg");mv++}});   /* 11/14 r17 B1：mnq-dg＝這裡推的，05 fzPull 看到就不清（以前 0.4 秒後被它清掉又疊回去）；沒推過的不動別人的 marginTop */
+    const up=mnqHit(q,R);if(up){s.style.marginTop=-up+"px";s.classList.add("mnq-dg");mv++}});   /* 11/14 r17 B1：mnq-dg＝這裡推的，05 fzPull 看到就不清（以前 0.4 秒後被它清掉又疊回去）；沒推過的不動別人的 marginTop */
   if(mv&&typeof r07HitSoon==="function")try{r07HitSoon()}catch(e){}}
 /* 11/18 iMac R P3：「更多玩法」（裡面有「🎬 重看開場」）原本要第一章看完才會出現（首頁這顆在那之前一直是「📖 第一章」）→ 看過開場、第一章還沒看完時，
    主按鈕下面多一顆小的「更多玩法 ›」（跟主按鈕同一個直排容器，mnqDodge 照整條高度讓位）；設定裡的入口照舊。mnqMoreShow 是純函式 */
