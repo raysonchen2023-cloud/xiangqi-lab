@@ -1215,6 +1215,7 @@ const NB_RULE = {
   SWV: ["check(svN > 0 && swBad.length === 0,", "Swift 語言版本全是 5.0", true],
   PBX: ["check(PBX_FULL.includes(ph),", "project.pbxproj 整份跟鎖住的一樣", false],
   HID: ["check(hid.length === 0,", "略過的資料夾（build、Pods、DerivedData、node_modules、.build）裡不准有 Swift", true],
+  C: ["check(odd.length === 0, \"App.xcodeproj", "App.xcodeproj、CapApp-SPM 裡只有現有那幾種檔", false],   /* W346（#461 複審不擋 ①）：CapApp-SPM/Pods 樣本要關掉 W267 C；它印的路徑從 ios/App 底下算起（CapApp-SPM/…），所以不比對完整檔名 */
 };
 function nativeBox() {
   const { R, check } = repoCopy(), ios = path.join(R, "source", "xiangqi-ios"), orig = fs.readFileSync(check, "utf8");
@@ -1297,7 +1298,7 @@ test("W246：原生資料夾多一支有程式的 Swift（native/ios、native/io
   pass("W246 對照：空的 extension", [["native/XQExtra.swift", null, "extension XQLoopbackServer {}\n"]]);
   console.log("W246：" + S.length + " 個位置、" + done() + " 個子條件改壞，都變成抓不到");
 });
-test("W246（#431 規則）：略過的資料夾（build、Pods、DerivedData、node_modules、.build，含更深層、大寫副檔名）裡的 Swift 都要紅；CapApp-SPM/.build 放行；名單、往下傳、豁免路徑、native、/i 改壞就抓不到", () => {
+test("W246（#431 規則）：略過的資料夾（build、Pods、DerivedData、node_modules、.build，含更深層、大寫副檔名）裡的 Swift 都要紅；CapApp-SPM/.build 的豁免不能放寬（改成任何 .build、或整個 CapApp-SPM 前綴都放行就抓不到）；名單、往下傳、native、/i 改壞就抓不到", () => {
   /* #461 審查（iMac Claude 2）：check-native.js 這條「略過的資料夾裡不准有 Swift」原本沒有任何測試，改成恆真三支新測試照樣全綠。
      swiftDeep 會跳過這幾種資料夾，所以樣本只會被這一條擋（W267 A 看不到），muts 每個只改這條的一個子條件 */
   const { run, pass, done } = nativeBox();
@@ -1319,11 +1320,16 @@ test("W246（#431 規則）：略過的資料夾（build、Pods、DerivedData、
     ["ios/App/App/build/deep/more/XQExtra.swift", [NOBUILD, DOWN]],
   ];
   for (const [f, muts] of S) run({ name: "W246 略過資料夾 " + f, edits: [[f, null, NB_EXTRA]], file: f, tags: ["HID"], muts });
+  /* W346（#461 複審不擋 ①）：豁免放寬成整個 ios/App/CapApp-SPM 前綴時，上面的樣本都不在 CapApp-SPM 底下，抓不到。
+     CapApp-SPM 底下的 Pods 平常也會被 W113 的 spm 規則、W267 C 擋下，所以這個樣本的 tags 寫三條，改壞時用 blindAll 關掉另兩條，讓 HID 自己測得到 */
+  const SPMPRE = ["豁免放寬成整個 CapApp-SPM 前綴", "HID", [['if (rel === "ios/App/CapApp-SPM/.build") continue;', 'if (rel.startsWith("ios/App/CapApp-SPM")) continue;']]];
+  run({ name: "W246 略過資料夾 ios/App/CapApp-SPM/Pods/XQExtra.swift", edits: [["ios/App/CapApp-SPM/Pods/XQExtra.swift", null, NB_EXTRA]], file: "ios/App/CapApp-SPM/Pods/XQExtra.swift", tags: ["HID", "W113", "C"],
+    muts: [SPMPRE, ["W113 spm 規則整條", "W113", null, "W113 那幾條共用同一行 check，這裡只確認關掉別條後它自己會紅"], ["W267 C 整條", "C", null, "W267 C 是一行 check，這裡只確認關掉別條後它自己會紅"]] });
   /* 對照：略過資料夾裡不是 .swift 的檔放行。
      ios/App/CapApp-SPM/.build 這條的豁免不能拿來當放行對照：那裡的任何新檔都會被 W267 C（CapApp-SPM 只准現有那幾種檔）擋下，豁免在實務上被它蓋過；
      豁免只驗「不能放太寬」（上面 EXEMPT：改成任何 .build 都放行，native/ios-widget/.build 的樣本就抓不到） */
   pass("W246 對照：略過資料夾裡的非 Swift 檔", [["native/ios/build/XQExtra.txt", null, NB_EXTRA]]);
-  console.log("W246 略過資料夾：" + S.length + " 個樣本、" + done() + " 個子條件改壞，都變成抓不到");
+  console.log("W246 略過資料夾：" + (S.length + 1) + " 個樣本、" + done() + " 個子條件改壞，都變成抓不到");
 });
 test("W263：載入網頁的三種寫法（.load ( 加空白、URLRequest 放變數、別支 Swift 呼叫 loadWebView）都要紅；負責的規則子條件改壞就抓不到", () => {
   const { run, done } = nativeBox();
@@ -1804,7 +1810,6 @@ test("W347：XQReviewPlugin.swift 一定要有、整套都對才綠；少了、�
   const PBX = "ios/App/App.xcodeproj/project.pbxproj", INST = "scripts/install-native.js", SWIFT = rdf(RVF[0]);
   /* 每一種都從乾淨的副本開始（install-native --gc-widget 會多複製外掛、改 Info.plist，逐檔還原容易漏） */
   const B0 = path.join(R, "w347-clean"); fs.cpSync(I, B0, { recursive: true, verbatimSymlinks: true });
-  const keep = {}; for (const f of [...VCS, PBX, INST]) keep[f] = rdf(f);
   const reset = () => { fs.rmSync(I, { recursive: true, force: true }); fs.cpSync(B0, I, { recursive: true, verbatimSymlinks: true }) };
   const install = (...a) => { const r = cp.spawnSync(process.execPath, [P(INST), ...a], { encoding: "utf8", cwd: I }); assert.equal(r.status, 0, "install-native 要跑得完：" + r.stdout + r.stderr) };
   const run = () => cp.spawnSync(process.execPath, [P("scripts/check-native.js")], { encoding: "utf8", maxBuffer: 64e6 });
