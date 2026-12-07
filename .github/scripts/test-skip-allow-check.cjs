@@ -73,8 +73,18 @@ test("拿掉註解：字串、樣板字串、regex 字面值裡的 // 和 /* 照
   assert.equal(stripComments("x = `${ \"${\" }`; // z\ny()"), "x = `${ \"${\" }`; \ny()");
   assert.equal(stripComments("x = `${ \"}\" + '`' }`; // z"), "x = `${ \"}\" + '`' }`; ");
   assert.equal(stripComments("x = `${ `in ${ 'q' } n` }`; /* c */ y"), "x = `${ `in ${ 'q' } n` }`;   y", "巢狀樣板");
+  /* 下面兩條是回歸檢查：main 舊版也綠，用來確認改法沒弄壞物件大括號、頂層 regex 裡的引號 */
   assert.equal(stripComments("x = `${ {a:1}.a }`; // z"), "x = `${ {a:1}.a }`; ", "${} 裡的物件大括號");
   assert.equal(stripComments("a = /x'/.test(s); // z"), "a = /x'/.test(s); ", "regex 裡的引號");
+  /* #606 第一輪審查（要改）：${…} 裡的 regex、區塊註解要跟頂層同一套判斷；只認字串的寫法會把 /'/、it's 的引號當字串開頭，樣板吃到檔尾、後面的註解留下來 */
+  assert.equal(stripComments("x = `${ /'/.test(s) }`; // z\ny()"), "x = `${ /'/.test(s) }`; \ny()", "${} 裡的 regex 有單引號");
+  assert.equal(stripComments("x = `${ a /* it's */ }`; // z\ny()"), "x = `${ a   }`; \ny()", "${} 裡的區塊註解有單引號");
+  assert.equal(stripComments("x = `${ s.replace(/`/g, '') }`; // z\ny()"), "x = `${ s.replace(/`/g, '') }`; \ny()", "${} 裡的 regex 有反引號");
+  {
+    /* 倉庫實例：tools/verify-release.js 有 ${/type…["']?module/i.test(attr) ? … } 這種寫法，後面的「// 4. 跟原始碼一致」和區塊註解都要拿掉 */
+    const vr = stripComments(fs.readFileSync(path.join(__dirname, "..", "..", "source", "xiangqi-lab", "tools", "verify-release.js"), "utf8"));
+    assert.ok(!vr.includes("// 4. 跟原始碼一致") && !vr.includes("第 20 輪評比改善第 2 項"), "verify-release.js 樣板後面的註解沒拿掉");
+  }
   const vm = require("vm"), ROOT = path.join(__dirname, "..", ".."), bad = [];
   for (const D of [path.join(ROOT, "source", "xiangqi-lab", "tools"), __dirname]) for (const n of fs.readdirSync(D).filter((x) => /\.c?js$/.test(x))) {
     try { new vm.Script("(function(){" + stripComments(fs.readFileSync(path.join(D, n), "utf8")) + "\n})") } catch (e) { bad.push(n + "：" + e.message) }
