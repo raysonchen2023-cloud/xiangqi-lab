@@ -60,6 +60,7 @@ const CLASSIFIED = new Set([
   "test-daily-norepeat-1128.js",   /* 11/28 W208 每日同題真的一個月內不重複（m/07dq-daily.js 挑題規則第 2 版，要不要生效、從哪天起看公開名冊檔 data/daily-roster.json 的 nr，沒有 nr＝第 1 版）：vm 實跑名冊有 nr 時 400 天以上任兩次同題隔 ≥30 天、同一天多算幾次一樣、跨年閏年、題少輪完才重複；沒有 nr 跟獨立重算的舊規則逐日一樣、網頁載 nr；verify-daily.js 配沒有 nr 的公開名冊檔全綠、--write --nr（行為 6） */
   "test-en-missing-1207.js",   /* 12/07 英文漏翻盤查（iOS 模擬器切英文走 72 個畫面）：盤查到的介面字串用 07i18n 純函式區實跑都翻得出、回目只換 Chapter N 標題留中文；07-legend 目錄回數、07i2-seal 千秋印譜英文分支；含改壞驗證 */
   "test-en-missing2-1207.js",   /* 12/07 英文漏翻盤查第二輪（彈窗、選單、對局中）：盤查到的字串用 07i18n 純函式區實跑都翻得出；帶中文的 prompt／confirm／alert 都先過 i18nUi、i18nUi 實跑；含改壞驗證 */
+  "test-en-long-1208.js",   /* 12/08 W360 長篇英文：長篇字典區塊每條實跑翻得出、千秋印名稱句型、古詩對照表跟 poems.json 對上、悔棋符與古戰場英文分支沒有中文；含改壞驗證 */
   "test-look-theme-scroll-1205.js",   /* 12/05 P3（iMac Claude 1，#563 預驗發現）設定 → 外觀棋盤風格：剛畫出來還沒排版時，下一格畫面再捲到選中那張；vm 跑真的那段，拿掉下一格再捲要被抓到 */
   "test-w107e-phone-landscape-1205.js",   /* 12/05 W107-E 手機橫放酒肆等場景頁右半邊空白：07sw scwKindPh 讓手機橫放也用場景頁橫式圖（scwPre／scwPick），scwKind 不變、書齋牆用 SCW_PH_NO 排除照舊；vm 跑真的 07sw */
   "test-w215-hufu-1202.js",   /* 12/2 W215 第一支 杜虎符合符（m/07v2-hufu.js）：vm 跑真的 battleMarkId、07v-relicdrop 整支、relicsData；攻下長平之戰得左半、邯鄲之戰得右半，兩半合符才收進珍品冊；看答案、別場不給；舊存檔不收回；照戰役印補發；景點掉寶（含烽火台緣分）、07c cjRelic、07q bdGift 都拿不到；改壞驗證 10 種 */
@@ -67,6 +68,7 @@ const CLASSIFIED = new Set([
   "test-w261-android-auth-1205.js",   /* 12/05 W261 Android 帳號登入外掛 XQAuthPlugin：共用與離線變體都註冊（缺口 0）、錯誤碼只有 busy／canceled／failed、state 與 nonce 核對、沒加閉源相依、Manifest 收 xqqianqiu://auth、Worker 的 android 回程實打 303；含改壞驗證 */
   "test-w261-client-ids-1205.js",   /* 12/05 W261 #569 審查不擋①：網頁版、Android 的 Apple／Google 用戶端 ID 要在 Worker wrangler.toml 的 APPLE_AUDS／GOOGLE_AUDS 裡、Apple Services ID 一致；改錯一個字要被抓到 */
   "test-legend-bookmark-en-1207.js",   /* 12/07 W63 英文截圖：石桌往事書籤卡「讀到第X回」切英文翻成 Bookmark: Chapter N（07i18n 純函式區實跑 1～36 回，CNUM 取自 07-legend.js）；含改壞驗證 */
+  "test-w361-duo-dodge-1208.js",   /* 12/08 W361 Duo 外螢幕首頁「同桌對弈」壓「楔子」：底部那條掛 ResizeObserver＋fonts.ready 再讓位；vm 實跑 mnqHit／mnqDodge／mnqHomeBtn（假 DOM 模擬 760ms 後長高）；含改壞驗證 */
   "test-w261-ios-origin-1207.js",   /* 12/07 W261 iPhone 建置 8 登入被 CORS 擋（#593）：iOS 本機伺服器埠號組出的來源要在 Worker ALLOW_ORIGINS 裡、Worker 實跑預檢 204／403、xq-account/.gitignore 擋 .wrangler/；含改壞驗證 */
   "test-w261-title-card-1207.js",   /* 12/07 W261 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片要拿掉、登入失敗要留著（vm 實跑 07m6-acct.js；含改壞驗證） */
   "test-w268-simul-busy-1202.js",   /* 12/2 W268：車輪戰算對局中（07m5 fmBusy），不跳護眼、休息卡片 */
@@ -524,7 +526,7 @@ const CLASSIFIED = new Set([
   "test-w346-bhx-inv-close-1205.js",   /* 12/05 W346 #501 後續：jStart 超過 12 秒才回來時，進場把看門機制重開的邀局卡收掉（m/07bh-blackhole.js bhxGo；行為 3） */
   "test-w346-feedback-flush-lock-1205.js",   /* 12/05 W346 #509①②③ 意見回饋補送：flushFeedback 互斥、舊紀錄先寫回 F- 編號、手動送大筆不被補送縮短等待（m/05-settings.js；行為 10） */
   "test-w354-preload-sync-1207.js",   /* 12/07 W354 preload-sync.js：preload.json 照倉庫的檔優先、其次 CDN 清單補正大小與指紋，重算 v、bytes、first0；--check 不寫、兩邊都沒有不刪；改壞驗證（只看 CDN 會被抓） */
-  "test-w358-pad-grid-1207.js",   /* 12/07 W358① P0-3D check-3d.js 黑洞背面十字鍵改照格線位置找（PAD_GRID、padKeys），英文模式 aria-label 翻成英文也找得到；缺鍵、重複回 null；PAD_GRID 跟 park3d.js padUI 實際位置一致（行為 3 含改壞驗證；〔原始碼〕2：PAD_GRID 對 park3d.js、check-3d.js 改用 padKeys） */
+  "test-w358-pad-grid-1207.js",   /* 12/07 W358① P0-3D check-3d.js 黑洞背面十字鍵改照格線位置找（PAD_GRID、padKeys），英文模式 aria-label 翻成英文也找得到；缺鍵、重複回 null；PAD_GRID 跟 park3d.js padUI 實際位置一致；12/08 W358③④ 缺鍵判斷抽成 padMissing 直接測、改壞驗證改成在記憶體裡真的改壞 check-3d.js 三處（行為 5 含兩項改壞驗證；〔原始碼〕2：PAD_GRID 對 park3d.js、check-3d.js 改用 padKeys 並呼叫 padMissing） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

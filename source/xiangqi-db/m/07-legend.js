@@ -290,8 +290,11 @@ function xpSheet(){const I=xpInfo();sheet("🀄 棋道修行",b=>{b.innerHTML=`<
     <div style="text-align:left;font-size:14px;line-height:1.75;margin-top:14px">
       <!-- 意見回饋 609：只寫怎麼用，不寫掉落規則 -->
       <p style="margin:0 0 8px"><b>💡 提示棋</b>：輪到你時用，Pikafish 會指出關鍵的那顆子。用過的那盤不算進我的棋力。</p>
-      <p style="margin:0 0 8px"><b>↶ 悔棋符</b>：現在有 <b>${undoLeft()}</b> 張。用 1 張可以退回你的上一步。</p>
-      <p class="muted" style="margin:0;font-size:13px">對局時按「🎒 寶物」就能用：挑戰電腦、擂台、故事都可以；線上對戰、晉級賽比真實力，不能用。</p></div>
+      ${typeof i18nLang==="function"&&i18nLang()==="en"   /* 12/07 英文漏翻第二輪：<b> 和表情符號把句子拆成半句，07i18n 逐段翻不出；英文介面整句寫英文 */
+      ?`<p style="margin:0 0 8px"><b>↶ Undo tokens</b>: you have <b>${undoLeft()}</b>. Use 1 to take back your last move.</p>
+      <p class="muted" style="margin:0;font-size:13px">During a game, tap "🎒 Items" to use them: works when you play the computer, in the Arena and in stories; not in online or ranked games, which test your real strength.</p></div>`
+      :`<p style="margin:0 0 8px"><b>↶ 悔棋符</b>：現在有 <b>${undoLeft()}</b> 張。用 1 張可以退回你的上一步。</p>
+      <p class="muted" style="margin:0;font-size:13px">對局時按「🎒 寶物」就能用：挑戰電腦、擂台、故事都可以；線上對戰、晉級賽比真實力，不能用。</p></div>`}
     <div style="height:14px"></div>
     <button class="btn" id="xj" style="width:100%">🪨 去石桌往事闖關</button>`;b.querySelector("#xj").onclick=()=>{closeSheet();location.hash="#/shelf/1"}})}
 
