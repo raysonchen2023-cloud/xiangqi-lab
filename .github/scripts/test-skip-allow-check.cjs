@@ -72,11 +72,24 @@ test("拿掉註解：字串、樣板字串、regex 字面值裡的 // 和 /* 照
   /* W346（#62 第五輪審查不擋）：樣板字串 ${…} 裡的字串含 ${ 或 }、` 時，以前會讓樣板提早結束或一路吃到檔尾，後面的註解沒被拿掉（前兩條在 main 舊版是紅的） */
   assert.equal(stripComments("x = `${ \"${\" }`; // z\ny()"), "x = `${ \"${\" }`; \ny()");
   assert.equal(stripComments("x = `${ \"}\" + '`' }`; // z"), "x = `${ \"}\" + '`' }`; ");
-  assert.equal(stripComments("x = `${ `in ${ 'q' } n` }`; /* c */ y"), "x = `${ `in ${ 'q' } n` }`;   y", "巢狀樣板");
-  /* 下面兩條是回歸檢查：main 舊版也綠，用來確認改法沒弄壞物件大括號、頂層 regex 裡的引號 */
-  assert.equal(stripComments("x = `${ {a:1}.a }`; // z"), "x = `${ {a:1}.a }`; ", "${} 裡的物件大括號");
+  assert.equal(stripComments("x = `${ `in ${ 'q' } n` }`; /* c */ y"), "x = `${ `in ${ 'q' } n` }`;   y", "巢狀樣板（回歸檢查）");
+  /* #606 複審：上面那條拿掉「${} 裡進巢狀樣板」也綠，下面這條才抓得到——內層樣板的 ' 不能被當成字串開頭 */
+  assert.equal(stripComments("x = `${ `it's` }`; // z\ny()"), "x = `${ `it's` }`; \ny()", "${} 裡的巢狀樣板");
+  /* #606 複審：${} 裡要數物件大括號，不然 {a:1} 的 } 會提早結束 ${}，後面的 ' 被當字串開頭 */
+  assert.equal(stripComments("x = `${ {a:1}.a + '`' }`; // z\ny()"), "x = `${ {a:1}.a + '`' }`; \ny()", "${} 裡的物件大括號");
+  assert.equal(stripComments("x = `${ {a:1}.a }`; // z"), "x = `${ {a:1}.a }`; ", "${} 裡的物件大括號（回歸檢查，main 舊版也綠）");
+  /* 回歸檢查：頂層 regex 裡的引號（main 舊版也綠） */
   assert.equal(stripComments("a = /x'/.test(s); // z"), "a = /x'/.test(s); ", "regex 裡的引號");
-  /* #606 第一輪審查（要改）：${…} 裡的 regex、區塊註解要跟頂層同一套判斷；只認字串的寫法會把 /'/、it's 的引號當字串開頭，樣板吃到檔尾、後面的註解留下來 */
+  /* #606 複審（要改）：n++ / 2 的斜線是除號。${} 裡當成 regex 會一路吃到檔尾（main 舊版這條是綠的、這支第二版是紅的）；頂層同形狀一起鎖 */
+  assert.equal(stripComments("x = `${ n++ / 2 }`; // central.webp\ny()"), "x = `${ n++ / 2 }`; \ny()", "${} 裡的 n++ / 2");
+  assert.equal(stripComments("x = n++ / 2; // central.webp\ny()"), "x = n++ / 2; \ny()", "頂層的 n++ / 2");
+  assert.equal(stripComments("x = a[i]-- / 2; // z"), "x = a[i]-- / 2; ", "頂層的 a[i]-- / 2");
+  assert.equal(stripComments("x = a + /b/.test(s); // z"), "x = a + /b/.test(s); ", "單一個 + 後面照樣是 regex");
+  /* #606 複審不擋、順手補：${} 裡的行註解要拿掉；樣板跳脫要跳 2 個字；${} 裡的字串遇到換行就停 */
+  assert.equal(stripComments("x = `${ a // it's }\n}`; // z\ny()"), "x = `${ a \n}`; \ny()", "${} 裡的行註解");
+  assert.equal(stripComments("x = `a\\`${ 1 }`; // z\ny()"), "x = `a\\`${ 1 }`; \ny()", "樣板裡的 \\` 跳脫");
+  assert.equal(stripComments("x = `${ 'a\n }`; // z\ny()"), "x = `${ 'a\n }`; \ny()", "${} 裡的字串遇到換行就停");
+  /* #606 第一輪審查（要改，下面三條和 verify-release.js 那條擋的是這支 PR 的第一版寫法，main 舊版本身是綠的）：${…} 裡的 regex、區塊註解要跟頂層同一套判斷；只認字串的寫法會把 /'/、it's 的引號當字串開頭，樣板吃到檔尾、後面的註解留下來 */
   assert.equal(stripComments("x = `${ /'/.test(s) }`; // z\ny()"), "x = `${ /'/.test(s) }`; \ny()", "${} 裡的 regex 有單引號");
   assert.equal(stripComments("x = `${ a /* it's */ }`; // z\ny()"), "x = `${ a   }`; \ny()", "${} 裡的區塊註解有單引號");
   assert.equal(stripComments("x = `${ s.replace(/`/g, '') }`; // z\ny()"), "x = `${ s.replace(/`/g, '') }`; \ny()", "${} 裡的 regex 有反引號");

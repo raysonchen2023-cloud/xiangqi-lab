@@ -43,7 +43,8 @@ function norm(p) {
    以前只數大括號：${ "}" }、${ '`' } 會讓樣板提早結束；${ "${" }、${ /'/.test(s) }、${ a （區塊註解裡有單引號）} 會讓樣板一路吃到檔尾，後面的註解沒拿掉 */
 function scanCode(s, i, inExpr) {
   let out = "", depth = 0;
-  const regexOk = () => { const t = out.replace(/\s+$/, ""), c = t[t.length - 1]; return !c || /[(,=:[!&|?{};+\-*%<>~^]/.test(c) || /(^|[^\w$])(return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await)$/.test(t) };
+  /* #606 複審（要改）：結尾是「識別字、) 或 ] 後面接 ++／--」（n++ / 2）時，斜線是除號，不是 regex 開頭；以前看到 + 結尾就當 regex，${…} 裡會一路吃到檔尾 */
+  const regexOk = () => { const t = out.replace(/\s+$/, ""), c = t[t.length - 1]; if (/[\w$)\]]\s*(\+\+|--)$/.test(t)) return false; return !c || /[(,=:[!&|?{};+\-*%<>~^]/.test(c) || /(^|[^\w$])(return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await)$/.test(t) };
   while (i < s.length) {
     const c = s[i], d = s[i + 1];
     if (c === "/" && d === "/") { while (i < s.length && s[i] !== "\n") i++; continue }
