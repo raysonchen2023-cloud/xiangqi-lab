@@ -84,12 +84,17 @@ test("拿掉註解：字串、樣板字串、regex 字面值裡的 // 和 /* 照
   assert.equal(stripComments("x = `${ n++ / 2 }`; // central.webp\ny()"), "x = `${ n++ / 2 }`; \ny()", "${} 裡的 n++ / 2");
   assert.equal(stripComments("x = n++ / 2; // central.webp\ny()"), "x = n++ / 2; \ny()", "頂層的 n++ / 2");
   assert.equal(stripComments("x = a[i]-- / 2; // z"), "x = a[i]-- / 2; ", "頂層的 a[i]-- / 2");
-  assert.equal(stripComments("x = a + /b/.test(s); // z"), "x = a + /b/.test(s); ", "單一個 + 後面照樣是 regex");
+  /* #606 第三輪：只有一個 + 時斜線照樣是 regex；regex 裡放單引號，regexOk 拿掉 + 就會把 ' 當字串開頭、後面的註解留下來 */
+  assert.equal(stripComments("x = a + /'/.test(s); // z"), "x = a + /'/.test(s); ", "單一個 + 後面照樣是 regex");
+  /* #606 第三輪不擋、順手補：++ 前後有空白、) 後面接 ++ 也是除號；regex 字元類 [...] 裡的 / 不結束 regex（main 舊版就有後者的漏洞） */
+  assert.equal(stripComments("x = n ++ / 2; y = \"'\"; // z"), "x = n ++ / 2; y = \"'\"; ", "n ++ / 2（中間有空白）");
+  assert.equal(stripComments("x = (a)++ / 2; y = \"'\"; // z"), "x = (a)++ / 2; y = \"'\"; ", "(a)++ / 2");
+  assert.equal(stripComments("x = /[/']/.test(s); // z"), "x = /[/']/.test(s); ", "regex 字元類裡的 /");
   /* #606 複審不擋、順手補：${} 裡的行註解要拿掉；樣板跳脫要跳 2 個字；${} 裡的字串遇到換行就停 */
   assert.equal(stripComments("x = `${ a // it's }\n}`; // z\ny()"), "x = `${ a \n}`; \ny()", "${} 裡的行註解");
   assert.equal(stripComments("x = `a\\`${ 1 }`; // z\ny()"), "x = `a\\`${ 1 }`; \ny()", "樣板裡的 \\` 跳脫");
   assert.equal(stripComments("x = `${ 'a\n }`; // z\ny()"), "x = `${ 'a\n }`; \ny()", "${} 裡的字串遇到換行就停");
-  /* #606 第一輪審查（要改，下面三條和 verify-release.js 那條擋的是這支 PR 的第一版寫法，main 舊版本身是綠的）：${…} 裡的 regex、區塊註解要跟頂層同一套判斷；只認字串的寫法會把 /'/、it's 的引號當字串開頭，樣板吃到檔尾、後面的註解留下來 */
+  /* #606 第一輪審查（要改，下面三條和 verify-release.js 那條擋的是這支 PR 的第一版寫法；main 舊版跑：/'/、/`/ 兩條和 verify-release.js 綠，it's 那條紅）：${…} 裡的 regex、區塊註解要跟頂層同一套判斷；只認字串的寫法會把 /'/、it's 的引號當字串開頭，樣板吃到檔尾、後面的註解留下來 */
   assert.equal(stripComments("x = `${ /'/.test(s) }`; // z\ny()"), "x = `${ /'/.test(s) }`; \ny()", "${} 裡的 regex 有單引號");
   assert.equal(stripComments("x = `${ a /* it's */ }`; // z\ny()"), "x = `${ a   }`; \ny()", "${} 裡的區塊註解有單引號");
   assert.equal(stripComments("x = `${ s.replace(/`/g, '') }`; // z\ny()"), "x = `${ s.replace(/`/g, '') }`; \ny()", "${} 裡的 regex 有反引號");
