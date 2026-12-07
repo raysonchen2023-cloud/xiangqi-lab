@@ -471,7 +471,7 @@ function shwSayFit(el,L,below){try{el.style.marginLeft=el.style.marginTop=el.sty
   for(const mw of["","44%","34%"]){el.style.maxWidth=mw;const r=el.getBoundingClientRect(),w=r.width,hit=(dx,dy)=>labs.filter(q=>!(q.right<r.left+dx+2||q.left>r.right+dx-2||q.bottom<r.top+dy+2||q.top>r.bottom+dy-2));
     const h0=hit(0,0);if(!h0.length){if(mw)el.classList.add("side");cl();return}
     const up=Math.min(...h0.map(q=>q.top))-r.bottom-6,C=[[-(w/2+24),0],[w/2+24,0],[-(w+30),0],[w+30,0],[0,up],[-w/3,up],[w/3,up]];if(below)C.push([0,below],[-w/3,below],[w/3,below],[-w/2,below],[w/2,below]);
-    const h1=hit(0,up);if(h1.length){const up2=Math.min(...h1.map(q=>q.top))-r.bottom-6;C.push([0,up2],[-w/3,up2],[w/3,up2])}   /* 12/08 W365：往上一層又撞到標籤（Duo 首頁：底部那排上面緊貼「同桌對弈」）→ 再跨過那一層；都放最後，原本找得到位置的不變 */
+    for(let yy=up,k=0;k<5;k++){const h1=hit(0,yy);if(!h1.length)break;yy=Math.min(...h1.map(q=>q.top))-r.bottom-6;C.push([0,yy],[-w/3,yy],[w/3,yy])}   /* 12/08 W365：往上一層又撞到（Duo 首頁 466×678：小帥站在「更多玩法」後面，上面還疊著「楔子」「同桌對弈」）→ 一層一層往上跨，最多 5 層；都放最後，原本找得到位置的不變 */
     for(const[dx,dy]of C){if(r.left+dx<LR.left+2||r.right+dx>LR.right-2||r.bottom+dy>LR.bottom-2||r.top+dy<LR.top+2)continue;if(!hit(dx,dy).length){el.style.marginLeft=dx+"px";el.style.marginTop=dy+"px";el.classList.add("side");cl();return}}}
   el.style.maxWidth="";el.classList.add("low");cl()}catch(e){}}
 /* 11/11 模擬玩家問題 2（#/theme「↩ 走回書院」被自己的角色蓋住，點了變成開「問問題／聽棋語／我的角色」）：角色身上那顆透明按鈕（.shw-me，z 150）
