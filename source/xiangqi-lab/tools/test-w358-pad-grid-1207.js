@@ -99,6 +99,12 @@ test("〔原始碼〕check-3d.js 黑洞背面那段真的改用 padKeys、不再
   assert.doesNotMatch(s, /getAttribute\('aria-label'\)===/);
   assert.match(s, /十字鍵找不到/);
   assert.equal(s.split("      padMissing(G);").length, 2, "黑洞背面那段要呼叫一次 padMissing(G)，不能只定義不用");
+  /* W358⑥（#602 審查）：呼叫處連同前後一行整段比，前一行另起 if (false) 之類的寫法對不上；而且要排在按十字鍵（adb tap）之前 */
+  const CALL = '      if (!G || !G.go) throw Error("選子後沒出現十字鍵");\n      padMissing(G);\n      const plan = padPresses(';
+  assert.equal(s.split(CALL).length, 2, "padMissing(G) 要緊接在「選子後沒出現十字鍵」那行之後、算按法之前，中間不能插別的");
+  const TAP = "for (const { key, n } of plan) for (let i = 0; i < n; i++) { const q = toDevice(G[key], pts.dpr, off); adb(\"shell\", \"input\", \"tap\"";
+  assert.equal(s.split(TAP).length, 2, "按十字鍵那行要剛好一處（工具改了寫法，這裡要跟著改）");
+  assert.ok(s.indexOf(CALL) < s.indexOf(TAP), "padMissing(G) 要排在按十字鍵之前");
   /* padKeys 會整段注入頁面：不能有行尾 // 註解（會吃掉後面程式） */
   assert.doesNotMatch(String(padKeys), /\/\//);
 });
