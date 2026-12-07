@@ -655,7 +655,7 @@ async function shareSheet(){
     b.querySelector("#sh").onclick=async()=>{
       if(typeof xqShareApp==="function"){await xqShareApp();return}   /* W348：先原生分享表，再 navigator.share，再複製 */
       if(navigator.share){try{await navigator.share({title:"象棋千秋",text:"一起來下象棋：",url:app})}catch(e){}return}
-      try{await navigator.clipboard.writeText(app);toast("已複製連結")}catch(e){prompt("複製這個連結",app)}}})}
+      try{await navigator.clipboard.writeText(app);toast("已複製連結")}catch(e){prompt(typeof i18nUi==="function"?i18nUi("複製這個連結"):"複製這個連結",app)}}})}
 // 給開發者：讓自己的另一台裝置也連到電腦（含存取碼，只給自己或信任的人）
 async function deviceQR(base,key){
   const app=xqShareBase(),u=`${app}#connect=${encodeURIComponent(base)}&k=${encodeURIComponent(key)}`;

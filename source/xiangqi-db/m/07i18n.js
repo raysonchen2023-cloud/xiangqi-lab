@@ -651,7 +651,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   /* 學習頁：每日同題（07dq） */
   "一次走對":"Right the first time","走錯過才走對":"Right after a mistake","用了提示":"Used a hint","這個每日同題的網址看不懂（日期要像 2026-11-13）。":"This Daily Puzzle link can't be read (the date should look like 2026-11-13).","這一天還沒到，題目還沒出（臺灣時間 0:00 換題）。如果是朋友剛分享的，可能是對方或你的手機時間不準，手機時間請設成自動。":"That day hasn't come yet, so the puzzle isn't out (it changes at 0:00 Taiwan time). If a friend just shared it, one of your phone clocks may be off; set the phone time to automatic.",
   "沒看提示":"no hints","補玩":"Catch-up","象棋千秋 每日殘局":"Xiangqi Qianqiu Daily Endgame","每天一題":"One puzzle a day","大家同一題":"same puzzle for everyone","不劇透":"no spoilers","成績複製好了，貼給朋友吧":"Result copied; paste it to your friends",
-  "複製這段成績":"Copy this result","成績圖存好了，文字也複製了":"Result image saved and text copied","分享成績":"Share result","成績圖":"Result image","這是再解一次；分享的還是第一次的成績。":"This is a re-solve; sharing still uses your first result.",
+  "複製這個連結":"Copy this link","複製這段棋譜":"Copy this game record","複製這段成績":"Copy this result","成績圖存好了，文字也複製了":"Result image saved and text copied","分享成績":"Share result","成績圖":"Result image","這是再解一次；分享的還是第一次的成績。":"This is a re-solve; sharing still uses your first result.",
   "一次到位":"First try","走錯 1 次":"1 mistake","走錯 2 次":"2 mistakes","走錯 3 次":"3 mistakes","4 次以上":"4 or more","我的每日同題":"My Daily Puzzle","已玩":"Played","目前連續":"Current streak","最長連續":"Longest streak","沒看答案解開＝贏（用了提示也算）。連續天數只算當天解開的；補玩、看答案都會讓連續天數歸零重算。這些數字只存在這支手機。":"Solving without viewing the answer counts as a win (hints are OK). Streaks count only puzzles solved on the day; catch-up plays and viewing the answer reset the streak. These numbers are stored only on this phone.",
   "前幾天的題":"Earlier puzzles","可以補玩，記成「補玩」，不算連續天數。":"You can play them as catch-up; they're marked \"Catch-up\" and don't count toward your streak.","每日同題":"Daily Puzzle","說明":"About","成績":"Result","這個網址的題目跟那一天的每日同題對不上（網址可能複製不完整或被改過）。":"This link's puzzle doesn't match that day's Daily Puzzle (the link may be incomplete or altered).",
   "這是再解一次，看答案不會改成績，確定？":"This is a re-solve; viewing the answer won't change your result. Continue?","看答案就算這一天放棄了（成績記成「看了答案」，一樣可以分享），確定？":"Viewing the answer gives up this day (recorded as \"Viewed the answer\", which you can still share). Continue?",
@@ -978,6 +978,8 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "每件珍品都藏著一局殘局：點開珍品按「現在解」。不看答案解開，會打上紅色「已解」；一個朝代 10 件全解開，朝代名變成金色。":"Every treasure hides an endgame: open a treasure and tap \"Solve now\". Solve it without the answer and it gets a red \"Solved\" stamp; solve all 10 from a dynasty and its name turns gold.",
   "稀":"Rare","傳":"Legend",
   "石桌在星槎的青石園裡。先到航線上點「船艙」那一站，再過來。":"The stone table is in the Bluestone Garden aboard the Star Raft. Tap the Cabin stop on the route first, then come back.",
+  /* 12/07 英文漏翻盤查第二輪（彈窗、選單、對局中；iOS 模擬器在測試房逐頁點按鈕收字） */
+  "請電腦檢查這個局面":"Ask the computer to check this position","紅先幾步殺？":"Red to move: mate in how many?","古戰場殘局用本命子絕殺，解開歷史彩蛋卡":"Deliver mate with your signature piece in an Ancient battlefield endgame to unlock a history bonus card","先架中炮，前六步把俥開出來（直車、橫車都算）":"Set up a central cannon and bring a chariot out within your first six moves (vertical or horizontal both count)","對弈茶樓：真人、電腦、擂台":"Battle Teahouse: people, computer, arena","雲河渡口：星槎、故事、朝代":"Cloud River Ferry: Star Raft, stories, dynasties","雲河鎮石桌殘局拓本":"Cloud River Town stone-table endgame rubbing",
   "歸位之兆":"Signs of Return","石桌":"Stone Table","終章":"Finale",
   "每學會一站、每次跟幻影練過，紅子就更清楚一點；七顆都回來，就是「千秋歸位」的時候。":"Each stop you learn and each practice with the phantom makes the red pieces a little clearer. When all seven are back, it is time for \"Qianqiu in Place\".",
   "朋友出的題":"Friend's puzzle","題目網址不完整或被改過，打不開這一題。":"The puzzle link is incomplete or was changed, so this puzzle can't open.","去局面還原頁":"Go to Set up position",
@@ -1196,6 +1198,19 @@ const I18N_PAT=[
   [/^古譜〈(.+)〉$/,(m,T)=>{const r=T(m[1]);return "Old manual: "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)}],
   [/^(.+?) · ([A-Za-z][\w .'-]*)$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" · "+m[2]}],
   [/^🧩 朋友出的題・(紅先|黑先) (\d+) 步殺$/,m=>"🧩 Friend's puzzle · "+(m[1]==="紅先"?"Red":"Black")+" to move, mate in "+m[2]],
+  /* 12/07 第二輪：彈窗、選單、讀屏名稱裡的數字句 */
+  [/^(體力|靈力|攻擊力|防禦力) (\d+)$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" "+m[2]}],
+  [/^(\d+)／(\d+) 站$/,m=>m[1]+"/"+m[2]+" stops"],
+  [/^解過 (\d+)／(\d+)$/,m=>"Solved "+m[1]+"/"+m[2]],
+  [/^(\d+) 子$/,m=>m[1]+(m[1]==="1"?" piece":" pieces")],
+  [/^雲河尋訪錄 (\d+)／(\d+)$/,m=>"Cloud River visits "+m[1]+"/"+m[2]],
+  [/^(\d+) \/ (\d+) 修為（累積 (\d+)）$/,m=>m[1]+" / "+m[2]+" XP (total "+m[3]+")"],
+  [/^(.+?)的本命修行$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+"'s signature training"}],
+  [/^(.+?)（你在這裡）$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" (you are here)"}],
+  [/^(\d+)／(\d+)・(.+)$/,(m,T)=>{const r=T(m[3]);return r==null?null:m[1]+"/"+m[2]+" · "+r}],
+  [/^地圖是(.+?)・約前 (\d+) 年的疆域$/,(m,T)=>{const r=T(m[1]);return r==null?null:"The map shows "+r+" territory, around "+m[2]+" BC"}],
+  [/^(\d{1,2}\/\d{1,2})・一口、一盞、一壺，約 (\d+)～(\d+) 分鐘$/,m=>m[1]+" · a sip, a cup, a pot, about "+m[2]+"–"+m[3]+" min"],
+  [/^六位集滿，送全遊戲只有一件的「(.+)」。$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Find all six to receive the one-of-a-kind \""+r+"\"."}],
   /* 12/07 W63 Duo 英文截圖：石桌往事書籤卡「🔖 讀到第一回」（07-legend.js 用 CNUM 組回數）英文外掛字典只有「石桌往事讀到第一回」整句，書籤卡這句還是中文。回目標題是故事正文，照舊不翻 */
   [/^讀到第([一二三四五六七八九十]{1,3})回$/,m=>{const n=i18nCnNum(m[1]);return n?"Bookmark: Chapter "+n:null}],
   [/^開往(.+)$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Heading to "+r}],
@@ -1620,6 +1635,8 @@ function i18nHtmlLang(){const c=i18nCur();return c==="en"?"en":c==="cn"?"zh-Hans
 /* 鍵值化（第 15 輪 X3）：i18nT("鍵","中文",{n:值})——英文模式而且 I18N_KEY 有這個鍵就回英文（{n} 換成值），否則原樣回中文。
    這個檔的 const 還沒初始化時（比這個檔先畫的頁面）也回中文，之後開機掃描照字典換。模組裡呼叫前先 typeof i18nT==="function" */
 function i18nT(k,z,v){try{if(i18nLang()==="en"&&Object.prototype.hasOwnProperty.call(I18N_KEY,k)){let s=I18N_KEY[k];if(v)s=s.replace(/\{(\w+)\}/g,(m,x)=>v[x]!=null?String(v[x]):m);return s}}catch(e){}return z}
+/* 12/07 英文漏翻盤查：prompt／confirm／alert 是系統原生對話框，不在網頁裡，開機掃描和 MutationObserver 換不到。英文模式先照字典翻再傳進去；翻不出照原樣。呼叫前先 typeof i18nUi==="function" */
+function i18nUi(s){try{if(i18nLang()==="en"){const r=i18nText(String(s));if(r!=null)return r}}catch(e){}return s}
 /* 手機系統語言是英文、又還沒選過語言：建議英文（只提示，不自動切） */
 function i18nSuggest(){try{if(localStorage.getItem("m_lang")!=null||localStorage.getItem("m_langAuto")!=null)return null;   /* 11/17：第一次打開已經照系統語言自動選過（m.html 開頭，m_langAuto），之後玩家改回中文就不再建議英文 */const L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]);return/^en\b/i.test(String(L[0]||""))?"en":null}catch(e){return null}}
 /* 設定頁「文字」那排按鈕、頂欄 🌐 都走這裡：k＝"tw" 繁體、"cn" 簡體、"en" English；換了就重新載入 */

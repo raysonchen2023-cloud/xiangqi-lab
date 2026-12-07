@@ -136,7 +136,7 @@ function dqImg(k){const r=dqRec(k);if(!r||typeof document==="undefined")return P
 /* ---------- 分享：手機用 Web Share API；不支援就複製到剪貼簿；圖片不能分享就存檔 ---------- */
 const dqMobile=()=>{try{return/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent||"")}catch(e){return false}};
 async function dqCopy(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(t);if(typeof toast==="function")toast("📋 成績複製好了，貼給朋友吧");return"copy"}}catch(e){}
-  try{if(typeof prompt==="function")prompt("複製這段成績",t)}catch(e){}return"prompt"}
+  try{if(typeof prompt==="function")prompt(typeof i18nUi==="function"?i18nUi("複製這段成績"):"複製這段成績",t)}catch(e){}return"prompt"}
 async function dqShare(k,mode){const t=dqText(k);if(!t)return"none";const N=typeof navigator!=="undefined"?navigator:{};
   if(mode==="img"){try{const b=await dqImg(k);if(b){const f=new File([b],"xq-daily-"+dqNo(k)+".png",{type:"image/png"});
       if(N.share&&N.canShare&&N.canShare({files:[f]})&&dqMobile()){await N.share({files:[f],text:t});return"img"}

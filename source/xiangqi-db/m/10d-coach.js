@@ -95,7 +95,7 @@ const pgnFile=s=>String(s||"棋譜").replace(/[\\/:*?"<>|\s]+/g,"_").replace(/^_
 /* 送出：mode＝auto（分享→複製→下載）、share、copy、file */
 async function pgnOut(text,name,ext,mode){const fn=pgnFile(name)+"."+ext,mime=ext==="pgn"?"application/x-chess-pgn":ext==="csv"?"text/csv":"text/plain";mode=mode||"auto";
   if((mode==="auto"||mode==="share")&&navigator.share){try{let d={title:fn,text};try{const f=new File([text],fn,{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[f]}))d={title:fn,files:[f]}}catch(e){}await navigator.share(d);return"share"}catch(e){if(e&&e.name==="AbortError")return"abort"}}
-  if(mode==="auto"||mode==="copy"){try{await navigator.clipboard.writeText(text);toast("📋 已複製到剪貼簿，可以直接貼上");return"copy"}catch(e){if(mode==="copy"){try{prompt("複製這段棋譜",text)}catch(x){}return"prompt"}}}
+  if(mode==="auto"||mode==="copy"){try{await navigator.clipboard.writeText(text);toast("📋 已複製到剪貼簿，可以直接貼上");return"copy"}catch(e){if(mode==="copy"){try{prompt(typeof i18nUi==="function"?i18nUi("複製這段棋譜"):"複製這段棋譜",text)}catch(x){}return"prompt"}}}
   try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:mime+";charset=utf-8"}));a.download=fn;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast("⬇ 已下載 "+fn);return"file"}catch(e){toast("⚠ 下載失敗："+e.message);return"fail"}}
 function pgnSheet(G,o){o=o||{};G=(G||[]).filter(g=>g&&g.moves&&g.moves.length);if(!G.length)return toast("這盤還沒有著法可以匯出");
   let fmt=store.get("pgnFmt","pgn")==="txt"?"txt":"pgn",cm=store.get("pgnCm",true)!==false,vars=store.get("pgnVar",true)!==false;const name=o.name||(G.length>1?"象棋千秋_"+G.length+"盤":G[0].title||"棋譜");
@@ -302,7 +302,7 @@ function HwMake(v){setTop("🧑‍🏫 教練作業","#/canju");if(typeof setTab
       body.querySelector("#hwMk").onclick=()=>{if(!Dr.items.length)return;const code=hwEnc({title:Dr.title,items:Dr.items}),url=xqShareBase()+"#/hw/"+code,   /* 11/17 iMac J P1-2：不用 location.href（原生版是 127.0.0.1） */o=body.querySelector("#hwOut");
         o.innerHTML=`<p class="muted" style="font-size:13px;margin:10px 0 4px">把這個連結傳給學生（${Dr.items.length} 題）：</p><input class="hw-url" readonly id="hwU" aria-label="作業連結"><div class="opt" style="margin:8px 0 0"><button class="on" id="hwUc">📋 複製連結</button>${navigator.share?'<button id="hwUs">📤 分享</button>':""}<button id="hwUt">▶ 自己先試做</button></div>`;
         const u=o.querySelector("#hwU");u.value=url;u.onclick=()=>u.select();
-        o.querySelector("#hwUc").onclick=async()=>{try{await navigator.clipboard.writeText(url);toast("已複製作業連結")}catch(e){try{prompt("複製這個連結",url)}catch(x){}}};
+        o.querySelector("#hwUc").onclick=async()=>{try{await navigator.clipboard.writeText(url);toast("已複製作業連結")}catch(e){try{prompt(typeof i18nUi==="function"?i18nUi("複製這個連結"):"複製這個連結",url)}catch(x){}}};
         {const s=o.querySelector("#hwUs");if(s)s.onclick=()=>{navigator.share({title:Dr.title||"象棋作業",text:(Dr.title||"象棋作業")+"（"+Dr.items.length+" 題）",url}).catch(()=>{})}}
         o.querySelector("#hwUt").onclick=()=>{location.hash="#/hw/"+code}};
       const k=hwFkPick([...(want||[]),cur],x=>!!fkEl(x));if(k){const el=fkEl(k);if(el&&el!==document.activeElement)try{el.focus({preventScroll:true})}catch(e){}}};
