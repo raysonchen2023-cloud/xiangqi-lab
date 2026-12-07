@@ -1799,7 +1799,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261207-0127";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261208-0520";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -4382,7 +4382,7 @@ async function shareSheet(){
     b.querySelector("#sh").onclick=async()=>{
       if(typeof xqShareApp==="function"){await xqShareApp();return}   /* W348：先原生分享表，再 navigator.share，再複製 */
       if(navigator.share){try{await navigator.share({title:"象棋千秋",text:"一起來下象棋：",url:app})}catch(e){}return}
-      try{await navigator.clipboard.writeText(app);toast("已複製連結")}catch(e){prompt("複製這個連結",app)}}})}
+      try{await navigator.clipboard.writeText(app);toast("已複製連結")}catch(e){prompt(typeof i18nUi==="function"?i18nUi("複製這個連結"):"複製這個連結",app)}}})}
 // 給開發者：讓自己的另一台裝置也連到電腦（含存取碼，只給自己或信任的人）
 async function deviceQR(base,key){
   const app=xqShareBase(),u=`${app}#connect=${encodeURIComponent(base)}&k=${encodeURIComponent(key)}`;
@@ -6077,7 +6077,7 @@ function onboard(){if(journey())journeyLock();else titleScreen({})}
 const SAMPLE_FEN0="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",SAMPLE_FEN1="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR",SAMPLE_LAST={f:70,t:67};
 /* 意見回饋 661：關於頁顯示整包遊戲要多大空間。XQ_SIZES 由 build-site.js 建置時填入（開發中的 m.html 是 null，就不顯示）
    W209（11/30）：原始碼一律是佔位。11/13 起這裡被寫成當時填好的數字，發布直接沿用，「關於」的預載容量停在 397,868,793（實際 402,034,193）；發布時由 fill-sizes.js 填入 */
-const XQ_SIZES={"pre":407958390,"code":15384589,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381146573,"all":1270122101};
+const XQ_SIZES={"pre":407958390,"code":15384589,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381302619,"all":1270278147};
 const szMB=b=>b>=1073741824?(b/1073741824).toFixed(1)+" GB":Math.max(1,Math.round(b/1048576))+" MB";
 function aboutSizes(){const S=XQ_SIZES,bg=typeof preStatRow==="function"?preStatRow():"";if(!S)return bg;const opt=S.opt||[];   /* 意見回饋 662：玩家只看總數，細項只在開發者模式顯示；11/11 ChatGPT 介面報告 P1：開 App 等待畫面不再寫容量，背景下載狀態放這裡（09b preStatRow） */
   return `${setNat()?"":`<div class="row" style="justify-content:space-between">${aboutK("整包下載")}<b>約 ${szMB(S.all)}</b></div>`}${bg}
@@ -8814,7 +8814,7 @@ function Adventure(v){const bk=store.get("legBook",1)===2&&(book1Done()||(typeof
     const groups=bk===1?JR.map((R,ri)=>({n:roadSeg(ri),ks:Array.from({length:R.ch[1]-R.ch[0]+1},(_,j)=>R.ch[0]+j),gate:R.lv>1&&J.some(s=>s.r===ri)&&!jLvOk(J.find(s=>s.r===ri))?`🔒 Lv ${R.lv} 或棋罐 ${JAR_GATE[ri]} 子才能進・下船到驛站找人下棋就能升級`:""}))
       :[...new Set(D.chapters.map(c=>c.actName||""))].map(a=>({n:a,ks:D.chapters.filter(c=>(c.actName||"")===a).map(c=>c.n),gate:""}));
     const zi=k=>{const n=zn(k),rd=!!RD[k]&&!n;return`<span class="bk-zi${rd?" rd":""}" aria-label="${n?"收了 "+n+" 顆子":rd?"讀過了，還沒闖":"還沒收子"}">${ZI.map((z,i)=>`<i class="${i<n?"on":""}">${i<n?z:rd?"・":""}</i>`).join("")}</span>`};
-    const row=k=>{const o=openK(k)||(bk===1&&LEGEND_PREVIEW&&(typeof DEVUNLOCK==="function"&&DEVUNLOCK()));return`<button class="bk-row${k===cur&&!done?" cur":""}" data-k="${k}"${o?"":" disabled"}><span class="bk-no">${CNUM(k)}</span><span class="bk-tt">${o?esc(title(k)):"尚未開啟"}${k===cur&&!done?" 🔖":""}${o?"":`<small>🔒 ${bk===2&&!b1?"第一集 36 關都過了才會打開":"先過第"+CNUM(k-1)+"回的棋"}</small>`}</span>${zi(k)}</button>`};
+    const row=k=>{const o=openK(k)||(bk===1&&LEGEND_PREVIEW&&(typeof DEVUNLOCK==="function"&&DEVUNLOCK()));return`<button class="bk-row${k===cur&&!done?" cur":""}" data-k="${k}"${o?"":" disabled"}><span class="bk-no">${typeof i18nLang==="function"&&i18nLang()==="en"?k:CNUM(k)}</span><span class="bk-tt">${o?esc(title(k)):"尚未開啟"}${k===cur&&!done?" 🔖":""}${o?"":`<small>🔒 ${bk===2&&!b1?"第一集 36 關都過了才會打開":"先過第"+CNUM(k-1)+"回的棋"}</small>`}</span>${zi(k)}</button>`};
     const toc=groups.map(g=>{const got=g.ks.reduce((a,k)=>a+zn(k),0);return`<div class="bk-g"><div class="bk-gh"><b>${esc(g.n)}</b><span>${got}／${g.ks.length*3} 子</span></div>${g.gate?`<p class="bk-gate">${esc(g.gate)}</p>`:""}${g.ks.map(row).join("")}</div>`}).join("");
     const ppl=(D.people||[]).length;   /* 第二集有 people.json 之後，附錄也出現人物與年表 */
     v.innerHTML=`<div class="bk-page"><div class="bk-cover bk${bk}"><div class="bk-fb" style="background-image:url(${M.fb})"></div><img src="data/shipmap/book${bk}_cover.webp" alt="" onerror="this.remove()"><i class="bk-star s1"></i><i class="bk-star s2"></i><i class="bk-star s3"></i>
@@ -8951,8 +8951,11 @@ function xpSheet(){const I=xpInfo();sheet("🀄 棋道修行",b=>{b.innerHTML=`<
     <div style="text-align:left;font-size:14px;line-height:1.75;margin-top:14px">
       <!-- 意見回饋 609：只寫怎麼用，不寫掉落規則 -->
       <p style="margin:0 0 8px"><b>💡 提示棋</b>：輪到你時用，Pikafish 會指出關鍵的那顆子。用過的那盤不算進我的棋力。</p>
-      <p style="margin:0 0 8px"><b>↶ 悔棋符</b>：現在有 <b>${undoLeft()}</b> 張。用 1 張可以退回你的上一步。</p>
-      <p class="muted" style="margin:0;font-size:13px">對局時按「🎒 寶物」就能用：挑戰電腦、擂台、故事都可以；線上對戰、晉級賽比真實力，不能用。</p></div>
+      ${typeof i18nLang==="function"&&i18nLang()==="en"   /* 12/07 英文漏翻第二輪：<b> 和表情符號把句子拆成半句，07i18n 逐段翻不出；英文介面整句寫英文 */
+      ?`<p style="margin:0 0 8px"><b>↶ Undo tokens</b>: you have <b>${undoLeft()}</b>. Use 1 to take back your last move.</p>
+      <p class="muted" style="margin:0;font-size:13px">During a game, tap "🎒 Items" to use them: works when you play the computer, in the Arena and in stories; not in online or ranked games, which test your real strength.</p></div>`
+      :`<p style="margin:0 0 8px"><b>↶ 悔棋符</b>：現在有 <b>${undoLeft()}</b> 張。用 1 張可以退回你的上一步。</p>
+      <p class="muted" style="margin:0;font-size:13px">對局時按「🎒 寶物」就能用：挑戰電腦、擂台、故事都可以；線上對戰、晉級賽比真實力，不能用。</p></div>`}
     <div style="height:14px"></div>
     <button class="btn" id="xj" style="width:100%">🪨 去石桌往事闖關</button>`;b.querySelector("#xj").onclick=()=>{closeSheet();location.hash="#/shelf/1"}})}
 
@@ -17772,7 +17775,9 @@ function Battlefield(v){const k=shipHere();setTop(btTopT(k),"^#/port");setTabs(f
         <span class="bt-seal">${s?(s.h?"⚐":"🚩"):o?"⚔":"🔒"}</span><span class="tx"><b>${i+1}・${esc(c.name)}${c.flag?'<em class="bt-flag">⭐ 旗艦戰役</em>':""}</b><small>${esc(c.year)}${c.sides?"・"+esc(c.sides):""}${c.prov?`・<em class="bt-prov">${provOf(c)&&provOf(c).kind?"【"+esc(provOf(c).label)+"】":esc(c.prov)}</em>`:""}</small>
         ${c.at?`<small>📍 ${c.approx?"約在":""}${esc(c.at)}</small>`:""}<span class="bt-line">${esc(c.line)}</span><span class="bt-tag">🗡 <span>計謀：</span><span>${esc(c.trick)}</span>　📘 <span>道理：</span><span>${esc(c.lesson)}</span></span>
         <span class="muted bt-q">${o?`${s?"🚩 已攻下・":""}${modeTxt(c,i)}`:`🔒 ${esc(battleLockTxt(k,i))}`}</span></span></button>`}).join("")}
-      <p class="muted" style="font-size:12.5px;margin:8px 2px 0;line-height:1.7">點一張戰役卡開打：殘局題解開（看答案不算）、守城撐過步數、讓子對弈贏棋，就算攻下、插一面小旗。棋盤上的局面是借那場仗的道理出題，不是當年的戰況；標【有爭議／傳說】的，是史書記載不完全確定的地方（跟「📜 文史考據」頁同一套說法）；地圖上標「約」的，是地點只能標大概。</p>
+      ${typeof i18nLang==="function"&&i18nLang()==="en"   /* 12/07 英文漏翻第二輪：📜 把句子拆成半句，07i18n 逐段翻不出；英文介面整段寫英文 */
+      ?`<p class="muted" style="font-size:12.5px;margin:8px 2px 0;line-height:1.7">Tap a battle card to fight: solve the endgame puzzle (viewing the answer does not count), hold out for the required moves in Defend the City, or win the Handicap game, and the battle is taken and a small flag goes up. The position on the board is a puzzle built on the idea of that battle, not the actual course of the war. Battles marked [Disputed / Legend] are where the historical records are uncertain (the same wording as the "📜 Historical research" page). Places marked "approx." on the map are only roughly located.</p>`
+      :`<p class="muted" style="font-size:12.5px;margin:8px 2px 0;line-height:1.7">點一張戰役卡開打：殘局題解開（看答案不算）、守城撐過步數、讓子對弈贏棋，就算攻下、插一面小旗。棋盤上的局面是借那場仗的道理出題，不是當年的戰況；標【有爭議／傳說】的，是史書記載不完全確定的地方（跟「📜 文史考據」頁同一套說法）；地圖上標「約」的，是地點只能標大概。</p>`}
       <button class="btn ghost" id="btBack" style="width:100%;margin-top:10px">⚓ 回渡口</button></div>`;
     v.querySelectorAll("[data-bi]").forEach(b=>b.onclick=()=>{vibrate(5);const i=+b.dataset.bi;location.hash=battleHref(k,i,cards[i])});
     v.querySelectorAll("[data-mk]").forEach(g=>g.addEventListener("click",()=>{const c=v.querySelector("#btc"+g.dataset.mk);if(!c)return;vibrate(5);c.scrollIntoView({behavior:"smooth",block:"center"});c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")}));
@@ -17867,7 +17872,7 @@ function battleField2(v,k,X){btCss();const{cards,S,tt,modeTxt,ready,RJ,LJ}=X,N=c
     Bd.querySelectorAll("[data-li]").forEach(b=>b.onclick=()=>{vibrate(5);show(+b.dataset.li)});open(!wide()&&N>6)}
   const info=()=>modal(`<div class="em">⚔</div><h2>${esc(eraLabel(k))}古戰場</h2><div class="bt2-lg">${RE&&RE.year?`<p>🗺 地圖是${esc(eraLabel(k))}・${esc(RE.year)}的疆域</p>`:""}
     <p><span class="bt-k s">⚑</span> 已攻下，插一面小旗（空心旗＝用過提示）</p><p><span class="bt-k n">✦</span> 下一場，可以打</p><p><span class="bt-k l">●</span> 還沒開</p><p>⭐ 旗艦戰役：先聽軍師獻策</p><p>（約）地點只能標大概</p></div>
-    <p class="muted" style="text-align:left;line-height:1.75;font-size:13px">點地圖上的戰役，就會看到那一場的故事。照年份一場一場打：打下一場，路線就延伸到下一場。殘局題解開（看答案不算）、守城撐過步數、讓子對弈贏棋，就算攻下、插一面小旗。殘局題每個難度都是同一題，🎚 難度只改每天送幾次提示；守城、讓子的電腦強度照🎚 ${esc(diffOf().n)}，聽書難度少讓一檔。${multi&&!BTL_Y_ON?`分成 ${VS.length} 卷，每卷 5 場；前一卷打下 3 場，下一卷就開。卷一集滿：稱號「${esc(shipShort(k))}・百戰之將」＋一件珍品；卷二起每卷集滿：修為 +30＋一件珍品；全部打下：稱號「${esc(shipShort(k))}・千古名將」。`:multi?`照年份分成 ${VS.length} 卷，每卷 5 場（卷一最早、卷五最晚）；前一卷打下 3 場，下一卷就開。每卷集滿：修為 +30＋一件珍品；第一次集滿任何一卷：稱號「${esc(shipShort(k))}・百戰之將」；一朝 25 場全部打下：稱號「${esc(shipShort(k))}・千古名將」。`:tt?"":"集滿 "+N+" 場：稱號「"+esc(shipShort(k))+"・百戰之將」＋一件珍品。"}<br>棋盤上的局面是借那場仗的道理出題，不是當年的戰況；標【有爭議／傳說】的，是史書記載不完全確定的地方（跟「📜 文史考據」頁同一套說法）。</p>`,[["好",null]]);
+    ${typeof i18nLang==="function"&&i18nLang()==="en"?`<p class="muted" style="text-align:left;line-height:1.75;font-size:13px">Tap a battle on the map to see its story. Fight them in order of year: taking one battle extends the route to the next. Solve the endgame puzzle (viewing the answer does not count), hold out for the required moves in Defend the City, or win the Handicap game, and the battle is taken and a small flag goes up. Endgame puzzles are the same at every difficulty; 🎚 difficulty only changes how many hints you get each day. In Defend the City and Handicap games the computer plays at 🎚 ${esc(typeof i18nText==="function"&&i18nText(diffOf().n)||diffOf().n)}, one level easier at Listen to stories difficulty. ${multi&&!BTL_Y_ON?`They are split into ${VS.length} scrolls of 5 battles each; take 3 in one scroll to open the next. Complete Scroll 1: the title "${esc(typeof i18nText==="function"&&i18nText(shipShort(k))||shipShort(k))} · General of a Hundred Battles" plus a treasure; each later scroll completed: XP +30 plus a treasure; take them all: the title "${esc(typeof i18nText==="function"&&i18nText(shipShort(k))||shipShort(k))} · Legendary General".`:multi?`They are split by year into ${VS.length} scrolls of 5 battles each (Scroll 1 earliest, Scroll 5 latest); take 3 in one scroll to open the next. Each scroll completed: XP +30 plus a treasure; the first time you complete any scroll: the title "${esc(typeof i18nText==="function"&&i18nText(shipShort(k))||shipShort(k))} · General of a Hundred Battles"; take all 25 battles of a dynasty: the title "${esc(typeof i18nText==="function"&&i18nText(shipShort(k))||shipShort(k))} · Legendary General".`:tt?"":"Take all "+N+" battles: the title \""+esc(typeof i18nText==="function"&&i18nText(shipShort(k))||shipShort(k))+" · General of a Hundred Battles\" plus a treasure."}<br>The position on the board is a puzzle built on the idea of that battle, not the actual course of the war. Battles marked [Disputed / Legend] are where the historical records are uncertain (the same wording as the "📜 Historical research" page).</p>`:`<p class="muted" style="text-align:left;line-height:1.75;font-size:13px">點地圖上的戰役，就會看到那一場的故事。照年份一場一場打：打下一場，路線就延伸到下一場。殘局題解開（看答案不算）、守城撐過步數、讓子對弈贏棋，就算攻下、插一面小旗。殘局題每個難度都是同一題，🎚 難度只改每天送幾次提示；守城、讓子的電腦強度照🎚 ${esc(diffOf().n)}，聽書難度少讓一檔。${multi&&!BTL_Y_ON?`分成 ${VS.length} 卷，每卷 5 場；前一卷打下 3 場，下一卷就開。卷一集滿：稱號「${esc(shipShort(k))}・百戰之將」＋一件珍品；卷二起每卷集滿：修為 +30＋一件珍品；全部打下：稱號「${esc(shipShort(k))}・千古名將」。`:multi?`照年份分成 ${VS.length} 卷，每卷 5 場（卷一最早、卷五最晚）；前一卷打下 3 場，下一卷就開。每卷集滿：修為 +30＋一件珍品；第一次集滿任何一卷：稱號「${esc(shipShort(k))}・百戰之將」；一朝 25 場全部打下：稱號「${esc(shipShort(k))}・千古名將」。`:tt?"":"集滿 "+N+" 場：稱號「"+esc(shipShort(k))+"・百戰之將」＋一件珍品。"}<br>棋盤上的局面是借那場仗的道理出題，不是當年的戰況；標【有爭議／傳說】的，是史書記載不完全確定的地方（跟「📜 文史考據」頁同一套說法）。</p>`}`,[["好",null]]);
   W.querySelector("#bt2I").onclick=()=>{vibrate(5);info()};W.querySelector("#bt2L").onclick=()=>{vibrate(5);list()};M.addEventListener("click",()=>{if(!Sh.hidden)close()});
   {const H=W.querySelector("#bt2H");let y0=null,dy=0;H.addEventListener("pointerdown",e=>{if(wide())return;y0=e.clientY;dy=0;Sh.style.transition="none";try{H.setPointerCapture(e.pointerId)}catch(x){}});
     H.addEventListener("click",e=>{if(e.detail===0)open(!Sh.classList.contains("full"))});   /* 11/12 無障礙：鍵盤 Enter／空白鍵（11b-a11y 轉成 click，detail＝0）也能拉開或收起 */
@@ -18846,10 +18851,14 @@ function sealGoldFx(k,ok){const p=SEAL_FX_Q.then(()=>new Promise(done=>{try{if(t
 
 /* ---------- 千秋印譜 ---------- */
 function sealBook(start){sealCss();const L=sealAll(),g=L.filter(S=>S.gold).length,lit=L.reduce((a,S)=>a+S.n,0),T=SEAL_SIDE_TOTAL(),t=sealTitle();
-  sheet("🏮 千秋印譜",b=>{b.innerHTML=`<p style="margin:0 0 6px;line-height:1.7;font-size:14.5px">每一朝一方<b>千秋印</b>。印的四邊是四道關：📘 棋理、🏯 擂台、⚔ 古戰場、🧭 輿圖。過一道亮一邊，四邊都亮就<b>鑄成金印</b>（修為 +${SEAL_GOLD_XP}）。船艙沒有古戰場，三邊就夠。</p>
-    <p style="margin:0 0 8px">金印 <b>${g}</b>／13 方・亮了 ${lit}／${T} 邊${t?`・稱號 <b style="color:var(--accent)">「${esc(t)}」</b>`:"<br><span class=\"muted\" style=\"font-size:13px\">13 方都鑄成金印，得到稱號「千秋印主」</span>"}</p>
+  /* 12/07 英文漏翻盤查：這兩段中間夾 <b>，翻譯器逐段翻會拆成半句（「。印的四邊是四道關：📘 棋理、」），英文介面直接整段寫英文 */
+  const EN=typeof i18nLang==="function"&&i18nLang()==="en";
+  sheet("🏮 千秋印譜",b=>{b.innerHTML=(EN?`<p style="margin:0 0 6px;line-height:1.7;font-size:14.5px">Each dynasty has one <b>Qianqiu seal</b>. Its four sides are four trials: 📘 Principles, 🏯 Arena, ⚔ Ancient battlefield, 🧭 Map. Each trial you clear lights one side; light all four to <b>cast a gold seal</b> (XP +${SEAL_GOLD_XP}). The Cabin has no ancient battlefield, so three sides are enough.</p>
+    <p style="margin:0 0 8px">Gold seals <b>${g}</b>/13 · sides lit ${lit}/${T}${t?` · Title <b style="color:var(--accent)">${esc(t)}</b>`:"<br><span class=\"muted\" style=\"font-size:13px\">Turn all 13 seals to gold to earn the title \"Master of the Seals\"</span>"}</p>`
+    :`<p style="margin:0 0 6px;line-height:1.7;font-size:14.5px">每一朝一方<b>千秋印</b>。印的四邊是四道關：📘 棋理、🏯 擂台、⚔ 古戰場、🧭 輿圖。過一道亮一邊，四邊都亮就<b>鑄成金印</b>（修為 +${SEAL_GOLD_XP}）。船艙沒有古戰場，三邊就夠。</p>
+    <p style="margin:0 0 8px">金印 <b>${g}</b>／13 方・亮了 ${lit}／${T} 邊${t?`・稱號 <b style="color:var(--accent)">「${esc(t)}」</b>`:"<br><span class=\"muted\" style=\"font-size:13px\">13 方都鑄成金印，得到稱號「千秋印主」</span>"}</p>`)+`
     <div class="qs-grid">${L.map(S=>`<button class="stamp-cell" data-qe="${S.k}">${sealDraw(S.k)}<b>${esc(S.k==="classic"?"船艙":eraLabel(S.k))}</b><small>${esc(sealStateTxt(S))}</small></button>`).join("")}</div>
-    <p class="muted" style="font-size:12.5px;line-height:1.6;margin-top:10px">點一方印，看那一朝四道關走到哪裡、去哪裡打。${esc(SEAL_GENERIC)}</p>
+    <p class="muted" style="font-size:12.5px;line-height:1.6;margin-top:10px">${EN?"Tap a seal to see how far you are on that dynasty's four trials and where to play them. The storyteller cast these keepsake seals in the old style; they are not official seals, and each bears its dynasty's character.":"點一方印，看那一朝四道關走到哪裡、去哪裡打。"+esc(SEAL_GENERIC)}</p>
     ${typeof OFF!=="undefined"&&OFF&&typeof legendBook==="function"?`<button class="btn ghost" id="qsLg" style="width:100%;margin-top:6px">🪨 石桌往事（已解開 ${legendState().n}／36 回）</button>`:""}`;
     {const lb=b.querySelector("#qsLg");if(lb)lb.onclick=()=>legendBook()}
     b.querySelectorAll("[data-qe]").forEach(c=>c.onclick=()=>{try{vibrate(5)}catch(e){}sealEraSheet(c.dataset.qe,start)})})}
@@ -20226,7 +20235,8 @@ function acctSetMount(v){if(!acctOn()||!acctProviders().length&&!acctGet())retur
 /* 設定房間小鎖匣（07s2 SM_EP.smLock）把「☁ 帳號」整段（#acSet）搬進面板，排在「隱私」前面。07s2 比這個檔晚載入，又有既有測試逐字比對 smLock 清單，所以不改 07s2，等整段程式跑完再插進去（只插一次） */
 function acctSmLock(){try{const L=SM_EP.smLock;if(!Array.isArray(L)||L.includes("sec:#acSet"))return false;const i=L.indexOf("title:隱私");L.splice(i<0?L.length:i,0,"sec:#acSet");return true}catch(e){return false}}
 setTimeout(acctSmLock,0);
-function acctRepaint(){try{const c=document.getElementById("acSet");if(c)acctSetFill(c)}catch(e){}}
+/* 12/07 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片還留著。登入了就把開頭畫面的卡片拿掉（之後重畫時 acctTitleCard 也不會再加） */
+function acctRepaint(){try{const c=document.getElementById("acSet");if(c)acctSetFill(c)}catch(e){}try{if(acctGet())document.querySelectorAll(".acc-card").forEach(x=>x.remove())}catch(e){}}
 if(typeof Settings==="function"){const f0=Settings;Settings=function(v){const r=f0.apply(this,arguments);try{acctSetMount(v)}catch(e){}return r}}
 if(typeof titlePaint==="function"){const t0=titlePaint;titlePaint=function(view){const r=t0.apply(this,arguments);try{if(view==="xu"||view==="menu")acctTitleCard(TITLE&&TITLE.querySelector(".xqt-b"))}catch(e){}return r}}
 
@@ -39543,6 +39553,43 @@ function spmPool(J, obj, era) {
 /* 11/17 第 28 輪 Y5（測試員 D）：英文介面入夜後月亮熱區的 aria-label／title 是中文「月亮：聽一首歷代詩」（資料 poems.json 的範本組的，兩份字典都沒有）→
    英文時熱區名稱、詩卡的標頭、出處、按鈕都用英文（詩本身是中文原文，照舊；詩人、書名是專有名詞照原文） */
 const SPM_EN = { obj: { moon: "Moon" }, era: { qin: "pre-Qin", han: "Han", sanguo: "Three Kingdoms", weijin: "Wei-Jin", nanbei: "Northern and Southern Dynasties", sui: "Sui", tang: "Tang", wudai: "Five Dynasties", song: "Song", yuan: "Yuan", ming: "Ming", qing: "Qing" } };
+/* 12/08 W360 長篇英文（開發者 12/07 選單「我翻成英文，分批開 PR」：古詩原文保留中文、加英文大意）：英文介面的詩卡，詩題、全文照中文原文（data-noi18n 不讓字典逐段換），
+   後面加英文詩題、作者、朝代、出處和一兩句白話大意。對照表照 poems.json 的「詩題|作者」，沒登記的照舊只顯示原文 */
+const SPM_POEM_EN = {
+  "月出|《詩經·陳風》":{t:"The Moon Rises",p:"Book of Songs, Airs of Chen",d:"Pre-Qin",s:"Book of Songs, Airs of Chen, \"The Moon Rises\" (three stanzas; this is the first)",g:"The moon rises so bright, and the lovely one is so fair; graceful and slender, she leaves my heart aching. This is the first of the poem's three stanzas."},
+  "天問|屈原":{t:"Heavenly Questions",p:"Qu Yuan",d:"Pre-Qin (Warring States)",s:"Songs of Chu, \"Heavenly Questions\"",g:"What power does the \"night light\" have, that after dying it is born again? And what does it gain by keeping a hare in its belly? Two of the poem's questions about the moon: the \"night light\" is the moon, and the hare is the toad and hare said to live in it."},
+  "天保|《詩經·小雅》":{t:"Heaven Protects",p:"Book of Songs, Minor Odes",d:"Pre-Qin",s:"Book of Songs, Minor Odes, \"Heaven Protects\"",g:"May you be like the moon growing full, like the sun rising, long-lived as the Southern Mountains, never failing, never falling. Four lines of blessing that use the waxing moon as an image of growing fullness."},
+  "明月何皎皎|《古詩十九首》（佚名）":{t:"How Bright the Moon Shines",p:"Nineteen Old Poems (anonymous)",d:"Han",s:"Nineteen Old Poems (Wen Xuan, Volume 29)",g:"The bright moon shines so clear on the silk curtains of my bed. Too troubled to sleep, I throw on my robe and pace back and forth. These are the first four of the poem's ten lines."},
+  "怨歌行|班婕妤":{t:"Song of Resentment",p:"Ban Jieyu",d:"Han",s:"\"Song of Resentment\" (also titled \"The Round Fan\"; Wen Xuan, Volume 27)",g:"Freshly cut fine white silk from Qi, pure as frost and snow, is made into a fan of joined happiness, round like the bright moon. The first four of ten lines, likening a round fan to the full moon."},
+  "明月皎夜光|《古詩十九首》（佚名）":{t:"The Bright Moon Lights the Night",p:"Nineteen Old Poems (anonymous)",d:"Han",s:"Nineteen Old Poems (Wen Xuan, Volume 29)",g:"The bright moon shines white in the night, and crickets chirp by the east wall. The Jade Balance star of the Dipper points to early winter, and the stars are clear and countless. The first four lines."},
+  "短歌行|曹操":{t:"A Short Song",p:"Cao Cao",d:"Three Kingdoms (Wei)",s:"\"A Short Song\" (\"Facing Wine, Let Us Sing\")",g:"The moon is bright and the stars are few; crows and magpies fly south. They circle the tree three times: on which branch can they rest? An excerpt; one version reads \"no branch to rest on.\""},
+  "七哀詩|曹植":{t:"Seven Sorrows",p:"Cao Zhi",d:"Three Kingdoms (Wei)",s:"\"Seven Sorrows\" (Wen Xuan, Volume 23)",g:"The bright moon shines on a tall tower, its flowing light lingering. Up there is a sorrowful wife, sighing with grief that never ends. The opening four lines."},
+  "燕歌行|曹丕":{t:"Song of Yan",p:"Cao Pi",d:"Three Kingdoms (Wei)",s:"\"Song of Yan\" (\"The Autumn Wind Blows Bleak and Cool\")",g:"The bright moon shines white on my bed; the Milky Way flows west, and the night is far from over. Two lines from one of the earliest surviving complete poems in seven-character lines."},
+  "雜詩|陶淵明":{t:"Miscellaneous Poem",p:"Tao Yuanming",d:"Wei-Jin (Eastern Jin)",s:"Miscellaneous Poems, No. 2",g:"The white sun sinks behind the western slopes, and the pale moon rises over the eastern ridge. Its light reaches ten thousand miles, vast and bright across the sky. The first four lines."},
+  "詠懷詩|阮籍":{t:"Poems of My Heart",p:"Ruan Ji",d:"Wei-Jin (late Wei, Three Kingdoms)",s:"Poems of My Heart, No. 1 (Wen Xuan, Volume 23)",g:"At midnight I cannot sleep, so I sit up and play my qin. The bright moon shines through the thin curtain, and a cool breeze blows on my collar. The first four lines."},
+  "歸園田居|陶淵明":{t:"Returning to Live in the Country",p:"Tao Yuanming",d:"Wei-Jin (Eastern Jin)",s:"Returning to Live in the Country, No. 3",g:"I plant beans below the southern hill; the weeds are thick and the bean sprouts few. I rise at dawn to clear the weeds, and come home under the moon with my hoe on my shoulder. The first four lines."},
+  "月賦|謝莊":{t:"Rhapsody on the Moon",p:"Xie Zhuang",d:"Northern and Southern Dynasties (Liu Song)",s:"\"Rhapsody on the Moon\" (Wen Xuan, Volume 13)",g:"My fair one has gone far away, and no word comes; a thousand miles apart, we share the same bright moon. Two lines from the song at the end of the rhapsody."},
+  "望新月示同羈|何遜":{t:"Watching the New Moon, for My Fellow Travelers",p:"He Xun",d:"Northern and Southern Dynasties (Liang)",s:"\"Watching the New Moon, for My Fellow Travelers\"",g:"Spending my first night on the long Huai River, I see a broken mirror shine out from the clouds. The opening two lines; the \"broken mirror\" is the new moon."},
+  "關山月|徐陵":{t:"Moon over the Mountain Passes",p:"Xu Ling",d:"Northern and Southern Dynasties (Chen)",s:"\"Moon over the Mountain Passes\"",g:"Under the full moon of the fifteenth over the mountain passes, the traveler longs for the plains of Qinchuan. The opening two lines; the \"three-five moon\" in the original is the full moon on the fifteenth."},
+  "靜夜思|李白":{t:"Quiet Night Thoughts",p:"Li Bai",d:"Tang",s:"\"Quiet Night Thoughts\" (Three Hundred Tang Poems)",g:"Bright moonlight before my bed: I wonder if it is frost on the ground. I raise my head to gaze at the bright moon, then lower it and think of home. This is the popular Three Hundred Tang Poems version; the Complete Tang Poems and Li Bai's collected works read \"I look at the moonlight\" and \"gaze at the mountain moon.\""},
+  "月夜|杜甫":{t:"Moonlit Night",p:"Du Fu",d:"Tang",s:"\"Moonlit Night\"",g:"Tonight, my wife watches the moon over Fuzhou alone in her room. Far away, I feel for my little children, too young to understand why she misses Chang'an. The first four of eight lines."},
+  "望月懷遠|張九齡":{t:"Gazing at the Moon, Thinking of One Far Away",p:"Zhang Jiuling",d:"Tang",s:"\"Gazing at the Moon, Thinking of One Far Away\"",g:"A bright moon rises over the sea; at the ends of the earth, we share this moment. Lovers resent the long night and lie awake all night, longing for each other. The first four of eight lines."},
+  "虞美人|李煜":{t:"Yu Meiren (The Beautiful Lady Yu)",p:"Li Yu",d:"Five Dynasties (Southern Tang)",s:"\"Yu Meiren\" (\"Spring Flowers and Autumn Moon, When Will They End\")",g:"Spring flowers and autumn moons, when will they end? How much of the past still lingers? Last night the east wind blew through my small tower again; I cannot bear to look back at my lost homeland in the bright moonlight. The four lines of the first stanza."},
+  "菩薩蠻|韋莊":{t:"Pusa Man (Bodhisattva Barbarian)",p:"Wei Zhuang",d:"Five Dynasties (Former Shu; moved from Tang to Shu)",s:"\"Pusa Man,\" No. 2 (\"Everyone Says the South Is Fine\")",g:"The girl by the wine stove is lovely as the moon, her white wrists like frost and snow. Two lines from the second stanza, comparing a person to the moon."},
+  "相見歡|李煜":{t:"Xiangjian Huan (Joy of Meeting)",p:"Li Yu",d:"Five Dynasties (Southern Tang)",s:"\"Xiangjian Huan\" (also titled \"Wu Ye Ti\")",g:"Silent and alone, I climb the west tower; the moon is like a hook. In the lonely, deep courtyard of parasol trees, the clear autumn is locked in. The first stanza."},
+  "水調歌頭|蘇軾":{t:"Shui Diao Ge Tou (Prelude to Water Melody)",p:"Su Shi",d:"Song (Northern Song)",s:"\"Shui Diao Ge Tou: Mid-Autumn of the Bingchen Year\"",g:"When did the bright moon first appear? Cup in hand, I ask the blue sky. I wonder what year it is tonight in the palaces of heaven. The opening of the first stanza."},
+  "泊船瓜洲|王安石":{t:"Mooring at Guazhou",p:"Wang Anshi",d:"Song (Northern Song)",s:"\"Mooring at Guazhou\"",g:"Jingkou and Guazhou lie just one stretch of water apart, and Zhong Mountain is only a few hills away. The spring wind has turned the river's south bank green again; when will the bright moon light my way home? This follows the popular version. The Wang Linchuan Collection reads \"the spring wind turns the south bank green on its own\"; \"green again\" is the best-known variant (Hong Mai's Rongzhai Essays, Continued records Wang Anshi's search for the right word)."},
+  "一剪梅|李清照":{t:"Yi Jian Mei (A Spray of Plum Blossoms)",p:"Li Qingzhao",d:"Song (between Northern and Southern Song)",s:"\"Yi Jian Mei: Red Lotus Fragrance Fades, the Jade Mat Turns Cool in Autumn\"",g:"Who will send me a letter from among the clouds? When the wild geese fly back in formation, moonlight fills the west tower. The last three lines of the first stanza."},
+  "蝶戀花|納蘭性德":{t:"Die Lian Hua (Butterflies Love Flowers)",p:"Nalan Xingde",d:"Qing",s:"\"Die Lian Hua\" (\"Most Pitiable Is the Toiling Moon in the Sky\")",g:"Most pitiable is the toiling moon in the sky: round as a ring for one night, then a broken jade ring every night after. Three lines from the first stanza."},
+  "舟夜書所見|查慎行":{t:"What I Saw from a Boat at Night",p:"Zha Shenxing",d:"Qing",s:"\"What I Saw from a Boat at Night\" (Tashan Shichao)",g:"On a moonless night I see a fishing lamp, a lone light like a single firefly. A soft breeze stirs up ripples, scattering it into stars all over the river. The whole poem."},
+  "口號一絕（中秋詠月）|曹雪芹":{t:"Impromptu Quatrain (On the Mid-Autumn Moon)",p:"Cao Xueqin",d:"Qing",s:"Dream of the Red Chamber, Chapter 1 (Jia Yucun's impromptu quatrain at Mid-Autumn)",g:"On the fifteenth the moon grows full, its clear light filling the jade railings. As soon as the moon is lifted into the sky, everyone in the world looks up to see it. Recited by Jia Yucun, a character in the novel; the author is Cao Xueqin."},
+  "靜夜思|李白":{t:"Quiet Night Thoughts",p:"Li Bai",d:"Tang",s:"\"Quiet Night Thoughts\" (Three Hundred Tang Poems)",g:"Bright moonlight before my bed: I wonder if it is frost on the ground. I raise my head to gaze at the bright moon, then lower it and think of home."},
+  "水調歌頭|蘇軾":{t:"Shui Diao Ge Tou (Prelude to Water Melody)",p:"Su Shi",d:"Song (Northern Song)",s:"\"Shui Diao Ge Tou: Mid-Autumn of the Bingchen Year\"",g:"People have sorrow and joy, parting and reunion; the moon is dim or bright, full or waning. Since ancient times, this has never been perfect. I only wish we may live long and share the lovely moon though a thousand miles apart. The closing lines of the second stanza."},
+  "月出|《詩經·陳風》":{t:"The Moon Rises",p:"Book of Songs, Airs of Chen",d:"Pre-Qin",s:"Book of Songs, Airs of Chen, \"The Moon Rises\" (first stanza)",g:"The moon rises so bright, and the lovely one is so fair; graceful and slender, she leaves my heart aching. One of the earliest famous surviving poems about the moon."},
+  "望月懷遠|張九齡":{t:"Gazing at the Moon, Thinking of One Far Away",p:"Zhang Jiuling",d:"Tang",s:"\"Gazing at the Moon, Thinking of One Far Away\"",g:"A bright moon rises over the sea; at the ends of the earth, we share this moment. Lovers resent the long night and lie awake all night, longing for each other. The first four lines."},
+  "相見歡|李煜":{t:"Xiangjian Huan (Joy of Meeting)",p:"Li Yu",d:"Five Dynasties (Southern Tang)",s:"\"Xiangjian Huan\" (also titled \"Wu Ye Ti\")",g:"Silent and alone, I climb the west tower; the moon is like a hook. In the lonely, deep courtyard of parasol trees, the clear autumn is locked in. The first stanza."},
+};
+function spmPoemEn(p) { const e = p && SPM_POEM_EN[p.title + "|" + p.poet]; return e && e.t && e.g ? e : null; }
 function spmEn() { try { return typeof tmxEn === "function" && tmxEn(); } catch (e) { return false; } }
 function spmNameEn(obj) { return SPM_EN.obj[obj] || String(obj || "").replace(/^./, c => c.toUpperCase()); }
 function spmEraEn(era) { return era === "classic" || !SPM_EN.era[era] ? "" : SPM_EN.era[era]; }
@@ -39570,12 +39617,17 @@ function spmRender(body, J, obj, era) {
   const nm = (J.objects[obj] || {}).name || obj, ne = spmNameEn(obj), ee = spmEraEn(era);
   if (typeof vibrate === "function") try { vibrate(5); } catch (e) {}
   const tail = p.excerpt ? (EN ? " (excerpt)" : "（節錄）") : "";
+  const PE = EN ? spmPoemEn(p) : null;
   body.innerHTML =
     '<div class="muted" style="margin:-4px 0 10px">' + (EN ? esc(ne) + " · " + (ee ? esc(ee) + "-era poetry" : "poems through the ages") : esc(nm) + '・' + esc((J.eraLabel || {})[era] || "") + '當代詩詞') + '</div>' +
-    '<p style="font:700 17px/1.4 var(--serif,serif);margin:0 0 4px">' + esc(p.title) + '</p>' +
-    '<p class="muted" style="margin:0 0 10px;font-size:13px">' + esc(p.poet) + '（' + esc(p.dynasty) + '）' + esc(tail) + '</p>' +
-    '<p style="line-height:2;margin:0 0 12px;font-size:17px">' + esc(p.text) + '</p>' +
-    '<p class="muted" style="margin:0 0 14px;font-size:13px">' + (EN ? "Source: " : "出處：") + esc(p.source) +
+    (PE ? '<p style="font:700 17px/1.4 var(--serif,serif);margin:0 0 4px"><span data-noi18n>' + esc(p.title) + '</span> · ' + esc(PE.t) + '</p>' +
+      '<p class="muted" style="margin:0 0 10px;font-size:13px">' + esc(PE.p) + ' (' + esc(PE.d) + ')' + esc(tail) + '</p>' +
+      '<p data-noi18n style="line-height:2;margin:0 0 6px;font-size:17px">' + esc(p.text) + '</p>' +
+      '<p style="margin:0 0 12px;font-size:14px;font-style:italic">' + esc(PE.g) + '</p>'
+    : '<p style="font:700 17px/1.4 var(--serif,serif);margin:0 0 4px">' + esc(p.title) + '</p>' +
+      '<p class="muted" style="margin:0 0 10px;font-size:13px">' + esc(p.poet) + '（' + esc(p.dynasty) + '）' + esc(tail) + '</p>' +
+      '<p style="line-height:2;margin:0 0 12px;font-size:17px">' + esc(p.text) + '</p>') +
+    '<p class="muted" style="margin:0 0 14px;font-size:13px">' + (EN ? "Source: " : "出處：") + esc(PE ? PE.s : p.source) +
       ' ・ <a href="' + esc(p.ref) + '" target="_blank" rel="noopener">' + (EN ? "Check the original" : "查證原文") + '</a></p>';
   const b = document.createElement("button");
   b.type = "button"; b.className = "btn"; b.textContent = EN ? "🔁 Another poem" : "🔁 再一首";
@@ -41979,7 +42031,7 @@ function PvpGame(v){
       b.innerHTML=`<p style="text-align:center">對手用手機相機掃這個 QR code，會自動<b>執${other==="r"?"紅":"黑"}</b>進到這盤棋。<br><span class="muted">你這支手機執${seat==="r"?"紅":"黑"}</span></p><div class="qrbox" id="qrc"></div>
         <button class="btn ghost" id="cp">複製連結（用訊息傳給對手）</button>`;
       new QRCode(b.querySelector("#qrc"),{text:link,width:220,height:220,correctLevel:QRCode.CorrectLevel.L});
-      b.querySelector("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("已複製連結")}catch(e){prompt("複製這個連結",link)}}})}
+      b.querySelector("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("已複製連結")}catch(e){prompt(typeof i18nUi==="function"?i18nUi("複製這個連結"):"複製這個連結",link)}}})}
   // 表情：只在連線對戰時用
   let lastEmo=null;
   function emoteSheet(){sheet(NET?"跟對手說話":"傳個表情給對手",b=>{const qt=x=>x.text||((EMOTES.find(q=>q[0]===x.e)||[])[2]||""),qn=x=>{const G=window.XQNet&&XQNet.game&&XQNet.game(),o=G&&(x.by==="r"?G.red:x.by==="b"?G.black:null);return(typeof lbnShow==="function"&&lbnShow(o&&o.id||"",x.name||(o&&o.name)||""))||x.name||(o&&o.name)||PLAYER[x.by]||""};   /* 回饋 850（線上聊天只能用快捷語，開發者 11/9）：拿掉打字框、只留快捷語按鈕；上面列最近 8 句快捷語 */
@@ -43216,7 +43268,7 @@ const pgnFile=s=>String(s||"棋譜").replace(/[\\/:*?"<>|\s]+/g,"_").replace(/^_
 /* 送出：mode＝auto（分享→複製→下載）、share、copy、file */
 async function pgnOut(text,name,ext,mode){const fn=pgnFile(name)+"."+ext,mime=ext==="pgn"?"application/x-chess-pgn":ext==="csv"?"text/csv":"text/plain";mode=mode||"auto";
   if((mode==="auto"||mode==="share")&&navigator.share){try{let d={title:fn,text};try{const f=new File([text],fn,{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[f]}))d={title:fn,files:[f]}}catch(e){}await navigator.share(d);return"share"}catch(e){if(e&&e.name==="AbortError")return"abort"}}
-  if(mode==="auto"||mode==="copy"){try{await navigator.clipboard.writeText(text);toast("📋 已複製到剪貼簿，可以直接貼上");return"copy"}catch(e){if(mode==="copy"){try{prompt("複製這段棋譜",text)}catch(x){}return"prompt"}}}
+  if(mode==="auto"||mode==="copy"){try{await navigator.clipboard.writeText(text);toast("📋 已複製到剪貼簿，可以直接貼上");return"copy"}catch(e){if(mode==="copy"){try{prompt(typeof i18nUi==="function"?i18nUi("複製這段棋譜"):"複製這段棋譜",text)}catch(x){}return"prompt"}}}
   try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:mime+";charset=utf-8"}));a.download=fn;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast("⬇ 已下載 "+fn);return"file"}catch(e){toast("⚠ 下載失敗："+e.message);return"fail"}}
 function pgnSheet(G,o){o=o||{};G=(G||[]).filter(g=>g&&g.moves&&g.moves.length);if(!G.length)return toast("這盤還沒有著法可以匯出");
   let fmt=store.get("pgnFmt","pgn")==="txt"?"txt":"pgn",cm=store.get("pgnCm",true)!==false,vars=store.get("pgnVar",true)!==false;const name=o.name||(G.length>1?"象棋千秋_"+G.length+"盤":G[0].title||"棋譜");
@@ -43423,7 +43475,7 @@ function HwMake(v){setTop("🧑‍🏫 教練作業","#/canju");if(typeof setTab
       body.querySelector("#hwMk").onclick=()=>{if(!Dr.items.length)return;const code=hwEnc({title:Dr.title,items:Dr.items}),url=xqShareBase()+"#/hw/"+code,   /* 11/17 iMac J P1-2：不用 location.href（原生版是 127.0.0.1） */o=body.querySelector("#hwOut");
         o.innerHTML=`<p class="muted" style="font-size:13px;margin:10px 0 4px">把這個連結傳給學生（${Dr.items.length} 題）：</p><input class="hw-url" readonly id="hwU" aria-label="作業連結"><div class="opt" style="margin:8px 0 0"><button class="on" id="hwUc">📋 複製連結</button>${navigator.share?'<button id="hwUs">📤 分享</button>':""}<button id="hwUt">▶ 自己先試做</button></div>`;
         const u=o.querySelector("#hwU");u.value=url;u.onclick=()=>u.select();
-        o.querySelector("#hwUc").onclick=async()=>{try{await navigator.clipboard.writeText(url);toast("已複製作業連結")}catch(e){try{prompt("複製這個連結",url)}catch(x){}}};
+        o.querySelector("#hwUc").onclick=async()=>{try{await navigator.clipboard.writeText(url);toast("已複製作業連結")}catch(e){try{prompt(typeof i18nUi==="function"?i18nUi("複製這個連結"):"複製這個連結",url)}catch(x){}}};
         {const s=o.querySelector("#hwUs");if(s)s.onclick=()=>{navigator.share({title:Dr.title||"象棋作業",text:(Dr.title||"象棋作業")+"（"+Dr.items.length+" 題）",url}).catch(()=>{})}}
         o.querySelector("#hwUt").onclick=()=>{location.hash="#/hw/"+code}};
       const k=hwFkPick([...(want||[]),cur],x=>!!fkEl(x));if(k){const el=fkEl(k);if(el&&el!==document.activeElement)try{el.focus({preventScroll:true})}catch(e){}}};
@@ -45537,6 +45589,8 @@ html[data-fcmclean] .player .nm span,html[data-fcmclean] .player .av img,html[da
 html[data-fcmclean] body>:not(.app):not(.modal):not(#sheet):not(#scrim):not(#toast):not(#fcmBar):not(#fcmBoss):not(.ax-sr):not([role=dialog]):not([role=alertdialog]):not(#preov):not(#pgate):not(script):not(style){display:none!important}
 #fcmBar{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 6px);display:flex;gap:6px;opacity:.3;transition:opacity .2s}
 #fcmBar:hover,#fcmBar:focus-within{opacity:1}
+/* 12/08 iMac Claude 1 預驗 W98b 順手修：底部卡片（#sheet）打開時，#fcmBar（z-index 60）疊在卡片標題列的 ✕ 上，點 ✕ 會點到「還原」→ 卡片開著時先收起來，卡片有自己的 ✕ */
+body:has(.sheet.show) #fcmBar{display:none}
 #fcmBar button{min-width:44px;min-height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;padding:0 12px;cursor:pointer}
 #fcmBar button[aria-pressed=false]{opacity:.65;text-decoration:line-through}
 html[data-fcmboss] body>:not(#fcmBoss){visibility:hidden!important}
@@ -45944,7 +45998,7 @@ function dqImg(k){const r=dqRec(k);if(!r||typeof document==="undefined")return P
 /* ---------- 分享：手機用 Web Share API；不支援就複製到剪貼簿；圖片不能分享就存檔 ---------- */
 const dqMobile=()=>{try{return/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent||"")}catch(e){return false}};
 async function dqCopy(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(t);if(typeof toast==="function")toast("📋 成績複製好了，貼給朋友吧");return"copy"}}catch(e){}
-  try{if(typeof prompt==="function")prompt("複製這段成績",t)}catch(e){}return"prompt"}
+  try{if(typeof prompt==="function")prompt(typeof i18nUi==="function"?i18nUi("複製這段成績"):"複製這段成績",t)}catch(e){}return"prompt"}
 async function dqShare(k,mode){const t=dqText(k);if(!t)return"none";const N=typeof navigator!=="undefined"?navigator:{};
   if(mode==="img"){try{const b=await dqImg(k);if(b){const f=new File([b],"xq-daily-"+dqNo(k)+".png",{type:"image/png"});
       if(N.share&&N.canShare&&N.canShare({files:[f]})&&dqMobile()){await N.share({files:[f],text:t});return"img"}
@@ -46681,7 +46735,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   /* 學習頁：每日同題（07dq） */
   "一次走對":"Right the first time","走錯過才走對":"Right after a mistake","用了提示":"Used a hint","這個每日同題的網址看不懂（日期要像 2026-11-13）。":"This Daily Puzzle link can't be read (the date should look like 2026-11-13).","這一天還沒到，題目還沒出（臺灣時間 0:00 換題）。如果是朋友剛分享的，可能是對方或你的手機時間不準，手機時間請設成自動。":"That day hasn't come yet, so the puzzle isn't out (it changes at 0:00 Taiwan time). If a friend just shared it, one of your phone clocks may be off; set the phone time to automatic.",
   "沒看提示":"no hints","補玩":"Catch-up","象棋千秋 每日殘局":"Xiangqi Qianqiu Daily Endgame","每天一題":"One puzzle a day","大家同一題":"same puzzle for everyone","不劇透":"no spoilers","成績複製好了，貼給朋友吧":"Result copied; paste it to your friends",
-  "複製這段成績":"Copy this result","成績圖存好了，文字也複製了":"Result image saved and text copied","分享成績":"Share result","成績圖":"Result image","這是再解一次；分享的還是第一次的成績。":"This is a re-solve; sharing still uses your first result.",
+  "複製這個連結":"Copy this link","複製這段棋譜":"Copy this game record","複製這段成績":"Copy this result","成績圖存好了，文字也複製了":"Result image saved and text copied","分享成績":"Share result","成績圖":"Result image","這是再解一次；分享的還是第一次的成績。":"This is a re-solve; sharing still uses your first result.",
   "一次到位":"First try","走錯 1 次":"1 mistake","走錯 2 次":"2 mistakes","走錯 3 次":"3 mistakes","4 次以上":"4 or more","我的每日同題":"My Daily Puzzle","已玩":"Played","目前連續":"Current streak","最長連續":"Longest streak","沒看答案解開＝贏（用了提示也算）。連續天數只算當天解開的；補玩、看答案都會讓連續天數歸零重算。這些數字只存在這支手機。":"Solving without viewing the answer counts as a win (hints are OK). Streaks count only puzzles solved on the day; catch-up plays and viewing the answer reset the streak. These numbers are stored only on this phone.",
   "前幾天的題":"Earlier puzzles","可以補玩，記成「補玩」，不算連續天數。":"You can play them as catch-up; they're marked \"Catch-up\" and don't count toward your streak.","每日同題":"Daily Puzzle","說明":"About","成績":"Result","這個網址的題目跟那一天的每日同題對不上（網址可能複製不完整或被改過）。":"This link's puzzle doesn't match that day's Daily Puzzle (the link may be incomplete or altered).",
   "這是再解一次，看答案不會改成績，確定？":"This is a re-solve; viewing the answer won't change your result. Continue?","看答案就算這一天放棄了（成績記成「看了答案」，一樣可以分享），確定？":"Viewing the answer gives up this day (recorded as \"Viewed the answer\", which you can still share). Continue?",
@@ -46996,7 +47050,100 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "新地點開放":"New place unlocked","點一下繼續":"Tap to continue","雲河的盡頭，星斗垂得最低。青銅渾儀還在轉，天頂的黑洞在等你。":"At the end of the Cloud River the stars hang lowest. The bronze armillary still turns, and the black hole at the zenith is waiting for you.","西市開市了。胡商與棋客擠在同一條街上，聽雨茶坊的簾子後頭，有人在擺暗棋。":"The West Market is open. Foreign merchants and chess players crowd the same street, and behind the curtain of the Rain-Listening Teahouse someone is setting up a game of dark chess.",
   "星門圍城":"Star Gate Siege",
   "下船":"Disembark","上星槎":"Board the Star Raft","上星槎（船頭）":"Board the Star Raft (bow)",   /* W261（12/04）帳號登入（07m6-acct.js） */
-  "保存你的進度":"Save your progress","登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。":"Sign in to keep your progress in the cloud and pick it up on a new phone; as a guest, progress stays on this phone only.","以 Apple 登入":"Sign in with Apple","以 Google 登入":"Sign in with Google","訪客遊玩":"Play as guest","帳號":"Account","訪客（進度只在這支手機）":"Guest (progress only on this phone)","立即同步":"Sync now","還原上一份":"Restore previous copy","登出":"Sign out","刪除帳號":"Delete account","雲端和這支手機的進度不一樣":"The cloud and this phone have different progress","這支手機":"This phone","雲端":"Cloud","被取代的那一份會先在這支手機備份 7 天，可以從「設定 → 帳號 → 還原上一份」救回。":"The copy being replaced is backed up on this phone for 7 days; restore it from Settings → Account → Restore previous copy.","用雲端的（這支手機的進度會被取代）":"Use the cloud copy (replaces this phone's progress)","用這支手機的（雲端會被取代）":"Use this phone's copy (replaces the cloud copy)","這裡還不能登入":"Sign-in isn't available here yet","登入取消了":"Sign-in canceled","連不上帳號伺服器，等一下再試":"Can't reach the account server; try again later","登入太頻繁，等一下再試":"Too many sign-in attempts; try again later","登入沒有成功，請再試一次":"Sign-in didn't work; please try again","已登出：這支手機的進度還在，現在是訪客":"Signed out: progress on this phone is kept, you're now a guest","刪除帳號？":"Delete account?","雲端的帳號和存檔會刪掉，無法復原。這支手機的進度會保留，之後變回訪客。":"Your cloud account and save will be deleted and can't be recovered. Progress on this phone is kept and you become a guest.","再確認一次":"Confirm again","真的要刪除雲端的帳號和存檔嗎？":"Really delete your cloud account and save?","帳號已刪除，這支手機的進度還在":"Account deleted; progress on this phone is kept","登入已過期，請重新登入後再刪除":"Your sign-in expired; sign in again before deleting","沒有刪除成功，等一下再試":"Deletion didn't go through; try again later","沒有可以還原的備份（只保留 7 天）":"No backup to restore (kept for 7 days only)","還原上一份？":"Restore the previous copy?","還原":"Restore","同步好了":"Synced","現在沒有網路，等一下再試":"No connection right now; try again later","存檔太大（超過 2 MB），沒辦法上傳":"Save is too large (over 2 MB) to upload","雲端比較新，請選要用哪一份":"The cloud copy is newer; choose which one to keep","沒有同步成功，等一下再試":"Sync didn't work; try again later","已經用這支手機的進度蓋過雲端":"Replaced the cloud copy with this phone's progress","沒有上傳成功，等一下會再試":"Upload didn't work; will retry later","兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。":"Kids mode is on: account sync is paused. To sign in or sync, a parent needs to turn off Kids mode first.","讀不到雲端存檔，等一下再試":"Can't read the cloud save; try again later","雲端存檔的格式看不懂":"Unrecognized cloud save format","雲端存檔的內容不完整":"The cloud save is incomplete","登入元件載入失敗":"Couldn't load the sign-in component","沒有拿到登入結果":"No sign-in result received","登入視窗沒有打開":"The sign-in window didn't open"
+  "保存你的進度":"Save your progress","登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。":"Sign in to keep your progress in the cloud and pick it up on a new phone; as a guest, progress stays on this phone only.","以 Apple 登入":"Sign in with Apple","以 Google 登入":"Sign in with Google","訪客遊玩":"Play as guest","帳號":"Account","訪客（進度只在這支手機）":"Guest (progress only on this phone)","立即同步":"Sync now","還原上一份":"Restore previous copy","登出":"Sign out","刪除帳號":"Delete account","雲端和這支手機的進度不一樣":"The cloud and this phone have different progress","這支手機":"This phone","雲端":"Cloud","被取代的那一份會先在這支手機備份 7 天，可以從「設定 → 帳號 → 還原上一份」救回。":"The copy being replaced is backed up on this phone for 7 days; restore it from Settings → Account → Restore previous copy.","用雲端的（這支手機的進度會被取代）":"Use the cloud copy (replaces this phone's progress)","用這支手機的（雲端會被取代）":"Use this phone's copy (replaces the cloud copy)","這裡還不能登入":"Sign-in isn't available here yet","登入取消了":"Sign-in canceled","連不上帳號伺服器，等一下再試":"Can't reach the account server; try again later","登入太頻繁，等一下再試":"Too many sign-in attempts; try again later","登入沒有成功，請再試一次":"Sign-in didn't work; please try again","已登出：這支手機的進度還在，現在是訪客":"Signed out: progress on this phone is kept, you're now a guest","刪除帳號？":"Delete account?","雲端的帳號和存檔會刪掉，無法復原。這支手機的進度會保留，之後變回訪客。":"Your cloud account and save will be deleted and can't be recovered. Progress on this phone is kept and you become a guest.","再確認一次":"Confirm again","真的要刪除雲端的帳號和存檔嗎？":"Really delete your cloud account and save?","帳號已刪除，這支手機的進度還在":"Account deleted; progress on this phone is kept","登入已過期，請重新登入後再刪除":"Your sign-in expired; sign in again before deleting","沒有刪除成功，等一下再試":"Deletion didn't go through; try again later","沒有可以還原的備份（只保留 7 天）":"No backup to restore (kept for 7 days only)","還原上一份？":"Restore the previous copy?","還原":"Restore","同步好了":"Synced","現在沒有網路，等一下再試":"No connection right now; try again later","存檔太大（超過 2 MB），沒辦法上傳":"Save is too large (over 2 MB) to upload","雲端比較新，請選要用哪一份":"The cloud copy is newer; choose which one to keep","沒有同步成功，等一下再試":"Sync didn't work; try again later","已經用這支手機的進度蓋過雲端":"Replaced the cloud copy with this phone's progress","沒有上傳成功，等一下會再試":"Upload didn't work; will retry later","兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。":"Kids mode is on: account sync is paused. To sign in or sync, a parent needs to turn off Kids mode first.","讀不到雲端存檔，等一下再試":"Can't read the cloud save; try again later","雲端存檔的格式看不懂":"Unrecognized cloud save format","雲端存檔的內容不完整":"The cloud save is incomplete","登入元件載入失敗":"Couldn't load the sign-in component","沒有拿到登入結果":"No sign-in result received","登入視窗沒有打開":"The sign-in window didn't open",
+  /* 12/07 英文漏翻盤查（開發者「有些還沒翻成英文，請盤查」；iMac Claude 1 在模擬器切英文走 72 個畫面，報告 output/en-audit/英文漏翻盤查_20261207.md） */
+  "陶爐":"Clay Stove","白梅和山石":"White Plum and Rocks",
+  "元末烽火裡，一張石桌、一盤沒下完的棋":"Late Yuan wartime: a stone table and an unfinished game",
+  "每回最多收三顆子：兵＝過關、馬＝失誤少、車＝幾乎沒失誤":"Up to three pieces per chapter: Pawn = cleared, Horse = few mistakes, Chariot = almost none",
+  "一張石桌，一盤下到第四十二步就停住的棋。元末烽火裡，兩個少年各奔天涯；六十年後，園子裡撐斷傘的老人和永遠擺兩個茶杯的棋仙，等的是同一個人——那面鑼，到底是誰敲的？":"A stone table, and a game that stopped at move 42. In the fires of the late Yuan, two boys went their separate ways. Sixty years later, an old man with a broken umbrella and a chess immortal who always sets out two teacups are waiting for the same person. Who struck that gong?",
+  "每一回後面都有一盤棋。讀完一回、過了那一盤，就能讀下一回。收到的子放進棋罐，可以換提示棋、悔棋符、稱號。車＝失誤不超過 1 次、又沒用提示棋。後面幾卷有等級門檻，等級不夠就下船到驛站找人下棋，或回前面的回多收幾顆子。":"Every chapter ends with a game. Read a chapter and win its game to unlock the next. Pieces you earn go into your jar and can be traded for hint tokens, undo charms and titles. Chariot = at most 1 mistake and no hint tokens. Later scrolls have level requirements; if your level is too low, go ashore and play at the inn, or replay earlier chapters to earn more pieces.",
+  "出成題目":"Make it a puzzle","你執贏的那一方":"you play the winning side","有記日期":"have a date",
+  "星槎上的長篇故事：齊轍落進雲河，搭著星槎一站一站往前；六顆星散落在各個朝代，他每到一站幫人解開難處，同伴才一個一個上船，七人一起把石桌上的千秋殘局補齊。全書十四章，每章裡有一局棋，可以先解、也可以先往下讀。":"A long story aboard the Star Raft: Qi Zhe falls into the Cloud River and travels stop by stop on the Star Raft. Six stars are scattered across the dynasties; at each stop he helps someone through a hard time, companions join him one by one, and the seven of them complete the Qianqiu endgame on the stone table. Fourteen chapters, each with a game you can solve first or read past.",
+  "每件珍品都藏著一局殘局：點開珍品按「現在解」。不看答案解開，會打上紅色「已解」；一個朝代 10 件全解開，朝代名變成金色。":"Every treasure hides an endgame: open a treasure and tap \"Solve now\". Solve it without the answer and it gets a red \"Solved\" stamp; solve all 10 from a dynasty and its name turns gold.",
+  "稀":"Rare","傳":"Legend",
+  "石桌在星槎的青石園裡。先到航線上點「船艙」那一站，再過來。":"The stone table is in the Bluestone Garden aboard the Star Raft. Tap the Cabin stop on the route first, then come back.",
+  /* 12/07 英文漏翻盤查第二輪（彈窗、選單、對局中；iOS 模擬器在測試房逐頁點按鈕收字） */
+  "請電腦檢查這個局面":"Ask the computer to check this position","紅先幾步殺？":"Red to move: mate in how many?","古戰場殘局用本命子絕殺，解開歷史彩蛋卡":"Deliver mate with your signature piece in an Ancient battlefield endgame to unlock a history bonus card","先架中炮，前六步把俥開出來（直車、橫車都算）":"Set up a central cannon and bring a chariot out within your first six moves (vertical or horizontal both count)","對弈茶樓：真人、電腦、擂台":"Battle Teahouse: people, computer, arena","雲河渡口：星槎、故事、朝代":"Cloud River Ferry: Star Raft, stories, dynasties","雲河鎮石桌殘局拓本":"Cloud River Town stone-table endgame rubbing","1 顆 💡 提示棋":"1 💡 hint piece","1 張 ↶ 悔棋符":"1 ↶ undo token",
+  /* 12/08 W360 長篇英文（開發者 12/07 選單「我翻成英文，分批開 PR」）：場景物件說明、珍品說明、稱號說明、爛柯山故事與出處；第二輪盤查還翻不出的長句。照原文白話翻，不加史實 */
+  "晉朝有個砍柴的人叫王質，走進石室山，看見幾個孩子一邊下棋、一邊唱歌，就站在旁邊看。孩子給他一顆像棗核的東西，含在嘴裡就不覺得餓。":"In the Jin dynasty, a woodcutter named Wang Zhi went into Shishi Mountain and saw a few children playing a board game and singing, so he stood nearby to watch. The children gave him something like a jujube pit; with it in his mouth, he never felt hungry.",
+  "過了一會兒，孩子說：「你怎麼還不走？」王質起身一看，斧頭的木柄（古時候叫「柯」）已經爛光了。回到村裡，認識的人一個都不在了——人間早就過了好多好多年。":"After a while, a child said, \"Why haven't you left yet?\" Wang Zhi got up and saw that the wooden handle of his ax (called a \"ke\" in ancient times) had rotted away completely. When he got back to his village, everyone he knew was gone. Many, many years had passed in the world of men.",
+  "後來大家把那座山叫「爛柯山」（在今天的浙江衢州），「爛柯」也成了「下棋下到忘了時間」的代稱。":"Later, people called that mountain \"Lanke Mountain,\" the Mountain of the Rotted Ax Handle (in today's Quzhou, Zhejiang), and \"lanke\" became a byword for \"playing a board game until you lose track of time.\"",
+  "在星槎上沒有時間，這顆棋子懸在這裡，誰也不知道多久了。":"There is no time on the Star Raft. This piece has hung here for who knows how long.",
+  "出處：舊題南朝梁任昉《述異記》卷上（這本書的作者有爭議，清代《四庫全書總目》認為是後人借任昉的名字寫的）。更早的東晉虞喜《志林》也記了王質看兩個童子下棋，原書已經失傳，靠後人轉引。北魏酈道元《水經注・漸江水》引《東陽記》也有這個故事，不過那裡的童子是「彈琴而歌」，不是下棋。古書只寫「棋」，那時候的棋跟今天的象棋還不一樣；船上這顆是素面的棋子，沒有刻字。":"Source: Records of Strange Things (Shuyi Ji), first fascicle, traditionally attributed to Ren Fang of the Liang dynasty of the Southern Dynasties (its authorship is disputed; the Qing-dynasty Annotated Catalog of the Complete Library of the Four Treasuries holds that someone later wrote it under Ren Fang's name). The earlier Zhilin by Yu Xi of the Eastern Jin also records Wang Zhi watching two boys play a board game; that book is lost and survives only in later quotations. Li Daoyuan's Commentary on the Water Classic (Northern Wei), in the Jian River chapter, quotes the Dongyang Records with the same story, but there the boys are \"playing the qin and singing,\" not playing a board game. The old texts only say \"qi\" (board game), and the games of that time were different from today's xiangqi; the piece on this boat is plain, with no character carved on it.",
+  "石桌上方懸著一顆沒刻字的紅棋子。在星槎上沒有時間，這顆棋子懸在這裡，誰也不知道多久了。":"An uncarved red game piece hangs above the stone table. There is no time on the Star Raft. This piece has hung here for who knows how long.",
+  "船頭高高的木桿上，掛著一盞點亮的紅紙燈籠，在夜裡照路。整張圖幾乎都是黑白水墨，只有燈籠、棋子的紅和天上的金色星點有顏色。":"A lit red paper lantern hangs from a tall wooden pole at the bow, lighting the way at night. The whole picture is almost entirely black-and-white ink wash; only the lantern, the red of the game piece, and the golden stars in the sky have color.",
+  "中間這根高高的是桅杆。船帆收起來，捲在兩根橫木上，用繩子綁好。":"This tall pole in the middle is the mast. The sail is furled, rolled up on two crossbeams and tied down with rope.",
+  "這是星槎的船艙，有木牆、木門和圓柱。艙頂剖開了一半，所以看得到裡面的石桌棋盤、書架、書桌和行囊。":"This is the Star Raft's cabin, with wooden walls, a wooden door, and round pillars. Half of the cabin roof is cut away, so you can see the stone-table game board, bookshelf, desk, and travel bags inside.",
+  "書架下面這個鼓鼓的布包袱打了一個結，是旅人的行李。":"This bulging cloth bundle under the bookshelf, tied in a knot, is a traveler's luggage.",
+  "岸邊這幾根圓頭短樁叫繫纜樁，一條纜繩從船邊拉過來綁在樁上。":"These short, round-topped posts on the shore are mooring posts. A mooring line runs from the side of the boat and is tied to a post.",
+  "渡口的石階一級一級往上，接到一條卵石小路。石砌的渡口、石階和繫纜樁，是傳統渡口常見的樣子。":"The ferry landing's stone steps climb up one by one to a pebble path. A stone-built landing, stone steps, and mooring posts are the typical look of a traditional ferry landing.",
+  "橋下兩岸種著垂柳。古人常在水邊、渡口送別，柳樹是送別詩裡最常見的樹。比秦朝還早的《詩經》裡，就有「昔我往矣，楊柳依依」：我離開的時候，楊柳輕輕地搖擺。秦朝還沒有象棋，鎮上的人說，送行的人常在柳樹下陪朋友玩一局六博。":"Weeping willows grow on both banks under the bridge. In ancient times, people often said goodbye by the water or at a ferry landing, and the willow is the most common tree in farewell poems. The Book of Songs, even older than the Qin, already has the line \"Xi wo wang yi, yang liu yi yi\": when I left long ago, the willows swayed gently. The Qin had no xiangqi yet; the townsfolk say people seeing friends off often played a game of liubo with them under the willows.",
+  "這是一座青石砌的單孔拱橋，橋洞是半圓形，橋上立著一根根石柱和石欄板。橋中央的廣場是你出發的地方，就像站在棋盤正中間的河界上。秦朝人玩六博，還沒有象棋；這種石拱橋，秦朝也還找不到實物。鎮上的人說，這座橋是星槎借來的，好讓兩岸的人過河下棋。":"This is a single-arch bridge of bluestone with a semicircular opening, lined with stone posts and stone railing panels. The plaza in the middle of the bridge is where you set out, like standing on the river in the middle of a xiangqi board. People in the Qin played liubo; there was no xiangqi yet, and no stone arch bridge like this has been found from the Qin either. The townsfolk say the Star Raft borrowed this bridge so people on both banks could cross the river to play.",
+  "石桌旁的三個凳子長得像小鼓，叫鼓形石凳。左邊那個上面放著一個褐色木蓋的小圓盒，看起來是棋盒：棋子從盒子裡拿出來，擺到石桌的棋盤上。秦朝還沒有象棋。鎮上的人說，那時候盒子裡裝的是六博的棋子和竹箸。":"The three stools by the stone table are shaped like little drums and are called drum stools. On the left one sits a small round box with a brown wooden lid. It looks like a piece box: pieces are taken out of it and set up on the board on the stone table. The Qin had no xiangqi yet. The townsfolk say that back then the box held liubo pieces and bamboo throwing sticks.",
+  "右上角這株老松，棋鎮的人叫它「千秋松」。星槎停過的每一朝，它都站在書院那一岸的同一個位置：朝代換了、房子換了、河上的船也換了，只有它從來沒有搬過家。秦朝的時候，它還是一棵年輕的松樹，剛長到屋簷那麼高；樹下的人玩的是六博，還沒有象棋。《論語》說：「歲寒，然後知松柏之後彫也。」天冷了，才知道松柏是最後凋謝的。":"The people of Chess Town call this old pine in the upper right the \"Qianqiu Pine.\" In every dynasty where the Star Raft has docked, it has stood in the same spot on the academy's bank: dynasties changed, houses changed, the boats on the river changed, and only it never moved. In the Qin it was still a young pine, just as tall as the eaves; the people under it played liubo, not xiangqi. The Analects says: \"Only when the year turns cold do we see that the pine and cypress are the last to wither.\"",
+  "畫面最上方這一片遠山，用淡淡的石青、石綠一層層暈開，山腳藏在雲霧裡。秦朝還沒有象棋。更早的《楚辭》裡就出現過「象棋」兩個字，不過指的是象牙做的博棋，是玩六博用的。":"The distant mountains along the very top are washed in layer upon layer of pale azurite blue and malachite green, their feet hidden in clouds and mist. The Qin had no xiangqi yet. The even older Songs of Chu already uses the word \"xiangqi,\" but there it meant ivory game pieces used for playing liubo.",
+  "橋下這條河，棋鎮的人叫它「楚河」：左岸像棋盤上的黑方，右岸像紅方，石橋就架在兩邊交會的地方。秦朝還沒有象棋，人們玩的是六博。鎮上的人說，那時候這條河還沒有名字，只是安安靜靜地流過棋鎮。":"The people of Chess Town call the river under the bridge the \"Chu River\": the left bank is like Black's side of the board and the right bank like Red's, and the stone bridge spans the place where they meet. The Qin had no xiangqi yet; people played liubo. The townsfolk say the river had no name back then and simply flowed quietly through Chess Town.",
+  "遇到問題或想要新功能，都可以寫在這裡，開發者會看到。":"Found a problem or want a new feature? Write it here, and the developer will see it.",
+  "夜裡窗戶關上了，窗紙透著淡淡的月光。窗下這張三面有圍子的矮床，現在大家叫它「羅漢床」；床上的小矮桌叫炕桌，棋盤就擺在上面，旁邊的燈檠照亮了它。":"It's night and the windows are closed, with faint moonlight glowing through the paper panes. The low bed under the window, with rails on three sides, is now called a \"luohan bed.\" The small low table on it is a kang table; the game board sits on it, lit by the lamp stand beside it.",
+  "床前這張長方形的矮凳叫「腳踏」。這裡早先畫的是矮桌加地毯，很像現代的客廳，後來改成把棋盤移到床上的炕桌、床前放一張腳踏。":"The low rectangular stool in front of the bed is called a \"footstool.\" This spot used to show a low table and a rug, much like a modern living room. It was later changed: the board moved onto the kang table on the bed, with a footstool in front of the bed.",
+  "書案左邊這方長方形的黑硯，是磨墨寫字用的，旁邊擱著一支筆。筆筒、刻刀匣、小鎖匣也都在這張書案上。":"This black rectangular inkstone on the left of the desk is for grinding ink to write, with a brush resting beside it. The brush pot, carving-knife case, and small lockbox are on this desk too.",
+  "這張長方矮桌是放古琴的琴桌。古琴有七根弦，琴面嵌著一排小白點叫「琴徽」，標出按弦的位置。":"This low rectangular table is a qin table for the guqin. The guqin has seven strings, and a row of small white dots inlaid in its face, called \"hui,\" marks where to press the strings.",
+  "香爐底下這張細腿小方几叫香几。几上除了三足銅香爐，還有一支插著香箸的小瓶，是燒香時配套的用具。":"The small square stand with thin legs under the censer is an incense stand. Besides the three-legged bronze censer, it holds a small vase with incense chopsticks, part of the set of tools for burning incense.",
+  "天黑了，羅漢床旁邊立著一座細高的木燈架，叫「燈檠」，上面的小油盞點著火；書案上還點了一座銅燭台。古代的燈都沒有玻璃燈罩，暖暖的光只照亮炕桌、書案和琴桌的一部分。":"It's dark now. Beside the luohan bed stands a tall, slender wooden lamp stand called a \"dengqing,\" with a small oil cup burning on top; a bronze candlestick is lit on the desk too. Ancient lamps had no glass shades, so the warm light reaches only parts of the kang table, the desk, and the qin table.",
+  "📝 散佚手稿 0／3：在園子裡點東西有機會撿到，贏施耐庵一盤一定給一張；湊滿 3 張換一條線索。":"📝 Lost Manuscripts 0/3: You may find one by tapping things in the garden, and beating Shi Nai'an in a game always gives you one. Collect 3 to trade for a clue.",
+  "每個朝代有一條真實的路線。在石桌往事的園子裡兩指拉遠看地圖，點發亮的地名就能在那裡過一關，一天最多走 2 站。整條走完，那一朝千秋印的「🧭 輿圖」那一邊就亮了；13 條都走完得到稱號「行萬里路」。目前走過 0／60 站。":"Each dynasty has a real historical route. In the Stone Table Tales garden, pinch to zoom out and see the map, then tap a glowing place name to play a stage there, up to 2 stops a day. Finish a whole route to light the \"🧭 Map\" side of that dynasty's Qianqiu seal; finish all 13 to earn the title \"Travel Ten Thousand Miles.\" Stops visited so far: 0/60.",
+  "在石桌往事的園子裡點石桌，就能收到那個朝代的棋史卡。每張至少不看答案解開 1 題古法殘局，13 張都解開得到稱號「棋史通」。":"Tap the stone table in the Stone Table Tales garden to receive that dynasty's history card. Each card is unlocked by solving at least 1 classical endgame puzzle without looking at the answer; unlock all 13 to earn the title \"History Master.\"",
+  "細頸、圓肚的青瓷瓶。":"A celadon vase with a slender neck and a round belly.",
+  "這是一隻潔白的瓷杯，白得像一層糖霜，摸起來溫溫潤潤的。":"A pure white porcelain cup, white as a coat of frosting and warm and smooth to the touch.",
+  "照商周青銅鼎的樣子鑄的小鼎。":"A small ding cauldron cast in the style of Shang and Zhou bronze ding.",
+  "中間有圓孔的扁圓玉器，很早就有，古人當作禮器和佩玉；放在書齋裡是一件古玩。":"A flat, round jade disc with a hole in the center. It goes back a very long way; people in ancient times used it as a ritual object and as a pendant. In a scholar's study, it is a treasured antique.",
+  "磨墨用的石頭，文房四寶之一。墨條加一點清水在硯上磨，就有墨汁可以寫字。":"A stone for grinding ink, one of the Four Treasures of the Study. Rub an ink stick on it with a little clean water, and you have ink for writing.",
+  "截一段粗竹子做成，用來插毛筆。":"Made from a section of thick bamboo, used to hold brushes.",
+  "放香料的小圓盒，要焚香的時候從這裡取，常常跟香爐擺在一起。":"A small round box for incense. When burning incense, you take it from here, and the box is often set beside the censer.",
+  "一隻四腳收在身下的小銅羊，底部平平的。寫字、畫畫時用它壓住紙，紙才不會被風吹動。":"A small bronze sheep with its four legs tucked under it and a flat base. When writing or painting, it holds the paper down so the wind won't blow it around.",
+  "顏色淺、到處是孔洞的石頭，放在小木座上欣賞它的形狀。":"A pale stone full of holes, set on a small wooden stand so its shape can be admired.",
+  "上面開敞的格子擺東西給人看，下面有門可以收東西。這裡為了放 12 件珍品，做成 3 層 4 格。點下面的櫃門，打開珍品冊。":"The open compartments on top display things, and the doors below store things. To hold 12 treasures, this one has 3 rows of 4 compartments. Tap the cabinet doors below to open the Treasure Album.",
+  "放書和棋具的木格子。上面擺著疊起來的棋枰和六扇折疊的小圍屏（桌屏），裡面是線裝書和藍布函套書。":"Wooden shelves for books and game sets. On top are stacked game boards and a small six-panel folding table screen; inside are thread-bound books and books in blue cloth cases.",
+  "四條腿在四個角、腳是馬蹄足，還加了棖子。這是一張畫桌。":"Four legs at the four corners, horse-hoof feet, and stretchers between the legs. This is a painting desk.",
+  "小瓷盞裝油、放一根燈草點著，擱在矮木座上，沒有燈罩、也沒有玻璃。":"Oil in a small porcelain cup with a rush wick burning in it, set on a low wooden stand. No shade, no glass.",
+  "河面上這兩艘小船叫舢板：船頭方方平平，中間一個拱形的竹篷可以遮雨，船尾有一支長長的櫓，左右搖動就能讓船前進。秦朝還沒有象棋，人們玩的是六博，丟幾根竹箸決定怎麼走棋。鎮上的人說，船夫把博箸收在竹篷裡，等客人的時候就拿出來擲。":"The two small boats on the river are sampans: a square, flat bow, an arched bamboo canopy in the middle to keep off the rain, and a long sculling oar at the stern that drives the boat forward when swung side to side. The Qin had no xiangqi yet; people played liubo, throwing a few bamboo sticks to decide their moves. The townsfolk say the boatmen kept their liubo sticks under the canopy and took them out to throw while waiting for passengers.",
+  "這隻粗陶臼和木杵是搗茶用的。這時候的人把茶葉做成茶餅，喝之前先烤一烤，再放進臼裡搗成碎末，然後放進釜裡煮。":"This coarse earthenware mortar and wooden pestle are for pounding tea. People of this time pressed tea into cakes. Before drinking, they toasted a cake, pounded it to powder in the mortar, and then boiled it in the kettle.",
+  "桌上這把長柄木瓢是用來舀茶湯的：茶在釜裡煮好了，用瓢舀出來，倒進碗裡喝。瓢可以用葫蘆剖開做，也可以用木頭挖成。":"This long-handled wooden ladle on the table is for scooping tea: once the tea has boiled in the kettle, it is ladled out and poured into bowls to drink. A ladle can be made from a split gourd or carved from wood.",
+  "天黑了，陶爐的炭火從釜底下透出紅光，釜裡的茶還冒著熱氣。茶末跟水一起在釜裡煮，煮好再用瓢舀出來喝。":"It's dark now. The charcoal fire in the clay stove glows red under the kettle, and the tea inside is still steaming. The tea powder boils with the water in the kettle and is then ladled out to drink.",
+  "夜裡陶爐的炭火燒得紅紅的，是燭台之外第二個暖暖的光。它是用來燒水、煮茶的陶爐。":"At night the charcoal in the clay stove burns red, the second warm light besides the candlestick. It's a clay stove for boiling water and brewing tea.",
+  "右上角伸進來一枝白梅，左上角露出一角山石，桌面灑滿樹影。只露出一小部分、留下大片空白，就像從框框裡看出去的庭院小景，這叫「框景」和「留白」。":"A branch of white plum reaches in from the upper right, a corner of rock shows at the upper left, and tree shadows are scattered across the tabletop. Showing only a small part and leaving large empty areas, like a small courtyard scene seen through a frame, is called \"framed scenery\" and \"leaving blank space.\"",
+  "天黑了，石茶桌上點起一座銅燭台，是這張圖最主要的光。地上陶爐的炭火是第二個暖色的光，其他地方只剩淡淡的月光。":"It's dark now. A bronze candlestick is lit on the stone tea table, the main light in this picture. The charcoal fire in the clay stove on the ground is the second warm light; everywhere else, only faint moonlight remains.",
+  "稱號是各種收集集滿的獎勵。大廳裡別人點你的資料卡，會看到你最優先的一個：現在是「雲河新使」。":"Titles are rewards for completing collections. When other players in the lobby tap your profile card, they see your top-priority title: currently \"New Envoy of the Cloud River.\"",
+  "某一朝千秋印的「古戰場」那一邊亮了（一卷 5 場都打下來；每朝一個）":"The \"Ancient battlefield\" side of any dynasty's Qianqiu seal is lit (win all 5 battles in a scroll; one per dynasty)",
+  "13 方千秋印的「輿圖」那一邊都亮了（13 條路線都走完）":"The \"Map\" side of all 13 Qianqiu seals is lit (all 13 routes completed)",
+  "車輪戰「擒王」拿到朱印以上（中心第 7 級以上）：5 盤或 10 盤車輪戰，打贏本場最強的那一桌":"Simul \"Capture the King\" earned at Vermilion Seal or higher (center level 7 or higher): in a 5- or 10-game simul, beat the strongest table of the session",
+  "車輪戰「不敗輪」拿到朱印以上（中心第 7 級以上）：5 盤或 10 盤車輪戰一盤都沒輸（和也算）":"Simul \"Unbeaten Round\" earned at Vermilion Seal or higher (center level 7 or higher): lose no games in a 5- or 10-game simul (draws count)",
+  "千秋盃：參加了 0 屆（每週六下午的 16 強擂台賽，打進十六強以上就有獎）":"Qianqiu Cup: entered 0 times (the top-16 tournament every Saturday afternoon; reach the round of 16 or better to win a prize)",
+  "點石桌旁的星光看那一題，石桌上就換成那一盤；再按「開始下棋」・● 自己解開　◐ 用過提示　★ 還沒解":"Tap a starlight by the stone table to see that puzzle, and the stone table switches to that position; then press \"Start playing\" · ● solved on your own  ◐ used a hint  ★ not yet solved",
+  "告示牌頂上蓋了一道小瓦頂，替告示紙擋雨。白天簷下的影子會跟著真實的時間移動；天黑了就換成這張月夜。":"A small tiled roof tops the notice board to keep the rain off the notices. By day, the shadow under the eaves moves with the real time of day; after dark it switches to this moonlit night.",
+  "人來人往的橋頭、路口，最適合貼告示讓大家看見。這時候紙還不普遍，官府的告示寫在削平的薄木板上，掛在顯眼的地方。牌上這幾塊淡色的木板就是「木牘」。":"Busy bridgeheads and crossroads are the best places to post notices for everyone to see. Paper wasn't common yet, so government notices were written on thin, planed wooden boards and hung where everyone could see them. These pale wooden boards on the sign are \"mudu,\" wooden tablets.",
+  "牌頂這張小紙條寫著今天的節氣。一年有二十四個節氣，日期每年最多差一天。冬至前後會下雪、清明飄細雨、春分飛桃花、秋分落葉子，到了那幾天回來看看！":"The small slip of paper on top of the board shows today's solar term. There are 24 solar terms in a year, and their dates shift by at most one day from year to year. Around the Winter Solstice it snows, at Qingming a light rain falls, at the Spring Equinox peach blossoms drift, and at the Autumn Equinox leaves fall. Come back and see on those days!",
+  "這是古人用來計時的「百刻香」。古人把一天一夜分成一百刻；在香爐裡用香粉印出一條彎彎曲曲的香路，叫「香篆」，香路也分成一百刻，點一次剛好燒一天一夜。灰白的那段是已經燒過的，那一點紅火就是現在的時間。":"This is a \"hundred-mark incense,\" which people in ancient times used to tell time. They divided a full day and night into 100 marks. In the censer, incense powder is pressed into a winding trail called an \"incense seal,\" also divided into 100 marks, so one lighting burns for exactly one day and night. The gray-white part has already burned, and that red ember is the current time.",
+  "渡口邊的茶攤小石桌，是過河的人歇腳喝茶的地方。桌上那個三足香爐點的是「百刻香」，點點香爐看它怎麼報時。":"The small stone table of the ferry tea stall is where people crossing the river rest and drink tea. The three-legged censer on the table burns a \"hundred-mark incense.\" Tap the censer to see how it tells time.",
+  "這裡是首頁「楚河渡口棋鎮」的橋頭。這幾根石樁是用來繫船纜的，跟告示牌、茶攤石桌一樣，都是渡口常見的東西。":"This is the bridgehead of \"Chu River Ferry Town\" on the home screen. These stone posts are for tying boat lines; like the notice board and the tea stall's stone table, they're common sights at a ferry landing.",
+  "天黑了，告示牌的簷角吊起一盞青銅燈盞：三根細鏈吊著一個淺淺的圓盤，盤裡點著一朵小火苗。這時候還不用紙糊的燈籠，線上大廳裡吊的也是這種燈。夜裡告示的顏色跟著暗下來，對岸的窗子透出暖光。":"It's dark now. A bronze lamp hangs from the corner of the notice board's eaves: three thin chains hold a shallow round dish with a small flame burning in it. Paper lanterns weren't used yet; the lamps hanging in the online lobby are this kind too. At night the notices darken, and the windows across the river glow with warm light.",
+  "電腦會先確認這個局面真的在這幾步內殺得到；接著由你走一遍正解，對方的應法由電腦走。":"The computer first checks that this position really can be won by checkmate within this many moves. Then you play through the solution, and the computer plays the opponent's replies.",
+  "：輪到你時用，Pikafish 會指出關鍵的那顆子。用過的那盤不算進我的棋力。":": use it on your turn and Pikafish points out the key piece. A game where you use one does not count toward your rating.",
+  "木胎上一層一層塗漆做成的小盒子，可以收小東西。":"A small box made by coating a wooden core with layer after layer of lacquer, for keeping small things.",
+  "素白、沒有花紋的小罐子，放在亮格裡當擺設。":"A small plain white jar with no pattern, set on the display shelf as an ornament.",
+  "盛清水的小罐子，磨墨時用小匙舀一點水到硯台上。":"A small pot of clean water; when grinding ink, use a little spoon to add a drop of water to the inkstone.",
+  "這是一張素面的書案，木頭是淡淡的原色。這座書院的書案和棋桌都畫成樸素的淡色木頭。":"This is a plain desk in light, natural wood. The desks and chess tables in this academy are all drawn in simple pale wood.",
+  "這是一張素面的書案，木頭是淡淡的原色。像紫檀那樣深色的名貴家具，要到明清才流行，所以這座書院的書案和棋桌都畫成樸素的淡色木頭。":"This is a plain desk in light, natural wood. Dark, precious furniture such as red sandalwood only became fashionable in the Ming and Qing, so the desks and chess tables in this academy are all drawn in simple pale wood.",
+  "廊下這扇窗邊，擺著一張小方棋桌和兩張方凳。在這座書院裡，「靠窗的一張桌子」就是跟電腦下棋的地方，跟對戰頁那張靠窗的獨桌是同一個意思。":"By this window under the eaves stand a small square chess table and two square stools. In this academy, \"the table by the window\" is where you play the computer, the same as the lone window table on the battle page.",
+  "歸位之兆":"Signs of Return","石桌":"Stone Table","終章":"Finale",
+  "每學會一站、每次跟幻影練過，紅子就更清楚一點；七顆都回來，就是「千秋歸位」的時候。":"Each stop you learn and each practice with the phantom makes the red pieces a little clearer. When all seven are back, it is time for \"Qianqiu in Place\".",
+  "朋友出的題":"Friend's puzzle","題目網址不完整或被改過，打不開這一題。":"The puzzle link is incomplete or was changed, so this puzzle can't open.","去局面還原頁":"Go to Set up position",
+  "出題：走一遍正解":"Make a puzzle: play the solution","出題的局面不見了，請回局面還原頁重新出題。":"The puzzle position is gone. Go back to Set up position and make it again.",
+  "長安西市・遇見賣西域寶刀的胡商":"Chang'an West Market · Meeting a foreign merchant selling Western Regions sabers",
+  "同一盤棋：你可以先吃掉對方一顆子，也可以先處理對方的威脅。":"Same game: you can capture a piece first, or deal with your opponent's threat first.",
+  "選一條路。選完以後，兩條路都會照 Pikafish 算好的真實著法走給你看，最後比一比盤面。":"Pick a path. Afterward, both paths are played out with Pikafish's real moves, and you compare the final positions.",
+  "例如：在哪個畫面、按了什麼、發生什麼事；或是希望增加的功能":"For example: which screen, what you tapped, what happened; or a feature you'd like",
+  "例如 LINE ID，方便回覆你":"For example, a LINE ID so we can reply"
 };
 /* 第 15 輪 X3「鍵值化」：核心流程（對局頁工具列與狀態列、認輸／悔棋確認、結果視窗、挑戰電腦開新局、設定頁標題、底欄）不靠整句比對，
    模組裡寫 i18nT("鍵","中文")（中文時原樣回傳）或在元素上標 data-i18n="鍵"（英文模式換掉那個元素自己的最後一段字；data-i18n-n 是 {n} 的值）。
@@ -47185,6 +47332,46 @@ const I18N_PAT=[
   [/^下一步・(.+)$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Next: "+r}],
   [/^第([一二三四五六七八九十]{1,3})章$/,m=>{const n=i18nCnNum(m[1]);return n?"Chapter "+n:null}],
   [/^第([一二三四五六七八九十]{1,3})章即將開放$/,m=>{const n=i18nCnNum(m[1]);return n?"Chapter "+n+" coming soon":null}],
+  /* 12/07 英文漏翻盤查（iMac Claude 1）：石桌往事書架、星槎長篇目錄、資料庫比賽對局、今日殘局、擂台、珍品身世、出題、首頁存檔列 */
+  [/^第([一二三四五六七八九十]{1,3})卷・(.+)$/,(m,T)=>{const n=i18nCnNum(m[1]),r=T(m[2]);return n&&r!=null?"Scroll "+n+" · "+r:null}],
+  [/^(\d+)／(\d+) 子$/,m=>m[1]+"/"+m[2]+" pieces"],
+  [/^(.+)・收子 (\d+)／(\d+)$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" · Pieces "+m[2]+"/"+m[3]}],
+  [/^第([一二三四五六七八九十]{1,3})章 (.+?) (.+?)，約 ([\d.]+) 千字 ›$/,(m,T)=>{const n=i18nCnNum(m[1]),r=T(m[3]);return n&&r!=null?"Chapter "+n+": "+I18N_NM0+m[2]+I18N_NM1+" "+r+", about "+Math.round(+m[4]*1000).toLocaleString("en-US")+" characters ›":null}],
+  /* 回目標題是故事正文，英文版只把「第X回／第X章」換成 Chapter N，標題留中文（開發者 12/07 選單「只翻成 Chapter N，標題留中文」）；標題用 I18N_NM0／NM1 包著，不算「還剩中文」 */
+  [/^第([一二三四五六七八九十]{1,3})([回章])[　 ]+(.+?)(\s*🔖)?$/,m=>{const n=i18nCnNum(m[1]);return n?"Chapter "+n+": "+I18N_NM0+m[3]+I18N_NM1+(m[4]||""):null}],
+  [/^([一二三四五六七八九十]{1,3}) 第\1回 (.+)$/,m=>{const n=i18nCnNum(m[1]);return n?n+" Chapter "+n+": "+I18N_NM0+m[2]+I18N_NM1:null}],
+  [/^(.+?)・約 ([\d.]+) 千字$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" · about "+Math.round(+m[2]*1000).toLocaleString("en-US")+" characters"}],
+  [/^比賽對局 (\d{4})–(\d{4})$/,m=>"Tournament games "+m[1]+"–"+m[2]],
+  [/^(.+?)殘局・(\d+)／(\d+) 題$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" endgames · "+m[2]+"/"+m[3]}],
+  [/^(秦|漢|三國|魏晉|南北朝|隋|唐|五代|宋|元|明|清|船艙)殘局$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" endgames"}],
+  [/^(.+?)擂主$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" arena champion"}],
+  [/^打贏擂主，(.+?)印的「擂台」那一邊就會亮起來（千秋印譜）。$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Beat the champion and the Arena side of the "+r+" seal lights up (Qianqiu Seals)."}],
+  [/^勾著打擂台，贏了又做到，這一朝千秋印的擂台那一邊多一顆 ⭐ 本命星。擂主不會變強，擂台那一邊照樣會亮。$/,()=>"Tick it before the arena match: win and meet it, and this dynasty's seal gets a ⭐ birth star on its Arena side. The champion doesn't get stronger, and the Arena side still lights up."],
+  [/^跟(.+?)的家鄉、身世有關的 7 件珍品；集齊解鎖一張插畫。$/,(m,T)=>{const r=T(m[1]);return "7 treasures tied to "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)+"'s home and past; collect all to unlock an illustration."}],
+  [/^七件都找到了，點開看(.+?)的插畫。$/,(m,T)=>{const r=T(m[1]);return "All seven found. Tap to see "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)+"'s illustration."}],
+  [/^石桌上的紅子：(\d+)／7$/,m=>"Red pieces on the stone table: "+m[1]+"/7"],
+  [/^古譜〈(.+)〉$/,(m,T)=>{const r=T(m[1]);return "Old manual: "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)}],
+  [/^(.+?) · ([A-Za-z][\w .'-]*)$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" · "+m[2]}],
+  [/^🧩 朋友出的題・(紅先|黑先) (\d+) 步殺$/,m=>"🧩 Friend's puzzle · "+(m[1]==="紅先"?"Red":"Black")+" to move, mate in "+m[2]],
+  /* 12/07 第二輪：彈窗、選單、讀屏名稱裡的數字句 */
+  [/^(體力|靈力|攻擊力|防禦力) (\d+)$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" "+m[2]}],
+  [/^(\d+)／(\d+) 站$/,m=>m[1]+"/"+m[2]+" stops"],
+  [/^解過 (\d+)／(\d+)$/,m=>"Solved "+m[1]+"/"+m[2]],
+  [/^(\d+) 子$/,m=>m[1]+(m[1]==="1"?" piece":" pieces")],
+  [/^雲河尋訪錄 (\d+)／(\d+)$/,m=>"Cloud River visits "+m[1]+"/"+m[2]],
+  [/^(\d+) \/ (\d+) 修為（累積 (\d+)）$/,m=>m[1]+" / "+m[2]+" XP (total "+m[3]+")"],
+  [/^(.+?)的本命修行$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+"'s signature training"}],
+  [/^(.+?)（你在這裡）$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" (you are here)"}],
+  [/^(\d+)／(\d+)・(.+)$/,(m,T)=>{const r=T(m[3]);return r==null?null:m[1]+"/"+m[2]+" · "+r}],
+  [/^地圖是(.+?)・約前 (\d+) 年的疆域$/,(m,T)=>{const r=T(m[1]);return r==null?null:"The map shows "+r+" territory, around "+m[2]+" BC"}],
+  [/^(\d{1,2}\/\d{1,2})・一口、一盞、一壺，約 (\d+)～(\d+) 分鐘$/,m=>m[1]+" · a sip, a cup, a pot, about "+m[2]+"–"+m[3]+" min"],
+  [/^六位集滿，送全遊戲只有一件的「(.+)」。$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Find all six to receive the one-of-a-kind \""+r+"\"."}],
+  [/^🎁 掉落 (.+)！（對局時按「🎒 寶物」使用）$/,(m,T)=>{const r=m[1].split("、").map(x=>T(x));return r.some(x=>x==null)?null:"🎁 Dropped: "+r.join(", ")+"! (tap \"🎒 Items\" during a game to use)"}],
+  [/^(.+?)（這一格還是淡墨的，多收幾件珍品就會變成彩色。）$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" (This slot is still in pale ink; collect more treasures to bring it into color.)"}],
+  /* 12/07 W63 Duo 英文截圖：石桌往事書籤卡「🔖 讀到第一回」（07-legend.js 用 CNUM 組回數）英文外掛字典只有「石桌往事讀到第一回」整句，書籤卡這句還是中文。回目標題是故事正文，照舊不翻 */
+  /* 12/08 W360：千秋印名稱（07i2-seal sealNm＝朝代名＋「印」，船艙＝船艙印），英文介面寫成「Qin seal」 */
+  [/^(.{1,4}朝|船艙)印$/,(m,T)=>{const r=T(m[1]);return r==null||I18N_CJK.test(r)?null:r.replace(/ dynasty$/,"")+" seal"}],
+  [/^讀到第([一二三四五六七八九十]{1,3})回$/,m=>{const n=i18nCnNum(m[1]);return n?"Bookmark: Chapter "+n:null}],
   [/^開往(.+)$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Heading to "+r}],
   [/^(.+?)陪你走了$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" is traveling with you now"}],   /* 11/17 07pty 加入卡按「帶她出門」的提示（駱躍梅陪你走了） */
   [/^(.+?)現在跟著你$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" is with you now"}],   /* 11/18「帶誰出門」改叫「隨行」：卡冊、加入卡按「設為隨行」的提示（駱躍梅現在跟著你） */
@@ -47607,6 +47794,8 @@ function i18nHtmlLang(){const c=i18nCur();return c==="en"?"en":c==="cn"?"zh-Hans
 /* 鍵值化（第 15 輪 X3）：i18nT("鍵","中文",{n:值})——英文模式而且 I18N_KEY 有這個鍵就回英文（{n} 換成值），否則原樣回中文。
    這個檔的 const 還沒初始化時（比這個檔先畫的頁面）也回中文，之後開機掃描照字典換。模組裡呼叫前先 typeof i18nT==="function" */
 function i18nT(k,z,v){try{if(i18nLang()==="en"&&Object.prototype.hasOwnProperty.call(I18N_KEY,k)){let s=I18N_KEY[k];if(v)s=s.replace(/\{(\w+)\}/g,(m,x)=>v[x]!=null?String(v[x]):m);return s}}catch(e){}return z}
+/* 12/07 英文漏翻盤查：prompt／confirm／alert 是系統原生對話框，不在網頁裡，開機掃描和 MutationObserver 換不到。英文模式先照字典翻再傳進去；翻不出照原樣。呼叫前先 typeof i18nUi==="function" */
+function i18nUi(s){try{if(i18nLang()==="en"){const r=i18nText(String(s));if(r!=null)return r}}catch(e){}return s}
 /* 手機系統語言是英文、又還沒選過語言：建議英文（只提示，不自動切） */
 function i18nSuggest(){try{if(localStorage.getItem("m_lang")!=null||localStorage.getItem("m_langAuto")!=null)return null;   /* 11/17：第一次打開已經照系統語言自動選過（m.html 開頭，m_langAuto），之後玩家改回中文就不再建議英文 */const L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]);return/^en\b/i.test(String(L[0]||""))?"en":null}catch(e){return null}}
 /* 設定頁「文字」那排按鈕、頂欄 🌐 都走這裡：k＝"tw" 繁體、"cn" 簡體、"en" English；換了就重新載入 */
@@ -47723,6 +47912,14 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   /* 11/17 測試員 D 第 7 輪：快速對局平面棋盤底部「📜 Rules this game: Asian rules (direct capture)」（00-util 棋規徽章 .rule-note）跟右邊「🧊 3D scene」鈕（06-cpu .pk3d-back，m.css 用負邊界疊在同一行）擠在一起，尾巴被蓋住
      → 英文窄螢幕那顆鈕改放下一行靠右（跟 m.css 橫向手機的做法一樣），棋規徽章整句看得到 */
   "@media (max-width:600px){html[lang=en] .rule-note+.pk3d-back{margin-top:2px}html[lang=en] .rule-note+.pk3d-back button{margin-top:0}}",
+  /* 12/08 W362（iPhone Duo 外螢幕 466×678 商店截圖：英文練功房棋盤寬只有中文約七成）：一般版面的棋盤（.view.fixed .boardbox）吃剩下的高度，
+     英文多了兩塊——對手說明「Looks 2 moves ahead, sometimes misses things…」換成兩行、上一條把「🧊 3D scene」推到下一列——合計約 68pt，棋盤從 225pt 縮到 159pt。
+     → 英文窄螢幕：對手說明一行放不下就刪節號（點頭像的介紹卡照樣有全文）；棋規徽章收起時一行、放不下就刪節號，3D 鈕回到同一列靠右（徽章點開看全文時照上一條放下一列）。
+     模擬器量：中文 225pt、英文 159→234pt（差 4%，驗收 ≤5%） */
+  "@media (max-width:600px){html[lang=en] .view.fixed .player .nm span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html[lang=en] .rule-note:not([open])+.pk3d-back{margin-top:-46px}html[lang=en] .rule-note:not([open])>summary{display:block!important;max-width:calc(100% - 128px);box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:22px!important}}",
+  /* 12/08 W63（Duo 外螢幕 466×678 英文設定頁）：書房圖上的「🎒 Move to a new phone」（07s2-setmap smPack，.set-page .shp-spot 最寬 40%、字不換行）字比框寬，尾巴跑出框外
+     → 英文時只有這一顆放寬到 52%（它在 x=48% 正中，左右都放得下）。模擬器量：框 107～260 → 93～274，字 103～264 */
+  "html[lang=en] .set-page #smPack.shp-spot{max-width:52%}",
   /* 11/17 測試員 D 第 8 輪 P3-2：我的角色頁書齋牆（07z4-studymap.js .mz-lb，m.css 外的模組樣式一行不換行）英文標籤太長：「35 days until Winter Solstice」右邊被切、「Qianqiu seal album」跟「Garden players」貼在一起
      → 英文時標籤可以換行（寬度照字、最多約螢幕 26%）、字小一點；往上長的標籤（.a）底邊不動，不會往下壓到「回棋鎮」出口 */
   "html[lang=en] .mz-lb{white-space:normal;width:max-content;max-width:min(26vw,124px);text-align:center;padding:2px 4px 3px}html[lang=en] .mz-lb b{font-size:11.5px;line-height:1.15;letter-spacing:0}html[lang=en] .mz-lb small{font-size:11px;line-height:1.15}",
@@ -47875,7 +48072,7 @@ function xqCanShare(){let N=null;try{N=window.XQNative}catch(e){}return!!(N&&typ
 async function xqShareApp(){const url=rvShareUrl(),d={title:"象棋千秋",text:"一起來下象棋：",url};let N=null;try{N=window.XQNative}catch(e){}
   if(N&&typeof N.share==="function"){try{await N.share(d);return"native"}catch(e){if(rvAbort(e))return"abort"}}
   if(typeof navigator!=="undefined"&&navigator.share){try{await navigator.share(d);return"share"}catch(e){if(rvAbort(e))return"abort"}}
-  try{await navigator.clipboard.writeText(url);toast("已複製連結");return"copy"}catch(e){try{prompt("複製這個連結",url)}catch(z){}return"prompt"}}
+  try{await navigator.clipboard.writeText(url);toast("已複製連結");return"copy"}catch(e){try{prompt(typeof i18nUi==="function"?i18nUi("複製這個連結"):"複製這個連結",url)}catch(z){}return"prompt"}}
 /* ================= 場景入口標籤防重疊（11/13 hspx 1098 開發者 iPhone 截圖「fix overlap issue」）=================
    設定房間（07s2）等滿版場景的入口標籤 .shp-spot 是照圖上百分比座標放的；英文字比較長（Board preview／Font and language／🔒 疊成一團），
    iPad、摺疊機這些比例不同的螢幕也可能疊到。這裡不改各場景的座標表，畫好之後量一次：兩個標籤的框有交疊就上下推開（各推一半、留 4px 縫），
@@ -49703,12 +49900,17 @@ function mnqGo(n){n=n||mnqNextOf(mnqSt(),mnqEnv());if(typeof vibrate==="function
 function mnqHomeBtn(v){const P=v&&v.querySelector&&v.querySelector(".home-page"),bar=P&&P.querySelector(".hm-go-bar");if(!bar||bar.querySelector(".mnq-next"))return;mnqCss();
   const b=document.createElement("button");b.type="button";b.className="mnq-next";b.id="mnqNext";bar.insertBefore(b,bar.firstChild);
   b.onclick=e=>{e.stopPropagation();if(typeof stqHomeGo==="function"&&stqHomeGo())return;mnqGo()};mnqHomeSync();   /* 11/15 新手練習（07stq）：首頁這顆改成「更多玩法」清單／練習做到一半＝接著練 */
-  const dg=()=>{if(!P.isConnected)return;try{mnqDodge(P,bar)}catch(e){}},rs=()=>{if(!P.isConnected){removeEventListener("resize",rs);return}setTimeout(dg,320)};addEventListener("resize",rs);requestAnimationFrame(dg);setTimeout(dg,90);setTimeout(dg,760)}
+  const dg=()=>{if(!P.isConnected)return;try{mnqDodge(P,bar)}catch(e){}},rs=()=>{if(!P.isConnected){removeEventListener("resize",rs);return}setTimeout(dg,320)};addEventListener("resize",rs);requestAnimationFrame(dg);setTimeout(dg,90);setTimeout(dg,760);
+  /* 12/08 W361：Duo 外螢幕（466×678）「更多玩法 ›」、英文換行、字型載入都在 760ms 之後才讓底部那條變高，「楔子」往上長、壓到已經量過的「同桌對弈」→ 底部那條一變大小就再讓一次 */
+  try{if(typeof ResizeObserver==="function"){const ro=new ResizeObserver(()=>{if(!P.isConnected){ro.disconnect();return}dg()});ro.observe(bar)}}catch(e){}
+  try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(dg,()=>{})}catch(e){}}
 /* 11/13 第 16 輪 device-fit：iPhone Duo 闔起（466×678）等矮螢幕，底部那條多了「下一步」變高，蓋到圖上的「同桌對弈」標籤。
    被底部那條蓋到的標籤用 marginTop 往上推到它上面（跟 07z hmClamp 用 marginLeft 推左右同一套，先歸零再量，不會越推越多），推完通知 r07HitSoon 重算點選範圍 */
+/* 標籤 q 跟底部那條 R（都是 getBoundingClientRect）重疊或貼太近（上下 6px、左右 4px）時，回要往上推幾 px；不用推回 0。純函式（W361 測試直接跑） */
+function mnqHit(q,R){return q.bottom>R.top-6&&q.top<R.bottom&&q.right>R.left-4&&q.left<R.right+4?Math.ceil(q.bottom-R.top+6):0}
 function mnqDodge(P,bar){const R=bar.getBoundingClientRect();if(!R.height)return;let mv=0;
   P.querySelectorAll(".shp-spot").forEach(s=>{if(bar.contains(s))return;const was=s.classList.contains("mnq-dg");if(was){s.style.marginTop="";s.classList.remove("mnq-dg")}const q=s.getBoundingClientRect();if(!q.width)return;
-    if(q.bottom>R.top-6&&q.top<R.bottom&&q.right>R.left-4&&q.left<R.right+4){s.style.marginTop=-Math.ceil(q.bottom-R.top+6)+"px";s.classList.add("mnq-dg");mv++}});   /* 11/14 r17 B1：mnq-dg＝這裡推的，05 fzPull 看到就不清（以前 0.4 秒後被它清掉又疊回去）；沒推過的不動別人的 marginTop */
+    const up=mnqHit(q,R);if(up){s.style.marginTop=-up+"px";s.classList.add("mnq-dg");mv++}});   /* 11/14 r17 B1：mnq-dg＝這裡推的，05 fzPull 看到就不清（以前 0.4 秒後被它清掉又疊回去）；沒推過的不動別人的 marginTop */
   if(mv&&typeof r07HitSoon==="function")try{r07HitSoon()}catch(e){}}
 /* 11/18 iMac R P3：「更多玩法」（裡面有「🎬 重看開場」）原本要第一章看完才會出現（首頁這顆在那之前一直是「📖 第一章」）→ 看過開場、第一章還沒看完時，
    主按鈕下面多一顆小的「更多玩法 ›」（跟主按鈕同一個直排容器，mnqDodge 照整條高度讓位）；設定裡的入口照舊。mnqMoreShow 是純函式 */
