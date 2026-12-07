@@ -126,10 +126,14 @@ function sealGoldFx(k,ok){const p=SEAL_FX_Q.then(()=>new Promise(done=>{try{if(t
 
 /* ---------- 千秋印譜 ---------- */
 function sealBook(start){sealCss();const L=sealAll(),g=L.filter(S=>S.gold).length,lit=L.reduce((a,S)=>a+S.n,0),T=SEAL_SIDE_TOTAL(),t=sealTitle();
-  sheet("🏮 千秋印譜",b=>{b.innerHTML=`<p style="margin:0 0 6px;line-height:1.7;font-size:14.5px">每一朝一方<b>千秋印</b>。印的四邊是四道關：📘 棋理、🏯 擂台、⚔ 古戰場、🧭 輿圖。過一道亮一邊，四邊都亮就<b>鑄成金印</b>（修為 +${SEAL_GOLD_XP}）。船艙沒有古戰場，三邊就夠。</p>
-    <p style="margin:0 0 8px">金印 <b>${g}</b>／13 方・亮了 ${lit}／${T} 邊${t?`・稱號 <b style="color:var(--accent)">「${esc(t)}」</b>`:"<br><span class=\"muted\" style=\"font-size:13px\">13 方都鑄成金印，得到稱號「千秋印主」</span>"}</p>
+  /* 12/07 英文漏翻盤查：這兩段中間夾 <b>，翻譯器逐段翻會拆成半句（「。印的四邊是四道關：📘 棋理、」），英文介面直接整段寫英文 */
+  const EN=typeof i18nLang==="function"&&i18nLang()==="en";
+  sheet("🏮 千秋印譜",b=>{b.innerHTML=(EN?`<p style="margin:0 0 6px;line-height:1.7;font-size:14.5px">Each dynasty has one <b>Qianqiu seal</b>. Its four sides are four trials: 📘 Principles, 🏯 Arena, ⚔ Ancient battlefield, 🧭 Map. Each trial you clear lights one side; light all four to <b>cast a gold seal</b> (XP +${SEAL_GOLD_XP}). The Cabin has no ancient battlefield, so three sides are enough.</p>
+    <p style="margin:0 0 8px">Gold seals <b>${g}</b>/13 · sides lit ${lit}/${T}${t?` · Title <b style="color:var(--accent)">${esc(t)}</b>`:"<br><span class=\"muted\" style=\"font-size:13px\">Turn all 13 seals to gold to earn the title \"Master of the Seals\"</span>"}</p>`
+    :`<p style="margin:0 0 6px;line-height:1.7;font-size:14.5px">每一朝一方<b>千秋印</b>。印的四邊是四道關：📘 棋理、🏯 擂台、⚔ 古戰場、🧭 輿圖。過一道亮一邊，四邊都亮就<b>鑄成金印</b>（修為 +${SEAL_GOLD_XP}）。船艙沒有古戰場，三邊就夠。</p>
+    <p style="margin:0 0 8px">金印 <b>${g}</b>／13 方・亮了 ${lit}／${T} 邊${t?`・稱號 <b style="color:var(--accent)">「${esc(t)}」</b>`:"<br><span class=\"muted\" style=\"font-size:13px\">13 方都鑄成金印，得到稱號「千秋印主」</span>"}</p>`)+`
     <div class="qs-grid">${L.map(S=>`<button class="stamp-cell" data-qe="${S.k}">${sealDraw(S.k)}<b>${esc(S.k==="classic"?"船艙":eraLabel(S.k))}</b><small>${esc(sealStateTxt(S))}</small></button>`).join("")}</div>
-    <p class="muted" style="font-size:12.5px;line-height:1.6;margin-top:10px">點一方印，看那一朝四道關走到哪裡、去哪裡打。${esc(SEAL_GENERIC)}</p>
+    <p class="muted" style="font-size:12.5px;line-height:1.6;margin-top:10px">${EN?"Tap a seal to see how far you are on that dynasty's four trials and where to play them. The storyteller cast these keepsake seals in the old style; they are not official seals, and each bears its dynasty's character.":"點一方印，看那一朝四道關走到哪裡、去哪裡打。"+esc(SEAL_GENERIC)}</p>
     ${typeof OFF!=="undefined"&&OFF&&typeof legendBook==="function"?`<button class="btn ghost" id="qsLg" style="width:100%;margin-top:6px">🪨 石桌往事（已解開 ${legendState().n}／36 回）</button>`:""}`;
     {const lb=b.querySelector("#qsLg");if(lb)lb.onclick=()=>legendBook()}
     b.querySelectorAll("[data-qe]").forEach(c=>c.onclick=()=>{try{vibrate(5)}catch(e){}sealEraSheet(c.dataset.qe,start)})})}
