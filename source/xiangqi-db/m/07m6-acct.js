@@ -134,7 +134,8 @@ function acctSetMount(v){if(!acctOn()||!acctProviders().length&&!acctGet())retur
 /* 設定房間小鎖匣（07s2 SM_EP.smLock）把「☁ 帳號」整段（#acSet）搬進面板，排在「隱私」前面。07s2 比這個檔晚載入，又有既有測試逐字比對 smLock 清單，所以不改 07s2，等整段程式跑完再插進去（只插一次） */
 function acctSmLock(){try{const L=SM_EP.smLock;if(!Array.isArray(L)||L.includes("sec:#acSet"))return false;const i=L.indexOf("title:隱私");L.splice(i<0?L.length:i,0,"sec:#acSet");return true}catch(e){return false}}
 setTimeout(acctSmLock,0);
-function acctRepaint(){try{const c=document.getElementById("acSet");if(c)acctSetFill(c)}catch(e){}}
+/* 12/07 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片還留著。登入了就把開頭畫面的卡片拿掉（之後重畫時 acctTitleCard 也不會再加） */
+function acctRepaint(){try{const c=document.getElementById("acSet");if(c)acctSetFill(c)}catch(e){}try{if(acctGet())document.querySelectorAll(".acc-card").forEach(x=>x.remove())}catch(e){}}
 if(typeof Settings==="function"){const f0=Settings;Settings=function(v){const r=f0.apply(this,arguments);try{acctSetMount(v)}catch(e){}return r}}
 if(typeof titlePaint==="function"){const t0=titlePaint;titlePaint=function(view){const r=t0.apply(this,arguments);try{if(view==="xu"||view==="menu")acctTitleCard(TITLE&&TITLE.querySelector(".xqt-b"))}catch(e){}return r}}
 

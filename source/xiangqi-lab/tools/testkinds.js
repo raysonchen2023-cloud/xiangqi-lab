@@ -64,6 +64,7 @@ const CLASSIFIED = new Set([
   "test-w224-vault-more-1202.js",   /* 12/2 W224 迷宮密室再補兩種情境（m/07z9m-vault.js；#263 第四輪審查選做）：開過自己那一派的門後撞別派的門照樣擋（12 組配對）、三派都拿到鑰匙時第四派照樣擋（只拿鑰匙、都開過門兩種）；vm 跑真程式＋改壞驗證 2 種（行為 3） */
   "test-w261-android-auth-1205.js",   /* 12/05 W261 Android 帳號登入外掛 XQAuthPlugin：共用與離線變體都註冊（缺口 0）、錯誤碼只有 busy／canceled／failed、state 與 nonce 核對、沒加閉源相依、Manifest 收 xqqianqiu://auth、Worker 的 android 回程實打 303；含改壞驗證 */
   "test-w261-client-ids-1205.js",   /* 12/05 W261 #569 審查不擋①：網頁版、Android 的 Apple／Google 用戶端 ID 要在 Worker wrangler.toml 的 APPLE_AUDS／GOOGLE_AUDS 裡、Apple Services ID 一致；改錯一個字要被抓到 */
+  "test-w261-title-card-1207.js",   /* 12/07 W261 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片要拿掉、登入失敗要留著（vm 實跑 07m6-acct.js；含改壞驗證） */
   "test-w268-simul-busy-1202.js",   /* 12/2 W268：車輪戰算對局中（07m5 fmBusy），不跳護眼、休息卡片 */
   "test-w28-upd-btn-1202.js",   /* 12/2 W28 原生 App 檢查更新鈕畫出來就寫「新版由 App Store／應用程式商店更新」並停用，網頁版照舊；vm 跑真的樣板運算式＋改壞驗證 */
   "test-w288-dqxm-nr-1202.js",   /* 12/02 W288② 直接打開 #/canju/dq/<日期>/<題號> 時名冊 nr 還沒載，第 2 版正確題號被誤判對不上（m/07dq-daily.js dqXM）：vm 實跑還沒載先等名冊再重畫放行、載過後改過的題號照擋、換頁不重畫、離線只試一次、本來對得上不用等（行為 6） */
