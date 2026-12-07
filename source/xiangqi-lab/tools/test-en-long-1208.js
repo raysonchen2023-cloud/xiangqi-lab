@@ -73,6 +73,7 @@ test("⑥ W362：英文窄螢幕對局頁，對手說明一行、棋規徽章收
   assert.match(line, /html\[lang=en\] \.rule-note:not\(\[open\]\)\+\.pk3d-back\{margin-top:-46px\}/, "收起時 3D 鈕要回到同一列");
   assert.match(line, /html\[lang=en\] \.rule-note:not\(\[open\]\)>summary\{display:block!important;max-width:calc\(100% - 128px\)[^}]*text-overflow:ellipsis/, "收起時徽章一行、留位置給 3D 鈕");
   assert.doesNotMatch(line, /\.rule-note\[open\]/, "點開時照 11/17 那條放下一列，W362 不動點開的樣子");
+  assert.ok(I.includes('"html[lang=en] .set-page #smPack.shp-spot{max-width:52%}",'), "W63：英文設定頁換手機標籤要放寬");
   /* 改壞：拿掉 W362 這條就找不到（對照組） */
   assert.equal(I.replace(line, () => "").indexOf('html[lang=en] .rule-note:not([open])+.pk3d-back{margin-top:-46px}'), -1, "改壞後應該找不到");
 });

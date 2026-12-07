@@ -1833,6 +1833,9 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
      → 英文窄螢幕：對手說明一行放不下就刪節號（點頭像的介紹卡照樣有全文）；棋規徽章收起時一行、放不下就刪節號，3D 鈕回到同一列靠右（徽章點開看全文時照上一條放下一列）。
      模擬器量：中文 225pt、英文 159→234pt（差 4%，驗收 ≤5%） */
   "@media (max-width:600px){html[lang=en] .view.fixed .player .nm span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html[lang=en] .rule-note:not([open])+.pk3d-back{margin-top:-46px}html[lang=en] .rule-note:not([open])>summary{display:block!important;max-width:calc(100% - 128px);box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:22px!important}}",
+  /* 12/08 W63（Duo 外螢幕 466×678 英文設定頁）：書房圖上的「🎒 Move to a new phone」（07s2-setmap smPack，.set-page .shp-spot 最寬 40%、字不換行）字比框寬，尾巴跑出框外
+     → 英文時只有這一顆放寬到 52%（它在 x=48% 正中，左右都放得下）。模擬器量：框 107～260 → 93～274，字 103～264 */
+  "html[lang=en] .set-page #smPack.shp-spot{max-width:52%}",
   /* 11/17 測試員 D 第 8 輪 P3-2：我的角色頁書齋牆（07z4-studymap.js .mz-lb，m.css 外的模組樣式一行不換行）英文標籤太長：「35 days until Winter Solstice」右邊被切、「Qianqiu seal album」跟「Garden players」貼在一起
      → 英文時標籤可以換行（寬度照字、最多約螢幕 26%）、字小一點；往上長的標籤（.a）底邊不動，不會往下壓到「回棋鎮」出口 */
   "html[lang=en] .mz-lb{white-space:normal;width:max-content;max-width:min(26vw,124px);text-align:center;padding:2px 4px 3px}html[lang=en] .mz-lb b{font-size:11.5px;line-height:1.15;letter-spacing:0}html[lang=en] .mz-lb small{font-size:11px;line-height:1.15}",
