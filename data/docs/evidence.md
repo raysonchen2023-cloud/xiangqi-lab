@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261207-0127）
+# 驗證紀錄（版本 20261208-0520）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-47684781013-1（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-07 02:22:17（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 5141 項＝**通過 5000**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1227 個檔，樹雜湊 SHA-256 `787172e2dc109418d4fb03b30c3de495aa2eae8d8a5d6dd2a8a0f05ffa0c22b3`），對應的發布版：`20261207-0127`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-47921898825-1（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-08 05:21:39（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 5183 項＝**通過 5042**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1238 個檔，樹雜湊 SHA-256 `4cbb6c318c1bc0579df7d9b0e8f29aa92ee0e0fb1701d788fd4bc3c7b861cee2`），對應的發布版：`20261208-0520`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,9 +158,9 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 3471 項（通過 3464、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 行為 | 3511 項（通過 3504、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
 | 混合 | 172 項（通過 170、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
-| 原始碼比對 | 444 項（通過 438、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
+| 原始碼比對 | 446 項（通過 440、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
 
 - 測試名稱開頭有〔原始碼〕〔混合〕就是那一類；沒有標籤的是行為類（下面的索引另外標〔行為〕）。
@@ -891,6 +891,9 @@
 | test-emu-ready-1127.js | — | 11 | 0 | 1 |  | 12／12 |
 | test-emu-ready-avd-1202.js | — | 19 | 0 | 0 |  | 19／19 |
 | test-emu-ready-kill-1128.js | — | 9 | 0 | 1 |  | 10／10 |
+| test-en-long-1208.js | — | 6 | 0 | 0 |  | 6／6 |
+| test-en-missing-1207.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-en-missing2-1207.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-eng-over-1116.js | — | 0 | 0 | 0 | 3 | 3／3 |
 | test-engine-budget-pgn.js | — | 8 | 0 | 1 |  | 9／9 |
 | test-engine-ios-threads.js | — | 6 | 0 | 0 |  | 6／6 |
@@ -1024,6 +1027,7 @@
 | test-lang-default-1117.js | — | 0 | 0 | 0 | 7 | 6／7（略過 1） |
 | test-layout-r16.js | — | 5 | 1 | 5 |  | 11／11 |
 | test-lefty.js | — | 10 | 0 | 2 |  | 12／12 |
+| test-legend-bookmark-en-1207.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-legend-keep-1126.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-legend-wording-1124.js | — | 0 | 1 | 0 |  | 1／1 |
 | test-look-theme-scroll-1205.js | — | 4 | 0 | 0 |  | 4／4 |
@@ -1299,6 +1303,8 @@
 | test-w261-acct-web-1204.js | — | 15 | 0 | 1 |  | 16／16 |
 | test-w261-android-auth-1205.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-w261-client-ids-1205.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-w261-ios-origin-1207.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-w261-title-card-1207.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w261-wipe-all-dbs-1205.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-w262-study-exit-1130.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w266-op-bgm-handoff-1130.js | — | 5 | 0 | 0 |  | 5／5 |
@@ -1375,6 +1381,9 @@
 | test-w349-roster-msg-1204.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-w350-askbot-1204.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-w353-offline-variant-1205.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-w354-preload-sync-1207.js | — | 6 | 0 | 0 |  | 6／6 |
+| test-w358-pad-grid-1207.js | — | 5 | 0 | 2 |  | 7／7 |
+| test-w361-duo-dodge-1208.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-w51-qqev-words-1128.js | — | 2 | 0 | 2 |  | 4／4 |
 | test-w54-widget-privacy-1129.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w55-voice-deny-1130.js | — | 3 | 0 | 0 |  | 3／3 |
@@ -2380,6 +2389,28 @@
 - ✔ 〔行為〕收掉卡在這台序號的 adb（別台、adb server、不是 adb 的程序不收），再開新的
 - ✔ 〔原始碼〕realAdb 逾時用 SIGKILL 收掉 adb
 - ✔ 〔行為〕改壞驗證（12/1 補）：不看別台、不看記憶體、不收 adb、adb 序號只比前綴，上面都要抓得到
+
+### test-en-long-1208.js
+
+- ✔ 〔行為〕① 長篇區塊每一條都翻得出、譯文沒有中文
+- ✔ 〔行為〕② 千秋印名稱：朝代名＋印 → <Dynasty> seal
+- ✔ 〔行為〕③ 古詩：對照表跟 poems.json 一一對上，英文詩卡有大意、原文不給字典換
+- ✔ 〔行為〕④ 07-legend.js、07g-battle.js 英文分支沒有中文
+- ✔ 〔行為〕⑥ W362：英文窄螢幕對局頁，對手說明一行、棋規徽章收起時跟 3D 鈕同一列（棋盤不被擠小）
+- ✔ 〔行為〕⑤ 改壞驗證：拿掉字典條目、千秋印句型就翻不出
+
+### test-en-missing-1207.js
+
+- ✔ 〔行為〕① 盤查到的介面字串都翻得出、沒有中文
+- ✔ 〔行為〕① 回目標題：只換成 Chapter N，剩下的中文只有標題本身
+- ✔ 〔行為〕② 07-legend.js 目錄回數英文寫數字；07i2-seal.js 千秋印譜說明有整段英文
+- ✔ 〔行為〕③ 改壞驗證：拿掉新加的字典或句型，就翻不出來
+
+### test-en-missing2-1207.js
+
+- ✔ 〔行為〕① 第二輪盤查到的字串都翻得出、沒有中文
+- ✔ 〔行為〕② 原生對話框：帶中文的 prompt／confirm／alert 都先過 i18nUi；i18nUi 實跑
+- ✔ 〔行為〕③ 改壞驗證：拿掉句型就翻不出；prompt 改回直接寫中文就被抓到
 
 ### test-eng-over-1116.js
 
@@ -4008,6 +4039,12 @@
 - ✔ 〔行為〕拇指熱區模型（touch-stress.js）：左右手對稱、下方中間易及、對角上方角落難及、大手機上方更遠
 - ✔ 〔原始碼〕左撇子樣式只搬按鈕：不鏡像棋盤、不改文字方向；m.html 在觸覺回饋後面 include；lh 前綴沒撞名
 - ✔ 〔原始碼〕F2：剩下的小目標修正還在（外觀不變、點選範圍 ≥44）
+
+### test-legend-bookmark-en-1207.js
+
+- ✔ 〔行為〕① 07-legend.js 書籤卡還是用「讀到第」＋CNUM＋「回」組字
+- ✔ 〔行為〕② 英文：第 1～36 回的書籤都翻得出，沒有中文；圖示 🔖 帶著也行
+- ✔ 〔行為〕③ 改壞驗證：拿掉這條句型，「讀到第一回」就翻不出來
 
 ### test-legend-keep-1126.js
 
@@ -7201,6 +7238,19 @@
 - ✔ 〔行為〕現在三處都填了（#569 開放登入後）：網頁、Android 的 Google 用戶端 ID 不是空的
 - ✔ 〔行為〕改壞驗證：網頁版 Google 用戶端 ID 改錯一個字、Android 的 Apple Services ID 改掉，都要被抓到
 
+### test-w261-ios-origin-1207.js
+
+- ✔ 〔行為〕① iOS 本機伺服器的來源（照 XQLoopbackServer.swift 的埠號組）在 wrangler.toml 的 ALLOW_ORIGINS 裡
+- ✔ 〔行為〕② Worker 實跑：iOS 來源的預檢回 204 並帶回同一個來源；不在清單的來源回 403
+- ✔ 〔行為〕③ xq-account/.gitignore 擋 .wrangler/
+- ✔ 〔行為〕④ 改壞驗證：拿掉 iOS 來源、或埠號改掉，①②都要判失敗
+
+### test-w261-title-card-1207.js
+
+- ✔ 〔行為〕① 登入成功後，開頭畫面的「保存你的進度」卡片被拿掉
+- ✔ 〔行為〕② 登入沒成功（伺服器回 500），卡片要留著讓玩家再按
+- ✔ 〔行為〕③ 改壞驗證：拿掉修正那一行，①要判卡片還在
+
 ### test-w261-wipe-all-dbs-1205.js
 
 - ✔ 〔行為〕① App 開過的每個 IndexedDB 都會被「刪除這支手機的全部資料」清掉
@@ -7862,6 +7912,34 @@
 - ✔ 〔行為〕② 設定檔：名稱、來源、native 雜湊都跟實際一致；不再自帶 gradle.properties
 - ✔ 〔行為〕③ index.html.patch：6 段、沒有 CR，第 4 段照 W324 之後的寫法（wvKey），提示照舊只在 iOS 自動跳
 - ✔ 〔行為〕④ 改壞驗證：拿掉一行註冊或 XQNative.share，缺口抓得到
+
+### test-w354-preload-sync-1207.js
+
+- ✔ 〔行為〕① 倉庫的檔優先、其次 CDN 清單；第四格不動；對得上的不動
+- ✔ 〔行為〕① 原本沒有指紋（空字串）的只補大小，跟守門「沒指紋就只比大小」一致
+- ✔ 〔行為〕② 補正後重算 v、bytes、first0（跟 preload-list.js 同一套算法）；沒改就不動
+- ✔ 〔行為〕③ --check 只檢查不寫、有落差回 1；兩邊都找不到的不刪不猜、回 1；讀不到清單回 2
+- ✔ 〔行為〕④ 補正後用同一套規則逐筆再查，全部對得上（只剩兩邊都找不到的）
+- ✔ 〔行為〕改壞驗證：補正只看 CDN、忽略倉庫的檔，④ 要抓得到
+
+### test-w358-pad-grid-1207.js
+
+- ✔ 〔行為〕中文、英文模式都找得到四顆鍵（只看格線位置，不看 aria-label）；落子鍵在 2／2 不會被當成方向鍵
+- ✔ 〔行為〕同一格不是剛好一顆就當找不到（不亂猜）：缺鍵、重複都回 null
+- ✔ 〔行為〕改壞驗證：照舊寫法用中文 aria-label 找，英文模式四顆都找不到——這正是 W358 要補的缺口
+- ✔ 〔行為〕padMissing：四顆都在不丟錯；缺任何一顆就丟錯並列出缺哪幾顆
+- ✔ 〔行為〕改壞驗證（真的改壞 check-3d.js 本身）：正本三個判斷都過；三種改壞各自被抓到
+- ✔ 〔原始碼〕PAD_GRID 跟 App 實際的十字鍵位置一致（讀 park3d.js padUI 的 B(...) 呼叫；網頁版與 src 兩份都看）
+- ✔ 〔原始碼〕check-3d.js 黑洞背面那段真的改用 padKeys、不再用中文 aria-label 找鍵，找不到任何一顆會明確報錯
+
+### test-w361-duo-dodge-1208.js
+
+- ✔ 〔行為〕mnqHit：重疊、貼太近、左右錯開、沒重疊
+- ✔ 〔行為〕底部那條在 760ms 之後長高（更多玩法、英文換行），同桌對弈會再讓開
+- ✔ 〔行為〕字型載入完再讓一次
+- ✔ 〔行為〕沒有 ResizeObserver、沒有 document.fonts 也不會壞
+- ✔ 〔行為〕頁面離開後 ResizeObserver 會斷開
+- ✔ 〔行為〕改壞驗證：拿掉 ResizeObserver／fonts.ready、mnqHit 不留 6px，測試要抓到
 
 ### test-w51-qqev-words-1128.js
 
