@@ -1,14 +1,14 @@
 {
- "commit": "62f414d48ed41178cf0b39c7f444c5fb84037ca3",
- "siteVersion": "20261203-1526",
+ "commit": "53027fb0f014707a87cb05a483cdd442890973bd",
+ "siteVersion": "20261207-0127",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
    "a78a4d5446ca"
   ],
   "CONTRIBUTING.md": [
-   3812,
-   "646ae4a7afeb"
+   4110,
+   "d845f621189d"
   ],
   "GLTFLoader.mjs": [
    100443,
@@ -139,12 +139,12 @@
    "d852280ab093"
   ],
   "data/canju/battles2.json": [
-   153226,
-   "0d86e1982e8a"
+   170277,
+   "9b9347e5b6f2"
   ],
   "data/canju/canju-set.json": [
    1410258,
-   "3f9c8f1e439b"
+   "3efdbc4d925b"
   ],
   "data/canju/episode-set.json": [
    44596,
@@ -159,8 +159,8 @@
    "df4b6a9cd9b9"
   ],
   "data/canju/read-gist.json": [
-   27558,
-   "fbf0c91ef8ca"
+   27648,
+   "4355624f00c0"
   ],
   "data/canju/read-glossary.json": [
    27451,
@@ -178,6 +178,10 @@
    13213,
    "709a50884045"
   ],
+  "data/canju/yunhe-allusions.json": [
+   8664,
+   "e497e7502941"
+  ],
   "data/canju/yunhe-keylines.json": [
    14895,
    "77222e9f69de"
@@ -187,8 +191,8 @@
    "5bb2602bbf1f"
   ],
   "data/canju/yunhe-pov.json": [
-   303365,
-   "021e994777ee"
+   306167,
+   "c5d5943b3715"
   ],
   "data/canjumap/canju_day.webp": [
    118716,
@@ -239,52 +243,52 @@
    "1ccbef27bd62"
   ],
   "data/docs/a11y-tour.md": [
-   10863,
-   "aa3e501beb7a"
+   12350,
+   "08a46b1657f0"
   ],
   "data/docs/a11y.md": [
-   40646,
-   "4d7198eeb4ae"
+   41261,
+   "69540c6b7454"
   ],
   "data/docs/ai-assets.md": [
    14534,
    "31f780617d84"
   ],
   "data/docs/ai-levels.md": [
-   21964,
-   "96870f79c70e"
+   22206,
+   "1233ccef1f02"
   ],
   "data/docs/analysis-cases.md": [
-   22796,
-   "c41e557afe04"
+   23111,
+   "28eaf9c6045b"
   ],
   "data/docs/architecture.md": [
-   96525,
-   "aef389d579d6"
+   97337,
+   "d9f1b013c909"
   ],
   "data/docs/blitz.md": [
-   15172,
-   "9d97e5bfaebc"
+   15246,
+   "863685d09a70"
   ],
   "data/docs/coach.md": [
    16106,
    "002f7d7d2d92"
   ],
   "data/docs/colorblind.md": [
-   25875,
-   "c81972c36eb1"
+   26054,
+   "4d1291ae133b"
   ],
   "data/docs/credits.md": [
    21269,
    "426f34373841"
   ],
   "data/docs/daily.md": [
-   18080,
-   "82b1acadcda7"
+   18510,
+   "db56d4bb9e7a"
   ],
   "data/docs/evidence.md": [
-   811761,
-   "41fcdbb14c77"
+   915874,
+   "4ce4e35a210b"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -319,40 +323,40 @@
    "110f8453fbb2"
   ],
   "data/docs/family.md": [
-   10100,
-   "db11941392e3"
+   10747,
+   "a31b4da07718"
   ],
   "data/docs/focus-modes.md": [
-   7205,
-   "0248230390a2"
+   7279,
+   "e0a31554c1d5"
   ],
   "data/docs/foss.md": [
    43878,
-   "6a074acf3b57"
+   "25ac7cc0b13a"
   ],
   "data/docs/funnel.md": [
-   6900,
-   "07f6140d9b9f"
+   7070,
+   "6a9f302230d8"
   ],
   "data/docs/history.md": [
-   27744,
-   "3edda3ef7c6a"
+   28311,
+   "55dec28b0abf"
   ],
   "data/docs/i18n.md": [
-   21018,
-   "38b6c6b0a074"
+   21995,
+   "9e9b2eefb924"
   ],
   "data/docs/limits.md": [
-   9634,
-   "75c3f9ea4312"
+   9741,
+   "c3b558ad6d14"
   ],
   "data/docs/power.md": [
-   11810,
-   "2558285a75fb"
+   12094,
+   "ee53c073471c"
   ],
   "data/docs/privacy.md": [
-   32487,
-   "7da6313a64a4"
+   39437,
+   "8c322fc7e846"
   ],
   "data/docs/recordings.md": [
    10120,
@@ -363,44 +367,44 @@
    "cba62d9fdc20"
   ],
   "data/docs/report.md": [
-   5730,
-   "0e9532432b94"
+   5837,
+   "a3ac710b04b3"
   ],
   "data/docs/resume-state.md": [
-   31108,
-   "dd0c2d08f177"
+   32163,
+   "add419d0e52f"
   ],
   "data/docs/rules-cases.md": [
-   53068,
-   "fd4bdcc60e5a"
+   54133,
+   "c27e594f8e4a"
   ],
   "data/docs/rules.md": [
-   39736,
-   "db93004a393a"
+   42503,
+   "537a7b449f44"
   ],
   "data/docs/screens.md": [
-   12352,
-   "158a6676bb3d"
+   12851,
+   "ea0b9d2d8f61"
   ],
   "data/docs/sound.md": [
-   14970,
-   "b041cde06056"
+   15592,
+   "1e72594b3157"
   ],
   "data/docs/support.md": [
    2117,
    "3600b6611345"
   ],
   "data/docs/threat-model.md": [
-   45986,
-   "5c83da3bb031"
+   48352,
+   "421c54395c8a"
   ],
   "data/docs/touch-stress.md": [
-   52356,
-   "275f392ed827"
+   53958,
+   "d7d0978cff2f"
   ],
   "data/docs/zh-lint.md": [
-   44404,
-   "b3ccb0c954b1"
+   47613,
+   "b2c245059c88"
   ],
   "data/eramap/labels.json": [
    10241,
@@ -1191,8 +1195,8 @@
    "f5a1a7b4bca1"
   ],
   "data/preload.json": [
-   206267,
-   "725c9a694a3d"
+   206867,
+   "f3829bb7d396"
   ],
   "data/pset/eras.json": [
    111,
@@ -1943,8 +1947,8 @@
    "a27ff008304f"
   ],
   "data/zmhall/screen-abacus.json": [
-   5113,
-   "869b6fb05b2d"
+   5119,
+   "55f031f1b097"
   ],
   "data/zmhall/screen-errata.json": [
    5812,
@@ -1983,8 +1987,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   8077485,
-   "dcc8b6f63e0a"
+   8439328,
+   "45fca73f1956"
   ],
   "jsQR.min.js": [
    130594,
@@ -2039,8 +2043,8 @@
    "ab826c12f698"
   ],
   "local.js": [
-   129055,
-   "56712bde8199"
+   138564,
+   "e0165d82bb82"
   ],
   "manifest.json": [
    475,
@@ -2051,8 +2055,8 @@
    "4c61afaf0fbf"
   ],
   "net.js": [
-   169025,
-   "4d288fcaf0ec"
+   169651,
+   "334fcededf75"
   ],
   "opencc-cn2t.js": [
    1060190,
@@ -2063,8 +2067,8 @@
    "af08a4669afd"
   ],
   "park3d.js": [
-   489987,
-   "268209a856db"
+   494481,
+   "b91c39f9ae43"
   ],
   "pikafish-src/build-pinned.sh": [
    4148,
@@ -2607,12 +2611,12 @@
    "2d06c1f823f3"
   ],
   "release.json": [
-   7846,
-   "084bd8f53f01"
+   8346,
+   "6bff442b822c"
   ],
   "sw.js": [
    17743,
-   "848901d86f02"
+   "13162332d5ed"
   ],
   "three-shim.mjs": [
    2170,
@@ -8459,8 +8463,8 @@
    "25fb200fa1f9"
   ],
   "data/i18n-en.json": [
-   1004114,
-   "e7fca3b5aa43"
+   1007672,
+   "c5b81d81228b"
   ],
   "data/icons/classic/adventure.webp": [
    5650,
@@ -13450,6 +13454,42 @@
    408044,
    "1e16e9feba36"
   ],
+  "data/loading/ld02_mengchang_l1610.webp": [
+   716268,
+   "d0d085134db5"
+  ],
+  "data/loading/ld03_hongou_l1610.webp": [
+   798728,
+   "fa04e402ac5f"
+  ],
+  "data/loading/ld04_hanxin_l1610.webp": [
+   500104,
+   "e3a2926e28ff"
+  ],
+  "data/loading/ld05_beizhou_l1610.webp": [
+   533822,
+   "2cb49f23c22d"
+  ],
+  "data/loading/ld06_baoying_l1610.webp": [
+   617554,
+   "eec020997e7d"
+  ],
+  "data/loading/ld07_dangju_l1610.webp": [
+   665886,
+   "67978f3f835d"
+  ],
+  "data/loading/ld08_songding_l1610.webp": [
+   683610,
+   "b3c99de82849"
+  ],
+  "data/loading/ld09_nansong_l1610.webp": [
+   587894,
+   "4326bc0e988b"
+  ],
+  "data/loading/ld10_mingpu_l1610.webp": [
+   686562,
+   "e80ebeb6ff5e"
+  ],
   "data/lobbymap/fig_fan_han.webp": [
    11946,
    "9f3564fcf7d1"
@@ -13993,6 +14033,102 @@
   "data/maze/tex/pawn_wall.webp": [
    3184,
    "793cd54b828f"
+  ],
+  "data/mazeprize/avatar_corner2_abacus.webp": [
+   37612,
+   "e6ef8e7fb3cd"
+  ],
+  "data/mazeprize/avatar_horse2_courier_horse.webp": [
+   48182,
+   "c4ef7dcb4e48"
+  ],
+  "data/mazeprize/avatar_pawn2_lake_moon.webp": [
+   43840,
+   "d6e669520a0e"
+  ],
+  "data/mazeprize/avatar_same2_salt_crystal.webp": [
+   32590,
+   "2446e85112e5"
+  ],
+  "data/mazeprize/avatar_screen2_stone_beast.webp": [
+   45500,
+   "079d505a0f7f"
+  ],
+  "data/mazeprize/prize_central3_iron_scroll.webp": [
+   44422,
+   "da0784f50f7d"
+  ],
+  "data/mazeprize/prize_corner3_imperial_pieces.webp": [
+   38376,
+   "6956b46042d6"
+  ],
+  "data/mazeprize/prize_cross3_paper_scroll.webp": [
+   29130,
+   "19e4bb7c4715"
+  ],
+  "data/mazeprize/prize_elephant3_exam_paper.webp": [
+   21708,
+   "8359c55b61a0"
+  ],
+  "data/mazeprize/prize_horse3_courier_box.webp": [
+   38452,
+   "ae0d029bcaa4"
+  ],
+  "data/mazeprize/prize_opp3_opera_score.webp": [
+   37218,
+   "5539aac870d7"
+  ],
+  "data/mazeprize/prize_palace3_woodblock.webp": [
+   32998,
+   "b9e5ff63805c"
+  ],
+  "data/mazeprize/prize_pawn3_spring_seat.webp": [
+   34988,
+   "be9d84ec7b66"
+  ],
+  "data/mazeprize/prize_same3_salt_ticket.webp": [
+   40524,
+   "c54d2aff239a"
+  ],
+  "data/mazeprize/prize_screen3_bronze_board.webp": [
+   59642,
+   "98baa0e9117d"
+  ],
+  "data/mazeprize/skin_central3_board_grainboat.webp": [
+   50774,
+   "01f28b0093aa"
+  ],
+  "data/mazeprize/skin_corner3_board_nanmu.webp": [
+   32896,
+   "ba0fc6bd1d2f"
+  ],
+  "data/mazeprize/skin_cross3_board_bamboo.webp": [
+   76648,
+   "9ff3a7608694"
+  ],
+  "data/mazeprize/skin_elephant3_board_examhall.webp": [
+   36342,
+   "397f7d304a6f"
+  ],
+  "data/mazeprize/skin_horse3_board_relay.webp": [
+   33620,
+   "080e9b132919"
+  ],
+  "data/mazeprize/skin_opp3_board_stage.webp": [
+   46046,
+   "3b84f77c91f1"
+  ],
+  "data/mazeprize/skin_palace3_pieces_huimo.webp": [
+   29056,
+   "2bfe1ab58b59"
+  ],
+  "data/mazeprize/skin_pawn3_pieces_taihu.webp": [
+   28178,
+   "1a5cbd71e442"
+  ],
+  "data/mazeprize/skin_same3_board_saltwood.webp": [
+   53456,
+   "685c8ff6c8c3"
   ],
   "data/me_classic/hex_badge.webp": [
    14458,
@@ -18619,44 +18755,44 @@
    "4cb2f175883a"
   ],
   "data/shipmap/novel/ch01_1.webp": [
-   125110,
-   "1b21629a450e"
+   115744,
+   "4a765cbe3cce"
   ],
   "data/shipmap/novel/ch01_2.webp": [
    104238,
    "126e17246fe1"
   ],
   "data/shipmap/novel/ch01_3.webp": [
-   124482,
-   "a169efeb9118"
+   89528,
+   "1ee14e3ec62c"
   ],
   "data/shipmap/novel/ch02_1.webp": [
-   150964,
-   "3d8488d3164c"
+   124342,
+   "ff7cf8a031fe"
   ],
   "data/shipmap/novel/ch02_2.webp": [
    106702,
    "5ee5d9811440"
   ],
   "data/shipmap/novel/ch02_3.webp": [
-   122038,
-   "c6c6f1e13f35"
+   94922,
+   "80cf75f1cba6"
   ],
   "data/shipmap/novel/ch03_1.webp": [
-   153396,
-   "a3d5711b0876"
+   127424,
+   "88983ceded1e"
   ],
   "data/shipmap/novel/ch03_2.webp": [
-   126632,
-   "daaa422e4b0f"
+   136376,
+   "44aa594fe5fc"
   ],
   "data/shipmap/novel/ch03_3.webp": [
-   122960,
-   "b1475d1c0564"
+   106914,
+   "28503ab68bf4"
   ],
   "data/shipmap/novel/ch04_1.webp": [
-   87698,
-   "4dd351331768"
+   98156,
+   "fc4eb69f9104"
   ],
   "data/shipmap/novel/ch04_2.webp": [
    134022,
@@ -18671,20 +18807,20 @@
    "c4b74234bbba"
   ],
   "data/shipmap/novel/ch05_2.webp": [
-   197098,
-   "4e30da934499"
+   165614,
+   "4bdbdd9924f4"
   ],
   "data/shipmap/novel/ch05_3.webp": [
-   127706,
-   "72f506432b4f"
+   109046,
+   "849941a3e4d2"
   ],
   "data/shipmap/novel/ch06_1.webp": [
-   176676,
-   "cd05ef2e05b0"
+   149862,
+   "7169c6fd2426"
   ],
   "data/shipmap/novel/ch06_2.webp": [
-   176168,
-   "dcf8237b46ef"
+   142796,
+   "180693099b8d"
   ],
   "data/shipmap/novel/ch06_3.webp": [
    60790,
@@ -18699,8 +18835,8 @@
    "4a3ef3c6c101"
   ],
   "data/shipmap/novel/ch07_3.webp": [
-   128912,
-   "116913622789"
+   109112,
+   "d4740eae7a0d"
   ],
   "data/shipmap/novel/ch08_1.webp": [
    163394,
@@ -18775,12 +18911,12 @@
    "e5e04f647321"
   ],
   "data/shipmap/novel/ch14_1.webp": [
-   153720,
-   "92e7eaf0ad50"
+   134256,
+   "9b9c0f39a79c"
   ],
   "data/shipmap/novel/ch14_2.webp": [
-   154012,
-   "061208aca63c"
+   134738,
+   "cdb0ee027d95"
   ],
   "data/shipmap/novel/ch14_3.webp": [
    132792,
@@ -20415,8 +20551,8 @@
    "9ee8f3fb74d3"
   ],
   "native-build.json": [
-   4098,
-   "425ad4759f7b"
+   4126,
+   "89517337abe8"
   ]
  }
 }
