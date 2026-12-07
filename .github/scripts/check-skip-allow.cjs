@@ -38,6 +38,26 @@ function norm(p) {
 /* 拿掉 JS 原始碼裡的註解（雙斜線到行尾、斜線星號到星號斜線），字串、樣板字串、regex 字面值裡的照留：
    缺檔的檔名只寫在註解裡不算（PR #62 Codex 審查）。斜線前面是運算子、括號、逗號或 return 之類的關鍵字，就當成 regex 字面值開頭。
    自我測試會把倉庫裡每一支測試檔拿掉註解後再編譯一次，確認沒有掃錯 */
+/* 字串、樣板字串從 i（開頭引號）走到結尾引號的位置。W346（#62 第五輪審查不擋）：樣板字串 ${…} 裡又有字串時（`${ "}" }`、`${ '`' }`、巢狀樣板），
+   以前只數大括號，字串裡的 } 或 ` 會讓樣板提早結束、後面的註解判斷跟著錯；改成 ${…} 裡的字串遞迴走完，大括號只數字串外面的 */
+function strEnd(s, i) {
+  const c = s[i]; let j = i + 1;
+  for (; j < s.length; j++) {
+    if (s[j] === "\\") { j++; continue }
+    if (c === "`" && s[j] === "$" && s[j + 1] === "{") {
+      let depth = 1; j += 2;
+      for (; j < s.length && depth; j++) {
+        const x = s[j];
+        if (x === "'" || x === '"' || x === "`") { j = strEnd(s, j); continue }
+        if (x === "{") depth++; else if (x === "}") depth--;
+      }
+      j--; continue;
+    }
+    if (s[j] === c) break;
+    if (c !== "`" && s[j] === "\n") break;
+  }
+  return j;
+}
 function stripComments(src) {
   const s = String(src).replace(/^#![^\n]*/, ""); let out = "", i = 0;
   const regexOk = () => { const t = out.replace(/\s+$/, ""), c = t[t.length - 1]; return !c || /[(,=:[!&|?{};+\-*%<>~^]/.test(c) || /(^|[^\w$])(return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await)$/.test(t) };
@@ -45,17 +65,7 @@ function stripComments(src) {
     const c = s[i], d = s[i + 1];
     if (c === "/" && d === "/") { while (i < s.length && s[i] !== "\n") i++; continue }
     if (c === "/" && d === "*") { const j = s.indexOf("*/", i + 2); i = j < 0 ? s.length : j + 2; out += " "; continue }
-    if (c === "'" || c === '"' || c === "`") {
-      let j = i + 1, depth = 0;
-      for (; j < s.length; j++) {
-        if (s[j] === "\\") { j++; continue }
-        if (c === "`" && s[j] === "$" && s[j + 1] === "{") { depth++; j++; continue }
-        if (c === "`" && depth && s[j] === "}") { depth--; continue }
-        if (!depth && s[j] === c) break;
-        if (c !== "`" && s[j] === "\n") break;
-      }
-      out += s.slice(i, j + 1); i = j + 1; continue;
-    }
+    if (c === "'" || c === '"' || c === "`") { const j = strEnd(s, i); out += s.slice(i, j + 1); i = j + 1; continue }
     if (c === "/" && regexOk()) {
       let j = i + 1, cls = false;
       for (; j < s.length && s[j] !== "\n"; j++) { if (s[j] === "\\") { j++; continue } if (s[j] === "[") cls = true; else if (s[j] === "]") cls = false; else if (s[j] === "/" && !cls) break }

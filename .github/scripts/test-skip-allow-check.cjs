@@ -69,6 +69,12 @@ test("拿掉註解：字串、樣板字串、regex 字面值裡的 // 和 /* 照
   assert.equal(stripComments("x = `a ${'//' + b} /* c */`; /* d */ y"), "x = `a ${'//' + b} /* c */`;   y");
   assert.equal(stripComments("a = b / c; // 除法\nd = e / f"), "a = b / c; \nd = e / f", "除號不是 regex");
   assert.equal(stripComments("return /x\\/y/.test(s) /* 註解 */"), "return /x\\/y/.test(s)  ");
+  /* W346（#62 第五輪審查不擋）：樣板字串 ${…} 裡的字串含 ${ 或 }、` 時，以前會讓樣板提早結束或一路吃到檔尾，後面的註解沒被拿掉（前兩條在 main 舊版是紅的） */
+  assert.equal(stripComments("x = `${ \"${\" }`; // z\ny()"), "x = `${ \"${\" }`; \ny()");
+  assert.equal(stripComments("x = `${ \"}\" + '`' }`; // z"), "x = `${ \"}\" + '`' }`; ");
+  assert.equal(stripComments("x = `${ `in ${ 'q' } n` }`; /* c */ y"), "x = `${ `in ${ 'q' } n` }`;   y", "巢狀樣板");
+  assert.equal(stripComments("x = `${ {a:1}.a }`; // z"), "x = `${ {a:1}.a }`; ", "${} 裡的物件大括號");
+  assert.equal(stripComments("a = /x'/.test(s); // z"), "a = /x'/.test(s); ", "regex 裡的引號");
   const vm = require("vm"), ROOT = path.join(__dirname, "..", ".."), bad = [];
   for (const D of [path.join(ROOT, "source", "xiangqi-lab", "tools"), __dirname]) for (const n of fs.readdirSync(D).filter((x) => /\.c?js$/.test(x))) {
     try { new vm.Script("(function(){" + stripComments(fs.readFileSync(path.join(D, n), "utf8")) + "\n})") } catch (e) { bad.push(n + "：" + e.message) }
