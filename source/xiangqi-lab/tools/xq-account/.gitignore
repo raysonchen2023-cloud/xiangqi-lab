@@ -1,0 +1,2 @@
+# wrangler deploy 會在這裡留快取（.wrangler/cache/wrangler-account.json 含 Cloudflare 帳號資訊），不能進公開倉庫（12/07 W261 部署後差點被提交）
+.wrangler/
