@@ -518,6 +518,7 @@ const CLASSIFIED = new Set([
   "test-w261-acct-web-1204.js",   /* 12/04 W261 帳號登入網頁前端（07m6-acct.js）：網址常數空的不出現、nonce 雜湊給平台原文給 Worker、兒童模式不呼叫、內容沒變不傳、409 比較卡、401 安靜登出、session 不進雲端存檔與轉移碼、套用雲端保留登入、刪帳號兩次確認；含改壞驗證；12/04 W341 檢舉、刪除請求第一次送收件處冷啟動逾時：照 W226 排隊補送，回條改說「收件處回得慢，App 會自動再確認」不說「現在送不出去」；斷線、回 500 照舊；送成功就拿掉（vm 實跑 sendRecord、lbsReportDone、srvDelGo，字典翻得出；行為 6，含改壞驗證） */
   "test-w346-bhx-inv-close-1205.js",   /* 12/05 W346 #501 後續：jStart 超過 12 秒才回來時，進場把看門機制重開的邀局卡收掉（m/07bh-blackhole.js bhxGo；行為 3） */
   "test-w346-feedback-flush-lock-1205.js",   /* 12/05 W346 #509①②③ 意見回饋補送：flushFeedback 互斥、舊紀錄先寫回 F- 編號、手動送大筆不被補送縮短等待（m/05-settings.js；行為 10） */
+  "test-w354-preload-sync-1207.js",   /* 12/07 W354 preload-sync.js：preload.json 照倉庫的檔優先、其次 CDN 清單補正大小與指紋，重算 v、bytes、first0；--check 不寫、兩邊都沒有不刪；改壞驗證（只看 CDN 會被抓） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

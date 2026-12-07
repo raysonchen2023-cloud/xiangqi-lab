@@ -101,10 +101,15 @@ test("主流程：改到 data／engine 卻抓不到 CDN 清單回 3（缺驗，�
   assert.equal(r.code, 3);
 });
 
-test("主流程：只刪檔、只改發布產物時不用抓 CDN 清單，照常判斷", async () => {
-  const r = await run([["D", "data/canju/old.json"], ["M", "index.html"], ["D", "source/verification-log-20261121-0643.txt"]], { manifest: null });
+/* W354 改了這條：原本「只刪檔、只改發布產物時不用抓 CDN 清單」。H 要核對沒改到的 preload.json，preload 有只在 CDN 的檔，所以每個發布 PR 都要抓清單；抓不到回 3，不能當通過 */
+test("主流程（W354）：只刪檔、只改發布產物時也要抓 CDN 清單；抓不到回 3，抓得到照常判斷", async () => {
+  const pairs = [["D", "data/canju/old.json"], ["M", "index.html"], ["D", "source/verification-log-20261121-0643.txt"]];
+  const r0 = await run(pairs, { manifest: null });
+  assert.equal(r0.code, 3, "抓不到清單沒辦法核對 preload，算缺驗");
+  assert.equal(r0.asked, 1, "沒改到 data／engine 也要抓清單");
+  const r = await run(pairs, { manifest: {} });
   assert.equal(r.code, 0);
-  assert.equal(r.asked, 0, "沒改到 data／engine 就不抓清單");
+  assert.equal(r.asked, 1);
 });
 
 test("主流程：有一個檔對不到來源回 1；全部對得到回 0；讀不到差異回 2", async () => {
@@ -134,6 +139,42 @@ test("主流程（W116）：根目錄有檔沒跟上 src 回 1，就算改到的
   assert.equal((await run([["M", "index.html"]], { c: mkCtx({ srcList: ["park3d.js", "net.js"], root: ["park3d.js"] }) })).code, 0, "根目錄沒有 net.js 就不算");
   const bad = mkCtx(); delete bad.srcList;
   assert.equal((await run([["M", "index.html"]], { c: bad })).code, 2, "沒辦法檢查不能回 0");
+});
+
+/* W354（2026-12-07）：功能 PR 換了 CDN 圖、發布 PR 改了 data 檔卻沒動 preload，E 只在改到 preload 時才查，#587 第一輪才一次抓到 16 筆 */
+test("H（W354）：沒改到 preload.json 也要核對；改到的交給 E、刪掉的交給 F，不重複算；ctx 少了 preloadBad 要丟錯", () => {
+  const { preloadStale } = require("./guard-release-pr.cjs");
+  const c = mkCtx({ preBad: ["data/shipmap/novel/ch02_1.webp"] });
+  assert.deepEqual(preloadStale([{ status: "M", path: "index.html" }], c), ["data/shipmap/novel/ch02_1.webp"], "沒改到 preload 照樣要抓到落差");
+  assert.deepEqual(preloadStale([], c), ["data/shipmap/novel/ch02_1.webp"], "什麼都沒改也要查");
+  assert.deepEqual(preloadStale([{ status: "M", path: "data/preload.json" }], c), [], "改到的由 E 判");
+  assert.deepEqual(preloadStale([{ status: "D", path: "data/preload.json" }], c), [], "刪掉的由 F 標要確認");
+  assert.deepEqual(preloadStale([], mkCtx()), [], "對得上就沒事");
+  const noPre = mkCtx(); delete noPre.preloadBad;
+  assert.throws(() => preloadStale([], noPre), /preloadBad/, "少了 preloadBad 不能當成沒事");
+});
+
+test("主流程（W354）：preload 有落差，就算 PR 沒改到 preload、改到的檔都對得到來源也回 1；ctx 少了 preloadBad 回 2；改到 preload 時由 E 擋、一樣回 1", async () => {
+  const man = { "data/canju/a.json": [10, "aaaaaaaaaaaa"] }, drift = mkCtx({ preBad: ["data/canju/canju-set.json"] });
+  assert.equal((await run([["M", "index.html"]], { manifest: man, c: drift })).code, 1, "#587 那種：只改發布產物，preload 跟 CDN 對不上");
+  assert.equal((await run([["M", "index.html"], ["M", "data/canju/a.json"]], { manifest: man, c: drift })).code, 1, "#468 那種：改了 data 檔沒動 preload");
+  assert.equal((await run([["M", "index.html"], ["M", "data/preload.json"]], { manifest: man, c: drift })).code, 1, "改到 preload 但還是對不上，E 擋");
+  assert.equal((await run([["M", "index.html"]], { manifest: man })).code, 0, "對得上就過");
+  const noPre = mkCtx(); delete noPre.preloadBad;
+  assert.equal((await run([["M", "index.html"]], { manifest: man, c: noPre })).code, 2, "沒辦法核對不能回 0");
+});
+
+test("H（W354）：真的 preloadMismatch 加上 preload-sync 的補正——對不上的補正後要對得上，兩邊都找不到的留著", () => {
+  const { planSync } = require("../../source/xiangqi-lab/tools/preload-sync.js");
+  const repo = { "data/canju/canju-set.json": { size: 100, sha12: "3efdbc4d0000" } };
+  const info = (f) => repo[f] || null;
+  const man = { "data/shipmap/novel/ch02_1.webp": [900, "849941a31111"], "data/icons/a.webp": [5, "abcdef012222"] };
+  const pre = { items: [["data/canju/canju-set.json", 100, "3f9c8f1e", 1], ["data/shipmap/novel/ch02_1.webp", 1000, "72f50643", 1], ["data/icons/a.webp", 5, "abcdef01", 0], ["data/gone.webp", 1, "00000000", 1]], big: [] };
+  assert.deepEqual(preloadMismatch(pre, info, man), ["data/canju/canju-set.json", "data/shipmap/novel/ch02_1.webp", "data/gone.webp"]);
+  const R = planSync(pre, info, man);
+  assert.deepEqual(R.fixed.map((x) => x.f), ["data/canju/canju-set.json", "data/shipmap/novel/ch02_1.webp"]);
+  assert.deepEqual(R.missing, ["data/gone.webp"], "兩邊都沒有的不刪不猜");
+  assert.deepEqual(preloadMismatch(R.pre, info, man), ["data/gone.webp"], "補正後只剩兩邊都找不到的那一筆");
 });
 
 test("verify.yml 在發布模式跑這支、分支名不直接嵌進指令；基準版守門的發布那一組也跑這支", () => {

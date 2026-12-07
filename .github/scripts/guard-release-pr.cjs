@@ -15,8 +15,11 @@
 //     其他一律擋：source/ 的程式、.github/、releases/、README、對不到來源的根目錄檔與 data 檔——這些要走功能 PR
 //     G. （W116，2026-11-30）根目錄跟 src 同名、這個 PR **沒改到**的檔，也要跟 src 一樣：1525、0528 兩次發布只重組 index.html，
 //        src 的 local.js、net.js、park3d.js、privacy.html、zh.js 改了，根目錄沒跟上，舊版照樣上線（#174 才補）。上面 B 只管 PR 改到的檔，管不到「忘了複製」
+//     H. （W354，2026-12-07）PR **沒改到** data/preload.json 也要核對它：上面 E 只在發布 PR 改到 preload 時才查。功能 PR 換了 CDN 圖（W299 #497、W351 #499）、
+//        發布 PR 改了倉庫的 data 檔（#468 的 canju-set.json）卻沒動 preload，落差一路留到下一次有人改 preload 才被抓（#587 第一輪 16 筆）。
+//        所以每個發布 PR 都要抓 CDN 清單（抓不到回 3），對不上就擋，並提示用 source/xiangqi-lab/tools/preload-sync.js 照同一套規則補正
 // 用法：node .github/scripts/guard-release-pr.cjs [比較基準，預設 origin/main] [--manifest <cdn-manifest.json>]
-// 結束代碼：0＝每個檔都對得到來源；1＝有對不到的；2＝用法或環境錯誤；3＝改到 data／engine 卻抓不到 CDN 清單（缺驗）
+// 結束代碼：0＝每個檔都對得到來源；1＝有對不到的；2＝用法或環境錯誤；3＝抓不到 CDN 清單（缺驗；W354 起每個發布 PR 都要抓，因為 H 要核對 preload.json）
 "use strict";
 const { execFileSync } = require("child_process");
 const fs = require("fs"), crypto = require("crypto");
@@ -36,7 +39,7 @@ function judgeOne(c, ctx) {
   if (/^(data|engine)\//.test(f)) {
     const m = ctx.manifest[f];
     if (m) { const h = ctx.info(f); return h.size === m[0] && h.sha12 === m[1] ? { ok: true, why: "跟 CDN 同一份" } : { ok: false, why: `跟 CDN 不是同一份（大小 ${h.size}／CDN ${m[0]}，SHA-1 前 12 碼 ${h.sha12}／CDN ${m[1]}）：先上 CDN 再發布` } }
-    if (f === "data/preload.json") { const bad = ctx.preloadBad(); return bad.length ? { ok: false, why: "preload.json 有 " + bad.length + " 筆跟素材對不上（例：" + bad.slice(0, 3).join("、") + "）" } : { ok: true, why: "preload.json 每一筆的大小、雜湊都對得上倉庫的檔或 CDN 清單" } }
+    if (f === "data/preload.json") { const bad = ctx.preloadBad(); return bad.length ? { ok: false, why: "preload.json 有 " + bad.length + " 筆跟素材對不上（例：" + bad.slice(0, 3).join("、") + "）：跑 node source/xiangqi-lab/tools/preload-sync.js 補正" } : { ok: true, why: "preload.json 每一筆的大小、雜湊都對得上倉庫的檔或 CDN 清單" } }
     if (/^data\/docs\/evidence\/[^/]+\.png$/.test(f)) return ctx.evidenceRefs(f.slice("data/docs/evidence/".length)) ? { ok: true, why: "evidence.md 有引用的證據截圖" } : { ok: false, why: "evidence.md 沒有引用這張截圖" };
     if (f === "data/big-books.json") return { ok: true, why: "只放 GitHub 的大型題庫清單" };
     if (f === "data/banlist.json") return { ok: true, why: "停權名單（公開倉庫沒有正本）：要逐行看" };
@@ -52,6 +55,14 @@ function staleRoot(changes, ctx) {
   if (typeof ctx.srcList !== "function" || typeof ctx.rootHas !== "function") throw new Error("ctx 少了 srcList／rootHas，沒辦法檢查根目錄有沒有跟上 src");
   const touched = new Set(changes.map((c) => c.path));
   return ctx.srcList().filter((f) => !f.includes("/") && !touched.has(f) && !PRODUCTS.some((r) => r.test(f)) && ctx.rootHas(f) && !ctx.srcSame(f)).sort();
+}
+
+/* H（W354）：PR 沒改到 data/preload.json（改到的由 judgeOne 的 E 判，刪掉的由 F 標要確認）也要核對它，回傳對不上的網址。
+   ctx.preloadBad 一定要有：少了就丟錯（回 2），不當成沒事 */
+function preloadStale(changes, ctx) {
+  if (changes.some((c) => c.path === "data/preload.json")) return [];
+  if (typeof ctx.preloadBad !== "function") throw new Error("ctx 少了 preloadBad，沒辦法核對沒改到的 data/preload.json");
+  return ctx.preloadBad();
 }
 
 /* preload.json 每一筆 [網址, 大小, 雜湊前 8 碼, …]：倉庫有那個檔就比大小與 SHA-1 前 8 碼；只在 CDN 就比大小與 CDN 的 SHA-1 前 12 碼開頭 8 碼。回傳對不上的網址 */
@@ -78,21 +89,23 @@ async function runReleaseGuard({ base = "origin/main", git, getManifest, makeCtx
   let changes;
   try { changes = parseNameStatus(git("diff", "--name-status", "-z", "--no-renames", `${base}...HEAD`)) }
   catch (e) { log("✘ 讀不到跟 " + base + " 的差異：" + e.message); return 2 }
-  const needCdn = changes.some((c) => /^(data|engine)\//.test(c.path) && c.status !== "D");
-  const manifest = needCdn ? await getManifest() : null;
-  if (needCdn && !manifest) { log("△ 抓不到 CDN 的 cdn-manifest.json：這個發布 PR 改到 data／engine，沒辦法核對（缺驗）"); return 3 }
-  const ctx = makeCtx(manifest || {}), R = judge(changes, ctx), bad = R.filter((x) => !x.ok);
-  let stale;
-  try { stale = staleRoot(changes, ctx) } catch (e) { log("✘ " + e.message); return 2 }
+  /* W354：H 每個發布 PR 都要核對 preload.json，所以一律抓 CDN 清單（以前只有改到 data／engine 才抓） */
+  const manifest = await getManifest();
+  if (!manifest) { log("△ 抓不到 CDN 的 cdn-manifest.json：沒辦法核對 data／engine 與 data/preload.json（缺驗）"); return 3 }
+  const ctx = makeCtx(manifest), R = judge(changes, ctx), bad = R.filter((x) => !x.ok);
+  let stale, pstale;
+  try { stale = staleRoot(changes, ctx); pstale = preloadStale(changes, ctx) } catch (e) { log("✘ " + e.message); return 2 }
   log(`發布 PR 改到 ${R.length} 個檔（比較基準 ${base}）：`);
   for (const x of R) log(`  ${x.ok ? "✔" : "✘"} ${x.status} ${x.path}｜${x.why}`);
   for (const f of stale) log(`  ✘ 沒改 ${f}｜根目錄這份跟 source/xiangqi-lab/src/${f} 不一樣，發布 PR 沒有從 src 複製過來（W116）`);
+  if (pstale.length) log(`  ✘ 沒改 data/preload.json｜有 ${pstale.length} 筆跟倉庫的檔或 CDN 清單對不上（例：${pstale.slice(0, 3).join("、")}）：跑 node source/xiangqi-lab/tools/preload-sync.js 補正，再把 data/preload.json 放進發布 PR（W354）`);
   log(bad.length ? `✘ ${bad.length} 個檔對不到來源：發布 PR 只能放發布產物與對得到來源的網站檔` : "✔ 每個改到的檔都對得到來源");
   log(stale.length ? `✘ ${stale.length} 個根目錄檔沒跟上 src：發布時要把 source/xiangqi-lab/src 的同名檔複製到根目錄` : "✔ 根目錄跟 src 同名的檔都跟上了");
-  return bad.length || stale.length ? 1 : 0;
+  log(pstale.length ? `✘ data/preload.json 有 ${pstale.length} 筆跟素材對不上` : "✔ data/preload.json 每一筆都對得上倉庫的檔或 CDN 清單");
+  return bad.length || stale.length || pstale.length ? 1 : 0;
 }
 
-module.exports = { PRODUCTS, judgeOne, judge, staleRoot, parseNameStatus, preloadMismatch, runReleaseGuard };
+module.exports = { PRODUCTS, judgeOne, judge, staleRoot, preloadStale, parseNameStatus, preloadMismatch, runReleaseGuard };
 if (require.main !== module) return;
 
 const args = process.argv.slice(2), mi = args.indexOf("--manifest");
