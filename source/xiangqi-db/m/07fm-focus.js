@@ -179,6 +179,8 @@ html[data-fcmclean] .player .nm span,html[data-fcmclean] .player .av img,html[da
 html[data-fcmclean] body>:not(.app):not(.modal):not(#sheet):not(#scrim):not(#toast):not(#fcmBar):not(#fcmBoss):not(.ax-sr):not([role=dialog]):not([role=alertdialog]):not(#preov):not(#pgate):not(script):not(style){display:none!important}
 #fcmBar{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 6px);display:flex;gap:6px;opacity:.3;transition:opacity .2s}
 #fcmBar:hover,#fcmBar:focus-within{opacity:1}
+/* 12/08 iMac Claude 1 預驗 W98b 順手修：底部卡片（#sheet）打開時，#fcmBar（z-index 60）疊在卡片標題列的 ✕ 上，點 ✕ 會點到「還原」→ 卡片開著時先收起來，卡片有自己的 ✕ */
+body:has(.sheet.show) #fcmBar{display:none}
 #fcmBar button{min-width:44px;min-height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;padding:0 12px;cursor:pointer}
 #fcmBar button[aria-pressed=false]{opacity:.65;text-decoration:line-through}
 html[data-fcmboss] body>:not(#fcmBoss){visibility:hidden!important}
