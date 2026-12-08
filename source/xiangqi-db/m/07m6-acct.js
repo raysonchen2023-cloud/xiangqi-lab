@@ -66,9 +66,9 @@ async function acctPush(base,force){const a=acctLive();if(!a)return"none";const 
   if(p.s.length>ACCT_MAX)return"big";
   const r=await acctApi("PUT","/v1/save",{baseVersion:base==null?(a.version|0):base,summary:acctSum(),data:p.s},true);
   if(r.st===200){acctSet({version:r.j.version|0,lastSync:Date.now(),hash:p.hash});return"ok"}
-  if(r.st===409){acctCompare(r.j,"conflict");return"conflict"}return r.st===413?"big":"fail"}
+  if(r.st===409){acctCompare(r.j,"conflict");return"conflict"}if(r.st!==413)acctSet({lastErr:{at:Date.now(),code:r.st|0}});return r.st===413?"big":"fail"}
 async function acctSync(why){if(!acctOn()||acctKid()||ACCT_BUSY||!acctLive())return"skip";if(typeof navigator!=="undefined"&&navigator.onLine===false)return"offline";
-  ACCT_BUSY=true;try{return await acctPush(null,why==="force")}catch(e){return"fail"}finally{ACCT_BUSY=false}}
+  ACCT_BUSY=true;try{return await acctPush(null,why==="force")}catch(e){acctSet({lastErr:{at:Date.now(),code:0}});return"fail"}finally{ACCT_BUSY=false}}
 /* 開 App 讀一次雲端：雲端版本比這支手機記得的新＝別支手機玩過，照 2.3 問 */
 async function acctPull(){if(!acctOn()||acctKid()||ACCT_BUSY||!acctLive())return"skip";ACCT_BUSY=true;
   try{const r=await acctApi("GET","/v1/save",null,true);if(r.st===404)return"empty";if(r.st!==200)return"fail";
@@ -114,19 +114,25 @@ function acctCss(){if(document.getElementById("accCss"))return;const s=document.
   s.textContent=`.acc-card{margin:14px auto 0;max-width:360px;padding:12px;border-radius:12px;background:rgba(0,0,0,.35);text-align:center}.acc-card p{margin:0 0 10px;font-size:13.5px}
 .acc-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:6px 0;border-radius:10px;font-size:15px;font-weight:600;border:1px solid #888;background:#fff;color:#111}
 .acc-b.apple{background:#000;color:#fff;border-color:#000}.acc-b.guest{background:transparent;color:inherit;border-style:dashed}
-.acc-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.acc-cmp>div{padding:8px;border:1px solid rgba(128,128,128,.4);border-radius:10px}.acc-cmp small{display:block;opacity:.7}`;document.head.append(s)}
+.acc-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.acc-cmp>div{padding:8px;border:1px solid rgba(128,128,128,.4);border-radius:10px}.acc-cmp small{display:block;opacity:.7}
+#acSet .acc-ab{display:block;width:100%;margin-top:8px}#acSet .acc-ab.del{color:var(--red);border-color:var(--red)}#acSet .acc-err{font-size:12.5px;margin:6px 0 0}`;document.head.append(s)}
 function acctBtns(guest){return acctProviders().map(p=>`<button type="button" class="acc-b ${p}" data-acc="${p}">${p==="apple"?"以 Apple 登入":"以 Google 登入"}</button>`).join("")+(guest?`<button type="button" class="acc-b guest" data-acc="guest">訪客遊玩</button>`:"")}
 function acctWire(root){root.querySelectorAll("[data-acc]").forEach(x=>x.onclick=()=>{vibrate(6);const p=x.dataset.acc;if(p==="guest"){store.set("acctPick","guest");const c=x.closest(".acc-card");if(c)c.remove();return}acctLogin(p)})}
 /* 開頭畫面：還沒選過（沒登入、也沒按過訪客）才出現；兒童模式不出現 */
 function acctTitleCard(b){if(!b||!acctReady()||acctGet()||store.get("acctPick",""))return;if(b.querySelector(".acc-card"))return;acctCss();
   const c=document.createElement("div");c.className="acc-card";c.innerHTML=`<p>☁ 保存你的進度</p><p class="muted">登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。</p>${acctBtns(true)}`;b.append(c);acctWire(c)}
 function acctSetBody(){const a=acctLive();
-  if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="ghost" id="accRs">↩ 還原上一份</button>`;
-  return`<p>已用 ${ACCT_NAME[a.provider]||a.provider} 登入</p><p class="muted">上次同步：${a.lastSync?esc(acctWhen(a.lastSync)):"還沒同步"}</p>
-<button type="button" id="accSy">☁ 立即同步</button><button type="button" class="ghost" id="accRs">↩ 還原上一份</button><button type="button" class="ghost" id="accOut">登出</button><button type="button" class="warn" id="accDel">刪除帳號</button>`}
+  if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button>`;
+  return`<p>已用 ${ACCT_NAME[a.provider]||a.provider} 登入</p><p class="muted">上次同步：${a.lastSync?esc(acctWhen(a.lastSync)):"還沒同步"}</p>${acctErrHTML(a)}
+<button type="button" class="btn acc-ab" id="accSy">☁ 立即同步</button><button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button><button type="button" class="btn ghost acc-ab" id="accOut">登出</button><button type="button" class="btn ghost acc-ab del" id="accDel">刪除帳號</button>`}
+/* 12/08 開發者手機跳「沒有同步成功」，看不出原因：失敗時記下時間和 HTTP 代碼（0＝連不上），比上次成功晚才顯示 */
+function acctErrHTML(a){const e=a&&a.lastErr;return e&&+e.at>(+a.lastSync||0)?`<p class="muted acc-err">上次同步失敗：${esc(acctWhen(e.at))}（${e.code?"代碼 "+(e.code|0):"連不上伺服器"}）</p>`:""}
+/* 「立即同步」的提示：skip／fail 再分清楚是哪一種 */
+function acctSyncMsg(x,busy){if(x==="ok"||x==="same")return"☁ 同步好了";if(x==="offline")return"現在沒有網路，等一下再試";if(x==="big")return"存檔太大（超過 2 MB），沒辦法上傳";if(x==="conflict")return"雲端比較新，請選要用哪一份";
+  if(!acctGet())return"登入已過期，請重新登入";if(x==="skip"&&busy)return"正在同步，等一下再看";const e=acctGet().lastErr;return e&&e.code?"沒有同步成功（代碼 "+(e.code|0)+"），等一下再試":"沒有同步成功，等一下再試"}
 function acctSetFill(card){acctCss();if(acctKid()){card.innerHTML=`<p class="muted">兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。</p>`;return}card.innerHTML=acctSetBody();acctWire(card);
   const on=(id,fn)=>{const e=card.querySelector(id);if(e)e.onclick=()=>{vibrate(5);fn()}};
-  on("#accSy",async()=>{const x=await acctSync("force");toast(x==="ok"||x==="same"?"☁ 同步好了":x==="offline"?"現在沒有網路，等一下再試":x==="big"?"存檔太大（超過 2 MB），沒辦法上傳":x==="conflict"?"雲端比較新，請選要用哪一份":"沒有同步成功，等一下再試");acctRepaint()});
+  on("#accSy",async()=>{const busy=ACCT_BUSY,x=await acctSync("force");toast(acctSyncMsg(x,busy));acctRepaint()});
   on("#accRs",acctRestore);on("#accOut",acctLogout);on("#accDel",acctDelete)}
 function acctSetMount(v){if(!acctOn()||!acctProviders().length&&!acctGet())return;const pane=v.querySelector('[data-pane="more"]');if(!pane||pane.querySelector("#acSet"))return;
   const t=document.createElement("div");t.className="sec-t";t.id="acSecT";t.textContent="☁ 帳號";const card=document.createElement("div");card.className="card";card.id="acSet";acctSetFill(card);
