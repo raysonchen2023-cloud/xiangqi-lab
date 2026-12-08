@@ -718,7 +718,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "這會兒沒有正在下的對局，下一盤開打就掛上來，點一下觀戰":"No game is live right now; the next one will be hung here. Tap to watch","週六開擂後，大掛盤會掛上正在下的對局，點一下就能觀戰":"After Saturday's start, the big board shows live games; tap to watch",
   "旗亭樓上的歌台":"Singing stage upstairs in the wine pavilion","酒肆樓上的說唱台":"Storytelling stage upstairs in the tavern","茶樓二樓的說書台":"Storytelling stage on the teahouse's second floor",
   /* 星槎與渡口的入口標籤、出口（07f、07w9、07y、07z4） */
-  "回棋鎮":"Back to the chess town","棋鎮":"chess town","走回書院":"Walk back to the Academy","下樓":"Go downstairs","掀簾":"Through the curtain","對戰茶樓":"the Play Teahouse","學習書院":"the Learning Academy","天字客房":"Best guest room",
+  "回棋鎮":"Back to town","棋鎮":"chess town","走回書院":"Walk back to the Academy","下樓":"Go downstairs","掀簾":"Through the curtain","對戰茶樓":"the Play Teahouse","學習書院":"the Learning Academy","天字客房":"Best guest room",
   "回上一頁":"Back to previous page","時光之苑":"Garden of Time","回起航頁":"Back to the sailing page","船艙石桌":"Cabin stone table","船頭的說書人":"Storyteller at the bow","千秋石桌":"Qianqiu stone table","說書人":"Storyteller","幻影指導局":"Phantom lesson game",
   "古戰場":"Ancient battlefield","路人棋友":"Passing player","旅人":"Traveler","秘境棋友":"Hidden-realm players","擂主":"Arena champion","擂台":"Arena","千秋殘局":"Qianqiu endgames","開始下棋":"Start playing","黑方先走":"Black moves first",
   "紅方先走":"Red moves first","學會了":"Learned","重溫":"Revisit","看示範棋局":"Watch demo game","這一朝的棋":"Xiangqi of this dynasty","讀這一章":"Read this chapter","讀過了":"read","書架":"Bookshelf","船艙書架":"Cabin bookshelf","說書人講的故事":"Stories told by the storyteller",
