@@ -27,7 +27,7 @@ const PEND = { n: 0 };
 let trackQ = Promise.resolve();
 const track = p => { PEND.n++; const r = trackQ.then(() => p); trackQ = r.catch(() => { }); return r.finally(() => { PEND.n-- }) };
 const tick = () => new Promise(r => setImmediate(r));
-/* 12/09 W367：以前只數 tick（100000 次 setImmediate，約 0.1 秒），轉移碼 v4 的 PBKDF2（30 萬次，在執行緒池用真實時間算）一慢就超過，CI 的 guard-base 偶發「非同步工作一直做不完」。
+/* 12/09 W367：以前只數 tick（100000 次 setImmediate，看機器約 0.1～1.2 秒），轉移碼 v4 的 PBKDF2（30 萬次，在執行緒池用真實時間算）一慢就超過，CI 的 guard-base 偶發「非同步工作一直做不完」。
    改成至少等 100000 個 tick，而且真實時間超過 SETTLE_MS（預設 30 秒，XQ_SETTLE_MS 可調）才算做不完；卡死照樣抓得到，只是要等到時限。這裡的 Date 是真實時間（假時鐘只蓋掉 vm 裡的） */
 const SETTLE_TICKS = 100000, SETTLE_MS = () => +process.env.XQ_SETTLE_MS || 30000;
 async function settle() { const t0 = Date.now(), lim = SETTLE_MS(); for (let i = 0; ; i++) { await tick(); if (!PEND.n) { await tick(); if (!PEND.n) return } if (i >= SETTLE_TICKS && Date.now() - t0 > lim) break } throw new Error("非同步工作一直做不完") }
