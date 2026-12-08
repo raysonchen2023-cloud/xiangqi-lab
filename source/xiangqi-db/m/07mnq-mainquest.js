@@ -229,9 +229,19 @@ function mnqHomeBtn(v){const P=v&&v.querySelector&&v.querySelector(".home-page")
    被底部那條蓋到的標籤用 marginTop 往上推到它上面（跟 07z hmClamp 用 marginLeft 推左右同一套，先歸零再量，不會越推越多），推完通知 r07HitSoon 重算點選範圍 */
 /* 標籤 q 跟底部那條 R（都是 getBoundingClientRect）重疊或貼太近（上下 6px、左右 4px）時，回要往上推幾 px；不用推回 0。純函式（W361 測試直接跑） */
 function mnqHit(q,R){return q.bottom>R.top-6&&q.top<R.bottom&&q.right>R.left-4&&q.left<R.right+4?Math.ceil(q.bottom-R.top+6):0}
-function mnqDodge(P,bar){const R=bar.getBoundingClientRect();if(!R.height)return;let mv=0;
-  P.querySelectorAll(".shp-spot").forEach(s=>{if(bar.contains(s))return;const was=s.classList.contains("mnq-dg");if(was){s.style.marginTop="";s.classList.remove("mnq-dg")}const q=s.getBoundingClientRect();if(!q.width)return;
-    const up=mnqHit(q,R);if(up){s.style.marginTop=-up+"px";s.classList.add("mnq-dg");mv++}});   /* 11/14 r17 B1：mnq-dg＝這裡推的，05 fzPull 看到就不清（以前 0.4 秒後被它清掉又疊回去）；沒推過的不動別人的 marginTop */
+/* 12/08 W361②（iOS 建置 9 Duo 英文沒過）：英文標籤寬、底部卡片字多，只往上讓會撞到上面的標籤（Pass and play 上移 25px 就撞 Today's picks，還疊 9.5pt）。
+   mnqPlace 是純函式：q＝標籤框、R＝底部那排、O＝其他標籤框、B＝頁面框；候選有「只往上」「往上再左右挪」「只往左右讓出底部那排」，
+   挑不撞底部那排、不撞其他標籤（留 4px）、不出頁面，而且位移最小的；都不行就照舊只往上（回 [0,-up]），不比以前差 */
+function mnqPlace(q,R,O,B){const up=mnqHit(q,R);if(!up)return[0,0];const C=[[0,-up]];
+  for(const d of[16,32,48,64,96])C.push([-d,-up],[d,-up]);C.push([Math.floor(R.left-4-q.right-1),0],[Math.ceil(R.right+4-q.left+1),0]);
+  const ok=([x,y])=>{const r={left:q.left+x,right:q.right+x,top:q.top+y,bottom:q.bottom+y};if(B&&(r.left<B.left+2||r.right>B.right-2||r.top<B.top+2))return false;if(mnqHit(r,R))return false;
+    return!(O||[]).some(o=>r.left<o.right+4&&r.right>o.left-4&&r.top<o.bottom+4&&r.bottom>o.top-4)};
+  let best=null,bc=1e9;for(const c of C){const k=Math.abs(c[0])+Math.abs(c[1]);if(k<bc&&ok(c)){best=c;bc=k}}return best||[0,-up]}
+function mnqDodge(P,bar){const R=bar.getBoundingClientRect();if(!R.height)return;let mv=0;const B=typeof P.getBoundingClientRect==="function"?P.getBoundingClientRect():null;
+  const L=[...P.querySelectorAll(".shp-spot")].filter(s=>!bar.contains(s));
+  L.forEach(s=>{const was=s.classList.contains("mnq-dg");if(was){s.style.marginTop="";s.style.marginLeft="";s.classList.remove("mnq-dg")}const q=s.getBoundingClientRect();if(!q.width)return;
+    const O=L.filter(o=>o!==s).map(o=>o.getBoundingClientRect()).filter(o=>o.width);
+    const [dx,dy]=typeof mnqPlace==="function"?mnqPlace(q,R,O,B):[0,-mnqHit(q,R)];if(dx||dy){if(dx)s.style.marginLeft=dx+"px";s.style.marginTop=dy+"px";s.classList.add("mnq-dg");mv++}});   /* 11/14 r17 B1：mnq-dg＝這裡推的，05 fzPull 看到就不清（以前 0.4 秒後被它清掉又疊回去）；沒推過的不動別人的 marginTop */
   if(mv&&typeof r07HitSoon==="function")try{r07HitSoon()}catch(e){}}
 /* 11/18 iMac R P3：「更多玩法」（裡面有「🎬 重看開場」）原本要第一章看完才會出現（首頁這顆在那之前一直是「📖 第一章」）→ 看過開場、第一章還沒看完時，
    主按鈕下面多一顆小的「更多玩法 ›」（跟主按鈕同一個直排容器，mnqDodge 照整條高度讓位）；設定裡的入口照舊。mnqMoreShow 是純函式 */

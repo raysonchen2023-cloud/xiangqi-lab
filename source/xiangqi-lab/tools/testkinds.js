@@ -69,6 +69,7 @@ const CLASSIFIED = new Set([
   "test-w261-client-ids-1205.js",   /* 12/05 W261 #569 審查不擋①：網頁版、Android 的 Apple／Google 用戶端 ID 要在 Worker wrangler.toml 的 APPLE_AUDS／GOOGLE_AUDS 裡、Apple Services ID 一致；改錯一個字要被抓到 */
   "test-legend-bookmark-en-1207.js",   /* 12/07 W63 英文截圖：石桌往事書籤卡「讀到第X回」切英文翻成 Bookmark: Chapter N（07i18n 純函式區實跑 1～36 回，CNUM 取自 07-legend.js）；含改壞驗證 */
   "test-w361-duo-dodge-1208.js",   /* 12/08 W361 Duo 外螢幕首頁「同桌對弈」壓「楔子」：底部那條掛 ResizeObserver＋fonts.ready 再讓位；vm 實跑 mnqHit／mnqDodge／mnqHomeBtn（假 DOM 模擬 760ms 後長高）；含改壞驗證 */
+  "test-w361-en-place-1208.js",   /* 12/08 W361② iOS 建置 9 Duo 英文：Pass and play 往上讓會撞 Today's picks；mnqPlace 純函式挑不撞底部那排、不撞其他標籤、不出頁面的最小位移（可左右挪）；改壞驗證：不看其他標籤、不看頁面邊界 */
   "test-w261-ios-origin-1207.js",   /* 12/07 W261 iPhone 建置 8 登入被 CORS 擋（#593）：iOS 本機伺服器埠號組出的來源要在 Worker ALLOW_ORIGINS 裡、Worker 實跑預檢 204／403、xq-account/.gitignore 擋 .wrangler/；含改壞驗證 */
   "test-w261-title-card-1207.js",   /* 12/07 W261 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片要拿掉、登入失敗要留著（vm 實跑 07m6-acct.js；含改壞驗證） */
   "test-w268-simul-busy-1202.js",   /* 12/2 W268：車輪戰算對局中（07m5 fmBusy），不跳護眼、休息卡片 */
