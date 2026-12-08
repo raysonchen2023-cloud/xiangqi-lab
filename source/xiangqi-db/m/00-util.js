@@ -502,7 +502,21 @@ html:is([data-fz=xxl],[data-fz=max]) .xqs-b{padding-left:2px;padding-right:2px;m
 @media (max-width:340px){#xqTitle .ld-qt{font-size:17px;line-height:1.45}#xqTitle .ld-q{top:max(3vh,env(safe-area-inset-top,0px));padding-left:18px;padding-right:18px}}
 @media (max-width:360px){html[lang^=en] #topbar #back{font-size:0;max-width:48px;min-width:44px}html[lang^=en] #topbar #back b{font-size:26px}html[lang^=en] #view #stat{white-space:normal;text-overflow:clip}}
 .hq-ft .hq-pv::after{top:auto;bottom:0;transform:none}.hq-ft .hq-upd::before{top:0;bottom:auto;height:max(100%,44px)}
-#mzXp::after{content:"";position:absolute;top:0;bottom:0;right:0;width:max(100%,44px)}`;
+#mzXp::after{content:"";position:absolute;top:0;bottom:0;right:0;width:max(100%,44px)}
+html[lang^=en] #xqTitle .ld-tt{font-size:11px;letter-spacing:.06em;margin-bottom:6px;opacity:.8}
+html[lang^=en] #xqTitle .ld-qt{font-size:clamp(14px,3.6vw,19px);line-height:1.4;letter-spacing:0;opacity:.72;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+html[lang^=en] #xqTitle .ld-src{font-size:12px;margin-top:4px;opacity:.8}
+@media (max-width:480px),(max-height:760px){html[lang^=en] #xqTitle .ld-qt{-webkit-line-clamp:2}html[lang^=en] #xqTitle .ld-src{display:none}html[lang^=en] #xqTitle .ld-q{top:max(3vh,env(safe-area-inset-top,0px))}}
+html[lang^=en] #topbar .clk-sm .clk-sl>span,html[lang^=en] #topbar .clk-sm .clk-ss{white-space:normal;overflow:visible;text-overflow:clip;font-size:9.5px;line-height:1.15}
+html[lang^=en] #topbar .clk-sm .clk-sl>b{font-size:13px;line-height:1.15}
+html[lang^=en] .era-c span.two{font-size:14px;line-height:1.1;text-align:center;padding:0 3px;letter-spacing:0;word-break:normal;overflow-wrap:normal}
+html[lang^=en] .era-c b{font-size:12px;line-height:1.25;text-align:center;letter-spacing:0}`;
+/* 12/08 iMac Claude 1 P3 英文版面小修（中文不變，全部掛在 html[lang^=en] 底下）：
+   ① 英文開頭畫面背景輪播的引文（.ld-qt）原本跟中文同字級（22～34px），英文長、疊到「Xiangqi Qianqiu」大標題，466×678 還壓到 Continue 卡 →
+      英文引文字級約縮到中文的六成、淡一點、最多 3 行；寬 ≤480 或高 ≤760 只留 2 行、不顯示出處、引文區往上移到 3vh（不低於瀏海安全區），標題列（.ld-tt）字距收小。
+   ② 頂欄時辰鐘底下的船程小字（⛵ 朝代・第幾天・節氣；在船上是 ✶ Timeless on the Cloud River）英文在 375 寬被 07i18n 的 ellipsis 截成「…」→
+      英文可以換成兩行、字小半號（用 #topbar 提高權重蓋過 07i18n 那條，不改 07i18n）；時段那行從 15px 縮到 13px，騰出第二行的高度，不壓到頁名。
+   ③ 千秋石盤（#/journey/park）英文朝代石頭：兩個中文字的朝代（三國、五代…）英文名在 78px 圓裡 22px 會擠出圓外 → 英文 14px、行距收小；石頭下的英文全名 12px、置中 */
 /* 11/17 測試員 E 第 29 輪 R29-1：英文文牒「Privacy notes ›」「Check for updates」放不下一行、換成上下兩行時，兩顆的透明熱區（各 44 高、上下置中）疊在一起，
    點隱私說明的中間點到檢查更新 → 隱私說明的熱區改成從自己底邊往上長、檢查更新從自己頂邊往下長：同一行時兩顆左右並排照舊各 44 高，換行時上下各管各的，不再重疊。
    R29-7：我的角色頁的「修為」（場景熱點 #mzXp）只有 28 寬，左邊是千秋印譜（大塊）、右邊隔 4px 是園子棋友 → 透明熱區往左長到 44 寬（蓋進印譜右緣一點），不碰園子棋友 */

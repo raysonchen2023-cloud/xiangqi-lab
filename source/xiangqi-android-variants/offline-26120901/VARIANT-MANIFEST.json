@@ -1,13 +1,13 @@
 {
  "schema": "xq-android-variant/1",
  "name": "offline-26120901",
- "nameNote": "資料夾名是當初預計的 26120901；實際建包的 versionCode 是 26120701（12/07）、26120801（12/08），資料夾不改名（tag-native 照 versionCode 找 manifest），免得動到已經在 tag 裡的路徑；26120701 的內容留在 android-26120701 標籤指的提交 183a15e4",
+ "nameNote": "資料夾名是當初預計的 26120901；實際建包的 versionCode 是 26120701（12/07）、26120801（12/08）、26120802（12/09），資料夾不改名（tag-native 照 versionCode 找 manifest），免得動到已經在 tag 裡的路徑；26120701、26120801 的內容各留在 android-26120701（提交 183a15e4）、android-26120801（提交 7da65e5f）標籤指的提交",
  "derivedFrom": "offline-26120302",
  "kind": "Google Play 正式版離線整包：素材分進四個 install-time 素材包（xq_bgm、xq_models、xq_games、xq_art），跟著安裝一起下載（AGENTS.md「安裝包」）",
- "versionName": "20261208-0520",
- "versionCode": 26120801,
- "siteVersion": "20261208-0520",
- "webCommit": "3cbcad22d218c39916018d85c74bc8640c8aaee5",
+ "versionName": "20261208-2113",
+ "versionCode": 26120802,
+ "siteVersion": "20261208-2113",
+ "webCommit": "9b5ece7cf56f1cbeb763ce94d555143757c86776",
  "base": "source/xiangqi-android",
  "androidNativeFixes": [
   "retire-pwa-cache-recheck",
@@ -56,9 +56,9 @@
   "note": "一定要帶 --offline-stage：沒帶就是小包。build-variant.js 會檢查套完變體後兩個 Gradle 檔都有 xqOffline、素材包沒有缺檔，任何一項不對就停"
  },
  "aab": {
-  "note": "12/08 06:09～06:12 從 web-20261208-0520 建（變體在 tag 內，原生檔跟 26120701 相同）。四個 install-time 素材包 3373 個素材。P0 閘門通過（hsc1：自己驗收，對方沒用量）、開發者 12/08 選單授權送審後打 android-26120801 標籤",
-  "sha256": "51ec23f20115113d1b93c62cd4add842ea023f972484452c527ef6fef488cb3b",
-  "builtAt": "2026-12-07T22:12:05Z"
+  "note": "12/09 00:08～00:11 從 web-20261208-2113 建（變體在 tag 內，原生檔跟 26120801 相同）。四個 install-time 素材包 3373 個素材，換成 CDN 現行版 0 個檔。P0 閘門通過（hsc1：自己驗收，對方沒用量）、開發者 12/09 選單授權送審後打 android-26120802 標籤",
+  "sha256": "de8958de2a2733f2c8ca63aa412959b943c06b1cef6e1467a5a6cf69e87af955",
+  "builtAt": "2026-12-08T16:11:21Z"
  },
  "webOverlayNote": "12/05 W353：index.html.patch 照 main（W324 改過 oldWvMute 那段，加了 wvKey 和兩行註解）重做第 4 段：modal 行保留 main 的 wvKey、照舊在按鈕清單後加 \"native-compat\"，setTimeout 照舊只在 iOS 自動跳；其他 5 段跟 offline-26120302 一樣。對 main 29396cd9 組出來的 index.html 實跑 git apply --check 通過"
 }
