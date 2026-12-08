@@ -70,6 +70,7 @@ const CLASSIFIED = new Set([
   "test-legend-bookmark-en-1207.js",   /* 12/07 W63 英文截圖：石桌往事書籤卡「讀到第X回」切英文翻成 Bookmark: Chapter N（07i18n 純函式區實跑 1～36 回，CNUM 取自 07-legend.js）；含改壞驗證 */
   "test-w361-duo-dodge-1208.js",   /* 12/08 W361 Duo 外螢幕首頁「同桌對弈」壓「楔子」：底部那條掛 ResizeObserver＋fonts.ready 再讓位；vm 實跑 mnqHit／mnqDodge／mnqHomeBtn（假 DOM 模擬 760ms 後長高）；含改壞驗證 */
   "test-w361-en-place-1208.js",   /* 12/08 W361② iOS 建置 9 Duo 英文：Pass and play 往上讓會撞 Today's picks；mnqPlace 純函式挑不撞底部那排、不撞其他標籤、不出頁面的最小位移（可左右挪）；改壞驗證：不看其他標籤、不看頁面邊界 */
+  "test-w361-en-settle-1209.js",   /* 12/09 W361③ iOS 建置 10 Duo 英文冷啟：讓位量到標籤還在挪的中間位置後沒再量（450ms 後補量）；Today's picks 被標 mnq-dg 後出頁面（mnqPlace 先算 x0 拉回）；vm 實跑 mnqHomeBtn 假計時器；改壞驗證：拿掉補量、拿掉 x0 */
   "test-w365-say-bar-1208.js",   /* 12/08 W365 首頁小帥提示泡泡疊在「楔子」上：07w shwSayFit 也避開 .hm-go-bar>button、往上撞到標籤再跨一層；vm 實跑 shwSayFit（假 DOM 466×678）；含改壞驗證 */
   "test-w365-cpu-bar-1208.js",   /* 12/08 W365③ 英文快速對局頂欄擠：「回棋鎮」英文縮成 Back to town，檢查字典值 14 字以內、08b 返回鈕仍用「回棋鎮」；含改壞驗證 */
   "test-w367-settle-1209.js",   /* 12/09 W367 net-harness settle 改用真實時限：慢的 WebCrypto（3 秒）等得到、卡死的照樣丟錯；含改壞驗證（換回只數 tick 的舊版要抓到） */
