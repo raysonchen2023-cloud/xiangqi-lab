@@ -1,6 +1,6 @@
 {
- "commit": "3cbcad22d218c39916018d85c74bc8640c8aaee5",
- "siteVersion": "20261208-0520",
+ "commit": "9b5ece7cf56f1cbeb763ce94d555143757c86776",
+ "siteVersion": "20261208-2113",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -287,8 +287,8 @@
    "db56d4bb9e7a"
   ],
   "data/docs/evidence.md": [
-   920983,
-   "674b07dfbc16"
+   922556,
+   "9914505e277c"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -332,7 +332,7 @@
   ],
   "data/docs/foss.md": [
    43878,
-   "26bc5192226e"
+   "7e38dd73f595"
   ],
   "data/docs/funnel.md": [
    7070,
@@ -1196,7 +1196,7 @@
   ],
   "data/preload.json": [
    206867,
-   "f3829bb7d396"
+   "a52a998d4f95"
   ],
   "data/pset/eras.json": [
    111,
@@ -1791,8 +1791,8 @@
    "49ba1a9ba698"
   ],
   "data/xs/prev_x_spiritgirl.webp": [
-   40466,
-   "a95326782acf"
+   29382,
+   "94d1c9771a6a"
   ],
   "data/xs/prev_x_swordboy.webp": [
    24340,
@@ -1987,8 +1987,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   8498968,
-   "daed7cdb71f5"
+   8501078,
+   "d1d3da253a93"
   ],
   "jsQR.min.js": [
    130594,
@@ -2612,11 +2612,11 @@
   ],
   "release.json": [
    8346,
-   "d1a718edd9b7"
+   "15a24411ab0f"
   ],
   "sw.js": [
    17743,
-   "6e326f17a78d"
+   "f8ff3ef45ec0"
   ],
   "three-shim.mjs": [
    2170,
@@ -19771,8 +19771,8 @@
    "e68da192ff10"
   ],
   "data/tripo_app/glydepth.json": [
-   19071,
-   "bdd11cb5765b"
+   19072,
+   "ba0f3e703262"
   ],
   "data/tripo_app/i_bracer.glb": [
    619088,
@@ -20195,8 +20195,8 @@
    "c14fe0587084"
   ],
   "data/tripo_app/x_spiritgirl.glb": [
-   2510148,
-   "0227bf32ffdc"
+   2092504,
+   "3dc6ddd2712d"
   ],
   "data/tripo_app/x_swordboy.glb": [
    2422756,
@@ -20552,7 +20552,7 @@
   ],
   "native-build.json": [
    4126,
-   "b0fa78900a19"
+   "a1a2f94c07ab"
   ]
  }
 }
