@@ -380,7 +380,7 @@ for (const [name, src, a, b] of NEWREG) {
 test("第 15 輪抽樣：星槎與渡口入口、學習與對戰的地圖入口、書齋、千秋盃樓台、殘局句型與標點規則", () => {
   const cases = {
     "⛵ 起航": "⛵ Set sail", "🀄 千秋石桌": "🀄 Qianqiu stone table", "⚔ 古戰場": "⚔ Ancient battlefield", "📚 船艙書架": "📚 Cabin bookshelf", "🎒 行囊": "🎒 Pack", "💾 存檔與讀檔": "💾 Save and load",
-    "‹ 回棋鎮": "‹ Back to the chess town", "↩ 回學習書院": "↩ Back to the Learning Academy", "↩ 下樓・回茶坊": "↩ Go downstairs · Back to Teahouse", "回大廳": "Back to the lobby",
+    "‹ 回棋鎮": "‹ Back to town", "↩ 回學習書院": "↩ Back to the Learning Academy", "↩ 下樓・回茶坊": "↩ Go downstairs · Back to Teahouse", "回大廳": "Back to the lobby",
     "棋譜石室": "Game library", "初學講武場": "Boot camp", "千秋翰林書院・前院啟蒙、中庭日課、講堂考校、藏書閣典藏": "Qianqiu Hanlin Academy · basics in the front court, daily lessons in the courtyard, tests in the lecture hall, collections in the library",
     "🫙 棋罐": "🫙 Piece jar", "悔棋符": "Undo tokens", "對陣金榜": "Bracket board", "擂主虛位以待": "The champion's seat awaits",
     "📴 目前沒有網路。線上對戰和觀戰要連上網路才能用；跟電腦下棋、做題、看棋譜不受影響。": "📴 No internet connection. Online play and watching need the internet; playing the computer, puzzles and the game library still work.",
