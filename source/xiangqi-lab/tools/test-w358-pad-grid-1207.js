@@ -104,7 +104,16 @@ test("〔原始碼〕check-3d.js 黑洞背面那段真的改用 padKeys、不再
   assert.equal(s.split(CALL).length, 2, "padMissing(G) 要緊接在「選子後沒出現十字鍵」那行之後、算按法之前，中間不能插別的");
   const TAP = "for (const { key, n } of plan) for (let i = 0; i < n; i++) { const q = toDevice(G[key], pts.dpr, off); adb(\"shell\", \"input\", \"tap\"";
   assert.equal(s.split(TAP).length, 2, "按十字鍵那行要剛好一處（工具改了寫法，這裡要跟著改）");
+  /* 多一層保險：CALL 第三行定義的 plan 是 TAP 那行要用的，真正擋住「呼叫移到按鍵之後」的是上面整段比對；這行單獨不會紅（#607 審查不擋第 3 點） */
   assert.ok(s.indexOf(CALL) < s.indexOf(TAP), "padMissing(G) 要排在按十字鍵之前");
+  /* W365②（#607 審查不擋第 1、2 點）：註解裡塞一份假的呼叫段落、遮蔽 padMissing、把 G 的四顆鍵補成假值，都要對不上 */
+  assert.equal((s.match(/(?<!function\s+)padMissing\s*\(\s*G\s*\)/g) || []).length, 1, "padMissing(G) 呼叫整份只能出現一次（註解裡多一份假的呼叫段落也算）");
+  const at = s.indexOf(CALL);
+  assert.ok(s.lastIndexOf("/*", at) <= s.lastIndexOf("*/", at), "padMissing(G) 那段不能落在 /* */ 註解裡");
+  assert.equal((s.match(/(?:function|const|let|var|class)\s+padMissing\b/g) || []).length, 1, "padMissing 只能定義一次，不能另外遮蔽成別的函式");
+  assert.doesNotMatch(s, /\bpadMissing\s*=(?!=)/, "padMissing 不能被重新指定");
+  assert.doesNotMatch(s, /\bG\s*(?:\.\s*(?:up|dn|lf|rt|go)|\[[^\]]*\])\s*(?:=(?!=)|\|\|=|\?\?=)/, "不能在呼叫前後把 G 的鍵補成假值");
+  assert.doesNotMatch(s, /Object\.assign\(\s*G\b/, "不能用 Object.assign 把 G 的鍵補成假值");
   /* padKeys 會整段注入頁面：不能有行尾 // 註解（會吃掉後面程式） */
   assert.doesNotMatch(String(padKeys), /\/\//);
 });
