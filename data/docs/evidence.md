@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261208-0520）
+# 驗證紀錄（版本 20261208-2113）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-47921898825-1（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-08 05:21:39（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 5183 項＝**通過 5042**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1238 個檔，樹雜湊 SHA-256 `4cbb6c318c1bc0579df7d9b0e8f29aa92ee0e0fb1701d788fd4bc3c7b861cee2`），對應的發布版：`20261208-0520`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-48068017777-2（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-08 21:40:02（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 5196 項＝**通過 5055**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1242 個檔，樹雜湊 SHA-256 `bd387ef6c23d6843bc62dc865f43d1058e4ddba32bd5aa2ad2c8440e17df7401`），對應的發布版：`20261208-2113`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,7 +158,7 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 3511 項（通過 3504、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 行為 | 3524 項（通過 3517、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
 | 混合 | 172 項（通過 170、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
 | 原始碼比對 | 446 項（通過 440、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
@@ -762,7 +762,7 @@
 ### E22 教練功能：PGN／中文記譜匯出、殘局 621 題戰術主題標籤與依主題選題、作業連結（不收集資料）
 
 - 從哪一版：0100（下一版）
-- 自動測試：36 項（行為 21、混合 1、原始碼比對 9、待分類 5）
+- 自動測試：37 項（行為 22、混合 1、原始碼比對 9、待分類 5）
   - ✔ 〔行為〕高對比主題：文字、按鈕、棋盤線、棋子字都 7:1 以上
   - ✔ 〔行為〕高對比棋子（hiCon）或高對比主題開著：不重複畫黑環和將字牌，只把上一步改朱橘
   - ✔ 〔待分類〕全部經過同一個判斷（改 07w7 一處全部一起變）；退路；深色主題照舊；時辰鐘、黑洞檔沒動
@@ -794,6 +794,7 @@
   - ✔ 〔行為〕〔行為〕④ clear() 第二層防護：混了正式房、v2、名稱太短、別的根的主題，整批不清、連線都不開
   - ✔ 〔行為〕〔行為〕改壞驗證②：數的時候不確認主題還在不在、或還在也不記失敗 → 情境要紅（兩種）
   - ✔ 〔行為〕〔行為〕改壞驗證④：拿掉 clear() 逐主題的第二層防護 → 情境要紅
+  - ✔ 〔行為〕原始碼：避開清單有 .hm-go-bar>button，而且只出現在 shwSayFit 一次
   - ✔ 〔行為〕名稱不撞：07bhw-wheel.js 宣告的頂層名字，m/ 和 src/ 其他檔都沒有宣告
   - ✔ 〔行為〕e mqtt-prune judgeX：過期（加 10 分鐘寬限）、沒有期限、只剩分段的整組清；期限內的、其他主題不動
   - ✔ 〔行為〕主題 id、回條不能再用一次 SHA-256 反推：跟 v3 算法不同，而且是 PBKDF2-SHA512 30 萬次以上導出
@@ -1384,6 +1385,9 @@
 | test-w354-preload-sync-1207.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-w358-pad-grid-1207.js | — | 5 | 0 | 2 |  | 7／7 |
 | test-w361-duo-dodge-1208.js | — | 6 | 0 | 0 |  | 6／6 |
+| test-w361-en-place-1208.js | — | 5 | 0 | 0 |  | 5／5 |
+| test-w365-cpu-bar-1208.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-w365-say-bar-1208.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-w51-qqev-words-1128.js | — | 2 | 0 | 2 |  | 4／4 |
 | test-w54-widget-privacy-1129.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w55-voice-deny-1130.js | — | 3 | 0 | 0 |  | 3／3 |
@@ -7940,6 +7944,28 @@
 - ✔ 〔行為〕沒有 ResizeObserver、沒有 document.fonts 也不會壞
 - ✔ 〔行為〕頁面離開後 ResizeObserver 會斷開
 - ✔ 〔行為〕改壞驗證：拿掉 ResizeObserver／fonts.ready、mnqHit 不留 6px，測試要抓到
+
+### test-w361-en-place-1208.js
+
+- ✔ 〔行為〕英文 Duo：上面讓不了就往右挪，不撞底部那排、不撞 Today's picks、不出畫面
+- ✔ 〔行為〕沒壓到就不動；只往上就夠時照舊只往上（位移最小）
+- ✔ 〔行為〕怎麼挪都不行時照舊只往上，不比以前差
+- ✔ 〔行為〕mnqDodge 真的把左右位移套到 margin-left，並標 mnq-dg
+- ✔ 〔行為〕改壞驗證：不看其他標籤、不看頁面邊界，測試要抓到
+
+### test-w365-cpu-bar-1208.js
+
+- ✔ 〔行為〕字典裡「回棋鎮」的英文夠短（466 寬不截字）
+- ✔ 〔行為〕快速對局從首頁進來，返回鈕仍寫「回棋鎮」（字典才翻得到）
+- ✔ 〔行為〕改壞驗證：換回舊的長英文要被抓到
+- ✔ 〔行為〕改壞驗證：字典裡出現兩筆「回棋鎮」要被抓到
+
+### test-w365-say-bar-1208.js
+
+- ✔ 〔行為〕泡泡壓在「更多玩法」上要移開（跨過楔子、同桌對弈），不壓任何標籤、不出畫面
+- ✔ 〔行為〕原始碼：避開清單有 .hm-go-bar>button，而且只出現在 shwSayFit 一次
+- ✔ 〔行為〕改壞驗證：拿掉 .hm-go-bar>button 或拿掉一層層往上跨，泡泡還壓著東西
+- ✔ 〔行為〕沒壓到任何東西時，泡泡留在原位
 
 ### test-w51-qqev-words-1128.js
 
