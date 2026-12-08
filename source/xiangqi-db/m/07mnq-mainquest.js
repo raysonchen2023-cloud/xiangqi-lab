@@ -221,7 +221,9 @@ function mnqGo(n){n=n||mnqNextOf(mnqSt(),mnqEnv());if(typeof vibrate==="function
 function mnqHomeBtn(v){const P=v&&v.querySelector&&v.querySelector(".home-page"),bar=P&&P.querySelector(".hm-go-bar");if(!bar||bar.querySelector(".mnq-next"))return;mnqCss();
   const b=document.createElement("button");b.type="button";b.className="mnq-next";b.id="mnqNext";bar.insertBefore(b,bar.firstChild);
   b.onclick=e=>{e.stopPropagation();if(typeof stqHomeGo==="function"&&stqHomeGo())return;mnqGo()};mnqHomeSync();   /* 11/15 新手練習（07stq）：首頁這顆改成「更多玩法」清單／練習做到一半＝接著練 */
-  const dg=()=>{if(!P.isConnected)return;try{mnqDodge(P,bar)}catch(e){}},rs=()=>{if(!P.isConnected){removeEventListener("resize",rs);return}setTimeout(dg,320)};addEventListener("resize",rs);requestAnimationFrame(dg);setTimeout(dg,90);setTimeout(dg,760);
+  /* 12/09 W361③：Duo 冷啟英文，1.9 秒那一輪量到的是標籤還在挪的中間位置（Today's picks 403、Pass and play 394，停下來是 387、411），之後沒人再叫 → 卡在舊數字又疊 9.5pt。
+     每次被叫（底部那條變大小、字型載入、resize）都在 450ms 後再補量一次，以最後停下來的位置為準 */
+  let dgN=0;const dg0=()=>{if(!P.isConnected)return;try{mnqDodge(P,bar)}catch(e){}},dg=()=>{dg0();const k=++dgN;setTimeout(()=>{if(k===dgN)dg0()},450)},rs=()=>{if(!P.isConnected){removeEventListener("resize",rs);return}setTimeout(dg,320)};addEventListener("resize",rs);requestAnimationFrame(dg);setTimeout(dg,90);setTimeout(dg,760);
   /* 12/08 W361：Duo 外螢幕（466×678）「更多玩法 ›」、英文換行、字型載入都在 760ms 之後才讓底部那條變高，「楔子」往上長、壓到已經量過的「同桌對弈」→ 底部那條一變大小就再讓一次 */
   try{if(typeof ResizeObserver==="function"){const ro=new ResizeObserver(()=>{if(!P.isConnected){ro.disconnect();return}dg()});ro.observe(bar)}}catch(e){}
   try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(dg,()=>{})}catch(e){}}
@@ -232,11 +234,13 @@ function mnqHit(q,R){return q.bottom>R.top-6&&q.top<R.bottom&&q.right>R.left-4&&
 /* 12/08 W361②（iOS 建置 9 Duo 英文沒過）：英文標籤寬、底部卡片字多，只往上讓會撞到上面的標籤（Pass and play 上移 25px 就撞 Today's picks，還疊 9.5pt）。
    mnqPlace 是純函式：q＝標籤框、R＝底部那排、O＝其他標籤框、B＝頁面框；候選有「只往上」「往上再左右挪」「只往左右讓出底部那排」，
    挑不撞底部那排、不撞其他標籤（留 4px）、不出頁面，而且位移最小的；都不行就照舊只往上（回 [0,-up]），不比以前差 */
-function mnqPlace(q,R,O,B){const up=mnqHit(q,R);if(!up)return[0,0];const C=[[0,-up]];
-  for(const d of[16,32,48,64,96])C.push([-d,-up],[d,-up]);C.push([Math.floor(R.left-4-q.right-1),0],[Math.ceil(R.right+4-q.left+1),0]);
+/* 12/09 W361③：標籤本來就出頁面（英文 Today's picks 左緣 −26，原本靠 05 hmClamp 用 marginLeft 推回來；被這裡標成 mnq-dg 後 hmClamp 不再管、下一輪又被清掉）
+   → 先算把它拉回頁面內要挪的 x0，「往上」「往上再左右挪」都從 x0 起算，都不行時也回 [x0,-up] */
+function mnqPlace(q,R,O,B){const up=mnqHit(q,R);if(!up)return[0,0];const x0=B?Math.max(0,Math.ceil(B.left+2-q.left))-Math.max(0,Math.ceil(q.right-(B.right-2))):0;const C=[[x0,-up]];
+  for(const d of[16,32,48,64,96])C.push([x0-d,-up],[x0+d,-up]);C.push([Math.floor(R.left-4-q.right-1),0],[Math.ceil(R.right+4-q.left+1),0]);
   const ok=([x,y])=>{const r={left:q.left+x,right:q.right+x,top:q.top+y,bottom:q.bottom+y};if(B&&(r.left<B.left+2||r.right>B.right-2||r.top<B.top+2))return false;if(mnqHit(r,R))return false;
     return!(O||[]).some(o=>r.left<o.right+4&&r.right>o.left-4&&r.top<o.bottom+4&&r.bottom>o.top-4)};
-  let best=null,bc=1e9;for(const c of C){const k=Math.abs(c[0])+Math.abs(c[1]);if(k<bc&&ok(c)){best=c;bc=k}}return best||[0,-up]}
+  let best=null,bc=1e9;for(const c of C){const k=Math.abs(c[0])+Math.abs(c[1]);if(k<bc&&ok(c)){best=c;bc=k}}return best||[x0,-up]}
 function mnqDodge(P,bar){const R=bar.getBoundingClientRect();if(!R.height)return;let mv=0;const B=typeof P.getBoundingClientRect==="function"?P.getBoundingClientRect():null;
   const L=[...P.querySelectorAll(".shp-spot")].filter(s=>!bar.contains(s));
   L.forEach(s=>{const was=s.classList.contains("mnq-dg");if(was){s.style.marginTop="";s.style.marginLeft="";s.classList.remove("mnq-dg")}const q=s.getBoundingClientRect();if(!q.width)return;
