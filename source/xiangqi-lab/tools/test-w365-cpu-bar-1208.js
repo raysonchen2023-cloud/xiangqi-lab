@@ -28,8 +28,38 @@ function check(src) {
   return en;
 }
 
-test("字典裡「回棋鎮」的英文夠短（466 寬不截字）", () => {
+/* W365④（#612 審查不擋）：14 字是照「466 寬返回鈕最多 40%、16px 字」估的，不是量版面。
+   這裡補驗估算的前提還在：07i18n 英文窄螢幕那條 #back 規則仍是 max-width:40%、沒有另設字級。前提變了就要重新實量、改 MAX。
+   「標題一行」沒辦法用靜態檢查證明，只在 PR #612 預覽站 466×678 實量過（標題寬 182px、高 21px；檔頭寫的 185px 是 12/08 正式站另一次實量，兩次量的不是同一個環境）；這支測試不宣稱驗到。 */
+const BACK_RULE = "@media (max-width:480px){html[lang=en] #back{";
+function premise(src) {
+  const i = src.indexOf(BACK_RULE);
+  if (i < 0) throw Error("07i18n 找不到英文窄螢幕 #back 規則：估算前提變了，要重新實量");
+  if (src.indexOf(BACK_RULE, i + 1) >= 0) throw Error("07i18n 英文窄螢幕 #back 規則不只一條：要重新實量");
+  const body = src.slice(i + BACK_RULE.length, src.indexOf("}", i + BACK_RULE.length));
+  if (!/(?:^|;)max-width:40%(?:;|$)/.test(body)) throw Error("#back 最大寬度不再是 40%：估算前提變了，要重新實量、改 MAX");
+  if (/font-size/.test(body)) throw Error("#back 另設了字級：估算前提變了，要重新實量、改 MAX");
+  return body;
+}
+
+test("字典裡「回棋鎮」的英文在 14 個字以內（字數估算，不是量版面）", () => {
   assert.equal(check(I18N), "Back to town");
+});
+
+test("字數估算的前提還在：英文窄螢幕 #back 最多 40% 寬、沒有另設字級", () => {
+  let body;
+  assert.doesNotThrow(() => { body = premise(I18N) }, "英文窄螢幕 #back 規則不在、不只一條、寬度改了或另設字級");
+  assert.match(body, /(?:^|;)max-width:40%(?:;|$)/);
+  assert.doesNotMatch(body, /font-size/);
+});
+
+test("改壞驗證：#back 最大寬度改掉、或另設字級，前提檢查要抓到", () => {
+  const narrow = I18N.replace(BACK_RULE + "display:block;max-width:40%;", BACK_RULE + "display:block;max-width:30%;");
+  assert.notEqual(narrow, I18N, "改壞沒改到");
+  assert.throws(() => premise(narrow), /不再是 40%/);
+  const big = I18N.replace(BACK_RULE + "display:block;", BACK_RULE + "display:block;font-size:20px;");
+  assert.notEqual(big, I18N, "改壞沒改到");
+  assert.throws(() => premise(big), /另設了字級/);
 });
 
 test("快速對局從首頁進來，返回鈕仍寫「回棋鎮」（字典才翻得到）", () => {
