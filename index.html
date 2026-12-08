@@ -1799,7 +1799,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261208-0520";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261208-2113";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -6077,7 +6077,7 @@ function onboard(){if(journey())journeyLock();else titleScreen({})}
 const SAMPLE_FEN0="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",SAMPLE_FEN1="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR",SAMPLE_LAST={f:70,t:67};
 /* 意見回饋 661：關於頁顯示整包遊戲要多大空間。XQ_SIZES 由 build-site.js 建置時填入（開發中的 m.html 是 null，就不顯示）
    W209（11/30）：原始碼一律是佔位。11/13 起這裡被寫成當時填好的數字，發布直接沿用，「關於」的預載容量停在 397,868,793（實際 402,034,193）；發布時由 fill-sizes.js 填入 */
-const XQ_SIZES={"pre":407958390,"code":15384589,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381302619,"all":1270278147};
+const XQ_SIZES={"pre":407529662,"code":15384589,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1269854531};
 const szMB=b=>b>=1073741824?(b/1073741824).toFixed(1)+" GB":Math.max(1,Math.round(b/1048576))+" MB";
 function aboutSizes(){const S=XQ_SIZES,bg=typeof preStatRow==="function"?preStatRow():"";if(!S)return bg;const opt=S.opt||[];   /* 意見回饋 662：玩家只看總數，細項只在開發者模式顯示；11/11 ChatGPT 介面報告 P1：開 App 等待畫面不再寫容量，背景下載狀態放這裡（09b preStatRow） */
   return `${setNat()?"":`<div class="row" style="justify-content:space-between">${aboutK("整包下載")}<b>約 ${szMB(S.all)}</b></div>`}${bg}
@@ -22528,11 +22528,12 @@ function shwBotCss(){if(document.getElementById("shwBotCss"))return;const s=docu
 .shw-menu button{border:1px solid rgba(60,40,24,.35);border-radius:999px;background:rgba(255,255,255,.55);color:#2f2216;font:800 13px/1 var(--serif,serif);padding:7px 12px;white-space:nowrap;text-align:left;cursor:pointer}
 .shw-menu button:active{background:#e9d9b4}`;document.head.append(s)}
 /* 回饋 804：泡泡別蓋住標籤（⚔ 古戰場等）：疊到標籤就往有空的那一邊挪，再不行就放到腳下；都擠，才沉到標籤底下（z 190＜標籤 200） */
-function shwSayFit(el,L,below){try{el.style.marginLeft=el.style.marginTop=el.style.maxWidth="";el.classList.remove("side","low");const labs=[...L.querySelectorAll(".shp-spot,.po-sight")].filter(b=>b.offsetParent&&getComputedStyle(b).opacity!=="0").map(b=>b.getBoundingClientRect());
+function shwSayFit(el,L,below){try{el.style.marginLeft=el.style.marginTop=el.style.maxWidth="";el.classList.remove("side","low");const labs=[...L.querySelectorAll(".shp-spot,.po-sight,.hm-go-bar>button")].filter(b=>b.offsetParent&&getComputedStyle(b).opacity!=="0").map(b=>b.getBoundingClientRect());   /* 12/08 W365：首頁底部那排（📖 楔子、更多玩法…）也要避開；Duo 外螢幕 466×678 小帥站在那排後面，「這頁還有 N 件東西沒看過」疊在「楔子」上看不清 */
   const LR0=L.getBoundingClientRect(),LR=L.classList&&L.classList.contains("hmp-on")&&L.parentNode&&L.parentNode.getBoundingClientRect?L.parentNode.getBoundingClientRect():LR0,cl=()=>{const a=Math.max(LR.left,0)+4,b=Math.min(LR.right,innerWidth)-4;if(el.getBoundingClientRect().width>b-a)el.style.maxWidth=Math.floor(b-a)+"px";const q=el.getBoundingClientRect();if(LR!==LR0&&(q.right<a||q.left>b))return;let d=0;if(q.left<a)d=a-q.left;else if(q.right>b)d=b-q.right;if(d){el.style.marginLeft=((parseFloat(el.style.marginLeft)||0)+d)+"px";el.classList.add("side")}};   /* 11/9 開發者截圖：角色站在左邊說長句，泡泡超出畫面左邊被切掉；最後一律推回畫面裡。11/14 首頁三屏長卷（07hmp，.hmp-on）：圖框比畫面寬三倍，改量外面那層裁切框；角色在別屏（泡泡整個在畫面外）就不推進來 */
   for(const mw of["","44%","34%"]){el.style.maxWidth=mw;const r=el.getBoundingClientRect(),w=r.width,hit=(dx,dy)=>labs.filter(q=>!(q.right<r.left+dx+2||q.left>r.right+dx-2||q.bottom<r.top+dy+2||q.top>r.bottom+dy-2));
     const h0=hit(0,0);if(!h0.length){if(mw)el.classList.add("side");cl();return}
     const up=Math.min(...h0.map(q=>q.top))-r.bottom-6,C=[[-(w/2+24),0],[w/2+24,0],[-(w+30),0],[w+30,0],[0,up],[-w/3,up],[w/3,up]];if(below)C.push([0,below],[-w/3,below],[w/3,below],[-w/2,below],[w/2,below]);
+    for(let yy=up,k=0;k<5;k++){const h1=hit(0,yy);if(!h1.length)break;yy=Math.min(...h1.map(q=>q.top))-r.bottom-6;C.push([0,yy],[-w/3,yy],[w/3,yy])}   /* 12/08 W365：往上一層又撞到（Duo 首頁 466×678：小帥站在「更多玩法」後面，上面還疊著「楔子」「同桌對弈」）→ 一層一層往上跨，最多 5 層；都放最後，原本找得到位置的不變 */
     for(const[dx,dy]of C){if(r.left+dx<LR.left+2||r.right+dx>LR.right-2||r.bottom+dy>LR.bottom-2||r.top+dy<LR.top+2)continue;if(!hit(dx,dy).length){el.style.marginLeft=dx+"px";el.style.marginTop=dy+"px";el.classList.add("side");cl();return}}}
   el.style.maxWidth="";el.classList.add("low");cl()}catch(e){}}
 /* 11/11 模擬玩家問題 2（#/theme「↩ 走回書院」被自己的角色蓋住，點了變成開「問問題／聽棋語／我的角色」）：角色身上那顆透明按鈕（.shw-me，z 150）
@@ -46802,7 +46803,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "這會兒沒有正在下的對局，下一盤開打就掛上來，點一下觀戰":"No game is live right now; the next one will be hung here. Tap to watch","週六開擂後，大掛盤會掛上正在下的對局，點一下就能觀戰":"After Saturday's start, the big board shows live games; tap to watch",
   "旗亭樓上的歌台":"Singing stage upstairs in the wine pavilion","酒肆樓上的說唱台":"Storytelling stage upstairs in the tavern","茶樓二樓的說書台":"Storytelling stage on the teahouse's second floor",
   /* 星槎與渡口的入口標籤、出口（07f、07w9、07y、07z4） */
-  "回棋鎮":"Back to the chess town","棋鎮":"chess town","走回書院":"Walk back to the Academy","下樓":"Go downstairs","掀簾":"Through the curtain","對戰茶樓":"the Play Teahouse","學習書院":"the Learning Academy","天字客房":"Best guest room",
+  "回棋鎮":"Back to town","棋鎮":"chess town","走回書院":"Walk back to the Academy","下樓":"Go downstairs","掀簾":"Through the curtain","對戰茶樓":"the Play Teahouse","學習書院":"the Learning Academy","天字客房":"Best guest room",
   "回上一頁":"Back to previous page","時光之苑":"Garden of Time","回起航頁":"Back to the sailing page","船艙石桌":"Cabin stone table","船頭的說書人":"Storyteller at the bow","千秋石桌":"Qianqiu stone table","說書人":"Storyteller","幻影指導局":"Phantom lesson game",
   "古戰場":"Ancient battlefield","路人棋友":"Passing player","旅人":"Traveler","秘境棋友":"Hidden-realm players","擂主":"Arena champion","擂台":"Arena","千秋殘局":"Qianqiu endgames","開始下棋":"Start playing","黑方先走":"Black moves first",
   "紅方先走":"Red moves first","學會了":"Learned","重溫":"Revisit","看示範棋局":"Watch demo game","這一朝的棋":"Xiangqi of this dynasty","讀這一章":"Read this chapter","讀過了":"read","書架":"Bookshelf","船艙書架":"Cabin bookshelf","說書人講的故事":"Stories told by the storyteller",
@@ -49908,9 +49909,19 @@ function mnqHomeBtn(v){const P=v&&v.querySelector&&v.querySelector(".home-page")
    被底部那條蓋到的標籤用 marginTop 往上推到它上面（跟 07z hmClamp 用 marginLeft 推左右同一套，先歸零再量，不會越推越多），推完通知 r07HitSoon 重算點選範圍 */
 /* 標籤 q 跟底部那條 R（都是 getBoundingClientRect）重疊或貼太近（上下 6px、左右 4px）時，回要往上推幾 px；不用推回 0。純函式（W361 測試直接跑） */
 function mnqHit(q,R){return q.bottom>R.top-6&&q.top<R.bottom&&q.right>R.left-4&&q.left<R.right+4?Math.ceil(q.bottom-R.top+6):0}
-function mnqDodge(P,bar){const R=bar.getBoundingClientRect();if(!R.height)return;let mv=0;
-  P.querySelectorAll(".shp-spot").forEach(s=>{if(bar.contains(s))return;const was=s.classList.contains("mnq-dg");if(was){s.style.marginTop="";s.classList.remove("mnq-dg")}const q=s.getBoundingClientRect();if(!q.width)return;
-    const up=mnqHit(q,R);if(up){s.style.marginTop=-up+"px";s.classList.add("mnq-dg");mv++}});   /* 11/14 r17 B1：mnq-dg＝這裡推的，05 fzPull 看到就不清（以前 0.4 秒後被它清掉又疊回去）；沒推過的不動別人的 marginTop */
+/* 12/08 W361②（iOS 建置 9 Duo 英文沒過）：英文標籤寬、底部卡片字多，只往上讓會撞到上面的標籤（Pass and play 上移 25px 就撞 Today's picks，還疊 9.5pt）。
+   mnqPlace 是純函式：q＝標籤框、R＝底部那排、O＝其他標籤框、B＝頁面框；候選有「只往上」「往上再左右挪」「只往左右讓出底部那排」，
+   挑不撞底部那排、不撞其他標籤（留 4px）、不出頁面，而且位移最小的；都不行就照舊只往上（回 [0,-up]），不比以前差 */
+function mnqPlace(q,R,O,B){const up=mnqHit(q,R);if(!up)return[0,0];const C=[[0,-up]];
+  for(const d of[16,32,48,64,96])C.push([-d,-up],[d,-up]);C.push([Math.floor(R.left-4-q.right-1),0],[Math.ceil(R.right+4-q.left+1),0]);
+  const ok=([x,y])=>{const r={left:q.left+x,right:q.right+x,top:q.top+y,bottom:q.bottom+y};if(B&&(r.left<B.left+2||r.right>B.right-2||r.top<B.top+2))return false;if(mnqHit(r,R))return false;
+    return!(O||[]).some(o=>r.left<o.right+4&&r.right>o.left-4&&r.top<o.bottom+4&&r.bottom>o.top-4)};
+  let best=null,bc=1e9;for(const c of C){const k=Math.abs(c[0])+Math.abs(c[1]);if(k<bc&&ok(c)){best=c;bc=k}}return best||[0,-up]}
+function mnqDodge(P,bar){const R=bar.getBoundingClientRect();if(!R.height)return;let mv=0;const B=typeof P.getBoundingClientRect==="function"?P.getBoundingClientRect():null;
+  const L=[...P.querySelectorAll(".shp-spot")].filter(s=>!bar.contains(s));
+  L.forEach(s=>{const was=s.classList.contains("mnq-dg");if(was){s.style.marginTop="";s.style.marginLeft="";s.classList.remove("mnq-dg")}const q=s.getBoundingClientRect();if(!q.width)return;
+    const O=L.filter(o=>o!==s).map(o=>o.getBoundingClientRect()).filter(o=>o.width);
+    const [dx,dy]=typeof mnqPlace==="function"?mnqPlace(q,R,O,B):[0,-mnqHit(q,R)];if(dx||dy){if(dx)s.style.marginLeft=dx+"px";s.style.marginTop=dy+"px";s.classList.add("mnq-dg");mv++}});   /* 11/14 r17 B1：mnq-dg＝這裡推的，05 fzPull 看到就不清（以前 0.4 秒後被它清掉又疊回去）；沒推過的不動別人的 marginTop */
   if(mv&&typeof r07HitSoon==="function")try{r07HitSoon()}catch(e){}}
 /* 11/18 iMac R P3：「更多玩法」（裡面有「🎬 重看開場」）原本要第一章看完才會出現（首頁這顆在那之前一直是「📖 第一章」）→ 看過開場、第一章還沒看完時，
    主按鈕下面多一顆小的「更多玩法 ›」（跟主按鈕同一個直排容器，mnqDodge 照整條高度讓位）；設定裡的入口照舊。mnqMoreShow 是純函式 */
