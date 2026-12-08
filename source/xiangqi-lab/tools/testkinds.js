@@ -236,6 +236,7 @@ const CLASSIFIED = new Set([
   "test-p0-waiver-cap-1203.js",   /* 12/3 W289 P0 豁免到期日最晚決定日＋14 天、決定日不能在未來；寫 full 的 3D 報告每一輪要九個情境 */
   "test-p0-waiver-expires-1201.js",   /* 12/1 W269 P0 豁免的 expires 有程式效力：沒填、不是日期、過期都不算數 */
   "test-p0-waiver-scope-1202.js",   /* 12/2 W235 P0 豁免的範圍：P0-3D 要寫 android 且跟報告相同、partial 要寫 scenarios 且跟實際跑的剛好一樣、code 不同不放行、今天的日期不吃環境變數 */
+  "test-p3-en-layout-1208.js",   /* 12/08 P3 英文版面小修（m/00-util.js TAP44_CSS，只掛 html[lang^=en]）：開頭畫面引文縮字限行、頂欄船程可換兩行不截、千秋石盤朝代石縮字置中；含改壞驗證（原始碼 2） */
   "test-pad-pointerup-1128.js",   /* 11/28 W219 黑洞背面十字鍵在 Android 12 慢機 pointerup 晚到、沒有 click：park3d.js p3TapBtn 改成 pointerup 就動作、略過之後的合成 click，鍵盤照舊；vm 跑真函式九種事件順序＋改壞驗證 */
   "test-park-firstflat.js",
   "test-park-garden-1115.js",   /* 11/15 開發者園子三個回報（park3d.js）：俯視時遮篷屋脊墨線收掉、香爐挪到棋盤木框外、幻影棋客半透明（行為 1、混合 1、原始碼 2） */
