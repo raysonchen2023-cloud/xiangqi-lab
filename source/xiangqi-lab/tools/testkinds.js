@@ -72,6 +72,7 @@ const CLASSIFIED = new Set([
   "test-w361-en-place-1208.js",   /* 12/08 W361② iOS 建置 9 Duo 英文：Pass and play 往上讓會撞 Today's picks；mnqPlace 純函式挑不撞底部那排、不撞其他標籤、不出頁面的最小位移（可左右挪）；改壞驗證：不看其他標籤、不看頁面邊界 */
   "test-w365-say-bar-1208.js",   /* 12/08 W365 首頁小帥提示泡泡疊在「楔子」上：07w shwSayFit 也避開 .hm-go-bar>button、往上撞到標籤再跨一層；vm 實跑 shwSayFit（假 DOM 466×678）；含改壞驗證 */
   "test-w365-cpu-bar-1208.js",   /* 12/08 W365③ 英文快速對局頂欄擠：「回棋鎮」英文縮成 Back to town，檢查字典值 14 字以內、08b 返回鈕仍用「回棋鎮」；含改壞驗證；12/08 W365④ 加估算前提檢查（07i18n 英文窄螢幕 #back 仍是 40% 寬、沒另設字級）與改壞驗證 */
+  "test-w367-settle-1209.js",   /* 12/09 W367 net-harness settle 改用真實時限：慢的 WebCrypto（3 秒）等得到、卡死的照樣丟錯；含改壞驗證（換回只數 tick 的舊版要抓到） */
   "test-w261-ios-origin-1207.js",   /* 12/07 W261 iPhone 建置 8 登入被 CORS 擋（#593）：iOS 本機伺服器埠號組出的來源要在 Worker ALLOW_ORIGINS 裡、Worker 實跑預檢 204／403、xq-account/.gitignore 擋 .wrangler/；含改壞驗證 */
   "test-acct-set-btn-1208.js",   /* 12/08 P2 設定鎖匣「☁ 帳號」四顆按鈕套 btn 樣式（刪除帳號紅框）；同步失敗記 HTTP 代碼並顯示在設定頁、提示分出登入過期／正在同步／帶代碼；英文字典翻得出（vm 實跑 07m6-acct.js；含改壞驗證） */
   "test-w261-title-card-1207.js",   /* 12/07 W261 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片要拿掉、登入失敗要留著（vm 實跑 07m6-acct.js；含改壞驗證） */
