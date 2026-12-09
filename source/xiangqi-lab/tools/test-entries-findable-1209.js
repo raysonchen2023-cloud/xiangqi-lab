@@ -55,7 +55,7 @@ test("③伺服器刪除鈕改紅框（跟手機刪除鈕一樣）", () => {
 });
 
 test("④設定房間文牒補「📜 開源授權」，點了開 aboutLicSheet", () => {
-  const m = SET.match(/try\{setInterval\(\(\)=>\{try\{if\(!\/\^#\\\/settings\/[\s\S]*?\},700\)\}catch\(e\)\{\}/);
+  const m = SET.match(/try\{const lt=setInterval\(\(\)=>\{try\{if\(!\/\^#\\\/settings\/[\s\S]*?\},700\);if\(lt&&lt\.unref\)lt\.unref\(\)\}catch\(e\)\{\}/);
   assert.ok(m, "找不到開源授權鈕的 setInterval");
   let tick, lic = 0, added = [];
   const h = { q: {}, querySelector(s) { return this.q[s] || null }, insertBefore(b) { added.push(b) }, append(b) { added.push(b) } };
@@ -66,6 +66,9 @@ test("④設定房間文牒補「📜 開源授權」，點了開 aboutLicSheet"
   added[0].onclick({ stopPropagation() {} }); assert.equal(lic, 1);
   h.q[".xq-hq-lic"] = added[0]; tick(); assert.equal(added.length, 1, "已經有就不再加");
   ctx.location.hash = "#/"; h.q = {}; tick(); assert.equal(added.length, 1, "不在設定頁不加");
+  /* #645 第一次 CI：計時器沒 unref，載入本檔的 Node 測試結束不了、跑滿 1800 秒逾時 */
+  let unref = 0; vm.runInContext(m[0], vm.createContext({ setInterval: () => ({ unref() { unref++ } }), location: { hash: "#/" }, document: doc }));
+  assert.equal(unref, 1, "計時器要 unref");
 });
 
 test("⑤英文字典", () => {
