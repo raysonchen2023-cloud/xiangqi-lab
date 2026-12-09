@@ -204,5 +204,7 @@ if (require.main === module) {
   process.stdout.write(r.text);
   const out = opt("--out");
   if (out) { fs.writeFileSync(out, r.text); console.log("紀錄寫到：" + out) }
-  process.exit(r.code);
+  /* W367③（12/09）：不用 process.exit。stdout 是管線、對面讀得慢時（CI 紀錄、base-guard 第 1 組），process.exit 會把還沒送完的輸出丟掉，
+     紀錄剛好停在 65536 位元組、後面「✖ 有測試沒過」的明細全不見（12/08 guard-base run 48125823096）。改設 exitCode，讓輸出送完再結束；結束代碼不變 */
+  process.exitCode = r.code;
 }
