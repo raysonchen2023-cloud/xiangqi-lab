@@ -195,7 +195,14 @@ test("〔原始碼〕接線：m.html 在 07sfz-secret2 後面 include；存檔�
   assert.ok(names.length > 20);
   for (const n of names) assert.ok(/^(bty|BTY_)/.test(n), "名稱要 bty 開頭：" + n);
   const DIR = path.join(ROOT, "xiangqi-db", "m"), others = fs.readdirSync(DIR).filter((f) => f.endsWith(".js") && f !== "07sfz-bounty.js").map((f) => fs.readFileSync(path.join(DIR, f), "utf8")).join("\n");
-  assert.ok(!/\b(bty[A-Z]\w*|BTY_\w+)\s*(=|\()/.test(others), "別的模組沒有 bty 開頭的名稱");
+  /* W368（12/09）：原本 \s*(=|\() 連「呼叫」btyToday()、typeof btyToday=== 也算，別的模組一呼叫懸賞就紅；這一項要防的是同名定義互相蓋掉，
+     改成只擋定義（function（含生成器 function*，#633 審查）／const／let／var／class）和賦值（名稱＝，不含 ==／===），呼叫可以 */
+  const BTYN = "(?:bty[A-Z]\\w*|BTY_\\w+)";
+  const DEF = new RegExp("\\b(?:function\\s*\\*?\\s*|(?:const|let|var|class)\\s+)" + BTYN + "\\b|\\b" + BTYN + "\\s*=(?!=)");
+  assert.ok(!DEF.test(others), "別的模組沒有定義或賦值 bty 開頭的名稱");
+  /* 自我檢查：定義、賦值要抓到；呼叫、typeof 比較不算 */
+  for (const bad of ["function btyX(){}", "const btyX=1", "let BTY_A=[]", "var btyQ", "btyX=function(){}", "btyX = 2", "class btyK{}", "function*btyG(){}", "function *btyG(){}", "function* btyG(){}"]) assert.ok(DEF.test(bad), "要抓到：" + bad);
+  for (const ok of ["if(typeof btyToday===\"function\")btyToday()", "const t=btyL(\"a\",\"b\")", "x=btyGet().w", "homeRecBty()", "f(btyToday)"]) assert.ok(!DEF.test(ok), "不該抓：" + ok);
 });
 
 /* 改壞驗證：同一套行為檢查（check）對原本的程式要全過，對每一種改壞的版本都要抓到 */
