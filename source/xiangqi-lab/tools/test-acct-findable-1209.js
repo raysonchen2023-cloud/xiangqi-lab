@@ -85,3 +85,10 @@ test("⑥改壞驗證：拿掉刪除區、小牌不管首頁、點了不記 smRe
   const B3 = swap(SRC, 'try{sessionStorage.setItem("smReopen","smLock")}catch(e){}', "");
   const P3 = page({ login: true, prov: ["apple"] }, B3); P3.run("acctChip()"); P3.els.acctChip.onclick(); assert.equal(P3.ss.get("smReopen"), undefined);
 });
+
+test("⑦窄螢幕（440 以下）小牌只剩 ☁ 圖示，不擠大標（#641 預驗：393 英文疊到時辰、375 中文大標斷行）", () => {
+  const P = page({ login: true }); P.run("acctCss()");
+  const css = P.styles.map(s => s.textContent).join("");
+  assert.match(css, /@media \(max-width:440px\)\{#acctChip\{font-size:0;[^}]*width:36px/);
+  assert.match(css, /#acctChip::before\{content:"☁"/);
+});
