@@ -7,7 +7,7 @@
      等 RV.WAIT（結果視窗先出來）；這段時間又開始走棋（xq-play）就不叫——對局中不跳。
    限頻（系統一年 3 次之外，App 自己再擋）：累積至少 RV.MIN 次好結果才第一次問；兩次至少隔 RV.GAP；滾動一年最多 RV.MAX 次。
      存在 store "rvAsk"＝{n：好結果次數, at：問過的時間}。
-   分享：xqShareApp() 照平台給連結（iOS App Store、Android Google Play、網頁公開網址）；先叫 XQNative.share({title,text,url})，
+   分享：xqShareApp() 照平台給連結（iOS App Store、Android Google Play；網頁版用手機分享給那種手機的商店頁，電腦給網頁公開網址，12/10）；先叫 XQNative.share({title,text,url})，
      沒有就 navigator.share，再沒有就複製連結；取消（AbortError）就停。設定頁「分享給朋友」、線上大廳📤都開 02-shell shareSheet，裡面的按鈕走這裡、QR code 用 rvShareUrl。 */
 const RV={KEY:"rvAsk",MIN:3,GAP:60*864e5,YEAR:365*864e5,MAX:3,WAIT:2500,
   IOS:"https://apps.apple.com/tw/app/id6838687194",AND:"https://play.google.com/store/apps/details?id=com.raysonchen.xiangqiqianqiu"};
