@@ -14,6 +14,8 @@ const RV={KEY:"rvAsk",MIN:3,GAP:60*864e5,YEAR:365*864e5,MAX:3,WAIT:2500,
 function rvPlat(){try{const C=window.Capacitor;const p=C&&typeof C.getPlatform==="function"?String(C.getPlatform()):"";return p==="ios"||p==="android"?p:"web"}catch(e){return"web"}}
 /* W343⑦（12/04）：App 設繁中、手機是英文時，Android 評分小視窗原本跳英文；改成帶 App 自己的語言 */
 function rvLang(){try{return typeof i18nLang==="function"&&i18nLang()==="en"?"en":"zh"}catch(e){return"zh"}}
+/* 12/09 ASO 查證：兒童模式（家長設定 fmCfg.kid）不叫評分視窗，也不累計好結果次數（跟 07m6-acct.js acctKid 同一個判斷） */
+function rvKid(){try{return(store.get("fmCfg",null)||{}).kid===true}catch(e){return false}}
 function rvHas(){try{const N=window.XQNative;return!!(N&&typeof N.has==="function"&&typeof N.plug==="function"&&N.has("XQReview"))}catch(e){return false}}
 function rvState(){let S=null;try{S=store.get(RV.KEY,null)}catch(e){}if(!S||typeof S!=="object")S={};
   return{n:Math.max(0,+S.n|0),at:Array.isArray(S.at)?S.at.map(Number).filter(t=>t>0):[]}}
@@ -21,7 +23,7 @@ function rvState(){let S=null;try{S=store.get(RV.KEY,null)}catch(e){}if(!S||type
 function rvCan(S,now){if(S.n<RV.MIN)return false;const yr=S.at.filter(t=>now-t<RV.YEAR);if(yr.length>=RV.MAX)return false;const last=S.at.length?Math.max(...S.at):0;return!(last&&now-last<RV.GAP)}
 let RV_PLAY=0,RV_T=null;
 /* 好結果發生時叫：回 Promise<true＝叫了系統視窗／false＝沒叫> */
-function xqReviewAsk(why){if(!rvHas())return Promise.resolve(false);const t0=Date.now();
+function xqReviewAsk(why){if(!rvHas())return Promise.resolve(false);if(rvKid())return Promise.resolve(false);const t0=Date.now();
   return new Promise(res=>{clearTimeout(RV_T);RV_T=setTimeout(()=>{RV_T=null;
     if(RV_PLAY>t0){res(false);return}   /* 又開始下了：對局中不跳 */
     const now=Date.now(),S=rvState();S.n++;const ok=rvCan(S,now);if(ok)S.at=S.at.filter(t=>now-t<RV.YEAR).concat([now]);

@@ -283,6 +283,7 @@ const CLASSIFIED = new Set([
   "test-repwarn.js",
   "test-resume-state.js",
   "test-retention.js",
+  "test-review-kidmode-1209.js",   /* 12/09 ASO 查證：兒童模式不叫 App 內評分視窗（07rv-review.js rvKid；vm 實跑，行為 2：檢查＋改壞驗證） */
   "test-rule-handshake.js",
   "test-ruleset-cases.js",
   "test-ruleset.js",
