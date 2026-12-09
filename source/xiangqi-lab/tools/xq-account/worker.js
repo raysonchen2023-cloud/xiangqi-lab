@@ -223,8 +223,9 @@ async function putSave(req, env, a) {
   const curVer = curJ ? curJ.version : 0;
   if (baseVersion !== curVer) return err(req, env, 409, "conflict", curJ ? saveMeta(curJ) : { version: 0 });
   const next = { version: curVer + 1, updatedAt: now(env), summary, data };
-  /* 兩支手機同時上傳：只有基準沒變的那一支寫得進去，另一支照 409 處理 */
-  const cond = new Headers(cur ? { "If-Match": cur.etag } : { "If-None-Match": "*" });
+  /* 兩支手機同時上傳：只有基準沒變的那一支寫得進去，另一支照 409 處理。
+     If-Match 要用加引號的 httpEtag：真的 R2 收到沒引號的 etag 會丟「Invalid ETag in if-match header」，第二次以後的同步都變 500（12/10 W369） */
+  const cond = new Headers(cur ? { "If-Match": cur.httpEtag } : { "If-None-Match": "*" });
   const put = await env.SAVES.put(key, JSON.stringify(next), { onlyIf: cond, httpMetadata: { contentType: "application/json" } });
   if (!put) { const again = await getJson(env, key); return err(req, env, 409, "conflict", again ? saveMeta(again) : { version: 0 }); }
   return json(req, env, 200, { version: next.version, updatedAt: next.updatedAt });

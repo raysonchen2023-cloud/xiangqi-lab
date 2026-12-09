@@ -13,16 +13,18 @@ const b64u = b => Buffer.from(b).toString("base64url");
 const sha = s => crypto.createHash("sha256").update(s).digest("hex");
 const T0 = Date.UTC(2026, 11, 4, 3, 0, 0);
 
-/* 記憶體版 R2：get 回 { json(), etag }；put 支援 onlyIf 的 If-Match／If-None-Match:*，條件不符回 null；delete 收字串或陣列 */
+/* 記憶體版 R2：get 回 { json(), etag, httpEtag }；put 支援 onlyIf 的 If-Match／If-None-Match:*，條件不符回 null；delete 收字串或陣列。
+   跟真的 R2 一樣：If-Match 只收加引號的 etag（httpEtag），沒引號的直接丟錯（12/10 W369：舊假 R2 收沒引號的，正式站第二次同步起都 500 卻測不出來） */
 function memR2() {
   const m = new Map(); let n = 0;
   return {
     m,
-    async get(k) { const v = m.get(k); return v ? { etag: v.etag, async json() { return JSON.parse(v.body); } } : null; },
+    async get(k) { const v = m.get(k); return v ? { etag: v.etag, httpEtag: '"' + v.etag + '"', async json() { return JSON.parse(v.body); } } : null; },
     async put(k, body, opt) {
       const c = opt && opt.onlyIf, cur = m.get(k);
       if (c) { const im = c.get("If-Match"), inm = c.get("If-None-Match");
-        if (im && (!cur || cur.etag !== im)) return null;
+        if (im && !/^"[^"]*"$/.test(im)) throw new TypeError("Invalid ETag in if-match header");
+        if (im && (!cur || '"' + cur.etag + '"' !== im)) return null;
         if (inm === "*" && cur) return null; }
       m.set(k, { body: String(body), etag: "e" + (++n) }); return { key: k };
     },
