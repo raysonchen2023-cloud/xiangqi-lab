@@ -164,7 +164,17 @@ function dqBtnHTML(){return`<div class="cj-row"><button class="btn" data-dq-shar
 function dqBind(el,k){if(!el||!el.querySelectorAll)return;el.querySelectorAll("[data-dq-share]").forEach(b=>b.onclick=()=>{if(typeof vibrate==="function")vibrate(5);dqShare(k,"text")});
   el.querySelectorAll("[data-dq-img]").forEach(b=>b.onclick=()=>{if(typeof vibrate==="function")vibrate(5);dqShare(k,"img")})}
 /* 解完卡（CanjuPlay card 的 XM.done）：方格＋分享鈕 */
-function dqDoneHTML(k,re){const r=dqRec(k);if(!r)return"";return`<div class="card" style="margin:10px 0 0;padding:10px">${re?'<p class="muted" style="font-size:13px;margin:0">這是再解一次；分享的還是第一次的成績。</p>':""}<p style="margin:0;text-align:center"><b>🌏 每日同題 #${dqNo(k)}</b></p>${dqSqHTML(r)}${dqBtnHTML()}</div>`}
+/* 下載量 PDCA 第一輪（12/09，Codex 整理、iMac Claude 1 做）：網頁版玩家解完每日同題，下一步可以去商店裝 App（離線也能解）。
+   只在網頁版顯示（原生 App 用 xqNat() 判斷，不顯示）；iPhone／iPad 只給 App Store，Android 只給 Google Play，其他（桌面）兩家都給。
+   Google Play 用 referrer 帶 UTM（utm_source=web、utm_medium=daily_result、utm_campaign=pdca1），Play Console 的「取得管道」分得出來；
+   Apple 的活動連結要先在 App Store Connect 產生 pt，還沒有，先用正式商店網址（歸因記「未取得」）。商店網址跟 07rv-review.js 的 RV 同一份。 */
+const DQ_STORE={IOS:"https://apps.apple.com/tw/app/id6838687194",
+  AND:"https://play.google.com/store/apps/details?id=com.raysonchen.xiangqiqianqiu&referrer="+encodeURIComponent("utm_source=web&utm_medium=daily_result&utm_campaign=pdca1")};
+function dqStorePlat(ua,tp){ua=String(ua||"");if(/Android/i.test(ua))return"and";if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&+tp>1))return"ios";return"both"}
+function dqStoreHTML(){if(typeof xqNat==="function"&&xqNat())return"";let ua="",tp=0;try{ua=navigator.userAgent;tp=navigator.maxTouchPoints}catch(e){}
+  const p=dqStorePlat(ua,tp),a=(u,t)=>`<a class="btn ghost" style="text-decoration:none" href="${u}" target="_blank" rel="noopener" data-dq-store>${t}</a>`;
+  return`<div class="dq-store"><p class="muted" style="font-size:13px;margin:8px 0 4px;text-align:center">📲 下載 App，離線解題</p><div class="cj-row">${p!=="and"?a(DQ_STORE.IOS,"App Store"):""}${p!=="ios"?a(DQ_STORE.AND,"Google Play"):""}</div></div>`}
+function dqDoneHTML(k,re){const r=dqRec(k);if(!r)return"";return`<div class="card" style="margin:10px 0 0;padding:10px">${re?'<p class="muted" style="font-size:13px;margin:0">這是再解一次；分享的還是第一次的成績。</p>':""}<p style="margin:0;text-align:center"><b>🌏 每日同題 #${dqNo(k)}</b></p>${dqSqHTML(r)}${dqBtnHTML()}${dqStoreHTML()}</div>`}
 function dqStatsHTML(T,mine){const lab=["一次到位","走錯 1 次","走錯 2 次","走錯 3 次","4 次以上"],mx=Math.max(1,T.fail,...T.dist);
   const bar=(l,n,on)=>`<div class="dq-bar"><span>${l}</span><i${on?' class="on"':""} style="width:${Math.max(8,Math.round(n*100/mx))}%">${n}</i></div>`;
   return`<b>📊 我的每日同題</b><div class="dq-st" style="margin-top:8px"><div><b>${T.played}</b><small>已玩</small></div><div><b>${T.pct}</b><small>勝率 %</small></div><div><b>${T.cur}</b><small>目前連續</small></div><div><b>${T.max}</b><small>最長連續</small></div></div>
