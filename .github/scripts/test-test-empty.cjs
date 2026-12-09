@@ -106,6 +106,33 @@ test("tk-pool runFileAsync：node --test 自己寫到 stderr 的（例如找不�
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 });
 
+/* #632 審查不擋①②（12/09，iMac Claude 1）：沒有 stderr 不印標頭；內容結尾沒換行要補，下一段標頭才會換行 */
+test("tk-pool stderrBlock：沒有 stderr 回空字串、結尾補換行、已有換行不重複補", () => {
+  const { stderrBlock } = require(path.join(ROOT, "source", "xiangqi-lab", "tools", "tk-pool.js"));
+  assert.equal(stderrBlock("test-a.js", ""), "", "空字串不印標頭");
+  assert.equal(stderrBlock("test-a.js", undefined), "", "undefined 不印標頭");
+  assert.equal(stderrBlock("test-a.js", "boom"), "── test-a.js stderr ──\nboom\n", "結尾沒換行要補一個");
+  assert.equal(stderrBlock("test-a.js", "boom\n"), "── test-a.js stderr ──\nboom\n", "已有換行不重複補");
+  const two = stderrBlock("test-a.js", "x") + stderrBlock("test-b.js", "y");
+  assert.match(two, /\n── test-b\.js stderr ──\n/, "下一支檔的標頭要自己一行");
+});
+
+test("tk-pool runFileAsync：檔案正常跑完、沒有 stderr，errOut 一個字都不收", async () => {
+  const { runFileAsync } = require(path.join(ROOT, "source", "xiangqi-lab", "tools", "tk-pool.js"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xq-pool-quiet-")), got = [];
+  try {
+    fs.writeFileSync(path.join(tmp, "test-quiet.js"), 'require("node:test")("安靜的", () => {});\n');
+    const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
+    const items = await runFileAsync("test-quiet.js", env, tmp, { write: (s) => got.push(s) });
+    assert.equal(items.length, 1, "要跑出 1 項");
+    assert.deepEqual(got, [], "沒有 stderr 時不能印出空的標頭");
+    /* 找不到檔的訊息本來就以換行結尾，行為上分不出有沒有走 stderrBlock；這裡直接看 runFileAsync 是不是只寫 stderrBlock 組好的那段 */
+    const src = runFileAsync.toString();
+    assert.match(src, /stderrBlock\(file, stderr\)/, "runFileAsync 要用 stderrBlock 組標頭");
+    assert.doesNotMatch(src, /errOut\.write\((?!blk\))/, "errOut 只能寫 stderrBlock 組好的那段");
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+});
+
 test("testkinds.js 實跑（同時跑）：有一項失敗要紅、輸出照檔名順序、跑不完要紅", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xq-pool-"));
   try {
@@ -114,7 +141,8 @@ test("testkinds.js 實跑（同時跑）：有一項失敗要紅、輸出照檔�
     const runTk = (extra = {}) => cp.spawnSync(process.execPath, [path.join(tmp, "testkinds.js")], { cwd: tmp, env: { ...base, XQ_TEST_JOBS: "3", ...extra }, encoding: "utf8" });
     /* 順序：test-a 一直等到 b、c 都寫下記號檔才結束，同時跑 3 支時 a 一定最後完成；表格還是要 a、b、c。
        W189（#417 審查不擋③，12/09）：原本靠 a 慢 400 毫秒，主機很忙時 b、c 也可能更晚完成，照完成順序排的壞版本會漏抓；改成等記號檔，不看時間
-       （等太久＝b、c 沒有跟 a 同時跑，30 秒後丟錯讓這項紅，不會卡住） */
+       （等太久＝b、c 沒有跟 a 同時跑，30 秒後丟錯讓這項紅，不會卡住）
+       #632 審查不擋③（12/09）：所以 runTk 的 XQ_TEST_JOBS 一定要 ≥ 3；改成 1、2 時 a 會等滿 30 秒才紅，行為對但很慢 */
     fs.writeFileSync(path.join(tmp, "test-a.js"), 'const fs=require("fs"),p=require("path");require("node:test")("慢的", async () => { const t0=Date.now(); while (!["b","c"].every((x)=>fs.existsSync(p.join(__dirname,"done-"+x)))) { if (Date.now()-t0>30000) throw new Error("b、c 沒有同時跑"); await new Promise((r)=>setTimeout(r,20)) } });\n');
     fs.writeFileSync(path.join(tmp, "test-b.js"), 'require("node:test")("快的 b", () => { require("fs").writeFileSync(require("path").join(__dirname,"done-b"),"") });\n');
     fs.writeFileSync(path.join(tmp, "test-c.js"), 'require("node:test")("快的 c", () => { require("fs").writeFileSync(require("path").join(__dirname,"done-c"),"") });\n');
