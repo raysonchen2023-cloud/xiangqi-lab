@@ -1,5 +1,30 @@
-Xiangqi Qianqiu is a Chinese chess (xiangqi) app in Traditional Chinese: play against the computer (Pikafish engine), solve endgame puzzles, try the daily puzzle, study master games and rule rulings, or play people in the online lobby.
+Download once and play Chinese chess (xiangqi) with no internet: face the Pikafish engine, solve three endgame puzzles a day, and replay master games move by move.
+Free, with no ads and no in-app purchases. No account needed to play.
+Pick a level from beginner to master and start a game.
 
-The code is GPL-3.0-or-later. Artwork, 3D models, music and story texts are CC BY-NC-SA 4.0 (non-commercial). The Pikafish neural network weights may not be used commercially.
+PLAY AND PRACTICE
+- Play the Pikafish engine at levels from beginner to master
+- Today's Tea Menu serves three endgame puzzles a day and tracks your streak; there is also a Daily Puzzle
+- Replay master games move by move, and look up how rule disputes are ruled
+- Opening Schools: ten opening schools, each with 22 lessons in three stages, from the basics, through ten replies by your opponent, to playing the other side
 
-The online lobby uses EMQX Cloud; feedback goes to a Google Form; anonymous stuck-point signals are sent by default and can be turned off in Settings.
+A WORLD OF XIANGQI
+- Follow a storyteller through old cities and ferry crossings across 13 dynasties, some of them in 3D
+- Team up with the Cloud River Seven Stars and travel with a companion
+- In the Ten Prefectures, study with ten chess schools and challenge their masters
+- Collect 130 treasures from 13 dynasties, solve treasure puzzles, forge Qianqiu seals, and fight through the Star Gate Siege
+
+PLAY PEOPLE
+- Play real opponents in the online lobby (internet required), chat with quick phrases only, and report or block players
+- Sign in with Google or Apple to keep your progress in the cloud and pick up on a new phone; everything works without signing in
+
+FOR PARENTS
+- Kids Mode turns off the online lobby and sign-in; Settings also has eye-break reminders
+
+OFFLINE AND PRIVACY
+- Scene art, music, 3D models and the engine are installed with the app, so there is nothing to wait for while you play; only the online lobby and cloud sync need the internet
+- The app does not track you. On a new install, anonymous statistics and player registration are off until you turn them on in Settings
+- English and Traditional Chinese interface
+
+LICENSES
+The code is GPL-3.0-or-later. Artwork, 3D models, music and story texts are CC BY-NC-SA 4.0 (non-commercial). The Pikafish neural network weights may not be used commercially. The online lobby uses EMQX Cloud; feedback goes to a Google Form.
