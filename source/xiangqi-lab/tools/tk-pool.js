@@ -113,10 +113,12 @@ function tapFailDetail(out, maxLines = 5, maxChars = 300) {
    W189 第③步（12/02，#392 複審建議）：runFile 用 execFileSync 沒指定 stdio，子程序的 stderr 會直接印到父程序的 stderr（測試失敗的堆疊、警告都靠它看）；
    execFile 只會收進緩衝區，不轉出就整段不見。這裡每支檔跑完把它的 stderr 整段寫到 errOut（預設 process.stderr），一支檔一段、不會跟別支交錯。
    W69 後續（12/05）：onOut（可省略）拿到這支檔的 TAP 原文（stdout），testkinds.js 用它取沒過項目的明細；回傳值不變 */
+/* #632 審查不擋（12/09，iMac Claude 1 接 iMac Claude 2 的 P3）：標頭和內容組成一段；沒有 stderr 回空字串（不印標頭），內容結尾沒換行就補一個，下一支檔的標頭才不會接在同一行 */
+function stderrBlock(file, stderr) { const s = stderr == null ? "" : String(stderr); return s ? "── " + file + " stderr ──\n" + s + (s.endsWith("\n") ? "" : "\n") : "" }
 function runFileAsync(file, env = process.env, cwd = __dirname, errOut = process.stderr, onOut = null) {
   const cp = require("child_process");
   return new Promise((res) => cp.execFile(process.execPath, ["--test", "--test-reporter=tap", file], { cwd, encoding: "utf8", maxBuffer: 64e6, env },
     /* W189（#417 審查不擋①，12/09）：同時跑時 stderr 照「哪支先跑完」的順序轉出，看不出是哪支檔寫的；每段前面加一行「── 檔名 stderr ──」 */
-    (err, stdout, stderr) => { if (stderr && errOut) errOut.write("── " + file + " stderr ──\n" + String(stderr)); if (onOut) onOut(String(stdout || "")); res(tapParse(String(stdout || ""), file)) }));
+    (err, stdout, stderr) => { const blk = stderrBlock(file, stderr); if (blk && errOut) errOut.write(blk); if (onOut) onOut(String(stdout || "")); res(tapParse(String(stdout || ""), file)) }));
 }
-module.exports = { runPool, testJobs, tapParse, tapFailDetail, runFileAsync };
+module.exports = { runPool, testJobs, tapParse, tapFailDetail, runFileAsync, stderrBlock };
