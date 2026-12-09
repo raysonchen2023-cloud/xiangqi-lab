@@ -510,7 +510,15 @@ html[lang^=en] #xqTitle .ld-src{font-size:12px;margin-top:4px;opacity:.8}
 html[lang^=en] #topbar .clk-sm .clk-sl>span,html[lang^=en] #topbar .clk-sm .clk-ss{white-space:normal;overflow:visible;text-overflow:clip;font-size:9.5px;line-height:1.15}
 html[lang^=en] #topbar .clk-sm .clk-sl>b{font-size:13px;line-height:1.15}
 html[lang^=en] .era-c span.two{font-size:14px;line-height:1.1;text-align:center;padding:0 3px;letter-spacing:0;word-break:normal;overflow-wrap:normal}
-html[lang^=en] .era-c b{font-size:12px;line-height:1.25;text-align:center;letter-spacing:0}`;
+html[lang^=en] .era-c b{font-size:12px;line-height:1.25;text-align:center;letter-spacing:0}
+@media (max-width:480px){.hq-h .xq-hq-lic,.hq-h .xq-hq-pv{white-space:nowrap;flex:0 0 auto;padding:0 9px!important;font-size:13.5px!important}.hq-h .xq-hq-lic{margin-left:0!important}.hq-h>span:first-child{flex:1 1 auto;min-width:0;font-size:14px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}}
+@media (max-width:360px){.hq-h{gap:5px;padding-left:10px;padding-right:8px}.hq-h .xq-hq-lic,.hq-h .xq-hq-pv{padding:0 7px!important;font-size:12.5px!important}.hq-h>span:first-child{font-size:13px}}`;
+/* 12/10 iMac Claude 2 P3 雜項（中文窄螢幕版面兩處）：
+   ① 頂欄時辰鐘下的船程小字（⛵ 秦・第 1 天・大雪）中文在 375 寬被切掉尾巴：首頁的星晷框只有 160 寬（右邊是 ☁ 帳號鈕），小字那格 96 寬、字要 109 →
+      改在 07w8-shichen.js 自己的樣式（.clk-sm .clk-sl>span）：可以換成兩行（keep-all：只在「・」和空白後面斷，不把「大雪」拆開），「第 N 天」改用不斷行空白，
+      長朝代（南北朝・第 12 天）也不會拆成「第 12／天」；一行放得下就照舊一行。英文本來就由上面 12/08 那條（html[lang^=en]）換行，不受影響。
+   ② 驛路文牒（設定房間「關於・版本」）標題列在 393 寬塞了「📜 開源授權」（#645 補的）、「🔒 隱私說明」、✕，兩顆按鈕的字都折成兩行 →
+      寬 ≤480：兩顆按鈕不換行、字和左右留白小一點，換行的改由標題自己（「驛路文牒・／換手機」，在「・」後面斷）；≤360 再收一點。按鈕高度照舊 44。 */
 /* 12/08 iMac Claude 1 P3 英文版面小修（中文不變，全部掛在 html[lang^=en] 底下）：
    ① 英文開頭畫面背景輪播的引文（.ld-qt）原本跟中文同字級（22～34px），英文長、疊到「Xiangqi Qianqiu」大標題，466×678 還壓到 Continue 卡 →
       英文引文字級約縮到中文的六成、淡一點、最多 3 行；寬 ≤480 或高 ≤760 只留 2 行、不顯示出處、引文區往上移到 3vh（不低於瀏海安全區），標題列（.ld-tt）字距收小。
