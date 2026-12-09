@@ -116,6 +116,7 @@ function tapFailDetail(out, maxLines = 5, maxChars = 300) {
 function runFileAsync(file, env = process.env, cwd = __dirname, errOut = process.stderr, onOut = null) {
   const cp = require("child_process");
   return new Promise((res) => cp.execFile(process.execPath, ["--test", "--test-reporter=tap", file], { cwd, encoding: "utf8", maxBuffer: 64e6, env },
-    (err, stdout, stderr) => { if (stderr && errOut) errOut.write(String(stderr)); if (onOut) onOut(String(stdout || "")); res(tapParse(String(stdout || ""), file)) }));
+    /* W189（#417 審查不擋①，12/09）：同時跑時 stderr 照「哪支先跑完」的順序轉出，看不出是哪支檔寫的；每段前面加一行「── 檔名 stderr ──」 */
+    (err, stdout, stderr) => { if (stderr && errOut) errOut.write("── " + file + " stderr ──\n" + String(stderr)); if (onOut) onOut(String(stdout || "")); res(tapParse(String(stdout || ""), file)) }));
 }
 module.exports = { runPool, testJobs, tapParse, tapFailDetail, runFileAsync };
