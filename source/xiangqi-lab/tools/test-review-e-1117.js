@@ -144,7 +144,9 @@ test("5d m/*.js 的字串常值裡，Android 只剩下：裝置判斷、Android 
   }
   const ok = [/^00-util\.js｜/, /^02-shell\.js｜.*Android System WebVi/, /^05-settings\.js｜📱 Android/, /^05-settings\.js｜.*Android 有效；iPhone 的瀏覽器不支援震動/,
     /* 12/09 下載量 PDCA：每日同題結算的網頁版下載鈕（07dq dqStoreHTML 開頭就 xqNat() 擋掉，原生 App 不顯示）；只放這一顆按鈕的字面 */
-    /^07dq-daily\.js｜.*\(DQ_STORE\.AND,"Google Play"\):""\}<\/div><\/div>$/];
+    /^07dq-daily\.js｜.*\(DQ_STORE\.AND,"Google Play"\):""\}<\/div><\/div>$/,
+    /* 12/10 下載量 PDCA v3：網頁版共用的商店按鈕名稱（07rv RV_NAME，用到的 xqStoreRowHTML／xqGetApp／02-shell 自動問都先 xqNat() 擋掉，原生 App 不顯示）；只放這一個字面、整串相符 */
+    /^07rv-review\.js｜Google Play$/];
   for (const h of hit) assert.ok(ok.some(r => r.test(h)), "多出來的：" + h);
 });
 

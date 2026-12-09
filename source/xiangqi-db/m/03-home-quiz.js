@@ -25,7 +25,7 @@ function Home(v,hub){   /* hub：沒有＝首頁三張大卡；"battle"＝對戰
   v.innerHTML=`<div class="home">
    ${RI?'<div class="card hstat" id="hStatus"><span class="muted">檢查中…</span></div>':""}
    <!-- 首頁三張大卡；對戰、學習各一頁（裡面還是原本那些長條） -->
-   ${!hub&&OFF&&!standalone&&!(store.get("instAsk",null)||{}).no?`<button class="card instc" id="hInst2"><span class="ii">📲</span><span class="tx"><b>加到主畫面</b><small>全螢幕・沒網路也能下</small></span><b class="go">›</b></button>`:""}
+   ${!hub&&OFF&&!standalone&&!(store.get("instAsk",null)||{}).no?`<button class="card instc" id="hInst2"><span class="ii">📲</span><span class="tx"><b>下載 App</b><small>免費・沒網路也能下・全螢幕</small></span><b class="go">›</b></button>`:""}
     <!-- ChatGPT 接手改善 2026-11-10：棋盤、練習、研究優先；探索由玩家主動展開。 -->
     ${!hub?`<div class="hub3" aria-label="下棋與研究">
       <button class="tile hubc hb" data-go="#/cpu"><span class="hi">♟</span><span class="tx"><span class="t">直接下棋</span><span class="s" id="hCpu">挑戰電腦・接著下未完的一盤</span></span><b class="go">下棋 ›</b></button>
@@ -65,7 +65,7 @@ ${OFF?(()=>{const n=Object.keys(arenaStamps()).length,t=arenaTitle();return`<but
   </div>`;
   if(OFF){appVer().then(x=>{const e=v.querySelector("#hVer");if(e)e.textContent="版本 "+(!x?"未知":/^\d{8}-\d{4}$/.test(x)?`${x.slice(0,4)}/${x.slice(4,6)}/${x.slice(6,8)} ${x.slice(9,11)}:${x.slice(11,13)}`:x.slice(0,8))});
     const hc=v.querySelector("#hConn");if(hc)hc.onclick=connectSheet}
-  const hi=v.querySelector("#hInst");if(hi)hi.onclick=()=>installGuide(true);{const h2=v.querySelector("#hInst2");if(h2)h2.onclick=()=>{vibrate(5);installGuide(true)}}
+  const hi=v.querySelector("#hInst");if(hi)hi.onclick=()=>installGuide(true);{const h2=v.querySelector("#hInst2");if(h2)h2.onclick=()=>{vibrate(5);if(typeof xqGetApp==="function")xqGetApp("home");else installGuide(true)}}   /* 12/10 下載量 PDCA v3：大卡改成去商店下載（07rv xqGetApp），小的「📲 加到主畫面」照舊 */
   v.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{vibrate(5);location.hash=b.dataset.go});
   try{if(!hub)hmLastFill(v)}catch(e){}   /* W320：下過電腦才出「📊 看上一盤」 */
   try{if(!hub&&OFF)canjuCardBind(v)}catch(e){}   /* 一盞茶殘局：首頁「今日茶單」小卡更新文字 */

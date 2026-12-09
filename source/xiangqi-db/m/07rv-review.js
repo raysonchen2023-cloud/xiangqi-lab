@@ -44,3 +44,23 @@ async function xqShareApp(){const url=rvShareUrl(),d={title:"象棋千秋",text:
   if(N&&typeof N.share==="function"){try{await N.share(d);return"native"}catch(e){if(rvAbort(e))return"abort"}}
   if(typeof navigator!=="undefined"&&navigator.share){try{await navigator.share(d);return"share"}catch(e){if(rvAbort(e))return"abort"}}
   try{await navigator.clipboard.writeText(url);toast("已複製連結");return"copy"}catch(e){try{prompt(typeof i18nUi==="function"?i18nUi("複製這個連結"):"複製這個連結",url)}catch(z){}return"prompt"}}
+/* 12/10 下載量 PDCA v3（開發者選單「全做：商店優先」）：網頁版各處的「下載 App」共用這一段；原生 App（xqNat() 為真）一律不出。
+   xqStorePlat：iPhone／iPad（含 iPad 桌面模式：Macintosh＋觸控）→ ios，Android → and，其他（桌面）→ both；跟 07dq dqStorePlat 同一套判斷。
+   xqStoreUrl(p,med)：Google Play 用 referrer 帶 utm_source=web、utm_medium=<med>、utm_campaign=pdca3（Play Console「取得管道」分得出來）；
+     App Store 的活動連結要 pt（App Store Connect 的提供者代碼），RV_PT 有值才加 pt＋ct=web_<med>，還沒有就給正式網址（歸因記「未取得」）。
+   med 只會是：home（首頁卡）、guide（手機網頁自動問）、shared（朋友點分享連結進來）、cpu_result（電腦對弈贏了）、daily_review（重看每日成績）。
+   商店名稱只在 RV_NAME 出現一次（App Store 2.3.10：m/*.js 的字串常值不能隨便出現 Android／Google Play，test-review-e-1117 5d 有白名單）。 */
+const RV_PT="";
+const RV_NAME={ios:"App Store",and:"Google Play"};
+function xqStorePlat(){let ua="",tp=0;try{ua=String(navigator.userAgent||"");tp=+navigator.maxTouchPoints||0}catch(e){}
+  if(/Android/i.test(ua))return"and";if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&tp>1))return"ios";return"both"}
+function xqStoreUrl(p,med){const m=String(med||"web").replace(/[^a-z0-9_]/gi,"")||"web";
+  if(p==="ios")return RV.IOS+(RV_PT?"?pt="+RV_PT+"&ct=web_"+m+"&mt=8":"");
+  return RV.AND+"&referrer="+encodeURIComponent("utm_source=web&utm_medium="+m+"&utm_campaign=pdca3")}
+function xqStoreRowHTML(med,lead){if(typeof xqNat==="function"&&xqNat())return"";const p=xqStorePlat(),
+  a=q=>`<a class="btn ghost" style="text-decoration:none" href="${xqStoreUrl(q,med)}" target="_blank" rel="noopener" data-xq-store="${q}">${RV_NAME[q]}</a>`;
+  return`<div class="xq-store"><p class="muted" style="font-size:13px;margin:8px 0 4px;text-align:center">${lead||"📲 下載 App，離線也能下"}</p><div class="cj-row">${p!=="and"?a("ios"):""}${p!=="ios"?a("and"):""}</div></div>`}
+/* 手機只有一家，直接開商店頁；桌面兩家都列出來讓玩家選 */
+function xqGetApp(med){if(typeof xqNat==="function"&&xqNat())return"";const p=xqStorePlat();
+  if(p!=="both"){const u=xqStoreUrl(p,med);let w=null;try{w=window.open(u,"_blank")}catch(e){}if(!w){const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}return p}   /* 擋了彈出視窗就點一個暫時的連結（這檔不用 location，test-w347 chkWire） */
+  modal(`<div class="em">📲</div><h2>下載象棋千秋 App</h2>${xqStoreRowHTML(med,"免費、沒有廣告、離線也能下")}`,[["關閉",()=>{},true]]);return"both"}
