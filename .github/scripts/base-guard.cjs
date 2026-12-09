@@ -212,4 +212,6 @@ if (require.main !== module) return;
 const git = (...a) => execFileSync("git", ["-c", "core.quotePath=false", ...a], { encoding: "utf8", maxBuffer: 64e6 });
 const spawn = (c, a, o = {}) => spawnSync(c, a, o.inherit ? { stdio: "inherit", env: o.env || process.env } : { encoding: "utf8" });
 Promise.resolve(runGuard({ base: process.argv[2] || "origin/main", headRef: process.env.HEAD_REF, git, spawn, runSteps: (steps) => runParts(steps, { spawnAsync }) }))
-  .then((code) => process.exit(code), (e) => { console.log("✘ " + (e && e.message || e)); process.exit(1) });
+  /* W367③（12/09）：不用 process.exit。第 2、3 組的輸出是最後才整段 log 出去的，stdout 是管線、CI 讀得慢時，process.exit 會把還沒送完的丟掉
+     （同類問題在 verify-all.js 已讓紀錄停在 65536 位元組，#624）。改設 exitCode，輸出送完再結束；結束代碼不變 */
+  .then((code) => { process.exitCode = code }, (e) => { console.log("✘ " + (e && e.message || e)); process.exitCode = 1 });
