@@ -91,13 +91,14 @@ test("P1-3：App 內顯示的說明文件（全部 data/docs）藏起開發用�
   assert.equal(one("見 foo.js:123 的說明"), "見的說明", "11/18 N33-5：拿掉檔名後中文字之間留下的空白也收掉（07gc xqDocTidy）");
 });
 
-test("P1-4：素材與授權頁不再有「待開發者確認」；NNUE 照實寫（作者條款禁止商用、本 App 免費非商業、11/17 已寄信詢問）；兩份正本一樣；關於與開源授權有 iOS 入口", () => {
+test("P1-4：素材與授權頁不再有「待開發者確認」；NNUE 照實寫（作者條款禁止商用、本 App 免費非商業、12/03 Pikafish 團隊回信同意）；兩份正本一樣；關於與開源授權有 iOS 入口", () => {
   const C = rd("xiangqi-db/art/docs/credits.md"); assert.equal(C, rd("xiangqi-lab/site/data/docs/credits.md"));
   assert.ok(!C.includes("待開發者確認"));
   /* W316（12/03 Pikafish 團隊回信同意）→ W150 後續②③（12/09）：12/03 那版已上線，舊寫法「11/17 已寄信、等回覆」拿掉，只認新寫法；
      〈詢問中的事項〉那一段不能再列 pikafish.nnue（已經回覆了） */
   assert.ok(C.includes("- 狀態：權重的作者條款**禁止商用**。本 App 免費、不收費、沒有廣告、沒有內購，屬於非商業使用，照條款使用。2026-11-17 寄信向 Pikafish 團隊說明這個用法，2026-12-03 團隊回信同意：免費 iPhone 版內建引擎並在 App Store 發布、官方權重照現有非商業條款免費用、署名照我們提議的方式（Pikafish (GPL-3.0) — https://pikafish.org）。回信存在開發者的授權紀錄。"), "Pikafish 權重狀態要是「12/03 回信同意」那一版");
   assert.ok(!/2026-11-17 已寄信向 Pikafish 團隊說明這個用法並詢問/.test(C), "不能再留「11/17 已寄信、等回覆」的舊寫法");
+  /* 比工單（只說 pikafish.nnue）嚴一點：連「Pikafish」字樣都不准出現在〈詢問中的事項〉，免得換個寫法（例如「Pikafish 權重」）又列回去 */
   const ASK = C.slice(C.indexOf("## 詢問中的事項")); assert.ok(C.includes("## 詢問中的事項") && !/pikafish\.nnue|Pikafish/i.test(ASK), "〈詢問中的事項〉不能再列 Pikafish 權重");
   assert.ok(!C.includes("沒有寫信問過、沒有書面許可") && !C.includes("目前沒有書面許可"), "不再同時寫「不得商用」和「沒有書面許可」");
   /* 11/18 iMac R P1：App 內只放對外版（內部判斷、開發者決定、待辦移到 xiangqi-db/docs-internal/credits-internal.md）；語音 12 檔拿掉、改系統語音 */
@@ -111,7 +112,7 @@ const U = M("00-util.js"), TAP = vm.runInNewContext(between(U, "const TAP44_CSS=
 const ctxI18n = () => { const SRC = M("07i18n.js"), a = SRC.indexOf("#I18N-PURE-BEGIN"), b = SRC.indexOf("/* #I18N-PURE-END */"); const c = {}; vm.createContext(c);
   vm.runInContext(SRC.slice(SRC.indexOf("\n", a) + 1, b) + ";this.R={i18nText,i18nExtMerge}", c); c.R.i18nExtMerge(JSON.parse(rd("xiangqi-db/i18n-en.json"))); return c.R.i18nText };
 
-test("素材授權四項：圖片只寫工具、音樂照 Google 生成式 AI 條款（不做相似度檢查）、大師小傳畫面標出處、Pikafish 完整原始碼包已整理；「資料補齊中」拿掉", () => {
+test("素材授權四項：圖片只寫工具、音樂待確認、向 Google 詢問（不做相似度檢查）、大師小傳畫面標出處、Pikafish 完整原始碼包已整理；「資料補齊中」拿掉", () => {
   const C = rd("xiangqi-db/art/docs/credits.md");
   assert.ok(C.includes("圖片由 Gemini、ChatGPT、gpt-image-2 等 AI 工具協助生成，再經人工挑選修改；各家條款都不主張生成內容的所有權"));
   /* W150（開發者 11/26 選單：向 Google 詢問 Google APIs 服務條款第 5.e 條、AcoustID 比對已做）→ W150 後續①②（12/09）：
