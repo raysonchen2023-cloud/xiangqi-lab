@@ -614,6 +614,10 @@ let installEvt=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault(
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||!!navigator.standalone||/XQQianqiuApp\//.test(navigator.userAgent);   /* 11/13 Android 模擬器驗證：原生 App（Capacitor，UA 尾巴加 XQQianqiuApp/1，xiangqi-android／xiangqi-ios 的 capacitor.config.json）本來就是獨立 App，不跳「加到主畫面」那套教學 */
 function installGuide(manual){if(isStandalone())return;const ua=navigator.userAgent,inLine=/ Line\/[0-9]/i.test(ua),ios=MY_KIND==="iPhone"||MY_KIND==="iPad";
   const later=()=>store.set("instAsk",{at:Date.now()}),never=()=>store.set("instAsk",{no:true});
+  /* 12/10 下載量 PDCA v3（開發者選單「全做：商店優先」）：手機網頁自動問的時候先推商店的 App（07rv xqGetApp），「加到主畫面」退成次要選項；
+     手動按「📲 加到主畫面」（manual）照舊直接教步驟。朋友點分享連結進來的（XQ_SHARED）歸因記 shared，其他記 guide */
+  if(!manual&&typeof xqGetApp==="function"&&typeof xqStorePlat==="function"&&!xqNat()){const p=xqStorePlat();if(p!=="both")return modal(`<div class="em">📲</div><h2>裝象棋千秋 App？</h2><p class="muted">免費、沒有廣告。裝了以後全螢幕、沒網路也能下棋，場景、音樂都跟著裝好。</p>`,
+    [["📲 "+RV_NAME[p],()=>{later();xqGetApp(XQ_SHARED?"shared":"guide")}],["改用「加到主畫面」",()=>{later();installGuide(true)},true],["不用了",never,true]])}
   if(inLine)return modal(`<div class="em">📲</div><h2>用手機的瀏覽器打開</h2><p class="muted">在 LINE 裡沒辦法把象棋千秋加到主畫面。按下面的按鈕，會改用 ${ios?"Safari":"Chrome"} 打開，再照步驟加到主畫面。</p>`,
     [["用瀏覽器打開",()=>{later();location.href=APP_HOME+"?openExternalBrowser=1"}],["不用了",never,true]]);
   if(installEvt)return modal(`<div class="em">📲</div><h2>把象棋千秋加到主畫面？</h2><p class="muted">之後從主畫面點圖示就能打開，全螢幕、沒網路也能下棋。</p>`,
@@ -640,6 +644,8 @@ function a2hsArrow(ua){if(!/iPhone|iPad/.test(MY_KIND)||/FxiOS|EdgiOS|Ddg/.test(
 /* 開發者 11/6：開頭畫面、序幕或別的視窗開著時先不問，等它們關了再問（最多等 3 分鐘），免得兩個視窗疊在一起 */
 if(OFF&&!isStandalone()&&/iPhone|iPad|Android/.test(MY_KIND)){let instTry=0;const instAsk=()=>{const a=store.get("instAsk",null);if(a&&(a.no||Date.now()-a.at<7*864e5))return;if((typeof stqHold==="function"&&stqHold())||document.getElementById("stqPg")){setTimeout(instAsk,4000);return}   /* 11/17 iPhone 模擬器測試：新手練習（07stq）還沒畢業、也還沒按「我會下棋」就先不問（不算進 3 分鐘），練習頁關了才照原本的規矩等視窗 */if(document.querySelector(".modal,.sw7-slip")||document.body.classList.contains("xqt-on")||document.getElementById("sheet")){if(++instTry<45)setTimeout(instAsk,4000);return}installGuide(false)};   /* 11/17：首頁換季小籤（07w7 .sw7-slip）還在也先等，兩個不疊在一起 */setTimeout(instAsk,2500)}
 // 網址上的 ?openExternalBrowser=1 只是給 LINE 看的，打開後拿掉
+/* 12/10 下載量 PDCA v3：分享出去的連結都帶 ?openExternalBrowser=1（02-shell shareSheet、07rv rvShareUrl），拿掉前先記下「是朋友分享進來的」，自動問下載時歸因記 shared */
+const XQ_SHARED=/[?&]openExternalBrowser=1/.test(location.search);
 if(/[?&]openExternalBrowser=1/.test(location.search))try{history.replaceState(history.state,"",location.pathname+location.hash)}catch(e){}
 async function shareSheet(){
   const app=(OFF?xqShareBase():APP_HOME)+"?openExternalBrowser=1";

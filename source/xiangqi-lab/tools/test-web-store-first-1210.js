@@ -1,0 +1,168 @@
+// 12/10 下載量 PDCA v3（開發者選單「全做：商店優先」）：網頁版把手機玩家先導去商店下載 App，「加到主畫面」退成次要。
+// 驗：①07rv xqStorePlat／xqStoreUrl／xqStoreRowHTML／xqGetApp：照平台給商店、Google Play 帶 utm_medium＋pdca3、App Store 沒有 pt 就給正式網址、原生 App 一個字都不出
+//     ②02-shell installGuide：手機網頁自動問（manual=false）先推商店、分享進來的歸因 shared、按「改用加到主畫面」才教步驟；手動按、桌面、原生照舊
+//     ③接線：首頁大卡、重看每日成績、電腦對弈贏了的結算、XQ_SHARED 在拿掉網址參數之前記下、英文字典 ④改壞驗證（每一種都印出改了什麼，對照組要全過）
+// 用 vm 跑 m/ 裡真的程式片段。
+// 用法：node source/run-tests.js test-web-store-first-1210.js
+"use strict";
+const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
+const M = (f) => fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db", "m", f), "utf8").replace(/\r\n/g, "\n");
+const RVS = M("07rv-review.js"), SH = M("02-shell.js"), HQ = M("03-home-quiz.js"), DQ = M("07dq-daily.js"), CG = M("08b-cpugame.js"), I18N = M("07i18n.js"), HM = M("07z-homemap.js");
+const UA = {
+  iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1",
+  ipadDesk: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15",
+  android: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36",
+  desktop: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+  line: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari Line/14.0.0",
+};
+const IOS = "https://apps.apple.com/tw/app/id6838687194", AND = "https://play.google.com/store/apps/details?id=com.raysonchen.xiangqiqianqiu";
+const has = (h, s) => h.indexOf(s) >= 0;
+
+/* 07rv：RV 常數＋檔尾新加的那一段 */
+function cutRv(src) {
+  const a = src.indexOf("const RV={"), b = src.indexOf("function rvPlat("), c = src.indexOf("const RV_PT=");
+  assert.ok(a >= 0 && b > a && c > b, "07rv-review.js 找不到 RV 常數或 RV_PT 那段");
+  return src.slice(a, b) + "\n" + src.slice(c);
+}
+function loadRv(src, ua, tp, nat, opt = {}) {
+  const calls = { open: [], click: [], modal: [] };
+  const doc = { body: { append() {} }, createElement: () => ({ click() { calls.click.push(this.href) }, remove() {} }) };
+  const c = {
+    navigator: { userAgent: ua, maxTouchPoints: tp }, xqNat: () => !!nat, document: doc,
+    window: { open: (u, t) => { calls.open.push([u, t]); return opt.blocked ? null : {} } },
+    modal: (h, b) => calls.modal.push([h, b]),
+  };
+  vm.createContext(c);
+  vm.runInContext(cutRv(src) + ";this.RV=RV;this.RV_NAME=RV_NAME;this.xqStorePlat=xqStorePlat;this.xqStoreUrl=xqStoreUrl;this.xqStoreRowHTML=xqStoreRowHTML;this.xqGetApp=xqGetApp;", c);
+  c.calls = calls; return c;
+}
+
+/* 02-shell：installGuide 本體 */
+function cutGuide(src) {
+  const a = src.indexOf("function installGuide("), b = src.indexOf("/* 意見回饋 581");
+  assert.ok(a >= 0 && b > a, "02-shell.js 找不到 installGuide");
+  return src.slice(a, b);
+}
+function loadGuide(src, ua, kind, o = {}) {
+  const calls = { modal: [], get: [], set: [] };
+  const c = {
+    navigator: { userAgent: ua }, MY_KIND: kind, isStandalone: () => !!o.standalone, xqNat: () => !!o.nat, XQ_SHARED: !!o.shared,
+    installEvt: null, APP_HOME: "https://xq.example/", store: { set: (k, v) => calls.set.push([k, v]) },
+    modal: (h, b) => calls.modal.push([h, b]), a2hsSteps: () => "步驟", a2hsArrow() {}, toast() {}, location: {},
+    RV_NAME: { ios: "App Store", and: "Google Play" },
+    xqStorePlat: () => (/Android/.test(ua) ? "and" : /iPhone|iPad/.test(ua) ? "ios" : "both"),
+    xqGetApp: (m) => calls.get.push(m),
+  };
+  if (o.noStore) { delete c.xqGetApp; delete c.xqStorePlat }
+  vm.createContext(c); vm.runInContext(cutGuide(src) + ";this.installGuide=installGuide;", c);
+  c.calls = calls; return c;
+}
+const isStoreAsk = (m) => !!m && has(m[0], "裝象棋千秋 App？");
+const isA2hs = (m) => !!m && (has(m[0], "加到主畫面？") || has(m[0], "用手機的瀏覽器打開"));
+
+/* ---------- ① 07rv 共用函式 ---------- */
+function chkRv(src) {
+  for (const [ua, tp] of [[UA.iphone, 5], [UA.ipadDesk, 5]]) {
+    const c = loadRv(src, ua, tp), h = c.xqStoreRowHTML("home");
+    assert.equal(c.xqStorePlat(), "ios", "iPhone／iPad 算 ios：" + ua.slice(13, 30));
+    assert.ok(has(h, 'href="' + IOS + '"'), "iPhone／iPad 給 App Store（RV_PT 空的就是正式網址）");
+    assert.ok(!has(h, "play.google.com"), "iPhone／iPad 不給 Google Play");
+  }
+  const a = loadRv(src, UA.android, 5), ha = a.xqStoreRowHTML("cpu_result");
+  assert.equal(a.xqStorePlat(), "and");
+  assert.ok(!has(ha, "apps.apple.com"), "Android 不給 App Store");
+  const u = a.xqStoreUrl("and", "cpu_result");
+  assert.ok(u.startsWith(AND + "&referrer="), "Google Play 網址接 referrer");
+  assert.equal(decodeURIComponent(u.split("referrer=")[1]), "utm_source=web&utm_medium=cpu_result&utm_campaign=pdca3", "UTM 要帶這次的入口和 pdca3");
+  assert.equal(decodeURIComponent(a.xqStoreUrl("and", "ho\"me<x>").split("referrer=")[1]), "utm_source=web&utm_medium=homex&utm_campaign=pdca3", "med 只留英數底線");
+  for (const [ua, tp] of [[UA.desktop, 0], [UA.ipadDesk, 0]]) {
+    const c = loadRv(src, ua, tp), h = c.xqStoreRowHTML("home");
+    assert.equal(c.xqStorePlat(), "both", "桌面兩家都給：" + ua.slice(13, 30));
+    assert.ok(has(h, "apps.apple.com") && has(h, "play.google.com"));
+    assert.equal((h.match(/target="_blank" rel="noopener"/g) || []).length, 2, "兩顆都另開分頁、帶 noopener");
+  }
+  for (const ua of Object.values(UA)) {
+    const n = loadRv(src, ua, 5, true);
+    assert.equal(n.xqStoreRowHTML("home"), "", "原生 App 不出下載列");
+    assert.equal(n.xqGetApp("home"), "", "原生 App 不開商店"); assert.equal(n.calls.open.length + n.calls.modal.length, 0);
+  }
+  /* 前往商店：手機直接開那一家；被擋彈出視窗就點暫時連結；桌面跳選單 */
+  const g = loadRv(src, UA.iphone, 5); assert.equal(g.xqGetApp("home"), "ios"); assert.equal(g.calls.open[0].join(), IOS + ",_blank");
+  const gb = loadRv(src, UA.android, 5, false, { blocked: true }); gb.xqGetApp("guide");
+  assert.equal(gb.calls.click.length, 1, "彈出視窗被擋要改點連結"); assert.ok(gb.calls.click[0].startsWith(AND + "&referrer="));
+  const gd = loadRv(src, UA.desktop, 0); assert.equal(gd.xqGetApp("home"), "both"); assert.equal(gd.calls.open.length, 0);
+  assert.ok(has(gd.calls.modal[0][0], "apps.apple.com") && has(gd.calls.modal[0][0], "play.google.com"), "桌面的選單兩家都有");
+  /* App Store 活動連結：有 pt 才加 */
+  const withPt = src.replace('const RV_PT="";', 'const RV_PT="123456";');
+  assert.equal(loadRv(withPt, UA.iphone, 5).xqStoreUrl("ios", "home"), IOS + "?pt=123456&ct=web_home&mt=8");
+}
+
+/* ---------- ② 02-shell installGuide ---------- */
+function chkGuide(src) {
+  let g = loadGuide(src, UA.iphone, "iPhone"); g.installGuide(false);
+  assert.ok(isStoreAsk(g.calls.modal[0]), "手機網頁自動問：先推商店");
+  const btn = g.calls.modal[0][1];
+  assert.equal(btn[0][0], "📲 App Store", "第一顆是去商店"); assert.ok(!btn[0][2], "去商店是主要按鈕");
+  btn[0][1](); assert.equal(g.calls.get.join(), "guide", "自己打開網頁的歸因 guide");
+  assert.equal(g.calls.set[0][0], "instAsk", "按了記下來，7 天內不再問");
+  btn[1][1](); assert.ok(isA2hs(g.calls.modal[1]), "「改用加到主畫面」才教步驟"); assert.ok(btn[1][2], "加到主畫面是次要按鈕");
+  btn[2][1](); assert.equal(JSON.stringify(g.calls.set.at(-1)), JSON.stringify(["instAsk", { no: true }]), "不用了＝不再問");   /* vm 裡做的物件原型不同，比 JSON */
+  g = loadGuide(src, UA.android, "Android", { shared: true }); g.installGuide(false);
+  assert.equal(g.calls.modal[0][1][0][0], "📲 Google Play"); g.calls.modal[0][1][0][1]();
+  assert.equal(g.calls.get.join(), "shared", "朋友分享進來的歸因 shared");
+  g = loadGuide(src, UA.line, "iPhone"); g.installGuide(false); assert.ok(isStoreAsk(g.calls.modal[0]), "LINE 裡也先推商店（商店頁 LINE 打得開）");
+  g = loadGuide(src, UA.iphone, "iPhone"); g.installGuide(true); assert.ok(isA2hs(g.calls.modal[0]), "手動按「📲 加到主畫面」照舊教步驟");
+  g = loadGuide(src, UA.desktop, "PC"); g.installGuide(false); assert.ok(!isStoreAsk(g.calls.modal[0]), "桌面不走這個（自動問本來就只問手機）");
+  g = loadGuide(src, UA.iphone, "iPhone", { nat: true }); g.installGuide(false); assert.ok(!isStoreAsk(g.calls.modal[0]), "原生 App 不推商店");
+  g = loadGuide(src, UA.iphone, "iPhone", { standalone: true }); g.installGuide(false); assert.equal(g.calls.modal.length, 0, "已經是獨立 App 什麼都不問");
+  g = loadGuide(src, UA.iphone, "iPhone", { noStore: true }); g.installGuide(false); assert.ok(isA2hs(g.calls.modal[0]), "07rv 沒載到就照舊");
+}
+
+/* ---------- ③ 接線 ---------- */
+function chkWire(sh, hq, dq, cg, i18n, hm = HM) {
+  const iDecl = sh.indexOf("const XQ_SHARED=/[?&]openExternalBrowser=1/.test(location.search);"), iStrip = sh.indexOf("if(/[?&]openExternalBrowser=1/.test(location.search))try{history.replaceState(");
+  assert.ok(iDecl >= 0 && iStrip > iDecl, "XQ_SHARED 要在拿掉網址參數之前記下");
+  assert.ok(has(hq, '<b>下載 App</b><small>免費・沒網路也能下・全螢幕</small>'), "首頁大卡改成下載 App");
+  assert.ok(has(hq, 'h2.onclick=()=>{vibrate(5);if(typeof xqGetApp==="function")xqGetApp("home");else installGuide(true)}'), "首頁大卡去商店、歸因 home");
+  assert.ok(has(hq, '<button class="lk" id="hInst"'), "小的「📲 加到主畫面」照舊");
+  /* 景觀首頁（07z）：「📲 下載 App」排在「加到主畫面」前面，原生 App 不出 */
+  assert.ok(has(hm, 'app=OFF&&!standalone&&!xqNat()&&typeof xqGetApp==="function";'), "景觀首頁的下載鈕只在網頁版");
+  assert.ok(has(hm, `\${app?'<button class="hm-inst" id="hmApp" aria-label="下載 App">📲 下載 App</button>':""}\${inst?'<button class="hm-inst" id="hmInst"`), "下載鈕排在加到主畫面前面");
+  assert.ok(has(hm, 'const ap=P.querySelector("#hmApp");if(ap)row.append(ap);const ib=P.querySelector("#hmInst");if(ib)row.append(ib);'), "兩顆都放進 hm-pills 那一列");
+  assert.ok(has(hm, 'if(ap)ap.onclick=e=>{e.stopPropagation();vibrate(5);xqGetApp("home")}'), "景觀首頁下載鈕去商店、歸因 home");
+  assert.ok(has(dq, '${dqSqHTML(r)}${dqBtnHTML()}${typeof xqStoreRowHTML==="function"?xqStoreRowHTML("daily_review","📲 下載 App，離線解題"):""}'), "重看每日成績有下載列、歸因 daily_review");
+  assert.ok(has(cg, '+XPL+QKN+(win&&typeof xqStoreRowHTML==="function"?xqStoreRowHTML("cpu_result","🏆 贏了！裝 App，隨時離線下一盤"):"")+'), "電腦對弈贏了才給下載列、歸因 cpu_result");
+  for (const [zh, en] of [["下載象棋千秋 App", "Get the Xiangqi Qianqiu app"], ["裝象棋千秋 App？", "Install the Xiangqi Qianqiu app?"], ["改用「加到主畫面」", "Add to Home Screen instead"],
+    ["下載 App", "Get the app"], ["📲 下載 App，離線也能下", "📲 Get the app and play offline"], ["🏆 贏了！裝 App，隨時離線下一盤", "🏆 You won! Get the app to play offline anytime"]])
+    assert.ok(has(i18n, `"${zh}":"${en}"`), "英文字典要有：" + zh);
+}
+
+test("① 07rv：照平台給商店、UTM、App Store 活動連結、原生不出", () => chkRv(RVS));
+test("② 02-shell installGuide：手機網頁自動問先推商店，加到主畫面退成次要", () => chkGuide(SH));
+test("③ 接線：首頁大卡、重看每日成績、對弈結算、XQ_SHARED、英文字典", () => chkWire(SH, HQ, DQ, CG, I18N));
+
+test("④ 改壞驗證：每一種改壞，對應的檢查都要抓到；對照組全過", () => {
+  assert.doesNotThrow(() => { chkRv(RVS); chkGuide(SH); chkWire(SH, HQ, DQ, CG, I18N) }, "對照組（原本的程式）要全過");
+  const bad = [
+    ["07rv 拿掉原生判斷", () => chkRv(RVS.replace('function xqStoreRowHTML(med,lead){if(typeof xqNat==="function"&&xqNat())return"";', "function xqStoreRowHTML(med,lead){"))],
+    ["07rv Android 判成 ios", () => chkRv(RVS.replace('if(/Android/i.test(ua))return"and";if(/iPhone', 'if(/Android/i.test(ua))return"ios";if(/iPhone'))],
+    ["07rv 拿掉 pdca3", () => chkRv(RVS.replace('&utm_campaign=pdca3")}', '")}'))],
+    ["07rv 沒 pt 也硬加 ct", () => chkRv(RVS.replace('RV.IOS+(RV_PT?"?pt="+RV_PT+"&ct=web_"+m+"&mt=8":"")', 'RV.IOS+"?ct=web_"+m'))],
+    ["07rv 擋彈窗後不補點", () => chkRv(RVS.replace("if(!w){const a=document.createElement", "if(false){const a=document.createElement"))],
+    ["02-shell 手動也推商店", () => chkGuide(SH.replace("if(!manual&&typeof xqGetApp", "if(typeof xqGetApp"))],
+    ["02-shell 不分 shared", () => chkGuide(SH.replace('xqGetApp(XQ_SHARED?"shared":"guide")', 'xqGetApp("guide")'))],
+    ["02-shell 原生也推", () => chkGuide(SH.replace('typeof xqStorePlat==="function"&&!xqNat()', 'typeof xqStorePlat==="function"'))],
+    ["08b 輸了也給", () => chkWire(SH, HQ, DQ, CG.replace('(win&&typeof xqStoreRowHTML', '(typeof xqStoreRowHTML'), I18N)],
+    ["07z 原生也出下載鈕", () => chkWire(SH, HQ, DQ, CG, I18N, HM.replace("app=OFF&&!standalone&&!xqNat()&&", "app=OFF&&!standalone&&"))],
+    ["03 首頁大卡改回加到主畫面", () => chkWire(SH, HQ.replace('xqGetApp("home");else installGuide(true)', 'installGuide(true);else installGuide(true)'), DQ, CG, I18N)],
+  ];
+  for (const [name, run] of bad) {
+    const src = run.toString(); assert.ok(src.length > 0);
+    assert.throws(run, (e) => { console.log("  改壞「" + name + "」→ 抓到：" + String(e.message).split("\n")[0].slice(0, 80)); return true }, "改壞沒抓到：" + name);
+  }
+  /* 改壞要真的改到：每一種 replace 前後不一樣 */
+  const pairs = [[RVS, 'function xqStoreRowHTML(med,lead){if(typeof xqNat==="function"&&xqNat())return"";'], [RVS, 'if(/Android/i.test(ua))return"and";if(/iPhone'], [RVS, '&utm_campaign=pdca3")}'],
+    [RVS, 'RV.IOS+(RV_PT?"?pt="+RV_PT+"&ct=web_"+m+"&mt=8":"")'], [RVS, "if(!w){const a=document.createElement"], [SH, "if(!manual&&typeof xqGetApp"], [SH, 'xqGetApp(XQ_SHARED?"shared":"guide")'],
+    [SH, 'typeof xqStorePlat==="function"&&!xqNat()'], [CG, '(win&&typeof xqStoreRowHTML'], [HM, "app=OFF&&!standalone&&!xqNat()&&"], [HQ, 'xqGetApp("home");else installGuide(true)']];
+  for (const [s, k] of pairs) assert.equal(s.split(k).length - 1, 1, "改壞的目標要剛好出現一次：" + k.slice(0, 50));
+});
