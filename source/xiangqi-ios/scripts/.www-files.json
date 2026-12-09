@@ -1,6 +1,6 @@
 {
- "commit": "1049929ebd304c69464a82c3645207b16dbcd747",
- "siteVersion": "20261209-1614",
+ "commit": "6a1d749dc340cf075fb90ac663787771f241fff9",
+ "siteVersion": "20261209-2120",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -287,8 +287,8 @@
    "db56d4bb9e7a"
   ],
   "data/docs/evidence.md": [
-   926628,
-   "c7c638700f70"
+   931008,
+   "2cd8131f321e"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -332,7 +332,7 @@
   ],
   "data/docs/foss.md": [
    43878,
-   "843c27a0b28b"
+   "e37f90786fef"
   ],
   "data/docs/funnel.md": [
    7070,
@@ -1987,8 +1987,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   8505786,
-   "bf5da3482848"
+   8517818,
+   "02305d3266ea"
   ],
   "jsQR.min.js": [
    130594,
@@ -2612,11 +2612,11 @@
   ],
   "release.json": [
    8346,
-   "70b9841841dd"
+   "1eab774b3d42"
   ],
   "sw.js": [
    17743,
-   "daa571107e48"
+   "f7eb092d44e2"
   ],
   "three-shim.mjs": [
    2170,
@@ -20552,7 +20552,7 @@
   ],
   "native-build.json": [
    4126,
-   "6b017e246602"
+   "9f142064f80a"
   ]
  }
 }
