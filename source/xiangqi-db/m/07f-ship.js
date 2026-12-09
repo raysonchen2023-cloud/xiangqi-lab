@@ -871,7 +871,7 @@ function ShipRead(v,k,at){setTabs(false);v.className="view";v.innerHTML='<div cl
 
 /* ---------- 首頁「⭐ 今日推薦」（Gemini 評估 11/8，開發者核准）：大卡上面一顆按鈕，一鍵到今天最該做的一件事 ----------
    判斷順序：① 線上對局下到一半→回到對局 ② 下到一半的棋（挑戰電腦、朝代擂台、石桌往事；先看正在下的那盤，再看暫存的）→繼續下
-            ③ 今日茶單沒喝完→茶單 ④ 星槎這一站還有沒解的千秋殘局→千秋殘局；這站學會了、還有下一站→起航 ⑤ 都做完了→跟電腦下一盤
+            ③ 今日茶單沒喝完→茶單 ③b 今天的十州懸賞還有沒贏的→十州棋館（W368） ④ 星槎這一站還有沒解的千秋殘局→千秋殘局；這站學會了、還有下一站→起航 ⑤ 都做完了→跟電腦下一盤
    03-home-quiz.js 的 Home() 插入 homeRecHTML()、畫完呼叫 homeRecBind(v)；先用同步看得到的狀態畫字，再等對局狀態、題庫載入後改字 */
 function homeRecHTML(){return`<button class="hrec" id="hRec" data-go="#/cpu"><span class="hrec-s">⭐</span><span class="hrec-t"><small>今日推薦</small><b id="hRecT">跟電腦下一盤</b></span><b class="go">›</b></button>${mainDoneHTML()}`}
 /* Gemini 評估 11/8（開發者核准）：主線走完後的引導——13 站都停靠過（雲河七星的旅程）、13 站的千秋殘局都學會了，或第一集 36 關都過了，
@@ -882,6 +882,10 @@ function mainDoneHTML(){const t=mainDone();if(!t)return"";return`<div class="mdo
 function mainDoneBind(v){const b=v&&v.querySelector("#mdone");if(!b)return;b.querySelectorAll("[data-go]").forEach(x=>x.onclick=e=>{e.stopPropagation();vibrate(5);location.hash=x.dataset.go})}
 function mainDoneRec(){if(!mainDone())return null;return mainDoneCup()?{go:"#/cup",t:"🏆 今天打千秋盃"}:{go:"#/redo",t:"🔁 錯棋重練"}}
 function homeRecShipK(){try{const e=store.get("era","classic");return shipDocked().includes(e)?e:shipAt()}catch(e){return null}}
+/* W368（12/09，開發者選 Gemini 留存文案①「說書人指路」縮小版）：茶單之後接十州懸賞——今天掛的懸賞（07sfz-bounty btyToday，照日期各裝置一樣）還有沒贏過的，推「十州懸賞還有 N 局」，點了進十州棋館（#/jianghu）。
+   07sfz-bounty 比這個檔晚載入，執行時才看 btyToday／btyGet 在不在；沒有就略過，不影響原本的順序。英文直接用 btyL 給兩種 */
+function homeRecBty(){try{if(typeof btyToday!=="function"||typeof btyGet!=="function")return null;const S=btyGet(),left=btyToday().filter(b=>b&&b.key&&!S.w[b.key]).length;if(!(left>0))return null;
+  const t=typeof btyL==="function"?btyL(`📜 十州懸賞還有 ${left} 局`,`📜 Bounties today: ${left}`):`📜 十州懸賞還有 ${left} 局`;return{go:"#/jianghu",t}}catch(e){return null}}
 function homeRecTea(){try{const S=cjState(),L=S.day===cjDay()?S.list:null;if(L&&cjCleared(L))return null;const left=L?L.filter((x,i)=>!(x.st==="done"||(i===2&&x.st==="skip"))).length:3;return left>0?{go:"#/canju",t:`🍵 茶單還差 ${left} 題`}:null}catch(e){return null}}
 function homeRecShip(){try{const k=homeRecShipK();if(!k)return null;const T=SHIP_STOP[k]||{},L=shipPuzzles(k);
   if(!shipLearned(k)){if(!L)return{wait:1};const left=L.slice(0,SHIP_PER).filter(id=>!shipRec(k,id)).length;if(left>0)return{go:"#/ship/pz",t:`⛵ ${shipShort(k)}還有 ${left} 題殘局`}}
@@ -896,7 +900,7 @@ addEventListener("hashchange",()=>{try{const m=/^#\/(lab\/grab|lesson\/tang)/.ex
 function homeRecBind(v){const b=v&&v.querySelector("#hRec");if(!b)return;let R={go:"#/cpu",t:"🤖 跟電腦下一盤"};
   const set=r=>{if(!r||!b.isConnected)return;R=r;const t=b.querySelector("#hRecT");if(t)t.textContent=r.t;b.dataset.go=r.go;b.setAttribute("aria-label","今日推薦："+r.t);
     {const cj=v.querySelector("#cjHome");if(cj)cj.hidden=r.go==="#/canju"}};   /* 意見回饋 751：推薦的就是茶單時，下面的「今日茶單」小卡先藏起來，不重複 */
-  const pick=(st,onl)=>onl||homeRecGame(st)||homeRecTea()||hrecLab()||(s=>s&&!s.wait?s:null)(homeRecShip())||mainDoneRec()||{go:"#/cpu",t:"🤖 跟電腦下一盤"};
+  const pick=(st,onl)=>onl||homeRecGame(st)||homeRecTea()||homeRecBty()||hrecLab()||(s=>s&&!s.wait?s:null)(homeRecShip())||mainDoneRec()||{go:"#/cpu",t:"🤖 跟電腦下一盤"};
   let onl=null;try{if(window.XQNet&&XQNet.playing&&XQNet.playing())onl={go:"#/pvp",t:"⚔ 回線上對局"}}catch(e){}
   set(pick(null,onl));mainDoneBind(v);
   b.onclick=async e=>{e.stopPropagation();vibrate(5);if(R.sw)try{await api("/play/switch",{kind:R.sw})}catch(err){}if(R.park)store.set("park3d",true);location.hash=R.go};
