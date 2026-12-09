@@ -29,12 +29,15 @@ function ldNow(){try{return ldLOn()?ldKind(innerWidth,innerHeight):""}catch(e){r
 function ldShow(ov){const im=ov.querySelectorAll(".ld-img img"),tt=ov.querySelector(".ld-tt"),qt=ov.querySelector(".ld-qt"),sr=ov.querySelector(".ld-src"),Q=ov.querySelector(".ld-q");
   let i=Math.floor(Math.random()*LD_Q.length),k=0;
   const go=()=>{if(!ov.isConnected)return;if(bgpHid()){const off=bgpOn(h=>{if(!h){off();go()}});return}const [id,t,q,s]=LD_Q[i%LD_Q.length],a=im[k],b=im[1-k];
-    const on=()=>{if(!ov.isConnected)return;a.classList.add("on");b.classList.remove("on");Q.classList.remove("on");setTimeout(()=>{tt.textContent=t;qt.textContent=q;sr.textContent="── "+s;Q.classList.add("on")},350);k=1-k;i++;setTimeout(go,5200)};
+    const on=()=>{if(!ov.isConnected)return;a.classList.add("on");b.classList.remove("on");Q.classList.remove("on");setTimeout(()=>{tt.textContent=t;qt.textContent=q;sr.textContent="── "+s;Q.classList.add("on");ldFit(ov,Q)},350);k=1-k;i++;setTimeout(go,5200)};
     let L=LD_BAD[id]?"":ldNow();const set=()=>{if(a.dataset)delete a.dataset.cdnTry;a._ldCdn="";a.src=ldSrc(id,L)};
     a.onload=on;a.onerror=()=>{const u=String((a.getAttribute&&a.getAttribute("src"))||a.src||"");
       if(a.dataset&&a.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&a._ldCdn!==u){a._ldCdn=u;return}   /* 00-util 剛改成 CDN：等那次結果 */
       if(L){LD_BAD[id]=1;L="";set();return}   /* 橫式圖載不到：退回這張的直式圖 */
       i++;setTimeout(go,400)};set()};go()}
+/* 12/09 建置 11 驗收（iMac Claude 2，P3）：Duo 外螢幕（466×678）這種矮螢幕，原生 App 多了登入卡，大標「象棋千秋／Xiangqi Qianqiu」被擠到最上面，
+   背景輪播的引文（固定在頂端）疊在大標上，中英文都會。每換一則量一次：引文底緣碰到大標頂（留 4px）就藏起這一則，背景圖照輪；量不到（沒有大標、大小是 0）照常顯示 */
+function ldFit(ov,Q){try{const L=ov.querySelector(".xqt-logo");if(!L||!Q)return;const a=Q.getBoundingClientRect(),b=L.getBoundingClientRect();Q.style.visibility=b.height>0&&a.height>0&&a.bottom>b.top-4?"hidden":""}catch(e){}}
 /* 回饋 845（開發者 11/9 選：折衷先載）：開 App 只先載「進首頁和第一盤棋需要的」——preload.json 每一項第四格是層級（0＝首批；"<朝代>"＝目前在那一朝才算首批；1＝背景，
    由 xiangqi-lab/tools/preload-list.js 照資料夾規則算），載完就進首頁。其餘在背景慢慢下載：下棋時、App 在背景時、某一頁正在等圖時都暫停，頂端一條細線顯示進度。
    玩家走進一頁而那頁要的圖還沒下載到（preload.json 的 pages 規則＋目前朝代的首批）：只為那一頁蓋水墨暈開的等待畫面，優先下載，好了才進（preGate，02-shell.js 的 route() 呼叫）。
