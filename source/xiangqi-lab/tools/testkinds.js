@@ -75,6 +75,7 @@ const CLASSIFIED = new Set([
   "test-w365-cpu-bar-1208.js",   /* 12/08 W365③ 英文快速對局頂欄擠：「回棋鎮」英文縮成 Back to town，檢查字典值 14 字以內、08b 返回鈕仍用「回棋鎮」；含改壞驗證；12/08 W365④ 加估算前提檢查（07i18n 英文窄螢幕 #back 仍是 40% 寬、沒另設字級）與改壞驗證 */
   "test-w367-settle-1209.js",   /* 12/09 W367 net-harness settle 改用真實時限：慢的 WebCrypto（3 秒）等得到、卡死的照樣丟錯；含改壞驗證（換回只數 tick 的舊版要抓到）；12/09 W367② 每項 120 秒逾時、補時限已到仍等滿 tick 下限一項與拿掉下限的改壞驗證 */
   "test-w367c-verify-all-pipe-1209.js",   /* 12/09 W367③ 第 2 步：verify-all 紀錄接到讀得慢的管線要整份送完（12/08 guard-base 紀錄停在 65536 位元組、失敗明細不見）；最小假倉庫實跑；〔原始碼〕寫出紀錄後不再 process.exit；改壞驗證：換回 process.exit 要被原始碼檢查抓到（Linux 重現不了截斷） */
+  "test-w367c-base-guard-pipe-1209.js",   /* 12/09 W367③ 補測（#626 審查 P3）：base-guard.cjs 結尾不用 process.exit；實跑 base-guard（空暫存倉庫、約 10 萬位元組的 base 名讓它印長錯誤）接讀得慢的管線，輸出整份收到、結束代碼 2；〔原始碼〕檔尾兩條路都設 exitCode；改壞驗證：換回 process.exit 要被抓到 */
   "test-w261-ios-origin-1207.js",   /* 12/07 W261 iPhone 建置 8 登入被 CORS 擋（#593）：iOS 本機伺服器埠號組出的來源要在 Worker ALLOW_ORIGINS 裡、Worker 實跑預檢 204／403、xq-account/.gitignore 擋 .wrangler/；含改壞驗證 */
   "test-acct-set-btn-1208.js",   /* 12/08 P2 設定鎖匣「☁ 帳號」四顆按鈕套 btn 樣式（刪除帳號紅框）；同步失敗記 HTTP 代碼並顯示在設定頁、提示分出登入過期／正在同步／帶代碼；英文字典翻得出（vm 實跑 07m6-acct.js；含改壞驗證） */
   "test-w261-title-card-1207.js",   /* 12/07 W261 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片要拿掉、登入失敗要留著（vm 實跑 07m6-acct.js；含改壞驗證） */
