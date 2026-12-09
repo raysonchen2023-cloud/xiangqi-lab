@@ -156,7 +156,11 @@ if(typeof titlePaint==="function"){const t0=titlePaint;titlePaint=function(view)
 function acctChipOn(){try{return acctOn()&&!acctKid()&&(acctProviders().length>0||!!acctGet())}catch(e){return false}}
 function acctHomeNow(){let h="";try{h=location.hash||""}catch(e){}return h===""||h==="#"||h==="#/"}
 function acctOpenSet(){try{sessionStorage.setItem("smReopen","smLock")}catch(e){}
-  const go=()=>{let n=0;const t=setInterval(()=>{const c=document.getElementById("acSet");if(c&&c.getBoundingClientRect().width>0){clearInterval(t);try{c.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){c.scrollIntoView()}}else if(++n>40)clearInterval(t)},100)};
+  /* 12/10 建置 12 驗收（iMac Claude 2，iPad 13 吋橫向）：面板還在打開的動畫中就 smooth 捲，4 次有 3 次停在最上面（#acSet 在視窗下面約 1100pt）。
+     捲完 400、900、1500ms 各看一次：帳號段頂端不在畫面上半部，就找會捲的那一層（例如 .xqs-b）直接設 scrollTop，不再靠 smooth */
+  const seen=c=>{const r=c.getBoundingClientRect(),h=window.innerHeight||document.documentElement.clientHeight||800;return r.top>=-4&&r.top<=h*0.6};
+  const hard=c=>{try{let p=c.parentElement;while(p&&p!==document.body){const cs=getComputedStyle(p);if(/(auto|scroll)/.test(cs.overflowY)&&p.scrollHeight>p.clientHeight+1){p.scrollTop+=c.getBoundingClientRect().top-p.getBoundingClientRect().top-8;return}p=p.parentElement}c.scrollIntoView({block:"start"})}catch(e){}};
+  const go=()=>{let n=0;const t=setInterval(()=>{const c=document.getElementById("acSet");if(c&&c.getBoundingClientRect().width>0){clearInterval(t);try{c.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){c.scrollIntoView()}[400,900,1500].forEach(ms=>setTimeout(()=>{const d=document.getElementById("acSet");if(d&&!seen(d))hard(d)},ms))}else if(++n>40)clearInterval(t)},100)};
   if(/^#\/settings/.test(location.hash||"")){try{const b=document.getElementById("smLock");if(b)b.click()}catch(e){}go();return}
   location.hash="#/settings";go()}
 function acctChip(){try{let c=document.getElementById("acctChip");if(!acctHomeNow()||!acctChipOn()){if(c)c.remove();return}
