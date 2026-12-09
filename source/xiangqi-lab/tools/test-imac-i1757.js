@@ -94,10 +94,11 @@ test("P1-3：App 內顯示的說明文件（全部 data/docs）藏起開發用�
 test("P1-4：素材與授權頁不再有「待開發者確認」；NNUE 照實寫（作者條款禁止商用、本 App 免費非商業、11/17 已寄信詢問）；兩份正本一樣；關於與開源授權有 iOS 入口", () => {
   const C = rd("xiangqi-db/art/docs/credits.md"); assert.equal(C, rd("xiangqi-lab/site/data/docs/credits.md"));
   assert.ok(!C.includes("待開發者確認"));
-  /* W316（12/03 Pikafish 團隊回信同意）：舊寫法「11/17 已寄信、等回覆」或新寫法「12/03 回信同意＋署名方式」，兩種剛好一種；都沒有、兩種並存都不行 */
-  const PIKA_OLD = C.includes("- 狀態：權重的作者條款**禁止商用**。本 App 免費、不收費、沒有廣告、沒有內購，屬於非商業使用，照條款使用。2026-11-17 已寄信向 Pikafish 團隊說明這個用法並詢問，等回覆。"),
-    PIKA_NEW = C.includes("- 狀態：權重的作者條款**禁止商用**。本 App 免費、不收費、沒有廣告、沒有內購，屬於非商業使用，照條款使用。2026-11-17 寄信向 Pikafish 團隊說明這個用法，2026-12-03 團隊回信同意：免費 iPhone 版內建引擎並在 App Store 發布、官方權重照現有非商業條款免費用、署名照我們提議的方式（Pikafish (GPL-3.0) — https://pikafish.org）。回信存在開發者的授權紀錄。");
-  assert.ok(PIKA_OLD !== PIKA_NEW, "Pikafish 權重狀態要剛好是「等回覆」或「12/03 回信同意」其中一種");
+  /* W316（12/03 Pikafish 團隊回信同意）→ W150 後續②③（12/09）：12/03 那版已上線，舊寫法「11/17 已寄信、等回覆」拿掉，只認新寫法；
+     〈詢問中的事項〉那一段不能再列 pikafish.nnue（已經回覆了） */
+  assert.ok(C.includes("- 狀態：權重的作者條款**禁止商用**。本 App 免費、不收費、沒有廣告、沒有內購，屬於非商業使用，照條款使用。2026-11-17 寄信向 Pikafish 團隊說明這個用法，2026-12-03 團隊回信同意：免費 iPhone 版內建引擎並在 App Store 發布、官方權重照現有非商業條款免費用、署名照我們提議的方式（Pikafish (GPL-3.0) — https://pikafish.org）。回信存在開發者的授權紀錄。"), "Pikafish 權重狀態要是「12/03 回信同意」那一版");
+  assert.ok(!/2026-11-17 已寄信向 Pikafish 團隊說明這個用法並詢問/.test(C), "不能再留「11/17 已寄信、等回覆」的舊寫法");
+  const ASK = C.slice(C.indexOf("## 詢問中的事項")); assert.ok(C.includes("## 詢問中的事項") && !/pikafish\.nnue|Pikafish/i.test(ASK), "〈詢問中的事項〉不能再列 Pikafish 權重");
   assert.ok(!C.includes("沒有寫信問過、沒有書面許可") && !C.includes("目前沒有書面許可"), "不再同時寫「不得商用」和「沒有書面許可」");
   /* 11/18 iMac R P1：App 內只放對外版（內部判斷、開發者決定、待辦移到 xiangqi-db/docs-internal/credits-internal.md）；語音 12 檔拿掉、改系統語音 */
   assert.ok(C.includes("2026-11-17 已向資料庫作者說明本 App 的用法並詢問授權") && C.includes("## 詢問中的事項") && !C.includes("先保留") && !C.includes("開發者 11/17 決定"));
@@ -113,10 +114,13 @@ const ctxI18n = () => { const SRC = M("07i18n.js"), a = SRC.indexOf("#I18N-PURE-
 test("素材授權四項：圖片只寫工具、音樂照 Google 生成式 AI 條款（不做相似度檢查）、大師小傳畫面標出處、Pikafish 完整原始碼包已整理；「資料補齊中」拿掉", () => {
   const C = rd("xiangqi-db/art/docs/credits.md");
   assert.ok(C.includes("圖片由 Gemini、ChatGPT、gpt-image-2 等 AI 工具協助生成，再經人工挑選修改；各家條款都不主張生成內容的所有權"));
-  /* W150（開發者 11/26 選單：向 Google 詢問 Google APIs 服務條款第 5.e 條、AcoustID 比對已做）：舊寫法「照 Google 的生成式 AI 條款使用」或新寫法「待確認、向 Google 詢問」，兩種剛好一種 */
-  const BGM_OLD = C.includes("照 Google 的生成式 AI 條款使用"),
-    BGM_NEW = C.includes("- 狀態：**待確認**。開發者 11 月 26 日決定向 Google 詢問，收到回覆後存進授權紀錄並更新這一段") && C.includes("Google 不主張生成內容的所有權");
-  assert.ok(BGM_OLD !== BGM_NEW, "背景音樂要剛好是「照 Google 條款使用」或「待確認、向 Google 詢問」其中一種");
+  /* W150（開發者 11/26 選單：向 Google 詢問 Google APIs 服務條款第 5.e 條、AcoustID 比對已做）→ W150 後續①②（12/09）：
+     舊寫法「照 Google 的生成式 AI 條款使用」拿掉，只認「待確認、向 Google 詢問」；「Google 不主張生成內容的所有權」要在〈六、背景音樂〉那一段裡（第四、圖片那段也有這句，整份檔找等於沒檢查） */
+  const BGM = C.slice(C.indexOf("## 六、背景音樂"), C.indexOf("## 七、"));
+  assert.ok(C.includes("## 六、背景音樂") && C.includes("## 七、") && BGM.length > 0, "找得到〈六、背景音樂〉那一段");
+  assert.ok(!C.includes("照 Google 的生成式 AI 條款使用"), "不能再留「照 Google 的生成式 AI 條款使用」的舊寫法");
+  assert.ok(BGM.includes("- 狀態：**待確認**。開發者 11 月 26 日決定向 Google 詢問，收到回覆後存進授權紀錄並更新這一段"), "背景音樂狀態要是「待確認、向 Google 詢問」");
+  assert.ok(BGM.includes("Google 不主張生成內容的所有權"), "〈六、背景音樂〉那一段要寫「Google 不主張生成內容的所有權」");
   assert.ok(!C.includes("相似度檢查 **資料補齊中**") && !/有沒有和既有曲目太像/.test(C));
   assert.ok(C.includes("每篇小傳在畫面上的生平卡最下面標「資料來源：」"));
   assert.ok(C.includes("完整對應原始碼＝上游標籤 Pikafish-2026-09-06（commit `4c17cee1`）的完整原始碼"));
