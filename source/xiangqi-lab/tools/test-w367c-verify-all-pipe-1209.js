@@ -14,10 +14,13 @@ const NOTE = "註".repeat(33000), NB = Buffer.byteLength(NOTE);   /* UTF-8 每�
 /* 讀得慢的對面：另一支 node 先等 holdMs 毫秒才開始讀 stdin，讀完回報收到的內容。
    用另一個程序當讀者，管線兩端都是作業系統層的，跟 CI 紀錄、base-guard 第 1 組一樣；在測試程序裡暫停串流不行（Node 會先替你收一段，結果不穩） */
 const READER = "setTimeout(()=>{const b=[];process.stdin.on('data',d=>b.push(d));process.stdin.on('end',()=>process.stdout.write(Buffer.concat(b)))},+process.argv[1])";
+/* 中間那一層照 CI 的樣子：base-guard（Node）先印過東西、再用 stdio inherit 開 verify-all。先印過，Node 會把這條管線設成非阻塞，
+   子程序繼承的是同一條；Linux 上少了這一層，Node 自己開的管線是同步寫，process.exit 也不會截斷（12/09 CI 實測：收到 100958 位元組） */
+const MID = "console.log('起');require('child_process').spawn(process.execPath,process.argv.slice(1),{stdio:['ignore','inherit','ignore']}).on('exit',(c)=>{process.exitCode=c})";
 function fakeRepo(dir) { const r = path.join(dir, "repo"); fs.mkdirSync(path.join(r, "source"), { recursive: true }); fs.writeFileSync(path.join(r, "release.json"), "{}\n"); return r }
 function run(script, holdMs, repo) {
   return new Promise((ok) => {
-    const w = cp.spawn(process.execPath, [script, "--repo", repo, "--only", "check-build", "--note", NOTE], { cwd: repo, stdio: ["ignore", "pipe", "ignore"] });
+    const w = cp.spawn(process.execPath, ["-e", MID, script, "--repo", repo, "--only", "check-build", "--note", NOTE], { cwd: repo, stdio: ["ignore", "pipe", "ignore"] });
     const exited = new Promise((r) => w.on("exit", (code) => r(code)));
     const rd = cp.spawn(process.execPath, ["-e", READER, String(holdMs)], { stdio: [w.stdout, "pipe", "ignore"] });
     const bufs = []; rd.stdout.on("data", (d) => bufs.push(d));
