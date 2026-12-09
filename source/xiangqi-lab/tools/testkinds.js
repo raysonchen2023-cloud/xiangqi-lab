@@ -62,6 +62,7 @@ const CLASSIFIED = new Set([
   "test-en-missing-1207.js",   /* 12/07 英文漏翻盤查（iOS 模擬器切英文走 72 個畫面）：盤查到的介面字串用 07i18n 純函式區實跑都翻得出、回目只換 Chapter N 標題留中文；07-legend 目錄回數、07i2-seal 千秋印譜英文分支；含改壞驗證 */
   "test-en-missing2-1207.js",   /* 12/07 英文漏翻盤查第二輪（彈窗、選單、對局中）：盤查到的字串用 07i18n 純函式區實跑都翻得出；帶中文的 prompt／confirm／alert 都先過 i18nUi、i18nUi 實跑；含改壞驗證 */
   "test-acct-findable-1209.js",   /* 12/09 App Store 1.1 5.1.1(v) 第二次退件（P1）：刪除帳號獨立一區＋紅底、高對比例外、首頁頂欄「☁ 帳號／☁ 登入」小牌直達帳號段；含改壞驗證 */
+  "test-entries-findable-1209.js",   /* 12/09 退件後盤查入口：隱私卡最上面的刪除與聯絡快捷列（點了就點原本那顆）、伺服器刪除鈕紅框、關於文牒補開源授權；含改壞驗證 */
   "test-en-long-1208.js",   /* 12/08 W360 長篇英文：長篇字典區塊每條實跑翻得出、千秋印名稱句型、古詩對照表跟 poems.json 對上、悔棋符與古戰場英文分支沒有中文；含改壞驗證 */
   "test-look-theme-scroll-1205.js",   /* 12/05 P3（iMac Claude 1，#563 預驗發現）設定 → 外觀棋盤風格：剛畫出來還沒排版時，下一格畫面再捲到選中那張；vm 跑真的那段，拿掉下一格再捲要被抓到 */
   "test-w107e-phone-landscape-1205.js",   /* 12/05 W107-E 手機橫放酒肆等場景頁右半邊空白：07sw scwKindPh 讓手機橫放也用場景頁橫式圖（scwPre／scwPick），scwKind 不變、書齋牆用 SCW_PH_NO 排除照舊；vm 跑真的 07sw */
