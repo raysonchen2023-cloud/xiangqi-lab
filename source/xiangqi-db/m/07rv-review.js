@@ -37,6 +37,8 @@ try{if(typeof dqRecord==="function"&&!dqRecord.rv){const rv0=dqRecord;dqRecord=f
     try{if(!had&&r&&r.w===1&&!r.l)xqReviewAsk("daily")}catch(e){}return r};dqRecord.rv=1}}catch(e){}
 /* W348：分享連結照平台 */
 function rvShareUrl(){const p=rvPlat();if(p==="ios")return RV.IOS;if(p==="android")return RV.AND;
+  /* 12/10 下載量 PDCA v3（開發者選單「手機給商店、電腦給網頁」）：網頁版用手機分享＝給自己這種手機的商店頁（歸因 app_share）；電腦分享照舊給網頁，朋友點了就能下 */
+  try{if(typeof xqStorePlat==="function"&&!(typeof xqNat==="function"&&xqNat())){const s=xqStorePlat();if(s!=="both")return xqStoreUrl(s,"app_share")}}catch(e){}
   try{return(typeof OFF!=="undefined"&&OFF&&typeof xqShareBase==="function"?xqShareBase():APP_HOME)+"?openExternalBrowser=1"}catch(e){return APP_HOME}}
 const rvAbort=e=>!!(e&&(e.name==="AbortError"||/cancel/i.test(String(e.message||""))));
 function xqCanShare(){let N=null;try{N=window.XQNative}catch(e){}return!!(N&&typeof N.share==="function")||(typeof navigator!=="undefined"&&!!navigator.share)}   /* W343⑧：分享面板按鈕字樣跟 xqShareApp 用同一個判斷 */
@@ -47,15 +49,15 @@ async function xqShareApp(){const url=rvShareUrl(),d={title:"象棋千秋",text:
 /* 12/10 下載量 PDCA v3（開發者選單「全做：商店優先」）：網頁版各處的「下載 App」共用這一段；原生 App（xqNat() 為真）一律不出。
    xqStorePlat：iPhone／iPad（含 iPad 桌面模式：Macintosh＋觸控）→ ios，Android → and，其他（桌面）→ both；跟 07dq dqStorePlat 同一套判斷。
    xqStoreUrl(p,med)：Google Play 用 referrer 帶 utm_source=web、utm_medium=<med>、utm_campaign=pdca3（Play Console「取得管道」分得出來）；
-     App Store 的活動連結要 pt（App Store Connect 的提供者代碼），RV_PT 有值才加 pt＋ct=web_<med>，還沒有就給正式網址（歸因記「未取得」）。
-   med 只會是：home（首頁卡）、guide（手機網頁自動問）、shared（朋友點分享連結進來）、cpu_result（電腦對弈贏了）、daily_review（重看每日成績）。
+     App Store 的活動連結要 pt（App Store Connect 的提供者代碼），RV_PT 有值才加 pt＋ct（照 v3：分享＝app_share，其他網頁入口＝web_cta_pdca3），還沒有就給正式網址（歸因記「未取得」）。
+   med 只會是（12/10 照 v3 第 44 行對齊名稱）：web_home（首頁）、guide（手機網頁自動問）、shared（朋友點分享連結進來）、cpu_result（電腦對弈贏了）、daily_result（重看每日成績）、app_share（網頁版手機分享）。
    商店名稱只在 RV_NAME 出現一次（App Store 2.3.10：m/*.js 的字串常值不能隨便出現 Android／Google Play，test-review-e-1117 5d 有白名單）。 */
 const RV_PT="";
 const RV_NAME={ios:"App Store",and:"Google Play"};
 function xqStorePlat(){let ua="",tp=0;try{ua=String(navigator.userAgent||"");tp=+navigator.maxTouchPoints||0}catch(e){}
   if(/Android/i.test(ua))return"and";if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&tp>1))return"ios";return"both"}
 function xqStoreUrl(p,med){const m=String(med||"web").replace(/[^a-z0-9_]/gi,"")||"web";
-  if(p==="ios")return RV.IOS+(RV_PT?"?pt="+RV_PT+"&ct=web_"+m+"&mt=8":"");
+  if(p==="ios")return RV.IOS+(RV_PT?"?pt="+RV_PT+"&ct="+(m==="app_share"?"app_share":"web_cta_pdca3")+"&mt=8":"");
   return RV.AND+"&referrer="+encodeURIComponent("utm_source=web&utm_medium="+m+"&utm_campaign=pdca3")}
 function xqStoreRowHTML(med,lead){if(typeof xqNat==="function"&&xqNat())return"";const p=xqStorePlat(),
   a=q=>`<a class="btn ghost" style="text-decoration:none" href="${xqStoreUrl(q,med)}" target="_blank" rel="noopener" data-xq-store="${q}">${RV_NAME[q]}</a>`;
