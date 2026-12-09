@@ -1799,7 +1799,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261209-2120";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261210-0141";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -6091,7 +6091,7 @@ function onboard(){if(journey())journeyLock();else titleScreen({})}
 const SAMPLE_FEN0="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",SAMPLE_FEN1="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR",SAMPLE_LAST={f:70,t:67};
 /* 意見回饋 661：關於頁顯示整包遊戲要多大空間。XQ_SIZES 由 build-site.js 建置時填入（開發中的 m.html 是 null，就不顯示）
    W209（11/30）：原始碼一律是佔位。11/13 起這裡被寫成當時填好的數字，發布直接沿用，「關於」的預載容量停在 397,868,793（實際 402,034,193）；發布時由 fill-sizes.js 填入 */
-const XQ_SIZES={"pre":407529662,"code":15401329,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1269871271};
+const XQ_SIZES={"pre":407529662,"code":15402266,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1269872208};
 const szMB=b=>b>=1073741824?(b/1073741824).toFixed(1)+" GB":Math.max(1,Math.round(b/1048576))+" MB";
 function aboutSizes(){const S=XQ_SIZES,bg=typeof preStatRow==="function"?preStatRow():"";if(!S)return bg;const opt=S.opt||[];   /* 意見回饋 662：玩家只看總數，細項只在開發者模式顯示；11/11 ChatGPT 介面報告 P1：開 App 等待畫面不再寫容量，背景下載狀態放這裡（09b preStatRow） */
   return `${setNat()?"":`<div class="row" style="justify-content:space-between">${aboutK("整包下載")}<b>約 ${szMB(S.all)}</b></div>`}${bg}
@@ -20286,7 +20286,11 @@ if(typeof titlePaint==="function"){const t0=titlePaint;titlePaint=function(view)
 function acctChipOn(){try{return acctOn()&&!acctKid()&&(acctProviders().length>0||!!acctGet())}catch(e){return false}}
 function acctHomeNow(){let h="";try{h=location.hash||""}catch(e){}return h===""||h==="#"||h==="#/"}
 function acctOpenSet(){try{sessionStorage.setItem("smReopen","smLock")}catch(e){}
-  const go=()=>{let n=0;const t=setInterval(()=>{const c=document.getElementById("acSet");if(c&&c.getBoundingClientRect().width>0){clearInterval(t);try{c.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){c.scrollIntoView()}}else if(++n>40)clearInterval(t)},100)};
+  /* 12/10 建置 12 驗收（iMac Claude 2，iPad 13 吋橫向）：面板還在打開的動畫中就 smooth 捲，4 次有 3 次停在最上面（#acSet 在視窗下面約 1100pt）。
+     捲完 400、900、1500ms 各看一次：帳號段頂端不在畫面上半部，就找會捲的那一層（例如 .xqs-b）直接設 scrollTop，不再靠 smooth */
+  const seen=c=>{const r=c.getBoundingClientRect(),h=window.innerHeight||document.documentElement.clientHeight||800;return r.top>=-4&&r.top<=h*0.6};
+  const hard=c=>{try{let p=c.parentElement;while(p&&p!==document.body){const cs=getComputedStyle(p);if(/(auto|scroll)/.test(cs.overflowY)&&p.scrollHeight>p.clientHeight+1){p.scrollTop+=c.getBoundingClientRect().top-p.getBoundingClientRect().top-8;return}p=p.parentElement}c.scrollIntoView({block:"start"})}catch(e){}};
+  const go=()=>{let n=0;const t=setInterval(()=>{const c=document.getElementById("acSet");if(c&&c.getBoundingClientRect().width>0){clearInterval(t);try{c.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){c.scrollIntoView()}[400,900,1500].forEach(ms=>setTimeout(()=>{const d=document.getElementById("acSet");if(d&&!seen(d))hard(d)},ms))}else if(++n>40)clearInterval(t)},100)};
   if(/^#\/settings/.test(location.hash||"")){try{const b=document.getElementById("smLock");if(b)b.click()}catch(e){}go();return}
   location.hash="#/settings";go()}
 function acctChip(){try{let c=document.getElementById("acctChip");if(!acctHomeNow()||!acctChipOn()){if(c)c.remove();return}
