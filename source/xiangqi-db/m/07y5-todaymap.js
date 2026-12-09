@@ -17,7 +17,7 @@ function tdG(){let e="";try{e=typeof hbDockEra==="function"?hbDockEra():typeof s
 /* 告示紙四角（像素 768×1376；左上、右上、右下、左下）：前 3 張是圖上原本的紙，後 2 張是程式加貼的位置 */
 const TD_NOTES=[[[270,540],[367,522],[372,685],[272,710]],[[512,491],[587,477],[595,600],[520,619]],[[397,616],[482,596],[487,725],[402,747]],
   [[512,640],[593,626],[600,735],[518,752]],[[398,497],[478,483],[482,570],[402,585]]];
-const TD_GLYPH={go:"俥",tea:"炮",ship:"傌",story:"相",cpu:"帥"};
+const TD_GLYPH={go:"俥",tea:"炮",bty:"兵",ship:"傌",story:"相",cpu:"帥"};
 const TD_EAVE=[[222,446],[642,424]],TD_CENSER=[629,932,45,15],TD_TERM_AT=[440,470];
 /* W107-L：圖上的座標（像素）集中在這裡；iPad 橫向換成專用橫式圖（07sw SCW）時整組換成條目 fx（像素＝條目 w×h）。tdGm(P) 照這一頁現在用的圖選 */
 const TD_GM0={W:768,H:1376,notes:TD_NOTES,eave:TD_EAVE,censer:TD_CENSER,term:TD_TERM_AT,seal:[560,690]};
@@ -68,11 +68,15 @@ function tdHpShip(){try{const k=homeRecShipK();if(!k)return null;const L=shipPuz
 function tdHpStory(){try{if(typeof legendState!=="function"||typeof jStages!=="function")return null;const R=store.get("legRead",{})||{},td=Object.values(R).some(E=>Object.values(E||{}).some(tdHpIsToday));
   let b=1,n=legendState().n;if(typeof book1Done==="function"&&book1Done()){if(typeof jStages2!=="function")return null;const S=jStars(),J=jStages2(),x=J.find(z=>!S[z.id]);if(!x)return null;b=2;n=x.n}
   return{id:"story",ic:b===1?"🪨":"📜",t:`第${CNUM(n)}回`,s:td?"今天讀過了":b===1?"石桌往事":"紙譜新局",go:`#/shelf/${b}/${n}`,done:td}}catch(e){return null}}
+/* W368（12/09，#630 預驗：有場景圖的首頁把 #hRec 藏起來，「今日推薦」標籤進的是這一頁）：今天的十州懸賞還有沒贏的，茶單後面貼一張「十州懸賞」，點了去十州棋館；
+   全贏了就不貼（跟首頁今日推薦一樣換下一件）。懸賞模組（07sfz-bounty.js）沒載入或出錯＝不貼。紙最多 TD_GM.notes 張，多的照順序從後面截掉 */
+function tdHpBty(){try{if(typeof btyToday!=="function"||typeof btyGet!=="function")return null;const S=btyGet(),left=btyToday().filter(b=>b&&b.key&&!S.w[b.key]).length;if(!(left>0))return null;
+  const L=typeof btyL==="function"?btyL:(z)=>z;return{id:"bty",ic:"📜",t:L("十州懸賞","Bounties"),s:L(`還有 ${left} 局`,`${left} left`),go:"#/jianghu"}}catch(e){return null}}
 /* 11/9 史學顧問盤查：「下一盤」紙條跟首頁一樣照停靠朝代改詞（07z 的 xqHubName("quick")，去掉前面的「⚡ 」）；函式不在或沒停靠＝照舊「下一盤」 */
 function tdQuickName(){try{if(typeof xqHubName==="function")return String(xqHubName("quick")).replace(/^(⚡|♟)\s*/,"")||"下一盤"}catch(e){}return"下一盤"}
 function tdHpNodes(st,onl){const N=[],g=onl||(typeof homeRecGame==="function"?homeRecGame(st):null);
   if(g)N.push({id:"go",ic:"♟",t:onl?"回對局":"接著下",s:onl?"線上對局":String(g.t).replace(/^.*：/,""),go:g.go,sw:g.sw,park:g.park});
-  for(const f of[tdHpTea,tdHpShip,tdHpStory]){const x=f();if(x)N.push(x)}
+  for(const f of[tdHpTea,tdHpBty,tdHpShip,tdHpStory]){const x=f();if(x)N.push(x)}
   if(!(g&&g.go==="#/cpu"))N.push({id:"cpu",ic:"🤖",t:tdQuickName(),s:TD_CPU.d===tdHpDay()&&TD_CPU.n?"今天下過了":"跟電腦",go:"#/cpu",done:TD_CPU.d===tdHpDay()&&TD_CPU.n>0});
   const c=N.findIndex(x=>!x.done);N.forEach((x,i)=>{x.st=x.done?"done":i===c?"cur":c>=0&&i>c?"later":"todo"});return N}
 function tdTerm(d){d=d||new Date();const m=d.getMonth()+1,day=d.getDate();let t=TD_TERMS[TD_TERMS.length-1][2];for(const[a,b,n]of TD_TERMS)if(m>a||(m===a&&day>=b))t=n;return t}
