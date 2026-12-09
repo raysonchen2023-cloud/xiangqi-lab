@@ -655,7 +655,7 @@ async function shareSheet(){
   sheet("分享象棋千秋",b=>{
     b.innerHTML=`<p style="text-align:center">朋友用手機相機掃這個 QR code，就能打開<b>象棋千秋</b>。</p>
       <div class="qrbox" id="qrc"></div>
-      ${xqNat()?"":`<p class="muted" style="text-align:center;margin:4px 0 10px">iPhone：Safari 打開 → 分享 →「加入主畫面」<br>Android：Chrome 選單 →「加到主畫面」<br>有新版會自動更新，不用再分享一次。</p>`}
+      ${xqNat()?"":url!==app?`<p class="muted" style="text-align:center;margin:4px 0 10px">朋友掃了會打開商店的下載頁。朋友的手機跟你不同的話，請他到商店搜尋「象棋千秋」。</p>`:`<p class="muted" style="text-align:center;margin:4px 0 10px">iPhone：Safari 打開 → 分享 →「加入主畫面」<br>Android：Chrome 選單 →「加到主畫面」<br>有新版會自動更新，不用再分享一次。</p>`}
       <button class="btn" id="sh">${(typeof xqCanShare==="function"?xqCanShare():navigator.share)?"用 LINE／訊息分享連結":"複製連結"}</button>`;
     new QRCode(b.querySelector("#qrc"),{text:url,width:220,height:220,correctLevel:QRCode.CorrectLevel.L});   /* 11/17 App Store 審查（測試員 E，指南 2.3.10）：原生 App 不放「加到主畫面」的瀏覽器安裝教學（裡面有 Android、Chrome），網頁版照舊 */
     b.querySelector("#sh").onclick=async()=>{

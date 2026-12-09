@@ -108,7 +108,8 @@ test("4 老闆鍵：原生版開關不出現、快捷鍵不觸發；網頁版照
 test("5a 震動說明、分享視窗的安裝教學、舊 WebView 提示：原生版不提 Android；網頁版照舊", () => {
   assert.match(SET, /\$\{\(typeof setNat==="function"&&setNat\(\)\)\?"落子、吃子、將軍、點錯時手機震一下（用手機內建的觸覺回饋）":"落子、吃子、將軍、點錯時手機震一下（Android 有效；iPhone 的瀏覽器不支援震動）"\}/);
   const SH = M("02-shell.js");
-  assert.match(SH, /\$\{xqNat\(\)\?"":`<p class="muted" style="text-align:center;margin:4px 0 10px">iPhone：Safari 打開 → 分享 →「加入主畫面」<br>Android：Chrome 選單 →「加到主畫面」<br>有新版會自動更新，不用再分享一次。<\/p>`\}/);
+  /* 12/10 下載量 PDCA v3：網頁版手機分享給商店頁時換一句不提 Android 的說明（url!==app），電腦照舊；開頭照樣 xqNat() 擋掉原生 */
+  assert.match(SH, /\$\{xqNat\(\)\?"":url!==app\?`<p class="muted" style="text-align:center;margin:4px 0 10px">朋友掃了會打開商店的下載頁。朋友的手機跟你不同的話，請他到商店搜尋「象棋千秋」。<\/p>`:`<p class="muted" style="text-align:center;margin:4px 0 10px">iPhone：Safari 打開 → 分享 →「加入主畫面」<br>Android：Chrome 選單 →「加到主畫面」<br>有新版會自動更新，不用再分享一次。<\/p>`\}/);
   const ow = ua => new Function("navigator", lineOf(SH, "const NATIVE_IOS=") + "\n" + lineOf(SH, "const NATIVE_OLDWV=") + "\nreturn NATIVE_OLDWV")({ userAgent: ua, maxTouchPoints: 5 });   /* 11/17 第 18 輪 E-7：iOS 判斷拆成 NATIVE_IOS */
   assert.ok(!PLAT.test(ow(UA_APP)), "iPhone 原生 App 的提示不提 Android、Play 商店"); assert.match(ow(UA_APP), /iOS/);
   assert.match(ow("Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/133.0 Mobile Safari/537.36 XQQianqiuApp/1"), /Android System WebView/, "Android 原生 App 照舊");

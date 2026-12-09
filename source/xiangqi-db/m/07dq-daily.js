@@ -221,7 +221,7 @@ function DailyPage(v,k,sub){dqCSS();const t=dqToday();if(typeof setTabs==="funct
 function dqResult(v,k,t){const r=dqRec(k),T=dqStats(t),sl=DQ.SLOT[dqSlot(k)];
   v.innerHTML=`<div class="cj-wrap">
     <div class="card"><div class="cj-head"><span class="cj-big">🌏</span><div style="flex:1;min-width:0"><b>每日同題 #${dqNo(k)}・${sl[1]}${sl[0]}</b><div class="muted">${k.slice(5).replace("-","/")}${k===t?"・今天":""}${r.l?"・補玩（不算連續天數）":""}</div></div></div>
-      ${dqSqHTML(r)}${dqBtnHTML()}${typeof xqStoreRowHTML==="function"?xqStoreRowHTML("daily_review","📲 下載 App，離線解題"):""}
+      ${dqSqHTML(r)}${dqBtnHTML()}${typeof xqStoreRowHTML==="function"?xqStoreRowHTML("daily_result","📲 下載 App，離線解題"):""}
       <p class="muted dq-note">分享的只有方格、步數、走錯幾次、有沒有看提示，不會洩漏著法，也沒有名字或裝置代號；朋友點網址會打開同一天這一題。</p></div>
     <div class="card">${dqStatsHTML(T,r)}</div>
     ${k===t?`<div class="card muted" style="text-align:center">下一題：${dqLeft()}後（臺灣時間 0:00 換題，全世界同一題）</div>`:""}
