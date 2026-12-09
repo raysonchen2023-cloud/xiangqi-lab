@@ -53,7 +53,7 @@ html.gapfix #topbar.clk-on{padding-top:calc(var(--safeT,0px) + 30px)}   /* 回�
 #topbar.clk-nt #title{color:transparent;text-shadow:none}#topbar.clk-nt #title *{visibility:hidden}
 #topbar.clk-on #title{align-self:stretch;font-size:17px;line-height:20px;padding-left:62px;padding-bottom:36px}   /* 回饋 840b（開發者 11/9「時鐘還是無法完整顯示」）：改成完整小圓盤（56px）放在標題左邊，標題往右讓位；底下兩行小字＝現在的時辰、第幾天・節氣 */
 .clk-box{position:absolute;bottom:2px;display:none;align-items:flex-end;gap:8px;overflow:hidden;z-index:1}#topbar.clk-on .clk-box{display:flex}#topbar #offChip{position:relative;z-index:2}@media (max-width:480px){#topbar #offChip{font-size:0!important;padding:6px 8px!important}#topbar #offChip::before{content:"📴";font-size:15px;line-height:1}}
-.clk-sm{display:grid;flex:0 1 auto;min-width:0;cursor:pointer;padding-bottom:1px;font:600 11.5px/1.3 var(--serif,serif);letter-spacing:.02em;opacity:.9;text-align:left}.clk-sm>span{grid-area:1/1;transition:opacity 1.1s ease}.clk-sm .clk-sl>span{display:block;white-space:nowrap}.clk-sm .clk-sl>b{display:block;font-size:15px;line-height:1.2;font-weight:900;letter-spacing:.06em;color:var(--accent,#a3361f)}.clk-sm .clk-ss{white-space:nowrap}
+.clk-sm{display:grid;flex:0 1 auto;min-width:0;cursor:pointer;padding-bottom:1px;font:600 11.5px/1.3 var(--serif,serif);letter-spacing:.02em;opacity:.9;text-align:left}.clk-sm>span{grid-area:1/1;transition:opacity 1.1s ease}.clk-sm .clk-sl>span{display:block;white-space:normal;word-break:keep-all;line-height:1.15}.clk-sm .clk-sl>b{display:block;font-size:15px;line-height:1.2;font-weight:900;letter-spacing:.06em;color:var(--accent,#a3361f)}.clk-sm .clk-ss{white-space:nowrap}
 .clk-sm .clk-ss{opacity:0;align-self:end;font-size:12.5px}.clk-box.ship .clk-sm .clk-sl{opacity:0}.clk-box.ship .clk-sm .clk-ss{opacity:1}
 .clk-dial{display:block;flex:none;width:56px;height:56px;border-radius:50%;margin:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .clk-dial svg{display:block;width:56px;height:56px;overflow:visible}
@@ -138,7 +138,7 @@ function clkPaint(){const b=CLK.el;if(!b)return;const N=new Date(),h=clkHr(N),i=
   const EN=typeof tmxEn==="function"&&tmxEn(),T=EN&&typeof tmxT==="function"?tmxT:x=>x;
   if(CLK.sm){const B=CLK.sm.querySelector(".clk-sl>b"),L=CLK.sm.querySelectorAll(".clk-sl>span");if(B)B.textContent=CLK_ZHI[i]+"時";
     /* 11/17 iMac V P3-1：英文第三行「Qin · Day 1 · Start of Winter」太長被截成「Sta…」→ 英文的節氣在這一行用拼音簡寫（Lidong），完整英文名照舊在讀螢幕標籤和船齡卡 */
-    L[0].textContent=EN?T(day?`⛵ ${clkEraZh()}第 ${day} 天`:"⛵ 還沒登船")+(tm?" · "+(CLK_TERM_PY[tm]||T(tm)):""):(day?`⛵ ${clkEraZh()}第 ${day} 天`:"⛵ 還沒登船")+(tm?"・"+tm:"");if(L[1])L[1].textContent=""}
+    L[0].textContent=EN?T(day?`⛵ ${clkEraZh()}第 ${day} 天`:"⛵ 還沒登船")+(tm?" · "+(CLK_TERM_PY[tm]||T(tm)):""):(day?`⛵ ${clkEraZh()}第\u00a0${day}\u00a0天`:"⛵ 還沒登船")+(tm?"・"+tm:"");   /* 12/10 P3：中文船程可換兩行（00-util TAP44_CSS），「第 N 天」不拆開 */if(L[1])L[1].textContent=""}
   /* iMac V P3-7：英文介面時辰鐘的讀螢幕標籤還是中文 → 英文整句（時段、節氣用字典的英文） */
   /* 11/17 測試員 D Z6：剛開機時外掛字典還沒到，「亥時」「立冬」翻不出來，讀螢幕標籤夾中文 → 時段直接用數字（clkHH）、地支用拼音、節氣用字典，字典沒到就用拼音（CLK_TERM_PY），不靠字典也全是英文 */
   if(EN){const hh=clkHH(i),tmE=tm?(()=>{const x=T(tm);return x&&!/[㐀-鿿]/.test(x)?x:(CLK_TERM_PY[tm]||"")})():"";
