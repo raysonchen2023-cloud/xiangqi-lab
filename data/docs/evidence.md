@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261209-1614）
+# 驗證紀錄（版本 20261209-2120）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-48259127546-1（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-09 16:15:58（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 5225 項＝**通過 5084**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1248 個檔，樹雜湊 SHA-256 `2f7c1164ea209bf9e0c2b00c53d75f02f696da5a6e9b515db609526b23d786b2`），對應的發布版：`20261209-1614`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-48326247392-1（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-09 22:38:47（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 5262 項＝**通過 5121**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1255 個檔，樹雜湊 SHA-256 `d327ef58adc29fcaaf0ea142a89dbd5508c5ea58ff502f7fba8d974e3ae2a3a6`），對應的發布版：`20261209-2120`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,7 +158,7 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 3551 項（通過 3544、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 行為 | 3588 項（通過 3581、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
 | 混合 | 172 項（通過 170、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
 | 原始碼比對 | 448 項（通過 442、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
@@ -266,10 +266,11 @@
 ### E05 失著說出分析線支持的具體後果
 
 - 從哪一版：2300
-- 自動測試：48 項（行為 41、混合 1、原始碼比對 3、待分類 3）
+- 自動測試：49 項（行為 42、混合 1、原始碼比對 3、待分類 3）
   - ✔ 〔行為〕原生 App、有隔離但沒有 SharedArrayBuffer 也算太舊；引擎的 load／search／prefetch 都直接回那句話（不再叫人關掉重開、不抓引擎檔）
   - ✔ 〔行為〕讀取輪分段跑（#74 Android 12 第三次重跑：一次 evaluate 超過 cdp.js 的 30 秒）：背景開跑、短呼叫取回；做完回結果、逾時回 error＋做到一半的；每個檔記時間
   - ✔ 〔待分類〕監聽在捕獲階段（error 不冒泡，SVG <image> 的錯誤也要抓得到）
+  - ✔ 〔行為〕Android 只給 Google Play，帶 UTM referrer
   - ✔ 〔行為〕參數：用法錯誤要回 err；預設值合理；--restart-avd 只准模擬器
   - ✔ 〔行為〕退路：iPhone 一次建不起 384 MB（建構子丟 RangeError）→ 退回 192 MB 起跳＋1 條執行緒，引擎照樣啟動、建構子有換回
   - ✔ 〔原始碼〕挑戰電腦落子、提示都用 engPos；畫面訊息不放 e.message，細節留在 P.engErr
@@ -604,8 +605,9 @@
 ### E19 續局與分頁衝突：Web Locks 讓會改盤面的動作排隊、版本號防覆蓋、換盤備份可救回、存檔壞掉改讀上一份、看得到的對局保存紀錄
 
 - 從哪一版：2400（下一版）
-- 自動測試：51 項（行為 23、混合 3、原始碼比對 4、待分類 21）
+- 自動測試：52 項（行為 24、混合 3、原始碼比對 4、待分類 21）
   - ✔ 〔待分類〕〔原始碼〕接線：設定頁角色分頁呼叫 dglSetRow；觀星臺 gxtSky 開 dglXiuSheet；包一層 setTop 放兩條；角色卡寫到星圖；新字有英文
+  - ✔ 〔行為〕桌面（沒有觸控的 Mac、Windows）兩家都給，連結另開分頁
   - ✔ 〔原始碼〕只開一個瀏覽器、finally 一定關、每個分頁都設測試房 xq_test、檔名不是 test- 開頭
   - ✔ 〔行為〕開 App 時能不能直接回去：6 小時內、同一盤還在還沒下完；過期、換盤、下完、已過關、網址怪的都不行
   - ✔ 〔行為〕冷啟動要不要直接回去：只在這個分頁第一次打開、網址是首頁、不是自動化瀏覽器
@@ -694,7 +696,7 @@
 ### E21 無障礙：螢幕報讀與鍵盤模式、高對比主題（對比 ≥7:1）、字級最大 2 倍與跟著系統字級、靜態稽核
 
 - 從哪一版：0100（下一版）
-- 自動測試：62 項（行為 30、混合 5、原始碼比對 9、待分類 18）
+- 自動測試：63 項（行為 31、混合 5、原始碼比對 9、待分類 18）
   - ✔ 〔行為〕axsPan：翻轉棋盤（執黑）左右對調；路數跟 11b axmPos 念的一樣（一路在右）
   - ✔ 〔行為〕axsLoadStep：超過 0.8 秒才念「載入中…」，好了念「載入完成」；很快就好不念；標籤跟著工作
   - ✔ 〔原始碼〕空間導覽：XQDOC 有 tour；a11y-tour.md 兩邊一樣、寫到首頁、茶肆、大廳、棋譜庫、園子和園子地點清單；不含會被當成載入提示的字
@@ -707,6 +709,7 @@
   - ✔ 〔原始碼〕放大後貼邊的場景標籤推回畫面內（11/12 iPhone 實測官階、棋子聲被切掉；已在正式站注入驗證 440 寬、最大字級全在 2～438px）
   - ✔ 〔行為〕棋鐘：跨過 5 分、1 分、30 秒、10 秒才念
   - ✔ 〔原始碼〕接線：m.html include 11b-a11y.js；螢幕報讀模式讓 focusOn() 打開；設定頁有開關；名稱不撞
+  - ✔ 〔行為〕②CSS：紅底刪除鈕、高對比例外、首頁小牌
   - ✔ 〔原始碼〕關卡是小格（手機一列三格）：關號＋星數；讀屏照舊念完整的關名、狀態與數值；鎖住的關照舊擋
   - ✔ 〔行為〕高對比棋子（hiCon）或高對比主題開著：不重複畫黑環和將字牌，只把上一步改朱橘
   - ✔ 〔行為〕WCAG 對比公式：黑白 21:1、#777 對白約 4.48:1；全色盲模擬只剩亮度
@@ -836,7 +839,9 @@
 | test-a11y.js | — | 11 | 2 | 3 |  | 16／16 |
 | test-aab-assets-check-1121.js | — | 9 | 0 | 0 |  | 9／9 |
 | test-aab-diff-1123.js | — | 74 | 0 | 2 |  | 76／76 |
+| test-acct-findable-1209.js | — | 8 | 0 | 0 |  | 8／8 |
 | test-acct-set-btn-1208.js | — | 8 | 0 | 0 |  | 8／8 |
+| test-acct-when-en-1209.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-ai-think.js | — | 6 | 0 | 2 |  | 8／8 |
 | test-analysis-cases.js | — | 38 | 0 | 0 |  | 38／38 |
 | test-android-back-1124.js | — | 1 | 0 | 2 |  | 3／3 |
@@ -892,6 +897,7 @@
 | test-dgl.js | — | 0 | 0 | 0 | 45 | 45／45 |
 | test-docbtns.js | — | 1 | 0 | 1 |  | 2／2 |
 | test-docs-md.js | — | 2 | 1 | 0 |  | 3／3 |
+| test-dq-store-1209.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-emu-ready-1127.js | — | 11 | 0 | 1 |  | 12／12 |
 | test-emu-ready-avd-1202.js | — | 19 | 0 | 0 |  | 19／19 |
 | test-emu-ready-kill-1128.js | — | 9 | 0 | 1 |  | 10／10 |
@@ -903,6 +909,7 @@
 | test-engine-ios-threads.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-engine-start.js | — | 3 | 0 | 1 |  | 4／4 |
 | test-engine-timeout.js | — | 7 | 0 | 2 |  | 9／9 |
+| test-entries-findable-1209.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-era-lang.js | — | 15 | 2 | 1 |  | 18／18 |
 | test-evidence-shots.js | — | 16 | 0 | 1 |  | 17／17 |
 | test-extra-bgm-1116.js | — | 0 | 0 | 0 | 4 | 3／4（略過 1） |
@@ -1153,6 +1160,7 @@
 | test-resume-state.js | — | 27 | 0 | 1 |  | 28／28 |
 | test-retention.js | — | 15 | 0 | 1 |  | 16／16 |
 | test-review-e-1117.js | — | 0 | 0 | 0 | 19 | 15／19（略過 4） |
+| test-review-kidmode-1209.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-roster-bottom-strip-1205.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-rule-handshake.js | 線上對局棋規版本握手 | 6 | 0 | 0 |  | 6／6 |
 | test-ruleset-cases.js | — | 61 | 0 | 1 |  | 62／62 |
@@ -1202,6 +1210,7 @@
 | test-telemetry.js | — | 12 | 0 | 2 |  | 14／14 |
 | test-theme-note-1124.js | — | 0 | 0 | 1 |  | 1／1 |
 | test-threat-weaknet.js | — | 12 | 0 | 4 |  | 16／16 |
+| test-title-quote-fit-1209.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-tk-pool-1128.js | — | 8 | 0 | 0 |  | 8／8 |
 | test-toast-pass-1117.js | — | 0 | 0 | 0 | 3 | 3／3 |
 | test-touch-fixes.js | — | 5 | 2 | 5 |  | 12／12 |
@@ -1396,6 +1405,7 @@
 | test-w367-settle-1209.js | — | 7 | 0 | 0 |  | 7／7 |
 | test-w367c-base-guard-pipe-1209.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w367c-verify-all-pipe-1209.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-w368-home-rec-bounty-1209.js | — | 8 | 0 | 0 |  | 8／8 |
 | test-w51-qqev-words-1128.js | — | 2 | 0 | 2 |  | 4／4 |
 | test-w54-widget-privacy-1129.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w55-voice-deny-1130.js | — | 3 | 0 | 0 |  | 3／3 |
@@ -1580,6 +1590,17 @@
 - ✔ 〔行為〕#387 第一輪審查與複審：CODE_RE 裡每一類（dex、so、wasm、pb、xml、arsc、nnue、glb、gltf、htm、mjs、json…）截到 1 位元組，窄的 --expect-shrunk 都放不過；json 縮到 2 位元組照舊可放行；種類直接從 CODE_RE 拆出來，CODE_RE 以後加種類也會被這項測到
 - ✔ 〔行為〕W91d：金絲雀 yellow 改用 stray-canary-*.md（AGENTS*.md 已是硬規則紅）——照樣是黃、檔名新舊兩包都沒有
 
+### test-acct-findable-1209.js
+
+- ✔ 〔行為〕①刪除帳號獨立一區：標題、說明、按鈕都在 .acc-dz 裡，排在登出後面
+- ✔ 〔行為〕②CSS：紅底刪除鈕、高對比例外、首頁小牌
+- ✔ 〔行為〕③首頁小牌：登入前「☁ 登入」、登入後「☁ 帳號」，掛在 #topRight 前面
+- ✔ 〔行為〕③不該出現：不在首頁、兒童模式、沒有登入方式又沒登入
+- ✔ 〔行為〕④點小牌：進設定、記下 smReopen=smLock（設定頁重畫完會打開小鎖匣）
+- ✔ 〔行為〕⑤英文字典有新字串
+- ✔ 〔行為〕⑥改壞驗證：拿掉刪除區、小牌不管首頁、點了不記 smReopen，都要抓到
+- ✔ 〔行為〕⑦窄螢幕（440 以下）小牌只剩 ☁ 圖示，不擠大標（#641 預驗：393 英文疊到時辰、375 中文大標斷行）
+
 ### test-acct-set-btn-1208.js
 
 - ✔ 〔行為〕a：登入後四顆按鈕都套 btn＋acc-ab（整列寬），刪除帳號多 del（紅框）；CSS 有 #acSet .acc-ab 規則
@@ -1590,6 +1611,12 @@
 - ✔ 〔行為〕c：401＝變回沒登入，提示「登入已過期，請重新登入」；正在同步＝「正在同步，等一下再看」；成功照舊
 - ✔ 〔行為〕d：英文字典翻得出新字串
 - ✔ 〔行為〕改壞驗證：按鈕換回沒 class、不記失敗代碼，上面的情境要判失敗
+
+### test-acct-when-en-1209.js
+
+- ✔ 〔行為〕① 英文：en-US 格式（AM／PM、沒有中文），「上次同步」兩行翻得到
+- ✔ 〔行為〕② 中文：zh-TW 格式（上午／下午）；③ 沒有時間＝「—」
+- ✔ 〔行為〕④ 改壞驗證：acctWhen 換回 toLocaleString()（照系統語言），英文那項要抓到
 
 ### test-ai-think.js
 
@@ -2363,6 +2390,15 @@
 - ✔ 〔行為〕〔規則〕相對連結：別份說明在 App 內打開、截圖變圖片、路徑不安全就只留字
 - ✔ 〔行為〕〔規則〕程式碼區塊原樣等寬、HTML 不會被執行；--- 畫成分隔線
 
+### test-dq-store-1209.js
+
+- ✔ 〔行為〕iPhone 和 iPad（含桌面模式）只給 App Store
+- ✔ 〔行為〕Android 只給 Google Play，帶 UTM referrer
+- ✔ 〔行為〕桌面（沒有觸控的 Mac、Windows）兩家都給，連結另開分頁
+- ✔ 〔行為〕原生 App 不顯示
+- ✔ 〔行為〕結算卡接上下載列，字典有英文
+- ✔ 〔行為〕改壞驗證：拿掉原生判斷、平台判斷寫反、UTM 拿掉，都要抓到
+
 ### test-emu-ready-1127.js
 
 - ✔ 〔行為〕健康的模擬器：8 項全過、照順序、就緒；帶 --aab-apk 會核對 APK、帶 --build 會傳給 CDP 檢查
@@ -2480,6 +2516,15 @@
 - ✔ 〔行為〕收到 uci 不回 uciok：逾時拋錯、重置；下一次重新啟動成功
 - ✔ 〔行為〕abort：卡住的排隊被清掉，之後的搜尋重新啟動引擎、照常回答
 - ✔ 〔原始碼〕電腦每一步有總時限、逾時把引擎整個重來；按新局一定解除忙碌（不會連新局都卡在思考中）
+
+### test-entries-findable-1209.js
+
+- ✔ 〔行為〕①快捷列：兩顆紅框刪除鈕＋聯絡與支援，在隱私卡最前面
+- ✔ 〔行為〕②快捷鈕點了就點原本那顆；原本的不在就藏；原本的停用時不點
+- ✔ 〔行為〕③伺服器刪除鈕改紅框（跟手機刪除鈕一樣）
+- ✔ 〔行為〕④設定房間文牒補「📜 開源授權」，點了開 aboutLicSheet
+- ✔ 〔行為〕⑤英文字典
+- ✔ 〔行為〕⑥改壞驗證：拿掉快捷列、拿掉紅框、綁定不檢查停用、原本的不在卻不藏，都要抓到
 
 ### test-era-lang.js
 
@@ -3237,8 +3282,8 @@
 - ✔ 〔待分類〕P1-1：設定頁（05-settings Settings）每一個控制項都在設定房間某個器物的面板裡（沒有玩家走不到的設定）
 - ✔ 〔待分類〕P1-2：驛路文牒「隱私說明」照這支手機的實際開關寫，中英一致；不再有「沒有送出任何資料／sends no data」
 - ✔ 〔待分類〕P1-3：App 內顯示的說明文件（全部 data/docs）藏起開發用內容——test-*.js、原始碼檔名與行號、「沒有真人試玩」、「待開發者確認」
-- ✔ 〔待分類〕P1-4：素材與授權頁不再有「待開發者確認」；NNUE 照實寫（作者條款禁止商用、本 App 免費非商業、11/17 已寄信詢問）；兩份正本一樣；關於與開源授權有 iOS 入口
-- ✔ 〔待分類〕素材授權四項：圖片只寫工具、音樂照 Google 生成式 AI 條款（不做相似度檢查）、大師小傳畫面標出處、Pikafish 完整原始碼包已整理；「資料補齊中」拿掉
+- ✔ 〔待分類〕P1-4：素材與授權頁不再有「待開發者確認」；NNUE 照實寫（作者條款禁止商用、本 App 免費非商業、12/03 Pikafish 團隊回信同意）；兩份正本一樣；關於與開源授權有 iOS 入口
+- ✔ 〔待分類〕素材授權四項：圖片只寫工具、音樂待確認、向 Google 詢問（不做相似度檢查）、大師小傳畫面標出處、Pikafish 完整原始碼包已整理；「資料補齊中」拿掉
 - ﹣ 略過 〔待分類〕I P2：英文誤譯（家長設定「分」→ min、存好 → Save）、音效圖鑑與換手機說明、3D 泡泡、驛路文牒字太小、官印英文直排、首頁頂欄英文換行、狀態列跟著畫面亮暗（略過原因：沒有 xiangqi-db/i18n-en.json（只放 CDN））
 - ✔ 〔待分類〕I P3：換手機產生轉移碼前先確認（照實際規則）、點擊區、朝代配色提示看得到、面板高度跟內容、簡體用詞、彈窗避開動態島、護眼文案、冷啟動字級、最大字級版面、音效圖鑑不寫平台名、裝置代號看得到、切開關後面板留著
 - ✔ 〔待分類〕05-settings 藏起來的三個設定（3D 園子棋盤、對手形象、棋子樣式）連程式拿掉，照 reps 流程（不直接改線上檔）
@@ -5626,6 +5671,11 @@
 - ✔ 〔待分類〕12c 3D 棋盤鏡頭鈕（34×34、間隔 6）、🎥 視角鈕：透明點選範圍 44 寬、相鄰剛好不重疊；樣式在 06-cpu 自己注入
 - ﹣ 略過 〔待分類〕13 大廳安全須知寫實際的按鈕名稱；系統分頁隱私卡片直接有「刪除這支手機的全部資料」（兩版都有，沿用兩次確認）（略過原因：沒有 xiangqi-db/i18n-en.json（只放 CDN））
 
+### test-review-kidmode-1209.js
+
+- ✔ 〔行為〕兒童模式不叫 App 內評分視窗
+- ✔ 〔行為〕改壞驗證：rvKid 永遠回 false 時檢查要失敗
+
 ### test-roster-bottom-strip-1205.js
 
 - ✔ 〔行為〕xqBars 設 --xqBF：有底欄＝底欄高、沒底欄＝0
@@ -6215,6 +6265,13 @@
 - ✔ 〔原始碼〕threat-model.md 的對照表：每一列都有編號、寫到的 net.js 名稱都存在、測試檔都存在
 - ✔ 〔原始碼〕threat-model.md 照實寫擋不住的：第一次見面冒充、上線狀態不簽、千秋盃每步不簽、改過的 App 捏造戰績、時鐘往前跳、伺服器營運者看得到全部
 - ✔ 〔行為〕② T4 棋鐘竄改：改我的鐘、偷加自己的鐘、改時制或加秒都不收；照常落子、判超時照舊
+
+### test-title-quote-fit-1209.js
+
+- ✔ 〔行為〕① 重疊就藏、分開照常；留 4px 以內也算碰到
+- ✔ 〔行為〕② 量不到就不動：沒有大標、高度 0、丟錯
+- ✔ 〔行為〕③ ldShow 換完字、加上 on 之後有叫 ldFit；ldFit 只定義一次
+- ✔ 〔行為〕④ 改壞驗證：拿掉呼叫、比較寫反，要抓到
 
 ### test-tk-pool-1128.js
 
@@ -8021,6 +8078,17 @@
 - ✔ 〔行為〕①紀錄接到讀得慢的管線，整份送完才結束（含最後的總結行），結束代碼跟紀錄的結論一致
 - ✔ 〔行為〕②〔原始碼〕整份紀錄寫出去之後，不再呼叫 process.exit（改設 process.exitCode）
 - ✔ 〔行為〕③改壞驗證：換回 process.exit(r.code)，②的原始碼檢查要抓到
+
+### test-w368-home-rec-bounty-1209.js
+
+- ✔ 〔行為〕①今天的懸賞還有沒贏的：推「十州懸賞還有 N 局」、到 #/jianghu；贏過的不算；全贏完不推
+- ✔ 〔行為〕②英文：📜 Bounties today: N
+- ✔ 〔行為〕③懸賞程式還沒載入或丟錯：回 null，pick 照原本往下（小實驗）
+- ✔ 〔行為〕④順序：下到一半的棋＞茶單＞懸賞＞小實驗；茶單喝完才推懸賞
+- ✔ 〔行為〕⑤07sfz-bounty 真的有 btyToday／btyGet／btyL，懸賞每筆有 key（名字或欄位改掉時這裡會紅）
+- ✔ 〔行為〕⑥改壞驗證：pick 拿掉 homeRecBty、或不看贏過的，①④要抓到
+- ✔ 〔行為〕⑦ #/today 告示板：茶單後面貼「十州懸賞・還有 N 局」、點了去 #/jianghu；全贏、沒載入、出錯都不貼；英文用 btyL
+- ✔ 〔行為〕⑧ 改壞驗證：tdHpNodes 不叫 tdHpBty、不看贏過的，⑦要抓到
 
 ### test-w51-qqev-words-1128.js
 
