@@ -1799,7 +1799,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261208-2113";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261209-1614";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -2311,7 +2311,21 @@ html:is([data-fz=xxl],[data-fz=max]) .xqs-b{padding-left:2px;padding-right:2px;m
 @media (max-width:340px){#xqTitle .ld-qt{font-size:17px;line-height:1.45}#xqTitle .ld-q{top:max(3vh,env(safe-area-inset-top,0px));padding-left:18px;padding-right:18px}}
 @media (max-width:360px){html[lang^=en] #topbar #back{font-size:0;max-width:48px;min-width:44px}html[lang^=en] #topbar #back b{font-size:26px}html[lang^=en] #view #stat{white-space:normal;text-overflow:clip}}
 .hq-ft .hq-pv::after{top:auto;bottom:0;transform:none}.hq-ft .hq-upd::before{top:0;bottom:auto;height:max(100%,44px)}
-#mzXp::after{content:"";position:absolute;top:0;bottom:0;right:0;width:max(100%,44px)}`;
+#mzXp::after{content:"";position:absolute;top:0;bottom:0;right:0;width:max(100%,44px)}
+html[lang^=en] #xqTitle .ld-tt{font-size:11px;letter-spacing:.06em;margin-bottom:6px;opacity:.8}
+html[lang^=en] #xqTitle .ld-qt{font-size:clamp(14px,3.6vw,19px);line-height:1.4;letter-spacing:0;opacity:.72;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+html[lang^=en] #xqTitle .ld-src{font-size:12px;margin-top:4px;opacity:.8}
+@media (max-width:480px),(max-height:760px){html[lang^=en] #xqTitle .ld-qt{-webkit-line-clamp:2}html[lang^=en] #xqTitle .ld-src{display:none}html[lang^=en] #xqTitle .ld-q{top:max(3vh,env(safe-area-inset-top,0px))}}
+html[lang^=en] #topbar .clk-sm .clk-sl>span,html[lang^=en] #topbar .clk-sm .clk-ss{white-space:normal;overflow:visible;text-overflow:clip;font-size:9.5px;line-height:1.15}
+html[lang^=en] #topbar .clk-sm .clk-sl>b{font-size:13px;line-height:1.15}
+html[lang^=en] .era-c span.two{font-size:14px;line-height:1.1;text-align:center;padding:0 3px;letter-spacing:0;word-break:normal;overflow-wrap:normal}
+html[lang^=en] .era-c b{font-size:12px;line-height:1.25;text-align:center;letter-spacing:0}`;
+/* 12/08 iMac Claude 1 P3 英文版面小修（中文不變，全部掛在 html[lang^=en] 底下）：
+   ① 英文開頭畫面背景輪播的引文（.ld-qt）原本跟中文同字級（22～34px），英文長、疊到「Xiangqi Qianqiu」大標題，466×678 還壓到 Continue 卡 →
+      英文引文字級約縮到中文的六成、淡一點、最多 3 行；寬 ≤480 或高 ≤760 只留 2 行、不顯示出處、引文區往上移到 3vh（不低於瀏海安全區），標題列（.ld-tt）字距收小。
+   ② 頂欄時辰鐘底下的船程小字（⛵ 朝代・第幾天・節氣；在船上是 ✶ Timeless on the Cloud River）英文在 375 寬被 07i18n 的 ellipsis 截成「…」→
+      英文可以換成兩行、字小半號（用 #topbar 提高權重蓋過 07i18n 那條，不改 07i18n）；時段那行從 15px 縮到 13px，騰出第二行的高度，不壓到頁名。
+   ③ 千秋石盤（#/journey/park）英文朝代石頭：兩個中文字的朝代（三國、五代…）英文名在 78px 圓裡 22px 會擠出圓外 → 英文 14px、行距收小；石頭下的英文全名 12px、置中 */
 /* 11/17 測試員 E 第 29 輪 R29-1：英文文牒「Privacy notes ›」「Check for updates」放不下一行、換成上下兩行時，兩顆的透明熱區（各 44 高、上下置中）疊在一起，
    點隱私說明的中間點到檢查更新 → 隱私說明的熱區改成從自己底邊往上長、檢查更新從自己頂邊往下長：同一行時兩顆左右並排照舊各 44 高，換行時上下各管各的，不再重疊。
    R29-7：我的角色頁的「修為」（場景熱點 #mzXp）只有 28 寬，左邊是千秋印譜（大塊）、右邊隔 4px 是園子棋友 → 透明熱區往左長到 44 寬（蓋進印譜右緣一點），不碰園子棋友 */
@@ -6077,7 +6091,7 @@ function onboard(){if(journey())journeyLock();else titleScreen({})}
 const SAMPLE_FEN0="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",SAMPLE_FEN1="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR",SAMPLE_LAST={f:70,t:67};
 /* 意見回饋 661：關於頁顯示整包遊戲要多大空間。XQ_SIZES 由 build-site.js 建置時填入（開發中的 m.html 是 null，就不顯示）
    W209（11/30）：原始碼一律是佔位。11/13 起這裡被寫成當時填好的數字，發布直接沿用，「關於」的預載容量停在 397,868,793（實際 402,034,193）；發布時由 fill-sizes.js 填入 */
-const XQ_SIZES={"pre":407529662,"code":15384589,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1269854531};
+const XQ_SIZES={"pre":407529662,"code":15389297,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1269859239};
 const szMB=b=>b>=1073741824?(b/1073741824).toFixed(1)+" GB":Math.max(1,Math.round(b/1048576))+" MB";
 function aboutSizes(){const S=XQ_SIZES,bg=typeof preStatRow==="function"?preStatRow():"";if(!S)return bg;const opt=S.opt||[];   /* 意見回饋 662：玩家只看總數，細項只在開發者模式顯示；11/11 ChatGPT 介面報告 P1：開 App 等待畫面不再寫容量，背景下載狀態放這裡（09b preStatRow） */
   return `${setNat()?"":`<div class="row" style="justify-content:space-between">${aboutK("整包下載")}<b>約 ${szMB(S.all)}</b></div>`}${bg}
@@ -20167,9 +20181,9 @@ async function acctPush(base,force){const a=acctLive();if(!a)return"none";const 
   if(p.s.length>ACCT_MAX)return"big";
   const r=await acctApi("PUT","/v1/save",{baseVersion:base==null?(a.version|0):base,summary:acctSum(),data:p.s},true);
   if(r.st===200){acctSet({version:r.j.version|0,lastSync:Date.now(),hash:p.hash});return"ok"}
-  if(r.st===409){acctCompare(r.j,"conflict");return"conflict"}return r.st===413?"big":"fail"}
+  if(r.st===409){acctCompare(r.j,"conflict");return"conflict"}if(r.st!==413)acctSet({lastErr:{at:Date.now(),code:r.st|0}});return r.st===413?"big":"fail"}
 async function acctSync(why){if(!acctOn()||acctKid()||ACCT_BUSY||!acctLive())return"skip";if(typeof navigator!=="undefined"&&navigator.onLine===false)return"offline";
-  ACCT_BUSY=true;try{return await acctPush(null,why==="force")}catch(e){return"fail"}finally{ACCT_BUSY=false}}
+  ACCT_BUSY=true;try{return await acctPush(null,why==="force")}catch(e){acctSet({lastErr:{at:Date.now(),code:0}});return"fail"}finally{ACCT_BUSY=false}}
 /* 開 App 讀一次雲端：雲端版本比這支手機記得的新＝別支手機玩過，照 2.3 問 */
 async function acctPull(){if(!acctOn()||acctKid()||ACCT_BUSY||!acctLive())return"skip";ACCT_BUSY=true;
   try{const r=await acctApi("GET","/v1/save",null,true);if(r.st===404)return"empty";if(r.st!==200)return"fail";
@@ -20215,19 +20229,25 @@ function acctCss(){if(document.getElementById("accCss"))return;const s=document.
   s.textContent=`.acc-card{margin:14px auto 0;max-width:360px;padding:12px;border-radius:12px;background:rgba(0,0,0,.35);text-align:center}.acc-card p{margin:0 0 10px;font-size:13.5px}
 .acc-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:6px 0;border-radius:10px;font-size:15px;font-weight:600;border:1px solid #888;background:#fff;color:#111}
 .acc-b.apple{background:#000;color:#fff;border-color:#000}.acc-b.guest{background:transparent;color:inherit;border-style:dashed}
-.acc-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.acc-cmp>div{padding:8px;border:1px solid rgba(128,128,128,.4);border-radius:10px}.acc-cmp small{display:block;opacity:.7}`;document.head.append(s)}
+.acc-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.acc-cmp>div{padding:8px;border:1px solid rgba(128,128,128,.4);border-radius:10px}.acc-cmp small{display:block;opacity:.7}
+#acSet .acc-ab{display:block;width:100%;margin-top:8px}#acSet .acc-ab.del{color:var(--red);border-color:var(--red)}#acSet .acc-err{font-size:12.5px;margin:6px 0 0}`;document.head.append(s)}
 function acctBtns(guest){return acctProviders().map(p=>`<button type="button" class="acc-b ${p}" data-acc="${p}">${p==="apple"?"以 Apple 登入":"以 Google 登入"}</button>`).join("")+(guest?`<button type="button" class="acc-b guest" data-acc="guest">訪客遊玩</button>`:"")}
 function acctWire(root){root.querySelectorAll("[data-acc]").forEach(x=>x.onclick=()=>{vibrate(6);const p=x.dataset.acc;if(p==="guest"){store.set("acctPick","guest");const c=x.closest(".acc-card");if(c)c.remove();return}acctLogin(p)})}
 /* 開頭畫面：還沒選過（沒登入、也沒按過訪客）才出現；兒童模式不出現 */
 function acctTitleCard(b){if(!b||!acctReady()||acctGet()||store.get("acctPick",""))return;if(b.querySelector(".acc-card"))return;acctCss();
   const c=document.createElement("div");c.className="acc-card";c.innerHTML=`<p>☁ 保存你的進度</p><p class="muted">登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。</p>${acctBtns(true)}`;b.append(c);acctWire(c)}
 function acctSetBody(){const a=acctLive();
-  if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="ghost" id="accRs">↩ 還原上一份</button>`;
-  return`<p>已用 ${ACCT_NAME[a.provider]||a.provider} 登入</p><p class="muted">上次同步：${a.lastSync?esc(acctWhen(a.lastSync)):"還沒同步"}</p>
-<button type="button" id="accSy">☁ 立即同步</button><button type="button" class="ghost" id="accRs">↩ 還原上一份</button><button type="button" class="ghost" id="accOut">登出</button><button type="button" class="warn" id="accDel">刪除帳號</button>`}
+  if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button>`;
+  return`<p>已用 ${ACCT_NAME[a.provider]||a.provider} 登入</p><p class="muted">上次同步：${a.lastSync?esc(acctWhen(a.lastSync)):"還沒同步"}</p>${acctErrHTML(a)}
+<button type="button" class="btn acc-ab" id="accSy">☁ 立即同步</button><button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button><button type="button" class="btn ghost acc-ab" id="accOut">登出</button><button type="button" class="btn ghost acc-ab del" id="accDel">刪除帳號</button>`}
+/* 12/08 開發者手機跳「沒有同步成功」，看不出原因：失敗時記下時間和 HTTP 代碼（0＝連不上），比上次成功晚才顯示 */
+function acctErrHTML(a){const e=a&&a.lastErr;return e&&+e.at>(+a.lastSync||0)?`<p class="muted acc-err">上次同步失敗：${esc(acctWhen(e.at))}（${e.code?"代碼 "+(e.code|0):"連不上伺服器"}）</p>`:""}
+/* 「立即同步」的提示：skip／fail 再分清楚是哪一種 */
+function acctSyncMsg(x,busy){if(x==="ok"||x==="same")return"☁ 同步好了";if(x==="offline")return"現在沒有網路，等一下再試";if(x==="big")return"存檔太大（超過 2 MB），沒辦法上傳";if(x==="conflict")return"雲端比較新，請選要用哪一份";
+  if(!acctGet())return"登入已過期，請重新登入";if(x==="skip"&&busy)return"正在同步，等一下再看";const e=acctGet().lastErr;return e&&e.code?"沒有同步成功（代碼 "+(e.code|0)+"），等一下再試":"沒有同步成功，等一下再試"}
 function acctSetFill(card){acctCss();if(acctKid()){card.innerHTML=`<p class="muted">兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。</p>`;return}card.innerHTML=acctSetBody();acctWire(card);
   const on=(id,fn)=>{const e=card.querySelector(id);if(e)e.onclick=()=>{vibrate(5);fn()}};
-  on("#accSy",async()=>{const x=await acctSync("force");toast(x==="ok"||x==="same"?"☁ 同步好了":x==="offline"?"現在沒有網路，等一下再試":x==="big"?"存檔太大（超過 2 MB），沒辦法上傳":x==="conflict"?"雲端比較新，請選要用哪一份":"沒有同步成功，等一下再試");acctRepaint()});
+  on("#accSy",async()=>{const busy=ACCT_BUSY,x=await acctSync("force");toast(acctSyncMsg(x,busy));acctRepaint()});
   on("#accRs",acctRestore);on("#accOut",acctLogout);on("#accDel",acctDelete)}
 function acctSetMount(v){if(!acctOn()||!acctProviders().length&&!acctGet())return;const pane=v.querySelector('[data-pane="more"]');if(!pane||pane.querySelector("#acSet"))return;
   const t=document.createElement("div");t.className="sec-t";t.id="acSecT";t.textContent="☁ 帳號";const card=document.createElement("div");card.className="card";card.id="acSet";acctSetFill(card);
@@ -47051,7 +47071,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "新地點開放":"New place unlocked","點一下繼續":"Tap to continue","雲河的盡頭，星斗垂得最低。青銅渾儀還在轉，天頂的黑洞在等你。":"At the end of the Cloud River the stars hang lowest. The bronze armillary still turns, and the black hole at the zenith is waiting for you.","西市開市了。胡商與棋客擠在同一條街上，聽雨茶坊的簾子後頭，有人在擺暗棋。":"The West Market is open. Foreign merchants and chess players crowd the same street, and behind the curtain of the Rain-Listening Teahouse someone is setting up a game of dark chess.",
   "星門圍城":"Star Gate Siege",
   "下船":"Disembark","上星槎":"Board the Star Raft","上星槎（船頭）":"Board the Star Raft (bow)",   /* W261（12/04）帳號登入（07m6-acct.js） */
-  "保存你的進度":"Save your progress","登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。":"Sign in to keep your progress in the cloud and pick it up on a new phone; as a guest, progress stays on this phone only.","以 Apple 登入":"Sign in with Apple","以 Google 登入":"Sign in with Google","訪客遊玩":"Play as guest","帳號":"Account","訪客（進度只在這支手機）":"Guest (progress only on this phone)","立即同步":"Sync now","還原上一份":"Restore previous copy","登出":"Sign out","刪除帳號":"Delete account","雲端和這支手機的進度不一樣":"The cloud and this phone have different progress","這支手機":"This phone","雲端":"Cloud","被取代的那一份會先在這支手機備份 7 天，可以從「設定 → 帳號 → 還原上一份」救回。":"The copy being replaced is backed up on this phone for 7 days; restore it from Settings → Account → Restore previous copy.","用雲端的（這支手機的進度會被取代）":"Use the cloud copy (replaces this phone's progress)","用這支手機的（雲端會被取代）":"Use this phone's copy (replaces the cloud copy)","這裡還不能登入":"Sign-in isn't available here yet","登入取消了":"Sign-in canceled","連不上帳號伺服器，等一下再試":"Can't reach the account server; try again later","登入太頻繁，等一下再試":"Too many sign-in attempts; try again later","登入沒有成功，請再試一次":"Sign-in didn't work; please try again","已登出：這支手機的進度還在，現在是訪客":"Signed out: progress on this phone is kept, you're now a guest","刪除帳號？":"Delete account?","雲端的帳號和存檔會刪掉，無法復原。這支手機的進度會保留，之後變回訪客。":"Your cloud account and save will be deleted and can't be recovered. Progress on this phone is kept and you become a guest.","再確認一次":"Confirm again","真的要刪除雲端的帳號和存檔嗎？":"Really delete your cloud account and save?","帳號已刪除，這支手機的進度還在":"Account deleted; progress on this phone is kept","登入已過期，請重新登入後再刪除":"Your sign-in expired; sign in again before deleting","沒有刪除成功，等一下再試":"Deletion didn't go through; try again later","沒有可以還原的備份（只保留 7 天）":"No backup to restore (kept for 7 days only)","還原上一份？":"Restore the previous copy?","還原":"Restore","同步好了":"Synced","現在沒有網路，等一下再試":"No connection right now; try again later","存檔太大（超過 2 MB），沒辦法上傳":"Save is too large (over 2 MB) to upload","雲端比較新，請選要用哪一份":"The cloud copy is newer; choose which one to keep","沒有同步成功，等一下再試":"Sync didn't work; try again later","已經用這支手機的進度蓋過雲端":"Replaced the cloud copy with this phone's progress","沒有上傳成功，等一下會再試":"Upload didn't work; will retry later","兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。":"Kids mode is on: account sync is paused. To sign in or sync, a parent needs to turn off Kids mode first.","讀不到雲端存檔，等一下再試":"Can't read the cloud save; try again later","雲端存檔的格式看不懂":"Unrecognized cloud save format","雲端存檔的內容不完整":"The cloud save is incomplete","登入元件載入失敗":"Couldn't load the sign-in component","沒有拿到登入結果":"No sign-in result received","登入視窗沒有打開":"The sign-in window didn't open",
+  "保存你的進度":"Save your progress","登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。":"Sign in to keep your progress in the cloud and pick it up on a new phone; as a guest, progress stays on this phone only.","以 Apple 登入":"Sign in with Apple","以 Google 登入":"Sign in with Google","訪客遊玩":"Play as guest","帳號":"Account","訪客（進度只在這支手機）":"Guest (progress only on this phone)","立即同步":"Sync now","還原上一份":"Restore previous copy","登出":"Sign out","刪除帳號":"Delete account","雲端和這支手機的進度不一樣":"The cloud and this phone have different progress","這支手機":"This phone","雲端":"Cloud","被取代的那一份會先在這支手機備份 7 天，可以從「設定 → 帳號 → 還原上一份」救回。":"The copy being replaced is backed up on this phone for 7 days; restore it from Settings → Account → Restore previous copy.","用雲端的（這支手機的進度會被取代）":"Use the cloud copy (replaces this phone's progress)","用這支手機的（雲端會被取代）":"Use this phone's copy (replaces the cloud copy)","這裡還不能登入":"Sign-in isn't available here yet","登入取消了":"Sign-in canceled","連不上帳號伺服器，等一下再試":"Can't reach the account server; try again later","登入太頻繁，等一下再試":"Too many sign-in attempts; try again later","登入沒有成功，請再試一次":"Sign-in didn't work; please try again","已登出：這支手機的進度還在，現在是訪客":"Signed out: progress on this phone is kept, you're now a guest","刪除帳號？":"Delete account?","雲端的帳號和存檔會刪掉，無法復原。這支手機的進度會保留，之後變回訪客。":"Your cloud account and save will be deleted and can't be recovered. Progress on this phone is kept and you become a guest.","再確認一次":"Confirm again","真的要刪除雲端的帳號和存檔嗎？":"Really delete your cloud account and save?","帳號已刪除，這支手機的進度還在":"Account deleted; progress on this phone is kept","登入已過期，請重新登入後再刪除":"Your sign-in expired; sign in again before deleting","沒有刪除成功，等一下再試":"Deletion didn't go through; try again later","沒有可以還原的備份（只保留 7 天）":"No backup to restore (kept for 7 days only)","還原上一份？":"Restore the previous copy?","還原":"Restore","同步好了":"Synced","現在沒有網路，等一下再試":"No connection right now; try again later","存檔太大（超過 2 MB），沒辦法上傳":"Save is too large (over 2 MB) to upload","雲端比較新，請選要用哪一份":"The cloud copy is newer; choose which one to keep","沒有同步成功，等一下再試":"Sync didn't work; try again later","登入已過期，請重新登入":"Your sign-in expired; please sign in again","正在同步，等一下再看":"Already syncing; check again in a moment","已經用這支手機的進度蓋過雲端":"Replaced the cloud copy with this phone's progress","沒有上傳成功，等一下會再試":"Upload didn't work; will retry later","兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。":"Kids mode is on: account sync is paused. To sign in or sync, a parent needs to turn off Kids mode first.","讀不到雲端存檔，等一下再試":"Can't read the cloud save; try again later","雲端存檔的格式看不懂":"Unrecognized cloud save format","雲端存檔的內容不完整":"The cloud save is incomplete","登入元件載入失敗":"Couldn't load the sign-in component","沒有拿到登入結果":"No sign-in result received","登入視窗沒有打開":"The sign-in window didn't open",
   /* 12/07 英文漏翻盤查（開發者「有些還沒翻成英文，請盤查」；iMac Claude 1 在模擬器切英文走 72 個畫面，報告 output/en-audit/英文漏翻盤查_20261207.md） */
   "陶爐":"Clay Stove","白梅和山石":"White Plum and Rocks",
   "元末烽火裡，一張石桌、一盤沒下完的棋":"Late Yuan wartime: a stone table and an unfinished game",
@@ -47410,6 +47430,8 @@ const I18N_PAT=[
   [/^省流量中：還有 (\d+) 個檔暫停下載（約 (\d+) MB）$/,m=>"Data saver on: "+m[1]+" files paused (about "+m[2]+" MB)"],   /* W261 帳號登入 */
   [/^已用 (Apple|Google) 登入$/,m=>"Signed in with "+m[1]],
   [/^上次同步：([0-9\/\-:., APMapm]+)$/,m=>"Last sync: "+m[1]],
+  [/^上次同步失敗：([0-9\/\-:., APMapm]+)（(?:代碼 (\d+)|連不上伺服器)）$/,m=>"Last sync failed: "+m[1]+" ("+(m[2]?"code "+m[2]:"couldn't reach the server")+")"],   /* 12/08 帳號區同步失敗原因 */
+  [/^沒有同步成功（代碼 (\d+)），等一下再試$/,m=>"Sync didn't work (code "+m[1]+"); try again later"],
   [/^故事第 (\d+) 回$/,m=>"Story chapter "+m[1]],
   [/^修為 Lv (\d+)$/,m=>"XP Lv "+m[1]]
 ];
@@ -49901,7 +49923,9 @@ function mnqGo(n){n=n||mnqNextOf(mnqSt(),mnqEnv());if(typeof vibrate==="function
 function mnqHomeBtn(v){const P=v&&v.querySelector&&v.querySelector(".home-page"),bar=P&&P.querySelector(".hm-go-bar");if(!bar||bar.querySelector(".mnq-next"))return;mnqCss();
   const b=document.createElement("button");b.type="button";b.className="mnq-next";b.id="mnqNext";bar.insertBefore(b,bar.firstChild);
   b.onclick=e=>{e.stopPropagation();if(typeof stqHomeGo==="function"&&stqHomeGo())return;mnqGo()};mnqHomeSync();   /* 11/15 新手練習（07stq）：首頁這顆改成「更多玩法」清單／練習做到一半＝接著練 */
-  const dg=()=>{if(!P.isConnected)return;try{mnqDodge(P,bar)}catch(e){}},rs=()=>{if(!P.isConnected){removeEventListener("resize",rs);return}setTimeout(dg,320)};addEventListener("resize",rs);requestAnimationFrame(dg);setTimeout(dg,90);setTimeout(dg,760);
+  /* 12/09 W361③：Duo 冷啟英文，1.9 秒那一輪量到的是標籤還在挪的中間位置（Today's picks 403、Pass and play 394，停下來是 387、411），之後沒人再叫 → 卡在舊數字又疊 9.5pt。
+     每次被叫（底部那條變大小、字型載入、resize）都在 450ms 後再補量一次，以最後停下來的位置為準 */
+  let dgN=0;const dg0=()=>{if(!P.isConnected)return;try{mnqDodge(P,bar)}catch(e){}},dg=()=>{dg0();const k=++dgN;setTimeout(()=>{if(k===dgN)dg0()},450)},rs=()=>{if(!P.isConnected){removeEventListener("resize",rs);return}setTimeout(dg,320)};addEventListener("resize",rs);requestAnimationFrame(dg);setTimeout(dg,90);setTimeout(dg,760);
   /* 12/08 W361：Duo 外螢幕（466×678）「更多玩法 ›」、英文換行、字型載入都在 760ms 之後才讓底部那條變高，「楔子」往上長、壓到已經量過的「同桌對弈」→ 底部那條一變大小就再讓一次 */
   try{if(typeof ResizeObserver==="function"){const ro=new ResizeObserver(()=>{if(!P.isConnected){ro.disconnect();return}dg()});ro.observe(bar)}}catch(e){}
   try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(dg,()=>{})}catch(e){}}
@@ -49912,11 +49936,13 @@ function mnqHit(q,R){return q.bottom>R.top-6&&q.top<R.bottom&&q.right>R.left-4&&
 /* 12/08 W361②（iOS 建置 9 Duo 英文沒過）：英文標籤寬、底部卡片字多，只往上讓會撞到上面的標籤（Pass and play 上移 25px 就撞 Today's picks，還疊 9.5pt）。
    mnqPlace 是純函式：q＝標籤框、R＝底部那排、O＝其他標籤框、B＝頁面框；候選有「只往上」「往上再左右挪」「只往左右讓出底部那排」，
    挑不撞底部那排、不撞其他標籤（留 4px）、不出頁面，而且位移最小的；都不行就照舊只往上（回 [0,-up]），不比以前差 */
-function mnqPlace(q,R,O,B){const up=mnqHit(q,R);if(!up)return[0,0];const C=[[0,-up]];
-  for(const d of[16,32,48,64,96])C.push([-d,-up],[d,-up]);C.push([Math.floor(R.left-4-q.right-1),0],[Math.ceil(R.right+4-q.left+1),0]);
+/* 12/09 W361③：標籤本來就出頁面（英文 Today's picks 左緣 −26，原本靠 05 hmClamp 用 marginLeft 推回來；被這裡標成 mnq-dg 後 hmClamp 不再管、下一輪又被清掉）
+   → 先算把它拉回頁面內要挪的 x0，「往上」「往上再左右挪」都從 x0 起算，都不行時也回 [x0,-up] */
+function mnqPlace(q,R,O,B){const up=mnqHit(q,R);if(!up)return[0,0];const x0=B?Math.max(0,Math.ceil(B.left+2-q.left))-Math.max(0,Math.ceil(q.right-(B.right-2))):0;const C=[[x0,-up]];
+  for(const d of[16,32,48,64,96])C.push([x0-d,-up],[x0+d,-up]);C.push([Math.floor(R.left-4-q.right-1),0],[Math.ceil(R.right+4-q.left+1),0]);
   const ok=([x,y])=>{const r={left:q.left+x,right:q.right+x,top:q.top+y,bottom:q.bottom+y};if(B&&(r.left<B.left+2||r.right>B.right-2||r.top<B.top+2))return false;if(mnqHit(r,R))return false;
     return!(O||[]).some(o=>r.left<o.right+4&&r.right>o.left-4&&r.top<o.bottom+4&&r.bottom>o.top-4)};
-  let best=null,bc=1e9;for(const c of C){const k=Math.abs(c[0])+Math.abs(c[1]);if(k<bc&&ok(c)){best=c;bc=k}}return best||[0,-up]}
+  let best=null,bc=1e9;for(const c of C){const k=Math.abs(c[0])+Math.abs(c[1]);if(k<bc&&ok(c)){best=c;bc=k}}return best||[x0,-up]}
 function mnqDodge(P,bar){const R=bar.getBoundingClientRect();if(!R.height)return;let mv=0;const B=typeof P.getBoundingClientRect==="function"?P.getBoundingClientRect():null;
   const L=[...P.querySelectorAll(".shp-spot")].filter(s=>!bar.contains(s));
   L.forEach(s=>{const was=s.classList.contains("mnq-dg");if(was){s.style.marginTop="";s.style.marginLeft="";s.classList.remove("mnq-dg")}const q=s.getBoundingClientRect();if(!q.width)return;
