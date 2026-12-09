@@ -7,7 +7,7 @@
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
 const M = (f) => fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db", "m", f), "utf8").replace(/\r\n/g, "\n");
-const RVS = M("07rv-review.js"), SH = M("02-shell.js"), HQ = M("03-home-quiz.js"), DQ = M("07dq-daily.js"), CG = M("08b-cpugame.js"), I18N = M("07i18n.js");
+const RVS = M("07rv-review.js"), SH = M("02-shell.js"), HQ = M("03-home-quiz.js"), DQ = M("07dq-daily.js"), CG = M("08b-cpugame.js"), I18N = M("07i18n.js"), HM = M("07z-homemap.js");
 const UA = {
   iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1",
   ipadDesk: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15",
@@ -119,12 +119,17 @@ function chkGuide(src) {
 }
 
 /* ---------- ③ 接線 ---------- */
-function chkWire(sh, hq, dq, cg, i18n) {
+function chkWire(sh, hq, dq, cg, i18n, hm = HM) {
   const iDecl = sh.indexOf("const XQ_SHARED=/[?&]openExternalBrowser=1/.test(location.search);"), iStrip = sh.indexOf("if(/[?&]openExternalBrowser=1/.test(location.search))try{history.replaceState(");
   assert.ok(iDecl >= 0 && iStrip > iDecl, "XQ_SHARED 要在拿掉網址參數之前記下");
   assert.ok(has(hq, '<b>下載 App</b><small>免費・沒網路也能下・全螢幕</small>'), "首頁大卡改成下載 App");
   assert.ok(has(hq, 'h2.onclick=()=>{vibrate(5);if(typeof xqGetApp==="function")xqGetApp("home");else installGuide(true)}'), "首頁大卡去商店、歸因 home");
   assert.ok(has(hq, '<button class="lk" id="hInst"'), "小的「📲 加到主畫面」照舊");
+  /* 景觀首頁（07z）：「📲 下載 App」排在「加到主畫面」前面，原生 App 不出 */
+  assert.ok(has(hm, 'app=OFF&&!standalone&&!xqNat()&&typeof xqGetApp==="function";'), "景觀首頁的下載鈕只在網頁版");
+  assert.ok(has(hm, `\${app?'<button class="hm-inst" id="hmApp" aria-label="下載 App">📲 下載 App</button>':""}\${inst?'<button class="hm-inst" id="hmInst"`), "下載鈕排在加到主畫面前面");
+  assert.ok(has(hm, 'const ap=P.querySelector("#hmApp");if(ap)row.append(ap);const ib=P.querySelector("#hmInst");if(ib)row.append(ib);'), "兩顆都放進 hm-pills 那一列");
+  assert.ok(has(hm, 'if(ap)ap.onclick=e=>{e.stopPropagation();vibrate(5);xqGetApp("home")}'), "景觀首頁下載鈕去商店、歸因 home");
   assert.ok(has(dq, '${dqSqHTML(r)}${dqBtnHTML()}${typeof xqStoreRowHTML==="function"?xqStoreRowHTML("daily_review","📲 下載 App，離線解題"):""}'), "重看每日成績有下載列、歸因 daily_review");
   assert.ok(has(cg, '+XPL+QKN+(win&&typeof xqStoreRowHTML==="function"?xqStoreRowHTML("cpu_result","🏆 贏了！裝 App，隨時離線下一盤"):"")+'), "電腦對弈贏了才給下載列、歸因 cpu_result");
   for (const [zh, en] of [["下載象棋千秋 App", "Get the Xiangqi Qianqiu app"], ["裝象棋千秋 App？", "Install the Xiangqi Qianqiu app?"], ["改用「加到主畫面」", "Add to Home Screen instead"],
@@ -148,6 +153,7 @@ test("④ 改壞驗證：每一種改壞，對應的檢查都要抓到；對照�
     ["02-shell 不分 shared", () => chkGuide(SH.replace('xqGetApp(XQ_SHARED?"shared":"guide")', 'xqGetApp("guide")'))],
     ["02-shell 原生也推", () => chkGuide(SH.replace('typeof xqStorePlat==="function"&&!xqNat()', 'typeof xqStorePlat==="function"'))],
     ["08b 輸了也給", () => chkWire(SH, HQ, DQ, CG.replace('(win&&typeof xqStoreRowHTML', '(typeof xqStoreRowHTML'), I18N)],
+    ["07z 原生也出下載鈕", () => chkWire(SH, HQ, DQ, CG, I18N, HM.replace("app=OFF&&!standalone&&!xqNat()&&", "app=OFF&&!standalone&&"))],
     ["03 首頁大卡改回加到主畫面", () => chkWire(SH, HQ.replace('xqGetApp("home");else installGuide(true)', 'installGuide(true);else installGuide(true)'), DQ, CG, I18N)],
   ];
   for (const [name, run] of bad) {
@@ -157,6 +163,6 @@ test("④ 改壞驗證：每一種改壞，對應的檢查都要抓到；對照�
   /* 改壞要真的改到：每一種 replace 前後不一樣 */
   const pairs = [[RVS, 'function xqStoreRowHTML(med,lead){if(typeof xqNat==="function"&&xqNat())return"";'], [RVS, 'if(/Android/i.test(ua))return"and";if(/iPhone'], [RVS, '&utm_campaign=pdca3")}'],
     [RVS, 'RV.IOS+(RV_PT?"?pt="+RV_PT+"&ct=web_"+m+"&mt=8":"")'], [RVS, "if(!w){const a=document.createElement"], [SH, "if(!manual&&typeof xqGetApp"], [SH, 'xqGetApp(XQ_SHARED?"shared":"guide")'],
-    [SH, 'typeof xqStorePlat==="function"&&!xqNat()'], [CG, '(win&&typeof xqStoreRowHTML'], [HQ, 'xqGetApp("home");else installGuide(true)']];
+    [SH, 'typeof xqStorePlat==="function"&&!xqNat()'], [CG, '(win&&typeof xqStoreRowHTML'], [HM, "app=OFF&&!standalone&&!xqNat()&&"], [HQ, 'xqGetApp("home");else installGuide(true)']];
   for (const [s, k] of pairs) assert.equal(s.split(k).length - 1, 1, "改壞的目標要剛好出現一次：" + k.slice(0, 50));
 });
