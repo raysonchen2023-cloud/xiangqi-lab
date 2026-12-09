@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261208-2113）
+# 驗證紀錄（版本 20261209-1614）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-48068017777-2（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-08 21:40:02（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 5196 項＝**通過 5055**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1242 個檔，樹雜湊 SHA-256 `bd387ef6c23d6843bc62dc865f43d1058e4ddba32bd5aa2ad2c8440e17df7401`），對應的發布版：`20261208-2113`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-48259127546-1（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-09 16:15:58（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 5225 項＝**通過 5084**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1248 個檔，樹雜湊 SHA-256 `2f7c1164ea209bf9e0c2b00c53d75f02f696da5a6e9b515db609526b23d786b2`），對應的發布版：`20261209-1614`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,9 +158,9 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 3524 項（通過 3517、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 行為 | 3551 項（通過 3544、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
 | 混合 | 172 項（通過 170、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
-| 原始碼比對 | 446 項（通過 440、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
+| 原始碼比對 | 448 項（通過 442、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
 
 - 測試名稱開頭有〔原始碼〕〔混合〕就是那一類；沒有標籤的是行為類（下面的索引另外標〔行為〕）。
@@ -694,7 +694,7 @@
 ### E21 無障礙：螢幕報讀與鍵盤模式、高對比主題（對比 ≥7:1）、字級最大 2 倍與跟著系統字級、靜態稽核
 
 - 從哪一版：0100（下一版）
-- 自動測試：60 項（行為 28、混合 5、原始碼比對 9、待分類 18）
+- 自動測試：62 項（行為 30、混合 5、原始碼比對 9、待分類 18）
   - ✔ 〔行為〕axsPan：翻轉棋盤（執黑）左右對調；路數跟 11b axmPos 念的一樣（一路在右）
   - ✔ 〔行為〕axsLoadStep：超過 0.8 秒才念「載入中…」，好了念「載入完成」；很快就好不念；標籤跟著工作
   - ✔ 〔原始碼〕空間導覽：XQDOC 有 tour；a11y-tour.md 兩邊一樣、寫到首頁、茶肆、大廳、棋譜庫、園子和園子地點清單；不含會被當成載入提示的字
@@ -754,6 +754,8 @@
   - ✔ 〔行為〕《梅花譜》第 1 局主變走 8 手、第 9 手走偏：第 9 手才顯靈（第 6 手以後）、只顯靈一次，念「古譜顯靈：《梅花譜》局名」
   - ✔ 〔行為〕④ 開局吐司：強敵關開局 1.6 秒跳「⚔ 強敵關：○○」並交給 axSay 念；已經離開這一盤就不跳；不是強敵關不排計時器
   - ✔ 〔行為〕③ 英文段位名較長時字級縮小、不超過原本
+  - ✔ 〔行為〕字數估算的前提還在：英文窄螢幕 #back 最多 40% 寬、沒有另設字級
+  - ✔ 〔行為〕改壞驗證：#back 最大寬度改掉、或另設字級，前提檢查要抓到
   - ✔ 〔行為〕〔行為〕每一宿都有星官示意、點選範圍；點亮的有 on、選取的有 sel；讀屏念宿名
 - 截圖：（無）
 - 怎麼操作：設定 → 系統 → ♿ 無障礙：開螢幕報讀與鍵盤模式；對局按 B 跳到棋盤、方向鍵移動、Enter 選子落子、R 讀盤面；開高對比主題；字級選「最大」。稽核報告見 /data/docs/a11y.md。
@@ -834,6 +836,7 @@
 | test-a11y.js | — | 11 | 2 | 3 |  | 16／16 |
 | test-aab-assets-check-1121.js | — | 9 | 0 | 0 |  | 9／9 |
 | test-aab-diff-1123.js | — | 74 | 0 | 2 |  | 76／76 |
+| test-acct-set-btn-1208.js | — | 8 | 0 | 0 |  | 8／8 |
 | test-ai-think.js | — | 6 | 0 | 2 |  | 8／8 |
 | test-analysis-cases.js | — | 38 | 0 | 0 |  | 38／38 |
 | test-android-back-1124.js | — | 1 | 0 | 2 |  | 3／3 |
@@ -1072,6 +1075,7 @@
 | test-p0-waiver-cap-1203.js | — | 9 | 0 | 0 |  | 9／9 |
 | test-p0-waiver-expires-1201.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-p0-waiver-scope-1202.js | — | 13 | 0 | 0 |  | 13／13 |
+| test-p3-en-layout-1208.js | — | 0 | 0 | 2 |  | 2／2 |
 | test-pad-pointerup-1128.js | — | 3 | 0 | 1 |  | 4／4 |
 | test-park-firstflat.js | — | 8 | 0 | 1 |  | 9／9 |
 | test-park-garden-1115.js | — | 1 | 1 | 2 |  | 4／4 |
@@ -1386,8 +1390,12 @@
 | test-w358-pad-grid-1207.js | — | 5 | 0 | 2 |  | 7／7 |
 | test-w361-duo-dodge-1208.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-w361-en-place-1208.js | — | 5 | 0 | 0 |  | 5／5 |
-| test-w365-cpu-bar-1208.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-w361-en-settle-1209.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-w365-cpu-bar-1208.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-w365-say-bar-1208.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-w367-settle-1209.js | — | 7 | 0 | 0 |  | 7／7 |
+| test-w367c-base-guard-pipe-1209.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-w367c-verify-all-pipe-1209.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w51-qqev-words-1128.js | — | 2 | 0 | 2 |  | 4／4 |
 | test-w54-widget-privacy-1129.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w55-voice-deny-1130.js | — | 3 | 0 | 0 |  | 3／3 |
@@ -1571,6 +1579,17 @@
 - ✔ 〔行為〕W91d④：js、css、html 截到 1 位元組、縮到 10% 以下、或縮到 64 位元組以下而且不到一半，一律紅，窄的 --expect-shrunk 放不過；縮到 10%～60% 照舊可以放行；json 不套用
 - ✔ 〔行為〕#387 第一輪審查與複審：CODE_RE 裡每一類（dex、so、wasm、pb、xml、arsc、nnue、glb、gltf、htm、mjs、json…）截到 1 位元組，窄的 --expect-shrunk 都放不過；json 縮到 2 位元組照舊可放行；種類直接從 CODE_RE 拆出來，CODE_RE 以後加種類也會被這項測到
 - ✔ 〔行為〕W91d：金絲雀 yellow 改用 stray-canary-*.md（AGENTS*.md 已是硬規則紅）——照樣是黃、檔名新舊兩包都沒有
+
+### test-acct-set-btn-1208.js
+
+- ✔ 〔行為〕a：登入後四顆按鈕都套 btn＋acc-ab（整列寬），刪除帳號多 del（紅框）；CSS 有 #acSet .acc-ab 規則
+- ✔ 〔行為〕a：訪客的「還原上一份」也套 btn ghost acc-ab
+- ✔ 〔行為〕b＋c：上傳回 500＝記下代碼 500，設定頁顯示、提示帶代碼
+- ✔ 〔行為〕b：連不上（fetch 丟錯）＝代碼 0，顯示「連不上伺服器」
+- ✔ 〔行為〕b：上次成功比失敗晚＝不顯示失敗那行
+- ✔ 〔行為〕c：401＝變回沒登入，提示「登入已過期，請重新登入」；正在同步＝「正在同步，等一下再看」；成功照舊
+- ✔ 〔行為〕d：英文字典翻得出新字串
+- ✔ 〔行為〕改壞驗證：按鈕換回沒 class、不記失敗代碼，上面的情境要判失敗
 
 ### test-ai-think.js
 
@@ -4626,6 +4645,11 @@
 - ✔ 〔行為〕改壞驗證 A：不查豁免的 android、不比版本、報告沒寫就放行、沒寫不說，都要抓得到
 - ✔ 〔行為〕改壞驗證 B：沒寫 scenarios 也放行、不比情境、只要子集或超集就放行、不看逐項結果，都要抓得到
 - ✔ 〔行為〕改壞驗證 D：不比 code、今天的日期讀環境變數或本機時區、放行不印到期日，都要抓得到
+
+### test-p3-en-layout-1208.js
+
+- ✔ 〔原始碼〕英文開頭引文、頂欄船程、千秋石盤朝代石的新樣式都在，而且只對英文
+- ✔ 〔原始碼〕改壞驗證：拿掉或改壞任一條都要被抓到
 
 ### test-pad-pointerup-1128.js
 
@@ -7953,9 +7977,18 @@
 - ✔ 〔行為〕mnqDodge 真的把左右位移套到 margin-left，並標 mnq-dg
 - ✔ 〔行為〕改壞驗證：不看其他標籤、不看頁面邊界，測試要抓到
 
+### test-w361-en-settle-1209.js
+
+- ✔ 〔行為〕b：標籤本來就出頁面、左右又被擋住時，mnqPlace 退回的那一步也先拉回頁面（左緣 ≥ 2）、不壓底部那排
+- ✔ 〔行為〕b：右邊出頁面也一樣拉回來；沒出頁面時 x0＝0，跟以前一樣
+- ✔ 〔行為〕a＋b：冷啟 1.9 秒量到中間位置、之後標籤自己停到最後位置，450ms 後補量一次 → 兩個標籤都讓開、都在頁面內、互不重疊
+- ✔ 〔行為〕改壞驗證：拿掉 450ms 補量、拿掉 x0，上面的情境要判失敗
+
 ### test-w365-cpu-bar-1208.js
 
-- ✔ 〔行為〕字典裡「回棋鎮」的英文夠短（466 寬不截字）
+- ✔ 〔行為〕字典裡「回棋鎮」的英文在 14 個字以內（字數估算，不是量版面）
+- ✔ 〔行為〕字數估算的前提還在：英文窄螢幕 #back 最多 40% 寬、沒有另設字級
+- ✔ 〔行為〕改壞驗證：#back 最大寬度改掉、或另設字級，前提檢查要抓到
 - ✔ 〔行為〕快速對局從首頁進來，返回鈕仍寫「回棋鎮」（字典才翻得到）
 - ✔ 〔行為〕改壞驗證：換回舊的長英文要被抓到
 - ✔ 〔行為〕改壞驗證：字典裡出現兩筆「回棋鎮」要被抓到
@@ -7966,6 +7999,28 @@
 - ✔ 〔行為〕原始碼：避開清單有 .hm-go-bar>button，而且只出現在 shwSayFit 一次
 - ✔ 〔行為〕改壞驗證：拿掉 .hm-go-bar>button 或拿掉一層層往上跨，泡泡還壓著東西
 - ✔ 〔行為〕沒壓到任何東西時，泡泡留在原位
+
+### test-w367-settle-1209.js
+
+- ✔ 〔行為〕慢的工作（真實 3 秒）settle 等得到，不會判成做不完
+- ✔ 〔行為〕永遠做不完的工作，時限到了照樣丟「非同步工作一直做不完」
+- ✔ 〔行為〕從原始碼組出來的 settle：tick 數超過 100000、時限沒到的工作等得到
+- ✔ 〔行為〕改壞驗證：換回只數 tick 的舊版，第 150000 個 tick 才做完的工作會被判成做不完
+- ✔ 〔行為〕改壞驗證：拿掉時限、只剩 tick 下限也一樣抓得到（時限那一段不能省）
+- ✔ 〔行為〕時限已經到了，也要先等滿 100000 個 tick：第 50000 個 tick 才做完的工作等得到
+- ✔ 〔行為〕改壞驗證：拿掉 tick 下限、只看時限，時限一到就放棄，會被抓到（tick 下限那一段不能省）
+
+### test-w367c-base-guard-pipe-1209.js
+
+- ✔ 〔行為〕①〔實跑〕base-guard 輸出接到讀得慢的管線，整份送完才結束，結束代碼照舊是 2
+- ✔ 〔行為〕②〔原始碼〕檔尾呼叫 runGuard 之後不再呼叫 process.exit，成功、出錯兩條路都設 process.exitCode
+- ✔ 〔行為〕③改壞驗證：結尾換回 process.exit，②的原始碼檢查要抓到
+
+### test-w367c-verify-all-pipe-1209.js
+
+- ✔ 〔行為〕①紀錄接到讀得慢的管線，整份送完才結束（含最後的總結行），結束代碼跟紀錄的結論一致
+- ✔ 〔行為〕②〔原始碼〕整份紀錄寫出去之後，不再呼叫 process.exit（改設 process.exitCode）
+- ✔ 〔行為〕③改壞驗證：換回 process.exit(r.code)，②的原始碼檢查要抓到
 
 ### test-w51-qqev-words-1128.js
 
