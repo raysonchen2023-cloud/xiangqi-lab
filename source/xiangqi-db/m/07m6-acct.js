@@ -75,7 +75,8 @@ async function acctPull(){if(!acctOn()||acctKid()||ACCT_BUSY||!acctLive())return
     const a=acctGet();if((r.j.version|0)>(a&&a.version|0)){acctCompare(r.j,"pull");return"newer"}return"same"}catch(e){return"fail"}finally{ACCT_BUSY=false}}
 
 /* ---------- 比較卡（規格 2.3）：c＝雲端那份的 {version, updatedAt, summary, data?} ---------- */
-function acctWhen(t){return+t>0?new Date(+t).toLocaleString():"—"}
+/* 12/09 建置 11 驗收（iMac Claude 2，P3）：原本 toLocaleString() 照手機系統語言排時間，系統中文、App 切英文時排出「下午5:27」，07i18n 的「上次同步」正則只認 AM/PM、翻不到；改成照 App 內語言指定 en-US／zh-TW */
+function acctWhen(t){if(!(+t>0))return"—";const d=new Date(+t),en=typeof i18nLang==="function"&&i18nLang()==="en";try{return d.toLocaleString(en?"en-US":"zh-TW")}catch(e){return d.toLocaleString()}}
 function acctSumHTML(s){s=s||{};return`<div>故事第 ${s.story|0} 回</div><div>修為 Lv ${s.level|0}</div>`}
 function acctCompare(c,why){if(ACCT_ASKED&&why==="pull")return;ACCT_ASKED=true;c=c||{};const L=acctSum(),cv=c.version|0;
   modal(`<div class="em">☁</div><h2>雲端和這支手機的進度不一樣</h2><div class="acc-cmp"><div><b>這支手機</b>${acctSumHTML(L)}<small>現在</small></div><div><b>雲端</b>${acctSumHTML(c.summary)}<small>${esc(acctWhen(c.updatedAt))}</small></div></div><p class="muted">被取代的那一份會先在這支手機備份 7 天，可以從「設定 → 帳號 → 還原上一份」救回。</p>`,

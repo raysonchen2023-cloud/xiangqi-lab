@@ -78,6 +78,7 @@ const CLASSIFIED = new Set([
   "test-w367c-base-guard-pipe-1209.js",   /* 12/09 W367③ 補測（#626 審查 P3）：base-guard.cjs 結尾不用 process.exit；實跑 base-guard（空暫存倉庫、約 10 萬位元組的 base 名讓它印長錯誤）接讀得慢的管線，輸出整份收到、結束代碼 2；〔原始碼〕檔尾兩條路都設 exitCode；改壞驗證：換回 process.exit 要被抓到 */
   "test-w261-ios-origin-1207.js",   /* 12/07 W261 iPhone 建置 8 登入被 CORS 擋（#593）：iOS 本機伺服器埠號組出的來源要在 Worker ALLOW_ORIGINS 裡、Worker 實跑預檢 204／403、xq-account/.gitignore 擋 .wrangler/；含改壞驗證 */
   "test-acct-set-btn-1208.js",   /* 12/08 P2 設定鎖匣「☁ 帳號」四顆按鈕套 btn 樣式（刪除帳號紅框）；同步失敗記 HTTP 代碼並顯示在設定頁、提示分出登入過期／正在同步／帶代碼；英文字典翻得出（vm 實跑 07m6-acct.js；含改壞驗證） */
+  "test-acct-when-en-1209.js",   /* 12/09 建置 11 驗收 P3：系統中文、App 英文時帳號區同步時間照 App 語言排（acctWhen） */
   "test-w261-title-card-1207.js",   /* 12/07 W261 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片要拿掉、登入失敗要留著（vm 實跑 07m6-acct.js；含改壞驗證） */
   "test-w268-simul-busy-1202.js",   /* 12/2 W268：車輪戰算對局中（07m5 fmBusy），不跳護眼、休息卡片 */
   "test-w28-upd-btn-1202.js",   /* 12/2 W28 原生 App 檢查更新鈕畫出來就寫「新版由 App Store／應用程式商店更新」並停用，網頁版照舊；vm 跑真的樣板運算式＋改壞驗證 */
