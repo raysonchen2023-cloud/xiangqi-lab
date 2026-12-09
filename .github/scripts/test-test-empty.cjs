@@ -99,7 +99,10 @@ test("tk-pool runFileAsync：node --test 自己寫到 stderr 的（例如找不�
     const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
     const items = await runFileAsync("test-nope.js", env, tmp, { write: (s) => got.push(s) });
     assert.deepEqual(items, [], "找不到檔＝0 項（後面由 0 項檢查判紅）");
-    assert.match(got.join(""), /Could not find 'test-nope\.js'/, "執行器的 stderr 要整段轉出");
+    /* W189（#417 審查不擋②，12/09）：Node 版本不同，找不到檔的訊息可能寫相對或絕對路徑，只認檔名結尾 */
+    assert.match(got.join(""), /Could not find '[^'\n]*test-nope\.js'/, "執行器的 stderr 要整段轉出");
+    /* W189（#417 審查不擋①）：每段 stderr 前面標是哪支檔寫的，標頭在那段內容前面 */
+    assert.match(got.join(""), /^── test-nope\.js stderr ──\n[^]*Could not find/, "stderr 那段前面要標檔名");
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 });
 
@@ -109,10 +112,12 @@ test("testkinds.js 實跑（同時跑）：有一項失敗要紅、輸出照檔�
     for (const f of ["testkinds.js", "tk-pool.js"]) fs.copyFileSync(path.join(ROOT, "source", "xiangqi-lab", "tools", f), path.join(tmp, f));
     const base = { ...process.env }; delete base.NODE_TEST_CONTEXT;
     const runTk = (extra = {}) => cp.spawnSync(process.execPath, [path.join(tmp, "testkinds.js")], { cwd: tmp, env: { ...base, XQ_TEST_JOBS: "3", ...extra }, encoding: "utf8" });
-    /* 順序：test-a 故意慢 400 毫秒，同時跑時最後才完成；表格還是要 a、b、c */
-    fs.writeFileSync(path.join(tmp, "test-a.js"), 'require("node:test")("慢的", async () => { await new Promise((r) => setTimeout(r, 400)) });\n');
-    fs.writeFileSync(path.join(tmp, "test-b.js"), 'require("node:test")("快的 b", () => {});\n');
-    fs.writeFileSync(path.join(tmp, "test-c.js"), 'require("node:test")("快的 c", () => {});\n');
+    /* 順序：test-a 一直等到 b、c 都寫下記號檔才結束，同時跑 3 支時 a 一定最後完成；表格還是要 a、b、c。
+       W189（#417 審查不擋③，12/09）：原本靠 a 慢 400 毫秒，主機很忙時 b、c 也可能更晚完成，照完成順序排的壞版本會漏抓；改成等記號檔，不看時間
+       （等太久＝b、c 沒有跟 a 同時跑，30 秒後丟錯讓這項紅，不會卡住） */
+    fs.writeFileSync(path.join(tmp, "test-a.js"), 'const fs=require("fs"),p=require("path");require("node:test")("慢的", async () => { const t0=Date.now(); while (!["b","c"].every((x)=>fs.existsSync(p.join(__dirname,"done-"+x)))) { if (Date.now()-t0>30000) throw new Error("b、c 沒有同時跑"); await new Promise((r)=>setTimeout(r,20)) } });\n');
+    fs.writeFileSync(path.join(tmp, "test-b.js"), 'require("node:test")("快的 b", () => { require("fs").writeFileSync(require("path").join(__dirname,"done-b"),"") });\n');
+    fs.writeFileSync(path.join(tmp, "test-c.js"), 'require("node:test")("快的 c", () => { require("fs").writeFileSync(require("path").join(__dirname,"done-c"),"") });\n');
     const ok = runTk();
     assert.equal(ok.status, 0, ok.stdout + ok.stderr);
     const rows = ok.stdout.split("\n").filter((l) => /^test-[abc]\.js\t/.test(l)).map((l) => l.split("\t")[0]);
