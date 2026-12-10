@@ -57,10 +57,12 @@ const CLASSIFIED = new Set([
   "test-core-perft-1123.js",   /* 11/23 W79 主規則 Perft 對 Pikafish（16 個局面 1～3 層）＋左右鏡射、紅黑互換不變式＋走一步再退回 */
   "test-cpuroom-copy.js",
   "test-cpu-lose-store-1210.js",   /* 12/10 下載量 PDCA v4：電腦對弈輸了、和局的結果視窗多一行小字下載（來源 cpu_lose、cpu_draw），贏棋照舊、原生 App 不出；含改壞驗證 */
+  "test-endpage-trim-1211.js",   /* 12/11 開發者「對戰結束後頁面文字太多」選 A：電腦對弈結算錯步一卡（第幾步、哪一手、後果、該走哪一手）＋成績一行，下一盤目標照舊存；含改壞驗證 */
   "test-redo-still-1211.js",   /* 12/11 錯棋重練評分那一行：同一級才說「還是」、敗著→失著說好一點但還不夠、變差說沒有比上次好（中英文）；含改壞驗證 */
   "test-cup-sign.js",   /* 第 9 輪評審：千秋盃報名與賽程廣播簽名（行為 6、原始碼 1） */
   "test-daily-norepeat-1128.js",   /* 11/28 W208 每日同題真的一個月內不重複（m/07dq-daily.js 挑題規則第 2 版，要不要生效、從哪天起看公開名冊檔 data/daily-roster.json 的 nr，沒有 nr＝第 1 版）：vm 實跑名冊有 nr 時 400 天以上任兩次同題隔 ≥30 天、同一天多算幾次一樣、跨年閏年、題少輪完才重複；沒有 nr 跟獨立重算的舊規則逐日一樣、網頁載 nr；verify-daily.js 配沒有 nr 的公開名冊檔全綠、--write --nr（行為 6） */
   "test-daily-pages-1210.js",   /* 12/10 下載量 PDCA v4：每日殘局獨立網頁的產生器（每天一頁、不放答案與未來的題、棋盤跟 FEN 一樣、重產一致）與 sw.js 放行；含改壞驗證 */
+  "test-ep4-knight-1211.js",   /* 12/11 開發者 iPhone 回報：星夜茶話會「傌的將軍點」點對卻被判錯；答案只看那隻傌踩不踩得到黑將（馬腳要空），黑子格子也算、炮架不算，盤上有紅傌的題不出；含改壞驗證 */
   "test-dq-store-1209.js",   /* 12/09 下載量 PDCA 第一輪：每日同題結算的「下載 App，離線解題」照平台給商店連結（Android 帶 UTM）、原生 App 不顯示；含改壞驗證 */
   "test-web-seo-1210.js",   /* 12/10 下載量 PDCA v4：網頁標題、說明、分享預覽（og）各一份、圖真的在而且尺寸對；README 的級數、課數、商店連結跟程式一致；含改壞驗證 */
   "test-web-store-first-1210.js",   /* 12/10 下載量 PDCA v3：網頁版商店優先（手機自動問先推商店、首頁大卡、對弈贏了、重看每日成績都給下載列，Google Play 帶 UTM pdca3）、原生 App 不顯示；含改壞驗證 */
@@ -95,6 +97,7 @@ const CLASSIFIED = new Set([
   "test-w261-ios-origin-1207.js",   /* 12/07 W261 iPhone 建置 8 登入被 CORS 擋（#593）：iOS 本機伺服器埠號組出的來源要在 Worker ALLOW_ORIGINS 裡、Worker 實跑預檢 204／403、xq-account/.gitignore 擋 .wrangler/；含改壞驗證 */
   "test-acct-set-btn-1208.js",   /* 12/08 P2 設定鎖匣「☁ 帳號」四顆按鈕套 btn 樣式（刪除帳號紅框）；同步失敗記 HTTP 代碼並顯示在設定頁、提示分出登入過期／正在同步／帶代碼；英文字典翻得出（vm 實跑 07m6-acct.js；含改壞驗證） */
   "test-acct-when-en-1209.js",   /* 12/09 建置 11 驗收 P3：系統中文、App 英文時帳號區同步時間照 App 語言排（acctWhen） */
+  "test-board-tap-snap-1211.js",   /* 12/11 盤查判對錯：點到有子的格子不吸、空格只吸 0.7 格內；已選子後按在可吃的格子上抖一下不直接吃（不繞過落子前再確認）；含改壞驗證 */
   "test-w261-title-card-1207.js",   /* 12/07 W261 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片要拿掉、登入失敗要留著（vm 實跑 07m6-acct.js；含改壞驗證） */
   "test-w268-simul-busy-1202.js",   /* 12/2 W268：車輪戰算對局中（07m5 fmBusy），不跳護眼、休息卡片 */
   "test-w28-upd-btn-1202.js",   /* 12/2 W28 原生 App 檢查更新鈕畫出來就寫「新版由 App Store／應用程式商店更新」並停用，網頁版照舊；vm 跑真的樣板運算式＋改壞驗證 */
@@ -464,6 +467,7 @@ const CLASSIFIED = new Set([
   "test-w307-yz-mail-en-1203.js",   /* 12/3 W307 英文介面驛站信箱：07m-yizhan yzMail 標題與還沒有信的說明照語言給英文（朝代名用 08b CG_ERA_EN），vm 跑真函式，改壞驗證 */
   "test-w318-build-offline-1203.js",   /* 12/03 W318 Google Play 正式版離線整包：build-variant.js --offline-stage（沒給時 gradlew 參數逐值不變、給了才 -PxqOffline=true、分包在 capacitor sync 之前、缺檔就停、不記本機路徑）＋make-offline-packs 實跑分四包、切塊接回；套完變體 Gradle 沒有 xqOffline 就停；離線變體 offline-26120302 跟 mini-26120301 原生逐位元相同、不放兩個 Gradle 檔；改壞驗證 */
   "test-inkfx-layer-cdn-1203.js",   /* 12/03 W283 上線前 W74 抓到：分層圖不在包裡時本機 404，00-util 改抓 CDN 那一次以前沒人等、整組被拿掉；ifxLayerWait 實跑載好、已載好、CDN 補抓成功、沒換、CDN 也 404 五種＋layers 改用它＋改壞驗證（混合 1、行為 2） */
+  "test-legend-judge-after-1211.js",   /* 12/11 盤查判對錯：傳說看盤問答 after 答錯也要擺，第三十四回第 4 題點子題的答案格才有子；含改壞驗證 */
   "test-w318-offline-gprop-1204.js",   /* 12/04 W318 重建離線整包 signReleaseBundle 又失敗：Android 專案從網頁 tag 複製，source 的 6g 吃不到；離線變體自帶 android/gradle.properties（只差 jvmargs -Xmx6g），manifest gradleProperties 雜湊、套變體後是 6g（行為 2） */
   "test-w318-offline-never-1204.js",   /* 12/04 W318 驗離線整包 AAB-DIFF 抓到紅項：verification-log.txt 從 CDN manifest 分進 xq_art；make-offline-packs 的 ONLINE_ONLY 補驗證紀錄、證據頁、AGENTS／CLAUDE 說明、releases/，實跑 makePacks 五種檔都留在線上、一般圖照進 xq_art，改壞驗證（行為 1） */
   "test-w111-cdn-release-1204.js",   /* 12/04 W111 CDN 上傳一個指令：cdn-release.js 只帶 --only 的改動、其他換回或先不帶、不准刪 CDN 現有檔、切塊大檔接回核對；假 CDN／假 wrangler 實跑整套、dry-run、逾時、內容壞掉、wrangler 失敗、找不到 cdn-deploy（行為 8） */

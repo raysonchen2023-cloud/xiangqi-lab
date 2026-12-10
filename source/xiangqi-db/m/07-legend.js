@@ -845,7 +845,7 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
   function judge(st){let pos=lvBoard(st.start,st.auto),i=0,ok=0;const flip=flipOf(st),hs=[];X.boardPage(st);
     const mv=u=>{const[f,t]=lvSq(u);pos={b:C.make(pos.b,f,t),turn:pos.turn==="r"?"b":"r",last:{f,t}}};
     /* 回饋 838（開發者 11/9 選：全模式中斷接續）：回到做到的那一題——前面幾題照當時答對沒有（hs）把盤面擺回來 */
-    {const S=X.siGet&&X.siGet("judge");if(S){for(let q=0;q<S.i&&q<st.items.length;q++){const it=st.items[q];if(it.start)pos=lvBoard(it.start);for(const u of it.before||[])mv(u);if((S.h||[])[q])for(const u of it.after||[])mv(u);hs.push((S.h||[])[q]?1:0)}i=S.i;ok=S.ok|0}}
+    {const S=X.siGet&&X.siGet("judge");if(S){for(let q=0;q<S.i&&q<st.items.length;q++){const it=st.items[q];if(it.start)pos=lvBoard(it.start);for(const u of it.before||[])mv(u);for(const u of it.after||[])mv(u);hs.push((S.h||[])[q]?1:0)}i=S.i;ok=S.ok|0}}
     ask();
     function ask(){X.stop();const it=st.items[i];const need=st.pass!=null?st.pass:0;
       if(!it)return ok>=need?X.next():X.failCard(`答對 ${ok} 題，要答對 ${need} 題才過這一步。`);
@@ -860,7 +860,7 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
       const n=$("#note");if(n){n.textContent=(it.note||sh.note||"");if(sh.eval!=null)n.insertAdjacentHTML("beforeend",b2EvalBar(sh.eval))}
       const L=(sh.line||[]).slice(0,1);if(L.length){const[f,t]=lvSq(L[0]);bd.draw(pos.b,{flip,last:{f,t},arrow:true,forceArrow:true})}
       else if(it.tap&&it.answerSq&&it.answerSq[0])bd.draw(pos.b,{flip,sel:C.parseSq(it.answerSq[0])});
-      if(hit)for(const u of it.after||[])mv(u);
+      for(const u of it.after||[])mv(u);   /* 12/11 盤查：after 是棋局真的接下去的著法，答錯也要擺，不然下一題盤面不對（第三十四回第 4 題點對那匹馬卻一直判錯） */
       acts([["next","›",i+1<st.items.length?"下一題":"繼續",()=>{i++;ask()},true]])}}
 
   /* ---- audit：校譜（照真著一手一手擺，停點判「有理／有錯」，判錯再改正） ---- */

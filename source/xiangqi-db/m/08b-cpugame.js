@@ -18,6 +18,11 @@ function cgT(k,z,v){return typeof i18nT==="function"?i18nT(k,z,v):z}
 function rdxEn(){try{return typeof i18nLang==="function"&&i18nLang()==="en"}catch(e){return false}}
 function rdxQ(q){try{const t=typeof i18nText==="function"?i18nText(String(q||"")):null;return t!=null&&!/[㐀-鿿]/.test(t)?t:String(q||"")}catch(e){return String(q||"")}}
 function rdxMv(cn){try{const w=typeof i18nWxf==="function"?i18nWxf(cn):null;return w||String(cn||"")}catch(e){return String(cn||"")}}
+/* 開發者 12/11 結算頁精簡（選 A）：失著的後果縮成幾個字——「送車」「下一手被將死」「3 步內被將死」「讓對方將軍」；只看分析線 rr（跟 05-settings mflRisk 同一套判斷、不帶盤面重算），沒有就回 "" */
+function resRisk(g,side,en){try{const R=g&&g.rr,C=window.XQCore;if(!C||!R||typeof R!=="object"||(side!=="r"&&side!=="b")||!/^[a-i]\d[a-i]\d$/.test(String(R.m||"")))return"";const mt=Math.round(+R.mt),x=R.x||null;
+  if(mt>=1&&mt<=50&&!(g.bmt!=null&&g.bmt<0))return en?(mt===1?"allows mate next move":`allows mate in ${mt}`):(mt===1?"下一手被將死":`${mt} 步內被將死`);
+  if(x&&!/[kK]/.test(x)&&C.sideOf(x)===side){const k=x.toUpperCase();return en?"drops your "+String(typeof I18N_PN!=="undefined"&&I18N_PN[{N:"H",B:"E"}[k]||k]||"piece").toLowerCase():"送"+C.NAMES[side][k]}
+  return R.k?(en?"allows a check":"讓對方將軍"):""}catch(e){return""}}
 function rdxPc(p){try{return typeof i18nPcName==="function"?i18nPcName(p).replace(/^(Red|Black) /,""):p}catch(e){return p}}
 function rdxMk(){try{return typeof parkOn==="function"&&parkOn()?"yellow circle":"blue frame"}catch(e){return"blue frame"}}
 /* 評分後那一行：ok＝穩著／緩著比上次好；same＝跟上次同一級（12/11 修：原本「都在失著以下」也說還是，上次敗著、這次失著會寫成「還是失著」）；better＝比上次好但還不夠；fail＝第幾次；lv＝0 沒有提示、1～3 提示幾、-1＝「再錯一次就給提示」 */
@@ -211,50 +216,44 @@ function CpuGame(v,practicePage,mode){
         const pick=ms=>{if(mf){const r=mflPick(ms,hu);return{b:r.b&&(r.b.q==="失著"||r.b.q==="敗著")?r.b:null,all:r.all}}
           let b=null,all=true;ms.forEach((m,i)=>{if(m.by!==hu)return;const q=qNow(m);if(!q)all=false;if((q==="失著"||q==="敗著")&&(!b||(+m.loss||0)>b.loss))b={ply:i+1,cn:m.cn||"",q,loss:+m.loss||0,bc:m.bc||"",bm:m.bm||"",rr:m.rr,bmt:m.bmt}});return{b,all}};
         const show=b=>{const e=document.querySelector(".modal.res .reslook");if(!e)return false;seen=true;const rk=typeof mflRisk==="function"?mflRisk(null,hu,null,b):"";if(e.dataset.ply===b.ply+"|"+rk)return true;e.dataset.ply=b.ply+"|"+rk;
-          if(mf){if(!rk){e.hidden=true;return true}e.textContent=`⚠ 第 ${b.ply} 步${b.cn?"「"+b.cn+"」":""}：${rk}`;e.style.cssText="width:100%;max-width:300px;box-sizing:border-box;margin:8px auto 2px;font-size:14px;line-height:1.6;text-align:left";e.hidden=false;return true}
+          if(mf){const EN=rdxEn(),sh=resRisk(b,hu,EN)||(EN?rdxQ(b.q):b.q),mv=b.cn?(EN?` "${esc(rdxMv(b.cn))}"`:`「${esc(b.cn)}」`):"",bc=b.bc&&b.bc!==b.cn?b.bc:"";   /* 開發者 12/11 選 A：錯步一卡＝第幾步、哪一手、短短一句後果（送車、被將死；分析線沒有就寫失著／敗著）、該走哪一手；原本只有後果那一長句，沒後果就整行不出 */
+            e.innerHTML=`<b>⚠ ${EN?`Move ${b.ply}${mv} ${esc(sh)}`:`第 ${b.ply} 步${mv}${esc(sh)}`}</b>${bc?`<br>${EN?`Better: "${esc(rdxMv(bc))}"`:`該走「${esc(bc)}」`}`:""}`;
+            e.style.cssText="width:100%;max-width:300px;box-sizing:border-box;margin:8px auto 2px;padding:8px 12px;border:1px solid var(--accent);border-radius:12px;font-size:14.5px;line-height:1.6;text-align:left";e.hidden=false;return true}
           e.innerHTML=rdxEn()?`<span>🔎 Look at this move first: <b>move ${b.ply}${b.cn?" \""+esc(rdxMv(b.cn))+"\"":""}</b> (${esc(rdxQ(b.q))})${rk?`<br><small>⚠ ${esc(rk)}</small>`:""}</span><span style="flex:none;color:var(--accent);font-weight:900">View ›</span>`:`<span>🔎 這盤先看這一步：<b>第 ${b.ply} 步${b.cn?"「"+esc(b.cn)+"」":""}</b>（${b.q}）${rk?`<br><small>⚠ ${esc(rk)}</small>`:""}</span><span style="flex:none;color:var(--accent);font-weight:900">看 ›</span>`;   /* 11/17 第 24 輪 U2：英文整句寫（原本 first:move、"C2+1"(Mistake) 黏在一起，按鈕是「看 ›」）；⚠ 那行交給字典 */
           e.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;max-width:260px;margin:10px auto 4px;padding:10px 12px;border:1px solid var(--accent);border-radius:12px;background:var(--bg);color:inherit;font:inherit;font-size:14.5px;line-height:1.5;text-align:left;cursor:pointer";e.hidden=false;
           e.onclick=()=>{const m=e.closest(".modal");if(m)m.remove();vibrate(5);mflKeySet(gid,hu,b,lxNow);review(false,gid,{ply:b.ply-1,why:"這盤先看這一步（"+b.q+"）",mfl:1})};return true};   /* ChatGPT 改善單 T01：跟主流程同一個關鍵步模式（停在那一步之前、兩條箭頭、白話為什麼、從這步重下） */
         const tick=()=>{n++;const has=!!document.querySelector(".modal.res .reslook");if(has)seen=true;if((seen&&!has)||(!seen&&n>5))return;
           api("/play/state").then(s=>{if(!s||s.id!==gid)return;const r=pick(s.moves||[]);if(r.b&&(r.all||n>=4))show(r.b);if(n<14&&!(r.all&&(!r.b||seen)))setTimeout(tick,1500)}).catch(()=>{})};
         setTimeout(tick,300);return mf?`<div class="reslook" role="status" hidden></div>`:`<button type="button" class="reslook" hidden></button>`};
-      /* 開發者 11/11「下完一局接著看到我的戰績或成長變化（diff value）」：結算視窗多一塊「這盤之後」——
-         ①戰績（馬上有）：這一級／晉級賽幾勝幾負、跟電腦的總勝率前→後（晉級賽另記在 cpuRate，record 的第 0 級是晉級賽的重複，不重算）；
-         ②成長（等 Pikafish 把我方每一步評完，每 2 秒問一次，最多約 90 秒）：這盤每步準確度跟最近平均比、我的棋力綜合前→後、變最多的一項（04-stats skillDiff）。
-         用過提示或悔棋的那盤照我的棋力規則不算，直接說；練習題、錯棋重練不放 */
-      const resGrow=()=>{if(st.practice||!st.id||st.blind)return"";const gid=st.id,hu=st.human,res=!st.result.w?"d":st.result.w===hu?"w":"l",UP="#2e8b57",DN="var(--red,#c8102e)",
-        dl=(a,b,u)=>{if(a==null||b==null)return"";const d=b-a;return`<b style="color:${d>0?UP:d<0?DN:"var(--muted)"}">${d>0?"+":d<0?"−":"±"}${Math.abs(d)}${u||""}</b>`};
-        let rec="";if(KIND(st)==="cpu"&&!(st.ranked&&st.moves.length<2)){const C=st.cpuRate||{};let W=C.w||0,L=C.l||0,D=C.d||0;for(const[k,r]of Object.entries(st.record||{})){if(k==="0")continue;W+=r.w||0;L+=r.l||0;D+=r.d||0}
-          const N=W+L+D,pc=(w,n)=>n>0?Math.round(w*100/n):null,p0=pc(W-(res==="w"?1:0),N-1),p1=pc(W,N),me=st.ranked?C:(st.record||{})[st.level]||{};
-          rec=`<div class="rg-l"><i aria-hidden="true">📊</i><span>${st.ranked?"晉級賽":"第 "+st.level+" 級"}：${me.w||0} 勝 ${me.l||0} 負${me.d?" "+me.d+" 和":""}<span class="rg-n">（這盤 +1 ${res==="w"?"勝":res==="l"?"負":"和"}）</span></span></div>${p1!=null?`<div class="rg-l"><i></i><span>跟電腦總勝率 ${p0!=null&&p0!==p1?p0+"% → ":""}<b>${p1}%</b>${p0!=null&&p0!==p1?" "+dl(p0,p1):""}</span></div>`:""}`}
+      /* 開發者 12/11「對戰結束後頁面文字實在太多，可否優化但仍然維持讓玩家知道他下錯哪一步」（選單選 A「錯步一卡＋一行成績」）：
+         這塊從一個框 4～6 行（這一級勝負、跟電腦總勝率、每步準確度跟平常比、棋力綜合、上盤／下一盤目標）縮成一行「📈 準確度 63・0 勝 1 負　我的棋力 ›」。
+         總勝率、綜合、目標的細節在「我的棋力」頁；下一盤目標照舊在背景記好（ngH 不再畫字，只存 nextGoal），下一盤開局時提示。練習題、錯棋重練、盲棋不放 */
+      const resGrow=()=>{if(st.practice||!st.id||st.blind)return"";const gid=st.id,hu=st.human,EN=rdxEn();
+        let rec="";if(KIND(st)==="cpu"&&!(st.ranked&&st.moves.length<2)){const C=st.cpuRate||{},me=st.ranked?C:(st.record||{})[st.level]||{};rec=EN?`${me.w||0}W ${me.l||0}L${me.d?" "+me.d+"D":""}`:`${me.w||0} 勝 ${me.l||0} 負${me.d?" "+me.d+" 和":""}`}
         let n=0,seen=false;const box=()=>document.querySelector(".modal.res .resgrow"),
-        ngH=(c,acc,ref)=>{if(!c||KIND(st)!=="cpu")return"";let h="";const g0=ngGet(),j=g0&&g0.from!==gid&&g0.shown===gid?ngJudge(g0,c,acc):null;   /* 下一盤目標（04-stats ngPick／ngJudge） */
-          if(j)h+=`<div class="rg-l"><i aria-hidden="true">🎯</i><span>上盤目標「${NG_TXT(g0)}」：<b style="color:${j.ok?UP:DN}">${j.ok?"✅ 達成":"差一點"}</b><span class="rg-n">（這盤${j.got}）</span></span></div>`;
-          const nx=ngPick(c,ref!=null?ref:acc);if(nx){store.set("nextGoal",{...nx,from:gid,at:Date.now()});h+=`<div class="rg-l"><i aria-hidden="true">🎯</i><span>下一盤目標：<b>${NG_TXT(nx)}</b></span></div>`}else if(j)store.set("nextGoal",null);return h},
-        paint=(d,why,c)=>{const e=document.querySelector(".modal.res .resgrow .rg-sk");if(!e)return;e.classList.remove("muted");
-          if(why||!d){e.classList.add("muted");e.textContent=why||"這盤還沒評完等，評完會算進「我的棋力」。";return}
-          if(d.hu){e.classList.add("muted");e.textContent=`這盤用過提示或悔棋，不算進「我的棋力」${d.acc!=null?`（這盤每步準確度 ${d.acc}）`:""}。`;return}
-          /* 統計審查：差異在正常起伏內就說「跟平常差不多」、「持平」，明顯的才上色（04-stats skillDiff 的 z、dT、big）。數學修正 11/11：五邊形改指數加權後 dT＝t1−t0（同一個數字），不再有「這盤比平常好、綜合卻下降」 */
-          const zw=d.z==null?"":d.z>=2?`<b style="color:${UP}">明顯比平常好</b>`:d.z>=1?`<span style="color:${UP}">比平常好一點</span>`:d.z<=-2?`<b style="color:${DN}">明顯比平常差</b>`:d.z<=-1?`<span style="color:${DN}">比平常差一點</span>`:"跟平常差不多";
-          /* 開發者 11/15「修正這邊的換行排版」：一項一列（圖示一欄、字縮排對齊），括號說明不拆開，放不下就整段換到下一行 */
-          e.innerHTML=`<div class="rg-l"><i aria-hidden="true">📈</i><span>這盤每步準確度 <b>${d.acc==null?"—":d.acc}</b>${zw?`・${zw}<span class="rg-n">（最近平均 ${d.avg}）</span>`:""}</span></div>`+
-            `<div class="rg-l"><i></i><span>`+(d.t0==null?`我的棋力綜合 <b>${d.t1==null?"—":d.t1}</b><span class="rg-n">（第一盤評好等的棋）</span>`:`我的棋力綜合 <b>${d.t1==null?"—":d.t1}</b>・${d.dT==null||Math.abs(d.dT)<2?"持平":`這盤對綜合是<b style="color:${d.dT>0?UP:DN}">${d.dT>0?"加分":"扣分"}</b>`}${d.big?`<span class="rg-n">（主要是${d.big.k}${d.big.d>0?"進步":"退步"}）</span>`:""}`)+`</span></div>`+ngH(c,d.acc,d.avg)},
-        tick=()=>{n++;const b=box();if(b)seen=true;else if(!seen){if(n<40)setTimeout(tick,700);return}   /* hspx P0 開發者 11/13「點下我的棋力沒反應」：結果視窗要等將死動畫播完才出來，第一次 tick（0.6 秒）時還不在，查完狀態就結束、不再排下一次——按鈕沒綁上、分析文字也停在「正在評這盤」。視窗還沒出來就每 0.7 秒再等（最多約 28 秒）；按鈕改用下面的全域點擊委派 */
+        ngH=(c,acc,ref)=>{if(!c||KIND(st)!=="cpu")return;const g0=ngGet(),j=g0&&g0.from!==gid&&g0.shown===gid?ngJudge(g0,c,acc):null;   /* 下一盤目標（04-stats ngPick／ngJudge）：只存、不畫 */
+          const nx=ngPick(c,ref!=null?ref:acc);if(nx)store.set("nextGoal",{...nx,from:gid,at:Date.now()});else if(j)store.set("nextGoal",null)},
+        DOT=EN?" · ":"・",say=t=>{const e=document.querySelector(".modal.res .resgrow .rg-sk");if(e)e.textContent="📈 "+t+(rec?DOT+rec:"")},
+        paint=(d,why,c)=>{if(why||!d)return say(why||(EN?"Not analysed yet":"還沒分析完"));
+          if(d.hu)return say(EN?"Hint or undo used, not rated":"用過提示或悔棋，不算棋力");
+          say((EN?"Accuracy ":"準確度 ")+(d.acc==null?"—":d.acc));ngH(c,d.acc,d.avg)},
+        tick=()=>{n++;const b=box();if(b)seen=true;else if(!seen){if(n<40)setTimeout(tick,700);return}   /* hspx P0 開發者 11/13「點下我的棋力沒反應」：結果視窗要等將死動畫播完才出來，第一次 tick 時還不在就每 0.7 秒再等（最多約 28 秒）；按鈕用全域點擊委派 */
           if((seen&&!b)||(!seen&&n>8))return;
-          api("/play/state").then(s=>{if(!s||s.id!==gid)return;const mine=(s.moves||[]).filter(m=>m.by===hu);if(!mine.length)return paint(null,"這盤沒走幾步，不算進「我的棋力」。");
+          api("/play/state").then(s=>{if(!s||s.id!==gid)return;const mine=(s.moves||[]).filter(m=>m.by===hu);if(!mine.length)return paint(null,EN?"Too short to rate":"這盤太短，不算棋力");
             if(mine.every(m=>qNow(m)))return skillDiff(gid).then(d=>paint(d,null,ngCount(s.moves,hu))).catch(()=>paint(null));
-            /* ChatGPT 評審 11/11（未評完的狀態）：寫出我方還有幾步在分析（含缺 PV 等重評的），每 2 秒更新；等太久就說打開檢討會接著分析（10-db pendFill），不寫成正著或空白 */
-            const left=mine.filter(m=>!qNow(m)).length,sk=document.querySelector(".modal.res .resgrow .rg-sk.muted");
-            if(n<45){if(sk)sk.textContent=`📈 還有 ${left} 步在分析，評完就知道棋力變化…`;setTimeout(tick,2000)}else paint(null,`📈 還有 ${left} 步還沒分析完，打開「📊 檢討」會接著分析；評完會算進「我的棋力」。`)}).catch(()=>{})};
+            /* 未評完：每 2 秒更新還剩幾步；等太久就說檢討裡會接著分析（10-db pendFill） */
+            const left=mine.filter(m=>!qNow(m)).length;
+            if(n<45){say(EN?`Analysing… ${left} left`:`分析中…還有 ${left} 步`);setTimeout(tick,2000)}else paint(null,EN?"Not done, finishes in Review":"還沒分析完，檢討裡會接著算")}).catch(()=>{})};
         setTimeout(tick,600);
-        return`<style>.resgrow .rg-l{display:flex;gap:6px;align-items:baseline}.resgrow .rg-l>i{flex:0 0 1.35em;font-style:normal;text-align:center}.resgrow .rg-l>span{flex:1;min-width:0}.resgrow .rg-n{white-space:nowrap}</style><div class="resgrow" style="width:100%;max-width:300px;box-sizing:border-box;margin:8px auto 2px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.7;text-align:left">${rec}<div class="rg-sk muted">📈 電腦分析（Pikafish）正在評這盤，評完就知道棋力變化…</div><button type="button" class="rg-go" style="display:block;margin:2px 0 0 auto;padding:2px 0;border:0;background:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:900;cursor:pointer">看我的棋力 ›</button></div>`};
+        return`<div class="resgrow" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;max-width:300px;box-sizing:border-box;margin:6px auto 2px;font-size:14px;line-height:1.5;text-align:left"><span class="rg-sk muted" style="flex:1;min-width:0">📈 ${EN?"Analysing…":"分析中…"}${rec?DOT+rec:""}</span><button type="button" class="rg-go" style="flex:none;padding:2px 0;border:0;background:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:900;cursor:pointer">${EN?"My strength ›":"我的棋力 ›"}</button></div>`};
       /* ChatGPT 改善單 T01（開發者 11/11 核准）：首頁「快下一盤」（FH，不算段位的快局）下完、我方走過 3 步以上——結算視窗的主要按鈕改成「🔎 看懂這盤最關鍵的一步」（mflOpen），
          上面那顆「這盤先看這一步」小鈕就不重複放；「再來一局」「去茶肆正式上桌」退成次要。從首頁接著下的晉級賽、盲棋、其他模式照舊 */
       /* ChatGPT v6 重評（11/11）：一般挑戰電腦（含晉級賽、練功房）結算也要一鍵看關鍵著——不再限首頁快局；盲棋、練習、故事、擂台照舊 */
       const MF=!st.practice&&!st.blind&&!st.journey&&!st.arena&&st.moves.filter(m=>m.by===st.human).length>=3;
-      const RLK=resLook(MF),RGW=resGrow(),XPL=XPR+RLK+RGW;   /* MF：只放「這一步的後果」那一行（resLook 的 mf） */
+      const XPS=xpD>0?`<div class="xpres">✨ ${formEn()?"XP":"修為"} <b>+${xpD}</b>${tacX?`<small class="tcx">${formEn()?"Signature move ×2":"絕學加倍"}</small>`:""}</div>`:"";   /* 開發者 12/11 結算頁精簡：電腦對弈這頁只寫修為加多少，等級、進度條在角色頁（其他模式的結算照舊用 XPR） */
+      const RLK=resLook(MF),RGW=resGrow(),XPL=XPS+RLK+RGW;   /* MF：只放「這一步的後果」那一行（resLook 的 mf） */
       /* 開發者 11/11 選 ChatGPT 14 號方案 9「快局結算給下一步」：橋上快局下完，結算視窗用一句話邀請去茶肆（贏了打晉級賽、輸了去練功房挑級數），配一顆可以不理的「去茶肆」；不另外跳視窗 */
-      const QKH=typeof hbHubN==="function"?hbHubN():"茶肆",QKN=FH()?`<p style="font-size:14px;margin:8px 0 2px">${st.result.w===st.human?`手感不錯！要不要去${esc(QKH)}打晉級賽，讓這股氣勢算進段位？`:!st.result.w?`要不要去${esc(QKH)}挑個剛好的對手，再來一盤？`:`這盤有點可惜。要不要去${esc(QKH)}練功房，挑剛好的級數再戰？`}</p><p class="muted" style="font-size:12.5px;margin:0">${cgT("res.quickNote","這盤是快速對局，不算段位分。")}</p>`:"";
+      const QKH=typeof hbHubN==="function"?hbHubN():"茶肆",QKN=FH()?`<p class="muted" style="font-size:12.5px;margin:6px 0 0">${cgT("res.quickNote","這盤是快速對局，不算段位分。")}</p>`:"";   /* 開發者 12/11 結算頁精簡：邀請去茶肆的那句拿掉，下面「⚔ 去茶肆正式上桌」按鈕就是入口 */
       const win=st.result.w===st.human,draw0=!st.result.w;vibrate([30,40,30]);if(draw0&&parkOn()&&PARK&&PARK.host===v.querySelector("#bbox")){const dl=oppTalk(st,optJk(st),parkNpcOf(st)).draw;setTimeout(()=>{try{PARK.v.oppSay(dl,3)}catch(e){}},1600)}   /* 826 追加：和棋時對面的人也說一句（園子 3D 原本只有我方說「和棋，不錯喔！」） */
       if(st.result.w&&/將死|困斃/.test(st.result.why||"")&&!(typeof blzSkip==="function"&&blzSkip("killFx"))){const loser=st.result.w==="r"?"b":"r",k=st.board.indexOf(loser==="r"?"K":"k");if(k>=0&&!(typeof bhMateFx==="function"&&bhMateFx(st,k))){MODAL_HOLD=Date.now()+2700;killFx(bd.svg,win,st.result.why,k,st.human==="b",{side:st.result.w})}}try{window.dispatchEvent(new CustomEvent("xq-result",{detail:win?"win":draw0?"draw":"lose"}))}catch(e){}
       /* 意見回饋 607（RPG 專家建議）：結果視窗統一成「主要按鈕一顆（整排）＋次要一排：📊 檢討・🏠 首頁・看看棋盤」；
@@ -301,7 +300,7 @@ function CpuGame(v,practicePage,mode){
             /* W48 案 9「師徒復盤」（開發者 11/21）：十派掌門盤沒贏、自己下了 3 手以上——主要按鈕換成「看懂這盤最關鍵的一步」，接挑戰電腦同一套關鍵步重練（mflOpen）；不加修為、不改掌門強度 */
             if(/^inn:zm_/.test(String(j||""))&&!win&&st.moves.filter(m=>m.by===st.human).length>=3){const gid=st.id,hu=st.human,lx=mflLx(st);return resBtns([cgT("res.keyMoveZm","🔎 復盤：看懂這盤最關鍵的一步 ›"),()=>mflOpen(gid,hu,lx)],again,false,bk)}
             return resBtns(again,bk)})(),"res");return}
-      modal(`<div class="em">${win?"🏆":draw0?"🤝":"💪"}</div><h2 data-i18n="res.${win?"win":draw0?"draw":"lose"}">${win?"你贏了！":draw0?"和局":"這盤輸了"}</h2><p class="muted">${esc(st.result.why)}・${st.journey?`🪨 ${esc(jName(st.journey))}`:`對手${zgIs(st)?esc(OPT_ZG.name)+"・":""}${st.zgx?esc(ZG_X.name):`第 ${st.level} 級「${esc(rkTw(lv.name||""))}」`}`}</p>`+(zgIs(st)?`<p style="font-size:14px;margin:8px 0 2px">🧮 ${esc(OPT_ZG.name)}：「${esc(win?OPT_ZG.lose:draw0?OPT_ZG.draw:OPT_ZG.win)}」</p>`:"")+XPL+QKN+(win&&typeof xqStoreRowHTML==="function"?xqStoreRowHTML("cpu_result","🏆 贏了！裝 App，隨時離線下一盤"):"")+(!win&&typeof xqStoreLineHTML==="function"?xqStoreLineHTML(draw0?"cpu_draw":"cpu_lose"):"")+(st.blind?`<p style="font-size:14px;margin:8px 0 2px">${win?"你在看不見的棋盤上，走出了一盤清清楚楚的勝局。":draw0?"看不見棋子也守成和局，記盤功力不錯。":"這盤棋沒守住，但你已經把棋盤放進心裡了一步。"}</p><p class="muted" style="font-size:12.5px;margin:0">盲棋不算段位、不記通關，也不算進「我的棋力」。</p>`:""),
+      modal(`<div class="em">${win?"🏆":draw0?"🤝":"💪"}</div><h2 data-i18n="res.${win?"win":draw0?"draw":"lose"}">${win?"你贏了！":draw0?"和局":"這盤輸了"}</h2><p class="muted">${esc(st.result.why)}・${st.journey?`🪨 ${esc(jName(st.journey))}`:`${zgIs(st)?"對手"+esc(OPT_ZG.name)+"・":""}${st.zgx?esc(ZG_X.name):`第 ${st.level} 級「${esc(rkTw(lv.name||""))}」`}`}</p>`+(zgIs(st)?`<p style="font-size:14px;margin:8px 0 2px">🧮 ${esc(OPT_ZG.name)}：「${esc(win?OPT_ZG.lose:draw0?OPT_ZG.draw:OPT_ZG.win)}」</p>`:"")+XPL+QKN+(win&&typeof xqStoreRowHTML==="function"?xqStoreRowHTML("cpu_result","🏆 贏了！裝 App，隨時離線下一盤"):"")+(!win&&typeof xqStoreLineHTML==="function"?xqStoreLineHTML(draw0?"cpu_draw":"cpu_lose"):"")+(st.blind?`<p style="font-size:14px;margin:8px 0 2px">${win?"你在看不見的棋盤上，走出了一盤清清楚楚的勝局。":draw0?"看不見棋子也守成和局，記盤功力不錯。":"這盤棋沒守住，但你已經把棋盤放進心裡了一步。"}</p><p class="muted" style="font-size:12.5px;margin:0">盲棋不算段位、不記通關，也不算進「我的棋力」。</p>`:""),
         (()=>{const up=win&&st.level<18&&!FH()&&!st.zgx,nx=[up?cgT("res.nextLevel","挑戰下一級 ›"):cgT("res.again","再來一局"),()=>api("/play/new",{human:st.human,lx:up?st.level+1:st.level,...(FH()?{ranked:false}:{}),...(st.blind?{blind:true}:{}),...zgArg(zgIs(st)&&!FH()?"zhanggui":"km",!!st.ranked,!!st.zgx&&!FH())})   /* 掌櫃真功夫沒有「下一級」，再來一局照樣是真功夫 */   /* 開發者 11/6 修：等級是細分的 1～18 級，用 lx 傳、上限 18；原本傳 level 會被再換算一次，難度暴跳 */.then(render).catch(e=>toast(e.message))],hub=FH()?["⚔ 去"+QKH+"正式上桌",()=>{location.hash="#/hub/battle"}]:null;
           /* ChatGPT 改善單 T01：快局的主要按鈕＝看懂最關鍵的一步（這盤的編號、執哪一方、難度先記下來，按的時候 st 可能已經換了） */
           if(MF){const gid=st.id,hu=st.human,lx=mflLx(st);return resBtns([cgT("res.keyMove","🔎 看懂這盤最關鍵的一步 ›"),()=>mflOpen(gid,hu,lx)],["♟ "+nx[0],nx[1]],false,hub)}
