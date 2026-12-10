@@ -109,17 +109,21 @@ const KM_STY_UI=[["","預設","照這一級平常的下法","Default","plays thi
   ["def","防守型","愛兌子、補仕相、子力回防，不棄子","Defensive","trades pieces, shores up advisors and elephants, never sacrifices"],["sac","棄子型","敢送子換攻勢，常走險棋","Sacrificial","gives up material for an attack; expect risky shots"],
   ["grind","纏鬥型","不兌子、不走回頭路，把棋拖長磨你","Grinding","avoids trades and repetitions, drags the game out"],["harass","騷擾型","一直捉你沒人保護的子，每步都要先顧子","Harassing","keeps attacking your unprotected pieces"],
   ["pawn","兵卒衝鋒型","早早挺兵過河，用兵卒當前鋒","Pawn storm","pushes pawns across the river to lead the attack"]];
+/* 大師棋風（開發者 12/11 選單：「開局庫＋權重＋逐步吻合度」「虛構名號，不寫本名」）：十種，各取材一位特級大師的公開比賽對局；名號是虛構的，畫面不寫本名。
+   格式同 KM_STY_UI：[id, 中文名號, 中文說明, 英文名號, 英文說明]；id 跟 local.js 的 KM_MST 一樣，哪一級開哪幾位照 styOk */
+const KM_MST_UI=/*MSTUI*/[];
+const crStyAll=()=>KM_STY_UI.concat(KM_MST_UI);
 const crStyOk=n=>((CR_ST&&CR_ST.styOk)||{})[n]||[];
-const crSty=()=>{const s=store.get("cpuSty","");return KM_STY_UI.some(x=>x[0]&&x[0]===s)?s:""};
-const crStyNm=s=>{const x=KM_STY_UI.find(y=>y[0]===s);return x?(crEn()?x[3]:x[1]):""};
+const crSty=()=>{const s=store.get("cpuSty","");return crStyAll().some(x=>x[0]&&x[0]===s)?s:""};
+const crStyNm=s=>{const x=crStyAll().find(y=>y[0]===s);return x?(crEn()?x[3]:x[1]):""};
 /* 一排棋風按鈕＋一句說明；n＝要看的級數（晉級賽不知道會配到幾級，n＝0：列全部、說明寫「第 10～16 級才有」） */
-function crStyRow(n){const ok=n?crStyOk(n):KM_STY_UI.map(x=>x[0]).filter(Boolean),cur=crSty(),on=!n||ok.length>0,L=KM_STY_UI.filter(x=>!x[0]||ok.includes(x[0]));
-  const d=KM_STY_UI.find(x=>x[0]===(ok.includes(cur)?cur:""))||KM_STY_UI[0];
+function crStyRow(n){const ok=n?crStyOk(n):crStyAll().map(x=>x[0]).filter(Boolean),cur=crSty(),on=!n||ok.length>0,L=KM_STY_UI.filter(x=>!x[0]||ok.includes(x[0])),LM=KM_MST_UI.filter(x=>ok.includes(x[0]));
+  const d=crStyAll().find(x=>x[0]===(ok.includes(cur)?cur:""))||KM_STY_UI[0],bt=x=>`<button type="button" data-sty="${x[0]}" class="${(x[0]===cur||(!x[0]&&!ok.includes(cur)))?"on":""}" data-noi18n><b>${esc(crEn()?x[3]:x[1])}</b></button>`;
   return`<div class="cr-sec${on?"":" dim"}" id="crStySec"><h4><span>${crEn()?"Phantom's style":"棋風"}</span><small data-noi18n>${crEn()?"Levels 10–16; same strength, different way of playing":"第 10～16 級；強度一樣、下法不同"}</small></h4>`+
-    (on?`<div class="cr-lvs">${L.map(x=>`<button type="button" data-sty="${x[0]}" class="${(x[0]===cur||(!x[0]&&!ok.includes(cur)))?"on":""}" data-noi18n><b>${esc(crEn()?x[3]:x[1])}</b></button>`).join("")}</div><p class="muted" id="crStyD" data-noi18n style="margin:6px 2px 0;font-size:13px">${esc(crEn()?d[4]:d[2])}</p>`:
+    (on?`<div class="cr-lvs">${L.map(bt).join("")}</div>`+(LM.length?`<h4 style="margin:10px 0 6px" data-noi18n><span>${crEn()?"Master styles":"大師棋風"}</span><small>${crEn()?"Each learned from one grandmaster's public tournament games: same openings, same middlegame habits":"各學一位特級大師的公開比賽棋譜：開局照那位大師的佈局，中局照那位大師的習慣"}</small></h4><div class="cr-lvs" id="crMstRow">${LM.map(bt).join("")}</div>`:"")+`<p class="muted" id="crStyD" data-noi18n style="margin:6px 2px 0;font-size:13px">${esc(crEn()?d[4]:d[2])}</p>`:
       `<p class="muted" data-noi18n style="margin:0;font-size:13px">${crEn()?"Pick a level from 10 to 16 to choose a style.":"選第 10～16 級才能換棋風。"}</p>`)+`</div>`}
 function crStyBind(b,after){b.querySelectorAll("[data-sty]").forEach(x=>x.onclick=()=>{vibrate(5);store.set("cpuSty",x.dataset.sty);b.querySelectorAll("[data-sty]").forEach(y=>y.classList.toggle("on",y===x));
-  const d=KM_STY_UI.find(y=>y[0]===x.dataset.sty)||KM_STY_UI[0],p=b.querySelector("#crStyD");if(p)p.textContent=crEn()?d[4]:d[2];if(after)after()})}
+  const d=crStyAll().find(y=>y[0]===x.dataset.sty)||KM_STY_UI[0],p=b.querySelector("#crStyD");if(p)p.textContent=crEn()?d[4]:d[2];if(after)after()})}
 function crStySheet(P){sheet(crEn()?"🎭 Phantom's style":"🎭 幻影棋客的棋風",b=>{b.innerHTML=`<div class="cr-pick">${crStyRow(crRanked()?0:crLevel())}</div>`;crStyBind(b,()=>crPaint(P))})}
 function crPick(P){const lv0=crLevel();
   sheet("📚 練功房・選難度",b=>{b.innerHTML=`<p class="muted"${crEn()?" data-noi18n":""} style="margin:0 0 10px;font-size:13.5px;line-height:1.6">${crEn()?CR_LVTIP_EN:CR_LVTIP}</p><div class="cr-pick">${CR_LV.map(([a,z,nm,note],i)=>{const dim=crGrpDim(i);let h="";for(let n=a;n<=z;n++)h+=`<button type="button" data-l="${n}" class="${n===lv0?"on":""}"><b>${n}</b>${esc(rkTw(crLvName(n)||""))}${crPassed(n)?"<i>✔ 通關</i>":""}</button>`;
