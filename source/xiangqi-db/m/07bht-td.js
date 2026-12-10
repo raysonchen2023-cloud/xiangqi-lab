@@ -370,7 +370,11 @@ const BHTD=(()=>{
   /* 下一步可以點哪些（UI 和 cast 驗證共用）：回傳格子陣列，或長街破陣第二步的 {v,l} 選項 */
   function targets(P,id,pk,C){const s=SKM[id];if(!s||!s.tg)return[];try{return s.tg(ctx(P,C),pk||[])||[]}catch(e){return[]}}
   /* 能不能放（不含「輪到你」，那個 local.js 擋）：回傳 null＝可以，否則是原因 */
-  function why(P,id,C){const td=tdFix(P.td),s=SKM[id];if(!td||!s||!td.sk.includes(id))return"這場沒有帶這招";if(td.castR===td.rnd)return"這回合已經放過招了（一回合一招）";
+  function why(P,id,C){const td=tdFix(P.td),s=SKM[id];if(!td||!s||!td.sk.includes(id))return"這場沒有帶這招";
+    /* 12/11 判對錯盤查 P3（照 07bhg 星門圍城 why 直接擋的做法）：舊塔防這兩招沒有實際效果，擋下來不給放、不扣靈力——
+       帥令安軍要解 td.frzR（我方被定身），但星樞沒有任何招會寫進 frzR，永遠沒有目標；步步為營寫 td.li，但沒有任何「虛空鎖」會讀它，扣 20 靈力沒效果 */
+    if(id==="shen3")return"這一版星樞不會定身我方的子，帥令安軍沒有可以解的（暫停使用）";
+    if(id==="bu4")return"這一版沒有會鎖兵的虛空鎖，步步為營放了也沒效果（暫停使用）";if(td.castR===td.rnd)return"這回合已經放過招了（一回合一招）";
     if(td.me.sp<costOf(td,id))return`靈力不夠（要 ${costOf(td,id)}）`;if(s.heal&&td.me.hp>=td.me.max)return"元氣是滿的";if(s.need){const w=s.need(ctx(P,C));if(w)return w}
     if(s.tg&&!targets(P,id,[],C).length)return s.none||"沒有可以用的目標";return null}
   function cast(P,b,C){const td=tdFix(P.td),id=String(b&&b.k||""),s=SKM[id];if(!s)return{err:"沒有這招"};const w=why(P,id,C);if(w)return{err:w};

@@ -125,11 +125,13 @@ test("先棄後取：寬限內取回（淨虧回到 3 分以下）就清掉紀�
   R.lvWatch(st(noHorse, 8), {}); assert.ok(mem.jPending);
 });
 
-test("先棄後取：走滿 10 步時還虧＝判輸（寬限不能拖過結算）；沒虧才過關", () => {
+test("先棄後取：走滿 10 步時寬限還沒過＝繼續下，寬限過了還虧才判輸（12/11 判對錯盤查 P3，原本走滿就判輸）；沒虧才過關", () => {
   let L = load({ store: { jPending: { id: "jh:guard:screen", game: "g1", jhg: { limit: 10, owe: 9 } } } });
   const b0 = board(L.R.JH_SCR_GUARD.fen), noHorse = b0.slice(); noHorse[b0.indexOf("n")] = null;
   L.R.lvWatch(st(noHorse, 10), {});
-  assert.equal(L.mem.jPending, null); assert.equal(L.calls.xp.length, 0); assert.match(L.calls.toast.at(-1), /大子還虧/);
+  assert.ok(L.mem.jPending, "第 9 步才虧，走滿 10 步時寬限還沒過，不判"); assert.equal(L.calls.xp.length, 0);
+  L.R.lvWatch(st(noHorse, 11), {});
+  assert.equal(L.mem.jPending, null); assert.equal(L.calls.xp.length, 0); assert.match(L.calls.toast.at(-1), /2 步還沒取回/);
   L = load({ store: { jPending: { id: "jh:guard:screen", game: "g1", jhg: { limit: 10, owe: 9 } } } });
   L.R.lvWatch(st(b0, 10), {});
   assert.equal(L.mem.jPending, null); assert.deepEqual(J(L.calls.xp), [[20, "guard:g1"]], "最後取回了＝過關");

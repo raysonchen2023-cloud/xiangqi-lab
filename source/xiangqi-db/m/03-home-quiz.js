@@ -289,7 +289,8 @@ function Guess(v){
     if(typeof readShare==="function"&&it&&it.id&&!res.shared){res.shared=1;readShare(res.filter(x=>!x.skip&&x.p!=null).map(x=>[it.id+"@"+x.p,x.hit?1:0,0,0]))}
     v.innerHTML=`<div class="pad"><div class="card" style="text-align:center"><div style="font-size:44px">🎓</div><div class="muted">${esc(title)}</div>
       <div style="font-size:40px;font-weight:900;font-family:var(--serif)">${pts}<span style="font-size:16px"> / ${(res.length-pend)*10} 分</span></div>
-      <p>猜中大師 <b>${m}</b> / ${n} 步${vw?`・看答案 ${vw} 步`:""}${acpl!=null?`・平均每步比大師少 ${Math.round(acpl)} 分（${D.length} 步有評到）`:""}${pend?`・${pend} 步引擎沒評到，品質待評、不計分`:""}</p>
+      ${typeof i18nLang==="function"&&i18nLang()==="en"?`<p>Matched the master on <b>${m}</b> / ${n} moves${vw?` · answer shown for ${vw}`:""}${acpl!=null?` · on average ${Math.round(acpl)} points per move below the best move (${D.length} moves rated)`:""}${pend?` · ${pend} moves not rated by the engine, not scored`:""}</p>`
+        :`<p>猜中大師 <b>${m}</b> / ${n} 步${vw?`・看答案 ${vw} 步`:""}${acpl!=null?`・平均每步比最佳著法少 ${Math.round(acpl)} 分（${D.length} 步有評到）`:""}${pend?`・${pend} 步引擎沒評到，品質待評、不計分`:""}</p>`}
       <p class="muted" style="font-size:12.5px;text-align:left;line-height:1.7">每一步的損失 δ 會進到天賦系統的 Regan 著法品質模型：δ 越小、越常跟大師想的一樣，「著法品質」和「局面判斷」就越高。</p>
       <button class="btn" id="again">再猜一盤</button><button class="btn ghost" id="st">看我的成長</button><button class="btn ghost" id="gsBk">↩ 回書院</button></div></div>`;
     (v.querySelector("#again")||{}).onclick=start;(v.querySelector("#st")||{}).onclick=()=>{store.set("statsTab","talent");location.hash="#/stats"};(v.querySelector("#gsBk")||{}).onclick=()=>goUp("#/hub/learn")}
@@ -330,7 +331,9 @@ function Terms(v,pick){
     const wrap=document.createElement("div");wrap.style.cssText="max-width:340px;margin:0 auto";const bd=Board(null);wrap.append(bd.svg);b.append(wrap);
     const cap=document.createElement("p");cap.style.textAlign="center";const ctl=document.createElement("div");ctl.className="opt";ctl.style.justifyContent="center";b.append(cap,ctl);
     if(t.ex){const b0=t.ex.board.split(",").map(x=>x||null);let solved=false;
-      const draw=()=>{if(!solved){bd.draw(b0,{});cap.textContent=`${PLAYER[t.ex.side]}走一步就能將死，想想看是哪一步？`}
+      /* 12/11 判對錯盤查 P3：釣魚馬、拔簧馬、雙馬飲泉、悶殺的例局另有第二種一步殺，題意改成只指這個術語的殺法 */
+      const EN=typeof i18nLang==="function"&&i18nLang()==="en";
+      const draw=()=>{if(!solved){bd.draw(b0,{});cap.textContent=EN?`${t.ex.side==="r"?"Red":"Black"} to move: mate in one with the "${t.n}" pattern. Which move is it?`:`用「${t.n}」的殺法，${PLAYER[t.ex.side]}走一步將死。想想看是哪一步？`}
         else{const nb=b0.slice();nb[t.ex.t]=nb[t.ex.f];nb[t.ex.f]=null;bd.draw(nb,{last:{f:t.ex.f,t:t.ex.t},check:nb.indexOf(t.ex.side==="r"?"k":"K")});cap.textContent=`${t.ex.cn}，將死！`}
         ctl.innerHTML=`<button>${solved?"↺ 再看一次":"👀 看答案"}</button>`;ctl.firstChild.onclick=()=>{solved=!solved;draw()}};draw()}
     else if(t.sh){const S=t.sh,b0=S.board.split(",").map(x=>x||null),has=S.f>=0;let shown=!has;
