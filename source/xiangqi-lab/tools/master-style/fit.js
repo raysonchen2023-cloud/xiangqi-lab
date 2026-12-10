@@ -41,9 +41,9 @@ function fitLogit(rows, prior, lam) {
 const D = {}; for (const id of IDS) D[id] = load(id);
 const pool = fitLogit(IDS.flatMap((id) => D[id].rows), null, L2), beta = pool.th[0];
 const out = { keys: KEYS, alpha: ALPHA, win: WIN, pool: { beta: +beta.toFixed(3), w: Object.fromEntries(KEYS.map((q, f) => [q, +pool.th[f + 1].toFixed(3)])), ll: +pool.ll.toFixed(4) }, masters: {} };
-for (const id of IDS) { const f = fitLogit(D[id].rows, pool.th, L2 * 5), W = {};
+for (const id of IDS) { const f = fitLogit(D[id].rows, pool.th, +process.env.L2M || L2), W = {};
   KEYS.forEach((q, i) => { const cp = 100 * (pool.th[i + 1] + ALPHA * (f.th[i + 1] - pool.th[i + 1])) / beta; if (Math.abs(cp) >= 1) W[q] = Math.round(cp) });
-  out.masters[id] = { stat: D[id].stat, beta: +f.th[0].toFixed(3), raw: Object.fromEntries(KEYS.map((q, i) => [q, +f.th[i + 1].toFixed(3)])), W, gate: Math.max(20, Math.min(80, Math.round(D[id].stat.lossP75))), ll: +f.ll.toFixed(4) };
+  out.masters[id] = { stat: D[id].stat, beta: +f.th[0].toFixed(3), raw: Object.fromEntries(KEYS.map((q, i) => [q, +f.th[i + 1].toFixed(3)])), W, gate: Math.max(30, Math.min(80, Math.round(D[id].stat.lossP90))), ll: +f.ll.toFixed(4) };
   console.log(id, JSON.stringify(out.masters[id].stat), "W", JSON.stringify(W), "gate", out.masters[id].gate) }
 console.log("pool", JSON.stringify(out.pool));
 fs.writeFileSync(path.join(IN, "fit.json"), JSON.stringify(out, null, 1));

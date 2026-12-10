@@ -111,7 +111,16 @@ const KM_STY_UI=[["","預設","照這一級平常的下法","Default","plays thi
   ["pawn","兵卒衝鋒型","早早挺兵過河，用兵卒當前鋒","Pawn storm","pushes pawns across the river to lead the attack"]];
 /* 大師棋風（開發者 12/11 選單：「開局庫＋權重＋逐步吻合度」「虛構名號，不寫本名」）：十種，各取材一位特級大師的公開比賽對局；名號是虛構的，畫面不寫本名。
    格式同 KM_STY_UI：[id, 中文名號, 中文說明, 英文名號, 英文說明]；id 跟 local.js 的 KM_MST 一樣，哪一級開哪幾位照 styOk */
-const KM_MST_UI=/*MSTUI*/[];
+const KM_MST_UI=/*MSTUI*/[["m01","烈炮客","開局最愛當頭炮；中局見子就吃、少兌子","Cannon Zealot","opens with the central cannon most of the time; grabs material, rarely trades"],
+  ["m02","狂瀾刀","愛將軍、子力早過河，肯少子換攻勢","Storm Blade","loves checks and crossing the river; will give up material for an attack"],
+  ["m03","千面生","開局變化最多，左右中炮、飛相、挺兵都走；中局先穩陣腳","Thousand Faces","the widest opening repertoire; steadies the position before attacking"],
+  ["m04","臥龍叟","常以飛相開局；中局穩紮穩打，兵卒慢慢渡河","Sleeping Dragon","often opens with the elephant; patient middlegame, pawns cross the river slowly"],
+  ["m05","纏絲手","愛仙人指路開局；最不愛兌子、不棄子，把棋纏住","Silk Binder","favors the pawn opening; avoids trades and sacrifices, keeps the game tangled"],
+  ["m06","破陣郎","吃子積極、愛挺兵，肯棄子搶攻","Line Breaker","captures eagerly, pushes pawns, sacrifices to seize the attack"],
+  ["m07","鐵壁翁","子力回防、守得嚴，少兌子、後發制人","Iron Wall","keeps pieces home and defends tightly; avoids trades and strikes back later"],
+  ["m08","靜水客","精算穩健，不冒險、不愛兌子","Still Water","precise and steady; takes no risks and avoids trades"],
+  ["m09","青衫相","開局最愛飛相；中局不輕易挺兵、不棄子，步步為營","Blue-Robed Minister","opens with the elephant most of all; seldom pushes pawns, never gambles"],
+  ["m10","渡河將","子力早早過河、一直捉子，兵卒也往前推","River Crosser","sends pieces over the river early, keeps chasing your pieces, pawns march too"]];
 const crStyAll=()=>KM_STY_UI.concat(KM_MST_UI);
 const crStyOk=n=>((CR_ST&&CR_ST.styOk)||{})[n]||[];
 const crSty=()=>{const s=store.get("cpuSty","");return crStyAll().some(x=>x[0]&&x[0]===s)?s:""};
@@ -120,7 +129,7 @@ const crStyNm=s=>{const x=crStyAll().find(y=>y[0]===s);return x?(crEn()?x[3]:x[1
 function crStyRow(n){const ok=n?crStyOk(n):crStyAll().map(x=>x[0]).filter(Boolean),cur=crSty(),on=!n||ok.length>0,L=KM_STY_UI.filter(x=>!x[0]||ok.includes(x[0])),LM=KM_MST_UI.filter(x=>ok.includes(x[0]));
   const d=crStyAll().find(x=>x[0]===(ok.includes(cur)?cur:""))||KM_STY_UI[0],bt=x=>`<button type="button" data-sty="${x[0]}" class="${(x[0]===cur||(!x[0]&&!ok.includes(cur)))?"on":""}" data-noi18n><b>${esc(crEn()?x[3]:x[1])}</b></button>`;
   return`<div class="cr-sec${on?"":" dim"}" id="crStySec"><h4><span>${crEn()?"Phantom's style":"棋風"}</span><small data-noi18n>${crEn()?"Levels 10–16; same strength, different way of playing":"第 10～16 級；強度一樣、下法不同"}</small></h4>`+
-    (on?`<div class="cr-lvs">${L.map(bt).join("")}</div>`+(LM.length?`<h4 style="margin:10px 0 6px" data-noi18n><span>${crEn()?"Master styles":"大師棋風"}</span><small>${crEn()?"Each learned from one grandmaster's public tournament games: same openings, same middlegame habits":"各學一位特級大師的公開比賽棋譜：開局照那位大師的佈局，中局照那位大師的習慣"}</small></h4><div class="cr-lvs" id="crMstRow">${LM.map(bt).join("")}</div>`:"")+`<p class="muted" id="crStyD" data-noi18n style="margin:6px 2px 0;font-size:13px">${esc(crEn()?d[4]:d[2])}</p>`:
+    (on?`<div class="cr-lvs">${L.map(bt).join("")}</div>`+(LM.length?`<h4 style="margin:12px 0 6px;display:block" data-noi18n><span>${crEn()?"Master styles":"大師棋風"}</span><small style="display:block;margin-top:2px">${crEn()?"Each learned from one grandmaster's public tournament games: same openings, same middlegame habits":"各學一位特級大師的公開比賽棋譜：開局照那位大師的佈局，中局照那位大師的習慣"}</small></h4><div class="cr-lvs" id="crMstRow">${LM.map(bt).join("")}</div>`:"")+`<p class="muted" id="crStyD" data-noi18n style="margin:6px 2px 0;font-size:13px">${esc(crEn()?d[4]:d[2])}</p>`:
       `<p class="muted" data-noi18n style="margin:0;font-size:13px">${crEn()?"Pick a level from 10 to 16 to choose a style.":"選第 10～16 級才能換棋風。"}</p>`)+`</div>`}
 function crStyBind(b,after){b.querySelectorAll("[data-sty]").forEach(x=>x.onclick=()=>{vibrate(5);store.set("cpuSty",x.dataset.sty);b.querySelectorAll("[data-sty]").forEach(y=>y.classList.toggle("on",y===x));
   const d=crStyAll().find(y=>y[0]===x.dataset.sty)||KM_STY_UI[0],p=b.querySelector("#crStyD");if(p)p.textContent=crEn()?d[4]:d[2];if(after)after()})}

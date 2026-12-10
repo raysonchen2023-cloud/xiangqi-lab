@@ -1,10 +1,10 @@
 // 大師棋風第 4 步：自我對局校準強度（跟 style-train 同一套標準：對同級預設得分 ≥ 0.44 才收）。
-// 每一級先下 BASE 盤「預設 vs 預設」量基準；每位大師用 fit.json 的權重、門檻，k 從 KS（預設 1,0.5,0.25）依序試，每組 VAL 盤（紅黑各半），先過的收。
+// 每一級先下 BASE 盤「預設 vs 預設」量基準；每位大師用 fit.json 的權重、門檻，k 從 KS（預設 3,2,1,0.5，越前面棋風越明顯）依序試，每組 VAL 盤（紅黑各半），先過的收。
 // 用法：PIKAFISH=<原生執行檔> BOOKS=<extract 輸出資料夾（book-<id>.json、fit.json）> OUT=<輸出> IDS=m01,… VAL=100 BASE=40 NW=9 node calib.js 10,11,…,16
 // 輸出：<OUT>/calib-<級>.json、<OUT>/log.txt；mktable.js 再把結果做成 KM_MST_TUNE 和量化報告
 "use strict";
 const { fork } = require("child_process"), fs = require("fs"), path = require("path");
-const NW = +process.env.NW || 9, VAL = +process.env.VAL || 100, BASE = +process.env.BASE || 40, VFLOOR = 0.44, KS = (process.env.KS || "1,0.5,0.25").split(",").map(Number);
+const NW = +process.env.NW || 9, VAL = +process.env.VAL || 100, BASE = +process.env.BASE || 40, VFLOOR = 0.44, KS = (process.env.KS || "3,2,1,0.5").split(",").map(Number);
 const LV = { 10: { depth: 8, multipv: 3, margin: 50 }, 11: { depth: 9, multipv: 3, margin: 35 }, 12: { depth: 10, multipv: 3, margin: 25 }, 13: { depth: 12, multipv: 2, margin: 15 },
   14: { nodes: 120000 }, 15: { nodes: 200000 }, 16: { nodes: 480000 } };   /* 同 style-train：第 14～16 級 App 是每步 0.3／0.5／1.2 秒，這裡用固定節點數 */
 const BOOKS = path.resolve(process.env.BOOKS), OUT = path.resolve(process.env.OUT || "calib"), IDS = (process.env.IDS || "").split(",").filter(Boolean); fs.mkdirSync(OUT, { recursive: true });
