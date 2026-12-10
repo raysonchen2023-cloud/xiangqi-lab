@@ -121,7 +121,7 @@ function acctCss(){if(document.getElementById("accCss"))return;const s=document.
 .acc-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.acc-cmp>div{padding:8px;border:1px solid rgba(128,128,128,.4);border-radius:10px}.acc-cmp small{display:block;opacity:.7}
 #acSet .acc-ab{display:block;width:100%;margin-top:8px}#acSet .acc-ab.del{color:var(--red);border-color:var(--red)}#acSet .acc-err{font-size:12.5px;margin:6px 0 0}
 #acSet .acc-dz{margin-top:16px;padding-top:12px;border-top:1px solid rgba(128,128,128,.45)}#acSet .acc-dz-t{margin:0 0 4px;font-weight:800;color:var(--red)}#acSet .acc-dz p.muted{margin:0;font-size:13px}#acSet .acc-dz .acc-ab.del{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}html[data-hct] #acSet .acc-dz .acc-ab.del{background:#B00020!important;color:#FFFFFF!important;border:2px solid #000000!important}
-.modal .mb .btn.accm-apple{background:#000;color:#fff;border:1px solid #888}.modal .mb .btn.accm-google{background:#fff;color:#111;border:1px solid #888}
+.modal .mb .btn.accm-apple{background:#000;color:#fff;border:1px solid #888}.acc-b.apple.apw,.modal .mb .btn.accm-apple.apw{background:#fff;color:#000;border-color:#fff}.acc-b.apple.apw::before,.modal .mb .btn.accm-apple.apw::before{filter:invert(1)}.modal .mb .btn.accm-google{background:#fff;color:#111;border:1px solid #888}
 .acc-b.apple::before,.modal .mb .btn.accm-apple::before{content:"";display:inline-block;width:17px;height:17px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701'/%3E%3C/svg%3E") center/contain no-repeat}.modal .mb .btn.accm-apple::before{margin-right:8px;vertical-align:-2px}
 .acc-dl{display:block;width:100%;min-height:44px;margin:2px 0 -6px;border:0;background:none;color:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer}
 #accTitle{display:block;width:100%;max-width:360px;min-height:44px;margin:14px auto 0}
@@ -141,7 +141,10 @@ function acctPanel(){try{MODAL_HOLD=0}catch(e){}/* 殺棋動畫剛播完，modal
    訪客也畫出同一區；點了說明要先登入（伺服器要靠登入確認是本人），視窗裡直接給登入鈕。這顆不會呼叫刪除，登入後的刪除流程不變。
    視窗裡的 Apple 登入鈕照 Apple 規範用黑底白字，不套主題紅色（accm-apple） */
 const ACCT_DZ_GUEST=`<div class="acc-dz" id="accDzG" role="group" aria-label="刪除帳號"><p class="acc-dz-t">🗑 刪除帳號</p><p class="muted">訪客沒有雲端帳號。之前登入過的話，先登入同一個帳號，再刪除。</p><button type="button" class="btn ghost acc-ab del" id="accDelG">刪除帳號</button></div>`;
-function acctDeleteGuest(){modal(`<div class="em">🗑</div><h2>先登入，再刪除帳號</h2><p>你現在是訪客。請用之前的帳號登入，登入後在同一個地方按「刪除帳號」。</p>`,
+/* 12/10 W346：Apple 規範深色背景用白色款。暗色主題的視窗、帳號卡接近黑色，黑鈕看不出邊界：往外找第一個不透明的底色，深色就換白底黑字（apw） */
+function acctAppleDark(bg){const c=(String(bg).match(/[\d.]+/g)||[]).map(Number);if(c.length<3||(c.length>3&&c[3]<.5))return null;return(c[0]*.299+c[1]*.587+c[2]*.114)<110}
+function acctAppleTone(){try{document.querySelectorAll(".acc-b.apple,.btn.accm-apple").forEach(b=>{let d=null;for(let e=b.parentElement;e&&d===null;e=e.parentElement)d=acctAppleDark(getComputedStyle(e).backgroundColor);b.classList.toggle("apw",d===true)})}catch(e){}}
+function acctDeleteGuest(){setTimeout(acctAppleTone,0);modal(`<div class="em">🗑</div><h2>先登入，再刪除帳號</h2><p>你現在是訪客。請用之前的帳號登入，登入後在同一個地方按「刪除帳號」。</p>`,
   [...acctProviders().map(p=>[p==="apple"?"以 Apple 登入":"以 Google 登入",()=>acctLogin(p),"accm-"+p]),["取消",null,true]])}
 function acctSetBody(){const a=acctLive();
   if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button>${acctProviders().length?ACCT_DZ_GUEST:""}`;
@@ -152,7 +155,7 @@ function acctErrHTML(a){const e=a&&a.lastErr;return e&&+e.at>(+a.lastSync||0)?`<
 /* 「立即同步」的提示：skip／fail 再分清楚是哪一種 */
 function acctSyncMsg(x,busy){if(x==="ok"||x==="same")return"☁ 同步好了";if(x==="offline")return"現在沒有網路，等一下再試";if(x==="big")return"存檔太大（超過 2 MB），沒辦法上傳";if(x==="conflict")return"雲端比較新，請選要用哪一份";
   if(!acctGet())return"登入已過期，請重新登入";if(x==="skip"&&busy)return"正在同步，等一下再看";const e=acctGet().lastErr;return e&&e.code?"沒有同步成功（代碼 "+(e.code|0)+"），等一下再試":"沒有同步成功，等一下再試"}
-function acctSetFill(card){acctCss();if(acctKid()){card.innerHTML=`<p class="muted">兒童模式開著：帳號同步暫停。要登入、同步或刪除帳號，請家長先關掉兒童模式。</p>`;return}card.innerHTML=acctSetBody();acctWire(card);
+function acctSetFill(card){acctCss();if(acctKid()){card.innerHTML=`<p class="muted">兒童模式開著：帳號同步暫停。要登入、同步或刪除帳號，請家長先關掉兒童模式。</p>`;return}card.innerHTML=acctSetBody();setTimeout(acctAppleTone,0);acctWire(card);
   const on=(id,fn)=>{const e=card.querySelector(id);if(e)e.onclick=()=>{vibrate(5);fn()}};
   on("#accSy",async()=>{const busy=ACCT_BUSY,x=await acctSync("force");toast(acctSyncMsg(x,busy));acctRepaint()});
   on("#accRs",acctRestore);on("#accOut",acctLogout);on("#accDel",acctDelete);on("#accDelG",acctDeleteGuest)}

@@ -122,7 +122,22 @@ test("⑥圓棋子上的 15 種棋子字不翻，其他字、其他地方照翻"
 const chkPlate = src => { const r = src.match(/@media \(max-width:540px\)\{html\[lang=en\] \.me-name b\{([^}]*)\}\}/); assert.ok(r, "名牌樣式"); assert.match(r[1], /white-space:normal/, "名牌要能折行"); assert.match(r[1], /font-size:15px/) };
 test("⑦英文名牌在窄螢幕縮字、可折兩行", () => chkPlate(I));
 
+/* ⑧ Apple 登入鈕：深色底換白色款 */
+function chkTone(src) {
+  const i = src.indexOf("function acctAppleDark("), j = src.indexOf("function acctDeleteGuest("); assert.ok(i > 0 && j > i, "找得到 acctAppleDark");
+  const run = chain => { let on = null; const el = chain.reduceRight((p, bg) => ({ bg, parentElement: p }), null), b = { parentElement: el, classList: { toggle: (c, v) => { assert.equal(c, "apw"); on = v } } };
+    new Function("document", "getComputedStyle", src.slice(i, j) + ";acctAppleTone()")({ querySelectorAll: () => [b] }, e => ({ backgroundColor: e.bg })); return on };
+  const T = "rgba(0, 0, 0, 0)";
+  assert.equal(run([T, "rgb(33, 26, 19)", "rgb(255, 255, 255)"]), true, "深色視窗用白色款");
+  assert.equal(run([T, "rgb(255, 248, 236)", "rgb(0, 0, 0)"]), false, "淺色視窗維持黑色款");
+  assert.equal(run([T, T]), false, "找不到底色維持黑色款");
+  assert.match(src, /\.accm-apple\.apw\{background:#fff;color:#000;/); assert.match(src, /\.accm-apple\.apw::before\{filter:invert\(1\)\}/, "標誌也要變黑");
+  assert.equal(src.split("setTimeout(acctAppleTone,0)").length - 1, 2, "帳號卡、刪除視窗都要套");
+}
+test("⑧Apple 登入鈕在深色底換白底黑字，淺色底維持黑色", () => chkTone(ACC));
+
 test("改壞驗證：拿掉任何一項修正都會被抓到", () => {
+  assert.throws(() => chkTone(swap(ACC, "c[2]*.114)<110}", "c[2]*.114)<0}")), /深色視窗用白色款/, "⑧不判深色"); assert.throws(() => chkTone(swap(ACC, "(c.length>3&&c[3]<.5)", "false")), "⑧透明也算底色");
   assert.throws(() => chkPlate(swap(I, "letter-spacing:0;white-space:normal;text-align:center}}", "letter-spacing:0;text-align:center}}")), /名牌要能折行/, "⑦");
   assert.ok(miss(kit(I, swap(BOT, '  "下棋囉～":', '  "下棋囉":')).T, SRC).includes("下棋囉～"), "①少一句");
   assert.ok(miss(kit(swap(I, "r=i18nBotLook(s,x=>i18nText(x))", "r=null")).T, SRC).length > 500, "①沒有接上");
