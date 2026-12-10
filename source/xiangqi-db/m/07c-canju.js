@@ -29,8 +29,14 @@ const CJ0={URL:"data/canju/canju-set.json",SHIP:"data/canju/ship-set.json",SLOT:
   TYPES:["一步定勝負","短殺","中殺","大師收官","古譜校錯"]};
 let CJ_P=null;
 /* 意見回饋 684、685：星槎石桌的手擺題（ship-set.json，tools/canju/6_ship.js）只併進 byId、不進 items——不排進今日茶單和自由練習；這個檔抓不到也不影響茶單 */
+/* 12/11 判對錯盤查：題目寫「n 步之內將死」，應法樹的正解（tree.o）卻可能有一支要多走幾步才殺（sq162〈朱雲折檻〉的傌七退五要 5 步），
+   玩家照那支走會出現「第 5／4 步」還算完美。題庫檔不能隨便改（每日同題名冊記著答案雜湊），所以載入時整理：
+   哪一支正解從這一層算起走不完剩下的步數，就移到 tree.s（也能贏、但較慢，不算走錯），s 記從那一步起還要幾步；那一層只剩這一支時照舊不動 */
+function cjFitN(node,left){if(!node||!node.o||!(left>0))return;const L=t=>{let m=0;if(t&&t.o)for(const k in t.o){const c=t.o[k];m=Math.max(m,1+(c&&c[1]?L(c[1]):0))}return m};
+  const ks=Object.keys(node.o);for(const u of ks){const c=node.o[u],len=1+(c&&c[1]?L(c[1]):0);
+    if(len>left&&Object.keys(node.o).length>1){delete node.o[u];(node.s||(node.s={}))[u]=len}else if(c&&c[1])cjFitN(c[1],left-1)}}
 function cjData(){return CJ_P||(CJ_P=Promise.all([fetch(CJ0.URL).then(r=>{if(!r.ok)throw new Error("題庫載入失敗（"+r.status+"）");return r.json()}),fetch(CJ0.SHIP).then(r=>r.ok?r.json():null).catch(()=>null)])
-  .then(([d,s])=>{d.byId={};for(const x of d.items)d.byId[x.id]=x;if(s&&Array.isArray(s.items))for(const x of s.items)if(!d.byId[x.id])d.byId[x.id]=x;return d}).catch(e=>{CJ_P=null;throw e}))}
+  .then(([d,s])=>{d.byId={};for(const x of d.items){d.byId[x.id]=x;if(x.tree&&!x.hold&&(x.n|0)>0)cjFitN(x.tree,x.n|0)}if(s&&Array.isArray(s.items))for(const x of s.items)if(!d.byId[x.id])d.byId[x.id]=x;return d}).catch(e=>{CJ_P=null;throw e}))}
 const cjPad=n=>String(n).padStart(2,"0");
 function cjDay(t){const d=new Date((t==null?Date.now():t)-4*36e5);return d.getFullYear()+"-"+cjPad(d.getMonth()+1)+"-"+cjPad(d.getDate())}
 const cjDN=k=>Math.round(Date.parse(k+"T12:00:00Z")/864e5);
