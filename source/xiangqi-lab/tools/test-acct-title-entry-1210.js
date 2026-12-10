@@ -62,7 +62,12 @@ function chkHide(S) {
 }
 test("①②③登入、選訪客後，開頭畫面都留著帳號入口，點開就能刪除帳號", () => chkPaths());
 test("④兒童模式、沒有登入方式、選角等畫面不出現", () => chkHide());
-test("⑤英文字典有入口的英文", () => assert.ok(I18N.includes('"☁ 帳號・刪除帳號":"☁ Account · Delete account"')));
+test("⑤英文字典：入口、剛登入還沒同步那一行（12/10 預覽站英文畫面露出中文）", () => {
+  const P = page({}); P.paint("xu"); P.card()._b["acc-apple"].onclick(); P.entry()[0].onclick();
+  assert.match(P.panels[0].innerHTML, />上次同步：還沒同步</);
+  assert.ok(I18N.includes('"上次同步：還沒同步":"Last sync: not yet"'));
+  assert.ok(I18N.includes('"☁ 帳號・刪除帳號":"☁ Account · Delete account"'));
+});
 test("⑥改壞驗證：選訪客後不放、登入後不放、重畫不放、面板不更新、動畫剛播完開成空面板、不看畫面、不看兒童模式，都要抓到", () => {
   assert.throws(() => chkPaths(swap(SRC, "if(c)c.remove();acctTitleEntry();return}", "if(c)c.remove();return}")), /當場留帳號入口/);
   assert.throws(() => chkPaths(swap(SRC, ".forEach(acctSetFill);acctTitleEntry()}", ".forEach(acctSetFill)}")), /當場留帳號入口/);
