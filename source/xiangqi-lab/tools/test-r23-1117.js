@@ -30,8 +30,8 @@ test("T1：錯棋重練評分後的每一種組合（👍／❌ 兩種 × 第幾
   const says = [];
   for (const pc of PCS) for (const cap of [null, ...PCS]) for (const ck of [false, true]) { const s = ctx.rdxSay(pc, cap, ck); assert.ok(!CJK.test(s) && /^Move your (General|Advisor|Elephant|Horse|Chariot|Cannon|Soldier)/.test(s), s); says.push(s) }
   let n = 0;
-  for (const q of QO) for (const q0 of QO) for (const ok of [true, false]) for (const same of [true, false]) for (const lv of [-1, 0, 1, 2, 3]) for (const fail of [1, 2, 5]) {
-    const line = ctx.rdxLine({ ok, same, cn: "炮二平五", q, q0, fail, bc: "馬8進7", say: says[(n++) % says.length], lv });
+  for (const q of QO) for (const q0 of QO) for (const ok of [true, false]) for (const same of [true, false]) for (const better of [false, true]) for (const lv of [-1, 0, 1, 2, 3]) for (const fail of [1, 2, 5]) {
+    const line = ctx.rdxLine({ ok, same, better, cn: "炮二平五", q, q0, fail, bc: "馬8進7", say: says[(n++) % says.length], lv });
     assert.ok(!CJK.test(line), line);
     assert.ok(line.includes("\"C2.5\"") && line.includes("(attempt " + fail + ")"), line);
     if (lv === 3) assert.ok(line.includes("\n💡 Hint 3:") && line.includes("\"H8+7\""), line);

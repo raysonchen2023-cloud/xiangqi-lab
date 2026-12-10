@@ -27,6 +27,8 @@ function chk(cg) {
   assert.equal(zh(cg, "敗著", "失著"), "❌ 「炮二平五」是敗著，沒有比上次的失著好，按 ↶ 悔棋再想一次", "變差：沒有比上次好");
   assert.equal(zh(cg, "緩著", "緩著"), "❌ 「炮二平五」還是緩著，按 ↶ 悔棋再想一次");
   assert.equal(zh(cg, "緩著", "失著").slice(0, 2), "👍", "穩著／緩著比上次好照舊算練會");
+  assert.equal(zh(cg, "失著", "舊名稱"), "❌ 「炮二平五」還是失著，按 ↶ 悔棋再想一次", "上次評語認不得：照原本的說法，不說好一點");
+  assert.ok(!/好一點/.test(zh(cg, "敗著", "舊名稱")), "上次評語認不得不說好一點");
   for (const q of QO.slice(2)) for (const q0 of QO.slice(2)) { const t = zh(cg, q, q0); if (/還是/.test(t)) assert.equal(q, q0, "只有同一級才說還是：" + q0 + "→" + q) }
   assert.equal(en(cg, { q: "失著", q0: "敗著", better: true }), "❌ \"C2.5\" is a Mistake, a bit better than last time's a Blunder but not enough yet. Tap ↶ Undo and think again (attempt 1)");
   assert.match(en(cg, { q: "失著", q0: "失著", same: true }), /is still a Mistake/);
@@ -37,8 +39,9 @@ function chk(cg) {
 test("〔行為〕錯棋重練評分那一行：同一級才說還是、變好說好一點但還不夠、變差說沒有比上次好（中英文）", () => chk(CG));
 test("〔行為〕改壞驗證：每一種都要抓到", () => {
   const bad = [
-    ["換回舊條件（都在失著以下也說還是）", (s) => swap(s, "const SAME=m.q===P0.q||qi(m.q)>=9,", "const SAME=m.q===P0.q||(qi(P0.q)>=4&&qi(m.q)>=4)||qi(m.q)>=9,")],
+    ["換回舊條件（都在失著以下也說還是）", (s) => swap(s, "const SAME=m.q===P0.q||qi(m.q)>=9||(qi(P0.q)>=9&&qi(m.q)>=4),", "const SAME=m.q===P0.q||(qi(P0.q)>=4&&qi(m.q)>=4)||qi(m.q)>=9,")],
     ["中文不分變好", (s) => swap(s, 'BETTER?`是${m.q}，比上次的${P0.q}好一點，但還不夠`:', "")],
+    ["上次認不得也說好一點", (s) => swap(s, "||(qi(P0.q)>=9&&qi(m.q)>=4),BETTER", ",BETTER")],
     ["英文沒接 better", (s) => swap(s, "same:SAME,better:BETTER,", "same:SAME,")],
   ];
   for (const [n, f] of bad) {
