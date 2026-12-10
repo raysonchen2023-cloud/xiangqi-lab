@@ -221,7 +221,7 @@ function xqDocHtml(md){const out=[];let ls=null,pa=[],tb=null,sec=false,fc=null;
   fp();fl();ft();if(sec)out.push("</section>");return out.join("")}
 function xqDocSheet(k){const d=XQDOC[k];if(!d||!xqDocShow(k))return;
   sheet(d[1],b=>{b.innerHTML='<div class="muted" style="padding:14px 0;text-align:center">讀取中…</div>';
-    fetch("data/docs/"+d[0]+".md?v="+encodeURIComponent(window.XQ_BUILD||"")).then(r=>r.ok?r.text():"").catch(()=>"").then(t=>{if(!b.isConnected)return;t=xqDocVar(t,setNat());
+    fetch("data/docs/"+d[0]+".md?v="+encodeURIComponent(window.XQ_BUILD||"")).then(r=>r.ok?r.text():"").catch(()=>"").then(t=>{if(!b.isConnected)return;t=xqDocVar(t,setNat());try{if(typeof xqDocEn==="function")t=xqDocEn(k)||t}catch(e){}
       b.innerHTML=(t&&!/^\s*</.test(t)?`<article class="xqdoc" style="line-height:1.8;font-size:15px">${xqDocHtml(t)}</article>`:'<div class="card muted" style="line-height:1.7">現在讀不到這份說明（可能沒有網路）。連上網路後再打開一次。</div>')
         +(k==="privacy"&&typeof wipeAsk==="function"?'<button type="button" class="btn ghost" id="xqDocWipe" style="width:100%;margin-top:12px;color:var(--red);border-color:var(--red)">🗑 刪除這支手機的全部資料</button>':"")
         +'<button type="button" class="btn" id="xqDocOk" style="width:100%;margin-top:12px">知道了</button>';
