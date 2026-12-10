@@ -71,8 +71,20 @@ test("守門：根目錄的 CONTRIBUTING.md（貢獻流程說明，W39）→ 通
     assert.match(r.stdout, new RegExp("\\n  " + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\n|$)"), name);
   }
 });
-test("守門（W344（a））：根目錄三個說明檔可以改、不能刪或改名搬走；刪的時候逐一列出，刪別的 source/ 檔照舊通過", () => {
-  const KEEP = ["AGENTS.md", "LICENSE-ASSETS.md", "CONTRIBUTING.md"];
+test("守門：根目錄的 README.md（GitHub 首頁說明，12/10 下載量 PDCA v4）→ 通過；只准這一個固定檔名，換大小寫、副檔名、放到網站資料夾都擋", () => {
+  const ok = guard(repo(({ put }) => { put("README.md", "# 說明\n"); put("source/a.js", "改了\n"); }));
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /✔ 沒有動到會直接上線的網站檔/);
+  for (const name of ["readme.md", "README.md.bak", "README.mdx", "README.html", "README", "data/README.md", "engine/README.md", "licenses/README.md", "x-README.md"]) {
+    const r = guard(repo(({ put }) => put(name, "x\n")));
+    assert.equal(r.status, 1, name + "：" + r.stdout);
+    assert.match(r.stdout, new RegExp("\\n  " + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\n|$)"), name);
+  }
+  const mix = guard(repo(({ put }) => { put("README.md", "# 說明\n"); put("index.html", "偷改\n"); }));
+  assert.equal(mix.status, 1, "夾帶網站檔照擋：" + mix.stdout); assert.match(mix.stdout, /\n  index\.html(\n|$)/); assert.doesNotMatch(mix.stdout, /\n  README\.md/);
+});
+test("守門（W344（a））：根目錄四個說明檔可以改、不能刪或改名搬走；刪的時候逐一列出，刪別的 source/ 檔照舊通過", () => {
+  const KEEP = ["AGENTS.md", "LICENSE-ASSETS.md", "CONTRIBUTING.md", "README.md"];
   const edit = guard(repo(({ put }) => { for (const f of KEEP) put(f, "改了\n"); }, KEEP));
   assert.equal(edit.status, 0, "改內容要過：" + edit.stdout + edit.stderr);
   for (const f of KEEP) {
