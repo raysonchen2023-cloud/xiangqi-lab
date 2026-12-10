@@ -39,7 +39,7 @@ test("載入時有呼叫，而且守住題（hold）不整理", () => {
 });
 test("真的題庫：整理完每題正解都在 n 步內；只有 sq162 被動到", () => {
   const f = path.join(__dirname, "..", "site", "data", "canju", "canju-set.json");
-  if (!fs.existsSync(f)) return;   // 公開副本沒有題庫時略過
+  assert.ok(fs.existsSync(f), "網站 data 要有一盞茶題庫");
   const D = JSON.parse(fs.readFileSync(f, "utf8")), moved = [];
   for (const x of D.items) { if (!x.tree || x.hold || !(x.n > 0)) continue;
     const before = JSON.stringify(x.tree); ctx.fit(x.tree, x.n);
