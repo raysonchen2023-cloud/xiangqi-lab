@@ -39,6 +39,7 @@ function chkDocs(G) {
   assert.equal(en.f("rules"), null); assert.equal(en.f("toString"), null);
   for (const k of ["support", "privacy"]) { assert.ok(en.f(k, DOC).includes("**t@example.com**"), k + " 的信箱要從正本取"); assert.equal(en.f(k, ""), null, "正本讀不到就不給缺信箱的英文") }
   assert.ok(!en.f("support", DOC).includes("{mail}"));
+  assert.match(en.f("support", DOC), /on phones, only the ☁ icon is shown/, "440 寬以下首頁小牌只有圖示，要寫明"); assert.ok(!/home screen or Settings/.test(en.f("support", DOC)), "設定頁頂欄沒有這顆鈕");
 }
 function glyph(S) {
   const a = S.indexOf("function i18nTextNode("), b = S.indexOf("\nfunction i18nEl(", a), c = vm.createContext({ I18N_CJK: /[㐀-鿿]/, i18nInSkip: () => false, i18nKeyEl: () => false, i18nHalf: () => false, i18nSlash() {}, I18N_ORIG: new Map(), i18nLine: () => "EN" });
