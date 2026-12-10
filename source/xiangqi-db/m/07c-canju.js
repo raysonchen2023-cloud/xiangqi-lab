@@ -64,7 +64,7 @@ function cjGuard(S){const T=S.st;if(!T||!T.last||!(T.n>0))return false;const k=c
   T.gdMsg=`${w}，${by}替你守住了連續 ${T.n} 天。`+(useG?`（護天符還剩 ${T.gd} 張）`:"");return true}
 function cjGuardNote(){try{const S=cjState(),m=S.st.gdMsg;if(!m)return;S.st.gdMsg="";cjSave(S);
   if(document.querySelector("#sheet,.modal"))return toast("🛡 "+m);
-  modal(`<div class="em">🛡</div><h2>連續天數守住了</h2><p style="line-height:1.8">${esc(m)}</p><p class="muted" style="font-size:13px">一盞茶每連續 7 天得 1 張護天符，最多存 2 張；漏一天會自動用掉一張。</p>`,[["好",null]])}catch(e){}}
+  modal(`<div class="em">🛡</div><h2>連續天數守住了</h2><p style="line-height:1.8">${esc(m)}</p><p class="muted" style="font-size:13px">一盞茶每連續 7 天得 1 張護天符，最多存 2 張。漏了日子先用每 7 天一次的免簽，不夠再自動用護天符，一張補一天。</p>`,[["好",null]])}catch(e){}}
 setTimeout(cjGuardNote,6000);
 const cjSave=S=>store.set("cj",S);
 function cjRand(seed){let h=2166136261;for(const c of String(seed))h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
@@ -172,7 +172,7 @@ function cjCSS(){if(document.getElementById("canju-css"))return;const st=documen
 /* ---------- 首頁小卡 ---------- */
 function cjCardText(){const S=cjState(),k=cjDay(),L=S.day===k?S.list:null,done=L?L.filter(x=>x.st==="done"||x.st==="skip").length:0,T=cjStreakNow(S);
   const t=L?(cjCleared(L)?"今天的茶喝完了 ✔":`今日茶單 ${done}／3`):"今日茶單・3 題";
-  const s=(T.n?`🔥 連續 ${T.n} 天・`:"")+(L&&cjCleared(L)?`再 ${7-(T.n%7)} 天${cjAllRelics()?"指名一局珍品藏局":"得一件珍品"}`:"每天 3 題・5 分鐘");return{t,s}}
+  const s=(T.n?`🔥 連續 ${T.n} 天・`:"")+(L&&cjCleared(L)?`再 ${7-(T.n%7)} 天${cjAllRelics()?"指名一局珍品藏局":"得一件珍品"}`:"每天 3 題・5～8 分鐘");return{t,s}}
 function canjuCardHTML(){cjCSS();const x=cjCardText();return`<button class="card cj-home" id="cjHome" data-go="#/canju"><span class="cj-hi">🍵</span><span class="tx"><b id="cjHomeT">${esc(x.t)}</b><small id="cjHomeS">${esc(x.s)}</small></span><b class="go">›</b></button>`}
 function canjuCardBind(el){const c=el&&(el.id==="cjHome"?el:el.querySelector&&el.querySelector("#cjHome"));if(!c)return;c.onclick=()=>{if(typeof vibrate==="function")vibrate(5);location.hash="#/canju"};
   cjData().then(D=>{if(!c.isConnected)return;const S=cjState();cjToday(D,S);const x=cjCardText(),a=c.querySelector("#cjHomeT"),b=c.querySelector("#cjHomeS");if(a)a.textContent=x.t;if(b)b.textContent=x.s}).catch(()=>{})}

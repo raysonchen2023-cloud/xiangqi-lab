@@ -1056,7 +1056,7 @@ async function mflQuick(human,lx){let st=null;try{st=await api("/play/state")}ca
 /* 開發者 11/11 選「離線提示」（規劃書 A01）：手機確定沒有網路時，頂部列掛一顆「📴 離線」小牌（每一頁都看得到，不蓋住畫面），點了說明哪些照常能用、哪些要等網路；
    線上大廳直接寫「目前沒有網路」而不是一直「連線中…」；網路回來自動收掉。只認 navigator.onLine===false——它說「有網路」不一定真的通，那種情況大廳照舊顯示連線中 */
 function offNow(){try{return navigator.onLine===false}catch(e){return false}}
-function offInfo(){modal(`<div class="em">📴</div><h2>目前沒有網路</h2><p style="text-align:left"><b>照常可以用：</b>跟電腦下棋、殘局和各種題目、石桌往事、複盤，還有下載過的棋譜庫。</p><p style="text-align:left"><b>要等有網路：</b>線上對戰・觀戰、千秋盃、意見回饋、換手機、檢查新版，以及還沒下載過的棋譜和圖片。</p><p class="muted" style="font-size:13px">網路回來後，這個牌子會自己消失。</p>`,[["知道了",null]])}
+function offInfo(){modal(`<div class="em">📴</div><h2>目前沒有網路</h2><p style="text-align:left"><b>照常可以用：</b>跟電腦下棋、殘局和各種題目、石桌往事、複盤，還有下載過的棋譜庫。</p><p style="text-align:left"><b>要等有網路：</b>線上對戰・觀戰、千秋盃、換手機、檢查新版，以及還沒下載過的棋譜和圖片。意見回饋可以先寫，會存在手機裡，有網路時自動送出。</p><p class="muted" style="font-size:13px">網路回來後，這個牌子會自己消失。</p>`,[["知道了",null]])}
 function offChip(){try{let c=document.getElementById("offChip");if(!offNow()){if(c)c.remove();return}if(c)return;const tr=document.getElementById("topRight");if(!tr)return;
   c=document.createElement("button");c.id="offChip";c.type="button";c.setAttribute("aria-label","目前沒有網路，點一下看哪些功能可以用");c.textContent="📴 離線";
   c.style.cssText="flex:none;border:1.5px solid currentColor;border-radius:999px;background:rgba(0,0,0,.18);color:inherit;font:800 12px/1 inherit;padding:6px 9px;margin-right:2px;white-space:nowrap;cursor:pointer";

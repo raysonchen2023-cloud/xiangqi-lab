@@ -34,7 +34,7 @@ function sgelOf(n){const pos=sgelPos(n);if(!pos||pos%SGEL_EVERY)return null;let 
 /* ① 關卡資料：強敵關換成複本 */
 function sgelInit(){if(typeof GSV==="undefined"||typeof SG2G==="undefined"||GSV.sgel)return;GSV.sgel=1;
   for(const n of SG2G.ORD){const E=sgelOf(n);if(!E)continue;const V=GSV.LV[n],o={sgel:E.id};
-    o.th=(V.th?V.th+"・":"")+E.say.replace("——","，");
+    o.th=(V.th?V.th+"・":"")+E.say;   /* 12/11 文字盤查 C-4：照吐司原句（破折號）接，英文字典才對得到（07i18n I18N_EN「強敵關：…——…」） */
     if(E.id==="elv")o.elv=(+V.elv||SG2G.ELV(n))+SGEL_ELV;
     GSV.LV[n]=Object.assign({},V,o)}
   /* ② 伏兵：開局 FEN 多一子（其他關照原本的回傳） */
