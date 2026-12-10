@@ -60,6 +60,7 @@ const CLASSIFIED = new Set([
   "test-cpuroom-copy.js",
   "test-cpu-lose-store-1210.js",   /* 12/10 下載量 PDCA v4：電腦對弈輸了、和局的結果視窗多一行小字下載（來源 cpu_lose、cpu_draw），贏棋照舊、原生 App 不出；含改壞驗證 */
   "test-endpage-trim-1211.js",   /* 12/11 開發者「對戰結束後頁面文字太多」選 A：電腦對弈結算錯步一卡（第幾步、哪一手、後果、該走哪一手）＋成績一行，下一盤目標照舊存；含改壞驗證 */
+  "test-redo-still-1211.js",   /* 12/11 錯棋重練評分那一行：同一級才說「還是」、敗著→失著說好一點但還不夠、變差說沒有比上次好（中英文）；含改壞驗證 */
   "test-cup-sign.js",   /* 第 9 輪評審：千秋盃報名與賽程廣播簽名（行為 6、原始碼 1） */
   "test-daily-norepeat-1128.js",   /* 11/28 W208 每日同題真的一個月內不重複（m/07dq-daily.js 挑題規則第 2 版，要不要生效、從哪天起看公開名冊檔 data/daily-roster.json 的 nr，沒有 nr＝第 1 版）：vm 實跑名冊有 nr 時 400 天以上任兩次同題隔 ≥30 天、同一天多算幾次一樣、跨年閏年、題少輪完才重複；沒有 nr 跟獨立重算的舊規則逐日一樣、網頁載 nr；verify-daily.js 配沒有 nr 的公開名冊檔全綠、--write --nr（行為 6） */
   "test-daily-pages-1210.js",   /* 12/10 下載量 PDCA v4：每日殘局獨立網頁的產生器（每天一頁、不放答案與未來的題、棋盤跟 FEN 一樣、重產一致）與 sw.js 放行；含改壞驗證 */
