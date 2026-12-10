@@ -5,11 +5,11 @@
      lang 帶 App 的語言（rvLang：zh 或 en，W343⑦），Android 小視窗照它顯示，不照手機語言；iOS 的系統視窗不讀。叫不到就 reject。網頁只用 XQNative.has("XQReview")／XQNative.plug("XQReview") 判斷和呼叫。
    時機：跟電腦下贏一盤（08b-cpugame 發 xq-result "win"）、當天的每日同題自己解出來（07dq dqRecord 新記一筆 w:1、不是補玩）之後，
      等 RV.WAIT（結果視窗先出來）；這段時間又開始走棋（xq-play）就不叫——對局中不跳。
-   限頻（系統一年 3 次之外，App 自己再擋）：累積至少 RV.MIN 次好結果才第一次問；兩次至少隔 RV.GAP；滾動一年最多 RV.MAX 次。
+   限頻（系統一年 3 次之外，App 自己再擋）：累積至少 RV.MIN 次好結果才第一次問（12/10 下載量 PDCA v4，開發者選單：3 次改 2 次）；兩次至少隔 RV.GAP；滾動一年最多 RV.MAX 次。
      存在 store "rvAsk"＝{n：好結果次數, at：問過的時間}。
    分享：xqShareApp() 照平台給連結（iOS App Store、Android Google Play；網頁版用手機分享給那種手機的商店頁，電腦給網頁公開網址，12/10）；先叫 XQNative.share({title,text,url})，
      沒有就 navigator.share，再沒有就複製連結；取消（AbortError）就停。設定頁「分享給朋友」、線上大廳📤都開 02-shell shareSheet，裡面的按鈕走這裡、QR code 用 rvShareUrl。 */
-const RV={KEY:"rvAsk",MIN:3,GAP:60*864e5,YEAR:365*864e5,MAX:3,WAIT:2500,
+const RV={KEY:"rvAsk",MIN:2,GAP:60*864e5,YEAR:365*864e5,MAX:3,WAIT:2500,
   IOS:"https://apps.apple.com/tw/app/id6838687194",AND:"https://play.google.com/store/apps/details?id=com.raysonchen.xiangqiqianqiu"};
 function rvPlat(){try{const C=window.Capacitor;const p=C&&typeof C.getPlatform==="function"?String(C.getPlatform()):"";return p==="ios"||p==="android"?p:"web"}catch(e){return"web"}}
 /* W343⑦（12/04）：App 設繁中、手機是英文時，Android 評分小視窗原本跳英文；改成帶 App 自己的語言 */
