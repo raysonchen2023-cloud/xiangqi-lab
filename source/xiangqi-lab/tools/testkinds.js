@@ -60,6 +60,7 @@ const CLASSIFIED = new Set([
   "test-cup-sign.js",   /* 第 9 輪評審：千秋盃報名與賽程廣播簽名（行為 6、原始碼 1） */
   "test-daily-norepeat-1128.js",   /* 11/28 W208 每日同題真的一個月內不重複（m/07dq-daily.js 挑題規則第 2 版，要不要生效、從哪天起看公開名冊檔 data/daily-roster.json 的 nr，沒有 nr＝第 1 版）：vm 實跑名冊有 nr 時 400 天以上任兩次同題隔 ≥30 天、同一天多算幾次一樣、跨年閏年、題少輪完才重複；沒有 nr 跟獨立重算的舊規則逐日一樣、網頁載 nr；verify-daily.js 配沒有 nr 的公開名冊檔全綠、--write --nr（行為 6） */
   "test-daily-pages-1210.js",   /* 12/10 下載量 PDCA v4：每日殘局獨立網頁的產生器（每天一頁、不放答案與未來的題、棋盤跟 FEN 一樣、重產一致）與 sw.js 放行；含改壞驗證 */
+  "test-ep4-knight-1211.js",   /* 12/11 開發者 iPhone 回報：星夜茶話會「傌的將軍點」點對卻被判錯；答案只看那隻傌踩不踩得到黑將（馬腳要空），黑子格子也算、炮架不算，盤上有紅傌的題不出；含改壞驗證 */
   "test-dq-store-1209.js",   /* 12/09 下載量 PDCA 第一輪：每日同題結算的「下載 App，離線解題」照平台給商店連結（Android 帶 UTM）、原生 App 不顯示；含改壞驗證 */
   "test-web-seo-1210.js",   /* 12/10 下載量 PDCA v4：網頁標題、說明、分享預覽（og）各一份、圖真的在而且尺寸對；README 的級數、課數、商店連結跟程式一致；含改壞驗證 */
   "test-web-store-first-1210.js",   /* 12/10 下載量 PDCA v3：網頁版商店優先（手機自動問先推商店、首頁大卡、對弈贏了、重看每日成績都給下載列，Google Play 帶 UTM pdca3）、原生 App 不顯示；含改壞驗證 */

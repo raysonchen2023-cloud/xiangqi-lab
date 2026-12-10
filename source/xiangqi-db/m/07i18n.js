@@ -839,7 +839,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   /* 星夜茶話會、石桌邊歇一歇（07t-episodes.js 第 4 種插曲）：標題、按鈕、眼力題；角色台詞、說書人的話是劇情，照規則不翻 */
   "星夜茶話會":"Starry Night Tea Party","石桌邊歇一歇":"A Break by the Stone Table","1 分鐘眼力題，二選一":"1-minute eye test, pick one","一步將軍":"Check in one move","傌的將軍點":"Horse checking squares",
   "點出走一步就能將軍的紅子（有好幾顆就點其中一顆）。":"Tap a red piece that can give check in one move (if there are several, tap any one).",
-  "點出所有「紅傌站上去就將軍」的格子（臥槽、掛角都算；被擋住馬腳的不算）。":"Tap every square where a red horse would give check (corner and side checks count; blocked horse legs don't).",
+  "點出所有「紅傌站上去就將軍」的格子（臥槽、掛角都算，吃黑子也算；被擋住馬腳的不算）。":"Tap every square where a red horse would give check (corner and side checks count, and so do squares it would capture on; blocked horse legs don't).",
   "今天先不玩，直接去睡":"Not tonight, off to bed","先不玩":"Not now","提早結束":"End early","一分鐘到了":"Time's up","挑一樣帶走":"Pick one to take","燈花":"Lamp flower",
   "夜深了，早點休息":"It's late, get some rest","收下一朵燈花":"Received a lamp flower","先不理":"Dismiss","插曲":"Interlude",
   /* 黑洞練習賽、黑洞局轉橫向提示（07bhtl-tdlearn.js、07bh-blackhole.js） */
