@@ -644,12 +644,12 @@ function a2hsArrow(ua){if(!/iPhone|iPad/.test(MY_KIND)||/FxiOS|EdgiOS|Ddg/.test(
 /* 開發者 11/6：開頭畫面、序幕或別的視窗開著時先不問，等它們關了再問（最多等 3 分鐘），免得兩個視窗疊在一起 */
 if(OFF&&!isStandalone()&&/iPhone|iPad|Android/.test(MY_KIND)){let instTry=0;const instAsk=()=>{const a=store.get("instAsk",null);if(a&&(a.no||Date.now()-a.at<7*864e5))return;if((typeof stqHold==="function"&&stqHold())||document.getElementById("stqPg")){setTimeout(instAsk,4000);return}   /* 11/17 iPhone 模擬器測試：新手練習（07stq）還沒畢業、也還沒按「我會下棋」就先不問（不算進 3 分鐘），練習頁關了才照原本的規矩等視窗 */if(document.querySelector(".modal,.sw7-slip")||document.body.classList.contains("xqt-on")||document.getElementById("sheet")){if(++instTry<45)setTimeout(instAsk,4000);return}installGuide(false)};   /* 11/17：首頁換季小籤（07w7 .sw7-slip）還在也先等，兩個不疊在一起 */setTimeout(instAsk,2500)}
 // 網址上的 ?openExternalBrowser=1 只是給 LINE 看的，打開後拿掉
-/* 12/10 下載量 PDCA v3：分享出去的連結都帶 ?openExternalBrowser=1（02-shell shareSheet、07rv rvShareUrl），拿掉前先記下「是朋友分享進來的」，自動問下載時歸因記 shared */
+/* 12/10 下載量 PDCA v3：分享出去的網頁連結都帶 ?openExternalBrowser=1（電腦分享；網頁版用手機分享給商店頁，見 07rv rvShareUrl），拿掉前先記下「是朋友分享進來的」，自動問下載時歸因記 shared */
 const XQ_SHARED=/[?&]openExternalBrowser=1/.test(location.search);
 if(/[?&]openExternalBrowser=1/.test(location.search))try{history.replaceState(history.state,"",location.pathname+location.hash)}catch(e){}
 async function shareSheet(){
   const app=(OFF?xqShareBase():APP_HOME)+"?openExternalBrowser=1";
-  const url=typeof rvShareUrl==="function"?rvShareUrl():app;   /* W348：原生 App 給商店連結（07rv-review.js），網頁照舊 */   /* 11/17 iMac J P1-2：原生版、localhost 一律給公開網址 */   // LINE 裡點開會改用手機的瀏覽器
+  const url=typeof rvShareUrl==="function"?rvShareUrl():app;   /* W348：原生 App 給商店連結；12/10 起網頁版用手機分享也給那種手機的商店頁，電腦照舊給網頁（07rv-review.js rvShareUrl） */   /* 11/17 iMac J P1-2：原生版、localhost 一律給公開網址 */   // LINE 裡點開會改用手機的瀏覽器
   // 給一般玩家：只有 App 本身。連到電腦的 QR code 放在「🔗 連線到電腦」裡（只有連過電腦的裝置看得到）
   try{await loadScript("qrcode.min.js")}catch(e){return toast(e.message)}
   sheet("分享象棋千秋",b=>{
