@@ -116,7 +116,10 @@ test("W304 正式站行為不變：github.io 上 data/ 照舊先問 CDN；拿掉
   assert.match(await r.text(), /^CDN /);
   assert.equal(e.calls.find(c => !/preload|big-books/.test(c.url)).url, CDN + "data/kaiju.json");
   /* 正式站 sw.js 的 fetch／install 流程跟修正前逐行一樣：預覽分支只在 PREVIEW 為真時進去 */
-  const strip = s => s.replace(/\/\* W304（12\/2）[\s\S]*?const PREVIEW=[^;]+;\n/, "").replace("!PREVIEW&&", "")
+  /* 12/10：每日殘局網頁的放行（兩行，逐字）是 W304 之後才加的，發布前根目錄還沒有，兩邊都拿掉再比；多改一個字就拿不掉、照樣紅 */
+  const DAILY = '  /* 12/10 下載量 PDCA v4：每日殘局的獨立網頁（daily/ 目錄和 daily/日期.html，tools/daily-pages.js 產生）也一樣，直接問網路 */\n  if(/^daily(\\/(index\\.html|\\d{4}-\\d{2}-\\d{2}\\.html)?)?$/.test(rel))return;\n';
+  assert.equal(SWV.split(DAILY).length, 2, "src/sw.js 的每日殘局放行要剛好是這兩行");
+  const strip = s => s.replace(DAILY, "").replace(/\/\* W304（12\/2）[\s\S]*?const PREVIEW=[^;]+;\n/, "").replace("!PREVIEW&&", "")
     .replace(/if\(PREVIEW\)\{e\.waitUntil[^\n]*?return\}[^\n]*?\*\/ ?/, "").replace(/\n  if\(PREVIEW\)\{e\.respondWith\(pvGet[^\n]*/, "").replace(/\/\* W304：預覽站的抓法[\s\S]*?status:503,headers:\{"content-type":"text\/plain; charset=utf-8"\}\}\)\}\n/, "");
   const before = strip(SWV);
   for (const k of ["PREVIEW", "pvGet"]) assert.ok(!before.includes(k), "拿掉 W304 段落後還剩 " + k);
