@@ -106,7 +106,7 @@ async function acctLogin(prov){if(!acctReady())return toast("這裡還不能登�
 function acctLogout(){store.set("acct",null);toast("已登出：這支手機的進度還在，現在是訪客");acctRepaint()}
 function acctDelete(){modal(`<div class="em">⚠</div><h2>刪除帳號？</h2><p>雲端的帳號和存檔會刪掉，無法復原。這支手機的進度會保留，之後變回訪客。</p>`,
   [["繼續",()=>setTimeout(()=>modal(`<div class="em">⚠</div><h2>再確認一次</h2><p>真的要刪除雲端的帳號和存檔嗎？</p>`,[["刪除帳號",async()=>{let r;try{r=await acctApi("DELETE","/v1/account",null,true)}catch(e){return toast("連不上帳號伺服器，等一下再試")}
-    if(r.st===200&&r.j.deleted){store.set("acct",null);toast("帳號已刪除，這支手機的進度還在");acctRepaint()}else if(r.st===401)toast("登入已過期，請重新登入後再刪除");else toast("沒有刪除成功，等一下再試")}],["取消",null,true]]),60)],["取消",null,true]])}
+    if(r.st===200&&r.j.deleted){store.set("acct",null);acctRepaint();/* 12/10 建置 15 驗收：提示只閃 2 秒，容易漏看；刪除完成用要按掉的視窗講清楚 */modal(`<div class="em">✔</div><h2>帳號已刪除</h2><p>雲端的帳號和存檔已經刪掉。這支手機的進度還在，現在是訪客。</p>`,[["好",null]])}else if(r.st===401)toast("登入已過期，請重新登入後再刪除");else toast("沒有刪除成功，等一下再試")}],["取消",null,true]]),60)],["取消",null,true]])}
 async function acctRestore(){const b=await acctBak();if(!b)return toast("沒有可以還原的備份（只保留 7 天）");
   modal(`<div class="em">↩</div><h2>還原上一份？</h2><p>換回 ${esc(acctWhen(b.at))} 被取代的那一份（${acctSumHTML(b.sum).replace(/<\/?div>/g," ")}）。現在這份會被取代。</p>`,[["還原",()=>acctApply(b.s,null).catch(e=>toast("沒有還原成功："+(e&&e.message||e)))],["取消",null,true]])}
 
