@@ -38,7 +38,21 @@ function zmVVReset(){if(!zmNat())return false;const m=document.querySelector('me
 /* W78（12/10 建置 16 的 iPad 實機）：切到別的 App 再回來，開頭畫面下半截露出後面的首頁、上方跳「還原大小」，按了也縮不回。
    原因：進背景時 iPadOS 把視窗改成 490 寬拍預覽圖，換回 820 寬時有時把 490 寬放大到滿版就停住（visualViewport.scale＝820／490＝1.673）。
    修法：iOS App 一開就把 viewport 的最大倍數固定在 1，系統換回來時會夾在 1 倍。網頁版不加：Safari、主畫面 App 的「還原大小」要靠暫時加 maximum-scale 才縮得回（zmVVReset）。測試 test-w78-ipad-resume-1210.js */
-function zmNatLock(){try{const w=window;if(!w.XQ_NATIVE||!w.Capacitor||typeof w.Capacitor.getPlatform!=="function"||w.Capacitor.getPlatform()!=="ios")return false;const m=document.querySelector('meta[name="viewport"]');if(!m)return false;const c=m.getAttribute("content")||"";if(/maximum-scale/.test(c))return false;m.setAttribute("content",c+",maximum-scale=1");return true}catch(e){return false}}
+function zmIosApp(){try{const w=window;return !!(w.XQ_NATIVE&&w.Capacitor&&typeof w.Capacitor.getPlatform==="function"&&w.Capacitor.getPlatform()==="ios")}catch(e){return false}}
+function zmNatLock(){try{if(!zmIosApp())return false;const m=document.querySelector('meta[name="viewport"]');if(!m)return false;const c=m.getAttribute("content")||"";if(/maximum-scale/.test(c))return false;m.setAttribute("content",c+",maximum-scale=1");return true}catch(e){return false}}
+/* W78 同一個原因的第二個症狀：切回來後 100vw 停在 490（100lvw、100% 都是 820），開場殘局的 3D 棋盤只剩左邊 490 寬，重寫 viewport 也救不回，真的轉向才恢復。
+   lvw、lvh 跟 vw、vh 意思一樣，但不會卡住。所以 iOS App 量到兩者不同時，把樣式裡的 vw、vh、vmin、vmax 換成 l 開頭的，之後才加進來的樣式也換。沒卡住就什麼都不改；iOS 15.4 以前沒有 lvw，照舊。 */
+const ZM_VU=/(\d)(vw|vh|vmin|vmax)\b/g;let ZM_VU_ON=false;
+function zmVuCss(t){return String(t).replace(ZM_VU,"$1l$2")}
+function zmVuRules(list){for(const r of Array.from(list||[])){if(r.style){const a=r.style.cssText,b=zmVuCss(a);if(a!==b)r.style.cssText=b}if(r.cssRules)zmVuRules(r.cssRules)}}
+function zmVuSheet(sh){try{if(sh)zmVuRules(sh.cssRules)}catch(e){}}
+function zmVuEl(n){if(!n||n.nodeType!==1)return;if(n.tagName==="STYLE")zmVuSheet(n.sheet);const a=n.getAttribute("style");if(a){const b=zmVuCss(a);if(a!==b)n.setAttribute("style",b)}}
+function zmVuTree(n){if(!n||n.nodeType!==1)return;zmVuEl(n);n.querySelectorAll('style,[style*="v"]').forEach(zmVuEl)}
+function zmVuBad(){const b=document.createElement("div"),r=document.documentElement;b.style.cssText="position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;contain:strict;width:100vw;height:100vh";r.append(b);const w=b.offsetWidth,h=b.offsetHeight;b.style.width="100lvw";b.style.height="100lvh";const W=b.offsetWidth,H=b.offsetHeight;b.remove();return Math.abs(w-W)>1||Math.abs(h-H)>1}
+function zmVuFix(){try{if(ZM_VU_ON||!zmIosApp()||!window.CSS||!CSS.supports("width","100lvw")||!zmVuBad())return false;ZM_VU_ON=true;
+  Array.from(document.styleSheets).forEach(zmVuSheet);zmVuTree(document.documentElement);
+  new MutationObserver(L=>{for(const m of L){if(m.target.tagName==="STYLE")zmVuEl(m.target);m.addedNodes.forEach(zmVuTree)}}).observe(document.documentElement,{childList:true,subtree:true});
+  setTimeout(()=>dispatchEvent(new Event("resize")),0);return true}catch(e){return false}}
 /* 全部回 1 倍：畫面上每個 07x 圖框＋整頁放大；quiet＝回首頁那種不用提示 */
 function zmFixAll(quiet){document.querySelectorAll(".zm-c").forEach(C=>{try{if(C.zm&&C.zm.s>1)C.zm.reset()}catch(e){}});const r=zmVVReset();
   if(!quiet&&r)setTimeout(()=>{try{if(zmNat()&&typeof toast==="function")toast("兩指往內捏，就能縮回原本大小")}catch(e){}},700);return r}
@@ -107,6 +121,7 @@ if(typeof portWind==="function"){const f0=portWind;portWind=function(v,k){const 
 if(typeof yzInn==="function"){const f0=yzInn;yzInn=function(v,k){const r=f0.apply(this,arguments);try{zmPage(v)}catch(e){}return r}}
 /* 意見回饋 888：① 沒被系統放大時擋掉整頁兩指放大（iOS 的 gesture 事件）；② 整頁放大了就換成救援模式（zmVvSync）；③ 回首頁一律回 1 倍 */
 zmNatLock();
+if(zmIosApp()){addEventListener("resize",zmVuFix);document.addEventListener("visibilitychange",()=>{if(!document.hidden){zmVuFix();setTimeout(zmVuFix,400);setTimeout(zmVuFix,1500)}})}
 (()=>{if(!ZOOM_ON||typeof document==="undefined"||!document.addEventListener)return;
   const g=e=>{if(!zmNat())try{e.preventDefault()}catch(x){}};document.addEventListener("gesturestart",g,{passive:false});document.addEventListener("gesturechange",g,{passive:false});
   try{const v=typeof window!=="undefined"&&window.visualViewport;if(v){let q=0;const f=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;try{zmVvSync()}catch(e){}})};v.addEventListener("resize",f);v.addEventListener("scroll",f)}}catch(e){}

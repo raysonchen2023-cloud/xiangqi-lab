@@ -68,7 +68,7 @@ const CLASSIFIED = new Set([
   "test-acct-title-entry-1210.js",   /* 12/10 建置 14 驗收（W78）：登入、選訪客後，開頭畫面留著「☁ 帳號・刪除帳號」，點開就能刪除；含改壞驗證 */
   "test-acct-delete-done-1210.js",   /* 12/10 建置 15 驗收（W78）：刪除帳號完成有視窗、失敗有提示，開頭畫面的提示不被面板蓋住；含改壞驗證 */
   "test-review-audit-1210.js",   /* 12/10 送審前大盤查（W78）：iOS 不列 Google、刪除帳號入口、英文說明文件、漏翻；含改壞驗證 */
-  "test-w78-ipad-resume-1210.js",   /* 12/10 建置 16 iPad 實機（W78）：切到別的 App 再回來整頁停在放大破版，iOS App 把 viewport 最大倍數固定在 1（07x zmNatLock），網頁版、Android 不動；含改壞驗證 */
+  "test-w78-ipad-resume-1210.js",   /* 12/10 建置 16 iPad 實機（W78）：切到別的 App 再回來整頁停在放大、100vw 卡在 490；iOS App 固定最大倍數（07x zmNatLock）、量到卡住就把 vw 換成 lvw（zmVuFix），網頁版、Android 不動；含改壞驗證 */
   "test-acct-scroll-1210.js",   /* 12/10 建置 12 驗收（iPad 橫向）：點首頁「☁ 帳號」後 smooth 捲動沒生效，補捲直接設捲動層 scrollTop；含改壞驗證 */
   "test-en-long-1208.js",   /* 12/08 W360 長篇英文：長篇字典區塊每條實跑翻得出、千秋印名稱句型、古詩對照表跟 poems.json 對上、悔棋符與古戰場英文分支沒有中文；含改壞驗證 */
   "test-look-theme-scroll-1205.js",   /* 12/05 P3（iMac Claude 1，#563 預驗發現）設定 → 外觀棋盤風格：剛畫出來還沒排版時，下一格畫面再捲到選中那張；vm 跑真的那段，拿掉下一格再捲要被抓到 */
