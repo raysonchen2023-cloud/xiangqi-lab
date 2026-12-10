@@ -56,6 +56,7 @@ const CLASSIFIED = new Set([
   "test-colorblind.js",   /* 11/12 第 11 輪 F3 色弱模式（m/07cb-colorblind.js；掃描 tools/qa/colorblind-scan.js） */
   "test-core-perft-1123.js",   /* 11/23 W79 主規則 Perft 對 Pikafish（16 個局面 1～3 層）＋左右鏡射、紅黑互換不變式＋走一步再退回 */
   "test-cpuroom-copy.js",
+  "test-cpu-lose-store-1210.js",   /* 12/10 下載量 PDCA v4：電腦對弈輸了、和局的結果視窗多一行小字下載（來源 cpu_lose、cpu_draw），贏棋照舊、原生 App 不出；含改壞驗證 */
   "test-cup-sign.js",   /* 第 9 輪評審：千秋盃報名與賽程廣播簽名（行為 6、原始碼 1） */
   "test-daily-norepeat-1128.js",   /* 11/28 W208 每日同題真的一個月內不重複（m/07dq-daily.js 挑題規則第 2 版，要不要生效、從哪天起看公開名冊檔 data/daily-roster.json 的 nr，沒有 nr＝第 1 版）：vm 實跑名冊有 nr 時 400 天以上任兩次同題隔 ≥30 天、同一天多算幾次一樣、跨年閏年、題少輪完才重複；沒有 nr 跟獨立重算的舊規則逐日一樣、網頁載 nr；verify-daily.js 配沒有 nr 的公開名冊檔全綠、--write --nr（行為 6） */
   "test-dq-store-1209.js",   /* 12/09 下載量 PDCA 第一輪：每日同題結算的「下載 App，離線解題」照平台給商店連結（Android 帶 UTM）、原生 App 不顯示；含改壞驗證 */

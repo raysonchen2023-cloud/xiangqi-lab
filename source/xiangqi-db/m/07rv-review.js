@@ -67,3 +67,8 @@ function xqStoreRowHTML(med,lead){if(typeof xqNat==="function"&&xqNat())return""
 function xqGetApp(med){if(typeof xqNat==="function"&&xqNat())return"";const p=xqStorePlat();
   if(p!=="both"){const u=xqStoreUrl(p,med);let w=null;try{w=window.open(u,"_blank")}catch(e){}if(!w){const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}return p}   /* 擋了彈出視窗就點一個暫時的連結（這檔不用 location，test-w347 chkWire） */
   modal(`<div class="em">📲</div><h2>下載象棋千秋 App</h2>${xqStoreRowHTML(med,"免費、沒有廣告、離線也能下")}`,[["關閉",()=>{},true]]);return"both"}
+/* 12/10 下載量 PDCA v4（開發者選單「輸棋、和局都顯示」）：電腦對弈輸了（cpu_lose）、和局（cpu_draw）的結果說明下面放一行小字，來源跟贏棋的 cpu_result 分開記。
+   手機整行就是自己這種手機的商店連結；桌面後面列兩家。連結上下留白，手指按得到（至少 44px 高）；原生 App 不出。 */
+function xqStoreLineHTML(med){if(typeof xqNat==="function"&&xqNat())return"";const p=xqStorePlat(),t="📲 裝 App，離線再練一盤",
+  a=(q,x)=>`<a style="display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:inherit;text-decoration:underline;text-underline-offset:3px" href="${xqStoreUrl(q,med)}" target="_blank" rel="noopener" data-xq-store="${q}">${x}</a>`;
+  return`<div class="xq-store-line muted" style="font-size:13px;margin:4px 0;text-align:center">${p==="both"?`<span>${t}</span>${a("ios",RV_NAME.ios)}${a("and",RV_NAME.and)}`:a(p,t)}</div>`}
