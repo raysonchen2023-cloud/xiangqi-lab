@@ -1,12 +1,12 @@
 // 12/10 下載量 PDCA v4：搜尋結果和分享連結（LINE、FB、Discord）看得到標題、說明和預覽圖；README 的數字和商店連結照現況。
-// 驗：①組出來的頁面 head 裡每個標籤剛好一份、網址是正式站 ②預覽圖真的在倉庫裡，尺寸跟寫的一樣 ③README（根目錄和 build-site.js 產生的）級數、課數、商店連結跟程式一致 ④改壞驗證
+// 驗：①組出來的頁面 head 裡每個標籤剛好一份、網址是正式站 ②預覽圖真的在倉庫裡，尺寸跟寫的一樣 ③build-site.js 產生的 README 級數、課數、商店連結跟程式一致 ④改壞驗證
 // 用法：node source/run-tests.js test-web-seo-1210.js
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
 const ROOT = path.join(__dirname, "..", ".."), SITE = path.join(ROOT, "xiangqi-lab", "site");
 const rd = (...p) => fs.readFileSync(path.join(...p), "utf8").replace(/\r\n/g, "\n");
 const HTML = require(path.join(ROOT, "xiangqi-db", "tools", "mhtml.js")).assemble().replace(/\r\n/g, "\n");
-const README = rd(SITE, "README.md"), BUILD = rd(ROOT, "xiangqi-lab", "tools", "build-site.js"), RV = rd(ROOT, "xiangqi-db", "m", "07rv-review.js"), LOCAL = rd(ROOT, "xiangqi-lab", "src", "local.js");
+const BUILD = rd(ROOT, "xiangqi-lab", "tools", "build-site.js"), RV = rd(ROOT, "xiangqi-db", "m", "07rv-review.js"), LOCAL = rd(ROOT, "xiangqi-lab", "src", "local.js");
 const APP = BUILD.match(/const APP_URL="([^"]+)"/)[1];
 const swap = (S, a, b) => { assert.ok(S.includes(a), "改壞驗證換不到：" + a.slice(0, 60)); return S.replace(a, () => b) };
 
@@ -39,10 +39,11 @@ function chkReadme(s) {
   const g = (s.match(/\]\((https:\/\/play\.google\.com[^)]+)\)/) || [])[1]; assert.ok(g && g.startsWith(and + "&"), "Google Play 連結跟程式用的一樣");
   assert.equal(new URL(g).searchParams.get("referrer"), "utm_source=github&utm_medium=readme&utm_campaign=pdca4");
 }
-const gen = s => s.slice(s.indexOf('path.join(SITE,"README.md"),`'), s.indexOf("## 著作權與授權"));
+const gen = s => { const a = s.indexOf('path.join(SITE,"README.md"),`'), b = s.indexOf("## 著作權與授權", a); assert.ok(a > 0 && b > a, "找不到產生 README 的段落"); return s.slice(a, b) };
+const README = gen(BUILD);
 
 test("〔混合〕網頁標題、說明、分享預覽：各一份、互相一致、圖真的在而且尺寸對", () => chkHead(HTML));
-test("〔混合〕README：級數、課數、商店連結跟程式與資料一致（根目錄和 build-site.js 產生的都查）", () => { chkReadme(README); chkReadme(gen(BUILD)) });
+test("〔混合〕README：級數、課數、商店連結跟程式與資料一致（查 build-site.js 產生的；根目錄那份兩道發布守門都不收，不在這裡查）", () => { chkReadme(README) });
 test("〔行為〕改壞驗證：每一種都要抓到", () => {
   const bad = [
     ["標題改回只有遊戲名", () => chkHead(swap(HTML, "<title>象棋千秋｜", "<title>象棋千秋</title><title>"))],
