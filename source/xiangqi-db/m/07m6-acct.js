@@ -22,8 +22,11 @@ function acctPlat(){try{const C=window.Capacitor,p=C&&C.getPlatform&&C.getPlatfo
 function acctNative(){try{let P=null;const N=window.XQNative;try{P=N&&typeof N.plug==="function"?N.plug("XQAuth"):null}catch(e){}if(!P){const C=window.Capacitor;P=C&&C.Plugins&&C.Plugins.XQAuth}return P&&(typeof P.signInApple==="function"||typeof P.signInGoogle==="function")?P:null}catch(e){return null}}
 const ACCT_FN={apple:"signInApple",google:"signInGoogle"};   /* 原生外掛的方法名：signInXxx({nonceHash}) 回 {idToken,code}；失敗 reject busy／canceled／failed */
 /* 這個平台能用的登入方式，照規格 2.1 排順序（iOS 先 Apple、Android 先 Google、網頁 Apple 在前） */
+/* 12/10 建置 15 實走（iPad，送審前大盤查）：iOS 外掛只有 signInApple，畫面卻有 Google 鈕，按了一定失敗。Capacitor 的外掛物件是 Proxy，問任何方法名都回 function；
+   真正有哪些方法寫在 Capacitor.PluginHeaders，有登記就照登記的算，沒有登記資料才退回看 typeof */
+function acctHas(P,fn){try{const H=window.Capacitor&&window.Capacitor.PluginHeaders,h=Array.isArray(H)&&H.find(x=>x&&x.name==="XQAuth");if(h&&Array.isArray(h.methods))return h.methods.some(m=>m&&m.name===fn)}catch(e){}return typeof P[fn]==="function"}
 function acctProviders(){const pl=acctPlat();
-  if(pl!=="web"){const P=acctNative();return P?(pl==="android"?["google","apple"]:["apple","google"]).filter(p=>typeof P[ACCT_FN[p]]==="function"):[]}
+  if(pl!=="web"){const P=acctNative();return P?(pl==="android"?["google","apple"]:["apple","google"]).filter(p=>acctHas(P,ACCT_FN[p])):[]}
   return["apple","google"].filter(p=>p==="apple"?!!ACCT_APPLE_SID:!!ACCT_GOOGLE_CID)}
 const acctReady=()=>acctOn()&&!acctKid()&&acctProviders().length>0;
 const ACCT_NAME={apple:"Apple",google:"Google"};
@@ -106,7 +109,7 @@ async function acctLogin(prov){if(!acctReady())return toast("這裡還不能登�
 function acctLogout(){store.set("acct",null);toast("已登出：這支手機的進度還在，現在是訪客");acctRepaint()}
 function acctDelete(){modal(`<div class="em">⚠</div><h2>刪除帳號？</h2><p>雲端的帳號和存檔會刪掉，無法復原。這支手機的進度會保留，之後變回訪客。</p>`,
   [["繼續",()=>setTimeout(()=>modal(`<div class="em">⚠</div><h2>再確認一次</h2><p>真的要刪除雲端的帳號和存檔嗎？</p>`,[["刪除帳號",async()=>{let r;try{r=await acctApi("DELETE","/v1/account",null,true)}catch(e){return toast("連不上帳號伺服器，等一下再試")}
-    if(r.st===200&&r.j.deleted){store.set("acct",null);toast("帳號已刪除，這支手機的進度還在");acctRepaint()}else if(r.st===401)toast("登入已過期，請重新登入後再刪除");else toast("沒有刪除成功，等一下再試")}],["取消",null,true]]),60)],["取消",null,true]])}
+    if(r.st===200&&r.j.deleted){store.set("acct",null);acctRepaint();/* 12/10 建置 15 驗收：提示只閃 2 秒，容易漏看；刪除完成用要按掉的視窗講清楚 */modal(`<div class="em">✔</div><h2>帳號已刪除</h2><p>雲端的帳號和存檔已經刪掉。這支手機的進度還在，現在是訪客。</p>`,[["好",null]])}else if(r.st===401)toast("登入已過期，請重新登入後再刪除");else toast("沒有刪除成功，等一下再試")}],["取消",null,true]]),60)],["取消",null,true]])}
 async function acctRestore(){const b=await acctBak();if(!b)return toast("沒有可以還原的備份（只保留 7 天）");
   modal(`<div class="em">↩</div><h2>還原上一份？</h2><p>換回 ${esc(acctWhen(b.at))} 被取代的那一份（${acctSumHTML(b.sum).replace(/<\/?div>/g," ")}）。現在這份會被取代。</p>`,[["還原",()=>acctApply(b.s,null).catch(e=>toast("沒有還原成功："+(e&&e.message||e)))],["取消",null,true]])}
 
@@ -119,13 +122,21 @@ function acctCss(){if(document.getElementById("accCss"))return;const s=document.
 #acSet .acc-ab{display:block;width:100%;margin-top:8px}#acSet .acc-ab.del{color:var(--red);border-color:var(--red)}#acSet .acc-err{font-size:12.5px;margin:6px 0 0}
 #acSet .acc-dz{margin-top:16px;padding-top:12px;border-top:1px solid rgba(128,128,128,.45)}#acSet .acc-dz-t{margin:0 0 4px;font-weight:800;color:var(--red)}#acSet .acc-dz p.muted{margin:0;font-size:13px}#acSet .acc-dz .acc-ab.del{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}html[data-hct] #acSet .acc-dz .acc-ab.del{background:#B00020!important;color:#FFFFFF!important;border:2px solid #000000!important}
 .modal .mb .btn.accm-apple{background:#000;color:#fff;border:1px solid #888}.modal .mb .btn.accm-google{background:#fff;color:#111;border:1px solid #888}
+.acc-b.apple::before,.modal .mb .btn.accm-apple::before{content:"";display:inline-block;width:17px;height:17px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701'/%3E%3C/svg%3E") center/contain no-repeat}.modal .mb .btn.accm-apple::before{margin-right:8px;vertical-align:-2px}
+.acc-dl{display:block;width:100%;min-height:44px;margin:2px 0 -6px;border:0;background:none;color:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer}
+#accTitle{display:block;width:100%;max-width:360px;min-height:44px;margin:14px auto 0}
 #acctChip{flex:none;border:1.5px solid currentColor;border-radius:999px;background:rgba(0,0,0,.18);color:inherit;font:800 12.5px/1 inherit;padding:7px 10px;margin-right:4px;white-space:nowrap;cursor:pointer;min-height:32px}
 @media (max-width:440px){#acctChip{font-size:0;padding:0;width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}#acctChip::before{content:"☁";font-size:17px;line-height:1}}`;document.head.append(s)}
 function acctBtns(guest){return acctProviders().map(p=>`<button type="button" class="acc-b ${p}" data-acc="${p}">${p==="apple"?"以 Apple 登入":"以 Google 登入"}</button>`).join("")+(guest?`<button type="button" class="acc-b guest" data-acc="guest">訪客遊玩</button>`:"")}
-function acctWire(root){root.querySelectorAll("[data-acc]").forEach(x=>x.onclick=()=>{vibrate(6);const p=x.dataset.acc;if(p==="guest"){store.set("acctPick","guest");const c=x.closest(".acc-card");if(c)c.remove();return}acctLogin(p)})}
+function acctWire(root){root.querySelectorAll("[data-acc]").forEach(x=>x.onclick=()=>{vibrate(6);const p=x.dataset.acc;if(p==="guest"){store.set("acctPick","guest");const c=x.closest(".acc-card");if(c)c.remove();acctTitleEntry();return}acctLogin(p)})}
 /* 開頭畫面：還沒選過（沒登入、也沒按過訪客）才出現；兒童模式不出現 */
 function acctTitleCard(b){if(!b||!acctReady()||acctGet()||store.get("acctPick",""))return;if(b.querySelector(".acc-card"))return;acctCss();
-  const c=document.createElement("div");c.className="acc-card";c.innerHTML=`<p>☁ 保存你的進度</p><p class="muted">登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。</p>${acctBtns(true)}`;b.append(c);acctWire(c)}
+  const c=document.createElement("div");c.className="acc-card";c.innerHTML=`<p>☁ 保存你的進度</p><p class="muted">登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。</p>${acctBtns(true)}<button type="button" class="acc-dl">☁ 帳號・刪除帳號</button>`;b.append(c);acctWire(c);const d=c.querySelector(".acc-dl");if(d)d.onclick=()=>{vibrate(6);acctPanel()}}   /* 12/10 大盤查 A4：還沒選登入或訪客時，卡片裡也看得到刪除帳號 */
+/* 12/10 建置 14 驗收（iPad 11 吋、英文、全新安裝）：在開頭畫面登入或選訪客後，上面那張卡就拿掉；首頁的「☁」小牌要過完開場殘局才看得到，中間整段沒有帳號、也沒有刪除帳號的入口。
+   卡片不在時，開頭畫面固定留一顆「☁ 帳號・刪除帳號」，點開是跟設定同一份的帳號內容（#acSet），登入、登出、刪除後當場更新。兒童模式、沒有登入方式又沒登入時不出現 */
+function acctTitleEntry(){const b=typeof TITLE!=="undefined"&&TITLE?TITLE.querySelector(".xqt-b"):null;if(!b||!/^(xu|menu)$/.test(TITLE.dataset.v||"")||!acctChipOn()||b.querySelector(".acc-card")||b.querySelector("#accTitle"))return;acctCss();
+  const e=document.createElement("button");e.type="button";e.id="accTitle";e.className="btn ghost";e.textContent="☁ 帳號・刪除帳號";e.onclick=()=>{vibrate(6);acctPanel()};b.append(e)}
+function acctPanel(){try{MODAL_HOLD=0}catch(e){}/* 殺棋動畫剛播完，modal 會延後開、回傳 null，面板就是空的；玩家自己點的不延後 */const m=modal(`<h2>☁ 帳號</h2><div id="acSet" class="acc-tp"></div>`,[["關閉",null,true]]);const c=m&&m.querySelector("#acSet");if(c)acctSetFill(c)}
 /* 12/10 App Store 1.2（建置 13）第三次 5.1.1(v)：刪除區原本只在登入後才畫，訪客、登入沒成功、登入過期的人在整個 App 裡看不到「刪除帳號」。
    訪客也畫出同一區；點了說明要先登入（伺服器要靠登入確認是本人），視窗裡直接給登入鈕。這顆不會呼叫刪除，登入後的刪除流程不變。
    視窗裡的 Apple 登入鈕照 Apple 規範用黑底白字，不套主題紅色（accm-apple） */
@@ -141,7 +152,7 @@ function acctErrHTML(a){const e=a&&a.lastErr;return e&&+e.at>(+a.lastSync||0)?`<
 /* 「立即同步」的提示：skip／fail 再分清楚是哪一種 */
 function acctSyncMsg(x,busy){if(x==="ok"||x==="same")return"☁ 同步好了";if(x==="offline")return"現在沒有網路，等一下再試";if(x==="big")return"存檔太大（超過 2 MB），沒辦法上傳";if(x==="conflict")return"雲端比較新，請選要用哪一份";
   if(!acctGet())return"登入已過期，請重新登入";if(x==="skip"&&busy)return"正在同步，等一下再看";const e=acctGet().lastErr;return e&&e.code?"沒有同步成功（代碼 "+(e.code|0)+"），等一下再試":"沒有同步成功，等一下再試"}
-function acctSetFill(card){acctCss();if(acctKid()){card.innerHTML=`<p class="muted">兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。</p>`;return}card.innerHTML=acctSetBody();acctWire(card);
+function acctSetFill(card){acctCss();if(acctKid()){card.innerHTML=`<p class="muted">兒童模式開著：帳號同步暫停。要登入、同步或刪除帳號，請家長先關掉兒童模式。</p>`;return}card.innerHTML=acctSetBody();acctWire(card);
   const on=(id,fn)=>{const e=card.querySelector(id);if(e)e.onclick=()=>{vibrate(5);fn()}};
   on("#accSy",async()=>{const busy=ACCT_BUSY,x=await acctSync("force");toast(acctSyncMsg(x,busy));acctRepaint()});
   on("#accRs",acctRestore);on("#accOut",acctLogout);on("#accDel",acctDelete);on("#accDelG",acctDeleteGuest)}
@@ -152,9 +163,9 @@ function acctSetMount(v){if(!acctOn()||!acctProviders().length&&!acctGet())retur
 function acctSmLock(){try{const L=SM_EP.smLock;if(!Array.isArray(L)||L.includes("sec:#acSet"))return false;const i=L.indexOf("title:隱私");L.splice(i<0?L.length:i,0,"sec:#acSet");return true}catch(e){return false}}
 setTimeout(acctSmLock,0);
 /* 12/07 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片還留著。登入了就把開頭畫面的卡片拿掉（之後重畫時 acctTitleCard 也不會再加） */
-function acctRepaint(){try{acctChip()}catch(e){}try{const c=document.getElementById("acSet");if(c)acctSetFill(c)}catch(e){}try{if(acctGet())document.querySelectorAll(".acc-card").forEach(x=>x.remove())}catch(e){}}
+function acctRepaint(){try{acctChip()}catch(e){}try{const c=document.getElementById("acSet");if(c)acctSetFill(c)}catch(e){}try{if(acctGet())document.querySelectorAll(".acc-card").forEach(x=>x.remove())}catch(e){}try{document.querySelectorAll("#acSet.acc-tp").forEach(acctSetFill);acctTitleEntry()}catch(e){}}
 if(typeof Settings==="function"){const f0=Settings;Settings=function(v){const r=f0.apply(this,arguments);try{acctSetMount(v)}catch(e){}return r}}
-if(typeof titlePaint==="function"){const t0=titlePaint;titlePaint=function(view){const r=t0.apply(this,arguments);try{if(view==="xu"||view==="menu")acctTitleCard(TITLE&&TITLE.querySelector(".xqt-b"))}catch(e){}return r}}
+if(typeof titlePaint==="function"){const t0=titlePaint;titlePaint=function(view){const r=t0.apply(this,arguments);try{if(view==="xu"||view==="menu"){acctTitleCard(TITLE&&TITLE.querySelector(".xqt-b"));acctTitleEntry()}}catch(e){}return r}}
 
 /* 12/09 App Store 1.1（建置 9）5.1.1(v) 第二次退件：評審在 iPad 上找不到刪除帳號。真正原因：①送審備註寫「首頁的齒輪」，首頁沒有齒輪、也沒有「設定」字樣（設定房間在雲河星槎裡）；
    ②設定房間的物件只寫「🔒 隱私・家長」，看不出帳號在裡面；③刪除帳號跟登出、還原長得一樣。

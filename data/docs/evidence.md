@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261210-0141）
+# 驗證紀錄（版本 20261210-2116）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-48364896140-1（Node.js v24.23.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-10 01:42:58（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 5265 項＝**通過 5124**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1256 個檔，樹雜湊 SHA-256 `0c22a481b4a92c262ce7b12fa532ab103acfb5ed8b272377d9f2ce64e5aa85a8`），對應的發布版：`20261210-0141`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-48554539636-1（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-10 21:17:38（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 5296 項＝**通過 5155**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1263 個檔，樹雜湊 SHA-256 `3c0ec27b5b824dd6cb0e1038bcc9e3f3b5133c763c284e9eef013ddd782f097d`），對應的發布版：`20261210-2116`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,9 +158,9 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 3591 項（通過 3584、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 行為 | 3619 項（通過 3612、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
 | 混合 | 172 項（通過 170、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
-| 原始碼比對 | 448 項（通過 442、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
+| 原始碼比對 | 451 項（通過 445、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
 
 - 測試名稱開頭有〔原始碼〕〔混合〕就是那一類；沒有標籤的是行為類（下面的索引另外標〔行為〕）。
@@ -839,9 +839,12 @@
 | test-a11y.js | — | 11 | 2 | 3 |  | 16／16 |
 | test-aab-assets-check-1121.js | — | 9 | 0 | 0 |  | 9／9 |
 | test-aab-diff-1123.js | — | 74 | 0 | 2 |  | 76／76 |
+| test-acct-delete-done-1210.js | — | 5 | 0 | 0 |  | 5／5 |
 | test-acct-findable-1209.js | — | 8 | 0 | 0 |  | 8／8 |
+| test-acct-guest-delete-1210.js | — | 5 | 0 | 0 |  | 5／5 |
 | test-acct-scroll-1210.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-acct-set-btn-1208.js | — | 8 | 0 | 0 |  | 8／8 |
+| test-acct-title-entry-1210.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-acct-when-en-1209.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-ai-think.js | — | 6 | 0 | 2 |  | 8／8 |
 | test-analysis-cases.js | — | 38 | 0 | 0 |  | 38／38 |
@@ -1084,6 +1087,7 @@
 | test-p0-waiver-expires-1201.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-p0-waiver-scope-1202.js | — | 13 | 0 | 0 |  | 13／13 |
 | test-p3-en-layout-1208.js | — | 0 | 0 | 2 |  | 2／2 |
+| test-p3-zh-narrow-1210.js | — | 0 | 0 | 3 |  | 3／3 |
 | test-pad-pointerup-1128.js | — | 3 | 0 | 1 |  | 4／4 |
 | test-park-firstflat.js | — | 8 | 0 | 1 |  | 9／9 |
 | test-park-garden-1115.js | — | 1 | 1 | 2 |  | 4／4 |
@@ -1160,6 +1164,7 @@
 | test-repwarn.js | 重複局面預警 | 13 | 0 | 0 |  | 13／13 |
 | test-resume-state.js | — | 27 | 0 | 1 |  | 28／28 |
 | test-retention.js | — | 15 | 0 | 1 |  | 16／16 |
+| test-review-audit-1210.js | — | 9 | 0 | 0 |  | 9／9 |
 | test-review-e-1117.js | — | 0 | 0 | 0 | 19 | 15／19（略過 4） |
 | test-review-kidmode-1209.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-roster-bottom-strip-1205.js | — | 6 | 0 | 0 |  | 6／6 |
@@ -1431,6 +1436,7 @@
 | test-w98b-vault-1205.js | — | 5 | 2 | 0 |  | 7／7 |
 | test-watcher-sway-1115.js | — | 0 | 0 | 3 |  | 3／3 |
 | test-weather-align-1116.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-web-store-first-1210.js | — | 5 | 0 | 0 |  | 5／5 |
 | test-wheel-3d.js | — | 17 | 3 | 4 |  | 24／24 |
 | test-wheel.js | — | 23 | 0 | 3 |  | 26／26 |
 | test-winter-scenes-1117.js | — | 0 | 0 | 0 | 12 | 9／12（略過 3） |
@@ -1591,6 +1597,14 @@
 - ✔ 〔行為〕#387 第一輪審查與複審：CODE_RE 裡每一類（dex、so、wasm、pb、xml、arsc、nnue、glb、gltf、htm、mjs、json…）截到 1 位元組，窄的 --expect-shrunk 都放不過；json 縮到 2 位元組照舊可放行；種類直接從 CODE_RE 拆出來，CODE_RE 以後加種類也會被這項測到
 - ✔ 〔行為〕W91d：金絲雀 yellow 改用 stray-canary-*.md（AGENTS*.md 已是硬規則紅）——照樣是黃、檔名新舊兩包都沒有
 
+### test-acct-delete-done-1210.js
+
+- ✔ 〔行為〕①刪除成功：清掉登入，開「帳號已刪除」視窗
+- ✔ 〔行為〕②刪除失敗、過期、連不上：不說成功，有提示
+- ✔ 〔行為〕③開頭畫面開著視窗時，提示在最上面
+- ✔ 〔行為〕④英文
+- ✔ 〔行為〕⑤改壞驗證：拿掉完成視窗、不看 deleted、拿掉提示層級，都要抓到
+
 ### test-acct-findable-1209.js
 
 - ✔ 〔行為〕①刪除帳號獨立一區：標題、說明、按鈕都在 .acc-dz 裡，排在登出後面
@@ -1601,6 +1615,14 @@
 - ✔ 〔行為〕⑤英文字典有新字串
 - ✔ 〔行為〕⑥改壞驗證：拿掉刪除區、小牌不管首頁、點了不記 smReopen，都要抓到
 - ✔ 〔行為〕⑦窄螢幕（440 以下）小牌只剩 ☁ 圖示，不擠大標（#641 預驗：393 英文疊到時辰、375 中文大標斷行）
+
+### test-acct-guest-delete-1210.js
+
+- ✔ 〔行為〕①②訪客、登入過期：看得到刪除帳號，點了帶去登入，不呼叫刪除
+- ✔ 〔行為〕③④登入後維持原本那顆；只有 Apple 就只給 Apple；兒童模式、沒有登入方式不出現
+- ✔ 〔行為〕⑤英文字典有新字串，英文不是空的
+- ✔ 〔行為〕⑤b Apple 登入鈕照 Apple 規範：黑底白字
+- ✔ 〔行為〕⑥改壞驗證：訪客不畫、按鈕沒接、直接走刪除、沒有登入方式也畫，都要抓到
 
 ### test-acct-scroll-1210.js
 
@@ -1618,6 +1640,13 @@
 - ✔ 〔行為〕c：401＝變回沒登入，提示「登入已過期，請重新登入」；正在同步＝「正在同步，等一下再看」；成功照舊
 - ✔ 〔行為〕d：英文字典翻得出新字串
 - ✔ 〔行為〕改壞驗證：按鈕換回沒 class、不記失敗代碼，上面的情境要判失敗
+
+### test-acct-title-entry-1210.js
+
+- ✔ 〔行為〕①②③登入、選訪客後，開頭畫面都留著帳號入口，點開就能刪除帳號
+- ✔ 〔行為〕④兒童模式、沒有登入方式、選角等畫面不出現
+- ✔ 〔行為〕⑤英文字典：入口、剛登入還沒同步那一行（12/10 預覽站英文畫面露出中文）
+- ✔ 〔行為〕⑥改壞驗證：選訪客後不放、登入後不放、重畫不放、面板不更新、動畫剛播完開成空面板、不看畫面、不看兒童模式，都要抓到
 
 ### test-acct-when-en-1209.js
 
@@ -4703,6 +4732,12 @@
 - ✔ 〔原始碼〕英文開頭引文、頂欄船程、千秋石盤朝代石的新樣式都在，而且只對英文
 - ✔ 〔原始碼〕改壞驗證：拿掉或改壞任一條都要被抓到
 
+### test-p3-zh-narrow-1210.js
+
+- ✔ 〔原始碼〕中文船程可換行、「第 N 天」不拆開；英文那段沒動
+- ✔ 〔原始碼〕文牒標題列窄螢幕兩顆按鈕不換行
+- ✔ 〔原始碼〕改壞驗證：拿掉或改壞任一條都要被抓到
+
 ### test-pad-pointerup-1128.js
 
 - ✔ 〔行為〕p3TapBtn 各種事件順序
@@ -5655,6 +5690,18 @@
 - ✔ 〔行為〕sheet-retention.gs：預設只預覽（不動原資料），列出該清的列；補「處理完成日」
 - ✔ 〔行為〕sheet-retention.gs：RET_APPLY＝true 整列清空（列號不動）；停權名單讀不到就不清檢舉
 - ✔ 〔行為〕sheet-retention.gs：刪除請求依裝置代號清（刪除請求那列留著、標成處理完；別人檢舉他的不清）
+
+### test-review-audit-1210.js
+
+- ✔ 〔行為〕①iOS：外掛物件問什麼都回 function，照登記的方法只列 Apple
+- ✔ 〔行為〕②Android 兩種都登記就都列；沒有登記資料照舊看方法
+- ✔ 〔行為〕③標題卡片：沒有 Google，有刪除帳號入口
+- ✔ 〔行為〕④兒童模式：寫明刪除帳號要先關掉；存檔時重畫帳號段
+- ✔ 〔行為〕⑤英文說明文件四份、兩句漏翻
+- ✔ 〔行為〕⑥小帥身上的棋子字不翻，泡泡照翻
+- ✔ 〔行為〕⑦改壞驗證
+- ✔ 〔行為〕⑧序局的提示棋指正解那顆俥；別的對局照舊問引擎
+- ✔ 〔行為〕⑨寶物袋、提示棋說明的英文
 
 ### test-review-e-1117.js
 
@@ -8285,6 +8332,14 @@
 - ✔ 〔行為〕〔行為〕雲河的地方（船艙渡口、船艙驛站、航線圖、甲板）跟首頁同一個地區
 - ✔ 〔行為〕〔行為〕別朝自己的渡口照舊用自己的地區
 - ✔ 〔行為〕〔行為〕11/16 開發者「只有星槎沒有歲月都是固定顏色」（選單「只有星槎固定」）：星槎頁、甲板標 fix，不下雨雪；船艙照首頁天氣
+
+### test-web-store-first-1210.js
+
+- ✔ 〔行為〕① 07rv：照平台給商店、UTM、App Store 活動連結、原生不出
+- ✔ 〔行為〕①b 網頁版分享：手機給自己這種手機的商店頁（app_share），電腦照舊給網頁
+- ✔ 〔行為〕② 02-shell installGuide：手機網頁自動問先推商店，加到主畫面退成次要
+- ✔ 〔行為〕③ 接線：首頁大卡、重看每日成績、對弈結算、XQ_SHARED、英文字典
+- ✔ 〔行為〕④ 改壞驗證：每一種改壞，對應的檢查都要抓到；對照組全過
 
 ### test-wheel-3d.js
 
