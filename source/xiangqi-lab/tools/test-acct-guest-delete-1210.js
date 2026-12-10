@@ -37,6 +37,7 @@ function chkGuest(S) {
     assert.equal(typeof P.btn.accDelG.onclick, "function", "按鈕要接上"); P.btn.accDelG.onclick();
     assert.equal(P.modals.length, 1); assert.match(P.modals[0].h, /先登入，再刪除帳號/);
     assert.deepEqual(Array.from(P.modals[0].b, b => b[0]), ["以 Apple 登入", "以 Google 登入", "取消"]);
+    assert.deepEqual(Array.from(P.modals[0].b, b => b[2]), ["accm-apple", "accm-google", true], "登入鈕要有自己的樣式，不套主題紅色");
     P.modals[0].b[0][1](); assert.deepEqual(P.logins, ["apple"]);
     assert.deepEqual(P.calls, [], "訪客這顆不可以呼叫帳號伺服器");
   }
@@ -58,10 +59,12 @@ test("⑤英文字典有新字串，英文不是空的", () => {
     assert.match(I18N.slice(i + JSON.stringify(k).length + 1), /^"[A-Z][^"]{8,}"/, "英文是空的：" + k);
   }
 });
+test("⑤b Apple 登入鈕照 Apple 規範：黑底白字", () => assert.match(SRC, /\.modal \.mb \.btn\.accm-apple\{background:#000;color:#fff;/));
 test("⑥改壞驗證：訪客不畫、按鈕沒接、直接走刪除、沒有登入方式也畫，都要抓到", () => {
   const dz = '${acctProviders().length?ACCT_DZ_GUEST:""}', on = ';on("#accDelG",acctDeleteGuest)';
   assert.throws(() => chkGuest(swap(SRC, dz, "")));
   assert.throws(() => chkGuest(swap(SRC, on, "")));
   assert.throws(() => chkGuest(swap(SRC, on, ';on("#accDelG",acctDelete)')));
   assert.throws(() => chkOthers(swap(SRC, dz, "${ACCT_DZ_GUEST}")));
+  assert.throws(() => chkGuest(swap(SRC, ',"accm-"+p]', "]")));
 });
