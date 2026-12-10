@@ -1801,7 +1801,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261210-2116";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261210-2312";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -6107,7 +6107,7 @@ function onboard(){if(journey())journeyLock();else titleScreen({})}
 const SAMPLE_FEN0="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",SAMPLE_FEN1="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR",SAMPLE_LAST={f:70,t:67};
 /* 意見回饋 661：關於頁顯示整包遊戲要多大空間。XQ_SIZES 由 build-site.js 建置時填入（開發中的 m.html 是 null，就不顯示）
    W209（11/30）：原始碼一律是佔位。11/13 起這裡被寫成當時填好的數字，發布直接沿用，「關於」的預載容量停在 397,868,793（實際 402,034,193）；發布時由 fill-sizes.js 填入 */
-const XQ_SIZES={"pre":407529662,"code":15428203,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1269898145};
+const XQ_SIZES={"pre":407529662,"code":15431708,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1269901650};
 const szMB=b=>b>=1073741824?(b/1073741824).toFixed(1)+" GB":Math.max(1,Math.round(b/1048576))+" MB";
 function aboutSizes(){const S=XQ_SIZES,bg=typeof preStatRow==="function"?preStatRow():"";if(!S)return bg;const opt=S.opt||[];   /* 意見回饋 662：玩家只看總數，細項只在開發者模式顯示；11/11 ChatGPT 介面報告 P1：開 App 等待畫面不再寫容量，背景下載狀態放這裡（09b preStatRow） */
   return `${setNat()?"":`<div class="row" style="justify-content:space-between">${aboutK("整包下載")}<b>約 ${szMB(S.all)}</b></div>`}${bg}
@@ -13083,6 +13083,7 @@ body.bhx-full .view.fixed>#bbox .pk2d.pk2d-up{bottom:calc(10px + ${B} + var(--pk
 body.bhx-full .view.fixed>#bbox .pk2d-tip.pk2d-up{bottom:calc(58px + ${B} + var(--pk2d-up,0px))!important}
 body.bhx-full .pk3d-back{position:fixed!important;left:calc(10px + ${L});bottom:calc(10px + ${B});margin:0!important;padding:0!important;z-index:45}
 body.bhx-full .pk3d-back button{margin:0!important;padding:6px 14px!important;min-height:44px;border-radius:99px;background:rgba(255,248,232,.94)!important;color:#3a2618!important}
+body.bhx-full .pk3d-back button::before{display:none!important}   /* W78 iPad 實機 12/10：m.css 給這顆鈕墊的深色底蓋住上面的亮底，「3D 場景」看不清楚 */
 body.bhx-full.bhx-me .view.fixed>#bbox{box-shadow:inset 0 0 0 2px rgba(255,214,120,.42),inset 0 0 26px rgba(255,214,120,.22)}
 #bhxMo{position:fixed;z-index:46;left:calc(8px + ${L});top:calc(8px + ${T});width:44px;height:44px;border-radius:50%;border:1px solid rgba(232,199,122,.45);background:rgba(10,10,30,.55);color:#f1e7cf;font:800 20px/1 system-ui,sans-serif;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #bhxTurn{position:fixed;z-index:44;left:50%;bottom:calc(16px + ${B});transform:translateX(-50%);padding:4px 14px;border-radius:99px;background:rgba(10,10,30,.62);color:#f1e7cf;font:700 13px/1.5 var(--sans,system-ui);letter-spacing:.06em;white-space:nowrap;pointer-events:auto;touch-action:none;user-select:none;transition:opacity .3s}
@@ -23578,6 +23579,24 @@ function zmNat(sc){return(sc==null?zmVV():sc)>ZM_VV_EPS}
 /* 請 iOS 把整頁放大縮回 1 倍：暫時加 maximum-scale=1，0.4 秒後換回原本的 viewport；沒有整頁放大就不動 */
 function zmVVReset(){if(!zmNat())return false;const m=document.querySelector('meta[name="viewport"]');if(!m)return false;const c0=m.getAttribute("content")||"";if(c0.indexOf("maximum-scale")>=0)return false;
   m.setAttribute("content",c0+",maximum-scale=1");setTimeout(()=>{try{m.setAttribute("content",c0)}catch(e){}},400);return true}
+/* W78（12/10 建置 16 的 iPad 實機）：切到別的 App 再回來，開頭畫面下半截露出後面的首頁、上方跳「還原大小」，按了也縮不回。
+   原因：進背景時 iPadOS 把視窗改成 490 寬拍預覽圖，換回 820 寬時有時把 490 寬放大到滿版就停住（visualViewport.scale＝820／490＝1.673）。
+   修法：iOS App 一開就把 viewport 的最大倍數固定在 1，系統換回來時會夾在 1 倍。網頁版不加：Safari、主畫面 App 的「還原大小」要靠暫時加 maximum-scale 才縮得回（zmVVReset）。測試 test-w78-ipad-resume-1210.js */
+function zmIosApp(){try{const w=window;return !!(w.XQ_NATIVE&&w.Capacitor&&typeof w.Capacitor.getPlatform==="function"&&w.Capacitor.getPlatform()==="ios")}catch(e){return false}}
+function zmNatLock(){try{if(!zmIosApp())return false;const m=document.querySelector('meta[name="viewport"]');if(!m)return false;const c=m.getAttribute("content")||"";if(/maximum-scale/.test(c))return false;m.setAttribute("content",c+",maximum-scale=1");return true}catch(e){return false}}
+/* W78 同一個原因的第二個症狀：切回來後 100vw 停在 490（100lvw、100% 都是 820），開場殘局的 3D 棋盤只剩左邊 490 寬，重寫 viewport 也救不回，真的轉向才恢復。
+   lvw、lvh 跟 vw、vh 意思一樣，但不會卡住。所以 iOS App 量到兩者不同時，把樣式裡的 vw、vh、vmin、vmax 換成 l 開頭的，之後才加進來的樣式也換。沒卡住就什麼都不改；iOS 15.4 以前沒有 lvw，照舊。 */
+const ZM_VU=/(\d)(vw|vh|vmin|vmax)\b/g;let ZM_VU_ON=false;
+function zmVuCss(t){return String(t).replace(ZM_VU,"$1l$2")}
+function zmVuRules(list){for(const r of Array.from(list||[])){if(r.style){const a=r.style.cssText,b=zmVuCss(a);if(a!==b)r.style.cssText=b}if(r.cssRules)zmVuRules(r.cssRules)}}
+function zmVuSheet(sh){try{if(sh)zmVuRules(sh.cssRules)}catch(e){}}
+function zmVuEl(n){if(!n||n.nodeType!==1)return;if(n.tagName==="STYLE")zmVuSheet(n.sheet);const a=n.getAttribute("style");if(a){const b=zmVuCss(a);if(a!==b)n.setAttribute("style",b)}}
+function zmVuTree(n){if(!n||n.nodeType!==1)return;zmVuEl(n);n.querySelectorAll('style,[style*="v"]').forEach(zmVuEl)}
+function zmVuBad(){const b=document.createElement("div"),r=document.documentElement;b.style.cssText="position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;contain:strict;width:100vw;height:100vh";r.append(b);const w=b.offsetWidth,h=b.offsetHeight;b.style.width="100lvw";b.style.height="100lvh";const W=b.offsetWidth,H=b.offsetHeight;b.remove();return Math.abs(w-W)>1||Math.abs(h-H)>1}
+function zmVuFix(){try{if(ZM_VU_ON||!zmIosApp()||!window.CSS||!CSS.supports("width","100lvw")||!zmVuBad())return false;ZM_VU_ON=true;
+  Array.from(document.styleSheets).forEach(zmVuSheet);zmVuTree(document.documentElement);
+  new MutationObserver(L=>{for(const m of L){if(m.target.tagName==="STYLE")zmVuEl(m.target);m.addedNodes.forEach(zmVuTree)}}).observe(document.documentElement,{childList:true,subtree:true});
+  setTimeout(()=>dispatchEvent(new Event("resize")),0);return true}catch(e){return false}}
 /* 全部回 1 倍：畫面上每個 07x 圖框＋整頁放大；quiet＝回首頁那種不用提示 */
 function zmFixAll(quiet){document.querySelectorAll(".zm-c").forEach(C=>{try{if(C.zm&&C.zm.s>1)C.zm.reset()}catch(e){}});const r=zmVVReset();
   if(!quiet&&r)setTimeout(()=>{try{if(zmNat()&&typeof toast==="function")toast("兩指往內捏，就能縮回原本大小")}catch(e){}},700);return r}
@@ -23645,6 +23664,8 @@ if(typeof shpPx==="function"){const f0=shpPx;shpPx=function(M){const r=f0.apply(
 if(typeof portWind==="function"){const f0=portWind;portWind=function(v,k){const r=f0.apply(this,arguments);try{zmPage(v)}catch(e){}return r}}
 if(typeof yzInn==="function"){const f0=yzInn;yzInn=function(v,k){const r=f0.apply(this,arguments);try{zmPage(v)}catch(e){}return r}}
 /* 意見回饋 888：① 沒被系統放大時擋掉整頁兩指放大（iOS 的 gesture 事件）；② 整頁放大了就換成救援模式（zmVvSync）；③ 回首頁一律回 1 倍 */
+zmNatLock();
+if(zmIosApp()){addEventListener("resize",zmVuFix);document.addEventListener("visibilitychange",()=>{if(!document.hidden){zmVuFix();setTimeout(zmVuFix,400);setTimeout(zmVuFix,1500)}})}
 (()=>{if(!ZOOM_ON||typeof document==="undefined"||!document.addEventListener)return;
   const g=e=>{if(!zmNat())try{e.preventDefault()}catch(x){}};document.addEventListener("gesturestart",g,{passive:false});document.addEventListener("gesturechange",g,{passive:false});
   try{const v=typeof window!=="undefined"&&window.visualViewport;if(v){let q=0;const f=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;try{zmVvSync()}catch(e){}})};v.addEventListener("resize",f);v.addEventListener("scroll",f)}}catch(e){}
