@@ -332,7 +332,7 @@ const EP4_END={x_swordboy:["睡飽了，路才走得直。去睡吧。","歇夠�
   x_shuai:["城子說得對，夜深了。明日再見。","換個時候再看，也許就懂了。不必急。"],
   x_shi:["去睡。","……先歇。明天再看。"],
   x_bing:["睡吧睡吧，明天我跑腿叫{你}起床！","歇夠了再一步一步來，不急不急！"]};
-const EP4_GAME={ck:["一步將軍","點出走一步就能將軍的紅子（有好幾顆就點其中一顆）。"],nk:["傌的將軍點","點出所有「紅傌站上去就將軍」的格子（臥槽、掛角都算，吃黑子也算；被擋住馬腳的不算）。"]};
+const EP4_GAME={ck:["一步將軍","點出走一步就能將軍的紅子：走了之後就成將軍的那顆子都算，讓路給別的子將軍的也算（有好幾顆就點其中一顆）。"],nk:["傌的將軍點","點出所有「紅傌站上去就將軍」的格子（臥槽、掛角都算，吃黑子也算；被擋住馬腳的不算）。"]};
 const ep4Night=()=>{const h=new Date().getHours();return h>=23||h<4};
 const ep4Key=()=>{const d=new Date(Date.now()-5*36e5);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
 function ep4Due(S,here){if(!EP4_ON&&!EP_DEV)return null;const k=ep4Key();if(S.nt===k||S.ntr[k])return null;if(ep4Night())return"night";

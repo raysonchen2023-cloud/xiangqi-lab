@@ -108,8 +108,10 @@ test("任務 4、5 一步殺：確實一步殺；判斷照規則不是答案格�
       const mates = [], escapes = [];
       for (const [a, b] of C.legal(B, "r")) {
         const nb = C.make(B, a, b), ck = C.inCheck(nb, "b"), mate = ck && C.legal(nb, "b").length === 0, j = o.stqJudge(T, B, a, b, 0);
-        assert.equal(j.ok, mate, f + " " + C.notate(B, a, b));
-        if (mate) { mates.push([a, b]); assert.equal(B[a], "R", "殺棋是俥走的，不是帥、相、仕") }
+        const stale = !ck && C.legal(nb, "b").length === 0;   /* 12/11 P3：困斃也算贏、也算答對（見 test-stq-stalemate-1211.js） */
+        assert.equal(j.ok, mate || stale, f + " " + C.notate(B, a, b));
+        if (stale) assert.equal(j.stale, true, "困斃要標 stale，回饋句說「困斃也算贏」");
+        else if (mate) { mates.push([a, b]); assert.equal(B[a], "R", "殺棋是俥走的，不是帥、相、仕") }
         else if (ck) { escapes.push([a, b]); assert.equal(j.why, "escape") } else assert.equal(j.why, "noCheck");
       }
       assert.ok(mates.length >= 1, f + " 要有一步殺"); assert.ok(escapes.length >= 1, f + " 要有「將軍了但黑將還能逃」的錯步，才看得出判斷不是背答案");
