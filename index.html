@@ -1799,7 +1799,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261210-0141";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261210-1632";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -2319,7 +2319,15 @@ html[lang^=en] #xqTitle .ld-src{font-size:12px;margin-top:4px;opacity:.8}
 html[lang^=en] #topbar .clk-sm .clk-sl>span,html[lang^=en] #topbar .clk-sm .clk-ss{white-space:normal;overflow:visible;text-overflow:clip;font-size:9.5px;line-height:1.15}
 html[lang^=en] #topbar .clk-sm .clk-sl>b{font-size:13px;line-height:1.15}
 html[lang^=en] .era-c span.two{font-size:14px;line-height:1.1;text-align:center;padding:0 3px;letter-spacing:0;word-break:normal;overflow-wrap:normal}
-html[lang^=en] .era-c b{font-size:12px;line-height:1.25;text-align:center;letter-spacing:0}`;
+html[lang^=en] .era-c b{font-size:12px;line-height:1.25;text-align:center;letter-spacing:0}
+@media (max-width:480px){.hq-h .xq-hq-lic,.hq-h .xq-hq-pv{white-space:nowrap;flex:0 0 auto;padding:0 9px!important;font-size:13.5px!important}.hq-h .xq-hq-lic{margin-left:0!important}.hq-h>span:first-child{flex:1 1 auto;min-width:0;font-size:14px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}}
+@media (max-width:360px){.hq-h{gap:5px;padding-left:10px;padding-right:8px}.hq-h .xq-hq-lic,.hq-h .xq-hq-pv{padding:0 7px!important;font-size:12.5px!important}.hq-h>span:first-child{font-size:13px}}`;
+/* 12/10 iMac Claude 2 P3 雜項（中文窄螢幕版面兩處）：
+   ① 頂欄時辰鐘下的船程小字（⛵ 秦・第 1 天・大雪）中文在 375 寬被切掉尾巴：首頁的星晷框只有 160 寬（右邊是 ☁ 帳號鈕），小字那格 96 寬、字要 109 →
+      改在 07w8-shichen.js 自己的樣式（.clk-sm .clk-sl>span）：可以換成兩行（keep-all：只在「・」和空白後面斷，不把「大雪」拆開），「第 N 天」改用不斷行空白，
+      長朝代（南北朝・第 12 天）也不會拆成「第 12／天」；一行放得下就照舊一行。英文本來就由上面 12/08 那條（html[lang^=en]）換行，不受影響。
+   ② 驛路文牒（設定房間「關於・版本」）標題列在 393 寬塞了「📜 開源授權」（#645 補的）、「🔒 隱私說明」、✕，兩顆按鈕的字都折成兩行 →
+      寬 ≤480：兩顆按鈕不換行、字和左右留白小一點，換行的改由標題自己（「驛路文牒・／換手機」，在「・」後面斷）；≤360 再收一點。按鈕高度照舊 44。 */
 /* 12/08 iMac Claude 1 P3 英文版面小修（中文不變，全部掛在 html[lang^=en] 底下）：
    ① 英文開頭畫面背景輪播的引文（.ld-qt）原本跟中文同字級（22～34px），英文長、疊到「Xiangqi Qianqiu」大標題，466×678 還壓到 Continue 卡 →
       英文引文字級約縮到中文的六成、淡一點、最多 3 行；寬 ≤480 或高 ≤760 只留 2 行、不顯示出處、引文區往上移到 3vh（不低於瀏海安全區），標題列（.ld-tt）字距收小。
@@ -4355,6 +4363,10 @@ let installEvt=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault(
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||!!navigator.standalone||/XQQianqiuApp\//.test(navigator.userAgent);   /* 11/13 Android 模擬器驗證：原生 App（Capacitor，UA 尾巴加 XQQianqiuApp/1，xiangqi-android／xiangqi-ios 的 capacitor.config.json）本來就是獨立 App，不跳「加到主畫面」那套教學 */
 function installGuide(manual){if(isStandalone())return;const ua=navigator.userAgent,inLine=/ Line\/[0-9]/i.test(ua),ios=MY_KIND==="iPhone"||MY_KIND==="iPad";
   const later=()=>store.set("instAsk",{at:Date.now()}),never=()=>store.set("instAsk",{no:true});
+  /* 12/10 下載量 PDCA v3（開發者選單「全做：商店優先」）：手機網頁自動問的時候先推商店的 App（07rv xqGetApp），「加到主畫面」退成次要選項；
+     手動按「📲 加到主畫面」（manual）照舊直接教步驟。朋友點分享連結進來的（XQ_SHARED）歸因記 shared，其他記 guide */
+  if(!manual&&typeof xqGetApp==="function"&&typeof xqStorePlat==="function"&&!xqNat()){const p=xqStorePlat();if(p!=="both")return modal(`<div class="em">📲</div><h2>裝象棋千秋 App？</h2><p class="muted">免費、沒有廣告。裝了以後全螢幕、沒網路也能下棋，場景、音樂都跟著裝好。</p>`,
+    [["📲 "+RV_NAME[p],()=>{later();xqGetApp(XQ_SHARED?"shared":"guide")}],["改用「加到主畫面」",()=>{later();installGuide(true)},true],["不用了",never,true]])}
   if(inLine)return modal(`<div class="em">📲</div><h2>用手機的瀏覽器打開</h2><p class="muted">在 LINE 裡沒辦法把象棋千秋加到主畫面。按下面的按鈕，會改用 ${ios?"Safari":"Chrome"} 打開，再照步驟加到主畫面。</p>`,
     [["用瀏覽器打開",()=>{later();location.href=APP_HOME+"?openExternalBrowser=1"}],["不用了",never,true]]);
   if(installEvt)return modal(`<div class="em">📲</div><h2>把象棋千秋加到主畫面？</h2><p class="muted">之後從主畫面點圖示就能打開，全螢幕、沒網路也能下棋。</p>`,
@@ -4381,16 +4393,18 @@ function a2hsArrow(ua){if(!/iPhone|iPad/.test(MY_KIND)||/FxiOS|EdgiOS|Ddg/.test(
 /* 開發者 11/6：開頭畫面、序幕或別的視窗開著時先不問，等它們關了再問（最多等 3 分鐘），免得兩個視窗疊在一起 */
 if(OFF&&!isStandalone()&&/iPhone|iPad|Android/.test(MY_KIND)){let instTry=0;const instAsk=()=>{const a=store.get("instAsk",null);if(a&&(a.no||Date.now()-a.at<7*864e5))return;if((typeof stqHold==="function"&&stqHold())||document.getElementById("stqPg")){setTimeout(instAsk,4000);return}   /* 11/17 iPhone 模擬器測試：新手練習（07stq）還沒畢業、也還沒按「我會下棋」就先不問（不算進 3 分鐘），練習頁關了才照原本的規矩等視窗 */if(document.querySelector(".modal,.sw7-slip")||document.body.classList.contains("xqt-on")||document.getElementById("sheet")){if(++instTry<45)setTimeout(instAsk,4000);return}installGuide(false)};   /* 11/17：首頁換季小籤（07w7 .sw7-slip）還在也先等，兩個不疊在一起 */setTimeout(instAsk,2500)}
 // 網址上的 ?openExternalBrowser=1 只是給 LINE 看的，打開後拿掉
+/* 12/10 下載量 PDCA v3：分享出去的網頁連結都帶 ?openExternalBrowser=1（電腦分享；網頁版用手機分享給商店頁，見 07rv rvShareUrl），拿掉前先記下「是朋友分享進來的」，自動問下載時歸因記 shared */
+const XQ_SHARED=/[?&]openExternalBrowser=1/.test(location.search);
 if(/[?&]openExternalBrowser=1/.test(location.search))try{history.replaceState(history.state,"",location.pathname+location.hash)}catch(e){}
 async function shareSheet(){
   const app=(OFF?xqShareBase():APP_HOME)+"?openExternalBrowser=1";
-  const url=typeof rvShareUrl==="function"?rvShareUrl():app;   /* W348：原生 App 給商店連結（07rv-review.js），網頁照舊 */   /* 11/17 iMac J P1-2：原生版、localhost 一律給公開網址 */   // LINE 裡點開會改用手機的瀏覽器
+  const url=typeof rvShareUrl==="function"?rvShareUrl():app;   /* W348：原生 App 給商店連結；12/10 起網頁版用手機分享也給那種手機的商店頁，電腦照舊給網頁（07rv-review.js rvShareUrl） */   /* 11/17 iMac J P1-2：原生版、localhost 一律給公開網址 */   // LINE 裡點開會改用手機的瀏覽器
   // 給一般玩家：只有 App 本身。連到電腦的 QR code 放在「🔗 連線到電腦」裡（只有連過電腦的裝置看得到）
   try{await loadScript("qrcode.min.js")}catch(e){return toast(e.message)}
   sheet("分享象棋千秋",b=>{
     b.innerHTML=`<p style="text-align:center">朋友用手機相機掃這個 QR code，就能打開<b>象棋千秋</b>。</p>
       <div class="qrbox" id="qrc"></div>
-      ${xqNat()?"":`<p class="muted" style="text-align:center;margin:4px 0 10px">iPhone：Safari 打開 → 分享 →「加入主畫面」<br>Android：Chrome 選單 →「加到主畫面」<br>有新版會自動更新，不用再分享一次。</p>`}
+      ${xqNat()?"":url!==app?`<p class="muted" style="text-align:center;margin:4px 0 10px">朋友掃了會打開商店的下載頁。朋友的手機跟你不同的話，請他到商店搜尋「象棋千秋」。</p>`:`<p class="muted" style="text-align:center;margin:4px 0 10px">iPhone：Safari 打開 → 分享 →「加入主畫面」<br>Android：Chrome 選單 →「加到主畫面」<br>有新版會自動更新，不用再分享一次。</p>`}
       <button class="btn" id="sh">${(typeof xqCanShare==="function"?xqCanShare():navigator.share)?"用 LINE／訊息分享連結":"複製連結"}</button>`;
     new QRCode(b.querySelector("#qrc"),{text:url,width:220,height:220,correctLevel:QRCode.CorrectLevel.L});   /* 11/17 App Store 審查（測試員 E，指南 2.3.10）：原生 App 不放「加到主畫面」的瀏覽器安裝教學（裡面有 Android、Chrome），網頁版照舊 */
     b.querySelector("#sh").onclick=async()=>{
@@ -4502,7 +4516,7 @@ function Home(v,hub){   /* hub：沒有＝首頁三張大卡；"battle"＝對戰
   v.innerHTML=`<div class="home">
    ${RI?'<div class="card hstat" id="hStatus"><span class="muted">檢查中…</span></div>':""}
    <!-- 首頁三張大卡；對戰、學習各一頁（裡面還是原本那些長條） -->
-   ${!hub&&OFF&&!standalone&&!(store.get("instAsk",null)||{}).no?`<button class="card instc" id="hInst2"><span class="ii">📲</span><span class="tx"><b>加到主畫面</b><small>全螢幕・沒網路也能下</small></span><b class="go">›</b></button>`:""}
+   ${!hub&&OFF&&!standalone&&!(store.get("instAsk",null)||{}).no?`<button class="card instc" id="hInst2"><span class="ii">📲</span><span class="tx"><b>下載 App</b><small>免費・沒網路也能下・全螢幕</small></span><b class="go">›</b></button>`:""}
     <!-- ChatGPT 接手改善 2026-11-10：棋盤、練習、研究優先；探索由玩家主動展開。 -->
     ${!hub?`<div class="hub3" aria-label="下棋與研究">
       <button class="tile hubc hb" data-go="#/cpu"><span class="hi">♟</span><span class="tx"><span class="t">直接下棋</span><span class="s" id="hCpu">挑戰電腦・接著下未完的一盤</span></span><b class="go">下棋 ›</b></button>
@@ -4542,7 +4556,7 @@ ${OFF?(()=>{const n=Object.keys(arenaStamps()).length,t=arenaTitle();return`<but
   </div>`;
   if(OFF){appVer().then(x=>{const e=v.querySelector("#hVer");if(e)e.textContent="版本 "+(!x?"未知":/^\d{8}-\d{4}$/.test(x)?`${x.slice(0,4)}/${x.slice(4,6)}/${x.slice(6,8)} ${x.slice(9,11)}:${x.slice(11,13)}`:x.slice(0,8))});
     const hc=v.querySelector("#hConn");if(hc)hc.onclick=connectSheet}
-  const hi=v.querySelector("#hInst");if(hi)hi.onclick=()=>installGuide(true);{const h2=v.querySelector("#hInst2");if(h2)h2.onclick=()=>{vibrate(5);installGuide(true)}}
+  const hi=v.querySelector("#hInst");if(hi)hi.onclick=()=>installGuide(true);{const h2=v.querySelector("#hInst2");if(h2)h2.onclick=()=>{vibrate(5);if(typeof xqGetApp==="function")xqGetApp("web_home");else installGuide(true)}}   /* 12/10 下載量 PDCA v3：大卡改成去商店下載（07rv xqGetApp），小的「📲 加到主畫面」照舊 */
   v.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{vibrate(5);location.hash=b.dataset.go});
   try{if(!hub)hmLastFill(v)}catch(e){}   /* W320：下過電腦才出「📊 看上一盤」 */
   try{if(!hub&&OFF)canjuCardBind(v)}catch(e){}   /* 一盞茶殘局：首頁「今日茶單」小卡更新文字 */
@@ -6091,7 +6105,7 @@ function onboard(){if(journey())journeyLock();else titleScreen({})}
 const SAMPLE_FEN0="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",SAMPLE_FEN1="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR",SAMPLE_LAST={f:70,t:67};
 /* 意見回饋 661：關於頁顯示整包遊戲要多大空間。XQ_SIZES 由 build-site.js 建置時填入（開發中的 m.html 是 null，就不顯示）
    W209（11/30）：原始碼一律是佔位。11/13 起這裡被寫成當時填好的數字，發布直接沿用，「關於」的預載容量停在 397,868,793（實際 402,034,193）；發布時由 fill-sizes.js 填入 */
-const XQ_SIZES={"pre":407529662,"code":15402266,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1269872208};
+const XQ_SIZES={"pre":407529662,"code":15412720,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1269882662};
 const szMB=b=>b>=1073741824?(b/1073741824).toFixed(1)+" GB":Math.max(1,Math.round(b/1048576))+" MB";
 function aboutSizes(){const S=XQ_SIZES,bg=typeof preStatRow==="function"?preStatRow():"";if(!S)return bg;const opt=S.opt||[];   /* 意見回饋 662：玩家只看總數，細項只在開發者模式顯示；11/11 ChatGPT 介面報告 P1：開 App 等待畫面不再寫容量，背景下載狀態放這裡（09b preStatRow） */
   return `${setNat()?"":`<div class="row" style="justify-content:space-between">${aboutK("整包下載")}<b>約 ${szMB(S.all)}</b></div>`}${bg}
@@ -20248,6 +20262,7 @@ function acctCss(){if(document.getElementById("accCss"))return;const s=document.
 .acc-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.acc-cmp>div{padding:8px;border:1px solid rgba(128,128,128,.4);border-radius:10px}.acc-cmp small{display:block;opacity:.7}
 #acSet .acc-ab{display:block;width:100%;margin-top:8px}#acSet .acc-ab.del{color:var(--red);border-color:var(--red)}#acSet .acc-err{font-size:12.5px;margin:6px 0 0}
 #acSet .acc-dz{margin-top:16px;padding-top:12px;border-top:1px solid rgba(128,128,128,.45)}#acSet .acc-dz-t{margin:0 0 4px;font-weight:800;color:var(--red)}#acSet .acc-dz p.muted{margin:0;font-size:13px}#acSet .acc-dz .acc-ab.del{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}html[data-hct] #acSet .acc-dz .acc-ab.del{background:#B00020!important;color:#FFFFFF!important;border:2px solid #000000!important}
+.modal .mb .btn.accm-apple{background:#000;color:#fff;border:1px solid #888}.modal .mb .btn.accm-google{background:#fff;color:#111;border:1px solid #888}
 #acctChip{flex:none;border:1.5px solid currentColor;border-radius:999px;background:rgba(0,0,0,.18);color:inherit;font:800 12.5px/1 inherit;padding:7px 10px;margin-right:4px;white-space:nowrap;cursor:pointer;min-height:32px}
 @media (max-width:440px){#acctChip{font-size:0;padding:0;width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}#acctChip::before{content:"☁";font-size:17px;line-height:1}}`;document.head.append(s)}
 function acctBtns(guest){return acctProviders().map(p=>`<button type="button" class="acc-b ${p}" data-acc="${p}">${p==="apple"?"以 Apple 登入":"以 Google 登入"}</button>`).join("")+(guest?`<button type="button" class="acc-b guest" data-acc="guest">訪客遊玩</button>`:"")}
@@ -20255,8 +20270,14 @@ function acctWire(root){root.querySelectorAll("[data-acc]").forEach(x=>x.onclick
 /* 開頭畫面：還沒選過（沒登入、也沒按過訪客）才出現；兒童模式不出現 */
 function acctTitleCard(b){if(!b||!acctReady()||acctGet()||store.get("acctPick",""))return;if(b.querySelector(".acc-card"))return;acctCss();
   const c=document.createElement("div");c.className="acc-card";c.innerHTML=`<p>☁ 保存你的進度</p><p class="muted">登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。</p>${acctBtns(true)}`;b.append(c);acctWire(c)}
+/* 12/10 App Store 1.2（建置 13）第三次 5.1.1(v)：刪除區原本只在登入後才畫，訪客、登入沒成功、登入過期的人在整個 App 裡看不到「刪除帳號」。
+   訪客也畫出同一區；點了說明要先登入（伺服器要靠登入確認是本人），視窗裡直接給登入鈕。這顆不會呼叫刪除，登入後的刪除流程不變。
+   視窗裡的 Apple 登入鈕照 Apple 規範用黑底白字，不套主題紅色（accm-apple） */
+const ACCT_DZ_GUEST=`<div class="acc-dz" id="accDzG" role="group" aria-label="刪除帳號"><p class="acc-dz-t">🗑 刪除帳號</p><p class="muted">訪客沒有雲端帳號。之前登入過的話，先登入同一個帳號，再刪除。</p><button type="button" class="btn ghost acc-ab del" id="accDelG">刪除帳號</button></div>`;
+function acctDeleteGuest(){modal(`<div class="em">🗑</div><h2>先登入，再刪除帳號</h2><p>你現在是訪客。請用之前的帳號登入，登入後在同一個地方按「刪除帳號」。</p>`,
+  [...acctProviders().map(p=>[p==="apple"?"以 Apple 登入":"以 Google 登入",()=>acctLogin(p),"accm-"+p]),["取消",null,true]])}
 function acctSetBody(){const a=acctLive();
-  if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button>`;
+  if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button>${acctProviders().length?ACCT_DZ_GUEST:""}`;
   return`<p>已用 ${ACCT_NAME[a.provider]||a.provider} 登入</p><p class="muted">上次同步：${a.lastSync?esc(acctWhen(a.lastSync)):"還沒同步"}</p>${acctErrHTML(a)}
 <button type="button" class="btn acc-ab" id="accSy">☁ 立即同步</button><button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button><button type="button" class="btn ghost acc-ab" id="accOut">登出</button><div class="acc-dz" role="group" aria-label="刪除帳號"><p class="acc-dz-t">🗑 刪除帳號</p><p class="muted">刪除雲端的帳號和存檔，無法復原。這支手機的進度會保留，之後變回訪客。</p><button type="button" class="btn ghost acc-ab del" id="accDel">刪除帳號</button></div>`}
 /* 12/08 開發者手機跳「沒有同步成功」，看不出原因：失敗時記下時間和 HTTP 代碼（0＝連不上），比上次成功晚才顯示 */
@@ -20267,7 +20288,7 @@ function acctSyncMsg(x,busy){if(x==="ok"||x==="same")return"☁ 同步好了";if
 function acctSetFill(card){acctCss();if(acctKid()){card.innerHTML=`<p class="muted">兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。</p>`;return}card.innerHTML=acctSetBody();acctWire(card);
   const on=(id,fn)=>{const e=card.querySelector(id);if(e)e.onclick=()=>{vibrate(5);fn()}};
   on("#accSy",async()=>{const busy=ACCT_BUSY,x=await acctSync("force");toast(acctSyncMsg(x,busy));acctRepaint()});
-  on("#accRs",acctRestore);on("#accOut",acctLogout);on("#accDel",acctDelete)}
+  on("#accRs",acctRestore);on("#accOut",acctLogout);on("#accDel",acctDelete);on("#accDelG",acctDeleteGuest)}
 function acctSetMount(v){if(!acctOn()||!acctProviders().length&&!acctGet())return;const pane=v.querySelector('[data-pane="more"]');if(!pane||pane.querySelector("#acSet"))return;
   const t=document.createElement("div");t.className="sec-t";t.id="acSecT";t.textContent="☁ 帳號";const card=document.createElement("div");card.className="card";card.id="acSet";acctSetFill(card);
   const priv=[...pane.querySelectorAll(".sec-t")].find(x=>x.textContent.trim()==="隱私");if(priv)priv.before(t,card);else pane.append(t,card)}
@@ -24014,7 +24035,7 @@ function hmGoBar(P,nw){const bar=document.createElement("div");bar.className="hm
      點了直接用那盤的等級和模式（晉級賽／練功房）開新局（fresh）——原本只會打開那盤已經結束的棋，要再按新局，不算「馬上」 */
   let R=nw?Object.assign({},HM_FIRST):{go:"#/cpu",t:"♟ 快速對局",s:"不用選・不算段位",fresh:{human:"r",lx:3,ranked:false}};   /* 11/11 方案 1：沒有下到一半的棋＝一律開一盤不算分的新局（原本會打開預設的晉級賽） */
   const set=r=>{R=r;b.innerHTML=`<span>${esc(r.t)}</span><small>${esc(r.s||"")}</small>`;b.setAttribute("aria-label",r.t+(r.s?"："+r.s:""))};set(R);
-  const row=document.createElement("div");row.className="hm-pills";const ib=P.querySelector("#hmInst");if(ib)row.append(ib);
+  const row=document.createElement("div");row.className="hm-pills";const ap=P.querySelector("#hmApp");if(ap)row.append(ap);const ib=P.querySelector("#hmInst");if(ib)row.append(ib);
   /* 開發者 11/11「把意見回饋放在明顯的首頁地方，讓玩家一眼看出可以回報問題」：大按鈕正上方固定一顆「💬 回報問題」（原本只在設定頁裡） */
   const fb=document.createElement("button");fb.type="button";fb.className="hm-inst hm-fb";fb.id="hmFb";fb.textContent="💬 回報問題";fb.setAttribute("aria-label","回報問題");fb.onclick=e=>{e.stopPropagation();vibrate(5);if(typeof feedbackSheet==="function")feedbackSheet();else location.hash="#/settings"};
   /* 開發者 11/15（截圖：回報問題夾在「更多玩法」和快速對局中間）「把回報問題移到快速對戰下面」「回報問題的按鈕也用快速對戰／更多玩法的 UI 風格」：
@@ -24056,7 +24077,7 @@ function hmTail(P){const bar=P.querySelector(":scope>.hm-go-bar");if(!bar)return
   const fix=()=>{if(!P.isConnected||bar.parentNode!==P)return;const a=document.activeElement;let n=bar.nextSibling;while(n){const nx=n.nextSibling;if(!(a&&n.contains&&n.contains(a)))P.insertBefore(n,bar);n=nx}};
   fix();let mo=null;try{mo=new MutationObserver(()=>{if(!P.isConnected){mo.disconnect();return}fix()});mo.observe(P,{childList:true})}catch(e){}return mo}
 function homeMap(v){const home=v.querySelector(".home");if(!home||v.querySelector(".home-page"))return;hmCss();
-  const nw=hmNew(),standalone=isStandalone(),inst=OFF&&!standalone&&!(store.get("instAsk",null)||{}).no;   /* 11/16 iMac 實機：原生 App 的 UA 有 XQQianqiuApp，自己判斷 display-mode 會漏掉、首頁出現「📲 加到主畫面」；改用 02-shell 的 isStandalone() */
+  const nw=hmNew(),standalone=isStandalone(),inst=OFF&&!standalone&&!(store.get("instAsk",null)||{}).no,app=OFF&&!standalone&&!xqNat()&&typeof xqGetApp==="function";   /* 12/10 下載量 PDCA v3（開發者選單「全做：商店優先」）：網頁版首頁多一顆「📲 下載 App」排在「加到主畫面」前面；原生 App 不出 */   /* 11/16 iMac 實機：原生 App 的 UA 有 XQQianqiuApp，自己判斷 display-mode 會漏掉、首頁出現「📲 加到主畫面」；改用 02-shell 的 isStandalone() */
   /* 開發者 11/11（截圖圈出石桌「著一盤」和底部「立即對局」重複，選「石桌改成同桌對弈」）：石桌旁本來就擺兩張石凳＝兩人面對面下（#/pvp）；
      跟電腦下、接著下、新手第一次都交給底部大按鈕（hmGoBar），石桌不再有新手天光和「第一次下象棋？」 */
   const lab=id=>id==="hmQuick"?HM_PVP_NM:id==="hmLearn"?xqHubName("learn"):id==="hmBattle"?xqHubName("battle"):HM_SPOTS.find(s=>s[0]===id)[3];
@@ -24064,7 +24085,7 @@ function homeMap(v){const home=v.querySelector(".home");if(!home||v.querySelecto
   /* 11/13 寬版圖：先放一個空框量可用寬高，照比例挑圖（hmwPick），只載要用的那一張 */
   let hk="";try{if(HMW_ON&&hmwBase()){const t=document.createElement("div");t.className="shp-page cq home-page";v.insertBefore(t,home);hk=hmwPick(hmwMeasure(v,t));t.remove()}}catch(e){hk=""}
   const wv=typeof sw7HomeWx==="function"&&!hk?sw7HomeWx():"";   /* 11/14：季節／夜景變體先算好（三屏長卷要照這張挑左右兩屏） */
-  d.innerHTML=`<div class="shp-page cq home-page" data-hmw="${hk}"${hk?` style="--hmSlT:${HMW[hk].sl}%"`:""}><img src="${hk?hmwSrc(hk):`data/homemap/${typeof hbIsCl==="function"&&hbIsCl()?"home_classic":"home"}.webp?v=${HM_IMGV}`}" alt="${typeof hbIsCl==="function"&&hbIsCl()?"千秋時光之苑":"楚河渡口棋鎮"}"><div class="hm-fx" aria-hidden="true"></div>${hmFocusOrder(hmwSpots(hk)).map(([id,x,y])=>`<button class="shp-spot" id="${id}" style="left:${x}%;top:${y}%" aria-label="${esc(id==="hmQuick"?HM_PVP_AL:hmAl(lab(id)))}"><b>${esc(lab(id))}</b></button>`).join("")}${inst?'<button class="hm-inst" id="hmInst" aria-label="加到主畫面">📲 加到主畫面</button>':""}</div>`;
+  d.innerHTML=`<div class="shp-page cq home-page" data-hmw="${hk}"${hk?` style="--hmSlT:${HMW[hk].sl}%"`:""}><img src="${hk?hmwSrc(hk):`data/homemap/${typeof hbIsCl==="function"&&hbIsCl()?"home_classic":"home"}.webp?v=${HM_IMGV}`}" alt="${typeof hbIsCl==="function"&&hbIsCl()?"千秋時光之苑":"楚河渡口棋鎮"}"><div class="hm-fx" aria-hidden="true"></div>${hmFocusOrder(hmwSpots(hk)).map(([id,x,y])=>`<button class="shp-spot" id="${id}" style="left:${x}%;top:${y}%" aria-label="${esc(id==="hmQuick"?HM_PVP_AL:hmAl(lab(id)))}"><b>${esc(lab(id))}</b></button>`).join("")}${app?'<button class="hm-inst" id="hmApp" aria-label="下載 App">📲 下載 App</button>':""}${inst?'<button class="hm-inst" id="hmInst" aria-label="加到主畫面">📲 加到主畫面</button>':""}</div>`;
   const cw=hk==="l1610"?hmwClWv():"";   /* 11/28：經典世界用橫版＝記住是哪個變體；退回原圖時退回這個變體的直式圖 */
   const P=d.firstElementChild;v.insertBefore(P,home);home.classList.add("hb-hidden");P._hmSrc0=cw?`data/homemap/home_${cw}.webp?v=${HM_IMGV}`:hk?`data/homemap/${typeof hbIsCl==="function"&&hbIsCl()?"home_classic":"home"}.webp?v=${HM_IMGV}`:P.querySelector(":scope>img").getAttribute("src");if(cw)P._hmWv=cw;
   if(hk){const im1=P.querySelector(":scope>img");im1.onerror=()=>hmwFail(P)}   /* 寬版載不到＝先等 00-util 的 CDN 補抓，CDN 也失敗才退回原圖（W109） */if(typeof hbCss==="function")hbCss();else home.style.display="none";
@@ -24075,7 +24096,7 @@ function homeMap(v){const home=v.querySelector(".home");if(!home||v.querySelecto
   const GO={hmShip:"#/adventure",hmBattle:"#/hub/battle",hmLearn:"#/hub/learn"};
   for(const[id]of HM_SPOTS){const b=P.querySelector("#"+id);if(!b)continue;   /* 寬版只換座標，id 跟點了去哪都一樣 */
     b.onclick=()=>{vibrate(5);if(GO[id]){location.hash=GO[id];return}if(id==="hmRec"){if(typeof TODAY_MAP_ON!=="undefined"&&TODAY_MAP_ON){location.hash="#/today";return}hmRecSheet();return}if(id==="hmQuick"){try{sessionStorage.setItem("xqFromHome","1")}catch(e){}try{if(window.XQNet&&XQNet.active&&XQNet.active()&&!XQNet.playing())XQNet.leave()}catch(e){}location.hash="#/pvp"}}}   /* 11/11：記下從首頁進來（07y hbFromHome：回首頁、不走後園） */
-  {const ib=P.querySelector("#hmInst");if(ib)ib.onclick=e=>{e.stopPropagation();vibrate(5);installGuide(true)}}
+  {const ib=P.querySelector("#hmInst");if(ib)ib.onclick=e=>{e.stopPropagation();vibrate(5);installGuide(true)}}{const ap=P.querySelector("#hmApp");if(ap)ap.onclick=e=>{e.stopPropagation();vibrate(5);xqGetApp("web_home")}}
   hmGoBar(P,nw);try{hmSlogan(P,nw)}catch(e){}
   /* v5 改善單 R07：轉向／縮放時 07t3 ttFill 要 120ms 後才重排圖的寬度，這裡等 300ms 再推標籤（原本 resize 當下就推，量到的是還沒重排的舊圖） */
   {const cl=()=>{if(!P.isConnected)return;try{hmClamp(P)}catch(e){}},rs=()=>{if(!P.isConnected){removeEventListener("resize",rs);return}setTimeout(cl,300)};addEventListener("resize",rs);cl();requestAnimationFrame(cl);setTimeout(cl,60);setTimeout(cl,700);   /* 11/13 開發者截圖「今日推薦會左右抖一下」：原本 60 毫秒後才推回畫面內，第一幀先畫在超出畫面的位置；改成建好立刻推、下一幀前再推一次 */const im=P.querySelector(":scope>img");if(im)im.addEventListener("load",cl)}
@@ -40407,7 +40428,7 @@ html.gapfix #topbar.clk-on{padding-top:calc(var(--safeT,0px) + 30px)}   /* 回�
 #topbar.clk-nt #title{color:transparent;text-shadow:none}#topbar.clk-nt #title *{visibility:hidden}
 #topbar.clk-on #title{align-self:stretch;font-size:17px;line-height:20px;padding-left:62px;padding-bottom:36px}   /* 回饋 840b（開發者 11/9「時鐘還是無法完整顯示」）：改成完整小圓盤（56px）放在標題左邊，標題往右讓位；底下兩行小字＝現在的時辰、第幾天・節氣 */
 .clk-box{position:absolute;bottom:2px;display:none;align-items:flex-end;gap:8px;overflow:hidden;z-index:1}#topbar.clk-on .clk-box{display:flex}#topbar #offChip{position:relative;z-index:2}@media (max-width:480px){#topbar #offChip{font-size:0!important;padding:6px 8px!important}#topbar #offChip::before{content:"📴";font-size:15px;line-height:1}}
-.clk-sm{display:grid;flex:0 1 auto;min-width:0;cursor:pointer;padding-bottom:1px;font:600 11.5px/1.3 var(--serif,serif);letter-spacing:.02em;opacity:.9;text-align:left}.clk-sm>span{grid-area:1/1;transition:opacity 1.1s ease}.clk-sm .clk-sl>span{display:block;white-space:nowrap}.clk-sm .clk-sl>b{display:block;font-size:15px;line-height:1.2;font-weight:900;letter-spacing:.06em;color:var(--accent,#a3361f)}.clk-sm .clk-ss{white-space:nowrap}
+.clk-sm{display:grid;flex:0 1 auto;min-width:0;cursor:pointer;padding-bottom:1px;font:600 11.5px/1.3 var(--serif,serif);letter-spacing:.02em;opacity:.9;text-align:left}.clk-sm>span{grid-area:1/1;transition:opacity 1.1s ease}.clk-sm .clk-sl>span{display:block;white-space:normal;word-break:keep-all;line-height:1.15}.clk-sm .clk-sl>b{display:block;font-size:15px;line-height:1.2;font-weight:900;letter-spacing:.06em;color:var(--accent,#a3361f)}.clk-sm .clk-ss{white-space:nowrap}
 .clk-sm .clk-ss{opacity:0;align-self:end;font-size:12.5px}.clk-box.ship .clk-sm .clk-sl{opacity:0}.clk-box.ship .clk-sm .clk-ss{opacity:1}
 .clk-dial{display:block;flex:none;width:56px;height:56px;border-radius:50%;margin:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .clk-dial svg{display:block;width:56px;height:56px;overflow:visible}
@@ -40492,7 +40513,7 @@ function clkPaint(){const b=CLK.el;if(!b)return;const N=new Date(),h=clkHr(N),i=
   const EN=typeof tmxEn==="function"&&tmxEn(),T=EN&&typeof tmxT==="function"?tmxT:x=>x;
   if(CLK.sm){const B=CLK.sm.querySelector(".clk-sl>b"),L=CLK.sm.querySelectorAll(".clk-sl>span");if(B)B.textContent=CLK_ZHI[i]+"時";
     /* 11/17 iMac V P3-1：英文第三行「Qin · Day 1 · Start of Winter」太長被截成「Sta…」→ 英文的節氣在這一行用拼音簡寫（Lidong），完整英文名照舊在讀螢幕標籤和船齡卡 */
-    L[0].textContent=EN?T(day?`⛵ ${clkEraZh()}第 ${day} 天`:"⛵ 還沒登船")+(tm?" · "+(CLK_TERM_PY[tm]||T(tm)):""):(day?`⛵ ${clkEraZh()}第 ${day} 天`:"⛵ 還沒登船")+(tm?"・"+tm:"");if(L[1])L[1].textContent=""}
+    L[0].textContent=EN?T(day?`⛵ ${clkEraZh()}第 ${day} 天`:"⛵ 還沒登船")+(tm?" · "+(CLK_TERM_PY[tm]||T(tm)):""):(day?`⛵ ${clkEraZh()}第\u00a0${day}\u00a0天`:"⛵ 還沒登船")+(tm?"・"+tm:"");   /* 12/10 P3：中文船程可換兩行（00-util TAP44_CSS），「第 N 天」不拆開 */if(L[1])L[1].textContent=""}
   /* iMac V P3-7：英文介面時辰鐘的讀螢幕標籤還是中文 → 英文整句（時段、節氣用字典的英文） */
   /* 11/17 測試員 D Z6：剛開機時外掛字典還沒到，「亥時」「立冬」翻不出來，讀螢幕標籤夾中文 → 時段直接用數字（clkHH）、地支用拼音、節氣用字典，字典沒到就用拼音（CLK_TERM_PY），不靠字典也全是英文 */
   if(EN){const hh=clkHH(i),tmE=tm?(()=>{const x=T(tm);return x&&!/[㐀-鿿]/.test(x)?x:(CLK_TERM_PY[tm]||"")})():"";
@@ -41074,7 +41095,7 @@ function CpuGame(v,practicePage,mode){
             /* W48 案 9「師徒復盤」（開發者 11/21）：十派掌門盤沒贏、自己下了 3 手以上——主要按鈕換成「看懂這盤最關鍵的一步」，接挑戰電腦同一套關鍵步重練（mflOpen）；不加修為、不改掌門強度 */
             if(/^inn:zm_/.test(String(j||""))&&!win&&st.moves.filter(m=>m.by===st.human).length>=3){const gid=st.id,hu=st.human,lx=mflLx(st);return resBtns([cgT("res.keyMoveZm","🔎 復盤：看懂這盤最關鍵的一步 ›"),()=>mflOpen(gid,hu,lx)],again,false,bk)}
             return resBtns(again,bk)})(),"res");return}
-      modal(`<div class="em">${win?"🏆":draw0?"🤝":"💪"}</div><h2 data-i18n="res.${win?"win":draw0?"draw":"lose"}">${win?"你贏了！":draw0?"和局":"這盤輸了"}</h2><p class="muted">${esc(st.result.why)}・${st.journey?`🪨 ${esc(jName(st.journey))}`:`對手${zgIs(st)?esc(OPT_ZG.name)+"・":""}${st.zgx?esc(ZG_X.name):`第 ${st.level} 級「${esc(rkTw(lv.name||""))}」`}`}</p>`+(zgIs(st)?`<p style="font-size:14px;margin:8px 0 2px">🧮 ${esc(OPT_ZG.name)}：「${esc(win?OPT_ZG.lose:draw0?OPT_ZG.draw:OPT_ZG.win)}」</p>`:"")+XPL+QKN+(st.blind?`<p style="font-size:14px;margin:8px 0 2px">${win?"你在看不見的棋盤上，走出了一盤清清楚楚的勝局。":draw0?"看不見棋子也守成和局，記盤功力不錯。":"這盤棋沒守住，但你已經把棋盤放進心裡了一步。"}</p><p class="muted" style="font-size:12.5px;margin:0">盲棋不算段位、不記通關，也不算進「我的棋力」。</p>`:""),
+      modal(`<div class="em">${win?"🏆":draw0?"🤝":"💪"}</div><h2 data-i18n="res.${win?"win":draw0?"draw":"lose"}">${win?"你贏了！":draw0?"和局":"這盤輸了"}</h2><p class="muted">${esc(st.result.why)}・${st.journey?`🪨 ${esc(jName(st.journey))}`:`對手${zgIs(st)?esc(OPT_ZG.name)+"・":""}${st.zgx?esc(ZG_X.name):`第 ${st.level} 級「${esc(rkTw(lv.name||""))}」`}`}</p>`+(zgIs(st)?`<p style="font-size:14px;margin:8px 0 2px">🧮 ${esc(OPT_ZG.name)}：「${esc(win?OPT_ZG.lose:draw0?OPT_ZG.draw:OPT_ZG.win)}」</p>`:"")+XPL+QKN+(win&&typeof xqStoreRowHTML==="function"?xqStoreRowHTML("cpu_result","🏆 贏了！裝 App，隨時離線下一盤"):"")+(st.blind?`<p style="font-size:14px;margin:8px 0 2px">${win?"你在看不見的棋盤上，走出了一盤清清楚楚的勝局。":draw0?"看不見棋子也守成和局，記盤功力不錯。":"這盤棋沒守住，但你已經把棋盤放進心裡了一步。"}</p><p class="muted" style="font-size:12.5px;margin:0">盲棋不算段位、不記通關，也不算進「我的棋力」。</p>`:""),
         (()=>{const up=win&&st.level<18&&!FH()&&!st.zgx,nx=[up?cgT("res.nextLevel","挑戰下一級 ›"):cgT("res.again","再來一局"),()=>api("/play/new",{human:st.human,lx:up?st.level+1:st.level,...(FH()?{ranked:false}:{}),...(st.blind?{blind:true}:{}),...zgArg(zgIs(st)&&!FH()?"zhanggui":"km",!!st.ranked,!!st.zgx&&!FH())})   /* 掌櫃真功夫沒有「下一級」，再來一局照樣是真功夫 */   /* 開發者 11/6 修：等級是細分的 1～18 級，用 lx 傳、上限 18；原本傳 level 會被再換算一次，難度暴跳 */.then(render).catch(e=>toast(e.message))],hub=FH()?["⚔ 去"+QKH+"正式上桌",()=>{location.hash="#/hub/battle"}]:null;
           /* ChatGPT 改善單 T01：快局的主要按鈕＝看懂最關鍵的一步（這盤的編號、執哪一方、難度先記下來，按的時候 st 可能已經換了） */
           if(MF){const gid=st.id,hu=st.human,lx=mflLx(st);return resBtns([cgT("res.keyMove","🔎 看懂這盤最關鍵的一步 ›"),()=>mflOpen(gid,hu,lx)],["♟ "+nx[0],nx[1]],false,hub)}
@@ -46151,7 +46172,7 @@ function DailyPage(v,k,sub){dqCSS();const t=dqToday();if(typeof setTabs==="funct
 function dqResult(v,k,t){const r=dqRec(k),T=dqStats(t),sl=DQ.SLOT[dqSlot(k)];
   v.innerHTML=`<div class="cj-wrap">
     <div class="card"><div class="cj-head"><span class="cj-big">🌏</span><div style="flex:1;min-width:0"><b>每日同題 #${dqNo(k)}・${sl[1]}${sl[0]}</b><div class="muted">${k.slice(5).replace("-","/")}${k===t?"・今天":""}${r.l?"・補玩（不算連續天數）":""}</div></div></div>
-      ${dqSqHTML(r)}${dqBtnHTML()}
+      ${dqSqHTML(r)}${dqBtnHTML()}${typeof xqStoreRowHTML==="function"?xqStoreRowHTML("daily_result","📲 下載 App，離線解題"):""}
       <p class="muted dq-note">分享的只有方格、步數、走錯幾次、有沒有看提示，不會洩漏著法，也沒有名字或裝置代號；朋友點網址會打開同一天這一題。</p></div>
     <div class="card">${dqStatsHTML(T,r)}</div>
     ${k===t?`<div class="card muted" style="text-align:center">下一題：${dqLeft()}後（臺灣時間 0:00 換題，全世界同一題）</div>`:""}
@@ -46813,7 +46834,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   /* 學習頁：每日同題（07dq） */
   "一次走對":"Right the first time","走錯過才走對":"Right after a mistake","用了提示":"Used a hint","這個每日同題的網址看不懂（日期要像 2026-11-13）。":"This Daily Puzzle link can't be read (the date should look like 2026-11-13).","這一天還沒到，題目還沒出（臺灣時間 0:00 換題）。如果是朋友剛分享的，可能是對方或你的手機時間不準，手機時間請設成自動。":"That day hasn't come yet, so the puzzle isn't out (it changes at 0:00 Taiwan time). If a friend just shared it, one of your phone clocks may be off; set the phone time to automatic.",
   "沒看提示":"no hints","補玩":"Catch-up","象棋千秋 每日殘局":"Xiangqi Qianqiu Daily Endgame","每天一題":"One puzzle a day","大家同一題":"same puzzle for everyone","不劇透":"no spoilers","成績複製好了，貼給朋友吧":"Result copied; paste it to your friends",
-  "複製這個連結":"Copy this link","複製這段棋譜":"Copy this game record","複製這段成績":"Copy this result","成績圖存好了，文字也複製了":"Result image saved and text copied","分享成績":"Share result","下載 App，離線解題":"Get the app and solve offline","成績圖":"Result image","這是再解一次；分享的還是第一次的成績。":"This is a re-solve; sharing still uses your first result.",
+  "複製這個連結":"Copy this link","朋友掃了會打開商店的下載頁。朋友的手機跟你不同的話，請他到商店搜尋「象棋千秋」。":"Scanning opens the app store download page. If your friend uses a different kind of phone, ask them to search for Xiangqi Qianqiu in their app store.","下載象棋千秋 App":"Get the Xiangqi Qianqiu app","免費、沒有廣告、離線也能下":"Free, no ads, plays offline","📲 下載 App，離線也能下":"📲 Get the app and play offline","裝象棋千秋 App？":"Install the Xiangqi Qianqiu app?","免費、沒有廣告。裝了以後全螢幕、沒網路也能下棋，場景、音樂都跟著裝好。":"Free with no ads. The app runs full screen and plays offline, with scenes and music included.","改用「加到主畫面」":"Add to Home Screen instead","下載 App":"Get the app","免費・沒網路也能下・全螢幕":"Free・Plays offline・Full screen","🏆 贏了！裝 App，隨時離線下一盤":"🏆 You won! Get the app to play offline anytime","複製這段棋譜":"Copy this game record","複製這段成績":"Copy this result","成績圖存好了，文字也複製了":"Result image saved and text copied","分享成績":"Share result","下載 App，離線解題":"Get the app and solve offline","成績圖":"Result image","這是再解一次；分享的還是第一次的成績。":"This is a re-solve; sharing still uses your first result.",
   "一次到位":"First try","走錯 1 次":"1 mistake","走錯 2 次":"2 mistakes","走錯 3 次":"3 mistakes","4 次以上":"4 or more","我的每日同題":"My Daily Puzzle","已玩":"Played","目前連續":"Current streak","最長連續":"Longest streak","沒看答案解開＝贏（用了提示也算）。連續天數只算當天解開的；補玩、看答案都會讓連續天數歸零重算。這些數字只存在這支手機。":"Solving without viewing the answer counts as a win (hints are OK). Streaks count only puzzles solved on the day; catch-up plays and viewing the answer reset the streak. These numbers are stored only on this phone.",
   "前幾天的題":"Earlier puzzles","可以補玩，記成「補玩」，不算連續天數。":"You can play them as catch-up; they're marked \"Catch-up\" and don't count toward your streak.","每日同題":"Daily Puzzle","說明":"About","成績":"Result","這個網址的題目跟那一天的每日同題對不上（網址可能複製不完整或被改過）。":"This link's puzzle doesn't match that day's Daily Puzzle (the link may be incomplete or altered).",
   "這是再解一次，看答案不會改成績，確定？":"This is a re-solve; viewing the answer won't change your result. Continue?","看答案就算這一天放棄了（成績記成「看了答案」，一樣可以分享），確定？":"Viewing the answer gives up this day (recorded as \"Viewed the answer\", which you can still share). Continue?",
@@ -47128,7 +47149,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "新地點開放":"New place unlocked","點一下繼續":"Tap to continue","雲河的盡頭，星斗垂得最低。青銅渾儀還在轉，天頂的黑洞在等你。":"At the end of the Cloud River the stars hang lowest. The bronze armillary still turns, and the black hole at the zenith is waiting for you.","西市開市了。胡商與棋客擠在同一條街上，聽雨茶坊的簾子後頭，有人在擺暗棋。":"The West Market is open. Foreign merchants and chess players crowd the same street, and behind the curtain of the Rain-Listening Teahouse someone is setting up a game of dark chess.",
   "星門圍城":"Star Gate Siege",
   "下船":"Disembark","上星槎":"Board the Star Raft","上星槎（船頭）":"Board the Star Raft (bow)",   /* W261（12/04）帳號登入（07m6-acct.js） */
-  "保存你的進度":"Save your progress","登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。":"Sign in to keep your progress in the cloud and pick it up on a new phone; as a guest, progress stays on this phone only.","以 Apple 登入":"Sign in with Apple","以 Google 登入":"Sign in with Google","訪客遊玩":"Play as guest","帳號":"Account","訪客（進度只在這支手機）":"Guest (progress only on this phone)","立即同步":"Sync now","還原上一份":"Restore previous copy","登出":"Sign out","刪除帳號":"Delete account","雲端和這支手機的進度不一樣":"The cloud and this phone have different progress","這支手機":"This phone","雲端":"Cloud","被取代的那一份會先在這支手機備份 7 天，可以從「設定 → 帳號 → 還原上一份」救回。":"The copy being replaced is backed up on this phone for 7 days; restore it from Settings → Account → Restore previous copy.","用雲端的（這支手機的進度會被取代）":"Use the cloud copy (replaces this phone's progress)","用這支手機的（雲端會被取代）":"Use this phone's copy (replaces the cloud copy)","這裡還不能登入":"Sign-in isn't available here yet","登入取消了":"Sign-in canceled","連不上帳號伺服器，等一下再試":"Can't reach the account server; try again later","登入太頻繁，等一下再試":"Too many sign-in attempts; try again later","登入沒有成功，請再試一次":"Sign-in didn't work; please try again","已登出：這支手機的進度還在，現在是訪客":"Signed out: progress on this phone is kept, you're now a guest","刪除帳號？":"Delete account?","🗑 刪除帳號":"🗑 Delete account","刪除雲端的帳號和存檔，無法復原。這支手機的進度會保留，之後變回訪客。":"Deletes your account and cloud save. This can't be undone. Progress on this device stays, and you become a guest.","☁ 帳號":"☁ Account","☁ 登入":"☁ Sign in","帳號：同步、登出、刪除帳號":"Account: sync, sign out, delete account","登入：保存進度到雲端":"Sign in: save progress to the cloud","雲端的帳號和存檔會刪掉，無法復原。這支手機的進度會保留，之後變回訪客。":"Your cloud account and save will be deleted and can't be recovered. Progress on this phone is kept and you become a guest.","再確認一次":"Confirm again","真的要刪除雲端的帳號和存檔嗎？":"Really delete your cloud account and save?","帳號已刪除，這支手機的進度還在":"Account deleted; progress on this phone is kept","登入已過期，請重新登入後再刪除":"Your sign-in expired; sign in again before deleting","沒有刪除成功，等一下再試":"Deletion didn't go through; try again later","沒有可以還原的備份（只保留 7 天）":"No backup to restore (kept for 7 days only)","還原上一份？":"Restore the previous copy?","還原":"Restore","同步好了":"Synced","現在沒有網路，等一下再試":"No connection right now; try again later","存檔太大（超過 2 MB），沒辦法上傳":"Save is too large (over 2 MB) to upload","雲端比較新，請選要用哪一份":"The cloud copy is newer; choose which one to keep","沒有同步成功，等一下再試":"Sync didn't work; try again later","登入已過期，請重新登入":"Your sign-in expired; please sign in again","正在同步，等一下再看":"Already syncing; check again in a moment","已經用這支手機的進度蓋過雲端":"Replaced the cloud copy with this phone's progress","沒有上傳成功，等一下會再試":"Upload didn't work; will retry later","兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。":"Kids mode is on: account sync is paused. To sign in or sync, a parent needs to turn off Kids mode first.","讀不到雲端存檔，等一下再試":"Can't read the cloud save; try again later","雲端存檔的格式看不懂":"Unrecognized cloud save format","雲端存檔的內容不完整":"The cloud save is incomplete","登入元件載入失敗":"Couldn't load the sign-in component","沒有拿到登入結果":"No sign-in result received","登入視窗沒有打開":"The sign-in window didn't open","🗑 刪除伺服器上的資料":"🗑 Delete my server data","🗑 刪除這支手機的資料":"🗑 Delete data on this device","資料刪除與聯絡":"Delete data and contact","📮 聯絡與支援":"📮 Contact and support","📜 開源授權":"📜 Open source",
+  "保存你的進度":"Save your progress","登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。":"Sign in to keep your progress in the cloud and pick it up on a new phone; as a guest, progress stays on this phone only.","以 Apple 登入":"Sign in with Apple","以 Google 登入":"Sign in with Google","訪客遊玩":"Play as guest","帳號":"Account","訪客（進度只在這支手機）":"Guest (progress only on this phone)","立即同步":"Sync now","還原上一份":"Restore previous copy","登出":"Sign out","刪除帳號":"Delete account","雲端和這支手機的進度不一樣":"The cloud and this phone have different progress","這支手機":"This phone","雲端":"Cloud","被取代的那一份會先在這支手機備份 7 天，可以從「設定 → 帳號 → 還原上一份」救回。":"The copy being replaced is backed up on this phone for 7 days; restore it from Settings → Account → Restore previous copy.","用雲端的（這支手機的進度會被取代）":"Use the cloud copy (replaces this phone's progress)","用這支手機的（雲端會被取代）":"Use this phone's copy (replaces the cloud copy)","這裡還不能登入":"Sign-in isn't available here yet","登入取消了":"Sign-in canceled","連不上帳號伺服器，等一下再試":"Can't reach the account server; try again later","登入太頻繁，等一下再試":"Too many sign-in attempts; try again later","登入沒有成功，請再試一次":"Sign-in didn't work; please try again","已登出：這支手機的進度還在，現在是訪客":"Signed out: progress on this phone is kept, you're now a guest","刪除帳號？":"Delete account?","🗑 刪除帳號":"🗑 Delete account","訪客沒有雲端帳號。之前登入過的話，先登入同一個帳號，再刪除。":"Guests have no cloud account. If you signed in before, sign in to that account first, then delete it.","先登入，再刪除帳號":"Sign in to delete your account","你現在是訪客。請用之前的帳號登入，登入後在同一個地方按「刪除帳號」。":"You are a guest right now. Sign in with the account you used before, then tap Delete account in the same place.","刪除雲端的帳號和存檔，無法復原。這支手機的進度會保留，之後變回訪客。":"Deletes your account and cloud save. This can't be undone. Progress on this device stays, and you become a guest.","☁ 帳號":"☁ Account","☁ 登入":"☁ Sign in","帳號：同步、登出、刪除帳號":"Account: sync, sign out, delete account","登入：保存進度到雲端":"Sign in: save progress to the cloud","雲端的帳號和存檔會刪掉，無法復原。這支手機的進度會保留，之後變回訪客。":"Your cloud account and save will be deleted and can't be recovered. Progress on this phone is kept and you become a guest.","再確認一次":"Confirm again","真的要刪除雲端的帳號和存檔嗎？":"Really delete your cloud account and save?","帳號已刪除，這支手機的進度還在":"Account deleted; progress on this phone is kept","登入已過期，請重新登入後再刪除":"Your sign-in expired; sign in again before deleting","沒有刪除成功，等一下再試":"Deletion didn't go through; try again later","沒有可以還原的備份（只保留 7 天）":"No backup to restore (kept for 7 days only)","還原上一份？":"Restore the previous copy?","還原":"Restore","同步好了":"Synced","現在沒有網路，等一下再試":"No connection right now; try again later","存檔太大（超過 2 MB），沒辦法上傳":"Save is too large (over 2 MB) to upload","雲端比較新，請選要用哪一份":"The cloud copy is newer; choose which one to keep","沒有同步成功，等一下再試":"Sync didn't work; try again later","登入已過期，請重新登入":"Your sign-in expired; please sign in again","正在同步，等一下再看":"Already syncing; check again in a moment","已經用這支手機的進度蓋過雲端":"Replaced the cloud copy with this phone's progress","沒有上傳成功，等一下會再試":"Upload didn't work; will retry later","兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。":"Kids mode is on: account sync is paused. To sign in or sync, a parent needs to turn off Kids mode first.","讀不到雲端存檔，等一下再試":"Can't read the cloud save; try again later","雲端存檔的格式看不懂":"Unrecognized cloud save format","雲端存檔的內容不完整":"The cloud save is incomplete","登入元件載入失敗":"Couldn't load the sign-in component","沒有拿到登入結果":"No sign-in result received","登入視窗沒有打開":"The sign-in window didn't open","🗑 刪除伺服器上的資料":"🗑 Delete my server data","🗑 刪除這支手機的資料":"🗑 Delete data on this device","資料刪除與聯絡":"Delete data and contact","📮 聯絡與支援":"📮 Contact and support","📜 開源授權":"📜 Open source",
   /* 12/07 英文漏翻盤查（開發者「有些還沒翻成英文，請盤查」；iMac Claude 1 在模擬器切英文走 72 個畫面，報告 output/en-audit/英文漏翻盤查_20261207.md） */
   "陶爐":"Clay Stove","白梅和山石":"White Plum and Rocks",
   "元末烽火裡，一張石桌、一盤沒下完的棋":"Late Yuan wartime: a stone table and an unfinished game",
@@ -48118,7 +48139,7 @@ function i18nBotOk(s){s=String(s||"").trim();if(!s||!I18N_CJK.test(s))return tru
      等 RV.WAIT（結果視窗先出來）；這段時間又開始走棋（xq-play）就不叫——對局中不跳。
    限頻（系統一年 3 次之外，App 自己再擋）：累積至少 RV.MIN 次好結果才第一次問；兩次至少隔 RV.GAP；滾動一年最多 RV.MAX 次。
      存在 store "rvAsk"＝{n：好結果次數, at：問過的時間}。
-   分享：xqShareApp() 照平台給連結（iOS App Store、Android Google Play、網頁公開網址）；先叫 XQNative.share({title,text,url})，
+   分享：xqShareApp() 照平台給連結（iOS App Store、Android Google Play；網頁版用手機分享給那種手機的商店頁，電腦給網頁公開網址，12/10）；先叫 XQNative.share({title,text,url})，
      沒有就 navigator.share，再沒有就複製連結；取消（AbortError）就停。設定頁「分享給朋友」、線上大廳📤都開 02-shell shareSheet，裡面的按鈕走這裡、QR code 用 rvShareUrl。 */
 const RV={KEY:"rvAsk",MIN:3,GAP:60*864e5,YEAR:365*864e5,MAX:3,WAIT:2500,
   IOS:"https://apps.apple.com/tw/app/id6838687194",AND:"https://play.google.com/store/apps/details?id=com.raysonchen.xiangqiqianqiu"};
@@ -48148,6 +48169,8 @@ try{if(typeof dqRecord==="function"&&!dqRecord.rv){const rv0=dqRecord;dqRecord=f
     try{if(!had&&r&&r.w===1&&!r.l)xqReviewAsk("daily")}catch(e){}return r};dqRecord.rv=1}}catch(e){}
 /* W348：分享連結照平台 */
 function rvShareUrl(){const p=rvPlat();if(p==="ios")return RV.IOS;if(p==="android")return RV.AND;
+  /* 12/10 下載量 PDCA v3（開發者選單「手機給商店、電腦給網頁」）：網頁版用手機分享＝給自己這種手機的商店頁（歸因 app_share）；電腦分享照舊給網頁，朋友點了就能下 */
+  try{if(typeof xqStorePlat==="function"&&!(typeof xqNat==="function"&&xqNat())){const s=xqStorePlat();if(s!=="both")return xqStoreUrl(s,"app_share")}}catch(e){}
   try{return(typeof OFF!=="undefined"&&OFF&&typeof xqShareBase==="function"?xqShareBase():APP_HOME)+"?openExternalBrowser=1"}catch(e){return APP_HOME}}
 const rvAbort=e=>!!(e&&(e.name==="AbortError"||/cancel/i.test(String(e.message||""))));
 function xqCanShare(){let N=null;try{N=window.XQNative}catch(e){}return!!(N&&typeof N.share==="function")||(typeof navigator!=="undefined"&&!!navigator.share)}   /* W343⑧：分享面板按鈕字樣跟 xqShareApp 用同一個判斷 */
@@ -48155,6 +48178,26 @@ async function xqShareApp(){const url=rvShareUrl(),d={title:"象棋千秋",text:
   if(N&&typeof N.share==="function"){try{await N.share(d);return"native"}catch(e){if(rvAbort(e))return"abort"}}
   if(typeof navigator!=="undefined"&&navigator.share){try{await navigator.share(d);return"share"}catch(e){if(rvAbort(e))return"abort"}}
   try{await navigator.clipboard.writeText(url);toast("已複製連結");return"copy"}catch(e){try{prompt(typeof i18nUi==="function"?i18nUi("複製這個連結"):"複製這個連結",url)}catch(z){}return"prompt"}}
+/* 12/10 下載量 PDCA v3（開發者選單「全做：商店優先」）：網頁版各處的「下載 App」共用這一段；原生 App（xqNat() 為真）一律不出。
+   xqStorePlat：iPhone／iPad（含 iPad 桌面模式：Macintosh＋觸控）→ ios，Android → and，其他（桌面）→ both；跟 07dq dqStorePlat 同一套判斷。
+   xqStoreUrl(p,med)：Google Play 用 referrer 帶 utm_source=web、utm_medium=<med>、utm_campaign=pdca3（Play Console「取得管道」分得出來）；
+     App Store 的活動連結要 pt（App Store Connect 的提供者代碼），RV_PT 有值才加 pt＋ct（照 v3：分享＝app_share，其他網頁入口＝web_cta_pdca3），還沒有就給正式網址（歸因記「未取得」）。
+   med 只會是（12/10 照 v3 第 44 行對齊名稱）：web_home（首頁）、guide（手機網頁自動問）、shared（朋友點分享連結進來）、cpu_result（電腦對弈贏了）、daily_result（重看每日成績）、app_share（網頁版手機分享）。
+   商店名稱只在 RV_NAME 出現一次（App Store 2.3.10：m/*.js 的字串常值不能隨便出現 Android／Google Play，test-review-e-1117 5d 有白名單）。 */
+const RV_PT="";
+const RV_NAME={ios:"App Store",and:"Google Play"};
+function xqStorePlat(){let ua="",tp=0;try{ua=String(navigator.userAgent||"");tp=+navigator.maxTouchPoints||0}catch(e){}
+  if(/Android/i.test(ua))return"and";if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&tp>1))return"ios";return"both"}
+function xqStoreUrl(p,med){const m=String(med||"web").replace(/[^a-z0-9_]/gi,"")||"web";
+  if(p==="ios")return RV.IOS+(RV_PT?"?pt="+RV_PT+"&ct="+(m==="app_share"?"app_share":"web_cta_pdca3")+"&mt=8":"");
+  return RV.AND+"&referrer="+encodeURIComponent("utm_source=web&utm_medium="+m+"&utm_campaign=pdca3")}
+function xqStoreRowHTML(med,lead){if(typeof xqNat==="function"&&xqNat())return"";const p=xqStorePlat(),
+  a=q=>`<a class="btn ghost" style="text-decoration:none" href="${xqStoreUrl(q,med)}" target="_blank" rel="noopener" data-xq-store="${q}">${RV_NAME[q]}</a>`;
+  return`<div class="xq-store"><p class="muted" style="font-size:13px;margin:8px 0 4px;text-align:center">${lead||"📲 下載 App，離線也能下"}</p><div class="cj-row">${p!=="and"?a("ios"):""}${p!=="ios"?a("and"):""}</div></div>`}
+/* 手機只有一家，直接開商店頁；桌面兩家都列出來讓玩家選 */
+function xqGetApp(med){if(typeof xqNat==="function"&&xqNat())return"";const p=xqStorePlat();
+  if(p!=="both"){const u=xqStoreUrl(p,med);let w=null;try{w=window.open(u,"_blank")}catch(e){}if(!w){const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}return p}   /* 擋了彈出視窗就點一個暫時的連結（這檔不用 location，test-w347 chkWire） */
+  modal(`<div class="em">📲</div><h2>下載象棋千秋 App</h2>${xqStoreRowHTML(med,"免費、沒有廣告、離線也能下")}`,[["關閉",()=>{},true]]);return"both"}
 /* ================= 場景入口標籤防重疊（11/13 hspx 1098 開發者 iPhone 截圖「fix overlap issue」）=================
    設定房間（07s2）等滿版場景的入口標籤 .shp-spot 是照圖上百分比座標放的；英文字比較長（Board preview／Font and language／🔒 疊成一團），
    iPad、摺疊機這些比例不同的螢幕也可能疊到。這裡不改各場景的座標表，畫好之後量一次：兩個標籤的框有交疊就上下推開（各推一半、留 4px 縫），
