@@ -441,7 +441,7 @@ function xqPrivRows(){const en=typeof i18nLang==="function"&&i18nLang()==="en",n
     quiet?"Kids Mode or the parental lobby switch is on: none of the above is sent, and the fix list and ban list aren't downloaded.":"Feedback and reports are sent only when you tap Send. If you've sent feedback, the fix list is downloaded once when the app opens; the ban list only when you enter the lobby.",
     "Game records, saves and chat are never sent. The app doesn't look up where you are; you choose whether the lobby shows your city."
   ]:[
-    `玩家登記：<b>${on(reg)}</b>${reg?"——每 7 天（或名字、段位改變時）送大廳名字、裝置代號、段位、App 版本、裝置種類給開發者，用來查問題。":`——不送。${nat?"（App 版預設關）":""}`}`,
+    `玩家登記：<b>${on(reg)}</b>${reg?"——每 7 天（或名字、段位改變時，或隔天又多用了 30 分鐘以上時）送大廳名字、裝置代號、段位、App 版本、裝置種類給開發者，用來查問題。":`——不送。${nat?"（App 版預設關）":""}`}`,
     `匿名記錄卡住的地方：<b>${on(stk)}</b>；匿名對局評分：<b>${on(cpa)}</b>；匿名學習進度：<b>${on(lrn)}</b>。${nat?"（App 版這三個預設都關）":""}不含名字和裝置代號。`,
     `每天自動送匿名健康摘要：<b>${on(tel)}</b>（預設關）。`,
     quiet?"兒童模式或家長關閉線上大廳：以上全部不送，修正清單和停權名單也不下載。":"意見回饋、檢舉只在你按送出時送。送過意見回饋的話，開 App 時下載一次修正清單；停權名單只在進大廳時下載。",
@@ -495,7 +495,7 @@ if(typeof aboutLicSheet==="function"&&!aboutLicSheet.__xq){const lic0=aboutLicSh
    暫放線上大廳伺服器 30 分鐘，新手機收下或按作廢就刪；這支手機的存檔照樣留著），按「產生轉移碼」才做。設定頁的 #xfOut、驛路文牒的左半驛券都叫 xfSend，包這一層兩邊都有 */
 if(typeof xfSend==="function"&&!xfSend.__ask){const f0=xfSend;xfSend=function(){const en=typeof i18nLang==="function"&&i18nLang()==="en",a=arguments,self=this;
     return new Promise(res=>{modal(en?`<div class="em">🎒</div><h2>Create a transfer code?</h2><p data-noi18n style="text-align:left;line-height:1.7">Your whole save and game library will be encrypted with a 10-character transfer code and held on the online lobby server for <b>30 minutes</b>. Enter the code on the new phone within 30 minutes; the copy on the server is deleted as soon as the new phone receives it, or when you cancel the code. <b>The save on this phone stays here.</b></p>`
-      :`<div class="em">🎒</div><h2>產生轉移碼？</h2><p style="text-align:left;line-height:1.7">會把這支手機的整份存檔和棋譜庫，用一組 10 碼的轉移碼加密，暫放在線上大廳的伺服器 <b>30 分鐘</b>。請在 30 分鐘內到新手機輸入；新手機收下、或你按「作廢這組碼」，伺服器上那一份就刪掉。<b>這支手機上的存檔照樣留著。</b></p>`,
+      :`<div class="em">🎒</div><h2>產生轉移碼？</h2><p style="text-align:left;line-height:1.7">會把這支手機的整份存檔和棋譜庫，用一組 10 碼的轉移碼加密，暫放在線上大廳的伺服器 <b>30 分鐘</b>。請在 30 分鐘內到新手機輸入；新手機按「取代並重新開啟」寫好存檔後、或你按「作廢這組碼」，伺服器上那一份就刪掉。<b>這支手機上的存檔照樣留著。</b></p>`,
       [[en?"Create code":"產生轉移碼",()=>{if(typeof xf4KidOff==="function"&&xf4KidOff()){if(typeof fmGate!=="function"){toast(typeof XF4_KIDMSG==="string"?XF4_KIDMSG:"兒童模式要先通過家長確認，才能產生轉移碼。");return res(null)}fmGate("兒童模式：轉移碼會把整份存檔加密後暫放到線上伺服器，請家長先答一題。",()=>{xf4PgOk();res(f0.apply(self,a))});return}res(f0.apply(self,a))}],[en?"Cancel":"取消",()=>res(null),true]])})};xfSend.__ask=1}   /* W158②：兒童模式（或家長關掉大廳）產生轉移碼要先過家長確認題（07m5 fmGate），答對才 xf4PgOk()，xf4Upload 沒有這個許可就不上傳 */
 /* 11/17 iMac I P2：驛路文牒整張圖照畫面縮放，文牒上的「隱私說明 ›」縮到約 6～8pt。07s4 不改（reps 管）：在文牒的標題列（.hq-h，不跟著縮放）補一顆正常大小的「🔒 隱私說明」（15px、44 高），點了一樣開 xqPrivSum */
 try{setInterval(()=>{try{if(!/^#\/settings/.test(location.hash||""))return;document.querySelectorAll(".hq-pn .hq-h").forEach(h=>{if(h.querySelector(".xq-hq-pv"))return;const b=document.createElement("button");b.type="button";b.className="xq-hq-pv";

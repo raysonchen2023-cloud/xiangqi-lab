@@ -34,7 +34,7 @@ section[lang=en]{margin-top:3em}
 
 <section id="zh" lang="zh-Hant">
 <h1>象棋千秋 隱私權政策</h1>
-<p class="mut">最後更新：2026 年 12 月 5 日。適用於 App Store 上的《象棋千秋》App（iPhone 和 iPad）、Google Play 上的 Android App（目前是封閉測試）和網頁版（raysonchen2023-cloud.github.io/xiangqi-lab）。下面寫「App 版」的，iOS 和 Android 都一樣；不一樣的地方會分開寫。</p>
+<p class="mut">最後更新：2026 年 12 月 5 日。適用於 App Store 上的《象棋千秋》App（iPhone 和 iPad）、Google Play 上的 Android App 和網頁版（raysonchen2023-cloud.github.io/xiangqi-lab）。下面寫「App 版」的，iOS 和 Android 都一樣；不一樣的地方會分開寫。</p>
 
 <div class="box">
 <p><b>重點</b></p>
@@ -54,7 +54,7 @@ section[lang=en]{margin-top:3em}
 <li>每天用了多久（只留 60 天），只在裝置裡算，給學習週報和家長時段用。</li>
 <li>登入以後才有：登入狀態（用哪一家登入、帳號編號、登入憑證和到期時間、上次同步時間），以及被雲端存檔取代、留著 7 天可以還原的那一份進度。都只在裝置裡，不上傳。</li>
 <li>本機使用與健康紀錄：功能使用次數、使用天數、錯誤、載入情形、啟動時間等。只存在裝置裡，預設不送出；你可以在設定 →「🔒 系統・隱私・家長」→ 隱私「📊 本機使用與健康紀錄」查看、複製、存成檔案或清除。不記名字、裝置代號、棋譜、存檔、你打的字、位置、IP。</li>
-<li>iOS App 的圖片、音樂、引擎和大師棋譜都在安裝包裡；Android App 封閉測試版的安裝包放程式、引擎和一部分素材，安裝包裡沒有的素材用到時才下載，存在手機上這個 App 的快取裡（見下面「下載和更新」）；網頁版下載過的放在瀏覽器快取。這些不是個人資料。</li>
+<li>iOS 和 Android App 的圖片、音樂、引擎和大師棋譜都在安裝包裡，或跟著安裝一起下載；只有缺某個檔時才補抓那一個（見下面「下載和更新」）；網頁版下載過的放在瀏覽器快取。這些不是個人資料。</li>
 </ul>
 
 <h2 id="zh-sent">會送出去的資料</h2>
@@ -114,7 +114,7 @@ section[lang=en]{margin-top:3em}
 <h3 id="zh-download">下載和更新</h3>
 <ul>
 <li>iOS App 從 App Store 下載和更新（照 Apple 的規則）。程式、引擎、圖片、音樂都在安裝包裡；只有安裝包裡缺某個圖片或資料檔時，才會向 Cloudflare Pages 補抓那一個檔（程式和引擎一律只用安裝包裡的）。</li>
-<li>Android App 目前從 Google Play 的封閉測試下載和更新（照 Google 的規則）。封閉測試版為了讓安裝包小一點，安裝包放程式、引擎和一部分素材；安裝包裡沒有的圖片、音樂、3D 模型等，用到時才由 App 向 Cloudflare Pages 下載那一個檔，存在手機上這個 App 的快取裡，下次直接用（系統清掉快取後，再用到時重新下載）。下載時只要那一個檔，不帶名字、裝置代號、存檔或棋譜。程式和引擎一律只用安裝包裡的，不從網路下載。</li>
+<li>Android App 從 Google Play 下載和更新（照 Google 的規則），圖片、音樂、3D 模型等素材跟著安裝一起下載。只有缺某個圖片或資料檔時，才向 Cloudflare Pages 補抓那一個檔，存在這個 App 的快取裡。測試版的安裝包比較小，用到素材時才這樣下載。下載時只要那一個檔，不帶名字、裝置代號、存檔或棋譜。程式和引擎一律只用安裝包裡的，不從網路下載。另外有 5 份小資料檔（fixes、banlist、daily-roster、preload、big-books）每次用到都先向正式網站 raysonchen2023-cloud.github.io 抓最新的，抓不到才用快取或安裝包裡的。這也是一般的下載，不帶名字、裝置代號、存檔或棋譜。</li>
 <li>網頁版從 GitHub Pages 載入，圖片和大檔從 Cloudflare Pages 下載。</li>
 <li>這些平台會照它們自己的規則記錄連線（例如 IP 位址）。</li>
 </ul>
@@ -127,7 +127,7 @@ section[lang=en]{margin-top:3em}
 
 <h3 id="zh-move">換手機</h3>
 <ul>
-<li>只有你按「🎒 換手機」產生轉移碼時才會送：整份存檔和棋譜庫用 10 碼轉移碼加密（AES-GCM）後，暫放在線上大廳的伺服器。新手機收到後馬上刪除，或你按「作廢這組碼」刪除；30 分鐘後失效，過期沒人收的會被清掉。</li>
+<li>只有你按「🎒 換手機」產生轉移碼時才會送：整份存檔和棋譜庫用 10 碼轉移碼加密（AES-GCM）後，暫放在線上大廳的伺服器。新手機按「取代並重新開啟」寫好存檔後就刪除（在新手機按「取消」不會用掉這組碼），或你按「作廢這組碼」刪除；30 分鐘後失效，過期沒人收的會被清掉。</li>
 </ul>
 
 <h3 id="zh-account">帳號與雲端存檔（你選擇登入才有）</h3>
@@ -175,7 +175,7 @@ section[lang=en]{margin-top:3em}
 <li>檢舉、刪除請求的回條紀錄（請求編號、收件時間、表單回應碼）：收件後一年。收件處限制送出次數用的每小時筆數：1 小時自動消失。</li>
 <li>線上大廳戰績摘要：90 天沒更新就清。線上對局棋譜：最多 30 天，伺服器空間不夠時會提早清（最短 7 天）。</li>
 <li>匿名卡關訊號、匿名健康摘要：90 天。匿名對局評分、匿名學習進度：一年。</li>
-<li>換手機的加密存檔：新手機收到或作廢就刪；30 分鐘失效。</li>
+<li>換手機的加密存檔：新手機寫好存檔或作廢就刪；30 分鐘失效。</li>
 <li>帳號紀錄和雲端存檔：保留到你刪除帳號為止，刪除帳號時馬上刪。被雲端存檔取代的備份（只在裝置裡）：7 天內可以還原。</li>
 </ul>
 
@@ -209,7 +209,7 @@ section[lang=en]{margin-top:3em}
 
 <section id="en" lang="en">
 <h1>Xiangqi Qianqiu Privacy Policy</h1>
-<p class="mut">Last updated: 5 December 2026. Applies to the Xiangqi Qianqiu app on the App Store (iPhone and iPad), the Android app on Google Play (currently in closed testing) and the web version (raysonchen2023-cloud.github.io/xiangqi-lab). "The app" below means both iOS and Android; where they differ, each is described.</p>
+<p class="mut">Last updated: 5 December 2026. Applies to the Xiangqi Qianqiu app on the App Store (iPhone and iPad), the Android app on Google Play and the web version (raysonchen2023-cloud.github.io/xiangqi-lab). "The app" below means both iOS and Android; where they differ, each is described.</p>
 
 <div class="box">
 <p><b>In short</b></p>
@@ -229,7 +229,7 @@ section[lang=en]{margin-top:3em}
 <li>Daily play time (last 60 days), computed only on the device for the weekly study report and parental time limits.</li>
 <li>Only after you sign in: the sign-in status (provider, account number, sign-in token and its expiry, last sync time), and the copy of your progress that a cloud save replaced, kept for 7 days so it can be restored. Both stay on the device and are not uploaded.</li>
 <li>Local usage and health log: feature use counts, days used, errors, loading and startup times. Stored only on the device and not sent by default. View, copy, export or clear it in Settings → "🔒 System · Privacy · Parents" → Privacy → "📊 Usage and health log on this device". It contains no name, device ID, game record, save, typed text, location or IP.</li>
-<li>In the iOS app, images, music, the engine and master games are part of the install package. The Android closed-testing build packages the code, the engine and some of the media; media not in the package is downloaded when first needed and kept in the app's cache on the phone (see "Downloads and updates" below). The web version keeps downloaded files in the browser cache. These are not personal data.</li>
+<li>In the iOS and Android apps, images, music, the engine and master games are in the install package or downloaded with the installation. Only a missing file is fetched, one at a time (see "Downloads and updates" below). The web version keeps downloaded files in the browser cache. These are not personal data.</li>
 </ul>
 
 <h2 id="en-sent">Data that is sent</h2>
@@ -289,7 +289,7 @@ section[lang=en]{margin-top:3em}
 <h3 id="en-download">Downloads and updates</h3>
 <ul>
 <li>The iOS app is downloaded and updated through the App Store (under Apple's rules). The code, engine, images and music are in the install package. Only if an image or data file is missing from the package does the app fetch that one file from Cloudflare Pages (code and the engine always come from the package).</li>
-<li>The Android app is currently downloaded and updated through closed testing on Google Play (under Google's rules). To keep the closed-testing package small, it contains the code, the engine and some of the media; images, music, 3D models and other media not in the package are downloaded one file at a time from Cloudflare Pages when first needed, kept in the app's cache on the phone and reused next time (if the system clears the cache, they are downloaded again when needed). These downloads ask only for the file and carry no name, device ID, save or game record. Code and the engine always come from the package and are never downloaded.</li>
+<li>The Android app is downloaded and updated through Google Play (under Google's rules); images, music, 3D models and other media are downloaded with the installation. Only if an image or data file is missing does the app fetch that one file from Cloudflare Pages and keep it in the app's cache. Test builds are smaller and download media this way when first needed. These downloads ask only for the file and carry no name, device ID, save or game record. Code and the engine always come from the package and are never downloaded. Five small data files (fixes, banlist, daily-roster, preload and big-books) are always requested first from our website, raysonchen2023-cloud.github.io, to get the latest copy; the cached or packaged copy is used only if that fails. These are ordinary downloads and carry no name, device ID, save or game record.</li>
 <li>The web version loads from GitHub Pages, with images and large files from Cloudflare Pages.</li>
 <li>These platforms log connections (such as IP addresses) under their own rules.</li>
 </ul>
@@ -302,7 +302,7 @@ section[lang=en]{margin-top:3em}
 
 <h3 id="en-move">Moving to a new phone</h3>
 <ul>
-<li>Sent only when you tap "🎒 Move to a new phone" and create a transfer code: your whole save and game library are encrypted (AES-GCM) with the 10-character transfer code and held briefly on the online lobby server. They are deleted as soon as the new phone receives them or you tap "Cancel This Code"; the code expires after 30 minutes, and unclaimed data is cleared.</li>
+<li>Sent only when you tap "🎒 Move to a new phone" and create a transfer code: your whole save and game library are encrypted (AES-GCM) with the 10-character transfer code and held briefly on the online lobby server. They are deleted once the new phone taps "Replace and restart" and saves them (tapping "Cancel" on the new phone does not use up the code), or when you tap "Cancel This Code"; the code expires after 30 minutes, and unclaimed data is cleared.</li>
 </ul>
 
 <h3 id="en-account">Account and cloud save (only if you choose to sign in)</h3>
@@ -350,7 +350,7 @@ section[lang=en]{margin-top:3em}
 <li>Receipt log for reports and deletion requests (request number, time received, form response code): one year after receipt. The hourly count the intake uses to limit sending: disappears automatically after 1 hour.</li>
 <li>Online lobby game summaries: cleared after 90 days without updates. Online game records: at most 30 days; cleared sooner (down to 7 days) if server space runs low.</li>
 <li>Anonymous stuck signals and health summaries: 90 days. Anonymous game evaluations and learning progress: one year.</li>
-<li>Encrypted transfer data: deleted when received or cancelled; expires after 30 minutes.</li>
+<li>Encrypted transfer data: deleted once saved on the new phone or cancelled; expires after 30 minutes.</li>
 <li>Account record and cloud save: kept until you delete the account, and deleted immediately when you do. The backup of a copy replaced by a cloud save (on the device only): can be restored for 7 days.</li>
 </ul>
 
