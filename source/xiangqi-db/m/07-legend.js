@@ -720,8 +720,8 @@ async function jBattleHint(st,show){const P=store.get("jPending",null),inJ=!!(P&
   if(!st)return;if(!inJ&&itemBlock(st))return toast(itemBlock(st));   /* 意見回饋 597：擂台也能用 */
   if(st.result||st.turn!==st.human)return toast("輪到你走的時候才能用提示");const H=useHint();if(!H)return;if(inJ){P.hint=true;store.set("jPending",P)}api("/play/hintmark",{}).catch(()=>{});   /* 意見回饋 415：用過提示的那盤不算進我的棋力 */
   
-  try{const d=await api("/an/engine",{board:st.board,side:st.human,ms:1500,multipv:1}),u=((d.lines||[])[0]||{}).pvm,C=window.XQCore;if(!u||!u[0])throw new Error("算不出來");
-    const f=C.parseSq(u[0].slice(0,2)),t=C.parseSq(u[0].slice(2,4));show({f,t:H.full?t:f,n:st.moves.length});const tail=inJ?"（這關最多收到馬）":"（這盤不算進我的棋力）";toast(H.full?`💡 ${hintMk()}：Pikafish 建議的子和落點`+tail:`💡 ${hintMk()}這顆子就是關鍵`+tail)/* 意見回饋 607；11/11 平面是藍框、園子 3D 是黃圈，照模式說（hintMk） */}catch(e){toast("提示失敗："+e.message)}}
+  try{const X=typeof bhxSolHint==="function"?bhxSolHint(st):null;let f,t;if(X)[f,t]=X;else{const d=await api("/an/engine",{board:st.board,side:st.human,ms:1500,multipv:1}),u=((d.lines||[])[0]||{}).pvm,C=window.XQCore;if(!u||!u[0])throw new Error("算不出來");
+    f=C.parseSq(u[0].slice(0,2));t=C.parseSq(u[0].slice(2,4))}show({f,t:H.full?t:f,n:st.moves.length});const tail=inJ?"（這關最多收到馬）":"（這盤不算進我的棋力）";toast(H.full?`💡 ${hintMk()}：Pikafish 建議的子和落點`+tail:`💡 ${hintMk()}這顆子就是關鍵`+tail)/* 意見回饋 607；11/11 平面是藍框、園子 3D 是黃圈，照模式說（hintMk） */}catch(e){toast("提示失敗："+e.message)}}
 /* 回到當年的結果回寫到闖關（LegendScene 判定後呼叫） */
 function jSceneDone(key,stars){const id=store.get("jScene",null),s=jStages().find(x=>x.id===id);const any=jStages().filter(x=>x.t==="scene"&&x.scene===key);for(const x of any)jSet(x.id,stars,"回到當年");if(s)store.set("jScene",null)}
 /* 解題關：5 題，難度照這一站的等級。意見回饋 429：每次挑戰都換新題目——這一關做過的題先不出，同難度的題都輪過一遍才重來 */
