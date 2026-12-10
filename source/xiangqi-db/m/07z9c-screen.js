@@ -68,11 +68,13 @@ function jhScrSame(st){try{const P=store.get("jPending",null);return!P||!st||P.g
    PR #39 審查（iMac Claude 2）：淨虧只在輪到紅方（玩家剛走完）時判——紅方剛吃子、輪到玩家還沒吃回的那一刻不算，「換子不算」才成立 */
 try{if(typeof lvWatch==="function"&&!lvWatch.jhScr){const w0=lvWatch;lvWatch=function(st,v){const P=jhScrGuardOf(st);
     if(P&&!st.result){try{const E=jhScrGuardEval(st);
-        if(st.turn!==st.human){const g=P.jhg,G=JH_SCR_GUARD;   /* 開發者 11/22「先棄後取」：淨虧 3 分以上先記下從第幾步開始虧（owe），grace 步內取回就清掉；超過 grace 步還虧才判輸；走滿 limit 步時還虧也算輸 */
-          if(E.net>=G.lose){if(g.owe==null){g.owe=E.n;store.set("jPending",P);if(E.n<G.limit)toast(jhL(`⚠ 大子少了 ${E.net} 分：${G.grace} 步內取回就不算輸（先棄後取）`,`⚠ Down ${E.net} in material: win it back within ${G.grace} moves (sacrifice first, take back later)`))}
+        if(st.turn!==st.human){const g=P.jhg,G=JH_SCR_GUARD;   /* 開發者 11/22「先棄後取」：淨虧 3 分以上先記下從第幾步開始虧（owe），grace 步內取回就清掉；超過 grace 步還虧才判輸。
+             12/11 判對錯盤查 P3：原本走滿 limit 步時還虧就直接判輸，吐司說的「grace 步內取回」在最後幾步不算數；改成走滿時寬限期還沒過就繼續下，寬限期過了還虧才輸（對玩家較公平） */
+          if(E.net>=G.lose){if(g.owe==null){g.owe=E.n;store.set("jPending",P);toast(jhL(`⚠ 大子少了 ${E.net} 分：${G.grace} 步內取回就不算輸（先棄後取）`,`⚠ Down ${E.net} in material: win it back within ${G.grace} moves (sacrifice first, take back later)`))}
             else if(E.n-g.owe>=G.grace)return jhScrGuardFin(st,P,false,jhL(`💥 棄了子 ${G.grace} 步還沒取回，中宮沒守住。再試一次！`,`💥 The material wasn't won back within ${G.grace} moves. The palace fell. Try again!`))}
           else if(g.owe!=null){g.owe=null;store.set("jPending",P)}
-          if(E.n>=G.limit)return E.net>=G.lose?jhScrGuardFin(st,P,false,jhL(`💥 走滿 ${G.limit} 步了，大子還虧，中宮沒守住。再試一次！`,`💥 ${G.limit} moves made, but still down material. Try again!`)):jhScrGuardFin(st,P,true)}}catch(e){}return}
+          if(E.n>=G.limit){if(E.net>=G.lose&&g.owe!=null&&E.n-g.owe<G.grace)return;   /* 寬限期還沒過：繼續下，等取回或寬限期滿 */
+            return E.net>=G.lose?jhScrGuardFin(st,P,false,jhL(`💥 走滿 ${G.limit} 步了，大子還虧，中宮沒守住。再試一次！`,`💥 ${G.limit} moves made, but still down material. Try again!`)):jhScrGuardFin(st,P,true)}}}catch(e){}return}
     return w0.apply(this,arguments)};lvWatch.jhScr=1}}catch(e){}
 /* 沒守滿就分出勝負（被將死、認輸）：照常結算對局修為，另外記最多守了幾步 */
 try{if(typeof journeyGameEnd==="function"&&!journeyGameEnd.jhScr){const g0=journeyGameEnd;journeyGameEnd=function(st){let P=null;try{P=st&&st.result?jhScrGuardOf(st):null}catch(e){}
@@ -109,7 +111,7 @@ async function jhScrErrata(i0){const L=await jhScrLoad("errata");if(!L){toast(jh
       if(sel>=0&&Lg.some(([f,t])=>f===sel&&t===x)){const u=C.iccs(sel,x);sel=-1;
         if((q.ok||[q.best]).includes(u)){stage=2;const nb=C.make(p.b,C.parseSq(u.slice(0,2)),C.parseSq(u.slice(2,4)));bd.draw(nb,{flip:true,last:{f:C.parseSq(u.slice(0,2)),t:C.parseSq(u.slice(2,4))}});
           const xp=jhScrDayXP("de",jhL("女塾課堂","Classroom"));say(jhL(`對！${q.why||""}${xp?`（修為 +${xp}）`:""}`,`Right! ${jhT(q.why||"")}${xp?` (+${xp} XP)`:""}`));try{vibrate([10,30,10])}catch(e){}return}
-        say(jhL("這樣走也不太好。想想課上教的：屏風馬要先站穩。","Not quite. Remember the lesson: the Screen Horses stand firm first."));show();return}
+        say(jhL("這步不是老師挑的那幾步。想想課上教的：屏風馬要先站穩，再試一次。","That isn't one of the moves the teacher picked. Remember the lesson: the Screen Horses stand firm first. Try again."));   /* 12/11 判對錯盤查 P3：題庫沒收的著法不一定不好，不斷言玩家下錯 */show();return}
       sel=Lg.some(([f])=>f===x)?x:-1;show()};
     bd=Board(tap);$("#jhEb").append(bd.svg);
     $("#jhEp").onclick=()=>{if(stage===0&&n>0){n--;show()}};$("#jhEx").onclick=()=>{if(stage===0&&n<q.mv.length){n++;show()}};
@@ -138,7 +140,7 @@ async function jhScrAbacus(){const L=await jhScrLoad("abacus");if(!L){toast(jhL(
       $("#jhAa").style.display="";$("#jhAs").style.display="none";$("#jhAn").style.display="none"};
     b.querySelectorAll("[data-a]").forEach(x=>x.onclick=()=>{const q=Q[qi],ok=x.dataset.a===q.ans;if(ok)right++;$("#jhAa").style.display="none";
       const m=q.mat||{},why=q.why==="material"?jhL("子力就差在這裡。","The material tells the story."):q.why==="position"?jhL("子力差不多，差在子的位置與攻勢。","Material is close; it's about piece placement and attack."):jhL("兩邊都撐得住。","Both sides hold.");
-      const s=$("#jhAs");s.style.display="";s.textContent=(ok?jhL("✔ 算對了。","✔ Correct. "):jhL(`✘ 答案是${lbl[q.ans]}。`,`✘ It's: ${lbl[q.ans]}. `))+jhL(`子力帳：紅 ${m.r} 對 黑 ${m.b}。`,`Material: Red ${m.r}, Black ${m.b}. `)+why;
+      const s=$("#jhAs");s.style.display="";s.textContent=(ok?jhL("✔ 算對了。","✔ Correct. "):jhL(`✘ 答案是${lbl[q.ans]}。`,`✘ It's: ${lbl[q.ans]}. `))+jhL(`子力帳（車 9、馬 4、炮 4.5、仕相各 2、兵 1、過河兵 2）：紅 ${m.r} 對 黑 ${m.b}。`,`Material (chariot 9, horse 4, cannon 4.5, advisor or elephant 2, pawn 1, pawn across the river 2): Red ${m.r}, Black ${m.b}. `)   /* 12/11 判對錯盤查 P3：題庫 mat 照這套算（30 題核對過），過河兵算 2 原本畫面沒說 */+why;
       const nb=$("#jhAn");nb.style.display="";nb.textContent=qi+1<Q.length?jhL("下一題","Next"):jhL("算完了","Done");
       nb.onclick=()=>{if(qi+1<Q.length){qi++;show();return}const xp=right===Q.length?jhScrDayXP("da",jhL("算盤算帳","Abacus")):0;
         s.textContent=jhL(`這一輪算對 ${right}／${Q.length} 題。${xp?`全對，修為 +${xp}`:""}`,`${right}/${Q.length} correct.${xp?` All right: +${xp} XP`:""}`);nb.style.display="none"}});

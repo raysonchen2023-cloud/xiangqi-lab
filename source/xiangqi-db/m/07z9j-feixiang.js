@@ -71,10 +71,21 @@ function jhFxMake(L,seed){let h=jhFxHash("fx:"+seed);const R=()=>{h=jhFxHash(h+"
   return null}
 function jhFxRound(L,day){const o=[];for(let i=0;i<3;i++){const q=jhFxMake(L,day+":"+L.k+":"+i);if(q)o.push(q)}return o}
 function jhFxDayXP(){const G=jhFxGet(),d=jhFxDay();if(G.d===d)return 0;G.d=d;jhFxSet(G);if(typeof addXP==="function")try{addXP(10,jhL("築堤擺陣形","Build the formation"),"feixiang:"+d)}catch(e){}return 10}
-/* 提示：還沒到位的子裡，離同種子空著的目標格最近的那一顆 */
-function jhFxNearest(b,T){let best=null;for(let i=0;i<90;i++){const p=b[i];if(!p||!JH_FX_NM[p])continue;if(T.some(x=>x.s===i&&x.p===p))continue;
-    for(const x of T){if(x.p!==p||b[x.s]===p)continue;const d=jhFxDist(p,i)[x.s];if(!best||d<best.d)best={at:i,to:x.s,d,p}}}
-  return best}
+/* 提示：還沒到位的子裡，離同種子空著的目標格最近的那一顆
+   12/11 判對錯盤查 P3：原本用 jhFxDist（只有將帥的空盤）算步數，目標格被自己的子佔住、路被擋都不管
+   （例 3k5/9/9/9/9/4P4/9/5A3/4N4/4K1B2：說仕 1 步到位，但 76 站著傌）。改成在當下盤面算，被佔住的目標格跳過；
+   當下盤面誰都走不到（路被別的子擋死，要先讓開）時，才退回空盤的估計（alt），不讓提示整句消失。 */
+function jhFxDistOn(b,from){const C=window.XQCore,p=b[from],d=new Array(90).fill(99);d[from]=0;let q=[from];
+  while(q.length){const nq=[];for(const s of q){const x=b.slice();x[from]=null;x[s]=p;
+      for(const [f,t] of C.legal(x,"r"))if(f===s&&!x[t]&&d[t]>d[s]+1){d[t]=d[s]+1;nq.push(t)}}q=nq}
+  return d}
+function jhFxNearest(b,T){let best=null,alt=null;for(let i=0;i<90;i++){const p=b[i];if(!p||!JH_FX_NM[p])continue;if(T.some(x=>x.s===i&&x.p===p))continue;let D=null;
+    for(const x of T){if(x.p!==p||b[x.s])continue;D=D||jhFxDistOn(b,i);const d=D[x.s];
+      if(d>=99){const e=jhFxDist(p,i)[x.s];if(!alt||e<alt.d)alt={at:i,to:x.s,d:e,p};continue}
+      if(!best||d<best.d)best={at:i,to:x.s,d,p}}}
+  return best||alt}
+/* 提示找不到能直接到位的子時：目標格裡站著別的子（不是這格要的那種），先指出它 */
+function jhFxBlock(b,T){const x=T.find(x=>b[x.s]&&b[x.s]!==x.p);return x?{at:x.s,p:b[x.s]}:null}
 
 function jhFeixiangOpen(lv0){const G=jhFxGet(),L=JH_FX_LV.find(x=>x.k===(lv0||G.lv))||JH_FX_LV[0],Q=jhFxRound(L,jhFxDay());
   if(!Q.length){toast(jhL("石堤的陣形還沒排好，等一下再試。","The formations aren't ready. Try again shortly."));return}
@@ -108,7 +119,8 @@ function jhFeixiangOpen(lv0){const G=jhFxGet(),L=JH_FX_LV.find(x=>x.k===(lv0||G.
           say(jhL(`這一輪最少步數擺成 ${best}／${Q.length} 題。${xp?`全對，修為 +${xp}`:""}`,`${best}/${Q.length} in the fewest moves.${xp?` All right: +${xp} XP`:""}`))};
         return}
       sel=bd[x]&&JH_FX_NM[bd[x]]&&jhFxMoves(bd).some(([f])=>f===x)?x:-1;draw()};
-    $("#jhFxH").onclick=()=>{if(done)return;const n=jhFxNearest(bd,cur.T);sel=-1;mark=n?n.at:-1;draw();
-      say(n?jhL(`已走 ${steps} 步。離目標最近的是${JH_FX_NM[n.p]}（框起來的那顆），最快 ${n.d} 步能到位。`,`${steps} moves so far. The closest is the highlighted piece: ${n.d} move${n.d>1?"s":""} from its box.`):"")};
+    $("#jhFxH").onclick=()=>{if(done)return;const n=jhFxNearest(bd,cur.T),k=n?null:jhFxBlock(bd,cur.T);sel=-1;mark=n?n.at:k?k.at:-1;draw();
+      say(n?jhL(`已走 ${steps} 步。離目標最近的是${JH_FX_NM[n.p]}（框起來的那顆），最快 ${n.d} 步能到位。`,`${steps} moves so far. The closest is the highlighted piece: ${n.d} move${n.d>1?"s":""} from its box.`)
+        :k?jhL(`已走 ${steps} 步。框裡站著別的子（框起來的那顆），先把它移開。`,`${steps} moves so far. Another piece is standing in a box (highlighted). Move it out first.`):"")};
     $("#jhFxR").onclick=()=>{if(!cur)return;if(done&&steps===cur.d)return;reset();say("")};
     start()})}
