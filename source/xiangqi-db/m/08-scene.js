@@ -61,7 +61,7 @@ function LegendScene(v,key){
 function stampBook(start){if(typeof sealBook==="function"&&typeof SEAL_ON!=="undefined"&&SEAL_ON)return sealBook(start);const S=arenaStamps(),n=Object.keys(S).length,t=arenaTitle(),nx=ARENA_TITLES.slice().reverse().find(([k])=>n<k);
   sheet("📜 集章簿",b=>{b.innerHTML=`<p style="margin:0 0 8px">已蓋 <b>${n}</b> / 13 枚${t?`・稱號 <b style="color:var(--accent)">「${esc(t)}」</b>`:""}${nx?`<br><span class="muted" style="font-size:13px">再蓋 ${nx[0]-n} 枚得到稱號「${esc(nx[1])}」</span>`:""}</p>
     <div class="stamp-grid">${ARENA_ORDER.map(k=>`<button class="stamp-cell${typeof chdSealCls==="function"?chdSealCls(k):""}" data-e="${k}">${sealHTML(k,!!S[k])}<b>${esc(eraLabel(k))}</b><small>${S[k]?new Date(S[k].at).toLocaleDateString():esc(ARENA[k].name)}</small></button>`).join("")}</div>
-    <p class="muted" style="font-size:12px;line-height:1.6;margin-top:10px">擂主只在自己那一朝守擂：坐星槎開到那一朝，下船走到渡口的 🏯 擂台（首頁 → ⚔ 對戰 → 🏯 朝代擂台也能進目前這一朝的擂台）。集到 3、7、13 枚會得到稱號，在大廳點你的資料卡大家都看得到。</p>
+    <p class="muted" style="font-size:12px;line-height:1.6;margin-top:10px">擂主只在自己那一朝守擂：坐星槎開到那一朝，下船走到渡口的 🏯 擂台。集到 3、7、13 枚會得到稱號，在大廳點你的資料卡大家都看得到。</p>
     ${OFF?`<button class="btn ghost" id="lgBk" style="width:100%;margin-top:6px">🪨 石桌往事（已解開 ${legendState().n}／36 回）</button>`:""}
     ${typeof yuBook==="function"?`<button class="btn ghost" id="yuBkS" style="width:100%;margin-top:6px">🧭 路引（輿圖遊歷 ${yuDoneN()}／13 條）</button>`:""}`;
     {const lb=b.querySelector("#lgBk");if(lb)lb.onclick=()=>legendBook()}

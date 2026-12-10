@@ -116,7 +116,7 @@ const CODEX=[
   {id:"title",g:"seal",ic:"🏅",nm:"稱號",say:"千秋印亮滿、千秋盃名次、棋罐、將令、棋史卡、消寒圖集滿都有稱號；大廳裡別人看得到。",v:()=>{const L=cxTitles().filter(x=>x.got),cp=cxN(cxTry(()=>cupGot(),{}));return{x:L.length,u:"個",s:(L.length?L.slice(0,3).map(x=>x.t).join("、")+(L.length>3?"…":""):"")+(cp?`${L.length?"・":""}千秋盃 ${cp} 屆`:"")}},go:()=>cxTitleSheet()},
   {id:"legend",g:"story",ic:"🪨",nm:"石桌往事・第一集",say:"說書人講的雲河鎮故事；雲河棋路每過一關，就解開下一回。每關收兵、馬、車放進棋罐（兩集共 216 子），集到門檻換寶物和稱號。",v:()=>{const S=jStars(),J=jStages(),jn=cxTry(()=>jarN(),0),jt=cxTry(()=>jarTitle(),"");return{x:J.filter(z=>S[z.id]).length,y:J.length,u:"關",s:`🫙 棋罐 ${jn}／${cxTry(()=>JAR_MAX,216)} 子${jt?"・"+jt:""}`}},go:()=>{location.hash="#/shelf/1"}},
   {id:"book2",g:"story",ic:"📜",nm:"紙譜新局・第二集",say:"第一集的關都過了才打開，故事接到明朝隆慶年間。",v:()=>{const S=jStars(),J=jStages2();return{x:J.filter(z=>S[z.id]).length,y:J.length,u:"關",s:book1Done()?"":"🔒 第一集都過了才打開"}},go:()=>{location.hash="#/shelf/2"}},
-  {id:"novel",g:"story",ic:"🌌",nm:"《雲河七星》章節",say:"雲河七星的長篇故事，每一站一章；在星槎每站或船艙書架都能讀。",v:()=>({x:cxN(store.get("shipRead",{})),y:cxN(YUNHE_PICS),u:"章"}),go:()=>{SHIP_RD_BACK="#/codex";location.hash="#/ship/read"}},
+  {id:"novel",g:"story",ic:"🌌",nm:"《雲河七星》章節",say:"雲河七星的長篇故事，每一站一章，最後還有一章終章；在星槎每站或船艙書架都能讀。",v:()=>({x:cxN(store.get("shipRead",{})),y:cxN(YUNHE_PICS),u:"章"}),go:()=>{SHIP_RD_BACK="#/codex";location.hash="#/ship/read"}},
   {id:"xh",g:"story",ic:"❄",nm:"九九消寒圖",say:"冬至起 81 天，每天解一題染一瓣梅花；81 瓣都染完得到「九九消寒」。",v:()=>{const N=xhNow();if(N.pre)return{x:0,s:`冬至還有 ${N.cd} 天才開始`,u:"瓣"};return{x:cxN(xhMei(N.season)),y:81,u:"瓣"}},go:()=>xhOpen()}];
 /* 算每一類的 X／Y（哪一類出錯就略過，不擋整頁） */
 async function codexData(){const out=[];for(const c of CODEX){let r=null;try{r=await c.v()}catch(e){r=null}if(r)out.push({...c,...r})}return out}
