@@ -96,13 +96,13 @@ function CpuGame(v,practicePage,mode){
     undoBox("用 1 張悔棋符，退回你的上一步？（現在有 "+n+" 張）",()=>{if(undoLeft()<=0)return;post("/play/undo").then(ok=>{if(ok)store.set("undoBonus",Math.max(0,undoLeft()-1))})},"↶ 用悔棋符")}
   /* 意見回饋 597（開發者）：對局中多一顆「🎒 寶物」，打開就看到提示棋、悔棋符，按了直接用；積分挑戰、獎勵模式、練習會擋下來並說明原因
      意見回饋 600：排版整理——兩樣並排成一樣大的方格（圖示、張數、按鈕上下對齊），說明收成一行，點「怎麼拿到？」才展開 */
-  function bagSheet(){if(!st)return;const no=itemBlock(st),H=hintInfo(),hn=H.left+H.bonus,fr=typeof undoFreeLeft==="function"?undoFreeLeft(st):0,un=fr<0?99:undoLeft()+Math.max(0,fr),mine=st.moves.some(m=>m.by===st.human),myTurn=!st.result&&st.turn===st.human&&!st.thinking;
+  function bagSheet(){if(!st)return;const U=z=>typeof i18nLang==="function"&&i18nLang()==="en"?"left":z;/* 12/10 大盤查：單字量詞不進字典（「張」會撞到陣法名，英文變成 3 Extended Net） */const no=itemBlock(st),H=hintInfo(),hn=H.left+H.bonus,fr=typeof undoFreeLeft==="function"?undoFreeLeft(st):0,un=fr<0?99:undoLeft()+Math.max(0,fr),mine=st.moves.some(m=>m.by===st.human),myTurn=!st.result&&st.turn===st.human&&!st.thinking;
     const why=(n,ok,need)=>no?"這盤不能用":!n?"沒有了":!ok?need:"";
     sheet("🎒 寶物",b=>{b.innerHTML=(no?`<div class="bag-no">⛔ ${esc(no)}</div>`:"")+
       `<div class="bagg">
-        <div class="bagt"><div class="bag-ic">💡</div><div class="bag-nm">提示棋</div><div class="bag-n">${hn}<small>顆</small></div><div class="bag-d">指出關鍵的那顆子</div>
+        <div class="bagt"><div class="bag-ic">💡</div><div class="bag-nm">提示棋</div><div class="bag-n">${hn}<small>${U("顆")}</small></div><div class="bag-d">指出關鍵的那顆子</div>
           <button class="btn" id="bgH">使用</button><div class="bag-w">${esc(why(hn,myTurn,"輪到你才能用"))}</div></div>
-        <div class="bagt"><div class="bag-ic">↶</div><div class="bag-nm">悔棋符</div><div class="bag-n">${fr<0?"不限":un}<small>${fr<0?"":"張"}</small></div><div class="bag-d">${fr?(typeof sfzUndoNote==="function"&&sfzUndoNote(st))||"這盤有免費悔棋（航行難度）":"退回你的上一步"}</div>
+        <div class="bagt"><div class="bag-ic">↶</div><div class="bag-nm">悔棋符</div><div class="bag-n">${fr<0?"不限":un}<small>${fr<0?"":U("張")}</small></div><div class="bag-d">${fr?(typeof sfzUndoNote==="function"&&sfzUndoNote(st))||"這盤有免費悔棋（航行難度）":"退回你的上一步"}</div>
           <button class="btn" id="bgU">使用</button><div class="bag-w">${esc(why(un,mine,"你還沒走棋"))}</div></div></div>
       <p class="muted" style="font-size:12.5px;margin:10px 0 0">💡 用過提示棋或悔棋的那盤不算進我的棋力（輸贏照常算）。線上對戰、挑戰電腦（晉級賽、練功房）不能用寶物。</p>`;   /* 意見回饋 609：不寫掉落規則 */
       const bh=b.querySelector("#bgH"),bu=b.querySelector("#bgU");

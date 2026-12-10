@@ -159,8 +159,8 @@ function acctSetFill(card){acctCss();if(acctKid()){card.innerHTML=`<p class="mut
 function acctSetMount(v){if(!acctOn()||!acctProviders().length&&!acctGet())return;const pane=v.querySelector('[data-pane="more"]');if(!pane||pane.querySelector("#acSet"))return;
   const t=document.createElement("div");t.className="sec-t";t.id="acSecT";t.textContent="☁ 帳號";const card=document.createElement("div");card.className="card";card.id="acSet";acctSetFill(card);
   const priv=[...pane.querySelectorAll(".sec-t")].find(x=>x.textContent.trim()==="隱私");if(priv)priv.before(t,card);else pane.append(t,card)}
-/* 設定房間小鎖匣（07s2 SM_EP.smLock）把「☁ 帳號」整段（#acSet）搬進面板，排在最前面。07s2 比這個檔晚載入，又有既有測試逐字比對 smLock 清單，所以不改 07s2，等整段程式跑完再插進去（只插一次） */
-function acctSmLock(){try{const L=SM_EP.smLock;if(!Array.isArray(L)||L.includes("sec:#acSet"))return false;L.unshift("sec:#acSet");/* 12/10 大盤查：原本排在無障礙、家長兩大段後面，從設定進來要捲很久才看到；改排第一段 */return true}catch(e){return false}}
+/* 設定房間小鎖匣（07s2 SM_EP.smLock）把「☁ 帳號」整段（#acSet）搬進面板，排在「隱私」前面。07s2 比這個檔晚載入，又有既有測試逐字比對 smLock 清單，所以不改 07s2，等整段程式跑完再插進去（只插一次） */
+function acctSmLock(){try{const L=SM_EP.smLock;if(!Array.isArray(L)||L.includes("sec:#acSet"))return false;const i=L.indexOf("title:隱私");L.splice(i<0?L.length:i,0,"sec:#acSet");return true}catch(e){return false}}
 setTimeout(acctSmLock,0);
 /* 12/07 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片還留著。登入了就把開頭畫面的卡片拿掉（之後重畫時 acctTitleCard 也不會再加） */
 function acctRepaint(){try{acctChip()}catch(e){}try{const c=document.getElementById("acSet");if(c)acctSetFill(c)}catch(e){}try{if(acctGet())document.querySelectorAll(".acc-card").forEach(x=>x.remove())}catch(e){}try{document.querySelectorAll("#acSet.acc-tp").forEach(acctSetFill);acctTitleEntry()}catch(e){}}
@@ -172,7 +172,7 @@ if(typeof titlePaint==="function"){const t0=titlePaint;titlePaint=function(view)
    修法：首頁頂欄掛一顆看得到字的「☁ 帳號」（沒登入時「☁ 登入」），點了直接進設定、打開小鎖匣面板、捲到帳號段；刪除帳號獨立一區（標題＋說明＋紅底按鈕）。
    小牌掛在 #topRight 前面（跟 05-settings 的離線小牌同一種做法，setTop 清空 #topRight 也不會被丟掉）；只在首頁出現，離開首頁就拿掉；兒童模式、沒有登入方式又沒登入時不出現 */
 function acctChipOn(){try{return acctOn()&&!acctKid()&&(acctProviders().length>0||!!acctGet())}catch(e){return false}}
-function acctHomeNow(){let h="";try{h=location.hash||""}catch(e){}return h===""||h==="#"||h==="#/"||/^#\/settings(?:$|[?/])/.test(h)}   /* 12/10 大盤查：設定房間畫面上沒有「帳號」兩個字，頂欄也放同一顆 */
+function acctHomeNow(){let h="";try{h=location.hash||""}catch(e){}return h===""||h==="#"||h==="#/"}
 function acctOpenSet(){try{sessionStorage.setItem("smReopen","smLock")}catch(e){}
   /* 12/10 建置 12 驗收（iMac Claude 2，iPad 13 吋橫向）：面板還在打開的動畫中就 smooth 捲，4 次有 3 次停在最上面（#acSet 在視窗下面約 1100pt）。
      捲完 400、900、1500ms 各看一次：帳號段頂端不在畫面上半部，就找會捲的那一層（例如 .xqs-b）直接設 scrollTop，不再靠 smooth */

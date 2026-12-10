@@ -403,7 +403,7 @@ function asstNote(v,st){
   if(n.textContent!==t)n.textContent=t;
   if(!store.get("asstTip",false)){store.set("asstTip",true);setTimeout(asstTip,900)}
 }
-function asstTip(){modal(`<div class="em">🎒</div><h2>這盤用過提示棋或悔棋</h2><p>輸贏照常算。</p><p>只是這一盤<b>不算進「我的棋力」的分數</b>（五邊形、成長曲線、準確度）——有幾步不是自己想出來的，算進去就不準了。還是算一次練習量。</p><p class="muted" style="font-size:13px">雲河棋路的關卡用了提示棋，最多收到「馬」。想量真正的棋力，試試不用提示、不悔棋下完一盤。</p>`,[["知道了",null]])}
+function asstTip(){modal(`<div class="em">🎒</div><h2>這盤用過提示棋或悔棋</h2><p>輸贏照常算。</p><p>只是這一盤不算進「我的棋力」的分數（五邊形、成長曲線、準確度）——有幾步不是自己想出來的，算進去就不準了。還是算一次練習量。</p><p class="muted" style="font-size:13px">雲河棋路的關卡用了提示棋，最多收到「馬」。想量真正的棋力，試試不用提示、不悔棋下完一盤。</p>`,[["知道了",null]])}
 
 /* 開發者 11/11 選「邀請時顯示棋規」：邀請框寫出本局採用哪一版（版本不同的邀請 net.js 會先擋掉，看得到邀請＝同一版） */
 /* 11/11 Gemini 架構報告第一項：邀請帶 rs（對方設定的棋規，舊版沒帶＝千秋休閒規則）；跟自己的設定不同、或雙方都選原型，先講明這盤只算友誼賽 */
