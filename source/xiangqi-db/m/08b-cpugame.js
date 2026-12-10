@@ -20,8 +20,8 @@ function rdxQ(q){try{const t=typeof i18nText==="function"?i18nText(String(q||"")
 function rdxMv(cn){try{const w=typeof i18nWxf==="function"?i18nWxf(cn):null;return w||String(cn||"")}catch(e){return String(cn||"")}}
 function rdxPc(p){try{return typeof i18nPcName==="function"?i18nPcName(p).replace(/^(Red|Black) /,""):p}catch(e){return p}}
 function rdxMk(){try{return typeof parkOn==="function"&&parkOn()?"yellow circle":"blue frame"}catch(e){return"blue frame"}}
-/* 評分後那一行：ok＝穩著／緩著比上次好；same＝還是同一級（或都在失著以下）；fail＝第幾次；lv＝0 沒有提示、1～3 提示幾、-1＝「再錯一次就給提示」 */
-function rdxLine(o){const mv=rdxMv(o.cn),q=rdxQ(o.q),q0=rdxQ(o.q0),mk=rdxMk();let s=o.ok?`👍 "${mv}" is ${q}, better than last time's ${q0}, so this drill counts as mastered; to go for the Best move, tap ↶ Undo and try again`:o.same?`❌ "${mv}" is still ${q}. Tap ↶ Undo and think again`:`❌ "${mv}" is ${q}, no better than last time's ${q0}. Tap ↶ Undo and think again`;
+/* 評分後那一行：ok＝穩著／緩著比上次好；same＝跟上次同一級（12/11 修：原本「都在失著以下」也說還是，上次敗著、這次失著會寫成「還是失著」）；better＝比上次好但還不夠；fail＝第幾次；lv＝0 沒有提示、1～3 提示幾、-1＝「再錯一次就給提示」 */
+function rdxLine(o){const mv=rdxMv(o.cn),q=rdxQ(o.q),q0=rdxQ(o.q0),mk=rdxMk();let s=o.ok?`👍 "${mv}" is ${q}, better than last time's ${q0}, so this drill counts as mastered; to go for the Best move, tap ↶ Undo and try again`:o.same?`❌ "${mv}" is still ${q}. Tap ↶ Undo and think again`:o.better?`❌ "${mv}" is ${q}, a bit better than last time's ${q0} but not enough yet. Tap ↶ Undo and think again`:`❌ "${mv}" is ${q}, no better than last time's ${q0}. Tap ↶ Undo and think again`;
   s+=` (attempt ${o.fail})`;if(o.lv===3)s+=`\n💡 Hint 3: the ${mk} marks the suggested destination (the computer suggests "${rdxMv(o.bc)}")`;else if(o.lv===2)s+=`\n💡 Hint 2: ${o.say} (the ${mk} marks the piece to move)`;else if(o.lv===1)s+=`\n💡 Hint 1: the piece in the ${mk} is the key`;else if(o.lv===-1)s+=" · one more miss and you get a hint";return s}
 function rdxSay(pc,cap,ck){return`Move your ${rdxPc(pc)}`+(cap?`; it can capture the opponent's ${rdxPc(cap)}`:"")+(ck?`; it gives check`:"")+(!cap&&!ck?" to a better square and see what it can threaten":"")}
 const CG_STK={k:"",t:0};   /* 11/13 晚：電腦這一步從什麼時候開始想（卡住 25 秒出「重新開一局」） */
@@ -371,8 +371,9 @@ async function review(rep,id,at){let it=null;for(let k=0;k<12&&!it;k++){try{cons
     if(HM&&fail>=2){if(!d.hint){d.hint=true;all[P0.key]=d;store.set("redoDone",all)}const want=fail>=4?{f:HM.f,t:HM.t,n:P0.base}:{f:HM.f,t:null,n:P0.base};if(!pHint||pHint.t!==want.t||pHint.f!==want.f){pHint=want;setTimeout(draw,0)}}
     if(nz&&HM&&typeof stuckNudge==="function")setTimeout(()=>stuckNudge(rdxEn()?`Stuck? ${say?say+". ":""}The piece in the ${rdxMk()} is the key. Tap ↶ Undo and try again!`:`卡住了嗎？${say?say+"。":""}${hintMk()}那顆子就是關鍵，按 ↶ 悔棋再試一次！`),300);
     /* v5 R08：比上次好＝已經記成練會（d.ok，錯棋列表會打勾），這裡也照說；穩著、緩著但沒比原本好的，直接說沒有比上次好 */
-    if(rdxEn()){s2.textContent=rdxLine({ok,same:m.q===P0.q||(qi(P0.q)>=4&&qi(m.q)>=4)||qi(m.q)>=9,cn:m.cn,q:m.q,q0:P0.q,fail,bc,say,lv:!HM?0:fail>=4?3:fail>=3?2:fail>=2?1:-1})}else
-    s2.textContent=(ok?`👍 「${m.cn}」是${m.q}，比上次的${P0.q}好，這題算練會了；想挑戰正著，按 ↶ 悔棋再試`:`❌ 「${m.cn}」${m.q===P0.q||(qi(P0.q)>=4&&qi(m.q)>=4)||qi(m.q)>=9?"還是"+m.q:`是${m.q}，沒有比上次的${P0.q}好`}，按 ↶ 悔棋再想一次`)+`（第 ${fail} 次）`+
+    const SAME=m.q===P0.q||qi(m.q)>=9,BETTER=!SAME&&qi(m.q)<qi(P0.q);   /* 12/11 修：只有同一級才說「還是」；比上次好（敗著→失著）就說好一點但還不夠 */
+    if(rdxEn()){s2.textContent=rdxLine({ok,same:SAME,better:BETTER,cn:m.cn,q:m.q,q0:P0.q,fail,bc,say,lv:!HM?0:fail>=4?3:fail>=3?2:fail>=2?1:-1})}else
+    s2.textContent=(ok?`👍 「${m.cn}」是${m.q}，比上次的${P0.q}好，這題算練會了；想挑戰正著，按 ↶ 悔棋再試`:`❌ 「${m.cn}」${SAME?"還是"+m.q:BETTER?`是${m.q}，比上次的${P0.q}好一點，但還不夠`:`是${m.q}，沒有比上次的${P0.q}好`}，按 ↶ 悔棋再想一次`)+`（第 ${fail} 次）`+
       (!HM?"":fail>=4?`\n💡 提示三：${hintMk()}是建議的落點（電腦建議走「${bc}」）`:fail>=3?`\n💡 提示二：${say}（${hintMk()}是該動的子）`:fail>=2?`\n💡 提示一：${hintMk()}這顆子就是關鍵`:"・再錯一次就給提示");
     if(fail>=4&&bc&&pa.dataset.k===P0.key+"|"+bc)pa.hidden=false;
     else if(fail>=4&&bc){pa.hidden=false;pa.dataset.k=P0.key+"|"+bc;pa.innerHTML='<button class="pill" id="pHn">💡 在棋盤上看建議</button><button class="pill" id="pPv">▶ 推演後面</button>';

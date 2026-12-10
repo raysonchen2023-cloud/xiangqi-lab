@@ -39,7 +39,7 @@ test("T1：錯棋重練評分後的每一種組合（👍／❌ 兩種 × 第幾
   }
   assert.ok(n > 1000);
   /* 原始碼：四個地方都接上了 */
-  assert.ok(B.includes("if(rdxEn()){s2.textContent=rdxLine({ok,same:m.q===P0.q||(qi(P0.q)>=4&&qi(m.q)>=4)||qi(m.q)>=9,cn:m.cn,q:m.q,q0:P0.q,fail,bc,say,lv:!HM?0:fail>=4?3:fail>=3?2:fail>=2?1:-1})}else"));
+  assert.ok(B.includes("if(rdxEn()){s2.textContent=rdxLine({ok,same:SAME,better:BETTER,cn:m.cn,q:m.q,q0:P0.q,fail,bc,say,lv:!HM?0:fail>=4?3:fail>=3?2:fail>=2?1:-1})}else"));   /* 12/11：same 改成只看同一級（SAME），多 better（test-redo-still-1211.js 實跑） */
   assert.ok(B.includes("say=rdxEn()?rdxSay(pc,cap,ck):"));
   assert.ok(B.includes('stuckNudge(rdxEn()?`Stuck? ${say?say+". ":""}The piece in the ${rdxMk()} is the key. Tap ↶ Undo and try again!`'));
   assert.ok(B.includes("toast(rdxEn()?`Tap ↶ Undo to go back to the start and you'll see the suggested move (${rdxMk()})`"));
