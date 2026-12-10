@@ -115,7 +115,7 @@ async function acctRestore(){const b=await acctBak();if(!b)return toast("沒有�
 
 /* ---------- 畫面：按鈕、開頭畫面卡片、設定的帳號那一節 ---------- */
 function acctCss(){if(document.getElementById("accCss"))return;const s=document.createElement("style");s.id="accCss";
-  s.textContent=`.acc-card{margin:14px auto 0;max-width:360px;padding:12px;border-radius:12px;background:rgba(0,0,0,.35);text-align:center}.acc-card p{margin:0 0 10px;font-size:13.5px}
+  s.textContent=`.acc-card{margin:14px auto 0;max-width:360px;padding:12px;border-radius:12px;background:rgba(255,248,236,.94);color:#2A1F15;text-align:center}.acc-card p{margin:0 0 10px;font-size:13.5px}.acc-card p.muted{color:#5A4632}
 .acc-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:6px 0;border-radius:10px;font-size:15px;font-weight:600;border:1px solid #888;background:#fff;color:#111}
 .acc-b.apple{background:#000;color:#fff;border-color:#000}.acc-b.guest{background:transparent;color:inherit;border-style:dashed}
 .acc-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.acc-cmp>div{padding:8px;border:1px solid rgba(128,128,128,.4);border-radius:10px}.acc-cmp small{display:block;opacity:.7}
