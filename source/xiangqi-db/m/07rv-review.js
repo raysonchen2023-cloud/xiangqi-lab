@@ -49,10 +49,11 @@ async function xqShareApp(){const url=rvShareUrl(),d={title:"象棋千秋",text:
 /* 12/10 下載量 PDCA v3（開發者選單「全做：商店優先」）：網頁版各處的「下載 App」共用這一段；原生 App（xqNat() 為真）一律不出。
    xqStorePlat：iPhone／iPad（含 iPad 桌面模式：Macintosh＋觸控）→ ios，Android → and，其他（桌面）→ both；跟 07dq dqStorePlat 同一套判斷。
    xqStoreUrl(p,med)：Google Play 用 referrer 帶 utm_source=web、utm_medium=<med>、utm_campaign=pdca3（Play Console「取得管道」分得出來）；
-     App Store 的活動連結要 pt（App Store Connect 的提供者代碼），RV_PT 有值才加 pt＋ct（照 v3：分享＝app_share，其他網頁入口＝web_cta_pdca3），還沒有就給正式網址（歸因記「未取得」）。
+     App Store 的活動連結要 pt（App Store Connect 的提供者代碼），RV_PT 有值才加 pt＋ct（照 v3：分享＝app_share，其他網頁入口＝web_cta_pdca3），空的就給正式網址。
+     12/10 從 App Store Connect「分析 › 宣傳活動」讀到，公開連結本來就帶這個數字，不是金鑰；同一個活動滿 5 個 Apple 帳號安裝後台才看得到。
    med 只會是（12/10 照 v3 第 44 行對齊名稱）：web_home（首頁）、guide（手機網頁自動問）、shared（朋友點分享連結進來）、cpu_result（電腦對弈贏了）、daily_result（重看每日成績）、app_share（網頁版手機分享）。
    商店名稱只在 RV_NAME 出現一次（App Store 2.3.10：m/*.js 的字串常值不能隨便出現 Android／Google Play，test-review-e-1117 5d 有白名單）。 */
-const RV_PT="";
+const RV_PT="129859185";
 const RV_NAME={ios:"App Store",and:"Google Play"};
 function xqStorePlat(){let ua="",tp=0;try{ua=String(navigator.userAgent||"");tp=+navigator.maxTouchPoints||0}catch(e){}
   if(/Android/i.test(ua))return"and";if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&tp>1))return"ios";return"both"}
