@@ -18,6 +18,8 @@
 //     H. （W354，2026-12-07）PR **沒改到** data/preload.json 也要核對它：上面 E 只在發布 PR 改到 preload 時才查。功能 PR 換了 CDN 圖（W299 #497、W351 #499）、
 //        發布 PR 改了倉庫的 data 檔（#468 的 canju-set.json）卻沒動 preload，落差一路留到下一次有人改 preload 才被抓（#587 第一輪 16 筆）。
 //        所以每個發布 PR 都要抓 CDN 清單（抓不到回 3），對不上就擋，並提示用 source/xiangqi-lab/tools/preload-sync.js 照同一套規則補正
+//     I. （12/10 下載量 PDCA v4）每日殘局的獨立網頁 daily/index.html、daily/日期.html 和 sitemap.xml：整組要跟 source/xiangqi-lab/tools/daily-pages.js
+//        重產的逐字相同，日期算到 release.json 版號那一天；缺一頁、多一頁、改一個字、放了還沒到的題都擋。不能刪。發布 PR 沒改到這組就不查
 // 用法：node .github/scripts/guard-release-pr.cjs [比較基準，預設 origin/main] [--manifest <cdn-manifest.json>]
 // 結束代碼：0＝每個檔都對得到來源；1＝有對不到的；2＝用法或環境錯誤；3＝抓不到 CDN 清單（缺驗；W354 起每個發布 PR 都要抓，因為 H 要核對 preload.json）
 "use strict";
@@ -27,12 +29,19 @@ const fs = require("fs"), crypto = require("crypto");
 const CDN = "https://xiangqi-cdn.pages.dev/";
 const PRODUCTS = [/^index\.html$/, /^sw\.js$/, /^release\.json$/, /^data\/docs\/(evidence|foss)\.md$/, /^data\/docs\/verification-log\.txt$/, /^source\/STAGE-MANIFEST\.json$/, /^source\/verification-log-[0-9-]+\.txt$/];
 
+const DAILY = /^(?:sitemap\.xml|daily\/(?:index|\d{4}-\d{2}-\d{2})\.html)$/;
+
 /* 判斷一個檔：c＝{status:"A"|"M"|"D", path}；ctx 提供查詢函式（測試可以注入）。回傳 {ok, why} */
 function judgeOne(c, ctx) {
   const f = c.path;
   /* 驗證紀錄每版換新（#31 刪了 0643 那份、加了 0804 那份），可以刪；其他發布產物不能刪 */
   if (PRODUCTS.some((r) => r.test(f))) return c.status !== "D" ? { ok: true, why: "發布產物" }
     : /^source\/verification-log-/.test(f) ? { ok: true, why: "換掉上一版的驗證紀錄" } : { ok: false, why: "不能刪發布產物" };
+  if (DAILY.test(f)) {
+    if (c.status === "D") return { ok: false, why: "每日殘局網頁不能刪（搜尋引擎已經收錄的網址會壞掉）" };
+    const bad = typeof ctx.dailyBad === "function" ? ctx.dailyBad() : ["ctx 少了 dailyBad，沒辦法重產比對"];
+    return bad.length ? { ok: false, why: "每日殘局網頁跟重產的不一樣（" + bad.slice(0, 3).join("、") + "）：跑 node source/xiangqi-lab/tools/daily-pages.js --to <版號那一天> --out ." } : { ok: true, why: "整組每日殘局網頁跟 daily-pages.js 重產的一樣" };
+  }
   if (c.status === "D") return /^data\//.test(f) ? { ok: true, why: "刪除 data 檔：會影響 P0-IMG（安裝包素材），要確認" } : { ok: false, why: "發布 PR 不能刪 data/ 以外的檔" };
   if (!f.includes("/") && ctx.srcHas(f)) return ctx.srcSame(f) ? { ok: true, why: "跟 source/xiangqi-lab/src 同一份" } : { ok: false, why: "跟 source/xiangqi-lab/src/" + f + " 不一樣（根目錄 js 只能由原始碼複製過來）" };
   if (/^data\//.test(f) && ctx.artHas(f.slice(5))) return ctx.artSame(f.slice(5)) ? { ok: true, why: "跟素材原始資料同一份" } : { ok: false, why: "跟 source/xiangqi-db/art/" + f.slice(5) + " 不一樣" };
@@ -105,7 +114,15 @@ async function runReleaseGuard({ base = "origin/main", git, getManifest, makeCtx
   return bad.length || stale.length || pstale.length ? 1 : 0;
 }
 
-module.exports = { PRODUCTS, judgeOne, judge, staleRoot, preloadStale, parseNameStatus, preloadMismatch, runReleaseGuard };
+/* I：整組每日殘局網頁跟重產的比。版號 YYYYMMDD-HHMM 的日期就是最後一天；版號讀不懂、工具或資料壞掉都算不符，不當通過 */
+function dailyMismatch(root, tool, read) {
+  try {
+    const m = /^(\d{4})(\d{2})(\d{2})-\d{4}$/.exec(String(JSON.parse(read("release.json")).version)); if (!m) return ["release.json 的版號讀不出日期"];
+    return tool.check(tool.build(JSON.parse(read("data/canju/canju-set.json")), JSON.parse(read("data/daily-roster.json")), `${m[1]}-${m[2]}-${m[3]}`), root);
+  } catch (e) { return ["重產失敗：" + e.message] }
+}
+
+module.exports = { dailyMismatch, PRODUCTS, judgeOne, judge, staleRoot, preloadStale, parseNameStatus, preloadMismatch, runReleaseGuard };
 if (require.main !== module) return;
 
 const args = process.argv.slice(2), mi = args.indexOf("--manifest");
@@ -121,6 +138,7 @@ const getManifest = async () => {
 };
 const exists = (f) => fs.existsSync(f), read = (f) => fs.readFileSync(f);
 const info = (f) => { if (!exists(f) || !fs.statSync(f).isFile()) return null; const b = read(f); return { size: b.length, sha12: crypto.createHash("sha1").update(b).digest("hex").slice(0, 12) } };
+let dailyMemo = null;
 const makeCtx = (manifest) => ({
   manifest,
   srcHas: (f) => exists("source/xiangqi-lab/src/" + f),
@@ -131,6 +149,7 @@ const makeCtx = (manifest) => ({
   artSame: (r) => exists("data/" + r) && read("data/" + r).equals(read("source/xiangqi-db/art/" + r)),
   info,
   preloadBad: () => { try { return preloadMismatch(JSON.parse(read("data/preload.json").toString("utf8")), info, manifest) } catch (e) { return ["preload.json 讀不到或不是 JSON"] } },
+  dailyBad: () => { if (!dailyMemo) { try { dailyMemo = dailyMismatch(".", require(require("path").resolve("source/xiangqi-lab/tools/daily-pages.js")), (f) => read(f).toString("utf8")) } catch (e) { dailyMemo = ["daily-pages.js 載入失敗：" + e.message] } } return dailyMemo },
   evidenceRefs: (name) => exists("data/docs/evidence.md") && read("data/docs/evidence.md").toString("utf8").includes(name),
 });
 runReleaseGuard({ base, git, getManifest, makeCtx }).then((c) => process.exit(c)).catch((e) => { console.error("✘ " + (e.stack || e)); process.exit(2) });

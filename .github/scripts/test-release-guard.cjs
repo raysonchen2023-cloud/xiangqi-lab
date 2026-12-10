@@ -3,7 +3,7 @@
 // 用法：node --test .github/scripts/test-release-guard.cjs
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path");
-const { judgeOne, judge, staleRoot, parseNameStatus, preloadMismatch, runReleaseGuard } = require("./guard-release-pr.cjs");
+const { dailyMismatch, judgeOne, judge, staleRoot, parseNameStatus, preloadMismatch, runReleaseGuard } = require("./guard-release-pr.cjs");
 const { STEPS } = require("./base-guard.cjs");
 const NUL = String.fromCharCode(0);
 
@@ -175,6 +175,30 @@ test("H（W354）：真的 preloadMismatch 加上 preload-sync 的補正——�
   assert.deepEqual(R.fixed.map((x) => x.f), ["data/canju/canju-set.json", "data/shipmap/novel/ch02_1.webp"]);
   assert.deepEqual(R.missing, ["data/gone.webp"], "兩邊都沒有的不刪不猜");
   assert.deepEqual(preloadMismatch(R.pre, info, man), ["data/gone.webp"], "補正後只剩兩邊都找不到的那一筆");
+});
+
+test("I（12/10）：每日殘局網頁要整組跟重產的一樣才放行；不能刪；名字不對、ctx 少了 dailyBad 都擋", () => {
+  const good = { ...mkCtx(), dailyBad: () => [] }, bad = { ...mkCtx(), dailyBad: () => ["不一樣 daily/2026-12-10.html"] };
+  for (const p of ["sitemap.xml", "daily/index.html", "daily/2026-12-10.html"]) { ok("A", p, good); ok("M", p, good); no("D", p, good); no("M", p, bad); no("M", p, mkCtx()) }
+  for (const p of ["daily/x.html", "daily/2026-12-10.js", "daily/a/2026-12-10.html", "daily/2026-12-10.html.bak", "sitemap.xml.js", "x/sitemap.xml", "daily.html"]) no("A", p, good);
+});
+
+test("I（12/10）：真的用 daily-pages.js 重產比對：一樣才過；改一個字、少一頁、多未來一頁、版號不對、題庫壞掉都抓到", () => {
+  const os = require("os"), tool = require("../../source/xiangqi-lab/tools/daily-pages.js"), data = require("../../source/xiangqi-lab/tools/verify-daily.js").findData();
+  const F = { "release.json": '{"version":"20261210-2116"}', "data/canju/canju-set.json": fs.readFileSync(path.join(data, "canju/canju-set.json"), "utf8"), "data/daily-roster.json": fs.readFileSync(path.join(data, "daily-roster.json"), "utf8") };
+  const all = (to) => tool.build(JSON.parse(F["data/canju/canju-set.json"]), JSON.parse(F["data/daily-roster.json"]), to);
+  const run = (edit, o = {}) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "xq-rg-"));
+    try { const P = all("2026-12-10"); edit(P); for (const [f, s] of P) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), s) } return dailyMismatch(dir, tool, (f) => ({ ...F, ...o })[f]) }
+    finally { fs.rmSync(dir, { recursive: true, force: true }) }
+  };
+  assert.deepEqual(run(() => {}), []);
+  assert.deepEqual(run((P) => P.set("daily/2026-12-01.html", P.get("daily/2026-12-01.html") + "<script>1</script>")), ["不一樣 daily/2026-12-01.html"]);
+  assert.deepEqual(run((P) => P.delete("daily/2026-12-01.html")), ["缺 daily/2026-12-01.html"]);
+  assert.deepEqual(run((P) => P.set("daily/2026-12-11.html", all("2026-12-11").get("daily/2026-12-11.html"))), ["多出 daily/2026-12-11.html"]);
+  assert.ok(run(() => {}, { "release.json": '{"version":"20261211-0900"}' }).length, "版號是隔天，頁面沒跟上");
+  assert.match(run(() => {}, { "release.json": '{"version":"x"}' })[0], /版號/);
+  assert.match(run(() => {}, { "data/canju/canju-set.json": "{" })[0], /重產失敗/);
 });
 
 test("verify.yml 在發布模式跑這支、分支名不直接嵌進指令；基準版守門的發布那一組也跑這支", () => {
