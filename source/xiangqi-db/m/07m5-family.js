@@ -274,7 +274,7 @@ function fmKidEdit(card){const c=fmCfg(),N={kid:c.kid?1:0,ses:c.ses,lim:c.lim,ni
   ov.querySelectorAll(".opt[data-k]").forEach(g=>g.querySelectorAll("button").forEach(b=>b.onclick=()=>{vibrate(5);const k=g.dataset.k;N[k]=k==="night"?b.dataset.v:+b.dataset.v;g.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))}));
   ov.querySelector("#fmNo").onclick=()=>fmClose(true);
   ov.querySelector("#fmSave").onclick=()=>{const was=c.kid,on=!!N.kid;store.set("fmCfg",Object.assign({},store.get("fmCfg",null)||{},{kid:on,ses:N.ses,lim:N.lim,night:N.night}));
-    let n=0;if(on)n=fmKidPurge();else try{if(window.XQNet&&XQNet.refresh)XQNet.refresh()}catch(e){}fmKidSync();store.set("fmEnd","");store.set("fmWarn","");
+    let n=0;if(on)n=fmKidPurge();else try{if(window.XQNet&&XQNet.refresh)XQNet.refresh()}catch(e){}fmKidSync();try{if(typeof acctRepaint==="function")acctRepaint()}catch(e){}/* 12/10 大盤查：關掉兒童模式後，設定的帳號段還寫「兒童模式開著」，要重進設定才更新 */store.set("fmEnd","");store.set("fmWarn","");
     try{if(/^#\/lobby/.test(location.hash)&&typeof route==="function")route()}catch(e){}fmClose(true);if(card&&card.isConnected)fmSetFill(card);fmRibbon();
     toast(on?(was?"✅ 兒童模式設定存好了":`👧 兒童模式開啟了${n?`（丟掉 ${n} 筆排隊中的玩家登記）`:""}`):(was?"兒童模式關閉了":"✅ 存好了"))}}
 function fmKidSync(){try{const on=fmKid();if(on)fmCss();document.body.classList.toggle("fm-kid",on)}catch(e){}}
