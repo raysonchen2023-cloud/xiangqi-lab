@@ -32,11 +32,13 @@ function chkCard(S) {
   d.onclick(); assert.match(A.modals[0] || "", /☁ 帳號/, "點了要開帳號面板");
 }
 function chkDocs(G) {
-  const a = G.indexOf("const XQDOC_EN="), b = G.indexOf("\n", G.indexOf("function xqDocEn(k)")); assert.ok(a > 0 && b > a);
-  const en = vm.createContext({ i18nLang: () => "en" }), zh = vm.createContext({ i18nLang: () => "zh" }); for (const c of [en, zh]) vm.runInContext(G.slice(a, b) + ";this.f=xqDocEn", c);
-  for (const k of ["support", "privacy", "family", "report"]) { const t = en.f(k); assert.ok(t && t.length > 800, k); assert.ok(!/[㐀-鿿]/.test(t), k + " 不可以夾中文"); assert.equal(zh.f(k), null, "中文介面照舊看正本") }
-  for (const k of ["support", "privacy"]) assert.match(en.f(k), /"Delete account"/, k + " 要寫刪除帳號");
+  const a = G.indexOf("const XQDOC_EN="), b = G.indexOf("\n", G.indexOf("function xqDocEn(k,t)")); assert.ok(a > 0 && b > a);
+  const DOC = "信箱：**t@example.com**（開發者看）", en = vm.createContext({ i18nLang: () => "en" }), zh = vm.createContext({ i18nLang: () => "zh" }); for (const c of [en, zh]) vm.runInContext(G.slice(a, b) + ";this.f=xqDocEn", c);
+  for (const k of ["support", "privacy", "family", "report"]) { const t = en.f(k, DOC); assert.ok(t && t.length > 800, k); assert.ok(!/[㐀-鿿]/.test(t), k + " 不可以夾中文"); assert.equal(zh.f(k, DOC), null, "中文介面照舊看正本") }
+  for (const k of ["support", "privacy"]) assert.match(en.f(k, DOC), /"Delete account"/, k + " 要寫刪除帳號");
   assert.equal(en.f("rules"), null); assert.equal(en.f("toString"), null);
+  for (const k of ["support", "privacy"]) { assert.ok(en.f(k, DOC).includes("**t@example.com**"), k + " 的信箱要從正本取"); assert.equal(en.f(k, ""), null, "正本讀不到就不給缺信箱的英文") }
+  assert.ok(!en.f("support", DOC).includes("{mail}"));
 }
 function glyph(S) {
   const a = S.indexOf("function i18nTextNode("), b = S.indexOf("\nfunction i18nEl(", a), c = vm.createContext({ I18N_CJK: /[㐀-鿿]/, i18nInSkip: () => false, i18nKeyEl: () => false, i18nHalf: () => false, i18nSlash() {}, I18N_ORIG: new Map(), i18nLine: () => "EN" });
@@ -56,7 +58,7 @@ test("④兒童模式：寫明刪除帳號要先關掉；存檔時重畫帳號�
   const i = FAM.indexOf('{kid:on,ses:N.ses'), j = FAM.indexOf("acctRepaint()", i); assert.ok(i > 0 && j > i && j - i < 400, "存好兒童模式要重畫帳號段");
 });
 test("⑤英文說明文件四份、兩句漏翻", () => {
-  chkDocs(GC); assert.ok(SET.includes('t=xqDocEn(k)||t'));
+  chkDocs(GC); assert.ok(SET.includes('t=xqDocEn(k,t)||t'));
   for (const [S, k] of [[FAM, "到了以後只能看週報和設定，不能開新局；明天自動重新算。"], [LBS, "想跟家人朋友下棋，可以用同桌對弈（同一支手機兩個人輪流下）；挑戰電腦、石桌往事、殘局、棋譜都照常可以玩。"]]) { assert.ok(S.includes(k)); assert.ok(I18N.includes(JSON.stringify(k) + ':"'), "沒有英文：" + k) }
 });
 test("⑥小帥身上的棋子字不翻，泡泡照翻", () => glyph(I18N));
