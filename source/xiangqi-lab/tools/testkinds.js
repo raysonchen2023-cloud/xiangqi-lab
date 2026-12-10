@@ -95,6 +95,7 @@ const CLASSIFIED = new Set([
   "test-w261-ios-origin-1207.js",   /* 12/07 W261 iPhone 建置 8 登入被 CORS 擋（#593）：iOS 本機伺服器埠號組出的來源要在 Worker ALLOW_ORIGINS 裡、Worker 實跑預檢 204／403、xq-account/.gitignore 擋 .wrangler/；含改壞驗證 */
   "test-acct-set-btn-1208.js",   /* 12/08 P2 設定鎖匣「☁ 帳號」四顆按鈕套 btn 樣式（刪除帳號紅框）；同步失敗記 HTTP 代碼並顯示在設定頁、提示分出登入過期／正在同步／帶代碼；英文字典翻得出（vm 實跑 07m6-acct.js；含改壞驗證） */
   "test-acct-when-en-1209.js",   /* 12/09 建置 11 驗收 P3：系統中文、App 英文時帳號區同步時間照 App 語言排（acctWhen） */
+  "test-board-tap-snap-1211.js",   /* 12/11 盤查判對錯：點到有子的格子不吸、空格只吸 0.7 格內；已選子後按在可吃的格子上抖一下不直接吃（不繞過落子前再確認）；含改壞驗證 */
   "test-w261-title-card-1207.js",   /* 12/07 W261 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片要拿掉、登入失敗要留著（vm 實跑 07m6-acct.js；含改壞驗證） */
   "test-w268-simul-busy-1202.js",   /* 12/2 W268：車輪戰算對局中（07m5 fmBusy），不跳護眼、休息卡片 */
   "test-w28-upd-btn-1202.js",   /* 12/2 W28 原生 App 檢查更新鈕畫出來就寫「新版由 App Store／應用程式商店更新」並停用，網頁版照舊；vm 跑真的樣板運算式＋改壞驗證 */
@@ -464,6 +465,7 @@ const CLASSIFIED = new Set([
   "test-w307-yz-mail-en-1203.js",   /* 12/3 W307 英文介面驛站信箱：07m-yizhan yzMail 標題與還沒有信的說明照語言給英文（朝代名用 08b CG_ERA_EN），vm 跑真函式，改壞驗證 */
   "test-w318-build-offline-1203.js",   /* 12/03 W318 Google Play 正式版離線整包：build-variant.js --offline-stage（沒給時 gradlew 參數逐值不變、給了才 -PxqOffline=true、分包在 capacitor sync 之前、缺檔就停、不記本機路徑）＋make-offline-packs 實跑分四包、切塊接回；套完變體 Gradle 沒有 xqOffline 就停；離線變體 offline-26120302 跟 mini-26120301 原生逐位元相同、不放兩個 Gradle 檔；改壞驗證 */
   "test-inkfx-layer-cdn-1203.js",   /* 12/03 W283 上線前 W74 抓到：分層圖不在包裡時本機 404，00-util 改抓 CDN 那一次以前沒人等、整組被拿掉；ifxLayerWait 實跑載好、已載好、CDN 補抓成功、沒換、CDN 也 404 五種＋layers 改用它＋改壞驗證（混合 1、行為 2） */
+  "test-legend-judge-after-1211.js",   /* 12/11 盤查判對錯：傳說看盤問答 after 答錯也要擺，第三十四回第 4 題點子題的答案格才有子；含改壞驗證 */
   "test-w318-offline-gprop-1204.js",   /* 12/04 W318 重建離線整包 signReleaseBundle 又失敗：Android 專案從網頁 tag 複製，source 的 6g 吃不到；離線變體自帶 android/gradle.properties（只差 jvmargs -Xmx6g），manifest gradleProperties 雜湊、套變體後是 6g（行為 2） */
   "test-w318-offline-never-1204.js",   /* 12/04 W318 驗離線整包 AAB-DIFF 抓到紅項：verification-log.txt 從 CDN manifest 分進 xq_art；make-offline-packs 的 ONLINE_ONLY 補驗證紀錄、證據頁、AGENTS／CLAUDE 說明、releases/，實跑 makePacks 五種檔都留在線上、一般圖照進 xq_art，改壞驗證（行為 1） */
   "test-w111-cdn-release-1204.js",   /* 12/04 W111 CDN 上傳一個指令：cdn-release.js 只帶 --only 的改動、其他換回或先不帶、不准刪 CDN 現有檔、切塊大檔接回核對；假 CDN／假 wrangler 實跑整套、dry-run、逾時、內容壞掉、wrangler 失敗、找不到 cdn-deploy（行為 8） */

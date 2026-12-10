@@ -878,7 +878,9 @@ function Board(onTap,onSwipe){
     pendEl.append(el("circle",{cx:x,cy:y,r:32,fill:"rgba(255,214,90,.28)",stroke:"var(--accent)","stroke-width":4,"stroke-dasharray":"8 5"}));svg.append(pendEl)};
   const tapSq=e=>{let sq=sqAt(e);const T=lastO.targets||[];if(!(lastO.sel>=0)||!T.length||T.includes(sq))return sq;
     if(sq>=0&&lastBoard&&lastBoard[sq]&&lastBoard[lastO.sel]&&sideOf(lastBoard[sq])===sideOf(lastBoard[lastO.sel]))return sq;   /* 點自己另一顆子＝換選，不吸 */
-    const q=svgPt(e);let best=-1,bd=1e9;for(const t of T){const d=Math.hypot(q.x-X(t),q.y-Y(t));if(d<bd){bd=d;best=t}}return bd<=S*0.95?best:sq};
+    /* 12/11 開發者「傌的將軍點點對卻判錯」後盤查：點中的格子上有子（例如吃不到的敵子）就不吸，免得想吃的子吃不到、自己的子卻走到旁邊；空格也只吸 0.7 格內（原本 0.95 格，點偏 4 單位就會被吸到隔壁） */
+    if(sq>=0&&lastBoard&&lastBoard[sq])return sq;
+    const q=svgPt(e);let best=-1,bd=1e9;for(const t of T){const d=Math.hypot(q.x-X(t),q.y-Y(t));if(d<bd){bd=d;best=t}}return bd<=S*0.7?best:sq};
   const tapGo=sq=>{const T=lastO.targets||[];if(lastO.sel>=0&&T.includes(sq)&&store.get("mvConfirm",false)){
       if(pendSq!==sq){pendSq=sq;markPend(sq);vibrate(8);if(!store.get("mvConfirmTip",0)){store.set("mvConfirmTip",1);toast("再點一次同一個位置才會落子（設定可以關掉）")}return}}
     if(typeof hapTap==="function")hapTap(sq,lastBoard,lastO);   /* 第 11 輪 X2：選了子卻點到不能走的地方，震「走不了」（07hp-haptics.js） */
@@ -892,6 +894,7 @@ function Board(onTap,onSwipe){
     if(p0.canDrag)try{svg.setPointerCapture(e.pointerId)}catch(x){}});
   svg.addEventListener("pointermove",e=>{if(!p0||!p0.canDrag)return;const dx=e.clientX-p0.x,dy=e.clientY-p0.y;
     if(!p0.drag){if(Math.hypot(dx,dy)<8)return;
+      if(lastO.sel>=0&&lastO.sel!==p0.sq&&(lastO.targets||[]).includes(p0.sq)){p0.canDrag=false;return}   /* 12/11 盤查：已選了子、手指按在可以吃的敵子上抖一下，原本會直接 onTap 吃下去，繞過「落子前再確認」；改成當作點選，放開時照 tapGo 走 */
       if(lastO.sel!==p0.sq)onTap(p0.sq);   // 先選起這顆棋子（遊戲會畫出可以走的點）
       if(lastO.sel!==p0.sq||!pieceEls[p0.sq]){p0.canDrag=false;return}   // 不是能走的棋子：不拖
       const orig=pieceEls[p0.sq],cl=orig.cloneNode(true);orig.style.opacity=".25";
