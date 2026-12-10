@@ -332,7 +332,7 @@ const EP4_END={x_swordboy:["睡飽了，路才走得直。去睡吧。","歇夠�
   x_shuai:["城子說得對，夜深了。明日再見。","換個時候再看，也許就懂了。不必急。"],
   x_shi:["去睡。","……先歇。明天再看。"],
   x_bing:["睡吧睡吧，明天我跑腿叫{你}起床！","歇夠了再一步一步來，不急不急！"]};
-const EP4_GAME={ck:["一步將軍","點出走一步就能將軍的紅子（有好幾顆就點其中一顆）。"],nk:["傌的將軍點","點出所有「紅傌站上去就將軍」的格子（臥槽、掛角都算；被擋住馬腳的不算）。"]};
+const EP4_GAME={ck:["一步將軍","點出走一步就能將軍的紅子（有好幾顆就點其中一顆）。"],nk:["傌的將軍點","點出所有「紅傌站上去就將軍」的格子（臥槽、掛角都算，吃黑子也算；被擋住馬腳的不算）。"]};
 const ep4Night=()=>{const h=new Date().getHours();return h>=23||h<4};
 const ep4Key=()=>{const d=new Date(Date.now()-5*36e5);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
 function ep4Due(S,here){if(!EP4_ON&&!EP_DEV)return null;const k=ep4Key();if(S.nt===k||S.ntr[k])return null;if(ep4Night())return"night";
@@ -346,11 +346,16 @@ function ep4Sheet(cs,why){epCss();const w=why==="night"?0:1;
     +`<div class="ep-card">⏱ 1 分鐘眼力題，二選一：</div><div class="ep-row"><button class="btn" data-g4="ck">♟ ${EP4_GAME.ck[0]}</button><button class="btn" data-g4="nk">🐎 ${EP4_GAME.nk[0]}</button></div><button class="btn ghost" id="ep4No" style="width:100%;margin-top:8px">${why==="night"?"今天先不玩，直接去睡":"先不玩"}</button>`;
     bx.querySelector("#ep4No").onclick=()=>{vibrate(5);closeSheet();if(why==="night")toast(epTx(EP4_END[cs[0]][0],cs[0]))};
     bx.querySelectorAll("[data-g4]").forEach(y=>y.onclick=()=>{vibrate(8);closeSheet();setTimeout(()=>ep4Game(y.dataset.g4,cs,why),260)})})}
-/* 題目局面：一盞茶題庫的紅方先走題（沒被將軍）；ck＝有子能一步將軍，nk＝紅傌站上去能將軍的空格 2～8 格 */
+/* 題目局面：一盞茶題庫的紅方先走題（沒被將軍）；ck＝有子能一步將軍，nk＝紅傌站上去能將軍的格子 2～8 格
+   12/11 開發者 iPhone 回報「點對卻被判錯」：nk 原本把傌放上去後整盤算「有沒有將軍」，傌當了炮架、炮隔山將軍的格子也算答案；
+   盤上已經有紅傌時，玩家會當成「那一隻傌走得到的格子」；黑子的格子傌可以吃上去，卻不算。
+   改成：只看這一隻傌本身踩不踩得到黑將（馬腳要空）；空格和黑子的格子都算；盤上有紅傌的題不出 */
+const ep4NHit=(b,s,k)=>{const sr=Math.floor(s/9),sc=s%9,dr=Math.floor(k/9)-sr,dc=k%9-sc;let leg=-1;
+  if(Math.abs(dr)===2&&Math.abs(dc)===1)leg=(sr+dr/2)*9+sc;else if(Math.abs(dr)===1&&Math.abs(dc)===2)leg=sr*9+sc+dc/2;return leg>=0&&!b[leg]};
 function ep4Pos(D,kind){const C=window.XQCore;for(let tries=0;tries<80;tries++){const P=D.items[Math.floor(Math.random()*D.items.length)];if(!P||P.side!=="r")continue;let b;try{b=C.parseFen(P.fen)}catch(e){continue}
     if(C.inCheck(b,"b")||C.inCheck(b,"r"))continue;
     if(kind==="ck"){const A=new Set();for(const[f,t]of C.legal(b,"r"))if(C.inCheck(C.make(b,f,t),"b"))A.add(f);if(A.size&&A.size<=4)return{b,A}}
-    else{const A=new Set();for(let i=0;i<90;i++){if(b[i])continue;const b2=b.slice();b2[i]="N";if(C.inCheck(b2,"b"))A.add(i)}if(A.size>=2&&A.size<=8)return{b,A}}}
+    else{if(b.includes("N"))continue;const k=b.indexOf("k");if(k<0)continue;const A=new Set();for(let i=0;i<90;i++){if(b[i]&&C.sideOf(b[i])!=="b"||i===k)continue;if(ep4NHit(b,i,k))A.add(i)}if(A.size>=2&&A.size<=8)return{b,A}}}
   return null}
 async function ep4Game(kind,cs,why){epCss();const C=window.XQCore;let D=null;try{D=await cjData()}catch(e){toast("題庫載入失敗");return}
   const ov=document.createElement("div");ov.className="ep-ov";const h0=location.hash;
