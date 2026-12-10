@@ -125,8 +125,13 @@ function acctWire(root){root.querySelectorAll("[data-acc]").forEach(x=>x.onclick
 /* 開頭畫面：還沒選過（沒登入、也沒按過訪客）才出現；兒童模式不出現 */
 function acctTitleCard(b){if(!b||!acctReady()||acctGet()||store.get("acctPick",""))return;if(b.querySelector(".acc-card"))return;acctCss();
   const c=document.createElement("div");c.className="acc-card";c.innerHTML=`<p>☁ 保存你的進度</p><p class="muted">登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。</p>${acctBtns(true)}`;b.append(c);acctWire(c)}
+/* 12/10 App Store 1.2（建置 13）第三次 5.1.1(v)：刪除區原本只在登入後才畫，訪客、登入沒成功、登入過期的人在整個 App 裡看不到「刪除帳號」。
+   訪客也畫出同一區；點了說明要先登入（伺服器要靠登入確認是本人），視窗裡直接給登入鈕。這顆不會呼叫刪除，登入後的刪除流程不變 */
+const ACCT_DZ_GUEST=`<div class="acc-dz" id="accDzG" role="group" aria-label="刪除帳號"><p class="acc-dz-t">🗑 刪除帳號</p><p class="muted">訪客沒有雲端帳號。之前登入過的話，先登入同一個帳號，再刪除。</p><button type="button" class="btn ghost acc-ab del" id="accDelG">刪除帳號</button></div>`;
+function acctDeleteGuest(){modal(`<div class="em">🗑</div><h2>先登入，再刪除帳號</h2><p>你現在是訪客。請用之前的帳號登入，登入後在同一個地方按「刪除帳號」。</p>`,
+  [...acctProviders().map(p=>[p==="apple"?"以 Apple 登入":"以 Google 登入",()=>acctLogin(p)]),["取消",null,true]])}
 function acctSetBody(){const a=acctLive();
-  if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button>`;
+  if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button>${acctProviders().length?ACCT_DZ_GUEST:""}`;
   return`<p>已用 ${ACCT_NAME[a.provider]||a.provider} 登入</p><p class="muted">上次同步：${a.lastSync?esc(acctWhen(a.lastSync)):"還沒同步"}</p>${acctErrHTML(a)}
 <button type="button" class="btn acc-ab" id="accSy">☁ 立即同步</button><button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button><button type="button" class="btn ghost acc-ab" id="accOut">登出</button><div class="acc-dz" role="group" aria-label="刪除帳號"><p class="acc-dz-t">🗑 刪除帳號</p><p class="muted">刪除雲端的帳號和存檔，無法復原。這支手機的進度會保留，之後變回訪客。</p><button type="button" class="btn ghost acc-ab del" id="accDel">刪除帳號</button></div>`}
 /* 12/08 開發者手機跳「沒有同步成功」，看不出原因：失敗時記下時間和 HTTP 代碼（0＝連不上），比上次成功晚才顯示 */
@@ -137,7 +142,7 @@ function acctSyncMsg(x,busy){if(x==="ok"||x==="same")return"☁ 同步好了";if
 function acctSetFill(card){acctCss();if(acctKid()){card.innerHTML=`<p class="muted">兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。</p>`;return}card.innerHTML=acctSetBody();acctWire(card);
   const on=(id,fn)=>{const e=card.querySelector(id);if(e)e.onclick=()=>{vibrate(5);fn()}};
   on("#accSy",async()=>{const busy=ACCT_BUSY,x=await acctSync("force");toast(acctSyncMsg(x,busy));acctRepaint()});
-  on("#accRs",acctRestore);on("#accOut",acctLogout);on("#accDel",acctDelete)}
+  on("#accRs",acctRestore);on("#accOut",acctLogout);on("#accDel",acctDelete);on("#accDelG",acctDeleteGuest)}
 function acctSetMount(v){if(!acctOn()||!acctProviders().length&&!acctGet())return;const pane=v.querySelector('[data-pane="more"]');if(!pane||pane.querySelector("#acSet"))return;
   const t=document.createElement("div");t.className="sec-t";t.id="acSecT";t.textContent="☁ 帳號";const card=document.createElement("div");card.className="card";card.id="acSet";acctSetFill(card);
   const priv=[...pane.querySelectorAll(".sec-t")].find(x=>x.textContent.trim()==="隱私");if(priv)priv.before(t,card);else pane.append(t,card)}
