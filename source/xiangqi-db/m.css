@@ -1399,6 +1399,8 @@ html[data-hicon] .tabbar button.on{box-shadow:inset 0 -3px 0 currentColor}
 .sheet:has(> .sh-x) .sh-t{padding-right:52px}
 /* 問題 8：確認框被 00-util mdTop 抬到地圖、大面板上面時，提示泡泡（toast）也跟著在最上面，不會被確認框的暗幕蓋住 */
 body:has(> .modal) > .toast{z-index:9995}
+/* 12/10 建置 15 驗收：開頭畫面（9998）開著帳號面板（10000）時，上一條把提示壓到 9995，登入失敗、刪除失敗、連不上伺服器都看不到；開頭畫面照 857 行的 10001 */
+body.xqt-on:has(> .modal) > .toast{z-index:10001}
 /* W121-8（真人視角第二輪）：提示原本固定在底部（bottom 90px）。①確認框開著時會蓋住框裡的主按鈕（例：大廳斷網時「沒有網路了」蓋住取暱稱的「確定」、安全須知的「我知道了」）；
    ②場景頁左下的出口（↩ 回…）和小帥泡泡也在底部，三個疊在一起。這兩種情況提示改到畫面上方（避開頂欄，含時辰鐘模式有離線牌子時多出的那一條） */
 body:has(> .modal) > .toast,body:has(#view .ex-spot) > .toast{bottom:auto;top:calc(var(--safeT,0px) + 100px)}
