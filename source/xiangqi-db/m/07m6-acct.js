@@ -119,13 +119,19 @@ function acctCss(){if(document.getElementById("accCss"))return;const s=document.
 #acSet .acc-ab{display:block;width:100%;margin-top:8px}#acSet .acc-ab.del{color:var(--red);border-color:var(--red)}#acSet .acc-err{font-size:12.5px;margin:6px 0 0}
 #acSet .acc-dz{margin-top:16px;padding-top:12px;border-top:1px solid rgba(128,128,128,.45)}#acSet .acc-dz-t{margin:0 0 4px;font-weight:800;color:var(--red)}#acSet .acc-dz p.muted{margin:0;font-size:13px}#acSet .acc-dz .acc-ab.del{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}html[data-hct] #acSet .acc-dz .acc-ab.del{background:#B00020!important;color:#FFFFFF!important;border:2px solid #000000!important}
 .modal .mb .btn.accm-apple{background:#000;color:#fff;border:1px solid #888}.modal .mb .btn.accm-google{background:#fff;color:#111;border:1px solid #888}
+#accTitle{display:block;width:100%;max-width:360px;min-height:44px;margin:14px auto 0}
 #acctChip{flex:none;border:1.5px solid currentColor;border-radius:999px;background:rgba(0,0,0,.18);color:inherit;font:800 12.5px/1 inherit;padding:7px 10px;margin-right:4px;white-space:nowrap;cursor:pointer;min-height:32px}
 @media (max-width:440px){#acctChip{font-size:0;padding:0;width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}#acctChip::before{content:"☁";font-size:17px;line-height:1}}`;document.head.append(s)}
 function acctBtns(guest){return acctProviders().map(p=>`<button type="button" class="acc-b ${p}" data-acc="${p}">${p==="apple"?"以 Apple 登入":"以 Google 登入"}</button>`).join("")+(guest?`<button type="button" class="acc-b guest" data-acc="guest">訪客遊玩</button>`:"")}
-function acctWire(root){root.querySelectorAll("[data-acc]").forEach(x=>x.onclick=()=>{vibrate(6);const p=x.dataset.acc;if(p==="guest"){store.set("acctPick","guest");const c=x.closest(".acc-card");if(c)c.remove();return}acctLogin(p)})}
+function acctWire(root){root.querySelectorAll("[data-acc]").forEach(x=>x.onclick=()=>{vibrate(6);const p=x.dataset.acc;if(p==="guest"){store.set("acctPick","guest");const c=x.closest(".acc-card");if(c)c.remove();acctTitleEntry();return}acctLogin(p)})}
 /* 開頭畫面：還沒選過（沒登入、也沒按過訪客）才出現；兒童模式不出現 */
 function acctTitleCard(b){if(!b||!acctReady()||acctGet()||store.get("acctPick",""))return;if(b.querySelector(".acc-card"))return;acctCss();
   const c=document.createElement("div");c.className="acc-card";c.innerHTML=`<p>☁ 保存你的進度</p><p class="muted">登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。</p>${acctBtns(true)}`;b.append(c);acctWire(c)}
+/* 12/10 建置 14 驗收（iPad 11 吋、英文、全新安裝）：在開頭畫面登入或選訪客後，上面那張卡就拿掉；首頁的「☁」小牌要過完開場殘局才看得到，中間整段沒有帳號、也沒有刪除帳號的入口。
+   卡片不在時，開頭畫面固定留一顆「☁ 帳號・刪除帳號」，點開是跟設定同一份的帳號內容（#acSet），登入、登出、刪除後當場更新。兒童模式、沒有登入方式又沒登入時不出現 */
+function acctTitleEntry(){const b=typeof TITLE!=="undefined"&&TITLE?TITLE.querySelector(".xqt-b"):null;if(!b||!/^(xu|menu)$/.test(TITLE.dataset.v||"")||!acctChipOn()||b.querySelector(".acc-card")||b.querySelector("#accTitle"))return;acctCss();
+  const e=document.createElement("button");e.type="button";e.id="accTitle";e.className="btn ghost";e.textContent="☁ 帳號・刪除帳號";e.onclick=()=>{vibrate(6);acctPanel()};b.append(e)}
+function acctPanel(){try{MODAL_HOLD=0}catch(e){}/* 殺棋動畫剛播完，modal 會延後開、回傳 null，面板就是空的；玩家自己點的不延後 */const m=modal(`<h2>☁ 帳號</h2><div id="acSet" class="acc-tp"></div>`,[["關閉",null,true]]);const c=m&&m.querySelector("#acSet");if(c)acctSetFill(c)}
 /* 12/10 App Store 1.2（建置 13）第三次 5.1.1(v)：刪除區原本只在登入後才畫，訪客、登入沒成功、登入過期的人在整個 App 裡看不到「刪除帳號」。
    訪客也畫出同一區；點了說明要先登入（伺服器要靠登入確認是本人），視窗裡直接給登入鈕。這顆不會呼叫刪除，登入後的刪除流程不變。
    視窗裡的 Apple 登入鈕照 Apple 規範用黑底白字，不套主題紅色（accm-apple） */
@@ -152,9 +158,9 @@ function acctSetMount(v){if(!acctOn()||!acctProviders().length&&!acctGet())retur
 function acctSmLock(){try{const L=SM_EP.smLock;if(!Array.isArray(L)||L.includes("sec:#acSet"))return false;const i=L.indexOf("title:隱私");L.splice(i<0?L.length:i,0,"sec:#acSet");return true}catch(e){return false}}
 setTimeout(acctSmLock,0);
 /* 12/07 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片還留著。登入了就把開頭畫面的卡片拿掉（之後重畫時 acctTitleCard 也不會再加） */
-function acctRepaint(){try{acctChip()}catch(e){}try{const c=document.getElementById("acSet");if(c)acctSetFill(c)}catch(e){}try{if(acctGet())document.querySelectorAll(".acc-card").forEach(x=>x.remove())}catch(e){}}
+function acctRepaint(){try{acctChip()}catch(e){}try{const c=document.getElementById("acSet");if(c)acctSetFill(c)}catch(e){}try{if(acctGet())document.querySelectorAll(".acc-card").forEach(x=>x.remove())}catch(e){}try{document.querySelectorAll("#acSet.acc-tp").forEach(acctSetFill);acctTitleEntry()}catch(e){}}
 if(typeof Settings==="function"){const f0=Settings;Settings=function(v){const r=f0.apply(this,arguments);try{acctSetMount(v)}catch(e){}return r}}
-if(typeof titlePaint==="function"){const t0=titlePaint;titlePaint=function(view){const r=t0.apply(this,arguments);try{if(view==="xu"||view==="menu")acctTitleCard(TITLE&&TITLE.querySelector(".xqt-b"))}catch(e){}return r}}
+if(typeof titlePaint==="function"){const t0=titlePaint;titlePaint=function(view){const r=t0.apply(this,arguments);try{if(view==="xu"||view==="menu"){acctTitleCard(TITLE&&TITLE.querySelector(".xqt-b"));acctTitleEntry()}}catch(e){}return r}}
 
 /* 12/09 App Store 1.1（建置 9）5.1.1(v) 第二次退件：評審在 iPad 上找不到刪除帳號。真正原因：①送審備註寫「首頁的齒輪」，首頁沒有齒輪、也沒有「設定」字樣（設定房間在雲河星槎裡）；
    ②設定房間的物件只寫「🔒 隱私・家長」，看不出帳號在裡面；③刪除帳號跟登出、還原長得一樣。
