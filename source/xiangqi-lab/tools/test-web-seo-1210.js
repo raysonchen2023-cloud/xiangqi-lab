@@ -35,7 +35,7 @@ function chkReadme(s) {
   assert.ok(!s.includes("八個難度")); assert.ok(s.includes(`挑戰 Pikafish（${levels()} 級，`), "級數照程式");
   const [k, n] = lessons(); assert.equal(k, 10); assert.ok(s.includes(`十個開局門派 ${n} 課`), "課數照資料檔");
   const ios = RV.match(/IOS:"([^"]+)"/)[1], and = RV.match(/AND:"([^"]+)"/)[1];
-  assert.ok(s.includes(`](${ios})`), "App Store 連結跟程式用的一樣");
+  assert.ok(s.includes(`](${ios}?pt=129859185&ct=github_readme&mt=8)`), "App Store 連結跟程式用的一樣，並帶來源");
   const g = (s.match(/\]\((https:\/\/play\.google\.com[^)]+)\)/) || [])[1]; assert.ok(g && g.startsWith(and + "&"), "Google Play 連結跟程式用的一樣");
   assert.equal(new URL(g).searchParams.get("referrer"), "utm_source=github&utm_medium=readme&utm_campaign=pdca4");
 }
@@ -56,6 +56,7 @@ test("〔行為〕改壞驗證：每一種都要抓到", () => {
     ["README 寫回八個難度", () => chkReadme(swap(README, "18 級，新手～專3・全力", "八個難度"))],
     ["README 課數寫錯", () => chkReadme(swap(README, "220 課", "200 課"))],
     ["README 商店連結少了來源", () => chkReadme(swap(README, "utm_campaign%3Dpdca4", ""))],
+    ["README App Store 連結少了來源", () => chkReadme(swap(README, "&ct=github_readme", ""))],
     ["README App Store 連結寫錯", () => chkReadme(swap(README, "id6838687194", "id1"))],
   ];
   for (const [n, f] of bad) { let e = null; try { f() } catch (x) { e = x } assert.ok(e, "沒抓到：" + n); assert.ok(!/換不到/.test(e.message), e.message); console.log(`  改壞「${n}」→ 抓到：${String(e.message).split("\n")[0].slice(0, 70)}`) }
