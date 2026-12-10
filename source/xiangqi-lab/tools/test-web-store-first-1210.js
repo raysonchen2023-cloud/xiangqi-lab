@@ -141,7 +141,7 @@ function chkGuide(src) {
 }
 
 /* ---------- ③ 接線 ---------- */
-function chkWire(sh, hq, dq, cg, i18n, hm = HM) {
+function chkWire(sh, hq, dq, cg, i18n, hm = HM, rv = RVS) {
   const iDecl = sh.indexOf("const XQ_SHARED=/[?&]openExternalBrowser=1/.test(location.search);"), iStrip = sh.indexOf("if(/[?&]openExternalBrowser=1/.test(location.search))try{history.replaceState(");
   assert.ok(iDecl >= 0 && iStrip > iDecl, "XQ_SHARED 要在拿掉網址參數之前記下");
   assert.ok(has(hq, '<b>下載 App</b><small>免費・沒網路也能下・全螢幕</small>'), "首頁大卡改成下載 App");
@@ -154,13 +154,17 @@ function chkWire(sh, hq, dq, cg, i18n, hm = HM) {
   assert.ok(has(hm, 'if(ap)ap.onclick=e=>{e.stopPropagation();vibrate(5);xqGetApp("web_home")}'), "景觀首頁下載鈕去商店、歸因 web_home");
   assert.ok(has(dq, '${dqSqHTML(r)}${dqBtnHTML()}${typeof xqStoreRowHTML==="function"?xqStoreRowHTML("daily_result","📲 下載 App，離線解題"):""}'), "重看每日成績有下載列、歸因 daily_result");
   assert.ok(has(cg, '+XPL+QKN+(win&&typeof xqStoreRowHTML==="function"?xqStoreRowHTML("cpu_result","🏆 贏了！裝 App，隨時離線下一盤"):"")+'), "電腦對弈贏了才給下載列、歸因 cpu_result");
-  for (const [zh, en] of [["下載象棋千秋 App", "Get the Xiangqi Qianqiu app"], ["裝象棋千秋 App？", "Install the Xiangqi Qianqiu app?"], ["改用「加到主畫面」", "Add to Home Screen instead"],
-    ["下載 App", "Get the app"], ["📲 下載 App，離線也能下", "📲 Get the app and play offline"], ["🏆 贏了！裝 App，隨時離線下一盤", "🏆 You won! Get the app to play offline anytime"],
+  for (const [zh, en, at] of [["下載象棋千秋 App", "Get the Xiangqi Qianqiu app", rv], ["裝象棋千秋 App？", "Install the Xiangqi Qianqiu app?", sh], ["改用「加到主畫面」", "Add to Home Screen instead", sh],
+    ["下載 App", "Get the app", hq], ["📲 下載 App，離線也能下", "📲 Get the app and play offline", rv], ["🏆 贏了！裝 App，隨時離線下一盤", "🏆 You won! Get the app to play offline anytime", cg],
     /* 12/10 審查 #655 P3①：其餘新句子的英文也守著 */
-    ["免費、沒有廣告、離線也能下", "Free, no ads, plays offline"], ["免費・沒網路也能下・全螢幕", "Free・Plays offline・Full screen"],
-    ["免費、沒有廣告。裝了以後全螢幕、沒網路也能下棋，場景、音樂都跟著裝好。", "Free with no ads. The app runs full screen and plays offline, with scenes and music included."],
-    ["朋友掃了會打開商店的下載頁。朋友的手機跟你不同的話，請他到商店搜尋「象棋千秋」。", "Scanning opens the app store download page. If your friend uses a different kind of phone, ask them to search for Xiangqi Qianqiu in their app store."]])
+    ["免費、沒有廣告、離線也能下", "Free, no ads, plays offline", rv], ["免費・沒網路也能下・全螢幕", "Free・Plays offline・Full screen", hq],
+    ["免費、沒有廣告。裝了以後全螢幕、沒網路也能下棋，場景、音樂都跟著裝好。", "Free with no ads. The app runs full screen and plays offline, with scenes and music included.", sh],
+    ["朋友掃了會打開商店的下載頁。朋友的手機跟你不同的話，請他到商店搜尋「象棋千秋」。", "Scanning opens the app store download page. If your friend uses a different kind of phone, ask them to search for Xiangqi Qianqiu in their app store.", sh]])
+  {
     assert.ok(has(i18n, `"${zh}":"${en}"`), "英文字典要有：" + zh);
+    /* 審查 #656 P3：字典的中文鍵要跟畫面上整句一字不差（前後是標籤或引號），不然英文版會漏翻 */
+    assert.ok(has(at, `>${zh}<`) || has(at, `"${zh}"`), "畫面上的句子要跟字典的中文鍵一樣：" + zh);
+  }
 }
 
 test("① 07rv：照平台給商店、UTM、App Store 活動連結、原生不出", () => chkRv(RVS));
@@ -184,7 +188,11 @@ test("④ 改壞驗證：每一種改壞，對應的檢查都要抓到；對照�
     ["02-shell 原生也推", () => chkGuide(SH.replace('typeof xqStorePlat==="function"&&!xqNat()', 'typeof xqStorePlat==="function"'))],
     ["08b 輸了也給", () => chkWire(SH, HQ, DQ, CG.replace('(win&&typeof xqStoreRowHTML', '(typeof xqStoreRowHTML'), I18N)],
     ["07z 原生也出下載鈕", () => chkWire(SH, HQ, DQ, CG, I18N, HM.replace("app=OFF&&!standalone&&!xqNat()&&", "app=OFF&&!standalone&&"))],
-    ["07i18n 少了分享說明的英文", () => chkWire(SH, HQ, DQ, CG, I18N.replace('"朋友掃了會打開商店的下載頁。', '"朋友掃了會打開商店下載頁。'))],
+    ["07i18n 分享說明的英文變空的", () => chkWire(SH, HQ, DQ, CG, I18N.replace('"Scanning opens the app store download page. If your friend uses a different kind of phone, ask them to search for Xiangqi Qianqiu in their app store."', '""'))],
+    ["02-shell 只改畫面上的分享說明，字典沒跟著改", () => chkWire(SH.replace(">朋友掃了會打開商店的下載頁。", ">朋友掃了就會打開商店的下載頁。"), HQ, DQ, CG, I18N)],
+    ["02-shell 畫面上的句子後面多一個字", () => chkWire(SH.replace("請他到商店搜尋「象棋千秋」。</p>", "請他到商店搜尋「象棋千秋」。喔</p>"), HQ, DQ, CG, I18N)],
+    ["07rv 只改畫面上的下載說明，字典沒跟著改", () => chkWire(SH, HQ, DQ, CG, I18N, HM, RVS.replace('"免費、沒有廣告、離線也能下"', '"免費、沒廣告、離線也能下"'))],
+    ["07i18n 分享說明的中文鍵跟畫面不同", () => chkWire(SH, HQ, DQ, CG, I18N.replace('"朋友掃了會打開商店的下載頁。', '"朋友掃了會打開商店下載頁。'))],
     ["03 首頁大卡改回加到主畫面", () => chkWire(SH, HQ.replace('xqGetApp("web_home");else installGuide(true)', 'installGuide(true);else installGuide(true)'), DQ, CG, I18N)],
   ];
   for (const [name, run] of bad) {
@@ -194,6 +202,7 @@ test("④ 改壞驗證：每一種改壞，對應的檢查都要抓到；對照�
   /* 改壞要真的改到：每一種 replace 前後不一樣 */
   const pairs = [[RVS, 'function xqStoreRowHTML(med,lead){if(typeof xqNat==="function"&&xqNat())return"";'], [RVS, 'if(/Android/i.test(ua))return"and";if(/iPhone'], [RVS, '&utm_campaign=pdca3")}'],
     [RVS, 'RV.IOS+(RV_PT?"?pt="+RV_PT+"&ct="'], [RVS, '(m==="app_share"?"app_share":"web_cta_pdca3")'], [RVS, 'if(s!=="both")return xqStoreUrl(s,"app_share")'], [RVS, '&&!(typeof xqNat==="function"&&xqNat())){const s=xqStorePlat()'], [RVS, "if(!w){const a=document.createElement"], [SH, "if(!manual&&typeof xqGetApp"], [SH, 'xqGetApp(XQ_SHARED?"shared":"guide")'],
-    [SH, 'typeof xqStorePlat==="function"&&!xqNat()'], [CG, '(win&&typeof xqStoreRowHTML'], [HM, "app=OFF&&!standalone&&!xqNat()&&"], [I18N, '"朋友掃了會打開商店的下載頁。'], [HQ, 'xqGetApp("web_home");else installGuide(true)']];
+    [SH, 'typeof xqStorePlat==="function"&&!xqNat()'], [CG, '(win&&typeof xqStoreRowHTML'], [HM, "app=OFF&&!standalone&&!xqNat()&&"], [I18N, '"朋友掃了會打開商店的下載頁。'],
+    [I18N, '"Scanning opens the app store download page. If your friend uses a different kind of phone, ask them to search for Xiangqi Qianqiu in their app store."'], [SH, ">朋友掃了會打開商店的下載頁。"], [SH, "請他到商店搜尋「象棋千秋」。</p>"], [RVS, '"免費、沒有廣告、離線也能下"'], [HQ, 'xqGetApp("web_home");else installGuide(true)']];
   for (const [s, k] of pairs) assert.equal(s.split(k).length - 1, 1, "改壞的目標要剛好出現一次：" + k.slice(0, 50));
 });
