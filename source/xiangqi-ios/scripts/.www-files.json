@@ -1,6 +1,6 @@
 {
- "commit": "455afca1e5e5e77f80bcfe912569e3c5be0c91d3",
- "siteVersion": "20261210-0141",
+ "commit": "4a3f5e3e3f05fc9bfcf7783be620fc9a5127b8f0",
+ "siteVersion": "20261210-2312",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -287,8 +287,8 @@
    "db56d4bb9e7a"
   ],
   "data/docs/evidence.md": [
-   931369,
-   "4c307456c63a"
+   936124,
+   "96063355b6c8"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -332,7 +332,7 @@
   ],
   "data/docs/foss.md": [
    43878,
-   "b471a3f02911"
+   "60c34697e54d"
   ],
   "data/docs/funnel.md": [
    7070,
@@ -347,8 +347,8 @@
    "9e9b2eefb924"
   ],
   "data/docs/limits.md": [
-   9741,
-   "c3b558ad6d14"
+   9942,
+   "f9ece044073f"
   ],
   "data/docs/power.md": [
    12094,
@@ -391,8 +391,8 @@
    "1e72594b3157"
   ],
   "data/docs/support.md": [
-   2117,
-   "3600b6611345"
+   2928,
+   "ecb807f8831c"
   ],
   "data/docs/threat-model.md": [
    48352,
@@ -1987,8 +1987,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   8518755,
-   "f766d2b5146c"
+   8548197,
+   "f2847b1b0f44"
   ],
   "jsQR.min.js": [
    130594,
@@ -2612,11 +2612,11 @@
   ],
   "release.json": [
    8346,
-   "543b7cab5d5a"
+   "5fc4ebbd9ff8"
   ],
   "sw.js": [
    17743,
-   "f96c2def7760"
+   "72e2b4b03bd4"
   ],
   "three-shim.mjs": [
    2170,
@@ -20552,7 +20552,7 @@
   ],
   "native-build.json": [
    4126,
-   "7072a62eab8b"
+   "5e19c76da74b"
   ]
  }
 }
