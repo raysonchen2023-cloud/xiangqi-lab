@@ -578,6 +578,7 @@ body.bhx-full .view.fixed>#bbox .pk2d.pk2d-up{bottom:calc(10px + ${B} + var(--pk
 body.bhx-full .view.fixed>#bbox .pk2d-tip.pk2d-up{bottom:calc(58px + ${B} + var(--pk2d-up,0px))!important}
 body.bhx-full .pk3d-back{position:fixed!important;left:calc(10px + ${L});bottom:calc(10px + ${B});margin:0!important;padding:0!important;z-index:45}
 body.bhx-full .pk3d-back button{margin:0!important;padding:6px 14px!important;min-height:44px;border-radius:99px;background:rgba(255,248,232,.94)!important;color:#3a2618!important}
+body.bhx-full .pk3d-back button::before{display:none!important}   /* W78 iPad 實機 12/10：m.css 給這顆鈕墊的深色底蓋住上面的亮底，「3D 場景」看不清楚 */
 body.bhx-full.bhx-me .view.fixed>#bbox{box-shadow:inset 0 0 0 2px rgba(255,214,120,.42),inset 0 0 26px rgba(255,214,120,.22)}
 #bhxMo{position:fixed;z-index:46;left:calc(8px + ${L});top:calc(8px + ${T});width:44px;height:44px;border-radius:50%;border:1px solid rgba(232,199,122,.45);background:rgba(10,10,30,.55);color:#f1e7cf;font:800 20px/1 system-ui,sans-serif;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #bhxTurn{position:fixed;z-index:44;left:50%;bottom:calc(16px + ${B});transform:translateX(-50%);padding:4px 14px;border-radius:99px;background:rgba(10,10,30,.62);color:#f1e7cf;font:700 13px/1.5 var(--sans,system-ui);letter-spacing:.06em;white-space:nowrap;pointer-events:auto;touch-action:none;user-select:none;transition:opacity .3s}
