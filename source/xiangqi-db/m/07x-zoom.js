@@ -35,6 +35,10 @@ function zmNat(sc){return(sc==null?zmVV():sc)>ZM_VV_EPS}
 /* 請 iOS 把整頁放大縮回 1 倍：暫時加 maximum-scale=1，0.4 秒後換回原本的 viewport；沒有整頁放大就不動 */
 function zmVVReset(){if(!zmNat())return false;const m=document.querySelector('meta[name="viewport"]');if(!m)return false;const c0=m.getAttribute("content")||"";if(c0.indexOf("maximum-scale")>=0)return false;
   m.setAttribute("content",c0+",maximum-scale=1");setTimeout(()=>{try{m.setAttribute("content",c0)}catch(e){}},400);return true}
+/* W78（12/10 建置 16 的 iPad 實機）：切到別的 App 再回來，開頭畫面下半截露出後面的首頁、上方跳「還原大小」，按了也縮不回。
+   原因：進背景時 iPadOS 把視窗改成 490 寬拍預覽圖，換回 820 寬時有時把 490 寬放大到滿版就停住（visualViewport.scale＝820／490＝1.673）。
+   修法：iOS App 一開就把 viewport 的最大倍數固定在 1，系統換回來時會夾在 1 倍。網頁版不加：Safari、主畫面 App 的「還原大小」要靠暫時加 maximum-scale 才縮得回（zmVVReset）。測試 test-w78-ipad-resume-1210.js */
+function zmNatLock(){try{const w=window;if(!w.XQ_NATIVE||!w.Capacitor||typeof w.Capacitor.getPlatform!=="function"||w.Capacitor.getPlatform()!=="ios")return false;const m=document.querySelector('meta[name="viewport"]');if(!m)return false;const c=m.getAttribute("content")||"";if(/maximum-scale/.test(c))return false;m.setAttribute("content",c+",maximum-scale=1");return true}catch(e){return false}}
 /* 全部回 1 倍：畫面上每個 07x 圖框＋整頁放大；quiet＝回首頁那種不用提示 */
 function zmFixAll(quiet){document.querySelectorAll(".zm-c").forEach(C=>{try{if(C.zm&&C.zm.s>1)C.zm.reset()}catch(e){}});const r=zmVVReset();
   if(!quiet&&r)setTimeout(()=>{try{if(zmNat()&&typeof toast==="function")toast("兩指往內捏，就能縮回原本大小")}catch(e){}},700);return r}
@@ -102,6 +106,7 @@ if(typeof shpPx==="function"){const f0=shpPx;shpPx=function(M){const r=f0.apply(
 if(typeof portWind==="function"){const f0=portWind;portWind=function(v,k){const r=f0.apply(this,arguments);try{zmPage(v)}catch(e){}return r}}
 if(typeof yzInn==="function"){const f0=yzInn;yzInn=function(v,k){const r=f0.apply(this,arguments);try{zmPage(v)}catch(e){}return r}}
 /* 意見回饋 888：① 沒被系統放大時擋掉整頁兩指放大（iOS 的 gesture 事件）；② 整頁放大了就換成救援模式（zmVvSync）；③ 回首頁一律回 1 倍 */
+zmNatLock();
 (()=>{if(!ZOOM_ON||typeof document==="undefined"||!document.addEventListener)return;
   const g=e=>{if(!zmNat())try{e.preventDefault()}catch(x){}};document.addEventListener("gesturestart",g,{passive:false});document.addEventListener("gesturechange",g,{passive:false});
   try{const v=typeof window!=="undefined"&&window.visualViewport;if(v){let q=0;const f=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;try{zmVvSync()}catch(e){}})};v.addEventListener("resize",f);v.addEventListener("scroll",f)}}catch(e){}
