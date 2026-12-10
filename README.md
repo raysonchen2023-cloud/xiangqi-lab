@@ -1,6 +1,8 @@
 # 象棋千秋（離線版）
 
-手機也能離線使用的中國象棋 App：挑戰 Pikafish（八個難度）、雙人對戰、明清古譜研究與 Pikafish 分析。
+**下載（免費、沒有廣告）**：[Google Play（Android）](https://play.google.com/store/apps/details?id=com.raysonchen.xiangqiqianqiu&referrer=utm_source%3Dgithub%26utm_medium%3Dreadme%26utm_campaign%3Dpdca4)｜[App Store（iPhone）](https://apps.apple.com/tw/app/id6838687194?pt=129859185&ct=github_readme&mt=8)｜[網頁版，打開就能玩](https://raysonchen2023-cloud.github.io/xiangqi-lab/)
+
+手機也能離線使用的中國象棋 App：挑戰 Pikafish（18 級，新手～專3・全力）、雙人對戰、十個開局門派 220 課、三萬多局特級大師對局、明清古譜研究與 Pikafish 分析。
 網址：https://raysonchen2023-cloud.github.io/xiangqi-lab/
 
 ## 著作權與授權
