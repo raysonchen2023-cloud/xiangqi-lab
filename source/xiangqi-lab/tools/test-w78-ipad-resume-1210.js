@@ -101,3 +101,8 @@ test("W78 改壞驗證：拿掉切回來時的檢查，樣式就不會換", () =
   const bad = SRC.replace(/\nif\(zmIosApp\(\)\)\{addEventListener\("resize",zmVuFix\)[^\n]*\n/, "\n"); assert.notEqual(bad, SRC, "改壞有套上");
   const e = vu({ src: bad }); e.vis(); assert.equal(e.main.style.cssText, M0);
 });
+
+test("〔原始碼〕W78 黑洞全螢幕平面棋盤的「3D 場景」鈕：m.css 墊的深色底（::before）收起來，留原本的亮底深字", () => {
+  const bh = fs.readFileSync(path.join(__dirname, "../../xiangqi-db/m/07bh-blackhole.js"), "utf8");
+  assert.match(bh, /\nbody\.bhx-full \.pk3d-back button\{[^}]*background:rgba\(255,248,232,\.94\)!important;color:#3a2618!important\}\nbody\.bhx-full \.pk3d-back button::before\{display:none!important\}/);
+});
