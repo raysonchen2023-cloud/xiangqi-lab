@@ -43,7 +43,7 @@
 ## 授權
 
 - 程式碼：GNU GPL 第 3 版或（由你選擇）任何更新的版本，`GPL-3.0-or-later`（[LICENSE](LICENSE)）；寫在程式檔裡的介面文字、場景小故事和對白也算程式。
-- 開發者自製的素材（`data/` 底下的圖片、3D 模型、音樂、長篇劇情等）：CC BY-NC-SA 4.0（[LICENSE-ASSETS.md](LICENSE-ASSETS.md)）；`data/gmbios.json` 和 `data/voice/` 不在內。
+- 開發者自製的素材（`data/` 底下的圖片、3D 模型、音樂、長篇劇情等）：CC BY-NC-SA 4.0（[LICENSE-ASSETS.md](LICENSE-ASSETS.md)）；`data/gmbios.json` 不在內。
 - 第三方元件見 [NOTICE.md](NOTICE.md)，授權全文在 [licenses/](licenses/README.md)。
 - 你送來的回報與勘誤，可能會用來修改 App 的內容；回報即表示同意這樣使用。
 

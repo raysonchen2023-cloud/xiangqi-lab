@@ -15,7 +15,7 @@
 |---|---|---|
 | 寫在**程式檔**裡（`.js`、`.mjs`、`.html`、`.css`，包括 `index.html` 和 `source/` 裡的模組） | **GPL-3.0-or-later**（跟著程式） | 按鈕和選單的文字、提示訊息、說明小字、寫在程式裡的場景小故事、角色對白、問小帥的回答 |
 | 放在 **`data/` 底下**、開發者自己做的檔 | **CC BY-NC-SA 4.0**（這一份） | 圖片、3D 模型、背景音樂、音效、長篇劇情與小說、資料檔裡的題目講解、說明文件 |
-| `data/gmbios.json`、`data/voice/`、棋譜資料、第三方元件 | **都不是上面兩種**，照原來源的條件 | 見下面〈不在這份授權裡的〉 |
+| `data/gmbios.json`、棋譜資料、第三方元件 | **都不是上面兩種**，照原來源的條件 | 見下面〈不在這份授權裡的〉 |
 
 所以同一段對白，寫在 `.js` 程式檔裡就是 GPL，放在 `data/` 的劇情檔裡就是 CC BY-NC-SA。拿去用的時候，看你取用的是哪個檔就好。
 
@@ -51,7 +51,7 @@ App 的素材放在網站的 `data/` 底下（GitHub 倉庫只放一部分；大
 |---|---|---|
 | 程式碼，以及**寫在程式檔裡的文字**（介面文字、場景小故事、對白） | `index.html`、`*.js`、`*.mjs`、`sw.js`、`source/` | GPL-3.0-or-later，見 `LICENSE` |
 | 特級大師小傳 | `gmbios.json` | 改寫自中文維基百科（CC BY-SA 4.0）和其他網站，每筆附來源網址；**照原來源的條件**，不以 CC BY-NC-SA 授權。要用請回到原來源確認 |
-| 語音 | `data/voice/` | 用 Windows 內建語音合成錄的 12 個短音檔，微軟對再散布的規定不明，**不以 CC BY-NC-SA 授權** |
+| 語音（只在舊版） | `data/voice/` | 2026 年 11 月 2 日～18 日的版本附過 12 個用 Windows 內建語音合成錄的短音檔，微軟對再散布的規定不明，**不以 CC BY-NC-SA 授權**；11 月 18 日起已拿掉，現在的版本改用手機或瀏覽器的系統語音，不附語音檔 |
 | 字型 | `data/fonts/` | SIL OFL 1.1，見 `licenses/` |
 | 真品錢幣照片 | `data/relics/song__song_chongning.webp`（崇寧通寶） | 維基共享資源〈Chong Ning Tong Bao (崇寧通寶) - Iron 3 Cash (Slender Gold script) - Scott Semans 01.jpg〉（<https://commons.wikimedia.org/wiki/File:Chong_Ning_Tong_Bao_%28%E5%B4%87%E5%AF%A7%E9%80%9A%E5%AF%B6%29_-_Iron_3_Cash_%28Slender_Gold_script%29_-_Scott_Semans_01.jpg>），作者 **Scott Semans**，授權 **CC BY 3.0**（<https://creativecommons.org/licenses/by/3.0/>）。改了什麼：去背、調亮、縮尺寸、轉成 webp，沒有用 AI 重畫。**不以 CC BY-NC-SA 授權**，照 CC BY 3.0 |
 | 真品錢幣照片 | `data/relics/sui__sui_wuzhu.webp`（隋五銖） | 維基共享資源〈096 S-253 Sui Wuzhu〉，CC0（公眾領域貢獻），不用標示；改了什麼：去背 |
@@ -68,4 +68,4 @@ App 的素材放在網站的 `data/` 底下（GitHub 倉庫只放一部分；大
 
 ---
 
-**English summary.** Original assets of Xiangqi Qianqiu stored under `data/` (artwork including AI-assisted images, 3D models, music, sound effects, long-form story and explanatory texts in data files, and documentation) are © 2026 Chen Hung-Sheng and licensed under CC BY-NC-SA 4.0 (<https://creativecommons.org/licenses/by-nc-sa/4.0/>). The code is licensed under the GNU GPL version 3 or (at your option) any later version (`GPL-3.0-or-later`, see `LICENSE`); this includes UI text, scene vignettes and dialogue written inside the code files. `data/gmbios.json` (adapted from Wikipedia, CC BY-SA, and other sources) and the voice files in `data/voice/` are excluded from the CC license and keep the terms of their original sources. Third-party fonts, game records, the Pikafish engine and its network weights keep their own terms (see `NOTICE.md`).
+**English summary.** Original assets of Xiangqi Qianqiu stored under `data/` (artwork including AI-assisted images, 3D models, music, sound effects, long-form story and explanatory texts in data files, and documentation) are © 2026 Chen Hung-Sheng and licensed under CC BY-NC-SA 4.0 (<https://creativecommons.org/licenses/by-nc-sa/4.0/>). The code is licensed under the GNU GPL version 3 or (at your option) any later version (`GPL-3.0-or-later`, see `LICENSE`); this includes UI text, scene vignettes and dialogue written inside the code files. `data/gmbios.json` (adapted from Wikipedia, CC BY-SA, and other sources) and the voice files in `data/voice/` (shipped only in versions from 2–18 November 2026, removed since) are excluded from the CC license and keep the terms of their original sources. Third-party fonts, game records, the Pikafish engine and its network weights keep their own terms (see `NOTICE.md`).
