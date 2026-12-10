@@ -118,6 +118,7 @@ function acctCss(){if(document.getElementById("accCss"))return;const s=document.
 .acc-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.acc-cmp>div{padding:8px;border:1px solid rgba(128,128,128,.4);border-radius:10px}.acc-cmp small{display:block;opacity:.7}
 #acSet .acc-ab{display:block;width:100%;margin-top:8px}#acSet .acc-ab.del{color:var(--red);border-color:var(--red)}#acSet .acc-err{font-size:12.5px;margin:6px 0 0}
 #acSet .acc-dz{margin-top:16px;padding-top:12px;border-top:1px solid rgba(128,128,128,.45)}#acSet .acc-dz-t{margin:0 0 4px;font-weight:800;color:var(--red)}#acSet .acc-dz p.muted{margin:0;font-size:13px}#acSet .acc-dz .acc-ab.del{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}html[data-hct] #acSet .acc-dz .acc-ab.del{background:#B00020!important;color:#FFFFFF!important;border:2px solid #000000!important}
+.modal .mb .btn.accm-apple{background:#000;color:#fff;border:1px solid #888}.modal .mb .btn.accm-google{background:#fff;color:#111;border:1px solid #888}
 #acctChip{flex:none;border:1.5px solid currentColor;border-radius:999px;background:rgba(0,0,0,.18);color:inherit;font:800 12.5px/1 inherit;padding:7px 10px;margin-right:4px;white-space:nowrap;cursor:pointer;min-height:32px}
 @media (max-width:440px){#acctChip{font-size:0;padding:0;width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}#acctChip::before{content:"☁";font-size:17px;line-height:1}}`;document.head.append(s)}
 function acctBtns(guest){return acctProviders().map(p=>`<button type="button" class="acc-b ${p}" data-acc="${p}">${p==="apple"?"以 Apple 登入":"以 Google 登入"}</button>`).join("")+(guest?`<button type="button" class="acc-b guest" data-acc="guest">訪客遊玩</button>`:"")}
@@ -125,8 +126,14 @@ function acctWire(root){root.querySelectorAll("[data-acc]").forEach(x=>x.onclick
 /* 開頭畫面：還沒選過（沒登入、也沒按過訪客）才出現；兒童模式不出現 */
 function acctTitleCard(b){if(!b||!acctReady()||acctGet()||store.get("acctPick",""))return;if(b.querySelector(".acc-card"))return;acctCss();
   const c=document.createElement("div");c.className="acc-card";c.innerHTML=`<p>☁ 保存你的進度</p><p class="muted">登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。</p>${acctBtns(true)}`;b.append(c);acctWire(c)}
+/* 12/10 App Store 1.2（建置 13）第三次 5.1.1(v)：刪除區原本只在登入後才畫，訪客、登入沒成功、登入過期的人在整個 App 裡看不到「刪除帳號」。
+   訪客也畫出同一區；點了說明要先登入（伺服器要靠登入確認是本人），視窗裡直接給登入鈕。這顆不會呼叫刪除，登入後的刪除流程不變。
+   視窗裡的 Apple 登入鈕照 Apple 規範用黑底白字，不套主題紅色（accm-apple） */
+const ACCT_DZ_GUEST=`<div class="acc-dz" id="accDzG" role="group" aria-label="刪除帳號"><p class="acc-dz-t">🗑 刪除帳號</p><p class="muted">訪客沒有雲端帳號。之前登入過的話，先登入同一個帳號，再刪除。</p><button type="button" class="btn ghost acc-ab del" id="accDelG">刪除帳號</button></div>`;
+function acctDeleteGuest(){modal(`<div class="em">🗑</div><h2>先登入，再刪除帳號</h2><p>你現在是訪客。請用之前的帳號登入，登入後在同一個地方按「刪除帳號」。</p>`,
+  [...acctProviders().map(p=>[p==="apple"?"以 Apple 登入":"以 Google 登入",()=>acctLogin(p),"accm-"+p]),["取消",null,true]])}
 function acctSetBody(){const a=acctLive();
-  if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button>`;
+  if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button>${acctProviders().length?ACCT_DZ_GUEST:""}`;
   return`<p>已用 ${ACCT_NAME[a.provider]||a.provider} 登入</p><p class="muted">上次同步：${a.lastSync?esc(acctWhen(a.lastSync)):"還沒同步"}</p>${acctErrHTML(a)}
 <button type="button" class="btn acc-ab" id="accSy">☁ 立即同步</button><button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button><button type="button" class="btn ghost acc-ab" id="accOut">登出</button><div class="acc-dz" role="group" aria-label="刪除帳號"><p class="acc-dz-t">🗑 刪除帳號</p><p class="muted">刪除雲端的帳號和存檔，無法復原。這支手機的進度會保留，之後變回訪客。</p><button type="button" class="btn ghost acc-ab del" id="accDel">刪除帳號</button></div>`}
 /* 12/08 開發者手機跳「沒有同步成功」，看不出原因：失敗時記下時間和 HTTP 代碼（0＝連不上），比上次成功晚才顯示 */
@@ -137,7 +144,7 @@ function acctSyncMsg(x,busy){if(x==="ok"||x==="same")return"☁ 同步好了";if
 function acctSetFill(card){acctCss();if(acctKid()){card.innerHTML=`<p class="muted">兒童模式開著：帳號同步暫停。要綁定或同步，請家長先關掉兒童模式。</p>`;return}card.innerHTML=acctSetBody();acctWire(card);
   const on=(id,fn)=>{const e=card.querySelector(id);if(e)e.onclick=()=>{vibrate(5);fn()}};
   on("#accSy",async()=>{const busy=ACCT_BUSY,x=await acctSync("force");toast(acctSyncMsg(x,busy));acctRepaint()});
-  on("#accRs",acctRestore);on("#accOut",acctLogout);on("#accDel",acctDelete)}
+  on("#accRs",acctRestore);on("#accOut",acctLogout);on("#accDel",acctDelete);on("#accDelG",acctDeleteGuest)}
 function acctSetMount(v){if(!acctOn()||!acctProviders().length&&!acctGet())return;const pane=v.querySelector('[data-pane="more"]');if(!pane||pane.querySelector("#acSet"))return;
   const t=document.createElement("div");t.className="sec-t";t.id="acSecT";t.textContent="☁ 帳號";const card=document.createElement("div");card.className="card";card.id="acSet";acctSetFill(card);
   const priv=[...pane.querySelectorAll(".sec-t")].find(x=>x.textContent.trim()==="隱私");if(priv)priv.before(t,card);else pane.append(t,card)}
