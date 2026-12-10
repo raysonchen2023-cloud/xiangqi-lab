@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261210-2116）
+# 驗證紀錄（版本 20261210-2312）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-48554539636-1（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-10 21:17:38（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 5296 項＝**通過 5155**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1263 個檔，樹雜湊 SHA-256 `3c0ec27b5b824dd6cb0e1038bcc9e3f3b5133c763c284e9eef013ddd782f097d`），對應的發布版：`20261210-2116`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-48577425827-1（Node.js v24.22.3；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-10 23:13:24（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 5306 項＝**通過 5165**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1264 個檔，樹雜湊 SHA-256 `e8b1878b0ac2db319179706be4506377d5aabf86684137da46f2cddb84751180`），對應的發布版：`20261210-2312`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,9 +158,9 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 3619 項（通過 3612、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 行為 | 3628 項（通過 3621、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
 | 混合 | 172 項（通過 170、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
-| 原始碼比對 | 451 項（通過 445、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
+| 原始碼比對 | 452 項（通過 446、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
 
 - 測試名稱開頭有〔原始碼〕〔混合〕就是那一類；沒有標籤的是行為類（下面的索引另外標〔行為〕）。
@@ -1423,6 +1423,7 @@
 | test-w69-runtests-gitignore-1203.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w70-pzoom-lift-1128.js | — | 6 | 0 | 2 |  | 8／8 |
 | test-w71e-maze-1203.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-w78-ipad-resume-1210.js | — | 9 | 0 | 1 |  | 10／10 |
 | test-w86-bank-build-1202.js | — | 2 | 0 | 1 |  | 3／3 |
 | test-w86-bank-rounds-1202.js | — | 5 | 0 | 0 |  | 5／5 |
 | test-w87-mazeprize-1204.js | — | 7 | 1 | 1 |  | 9／9 |
@@ -8220,6 +8221,19 @@
 - ✔ 〔行為〕② 沒被扣過時照開箱順序給（跟原本一樣）；換一輪（jhMzNew）重新記
 - ✔ 〔行為〕④ 整合：起點一步一步走到糧袋前 → 跳上踏板 → 跳回來 → 走到石門下 → 碰石門開殘局
 - ✔ 〔行為〕⑤ 暗匪暈倒被推開：位置和畫面座標（fx、fy）一起直接放到，下一幀不會滑過中間的格子
+
+### test-w78-ipad-resume-1210.js
+
+- ✔ 〔行為〕W78 iOS App：載入 07x 後 viewport 最大倍數固定在 1，原本的設定都還在，只寫一次；再呼叫不重複加
+- ✔ 〔行為〕W78 iOS App：「還原大小」、回首頁那條救援跑完，最大倍數還是鎖著，不會被換掉
+- ✔ 〔行為〕W78 網頁版、Android 不動 viewport：網頁的「還原大小」照舊暫時加 maximum-scale 再換回
+- ✔ 〔行為〕W78 找不到 viewport、getPlatform 丟錯都不會讓 07x 載入失敗
+- ✔ 〔行為〕W78 改壞驗證：拿掉載入時那一行呼叫，iOS App 的 viewport 就不會鎖
+- ✔ 〔行為〕W78 vw 卡在 490：切回來就把樣式表（含 @media 裡面）、行內樣式換成 lvw／lvh／lvmin，dvw 不動；讀不到的樣式表跳過；通知版面重排一次
+- ✔ 〔行為〕W78 換過之後才加進來的樣式、元件，還有改寫內容的 <style> 也會換
+- ✔ 〔行為〕W78 沒卡住、網頁版、Android、iOS 太舊沒有 lvw：樣式一個字都不動；視窗變大小時才卡住也修得到
+- ✔ 〔行為〕W78 改壞驗證：拿掉切回來時的檢查，樣式就不會換
+- ✔ 〔原始碼〕W78 黑洞全螢幕平面棋盤的「3D 場景」鈕：m.css 墊的深色底（::before）收起來，留原本的亮底深字
 
 ### test-w86-bank-build-1202.js
 
