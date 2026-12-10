@@ -614,6 +614,8 @@ function bhxFullMenu(){const L=bhxFullItems(bhxFullLocked());
   modal(`<div class="em">⋯</div><h2>黑洞・星樞棋局</h2>`,L.map(([t,k])=>[t,go[k]]).concat([["關閉",null,true]]))}
 let BHXF_ST=null;function bhxFullLocked(){return BHXF_ST?bhxLocked(BHXF_ST):true}
 try{if(typeof addEventListener==="function")addEventListener("hashchange",()=>{if(!/^#\/journey\/play/.test(location.hash||""))bhxFullOff()})}catch(e){}   /* 換頁（回開頭畫面、打完回星槎）就恢復頂欄、底部列 */
+/* 12/10 大盤查：序局黑方已經無子可動，引擎看每一步都是贏，提示棋就指了不相干的兵，照著走又被 bhxGuard 說走錯。序局的提示直接給正解（07-legend jBattleHint 先問這支） */
+function bhxSolHint(st){return st&&st.journey===BHX_ID&&!st.result?BHX_SOL:null}
 let BHX_W=0;
 function bhxGuard(st,f,t){if(!st||st.journey!==BHX_ID||st.result)return null;
   if(f===BHX_SOL[0]&&t===BHX_SOL[1]){setTimeout(()=>toast(BHX_TXT.good[0]+"："+BHX_TXT.good[1]),350);return null}
