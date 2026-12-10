@@ -1056,6 +1056,10 @@ const jRunGet=(id,rk)=>{const R=store.get(rk||"jRun",null);return R&&R.id===id?R
 function lvBoard(start,moves){const C=window.XQCore;let b=C.parseFen(start&&start.fen||C.START),turn=start&&start.turn==="b"?"b":"r";
   for(const u of [...(start&&Array.isArray(start.moves)?start.moves:[]),...(moves||[])]){const f=C.parseSq(u.slice(0,2)),t=C.parseSq(u.slice(2,4));b=C.make(b,f,t);turn=turn==="r"?"b":"r"}return{b,turn}}
 const lvSq=u=>[window.XQCore.parseSq(u.slice(0,2)),window.XQCore.parseSq(u.slice(2,4))];
+/* 12/11 P3（點對卻被判錯盤查）：殘局題走的不是 line／alt，但這一步已經把對方將死或困斃（對方無棋可走，象棋都算贏）＝不記失誤，只說明這題要練的是別的走法。
+   新手訓練營第 6 課走俥九平六直接將死、第 11 課俥九平四困斃，原本被說「不是這步，再想想」還記失誤。回 "mate"／"stale"／""；LV_WIN_TX＝對應的說明 */
+function lvWinAlt(C,b,f,t,turn){try{const nb=C.make(b,f,t),op=turn==="r"?"b":"r";if(C.legal(nb,op).length)return"";return C.inCheck(nb,op)?"mate":"stale"}catch(e){return""}}
+const LV_WIN_TX={mate:"這樣也將死了！不過這題要練的是題目說的走法，再試一次",stale:"困斃也算贏！不過這題要練的是題目說的走法，再試一次"};
 /* 香條：一條會燒短的香，燒完呼叫 done（點別的地方或換題時要 stop） */
 function lvIncense(host,sec,done,at){if(!host||!sec)return{stop(){}};const el=document.createElement("div");el.className="lvinc";el.innerHTML='<i></i><span>🪔 '+sec+' 秒</span>';host.prepend(el);
   const t0=at||Date.now(),   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：at＝這炷香原本點起來的時間（關掉 App 再打開，香接著燒，不會重新燒滿） */bar=el.querySelector("i"),tx=el.querySelector("span");let on=true;
@@ -1247,6 +1251,7 @@ function jLevel(v,s,src){prevData();const BKP=jChapterHref(s);setTop((src&&src.i
         onTap=null;setTimeout(()=>{if(!v.isConnected)return;const [f2,t2]=lvSq(it.line[j]);b=C.make(b,f2,t2);last={f:f2,t:t2};turn=turn==="r"?"b":"r";j++;draw();if(j>=it.line.length)return done();sv({ii:i,j,pk:peek?1:0});/* 回饋 838（開發者 11/9 選：全模式中斷接續） */onTap=tap},450)}
       function tap(x){const L=C.legal(b,turn);if(sel>=0&&L.some(([f,t])=>f===sel&&t===x)){const u=C.iccs(sel,x);if(u===it.line[j]||(it.alt&&(it.alt[j]||[]).includes(u))){vibrate(15);return go(u)}   /* 11/10 開發者「把傌跳出來」走傌八進六被說錯：題目可以用 alt:{第幾手:[其他也算對的走法]} 收多種正解 */
           if(it.soft){toast(it.soft);sel=-1;draw();return}   /* 11/11 AI 模擬玩家報告問題 14：題目可以用 soft:"說明" 表示「其他合法的走法不算失誤」（第 1 課帥橫走也亮綠點，走了只說明、不扣分） */
+          {const w=lvWinAlt(C,b,sel,x,turn);if(w){toast(LV_WIN_TX[w]);sel=-1;draw();return}}   /* 12/11 P3：別的將死、困斃著法也贏了，不記失誤（lvWinAlt） */
           {const nz=typeof stuckNudge==="function"&&++wr>=STUCK_N&&!ng&&!hk;if(nz){ng=true;R.hint=true;hk=[lvSq(it.line[j])[0]]}miss("不是這步，再想想");sel=-1;draw();if(nz)stuckNudge()}return}   /* 卡關主動提示：同一題走錯 3 次，亮出要動的那顆子（算用了提示，不扣提示棋） */
         {const mine=x>=0&&!!b[x]&&C.sideOf(b[x])===turn;let w="";try{if(sel>=0&&!mine&&typeof lsnWhyNot==="function")w=lsnWhyNot(b,sel,x);else if(mine&&!L.some(([f])=>f===x)&&typeof lsnStuck==="function")w=lsnStuck(b,x)}catch(e){}if(w){toast(w);if(!mine){sel=-1;draw();return}}}   /* 11/11 問題 7、14：點了不能走的格子（例如帥會跟將面對面）或走不了的子，說規則原因，不算失誤 */
         sel=L.some(([f])=>f===x)?x:-1;if(sel>=0)vibrate(5);draw()}

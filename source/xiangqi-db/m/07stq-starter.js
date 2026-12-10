@@ -31,7 +31,7 @@ const STQ_T=[
   {k:"mate",g:"換個擺法，一樣封住退路",ps:["4k4/R8/9/9/9/9/9/9/9/3K4R","5k3/R8/9/9/9/2R6/9/9/9/3K5"],esc:1},
   {k:"game",g:"跟電腦各走四步",n:4}];
 const STQ_TX={ok:"對了！",done:"完成！",seal:"這一步封住了退路",walk:"不是這格，再試一次",eatOther:"不是這顆，再試一次",eatNone:"要吃掉發亮的那顆",
-  noCheck:"這步沒有攻擊到黑將",escape:"將軍了，可是黑將還能逃",hint:"藍框就是答案，點點看",think:"電腦想一下…",pass:"過關！可以接著下完",
+  noCheck:"這步沒有攻擊到黑將",stale:"黑方無棋可走，困斃也算贏",escape:"將軍了，可是黑將還能逃",hint:"藍框就是答案，點點看",think:"電腦想一下…",pass:"過關！可以接著下完",
   win:"你贏了！",lose:"這盤輸了，再來一次",draw:"和棋",king:"先動俥"};
 /* 電腦還沒載好時的提示著法（紅方開局常見的幾步，ICCS） */
 const STQ_OPEN=["h2e2","b2e2","h0g2","b0c2","g3g4","c3c4","i0h0","a0b0"];
@@ -52,12 +52,13 @@ function stqJudge(T,B,f,t,step){const C=XQCore;if(!C.legal(B,"r").some(([a,b])=>
   if(T.k==="eat")return t===T.tg[step]&&B[f]==="R"?{ok:true}:{ok:false,why:B[f]==="K"?"king":B[t]?"eatOther":"eatNone"};
   const ck=C.inCheck(nb,"b");
   if(T.k==="check")return ck?{ok:true}:{ok:false,why:"noCheck"};
-  if(T.k==="mate")return ck&&!C.legal(nb,"b").length?{ok:true}:{ok:false,why:ck?"escape":"noCheck"};
+  /* 12/11 P3：困斃（黑方無棋可走、沒被將軍）在象棋也算贏，一樣算答對；stale＝提示那句改說「困斃也算贏」 */
+  if(T.k==="mate")return!C.legal(nb,"b").length?(ck?{ok:true}:{ok:true,stale:true}):{ok:false,why:ck?"escape":"noCheck"};
   return{ok:false,why:"walk"}}
 /* 提示：walk／eat＝俥和要去的格；check／mate＝第一個判斷會過的著法 */
 function stqHintMv(T,B,step){const C=XQCore;
   if(T.k==="walk"||T.k==="eat"){const r=B.indexOf("R");return r<0?null:[r,T.tg[step]]}
-  if(T.k==="check"||T.k==="mate"){const m=C.legal(B,"r").find(([f,t])=>stqJudge(T,B,f,t,step).ok);return m?[m[0],m[1]]:null}
+  if(T.k==="check"||T.k==="mate"){const L=C.legal(B,"r"),J=([f,t])=>stqJudge(T,B,f,t,step),m=L.find(x=>{const j=J(x);return j.ok&&!j.stale})||L.find(x=>J(x).ok);return m?[m[0],m[1]]:null}   /* 提示先給將死，沒有才給困斃 */
   return null}
 /* 規則內建的電腦（引擎還沒載好、或想太久時用）：一半機會先吃子，其他隨機；rnd 可以傳固定的亂數 */
 function stqBotMv(B,rnd){const C=XQCore,R=rnd||Math.random,L=C.legal(B,"b");if(!L.length)return null;
@@ -184,7 +185,7 @@ function stqTap(x){const U=STQ_UI;if(!U||U.busy||U.end&&STQ_T[U.n].k!=="game")re
 function stqMove(f,t){const U=STQ_UI,C=XQCore,T=STQ_T[U.n];U.sel=-1;if(T.k==="game")return stqGameMove(f,t);
   const r=stqJudge(T,U.B,f,t,U.step),nb=C.make(U.B,f,t),ck=C.inCheck(nb,"b"),g=U.gid;U.busy=true;
   if(r.ok){U.B=nb;U.hk=null;U.miss=0;U.last={f,t};U.ck=ck?C.kingSq(nb,"b"):-1;if(T.k==="mate"){U.sealed=U.esc.slice();try{vibrate([20,60,40])}catch(e){}}stqDraw();
-    stqSay(T.k==="mate"?STQ_TX.seal:STQ_TX.ok,"ok");setTimeout(()=>{if(STQ_UI!==U||U.gid!==g)return;U.busy=false;stqNext()},T.k==="mate"?2300:800);return}
+    stqSay(T.k==="mate"?(r.stale?STQ_TX.stale:STQ_TX.seal):STQ_TX.ok,"ok");setTimeout(()=>{if(STQ_UI!==U||U.gid!==g)return;U.busy=false;stqNext()},T.k==="mate"?2300:800);return}
   U.miss++;U.mark=t;U.last={f,t};U.ck=ck?C.kingSq(nb,"b"):-1;stqDraw(nb);U.mark=-1;try{vibrate([20,40,20])}catch(e){}stqSay(STQ_TX[r.why]||STQ_TX.walk,"no");
   setTimeout(()=>{if(STQ_UI!==U||U.gid!==g)return;U.busy=false;if(U.miss>=2)U.hk=stqHintMv(T,U.B,U.step);stqDraw();if(U.hk&&U.miss>=2)stqSay(STQ_TX.hint);else stqGoal()},1400)}
 /* 一題過了：walk／eat 換下一格（棋盤接著用），check／mate 換下一題；都做完＝任務完成 */
