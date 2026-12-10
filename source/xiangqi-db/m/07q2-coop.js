@@ -339,10 +339,11 @@ function cpdPlay(v,id){const P=COOP_DESK.find(x=>x.id===id);if(!P||!COOP_R||!cpd
     if(m){hintMv=m;draw();toast("照藍色箭頭走走看");return}
     let k=0;while(k<moves.length&&R.same(moves[k],sol[k]))k++;
     modal(`<h2 style="font-size:19px">走岔了</h2><p>從這裡不好走到目標。退回最後一個還在正路上的地方（第 ${k} 步），再看提示？</p>`,[["退回正路",()=>{moves=moves.slice(0,k);hintMv=sol[k]||null;draw()}],["先不要",null,true]])}
-  function goalBox(){modal(`<div class="cpd-goal"><h2 style="font-size:19px">🎯 棋譜上的目標</h2><p><b>${esc(P.gt)}</b></p><p>最少 ${P.min} 步、最多 ${P.max} 步（紅黑各走一次算兩步）。</p>
+  function goalBox(){const cap=!!(P.goal.draw||P.goal.none);   /* 12/11 P3：「借個炮架」（none）、「放下兵器」（draw）非吃子不可，不能再說「不是互相吃」 */
+    modal(`<div class="cpd-goal"><h2 style="font-size:19px">🎯 棋譜上的目標</h2><p><b>${esc(P.gt)}</b></p><p>最少 ${P.min} 步、最多 ${P.max} 步（紅黑各走一次算兩步）。</p>
     ${(typeof i18nLang==="function"&&i18nLang()==="en")?`<p class="muted"><span style="color:#E39B0F">Orange dashed frames</span> mark where pieces must go, and the faint characters show which piece should stand there; when a piece gets there the frame turns <span style="color:#2E9E4F">green</span>.${P.goal.draw||P.goal.none?' <span style="color:#C62828">Red circles</span> mark pieces that still have to leave the board.':""}</p>
-    <p class="muted">Red and Black take turns by the normal rules, but you have to <b>make way for each other</b>, not capture each other.</p>`:`<p class="muted">棋盤上<span style="color:#E39B0F">橘色虛線框</span>＝要去的地方，淡淡的字＝要站上去的棋子；做到了會變<span style="color:#2E9E4F">綠框</span>。${P.goal.draw||P.goal.none?'<span style="color:#C62828">紅圈</span>＝還要下場的棋子。':""}</p>
-    <p class="muted">紅黑照規則輪流走，可是要<b>互相讓路</b>，不是互相吃。</p>`}</div>`,[["知道了",null]])}   /* 11/17 第 22 輪 S6：目標視窗的操作說明（第一盤一開始就跳）英文介面整段寫英文 */
+    <p class="muted">${cap?'Red and Black take turns by the normal rules and work together: <b>make way for each other</b>, and <b>capture the circled pieces</b> to reach the goal.':'Red and Black take turns by the normal rules, but you have to <b>make way for each other</b>, not capture each other.'}</p>`:`<p class="muted">棋盤上<span style="color:#E39B0F">橘色虛線框</span>＝要去的地方，淡淡的字＝要站上去的棋子；做到了會變<span style="color:#2E9E4F">綠框</span>。${P.goal.draw||P.goal.none?'<span style="color:#C62828">紅圈</span>＝還要下場的棋子。':""}</p>
+    <p class="muted">${cap?'紅黑照規則輪流走，兩人合作：要<b>互相讓路</b>，也要<b>吃掉紅圈的棋子</b>才能達成目標。':'紅黑照規則輪流走，可是要<b>互相讓路</b>，不是互相吃。'}</p>`}</div>`,[["知道了",null]])}   /* 11/17 第 22 輪 S6：目標視窗的操作說明（第一盤一開始就跳）英文介面整段寫英文 */
   draw();if(!store.get("coopGoalSeen",false)){store.set("coopGoalSeen",true);setTimeout(goalBox,400)}
   return{stop(){alive=false}}}
 /* 同桌對弈頁（同一支手機輪流下時）動作列加「🤝 合作」 */
