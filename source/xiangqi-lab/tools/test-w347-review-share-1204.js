@@ -1,6 +1,6 @@
 // W347（App 內評分邀請）＋W348（設定頁分享給朋友）網頁層：m/07rv-review.js（開發者 12/04 選單「兩個都加（推薦）」）。
 //   評分：只在原生（XQNative.has("XQReview")）叫 XQReview.requestReview()；跟電腦贏棋、當天每日同題自己解出來之後等 2.5 秒才叫，這段時間又走棋就不叫；
-//     至少 3 次好結果才第一次問、兩次隔 60 天、滾動一年最多 3 次；網頁版不叫。
+//     至少 2 次好結果才第一次問（12/10 開發者選單從 3 次改 2 次）、兩次隔 60 天、滾動一年最多 3 次；網頁版不叫。
 //   分享：iOS 給 App Store、Android 給 Google Play、網頁給公開網址；先 XQNative.share，再 navigator.share，再複製連結；取消就停。
 // 不開瀏覽器：vm 跑整支 07rv-review.js，計時器、事件、存檔、XQNative 都用假的。改壞驗證拿同一套檢查跑改壞的程式。
 // 用法：node --test xiangqi-lab/tools/test-w347-review-share-1204.js
@@ -43,11 +43,11 @@ const win = async (E) => { E.fire("xq-result", "win"); await E.tick(2600) };
 
 /* ---------- 檢查 ---------- */
 async function chkWhen(src = SRC) {
-  /* 第 3 次贏才第一次叫；輸、和不算 */
+  /* 第 2 次贏才第一次叫；輸、和不算 */
   let E = load({ plat: "ios", review: 1 }, src);
   E.fire("xq-result", "lose"); await E.tick(3000); E.fire("xq-result", "draw"); await E.tick(3000);
-  await win(E); await win(E); assert.equal(E.calls.review, 0, "前兩次好結果不問");
-  await win(E); assert.equal(E.calls.review, 1, "第 3 次好結果才問");
+  await win(E); assert.equal(E.calls.review, 0, "第一次好結果不問"); assert.equal(E.mem.rvAsk.n, 1, "輸、和不算，只記一次");
+  await win(E); assert.equal(E.calls.review, 1, "第 2 次好結果就問");
   /* 等 2.5 秒；中間又走棋（對局中）就不叫，也不算一次 */
   E = load({ plat: "ios", review: 1, mem: { rvAsk: { n: 5, at: [] } } }, src);
   E.fire("xq-result", "win"); await E.tick(1000); assert.equal(E.calls.review, 0, "結果視窗先出來，2.5 秒後才叫");
@@ -68,10 +68,10 @@ async function chkRate(src = SRC) {
   assert.ok(E.mem.rvAsk.at.length <= 3, "只留一年內的紀錄");
 }
 async function chkDaily(src = SRC) {
-  const E = load({ plat: "ios", review: 1, mem: { rvAsk: { n: 2, at: [] } } }, src);
+  const E = load({ plat: "ios", review: 1, mem: { rvAsk: { n: 1, at: [] } } }, src);
   E.ctx.dqRecord("2026-12-04", { w: 0, l: 0 }); await E.tick(3000); assert.equal(E.calls.review, 0, "看答案（w:0）不算");
   E.ctx.dqRecord("2026-12-03", { w: 1, l: 1 }); await E.tick(3000); assert.equal(E.calls.review, 0, "補玩（l:1）不算");
-  E.ctx.dqRecord("2026-12-02", { w: 1, l: 0 }); await E.tick(3000); assert.equal(E.calls.review, 1, "當天自己解出來算（第 3 次好結果）");
+  E.ctx.dqRecord("2026-12-02", { w: 1, l: 0 }); await E.tick(3000); assert.equal(E.calls.review, 1, "當天自己解出來算（第 2 次好結果）");
   E.mem.rvAsk.n = 50; E.mem.rvAsk.at = [];
   E.ctx.dqRecord("2026-12-02", { w: 1, l: 0 }); await E.tick(3000); assert.equal(E.calls.review, 1, "同一天已經記過（只記第一次），不再算");
 }
@@ -100,7 +100,7 @@ function chkWire(src = SRC, shell = SHELL, set = SET, html = HTML) {
   assert.deepEqual(miss, [], "字集缺字");
 }
 
-test("時機：贏棋第 3 次才問、等 2.5 秒、中途又走棋就不叫也不算；輸和不算；網頁版不叫", () => chkWhen());
+test("時機：贏棋第 2 次才問、等 2.5 秒、中途又走棋就不叫也不算；輸和不算；網頁版不叫", () => chkWhen());
 test("限頻：60 天內不再問、滾動一年最多 3 次", () => chkRate());
 test("每日同題：當天自己解出來才算；看答案、補玩、重複記都不算", () => chkDaily());
 test("分享：iOS App Store／Android Google Play／網頁公開網址；原生→navigator.share→複製；取消就停", () => chkShare());
@@ -109,6 +109,8 @@ test("〔原始碼〕接線：m.html 載入順序、shareSheet 照平台、設�
 test("改壞驗證：每一種改壞，對應的檢查都要抓到", async () => {
   const M = [
     ["第一次就問", "if(S.n<RV.MIN)return false;", "", chkWhen],
+    ["改回 3 次才問", "MIN:2,GAP", "MIN:3,GAP", chkWhen],
+    ["改成 1 次就問", "MIN:2,GAP", "MIN:1,GAP", chkWhen],
     ["不等結果視窗", ",RV.WAIT)})}", ",0)})}", chkWhen],
     ["對局中也叫", "if(RV_PLAY>t0){res(false);return}", "", chkWhen],
     ["輸也算", 'if(e&&e.detail==="win")xqReviewAsk("win")', 'if(e)xqReviewAsk("win")', chkWhen],

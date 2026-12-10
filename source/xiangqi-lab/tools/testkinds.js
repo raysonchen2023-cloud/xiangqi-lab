@@ -56,10 +56,12 @@ const CLASSIFIED = new Set([
   "test-colorblind.js",   /* 11/12 第 11 輪 F3 色弱模式（m/07cb-colorblind.js；掃描 tools/qa/colorblind-scan.js） */
   "test-core-perft-1123.js",   /* 11/23 W79 主規則 Perft 對 Pikafish（16 個局面 1～3 層）＋左右鏡射、紅黑互換不變式＋走一步再退回 */
   "test-cpuroom-copy.js",
+  "test-cpu-lose-store-1210.js",   /* 12/10 下載量 PDCA v4：電腦對弈輸了、和局的結果視窗多一行小字下載（來源 cpu_lose、cpu_draw），贏棋照舊、原生 App 不出；含改壞驗證 */
   "test-cup-sign.js",   /* 第 9 輪評審：千秋盃報名與賽程廣播簽名（行為 6、原始碼 1） */
   "test-daily-norepeat-1128.js",   /* 11/28 W208 每日同題真的一個月內不重複（m/07dq-daily.js 挑題規則第 2 版，要不要生效、從哪天起看公開名冊檔 data/daily-roster.json 的 nr，沒有 nr＝第 1 版）：vm 實跑名冊有 nr 時 400 天以上任兩次同題隔 ≥30 天、同一天多算幾次一樣、跨年閏年、題少輪完才重複；沒有 nr 跟獨立重算的舊規則逐日一樣、網頁載 nr；verify-daily.js 配沒有 nr 的公開名冊檔全綠、--write --nr（行為 6） */
   "test-daily-pages-1210.js",   /* 12/10 下載量 PDCA v4：每日殘局獨立網頁的產生器（每天一頁、不放答案與未來的題、棋盤跟 FEN 一樣、重產一致）與 sw.js 放行；含改壞驗證 */
   "test-dq-store-1209.js",   /* 12/09 下載量 PDCA 第一輪：每日同題結算的「下載 App，離線解題」照平台給商店連結（Android 帶 UTM）、原生 App 不顯示；含改壞驗證 */
+  "test-web-seo-1210.js",   /* 12/10 下載量 PDCA v4：網頁標題、說明、分享預覽（og）各一份、圖真的在而且尺寸對；README 的級數、課數、商店連結跟程式一致；含改壞驗證 */
   "test-web-store-first-1210.js",   /* 12/10 下載量 PDCA v3：網頁版商店優先（手機自動問先推商店、首頁大卡、對弈贏了、重看每日成績都給下載列，Google Play 帶 UTM pdca3）、原生 App 不顯示；含改壞驗證 */
   "test-en-missing-1207.js",   /* 12/07 英文漏翻盤查（iOS 模擬器切英文走 72 個畫面）：盤查到的介面字串用 07i18n 純函式區實跑都翻得出、回目只換 Chapter N 標題留中文；07-legend 目錄回數、07i2-seal 千秋印譜英文分支；含改壞驗證 */
   "test-en-missing2-1207.js",   /* 12/07 英文漏翻盤查第二輪（彈窗、選單、對局中）：盤查到的字串用 07i18n 純函式區實跑都翻得出；帶中文的 prompt／confirm／alert 都先過 i18nUi、i18nUi 實跑；含改壞驗證 */
@@ -69,6 +71,7 @@ const CLASSIFIED = new Set([
   "test-acct-title-entry-1210.js",   /* 12/10 建置 14 驗收（W78）：登入、選訪客後，開頭畫面留著「☁ 帳號・刪除帳號」，點開就能刪除；含改壞驗證 */
   "test-acct-delete-done-1210.js",   /* 12/10 建置 15 驗收（W78）：刪除帳號完成有視窗、失敗有提示，開頭畫面的提示不被面板蓋住；含改壞驗證 */
   "test-review-audit-1210.js",   /* 12/10 送審前大盤查（W78）：iOS 不列 Google、刪除帳號入口、英文說明文件、漏翻；含改壞驗證 */
+  "test-w78-ipad-resume-1210.js",   /* 12/10 建置 16 iPad 實機（W78）：切到別的 App 再回來整頁停在放大、100vw 卡在 490；iOS App 固定最大倍數（07x zmNatLock）、量到卡住就把 vw 換成 lvw（zmVuFix），網頁版、Android 不動；含改壞驗證 */
   "test-acct-scroll-1210.js",   /* 12/10 建置 12 驗收（iPad 橫向）：點首頁「☁ 帳號」後 smooth 捲動沒生效，補捲直接設捲動層 scrollTop；含改壞驗證 */
   "test-en-long-1208.js",   /* 12/08 W360 長篇英文：長篇字典區塊每條實跑翻得出、千秋印名稱句型、古詩對照表跟 poems.json 對上、悔棋符與古戰場英文分支沒有中文；含改壞驗證 */
   "test-look-theme-scroll-1205.js",   /* 12/05 P3（iMac Claude 1，#563 預驗發現）設定 → 外觀棋盤風格：剛畫出來還沒排版時，下一格畫面再捲到選中那張；vm 跑真的那段，拿掉下一格再捲要被抓到 */

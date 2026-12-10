@@ -5,11 +5,11 @@
      lang 帶 App 的語言（rvLang：zh 或 en，W343⑦），Android 小視窗照它顯示，不照手機語言；iOS 的系統視窗不讀。叫不到就 reject。網頁只用 XQNative.has("XQReview")／XQNative.plug("XQReview") 判斷和呼叫。
    時機：跟電腦下贏一盤（08b-cpugame 發 xq-result "win"）、當天的每日同題自己解出來（07dq dqRecord 新記一筆 w:1、不是補玩）之後，
      等 RV.WAIT（結果視窗先出來）；這段時間又開始走棋（xq-play）就不叫——對局中不跳。
-   限頻（系統一年 3 次之外，App 自己再擋）：累積至少 RV.MIN 次好結果才第一次問；兩次至少隔 RV.GAP；滾動一年最多 RV.MAX 次。
+   限頻（系統一年 3 次之外，App 自己再擋）：累積至少 RV.MIN 次好結果才第一次問（12/10 下載量 PDCA v4，開發者選單：3 次改 2 次）；兩次至少隔 RV.GAP；滾動一年最多 RV.MAX 次。
      存在 store "rvAsk"＝{n：好結果次數, at：問過的時間}。
    分享：xqShareApp() 照平台給連結（iOS App Store、Android Google Play；網頁版用手機分享給那種手機的商店頁，電腦給網頁公開網址，12/10）；先叫 XQNative.share({title,text,url})，
      沒有就 navigator.share，再沒有就複製連結；取消（AbortError）就停。設定頁「分享給朋友」、線上大廳📤都開 02-shell shareSheet，裡面的按鈕走這裡、QR code 用 rvShareUrl。 */
-const RV={KEY:"rvAsk",MIN:3,GAP:60*864e5,YEAR:365*864e5,MAX:3,WAIT:2500,
+const RV={KEY:"rvAsk",MIN:2,GAP:60*864e5,YEAR:365*864e5,MAX:3,WAIT:2500,
   IOS:"https://apps.apple.com/tw/app/id6838687194",AND:"https://play.google.com/store/apps/details?id=com.raysonchen.xiangqiqianqiu"};
 function rvPlat(){try{const C=window.Capacitor;const p=C&&typeof C.getPlatform==="function"?String(C.getPlatform()):"";return p==="ios"||p==="android"?p:"web"}catch(e){return"web"}}
 /* W343⑦（12/04）：App 設繁中、手機是英文時，Android 評分小視窗原本跳英文；改成帶 App 自己的語言 */
@@ -49,10 +49,11 @@ async function xqShareApp(){const url=rvShareUrl(),d={title:"象棋千秋",text:
 /* 12/10 下載量 PDCA v3（開發者選單「全做：商店優先」）：網頁版各處的「下載 App」共用這一段；原生 App（xqNat() 為真）一律不出。
    xqStorePlat：iPhone／iPad（含 iPad 桌面模式：Macintosh＋觸控）→ ios，Android → and，其他（桌面）→ both；跟 07dq dqStorePlat 同一套判斷。
    xqStoreUrl(p,med)：Google Play 用 referrer 帶 utm_source=web、utm_medium=<med>、utm_campaign=pdca3（Play Console「取得管道」分得出來）；
-     App Store 的活動連結要 pt（App Store Connect 的提供者代碼），RV_PT 有值才加 pt＋ct（照 v3：分享＝app_share，其他網頁入口＝web_cta_pdca3），還沒有就給正式網址（歸因記「未取得」）。
+     App Store 的活動連結要 pt（App Store Connect 的提供者代碼），RV_PT 有值才加 pt＋ct（照 v3：分享＝app_share，其他網頁入口＝web_cta_pdca3），空的就給正式網址。
+     12/10 從 App Store Connect「分析 › 宣傳活動」讀到，公開連結本來就帶這個數字，不是金鑰；同一個活動滿 5 個 Apple 帳號安裝後台才看得到。
    med 只會是（12/10 照 v3 第 44 行對齊名稱）：web_home（首頁）、guide（手機網頁自動問）、shared（朋友點分享連結進來）、cpu_result（電腦對弈贏了）、daily_result（重看每日成績）、app_share（網頁版手機分享）。
    商店名稱只在 RV_NAME 出現一次（App Store 2.3.10：m/*.js 的字串常值不能隨便出現 Android／Google Play，test-review-e-1117 5d 有白名單）。 */
-const RV_PT="";
+const RV_PT="129859185";
 const RV_NAME={ios:"App Store",and:"Google Play"};
 function xqStorePlat(){let ua="",tp=0;try{ua=String(navigator.userAgent||"");tp=+navigator.maxTouchPoints||0}catch(e){}
   if(/Android/i.test(ua))return"and";if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&tp>1))return"ios";return"both"}
@@ -66,3 +67,8 @@ function xqStoreRowHTML(med,lead){if(typeof xqNat==="function"&&xqNat())return""
 function xqGetApp(med){if(typeof xqNat==="function"&&xqNat())return"";const p=xqStorePlat();
   if(p!=="both"){const u=xqStoreUrl(p,med);let w=null;try{w=window.open(u,"_blank")}catch(e){}if(!w){const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}return p}   /* 擋了彈出視窗就點一個暫時的連結（這檔不用 location，test-w347 chkWire） */
   modal(`<div class="em">📲</div><h2>下載象棋千秋 App</h2>${xqStoreRowHTML(med,"免費、沒有廣告、離線也能下")}`,[["關閉",()=>{},true]]);return"both"}
+/* 12/10 下載量 PDCA v4（開發者選單「輸棋、和局都顯示」）：電腦對弈輸了（cpu_lose）、和局（cpu_draw）的結果說明下面放一行小字，來源跟贏棋的 cpu_result 分開記。
+   手機整行就是自己這種手機的商店連結；桌面後面列兩家。連結上下留白，手指按得到（至少 44px 高）；原生 App 不出。 */
+function xqStoreLineHTML(med){if(typeof xqNat==="function"&&xqNat())return"";const p=xqStorePlat(),t="📲 裝 App，離線再練一盤",
+  a=(q,x)=>`<a style="display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:inherit;text-decoration:underline;text-underline-offset:3px" href="${xqStoreUrl(q,med)}" target="_blank" rel="noopener" data-xq-store="${q}">${x}</a>`;
+  return`<div class="xq-store-line muted" style="font-size:13px;margin:4px 0;text-align:center">${p==="both"?`<span>${t}</span>${a("ios",RV_NAME.ios)}${a("and",RV_NAME.and)}`:a(p,t)}</div>`}
