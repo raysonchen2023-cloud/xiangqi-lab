@@ -151,9 +151,11 @@ function Quiz(v){
     const RR=RUN();   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：有做到一半的就先給「繼續」 */
     v.innerHTML=`<div class="pad"><div class="card" style="line-height:1.8"><div style="font-size:40px;text-align:center">🎯</div>
       <h2 style="text-align:center;margin:4px 0 8px">測測你的棋力</h2>${RR?`<button class="btn" id="goR" style="margin-bottom:8px">⏳ 繼續上次的測驗（已經答了 ${RR.a.length} 題）</button>`:""}
-      <p>這是<b>自適應測驗</b>：答對下一題就難一點，答錯就簡單一點，系統每題都挑「最能分辨你程度」的題目，大約 8～20 題就能估出你的段位（新手～專2）。題目輪流出<b>殺法、戰術、局面判斷、殘局</b>四類。</p>
+      ${typeof i18nLang==="function"&&i18nLang()==="en"?`<p>This is an <b>adaptive test</b>: get one right and the next is harder, get one wrong and it's easier. Each question is the one that best tells your level apart, so in about 8–20 questions it estimates your rank (Novice to Expert 2). Questions rotate among four kinds: <b>mates, tactics, position judgment and endgames</b>.</p>
+      <p>In each question it's one side's turn: find <b>the best move</b> by tapping a piece, then the square to move to. If you don't know, tap "Not sure, show answer" — the estimate stays just as accurate.</p>
+      <p class="muted">Questions come from "Shiqing Yaqu", "Juzhong Mi", "Meihua Pu", classic endgame manuals, and real positions from grandmaster and national tournament games; answers are computed in depth by Pikafish. The result is an estimate, not an official rank.</p>`:`<p>這是<b>自適應測驗</b>：答對下一題就難一點，答錯就簡單一點，系統每題都挑「最能分辨你程度」的題目，大約 8～20 題就能估出你的段位（新手～專2）。題目輪流出<b>殺法、戰術、局面判斷、殘局</b>四類。</p>
       <p>每題輪到一方走，找出<b>最好的一步</b>：點棋子，再點要去的位置。不會的話按「不會，看答案」也沒關係，一樣能估得準。</p>
-      <p class="muted">題目來自《適情雅趣》、《橘中秘》、《梅花譜》、古典殘局譜，以及特級大師和全國比賽的實戰局面；答案由 Pikafish 深度計算。結果是估計值，不是正式段位。</p>
+      <p class="muted">題目來自《適情雅趣》、《橘中秘》、《梅花譜》、古典殘局譜，以及特級大師和全國比賽的實戰局面；答案由 Pikafish 深度計算。結果是估計值，不是正式段位。</p>`}
       ${best?`<p>目前最好成績：<b>${esc(best.rank)}</b>（${new Date(best.at).toLocaleDateString()}）</p>`:""}
       ${last?`<button class="btn" id="go3">從上次的程度開始（約 ${esc(D0rank(last.th))}）</button>`:""}
       <button class="btn${last?" ghost":""}" id="go">我是新手</button><button class="btn ghost" id="go2">我會下棋</button></div></div>`;
@@ -215,7 +217,7 @@ function Quiz(v){
     const byC=QZ.CATS.map(k=>{const a=ans.filter(x=>x.cat===k);return[k,a.filter(x=>x.ok).length,a.length]}).filter(x=>x[2]);
     v.innerHTML=`<div class="pad"><div class="card" style="text-align:center"><div style="font-size:44px">🏅</div><div class="muted">估計棋力</div>
       <div style="font-size:42px;font-weight:900;font-family:var(--serif)">${esc(rank)}</div>
-      <p class="muted" style="margin:2px 0">80% 的把握在 <b>${esc(lo)}～${esc(hi)}</b> 之間・答對 ${ok} / ${ans.length} 題・平均每題 ${avgS} 秒${better&&best?"・🎉 新紀錄！":""}</p>
+      ${typeof i18nLang==="function"&&i18nLang()==="en"?`<p class="muted" style="margin:2px 0">80% likely between <b>${esc(lo)}～${esc(hi)}</b> · ${ok} / ${ans.length} correct · ${avgS} s per question on average${better&&best?" · 🎉 New record!":""}</p>`:`<p class="muted" style="margin:2px 0">80% 的把握在 <b>${esc(lo)}～${esc(hi)}</b> 之間・答對 ${ok} / ${ans.length} 題・平均每題 ${avgS} 秒${better&&best?"・🎉 新紀錄！":""}</p>`}
       <div style="display:grid;grid-template-columns:repeat(${byC.length},1fr);gap:8px;margin:12px 0">${byC.map(([k,o,m])=>`<div class="card" style="padding:8px"><div class="muted" style="font-size:12px">${k}</div><b style="font-size:18px">${o}/${m}</b></div>`).join("")}</div>
       <p class="muted" style="font-size:12px;text-align:left;line-height:1.7">怎麼判定的：每一題的難易度都先請電腦（Pikafish）分析過；你每答一題，系統就重新估一次你的程度，答對難題升得多、答錯簡單題降得多，估得夠準了就停。四類題目的對錯會記進「我的戰績 → 📈 我的成長」；題目難度會用大家的答題結果（只有題號和對錯，不含名字）定期校正。結果只是估計，不是正式段位。</p>
       ${(()=>{const w=qzWeak(ans);return w?`<div class="card" style="text-align:left;margin:10px 0"><b>🎯 下一步練這一招：${esc(w[0])}</b><div class="muted" style="font-size:13px;margin:2px 0 8px">這次「${esc(w[0])}」的題目錯了 ${w[1]} 題。${esc(qzTagDesc(w[0]))}</div><button class="btn" id="qzWeak" style="width:100%">去主題訓練練「${esc(w[0])}」</button></div>`:""})()}
@@ -415,13 +417,20 @@ function rulesNotation(box){
   const EX=[["炮二平五","紅方第二路的炮，橫走到第五路（這就是「中炮」）",[[70,67]]],["馬8進7","黑方第 8 路的馬，往前跳到第 7 路",[[7,24]]],["兵三進一","紅方第三路的兵，往前走一步",[[60,51]]],
     ["車一進一","紅方第一路的車，往前走一步（直著走的棋子，最後一個字是步數）",[[89,80]]],["相三進五","紅方第三路的相，往前飛到第五路（斜著走的棋子，最後一個字是到達的路）",[[87,67]]],
     ["卒7進1","黑方第 7 路的卒，往前走一步",[[33,42]]],["車9平1","黑方第 9 路的車，橫走到第 1 路（先走了「車9進1」把車開出來）",[[8,17],[17,9]]]];
-  box.innerHTML=`<div class="sec-t">一步棋怎麼寫</div><div class="card" style="line-height:1.85">每一步用<b>四個字</b>記：<br>
+  const nEn=`<div class="sec-t">一步棋怎麼寫</div><div class="card" style="line-height:1.85">Each move is written in <b>four parts</b>:<br>
+    <b>① the piece</b> (a letter: K General, A Advisor, E Elephant, H Horse, R Chariot, C Cannon, P Soldier) + <b>② the file it's on now</b> + <b>③ how it moves</b> (+, -, .) + <b>④ where it goes</b>.<br>
+    <div style="margin:8px 0;padding:8px 10px;background:var(--bg2,rgba(0,0,0,.04));border-radius:10px">Example: <b>P3+1</b> = Soldier · on file 3 · forward · 1 step</div>
+    <b>Files</b>: the board has 9 vertical lines. <b style="color:var(--red)">Red</b> and <b>Black</b> each count 1–9 from <b>their own right-hand side</b>, so the same line is file 2 for Red and file 8 for Black.<br>
+    <b>+ / - / .</b>: + = toward the opponent; - = back toward your own side; . = sideways.<br>
+    <b>The last number</b>: after "." it's the file the piece arrives on. After + or -, <b>pieces that move straight</b> (Chariot, Cannon, Soldier, General) give <b>the number of steps</b>, and <b>pieces that move diagonally</b> (Horse, Elephant, Advisor) give <b>the file they arrive on</b>.<br>
+    <b>Two identical pieces on the same file</b>: put + (front) or - (rear) in place of the file, e.g. "+C+3"; with three Soldiers on one file, use +, = and -.</div>`;
+  box.innerHTML=(typeof i18nLang==="function"&&i18nLang()==="en"?nEn:`<div class="sec-t">一步棋怎麼寫</div><div class="card" style="line-height:1.85">每一步用<b>四個字</b>記：<br>
     <b>①棋子</b>（例如 兵、車）＋<b>②現在在第幾路</b>＋<b>③怎麼走</b>（進、退、平）＋<b>④走到哪</b>。<br>
     <div style="margin:8px 0;padding:8px 10px;background:var(--bg2,rgba(0,0,0,.04));border-radius:10px">例：<b>兵三進一</b>＝兵・在第三路・往前・走一步</div>
     <b>第幾路</b>：棋盤 9 條直線，<b style="color:var(--red)">紅方</b>從<b>自己右手邊</b>數起用國字「一～九」，<b>黑方</b>也從<b>自己右手邊</b>數起，用數字「1～9」。所以同一條線，紅方叫「二」，黑方叫「8」。<br>
     <b>進／退／平</b>：進＝往對方那邊走；退＝往自己那邊走；平＝橫著走。<br>
     <b>最後一個字</b>：「平」寫到達的那一路；「進、退」時，<b>直著走的棋子</b>（車、炮、兵、帥）寫<b>走幾步</b>，<b>斜著走的棋子</b>（馬、相、仕）寫<b>到達的那一路</b>。<br>
-    <b>同一路有兩顆一樣的棋子</b>：用「前、後」分，例如「前炮進三」；三顆兵在同一路用「前、中、後」。</div>
+    <b>同一路有兩顆一樣的棋子</b>：用「前、後」分，例如「前炮進三」；三顆兵在同一路用「前、中、後」。</div>`)+`
     <div class="sec-t">點一下看範例</div><div class="card"><div id="nb" style="max-width:340px;margin:0 auto"></div><p id="ncap" style="text-align:center;line-height:1.6;min-height:3.2em;margin:6px 0"></p>
     <div class="opt" id="nex" style="justify-content:center;flex-wrap:wrap"></div></div>`;
   const bd=Board(null);box.querySelector("#nb").append(bd.svg);const b0=parseFen(START);

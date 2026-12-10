@@ -68,7 +68,7 @@ async function wkData(o){const{t0,t1,ks}=o&&o.t0?o:wkRange(),inW=t=>t>=t0&&t<=t1
 
 /* ---------- 一句溫暖的總結（照資料組句子，不呼叫任何文字 API） ---------- */
 function wkSum(R,nk){const nu=R.kills.find(x=>x.nu),learn=nu?nu.k:R.lessons.length?R.lessons[R.lessons.length-1].t:R.themes[0]||"",did=R.cj+R.qz+R.gs+R.g.n;
-  if(!did&&!R.lessons.length&&!R.arena.length&&!R.battles.length)return`這週${nk}在休息。每天花 10 分鐘解一題「今日茶單」，就是很好的開始！`;
+  if(!did&&!R.lessons.length&&!R.arena.length&&!R.battles.length)return`這週${nk}在休息。每天花 5～8 分鐘喝一盞「今日茶單」（3 題殘局），就是很好的開始！`;
   const a=[];if(learn)a.push(`這週學會了「${learn}」`);else if(R.cj)a.push(`這週解開了 ${R.cj} 題殘局`);else if(R.g.n)a.push(`這週下了 ${R.g.n} 盤棋`);else a.push("這週有動腦練習");
   if(R.days>=5)a.push("幾乎天天都有練習，很有恆心");else if(R.arena.length)a.push(`還打敗了擂主${R.arena[0].n}`);else if(R.g.w>=3)a.push(`還贏了 ${R.g.w} 盤`);else if(R.cjP>=3)a.push(`其中 ${R.cjP} 題一次就完美解開`);
   const nx=R.nextKill&&R.nextKill!==learn?`下週可以試試「${R.nextKill}」`:R.read&&R.read.d>0&&R.read.sig?`看得懂的大師棋又多了 ${R.read.d} 個百分點，下週繼續保持`:"下週繼續一起下棋吧";

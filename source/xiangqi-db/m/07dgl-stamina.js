@@ -433,7 +433,7 @@ function dglCardTS2(){try{const c=dglWho();if(!c||typeof ptySkPool!=="function")
 /* 我的角色頁（07-legend Me）多一張「黑洞裡的你」：11/14 從角色卡搬過來；黑洞（觀星臺）解鎖後才出現 */
 function dglMeCard(){try{if(typeof SG2G!=="undefined"&&typeof ptyStatHTML==="function"){const c=dglWho();if(!c||!(typeof gxtOpen==="function"&&gxtOpen()))return null;dglCss();try{if(typeof ptyCss==="function")ptyCss()}catch(e){}
     const lv=typeof ptyLv==="function"?ptyLv(c):1,d=document.createElement("section");d.className="card dgl-kc dgl-me";   /* 11/16：新規則四條，不寫「上限」、不再有每回合回靈、星芒換靈力 */
-    d.innerHTML=`<div class="dgl-kh"><h3 class="dgl-kt">${dglIc("bh")}<span>黑洞裡的你</span></h3><span class="dgl-kbd blue"><span>修為</span> Lv ${lv}</span></div>${ptyStatHTML(c,lv)}<p class="dgl-ks"><span>修為越高，四項越強。</span></p>`;return d}}catch(e){return null}
+    d.innerHTML=`<div class="dgl-kh"><h3 class="dgl-kt">${dglIc("bh")}<span>黑洞裡的你</span></h3><span class="dgl-kbd blue"><span>${esc(typeof ptyNm==="function"?ptyNm(c):c)}</span> Lv ${lv}</span></div>${ptyStatHTML(c,lv)}<p class="dgl-ks"><span>夥伴等級越高，四項越強（夥伴最高練到你的修為）。</span></p>`;return d}}catch(e){return null}
   try{const c=dglName();if(!c||typeof BHTD==="undefined"||typeof bhtdL!=="function"||!(typeof gxtOpen==="function"&&gxtOpen()))return null;
   dglCss();const S=BHTD.stats(c,bhtdL(c)),d=document.createElement("section");d.className="card dgl-kc dgl-me";
   d.innerHTML=`<div class="dgl-kh"><h3 class="dgl-kt">${dglIc("bh")}<span>黑洞裡的你</span></h3><span class="dgl-kbd blue"><span>修為</span> Lv ${S.L}</span></div>

@@ -27,7 +27,7 @@ function Redo(v){
       box.innerHTML=`<p class="muted" style="font-size:13px;margin:10px 2px 0">✅ 上一題已經練會了，對局還留著，想下完可以 <a href="#/redo/play">接著下</a></p>`;return}}
     box.innerHTML=`<button class="card row" style="width:100%;margin-top:10px;justify-content:space-between;border:2px solid var(--red);font:inherit;color:inherit;text-align:left"><span>⏳ <b>還有一題錯棋重練沒下完</b></span><b>繼續下 ›</b></button>`;
     box.querySelector("button").onclick=()=>{vibrate(5);location.hash="#/redo/play"}}).catch(()=>{});
-  v.innerHTML=`<div class="home"><div class="card" style="line-height:1.7">找出你下過的<b style="color:var(--red)">失著、敗著</b>，從那一步之前的局面重新開始，跟很強的電腦（第 16 級「專2-1」）再下一次。<br><span class="muted">想出比上次好的一步，就算練會了；練會的題目會在 1、3、7、14、30 天後再出現讓你複習（間隔重複），練錯就縮短間隔。練習的對局不算戰績。</span></div>
+  v.innerHTML=`<div class="home"><div class="card" style="line-height:1.7">找出你下過的<b style="color:var(--red)">失著、敗著</b>，從那一步之前的局面重新開始，跟很強的電腦（第 16 級「專2-1」）再下一次。<br><span class="muted">想出比上次好的一步，就算練會了。走出正著、妙著的題目會在 1、3、7、14、30 天後再出現讓你複習（間隔重複；靠提示才走對的，間隔不會拉長）；走出穩著、緩著或練錯，10 分鐘後就會再出現。練習的對局不算戰績。</span></div>
     <div id="rRes"></div><div class="st-res" id="rf" style="margin:12px 0 4px"></div><div id="rl"><div class="muted" style="text-align:center;padding:20px">找你下過的錯棋中…</div></div></div>`;
   // 清單變長的整理（意見回饋 132）：
   // 1. 同一盤裡連續的錯（相隔 2 步以內）合成一題：從第一個錯開始練，後面那幾步本來就會一起重下
@@ -56,7 +56,7 @@ function Redo(v){
     const box=v.querySelector("#rl");
     if(!list.length){box.innerHTML='<div class="card muted" style="text-align:center;line-height:1.7">還沒有找到失著或敗著 👍<br>下完一盤挑戰電腦或線上對戰，等 Pikafish 評完等，下錯的步就會出現在這裡。</div>';return}
     const games=[];for(const x of list){if(!pass(x))continue;let G=games.find(y=>y.g===x.g);if(!G)games.push(G={g:x.g,xs:[]});G.xs.push(x)}
-    if(!games.length){box.innerHTML=`<div class="card muted" style="text-align:center">${show==="ok"?"還沒有練會的，挑一題試試看！":show==="due"?"今天沒有要複習的 👍 練會的題目會在 1、3、7、14、30 天後再出現。":"全部都練會了 🎉"}</div>`;return}
+    if(!games.length){box.innerHTML=`<div class="card muted" style="text-align:center">${show==="ok"?"還沒有練會的，挑一題試試看！":show==="due"?"今天沒有要複習的 👍 走出正著、妙著的題目會在 1、3、7、14、30 天後再出現。":"全部都練會了 🎉"}</div>`;return}
     const row=x=>{const ok=isOk(x),t=tries(x),q=x.m.q;
       return`<button class="st-g" data-i="${list.indexOf(x)}"><span class="dot ${q==="敗著"?"l":""}" style="${q==="失著"?"background:var(--warn)":""}">${q==="敗著"?"露":"錯"}</span>
         <span class="tx"><b>${x.n>1?`第 ${x.ply}～${x.end} 步・連續 ${x.n} 處`:`第 ${x.ply} 步「${esc(x.m.cn||"")}」`}</b><span>少了${pawnAbout(x.loss)}${x.dup?`・<b style="color:var(--red)">同一個錯犯過 ${x.dup+1} 次</b>`:""}</span></span>
@@ -642,7 +642,7 @@ function redoPowerHTML(){const R=redoPower();
     <tr><td>練過的錯棋</td><td>${R.q} 題</td><td>從你下過的對局挑出來的失著、敗著</td></tr>
     <tr><td>重下的次數</td><td>${R.tries} 次</td><td>找到最好那步 ${R.good} 次（${R.rate}%）</td></tr>
     <tr><td>改對了</td><td>${R.fixed} 題</td><td>至少有一次走出好棋（穩著以上）</td></tr>
-    <tr><td>記熟了</td><td>${R.kept} 題</td><td>隔幾天複習，連續 3 次都走對</td></tr></table></div>`}
+    <tr><td>記熟了</td><td>${R.kept} 題</td><td>複習時走出正著、妙著升一格，其他走法退一格（靠提示走對的不升），升到第 3 格算記熟</td></tr></table></div>`}
 /* ================= 📚 棋譜庫讀懂地圖（意見回饋 737；方案：xiangqi-db/story/棋譜庫讀懂比例_737.md） =================
    讀懂一盤＝看得懂這盤的主要手段（最難的那一手關鍵手）。每盤、每題的難度 b 在 data/lines/read-index.json（tools/build-read-index.js：
    Pikafish 找關鍵手，難度跟棋力測驗同一把尺）。玩家的 θ＝棋力測驗的 IRT（必要），再合併對電腦的 Glicko、一盞茶殘局棋力（各自換到同一把尺、加上換算誤差）。
@@ -912,7 +912,7 @@ function Stats(v){
       if(typeof simAchHTML==="function")box.insertAdjacentHTML("beforeend",simAchHTML())}   /* 開發者 11/11 hspx：車輪戰戰績與特殊成就（08s-simul.js） */
     else if(tab==="net"){const R=XQNet.rating();
       box.innerHTML=`<div class="st-rk" style="margin-top:4px">${rk(`${ETIMG("online","","🌐")} 線上段位`,R)}<button class="go" id="lbGo">去線上大廳 ›</button></div>
-        <div class="sec-t">段位怎麼算</div><div class="card" style="font-size:14px;line-height:1.7">從 0 分（新手）開始，用等級分的算法：先算你贏的機率（跟實力差不多的人是一半），加減＝K×（結果−贏的機率）。前 15 盤 K＝48，跟實力差不多的人下，贏約 +24、輸約 −24；之後 K＝32，約 ±16。對手比你強，贏得更多、輸得更少，反過來也一樣；和棋也會依對手強弱小幅加減（對手比你強就加一點、比你弱就扣一點）。分數不會低於 0。中途取消、對方斷線中止、雙方還沒各走一步就結束的對局不計分。${/* 意見回饋（開發者 11/6 分數審查）：照 net.js record() 實作的 K 值改寫 */""}<div class="muted" style="margin-top:6px">${XQNet.ranks().map(([n,p])=>`${esc(n)} ${p}`).join("・")}</div></div>`;
+        <div class="sec-t">段位怎麼算</div><div class="card" style="font-size:14px;line-height:1.7">從 0 分（新手）開始，用等級分的算法：先算你贏的機率（跟實力差不多的人是一半），加減＝K×（結果−贏的機率）。前 15 盤 K＝48，跟實力差不多的人下，贏約 +24、輸約 −24；之後 K＝32，約 ±16。對手比你強，贏得更多、輸得更少，反過來也一樣；和棋也會依對手強弱小幅加減（對手比你強就加一點、比你弱就扣一點）。分數不會低於 0。中途取消、對方斷線中止、雙方還沒各走一步就結束（超時判負除外）的對局不計分；跟大廳虛擬棋客下的盤、雙方棋規不同的友誼賽、對方版本太舊無法驗證的盤，以及棋鐘不可信改為不計分的盤，也都不計分。${/* 意見回饋（開發者 11/6 分數審查）：照 net.js record() 實作的 K 值改寫 */""}<div class="muted" style="margin-top:6px">${XQNet.ranks().map(([n,p])=>`${esc(n)} ${p}`).join("・")}</div></div>`;
       box.querySelector("#lbGo").onclick=()=>location.hash="#/lobby"}
   }
   v.querySelectorAll("#sTabs button").forEach(b=>b.onclick=()=>{vibrate(5);tab=b.dataset.k;store.set("statsTab",tab);paint()});
