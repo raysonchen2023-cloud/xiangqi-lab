@@ -155,7 +155,11 @@ test("5d m/*.js 的字串常值裡，Android 只剩下：裝置判斷、Android 
 test("6 已知限制、隱私：原生版顯示原生版的寫法；網頁版照舊", () => {
   const kit = docKit(false), L = rd(DOCS_SITE + "limits.md"), P = rd(DOCS_SITE + "privacy.md");
   const La = kit.xqDocVar(L, true), Lw = kit.xqDocVar(L, false), Pa = kit.xqDocVar(P, true), Pw = kit.xqDocVar(P, false);
-  for (const s of ["還沒有上架 App Store", "加入主畫面", "還沒在 iPhone 實機上驗過", "瀏覽器支援 WebAssembly"]) { assert.ok(!La.includes(s), "原生版不該有：" + s); assert.ok(Lw.includes(s), "網頁版要有：" + s) }
+  for (const s of ["加入主畫面", "還沒在 iPhone 實機上驗過", "瀏覽器支援 WebAssembly"]) { assert.ok(!La.includes(s), "原生版不該有：" + s); assert.ok(Lw.includes(s), "網頁版要有：" + s) }
+  /* 12/11 文字盤查：兩店都已正式上架，limits.md「平台」那句跟下一版網頁發布改成「已經正式上架」。這支先改、發布後才換文件，
+     所以這一句暫時兩種寫法都認（只在網頁版、原生版看不到）；發布後另開一支收緊成只認新寫法。 */
+  { const m = Lw.match(/原生 App 還沒有正式上架|原生 App 已經正式上架/); assert.ok(m, "網頁版要有上架狀態那句");
+    assert.ok(!La.includes(m[0]), "原生版不該有：" + m[0]) }
   assert.match(La, /都在安裝包裡，裝好就能離線下棋/);
   assert.ok(!Pa.includes("在瀏覽器清除這個網站的資料")); assert.ok(Pw.includes("在瀏覽器清除這個網站的資料"));
   assert.ok(Pa.includes("直接刪掉 App 也一樣")); assert.ok(!Pw.includes("直接刪掉 App 也一樣"));
