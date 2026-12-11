@@ -317,18 +317,24 @@ function Terms(v,pick){
     <p class="muted" id="src" style="padding:4px 16px 20px;font-size:12px"></p></div>`;
   const showTab=()=>{v.querySelectorAll("#rTabs button").forEach(b=>b.classList.toggle("on",b.dataset.k===tab));
     v.querySelector("#rPlay").hidden=tab!=="play";v.querySelector("#rNote").hidden=tab!=="note";v.querySelector("#rTerms").hidden=tab!=="terms";
-    if(tab==="play"&&!v.querySelector("#rPlay").innerHTML)rulesPlay(v.querySelector("#rPlay"));if(tab==="note"&&!v.querySelector("#rNote").innerHTML)rulesNotation(v.querySelector("#rNote"))};
+    if(tab==="play"&&!v.querySelector("#rPlay").innerHTML)rulesPlay(v.querySelector("#rPlay"));if(tab==="note"&&!v.querySelector("#rNote").innerHTML)rulesNotation(v.querySelector("#rNote"));if(tab==="terms")rulesTermFitAll()};
   v.querySelectorAll("#rTabs button").forEach(b=>b.onclick=()=>{vibrate(5);tab=b.dataset.k;store.set("rulesTab",tab);showTab()});showTab();
   let D=null,cat="全部";
   const qi=v.querySelector("#q");qi.oninput=()=>paint();
+  /* 12/11 英文術語卡：英文介面卡片標題、說明、搜尋、說明卡都用英文（RULES_TERM_EN／RULES_TERM_EN_MORE／RULES_TERM_DESC_EN），中文介面一字不變 */
+  const TEN=typeof i18nLang==="function"&&i18nLang()==="en";if(TEN){rulesTermCss();v.querySelector("#rTerms").classList.add("tm-en")}
   function paint(){const k=qi.value.trim(),box=v.querySelector("#list");box.innerHTML="";
-    const its=D.items.filter(t=>(cat==="全部"||t.k===cat)&&(!k||t.n.includes(k)||t.d.includes(k)));
+    const kl=k.toLowerCase(),its=D.items.filter(t=>(cat==="全部"||t.k===cat)&&(!k||t.n.includes(k)||t.d.includes(k)||TEN&&(rulesTermName(t.n).toLowerCase().includes(kl)||rulesTermDesc(t).toLowerCase().includes(kl))));
     v.querySelectorAll("#cats button").forEach(b=>b.classList.toggle("on",(b.dataset.c||b.textContent)===cat));
     for(const t of its){const b=document.createElement("button");b.className="item";
+      if(TEN){const d=rulesTermDesc(t),pv=rulesTermPreview(d);
+        b.innerHTML=`<span class="lb">${{殺法:"⚔",開局:"🚩",戰術:"🎯",棋形:"🧩",規則:"⚖",俗語:"🏮"}[t.k]||"•"}</span><span class="tx"><b class="tm-h"><span class="tm-n">${esc(rulesTermName(t.n))}</span>${t.ex||t.op||t.sh?'<span class="pill tm-p">Example</span>':""}</b><span class="tm-d">${esc(pv)}</span></span><span class="muted">›</span>`;
+        b.onclick=()=>open(t);box.append(b);continue}
       b.innerHTML=`<span class="lb">${{殺法:"⚔",開局:"🚩",戰術:"🎯",棋形:"🧩",規則:"⚖",俗語:"🏮"}[t.k]||"•"}</span><span class="tx"><b>${esc(t.n)}${t.ex||t.op||t.sh?' <span class="pill" style="font-size:11px">有例局</span>':""}</b><span>${esc(t.d.slice(0,40))}${t.d.length>40?"…":""}</span></span><span class="muted">›</span>`;
       b.onclick=()=>open(t);box.append(b)}
-    if(!its.length)box.innerHTML='<div class="card muted">找不到這個術語</div>'}
-  function open(t){sheet(t.n,b=>{b.innerHTML=`<p style="line-height:1.8">${esc(t.d)}</p>`;
+    if(!its.length)box.innerHTML=TEN?'<div class="card muted">No matching term</div>':'<div class="card muted">找不到這個術語</div>';
+    if(TEN)rulesTermFitAll()}
+  function open(t){const sh=sheet(TEN?rulesTermName(t.n):t.n,b=>{b.innerHTML=`<p style="line-height:1.8">${esc(TEN?rulesTermDesc(t):t.d)}</p>`;
     if(!t.ex&&!t.op&&!t.sh)return;
     const wrap=document.createElement("div");wrap.style.cssText="max-width:340px;margin:0 auto";const bd=Board(null);wrap.append(bd.svg);b.append(wrap);
     const cap=document.createElement("p");cap.style.textAlign="center";const ctl=document.createElement("div");ctl.className="opt";ctl.style.justifyContent="center";b.append(cap,ctl);
@@ -354,13 +360,14 @@ function Terms(v,pick){
         const end=n>=t.op.moves.length;
         ctl.innerHTML=`<button id="p"${n>0?"":" disabled"}>◀ 上一步</button>${end?'<button id="r">↺ 重播</button>':'<button id="n">下一步 ▶</button>'}`;
         ctl.querySelector("#p").onclick=()=>{stopAuto();if(n>0){n--;draw()}};const nb=ctl.querySelector("#n");if(nb)nb.onclick=()=>{stopAuto();if(n<t.op.moves.length){n++;draw()}};
-        const rb=ctl.querySelector("#r");if(rb)rb.onclick=play};play()}})}
+        const rb=ctl.querySelector("#r");if(rb)rb.onclick=play};play()}});
+    if(TEN&&sh){const h=sh.querySelector(".sh-t");if(h){h.classList.add("tm-st");h.innerHTML=`<span class="tm-sn">${esc(rulesTermName(t.n))}</span>`;rulesTermFit(h.firstChild)}}}
   api("/terms/data").then(d=>{D=d;const cats=["全部",...new Set(d.items.map(x=>x.k))],cb=v.querySelector("#cats");
     /* 11/17 iMac V P2-1：分類鈕英文（「棋形」「俗語」字典沒有）；「目前選哪個」改看 data-c，不看鈕上的字（英文介面字被翻掉就對不上） */
     const EN=typeof i18nLang==="function"&&i18nLang()==="en",CL={全部:"All",殺法:"Mates",開局:"Openings",戰術:"Tactics",棋形:"Shapes",規則:"Rules",俗語:"Sayings"};
     for(const c of cats){const b=document.createElement("button");b.dataset.c=c;b.textContent=EN&&CL[c]?CL[c]:c;b.onclick=()=>{cat=c;paint()};cb.append(b)}
     if(EN){qi.placeholder="Search terms (Chinese names), e.g. 馬後炮, 屏風馬";qi.setAttribute("data-noi18n","")}
-    v.querySelector("#src").textContent=d.note;paint();if(pick){const t=d.items.find(x=>x.n===pick);if(t)open(t)}}).catch(e=>{v.querySelector("#list").innerHTML=`<div class="card muted">⚠ ${esc(e.message)}</div>`});
+    v.querySelector("#src").textContent=EN?RULES_TERM_NOTE_EN:d.note;paint();if(pick){const t=d.items.find(x=>x.n===pick);if(t)open(t)}}).catch(e=>{v.querySelector("#list").innerHTML=`<div class="card muted">⚠ ${esc(e.message)}</div>`});
   return{}}
 
 /* 12/11 #685 審查 P3：術語例局英文題意原本夾著中文術語名；有例局的術語給英文名，查不到才用不帶名字的說法 */
@@ -369,6 +376,94 @@ function Terms(v,pick){
 const RULES_TERM_EN={"對面笑（白臉將）":"Flying General","馬後炮":"Horse-backed Cannon","臥槽馬":"Horse in the Trough","掛角馬":"Corner Horse","雙車錯":"Twin Chariots Cross","重炮":"Double Cannons","悶宮":"Smothered mate","夾車炮":"Cannon-Backed Chariot","鐵門栓":"Iron Bolt","釣魚馬":"Fishing Horse","拔簧馬":"Spring-Release Horse","雙馬飲泉":"Two Horses Drinking at the Spring","大膽穿心":"Bold Strike to the Heart","悶殺":"Boxed-In General"};
 function rulesTermEn(n){let e=RULES_TERM_EN[n];if(!e&&typeof i18nText==="function"){try{const r=i18nText(String(n));if(r&&!/[\u3400-\u9fff]/.test(r))e=r}catch(x){}}
   return e?`the "${e}" pattern`:"this pattern"}
+/* 12/11 英文術語卡：其餘 45 個術語的英文名（有例局的 14 個用上面 RULES_TERM_EN，不重複、不改）。
+   開局名照 04-stats REC_OPEN_EN、07z9-school 門派名（Screen Horses、Same-Direction Cannons、Midway Opposing Cannons…）；
+   戰術名照 07i18n（捉雙＝Fork、牽制＝Pin、棄子＝Sacrifice、抽將＝Check and win material）；其餘照外掛字典 i18n-en.json 已有的叫法，沒有的才新譯 */
+const RULES_TERM_EN_MORE={"天地炮":"Heaven-and-Earth Cannons","空頭炮":"Empty-Head Cannon","海底撈月":"Scooping the Moon from the Sea","側面虎":"Tiger on the Flank","二鬼拍門":"Two Ghosts Knock at the Door","老兵搜山":"Old Soldier Searches the Hill","送佛歸殿":"Escorting the Buddha Home","炮碾丹砂":"Cannon Grinds the Cinnabar",
+  "中炮（當頭炮）":"Central Cannon","屏風馬":"Screen Horses","反宮馬":"Reverse Palace Horse","順炮":"Same-Direction Cannons","列炮":"Opposing Cannons","飛相局":"Elephant Opening","仙人指路":"Immortal Points the Way","起馬局":"Horse Opening","過宮炮":"Cross-Palace Cannon","士角炮":"Advisor-Corner Cannon","五七炮":"Five-Seven Cannon","五六炮":"Five-Six Cannon","單提馬":"Single Horse Lift","半途列炮":"Midway Opposing Cannons",
+  "抽將（抽車）":"Check and Win Material","捉雙":"Fork","牽制":"Pin","閃將":"Discovered Check","棄子":"Sacrifice","兌子":"Trade","頓挫":"In-Between Move","等著（停著）":"Waiting Move","先手":"Initiative",
+  "騎河車":"River-Straddling Chariot","巡河車":"River-Patrol Chariot","巡河炮":"River-Patrol Cannon","騎河炮":"River-Straddling Cannon","沉底炮":"Back-Rank Cannon","肋道（肋車）":"Rib File","窩心馬":"Heart-Blocking Horse","蹩馬腿":"Blocked Horse Leg","塞象眼":"Blocked Elephant Eye","花心":"Palace Center","宮頂線":"Palace Top Line",
+  "長將":"Perpetual Check","長捉":"Perpetual Chase","困斃":"Stalemate"};
+/* 59 個術語的英文說明：照 data/terms.json 的中文意思寫，不加料；著法用遊戲英文記譜（炮二平五＝C2.5） */
+const RULES_TERM_DESC_EN={
+  "對面笑（白臉將）":"Uses the rule that the two generals may never face each other on the same open file: your general controls a whole file so the enemy general cannot step onto it, and other pieces deliver mate.",
+  "馬後炮":"The horse moves up close to the enemy general (cutting off its escape squares) and a cannon behind it on the same line gives check, using the horse as its screen. One of the most common mates.",
+  "臥槽馬":"The horse jumps to the trough square, on the 3rd or 7th file of the opponent's second rank from the back, to give check, often with a chariot or cannon sealing off the general's escape.",
+  "掛角馬":"The horse jumps to a corner of the enemy palace (an advisor's corner point) to give check; the general is often hemmed in by its own advisor and cannot escape.",
+  "雙車錯":"Two chariots on neighbouring ranks (or files): one gives check while the other cuts off the retreat, and they take turns checking until the general is mated.",
+  "重炮":"Two cannons stacked on the same file: the front cannon is the screen for the rear cannon's check, so the opponent can hardly block it.",
+  "悶宮":"A cannon gives check while the enemy general is boxed into its palace by its own advisors (or elephants) and cannot move.",
+  "天地炮":"One cannon holds the central file (the heaven cannon) and the other drops to the back rank (the earth cannon), attacking the enemy general from above and below.",
+  "夾車炮":"Chariot in front and cannon behind on the same line: the cannon guards the chariot from behind, so the chariot can check right next to the general.",
+  "空頭炮":"A cannon on the central file with no pieces at all between it and the enemy general. The general and the central pieces can hardly move, and it is often the prelude to a win.",
+  "鐵門栓":"Your general (or a cannon) controls the central file while a chariot breaks in along a rib file (the 4th or 6th file) to give check; the enemy general is bolted inside its palace.",
+  "海底撈月":"A chariot swings round behind the enemy general to the back rank and, working with your general, checks from below, like scooping the moon up from the bottom of the sea.",
+  "釣魚馬":"A horse sits on the fishing square near the enemy palace to cut off the general's escape, then a chariot delivers mate.",
+  "側面虎":"A horse controls the palace from the side while a chariot checks from the other side; together they trap the general.",
+  "拔簧馬":"A horse and a chariot (or cannon) stand on the same line; the horse jumps away to uncover a check from the piece behind (a discovered check) and makes a threat of its own, like a spring snapping loose.",
+  "雙馬飲泉":"Two horses take turns jumping around the palace to give check, driving the general until it has nowhere to go.",
+  "大膽穿心":"A chariot charges straight into the center of the enemy palace and takes an advisor (piercing the heart); the opponent cannot recapture, or is mated after recapturing.",
+  "二鬼拍門":"Two soldiers that have crossed the river stand on either side of the entrance to the enemy palace, pressing in from left and right.",
+  "老兵搜山":"In the endgame a soldier closes in step by step and enters the enemy palace, then works with your general to mate the enemy general.",
+  "送佛歸殿":"Keep checking the enemy general from outside the palace all the way back to its home square, then mate it there.",
+  "炮碾丹砂":"A cannon drops to the enemy back rank and sweeps along it, capturing advisors and elephants to strip away the general's defences.",
+  "悶殺":"The general is surrounded by its own pieces with no square to move to, so a single check is enough to win.",
+  "中炮（當頭炮）":"The first move puts a cannon on the central file (C2.5 or C8.5), aiming straight at the opponent's central soldier. The most common and most aggressive opening.",
+  "屏風馬":"The second player develops both horses to the 3rd and 7th files, guarding the central soldier like a folding screen. The main defence against the Central Cannon.",
+  "反宮馬":"The second player develops one horse normally, moves a cannon to the advisor's corner, then develops the other horse, so the cannon sits between the two horses. Good for both attack and defence.",
+  "順炮":"Both sides move the cannon on the same side to the center (Red C2.5, Black C8.5) and attack each other.",
+  "列炮":"The two sides centralize cannons from opposite sides (Red C2.5, Black C2.5). Sharper than Same-Direction Cannons.",
+  "飛相局":"The first move brings an elephant to the center, aiming for solidity first and then seeing how the opponent plays. A steady opening.",
+  "仙人指路":"The first move advances the soldier on the 3rd or 7th file to probe the opponent's intentions; it can turn into many different setups.",
+  "起馬局":"The first move develops a horse instead of rushing a cannon to the center, keeping the setup flexible.",
+  "過宮炮":"A cannon moves across to the advisor's corner on the other side (C2.6), avoiding a head-on clash in the center.",
+  "士角炮":"A cannon moves to the advisor's corner on its own side (C2.4), usually followed by developing a horse and a chariot.",
+  "五七炮":"One cannon on the central (5th) file and the other on the 7th file, working together against the opponent's horse and 3rd file.",
+  "五六炮":"One cannon in the center and the other on the 6th file (the advisor's corner); often used against Screen Horses.",
+  "單提馬":"One horse goes to the edge (H8+9) to open the chariot's path. Less common, but solid.",
+  "半途列炮":"The second player first develops a horse and only moves the other cannon to the center after Red develops a horse. A variation of Opposing Cannons.",
+  "抽將（抽車）":"A check where the piece that moves away, or the checking piece, also attacks one of the opponent's major pieces; once the opponent answers the check, that piece is lost.",
+  "捉雙":"One move attacks two of the opponent's pieces at once, and the opponent can save only one.",
+  "牽制":"Tying down an opposing piece so it cannot move freely: if it moves, it exposes a more important piece (or the general) behind it.",
+  "閃將":"Moving a blocking piece out of the way so the chariot or cannon behind it gives check; the piece that moves often attacks something else at the same time.",
+  "棄子":"Deliberately giving up a piece to gain an attack, time (the initiative) or a chance to mate.",
+  "兌子":"Exchanging one of your pieces for an opposing piece of about the same value, often to defuse an attack or simplify the position.",
+  "頓挫":"Before the main attack, first play a move with a threat (such as a check) that the opponent must answer, then go back to the original plan.",
+  "等著（停著）":"Instead of rushing to attack, play a move that does not change the overall picture and wait for the opponent to move first and show a weakness.",
+  "先手":"Playing a move the opponent must answer (such as attacking a piece or giving check), so the initiative is yours. The opposite is losing the initiative.",
+  "騎河車":"A chariot on the opponent's river bank line (Red's 6th rank) controls the opponent's soldier line and restricts their horses.",
+  "巡河車":"A chariot on your own river bank line, ready to attack or defend and quick to shift left or right.",
+  "巡河炮":"A cannon on your own river bank line, protecting your soldiers and ready to move sideways to help at any time.",
+  "騎河炮":"A cannon on the opponent's river bank line, often used to hold down the opponent's horses or soldiers.",
+  "沉底炮":"A cannon that has dropped to the opponent's back rank, controlling that rank and the advisors and elephants; often teams up with a chariot or horse to mate.",
+  "肋道（肋車）":"The 4th and 6th files are the rib files, the edges of the palace; a chariot on a rib file directly threatens the enemy general and advisors.",
+  "窩心馬":"A horse sitting in the center of its own palace, blocking the general's moves. Usually a bad shape that easily leads to a Boxed-In General mate.",
+  "蹩馬腿":"If a piece stands next to the horse in the direction it wants to go (on the horse's leg), the horse cannot make that move.",
+  "塞象眼":"If a piece sits at the center of the square the elephant wants to cross, the elephant cannot fly there.",
+  "花心":"The exact center point of the palace; when your chariot or soldier reaches the center of the enemy palace, a mate is often near.",
+  "宮頂線":"The top line of the palace (the opponent's third rank); taking this line lets you press down on the enemy general.",
+  "長將":"One side keeps giving check so the position repeats. When the same position appears for the 3rd time, the side giving perpetual check loses; if both sides do it, the game is a draw. Alternating check and chase is not perpetual check.",
+  "長捉":"One side keeps chasing the same opposing piece so the position repeats; when the same position appears for the 3rd time, that side loses. Chasing a protected piece, a piece that can capture back, or chasing with the general or a soldier does not count; but a horse or cannon chasing a chariot counts even if the chariot is protected.",
+  "困斃":"The side to move is not in check but has no legal move at all, and loses (in xiangqi there is no stalemate draw)."};
+const RULES_TERM_NOTE_EN="Mate names follow the Chinese Wikibooks list of basic xiangqi mates (CC BY-SA 4.0). The descriptions were written by Claude from common definitions. The example positions are not from experts or books: the program sets them up from the descriptions and checks them with the rules engine (mates really end in checkmate; tactics really give check, attack a piece or pin). The opening moves are common lines.";
+function rulesTermName(n){return RULES_TERM_EN[n]||RULES_TERM_EN_MORE[n]||n}
+function rulesTermDesc(t){return RULES_TERM_DESC_EN[t.n]||t.d}
+/* 卡片上的說明只放開頭：90 字內在字中間斷就退回上一個空白，結尾加「…」；全文在說明卡 */
+function rulesTermPreview(d){d=String(d||"");if(d.length<=90)return d;const c=d.slice(0,90),i=c.lastIndexOf(" ");return(i>50?c.slice(0,i):c).replace(/[\s,;:(]+$/,"")+"…"}
+/* 版面（AGENTS.md「版面：字不能被擠折」）：英文標題不折不截，名字和「Example」各自 flex:none、整行可換行；名字太長先縮字（最小 12px），縮到 12px 還放不下才換行，不用 … 切。
+   說明卡標題包一層 span 再量：.sh-t 右邊留給 ✕ 的 padding 不算進 scrollWidth，直接量 .sh-t 會漏掉蓋到 ✕ 的情形 */
+function rulesTermCss(){if(document.getElementById("rulesTermCss"))return;const s=document.createElement("style");s.id="rulesTermCss";
+  s.textContent="#rTerms.tm-en .item .lb{min-width:28px}#rTerms.tm-en .item .tx b.tm-h{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;white-space:normal;overflow:visible;text-overflow:clip}"
+    +"#rTerms.tm-en .item .tx span.tm-n{display:block;flex:none;max-width:100%;font-size:inherit;color:inherit;white-space:nowrap;overflow:visible;text-overflow:clip}"
+    +"#rTerms.tm-en .item .tx span.tm-n.tm-wrap{white-space:normal;text-wrap:balance}"
+    +"#rTerms.tm-en .item .tx span.tm-p{display:inline-block;flex:none;font-size:11px;white-space:nowrap;overflow:visible;text-overflow:clip}"
+    +"#rTerms.tm-en .item .tx span.tm-d{white-space:normal;overflow:visible;text-overflow:clip;text-wrap:pretty;margin-top:2px}"
+    +".sheet .sh-t.tm-st .tm-sn{display:block;max-width:100%;white-space:nowrap;overflow:visible}.sheet .sh-t.tm-st .tm-sn.tm-wrap{white-space:normal;text-wrap:balance}";
+  document.head.append(s);if(!rulesTermCss.r){rulesTermCss.r=1;try{addEventListener("resize",()=>{rulesTermFitAll();const h=document.querySelector(".sheet .sh-t.tm-st .tm-sn");if(h)rulesTermFit(h)})}catch(e){}}}
+function rulesTermFit(el){if(!el)return;el.style.fontSize="";el.classList.remove("tm-wrap");if(!el.clientWidth)return;
+  let fz=parseFloat(getComputedStyle(el).fontSize)||15;while(el.scrollWidth>el.clientWidth+0.5&&fz>12){fz=Math.max(12,fz-0.5);el.style.fontSize=fz+"px"}
+  if(el.scrollWidth>el.clientWidth+0.5)el.classList.add("tm-wrap")}
+function rulesTermFitAll(){document.querySelectorAll("#rTerms.tm-en .tm-n").forEach(rulesTermFit)}
 // 玩法：目標、棋盤、七種棋子、勝負和
 /* 11/17 第 20 輪 D N5（P1，英文玩家學規則的主要頁面）：中文那段一句被 <b> 切成好幾段，07i18n 只能一段一段翻，結果中英混雜 → 英文介面直接用整段英文（結構、看走法按鈕、data-pc 都一樣） */
 /* 11/17 iMac 測試員 V P3-5：棋規碑「看走法／See the move」小膠囊只有 119×19 → 透明的 ::after 把可點高度撐到 44（外觀不變；每列上下各有 8px 留白，不會蓋到別列） */
