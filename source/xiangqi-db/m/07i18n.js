@@ -1929,6 +1929,7 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   "html[lang=en] .hub3 .hubc .t{letter-spacing:.02em;font-size:clamp(19px,5.6vw,24px)!important}",   /* 12/12：首頁三張大卡英文標題（Old Manual Study）320 寬超出卡片；字距縮、320 寬 19px，標題照樣不折（版面規則） */
   "@media (max-width:540px){html[lang=en] .me-name b{font-size:15px;line-height:1.15;letter-spacing:0;white-space:normal;text-align:center}}",   /* 12/10：我的角色名牌，英文名字長，跑出木牌被兩邊按鈕蓋住 */
   "html[lang=en] #acts button{font-size:12px;line-height:1.15;white-space:normal;overflow-wrap:break-word}",
+  "@media (max-width:359px){html[lang=en] #acts button{white-space:nowrap}}",   /* 12/12 版面閘門第 1 期（#731 審查）：320 寬「Undo (3)」一行 49px、按鈕 60px 放得下，上一條 normal 卻讓它折兩行；窄螢幕改不折（間距 2px，五顆放得下） */
   "html[lang=en] #tbb{flex-wrap:wrap}html[lang=en] #tbb button{flex:1 1 calc(50% - 8px);min-width:0;white-space:normal;padding:8px 6px;font-size:13px}",
   "html[lang=en] .st-tabs button{font-size:12.5px;padding-left:2px;padding-right:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
   /* 11/17 第 18 輪 D P3-1：設定四個分頁「Character」內容約 90px、按鈕只有 82px，變成「Charac…」→ 英文時圖示縮成 18px、字 11px、字距收一點（「圖示＋Character」約 74px），不再切字；360px 以下的窄螢幕只留字；overflow 改回 visible，05-settings 用 ::before 撐出的 44 高點選範圍才不會被裁掉。
