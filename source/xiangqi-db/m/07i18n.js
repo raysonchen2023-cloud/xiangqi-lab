@@ -697,7 +697,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "沒有送出：目前不能報名，或這支手機的瀏覽器沒辦法簽名（請更新瀏覽器）":"Not sent: sign-up isn't open right now, or this phone's browser can't sign (please update your browser)","兵卒過河":"Soldiers Cross the River","車馬爭先":"Chariots and Horses Race",
   "炮震中原":"Cannons Shake the Plains","九宮論劍":"Duel in the Palace","雙士爭輝":"Advisors Vie for Glory","十六強":"Round of 16","八強":"Quarterfinals","準決賽":"Semifinals","決賽":"Final","紅黑各一盤":"one game each as Red and Black",
   "季軍戰":"Third-place match","千秋週擂":"Qianqiu Weekly Arena","本週擂主":"This week's champion","攻擂英雄":"Challenger hero","亞軍":"runner-up","守城大將":"Defending general","季軍":"third place","四強":"Final four","三屆擂主":"Three-time champion",
-  "千秋擂主":"Qianqiu champion","擂台常客":"Arena regular","雲遊棋客是星槎上的電腦棋友，隨時陪你下棋":"The Wandering Player is a computer player on the Star Raft, always ready to play","你是本週擂主":"You are this week's champion","闖進四強":"Made the final four",
+  "千秋擂主":"Qianqiu champion","🪨 千秋擂主碑":"🪨 Qianqiu Hall of Champions","擂台常客":"Arena regular","雲遊棋客是星槎上的電腦棋友，隨時陪你下棋":"The Wandering Player is a computer player on the Star Raft, always ready to play","你是本週擂主":"You are this week's champion","闖進四強":"Made the final four",
   "闖進八強":"Made the quarterfinals","謝謝你上擂台":"Thanks for entering the arena","這一屆真人不到 2 位，是闖擂練習，只發參加獎":"Fewer than 2 human players this time, so it's arena practice with participation prizes only","這一週你的名字旁邊會有 🏆，也刻上了千秋擂主碑。":"This week a 🏆 appears next to your name, and you're carved on the Qianqiu champions' stele.",
   "你的擂台比賽開始了":"Your arena match has started","5 分鐘內沒有入座算棄擂。比賽中不能悔棋，下滿 20 回合才能提和。":"Not seated within 5 minutes counts as a forfeit. No undo during the match, and draws can be offered only after 20 full moves (each side has moved 20 times).",
   "入座":"Take your seat","等一下":"Wait","你有一盤進行中的對局，去打擂台會離開它，確定？":"You have a game in progress. Going to the arena will leave it. Continue?","去打擂台":"Go to the arena","千秋盃要用安裝在手機上的 App（GitHub 版）。":"The Qianqiu Cup needs the app installed on your phone (GitHub version).",
@@ -1113,7 +1113,38 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "夥伴等級越高，四項越強（夥伴最高練到你的修為）。":"The higher your companion's level, the stronger all four stats (companions can train up to your XP level).",
   /* C2 第 3 條：兵的天賦 b_pt 是強化「勇往直前」（回 6 靈變 10 靈），以前跟招式「跑腿賺錢」（回體力）同名 */
   "勇往直前・回靈":"Forward Spirit Boost",
-  "黑方第 9 路的車，橫走到第 1 路（先走了「車9進1」把車開出來）":"Black's Chariot on file 9 moves sideways to file 1 (after first playing \"R9+1\" to bring the Chariot out)"
+  "黑方第 9 路的車，橫走到第 1 路（先走了「車9進1」把車開出來）":"Black's Chariot on file 9 moves sideways to file 1 (after first playing \"R9+1\" to bring the Chariot out)",
+  /* 12/10 英文掃頁 P3：猜著法說明、每週回顧說明、驛站小字；棋友資料不知道性別寫 their（外掛字典是 his，內建先查）；驛站旅人的招呼、茶杯與驛站的預習卷、棋譜 */
+  "跟著大師的實戰對局，":"Follow a master's real game: ",
+  "，每一步先猜大師會怎麼走，再看大師實際走了什麼。對方的棋會照實戰自動走。":". Before each move, guess what the master played, then see the real move. The opponent's moves are played automatically from the game.",
+  "跟著大師的實戰對局，你執贏的那一方，每一步先猜大師會怎麼走，再看大師實際走了什麼。對方的棋會照實戰自動走。":"Follow a master's real game: you play the winning side. Before each move, guess what the master played, then see the real move. The opponent's moves are played automatically from the game.",
+  "旅人歇腳、書信往來；要去各朝，從星槎的千秋石枰啟程":"Travelers rest and letters are sent; to visit the dynasties, set out from the Qianqiu Stone Board on the Star Raft",
+  "📌 怎麼算的：只算最近 7 天手機裡":"📌 How it's counted: only records on this phone from the last 7 days that ",
+  "他的線上戰績":"Their online record",
+  "他的線上棋譜":"Their online games",
+  "還沒有他的戰績資料":"No record data for them yet",
+  "他上線時會更新":"it updates when they're online",
+  "從大廳讀取他的對局":"Loading their games from the lobby",
+  "他自己的 App 算出來公開的":"Published from their own app",
+  "跟他下可以穩穩地下":"Against them, play steadily",
+  "他可能就放棄了":"and they may give up",
+  "棋譜庫裡還沒有他的對局":"No games by this player in the record library yet",
+  "他還沒公開棋力五邊形（對方用新版 App 打開「我的戰績」後就會公開）。":"They haven't published their skill pentagon yet (it's published once they open \"My record\" in a newer version of the app).",
+  "他還沒有公開的線上棋譜，你也還沒跟他下過。等他下完下一盤（對方要用新版 App），這裡就會出現他最近的對局。":"They have no published online games yet, and you haven't played them. After they finish their next game (they need a newer version of the app), their recent games will appear here.",
+  "賣茶的老婦":"Old Tea Seller",
+  "趕考的書生":"Scholar Heading to the Exams",
+  "走鏢的鏢師":"Escort Guard",
+  "行腳僧":"Wandering Monk",
+  "「喝口茶，陪老身下一盤，不急不急。」":"\"Have some tea and play a game with an old woman. No hurry, no hurry.\"",
+  "「小生進京趕考，路上棋癮犯了，請賜教。」":"\"I'm on my way to the capital for the exams, and I'm itching for a game. Please teach me.\"",
+  "「鏢車在外面歇著，咱們速戰速決！」":"\"The escort wagon is waiting outside. Let's make this quick!\"",
+  "「阿彌陀佛，棋盤上也能修行。」":"\"Amitabha. One can practice on the chessboard too.\"",
+  "「欲知勝負如何，且看下回分解！」":"\"To learn who wins, stay tuned for the next chapter!\"",
+  "你掀起茶杯，杯底壓著一張摺得整整齊齊的紙——是一份":"You lift the teacup. Under it lies a neatly folded paper, one of the ",
+  "闖那一關時，按畫面上方的「📜 預習卷」就能打開來看。看預習卷不會扣分，那一關照樣能收齊兵馬車。":"When you play that stage, tap \"📜 Preview scrolls\" at the top of the screen to open it. Reading it costs no points, and you can still collect the Soldier, Horse and Chariot for that stage.",
+  "你掀起茶杯，杯底壓著一張摺得整整齊齊的紙，打開一看——是一份棋譜。":"You lift the teacup. Under it lies a neatly folded paper. You open it: it's a game record.",
+  "放在「🎒 棋童資料 → 📜 棋譜」。":"Kept in 🎒 Player profile → 📜 Records.",
+  "放在「🎒 棋童資料 → 📜 棋譜」，讀完按返回會回到石桌往事。":"Kept in 🎒 Player profile → 📜 Records. When you finish reading, tap Back to return to Stone Table Tales."
 };
 /* 第 15 輪 X3「鍵值化」：核心流程（對局頁工具列與狀態列、認輸／悔棋確認、結果視窗、挑戰電腦開新局、設定頁標題、底欄）不靠整句比對，
    模組裡寫 i18nT("鍵","中文")（中文時原樣回傳）或在元素上標 data-i18n="鍵"（英文模式換掉那個元素自己的最後一段字；data-i18n-n 是 {n} 的值）。
@@ -1169,6 +1200,15 @@ const I18N_PAT=[
   [/^每步請 Pikafish 算你猜的那步比最好的著法少幾分：跟大師一樣得 10 分，猜別的就看差多少給分。一局猜 (\d+) 步。這些資料會進到「我的戰績 → 🧬 天賦」的著法品質。$/,m=>"For each move, Pikafish works out how many points your guess loses compared with the best move: matching the master scores 10, other guesses score by how far off they are. Each game has "+m[1]+" moves to guess. These results feed the move-quality figures in \"My record → 🧬 Talents\"."],
   /* 12/11 文字盤查 D-2：週報空白時的鼓勵句改成跟一盞茶實作一致（每天 3 題、約 5～8 分鐘）；舊句的英文在外掛字典，新句改由這裡翻 */
   [/^這週(.+)在休息。每天花 5～8 分鐘喝一盞「今日茶單」（3 題殘局），就是很好的開始！$/,(m,T)=>{const r=T(m[1]);return "This week "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)+" took a rest. Spending 5–8 minutes a day on Today's Tea Menu (3 endgame puzzles) is a great start!"}],
+  [/^他還沒公開自己的對局（等他下完下一盤就會有），下面先用你跟他下過的 (\d+) 盤來分析。$/,m=>"They haven't published their own games yet (they will appear after their next game). For now, this analysis uses the "+(m[1]==="1"?"1 game":m[1]+" games")+" you've played against them."],   /* 12/10：棋友線上棋譜，不知道性別寫 they */
+  /* 12/10 英文掃頁 P3：每週回顧的說明（04c-weekly，整句夾 <b>有記日期</b>，後半句有沒有「遊玩時間」兩種；整句翻得出，i18nHalf 才會翻粗體那段） */
+  [/^的紀錄（殘局、測驗、猜著法、對局、棋話、擂台、古戰場）。新手訓練營、石桌往事讀到第幾回、攔路棋客沒有記日期，不算進來。(遊玩時間從 11 月 8 日的版本起才開始記，前幾週會比實際少。)?看了答案的殘局不算「解開」。$/,m=>" (endgames, tests, move guessing, games, chess tales, arena, battlefield). The beginner camp, Stone Table Tales progress and roadside challengers have no dates and aren't counted. "+(m[1]?"Play time is recorded only from the Nov 8 version, so earlier weeks show less than actual. ":"")+"Endgames where you viewed the answer don't count as solved."],
+  [/^📌 怎麼算的：只算最近 7 天手機裡有記日期(的紀錄（殘局、.+)$/,(m,t)=>{const r=t(m[1]);return r==null?null:I18N_EN["📌 怎麼算的：只算最近 7 天手機裡"]+I18N_EN["有記日期"]+r}],
+  /* 12/10：茶杯、驛站的預習卷與棋譜（07-legend cupDrop、innDrop）。旅人名、關卡名照字典翻；任何一個翻不出就整句不翻 */
+  [/^：古譜裡跟下一關「(.+)」同型的例局。$/,(m,t)=>{const a=t(m[1]);return a==null?null:": example games from the classic manuals of the same type as your next stage, \""+a+"\"."}],
+  [/^你掀起茶杯，杯底壓著一張摺得整整齊齊的紙——是一份預習卷(：古譜裡跟下一關「.+」同型的例局。)$/,(m,t)=>{const a=t(m[1]);return a==null?null:I18N_EN["你掀起茶杯，杯底壓著一張摺得整整齊齊的紙——是一份"]+I18N_EN["預習卷"]+a}],
+  [/^(?:\S+ )?([^「」：，]+)起身要走，從行囊裡抽出一張紙：「你下一關要闖「(.+)」吧？這幾局古譜跟它是同一路的，先看看。」$/,(m,t)=>{const a=t(m[1]),b=t(m[2]);return a==null||b==null?null:m[0].slice(0,m[0].indexOf(m[1]))+a+" gets up to leave and pulls a sheet of paper from a travel bag: \"Your next stage is '"+b+"', right? These games from the classic manuals are of the same kind. Take a look first.\""}],
+  [/^(?:\S+ )?([^「」：，]+)起身要走，從行囊裡掉出一份棋譜：「這是我路上抄的比賽棋譜，送你吧，好好研讀。」$/,(m,t)=>{const a=t(m[1]);return a==null?null:m[0].slice(0,m[0].indexOf(m[1]))+a+" gets up to leave, and a game record falls out of a travel bag: \"I copied this tournament game on the road. It's yours. Study it well.\""}],
   [/^(\d{4}) 年代$/,m=>m[1]+"s"],   /* W260 棋譜庫年代晶片：1960 年代 → 1960s */
   /* W344(h)（12/05 iMac Claude 2）：換機收資料的確認視窗「收到 N 筆資料、M 盤棋譜（時間 產生）。」（05b-save.js xf4Recv）；時間由 xf4AtStr 依語言排好，這裡原樣帶過 */
   [/^收到 (\d+) 筆資料(?:、(\d+) 盤棋譜)?（(.+?) 產生）。$/,m=>"Received "+m[1]+(m[1]==="1"?" item":" items")+(m[2]?" and "+m[2]+(m[2]==="1"?" game record":" game records"):"")+" (created "+m[3]+")."],
@@ -1641,7 +1681,7 @@ function i18nStoryData(value,lang){
 const I18N_CACHE=new Map();
 /* 翻一句：翻得完整回英文；沒有中文回 null（不用換）；還剩中文也回 null（不換） */
 function i18nText(s){s=String(s==null?"":s);if(!I18N_CJK.test(s)||(s.length>600&&!Object.prototype.hasOwnProperty.call(I18N_EN,s)))return null;if(I18N_CACHE.has(s))return I18N_CACHE.get(s);
-  let r=i18nCore(s.trim(),0,false);if((r==null||I18N_CJK.test(r))&&I18N_EXN)r=i18nCore(s.trim(),0,true);if(r!=null&&I18N_CJK.test(r.replace(I18N_NMRE,"")))r=null;else if(r!=null)r=r.replace(/[]/g,"");if(I18N_CACHE.size>4000)I18N_CACHE.clear();I18N_CACHE.set(s,r);return r}
+  let r=i18nCore(s.trim(),0,false);if((r==null||I18N_CJK.test(r))&&I18N_EXN)r=i18nCore(s.trim(),0,true);if(r!=null&&I18N_CJK.test(r.replace(I18N_NMRE,"")))r=null;if(r==null){if(typeof i18nBotLook==="function"&&I18N_BOT)r=i18nBotLook(s,x=>i18nText(x))/* 12/10：小帥的閒聊（07i18nb-bot.js）最後才查 */}else r=r.replace(/[]/g,"");if(I18N_CACHE.size>4000)I18N_CACHE.clear();I18N_CACHE.set(s,r);return r}
 /* x＝可以用外掛字典（i18nText 第二輪才開）：內建翻得出的一律照內建，外掛只補翻不出的 */
 function i18nCore(s,depth,x){if(!s)return"";if(!I18N_CJK.test(s))return s;if(depth>10)return null;
   if(Object.prototype.hasOwnProperty.call(I18N_STORY_EN,s))return I18N_STORY_EN[s];
@@ -1829,11 +1869,15 @@ function i18nSlash(n,checked){const v=n.nodeValue;if(!v||v.indexOf("／")<0||I18
    其他部分還有中文、而且整句翻不出來，這一小段就不翻——寧可整句維持中文。按鈕、標籤這種不在句子裡的照舊翻 */
 function i18nHalf(n,pe,v){try{if(!pe||pe.nodeType!==1||!/^(B|STRONG|EM|I|SPAN|A|Q|SMALL|U|MARK)$/.test(pe.nodeName)||!pe.closest)return false;
   const bl=pe.closest("p,li,dd,td,blockquote,figcaption");if(!bl||bl===pe)return false;const full=String(bl.textContent||"").trim(),me=String(v).trim();
-  if(!full||full===me)return false;const rest=full.replace(me,"");if(!I18N_CJK.test(rest))return false;return i18nText(full)==null}catch(e){return false}}
+  if(!full||full===me)return false;const rest=full.replace(me,"");if(!I18N_CJK.test(rest))return false;if(i18nText(full)!=null)return false;
+  /* 12/10：前半句先翻成英文以後，textContent 是中英混雜、整句查不到字典，粗體那段就一直留中文（猜著法、每週回顧）→ 翻過的文字節點用記下來的原文接回整句再查一次 */
+  const og=el=>{if(!el.childNodes)return String(el.textContent||"");let s="";for(const c of el.childNodes){if(c.nodeType===3){const o=I18N_ORIG.get(c);s+=o&&o.t===c.nodeValue?o.o:c.nodeValue}else if(c.nodeType===1)s+=og(c)}return s};
+  return i18nText(og(bl).trim())==null}catch(e){return false}}
 function i18nTextNode(n,checked){const v=n.nodeValue;if(v&&!I18N_CJK.test(v)&&v.indexOf("／")>=0)return i18nSlash(n,checked);if(!v||!I18N_CJK.test(v))return;if(!checked&&i18nInSkip(n))return;
   const pe=n.parentNode;if(pe&&pe.nodeType===1&&pe.hasAttribute&&pe.hasAttribute("data-i18n")&&i18nKeyEl(pe))return;
   if(i18nHalf(n,pe,v))return;
   if(v.trim().length===1&&pe&&pe.closest&&pe.closest(".xqbot"))return;   /* 12/10 大盤查：小帥身上的棋子字「帥」被翻成 The General，字跑出身體；對話泡泡（整句）照翻 */
+  if(v.trim().length===1&&"帥將仕士相象傌馬俥車炮砲包兵卒".includes(v.trim())&&pe&&pe.closest&&pe.closest(".pc"))return;   /* 12/10：圓棋子（span.pc：我的角色換棋子鈕、今日推薦、合作殘譜）上的棋子字不翻；只認棋子字，其他字照翻 */
   const t=i18nLine(v);if(t!=null&&t!==v){I18N_ORIG.set(n,{o:v,t});n.nodeValue=t}}
 function i18nEl(el){i18nKeyEl(el);i18nAttrs(el)}
 /* 11/17 第 21 輪 77：讀螢幕名稱常是好幾段用「，」接起來的（#/db「局名，類別，Red wins」）；整段翻不出時一段一段翻，翻不出的段（局名、人名）留原文；
@@ -1882,6 +1926,7 @@ const I18N_TABK={"#/":"tab.home","#/lobby":"tab.online","#/db":"tab.library","#/
 function i18nTabKeys(){try{document.querySelectorAll("#tabbar [data-go]").forEach(b=>{const k=I18N_TABK[b.getAttribute("data-go")];if(k&&!b.hasAttribute("data-i18n"))b.setAttribute("data-i18n",k)})}catch(e){}}
 /* 防爆版：英文字比較長，只在英文模式（html[lang=en]）縮底欄、工具列、分頁的字，按鈕與說明允許換行；不動 m.css */
 const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.1px;white-space:nowrap}",
+  "@media (max-width:540px){html[lang=en] .me-name b{font-size:15px;line-height:1.15;letter-spacing:0;white-space:normal;text-align:center}}",   /* 12/10：我的角色名牌，英文名字長，跑出木牌被兩邊按鈕蓋住 */
   "html[lang=en] #acts button{font-size:12px;line-height:1.15;white-space:normal;overflow-wrap:break-word}",
   "html[lang=en] #tbb{flex-wrap:wrap}html[lang=en] #tbb button{flex:1 1 calc(50% - 8px);min-width:0;white-space:normal;padding:8px 6px;font-size:13px}",
   "html[lang=en] .st-tabs button{font-size:12.5px;padding-left:2px;padding-right:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -1922,6 +1967,8 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   "html[lang=en] .modal .row button,html[lang=en] .modal .btn,html[lang=en] .opt button,html[lang=en] .pill,html[lang=en] .btn{white-space:normal;line-height:1.25;overflow-wrap:break-word}",
   "html[lang=en] .lvl button span,html[lang=en] .cpu-chip small{font-size:10px;letter-spacing:-.2px}",
   "html[lang=en] .muted,html[lang=en] .sec-t,html[lang=en] .card,html[lang=en] .item .tx span,html[lang=en] .cpu-lb{overflow-wrap:break-word;hyphens:auto}",
+  /* 12/11 版面盤查：m.css 的標題列 .fx-tl 中文標題不折行；英文標題可能比外框寬，改成可以縮、可以換行（照 07m5-family.js .fm-row） */
+  "html[lang=en] .fx-tl>.fx-t{flex:0 1 auto;white-space:normal;min-width:0}html[lang=en] .sec-t[data-sec=\"live\"]{white-space:normal}",
   /* 評比第 17、18 輪 B5：主線（首頁「下一步」、禮包、任務卡、電影大字、危機題說明）英文比較長，拿掉字距、允許換行；對話場景「（試過）」是 CSS 的字，英文換掉 */
   "html[lang=en] .mnq-next{white-space:normal;letter-spacing:0;font-size:16px;text-align:center}",
   "html[lang=en] #mnqGf h2,html[lang=en] #mnqCard b,html[lang=en] #mnqCard .cd-k,html[lang=en] #mnfPg .mnf-card b{letter-spacing:.02em;overflow-wrap:break-word}",
