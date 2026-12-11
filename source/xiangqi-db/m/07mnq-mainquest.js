@@ -75,7 +75,7 @@ function mnqNextOf(S,E){S=S||{seg:{},gift:{a6:{}},lamp:{}};E=E||{};const G=S.gif
   for(const[e]of MNQ_CH){if(e==="classic"||!MNQ_CHAP[e]||mnqDone(S,e))continue;if(!mnqOpen(S,E,e))break;const id=MNQ_SEGS[e].find(x=>!seg[x]);return{k:"film",era:e,id,t:MNQ_SEG_NM[id]}}
   if(!E.firstWin)return{k:"cpu",t:"贏第一盤"};
   if(E.home&&E.at!==E.home&&!A6[E.home]&&!(E.xsm&&Array.isArray(E.dock)&&E.dock.includes(E.home)))return{k:"home",era:E.home,t:"回"+(E.homeLabel||"家鄉")};
-  const nx=MNQ_CH.find(([e])=>MNQ_CHAP[e]&&!mnqDone(S,e));
+  const nx=MNQ_CH.find(([e])=>MNQ_CHAP[e]&&!mnqDone(S,e)&&(e!=="classic"||typeof MNQ_C1_ON==="undefined"||MNQ_C1_ON));   /* 12/12 楔子拿掉：主線做完不再帶去「開往…第一章」 */
   if(nx)return{k:"ship",era:nx[0],t:"開往"+mnqShort(nx[0])+"・第"+MNQ_CN[mnqChN(nx[0])-1]+"章"};   /* 下一章有資料、還沒停到那一朝：帶去星槎開船 */
   if(!MNQ_PANEL_ON)return{k:"more",t:"更多玩法"};   /* 11/15 遠征令拿掉：主線做完就帶去「更多玩法」，不再說第幾章即將開放 */
   const soon=MNQ_CH.findIndex(([e])=>!MNQ_CHAP[e]);
