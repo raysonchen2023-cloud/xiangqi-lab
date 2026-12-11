@@ -39,7 +39,7 @@ function fakeLaunch(mode = {}) {
     /* 外層頁：iframe 的寬高＝這頁的可視範圍，srcdoc＝量測頁（12/11 每種寬度一頁） */
     const outer = fs.readFileSync(file, "utf8"), fr = /<iframe id="xqf" width="(\d+)" height="(\d+)" srcdoc="([^"]*)">/.exec(outer);
     const html = unA(fr[3]), lang = /data-lang="(\w+)"/.exec(html)[1], kind = /data-page="(\w+)"/.exec(html)[1];
-    const vw = mode.vw ? mode.vw(+fr[1]) : +fr[1], vh = +fr[2];
+    const vw = mode.vw ? mode.vw(+fr[1]) : +fr[1], vh = mode.vh ? mode.vh(+fr[2]) : +fr[2];
     let out = [...html.matchAll(/<section data-case="([^"]*)" data-w="(\d+)"/g)].map(([, c, w]) => {
       const m = { ...okM(unA(c), +w, lang), vw, vh };
       if (kind === "canary") {
@@ -357,6 +357,12 @@ test("⑨ 每種寬度各一頁、放進照裝置寬高的 iframe：頁面實際
   /* 頁面實際寬度不對（例如 Chrome 視窗最窄 500）：回 2，不能拿錯的版面當通過 */
   const r1 = runQ({ read, launch: fakeLaunch({ vw: (w) => Math.max(w, 500) }).launch });
   assert.equal(r1.code, 2); assert.match(r1.log, /頁面實際是 500×568，不是要量的 320×568/);
+  /* 高度不對也一樣（直向、橫向的 @media 照高度算；#723 審查） */
+  const rh = runQ({ read, launch: fakeLaunch({ vh: (h) => h + 1 }).launch });
+  assert.equal(rh.code, 2); assert.match(rh.log, /頁面實際是 320×569，不是要量的 320×568/);
+  /* 量測腳本回報的是頁面真的量到的寬高，不是寫死的設定值（#723 審查） */
+  { const g = fs.readFileSync(GATE, "utf8"), ms = g.slice(g.indexOf("function MEASURE("), g.indexOf("/* ---------- 組頁"));
+    assert.match(ms, /vw: document\.documentElement\.clientWidth, vh: window\.innerHeight/, "vw、vh 要從頁面量"); }
   /* 捲軸吃掉寬度也一樣 */
   assert.equal(runQ({ read, launch: fakeLaunch({ vw: (w) => w - 15 }).launch }).code, 2);
   /* G、H 判在每種寬度（@media 套錯，以前並排在 1400 寬同一頁就會這樣）：瞎了，回 2 */
