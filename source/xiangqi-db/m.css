@@ -657,6 +657,8 @@ html[data-era=ming] .topbar,html[data-era=qing] .topbar{border-bottom-width:4px}
 .cpu-seg button{flex:1;min-width:0;height:44px;padding:2px 4px;line-height:1.2;border-radius:9px;font-size:14px;font-weight:500;color:var(--barink);opacity:.75;white-space:normal;text-wrap:balance;transition:background .15s,color .15s}
 .cpu-seg button.on{background:var(--barink);color:var(--bar);opacity:1;font-weight:700;box-shadow:0 1px 3px #0000004d}
 .cpu-seg button:not(.on):active{background:#ffffff14}
+/* 12/12 開發者選單「窄螢幕拿掉 emoji」：375、390 寬中文「晉級賽／練功房」連 emoji 要 65px、按鈕只有 48～56px 會折兩行；430 寬以下只留字 */
+@media (max-width:430px){.cpu-seg .seg-ic{display:none}}
 /* 第 16 輪版面缺陷清零（r15 device-fit：iPad 最窄側欄 320 寬，頂欄標題只剩 87px，「🥇 晉級賽」「📚 練功房」各 37px 寬、字被截成「🥇 ⋯」還壓到右邊的 ⋯）：
    窄到 359px 以下改成圖示一行、字一行（字 11px，keep-all 只在空格換行，三個字放得下），按鈕照樣 44px 高 */
 @media (max-width:359px){
