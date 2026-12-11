@@ -1813,7 +1813,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261211-2009";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261211-2157";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -6238,7 +6238,7 @@ function onboard(){if(journey())journeyLock();else titleScreen({})}
 const SAMPLE_FEN0="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",SAMPLE_FEN1="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR",SAMPLE_LAST={f:70,t:67};
 /* 意見回饋 661：關於頁顯示整包遊戲要多大空間。XQ_SIZES 由 build-site.js 建置時填入（開發中的 m.html 是 null，就不顯示）
    W209（11/30）：原始碼一律是佔位。11/13 起這裡被寫成當時填好的數字，發布直接沿用，「關於」的預載容量停在 397,868,793（實際 402,034,193）；發布時由 fill-sizes.js 填入 */
-const XQ_SIZES={"pre":407529662,"code":15758448,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1270228390};
+const XQ_SIZES={"pre":407529662,"code":15758335,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1270228277};
 const szMB=b=>b>=1073741824?(b/1073741824).toFixed(1)+" GB":Math.max(1,Math.round(b/1048576))+" MB";
 function aboutSizes(){const S=XQ_SIZES,bg=typeof preStatRow==="function"?preStatRow():"";if(!S)return bg;const opt=S.opt||[];   /* 意見回饋 662：玩家只看總數，細項只在開發者模式顯示；11/11 ChatGPT 介面報告 P1：開 App 等待畫面不再寫容量，背景下載狀態放這裡（09b preStatRow） */
   return `${setNat()?"":`<div class="row" style="justify-content:space-between">${aboutK("整包下載")}<b>約 ${szMB(S.all)}</b></div>`}${bg}
@@ -20418,7 +20418,7 @@ async function acctRestore(){const b=await acctBak();if(!b)return toast("沒有�
 
 /* ---------- 畫面：按鈕、開頭畫面卡片、設定的帳號那一節 ---------- */
 function acctCss(){if(document.getElementById("accCss"))return;const s=document.createElement("style");s.id="accCss";
-  s.textContent=`.acc-card{margin:14px auto 0;max-width:360px;padding:12px;border-radius:12px;background:rgba(255,248,236,.94);color:#2A1F15;text-align:center}.acc-card p{margin:0 0 10px;font-size:13.5px}.acc-card p.muted{color:#5A4632}
+  s.textContent=`.acc-card{margin:0;padding:12px;border-radius:12px;background:rgba(255,248,236,.94);color:#2A1F15;text-align:center}.acc-card p{margin:0 0 10px;font-size:13.5px}.acc-card p.muted{color:#5A4632}
 .acc-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:6px 0;border-radius:10px;font-size:15px;font-weight:600;border:1px solid #888;background:#fff;color:#111}
 .acc-b.apple{background:#000;color:#fff;border-color:#000}.acc-b.guest{background:transparent;color:inherit;border-style:dashed}
 .acc-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.acc-cmp>div{padding:8px;border:1px solid rgba(128,128,128,.4);border-radius:10px}.acc-cmp small{display:block;opacity:.7}
@@ -20427,7 +20427,6 @@ function acctCss(){if(document.getElementById("accCss"))return;const s=document.
 .modal .mb .btn.accm-apple{background:#000;color:#fff;border:1px solid #888}.acc-b.apple.apw,.modal .mb .btn.accm-apple.apw{background:#fff;color:#000;border-color:#fff}.acc-b.apple.apw::before,.modal .mb .btn.accm-apple.apw::before{filter:invert(1)}.modal .mb .btn.accm-google{background:#fff;color:#111;border:1px solid #888}
 .acc-b.apple::before,.modal .mb .btn.accm-apple::before{content:"";display:inline-block;width:17px;height:17px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701'/%3E%3C/svg%3E") center/contain no-repeat}.modal .mb .btn.accm-apple::before{margin-right:8px;vertical-align:-2px}
 .acc-dl{display:block;width:100%;min-height:44px;margin:2px 0 -6px;border:0;background:none;color:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer}
-#accTitle{display:block;width:100%;max-width:360px;min-height:44px;margin:14px auto 0}
 #acctChip{flex:none;border:1.5px solid currentColor;border-radius:999px;background:rgba(0,0,0,.18);color:inherit;font:800 12.5px/1 inherit;padding:7px 10px;margin-right:4px;white-space:nowrap;cursor:pointer;min-height:32px}
 @media (max-width:440px){#acctChip{font-size:0;padding:0;width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}#acctChip::before{content:"☁";font-size:17px;line-height:1}}`;document.head.append(s)}
 function acctBtns(guest){return acctProviders().map(p=>`<button type="button" class="acc-b ${p}" data-acc="${p}">${p==="apple"?"以 Apple 登入":"以 Google 登入"}</button>`).join("")+(guest?`<button type="button" class="acc-b guest" data-acc="guest">訪客遊玩</button>`:"")}
