@@ -187,15 +187,19 @@ test("W291 p0-3d.sh、p03d.js：核對 App 用的是預寫的編號、收尾清�
 test("12/11 建置 18：每個情境前把評分邀請記成剛問過，系統評分視窗不會蓋住棋盤（照 07rv-review.js 的 rvCan 實算）", () => {
   const P = rd("p03d.js"), pre = P.match(/const PRE = `([\s\S]*?)`;/);
   assert.ok(pre, "找不到 PRE");
-  const m = pre[1].match(/store\.set\("rvAsk",(\{[^;]*\})\);/);
-  assert.ok(m, "PRE 要預寫 rvAsk");
+  const m = pre[1].match(/store\.set\("([A-Za-z]+)",(\{[^;]*\})\);/g) || [];
+  const hit = m.map(x => x.match(/store\.set\("([A-Za-z]+)",(\{[^;]*\})\);/)).find(x => x[1] === "rvAsk");
+  assert.ok(hit, "PRE 要預寫 rvAsk");
   const RVSRC = fs.readFileSync(path.join(D, "..", "..", "..", "xiangqi-db", "m", "07rv-review.js"), "utf8").replace(/\r\n/g, "\n");
   const rv = RVSRC.match(/const RV=\{[\s\S]*?\};/), can = RVSRC.match(/function rvCan\(S,now\)\{[\s\S]*?\n/);
   assert.ok(rv && can, "07rv-review.js 找不到 RV 或 rvCan");
   const ctx = vm.createContext({});
-  vm.runInContext(rv[0].replace("const RV", "var RV") + can[0] + ";var S=" + m[1] + ";S.n=99;", ctx);   /* 好結果再多也不問 */
-  const now = vm.runInContext("S.at[0]", ctx);
-  assert.equal(vm.runInContext("rvCan(S," + (now + 3600e3) + ")", ctx), false, "預寫後 1 小時內，好結果再多次也不能叫評分視窗");
+  vm.runInContext(rv[0].replace("const RV", "var RV") + can[0] + ";var S=" + hit[2] + ";S.n=99;", ctx);   /* 好結果再多也不問 */
+  assert.equal(vm.runInContext("RV.KEY", ctx), hit[1], "預寫的鍵名要跟 07rv-review.js 的 RV.KEY 一樣");
+  const real = Date.now();   /* 「現在」用真的時鐘，不拿預寫的值當基準（不然寫成 at:[1] 也會過） */
+  const at0 = vm.runInContext("S.at[0]", ctx);
+  assert.ok(Math.abs(at0 - real) < 60e3, "預寫的時間要是執行當下（Date.now()），實際 " + at0);
+  assert.equal(vm.runInContext("rvCan(S," + (real + 3600e3) + ")", ctx), false, "預寫後 1 小時內，好結果再多次也不能叫評分視窗");
   /* 對照組：沒預寫（只有好結果次數）就會叫，證明上面那個 false 是預寫擋下的 */
-  assert.equal(vm.runInContext("rvCan({n:2,at:[]}," + now + ")", ctx), true, "對照組：第 2 次好結果、沒問過，照規則要問");
+  assert.equal(vm.runInContext("rvCan({n:2,at:[]}," + real + ")", ctx), true, "對照組：第 2 次好結果、沒問過，照規則要問");
 });
