@@ -203,3 +203,25 @@ test("⑥ 量測用的 html 寫在系統暫存資料夾、跑完刪掉；--json 
   assert.deepEqual(J.canaryBlind, []);
   fs.rmSync(path.dirname(json), { recursive: true, force: true });
 });
+
+test("⑦ Linux 沒有中文字型就不量、結束代碼 2（12/11 CI 第一次實跑：沒中文字型時金絲雀只判出 1 列）；有字型才往下跑；macOS 不查", () => {
+  const base = { env: { CHROME_BIN: "/fake/chrome-xq" }, pathDirs: [], exists: (p) => p === "/fake/chrome-xq" };
+  let called = 0;
+  for (const fc of [() => "", () => "\n  \n", () => { throw Error("fc-list 不存在") }]) {
+    const r = runQ({ ...base, platform: "linux", fcList: () => { called++; return fc() } });
+    assert.equal(r.code, 2, "沒有中文字型不能算過");
+    assert.match(r.log, /沒有中文字型/);
+    assert.doesNotMatch(r.log, /Chrome 跑/, "沒有中文字型就不該開 Chrome 量");
+  }
+  assert.equal(called, 3);
+  /* 有字型：印出字型名稱，接著才開 Chrome（這裡是假路徑，開不起來回 2，但要走到那一步） */
+  const ok = runQ({ ...base, platform: "linux", fcList: () => "Noto Sans CJK TC\nNoto Sans CJK SC\n" });
+  assert.match(ok.log, /中文字型：Noto Sans CJK TC/);
+  assert.doesNotMatch(ok.log, /沒有中文字型/);
+  assert.match(ok.log, /Chrome 跑/);
+  /* macOS 內建蘋方，不查 fc-list */
+  let mac = 0;
+  const m = runQ({ ...base, platform: "darwin", fcList: () => { mac++; return "" } });
+  assert.equal(mac, 0, "macOS 不查中文字型");
+  assert.doesNotMatch(m.log, /沒有中文字型/);
+});
