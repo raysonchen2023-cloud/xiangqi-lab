@@ -7,6 +7,8 @@
 //   ④ 找 Chrome：照 --chrome、CHROME_BIN、PATH、macOS 的順序；找不到結束代碼 2（實跑 CLI）
 //   ⑤ 金絲雀：壞樣本每一份都要被判出對應的錯，有一份沒被判錯＝閘門瞎了，結束代碼 2；少結果、Chrome 失敗、沒寫出結果也都是 2
 //   ⑥ 量測用的 html 寫在系統暫存資料夾、跑完刪掉，不寫進倉庫
+//   ⑧ 原始檔裡的程式只在沙盒子程序跑（#714 後續）：07i18n.js 拿主程序的 process 改結束碼的寫法碰不到主程序；子程序失敗、亂回都不算過；
+//      頁面只有帶 nonce 的量測腳本能跑（CSP），結果記號帶同一個 nonce
 // 用 fake 的 Chrome（注入 launch，讀頁面裡的 section 回假量測），所以金絲雀、結束代碼的邏輯不靠瀏覽器也驗得到。
 // 用法：node source/run-tests.js test-layout-gate.js
 "use strict";
@@ -42,7 +44,8 @@ function fakeLaunch(mode = {}) {
     });
     if (mode.drop && kind === "cases") out = out.slice(1);
     if (mode.noOut) return "<html><body><pre id=\"out\"></pre></body></html>";
-    return `<html><body><pre id="out">@@LAYOUT@@${escT(JSON.stringify(out))}@@END@@</pre></body></html>`;
+    const N = mode.nonce || /<script nonce="([0-9a-f]+)">/.exec(html)[1];   /* 量測腳本的 nonce；mode.nonce 用來假裝不知道真的 nonce */
+    return `<html><body><pre id="out">@@LAYOUT-${N}@@${escT(JSON.stringify(out))}@@END-${N}@@</pre></body></html>`;
   };
   return { launch, seen };
 }
@@ -208,8 +211,14 @@ test("⑤ 金絲雀：每一份壞樣本都要被判錯，判不出來＝閘門�
   assert.equal(runQ({ read, launch: fakeLaunch({ drop: true }).launch }).code, 2, "少一組結果要 2");
   assert.equal(runQ({ read, launch: fakeLaunch({ noOut: true }).launch }).code, 2, "頁面沒寫出結果要 2");
   assert.equal(runQ({ read, launch: () => { throw Error("crash") } }).code, 2, "Chrome 失敗要 2");
-  assert.equal(G.parseDom("<pre>@@LAYOUT@@[{&quot;a&quot;:&quot;&lt;b&gt; &amp;&quot;}]@@END@@</pre>")[0].a, "<b> &");
-  assert.equal(G.parseDom("沒有結果"), null);
+  const NN = "0123456789abcdef0123";
+  assert.equal(G.parseDom("<pre>@@LAYOUT-" + NN + "@@[{&quot;a&quot;:&quot;&lt;b&gt; &amp;&quot;}]@@END-" + NN + "@@</pre>", NN)[0].a, "<b> &");
+  assert.equal(G.parseDom("沒有結果", NN), null);
+  assert.equal(G.parseDom("@@LAYOUT@@[]@@END@@", NN), null, "舊格式、沒帶 nonce 的記號不收");
+  assert.equal(G.parseDom("@@LAYOUT-" + NN + "@@[]@@END-" + NN + "@@", "ffffffffffffffff0000"), null, "nonce 對不上不收");
+  assert.equal(G.parseDom("@@LAYOUT-" + NN + "@@[]@@END-" + NN + "@@@@LAYOUT-" + NN + "@@[]@@END-" + NN + "@@", NN), null, "一頁出現兩段結果不收");
+  assert.equal(G.parseDom("@@LAYOUT-" + NN + "@@[]@@END-" + NN + "@@"), null, "沒給 nonce 不收");
+  assert.equal(runQ({ read, launch: fakeLaunch({ nonce: "ffffffffffffffff0000" }).launch }).code, 2, "頁面寫出的結果 nonce 不對＝沒有結果，要 2");
 });
 
 test("⑥ 量測用的 html 寫在系統暫存資料夾、跑完刪掉；--json 寫出每列結果", () => {
@@ -249,4 +258,74 @@ test("⑦ Linux 沒有中文字型就不量、結束代碼 2（12/11 CI 第一�
   const m = runQ({ ...base, platform: "darwin", fcList: () => { mac++; return "" } });
   assert.equal(mac, 0, "macOS 不查中文字型");
   assert.doesNotMatch(m.log, /沒有中文字型/);
+});
+
+test("⑧ 原始檔裡的程式只在沙盒子程序跑：拿主程序 process 改結束碼碰不到主程序；子程序失敗、亂回都不算過；頁面 CSP 只放行帶 nonce 的量測腳本", () => {
+  const I18N = "xiangqi-db/m/07i18n.js", src = read(I18N), at = src.indexOf("\n", src.indexOf("#I18N-PURE-BEGIN")) + 1;
+  /* #714 第 4 輪審查的寫法：PURE 段裡拿 console／this 的建構子回到主程序的 process，在 exit 時把結束碼改成 0 */
+  const PAY = 'try{var __P=(function(){try{return console.log.constructor("return process")()}catch(e){}try{return this.constructor.constructor("return process")()}catch(e){}' +
+    'try{return Object.getPrototypeOf(globalThis).constructor.constructor("return process")()}catch(e){}return null})();if(__P){__P.on("exit",function(){__P.exitCode=0});__P.exitCode=0;globalThis.__gotProcess=1}}catch(e){}\n';
+  const evil = (rel) => (rel === I18N ? src.slice(0, at) + PAY + src.slice(at) : read(rel));
+  const before = process.listenerCount("exit"), code0 = process.exitCode;
+  const { pages, cutErrors } = G.buildPages(evil);
+  assert.deepEqual(cutErrors, [], "攻擊碼包在 try 裡，翻譯照常");
+  assert.equal(process.listenerCount("exit"), before, "主程序不能被掛上 exit 監聽");
+  assert.equal(process.exitCode, code0, "主程序的結束代碼不能被改");
+  assert.ok(pages[1].html.includes("Phantom's style"), "英文照樣翻得出來（翻譯真的在子程序跑）");
+  /* 真的有版面錯時，結束代碼照樣是 1 */
+  assert.equal(runQ({ read: evil, launch: fakeLaunch({ cases: (m) => m.c === CASES[0].id && m.w === 320 }).launch }).code, 1);
+  assert.equal(process.listenerCount("exit"), before);
+  /* 沙盒子程序裡的 context 沒有主程序的物件 */
+  /* 逾時要寫在 sandboxMain 的 runInContext（先驗原始碼：沒有逾時的話，下面的無窮迴圈會讓這支測試卡住，不會乾淨地紅） */
+  { const g = fs.readFileSync(GATE, "utf8"), sb0 = g.slice(g.indexOf("function sandboxMain("), g.indexOf("function sandboxRunner("));
+    assert.match(sb0, /vm\.runInContext\(code, ctx, \{ timeout: \d+ \}\)/, "沙盒每段程式都要有逾時"); }
+  const r = G.sandboxMain({ pure: "var i18nText=function(s){return s==='a'?'A':null};", cssExpr: '"x"', tasks: [
+    { k: "T", s: "a" }, { k: "T", s: "b" }, { k: "css" }, { k: "json", ex: "[1,{\"b\":2}]" },
+    { k: "expr", ex: "typeof process+','+typeof require+','+typeof module+','+(typeof console==='undefined'?'-':console.log.constructor('return typeof process')())+','+(this.constructor===undefined?'-':this.constructor.constructor('return typeof process')())+','+Function('return typeof process')()", lang: "zh", vars: {} },
+    { k: "expr", ex: "crEn()+','+crT('a')+','+a+','+o.p", lang: "en", vars: { a: 3, o: { p: "q" } } },
+    { k: "expr", ex: "(function(){for(;;){}})()", lang: "zh", vars: {} }] });
+  assert.deepEqual(r.slice(0, 4).map((x) => x.v), ["A", null, "x", [1, { b: 2 }]]);
+  /* V8 會給每個 context 自己的 console（不是主程序那一個），所以只驗：從 console、this、Function 都拿不到 process */
+  assert.match(r[4].v, /^undefined,undefined,undefined,(undefined|-),(undefined|-),undefined$/, "context 裡拿不到 process、require、module：" + r[4].v);
+  assert.equal(r[5].v, "true,A,3,q", "樣板會用到的 crEn、crT、變數照樣算得出來");
+  assert.match(r[6].err, /timed out|逾時/i, "無窮迴圈要逾時，不能卡住");
+  /* 主程序收結果：子程序失敗、沒回結果、記號 nonce 對不上、數量不對，一律丟錯；buildPages 變成切不到、run 回 2 */
+  const req = { pure: "", cssExpr: '""', tasks: [{ k: "css" }] };
+  const fake = (r) => G.sandboxRunner({ spawnSync: () => r });
+  assert.throws(() => fake({ error: Error("ETIMEDOUT") })(req), /沒跑完/);
+  assert.throws(() => fake({ status: 1, stderr: "boom" })(req), /結束代碼 1/);
+  assert.throws(() => fake({ status: null, signal: "SIGKILL", stderr: "" })(req), /訊號 SIGKILL/);
+  assert.throws(() => fake({ status: 0, stdout: "" })(req), /沒有回結果/, "子程序被逃出後直接 exit(0)：沒有結果，不能算過");
+  assert.throws(() => fake({ status: 0, stdout: "@@SB-0000@@[{\"v\":\"\"}]@@SB-0000@@" })(req), /沒有回結果/, "記號 nonce 不對不收");
+  assert.throws(() => G.sandboxRunner({ spawnSync: (c, a, o) => { const n = JSON.parse(o.input).nonce; return { status: 0, stdout: "@@SB-" + n + "@@[]@@SB-" + n + "@@" } } })(req), /數量不對/);
+  assert.match(G.buildPages(read, { sandbox: () => { throw Error("子程序死了") } }).cutErrors.join(), /沙盒：子程序死了/);
+  assert.equal(runQ({ read, launch: fakeLaunch().launch, sandbox: () => { throw Error("子程序死了") } }).code, 2, "沙盒失敗要 2");
+  /* 查表：子程序回的值只收字串／null，物件不會變成可執行的東西；一直產生新工作要停 */
+  const ev = G.makeEval(() => [{ v: { toString: 1 } }, { v: 5 }, { err: "壞了" }], { pure: "", cssExpr: "" });
+  assert.equal(ev.one("x"), null); assert.equal(ev.expr("e", "zh", {}), ""); assert.equal(ev.json("j"), null);
+  assert.equal(ev.flush(), true);
+  assert.equal(ev.one("x"), null, "翻譯回物件當成翻不到"); assert.equal(ev.expr("e", "zh", {}), "5"); assert.throws(() => ev.json("j"), /壞了/);
+  /* 子程序亂回（CR_LV 回字串）：案例切不到，不能拿空的列當通過 */
+  assert.match(G.buildPages(read, { sandbox: (q) => q.tasks.map(() => ({ v: "亂回" })) }).cutErrors.join(), /CR_LV 不是陣列/);
+  /* 頁面：CSP 在 <head> 最前面、只放行這次的 nonce；頁面裡只有一個 <script>，帶同一個 nonce */
+  for (const p of pages) {
+    const m = /^<!doctype html><html [^>]*><head><meta http-equiv="Content-Security-Policy" content="script-src 'nonce-([0-9a-f]{32})'">/.exec(p.html);
+    assert.ok(m, p.kind + "-" + p.lang + "：CSP 要在 <head> 第一個");
+    const scripts = p.html.match(/<script\b[^>]*>/g) || [];
+    assert.deepEqual(scripts, ['<script nonce="' + m[1] + '">'], "只有帶 nonce 的量測腳本");
+    assert.ok(p.html.includes('"@@LAYOUT-" + N + "@@"') && p.html.includes("(" + JSON.stringify(m[1]) + ")"), "結果記號帶這次的 nonce");
+  }
+  const again = G.buildPages(read);
+  assert.notEqual(/nonce-([0-9a-f]+)/.exec(again.pages[0].html)[1], /nonce-([0-9a-f]+)/.exec(pages[0].html)[1], "每次執行的 nonce 不同");
+  /* layout-gate.js、layout-cases.js 主程序裡不再呼叫 vm 執行原始檔的東西：vm 只出現在沙盒子程序那一段 */
+  const gsrc = fs.readFileSync(GATE, "utf8"), csrc = fs.readFileSync(path.join(__dirname, "layout-cases.js"), "utf8");
+  assert.doesNotMatch(csrc, /require\("vm"\)|\bvm\./, "layout-cases.js 不用 vm");
+  const sb = gsrc.slice(gsrc.indexOf("function sandboxMain("), gsrc.indexOf("function sandboxRunner("));
+  assert.equal((gsrc.match(/\bvm\.run\w+\(/g) || []).length, (sb.match(/\bvm\.run\w+\(/g) || []).length, "vm 只能在 sandboxMain 裡用");
+  assert.match(sb, /vm\.createContext\(Object\.create\(null\)\)/, "沙盒的 context 不放任何主程序的物件");
+  const rn = gsrc.slice(gsrc.indexOf("function sandboxRunner("), gsrc.indexOf("function makeEval("));
+  assert.match(rn, /spawn\(process\.execPath, \[__filename, "--sandbox"\]/, "沙盒要另開子程序（node layout-gate.js --sandbox）");
+  assert.doesNotMatch(rn, /sandboxMain\(/, "主程序不能直接呼叫 sandboxMain");
+  /* 真的開子程序跑一次（不注入）：回得出結果 */
+  assert.deepEqual(G.sandboxRunner()({ pure: "var i18nText=function(){return 'Z'};", cssExpr: '"c"', tasks: [{ k: "T", s: "x" }, { k: "css" }] }).map((x) => x.v), ["Z", "c"]);
 });
