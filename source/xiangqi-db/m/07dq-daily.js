@@ -155,7 +155,7 @@ function dqCSS(){if(typeof document==="undefined"||document.getElementById("dq-c
 .dq-st{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center}.dq-st b{display:block;font-size:24px;font-family:var(--serif)}.dq-st small{font-size:11.5px;color:var(--muted)}
 .dq-bars{margin-top:10px}.dq-bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px}.dq-bar span{flex:none;width:6.5em;text-align:right;color:var(--muted)}
 .dq-bar i{display:block;height:20px;min-width:24px;line-height:20px;padding:0 6px;border-radius:4px;box-sizing:border-box;text-align:right;font-style:normal;font-weight:700;background:var(--line);color:inherit}.dq-bar i.on{background:#3A9D5D;color:#fff}
-.dq-past{display:flex;flex-direction:column;gap:6px}.dq-past button{display:flex;justify-content:space-between;gap:8px;width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;text-align:left;cursor:pointer}
+.dq-past{display:flex;flex-direction:column;gap:6px}.dq-past button{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;text-align:left;cursor:pointer}.dq-past button>.dq-pt{flex:none;white-space:nowrap}.dq-past button>.dq-ps{margin-left:auto;min-width:0;text-wrap:balance}html[lang=en] .dq-past button>.dq-pt{flex:0 1 auto;white-space:normal;min-width:0}
 `;document.head.append(st)}
 function dqSqHTML(r){const cb=dqCb(),lab=[...r.sq].map((c,i)=>`第 ${i+1} 步${DQ.WORD[c]||""}`).join("、");
   return`<div class="dq-sq" role="img" aria-label="${esc(lab)}">${[...r.sq].map(c=>`<i class="${c}"></i>`).join("")}</div><p class="dq-ln">${esc(dqLine(r))}</p>
@@ -183,7 +183,7 @@ function dqStatsHTML(T,mine){const lab=["一次到位","走錯 1 次","走錯 2 
 function dqLeft(t){const ms=864e5-(((t==null?Date.now():t)+8*36e5)%864e5),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);return h?`${h} 小時 ${m} 分`:`${m} 分`}
 function dqPastHTML(t){const D=dqAll().d,L=[];for(let i=1;i<=7;i++){const k=dqAdd(t,-i);if(k<DQ.EPOCH)break;L.push(k)}if(!L.length)return"";
   return`<div class="card"><b>🗓 前幾天的題</b><p class="muted" style="font-size:12.5px;margin:4px 0 8px">可以補玩，記成「補玩」，不算連續天數。</p><div class="dq-past">${L.map(k=>{const r=D[k],sl=DQ.SLOT[dqSlot(k)];
-    return`<button data-dqd="${k}"><span>#${dqNo(k)}・${k.slice(5).replace("-","/")}・${sl[1]}${sl[0]}</span><span class="muted">${r?(r.w?"✔ 解開":"👁 看了答案")+(r.l?"（補玩）":""):"補玩 ›"}</span></button>`}).join("")}</div></div>`}
+    return`<button data-dqd="${k}"><span class="dq-pt">#${dqNo(k)}・${k.slice(5).replace("-","/")}・${sl[1]}${sl[0]}</span><span class="muted dq-ps">${r?(r.w?"✔ 解開":"👁 看了答案")+(r.l?"（補玩）":""):"補玩 ›"}</span></button>`}).join("")}</div></div>`}
 
 /* ---------- 一盞茶頁的入口卡 ---------- */
 function dqCardHTML(){dqCSS();const k=dqToday(),r=dqRec(k),sl=DQ.SLOT[dqSlot(k)],T=dqStats(k);
