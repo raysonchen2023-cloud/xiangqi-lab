@@ -1,6 +1,6 @@
 # 棋規與裁決追溯
 
-最後核對：2026 年 12 月 7 日（新增第十五節「門派陣法連線與實戰絕學」，W166、W176，逐項對照 `m/07z9n-formation.js`；其他各節沒動）。上一次：2026 年 12 月 3 日（第十節補「強敵關」，W174，#400；其他各節沒動）。上一次：2026 年 11 月 27 日（重新核對，內容沒變）。再上一次：2026 年 11 月 18 日（對應版本 20261118-1041）。第一～九節是 11/12 核對的；第十～十四節是 11/17 照程式補寫的。
+最後核對：2026 年 12 月 11 日（程式行號照 main 重新對：repetitionWarning 317、repWarn 475、judgeState 595、timeoutCheck 904、pvpFlag 732、playApply 329、00-util 382；其他各節沒動）。上一次：2026 年 12 月 7 日（新增第十五節「門派陣法連線與實戰絕學」，W166、W176，逐項對照 `m/07z9n-formation.js`；其他各節沒動）。上一次：2026 年 12 月 3 日（第十節補「強敵關」，W174，#400；其他各節沒動）。上一次：2026 年 11 月 27 日（重新核對，內容沒變）。再上一次：2026 年 11 月 18 日（對應版本 20261118-1041）。第一～九節是 11/12 核對的；第十～十四節是 11/17 照程式補寫的。
 
 這一頁說明《象棋千秋》怎麼判勝負和棋，每一條寫在哪支程式、有哪個自動測試在檢查，讓任何一盤的裁決都能追回去。中段對照臺灣的《中華民國象棋規則》113 年修訂版，列出差異表和裁判測試局例；第十節起寫不照一般象棋判的玩法（黑洞星門圍城、暗棋）和角色成長。
 
@@ -79,14 +79,14 @@
 - 雙方互捉。
 - 同類棋子互相牽制的特殊情形（例如捉一隻被牽制、不能吃回來的同類子）。
 - 只要有一方變著、跳出循環，待核就自動消失。
-- **程式：** `repetitionVerdict` 回傳 `pending:true`；`judgeState` 遇到待核就不結束對局。提醒的判斷在 `xiangqi-referee.js` 的 `repetitionWarning`（第 256 行起），畫面 `m/08b-cpugame.js` 的 `repWarn`（第 407 行）只照它回的警告事件顯示。
+- **程式：** `repetitionVerdict` 回傳 `pending:true`；`judgeState` 遇到待核就不結束對局。提醒的判斷在 `xiangqi-referee.js` 的 `repetitionWarning`（第 317 行起），畫面 `m/08b-cpugame.js` 的 `repWarn`（第 475 行）只照它回的警告事件顯示。
 - **測試：** `different repeated paths request review, not a forced draw/loss`、`different routes with idle moves on one side stay pending`、`identical piece types swapping squares are not mistaken for stable identities`、`mutual chase goes to review, not an automatic draw or loss`、`breaking the cycle clears pending adjudication`；提醒：`雙方互捉（裁判會判待核）…`、`雙方互捉：另一方輪到時也會收到待核提醒`；局例 C7（同類子牽制，11/12 補上）、C8（雙方互捉）。
 - **注意：** 待核的這幾種，113 年版大多有明確判法（雙方長捉判和、捉被牽制的同類子算長捉），見第七節。
 
 ### 60 回合限著
 
 - **判法：** 連續 120 步（紅黑各 60 步）沒有吃子 → 和棋。第 119 步還不判。
-- **程式：** `judgeState`（第 533 行起，`since>=120`）。
+- **程式：** `judgeState`（第 595 行起，`since>=120` 在第 605 行）。
 - **測試：** `120 plies without a capture is a draw`、`119 plies without a capture is not yet a draw`、`no-capture limit cannot overwrite perpetual-check loss`；局例 C13。
 - **注意：** 這是本 App 的設定（程式裡叫「遊戲自然限著」）。113 年版是雙方共走 100 著，而且要經裁判審查，見第七節。
 
@@ -109,13 +109,13 @@
 - 同一支手機兩人對下：可選 10+5、20+10、60+30（分鐘＋每步加秒），時間用完判負；剩 0 毫秒就算落旗。判超時以後再認輸、提和、悔棋、落子，結果都不變。
 - 跟電腦下：沒有棋鐘，不會超時。
 - 時間用完一律判負，**不看對方還有沒有能將死你的子力**。
-- **程式：** `xiangqi-lab/src/net.js` 的 `timeoutCheck`（第 292 行起，`TURN_MS`＝3 分鐘）和 `tickMove`；`src/local.js` 的 `pvpFlag`（第 488 行）。
+- **程式：** `xiangqi-lab/src/net.js` 的 `timeoutCheck`（第 904 行起，`TURN_MS`＝3 分鐘）和 `tickMove`；`src/local.js` 的 `pvpFlag`（第 732 行）。
 - **測試：** `test-clock-pv.js`：`同機棋鐘：黑方剩 +1 ms 落子＝及時，這手算數、拿到 5 秒加秒`、`同機棋鐘：每 250 ms 的檢查、讀狀態也用同一條界線（+1 ms 還在走，0 ms 落旗）`、`同機棋鐘：已經判超時後再認輸、提和、悔棋、落子，結果不變`、`同機重開：超時判負的棋局讀回後，結果、雙鐘、著數不變，也不能再落子或悔棋`、`線上棋鐘 tickMove：紅方同樣的邊界；沒有棋鐘的對局不判逾時`。`test-rule-handshake.js`：`new client does not timeout or rate a resumed legacy game`。
 
 ### 例外：不判長將長捉的關卡
 
 - 石桌往事有幾關設了 `noPerpetual`：這些關**不判長將、長捉**（局面重複也不判和），畫面會寫明。將死、困斃、60 回合、無進攻子力照常判。
-- **程式：** `src/local.js` 的 `playApply`（第 304 行）；說明文字在 `m/00-util.js` 第 298 行起。
+- **程式：** `src/local.js` 的 `playApply`（第 329 行）；說明文字在 `m/00-util.js` 第 382 行起。
 - **測試：** `不判長將長捉的關（noPerp）：長將、長捉都不警告會判負`、`不判長將長捉的關（noPerp）：待核照樣提醒`。
 
 ### 線上規則版本

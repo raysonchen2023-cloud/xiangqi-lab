@@ -18,7 +18,12 @@
 -->
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>象棋千秋</title><!-- 意見回饋 580（開發者 11/5）：App 改名「象棋研究室」→「象棋千秋」 -->
+<title>象棋千秋｜免費中國象棋・離線單機・電腦對弈18級・每日殘局</title><!-- 意見回饋 580（開發者 11/5）：App 改名「象棋研究室」→「象棋千秋」；12/10 下載量 PDCA v4：搜尋與分享用的標題、說明、預覽圖（圖用現成的商店主題圖片） -->
+<meta name="description" content="免費、沒有廣告的中國象棋：跟 Pikafish 引擎下 18 級難度、賽後檢討每一步、每天解殘局、學十個開局門派、重看三萬多局大師對局。網頁打開就能玩，也有 iPhone、Android App。">
+<meta property="og:type" content="website"><meta property="og:site_name" content="象棋千秋"><meta property="og:locale" content="zh_TW"><meta property="og:url" content="https://raysonchen2023-cloud.github.io/xiangqi-lab/">
+<meta property="og:title" content="象棋千秋｜免費中國象棋・離線單機・電腦對弈18級・每日殘局"><meta property="og:description" content="免費、沒有廣告的中國象棋：跟 Pikafish 引擎下 18 級難度、賽後檢討每一步、每天解殘局、學十個開局門派、重看三萬多局大師對局。網頁打開就能玩，也有 iPhone、Android App。">
+<meta property="og:image" content="https://raysonchen2023-cloud.github.io/xiangqi-lab/source/xiangqi-android/fastlane/metadata/android/zh-TW/images/featureGraphic.png"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="500"><meta property="og:image:alt" content="象棋千秋：水墨古鎮、河上的帆船和渡口的棋桌">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#3B2A1A">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="象棋千秋">
@@ -1801,7 +1806,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261210-2312";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261211-0957";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -3561,7 +3566,9 @@ function Board(onTap,onSwipe){
     pendEl.append(el("circle",{cx:x,cy:y,r:32,fill:"rgba(255,214,90,.28)",stroke:"var(--accent)","stroke-width":4,"stroke-dasharray":"8 5"}));svg.append(pendEl)};
   const tapSq=e=>{let sq=sqAt(e);const T=lastO.targets||[];if(!(lastO.sel>=0)||!T.length||T.includes(sq))return sq;
     if(sq>=0&&lastBoard&&lastBoard[sq]&&lastBoard[lastO.sel]&&sideOf(lastBoard[sq])===sideOf(lastBoard[lastO.sel]))return sq;   /* 點自己另一顆子＝換選，不吸 */
-    const q=svgPt(e);let best=-1,bd=1e9;for(const t of T){const d=Math.hypot(q.x-X(t),q.y-Y(t));if(d<bd){bd=d;best=t}}return bd<=S*0.95?best:sq};
+    /* 12/11 開發者「傌的將軍點點對卻判錯」後盤查：點中的格子上有子（例如吃不到的敵子）就不吸，免得想吃的子吃不到、自己的子卻走到旁邊；空格也只吸 0.7 格內（原本 0.95 格，點偏 4 單位就會被吸到隔壁） */
+    if(sq>=0&&lastBoard&&lastBoard[sq])return sq;
+    const q=svgPt(e);let best=-1,bd=1e9;for(const t of T){const d=Math.hypot(q.x-X(t),q.y-Y(t));if(d<bd){bd=d;best=t}}return bd<=S*0.7?best:sq};
   const tapGo=sq=>{const T=lastO.targets||[];if(lastO.sel>=0&&T.includes(sq)&&store.get("mvConfirm",false)){
       if(pendSq!==sq){pendSq=sq;markPend(sq);vibrate(8);if(!store.get("mvConfirmTip",0)){store.set("mvConfirmTip",1);toast("再點一次同一個位置才會落子（設定可以關掉）")}return}}
     if(typeof hapTap==="function")hapTap(sq,lastBoard,lastO);   /* 第 11 輪 X2：選了子卻點到不能走的地方，震「走不了」（07hp-haptics.js） */
@@ -3575,6 +3582,7 @@ function Board(onTap,onSwipe){
     if(p0.canDrag)try{svg.setPointerCapture(e.pointerId)}catch(x){}});
   svg.addEventListener("pointermove",e=>{if(!p0||!p0.canDrag)return;const dx=e.clientX-p0.x,dy=e.clientY-p0.y;
     if(!p0.drag){if(Math.hypot(dx,dy)<8)return;
+      if(lastO.sel>=0&&lastO.sel!==p0.sq&&(lastO.targets||[]).includes(p0.sq)){p0.canDrag=false;return}   /* 12/11 盤查：已選了子、手指按在可以吃的敵子上抖一下，原本會直接 onTap 吃下去，繞過「落子前再確認」；改成當作點選，放開時照 tapGo 走 */
       if(lastO.sel!==p0.sq)onTap(p0.sq);   // 先選起這顆棋子（遊戲會畫出可以走的點）
       if(lastO.sel!==p0.sq||!pieceEls[p0.sq]){p0.canDrag=false;return}   // 不是能走的棋子：不拖
       const orig=pieceEls[p0.sq],cl=orig.cloneNode(true);orig.style.opacity=".25";
@@ -4281,7 +4289,7 @@ function Lobby(v){setTop("線上大廳",false,[["📤",shareSheet,"分享給朋�
       ${!OFF||DEVREMOTE()?`<div class="sec-t">📺 AI 對戰</div><button class="item card" id="aiw" style="width:100%;display:flex;gap:12px;align-items:center;text-align:left"><span style="font-size:28px">📺</span><span style="flex:1;min-width:0"><b>GPT 對 Claude</b><br><span class="muted">電腦上的兩個 AI 在下棋</span></span><span class="muted">›</span></button>`:""}
       <!-- 意見回饋 347：大廳下面那段說明拿掉 -->`;
     (box.querySelector("#ed")||{}).onclick=()=>{closeSheet();store.set("setTab","bot");store.set("setFocus","name");location.hash="#/settings"};   /* 意見回饋 498：到「設定 → 外觀」改名字 */
-    {const tp=box.querySelector("#tcp");if(tp)tp.onclick=()=>sheet("⏱ 對局時制",b=>{b.innerHTML=`<p class="muted" style="margin:0 0 10px">每一方的總思考時間。開局時跟對手比，雙方選的不同就用比較短的；沒選就是 15 分鐘。另外每一步最多 3 分鐘。</p><div class="items" style="padding:0">${[[5,"快棋"],[10,"快棋"],[15,"預設・常見比賽"],[20,"慢一點"],[30,"慢棋"]].map(([m,l])=>`<button class="item" data-tc="${m}"><span class="lb">${XQNet.tc()===m?"✅":"⏱"}</span><span class="tx"><b>每方 ${m} 分鐘</b><span>${l}</span></span></button>`).join("")}</div>`;
+    {const tp=box.querySelector("#tcp");if(tp)tp.onclick=()=>sheet("⏱ 對局時制",b=>{b.innerHTML=`<p class="muted" style="margin:0 0 10px">每一方的總思考時間。兩個人的時制要一樣才能開局，不一樣時會問你要不要改成對方的；沒選就是 30 分鐘。另外每一步最多 3 分鐘。</p><div class="items" style="padding:0">${[[5,"快棋"],[10,"快棋"],[15,"常見比賽"],[20,"慢一點"],[30,"預設・慢棋"]].map(([m,l])=>`<button class="item" data-tc="${m}"><span class="lb">${XQNet.tc()===m?"✅":"⏱"}</span><span class="tx"><b>每方 ${m} 分鐘</b><span>${l}</span></span></button>`).join("")}</div>`;
       b.querySelectorAll("[data-tc]").forEach(x=>x.onclick=()=>{XQNet.setTc(+x.dataset.tc);vibrate(5);closeSheet();toast(`⏱ 時制改成每方 ${x.dataset.tc} 分鐘`);paint()})})}(box.querySelector("#rk")||{}).onclick=()=>location.hash="#/stats";
     (box.querySelector("#cupE")||{}).onclick=()=>location.hash="#/cup";
     const s1=box.querySelector("#sk1"),s0=box.querySelector("#sk0");if(s1)s1.onclick=()=>{vibrate(10);XQNet.seek(true)};if(s0)s0.onclick=()=>XQNet.seek(false);
@@ -4581,7 +4589,7 @@ ${OFF?(()=>{const n=Object.keys(arenaStamps()).length,t=arenaTitle();return`<but
   api("/play/state").then(st=>{
     const won=st.levels.filter(l=>(st.record[l.n]||{}).w>0).length;
     /* 意見回饋 299：一定寫出電腦段位和積分；有下到一半的對局再接在後面 */
-    const e=v.querySelector("#hCpu");if(e){const rk=st.cpuRate?`🏅 ${st.cpuRate.rank}・${st.cpuRate.pts} 分`:`已通關 ${won}／8 級`,on=st.cpuRate&&st.cpuRate.next?`・再 ${st.cpuRate.toNext} 分升 ${st.cpuRate.next}`:"";e.textContent=rk+on}
+    const e=v.querySelector("#hCpu");if(e){const rk=st.cpuRate?`🏅 ${st.cpuRate.rank}・${st.cpuRate.pts} 分`:`已通關 ${won}／${st.levels.length} 級`,on=st.cpuRate&&st.cpuRate.next?`・再 ${st.cpuRate.toNext} 分升 ${st.cpuRate.next}`:"";e.textContent=rk+on}
     /* 意見回饋 304、306、308：下到一半的棋就在自己那一條裡提醒（第二行寫模式、回合、輪到誰，右邊改成「繼續下」，外框加亮）：
        挑戰電腦的寫在「挑戰電腦」、擂台的寫在「朝代擂台」；兩種各留一盤，可以同時都還沒下完，點哪一條就接著下哪一盤 */
     const cur=!st.result&&st.moves&&st.moves.length?{kind:st.practice?"practice":st.journey?"journey":st.arena?"arena":"cpu",journey:st.journey,arena:st.arena,ranked:st.ranked,level:st.level,practice:st.practice,n:st.moves.length,me:st.turn===st.human}:null,
@@ -4644,9 +4652,11 @@ function Quiz(v){
     const RR=RUN();   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：有做到一半的就先給「繼續」 */
     v.innerHTML=`<div class="pad"><div class="card" style="line-height:1.8"><div style="font-size:40px;text-align:center">🎯</div>
       <h2 style="text-align:center;margin:4px 0 8px">測測你的棋力</h2>${RR?`<button class="btn" id="goR" style="margin-bottom:8px">⏳ 繼續上次的測驗（已經答了 ${RR.a.length} 題）</button>`:""}
-      <p>這是<b>自適應測驗</b>：答對下一題就難一點，答錯就簡單一點，系統每題都挑「最能分辨你程度」的題目，大約 8～20 題就能估出你的段位（新手～專2）。題目輪流出<b>殺法、戰術、局面判斷、殘局</b>四類。</p>
+      ${typeof i18nLang==="function"&&i18nLang()==="en"?`<p>This is an <b>adaptive test</b>: get one right and the next is harder, get one wrong and it's easier. Each question is the one that best tells your level apart, so in about 8–20 questions it estimates your rank (Novice to Expert 2). Questions rotate among four kinds: <b>mates, tactics, position judgment and endgames</b>.</p>
+      <p>In each question it's one side's turn: find <b>the best move</b> by tapping a piece, then the square to move to. If you don't know, tap "Not sure, show answer" — the estimate stays just as accurate.</p>
+      <p class="muted">Questions come from "Shiqing Yaqu", "Juzhong Mi", "Meihua Pu", classic endgame manuals, and real positions from grandmaster and national tournament games; answers are computed in depth by Pikafish. The result is an estimate, not an official rank.</p>`:`<p>這是<b>自適應測驗</b>：答對下一題就難一點，答錯就簡單一點，系統每題都挑「最能分辨你程度」的題目，大約 8～20 題就能估出你的段位（新手～專2）。題目輪流出<b>殺法、戰術、局面判斷、殘局</b>四類。</p>
       <p>每題輪到一方走，找出<b>最好的一步</b>：點棋子，再點要去的位置。不會的話按「不會，看答案」也沒關係，一樣能估得準。</p>
-      <p class="muted">題目來自《適情雅趣》、《橘中秘》、《梅花譜》、古典殘局譜，以及特級大師和全國比賽的實戰局面；答案由 Pikafish 深度計算。結果是估計值，不是正式段位。</p>
+      <p class="muted">題目來自《適情雅趣》、《橘中秘》、《梅花譜》、古典殘局譜，以及特級大師和全國比賽的實戰局面；答案由 Pikafish 深度計算。結果是估計值，不是正式段位。</p>`}
       ${best?`<p>目前最好成績：<b>${esc(best.rank)}</b>（${new Date(best.at).toLocaleDateString()}）</p>`:""}
       ${last?`<button class="btn" id="go3">從上次的程度開始（約 ${esc(D0rank(last.th))}）</button>`:""}
       <button class="btn${last?" ghost":""}" id="go">我是新手</button><button class="btn ghost" id="go2">我會下棋</button></div></div>`;
@@ -4708,7 +4718,7 @@ function Quiz(v){
     const byC=QZ.CATS.map(k=>{const a=ans.filter(x=>x.cat===k);return[k,a.filter(x=>x.ok).length,a.length]}).filter(x=>x[2]);
     v.innerHTML=`<div class="pad"><div class="card" style="text-align:center"><div style="font-size:44px">🏅</div><div class="muted">估計棋力</div>
       <div style="font-size:42px;font-weight:900;font-family:var(--serif)">${esc(rank)}</div>
-      <p class="muted" style="margin:2px 0">80% 的把握在 <b>${esc(lo)}～${esc(hi)}</b> 之間・答對 ${ok} / ${ans.length} 題・平均每題 ${avgS} 秒${better&&best?"・🎉 新紀錄！":""}</p>
+      ${typeof i18nLang==="function"&&i18nLang()==="en"?`<p class="muted" style="margin:2px 0">80% likely between <b>${esc(lo)}～${esc(hi)}</b> · ${ok} / ${ans.length} correct · ${avgS} s per question on average${better&&best?" · 🎉 New record!":""}</p>`:`<p class="muted" style="margin:2px 0">80% 的把握在 <b>${esc(lo)}～${esc(hi)}</b> 之間・答對 ${ok} / ${ans.length} 題・平均每題 ${avgS} 秒${better&&best?"・🎉 新紀錄！":""}</p>`}
       <div style="display:grid;grid-template-columns:repeat(${byC.length},1fr);gap:8px;margin:12px 0">${byC.map(([k,o,m])=>`<div class="card" style="padding:8px"><div class="muted" style="font-size:12px">${k}</div><b style="font-size:18px">${o}/${m}</b></div>`).join("")}</div>
       <p class="muted" style="font-size:12px;text-align:left;line-height:1.7">怎麼判定的：每一題的難易度都先請電腦（Pikafish）分析過；你每答一題，系統就重新估一次你的程度，答對難題升得多、答錯簡單題降得多，估得夠準了就停。四類題目的對錯會記進「我的戰績 → 📈 我的成長」；題目難度會用大家的答題結果（只有題號和對錯，不含名字）定期校正。結果只是估計，不是正式段位。</p>
       ${(()=>{const w=qzWeak(ans);return w?`<div class="card" style="text-align:left;margin:10px 0"><b>🎯 下一步練這一招：${esc(w[0])}</b><div class="muted" style="font-size:13px;margin:2px 0 8px">這次「${esc(w[0])}」的題目錯了 ${w[1]} 題。${esc(qzTagDesc(w[0]))}</div><button class="btn" id="qzWeak" style="width:100%">去主題訓練練「${esc(w[0])}」</button></div>`:""})()}
@@ -4782,7 +4792,8 @@ function Guess(v){
     if(typeof readShare==="function"&&it&&it.id&&!res.shared){res.shared=1;readShare(res.filter(x=>!x.skip&&x.p!=null).map(x=>[it.id+"@"+x.p,x.hit?1:0,0,0]))}
     v.innerHTML=`<div class="pad"><div class="card" style="text-align:center"><div style="font-size:44px">🎓</div><div class="muted">${esc(title)}</div>
       <div style="font-size:40px;font-weight:900;font-family:var(--serif)">${pts}<span style="font-size:16px"> / ${(res.length-pend)*10} 分</span></div>
-      <p>猜中大師 <b>${m}</b> / ${n} 步${vw?`・看答案 ${vw} 步`:""}${acpl!=null?`・平均每步比大師少 ${Math.round(acpl)} 分（${D.length} 步有評到）`:""}${pend?`・${pend} 步引擎沒評到，品質待評、不計分`:""}</p>
+      ${typeof i18nLang==="function"&&i18nLang()==="en"?`<p>Matched the master on <b>${m}</b> / ${n} moves${vw?` · answer shown for ${vw}`:""}${acpl!=null?` · on average ${Math.round(acpl)} points per move below the best move (${D.length} moves rated)`:""}${pend?` · ${pend} moves not rated by the engine, not scored`:""}</p>`
+        :`<p>猜中大師 <b>${m}</b> / ${n} 步${vw?`・看答案 ${vw} 步`:""}${acpl!=null?`・平均每步比最佳著法少 ${Math.round(acpl)} 分（${D.length} 步有評到）`:""}${pend?`・${pend} 步引擎沒評到，品質待評、不計分`:""}</p>`}
       <p class="muted" style="font-size:12.5px;text-align:left;line-height:1.7">每一步的損失 δ 會進到天賦系統的 Regan 著法品質模型：δ 越小、越常跟大師想的一樣，「著法品質」和「局面判斷」就越高。</p>
       <button class="btn" id="again">再猜一盤</button><button class="btn ghost" id="st">看我的成長</button><button class="btn ghost" id="gsBk">↩ 回書院</button></div></div>`;
     (v.querySelector("#again")||{}).onclick=start;(v.querySelector("#st")||{}).onclick=()=>{store.set("statsTab","talent");location.hash="#/stats"};(v.querySelector("#gsBk")||{}).onclick=()=>goUp("#/hub/learn")}
@@ -4823,7 +4834,9 @@ function Terms(v,pick){
     const wrap=document.createElement("div");wrap.style.cssText="max-width:340px;margin:0 auto";const bd=Board(null);wrap.append(bd.svg);b.append(wrap);
     const cap=document.createElement("p");cap.style.textAlign="center";const ctl=document.createElement("div");ctl.className="opt";ctl.style.justifyContent="center";b.append(cap,ctl);
     if(t.ex){const b0=t.ex.board.split(",").map(x=>x||null);let solved=false;
-      const draw=()=>{if(!solved){bd.draw(b0,{});cap.textContent=`${PLAYER[t.ex.side]}走一步就能將死，想想看是哪一步？`}
+      /* 12/11 判對錯盤查 P3：釣魚馬、拔簧馬、雙馬飲泉、悶殺的例局另有第二種一步殺，題意改成只指這個術語的殺法 */
+      const EN=typeof i18nLang==="function"&&i18nLang()==="en";
+      const draw=()=>{if(!solved){bd.draw(b0,{});cap.textContent=EN?`${t.ex.side==="r"?"Red":"Black"} to move: mate in one with the "${t.n}" pattern. Which move is it?`:`用「${t.n}」的殺法，${PLAYER[t.ex.side]}走一步將死。想想看是哪一步？`}
         else{const nb=b0.slice();nb[t.ex.t]=nb[t.ex.f];nb[t.ex.f]=null;bd.draw(nb,{last:{f:t.ex.f,t:t.ex.t},check:nb.indexOf(t.ex.side==="r"?"k":"K")});cap.textContent=`${t.ex.cn}，將死！`}
         ctl.innerHTML=`<button>${solved?"↺ 再看一次":"👀 看答案"}</button>`;ctl.firstChild.onclick=()=>{solved=!solved;draw()}};draw()}
     else if(t.sh){const S=t.sh,b0=S.board.split(",").map(x=>x||null),has=S.f>=0;let shown=!has;
@@ -4905,13 +4918,20 @@ function rulesNotation(box){
   const EX=[["炮二平五","紅方第二路的炮，橫走到第五路（這就是「中炮」）",[[70,67]]],["馬8進7","黑方第 8 路的馬，往前跳到第 7 路",[[7,24]]],["兵三進一","紅方第三路的兵，往前走一步",[[60,51]]],
     ["車一進一","紅方第一路的車，往前走一步（直著走的棋子，最後一個字是步數）",[[89,80]]],["相三進五","紅方第三路的相，往前飛到第五路（斜著走的棋子，最後一個字是到達的路）",[[87,67]]],
     ["卒7進1","黑方第 7 路的卒，往前走一步",[[33,42]]],["車9平1","黑方第 9 路的車，橫走到第 1 路（先走了「車9進1」把車開出來）",[[8,17],[17,9]]]];
-  box.innerHTML=`<div class="sec-t">一步棋怎麼寫</div><div class="card" style="line-height:1.85">每一步用<b>四個字</b>記：<br>
+  const nEn=`<div class="sec-t">一步棋怎麼寫</div><div class="card" style="line-height:1.85">Each move is written in <b>four parts</b>:<br>
+    <b>① the piece</b> (a letter: K General, A Advisor, E Elephant, H Horse, R Chariot, C Cannon, P Soldier) + <b>② the file it's on now</b> + <b>③ how it moves</b> (+, -, .) + <b>④ where it goes</b>.<br>
+    <div style="margin:8px 0;padding:8px 10px;background:var(--bg2,rgba(0,0,0,.04));border-radius:10px">Example: <b>P3+1</b> = Soldier · on file 3 · forward · 1 step</div>
+    <b>Files</b>: the board has 9 vertical lines. <b style="color:var(--red)">Red</b> and <b>Black</b> each count 1–9 from <b>their own right-hand side</b>, so the same line is file 2 for Red and file 8 for Black.<br>
+    <b>+ / - / .</b>: + = toward the opponent; - = back toward your own side; . = sideways.<br>
+    <b>The last number</b>: after "." it's the file the piece arrives on. After + or -, <b>pieces that move straight</b> (Chariot, Cannon, Soldier, General) give <b>the number of steps</b>, and <b>pieces that move diagonally</b> (Horse, Elephant, Advisor) give <b>the file they arrive on</b>.<br>
+    <b>Two identical pieces on the same file</b>: put + (front) or - (rear) in place of the file, e.g. "+C+3"; with three Soldiers on one file, use +, = and -.</div>`;
+  box.innerHTML=(typeof i18nLang==="function"&&i18nLang()==="en"?nEn:`<div class="sec-t">一步棋怎麼寫</div><div class="card" style="line-height:1.85">每一步用<b>四個字</b>記：<br>
     <b>①棋子</b>（例如 兵、車）＋<b>②現在在第幾路</b>＋<b>③怎麼走</b>（進、退、平）＋<b>④走到哪</b>。<br>
     <div style="margin:8px 0;padding:8px 10px;background:var(--bg2,rgba(0,0,0,.04));border-radius:10px">例：<b>兵三進一</b>＝兵・在第三路・往前・走一步</div>
     <b>第幾路</b>：棋盤 9 條直線，<b style="color:var(--red)">紅方</b>從<b>自己右手邊</b>數起用國字「一～九」，<b>黑方</b>也從<b>自己右手邊</b>數起，用數字「1～9」。所以同一條線，紅方叫「二」，黑方叫「8」。<br>
     <b>進／退／平</b>：進＝往對方那邊走；退＝往自己那邊走；平＝橫著走。<br>
     <b>最後一個字</b>：「平」寫到達的那一路；「進、退」時，<b>直著走的棋子</b>（車、炮、兵、帥）寫<b>走幾步</b>，<b>斜著走的棋子</b>（馬、相、仕）寫<b>到達的那一路</b>。<br>
-    <b>同一路有兩顆一樣的棋子</b>：用「前、後」分，例如「前炮進三」；三顆兵在同一路用「前、中、後」。</div>
+    <b>同一路有兩顆一樣的棋子</b>：用「前、後」分，例如「前炮進三」；三顆兵在同一路用「前、中、後」。</div>`)+`
     <div class="sec-t">點一下看範例</div><div class="card"><div id="nb" style="max-width:340px;margin:0 auto"></div><p id="ncap" style="text-align:center;line-height:1.6;min-height:3.2em;margin:6px 0"></p>
     <div class="opt" id="nex" style="justify-content:center;flex-wrap:wrap"></div></div>`;
   const bd=Board(null);box.querySelector("#nb").append(bd.svg);const b0=parseFen(START);
@@ -4949,7 +4969,7 @@ function Redo(v){
       box.innerHTML=`<p class="muted" style="font-size:13px;margin:10px 2px 0">✅ 上一題已經練會了，對局還留著，想下完可以 <a href="#/redo/play">接著下</a></p>`;return}}
     box.innerHTML=`<button class="card row" style="width:100%;margin-top:10px;justify-content:space-between;border:2px solid var(--red);font:inherit;color:inherit;text-align:left"><span>⏳ <b>還有一題錯棋重練沒下完</b></span><b>繼續下 ›</b></button>`;
     box.querySelector("button").onclick=()=>{vibrate(5);location.hash="#/redo/play"}}).catch(()=>{});
-  v.innerHTML=`<div class="home"><div class="card" style="line-height:1.7">找出你下過的<b style="color:var(--red)">失著、敗著</b>，從那一步之前的局面重新開始，跟很強的電腦（第 16 級「專2-1」）再下一次。<br><span class="muted">想出比上次好的一步，就算練會了；練會的題目會在 1、3、7、14、30 天後再出現讓你複習（間隔重複），練錯就縮短間隔。練習的對局不算戰績。</span></div>
+  v.innerHTML=`<div class="home"><div class="card" style="line-height:1.7">找出你下過的<b style="color:var(--red)">失著、敗著</b>，從那一步之前的局面重新開始，跟很強的電腦（第 16 級「專2-1」）再下一次。<br><span class="muted">想出比上次好的一步，就算練會了。走出正著、妙著的題目會在 1、3、7、14、30 天後再出現讓你複習（間隔重複；靠提示才走對的，間隔不會拉長）；走出穩著、緩著或練錯，10 分鐘後就會再出現。練習的對局不算戰績。</span></div>
     <div id="rRes"></div><div class="st-res" id="rf" style="margin:12px 0 4px"></div><div id="rl"><div class="muted" style="text-align:center;padding:20px">找你下過的錯棋中…</div></div></div>`;
   // 清單變長的整理（意見回饋 132）：
   // 1. 同一盤裡連續的錯（相隔 2 步以內）合成一題：從第一個錯開始練，後面那幾步本來就會一起重下
@@ -4978,7 +4998,7 @@ function Redo(v){
     const box=v.querySelector("#rl");
     if(!list.length){box.innerHTML='<div class="card muted" style="text-align:center;line-height:1.7">還沒有找到失著或敗著 👍<br>下完一盤挑戰電腦或線上對戰，等 Pikafish 評完等，下錯的步就會出現在這裡。</div>';return}
     const games=[];for(const x of list){if(!pass(x))continue;let G=games.find(y=>y.g===x.g);if(!G)games.push(G={g:x.g,xs:[]});G.xs.push(x)}
-    if(!games.length){box.innerHTML=`<div class="card muted" style="text-align:center">${show==="ok"?"還沒有練會的，挑一題試試看！":show==="due"?"今天沒有要複習的 👍 練會的題目會在 1、3、7、14、30 天後再出現。":"全部都練會了 🎉"}</div>`;return}
+    if(!games.length){box.innerHTML=`<div class="card muted" style="text-align:center">${show==="ok"?"還沒有練會的，挑一題試試看！":show==="due"?"今天沒有要複習的 👍 走出正著、妙著的題目會在 1、3、7、14、30 天後再出現。":"全部都練會了 🎉"}</div>`;return}
     const row=x=>{const ok=isOk(x),t=tries(x),q=x.m.q;
       return`<button class="st-g" data-i="${list.indexOf(x)}"><span class="dot ${q==="敗著"?"l":""}" style="${q==="失著"?"background:var(--warn)":""}">${q==="敗著"?"露":"錯"}</span>
         <span class="tx"><b>${x.n>1?`第 ${x.ply}～${x.end} 步・連續 ${x.n} 處`:`第 ${x.ply} 步「${esc(x.m.cn||"")}」`}</b><span>少了${pawnAbout(x.loss)}${x.dup?`・<b style="color:var(--red)">同一個錯犯過 ${x.dup+1} 次</b>`:""}</span></span>
@@ -5564,7 +5584,7 @@ function redoPowerHTML(){const R=redoPower();
     <tr><td>練過的錯棋</td><td>${R.q} 題</td><td>從你下過的對局挑出來的失著、敗著</td></tr>
     <tr><td>重下的次數</td><td>${R.tries} 次</td><td>找到最好那步 ${R.good} 次（${R.rate}%）</td></tr>
     <tr><td>改對了</td><td>${R.fixed} 題</td><td>至少有一次走出好棋（穩著以上）</td></tr>
-    <tr><td>記熟了</td><td>${R.kept} 題</td><td>隔幾天複習，連續 3 次都走對</td></tr></table></div>`}
+    <tr><td>記熟了</td><td>${R.kept} 題</td><td>複習時走出正著、妙著升一格，其他走法退一格（靠提示走對的不升），升到第 3 格算記熟</td></tr></table></div>`}
 /* ================= 📚 棋譜庫讀懂地圖（意見回饋 737；方案：xiangqi-db/story/棋譜庫讀懂比例_737.md） =================
    讀懂一盤＝看得懂這盤的主要手段（最難的那一手關鍵手）。每盤、每題的難度 b 在 data/lines/read-index.json（tools/build-read-index.js：
    Pikafish 找關鍵手，難度跟棋力測驗同一把尺）。玩家的 θ＝棋力測驗的 IRT（必要），再合併對電腦的 Glicko、一盞茶殘局棋力（各自換到同一把尺、加上換算誤差）。
@@ -5834,7 +5854,7 @@ function Stats(v){
       if(typeof simAchHTML==="function")box.insertAdjacentHTML("beforeend",simAchHTML())}   /* 開發者 11/11 hspx：車輪戰戰績與特殊成就（08s-simul.js） */
     else if(tab==="net"){const R=XQNet.rating();
       box.innerHTML=`<div class="st-rk" style="margin-top:4px">${rk(`${ETIMG("online","","🌐")} 線上段位`,R)}<button class="go" id="lbGo">去線上大廳 ›</button></div>
-        <div class="sec-t">段位怎麼算</div><div class="card" style="font-size:14px;line-height:1.7">從 0 分（新手）開始，用等級分的算法：先算你贏的機率（跟實力差不多的人是一半），加減＝K×（結果−贏的機率）。前 15 盤 K＝48，跟實力差不多的人下，贏約 +24、輸約 −24；之後 K＝32，約 ±16。對手比你強，贏得更多、輸得更少，反過來也一樣；和棋也會依對手強弱小幅加減（對手比你強就加一點、比你弱就扣一點）。分數不會低於 0。中途取消、對方斷線中止、雙方還沒各走一步就結束的對局不計分。${/* 意見回饋（開發者 11/6 分數審查）：照 net.js record() 實作的 K 值改寫 */""}<div class="muted" style="margin-top:6px">${XQNet.ranks().map(([n,p])=>`${esc(n)} ${p}`).join("・")}</div></div>`;
+        <div class="sec-t">段位怎麼算</div><div class="card" style="font-size:14px;line-height:1.7">從 0 分（新手）開始，用等級分的算法：先算你贏的機率（跟實力差不多的人是一半），加減＝K×（結果−贏的機率）。前 15 盤 K＝48，跟實力差不多的人下，贏約 +24、輸約 −24；之後 K＝32，約 ±16。對手比你強，贏得更多、輸得更少，反過來也一樣；和棋也會依對手強弱小幅加減（對手比你強就加一點、比你弱就扣一點）。分數不會低於 0。中途取消、對方斷線中止、雙方還沒各走一步就結束（超時判負除外）的對局不計分；跟大廳虛擬棋客下的盤、雙方棋規不同的友誼賽、對方版本太舊無法驗證的盤，以及棋鐘不可信改為不計分的盤，也都不計分。${/* 意見回饋（開發者 11/6 分數審查）：照 net.js record() 實作的 K 值改寫 */""}<div class="muted" style="margin-top:6px">${XQNet.ranks().map(([n,p])=>`${esc(n)} ${p}`).join("・")}</div></div>`;
       box.querySelector("#lbGo").onclick=()=>location.hash="#/lobby"}
   }
   v.querySelectorAll("#sTabs button").forEach(b=>b.onclick=()=>{vibrate(5);tab=b.dataset.k;store.set("statsTab",tab);paint()});
@@ -5914,7 +5934,7 @@ async function wkData(o){const{t0,t1,ks}=o&&o.t0?o:wkRange(),inW=t=>t>=t0&&t<=t1
 
 /* ---------- 一句溫暖的總結（照資料組句子，不呼叫任何文字 API） ---------- */
 function wkSum(R,nk){const nu=R.kills.find(x=>x.nu),learn=nu?nu.k:R.lessons.length?R.lessons[R.lessons.length-1].t:R.themes[0]||"",did=R.cj+R.qz+R.gs+R.g.n;
-  if(!did&&!R.lessons.length&&!R.arena.length&&!R.battles.length)return`這週${nk}在休息。每天花 10 分鐘解一題「今日茶單」，就是很好的開始！`;
+  if(!did&&!R.lessons.length&&!R.arena.length&&!R.battles.length)return`這週${nk}在休息。每天花 5～8 分鐘喝一盞「今日茶單」（3 題殘局），就是很好的開始！`;
   const a=[];if(learn)a.push(`這週學會了「${learn}」`);else if(R.cj)a.push(`這週解開了 ${R.cj} 題殘局`);else if(R.g.n)a.push(`這週下了 ${R.g.n} 盤棋`);else a.push("這週有動腦練習");
   if(R.days>=5)a.push("幾乎天天都有練習，很有恆心");else if(R.arena.length)a.push(`還打敗了擂主${R.arena[0].n}`);else if(R.g.w>=3)a.push(`還贏了 ${R.g.w} 盤`);else if(R.cjP>=3)a.push(`其中 ${R.cjP} 題一次就完美解開`);
   const nx=R.nextKill&&R.nextKill!==learn?`下週可以試試「${R.nextKill}」`:R.read&&R.read.d>0&&R.read.sig?`看得懂的大師棋又多了 ${R.read.d} 個百分點，下週繼續保持`:"下週繼續一起下棋吧";
@@ -6060,7 +6080,7 @@ async function xfSend(){if(!OFF||!window.XQNet||!window.XQSave||!crypto.subtle)r
     try{const U=await xfUpload(code);
       setTimeout(()=>xfWipe(U.K,U.n),XF_TTL);
       b.innerHTML=`<p>在新手機打開象棋千秋 →「設定 → 🎒 換手機 → 新手機・輸入轉移碼」<!-- 11/17 iMac 測試員 G P3-5：設定改成房間，換手機在書箱「🎒 換手機」，點右半「新手機・輸入轉移碼」 -->，輸入：</p><div style="font:900 34px/1.3 ui-monospace,monospace;letter-spacing:.12em;text-align:center;margin:12px 0;color:var(--accent)">${shown}</div>
-        <p class="muted" style="font-size:13px">30 分鐘內有效（到 ${new Date(U.exp).toLocaleTimeString().slice(0,-3)}），新手機收到後就失效。這支手機的資料不會被刪掉。資料大小約 ${U.kb} KB${U.games?`，含 ${U.games} 盤棋譜`:""}。新手機會用它自己的裝置代號，這支手機保留原本的。</p><button class="btn ghost" id="xfX" style="width:100%">作廢這組碼</button>`;
+        <p class="muted" style="font-size:13px">30 分鐘內有效（到 ${new Date(U.exp).toLocaleTimeString().slice(0,-3)}），新手機寫好存檔後就失效。這支手機的資料不會被刪掉。資料大小約 ${U.kb} KB${U.games?`，含 ${U.games} 盤棋譜`:""}。新手機會用它自己的裝置代號，這支手機保留原本的。</p><button class="btn ghost" id="xfX" style="width:100%">作廢這組碼</button>`;
       b.querySelector("#xfX").onclick=()=>{const w=xfWipe(U.K,U.n);if(U.K.wipe)w.then(r=>toast(r.every(Boolean)?"這組轉移碼已作廢":XF4_NOWIPE));else toast("這組轉移碼已作廢");closeSheet()}}
     catch(e){b.innerHTML=`<p>⚠ ${esc(e.message||String(e))}</p>`}})}
 async function xfRecv(){if(!OFF||!window.XQNet||!window.XQSave||!crypto.subtle)return toast("這個瀏覽器不支援轉移碼");
@@ -6107,7 +6127,7 @@ function onboard(){if(journey())journeyLock();else titleScreen({})}
 const SAMPLE_FEN0="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",SAMPLE_FEN1="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR",SAMPLE_LAST={f:70,t:67};
 /* 意見回饋 661：關於頁顯示整包遊戲要多大空間。XQ_SIZES 由 build-site.js 建置時填入（開發中的 m.html 是 null，就不顯示）
    W209（11/30）：原始碼一律是佔位。11/13 起這裡被寫成當時填好的數字，發布直接沿用，「關於」的預載容量停在 397,868,793（實際 402,034,193）；發布時由 fill-sizes.js 填入 */
-const XQ_SIZES={"pre":407529662,"code":15431708,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1269901650};
+const XQ_SIZES={"pre":407529662,"code":15470638,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1269940580};
 const szMB=b=>b>=1073741824?(b/1073741824).toFixed(1)+" GB":Math.max(1,Math.round(b/1048576))+" MB";
 function aboutSizes(){const S=XQ_SIZES,bg=typeof preStatRow==="function"?preStatRow():"";if(!S)return bg;const opt=S.opt||[];   /* 意見回饋 662：玩家只看總數，細項只在開發者模式顯示；11/11 ChatGPT 介面報告 P1：開 App 等待畫面不再寫容量，背景下載狀態放這裡（09b preStatRow） */
   return `${setNat()?"":`<div class="row" style="justify-content:space-between">${aboutK("整包下載")}<b>約 ${szMB(S.all)}</b></div>`}${bg}
@@ -6379,7 +6399,7 @@ function Settings(v){
         <tr><td>Google Apps Script</td><td>意見回饋管理頁（接 Google 表單和試算表）</td></tr>
         <tr><td>JSON</td><td>棋譜、題庫、故事、朝代資料</td></tr></table>
         <div class="muted" style="font-size:12px;margin-top:4px">線上大廳用 MQTT 通訊協定連線；Pikafish 的神經網路權重另外下載。</div></details>`:""}</div>
-    ${OFF?'<div class="sec-t" data-sm-title="隱私" data-i18n="set.section.privacy">隱私</div><div class="card muted" style="font-size:13.5px;line-height:1.7">'+setPvQuickHTML()+((typeof setNat==="function"&&setNat())?'<b style="display:block;margin-bottom:4px;color:var(--ink,inherit)">玩家登記預設關閉，你在下面打開「📨 送出玩家登記給開發者」才會送。</b>':'')+'App 每 7 天（或名字、段位改變時）會把你在大廳顯示的名字（用「稱號」就是稱號）、裝置代號（這支手機固定的一組隨機碼）、線上段位、使用時間摘要（總時間和最常待的地方）、App 版本、手機種類和螢幕大小送到開發者的 Google 表單，方便查問題、校正難度；不會送棋譜或存檔。另外會匿名記下你在哪一頁停很久、哪裡點了沒反應、哪個走法看不懂（每次開 App 換一組亂數，不含名字和裝置代號），用來改善不好懂的地方。跟電腦下完一盤，也會匿名送出這盤你每一步的評估分數和評語、總分、電腦級數、你的段位（用 App 自己產生的匿名碼，不含名字、裝置代號、棋譜和存檔），用來校正評分方式。做測驗、殘局、讀譜的對錯和秒數、新手引導走到哪一步、成長曲線，也會匿名送出（不含名字和裝置代號），用來校正題目難度、改善新手引導。卡住的地方保留 90 天，對局評分和學習進度保留一年，過期就刪；關掉開關後，手機裡還沒送出的也一起丟掉。意見回饋和檢舉在處理完後保留一年（有停權的保留到停權結束），玩家登記在最後一次登記後保留一年；線上大廳的戰績摘要 90 天沒更新就清，對局棋譜最多保留 30 天（伺服器空間不夠會提早清，最短 7 天）。你可以用下面的開關關掉；家長關閉線上大廳時也不會送。你按「意見回饋」或「檢舉」時，會另外送出你寫的內容和附的截圖（檢舉還會附對方最近的快捷語）。App 不會用網路位置查你在哪裡；線上大廳要不要顯示城市，由你在下面自己選（預設不顯示；用「稱號」的人一律不顯示）。'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📨 送出玩家登記給開發者</span><input type="checkbox" class="sw" id="repS" aria-label="送出玩家登記給開發者"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📍 匿名記錄卡住的地方</span><input type="checkbox" class="sw" id="stkS" aria-label="匿名記錄卡住的地方"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📊 匿名送出對局評分（校正分數用）</span><input type="checkbox" class="sw" id="cpaS" aria-label="匿名送出對局評分"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📈 匿名送出學習進度（新手引導、作答、成長曲線）</span><input type="checkbox" class="sw" id="lrnS" aria-label="匿名送出學習進度"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">🏙 大廳顯示我的城市</span><select id="myCityS" class="xq-sel44" style="font:inherit;padding:4px 6px;border-radius:8px">'+[["","不顯示"],...CITY_ZH.map(([,z])=>[z,z])].map(([v,l])=>'<option value="'+v+'"'+(String(store.get("myCity","")||"").replace(/^台北$/,"臺北")===v?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'+'<button type="button" class="btn ghost" id="srvDelB" style="width:100%;margin-top:10px;font-size:13.5px;color:var(--red);border-color:var(--red)">🗑 申請刪除我在伺服器上的資料</button><div id="srvDelSt" style="font-size:12.5px;margin-top:4px">'+esc(srvDelLine())+'</div>'+'<button type="button" class="btn ghost" id="wipeB" style="width:100%;margin-top:10px;font-size:13.5px;color:var(--red);border-color:var(--red)">🗑 刪除這支手機的全部資料</button>'+'<label class="row" style="justify-content:space-between;padding:8px 0;margin-top:6px"><span><b>🩺 每天自動送匿名健康摘要</b><br><span class="muted" style="font-size:12.5px">預設關。打開後每天最多一次，把錯誤次數、卡頓、啟動時間、App 版本、裝置類型送給開發者；不含名字、裝置代號、棋譜、存檔</span></span><input type="checkbox" class="sw" id="teleSw" aria-label="每天自動送匿名健康摘要"></label>'+'<button type="button" class="btn ghost" id="healB" style="width:100%;margin-top:10px;font-size:13.5px">📊 本機使用與健康紀錄</button>'+xqDocBtns()+'</div>':''}
+    ${OFF?'<div class="sec-t" data-sm-title="隱私" data-i18n="set.section.privacy">隱私</div><div class="card muted" style="font-size:13.5px;line-height:1.7">'+setPvQuickHTML()+((typeof setNat==="function"&&setNat())?'<b style="display:block;margin-bottom:4px;color:var(--ink,inherit)">玩家登記預設關閉，你在下面打開「📨 送出玩家登記給開發者」才會送。</b>':'')+'App 每 7 天（或名字、段位改變時，或隔天又多用了 30 分鐘以上時）會把你在大廳顯示的名字（用「稱號」就是稱號）、裝置代號（這支手機固定的一組隨機碼）、線上段位、使用時間摘要（總時間和最常待的地方）、App 版本、手機種類和螢幕大小送到開發者的 Google 表單，方便查問題、校正難度；不會送棋譜或存檔。另外會匿名記下你在哪一頁停很久、哪裡點了沒反應、哪個走法看不懂（每次開 App 換一組亂數，不含名字和裝置代號），用來改善不好懂的地方。跟電腦下完一盤，也會匿名送出這盤你每一步的評估分數和評語、總分、電腦級數、你的段位（用 App 自己產生的匿名碼，不含名字、裝置代號、棋譜和存檔），用來校正評分方式。做測驗、殘局、讀譜的對錯和秒數、新手引導走到哪一步、成長曲線，也會匿名送出（不含名字和裝置代號），用來校正題目難度、改善新手引導。卡住的地方保留 90 天，對局評分和學習進度保留一年，過期就刪；關掉開關後，手機裡還沒送出的也一起丟掉。意見回饋和檢舉在處理完後保留一年（有停權的保留到停權結束），玩家登記在最後一次登記後保留一年；線上大廳的戰績摘要 90 天沒更新就清，對局棋譜最多保留 30 天（伺服器空間不夠會提早清，最短 7 天）。你可以用下面的開關關掉；家長關閉線上大廳時也不會送。你按「意見回饋」或「檢舉」時，會另外送出你寫的內容和附的截圖（檢舉還會附對方最近的快捷語）。App 不會用網路位置查你在哪裡；線上大廳要不要顯示城市，由你在下面自己選（預設不顯示；用「稱號」的人一律不顯示）。'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📨 送出玩家登記給開發者</span><input type="checkbox" class="sw" id="repS" aria-label="送出玩家登記給開發者"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📍 匿名記錄卡住的地方</span><input type="checkbox" class="sw" id="stkS" aria-label="匿名記錄卡住的地方"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📊 匿名送出對局評分（校正分數用）</span><input type="checkbox" class="sw" id="cpaS" aria-label="匿名送出對局評分"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📈 匿名送出學習進度（新手引導、作答、成長曲線）</span><input type="checkbox" class="sw" id="lrnS" aria-label="匿名送出學習進度"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">🏙 大廳顯示我的城市</span><select id="myCityS" class="xq-sel44" style="font:inherit;padding:4px 6px;border-radius:8px">'+[["","不顯示"],...CITY_ZH.map(([,z])=>[z,z])].map(([v,l])=>'<option value="'+v+'"'+(String(store.get("myCity","")||"").replace(/^台北$/,"臺北")===v?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'+'<button type="button" class="btn ghost" id="srvDelB" style="width:100%;margin-top:10px;font-size:13.5px;color:var(--red);border-color:var(--red)">🗑 申請刪除我在伺服器上的資料</button><div id="srvDelSt" style="font-size:12.5px;margin-top:4px">'+esc(srvDelLine())+'</div>'+'<button type="button" class="btn ghost" id="wipeB" style="width:100%;margin-top:10px;font-size:13.5px;color:var(--red);border-color:var(--red)">🗑 刪除這支手機的全部資料</button>'+'<label class="row" style="justify-content:space-between;padding:8px 0;margin-top:6px"><span><b>🩺 每天自動送匿名健康摘要</b><br><span class="muted" style="font-size:12.5px">預設關。打開後每天最多一次，把錯誤次數、卡頓、啟動時間、App 版本、裝置類型送給開發者；不含名字、裝置代號、棋譜、存檔</span></span><input type="checkbox" class="sw" id="teleSw" aria-label="每天自動送匿名健康摘要"></label>'+'<button type="button" class="btn ghost" id="healB" style="width:100%;margin-top:10px;font-size:13.5px">📊 本機使用與健康紀錄</button>'+xqDocBtns()+'</div>':''}
     ${!OFF?'<div class="sec-t" id="devSec" data-sm-title="進階" data-i18n="set.section.advanced">進階</div><div class="items" style="padding:0"><button class="item" id="fa"><span class="lb">📋</span><span class="tx"><b>意見回饋管理</b><span>看所有回饋和截圖，決定玩家的回饋要不要修</span></span><span class="muted">›</span></button><button class="item" id="dvt"><span class="lb">🧪</span><span class="tx"><b>開發者測試台</b><span>不用等機率：直接掉進黑洞、叫出小黑洞／星門、開任一星系、重設黑洞篇進度</span></span><span class="muted">›</span></button></div>':""}${OFF?'<div class="sec-t">📱 換手機</div><div class="card"><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn" id="xfOut" style="flex:1;min-width:0;margin:0;white-space:nowrap;padding-left:6px;padding-right:6px">📤 舊手機產生碼</button><button class="btn ghost" id="xfIn" style="flex:1;min-width:0;margin:0;white-space:nowrap;padding-left:6px;padding-right:6px">📥 新手機輸入碼</button></div></div>':""}</div></div>`;
   let tbRefresh=()=>{};
   const showTab=()=>{if(stab==="look")tbRefresh();v.querySelectorAll("#sgTabs button").forEach(b=>b.classList.toggle("on",b.dataset.k===stab));v.querySelectorAll("[data-pane]").forEach(x=>x.hidden=x.dataset.pane!==stab)};
@@ -7062,7 +7082,7 @@ async function mflQuick(human,lx){let st=null;try{st=await api("/play/state")}ca
 /* 開發者 11/11 選「離線提示」（規劃書 A01）：手機確定沒有網路時，頂部列掛一顆「📴 離線」小牌（每一頁都看得到，不蓋住畫面），點了說明哪些照常能用、哪些要等網路；
    線上大廳直接寫「目前沒有網路」而不是一直「連線中…」；網路回來自動收掉。只認 navigator.onLine===false——它說「有網路」不一定真的通，那種情況大廳照舊顯示連線中 */
 function offNow(){try{return navigator.onLine===false}catch(e){return false}}
-function offInfo(){modal(`<div class="em">📴</div><h2>目前沒有網路</h2><p style="text-align:left"><b>照常可以用：</b>跟電腦下棋、殘局和各種題目、石桌往事、複盤，還有下載過的棋譜庫。</p><p style="text-align:left"><b>要等有網路：</b>線上對戰・觀戰、千秋盃、意見回饋、換手機、檢查新版，以及還沒下載過的棋譜和圖片。</p><p class="muted" style="font-size:13px">網路回來後，這個牌子會自己消失。</p>`,[["知道了",null]])}
+function offInfo(){modal(`<div class="em">📴</div><h2>目前沒有網路</h2><p style="text-align:left"><b>照常可以用：</b>跟電腦下棋、殘局和各種題目、石桌往事、複盤，還有下載過的棋譜庫。</p><p style="text-align:left"><b>要等有網路：</b>線上對戰・觀戰、千秋盃、換手機、檢查新版，以及還沒下載過的棋譜和圖片。意見回饋可以先寫，會存在手機裡，有網路時自動送出。</p><p class="muted" style="font-size:13px">網路回來後，這個牌子會自己消失。</p>`,[["知道了",null]])}
 function offChip(){try{let c=document.getElementById("offChip");if(!offNow()){if(c)c.remove();return}if(c)return;const tr=document.getElementById("topRight");if(!tr)return;
   c=document.createElement("button");c.id="offChip";c.type="button";c.setAttribute("aria-label","目前沒有網路，點一下看哪些功能可以用");c.textContent="📴 離線";
   c.style.cssText="flex:none;border:1.5px solid currentColor;border-radius:999px;background:rgba(0,0,0,.18);color:inherit;font:800 12px/1 inherit;padding:6px 9px;margin-right:2px;white-space:nowrap;cursor:pointer";
@@ -8117,7 +8137,7 @@ function lobbyVisitors(){const slot=Math.floor(Date.now()/9e5);let h=slot*265443
   /* 意見回饋 480（開發者）：剛跟他下過一盤（不管輸贏、中途離開）就先離開大廳，隨機過 5～20 分鐘才可能再遇到 */
   const gone=store.get("visitGone",{}),now=Date.now();return out.filter(k=>!(gone[k]>now))}
 function jcharSheet(k){const c=JCHAR[k];if(!c)return;const lv=JCHAR_LV[k]||3;
-  figView(oppArt()?null:oppFig(JCHAR_LOOK(k,"b")),"🪨 "+c.name,`<p style="font-size:16px;line-height:1.8;margin:0 0 6px">「${esc(c.hi)}」</p>${ageLine(AGE["j:"+k])}<p class="muted" style="font-size:13px;margin:0 0 4px">石桌往事裡的人物・第 ${lv} 級的實力（照故事裡的棋力）</p>`,
+  figView(oppArt()?null:oppFig(JCHAR_LOOK(k,"b")),"🪨 "+c.name,`<p style="font-size:16px;line-height:1.8;margin:0 0 6px">「${esc(c.hi)}」</p>${ageLine(AGE["j:"+k])}<p class="muted" style="font-size:13px;margin:0 0 4px">石桌往事裡的人物・${typeof arenaLvName==="function"?arenaLvName(lv):`第 ${lv} 級`}的實力（照故事裡的棋力）</p>`,
     [["♟ 跟他下一盤",()=>{closeSheet();{const g=store.get("visitGone",{}),now=Date.now();for(const x in g)if(g[x]<now)delete g[x];g[k]=now+(5+Math.random()*15)*60000;store.set("visitGone",g)}jStart("char:"+k,{human:"r",level:lv,journey:"char:"+k},()=>{const rn=ROUTE_N;location.hash="#/journey/play";setTimeout(()=>{if(jPlayOk(rn,"char:"+k))toast(`🪨 ${c.name}：${c.hi}`)},500)})}],["關閉",()=>closeSheet(),true]],`data/journey/char_${k}_idle.webp`)}   /* 11/25 W120：開場那句延後才說，到時還在對局頁、是跟他這一盤、還沒結束才說（jPlayOk 在 05b-save.js） */
 /* 人物與年表：點人物看 3D 小人（照人物設定配的帽子、衣服） */
 const PEOPLE_LOOK={"沈石川":{pc:"馬",hat:"bun",hc:"#E8E6E0",robe:"#5E6B5C"},"柳寒舟":{pc:"砲",hat:"bun",hc:"#D8D6D0",robe:"#8A8A86"},"阿古拉":{pc:"車",hat:"fur",hc:"#F0EDE6",robe:"#3E6FA8"},"周文淵":{pc:"象",hat:"fangjin",hc:"#151515",robe:"#7A2E2A"},
@@ -8236,7 +8256,7 @@ const myPc=()=>{{const x=myChar();if(x&&WX_CHARS[x].pc)return WX_CHARS[x].pc}   
    造型代號 x_swordboy 等不變，舊存檔照樣能用 */
 /* 開發者 11/6 再改：世界觀「雲河星槎」後俥來自秦朝，改用秦代常見的單名：齊轍（阿轍，車輪壓出的痕跡＝車走直路、配車輪腰牌）。意見回饋 660：雲河四子定名（開發者 11/6 從 Gemini 第二版取名提案選定）：俥・齊長路（阿路）、相・田飛燕（燕子）、炮・雷借花（花兒）、傌・駱躍梅（小梅）；nk＝小名，was＝舊名（小幫手搜尋用） */
 /* 意見回饋 678（開發者 11/6）：era 朝代、born 出生年、up 上船那年；bio 開頭加「【朝代・出生年】」，選角的 ⓘ 故事卡看得到 */
-const WX_CHARS={x_swordboy:{n:"齊轍",era:"秦",born:"秦王政二十二年（前 225）",up:"始皇三十五年（前 212）修直道那年上船，十三歲",bio:"【秦・秦王政二十二年（前 225）生】秦朝馳道上運糧車夫的兒子，十三歲。始皇下令「車同軌」，父親有一回抄小路誤了期，被人說成走歪路；從此他發誓只走直路。其實他不太識字，棋譜都是靠記形狀記住的。",nk:"阿轍",was:"齊長路",sx:"m",pc:"俥",s:"俥・秦・車夫之子",t:"秦朝馳道上運糧車夫的兒子，只肯走直路",say:"看準了，就一直走！",old:"劍客少年",start:["看準了，就一直走！","這盤，我走直路。"],cap:["直直衝過去，拿下！","這條路是我的！"],win:["看準了，一直走——贏了！","直路也能走到底！"],lose:["……我是不是又衝太快了？","下次我先看清楚路。"],draw:["誰也過不去，那就改天再走。"]},x_spiritgirl:{n:"田飛燕",era:"南北朝・劉宋",born:"元嘉十五年（438）",up:"元嘉二十七年（450）北魏飲馬長江那年上船，十二歲",bio:"【南北朝・劉宋・元嘉十五年（438）生】南北朝一江分南北，她在江邊渡口的茶棚長大，十二歲。媽媽在南渡的人潮裡失散，她守著茶棚不肯過江，怕媽媽回來找不到家；白天溫柔安靜，夜裡卻偷偷練狠狠的殺法。",nk:"燕子",was:"田恬",sx:"f",pc:"相",s:"相・南北朝・渡口茶棚",t:"一江分南北，守在江邊渡口茶棚、不肯過江的姑娘",say:"慢慢來，先把家顧好。",old:"靈族少女",start:["慢慢來，先把家顧好。","請多指教。我守，你攻。"],cap:["這顆，我收下了。","過了河的，就別想回去。"],win:["家顧好了，才能贏。","慢慢來，還是贏了。"],lose:["沒關係，我再把家守緊一點。","……今晚再去石桌上練練。"],draw:["守住了，也算沒輸。"]},x_martialgirl:{n:"雷借花",era:"南宋",born:"乾道七年（1171）",up:"淳熙十年（1183）臨安元宵那年上船，十二歲",bio:"【南宋・乾道七年（1171）生】南宋臨安煙火作坊的女兒，十三歲。小時候玩火藥炸傷了爺爺的耳朵，從此說話特別大聲，好讓爺爺聽得見；其實她最怕打雷。",nk:"花兒",was:"雷響響",sx:"f",pc:"炮",s:"炮・宋・臨安煙火作坊",t:"南宋臨安煙火作坊的女兒，最愛隔山打牛",say:"隔一個，剛剛好！",old:"江湖女俠",start:["隔一個，剛剛好！","準備好了沒？要開炮囉！"],cap:["砰！隔一個，剛剛好！","聽到沒？這一聲是我的！"],win:["贏啦！爺爺你聽見了嗎？","煙火放完，這盤是我的！"],lose:["……沒放響。再來一盤！","可惡，這次被悶住了。"],draw:["雷聲大雨點小，算了，和棋！"]},x_miaogirl:{n:"駱躍梅",era:"元",born:"大德九年（1305）",up:"延祐三年（1316）上船，十一歲",bio:"【元・大德九年（1305）生】元朝草原驛站（站赤）馬槽裡撿來的孩子，十一歲，七人中最小。頭上的鈸笠帽是養父老駱當驛騎時戴的，阿娘把帽圈收小、在帽頂縫了一顆紅珠：「跑多遠，我們都看得見你。」",nk:"小梅",was:"駱跳跳",sx:"f",pc:"傌",s:"傌・元・草原驛站",t:"元朝草原驛站（站赤）撿來的孩子，走日字、最會拐彎",say:"前面堵住了？那我拐個彎！",old:"苗疆少女",start:["走日字，最會拐彎！","這條路我認得，跟我來！","坐不住啦，我先跳一步！"],cap:["拐個彎，就到你家了！","前面堵住了？那我繞過去！"],win:["我就說繞路比較快！","驛道上每條路我都認得！","嘿嘿，彎路也能先到！"],lose:["唉，這條路走錯了……","下次換一條路試試。","哎呀，馬腳被蹩住了……換條路再來！"],draw:["走了一大圈，回到原地啦。"]},
+const WX_CHARS={x_swordboy:{n:"齊轍",era:"秦",born:"秦王政二十二年（前 225）",up:"始皇三十五年（前 212）修直道那年上船，十三歲",bio:"【秦・秦王政二十二年（前 225）生】秦朝馳道上運糧車夫的兒子，十三歲。始皇下令「車同軌」，父親有一回抄小路誤了期，被人說成走歪路；從此他發誓只走直路。其實他不太識字，棋譜都是靠記形狀記住的。",nk:"阿轍",was:"齊長路",sx:"m",pc:"俥",s:"俥・秦・車夫之子",t:"秦朝馳道上運糧車夫的兒子，只肯走直路",say:"看準了，就一直走！",old:"劍客少年",start:["看準了，就一直走！","這盤，我走直路。"],cap:["直直衝過去，拿下！","這條路是我的！"],win:["看準了，一直走——贏了！","直路也能走到底！"],lose:["……我是不是又衝太快了？","下次我先看清楚路。"],draw:["誰也過不去，那就改天再走。"]},x_spiritgirl:{n:"田飛燕",era:"南北朝・劉宋",born:"元嘉十五年（438）",up:"元嘉二十七年（450）北魏飲馬長江那年上船，十二歲",bio:"【南北朝・劉宋・元嘉十五年（438）生】南北朝一江分南北，她在江邊渡口的茶棚長大，十二歲。媽媽在南渡的人潮裡失散，她守著茶棚不肯過江，怕媽媽回來找不到家；白天溫柔安靜，夜裡卻偷偷練狠狠的殺法。",nk:"燕子",was:"田恬",sx:"f",pc:"相",s:"相・南北朝・渡口茶棚",t:"一江分南北，守在江邊渡口茶棚、不肯過江的姑娘",say:"慢慢來，先把家顧好。",old:"靈族少女",start:["慢慢來，先把家顧好。","請多指教。我守，你攻。"],cap:["這顆，我收下了。","過了河的，就別想回去。"],win:["家顧好了，才能贏。","慢慢來，還是贏了。"],lose:["沒關係，我再把家守緊一點。","……今晚再去石桌上練練。"],draw:["守住了，也算沒輸。"]},x_martialgirl:{n:"雷借花",era:"南宋",born:"乾道七年（1171）",up:"淳熙十年（1183）臨安元宵那年上船，十二歲",bio:"【南宋・乾道七年（1171）生】南宋臨安煙火作坊的女兒，十二歲。小時候玩火藥炸傷了爺爺的耳朵，從此說話特別大聲，好讓爺爺聽得見；其實她最怕打雷。",nk:"花兒",was:"雷響響",sx:"f",pc:"炮",s:"炮・宋・臨安煙火作坊",t:"南宋臨安煙火作坊的女兒，最愛隔山打牛",say:"隔一個，剛剛好！",old:"江湖女俠",start:["隔一個，剛剛好！","準備好了沒？要開炮囉！"],cap:["砰！隔一個，剛剛好！","聽到沒？這一聲是我的！"],win:["贏啦！爺爺你聽見了嗎？","煙火放完，這盤是我的！"],lose:["……沒放響。再來一盤！","可惡，這次被悶住了。"],draw:["雷聲大雨點小，算了，和棋！"]},x_miaogirl:{n:"駱躍梅",era:"元",born:"大德九年（1305）",up:"延祐三年（1316）上船，十一歲",bio:"【元・大德九年（1305）生】元朝草原驛站（站赤）馬槽裡撿來的孩子，十一歲，七人中最小。頭上的鈸笠帽是養父老駱當驛騎時戴的，阿娘把帽圈收小、在帽頂縫了一顆紅珠：「跑多遠，我們都看得見你。」",nk:"小梅",was:"駱跳跳",sx:"f",pc:"傌",s:"傌・元・草原驛站",t:"元朝草原驛站（站赤）撿來的孩子，走日字、最會拐彎",say:"前面堵住了？那我拐個彎！",old:"苗疆少女",start:["走日字，最會拐彎！","這條路我認得，跟我來！","坐不住啦，我先跳一步！"],cap:["拐個彎，就到你家了！","前面堵住了？那我繞過去！"],win:["我就說繞路比較快！","驛道上每條路我都認得！","嘿嘿，彎路也能先到！"],lose:["唉，這條路走錯了……","下次換一條路試試。","哎呀，馬腳被蹩住了……換條路再來！"],draw:["走了一大圈，回到原地啦。"]},
   /* 意見回饋 668：雲河七星後三位（開發者 11/6 定案；預覽圖 xs/prev_x_*.webp、3D art/tripo_app/x_*.glb 已就緒） */
   x_shuai:{n:"沈方庭",nk:"方庭",sx:"m",pc:"帥",s:"帥・明・徽州當鋪少爺",t:"明朝徽州當鋪老闆的獨子，天生氣喘、被關在院子裡",era:"明",born:"隆慶三年（1569）",up:"萬曆十年（1582）上船，十三歲",bio:"【明・隆慶三年（1569）生】明朝徽州當鋪老闆的獨子，十三歲。天生氣喘，被家裡嚴令只能待在院子裡，常在窗邊看別的孩子玩；他最想做的，是有一天親自走出那道門。",say:"我就在這裡，哪也不去。",old:"",start:["我就在這裡，哪也不去。","九宮雖小，也是我的棋盤。"],cap:["我也能親自出手！","別小看待在院子裡的人。"],win:["我……我也走出去了一步！","原來自己站出來，是這種感覺。"],lose:["咳……下次，我不再躲在後面。","沒關係，我記住這盤了。"],draw:["守住了九宮，也不算輸。"]},
   x_shi:{n:"鐵連城",nk:"城子",sx:"m",pc:"仕",s:"仕・明・鄰家哥哥",t:"徽州當鋪掌櫃的兒子，從小貼身護著少爺的鄰家哥哥",era:"明",born:"隆慶二年（1568）",up:"萬曆十年（1582）上船，十四歲",bio:"【明・隆慶二年（1568）生】徽州當鋪掌櫃的兒子，十四歲，住在沈家隔壁，跟方庭一起長大。小時候為了護住方庭受過傷，從此覺得自己只有當盾牌才有用；其實他很想去遠方看看。",say:"有我在，誰也別想碰他。",old:"",start:["有我在，誰也別想碰他。","我守在這兒，你放心攻。"],cap:["想碰他？先過我這關！","擋下來了，還順手吃一個。"],win:["守得住，才贏得了。","這次不只是擋，我也往前了。"],lose:["是我沒擋好……","下次我護得更緊。"],draw:["誰也沒碰到誰，正好。"]},
@@ -8597,7 +8617,7 @@ function arenaSheet(era,start){era=ARENA[era]?era:"classic";const A=ARENA[era],S
   /* 意見回饋 697（開發者 11/6）：擂主只在自己那一朝守擂。別朝的擂主卡（集章簿點別朝、擂台「下一位擂主」）只能看，按鈕寫「⛵ 回星槎開往〇朝」；還沒停靠的寫「還沒停靠」，不能打 */
   const away=era!==store.get("era","classic"),lockd=away&&eraLocked(era);
   sheet(`🏯 ${eraLabel(era)}擂台`,b=>{b.innerHTML=`<div style="display:flex;gap:14px;align-items:center">${typeof sealDraw==="function"?sealDraw(era,{lg:1}):sealHTML(era,!!S,true)}<div><div style="font-size:20px;font-weight:900;font-family:var(--serif)">${esc(A.name)}</div>
-      <div class="muted" style="font-size:13px">擂主棋力：${LV}（${era==="classic"?"固定，全力的前一級":"跟著你的段位"}）</div></div></div>
+      <div class="muted" style="font-size:13px">擂主棋力：${LV}（${era==="classic"?"固定，不跟著段位變":"跟著你的段位"}）</div></div></div>
     <p style="line-height:1.7;margin:10px 0">${esc(A.intro)}</p>
     <div class="card" style="margin-bottom:10px">${S?`✅ 已經打贏過（${new Date(S.at).toLocaleDateString()}，${S.n} 步贏下），${esc(typeof sealNm==="function"?sealNm(era):eraLabel(era))}的「擂台」那一邊亮了。可以再挑戰練功。`:"打贏擂主，"+esc(typeof sealNm==="function"?sealNm(era):eraLabel(era))+"的「擂台」那一邊就會亮起來（千秋印譜）。"}</div>
     ${!away&&typeof chdChalHTML==="function"?chdChalHTML(era):""}<div class="row" style="gap:8px">${!away?`<button class="btn" id="arGo" style="flex:2">⚔ 挑戰擂主</button>`:lockd?`<button class="btn" disabled style="flex:2">🔒 還沒停靠${esc(eraLabel(era))}</button>`:`<button class="btn" id="arShip" style="flex:2">⛵ 回星槎開往${esc(era==="classic"?"船艙":eraLabel(era))}</button>`}<button class="btn ghost" id="arBk" style="flex:1">🏮 千秋印譜</button></div>
@@ -8783,7 +8803,7 @@ function BookChapter(v,b,n,tab){b=b===2?2:1;n=Math.max(1,+n|0);const game=tab===
         ${rdGistHTML(RA,"b"+b,n)}${cg[0]?img(cg[0]):""}${jFrame()}${(mk=>ps.map(p=>`<p>${mk(p)}</p>`).join(""))(klMarker(c.kl,rdMarker(RA,"b"+b)))}${cg.slice(1).map(img).join("")}
         ${s?`<div class="card bk-end"><p>這一回到這裡。說書人把棋盤推過來：</p><button class="btn${zn?" ghost":""}" id="cpG">⚔ 去下這一回的棋：「${esc(lvn)}」${zn?"・"+ziStr(zn):""}</button></div>`:""}${nav}</div>`}
     else{const G=c.game,lv=c.lv||{},Rr=s?jRunGet(s.id):null,mid=!!(Rr&&!Rr.done&&Rr.k>0&&G),HD=s?jHid()[s.id]:null,sc=b===1?(D.scenes||[]).filter(x=>x.ch===n):[];
-      const how=s&&{puz:"從題庫出 5 題，答對 3 題過關：3 題收兵、4 題收馬、5 題全對收車。",ai:`跟第 ${s.lv} 級的電腦下一盤，贏了就過關：30 回合內贏收車、50 回合內收馬、其他收兵。`,boss:`守關的擂主是「${s.era&&ARENA[s.era]?ARENA[s.era].name:""}」（第 ${s.lv} 級的實力）。贏了就過關，收幾顆子照回合數算，跟對弈一樣；還會順便蓋上擂台的章。`}[s.t];
+      const how=s&&{puz:"從題庫出 5 題，答對 3 題過關：3 題收兵、4 題收馬、5 題全對收車。",ai:`跟${jLvName(s.lv)}的電腦下一盤，贏了就過關：30 回合內贏收車、50 回合內收馬、其他收兵。`,boss:`守關的擂主是「${s.era&&ARENA[s.era]?ARENA[s.era].name:""}」（${jLvName(s.lv)}的實力）。贏了就過關，收幾顆子照回合數算，跟對弈一樣；還會順便蓋上擂台的章。`}[s.t];
       const gate=s&&!sOk?(b===1&&!jLvOk(s)?`🔒 這一卷要 Lv ${JR[s.r].lv} 或棋罐 ${JAR_GATE[s.r]} 子：下船到 🏮 驛站找人下棋練等，或回前面的回多收幾顆子。`:"🔒 先過前一回的棋。"):"";
       html=`<div class="pad bk-ch bk-game">${tabs}<h2 class="shp-rh">${esc(c.title)}</h2>
         ${!s?'<div class="card muted">這一回沒有關卡。</div>':s.t==="lv"&&G?`<div class="card bk-gi"><b>🎴「${esc(G.name||lv.name||lvn)}」</b>${lv.type?`<span class="muted">（${esc(lv.type)}）</span>`:""}<p>${esc(G.intro||lv.play||"")}</p></div>
@@ -8994,9 +9014,9 @@ function xpSheet(){const I=xpInfo();sheet("🀄 棋道修行",b=>{b.innerHTML=`<
       <p style="margin:0 0 8px"><b>💡 提示棋</b>：輪到你時用，Pikafish 會指出關鍵的那顆子。用過的那盤不算進我的棋力。</p>
       ${typeof i18nLang==="function"&&i18nLang()==="en"   /* 12/07 英文漏翻第二輪：<b> 和表情符號把句子拆成半句，07i18n 逐段翻不出；英文介面整句寫英文 */
       ?`<p style="margin:0 0 8px"><b>↶ Undo tokens</b>: you have <b>${undoLeft()}</b>. Use 1 to take back your last move.</p>
-      <p class="muted" style="margin:0;font-size:13px">During a game, tap "🎒 Items" to use them: works when you play the computer, in the Arena and in stories; not in online or ranked games, which test your real strength.</p></div>`
+      <p class="muted" style="margin:0;font-size:13px">During a game, tap "🎒 Items" to use them: works in the Arena and in stories; not when you play the computer or in online or ranked games, which test your real strength.</p></div>`
       :`<p style="margin:0 0 8px"><b>↶ 悔棋符</b>：現在有 <b>${undoLeft()}</b> 張。用 1 張可以退回你的上一步。</p>
-      <p class="muted" style="margin:0;font-size:13px">對局時按「🎒 寶物」就能用：挑戰電腦、擂台、故事都可以；線上對戰、晉級賽比真實力，不能用。</p></div>`}
+      <p class="muted" style="margin:0;font-size:13px">對局時按「🎒 寶物」就能用：擂台、故事都可以；挑戰電腦、線上對戰、晉級賽比真實力，不能用。</p></div>`}
     <div style="height:14px"></div>
     <button class="btn" id="xj" style="width:100%">🪨 去石桌往事闖關</button>`;b.querySelector("#xj").onclick=()=>{closeSheet();location.hash="#/shelf/1"}})}
 
@@ -9070,6 +9090,9 @@ function secretBio(x){const B=SECRET_BIO[x.id];if(!B)return"";
     <div class="sbio-r"><span>喜好</span><b>${esc(B.like)}</b></div><div class="sbio-r"><span>開局</span><b>${esc(B.op)}</b></div><div class="sbio-r"><span>中局</span><b>${esc(B.mid)}</b></div>
     <details style="margin-top:6px"><summary>📜 他的故事</summary><p style="line-height:1.8;margin:6px 0 0">${esc(B.story)}</p></details>${typeof sfzPerkHTML==="function"?sfzPerkHTML(x):""}</div>`}   /* W96 第二、三組（07sfz-secret2.js）：常遇春、張三丰、沈萬三找到後的好處 */
 const secretSheet=x=>sheet(`${x.ic} ${x.name}`,b=>{b.innerHTML=secretBio(x)+`<p class="muted" style="margin-top:8px">${esc(x.say)}</p><button class="btn" id="sgi" style="width:100%">🏮 走去驛站找他下棋</button>`;b.querySelector("#sgi").onclick=()=>{closeSheet();walk("inn",()=>{location.hash="#/journey/inn"})}});   /* 意見回饋 697：同一朝走路，不播千秋穿梭 */
+/* 12/11 文字盤查 B-2：石桌往事、秘境棋友、訓練營結業傳給對局的 level 是舊 8 級制，local.js 照 OLD2FINE 換成 18 級制、再照航行難度（diffDx）加減；
+   進場前的說明改用擂台同一套換算（06-cpu.js arenaLvName），寫出跟對局畫面一樣的「第 N 級「名稱」」 */
+const jLvName=lv=>typeof arenaLvName==="function"?arenaLvName(lv):`第 ${lv} 級`;
 const secretLv=x=>Math.max(1,Math.min(5,Math.min(4,1+Math.floor(xpInfo().L/8))+(x.off||0))),secretXP=x=>40+20*secretLv(x);
 /* 意見回饋 315：秘境的位置每個玩家都不一樣——第一次用到時，隨機把每位秘境棋友分到不同朝代公園的不同物件上 */
 const SPOT_OBJ={tree1:"樹",tree2:"老樹",cup:"茶杯",bench:"長凳",stool:"石凳",lantern:"燈籠",table:"石桌"};
@@ -9205,7 +9228,7 @@ function lingShopBind(v){const box=v.querySelector("#lingBox");if(!box)return;
       return confirmBox(`用 ${x.c} 枚將令換一位秘境棋友的線索？`,()=>pay(x,()=>{const C2=secretClues();C2[t.id]=Date.now();store.set("secretClue",C2);sheet("🗝 秘境棋友的線索",b=>{b.innerHTML=`<p style="font-size:16px;line-height:1.9">有一位秘境棋友藏在這裡：<br><b>${esc(clueText(t))}</b>看看。</p><p class="muted">線索會一直記在驛站的秘境棋友清單上。</p><button class="btn" id="clOk" style="width:100%">知道了</button>`;b.querySelector("#clOk").onclick=()=>{closeSheet();route()}})}),"換")}}
   draw()}
 function innSheet(v){setTimeout(innDrop,1200);const I=xpInfo(),Sx=jSecrets(),nx=JR.find((R,i)=>R.lv>I.L&&jarN()<(JAR_GATE[i]||0));v.className="view";
-  const row=(x,locked)=>`<button class="item" data-inn="${x.id}" ${locked?"disabled":""}><span class="lb" style="font-size:24px">${locked?"❔":secIc(x)}</span><span class="tx"><b>${locked?"尚未相遇":esc(x.name)}</b><span>${locked?(secretClues()[x.id]?"🗝 線索："+esc(clueText(x)):""):x.who?`${esc(x.who)}・第 ${secretLv(x)} 級`:`第 ${innLvN(x)} 級`}</span></span><span class="muted">${locked?"":"›"}</span></button>`;
+  const row=(x,locked)=>`<button class="item" data-inn="${x.id}" ${locked?"disabled":""}><span class="lb" style="font-size:24px">${locked?"❔":secIc(x)}</span><span class="tx"><b>${locked?"尚未相遇":esc(x.name)}</b><span>${locked?(secretClues()[x.id]?"🗝 線索："+esc(clueText(x)):""):x.who?`${esc(x.who)}・${jLvName(secretLv(x))}`:`第 ${innLvN(x)} 級`}</span></span><span class="muted">${locked?"":"›"}</span></button>`;
   /* 意見回饋 697（開發者 11/6 定案）：驛站是這一朝渡口的一扇門——「‹」回渡口（從章回棋路、棋童資料點進來的回原本那一頁），右上「⛵」回星槎；朝代照星槎停靠那一朝（shipHere），不帶故事的朝代 */
   const IE=typeof shipHere==="function"?shipHere():store.get("era","classic"),pv=navPrev(),out=pv&&/^#\/(journey|shelf|profile|me)(\/|$)/.test(pv)&&!/^#\/journey\/(inn|play|park)/.test(pv)?pv:null;
   setTop("🏮 "+innName(IE),out||"^#/port",[["⛵",()=>goUp("#/adventure"),"回星槎"]]);
@@ -9223,7 +9246,7 @@ function innSheet(v){setTimeout(innDrop,1200);const I=xpInfo(),Sx=jSecrets(),nx=
   (v.querySelector("#toShip")||{}).onclick=()=>{vibrate(5);goUp("#/adventure")};
   v.querySelectorAll("[data-inn]").forEach(b=>b.onclick=()=>{const x=INN.concat(SECRETS).find(z=>z.id===b.dataset.inn);if(!x||(SECRETS.includes(x)&&!Sx[x.id]))return;
     const lv=x.who?secretLv(x):innLvN(x),rl=x.who?null:innRlv(x);
-    sheet(`${x.ic} ${x.name}`,c=>{c.innerHTML=`${x.who?secretBio(x):""}<p class="muted" style="margin:0 0 2px">${esc(innCall(x))}</p><p style="font-size:16px;line-height:1.8">${esc(x.say)}</p><p class="muted">第 ${lv} 級</p>${x.who&&typeof sfzInnHTML==="function"?sfzInnHTML(x):""}<button class="btn" id="ig" style="width:100%">⚔ 下一盤</button>${typeof oscNpcHTML==="function"?oscNpcHTML((x.who?"secret:":"inn:")+x.id):""}`;if(typeof oscNpcBind==="function")oscNpcBind(c);if(x.who&&typeof sfzInnBind==="function")sfzInnBind(c,x);   /* 開局門派（07z9-school.js，開發者 11/18）：這位棋友的門派、慣用開局 */
+    sheet(`${x.ic} ${x.name}`,c=>{c.innerHTML=`${x.who?secretBio(x):""}<p class="muted" style="margin:0 0 2px">${esc(innCall(x))}</p><p style="font-size:16px;line-height:1.8">${esc(x.say)}</p><p class="muted">${x.who?jLvName(lv):`第 ${lv} 級`}</p>${x.who&&typeof sfzInnHTML==="function"?sfzInnHTML(x):""}<button class="btn" id="ig" style="width:100%">⚔ 下一盤</button>${typeof oscNpcHTML==="function"?oscNpcHTML((x.who?"secret:":"inn:")+x.id):""}`;if(typeof oscNpcBind==="function")oscNpcBind(c);if(x.who&&typeof sfzInnBind==="function")sfzInnBind(c,x);   /* 開局門派（07z9-school.js，開發者 11/18）：這位棋友的門派、慣用開局 */
       c.querySelector("#ig").onclick=()=>{closeSheet();if(rl!=null)store.set("innCur",{id:x.id,rl});jStart("inn:"+x.id,rl==null?{human:"r",level:lv,journey:"inn:"+x.id}:{human:"r",level:Math.max(1,Math.min(6,1+Math.floor(rl/3))),rlv:rl,journey:"inn:"+x.id},()=>{location.hash="#/journey/play";setTimeout(()=>toast(`${x.ic} ${x.name}：${x.say}`),500)})}})});
   if(typeof igBind==="function")igBind(v,IE);   /* 意見回饋 826：今天從別處路過的客人（07m2-innguest.js） */
   return{}}
@@ -9547,7 +9570,7 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
   function judge(st){let pos=lvBoard(st.start,st.auto),i=0,ok=0;const flip=flipOf(st),hs=[];X.boardPage(st);
     const mv=u=>{const[f,t]=lvSq(u);pos={b:C.make(pos.b,f,t),turn:pos.turn==="r"?"b":"r",last:{f,t}}};
     /* 回饋 838（開發者 11/9 選：全模式中斷接續）：回到做到的那一題——前面幾題照當時答對沒有（hs）把盤面擺回來 */
-    {const S=X.siGet&&X.siGet("judge");if(S){for(let q=0;q<S.i&&q<st.items.length;q++){const it=st.items[q];if(it.start)pos=lvBoard(it.start);for(const u of it.before||[])mv(u);if((S.h||[])[q])for(const u of it.after||[])mv(u);hs.push((S.h||[])[q]?1:0)}i=S.i;ok=S.ok|0}}
+    {const S=X.siGet&&X.siGet("judge");if(S){for(let q=0;q<S.i&&q<st.items.length;q++){const it=st.items[q];if(it.start)pos=lvBoard(it.start);for(const u of it.before||[])mv(u);for(const u of it.after||[])mv(u);hs.push((S.h||[])[q]?1:0)}i=S.i;ok=S.ok|0}}
     ask();
     function ask(){X.stop();const it=st.items[i];const need=st.pass!=null?st.pass:0;
       if(!it)return ok>=need?X.next():X.failCard(`答對 ${ok} 題，要答對 ${need} 題才過這一步。`);
@@ -9562,7 +9585,7 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
       const n=$("#note");if(n){n.textContent=(it.note||sh.note||"");if(sh.eval!=null)n.insertAdjacentHTML("beforeend",b2EvalBar(sh.eval))}
       const L=(sh.line||[]).slice(0,1);if(L.length){const[f,t]=lvSq(L[0]);bd.draw(pos.b,{flip,last:{f,t},arrow:true,forceArrow:true})}
       else if(it.tap&&it.answerSq&&it.answerSq[0])bd.draw(pos.b,{flip,sel:C.parseSq(it.answerSq[0])});
-      if(hit)for(const u of it.after||[])mv(u);
+      for(const u of it.after||[])mv(u);   /* 12/11 盤查：after 是棋局真的接下去的著法，答錯也要擺，不然下一題盤面不對（第三十四回第 4 題點對那匹馬卻一直判錯） */
       acts([["next","›",i+1<st.items.length?"下一題":"繼續",()=>{i++;ask()},true]])}}
 
   /* ---- audit：校譜（照真著一手一手擺，停點判「有理／有錯」，判錯再改正） ---- */
@@ -9758,6 +9781,10 @@ const jRunGet=(id,rk)=>{const R=store.get(rk||"jRun",null);return R&&R.id===id?R
 function lvBoard(start,moves){const C=window.XQCore;let b=C.parseFen(start&&start.fen||C.START),turn=start&&start.turn==="b"?"b":"r";
   for(const u of [...(start&&Array.isArray(start.moves)?start.moves:[]),...(moves||[])]){const f=C.parseSq(u.slice(0,2)),t=C.parseSq(u.slice(2,4));b=C.make(b,f,t);turn=turn==="r"?"b":"r"}return{b,turn}}
 const lvSq=u=>[window.XQCore.parseSq(u.slice(0,2)),window.XQCore.parseSq(u.slice(2,4))];
+/* 12/11 P3（點對卻被判錯盤查）：殘局題走的不是 line／alt，但這一步已經把對方將死或困斃（對方無棋可走，象棋都算贏）＝不記失誤，只說明這題要練的是別的走法。
+   新手訓練營第 6 課走俥九平六直接將死、第 11 課俥九平四困斃，原本被說「不是這步，再想想」還記失誤。回 "mate"／"stale"／""；LV_WIN_TX＝對應的說明 */
+function lvWinAlt(C,b,f,t,turn){try{const nb=C.make(b,f,t),op=turn==="r"?"b":"r";if(C.legal(nb,op).length)return"";return C.inCheck(nb,op)?"mate":"stale"}catch(e){return""}}
+const LV_WIN_TX={mate:"這樣也將死了！不過這題要練的是題目說的走法，再試一次",stale:"困斃也算贏！不過這題要練的是題目說的走法，再試一次"};
 /* 香條：一條會燒短的香，燒完呼叫 done（點別的地方或換題時要 stop） */
 function lvIncense(host,sec,done,at){if(!host||!sec)return{stop(){}};const el=document.createElement("div");el.className="lvinc";el.innerHTML='<i></i><span>🪔 '+sec+' 秒</span>';host.prepend(el);
   const t0=at||Date.now(),   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：at＝這炷香原本點起來的時間（關掉 App 再打開，香接著燒，不會重新燒滿） */bar=el.querySelector("i"),tx=el.querySelector("span");let on=true;
@@ -9949,6 +9976,7 @@ function jLevel(v,s,src){prevData();const BKP=jChapterHref(s);setTop((src&&src.i
         onTap=null;setTimeout(()=>{if(!v.isConnected)return;const [f2,t2]=lvSq(it.line[j]);b=C.make(b,f2,t2);last={f:f2,t:t2};turn=turn==="r"?"b":"r";j++;draw();if(j>=it.line.length)return done();sv({ii:i,j,pk:peek?1:0});/* 回饋 838（開發者 11/9 選：全模式中斷接續） */onTap=tap},450)}
       function tap(x){const L=C.legal(b,turn);if(sel>=0&&L.some(([f,t])=>f===sel&&t===x)){const u=C.iccs(sel,x);if(u===it.line[j]||(it.alt&&(it.alt[j]||[]).includes(u))){vibrate(15);return go(u)}   /* 11/10 開發者「把傌跳出來」走傌八進六被說錯：題目可以用 alt:{第幾手:[其他也算對的走法]} 收多種正解 */
           if(it.soft){toast(it.soft);sel=-1;draw();return}   /* 11/11 AI 模擬玩家報告問題 14：題目可以用 soft:"說明" 表示「其他合法的走法不算失誤」（第 1 課帥橫走也亮綠點，走了只說明、不扣分） */
+          {const w=lvWinAlt(C,b,sel,x,turn);if(w){toast(LV_WIN_TX[w]);sel=-1;draw();return}}   /* 12/11 P3：別的將死、困斃著法也贏了，不記失誤（lvWinAlt） */
           {const nz=typeof stuckNudge==="function"&&++wr>=STUCK_N&&!ng&&!hk;if(nz){ng=true;R.hint=true;hk=[lvSq(it.line[j])[0]]}miss("不是這步，再想想");sel=-1;draw();if(nz)stuckNudge()}return}   /* 卡關主動提示：同一題走錯 3 次，亮出要動的那顆子（算用了提示，不扣提示棋） */
         {const mine=x>=0&&!!b[x]&&C.sideOf(b[x])===turn;let w="";try{if(sel>=0&&!mine&&typeof lsnWhyNot==="function")w=lsnWhyNot(b,sel,x);else if(mine&&!L.some(([f])=>f===x)&&typeof lsnStuck==="function")w=lsnStuck(b,x)}catch(e){}if(w){toast(w);if(!mine){sel=-1;draw();return}}}   /* 11/11 問題 7、14：點了不能走的格子（例如帥會跟將面對面）或走不了的子，說規則原因，不算失誤 */
         sel=L.some(([f])=>f===x)?x:-1;if(sel>=0)vibrate(5);draw()}
@@ -9965,7 +9993,7 @@ function jLevel(v,s,src){prevData();const BKP=jChapterHref(s);setTop((src&&src.i
       const o=st.offer[pk]||{};st={...st,...(o.human?{human:o.human}:{}),...(o.remove?{remove:o.remove}:{}),...(o.start?{start:o.start}:{})}}
     if(st.start&&Array.isArray(st.start.moves)&&st.start.moves.length){const p=lvBoard(st.start);st={...st,start:{fen:window.XQCore.fen(p.b,p.turn).split(" ")[0],turn:p.turn}}}
     const gl={win:"贏這一盤",survive:`撐過 ${st.limit||30} 步不輸`,draw:"至少下和"}[st.goal||"win"];
-    v.innerHTML=`<div class="pad">${hdr()}${sayBox(st.say)}<div class="card" style="font-size:14px;line-height:1.85">⚔ 對手：第 ${st.ai||3} 級的電腦・你執${st.human==="b"?"黑":"紅"}<br>🎯 ${gl}${st.limit&&st.goal!=="survive"?`（${st.limit} 步內）`:""}${st.remove&&st.remove.length?`<br>🎁 讓子：先拿掉 ${st.remove.length} 顆`:""}${st.start?"<br>♟ 從指定局面開始":""}${st.timer?`<br>🪔 每步一炷香（${st.timer} 秒），燒完算一次失誤`:""}${st.blind?"<br>🙈 盲棋：棋盤上看不到棋子":""}</div>
+    v.innerHTML=`<div class="pad">${hdr()}${sayBox(st.say)}<div class="card" style="font-size:14px;line-height:1.85">⚔ 對手：${jLvName(st.ai||3)}的電腦・你執${st.human==="b"?"黑":"紅"}<br>🎯 ${gl}${st.limit&&st.goal!=="survive"?`（${st.limit} 步內）`:""}${st.remove&&st.remove.length?`<br>🎁 讓子：先拿掉 ${st.remove.length} 顆`:""}${st.start?"<br>♟ 從指定局面開始":""}${st.timer?`<br>🪔 每步一炷香（${st.timer} 秒），燒完算一次失誤`:""}${st.blind?"<br>🙈 盲棋：棋盤上看不到棋子":""}</div>
       ${R.lose?`<p class="muted" style="font-size:13px">這一步已經試了 ${R.lose} 次，加油！</p>`:""}<button class="btn" id="lvP" style="width:100%">開始對局</button></div>`;
     const P0=store.get("jPending",null),same=!!(P0&&P0.id===s.id&&P0.lvp&&P0.lvp.step===R.k);   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：這一步的那盤還沒下完（jPending 還指著它）：按「開始對局」接著下，不重開 */
     if(same){const b=v.querySelector("#lvP");if(b)b.textContent="⏳ 繼續那一盤"}
@@ -10019,7 +10047,7 @@ function Theme(v,tag){if(tag){const T=THEMES.find(x=>x[0]===tag);if(!T){navRepla
     try{if(typeof lsnThemeAdd==="function")lsnThemeAdd(v)}catch(e){}   /* ChatGPT 改善單 I01、I02：清單最下面「小實驗」（07z7-lesson.js） */}).catch(e=>{v.innerHTML='<div class="pad"><div class="card muted">'+esc(e.message)+'</div></div>'});return{}}
 /* ================= 🔰 新手訓練營 =================
    開發者決定（Gemini 象棋教學審閱）：每種棋子怎麼走、蹩馬腿、將軍、解將、雙車錯、馬後炮，一課走一步；局面都用規則程式驗過（將死的真的將死） */
-const CAMP=[{"n":1,"name":"認識棋盤・帥","intro":"先認識棋盤，再學第一顆棋子「帥」怎麼走。","pass":"認識棋盤，走對帥這一步","star3":"沒有亂點、不用提示","rules":{"maxMistakes3":2,"maxMistakes2":5},"outro":"對！帥永遠出不了九宮。","steps":[{"t":"tapPt","say":"象棋的棋子都下在「線和線交叉的十字路口」上，不是放在方格裡。","ask":"點亮三個發光的交叉點","lit":["a0","e4","i9"],"wrong":"要點在亮起來的交叉點上喔","done":"對了！棋子就是下在這種交叉點上。"},{"t":"talk","say":"棋盤中間那條河叫「楚河漢界」。它來自兩千多年前楚漢相爭，項羽和劉邦隔著鴻溝分地盤（《史記・項羽本紀》）。河這邊是你的紅方，對面是對手。","start":{"fen":"rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR","turn":"r"},"choices":[{"label":"我知道了","ok":true,"reply":"你執紅棋，從下面往上攻。"}]},{"t":"tapPt","say":"棋盤最下面正中間，畫著「米」字斜線的那一塊叫九宮（直三點、橫三點，共九個點），是帥（將）和仕（士）的家，他們出不了九宮。","ask":"點亮紅方九宮的四個角","lit":["d0","f0","d2","f2"],"wrong":"九宮在棋盤最下面正中間，點那四個發光的角","done":"這就是紅方的九宮，帥的家。"},{"t":"place","baseFen":"9/9/9/9/9/9/9/9/9/9","pc":"K","sqs":["e0"],"say":"開局時，帥就站在九宮底線的正中間。","ask":"把帥放到發光的那個點（九宮底線正中間）","done":"帥擺好了！現在來看看它怎麼走。"},{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/9/9/9/9/9/4K4","turn":"r"},"line":["e0e1"],"ask":"把帥往前走一格。","soft":"帥也能往旁邊走一格，這步沒錯！這題請你往前走一格。","note":"對！帥永遠出不了九宮。"}]}]},{"n":2,"name":"仕","intro":"仕（士）只能斜走一格，也出不了九宮。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"仕是帥的貼身保鑣。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/9/9/9/9/9/3AK4","turn":"r"},"line":["d0e1"],"ask":"把仕斜走到九宮正中間。","note":"仕是帥的貼身保鑣。"}]},{"t":"place","baseFen":"9/9/9/9/9/9/9/9/9/4K4","pc":"A","sqs":["d0","f0"],"say":"仕就站在帥的兩邊，貼身守著帥。","ask":"把兩顆仕放到帥兩旁發光的點","done":"兩顆仕擺好了！"}]},{"n":3,"name":"相","intro":"相（象）走「田」字，一次斜走兩格，而且不能過河。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"相只在自己這半邊守家。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/9/9/9/9/9/2B1K4","turn":"r"},"line":["c0e2"],"alt":{"0":["c0a2"]},"ask":"把相飛到田字的另一角。","note":"相只在自己這半邊守家。"}]},{"t":"place","baseFen":"9/9/9/9/9/9/9/9/9/3AKA3","pc":"B","sqs":["c0","g0"],"say":"相站在仕的外側，守著自己這半邊。","ask":"把兩顆相放到發光的點","done":"兩顆相擺好了！"}]},{"n":4,"name":"傌","intro":"傌（馬）走「日」字：先直走一格，再斜走一格。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"馬八進七，最常見的出馬。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/9/9/9/9/9/1N2K4","turn":"r"},"line":["b0c2"],"alt":{"0":["b0a2","b0d1"]},"ask":"把傌跳出來。","note":"馬八進七，最常見的出馬。"}]},{"t":"place","baseFen":"9/9/9/9/9/9/9/9/9/2BAKAB2","pc":"N","sqs":["b0","h0"],"say":"傌站在相的外側。","ask":"把兩顆傌放到發光的點","done":"兩顆傌擺好了！"}]},{"n":5,"name":"蹩馬腿","intro":"傌往前跳的那一格被擋住，就跳不過去，這叫「蹩馬腿」。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"被擋住的方向不能跳，只能往沒擋住的地方跳。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/9/9/9/9/1C7/1N2K4","turn":"r"},"line":["b0d1"],"ask":"前面被炮擋住了，找出傌現在唯一能跳的那一步。","note":"被擋住的方向不能跳，只能往沒擋住的地方跳。"}]}]},{"n":6,"name":"俥","intro":"俥（車）走直線，橫豎都行，一次可以走很多格，前面沒擋就一直走。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"車是最厲害的子，「一車十子寒」。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/p8/9/9/9/9/9/R3K4","turn":"r"},"line":["a0a6"],"ask":"用俥吃掉對方的卒。","note":"車是最厲害的子，「一車十子寒」。"}]},{"t":"place","baseFen":"9/9/9/9/9/9/9/9/9/1NBAKABN1","pc":"R","sqs":["a0","i0"],"say":"俥站在最外側的兩個角，底線就排滿了。","ask":"把兩顆俥放到兩個角發光的點","done":"底線九顆排滿了！"}]},{"n":7,"name":"炮","intro":"炮平常走法跟車一樣，但要吃子時，中間一定要隔一顆子（叫「炮架」）。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"中間的兵就是炮架。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/n8/9/9/P8/9/9/C3K4","turn":"r"},"line":["a0a6"],"ask":"隔著自己的兵，用炮吃掉對方的馬。","note":"中間的兵就是炮架。"}]},{"t":"place","baseFen":"9/9/9/9/9/9/9/9/9/RNBAKABNR","pc":"C","sqs":["b2","h2"],"say":"兩顆炮站在傌的前面，中間隔著一條線。","ask":"把兩顆炮放到發光的點","done":"兩顆炮擺好了！"}]},{"n":8,"name":"兵","intro":"兵（卒）只能往前一格；過了河以後，也可以橫著走。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"過河的兵像小車，越靠近對方九宮越有用。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/4P4/9/9/9/9/4K4","turn":"r"},"line":["e5d5"],"ask":"這個兵已經過河了，把它往左橫走一格。","note":"過河的兵像小車，越靠近對方九宮越有用。"}]},{"t":"place","baseFen":"9/9/9/9/9/9/9/1C5C1/9/RNBAKABNR","pc":"P","sqs":["a3","c3","e3","g3","i3"],"say":"最前排是五顆兵，站在自己的河邊。","ask":"把五顆兵一顆一顆放到發光的點","done":"紅方十六顆全擺好了！對面的黑方也是一樣的鏡像擺法。","note":"紅方十六顆棋子，全部擺好了！對面的黑方也是一樣的鏡像擺法。"}]},{"n":9,"name":"將軍","intro":"走一步直接攻擊對方的將，叫「將軍」。被將軍的一方一定要先解。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"將軍！對方要躲開才行。","steps":[{"t":"puzzle","items":[{"start":{"fen":"4k4/9/9/9/9/9/9/9/9/R2K5","turn":"r"},"line":["a0a9"],"ask":"把俥沉到對方底線將軍。","note":"將軍！對方要躲開才行。"}]}]},{"n":10,"name":"解將","intro":"被將軍時要馬上解：躲開、擋住，或吃掉將你的子。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"吃掉將軍的子，是最乾脆的解法。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/R3r4/9/9/9/9/4K4","turn":"r"},"line":["a5e5"],"ask":"你的帥被車將軍了！用俥把那個車吃掉。","note":"吃掉將軍的子，是最乾脆的解法。"}]}]},{"n":11,"name":"雙車錯","intro":"兩個車一個封住一排、一個沉底將軍，將就沒地方躲，這叫「雙車錯」。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"將死了！上面那排被封住，將無路可走。","steps":[{"t":"puzzle","items":[{"start":{"fen":"4k4/R8/9/9/9/9/9/9/9/1R1K5","turn":"r"},"line":["b0b9"],"ask":"一步殺：用另一個俥沉底將死。","note":"將死了！上面那排被封住，將無路可走。"}]}]},{"n":12,"name":"馬後炮","intro":"馬守住將旁邊的格子，炮在馬後面將軍，這叫「馬後炮」。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"馬後炮，將死了！","steps":[{"t":"puzzle","items":[{"start":{"fen":"4k4/9/4N4/9/9/9/9/9/9/C4K3","turn":"r"},"line":["a0e0"],"ask":"一步殺：把炮平到馬的正後方將死。","note":"馬後炮，將死了！"}]}]},{"n":13,"name":"結業對局","intro":"十二課都學會了！現在跟旅伴下一盤真正的棋。把對方將死，或守滿四十回合就結業。","pass":"將死對方，或守滿四十回合","star3":"一盤就過關、沒用悔棋","rules":{"maxMistakes3":0,"maxMistakes2":3},"outro":"恭喜你從新手訓練營結業！接下來可以去「挑戰電腦」真正下一盤，或搭星槎到各朝代闖關。","reward":"新手結業方印","steps":[{"t":"grad","fen":"2bakab1r/9/9/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR","ai":1,"drawMoves":40,"say":"旅伴讓了雙傌、雙炮和一隻俥，換你執紅先走。把對方將死，或守滿四十回合就過關。被將軍時棋盤會亮出能解圍的子，悔棋隨你用。"}]}];
+const CAMP=[{"n":1,"name":"認識棋盤・帥","intro":"先認識棋盤，再學第一顆棋子「帥」怎麼走。","pass":"認識棋盤，走對帥這一步","star3":"亂點不超過 2 次、不用提示","rules":{"maxMistakes3":2,"maxMistakes2":5},"outro":"對！帥永遠出不了九宮。","steps":[{"t":"tapPt","say":"象棋的棋子都下在「線和線交叉的十字路口」上，不是放在方格裡。","ask":"點亮三個發光的交叉點","lit":["a0","e4","i9"],"wrong":"要點在亮起來的交叉點上喔","done":"對了！棋子就是下在這種交叉點上。"},{"t":"talk","say":"棋盤中間那條河叫「楚河漢界」。它來自兩千多年前楚漢相爭，項羽和劉邦隔著鴻溝分地盤（《史記・項羽本紀》）。河這邊是你的紅方，對面是對手。","start":{"fen":"rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR","turn":"r"},"choices":[{"label":"我知道了","ok":true,"reply":"你執紅棋，從下面往上攻。"}]},{"t":"tapPt","say":"棋盤最下面正中間，畫著「米」字斜線的那一塊叫九宮（直三點、橫三點，共九個點），是帥（將）和仕（士）的家，他們出不了九宮。","ask":"點亮紅方九宮的四個角","lit":["d0","f0","d2","f2"],"wrong":"九宮在棋盤最下面正中間，點那四個發光的角","done":"這就是紅方的九宮，帥的家。"},{"t":"place","baseFen":"9/9/9/9/9/9/9/9/9/9","pc":"K","sqs":["e0"],"say":"開局時，帥就站在九宮底線的正中間。","ask":"把帥放到發光的那個點（九宮底線正中間）","done":"帥擺好了！現在來看看它怎麼走。"},{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/9/9/9/9/9/4K4","turn":"r"},"line":["e0e1"],"ask":"把帥往前走一格。","soft":"帥也能往旁邊走一格，這步沒錯！這題請你往前走一格。","note":"對！帥永遠出不了九宮。"}]}]},{"n":2,"name":"仕","intro":"仕（士）只能斜走一格，也出不了九宮。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"仕是帥的貼身保鑣。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/9/9/9/9/9/3AK4","turn":"r"},"line":["d0e1"],"ask":"把仕斜走到九宮正中間。","note":"仕是帥的貼身保鑣。"}]},{"t":"place","baseFen":"9/9/9/9/9/9/9/9/9/4K4","pc":"A","sqs":["d0","f0"],"say":"仕就站在帥的兩邊，貼身守著帥。","ask":"把兩顆仕放到帥兩旁發光的點","done":"兩顆仕擺好了！"}]},{"n":3,"name":"相","intro":"相（象）走「田」字，一次斜走兩格，而且不能過河。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"相只在自己這半邊守家。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/9/9/9/9/9/2B1K4","turn":"r"},"line":["c0e2"],"alt":{"0":["c0a2"]},"ask":"把相飛到田字的另一角。","note":"相只在自己這半邊守家。"}]},{"t":"place","baseFen":"9/9/9/9/9/9/9/9/9/3AKA3","pc":"B","sqs":["c0","g0"],"say":"相站在仕的外側，守著自己這半邊。","ask":"把兩顆相放到發光的點","done":"兩顆相擺好了！"}]},{"n":4,"name":"傌","intro":"傌（馬）走「日」字：先直走一格，再斜走一格。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"馬八進七，最常見的出馬。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/9/9/9/9/9/1N2K4","turn":"r"},"line":["b0c2"],"alt":{"0":["b0a2","b0d1"]},"ask":"把傌跳出來。","note":"馬八進七，最常見的出馬。"}]},{"t":"place","baseFen":"9/9/9/9/9/9/9/9/9/2BAKAB2","pc":"N","sqs":["b0","h0"],"say":"傌站在相的外側。","ask":"把兩顆傌放到發光的點","done":"兩顆傌擺好了！"}]},{"n":5,"name":"蹩馬腿","intro":"傌往前跳的那一格被擋住，就跳不過去，這叫「蹩馬腿」。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"被擋住的方向不能跳，只能往沒擋住的地方跳。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/9/9/9/9/1C7/1N2K4","turn":"r"},"line":["b0d1"],"ask":"前面被炮擋住了，找出傌現在唯一能跳的那一步。","note":"被擋住的方向不能跳，只能往沒擋住的地方跳。"}]}]},{"n":6,"name":"俥","intro":"俥（車）走直線，橫豎都行，一次可以走很多格，前面沒擋就一直走。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"車是最厲害的子，「一車十子寒」。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/p8/9/9/9/9/9/R3K4","turn":"r"},"line":["a0a6"],"ask":"用俥吃掉對方的卒。","note":"車是最厲害的子，「一車十子寒」。"}]},{"t":"place","baseFen":"9/9/9/9/9/9/9/9/9/1NBAKABN1","pc":"R","sqs":["a0","i0"],"say":"俥站在最外側的兩個角，底線就排滿了。","ask":"把兩顆俥放到兩個角發光的點","done":"底線九顆排滿了！"}]},{"n":7,"name":"炮","intro":"炮平常走法跟車一樣，但要吃子時，中間一定要隔一顆子（叫「炮架」）。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"中間的兵就是炮架。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/n8/9/9/P8/9/9/C3K4","turn":"r"},"line":["a0a6"],"ask":"隔著自己的兵，用炮吃掉對方的馬。","note":"中間的兵就是炮架。"}]},{"t":"place","baseFen":"9/9/9/9/9/9/9/9/9/RNBAKABNR","pc":"C","sqs":["b2","h2"],"say":"兩顆炮站在傌的前面，中間隔著一條線。","ask":"把兩顆炮放到發光的點","done":"兩顆炮擺好了！"}]},{"n":8,"name":"兵","intro":"兵（卒）只能往前一格；過了河以後，也可以橫著走。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"過河的兵像小車，越靠近對方九宮越有用。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/4P4/9/9/9/9/4K4","turn":"r"},"line":["e5d5"],"ask":"這個兵已經過河了，把它往左橫走一格。","note":"過河的兵像小車，越靠近對方九宮越有用。"}]},{"t":"place","baseFen":"9/9/9/9/9/9/9/1C5C1/9/RNBAKABNR","pc":"P","sqs":["a3","c3","e3","g3","i3"],"say":"最前排是五顆兵，站在自己的河邊。","ask":"把五顆兵一顆一顆放到發光的點","done":"紅方十六顆全擺好了！對面的黑方也是一樣的鏡像擺法。","note":"紅方十六顆棋子，全部擺好了！對面的黑方也是一樣的鏡像擺法。"}]},{"n":9,"name":"將軍","intro":"走一步直接攻擊對方的將，叫「將軍」。被將軍的一方一定要先解。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"將軍！對方要躲開才行。","steps":[{"t":"puzzle","items":[{"start":{"fen":"4k4/9/9/9/9/9/9/9/9/R2K5","turn":"r"},"line":["a0a9"],"ask":"把俥沉到對方底線將軍。","note":"將軍！對方要躲開才行。"}]}]},{"n":10,"name":"解將","intro":"被將軍時要馬上解：躲開、擋住，或吃掉將你的子。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"吃掉將軍的子，是最乾脆的解法。","steps":[{"t":"puzzle","items":[{"start":{"fen":"3k5/9/9/9/R3r4/9/9/9/9/4K4","turn":"r"},"line":["a5e5"],"ask":"你的帥被車將軍了！用俥把那個車吃掉。","note":"吃掉將軍的子，是最乾脆的解法。"}]}]},{"n":11,"name":"雙車錯","intro":"兩個車一個封住一排、一個沉底將軍，將就沒地方躲，這叫「雙車錯」。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"將死了！上面那排被封住，將無路可走。","steps":[{"t":"puzzle","items":[{"start":{"fen":"4k4/R8/9/9/9/9/9/9/9/1R1K5","turn":"r"},"line":["b0b9"],"ask":"一步殺：用另一個俥沉底將死。","note":"將死了！上面那排被封住，將無路可走。"}]}]},{"n":12,"name":"馬後炮","intro":"馬守住將旁邊的格子，炮在馬後面將軍，這叫「馬後炮」。","pass":"走對這一步","star3":"一次就走對、不用提示","rules":{"maxMistakes3":0,"maxMistakes2":1},"outro":"馬後炮，將死了！","steps":[{"t":"puzzle","items":[{"start":{"fen":"4k4/9/4N4/9/9/9/9/9/9/C4K3","turn":"r"},"line":["a0e0"],"ask":"一步殺：把炮平到馬的正後方將死。","note":"馬後炮，將死了！"}]}]},{"n":13,"name":"結業對局","intro":"十二課都學會了！現在跟旅伴下一盤真正的棋。把對方將死，或守滿四十回合就結業。","pass":"將死對方，或守滿四十回合","star3":"過關就拿三星（悔棋、重試都不扣）","rules":{"maxMistakes3":0,"maxMistakes2":3},"outro":"恭喜你從新手訓練營結業！接下來可以去「挑戰電腦」真正下一盤，或搭星槎到各朝代闖關。","reward":"新手結業方印","steps":[{"t":"grad","fen":"2bakab1r/9/9/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR","ai":1,"drawMoves":40,"say":"旅伴讓了雙傌、雙炮和一隻俥，換你執紅先走。把對方將死，或守滿四十回合就過關。被將軍時棋盤會亮出能解圍的子，悔棋隨你用。"}]}];
 const campStars=()=>store.get("campStars",{});
 function Camp(v,n){setTabs(n?false:true,"#/");store.set("campSeen",true);const S=campStars();
   if(n){const G=CAMP[n-1];if(!G){navReplace("#/camp");return{}}
@@ -10512,8 +10540,14 @@ const CJ0={URL:"data/canju/canju-set.json",SHIP:"data/canju/ship-set.json",SLOT:
   TYPES:["一步定勝負","短殺","中殺","大師收官","古譜校錯"]};
 let CJ_P=null;
 /* 意見回饋 684、685：星槎石桌的手擺題（ship-set.json，tools/canju/6_ship.js）只併進 byId、不進 items——不排進今日茶單和自由練習；這個檔抓不到也不影響茶單 */
+/* 12/11 判對錯盤查：題目寫「n 步之內將死」，應法樹的正解（tree.o）卻可能有一支要多走幾步才殺（sq162〈朱雲折檻〉的傌七退五要 5 步），
+   玩家照那支走會出現「第 5／4 步」還算完美。題庫檔不能隨便改（每日同題名冊記著答案雜湊），所以載入時整理：
+   哪一支正解從這一層算起走不完剩下的步數，就移到 tree.s（也能贏、但較慢，不算走錯），s 記從那一步起還要幾步；那一層只剩這一支時照舊不動 */
+function cjFitN(node,left){if(!node||!node.o||!(left>0))return;const L=t=>{let m=0;if(t&&t.o)for(const k in t.o){const c=t.o[k];m=Math.max(m,1+(c&&c[1]?L(c[1]):0))}return m};
+  const ks=Object.keys(node.o);for(const u of ks){const c=node.o[u],len=1+(c&&c[1]?L(c[1]):0);
+    if(len>left&&Object.keys(node.o).length>1){delete node.o[u];(node.s||(node.s={}))[u]=len}else if(c&&c[1])cjFitN(c[1],left-1)}}
 function cjData(){return CJ_P||(CJ_P=Promise.all([fetch(CJ0.URL).then(r=>{if(!r.ok)throw new Error("題庫載入失敗（"+r.status+"）");return r.json()}),fetch(CJ0.SHIP).then(r=>r.ok?r.json():null).catch(()=>null)])
-  .then(([d,s])=>{d.byId={};for(const x of d.items)d.byId[x.id]=x;if(s&&Array.isArray(s.items))for(const x of s.items)if(!d.byId[x.id])d.byId[x.id]=x;return d}).catch(e=>{CJ_P=null;throw e}))}
+  .then(([d,s])=>{d.byId={};for(const x of d.items){d.byId[x.id]=x;if(x.tree&&!x.hold&&(x.n|0)>0)cjFitN(x.tree,x.n|0)}if(s&&Array.isArray(s.items))for(const x of s.items)if(!d.byId[x.id])d.byId[x.id]=x;return d}).catch(e=>{CJ_P=null;throw e}))}
 const cjPad=n=>String(n).padStart(2,"0");
 function cjDay(t){const d=new Date((t==null?Date.now():t)-4*36e5);return d.getFullYear()+"-"+cjPad(d.getMonth()+1)+"-"+cjPad(d.getDate())}
 const cjDN=k=>Math.round(Date.parse(k+"T12:00:00Z")/864e5);
@@ -10541,7 +10575,7 @@ function cjGuard(S){const T=S.st;if(!T||!T.last||!(T.n>0))return false;const k=c
   T.gdMsg=`${w}，${by}替你守住了連續 ${T.n} 天。`+(useG?`（護天符還剩 ${T.gd} 張）`:"");return true}
 function cjGuardNote(){try{const S=cjState(),m=S.st.gdMsg;if(!m)return;S.st.gdMsg="";cjSave(S);
   if(document.querySelector("#sheet,.modal"))return toast("🛡 "+m);
-  modal(`<div class="em">🛡</div><h2>連續天數守住了</h2><p style="line-height:1.8">${esc(m)}</p><p class="muted" style="font-size:13px">一盞茶每連續 7 天得 1 張護天符，最多存 2 張；漏一天會自動用掉一張。</p>`,[["好",null]])}catch(e){}}
+  modal(`<div class="em">🛡</div><h2>連續天數守住了</h2><p style="line-height:1.8">${esc(m)}</p><p class="muted" style="font-size:13px">一盞茶每連續 7 天得 1 張護天符，最多存 2 張。漏了日子先用每 7 天一次的免簽，不夠再自動用護天符，一張補一天。</p>`,[["好",null]])}catch(e){}}
 setTimeout(cjGuardNote,6000);
 const cjSave=S=>store.set("cj",S);
 function cjRand(seed){let h=2166136261;for(const c of String(seed))h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
@@ -10649,7 +10683,7 @@ function cjCSS(){if(document.getElementById("canju-css"))return;const st=documen
 /* ---------- 首頁小卡 ---------- */
 function cjCardText(){const S=cjState(),k=cjDay(),L=S.day===k?S.list:null,done=L?L.filter(x=>x.st==="done"||x.st==="skip").length:0,T=cjStreakNow(S);
   const t=L?(cjCleared(L)?"今天的茶喝完了 ✔":`今日茶單 ${done}／3`):"今日茶單・3 題";
-  const s=(T.n?`🔥 連續 ${T.n} 天・`:"")+(L&&cjCleared(L)?`再 ${7-(T.n%7)} 天${cjAllRelics()?"指名一局珍品藏局":"得一件珍品"}`:"每天 3 題・5 分鐘");return{t,s}}
+  const s=(T.n?`🔥 連續 ${T.n} 天・`:"")+(L&&cjCleared(L)?`再 ${7-(T.n%7)} 天${cjAllRelics()?"指名一局珍品藏局":"得一件珍品"}`:"每天 3 題・5～8 分鐘");return{t,s}}
 function canjuCardHTML(){cjCSS();const x=cjCardText();return`<button class="card cj-home" id="cjHome" data-go="#/canju"><span class="cj-hi">🍵</span><span class="tx"><b id="cjHomeT">${esc(x.t)}</b><small id="cjHomeS">${esc(x.s)}</small></span><b class="go">›</b></button>`}
 function canjuCardBind(el){const c=el&&(el.id==="cjHome"?el:el.querySelector&&el.querySelector("#cjHome"));if(!c)return;c.onclick=()=>{if(typeof vibrate==="function")vibrate(5);location.hash="#/canju"};
   cjData().then(D=>{if(!c.isConnected)return;const S=cjState();cjToday(D,S);const x=cjCardText(),a=c.querySelector("#cjHomeT"),b=c.querySelector("#cjHomeS");if(a)a.textContent=x.t;if(b)b.textContent=x.s}).catch(()=>{})}
@@ -14037,7 +14071,11 @@ const BHTD=(()=>{
   /* 下一步可以點哪些（UI 和 cast 驗證共用）：回傳格子陣列，或長街破陣第二步的 {v,l} 選項 */
   function targets(P,id,pk,C){const s=SKM[id];if(!s||!s.tg)return[];try{return s.tg(ctx(P,C),pk||[])||[]}catch(e){return[]}}
   /* 能不能放（不含「輪到你」，那個 local.js 擋）：回傳 null＝可以，否則是原因 */
-  function why(P,id,C){const td=tdFix(P.td),s=SKM[id];if(!td||!s||!td.sk.includes(id))return"這場沒有帶這招";if(td.castR===td.rnd)return"這回合已經放過招了（一回合一招）";
+  function why(P,id,C){const td=tdFix(P.td),s=SKM[id];if(!td||!s||!td.sk.includes(id))return"這場沒有帶這招";
+    /* 12/11 判對錯盤查 P3（照 07bhg 星門圍城 why 直接擋的做法）：舊塔防這兩招沒有實際效果，擋下來不給放、不扣靈力——
+       帥令安軍要解 td.frzR（我方被定身），但星樞沒有任何招會寫進 frzR，永遠沒有目標；步步為營寫 td.li，但沒有任何「虛空鎖」會讀它，扣 20 靈力沒效果 */
+    if(id==="shen3")return"這一版星樞不會定身我方的子，帥令安軍沒有可以解的（暫停使用）";
+    if(id==="bu4")return"這一版沒有會鎖兵的虛空鎖，步步為營放了也沒效果（暫停使用）";if(td.castR===td.rnd)return"這回合已經放過招了（一回合一招）";
     if(td.me.sp<costOf(td,id))return`靈力不夠（要 ${costOf(td,id)}）`;if(s.heal&&td.me.hp>=td.me.max)return"元氣是滿的";if(s.need){const w=s.need(ctx(P,C));if(w)return w}
     if(s.tg&&!targets(P,id,[],C).length)return s.none||"沒有可以用的目標";return null}
   function cast(P,b,C){const td=tdFix(P.td),id=String(b&&b.k||""),s=SKM[id];if(!s)return{err:"沒有這招"};const w=why(P,id,C);if(w)return{err:w};
@@ -15118,36 +15156,38 @@ const GSV=(()=>{
      第二章（第 7～12 關）另外有：esk 的 cqzr 長驅直入、dll 斷路令；guard 也會掛在車上（護陣車，第 10 關）；arep＝星樞不靠將軍走出重複局面（見 repCnt；第一章不寫在關卡資料裡，由下面的 AREP1 一個開關管）。 */
   const RED=[["K",5,1],["A",4,1],["B",3,1],["N",2,1],["R",1,1],["C",2,3],["P",5,4],["P",7,4]],RES=["A","B","N","R","C","P","P","P"];
   const DP=[{id:"左",sq:[1,4],al:"RNCP"},{id:"右",sq:[9,4],al:"RNCP"},{id:"仕",sq:[6,1],al:"A"},{id:"相",sq:[7,1],al:"B"}];
+  /* 12/11：第 1～12 關的 say（開局吐司）／tip（輸了的提示）照現行 v2 規則（07sg2-siege2.js）改寫。上面寫的入侵卒、護陣、奪靈馬標記和 esk／ph 星樞招只有舊規則讀，v2 不用；
+     v2 的星樞招只有回氣、星落、星樞護盾（SG2G.ESK），test-gatesiege-tips-1211.js 檢查提示不再提舊招。英文在 07i18n.js 同日那一段 */
   const LV={
     1:{n:1,nm:"星淵初探",th:"單線守口",hp:100,atk:90,def:10,esp0:25,esk:[],depth:2,rs:10,
       open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["c",8,8],["p",3,6,"inv"],["p",5,7]],
       waves:[{at:2,p:[["p",1,7,"inv"],["p",9,7],["r",9,10]]},{at:5,p:[["n",2,10],["n",8,10],["r",1,10],["c",2,8],["p",7,7,"inv"]]}],
-      say:"一顆入侵卒已經逼近河岸——先搶子，還是先守口？",tip:"入侵卒過河後，下一回合結束還在就扣你星核；吃掉它或擋住它"},
+      say:"一顆卒已經走到河邊——趁它過河前先吃掉，還是先把陣形排好？",tip:"卒過了河攻擊力 +6：趁它還沒過河就吃掉或擋住；第 2 回合結束，左右星門會落下卒和車"},
     /* 第 2 關（提案一第七節：110／95／20、開場 9、援軍 2、4、7；擺法我設計）：入侵卒左翼先到（開場 c7＋第 2 回合左門）、右翼後到（第 4 回合右門），俥顧不了兩邊 */
     2:{n:2,nm:"墨河微瀾",th:"分兵與回援",hp:110,atk:95,def:20,esp0:25,esk:[],depth:2,rs:12,
       open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["c",8,8],["r",9,10],["p",3,7,"inv"],["p",5,7]],
       waves:[{at:2,p:[["p",1,7,"inv"],["n",2,10]]},{at:4,p:[["p",9,7,"inv"],["n",8,10]]},{at:7,p:[["r",1,10],["c",2,8],["p",7,7]]}],
-      say:"左翼先來、右翼後到——俥只有一隻，兩邊怎麼顧？",tip:"兩翼的入侵卒先後到；可以花 20 靈把後備子部署到另一邊的補給點回援"},
+      say:"左翼先來、右翼後到——俥只有一隻，兩邊怎麼顧？",tip:"左翼第 2 回合、右翼第 4 回合來援軍；可以花 20 靈把後備子部署到另一邊的補給點回援（每局最多 2 次）"},
     3:{n:3,nm:"星門乍現",th:"拆陣破甲",hp:120,atk:100,def:25,esp0:25,esk:[],depth:3,rs:12,
       open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["n",8,10],["c",2,8],["p",3,7,"guard"],["p",7,7,"guard"]],
       waves:[{at:2,p:[["p",1,7,"inv"],["p",9,7,"inv"]]},{at:4,p:[["r",1,10],["n",2,10]]},{at:6,p:[["r",9,10],["c",8,8],["p",5,7,"inv"]]}],
-      say:"兩顆護陣卒讓星樞的防禦 +40——先拆陣，還是算好代價直接強攻？",tip:"護陣卒每顆讓星樞 DEF+20；吃掉一顆，你之後每一擊都更痛"},
+      say:"兩顆卒擋在前排，車馬還會分波趕來——先清前排，還是直取敵將？",tip:"攻擊力比對方防禦低就打不穿，但會把它的防禦降掉你攻擊力的一半：先用兵或炮磨防，再讓俥一下打穿"},
     /* 第 4 關（提案一第七節：135／105／30、開場 10、援軍 2、4、6、奪靈馬；擺法我設計）：每一波都是左右兩扇門同時落（第 2 回合兩顆入侵卒在 c7、g7 一起來），擋一門、回援另一門。
        ATK 105→100：11/15 腳本對照 40 種子，105 時第 4 關跟第 5 關一樣難（回援／拆陣都 3/40 勝），降到 100 才是 4 ≤ 5（6/40）；開場 a7、i7 放普通卒，堵住紅俥第一步直衝底線 */
     4:{n:4,nm:"雙門夾道",th:"雙門取捨",hp:135,atk:100,def:30,esp0:25,esk:[],depth:3,rs:14,
       open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["n",2,10,"drain"],["c",8,8],["p",1,7],["p",5,7],["p",9,7]],
       waves:[{at:2,p:[["p",3,7,"inv"],["p",7,7,"inv"]]},{at:4,p:[["r",1,10],["n",8,10]]},{at:6,p:[["r",9,10],["c",2,8]]}],
-      say:"兩扇星門同時開，還有一匹奪靈馬——先封哪一門？",tip:"兩門同時來兵：站上一扇門擋住（截援），另一邊回援；別讓奪靈馬吃到子"},
+      say:"兩扇星門同時開兵——先封哪一門？",tip:"子站在星門的落點上，那一顆援軍就下不來（截援，站門那位夥伴 +6 靈）：封住一門，另一邊用俥回援"},
     /* 第 5 關（提案一第七節：150／110／40、開場 10、援軍 2、4、6；60%／30% 解鎖不同預告招；擺法我設計）：先守兩門入侵（第 2 回合 c7、g7）、再拆兩顆護陣（a7、i7），
        星樞掉到 60% 解鎖隔山星砲、30% 再解鎖卒將號令。護陣放 c7、g7 那一版腳本對照 0/20 勝、星樞剩 74%（比第 6 關難很多），改放 a7、i7 */
     5:{n:5,nm:"星樞列陣",th:"三段攻勢",hp:150,atk:110,def:40,esp0:25,esk:[],depth:4,rs:14,ph:[{hp:.6,esk:"pao"},{hp:.3,esk:"zjhl"}],
       open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["c",2,8],["c",8,8],["p",1,7,"guard"],["p",9,7,"guard"],["p",5,7]],
       waves:[{at:2,p:[["p",3,7,"inv"],["p",7,7,"inv"]]},{at:4,p:[["n",2,10],["n",8,10]]},{at:6,p:[["r",1,10],["r",9,10]]}],
-      say:"星樞列陣：先守入侵、再拆護陣，星核掉血後會預告大招。",tip:"「隔山星砲」要砲、砲架、目標都不動才打得到：移走目標、拆掉砲架或多擋一子就取消"},
+      say:"星樞列陣：先來卒、再來馬、最後雙車——援軍一波比一波重。",tip:"雙車第 6 回合才從敵方底線兩角落下：趁之前用集火（兩三顆子打得到同一顆，攻擊力自動相加）先吃掉炮和卒"},
     6:{n:6,nm:"守關・星樞卒將",th:"章末守關",hp:160,atk:105,def:30,esp0:35,esk:["zjhl"],depth:3,rs:14,boss:1,
       open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["c",8,8],["p",3,7,"inv"],["p",7,7,"inv"],["p",1,7,"guard"],["p",9,7,"guard"]],
       waves:[{at:2,p:[["n",2,10],["n",8,10]]},{at:4,p:[["r",1,10],["p",5,7,"inv"]]},{at:6,p:[["r",9,10],["c",2,8]]}],
-      say:"星樞卒將坐鎮：兩顆入侵卒在河邊待命、兩顆護陣卒，還會預告「卒將號令」。",tip:"「卒將號令」要靠號令卒留在你的半場；吃掉號令卒就能取消"},
+      say:"星樞卒將坐鎮：四顆卒排成一排，後面還有馬、車分波補上。",tip:"卒過了河攻擊力 +6，幾顆一起過來很痛：趁還沒過河用集火一顆一顆吃掉；中、難的星樞還會放回氣、星落、星樞護盾"},
     /* ===== 第二章「俥路調度」第 7～12 關（11/15；章名、關名照提案二第 3 節；提案沒給數值、擺法、敵方招式，都是我設計的候選值）=====
        這一章的星樞招：cqzr 長驅直入（車不動、直路一路空到你的底線才打：擋一子、吃車、車離開原位就取消）、dll 斷路令（你的俥下回合結束還在敵方半場才打：退回來就取消）。
        數值是 11/15 腳本對照（舊 smart Lv1＋Lv23、40 種子、HP×ATK 網格）挑的：每關兩種修為都不是 0 勝、星樞剩 HP 大致一關比一關多；比第 5、6 關的 ATK 低，是因為這一章車來得早、又多了大招。
@@ -15155,37 +15195,37 @@ const GSV=(()=>{
     7:{n:7,nm:"直路守口",th:"守住直路",hp:120,atk:95,def:25,esp0:35,esk:["cqzr"],depth:3,rs:14,arep:1,
       open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["c",8,8],["n",2,10],["p",1,7],["p",5,7],["p",7,7]],
       waves:[{at:3,p:[["r",9,10]]},{at:5,p:[["p",3,7,"inv"],["n",8,10]]},{at:7,p:[["r",1,10],["c",2,8],["p",9,7,"inv"]]}],
-      say:"星樞的車會落在一條空到你底線的直路上，接著預告「長驅直入」——守住那條路的口。",tip:"「長驅直入」要車不動、直路一路空到你的底線才打得到：在那條路上擋一子（補給點也行）、吃掉那顆車就取消"},
+      say:"星樞的車第 3 回合會落在右邊角上，那條直路一路空到你的底線——守住那條路的口。",tip:"車順著空的直路衝到你的底線，就可能橫著將軍：在那條路上擋一子（右邊補給點就在路上），或集火把車吃掉"},
     /* 第 8 關：右門的車（長驅直入）和左門的入侵卒同一回合落下（第 2 回合），第 4 回合右邊再來一顆入侵卒——俥只有一隻，要走橫線換翼，另一邊先用便宜的子或補給點頂住。
        試過把車延到第 3 回合、或用第 7 關的開場：舊腳本 0/40 勝，所以留這個擺法（見實作紀錄） */
     8:{n:8,nm:"橫俥回援",th:"橫線調度",hp:125,atk:100,def:25,esp0:35,esk:["cqzr"],depth:3,rs:14,arep:1,
       open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["c",8,8],["n",2,10],["p",5,7],["p",3,7]],
       waves:[{at:2,p:[["r",9,10],["p",1,7,"inv"]]},{at:4,p:[["p",7,7,"inv"],["n",8,10]]},{at:6,p:[["r",1,10],["c",2,8],["p",9,7,"inv"]]}],
-      say:"右邊的車要長驅直入、左邊的入侵卒同一回合到——俥只有一隻，走橫線回援。",tip:"俥停在通暢的橫線上，一步就能換到另一翼；另一邊先用便宜的子、或花 20 靈部署到補給點頂住"},
+      say:"右邊的車和左邊的卒同一回合到——俥只有一隻，走橫線回援。",tip:"俥停在通暢的橫線上，一步就能換到另一翼；另一邊先用便宜的子、或花 20 靈部署到補給點頂住"},
     /* 第 9 關（反例）：兩顆護陣卒引你的俥深入；星樞開場就夠靈力放「斷路令」。吃完要不要馬上退、還是開盾硬吃第二顆，自己算 */
     9:{n:9,nm:"留一道退路",th:"深入要能回來",hp:130,atk:100,def:25,esp0:40,esk:["dll"],depth:3,rs:14,arep:1,
       open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["c",8,8],["p",1,7,"guard"],["p",9,7,"guard"],["p",5,7]],
       waves:[{at:2,p:[["p",3,7,"inv"],["n",2,10]]},{at:4,p:[["p",7,7,"inv"],["n",8,10]]},{at:6,p:[["r",1,10],["r",9,10],["c",2,8]]}],
-      say:"護陣卒在等你的俥深入——星樞會預告「斷路令」，進去之前先留一道退路。",tip:"「斷路令」只打回合結束時還在敵方半場的那顆俥：留一步能退回自己半場的路，退回來就取消"},
+      say:"河邊的卒在等你的俥深入——進去之前先留一道退路。",tip:"俥沒打死對方就會停在原地，深入後容易被集火圍住：留一步能退回自己半場的路；中、難的星樞還會用星落打你的子"},
     /* 第 10 關：護陣車（在場星樞 DEF+20）站在 a8、有象看著，開局就捉你的俥。兌掉＝拆陣＋解除這條路的長驅，但你少一隻俥（後備俥要花 20 靈、一步棋部署）；不兌就要找子接手守口 */
     10:{n:10,nm:"交換要道",th:"兌子的取捨",hp:200,atk:95,def:35,   /* 11/16 全隊招式後腳本第 3 天 0%→90%，開發者選單「先調」→ hp 150→200、def 25→35（試算約 0～40%）；第 11 關同 */
       esp0:35,esk:["cqzr"],depth:3,rs:14,arep:1,
       open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["r",1,8,"guard"],["c",8,8],["p",3,7],["p",5,7],["p",7,7]],
       waves:[{at:2,p:[["p",9,7,"inv"]]},{at:4,p:[["n",2,10],["n",8,10]]},{at:6,p:[["r",9,10],["c",2,8],["p",1,7,"inv"]]}],
-      say:"護陣車佔著要道、正捉著你的俥——兌掉它拆陣，還是留著俥另找子守口？",tip:"護陣車在場星樞 DEF+20：用俥兌掉它就拆陣、那條直路也安全了；兌完可以花 20 靈把後備俥部署回來"},
+      say:"星樞的車佔著要道、正捉著你的俥——兌掉它，還是留著俥另找子守口？",tip:"那顆車有象護著（士相護線，防禦 +10），你的俥一下未必打得死、打不死還會被反打：先集火或降它的防再動手；兌完可以花 20 靈把後備俥部署回來"},
     /* 第 11 關（組合）：長驅直入＋斷路令＋護陣＋入侵。俥只有一隻：守口、拆陣、退路要同一步顧到 */
     11:{n:11,nm:"一俥兩用",th:"一步兩用",hp:200,atk:100,def:35,   /* 11/16 全隊招式後 10%→50%，同上調（試算約 0～30%） */
       esp0:40,esk:["dll","cqzr"],depth:3,rs:14,arep:1,
       open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["c",8,8],["n",2,10],["p",1,7,"guard"],["p",3,7],["p",5,7]],
       waves:[{at:2,p:[["r",9,10],["p",7,7,"inv"]]},{at:4,p:[["r",1,10],["n",8,10]]},{at:6,p:[["c",2,8],["p",9,7,"inv"]]}],
-      say:"星樞兩招都會用：俥深入就「斷路令」、直路空了就「長驅直入」——一步要兩用。",tip:"俥沿著自己要守的那條直路進退：進去拆陣、退回來時順手守口，一步做兩件事"},
+      say:"兩顆車分兩波從敵方底線兩角落下——俥只有一隻，一步要兩用。",tip:"俥沿著自己要守的那條直路進退：進去吃子、退回來時順手擋住車的直路，一步做兩件事"},
     /* 第 12 關（章末守關）：兩顆車各躲在一顆護陣卒後面（右邊那顆開場就在，左邊那顆第 4 回合落下；兩顆都開場就在的那一版，腳本 7～13 回合就被將死）。
        拆掉護陣卒＝打開那條直路（長驅直入），俥深入又會被斷路令點名。不加新規則，考這一章學過的 */
     12:{n:12,nm:"守關・斷路營",th:"章末守關",hp:200,atk:100,def:40,   /* 11/15 七星改版：每種棋子各用自己等級後這關變太容易（腳本公平對照第 3 天 3/21→15/21），開發者選單調 hp 170→200、def 30→40（試算第 3 天 4/21、第 8 天 6/21）；story/七星各自等級_平衡對照_1115.md */
       esp0:35,esk:["dll","cqzr"],depth:3,rs:14,arep:1,boss:1,
       open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["r",9,10],["c",8,8],["n",2,10],["p",1,7,"guard"],["p",9,7,"guard"]],
       waves:[{at:2,p:[["p",3,7,"inv"],["p",7,7,"inv"]]},{at:4,p:[["r",1,10],["n",8,10]]},{at:6,p:[["c",2,8],["p",5,7,"inv"]]}],
-      say:"斷路營：星樞的車躲在護陣卒後面，拆陣就等於打開一條直路。",tip:"拆掉護陣卒之後那條直路就空了：先安排好誰守口、俥怎麼退，再動手拆陣"},
+      say:"星樞的車躲在邊路的卒後面，吃掉那顆卒就等於打開一條直路。",tip:"吃掉邊路的卒之後那條直路就空了，車可以一路衝下來：先安排好誰擋那條路、俥怎麼退，再動手"},
     /* ===== 星槎序章（11/16 黑洞新規則第三期改寫成唯一教學：story/168，開發者照准）=====
        關號 31～39＝A1～A3（只有齊轍）、B1～B3（駱躍梅加入）、C1～C3（沈方庭、鐵連城加入）；code＝畫面上的關名。勝利條件只有一個：打倒敵方將帥（將死、困斃、體力歸零）。
        pro＝序章：紅方陣容自訂（red；沒加入的那種棋子是木棋靈），沒寫 res／dp 就沒有後備和補給點；敵方不用湊滿 16 子（lvCheck 只查不超過標準）。
@@ -15205,51 +15245,51 @@ const GSV=(()=>{
     13:{n:13,nm:"雙炮巡河",th:"中局急襲",mid:1,raid:"r01",hp:0,atk:0,def:0,esp0:0,esk:[],depth:2,rs:12,r3:20,res:[],dp:[],
       red:[["K",5,1],["A",4,1],["A",6,1],["B",3,1],["B",7,1],["N",3,3],["R",1,2],["C",2,3],["C",8,3],["P",3,4],["P",7,4]],open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["n",7,8],["r",9,9],["c",2,8],["p",1,7],["p",5,7]],
       waves:[{"at":3,"p":[["p",9,7]]},{"at":6,"p":[["c",8,8]]}],
-      say:"星樞愛架砲：小心炮後面藏著的那一擊。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
+      say:"雙炮在手：星樞左邊有一顆炮，第 6 回合右邊星門再落一顆——炮隔一顆子就打得到，別替它墊炮架。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
     14:{n:14,nm:"單車破陣",th:"中局急襲",mid:1,raid:"r02",hp:0,atk:0,def:0,esp0:0,esk:[],depth:2,rs:12,r3:20,res:[],dp:[],
       red:[["K",5,1],["A",4,1],["A",6,1],["B",7,1],["B",5,3],["N",7,3],["R",9,1],["C",8,2],["P",1,4],["P",5,4],["P",9,4]],open:[["k",5,10],["a",4,10],["a",6,10],["b",7,10],["n",2,8],["n",8,8],["r",1,10],["c",5,8],["p",3,7],["p",7,7]],
       waves:[{"at":4,"p":[["p",9,7]]}],
-      say:"星樞的子急著過河——先擋住河口。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
+      say:"你只有一隻俥：星樞雙馬、中炮守著河口，第 4 回合右邊星門再落一顆卒——俥要找準破口。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
     15:{n:15,nm:"馬炮爭先",th:"中局急襲",mid:1,raid:"r03",hp:0,atk:0,def:0,esp0:0,esk:[],depth:2,rs:12,r3:20,res:[],dp:[],
       red:[["K",5,1],["A",4,1],["A",5,2],["B",3,1],["B",7,1],["N",3,3],["N",7,3],["R",2,2],["C",2,5],["P",3,4],["P",7,4]],open:[["k",5,10],["a",5,9],["a",6,10],["b",3,10],["b",5,8],["n",2,8],["n",8,8],["r",9,10],["c",6,8],["p",1,7],["p",9,7]],
       waves:[{"at":3,"p":[["p",3,7]]}],
-      say:"星樞見子就吃——別把子白白送進它的射程。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
+      say:"雙方馬炮都出動了：星樞雙馬守兩翼、車還在右邊底角，第 3 回合左邊星門再落一顆卒——先把馬炮站到好位置。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
     16:{n:16,nm:"雙車對峙",th:"中局急襲",mid:1,raid:"r04",hp:0,atk:0,def:0,esp0:0,esk:[],depth:2,rs:12,r3:22,res:[],dp:[],
       red:[["K",5,1],["A",4,1],["A",6,1],["B",3,1],["B",5,3],["N",2,3],["R",1,1],["R",9,1],["C",8,3],["P",1,4],["P",9,4]],open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",5,8],["n",8,8],["r",1,10],["r",9,10],["c",2,8],["p",1,7],["p",9,7]],
       waves:[{"at":3,"p":[["p",3,7]]},{"at":6,"p":[["p",7,7]]}],
-      say:"星樞縮著保將——要多顆子合力才打得開。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
+      say:"雙方的車都在兩條邊路上，中間隔著兵卒；星門第 3、第 6 回合各落一顆卒——誰先打開邊路，誰的車就先衝進去。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
     17:{n:17,nm:"兵臨城下",th:"中局急襲",mid:1,raid:"r05",hp:0,atk:0,def:0,esp0:0,esk:[],depth:2,rs:12,r3:18,res:[],dp:[],
       red:[["K",5,1],["A",4,1],["A",6,1],["B",3,1],["B",7,1],["N",3,3],["R",1,1],["C",8,2],["P",3,6],["P",7,6],["P",5,4]],open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["n",2,8],["n",8,8],["r",9,10],["c",7,8],["p",1,7],["p",9,7]],
       waves:[{"at":4,"p":[["p",5,7]]}],
-      say:"星樞的子急著過河——先擋住河口。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
+      say:"你的兩顆兵已經過河（攻擊力 +6），星樞雙馬守在九宮前，第 4 回合中路還會落一顆卒。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
     18:{n:18,nm:"九宮危局",th:"中局急襲",mid:1,raid:"r06",hp:0,atk:0,def:0,esp0:0,esk:[],depth:2,rs:12,r3:20,res:[],dp:[],
       red:[["K",5,1],["A",4,1],["A",6,1],["B",5,3],["B",7,1],["N",7,3],["R",9,2],["C",2,3],["C",8,3],["P",3,4],["P",7,4]],open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["n",2,8],["r",1,10],["c",8,8],["p",4,5],["p",6,5]],
       waves:[{"at":4,"p":[["p",5,7]]}],
-      say:"星樞見子就吃——別把子白白送進它的射程。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
+      say:"兩顆過了河的卒（攻擊力 +6）已經逼到你的九宮前，第 4 回合中路還會再落一顆——先清掉眼前的卒。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
     19:{n:19,nm:"單騎救主",th:"中局急襲",mid:1,raid:"r07",hp:0,atk:0,def:0,esp0:0,esk:[],depth:2,rs:12,r3:22,res:[],dp:[],
       red:[["K",4,1],["A",5,2],["A",6,3],["B",3,1],["B",7,1],["N",5,5],["R",8,1],["C",2,2],["P",1,4],["P",5,4]],open:[["k",6,10],["a",5,9],["a",4,10],["b",3,10],["b",7,10],["n",7,8],["r",9,10],["c",2,8],["p",1,7],["p",5,7]],
       waves:[{"at":3,"p":[["p",9,7]]},{"at":6,"p":[["n",2,10]]}],
-      say:"星樞縮著保將——要多顆子合力才打得開。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
+      say:"你的帥離了中路，只有一匹傌站在河口；星樞第 3 回合右邊落卒、第 6 回合左邊再落一匹馬——先把帥身邊顧穩。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
     20:{n:20,nm:"炮鎮中路",th:"中局急襲",mid:1,raid:"r08",hp:0,atk:0,def:0,esp0:0,esk:[],depth:2,rs:12,r3:20,res:[],dp:[],
       red:[["K",5,1],["A",4,1],["A",6,1],["B",3,1],["B",7,1],["N",2,3],["N",8,3],["R",1,1],["C",5,3],["P",3,4],["P",7,4]],open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["n",2,8],["r",9,10],["c",8,8],["c",2,7],["p",3,7],["p",7,7]],
       waves:[{"at":3,"p":[["p",9,7]]}],
-      say:"星樞愛架砲：小心炮後面藏著的那一擊。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
+      say:"你的炮鎮在中路，星樞將前的直路空著；炮要隔一顆子才打得到——架好炮架就能將軍。第 3 回合右邊還會落一顆卒。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
     21:{n:21,nm:"雙馬盤河",th:"中局急襲",mid:1,raid:"r09",hp:0,atk:0,def:0,esp0:0,esk:[],depth:2,rs:12,r3:20,res:[],dp:[],
       red:[["K",5,1],["A",4,1],["A",6,1],["B",3,1],["B",7,1],["N",3,5],["N",7,5],["R",9,1],["C",2,2],["P",1,4],["P",5,4]],open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["n",3,8],["n",7,8],["r",1,10],["c",8,8],["p",5,7]],
       waves:[{"at":3,"p":[["p",1,7]]},{"at":5,"p":[["p",9,7]]}],
-      say:"星樞的子急著過河——先擋住河口。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
+      say:"雙方雙馬都盤在河口，星門第 3 回合左邊、第 5 回合右邊各落一顆卒——馬腳被塞住就跳不動，先看清楚蹩腳的位置。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
     22:{n:22,nm:"殘局對攻",th:"中局急襲",mid:1,raid:"r10",hp:0,atk:0,def:0,esp0:0,esk:[],depth:2,rs:12,r3:18,res:[],dp:[],
       red:[["K",6,1],["A",5,2],["A",4,1],["B",3,1],["B",5,3],["N",3,3],["R",9,1],["C",1,3],["P",5,4]],open:[["k",4,10],["a",5,9],["a",6,10],["b",7,10],["b",5,8],["n",7,8],["r",2,10],["c",8,8],["p",5,7]],
       waves:[{"at":3,"p":[["p",3,7]]},{"at":5,"p":[["p",7,7]]},{"at":7,"p":[["n",2,8]]}],
-      say:"星樞見子就吃——別把子白白送進它的射程。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
+      say:"雙方子都不多、將帥都離開了中路，星門還會分三波補卒和馬——搶先手對攻，也別讓自己的帥空著。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
     23:{n:23,nm:"左翼突破",th:"中局急襲",mid:1,raid:"r11",hp:0,atk:0,def:0,esp0:0,esk:[],depth:2,rs:12,r3:20,res:[],dp:[],
       red:[["K",5,1],["A",4,1],["A",6,1],["B",7,1],["B",5,3],["N",2,3],["R",1,2],["C",8,2],["P",1,4],["P",3,4],["P",9,4]],open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["n",7,8],["r",9,10],["c",2,8],["c",8,7],["p",3,7],["p",5,7]],
       waves:[{"at":4,"p":[["p",1,7]]}],
-      say:"星樞的子急著過河——先擋住河口。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
+      say:"星樞左邊兩路只有一顆炮看著，第 4 回合左邊星門才會落卒補上——俥、傌、邊兵趁空從左翼打進去。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"},
     24:{n:24,nm:"星門夾擊",th:"中局急襲",mid:1,raid:"r12",hp:0,atk:0,def:0,esp0:0,esk:[],depth:2,rs:12,r3:20,res:[],dp:[],
       red:[["K",5,1],["A",4,1],["A",6,1],["B",3,1],["B",7,1],["N",7,3],["R",9,2],["C",8,3],["P",3,4],["P",5,4],["P",7,4]],open:[["k",5,10],["a",4,10],["a",6,10],["b",3,10],["b",7,10],["n",2,8],["r",1,10],["c",8,8],["p",5,7]],
       waves:[{"at":2,"p":[["p",1,7],["p",9,7]]},{"at":5,"p":[["n",8,10]]}],
-      say:"星樞縮著保將——要多顆子合力才打得開。",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"}};
+      say:"第 2 回合左右兩邊星門同時落卒、第 5 回合右邊再落一匹馬——兩翼夾擊，先封哪一邊？",tip:"殘局子少：集火（幾顆一起吃得到同一顆）能一下打穿，也要防對方集火你"}};
   const LVN=Object.keys(LV).map(Number);
   /* 章（選關畫面分章用；11/15 加第二章）：t＝章次、nm＝章名（提案二第 3 節）、lv＝這一章的關 */
   const CHP=[{n:0,t:"序章",nm:"星槎序章",lv:[31,32,33,34,35,36,37,38,39]},{n:1,t:"第一章",nm:"星門入侵",lv:[1,2,3,4,5,6]},{n:2,t:"第二章",nm:"俥路調度",lv:[7,8,9,10,11,12]},{n:3,t:"急襲",nm:"中局殘陣",lv:[13,14,15,16,17,18,19,20,21,22,23,24]}];   /* 11/16 黑洞新規則第二期：急襲 12 個殘陣併進來 */
@@ -16804,7 +16844,7 @@ const SG2G=(()=>{
     x_shi:[{id:"t_tw",nm:"鐵衛",cost:600,d:"仕的防禦 +5"},{id:"t_hz",nm:"以身護主",cost:800,d:"仕替帥擋傷害時擋三分之二"},{id:"t_sj",nm:"銅鎖加固",cost:600,d:"銅鎖止步的定身多 1 回合"},{id:"t_dz",nm:"盾陣回靈",cost:600,d:"盾陣回靈 10"}],
     x_spiritgirl:[{id:"n_qy",nm:"青玉",cost:600,d:"相的防禦 +5"},{id:"n_sh",nm:"雙燕護線",cost:800,d:"相護到的子（士相護線）防禦再 +5"},{id:"n_dk",nm:"渡口茶香",cost:600,d:"渡口清茶多回 6"},{id:"n_yg",nm:"燕歸",cost:800,d:"飛燕還巢回到底線的子再回 8 體力"}],
     x_martialgirl:[{id:"r_hy",nm:"火藥",cost:600,d:"炮的攻擊力 +4"},{id:"r_cy",nm:"赤焰火網",cost:800,d:"花火連環降防從 6 變 9"},{id:"r_lf",nm:"連發",cost:600,d:"隔子星花冷卻少 1 回合"},{id:"r_jl",nm:"驚雷",cost:800,d:"炮打死敵子，雷借花再回 8 靈"}],
-    x_bing:[{id:"b_kt",nm:"快腿",cost:800,d:"兵過河的攻擊加成從 +6 變 +10"},{id:"b_yg",nm:"硬骨",cost:600,d:"兵的體力 +4"},{id:"b_pt",nm:"跑腿賺錢",cost:600,d:"勇往直前回 10 靈"},{id:"b_xh",nm:"星火燎原",cost:800,d:"每有一顆過河的兵，回合結束步越溪回 1 靈（最多 3）"}]};
+    x_bing:[{id:"b_kt",nm:"快腿",cost:800,d:"兵過河的攻擊加成從 +6 變 +10"},{id:"b_yg",nm:"硬骨",cost:600,d:"兵的體力 +4"},{id:"b_pt",nm:"勇往直前・回靈",cost:600,d:"勇往直前回 10 靈"},{id:"b_xh",nm:"星火燎原",cost:800,d:"每有一顆過河的兵，回合結束步越溪回 1 靈（最多 3）"}]};
   const TALM={},TAL_CK={};for(const ck in TALC)for(const t of TALC[ck]){TALM[t.id]=t;TAL_CK[t.id]=ck}
   const TAL_MAX=2;
   /* 整理點亮清單：認得、屬於那位、不重複、每位最多 TAL_MAX 個 */
@@ -17451,7 +17491,7 @@ function sgelOf(n){const pos=sgelPos(n);if(!pos||pos%SGEL_EVERY)return null;let 
 /* ① 關卡資料：強敵關換成複本 */
 function sgelInit(){if(typeof GSV==="undefined"||typeof SG2G==="undefined"||GSV.sgel)return;GSV.sgel=1;
   for(const n of SG2G.ORD){const E=sgelOf(n);if(!E)continue;const V=GSV.LV[n],o={sgel:E.id};
-    o.th=(V.th?V.th+"・":"")+E.say.replace("——","，");
+    o.th=(V.th?V.th+"・":"")+E.say;   /* 12/11 文字盤查 C-4：照吐司原句（破折號）接，英文字典才對得到（07i18n I18N_EN「強敵關：…——…」） */
     if(E.id==="elv")o.elv=(+V.elv||SG2G.ELV(n))+SGEL_ELV;
     GSV.LV[n]=Object.assign({},V,o)}
   /* ② 伏兵：開局 FEN 多一子（其他關照原本的回傳） */
@@ -18740,7 +18780,7 @@ const CODEX=[
   {id:"title",g:"seal",ic:"🏅",nm:"稱號",say:"千秋印亮滿、千秋盃名次、棋罐、將令、棋史卡、消寒圖集滿都有稱號；大廳裡別人看得到。",v:()=>{const L=cxTitles().filter(x=>x.got),cp=cxN(cxTry(()=>cupGot(),{}));return{x:L.length,u:"個",s:(L.length?L.slice(0,3).map(x=>x.t).join("、")+(L.length>3?"…":""):"")+(cp?`${L.length?"・":""}千秋盃 ${cp} 屆`:"")}},go:()=>cxTitleSheet()},
   {id:"legend",g:"story",ic:"🪨",nm:"石桌往事・第一集",say:"說書人講的雲河鎮故事；雲河棋路每過一關，就解開下一回。每關收兵、馬、車放進棋罐（兩集共 216 子），集到門檻換寶物和稱號。",v:()=>{const S=jStars(),J=jStages(),jn=cxTry(()=>jarN(),0),jt=cxTry(()=>jarTitle(),"");return{x:J.filter(z=>S[z.id]).length,y:J.length,u:"關",s:`🫙 棋罐 ${jn}／${cxTry(()=>JAR_MAX,216)} 子${jt?"・"+jt:""}`}},go:()=>{location.hash="#/shelf/1"}},
   {id:"book2",g:"story",ic:"📜",nm:"紙譜新局・第二集",say:"第一集的關都過了才打開，故事接到明朝隆慶年間。",v:()=>{const S=jStars(),J=jStages2();return{x:J.filter(z=>S[z.id]).length,y:J.length,u:"關",s:book1Done()?"":"🔒 第一集都過了才打開"}},go:()=>{location.hash="#/shelf/2"}},
-  {id:"novel",g:"story",ic:"🌌",nm:"《雲河七星》章節",say:"雲河七星的長篇故事，每一站一章；在星槎每站或船艙書架都能讀。",v:()=>({x:cxN(store.get("shipRead",{})),y:cxN(YUNHE_PICS),u:"章"}),go:()=>{SHIP_RD_BACK="#/codex";location.hash="#/ship/read"}},
+  {id:"novel",g:"story",ic:"🌌",nm:"《雲河七星》章節",say:"雲河七星的長篇故事，每一站一章，最後還有一章終章；在星槎每站或船艙書架都能讀。",v:()=>({x:cxN(store.get("shipRead",{})),y:cxN(YUNHE_PICS),u:"章"}),go:()=>{SHIP_RD_BACK="#/codex";location.hash="#/ship/read"}},
   {id:"xh",g:"story",ic:"❄",nm:"九九消寒圖",say:"冬至起 81 天，每天解一題染一瓣梅花；81 瓣都染完得到「九九消寒」。",v:()=>{const N=xhNow();if(N.pre)return{x:0,s:`冬至還有 ${N.cd} 天才開始`,u:"瓣"};return{x:cxN(xhMei(N.season)),y:81,u:"瓣"}},go:()=>xhOpen()}];
 /* 算每一類的 X／Y（哪一類出錯就略過，不擋整頁） */
 async function codexData(){const out=[];for(const c of CODEX){let r=null;try{r=await c.v()}catch(e){r=null}if(r)out.push({...c,...r})}return out}
@@ -21382,7 +21422,7 @@ const EP4_END={x_swordboy:["睡飽了，路才走得直。去睡吧。","歇夠�
   x_shuai:["城子說得對，夜深了。明日再見。","換個時候再看，也許就懂了。不必急。"],
   x_shi:["去睡。","……先歇。明天再看。"],
   x_bing:["睡吧睡吧，明天我跑腿叫{你}起床！","歇夠了再一步一步來，不急不急！"]};
-const EP4_GAME={ck:["一步將軍","點出走一步就能將軍的紅子（有好幾顆就點其中一顆）。"],nk:["傌的將軍點","點出所有「紅傌站上去就將軍」的格子（臥槽、掛角都算；被擋住馬腳的不算）。"]};
+const EP4_GAME={ck:["一步將軍","點出走一步就能將軍的紅子：走了之後就成將軍的那顆子都算，讓路給別的子將軍的也算（有好幾顆就點其中一顆）。"],nk:["傌的將軍點","點出所有「紅傌站上去就將軍」的格子（臥槽、掛角都算，吃黑子也算；被擋住馬腳的不算）。"]};
 const ep4Night=()=>{const h=new Date().getHours();return h>=23||h<4};
 const ep4Key=()=>{const d=new Date(Date.now()-5*36e5);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
 function ep4Due(S,here){if(!EP4_ON&&!EP_DEV)return null;const k=ep4Key();if(S.nt===k||S.ntr[k])return null;if(ep4Night())return"night";
@@ -21396,11 +21436,16 @@ function ep4Sheet(cs,why){epCss();const w=why==="night"?0:1;
     +`<div class="ep-card">⏱ 1 分鐘眼力題，二選一：</div><div class="ep-row"><button class="btn" data-g4="ck">♟ ${EP4_GAME.ck[0]}</button><button class="btn" data-g4="nk">🐎 ${EP4_GAME.nk[0]}</button></div><button class="btn ghost" id="ep4No" style="width:100%;margin-top:8px">${why==="night"?"今天先不玩，直接去睡":"先不玩"}</button>`;
     bx.querySelector("#ep4No").onclick=()=>{vibrate(5);closeSheet();if(why==="night")toast(epTx(EP4_END[cs[0]][0],cs[0]))};
     bx.querySelectorAll("[data-g4]").forEach(y=>y.onclick=()=>{vibrate(8);closeSheet();setTimeout(()=>ep4Game(y.dataset.g4,cs,why),260)})})}
-/* 題目局面：一盞茶題庫的紅方先走題（沒被將軍）；ck＝有子能一步將軍，nk＝紅傌站上去能將軍的空格 2～8 格 */
+/* 題目局面：一盞茶題庫的紅方先走題（沒被將軍）；ck＝有子能一步將軍，nk＝紅傌站上去能將軍的格子 2～8 格
+   12/11 開發者 iPhone 回報「點對卻被判錯」：nk 原本把傌放上去後整盤算「有沒有將軍」，傌當了炮架、炮隔山將軍的格子也算答案；
+   盤上已經有紅傌時，玩家會當成「那一隻傌走得到的格子」；黑子的格子傌可以吃上去，卻不算。
+   改成：只看這一隻傌本身踩不踩得到黑將（馬腳要空）；空格和黑子的格子都算；盤上有紅傌的題不出 */
+const ep4NHit=(b,s,k)=>{const sr=Math.floor(s/9),sc=s%9,dr=Math.floor(k/9)-sr,dc=k%9-sc;let leg=-1;
+  if(Math.abs(dr)===2&&Math.abs(dc)===1)leg=(sr+dr/2)*9+sc;else if(Math.abs(dr)===1&&Math.abs(dc)===2)leg=sr*9+sc+dc/2;return leg>=0&&!b[leg]};
 function ep4Pos(D,kind){const C=window.XQCore;for(let tries=0;tries<80;tries++){const P=D.items[Math.floor(Math.random()*D.items.length)];if(!P||P.side!=="r")continue;let b;try{b=C.parseFen(P.fen)}catch(e){continue}
     if(C.inCheck(b,"b")||C.inCheck(b,"r"))continue;
     if(kind==="ck"){const A=new Set();for(const[f,t]of C.legal(b,"r"))if(C.inCheck(C.make(b,f,t),"b"))A.add(f);if(A.size&&A.size<=4)return{b,A}}
-    else{const A=new Set();for(let i=0;i<90;i++){if(b[i])continue;const b2=b.slice();b2[i]="N";if(C.inCheck(b2,"b"))A.add(i)}if(A.size>=2&&A.size<=8)return{b,A}}}
+    else{if(b.includes("N"))continue;const k=b.indexOf("k");if(k<0)continue;const A=new Set();for(let i=0;i<90;i++){if(b[i]&&C.sideOf(b[i])!=="b"||i===k)continue;if(ep4NHit(b,i,k))A.add(i)}if(A.size>=2&&A.size<=8)return{b,A}}}
   return null}
 async function ep4Game(kind,cs,why){epCss();const C=window.XQCore;let D=null;try{D=await cjData()}catch(e){toast("題庫載入失敗");return}
   const ov=document.createElement("div");ov.className="ep-ov";const h0=location.hash;
@@ -24886,7 +24931,7 @@ function dglCardTS2(){try{const c=dglWho();if(!c||typeof ptySkPool!=="function")
 /* 我的角色頁（07-legend Me）多一張「黑洞裡的你」：11/14 從角色卡搬過來；黑洞（觀星臺）解鎖後才出現 */
 function dglMeCard(){try{if(typeof SG2G!=="undefined"&&typeof ptyStatHTML==="function"){const c=dglWho();if(!c||!(typeof gxtOpen==="function"&&gxtOpen()))return null;dglCss();try{if(typeof ptyCss==="function")ptyCss()}catch(e){}
     const lv=typeof ptyLv==="function"?ptyLv(c):1,d=document.createElement("section");d.className="card dgl-kc dgl-me";   /* 11/16：新規則四條，不寫「上限」、不再有每回合回靈、星芒換靈力 */
-    d.innerHTML=`<div class="dgl-kh"><h3 class="dgl-kt">${dglIc("bh")}<span>黑洞裡的你</span></h3><span class="dgl-kbd blue"><span>修為</span> Lv ${lv}</span></div>${ptyStatHTML(c,lv)}<p class="dgl-ks"><span>修為越高，四項越強。</span></p>`;return d}}catch(e){return null}
+    d.innerHTML=`<div class="dgl-kh"><h3 class="dgl-kt">${dglIc("bh")}<span>黑洞裡的你</span></h3><span class="dgl-kbd blue"><span>${esc(typeof ptyNm==="function"?ptyNm(c):c)}</span> Lv ${lv}</span></div>${ptyStatHTML(c,lv)}<p class="dgl-ks"><span>夥伴等級越高，四項越強（夥伴最高練到你的修為）。</span></p>`;return d}}catch(e){return null}
   try{const c=dglName();if(!c||typeof BHTD==="undefined"||typeof bhtdL!=="function"||!(typeof gxtOpen==="function"&&gxtOpen()))return null;
   dglCss();const S=BHTD.stats(c,bhtdL(c)),d=document.createElement("section");d.className="card dgl-kc dgl-me";
   d.innerHTML=`<div class="dgl-kh"><h3 class="dgl-kt">${dglIc("bh")}<span>黑洞裡的你</span></h3><span class="dgl-kbd blue"><span>修為</span> Lv ${S.L}</span></div>
@@ -27211,7 +27256,7 @@ function xqPrivRows(){const en=typeof i18nLang==="function"&&i18nLang()==="en",n
     quiet?"Kids Mode or the parental lobby switch is on: none of the above is sent, and the fix list and ban list aren't downloaded.":"Feedback and reports are sent only when you tap Send. If you've sent feedback, the fix list is downloaded once when the app opens; the ban list only when you enter the lobby.",
     "Game records, saves and chat are never sent. The app doesn't look up where you are; you choose whether the lobby shows your city."
   ]:[
-    `玩家登記：<b>${on(reg)}</b>${reg?"——每 7 天（或名字、段位改變時）送大廳名字、裝置代號、段位、App 版本、裝置種類給開發者，用來查問題。":`——不送。${nat?"（App 版預設關）":""}`}`,
+    `玩家登記：<b>${on(reg)}</b>${reg?"——每 7 天（或名字、段位改變時，或隔天又多用了 30 分鐘以上時）送大廳名字、裝置代號、段位、App 版本、裝置種類給開發者，用來查問題。":`——不送。${nat?"（App 版預設關）":""}`}`,
     `匿名記錄卡住的地方：<b>${on(stk)}</b>；匿名對局評分：<b>${on(cpa)}</b>；匿名學習進度：<b>${on(lrn)}</b>。${nat?"（App 版這三個預設都關）":""}不含名字和裝置代號。`,
     `每天自動送匿名健康摘要：<b>${on(tel)}</b>（預設關）。`,
     quiet?"兒童模式或家長關閉線上大廳：以上全部不送，修正清單和停權名單也不下載。":"意見回饋、檢舉只在你按送出時送。送過意見回饋的話，開 App 時下載一次修正清單；停權名單只在進大廳時下載。",
@@ -27265,7 +27310,7 @@ if(typeof aboutLicSheet==="function"&&!aboutLicSheet.__xq){const lic0=aboutLicSh
    暫放線上大廳伺服器 30 分鐘，新手機收下或按作廢就刪；這支手機的存檔照樣留著），按「產生轉移碼」才做。設定頁的 #xfOut、驛路文牒的左半驛券都叫 xfSend，包這一層兩邊都有 */
 if(typeof xfSend==="function"&&!xfSend.__ask){const f0=xfSend;xfSend=function(){const en=typeof i18nLang==="function"&&i18nLang()==="en",a=arguments,self=this;
     return new Promise(res=>{modal(en?`<div class="em">🎒</div><h2>Create a transfer code?</h2><p data-noi18n style="text-align:left;line-height:1.7">Your whole save and game library will be encrypted with a 10-character transfer code and held on the online lobby server for <b>30 minutes</b>. Enter the code on the new phone within 30 minutes; the copy on the server is deleted as soon as the new phone receives it, or when you cancel the code. <b>The save on this phone stays here.</b></p>`
-      :`<div class="em">🎒</div><h2>產生轉移碼？</h2><p style="text-align:left;line-height:1.7">會把這支手機的整份存檔和棋譜庫，用一組 10 碼的轉移碼加密，暫放在線上大廳的伺服器 <b>30 分鐘</b>。請在 30 分鐘內到新手機輸入；新手機收下、或你按「作廢這組碼」，伺服器上那一份就刪掉。<b>這支手機上的存檔照樣留著。</b></p>`,
+      :`<div class="em">🎒</div><h2>產生轉移碼？</h2><p style="text-align:left;line-height:1.7">會把這支手機的整份存檔和棋譜庫，用一組 10 碼的轉移碼加密，暫放在線上大廳的伺服器 <b>30 分鐘</b>。請在 30 分鐘內到新手機輸入；新手機按「取代並重新開啟」寫好存檔後、或你按「作廢這組碼」，伺服器上那一份就刪掉。<b>這支手機上的存檔照樣留著。</b></p>`,
       [[en?"Create code":"產生轉移碼",()=>{if(typeof xf4KidOff==="function"&&xf4KidOff()){if(typeof fmGate!=="function"){toast(typeof XF4_KIDMSG==="string"?XF4_KIDMSG:"兒童模式要先通過家長確認，才能產生轉移碼。");return res(null)}fmGate("兒童模式：轉移碼會把整份存檔加密後暫放到線上伺服器，請家長先答一題。",()=>{xf4PgOk();res(f0.apply(self,a))});return}res(f0.apply(self,a))}],[en?"Cancel":"取消",()=>res(null),true]])})};xfSend.__ask=1}   /* W158②：兒童模式（或家長關掉大廳）產生轉移碼要先過家長確認題（07m5 fmGate），答對才 xf4PgOk()，xf4Upload 沒有這個許可就不上傳 */
 /* 11/17 iMac I P2：驛路文牒整張圖照畫面縮放，文牒上的「隱私說明 ›」縮到約 6～8pt。07s4 不改（reps 管）：在文牒的標題列（.hq-h，不跟著縮放）補一顆正常大小的「🔒 隱私說明」（15px、44 高），點了一樣開 xqPrivSum */
 try{setInterval(()=>{try{if(!/^#\/settings/.test(location.hash||""))return;document.querySelectorAll(".hq-pn .hq-h").forEach(h=>{if(h.querySelector(".xq-hq-pv"))return;const b=document.createElement("button");b.type="button";b.className="xq-hq-pv";
@@ -28219,7 +28264,7 @@ function hqBuild(v,root){const dk=hqDark(),pn=document.createElement("div");pn.c
     const ub=doc.querySelector(".hq-upd");if(ub)ub.onclick=()=>{vibrate(5);const o=root.querySelector("#aUpd");if(o)o.click()};
     doc.querySelector(".hq-pv").onclick=()=>{vibrate(5);const st=[...root.querySelectorAll(".sec-t")].find(x=>x.textContent.trim()==="隱私"),c=st&&st.nextElementSibling;
       sheet("隱私說明",b=>{const sel=c&&c.querySelector("#myCityS");   /* 11/9 開發者「長話短說講重點」：只講重點三句；城市選單用真的下拉選單（原本 textContent 把選項攤成一串字） */
-        b.innerHTML=c?`<ul style="line-height:1.8;margin:0;padding-left:1.2em"><li>每 7 天送名字、段位、App 版本、手機型號給開發者，用來查問題。</li><li>不送棋譜、聊天和其他個人資料。</li><li>不查你在哪裡；城市要不要在大廳顯示，你自己選。</li></ul>`:`<p style="line-height:1.8;margin:0">這個版本沒有送出任何資料。</p>`;if(c&&typeof xqDocBtns==="function")b.insertAdjacentHTML("beforeend",xqDocBtns());   /* 11/11 送審：完整的隱私、授權、版本、限制四份說明（05-settings.js xqDoc） */
+        b.innerHTML=c?`<ul style="line-height:1.8;margin:0;padding-left:1.2em"><li>每 7 天（或名字、段位改變時，或隔天又多用了 30 分鐘以上時）送名字、段位、App 版本、手機型號給開發者，用來查問題。</li><li>不送棋譜、聊天和其他個人資料。</li><li>不查你在哪裡；城市要不要在大廳顯示，你自己選。</li></ul>`:`<p style="line-height:1.8;margin:0">這個版本沒有送出任何資料。</p>`;if(c&&typeof xqDocBtns==="function")b.insertAdjacentHTML("beforeend",xqDocBtns());   /* 11/11 送審：完整的隱私、授權、版本、限制四份說明（05-settings.js xqDoc） */
         if(sel){const l=document.createElement("label");l.style.cssText="display:flex;align-items:center;gap:8px;margin-top:12px";l.innerHTML=`<span style="flex:1">🏙 大廳顯示我的城市</span>`;const s2=sel.cloneNode(true);s2.removeAttribute("id");s2.value=sel.value;s2.onchange=()=>{sel.value=s2.value;if(typeof sel.onchange==="function")sel.onchange()};l.append(s2);b.append(l)}})};
     act()};
   /* 轉移碼的狀態：左半券、半印、一炷香、書笈封條 */
@@ -32680,11 +32725,13 @@ function jhScrSame(st){try{const P=store.get("jPending",null);return!P||!st||P.g
    PR #39 審查（iMac Claude 2）：淨虧只在輪到紅方（玩家剛走完）時判——紅方剛吃子、輪到玩家還沒吃回的那一刻不算，「換子不算」才成立 */
 try{if(typeof lvWatch==="function"&&!lvWatch.jhScr){const w0=lvWatch;lvWatch=function(st,v){const P=jhScrGuardOf(st);
     if(P&&!st.result){try{const E=jhScrGuardEval(st);
-        if(st.turn!==st.human){const g=P.jhg,G=JH_SCR_GUARD;   /* 開發者 11/22「先棄後取」：淨虧 3 分以上先記下從第幾步開始虧（owe），grace 步內取回就清掉；超過 grace 步還虧才判輸；走滿 limit 步時還虧也算輸 */
-          if(E.net>=G.lose){if(g.owe==null){g.owe=E.n;store.set("jPending",P);if(E.n<G.limit)toast(jhL(`⚠ 大子少了 ${E.net} 分：${G.grace} 步內取回就不算輸（先棄後取）`,`⚠ Down ${E.net} in material: win it back within ${G.grace} moves (sacrifice first, take back later)`))}
+        if(st.turn!==st.human){const g=P.jhg,G=JH_SCR_GUARD;   /* 開發者 11/22「先棄後取」：淨虧 3 分以上先記下從第幾步開始虧（owe），grace 步內取回就清掉；超過 grace 步還虧才判輸。
+             12/11 判對錯盤查 P3：原本走滿 limit 步時還虧就直接判輸，吐司說的「grace 步內取回」在最後幾步不算數；改成走滿時寬限期還沒過就繼續下，寬限期過了還虧才輸（對玩家較公平） */
+          if(E.net>=G.lose){if(g.owe==null){g.owe=E.n;store.set("jPending",P);toast(jhL(`⚠ 大子少了 ${E.net} 分：${G.grace} 步內取回就不算輸（先棄後取）`,`⚠ Down ${E.net} in material: win it back within ${G.grace} moves (sacrifice first, take back later)`))}
             else if(E.n-g.owe>=G.grace)return jhScrGuardFin(st,P,false,jhL(`💥 棄了子 ${G.grace} 步還沒取回，中宮沒守住。再試一次！`,`💥 The material wasn't won back within ${G.grace} moves. The palace fell. Try again!`))}
           else if(g.owe!=null){g.owe=null;store.set("jPending",P)}
-          if(E.n>=G.limit)return E.net>=G.lose?jhScrGuardFin(st,P,false,jhL(`💥 走滿 ${G.limit} 步了，大子還虧，中宮沒守住。再試一次！`,`💥 ${G.limit} moves made, but still down material. Try again!`)):jhScrGuardFin(st,P,true)}}catch(e){}return}
+          if(E.n>=G.limit){if(E.net>=G.lose&&g.owe!=null&&E.n-g.owe<G.grace)return;   /* 寬限期還沒過：繼續下，等取回或寬限期滿 */
+            return E.net>=G.lose?jhScrGuardFin(st,P,false,jhL(`💥 走滿 ${G.limit} 步了，大子還虧，中宮沒守住。再試一次！`,`💥 ${G.limit} moves made, but still down material. Try again!`)):jhScrGuardFin(st,P,true)}}}catch(e){}return}
     return w0.apply(this,arguments)};lvWatch.jhScr=1}}catch(e){}
 /* 沒守滿就分出勝負（被將死、認輸）：照常結算對局修為，另外記最多守了幾步 */
 try{if(typeof journeyGameEnd==="function"&&!journeyGameEnd.jhScr){const g0=journeyGameEnd;journeyGameEnd=function(st){let P=null;try{P=st&&st.result?jhScrGuardOf(st):null}catch(e){}
@@ -32721,7 +32768,7 @@ async function jhScrErrata(i0){const L=await jhScrLoad("errata");if(!L){toast(jh
       if(sel>=0&&Lg.some(([f,t])=>f===sel&&t===x)){const u=C.iccs(sel,x);sel=-1;
         if((q.ok||[q.best]).includes(u)){stage=2;const nb=C.make(p.b,C.parseSq(u.slice(0,2)),C.parseSq(u.slice(2,4)));bd.draw(nb,{flip:true,last:{f:C.parseSq(u.slice(0,2)),t:C.parseSq(u.slice(2,4))}});
           const xp=jhScrDayXP("de",jhL("女塾課堂","Classroom"));say(jhL(`對！${q.why||""}${xp?`（修為 +${xp}）`:""}`,`Right! ${jhT(q.why||"")}${xp?` (+${xp} XP)`:""}`));try{vibrate([10,30,10])}catch(e){}return}
-        say(jhL("這樣走也不太好。想想課上教的：屏風馬要先站穩。","Not quite. Remember the lesson: the Screen Horses stand firm first."));show();return}
+        say(jhL("這步不是老師挑的那幾步。想想課上教的：屏風馬要先站穩，再試一次。","That isn't one of the moves the teacher picked. Remember the lesson: the Screen Horses stand firm first. Try again."));   /* 12/11 判對錯盤查 P3：題庫沒收的著法不一定不好，不斷言玩家下錯 */show();return}
       sel=Lg.some(([f])=>f===x)?x:-1;show()};
     bd=Board(tap);$("#jhEb").append(bd.svg);
     $("#jhEp").onclick=()=>{if(stage===0&&n>0){n--;show()}};$("#jhEx").onclick=()=>{if(stage===0&&n<q.mv.length){n++;show()}};
@@ -32750,7 +32797,7 @@ async function jhScrAbacus(){const L=await jhScrLoad("abacus");if(!L){toast(jhL(
       $("#jhAa").style.display="";$("#jhAs").style.display="none";$("#jhAn").style.display="none"};
     b.querySelectorAll("[data-a]").forEach(x=>x.onclick=()=>{const q=Q[qi],ok=x.dataset.a===q.ans;if(ok)right++;$("#jhAa").style.display="none";
       const m=q.mat||{},why=q.why==="material"?jhL("子力就差在這裡。","The material tells the story."):q.why==="position"?jhL("子力差不多，差在子的位置與攻勢。","Material is close; it's about piece placement and attack."):jhL("兩邊都撐得住。","Both sides hold.");
-      const s=$("#jhAs");s.style.display="";s.textContent=(ok?jhL("✔ 算對了。","✔ Correct. "):jhL(`✘ 答案是${lbl[q.ans]}。`,`✘ It's: ${lbl[q.ans]}. `))+jhL(`子力帳：紅 ${m.r} 對 黑 ${m.b}。`,`Material: Red ${m.r}, Black ${m.b}. `)+why;
+      const s=$("#jhAs");s.style.display="";s.textContent=(ok?jhL("✔ 算對了。","✔ Correct. "):jhL(`✘ 答案是${lbl[q.ans]}。`,`✘ It's: ${lbl[q.ans]}. `))+jhL(`子力帳（車 9、馬 4、炮 4.5、仕相各 2、兵 1、過河兵 2）：紅 ${m.r} 對 黑 ${m.b}。`,`Material (chariot 9, horse 4, cannon 4.5, advisor or elephant 2, pawn 1, pawn across the river 2): Red ${m.r}, Black ${m.b}. `)   /* 12/11 判對錯盤查 P3：題庫 mat 照這套算（30 題核對過），過河兵算 2 原本畫面沒說 */+why;
       const nb=$("#jhAn");nb.style.display="";nb.textContent=qi+1<Q.length?jhL("下一題","Next"):jhL("算完了","Done");
       nb.onclick=()=>{if(qi+1<Q.length){qi++;show();return}const xp=right===Q.length?jhScrDayXP("da",jhL("算盤算帳","Abacus")):0;
         s.textContent=jhL(`這一輪算對 ${right}／${Q.length} 題。${xp?`全對，修為 +${xp}`:""}`,`${right}/${Q.length} correct.${xp?` All right: +${xp} XP`:""}`);nb.style.display="none"}});
@@ -33254,10 +33301,21 @@ function jhFxMake(L,seed){let h=jhFxHash("fx:"+seed);const R=()=>{h=jhFxHash(h+"
   return null}
 function jhFxRound(L,day){const o=[];for(let i=0;i<3;i++){const q=jhFxMake(L,day+":"+L.k+":"+i);if(q)o.push(q)}return o}
 function jhFxDayXP(){const G=jhFxGet(),d=jhFxDay();if(G.d===d)return 0;G.d=d;jhFxSet(G);if(typeof addXP==="function")try{addXP(10,jhL("築堤擺陣形","Build the formation"),"feixiang:"+d)}catch(e){}return 10}
-/* 提示：還沒到位的子裡，離同種子空著的目標格最近的那一顆 */
-function jhFxNearest(b,T){let best=null;for(let i=0;i<90;i++){const p=b[i];if(!p||!JH_FX_NM[p])continue;if(T.some(x=>x.s===i&&x.p===p))continue;
-    for(const x of T){if(x.p!==p||b[x.s]===p)continue;const d=jhFxDist(p,i)[x.s];if(!best||d<best.d)best={at:i,to:x.s,d,p}}}
-  return best}
+/* 提示：還沒到位的子裡，離同種子空著的目標格最近的那一顆
+   12/11 判對錯盤查 P3：原本用 jhFxDist（只有將帥的空盤）算步數，目標格被自己的子佔住、路被擋都不管
+   （例 3k5/9/9/9/9/4P4/9/5A3/4N4/4K1B2：說仕 1 步到位，但 76 站著傌）。改成在當下盤面算，被佔住的目標格跳過；
+   當下盤面誰都走不到（路被別的子擋死，要先讓開）時，才退回空盤的估計（alt），不讓提示整句消失。 */
+function jhFxDistOn(b,from){const C=window.XQCore,p=b[from],d=new Array(90).fill(99);d[from]=0;let q=[from];
+  while(q.length){const nq=[];for(const s of q){const x=b.slice();x[from]=null;x[s]=p;
+      for(const [f,t] of C.legal(x,"r"))if(f===s&&!x[t]&&d[t]>d[s]+1){d[t]=d[s]+1;nq.push(t)}}q=nq}
+  return d}
+function jhFxNearest(b,T){let best=null,alt=null;for(let i=0;i<90;i++){const p=b[i];if(!p||!JH_FX_NM[p])continue;if(T.some(x=>x.s===i&&x.p===p))continue;let D=null;
+    for(const x of T){if(x.p!==p||b[x.s])continue;D=D||jhFxDistOn(b,i);const d=D[x.s];
+      if(d>=99){const e=jhFxDist(p,i)[x.s];if(!alt||e<alt.d)alt={at:i,to:x.s,d:e,p};continue}
+      if(!best||d<best.d)best={at:i,to:x.s,d,p}}}
+  return best||alt}
+/* 提示找不到能直接到位的子時：目標格裡站著別的子（不是這格要的那種），先指出它 */
+function jhFxBlock(b,T){const x=T.find(x=>b[x.s]&&b[x.s]!==x.p);return x?{at:x.s,p:b[x.s]}:null}
 
 function jhFeixiangOpen(lv0){const G=jhFxGet(),L=JH_FX_LV.find(x=>x.k===(lv0||G.lv))||JH_FX_LV[0],Q=jhFxRound(L,jhFxDay());
   if(!Q.length){toast(jhL("石堤的陣形還沒排好，等一下再試。","The formations aren't ready. Try again shortly."));return}
@@ -33291,8 +33349,9 @@ function jhFeixiangOpen(lv0){const G=jhFxGet(),L=JH_FX_LV.find(x=>x.k===(lv0||G.
           say(jhL(`這一輪最少步數擺成 ${best}／${Q.length} 題。${xp?`全對，修為 +${xp}`:""}`,`${best}/${Q.length} in the fewest moves.${xp?` All right: +${xp} XP`:""}`))};
         return}
       sel=bd[x]&&JH_FX_NM[bd[x]]&&jhFxMoves(bd).some(([f])=>f===x)?x:-1;draw()};
-    $("#jhFxH").onclick=()=>{if(done)return;const n=jhFxNearest(bd,cur.T);sel=-1;mark=n?n.at:-1;draw();
-      say(n?jhL(`已走 ${steps} 步。離目標最近的是${JH_FX_NM[n.p]}（框起來的那顆），最快 ${n.d} 步能到位。`,`${steps} moves so far. The closest is the highlighted piece: ${n.d} move${n.d>1?"s":""} from its box.`):"")};
+    $("#jhFxH").onclick=()=>{if(done)return;const n=jhFxNearest(bd,cur.T),k=n?null:jhFxBlock(bd,cur.T);sel=-1;mark=n?n.at:k?k.at:-1;draw();
+      say(n?jhL(`已走 ${steps} 步。離目標最近的是${JH_FX_NM[n.p]}（框起來的那顆），最快 ${n.d} 步能到位。`,`${steps} moves so far. The closest is the highlighted piece: ${n.d} move${n.d>1?"s":""} from its box.`)
+        :k?jhL(`已走 ${steps} 步。框裡站著別的子（框起來的那顆），先把它移開。`,`${steps} moves so far. Another piece is standing in a box (highlighted). Move it out first.`):"")};
     $("#jhFxR").onclick=()=>{if(!cur)return;if(done&&steps===cur.d)return;reset();say("")};
     start()})}
 /* ---------- W48-S7 仙人指路門門內玩法「探路猜陣勢」（推測）----------
@@ -40820,7 +40879,7 @@ function LegendScene(v,key){
 function stampBook(start){if(typeof sealBook==="function"&&typeof SEAL_ON!=="undefined"&&SEAL_ON)return sealBook(start);const S=arenaStamps(),n=Object.keys(S).length,t=arenaTitle(),nx=ARENA_TITLES.slice().reverse().find(([k])=>n<k);
   sheet("📜 集章簿",b=>{b.innerHTML=`<p style="margin:0 0 8px">已蓋 <b>${n}</b> / 13 枚${t?`・稱號 <b style="color:var(--accent)">「${esc(t)}」</b>`:""}${nx?`<br><span class="muted" style="font-size:13px">再蓋 ${nx[0]-n} 枚得到稱號「${esc(nx[1])}」</span>`:""}</p>
     <div class="stamp-grid">${ARENA_ORDER.map(k=>`<button class="stamp-cell${typeof chdSealCls==="function"?chdSealCls(k):""}" data-e="${k}">${sealHTML(k,!!S[k])}<b>${esc(eraLabel(k))}</b><small>${S[k]?new Date(S[k].at).toLocaleDateString():esc(ARENA[k].name)}</small></button>`).join("")}</div>
-    <p class="muted" style="font-size:12px;line-height:1.6;margin-top:10px">擂主只在自己那一朝守擂：坐星槎開到那一朝，下船走到渡口的 🏯 擂台（首頁 → ⚔ 對戰 → 🏯 朝代擂台也能進目前這一朝的擂台）。集到 3、7、13 枚會得到稱號，在大廳點你的資料卡大家都看得到。</p>
+    <p class="muted" style="font-size:12px;line-height:1.6;margin-top:10px">擂主只在自己那一朝守擂：坐星槎開到那一朝，下船走到渡口的 🏯 擂台。集到 3、7、13 枚會得到稱號，在大廳點你的資料卡大家都看得到。</p>
     ${OFF?`<button class="btn ghost" id="lgBk" style="width:100%;margin-top:6px">🪨 石桌往事（已解開 ${legendState().n}／36 回）</button>`:""}
     ${typeof yuBook==="function"?`<button class="btn ghost" id="yuBkS" style="width:100%;margin-top:6px">🧭 路引（輿圖遊歷 ${yuDoneN()}／13 條）</button>`:""}`;
     {const lb=b.querySelector("#lgBk");if(lb)lb.onclick=()=>legendBook()}
@@ -40848,10 +40907,15 @@ function cgT(k,z,v){return typeof i18nT==="function"?i18nT(k,z,v):z}
 function rdxEn(){try{return typeof i18nLang==="function"&&i18nLang()==="en"}catch(e){return false}}
 function rdxQ(q){try{const t=typeof i18nText==="function"?i18nText(String(q||"")):null;return t!=null&&!/[㐀-鿿]/.test(t)?t:String(q||"")}catch(e){return String(q||"")}}
 function rdxMv(cn){try{const w=typeof i18nWxf==="function"?i18nWxf(cn):null;return w||String(cn||"")}catch(e){return String(cn||"")}}
+/* 開發者 12/11 結算頁精簡（選 A）：失著的後果縮成幾個字——「送車」「下一手被將死」「3 步內被將死」「讓對方將軍」；只看分析線 rr（跟 05-settings mflRisk 同一套判斷、不帶盤面重算），沒有就回 "" */
+function resRisk(g,side,en){try{const R=g&&g.rr,C=window.XQCore;if(!C||!R||typeof R!=="object"||(side!=="r"&&side!=="b")||!/^[a-i]\d[a-i]\d$/.test(String(R.m||"")))return"";const mt=Math.round(+R.mt),x=R.x||null;
+  if(mt>=1&&mt<=50&&!(g.bmt!=null&&g.bmt<0))return en?(mt===1?"allows mate next move":`allows mate in ${mt}`):(mt===1?"下一手被將死":`${mt} 步內被將死`);
+  if(x&&!/[kK]/.test(x)&&C.sideOf(x)===side){const k=x.toUpperCase();return en?"drops your "+String(typeof I18N_PN!=="undefined"&&I18N_PN[{N:"H",B:"E"}[k]||k]||"piece").toLowerCase():"送"+C.NAMES[side][k]}
+  return R.k?(en?"allows a check":"讓對方將軍"):""}catch(e){return""}}
 function rdxPc(p){try{return typeof i18nPcName==="function"?i18nPcName(p).replace(/^(Red|Black) /,""):p}catch(e){return p}}
 function rdxMk(){try{return typeof parkOn==="function"&&parkOn()?"yellow circle":"blue frame"}catch(e){return"blue frame"}}
-/* 評分後那一行：ok＝穩著／緩著比上次好；same＝還是同一級（或都在失著以下）；fail＝第幾次；lv＝0 沒有提示、1～3 提示幾、-1＝「再錯一次就給提示」 */
-function rdxLine(o){const mv=rdxMv(o.cn),q=rdxQ(o.q),q0=rdxQ(o.q0),mk=rdxMk();let s=o.ok?`👍 "${mv}" is ${q}, better than last time's ${q0}, so this drill counts as mastered; to go for the Best move, tap ↶ Undo and try again`:o.same?`❌ "${mv}" is still ${q}. Tap ↶ Undo and think again`:`❌ "${mv}" is ${q}, no better than last time's ${q0}. Tap ↶ Undo and think again`;
+/* 評分後那一行：ok＝穩著／緩著比上次好；same＝跟上次同一級（12/11 修：原本「都在失著以下」也說還是，上次敗著、這次失著會寫成「還是失著」）；better＝比上次好但還不夠；fail＝第幾次；lv＝0 沒有提示、1～3 提示幾、-1＝「再錯一次就給提示」 */
+function rdxLine(o){const mv=rdxMv(o.cn),q=rdxQ(o.q),q0=rdxQ(o.q0),mk=rdxMk();let s=o.ok?`👍 "${mv}" is ${q}, better than last time's ${q0}, so this drill counts as mastered; to go for the Best move, tap ↶ Undo and try again`:o.same?`❌ "${mv}" is still ${q}. Tap ↶ Undo and think again`:o.better?`❌ "${mv}" is ${q}, a bit better than last time's ${q0} but not enough yet. Tap ↶ Undo and think again`:`❌ "${mv}" is ${q}, no better than last time's ${q0}. Tap ↶ Undo and think again`;
   s+=` (attempt ${o.fail})`;if(o.lv===3)s+=`\n💡 Hint 3: the ${mk} marks the suggested destination (the computer suggests "${rdxMv(o.bc)}")`;else if(o.lv===2)s+=`\n💡 Hint 2: ${o.say} (the ${mk} marks the piece to move)`;else if(o.lv===1)s+=`\n💡 Hint 1: the piece in the ${mk} is the key`;else if(o.lv===-1)s+=" · one more miss and you get a hint";return s}
 function rdxSay(pc,cap,ck){return`Move your ${rdxPc(pc)}`+(cap?`; it can capture the opponent's ${rdxPc(cap)}`:"")+(ck?`; it gives check`:"")+(!cap&&!ck?" to a better square and see what it can threaten":"")}
 const CG_STK={k:"",t:0};   /* 11/13 晚：電腦這一步從什麼時候開始想（卡住 25 秒出「重新開一局」） */
@@ -41041,50 +41105,44 @@ function CpuGame(v,practicePage,mode){
         const pick=ms=>{if(mf){const r=mflPick(ms,hu);return{b:r.b&&(r.b.q==="失著"||r.b.q==="敗著")?r.b:null,all:r.all}}
           let b=null,all=true;ms.forEach((m,i)=>{if(m.by!==hu)return;const q=qNow(m);if(!q)all=false;if((q==="失著"||q==="敗著")&&(!b||(+m.loss||0)>b.loss))b={ply:i+1,cn:m.cn||"",q,loss:+m.loss||0,bc:m.bc||"",bm:m.bm||"",rr:m.rr,bmt:m.bmt}});return{b,all}};
         const show=b=>{const e=document.querySelector(".modal.res .reslook");if(!e)return false;seen=true;const rk=typeof mflRisk==="function"?mflRisk(null,hu,null,b):"";if(e.dataset.ply===b.ply+"|"+rk)return true;e.dataset.ply=b.ply+"|"+rk;
-          if(mf){if(!rk){e.hidden=true;return true}e.textContent=`⚠ 第 ${b.ply} 步${b.cn?"「"+b.cn+"」":""}：${rk}`;e.style.cssText="width:100%;max-width:300px;box-sizing:border-box;margin:8px auto 2px;font-size:14px;line-height:1.6;text-align:left";e.hidden=false;return true}
+          if(mf){const EN=rdxEn(),sh=resRisk(b,hu,EN)||(EN?rdxQ(b.q):b.q),mv=b.cn?(EN?` "${esc(rdxMv(b.cn))}"`:`「${esc(b.cn)}」`):"",bc=b.bc&&b.bc!==b.cn?b.bc:"";   /* 開發者 12/11 選 A：錯步一卡＝第幾步、哪一手、短短一句後果（送車、被將死；分析線沒有就寫失著／敗著）、該走哪一手；原本只有後果那一長句，沒後果就整行不出 */
+            e.innerHTML=`<b>⚠ ${EN?`Move ${b.ply}${mv} ${esc(sh)}`:`第 ${b.ply} 步${mv}${esc(sh)}`}</b>${bc?`<br>${EN?`Better: "${esc(rdxMv(bc))}"`:`該走「${esc(bc)}」`}`:""}`;
+            e.style.cssText="width:100%;max-width:300px;box-sizing:border-box;margin:8px auto 2px;padding:8px 12px;border:1px solid var(--accent);border-radius:12px;font-size:14.5px;line-height:1.6;text-align:left";e.hidden=false;return true}
           e.innerHTML=rdxEn()?`<span>🔎 Look at this move first: <b>move ${b.ply}${b.cn?" \""+esc(rdxMv(b.cn))+"\"":""}</b> (${esc(rdxQ(b.q))})${rk?`<br><small>⚠ ${esc(rk)}</small>`:""}</span><span style="flex:none;color:var(--accent);font-weight:900">View ›</span>`:`<span>🔎 這盤先看這一步：<b>第 ${b.ply} 步${b.cn?"「"+esc(b.cn)+"」":""}</b>（${b.q}）${rk?`<br><small>⚠ ${esc(rk)}</small>`:""}</span><span style="flex:none;color:var(--accent);font-weight:900">看 ›</span>`;   /* 11/17 第 24 輪 U2：英文整句寫（原本 first:move、"C2+1"(Mistake) 黏在一起，按鈕是「看 ›」）；⚠ 那行交給字典 */
           e.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;max-width:260px;margin:10px auto 4px;padding:10px 12px;border:1px solid var(--accent);border-radius:12px;background:var(--bg);color:inherit;font:inherit;font-size:14.5px;line-height:1.5;text-align:left;cursor:pointer";e.hidden=false;
           e.onclick=()=>{const m=e.closest(".modal");if(m)m.remove();vibrate(5);mflKeySet(gid,hu,b,lxNow);review(false,gid,{ply:b.ply-1,why:"這盤先看這一步（"+b.q+"）",mfl:1})};return true};   /* ChatGPT 改善單 T01：跟主流程同一個關鍵步模式（停在那一步之前、兩條箭頭、白話為什麼、從這步重下） */
         const tick=()=>{n++;const has=!!document.querySelector(".modal.res .reslook");if(has)seen=true;if((seen&&!has)||(!seen&&n>5))return;
           api("/play/state").then(s=>{if(!s||s.id!==gid)return;const r=pick(s.moves||[]);if(r.b&&(r.all||n>=4))show(r.b);if(n<14&&!(r.all&&(!r.b||seen)))setTimeout(tick,1500)}).catch(()=>{})};
         setTimeout(tick,300);return mf?`<div class="reslook" role="status" hidden></div>`:`<button type="button" class="reslook" hidden></button>`};
-      /* 開發者 11/11「下完一局接著看到我的戰績或成長變化（diff value）」：結算視窗多一塊「這盤之後」——
-         ①戰績（馬上有）：這一級／晉級賽幾勝幾負、跟電腦的總勝率前→後（晉級賽另記在 cpuRate，record 的第 0 級是晉級賽的重複，不重算）；
-         ②成長（等 Pikafish 把我方每一步評完，每 2 秒問一次，最多約 90 秒）：這盤每步準確度跟最近平均比、我的棋力綜合前→後、變最多的一項（04-stats skillDiff）。
-         用過提示或悔棋的那盤照我的棋力規則不算，直接說；練習題、錯棋重練不放 */
-      const resGrow=()=>{if(st.practice||!st.id||st.blind)return"";const gid=st.id,hu=st.human,res=!st.result.w?"d":st.result.w===hu?"w":"l",UP="#2e8b57",DN="var(--red,#c8102e)",
-        dl=(a,b,u)=>{if(a==null||b==null)return"";const d=b-a;return`<b style="color:${d>0?UP:d<0?DN:"var(--muted)"}">${d>0?"+":d<0?"−":"±"}${Math.abs(d)}${u||""}</b>`};
-        let rec="";if(KIND(st)==="cpu"&&!(st.ranked&&st.moves.length<2)){const C=st.cpuRate||{};let W=C.w||0,L=C.l||0,D=C.d||0;for(const[k,r]of Object.entries(st.record||{})){if(k==="0")continue;W+=r.w||0;L+=r.l||0;D+=r.d||0}
-          const N=W+L+D,pc=(w,n)=>n>0?Math.round(w*100/n):null,p0=pc(W-(res==="w"?1:0),N-1),p1=pc(W,N),me=st.ranked?C:(st.record||{})[st.level]||{};
-          rec=`<div class="rg-l"><i aria-hidden="true">📊</i><span>${st.ranked?"晉級賽":"第 "+st.level+" 級"}：${me.w||0} 勝 ${me.l||0} 負${me.d?" "+me.d+" 和":""}<span class="rg-n">（這盤 +1 ${res==="w"?"勝":res==="l"?"負":"和"}）</span></span></div>${p1!=null?`<div class="rg-l"><i></i><span>跟電腦總勝率 ${p0!=null&&p0!==p1?p0+"% → ":""}<b>${p1}%</b>${p0!=null&&p0!==p1?" "+dl(p0,p1):""}</span></div>`:""}`}
+      /* 開發者 12/11「對戰結束後頁面文字實在太多，可否優化但仍然維持讓玩家知道他下錯哪一步」（選單選 A「錯步一卡＋一行成績」）：
+         這塊從一個框 4～6 行（這一級勝負、跟電腦總勝率、每步準確度跟平常比、棋力綜合、上盤／下一盤目標）縮成一行「📈 準確度 63・0 勝 1 負　我的棋力 ›」。
+         總勝率、綜合、目標的細節在「我的棋力」頁；下一盤目標照舊在背景記好（ngH 不再畫字，只存 nextGoal），下一盤開局時提示。練習題、錯棋重練、盲棋不放 */
+      const resGrow=()=>{if(st.practice||!st.id||st.blind)return"";const gid=st.id,hu=st.human,EN=rdxEn();
+        let rec="";if(KIND(st)==="cpu"&&!(st.ranked&&st.moves.length<2)){const C=st.cpuRate||{},me=st.ranked?C:(st.record||{})[st.level]||{};rec=EN?`${me.w||0}W ${me.l||0}L${me.d?" "+me.d+"D":""}`:`${me.w||0} 勝 ${me.l||0} 負${me.d?" "+me.d+" 和":""}`}
         let n=0,seen=false;const box=()=>document.querySelector(".modal.res .resgrow"),
-        ngH=(c,acc,ref)=>{if(!c||KIND(st)!=="cpu")return"";let h="";const g0=ngGet(),j=g0&&g0.from!==gid&&g0.shown===gid?ngJudge(g0,c,acc):null;   /* 下一盤目標（04-stats ngPick／ngJudge） */
-          if(j)h+=`<div class="rg-l"><i aria-hidden="true">🎯</i><span>上盤目標「${NG_TXT(g0)}」：<b style="color:${j.ok?UP:DN}">${j.ok?"✅ 達成":"差一點"}</b><span class="rg-n">（這盤${j.got}）</span></span></div>`;
-          const nx=ngPick(c,ref!=null?ref:acc);if(nx){store.set("nextGoal",{...nx,from:gid,at:Date.now()});h+=`<div class="rg-l"><i aria-hidden="true">🎯</i><span>下一盤目標：<b>${NG_TXT(nx)}</b></span></div>`}else if(j)store.set("nextGoal",null);return h},
-        paint=(d,why,c)=>{const e=document.querySelector(".modal.res .resgrow .rg-sk");if(!e)return;e.classList.remove("muted");
-          if(why||!d){e.classList.add("muted");e.textContent=why||"這盤還沒評完等，評完會算進「我的棋力」。";return}
-          if(d.hu){e.classList.add("muted");e.textContent=`這盤用過提示或悔棋，不算進「我的棋力」${d.acc!=null?`（這盤每步準確度 ${d.acc}）`:""}。`;return}
-          /* 統計審查：差異在正常起伏內就說「跟平常差不多」、「持平」，明顯的才上色（04-stats skillDiff 的 z、dT、big）。數學修正 11/11：五邊形改指數加權後 dT＝t1−t0（同一個數字），不再有「這盤比平常好、綜合卻下降」 */
-          const zw=d.z==null?"":d.z>=2?`<b style="color:${UP}">明顯比平常好</b>`:d.z>=1?`<span style="color:${UP}">比平常好一點</span>`:d.z<=-2?`<b style="color:${DN}">明顯比平常差</b>`:d.z<=-1?`<span style="color:${DN}">比平常差一點</span>`:"跟平常差不多";
-          /* 開發者 11/15「修正這邊的換行排版」：一項一列（圖示一欄、字縮排對齊），括號說明不拆開，放不下就整段換到下一行 */
-          e.innerHTML=`<div class="rg-l"><i aria-hidden="true">📈</i><span>這盤每步準確度 <b>${d.acc==null?"—":d.acc}</b>${zw?`・${zw}<span class="rg-n">（最近平均 ${d.avg}）</span>`:""}</span></div>`+
-            `<div class="rg-l"><i></i><span>`+(d.t0==null?`我的棋力綜合 <b>${d.t1==null?"—":d.t1}</b><span class="rg-n">（第一盤評好等的棋）</span>`:`我的棋力綜合 <b>${d.t1==null?"—":d.t1}</b>・${d.dT==null||Math.abs(d.dT)<2?"持平":`這盤對綜合是<b style="color:${d.dT>0?UP:DN}">${d.dT>0?"加分":"扣分"}</b>`}${d.big?`<span class="rg-n">（主要是${d.big.k}${d.big.d>0?"進步":"退步"}）</span>`:""}`)+`</span></div>`+ngH(c,d.acc,d.avg)},
-        tick=()=>{n++;const b=box();if(b)seen=true;else if(!seen){if(n<40)setTimeout(tick,700);return}   /* hspx P0 開發者 11/13「點下我的棋力沒反應」：結果視窗要等將死動畫播完才出來，第一次 tick（0.6 秒）時還不在，查完狀態就結束、不再排下一次——按鈕沒綁上、分析文字也停在「正在評這盤」。視窗還沒出來就每 0.7 秒再等（最多約 28 秒）；按鈕改用下面的全域點擊委派 */
+        ngH=(c,acc,ref)=>{if(!c||KIND(st)!=="cpu")return;const g0=ngGet(),j=g0&&g0.from!==gid&&g0.shown===gid?ngJudge(g0,c,acc):null;   /* 下一盤目標（04-stats ngPick／ngJudge）：只存、不畫 */
+          const nx=ngPick(c,ref!=null?ref:acc);if(nx)store.set("nextGoal",{...nx,from:gid,at:Date.now()});else if(j)store.set("nextGoal",null)},
+        DOT=EN?" · ":"・",say=t=>{const e=document.querySelector(".modal.res .resgrow .rg-sk");if(e)e.textContent="📈 "+t+(rec?DOT+rec:"")},
+        paint=(d,why,c)=>{if(why||!d)return say(why||(EN?"Not analysed yet":"還沒分析完"));
+          if(d.hu)return say(EN?"Hint or undo used, not rated":"用過提示或悔棋，不算棋力");
+          say((EN?"Accuracy ":"準確度 ")+(d.acc==null?"—":d.acc));ngH(c,d.acc,d.avg)},
+        tick=()=>{n++;const b=box();if(b)seen=true;else if(!seen){if(n<40)setTimeout(tick,700);return}   /* hspx P0 開發者 11/13「點下我的棋力沒反應」：結果視窗要等將死動畫播完才出來，第一次 tick 時還不在就每 0.7 秒再等（最多約 28 秒）；按鈕用全域點擊委派 */
           if((seen&&!b)||(!seen&&n>8))return;
-          api("/play/state").then(s=>{if(!s||s.id!==gid)return;const mine=(s.moves||[]).filter(m=>m.by===hu);if(!mine.length)return paint(null,"這盤沒走幾步，不算進「我的棋力」。");
+          api("/play/state").then(s=>{if(!s||s.id!==gid)return;const mine=(s.moves||[]).filter(m=>m.by===hu);if(!mine.length)return paint(null,EN?"Too short to rate":"這盤太短，不算棋力");
             if(mine.every(m=>qNow(m)))return skillDiff(gid).then(d=>paint(d,null,ngCount(s.moves,hu))).catch(()=>paint(null));
-            /* ChatGPT 評審 11/11（未評完的狀態）：寫出我方還有幾步在分析（含缺 PV 等重評的），每 2 秒更新；等太久就說打開檢討會接著分析（10-db pendFill），不寫成正著或空白 */
-            const left=mine.filter(m=>!qNow(m)).length,sk=document.querySelector(".modal.res .resgrow .rg-sk.muted");
-            if(n<45){if(sk)sk.textContent=`📈 還有 ${left} 步在分析，評完就知道棋力變化…`;setTimeout(tick,2000)}else paint(null,`📈 還有 ${left} 步還沒分析完，打開「📊 檢討」會接著分析；評完會算進「我的棋力」。`)}).catch(()=>{})};
+            /* 未評完：每 2 秒更新還剩幾步；等太久就說檢討裡會接著分析（10-db pendFill） */
+            const left=mine.filter(m=>!qNow(m)).length;
+            if(n<45){say(EN?`Analysing… ${left} left`:`分析中…還有 ${left} 步`);setTimeout(tick,2000)}else paint(null,EN?"Not done, finishes in Review":"還沒分析完，檢討裡會接著算")}).catch(()=>{})};
         setTimeout(tick,600);
-        return`<style>.resgrow .rg-l{display:flex;gap:6px;align-items:baseline}.resgrow .rg-l>i{flex:0 0 1.35em;font-style:normal;text-align:center}.resgrow .rg-l>span{flex:1;min-width:0}.resgrow .rg-n{white-space:nowrap}</style><div class="resgrow" style="width:100%;max-width:300px;box-sizing:border-box;margin:8px auto 2px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.7;text-align:left">${rec}<div class="rg-sk muted">📈 電腦分析（Pikafish）正在評這盤，評完就知道棋力變化…</div><button type="button" class="rg-go" style="display:block;margin:2px 0 0 auto;padding:2px 0;border:0;background:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:900;cursor:pointer">看我的棋力 ›</button></div>`};
+        return`<div class="resgrow" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;max-width:300px;box-sizing:border-box;margin:6px auto 2px;font-size:14px;line-height:1.5;text-align:left"><span class="rg-sk muted" style="flex:1;min-width:0">📈 ${EN?"Analysing…":"分析中…"}${rec?DOT+rec:""}</span><button type="button" class="rg-go" style="flex:none;padding:2px 0;border:0;background:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:900;cursor:pointer">${EN?"My strength ›":"我的棋力 ›"}</button></div>`};
       /* ChatGPT 改善單 T01（開發者 11/11 核准）：首頁「快下一盤」（FH，不算段位的快局）下完、我方走過 3 步以上——結算視窗的主要按鈕改成「🔎 看懂這盤最關鍵的一步」（mflOpen），
          上面那顆「這盤先看這一步」小鈕就不重複放；「再來一局」「去茶肆正式上桌」退成次要。從首頁接著下的晉級賽、盲棋、其他模式照舊 */
       /* ChatGPT v6 重評（11/11）：一般挑戰電腦（含晉級賽、練功房）結算也要一鍵看關鍵著——不再限首頁快局；盲棋、練習、故事、擂台照舊 */
       const MF=!st.practice&&!st.blind&&!st.journey&&!st.arena&&st.moves.filter(m=>m.by===st.human).length>=3;
-      const RLK=resLook(MF),RGW=resGrow(),XPL=XPR+RLK+RGW;   /* MF：只放「這一步的後果」那一行（resLook 的 mf） */
+      const XPS=xpD>0?`<div class="xpres">✨ ${formEn()?"XP":"修為"} <b>+${xpD}</b>${tacX?`<small class="tcx">${formEn()?"Signature move ×2":"絕學加倍"}</small>`:""}</div>`:"";   /* 開發者 12/11 結算頁精簡：電腦對弈這頁只寫修為加多少，等級、進度條在角色頁（其他模式的結算照舊用 XPR） */
+      const RLK=resLook(MF),RGW=resGrow(),XPL=XPS+RLK+RGW;   /* MF：只放「這一步的後果」那一行（resLook 的 mf） */
       /* 開發者 11/11 選 ChatGPT 14 號方案 9「快局結算給下一步」：橋上快局下完，結算視窗用一句話邀請去茶肆（贏了打晉級賽、輸了去練功房挑級數），配一顆可以不理的「去茶肆」；不另外跳視窗 */
-      const QKH=typeof hbHubN==="function"?hbHubN():"茶肆",QKN=FH()?`<p style="font-size:14px;margin:8px 0 2px">${st.result.w===st.human?`手感不錯！要不要去${esc(QKH)}打晉級賽，讓這股氣勢算進段位？`:!st.result.w?`要不要去${esc(QKH)}挑個剛好的對手，再來一盤？`:`這盤有點可惜。要不要去${esc(QKH)}練功房，挑剛好的級數再戰？`}</p><p class="muted" style="font-size:12.5px;margin:0">${cgT("res.quickNote","這盤是快速對局，不算段位分。")}</p>`:"";
+      const QKH=typeof hbHubN==="function"?hbHubN():"茶肆",QKN=FH()?`<p class="muted" style="font-size:12.5px;margin:6px 0 0">${cgT("res.quickNote","這盤是快速對局，不算段位分。")}</p>`:"";   /* 開發者 12/11 結算頁精簡：邀請去茶肆的那句拿掉，下面「⚔ 去茶肆正式上桌」按鈕就是入口 */
       const win=st.result.w===st.human,draw0=!st.result.w;vibrate([30,40,30]);if(draw0&&parkOn()&&PARK&&PARK.host===v.querySelector("#bbox")){const dl=oppTalk(st,optJk(st),parkNpcOf(st)).draw;setTimeout(()=>{try{PARK.v.oppSay(dl,3)}catch(e){}},1600)}   /* 826 追加：和棋時對面的人也說一句（園子 3D 原本只有我方說「和棋，不錯喔！」） */
       if(st.result.w&&/將死|困斃/.test(st.result.why||"")&&!(typeof blzSkip==="function"&&blzSkip("killFx"))){const loser=st.result.w==="r"?"b":"r",k=st.board.indexOf(loser==="r"?"K":"k");if(k>=0&&!(typeof bhMateFx==="function"&&bhMateFx(st,k))){MODAL_HOLD=Date.now()+2700;killFx(bd.svg,win,st.result.why,k,st.human==="b",{side:st.result.w})}}try{window.dispatchEvent(new CustomEvent("xq-result",{detail:win?"win":draw0?"draw":"lose"}))}catch(e){}
       /* 意見回饋 607（RPG 專家建議）：結果視窗統一成「主要按鈕一顆（整排）＋次要一排：📊 檢討・🏠 首頁・看看棋盤」；
@@ -41131,7 +41189,7 @@ function CpuGame(v,practicePage,mode){
             /* W48 案 9「師徒復盤」（開發者 11/21）：十派掌門盤沒贏、自己下了 3 手以上——主要按鈕換成「看懂這盤最關鍵的一步」，接挑戰電腦同一套關鍵步重練（mflOpen）；不加修為、不改掌門強度 */
             if(/^inn:zm_/.test(String(j||""))&&!win&&st.moves.filter(m=>m.by===st.human).length>=3){const gid=st.id,hu=st.human,lx=mflLx(st);return resBtns([cgT("res.keyMoveZm","🔎 復盤：看懂這盤最關鍵的一步 ›"),()=>mflOpen(gid,hu,lx)],again,false,bk)}
             return resBtns(again,bk)})(),"res");return}
-      modal(`<div class="em">${win?"🏆":draw0?"🤝":"💪"}</div><h2 data-i18n="res.${win?"win":draw0?"draw":"lose"}">${win?"你贏了！":draw0?"和局":"這盤輸了"}</h2><p class="muted">${esc(st.result.why)}・${st.journey?`🪨 ${esc(jName(st.journey))}`:`對手${zgIs(st)?esc(OPT_ZG.name)+"・":""}${st.zgx?esc(ZG_X.name):`第 ${st.level} 級「${esc(rkTw(lv.name||""))}」`}`}</p>`+(zgIs(st)?`<p style="font-size:14px;margin:8px 0 2px">🧮 ${esc(OPT_ZG.name)}：「${esc(win?OPT_ZG.lose:draw0?OPT_ZG.draw:OPT_ZG.win)}」</p>`:"")+XPL+QKN+(win&&typeof xqStoreRowHTML==="function"?xqStoreRowHTML("cpu_result","🏆 贏了！裝 App，隨時離線下一盤"):"")+(st.blind?`<p style="font-size:14px;margin:8px 0 2px">${win?"你在看不見的棋盤上，走出了一盤清清楚楚的勝局。":draw0?"看不見棋子也守成和局，記盤功力不錯。":"這盤棋沒守住，但你已經把棋盤放進心裡了一步。"}</p><p class="muted" style="font-size:12.5px;margin:0">盲棋不算段位、不記通關，也不算進「我的棋力」。</p>`:""),
+      modal(`<div class="em">${win?"🏆":draw0?"🤝":"💪"}</div><h2 data-i18n="res.${win?"win":draw0?"draw":"lose"}">${win?"你贏了！":draw0?"和局":"這盤輸了"}</h2><p class="muted">${esc(st.result.why)}・${st.journey?`🪨 ${esc(jName(st.journey))}`:`${zgIs(st)?"對手"+esc(OPT_ZG.name)+"・":""}${st.zgx?esc(ZG_X.name):`第 ${st.level} 級「${esc(rkTw(lv.name||""))}」`}`}</p>`+(zgIs(st)?`<p style="font-size:14px;margin:8px 0 2px">🧮 ${esc(OPT_ZG.name)}：「${esc(win?OPT_ZG.lose:draw0?OPT_ZG.draw:OPT_ZG.win)}」</p>`:"")+XPL+QKN+(win&&typeof xqStoreRowHTML==="function"?xqStoreRowHTML("cpu_result","🏆 贏了！裝 App，隨時離線下一盤"):"")+(!win&&typeof xqStoreLineHTML==="function"?xqStoreLineHTML(draw0?"cpu_draw":"cpu_lose"):"")+(st.blind?`<p style="font-size:14px;margin:8px 0 2px">${win?"你在看不見的棋盤上，走出了一盤清清楚楚的勝局。":draw0?"看不見棋子也守成和局，記盤功力不錯。":"這盤棋沒守住，但你已經把棋盤放進心裡了一步。"}</p><p class="muted" style="font-size:12.5px;margin:0">盲棋不算段位、不記通關，也不算進「我的棋力」。</p>`:""),
         (()=>{const up=win&&st.level<18&&!FH()&&!st.zgx,nx=[up?cgT("res.nextLevel","挑戰下一級 ›"):cgT("res.again","再來一局"),()=>api("/play/new",{human:st.human,lx:up?st.level+1:st.level,...(FH()?{ranked:false}:{}),...(st.blind?{blind:true}:{}),...zgArg(zgIs(st)&&!FH()?"zhanggui":"km",!!st.ranked,!!st.zgx&&!FH())})   /* 掌櫃真功夫沒有「下一級」，再來一局照樣是真功夫 */   /* 開發者 11/6 修：等級是細分的 1～18 級，用 lx 傳、上限 18；原本傳 level 會被再換算一次，難度暴跳 */.then(render).catch(e=>toast(e.message))],hub=FH()?["⚔ 去"+QKH+"正式上桌",()=>{location.hash="#/hub/battle"}]:null;
           /* ChatGPT 改善單 T01：快局的主要按鈕＝看懂最關鍵的一步（這盤的編號、執哪一方、難度先記下來，按的時候 st 可能已經換了） */
           if(MF){const gid=st.id,hu=st.human,lx=mflLx(st);return resBtns([cgT("res.keyMove","🔎 看懂這盤最關鍵的一步 ›"),()=>mflOpen(gid,hu,lx)],["♟ "+nx[0],nx[1]],false,hub)}
@@ -41201,8 +41259,9 @@ async function review(rep,id,at){let it=null;for(let k=0;k<12&&!it;k++){try{cons
     if(HM&&fail>=2){if(!d.hint){d.hint=true;all[P0.key]=d;store.set("redoDone",all)}const want=fail>=4?{f:HM.f,t:HM.t,n:P0.base}:{f:HM.f,t:null,n:P0.base};if(!pHint||pHint.t!==want.t||pHint.f!==want.f){pHint=want;setTimeout(draw,0)}}
     if(nz&&HM&&typeof stuckNudge==="function")setTimeout(()=>stuckNudge(rdxEn()?`Stuck? ${say?say+". ":""}The piece in the ${rdxMk()} is the key. Tap ↶ Undo and try again!`:`卡住了嗎？${say?say+"。":""}${hintMk()}那顆子就是關鍵，按 ↶ 悔棋再試一次！`),300);
     /* v5 R08：比上次好＝已經記成練會（d.ok，錯棋列表會打勾），這裡也照說；穩著、緩著但沒比原本好的，直接說沒有比上次好 */
-    if(rdxEn()){s2.textContent=rdxLine({ok,same:m.q===P0.q||(qi(P0.q)>=4&&qi(m.q)>=4)||qi(m.q)>=9,cn:m.cn,q:m.q,q0:P0.q,fail,bc,say,lv:!HM?0:fail>=4?3:fail>=3?2:fail>=2?1:-1})}else
-    s2.textContent=(ok?`👍 「${m.cn}」是${m.q}，比上次的${P0.q}好，這題算練會了；想挑戰正著，按 ↶ 悔棋再試`:`❌ 「${m.cn}」${m.q===P0.q||(qi(P0.q)>=4&&qi(m.q)>=4)||qi(m.q)>=9?"還是"+m.q:`是${m.q}，沒有比上次的${P0.q}好`}，按 ↶ 悔棋再想一次`)+`（第 ${fail} 次）`+
+    const SAME=m.q===P0.q||qi(m.q)>=9||(qi(P0.q)>=9&&qi(m.q)>=4),BETTER=!SAME&&qi(m.q)<qi(P0.q);   /* 12/11 修：只有同一級才說「還是」；比上次好（敗著→失著）就說好一點但還不夠；上次評語認不得（舊名稱）照原本的說法，不說好一點 */
+    if(rdxEn()){s2.textContent=rdxLine({ok,same:SAME,better:BETTER,cn:m.cn,q:m.q,q0:P0.q,fail,bc,say,lv:!HM?0:fail>=4?3:fail>=3?2:fail>=2?1:-1})}else
+    s2.textContent=(ok?`👍 「${m.cn}」是${m.q}，比上次的${P0.q}好，這題算練會了；想挑戰正著，按 ↶ 悔棋再試`:`❌ 「${m.cn}」${SAME?"還是"+m.q:BETTER?`是${m.q}，比上次的${P0.q}好一點，但還不夠`:`是${m.q}，沒有比上次的${P0.q}好`}，按 ↶ 悔棋再想一次`)+`（第 ${fail} 次）`+
       (!HM?"":fail>=4?`\n💡 提示三：${hintMk()}是建議的落點（電腦建議走「${bc}」）`:fail>=3?`\n💡 提示二：${say}（${hintMk()}是該動的子）`:fail>=2?`\n💡 提示一：${hintMk()}這顆子就是關鍵`:"・再錯一次就給提示");
     if(fail>=4&&bc&&pa.dataset.k===P0.key+"|"+bc)pa.hidden=false;
     else if(fail>=4&&bc){pa.hidden=false;pa.dataset.k=P0.key+"|"+bc;pa.innerHTML='<button class="pill" id="pHn">💡 在棋盤上看建議</button><button class="pill" id="pPv">▶ 推演後面</button>';
@@ -41536,7 +41595,7 @@ window.addEventListener("xq-bot-ask",()=>askSheet());
    {BOT}＝小人的名字（小帥／小帥妹…，BOTN()），建題庫時換掉，不寫死「小帥」 */
 const BOT_FAQ=[
  // 意見回饋 272：今天新加的功能，小帥也要知道
- [["擂台","擂臺","擂主","打擂台","朝代擂台","公園擂台","園子擂台"],"每個朝代都有一位擂主（例如唐朝「長安棋王」、宋朝「汴京茶棋客」），守在那一朝渡口的 🏯 擂台：「⛵ 雲河星槎 → ⚓ 下船 → 🏯 擂台」，或首頁「⚔ 對戰 → 🏯 朝代擂台」直接進星槎停靠那一朝的擂台。擂主只在自己那一朝守擂，想挑戰別朝的擂主，要先回星槎開過去。難度跟著你的電腦段位；打贏了，那一朝的千秋印就亮起「🏯 擂台」這一邊（📚 千秋大百科 → 🏮 千秋印）。","#/arena","去挑戰擂主"],
+ [["擂台","擂臺","擂主","打擂台","朝代擂台","公園擂台","園子擂台"],"每個朝代都有一位擂主（例如唐朝「長安棋王」、宋朝「汴京茶棋客」），守在那一朝渡口的 🏯 擂台：「⛵ 雲河星槎 → ⚓ 下船 → 🏯 擂台」。擂主只在自己那一朝守擂，想挑戰別朝的擂主，要先回星槎開過去。難度跟著你的電腦段位；打贏了，那一朝的千秋印就亮起「🏯 擂台」這一邊（📚 千秋大百科 → 🏮 千秋印）。","#/arena","去挑戰擂主"],
  [["猜著法","猜棋","名局練習","猜大師"],"首頁「📚 學習 → 🎓 猜著法」：跟著大師名局（許銀川對局或特級大師對局）一步步猜下一手，Pikafish 算你猜的那步比最好的少幾分，跟大師一樣得 10 分。資料會進到我的棋力的著法品質。","#/guess","去猜著法"],
  [["自適應","測驗怎麼算","棋力測驗"],"棋力測驗（首頁「📚 學習 → 🎯 棋力測驗」）是自適應的：答對就出難一點、答錯就簡單一點，每題挑最能分辨你程度的題目，大約 8～20 題就能估出段位，還會告訴你 80% 把握的範圍。","#/quiz","去做測驗"],
  [["集章","集章簿","印章","蓋章","朱印","擂台印","戰役印","站章","閃版","閃版擂台印","千秋印","千秋印譜","印譜","金印","鑄金印","四邊","本命星"],"「🏮 千秋印譜」收著 13 方千秋印，每一朝一方（船艙也有一方）。印的四邊是四道關：📘 棋理（星槎那一站 3 題都解開）、🏯 擂台（打贏那一朝的擂主）、⚔ 古戰場（有一卷 5 場都打下來）、🧭 輿圖（輿圖路線整條走完）。過一道亮一邊，四邊都亮就鑄成金印，修為 +30；船艙沒有古戰場，三邊就夠。以前的集章簿、擂台印、戰役印、路引、站章都換成了千秋印，打過的關一個都沒少；每場戰役打下來，古戰場地圖上插一面小旗（已攻下）。本命挑戰打贏擂主，擂台那一邊多一顆 ⭐ 本命星。13 方都鑄成金印得到稱號「千秋印主」。入口：📚 千秋大百科 → 🏮 千秋印，擂主卡的「🏮 千秋印譜」也能打開。","#/codex/seal","打開千秋印譜"],
@@ -41550,8 +41609,8 @@ const BOT_FAQ=[
  [["物件介紹","點物件","桌子介紹","茶杯介紹"],"在園子 3D 棋盤裡點樹、桌子、茶杯、長椅、凳子、燈籠或遠方風景，會跳出這個朝代的介紹和典故。"],
  [["朝代","換朝代","外觀","棋盤樣式","風格","背景"],"到「設定 → ♟ 棋盤 → 朝代風格」選朝代：棋盤、棋子、字體、箭頭和我的造型都會一起換。","#/settings","打開設定"],
  [["引擎","Pikafish","下載","電腦下棋"],"App 打開後會自動在背景下載 Pikafish 引擎（約 48 MB），下載完離線也能和電腦下棋、分析棋局。"],
- [["線上","對戰","大廳","配對","找人下"],"按下方「🌐 線上」進大廳，可以隨機配對、點棋友邀請對戰，也能觀看別人正在下的棋。","#/lobby","去線上大廳"],
- [["觀戰"],"按下方「🌐 線上」，「正在對戰」區每一盤旁邊按「👀 觀看」就能觀戰，看得到誰也在看。","#/lobby","去線上大廳"],
+ [["線上","對戰","大廳","配對","找人下"],"首頁「👥 與人對弈」進對戰茶樓，點天井的「線上對戰・觀戰」進大廳，可以隨機配對、點棋友邀請對戰，也能觀看別人正在下的棋。","#/lobby","去線上大廳"],
+ [["觀戰"],"進線上大廳（首頁「👥 與人對弈」→ 天井的「線上對戰・觀戰」），「正在對戰」區每一盤旁邊按「👀 觀看」就能觀戰，看得到誰也在看。","#/lobby","去線上大廳"],
  [["音效","聲音","語音","男聲","女聲","語速"],"到「設定 → 🔊 聲音」：走棋音效有十幾種可以選，還有吃子音效、男聲／女聲報「吃」「將軍」，語速可以調慢中快。","#/settings","打開設定"],
  [["遊戲大小","App 大小","容量","佔多少空間","佔空間","儲存空間","整包下載","檔案大小","下載多大"],"到「設定 → 📜 關於」看：「已下載 X／整包 Y」是這支手機已經存了多少、整個 App（圖、聲音、3D、引擎）全部下載完有多大；「這支手機已用」是瀏覽器給 App 的儲存空間用了多少。開 App 只先下載首批，其他在背景慢慢下載。","#/settings","打開設定"],   /* 11/13 開發者截圖：問「遊戲大小」被「小人…調大小」搶走 */
  [["小人","機器人","小帥","你是誰","大小","拖"],"我是{BOT}！點我一下會表演、點兩下去散步、長按可以問我問題；按住可以把我拖到旁邊。到「設定 → 🙂 角色 → 顯示」可以關掉我或調大小。"],
@@ -44596,10 +44655,11 @@ function cpdPlay(v,id){const P=COOP_DESK.find(x=>x.id===id);if(!P||!COOP_R||!cpd
     if(m){hintMv=m;draw();toast("照藍色箭頭走走看");return}
     let k=0;while(k<moves.length&&R.same(moves[k],sol[k]))k++;
     modal(`<h2 style="font-size:19px">走岔了</h2><p>從這裡不好走到目標。退回最後一個還在正路上的地方（第 ${k} 步），再看提示？</p>`,[["退回正路",()=>{moves=moves.slice(0,k);hintMv=sol[k]||null;draw()}],["先不要",null,true]])}
-  function goalBox(){modal(`<div class="cpd-goal"><h2 style="font-size:19px">🎯 棋譜上的目標</h2><p><b>${esc(P.gt)}</b></p><p>最少 ${P.min} 步、最多 ${P.max} 步（紅黑各走一次算兩步）。</p>
+  function goalBox(){const cap=!!(P.goal.draw||P.goal.none);   /* 12/11 P3：「借個炮架」（none）、「放下兵器」（draw）非吃子不可，不能再說「不是互相吃」 */
+    modal(`<div class="cpd-goal"><h2 style="font-size:19px">🎯 棋譜上的目標</h2><p><b>${esc(P.gt)}</b></p><p>最少 ${P.min} 步、最多 ${P.max} 步（紅黑各走一次算兩步）。</p>
     ${(typeof i18nLang==="function"&&i18nLang()==="en")?`<p class="muted"><span style="color:#E39B0F">Orange dashed frames</span> mark where pieces must go, and the faint characters show which piece should stand there; when a piece gets there the frame turns <span style="color:#2E9E4F">green</span>.${P.goal.draw||P.goal.none?' <span style="color:#C62828">Red circles</span> mark pieces that still have to leave the board.':""}</p>
-    <p class="muted">Red and Black take turns by the normal rules, but you have to <b>make way for each other</b>, not capture each other.</p>`:`<p class="muted">棋盤上<span style="color:#E39B0F">橘色虛線框</span>＝要去的地方，淡淡的字＝要站上去的棋子；做到了會變<span style="color:#2E9E4F">綠框</span>。${P.goal.draw||P.goal.none?'<span style="color:#C62828">紅圈</span>＝還要下場的棋子。':""}</p>
-    <p class="muted">紅黑照規則輪流走，可是要<b>互相讓路</b>，不是互相吃。</p>`}</div>`,[["知道了",null]])}   /* 11/17 第 22 輪 S6：目標視窗的操作說明（第一盤一開始就跳）英文介面整段寫英文 */
+    <p class="muted">${cap?'Red and Black take turns by the normal rules and work together: <b>make way for each other</b>, and <b>capture the circled pieces</b> to reach the goal.':'Red and Black take turns by the normal rules, but you have to <b>make way for each other</b>, not capture each other.'}</p>`:`<p class="muted">棋盤上<span style="color:#E39B0F">橘色虛線框</span>＝要去的地方，淡淡的字＝要站上去的棋子；做到了會變<span style="color:#2E9E4F">綠框</span>。${P.goal.draw||P.goal.none?'<span style="color:#C62828">紅圈</span>＝還要下場的棋子。':""}</p>
+    <p class="muted">${cap?'紅黑照規則輪流走，兩人合作：要<b>互相讓路</b>，也要<b>吃掉紅圈的棋子</b>才能達成目標。':'紅黑照規則輪流走，可是要<b>互相讓路</b>，不是互相吃。'}</p>`}</div>`,[["知道了",null]])}   /* 11/17 第 22 輪 S6：目標視窗的操作說明（第一盤一開始就跳）英文介面整段寫英文 */
   draw();if(!store.get("coopGoalSeen",false)){store.set("coopGoalSeen",true);setTimeout(goalBox,400)}
   return{stop(){alive=false}}}
 /* 同桌對弈頁（同一支手機輪流下時）動作列加「🤝 合作」 */
@@ -46266,11 +46326,11 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   /* 11/17 iMac I P3：裝置代號（隱私說明裡）、換手機產生轉移碼前的確認（07x4；英文介面直接用英文那份，這裡讓中文片段也翻得出）、大師小傳的來源網站名 */
   "裝置代號":"Device ID","App 自己產生的隨機代號（不是手機序號）；寫信申請刪除資料時附上。":"A random code made by the app (not a phone serial number). Include it when you email to ask for deletion.","裝置代號已複製":"Device ID copied",
   "產生轉移碼？":"Create a transfer code?","產生轉移碼":"Create code","會把這支手機的整份存檔和棋譜庫，用一組 10 碼的轉移碼加密，暫放在線上大廳的伺服器":"Your whole save and game library will be encrypted with a 10-character transfer code and held on the online lobby server for",
-  "。請在 30 分鐘內到新手機輸入；新手機收下、或你按「作廢這組碼」，伺服器上那一份就刪掉。":". Enter the code on the new phone within 30 minutes; the copy on the server is deleted as soon as the new phone receives it, or when you cancel the code.","這支手機上的存檔照樣留著。":"The save on this phone stays here.",
+  "。請在 30 分鐘內到新手機輸入；新手機按「取代並重新開啟」寫好存檔後、或你按「作廢這組碼」，伺服器上那一份就刪掉。":". Enter the code on the new phone within 30 minutes; the copy on the server is deleted once the new phone taps \"Replace and restart\" and saves it, or when you cancel the code.","這支手機上的存檔照樣留著。":"The save on this phone stays here.",
   "維基百科":"Wikipedia","廣東象棋網":"gdchess.com","互動百科":"Baike.com","百度百科":"Baidu Baike","360百科":"360 Baike","新華網":"Xinhua","澎湃新聞":"The Paper","搜狐":"Sohu","新浪":"Sina","金羊網":"Ycwb","新民網":"Xinmin","鳳凰網":"ifeng","界面新聞":"Jiemian","知乎":"Zhihu","中國新聞網":"China News","國家體育總局":"General Administration of Sport of China","虎嗅":"Huxiu",
   /* 11/17 iMac I P1-2：隱私摘要（07x4 xqPrivRows）英文介面直接用英文那份；這裡只是讓中文片段也翻得出（混用時不會露中文） */
   "開著":"On","關著":"Off","（App 版預設關）":"(Off by default in the app.)","（App 版這三個預設都關）":"(All three are off by default in the app.)","（預設關）。":"(off by default).",
-  "——每 7 天（或名字、段位改變時）送大廳名字、裝置代號、段位、App 版本、裝置種類給開發者，用來查問題。":" — every 7 days (or when your name or rank changes) your lobby name, device ID, rank, app version and device type go to the developer for troubleshooting.",
+  "——每 7 天（或名字、段位改變時，或隔天又多用了 30 分鐘以上時）送大廳名字、裝置代號、段位、App 版本、裝置種類給開發者，用來查問題。":" — every 7 days (or when your name or rank changes, or after more than a day plus 30 minutes of use) your lobby name, device ID, rank, app version and device type go to the developer for troubleshooting.",
   "兒童模式或家長關閉線上大廳：以上全部不送，修正清單和停權名單也不下載。":"Kids Mode or the parental lobby switch is on: none of the above is sent, and the fix list and ban list aren't downloaded.",
   "意見回饋、檢舉只在你按送出時送。送過意見回饋的話，開 App 時下載一次修正清單；停權名單只在進大廳時下載。":"Feedback and reports are sent only when you tap Send. If you've sent feedback, the fix list is downloaded once when the app opens; the ban list only when you enter the lobby.",
   "不送棋譜、存檔和聊天內容；不查你在哪裡，城市要不要在大廳顯示由你自己選。":"Game records, saves and chat are never sent. The app doesn't look up where you are; you choose whether the lobby shows your city.",
@@ -46294,7 +46354,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "🧑‍🏫 作業成績：…\n…\nXQHW1.……":"Assignment results: …\n…\nXQHW1.…",
   "這個作業連結不完整（可能複製時少了一段）。請教練重新傳一次連結。":"This assignment link is incomplete. Ask your coach to send the full link again.",
   "校驗碼對不上（成績被改過，或複製時少了一段）":"Checksum mismatch (results altered or incompletely copied)",
-"App 每 7 天（或名字、段位改變時）會把你在大廳顯示的名字（用「稱號」就是稱號）、裝置代號（這支手機固定的一組隨機碼）、線上段位、使用時間摘要（總時間和最常待的地方）、App 版本、手機種類和螢幕大小送到開發者的 Google 表單，方便查問題、校正難度；不會送棋譜或存檔。另外會匿名記下你在哪一頁停很久、哪裡點了沒反應、哪個走法看不懂（每次開 App 換一組亂數，不含名字和裝置代號），用來改善不好懂的地方。跟電腦下完一盤，也會匿名送出這盤你每一步的評估分數和評語、總分、電腦級數、你的段位（用 App 自己產生的匿名碼，不含名字、裝置代號、棋譜和存檔），用來校正評分方式。做測驗、殘局、讀譜的對錯和秒數、新手引導走到哪一步、成長曲線，也會匿名送出（不含名字和裝置代號），用來校正題目難度、改善新手引導。卡住的地方保留 90 天，對局評分和學習進度保留一年，過期就刪；關掉開關後，手機裡還沒送出的也一起丟掉。意見回饋和檢舉在處理完後保留一年（有停權的保留到停權結束），玩家登記在最後一次登記後保留一年；線上大廳的戰績摘要 90 天沒更新就清，對局棋譜最多保留 30 天（伺服器空間不夠會提早清，最短 7 天）。你可以用下面的開關關掉；家長關閉線上大廳時也不會送。你按「意見回饋」或「檢舉」時，會另外送出你寫的內容和附的截圖（檢舉還會附對方最近的快捷語）。App 不會用網路位置查你在哪裡；線上大廳要不要顯示城市，由你在下面自己選（預設不顯示；用「稱號」的人一律不顯示）。":"Every 7 days, or when your name or rank changes, the app sends your lobby display name (or title), device ID (a random code fixed to this device), online rank, usage summary (total time and most-used areas), app version, device type and screen size to the developer's Google Form for troubleshooting and difficulty calibration. Game records and saves are not included. Anonymous difficulty signals record long pauses, unresponsive taps and unclear moves, using a new random code each session without your name or device ID. After computer games, anonymous per-move evaluations, comments, overall score, computer level and your rank are sent for scoring calibration; these exclude your name, device ID, game record and save. Anonymous quiz, puzzle and study accuracy, time, tutorial progress and growth curves are sent to improve difficulty and guidance. Difficulty signals expire after 90 days; game evaluations and learning progress after one year. Turning off a switch also discards unsent data. Feedback and reports are kept for one year after resolution (or until a suspension ends); registration for one year after the last submission. Lobby summaries expire after 90 days without updates; game records after at most 30 days (sooner, down to 7 days, if server space runs low). You can turn these off below; disabling the lobby in parental controls also stops submission. Feedback and reports include your message and attached screenshots; reports also include the other player's recent preset messages. The app does not use network location to locate you. Choose whether to show your city below; it is hidden by default and always hidden for title-only names.",
+"App 每 7 天（或名字、段位改變時，或隔天又多用了 30 分鐘以上時）會把你在大廳顯示的名字（用「稱號」就是稱號）、裝置代號（這支手機固定的一組隨機碼）、線上段位、使用時間摘要（總時間和最常待的地方）、App 版本、手機種類和螢幕大小送到開發者的 Google 表單，方便查問題、校正難度；不會送棋譜或存檔。另外會匿名記下你在哪一頁停很久、哪裡點了沒反應、哪個走法看不懂（每次開 App 換一組亂數，不含名字和裝置代號），用來改善不好懂的地方。跟電腦下完一盤，也會匿名送出這盤你每一步的評估分數和評語、總分、電腦級數、你的段位（用 App 自己產生的匿名碼，不含名字、裝置代號、棋譜和存檔），用來校正評分方式。做測驗、殘局、讀譜的對錯和秒數、新手引導走到哪一步、成長曲線，也會匿名送出（不含名字和裝置代號），用來校正題目難度、改善新手引導。卡住的地方保留 90 天，對局評分和學習進度保留一年，過期就刪；關掉開關後，手機裡還沒送出的也一起丟掉。意見回饋和檢舉在處理完後保留一年（有停權的保留到停權結束），玩家登記在最後一次登記後保留一年；線上大廳的戰績摘要 90 天沒更新就清，對局棋譜最多保留 30 天（伺服器空間不夠會提早清，最短 7 天）。你可以用下面的開關關掉；家長關閉線上大廳時也不會送。你按「意見回饋」或「檢舉」時，會另外送出你寫的內容和附的截圖（檢舉還會附對方最近的快捷語）。App 不會用網路位置查你在哪裡；線上大廳要不要顯示城市，由你在下面自己選（預設不顯示；用「稱號」的人一律不顯示）。":"Every 7 days, when your name or rank changes, or after more than a day plus 30 minutes of use, the app sends your lobby display name (or title), device ID (a random code fixed to this device), online rank, usage summary (total time and most-used areas), app version, device type and screen size to the developer's Google Form for troubleshooting and difficulty calibration. Game records and saves are not included. Anonymous difficulty signals record long pauses, unresponsive taps and unclear moves, using a new random code each session without your name or device ID. After computer games, anonymous per-move evaluations, comments, overall score, computer level and your rank are sent for scoring calibration; these exclude your name, device ID, game record and save. Anonymous quiz, puzzle and study accuracy, time, tutorial progress and growth curves are sent to improve difficulty and guidance. Difficulty signals expire after 90 days; game evaluations and learning progress after one year. Turning off a switch also discards unsent data. Feedback and reports are kept for one year after resolution (or until a suspension ends); registration for one year after the last submission. Lobby summaries expire after 90 days without updates; game records after at most 30 days (sooner, down to 7 days, if server space runs low). You can turn these off below; disabling the lobby in parental controls also stops submission. Feedback and reports include your message and attached screenshots; reports also include the other player's recent preset messages. The app does not use network location to locate you. Choose whether to show your city below; it is hidden by default and always hidden for title-only names.",
 "。不含名字、裝置代號、棋譜、存檔。回報問題時，如果你願意，可以按「複製」貼給開發者。從 2026-11-14 開始記。":". It contains no name, device ID, game records or saves. When reporting a problem, you may copy it and share it with the developer. Recording began on 2026-11-14.",
   "石桌松蔭":"Shade by the Stone Table","古箏":"Guzheng",
   "只存在這支手機":"Stored only on this device","App 不會自動送出":"The app does not send this automatically",
@@ -46770,7 +46830,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "在線上":"Online","點一下邀請":"tap to invite","上次":"Last time","你贏":"you won","你輸":"you lost","和棋":"draw","目前沒有人在對戰，有人開始下棋就會出現在這裡。":"No one is playing right now. Games will show up here when someone starts.","連線中":"Connecting",
   "邀請對戰":"Invite to play","分享鈕":"share button","大家都在對戰或觀戰中，可以先去看一盤，或按上面「隨機配對」等人。":"Everyone is playing or watching. Watch a game first, or tap \"Random match\" above and wait.","目前只有你在線上。請朋友打開象棋千秋（按右上角 📤 分享），他們就會出現在這裡。":"You're the only one online. Ask friends to open Xiangqi Qianqiu (share with 📤 at top right) and they'll show up here.",
   "目前沒有網路。線上對戰和觀戰要連上網路才能用；跟電腦下棋、做題、看棋譜不受影響。":"No internet connection. Online play and watching need the internet; playing the computer, puzzles and the game library still work.","AI 對戰":"AI match","GPT 對 Claude":"GPT vs Claude",
-  "電腦上的兩個 AI 在下棋":"Two AIs playing on a computer","對局時制":"Time control","快棋":"Blitz","預設":"Default","常見比賽":"common in tournaments","慢一點":"A bit slower","慢棋":"Slow","每一方的總思考時間。開局時跟對手比，雙方選的不同就用比較短的；沒選就是 15 分鐘。另外每一步最多 3 分鐘。":"Total thinking time per side. At the start it's compared with your opponent's choice and the shorter one is used if they differ; the default is 15 minutes. Each move is limited to 3 minutes.",
+  "電腦上的兩個 AI 在下棋":"Two AIs playing on a computer","對局時制":"Time control","快棋":"Blitz","預設":"Default","常見比賽":"common in tournaments","慢一點":"A bit slower","慢棋":"Slow","每一方的總思考時間。兩個人的時制要一樣才能開局，不一樣時會問你要不要改成對方的；沒選就是 30 分鐘。另外每一步最多 3 分鐘。":"Total thinking time per side. Both players must use the same time control to start; if they differ, you'll be asked whether to switch to your opponent's. The default is 30 minutes. Each move is limited to 3 minutes.",
   "現在沒有人在看":"No one is watching right now","你有一盤進行中的對局，去觀戰會離開它，確定？":"You have a game in progress. Watching will leave it. Continue?","你有一盤進行中的對局，邀請新對局會離開它，確定？":"You have a game in progress. Inviting someone to a new game will leave it. Continue?",
   "棋友資料":"Player profile","剛剛在線上":"Online just now","對方的 App 還沒更新，看不到戰績":"Their app isn't updated yet, so their record isn't available","勝":"W","負":"L","和":"D","勝率":"Win rate","還沒下過":"Never played","觀看他的對局":"Watch their game",
   "線上戰績":"Online record","你跟他下過":"Your games with them","時制不一樣":"Different time controls","兩邊要一樣才能開局。":"Both sides must match to start.","先不要":"Not now","已送出邀請":"Invitation sent","取消邀請":"Cancel invitation",
@@ -46839,7 +46899,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "不含金鑰、代號、名字":"no keys, IDs or names","這支手機不能複製":"This phone can't copy","對方剛好回來了，棋局繼續":"The opponent just came back; the game continues","邀請":"Invite","點一下看詳細。":"Tap for details.","對方回來了，棋局繼續":"The opponent is back; the game continues",
   /* 學習頁：一盞茶殘局、珍品藏局（07c、07c2） */
   "一口":"One sip","一盞":"One cup","一壺":"One pot","入門":"Beginner","初級":"Elementary","中級":"Intermediate","中高級":"Upper intermediate","高級":"Advanced","明清":"Ming-Qing","現代":"Modern","一步定勝負":"One move decides","短殺":"Short mate",
-  "中殺":"Medium mate","大師收官":"Master finish","古譜校錯":"Old manual corrections","題庫載入失敗":"Failed to load puzzles","昨天沒來":"You missed yesterday","護天符":"Streak shield","連續天數守住了":"Your streak is safe","一盞茶每連續 7 天得 1 張護天符，最多存 2 張；漏一天會自動用掉一張。":"Teatime gives 1 streak shield for every 7 days in a row, up to 2; one is used automatically if you miss a day.",
+  "中殺":"Medium mate","大師收官":"Master finish","古譜校錯":"Old manual corrections","題庫載入失敗":"Failed to load puzzles","昨天沒來":"You missed yesterday","護天符":"Streak shield","連續天數守住了":"Your streak is safe","一盞茶每連續 7 天得 1 張護天符，最多存 2 張。漏了日子先用每 7 天一次的免簽，不夠再自動用護天符，一張補一天。":"Teatime gives 1 streak shield for every 7 days in a row, up to 2. A missed day first uses your once-every-7-days free pass; if that's used up, a shield covers it, one shield per day.",
   "好":"OK","昨天沒來，自動用掉這 7 天一次的免簽，連續天數照算。":"You missed yesterday, so this week's free pass was used automatically and your streak continues.","章回棋路":"Chapter path","昨天沒來，今天的連續天數重新從 1 算了。":"You missed yesterday, so your streak restarts from 1 today.",
   "昨天沒來喝茶，這 7 天的免簽已經用過，也沒有護天符可以補。":"You missed tea yesterday; this week's free pass is used up and you have no streak shield to cover it.","請假條":"Leave note","要不要寫請假條":"Write a leave note","用 1 枚將令補上":"Cover it with 1 command token",
   "這張請假條用不了（可能已經補過了）":"This leave note can't be used (maybe already covered)","不用了":"No thanks","一盞茶連續 7 天的獎勵":"Teatime 7-day streak reward","星槎石桌":"Star Raft stone table","特級大師對局":"Grandmaster games","大師當年在這裡只有一步能保住勝勢，找出來":"Here the master had only one move to keep the winning edge. Find it",
@@ -46870,7 +46930,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   /* 學習頁：每日同題（07dq） */
   "一次走對":"Right the first time","走錯過才走對":"Right after a mistake","用了提示":"Used a hint","這個每日同題的網址看不懂（日期要像 2026-11-13）。":"This Daily Puzzle link can't be read (the date should look like 2026-11-13).","這一天還沒到，題目還沒出（臺灣時間 0:00 換題）。如果是朋友剛分享的，可能是對方或你的手機時間不準，手機時間請設成自動。":"That day hasn't come yet, so the puzzle isn't out (it changes at 0:00 Taiwan time). If a friend just shared it, one of your phone clocks may be off; set the phone time to automatic.",
   "沒看提示":"no hints","補玩":"Catch-up","象棋千秋 每日殘局":"Xiangqi Qianqiu Daily Endgame","每天一題":"One puzzle a day","大家同一題":"same puzzle for everyone","不劇透":"no spoilers","成績複製好了，貼給朋友吧":"Result copied; paste it to your friends",
-  "複製這個連結":"Copy this link","朋友掃了會打開商店的下載頁。朋友的手機跟你不同的話，請他到商店搜尋「象棋千秋」。":"Scanning opens the app store download page. If your friend uses a different kind of phone, ask them to search for Xiangqi Qianqiu in their app store.","下載象棋千秋 App":"Get the Xiangqi Qianqiu app","免費、沒有廣告、離線也能下":"Free, no ads, plays offline","📲 下載 App，離線也能下":"📲 Get the app and play offline","裝象棋千秋 App？":"Install the Xiangqi Qianqiu app?","免費、沒有廣告。裝了以後全螢幕、沒網路也能下棋，場景、音樂都跟著裝好。":"Free with no ads. The app runs full screen and plays offline, with scenes and music included.","改用「加到主畫面」":"Add to Home Screen instead","下載 App":"Get the app","免費・沒網路也能下・全螢幕":"Free・Plays offline・Full screen","🏆 贏了！裝 App，隨時離線下一盤":"🏆 You won! Get the app to play offline anytime","複製這段棋譜":"Copy this game record","複製這段成績":"Copy this result","成績圖存好了，文字也複製了":"Result image saved and text copied","分享成績":"Share result","下載 App，離線解題":"Get the app and solve offline","成績圖":"Result image","這是再解一次；分享的還是第一次的成績。":"This is a re-solve; sharing still uses your first result.",
+  "複製這個連結":"Copy this link","朋友掃了會打開商店的下載頁。朋友的手機跟你不同的話，請他到商店搜尋「象棋千秋」。":"Scanning opens the app store download page. If your friend uses a different kind of phone, ask them to search for Xiangqi Qianqiu in their app store.","下載象棋千秋 App":"Get the Xiangqi Qianqiu app","免費、沒有廣告、離線也能下":"Free, no ads, plays offline","📲 下載 App，離線也能下":"📲 Get the app and play offline","裝象棋千秋 App？":"Install the Xiangqi Qianqiu app?","免費、沒有廣告。裝了以後全螢幕、沒網路也能下棋，場景、音樂都跟著裝好。":"Free with no ads. The app runs full screen and plays offline, with scenes and music included.","改用「加到主畫面」":"Add to Home Screen instead","下載 App":"Get the app","免費・沒網路也能下・全螢幕":"Free・Plays offline・Full screen","🏆 贏了！裝 App，隨時離線下一盤":"🏆 You won! Get the app to play offline anytime","📲 裝 App，離線再練一盤":"📲 Get the app and try again offline","複製這段棋譜":"Copy this game record","複製這段成績":"Copy this result","成績圖存好了，文字也複製了":"Result image saved and text copied","分享成績":"Share result","下載 App，離線解題":"Get the app and solve offline","成績圖":"Result image","這是再解一次；分享的還是第一次的成績。":"This is a re-solve; sharing still uses your first result.",
   "一次到位":"First try","走錯 1 次":"1 mistake","走錯 2 次":"2 mistakes","走錯 3 次":"3 mistakes","4 次以上":"4 or more","我的每日同題":"My Daily Puzzle","已玩":"Played","目前連續":"Current streak","最長連續":"Longest streak","沒看答案解開＝贏（用了提示也算）。連續天數只算當天解開的；補玩、看答案都會讓連續天數歸零重算。這些數字只存在這支手機。":"Solving without viewing the answer counts as a win (hints are OK). Streaks count only puzzles solved on the day; catch-up plays and viewing the answer reset the streak. These numbers are stored only on this phone.",
   "前幾天的題":"Earlier puzzles","可以補玩，記成「補玩」，不算連續天數。":"You can play them as catch-up; they're marked \"Catch-up\" and don't count toward your streak.","每日同題":"Daily Puzzle","說明":"About","成績":"Result","這個網址的題目跟那一天的每日同題對不上（網址可能複製不完整或被改過）。":"This link's puzzle doesn't match that day's Daily Puzzle (the link may be incomplete or altered).",
   "這是再解一次，看答案不會改成績，確定？":"This is a re-solve; viewing the answer won't change your result. Continue?","看答案就算這一天放棄了（成績記成「看了答案」，一樣可以分享），確定？":"Viewing the answer gives up this day (recorded as \"Viewed the answer\", which you can still share). Continue?",
@@ -46918,7 +46978,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "季軍戰":"Third-place match","千秋週擂":"Qianqiu Weekly Arena","本週擂主":"This week's champion","攻擂英雄":"Challenger hero","亞軍":"runner-up","守城大將":"Defending general","季軍":"third place","四強":"Final four","三屆擂主":"Three-time champion",
   "千秋擂主":"Qianqiu champion","擂台常客":"Arena regular","雲遊棋客是星槎上的電腦棋友，隨時陪你下棋":"The Wandering Player is a computer player on the Star Raft, always ready to play","你是本週擂主":"You are this week's champion","闖進四強":"Made the final four",
   "闖進八強":"Made the quarterfinals","謝謝你上擂台":"Thanks for entering the arena","這一屆真人不到 2 位，是闖擂練習，只發參加獎":"Fewer than 2 human players this time, so it's arena practice with participation prizes only","這一週你的名字旁邊會有 🏆，也刻上了千秋擂主碑。":"This week a 🏆 appears next to your name, and you're carved on the Qianqiu champions' stele.",
-  "你的擂台比賽開始了":"Your arena match has started","5 分鐘內沒有入座算棄擂。比賽中不能悔棋，下滿 20 回合才能提和。":"Not seated within 5 minutes counts as a forfeit. No undo during the match, and draws can be offered only after 20 moves.",
+  "你的擂台比賽開始了":"Your arena match has started","5 分鐘內沒有入座算棄擂。比賽中不能悔棋，下滿 20 回合才能提和。":"Not seated within 5 minutes counts as a forfeit. No undo during the match, and draws can be offered only after 20 full moves (each side has moved 20 times).",
   "入座":"Take your seat","等一下":"Wait","你有一盤進行中的對局，去打擂台會離開它，確定？":"You have a game in progress. Going to the arena will leave it. Continue?","去打擂台":"Go to the arena","千秋盃要用安裝在手機上的 App（GitHub 版）。":"The Qianqiu Cup needs the app installed on your phone (GitHub version).",
   "連線到大廳，讀取本週的擂台":"Connecting to the lobby and loading this week's arena","等前一場的勝者":"waiting for the previous winner","還沒收到本週的擂台資訊。裁判台在開發者的電腦上，電腦開著的時候才有比賽；過一會兒再來看看。":"This week's arena info hasn't arrived yet. The referee desk runs on the developer's computer, so matches happen only when it's on; check back later.",
   "取消報名":"Cancel sign-up","我要報名":"Sign me up","你有報名，記得準時回來點將。":"You're signed up; remember to come back on time for roll call.","這一屆報名已經截止，下週一再來報名。":"Sign-up for this round is closed; come back next Monday.",
@@ -46928,7 +46988,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "技壓群雄，登頂擂主！下週擂台虛位以待，誰來攻擂？":"You outplayed everyone and became champion! Next week's arena awaits a challenger.","報名送出了，等裁判台確認":"Sign-up sent; waiting for the referee desk to confirm","確定取消這一屆的報名？":"Cancel your sign-up for this round?",
   "已送出取消":"Cancellation sent","點將送出了":"Roll call sent","比賽規則":"Tournament rules","16 強單淘汰：兵卒過河（16 強）→ 車馬爭先（8 強）→ 炮震中原（準決賽）→ 九宮論劍（決賽，紅黑各一盤）；另有一盤雙士爭輝（季軍戰）":"16-player single elimination: Soldiers Cross the River (round of 16) → Chariots and Horses Race (quarterfinals) → Cannons Shake the Plains (semifinals) → Duel in the Palace (final, one game each as Red and Black); plus Advisors Vie for Glory (third-place match)",
   "每方 10 分鐘，每走一步加 5 秒；每一步最多 3 分鐘":"10 minutes per side plus 5 seconds per move; at most 3 minutes per move","和棋就加賽一盤超快棋（紅 5 分、黑 4 分），正局拿黑的人拿紅；加賽再和，算黑方勝":"A draw leads to one armageddon game (Red 5 min, Black 4 min) where the player who had Black takes Red; if that is drawn too, Black wins",
-  "落子無悔：比賽中不能悔棋，下滿 20 回合才能提和":"No take-backs: no undo during the match, and draws can be offered only after 20 moves","開打 5 分鐘還沒入座算棄擂。比賽中斷線不會中止，時間照走，回來可以接著下":"Not seated 5 minutes after the start counts as a forfeit. Disconnecting doesn't pause the match; the clock keeps running and you can continue when you're back",
+  "落子無悔：比賽中不能悔棋，下滿 20 回合才能提和":"No take-backs: no undo during the match, and draws can be offered only after 20 full moves (each side has moved 20 times)","開打 5 分鐘還沒入座算棄擂。比賽中斷線不會中止，時間照走，回來可以接著下":"Not seated 5 minutes after the start counts as a forfeit. Disconnecting doesn't pause the match; the clock keeps running and you can continue when you're back",
   "對手是不是本人：裁判台用報名時的簽名核對雙方手機的金鑰，比賽中兩支手機互傳的連線訊息也都簽名（點棋盤右下角的訊號膠囊，看得到「裁判台認證」和指紋）":"Is it really them: the referee desk checks both phones' keys against the sign-up signatures, and all messages between the two phones during the match are signed too (tap the signal pill at the bottom right of the board to see \"referee verified\" and the fingerprints)",
   "名次獎：擂主 🪙將令 3 枚、亞軍 2 枚、四強 1 枚，八強 💡提示棋 3 顆，十六強 💡2 顆＋↶1 張，另有修為":"Placement prizes: champion 3 🪙command tokens, runner-up 2, final four 1; quarterfinals 3 💡hint tokens; round of 16 2 💡 plus 1 ↶; plus XP",
   "家長看這裡":"For parents","千秋盃每週六下午 14:00 開始，大約 17:15 結束；每盤大約 20 分鐘，輸了就結束，最多下 5 盤。完全免費、沒有任何付費，獎品只是 App 裡的徽章和道具。比賽在公開伺服器上進行，只傳暱稱和棋步，建議不要用本名。人數不夠時，空位由 App 的常駐「虛擬棋客」補上，籤表上會標出來":"The Qianqiu Cup starts every Saturday at 2:00 p.m. and ends around 5:15 p.m.; each game takes about 20 minutes, a loss ends your run, and you play at most 5 games. It is completely free with no payments; prizes are only in-app badges and items. Matches run on a public server and only nicknames and moves are sent, so we suggest not using your real name. Empty spots are filled by the app's resident \"virtual players\", marked in the bracket",
@@ -47057,8 +47117,8 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "對話：點一下繼續":"Dialogue: tap to continue",
   /* 星夜茶話會、石桌邊歇一歇（07t-episodes.js 第 4 種插曲）：標題、按鈕、眼力題；角色台詞、說書人的話是劇情，照規則不翻 */
   "星夜茶話會":"Starry Night Tea Party","石桌邊歇一歇":"A Break by the Stone Table","1 分鐘眼力題，二選一":"1-minute eye test, pick one","一步將軍":"Check in one move","傌的將軍點":"Horse checking squares",
-  "點出走一步就能將軍的紅子（有好幾顆就點其中一顆）。":"Tap a red piece that can give check in one move (if there are several, tap any one).",
-  "點出所有「紅傌站上去就將軍」的格子（臥槽、掛角都算；被擋住馬腳的不算）。":"Tap every square where a red horse would give check (corner and side checks count; blocked horse legs don't).",
+  "點出走一步就能將軍的紅子：走了之後就成將軍的那顆子都算，讓路給別的子將軍的也算（有好幾顆就點其中一顆）。":"Tap a red piece whose move gives check, including one that steps aside so another piece gives check (if there are several, tap any one).",
+  "點出所有「紅傌站上去就將軍」的格子（臥槽、掛角都算，吃黑子也算；被擋住馬腳的不算）。":"Tap every square where a red horse would give check (corner and side checks count, and so do squares it would capture on; blocked horse legs don't).",
   "今天先不玩，直接去睡":"Not tonight, off to bed","先不玩":"Not now","提早結束":"End early","一分鐘到了":"Time's up","挑一樣帶走":"Pick one to take","燈花":"Lamp flower",
   "夜深了，早點休息":"It's late, get some rest","收下一朵燈花":"Received a lamp flower","先不理":"Dismiss","插曲":"Interlude",
   /* 黑洞練習賽、黑洞局轉橫向提示（07bhtl-tdlearn.js、07bh-blackhole.js） */
@@ -47135,7 +47195,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "點發光的目標":"Tap a glowing target","點發光的補給點":"Tap a glowing supply point","再點一次同一招就放出":"Tap the same skill again to cast","這盤已結束":"This board is finished","各盤":"Boards",
   /* 11/15 黑洞車輪戰・三盤版（三盤拿兩勝＋危險預警）：縮圖狀態、危險提示、比數；縮圖角標的單字（危、侵、眼、門、封）跟盤上記號一樣不翻 */
   "三盤拿兩勝":"Win 2 of 3 boards","已走":"Moved","敗":"L","比數":"Score","星核危急":"Core in danger","入侵卒要扣血":"Invaders about to hit","援軍將至":"Reinforcements incoming",
-  "把俥走到發亮的格子":"Move the chariot to the glowing square","用俥吃掉發亮的黑子":"Capture the glowing black piece with the chariot","走一步，讓黑將被攻擊":"Make one move that attacks the black general","黑將只能逃到綠點，一步將死它":"The general can only flee to the green dots. Mate it in one","換個擺法，一樣封住退路":"New setup: block the escape again","跟電腦各走四步":"Play four moves each against the computer","對了！":"Correct!","完成！":"Done!","這一步封住了退路":"This move blocked the escape","不是這格，再試一次":"Not that square. Try again","不是這顆，再試一次":"Not that piece. Try again","要吃掉發亮的那顆":"Capture the glowing piece","這步沒有攻擊到黑將":"That move doesn't attack the general","將軍了，可是黑將還能逃":"Check, but the general can still escape","藍框就是答案，點點看":"The blue frames show the answer. Try it","電腦想一下…":"The computer is thinking…","過關！可以接著下完":"Passed! You can keep playing","你贏了！":"You won!","這盤輸了，再來一次":"You lost this one. Try again","先動俥":"Move the chariot first","新手練習":"Beginner practice","新手練習進度":"Beginner practice progress","我會下棋，直接開始":"I can play, start now","💡 提示":"💡 Hint","完成練習":"Finish practice","新手練習完成":"Practice complete","入門物品領好了":"Starter items received","🏅 稱號「雲河新使」":"🏅 Title: New Envoy of the Cloud River","💡 提示棋 ×5":"💡 Hint tokens ×5","🏠 家鄉棋盤":"🏠 Home board","📜 圖鑑第一頁":"📜 First codex page","選一位角色":"Choose a character","🔰 繼續新手練習":"🔰 Continue beginner practice","更多玩法":"More ways to play","對弈電腦":"Play the computer","⛵ 星槎遠征令":"⛵ Star Raft Expedition Orders","點棋子走棋・拖空白處轉看四周・右上 👁 換視角":"Tap a piece to move · drag empty space to look around · 👁 top right to switch view","距離下一級":"To next level","細則":"Details","角色狀態":"Character status","攻擊力・防禦力":"Attack · Defense","以 100 為基準，數字越大越強。":"100 is the baseline; higher is stronger.","下船後會慢慢用掉，回星槎就補回來。":"Drains slowly once ashore; refills on the Star Raft.","解殘局、過主線章節就會得到。":"Earned by solving endgames and clearing story chapters.","修為越高，攻擊力和防禦力越強（黑洞裡用）。":"Higher XP makes Attack and Defense stronger (used in the Black Hole).","體力":"Stamina","靈力":"Spirit","體力・定軌力":"Stamina · Orbit stamina","靈力・星芒":"Spirit · Starglow",
+  "把俥走到發亮的格子":"Move the chariot to the glowing square","用俥吃掉發亮的黑子":"Capture the glowing black piece with the chariot","走一步，讓黑將被攻擊":"Make one move that attacks the black general","黑將只能逃到綠點，一步將死它":"The general can only flee to the green dots. Mate it in one","換個擺法，一樣封住退路":"New setup: block the escape again","跟電腦各走四步":"Play four moves each against the computer","對了！":"Correct!","完成！":"Done!","這一步封住了退路":"This move blocked the escape","這樣也將死了！不過這題要練的是題目說的走法，再試一次":"That's checkmate too! But this lesson wants the move it asks for. Try again","困斃也算贏！不過這題要練的是題目說的走法，再試一次":"A stalemate wins too! But this lesson wants the move it asks for. Try again","黑方無棋可走，困斃也算贏":"Black has no legal move: stalemate wins too","不是這格，再試一次":"Not that square. Try again","不是這顆，再試一次":"Not that piece. Try again","要吃掉發亮的那顆":"Capture the glowing piece","這步沒有攻擊到黑將":"That move doesn't attack the general","將軍了，可是黑將還能逃":"Check, but the general can still escape","藍框就是答案，點點看":"The blue frames show the answer. Try it","電腦想一下…":"The computer is thinking…","過關！可以接著下完":"Passed! You can keep playing","你贏了！":"You won!","這盤輸了，再來一次":"You lost this one. Try again","先動俥":"Move the chariot first","新手練習":"Beginner practice","新手練習進度":"Beginner practice progress","我會下棋，直接開始":"I can play, start now","💡 提示":"💡 Hint","完成練習":"Finish practice","新手練習完成":"Practice complete","入門物品領好了":"Starter items received","🏅 稱號「雲河新使」":"🏅 Title: New Envoy of the Cloud River","💡 提示棋 ×5":"💡 Hint tokens ×5","🏠 家鄉棋盤":"🏠 Home board","📜 圖鑑第一頁":"📜 First codex page","選一位角色":"Choose a character","🔰 繼續新手練習":"🔰 Continue beginner practice","更多玩法":"More ways to play","對弈電腦":"Play the computer","⛵ 星槎遠征令":"⛵ Star Raft Expedition Orders","點棋子走棋・拖空白處轉看四周・右上 👁 換視角":"Tap a piece to move · drag empty space to look around · 👁 top right to switch view","距離下一級":"To next level","細則":"Details","角色狀態":"Character status","攻擊力・防禦力":"Attack · Defense","以 100 為基準，數字越大越強。":"100 is the baseline; higher is stronger.","下船後會慢慢用掉，回星槎就補回來。":"Drains slowly once ashore; refills on the Star Raft.","解殘局、過主線章節就會得到。":"Earned by solving endgames and clearing story chapters.","修為越高，攻擊力和防禦力越強（黑洞裡用）。":"Higher XP makes Attack and Defense stronger (used in the Black Hole).","體力":"Stamina","靈力":"Spirit","體力・定軌力":"Stamina · Orbit stamina","靈力・星芒":"Spirit · Starglow",
   
   "技能":"Skills","已學會":"Learned","在黑洞裡使用，學會的都會帶上場":"Used in the Black Hole; every skill you've learned comes along","‹ 回我的角色":"‹ Back to my character","靈":"spirit",
   /* 11/16 黑洞新規則（星門圍城 v2：m/07sg2-siege2.js）：對局畫面、規則、35 招、28 個專屬天賦、序章 9 關、選關與天賦頁 */
@@ -47180,6 +47240,42 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "先部署傌，俥傌一起逼將":"Deploy the horse first, then hunt the general with chariot and horse","結業：小星門圍城":"Graduation: Mini Siege","接上第一章":"Bridge to chapter 1","這是第一章之前的最後一關：攻對防、降防、集火、放招、截援、護帥，全部一起用。":"This is the last stage before chapter 1: attack vs defense, wearing down, focus fire, skills, gate blocks, guarding — use them all.",
   "先擋住第一波援軍，再集火打開九宮":"Hold off the first wave, then focus fire to open up the palace",
   "回氣":"Recover","星落":"Starfall","星樞護盾":"Pivot Shield","星樞的招":"The Star Pivot's skills","中、難的星樞也會放招——回氣（回 15 體力）、星落（打你一顆子）、星樞護盾（防禦 +10）；易不放。":"On Medium and Hard the Star Pivot casts skills too — Recover (heal 15 HP), Starfall (hits one of your pieces), Pivot Shield (+10 defense); on Easy it doesn't.",
+  /* 12/11 星門圍城第 1～12 關開局吐司（say）、輸了的提示（tip）照 v2 規則改寫（07bhg-gatesiege.js LV）：新句子的英文；舊句子的英文在外掛字典，對不到了 */
+  "一顆卒已經走到河邊——趁它過河前先吃掉，還是先把陣形排好？":"A pawn has reached the riverbank. Take it before it crosses, or set up your formation first?",
+  "卒過了河攻擊力 +6：趁它還沒過河就吃掉或擋住；第 2 回合結束，左右星門會落下卒和車":"A pawn that crosses the river gains +6 attack: capture or block it before it crosses; at the end of round 2, the left and right star gates drop pawns and a chariot",
+  "左翼第 2 回合、右翼第 4 回合來援軍；可以花 20 靈把後備子部署到另一邊的補給點回援（每局最多 2 次）":"Reinforcements reach the left wing in round 2 and the right wing in round 4; spend 20 spirit to deploy a reserve piece to the supply point on the other side (up to 2 times per game)",
+  "兩顆卒擋在前排，車馬還會分波趕來——先清前排，還是直取敵將？":"Two pawns hold the front line, and chariots and horses will arrive in waves. Clear the front first, or go straight for the general?",
+  "攻擊力比對方防禦低就打不穿，但會把它的防禦降掉你攻擊力的一半：先用兵或炮磨防，再讓俥一下打穿":"If your attack is lower than the target's defense you can't break through, but you lower its defense by half your attack: wear it down with a soldier or cannon first, then let the chariot break through in one hit",
+  "兩扇星門同時開兵——先封哪一門？":"Troops pour through two star gates at once. Which gate do you seal first?",
+  "子站在星門的落點上，那一顆援軍就下不來（截援，站門那位夥伴 +6 靈）：封住一門，另一邊用俥回援":"A piece standing on a gate's landing square keeps that reinforcement from coming down (intercept, and that companion gains 6 spirit): seal one gate and cover the other side with your chariot",
+  "星樞列陣：先來卒、再來馬、最後雙車——援軍一波比一波重。":"Star Pivot in formation: pawns first, then horses, then two chariots. Each wave hits harder than the last.",
+  "雙車第 6 回合才從敵方底線兩角落下：趁之前用集火（兩三顆子打得到同一顆，攻擊力自動相加）先吃掉炮和卒":"The two chariots don't drop into the back corners until round 6: before then, use focus fire (when two or three of your pieces can hit the same target, their attack adds up) to take out the cannons and pawns",
+  "星樞卒將坐鎮：四顆卒排成一排，後面還有馬、車分波補上。":"The Star Pivot Pawn General takes command: four pawns stand in a row, with horses and chariots coming in waves behind them.",
+  "卒過了河攻擊力 +6，幾顆一起過來很痛：趁還沒過河用集火一顆一顆吃掉；中、難的星樞還會放回氣、星落、星樞護盾":"A pawn that crosses the river gains +6 attack, and several at once hurt: use focus fire to pick them off one by one before they cross; on Medium and Hard the Star Pivot also casts Recover, Starfall and Pivot Shield",
+  "星樞的車第 3 回合會落在右邊角上，那條直路一路空到你的底線——守住那條路的口。":"At round 3 the Star Pivot's chariot drops into the right corner, on a file that runs open all the way to your back rank. Guard the mouth of that file.",
+  "車順著空的直路衝到你的底線，就可能橫著將軍：在那條路上擋一子（右邊補給點就在路上），或集火把車吃掉":"If the chariot runs down the open file to your back rank, it may check along the rank: put a piece on that file (the right supply point is on it), or focus fire to take the chariot",
+  "右邊的車和左邊的卒同一回合到——俥只有一隻，走橫線回援。":"The chariot on the right and the pawn on the left arrive the same round. You have one chariot: move it along the rank to cover.",
+  "河邊的卒在等你的俥深入——進去之前先留一道退路。":"The pawns by the river are waiting for your chariot to dive in. Leave yourself a way back before you go in.",
+  "俥沒打死對方就會停在原地，深入後容易被集火圍住：留一步能退回自己半場的路；中、難的星樞還會用星落打你的子":"If your chariot doesn't finish off its target it stays where it is, and deep in enemy ground it can be caught by focus fire: keep a one-move path back to your half; on Medium and Hard the Star Pivot can also hit your pieces with Starfall",
+  "星樞的車佔著要道、正捉著你的俥——兌掉它，還是留著俥另找子守口？":"The Star Pivot's chariot holds the key file and is attacking your chariot. Trade it off, or keep your chariot and find another piece to guard the gap?",
+  "那顆車有象護著（士相護線，防禦 +10），你的俥一下未必打得死、打不死還會被反打：先集火或降它的防再動手；兌完可以花 20 靈把後備俥部署回來":"That chariot is covered by an elephant (advisor-elephant line, defense +10), so your chariot may not finish it in one hit and can be struck back: use focus fire or lower its defense first; after the trade, spend 20 spirit to deploy your reserve chariot back",
+  "兩顆車分兩波從敵方底線兩角落下——俥只有一隻，一步要兩用。":"Two chariots drop into the back corners in two waves. You have one chariot, so make each move do two jobs.",
+  "俥沿著自己要守的那條直路進退：進去吃子、退回來時順手擋住車的直路，一步做兩件事":"Move your chariot up and down the file you need to guard: go in to capture, and block the enemy chariot's file on the way back, two jobs in one move",
+  "星樞的車躲在邊路的卒後面，吃掉那顆卒就等於打開一條直路。":"The Star Pivot's chariot hides behind the edge pawn, so capturing that pawn opens a straight file.",
+  "吃掉邊路的卒之後那條直路就空了，車可以一路衝下來：先安排好誰擋那條路、俥怎麼退，再動手":"Once the edge pawn is gone, that file is open and the chariot can charge straight down: decide who blocks the file and how your chariot retreats before you strike",
+  /* 12/11 文字盤查 C-2：星門圍城急襲關第 13～24 關開局吐司（say）拿掉「星樞性格」說法（v2 選步不看性格），改寫成照擺法、星門波次的局面提示（07bhg-gatesiege.js LV）：新句子的英文；舊四句的英文留在上面，對不到了 */
+  "雙炮在手：星樞左邊有一顆炮，第 6 回合右邊星門再落一顆——炮隔一顆子就打得到，別替它墊炮架。":"Twin cannons in hand: the Star Pivot has a cannon on the left, and another drops through the right gate in round 6. A cannon hits over one piece, so don't give it a screen.",
+  "你只有一隻俥：星樞雙馬、中炮守著河口，第 4 回合右邊星門再落一顆卒——俥要找準破口。":"You have only one chariot: the Star Pivot's two horses and central cannon guard the river, and a pawn drops through the right gate in round 4. Pick your breach carefully.",
+  "雙方馬炮都出動了：星樞雙馬守兩翼、車還在右邊底角，第 3 回合左邊星門再落一顆卒——先把馬炮站到好位置。":"Horses and cannons are out on both sides: the Star Pivot's two horses guard the wings, its chariot still sits in the right corner, and a pawn drops through the left gate in round 3. Get your horses and cannons to good squares first.",
+  "雙方的車都在兩條邊路上，中間隔著兵卒；星門第 3、第 6 回合各落一顆卒——誰先打開邊路，誰的車就先衝進去。":"Both sides' chariots sit on the two edge files with soldiers and pawns between them, and the gates drop a pawn in rounds 3 and 6. Whoever opens an edge file first gets their chariot in first.",
+  "你的兩顆兵已經過河（攻擊力 +6），星樞雙馬守在九宮前，第 4 回合中路還會落一顆卒。":"Two of your soldiers have already crossed the river (+6 attack). The Star Pivot's two horses guard the palace, and a pawn drops on the center file in round 4.",
+  "兩顆過了河的卒（攻擊力 +6）已經逼到你的九宮前，第 4 回合中路還會再落一顆——先清掉眼前的卒。":"Two pawns that crossed the river (+6 attack) are already at your palace, and another drops on the center file in round 4. Clear the pawns in front of you first.",
+  "你的帥離了中路，只有一匹傌站在河口；星樞第 3 回合右邊落卒、第 6 回合左邊再落一匹馬——先把帥身邊顧穩。":"Your general has left the center file and only one horse stands at the river. The Star Pivot drops a pawn on the right in round 3 and a horse on the left in round 6. Secure your general first.",
+  "你的炮鎮在中路，星樞將前的直路空著；炮要隔一顆子才打得到——架好炮架就能將軍。第 3 回合右邊還會落一顆卒。":"Your cannon holds the center file, and the file in front of the Star Pivot's general is empty. A cannon needs one piece to jump over, so set up a screen and you can give check. A pawn also drops on the right in round 3.",
+  "雙方雙馬都盤在河口，星門第 3 回合左邊、第 5 回合右邊各落一顆卒——馬腳被塞住就跳不動，先看清楚蹩腳的位置。":"Both sides' horses circle at the river, and the gates drop a pawn on the left in round 3 and on the right in round 5. A horse with a blocked leg can't jump, so check where the legs are blocked first.",
+  "雙方子都不多、將帥都離開了中路，星門還會分三波補卒和馬——搶先手對攻，也別讓自己的帥空著。":"Neither side has many pieces and both generals have left the center file, and the gates send pawns and a horse in three waves. Seize the initiative, but don't leave your own general exposed.",
+  "星樞左邊兩路只有一顆炮看著，第 4 回合左邊星門才會落卒補上——俥、傌、邊兵趁空從左翼打進去。":"Only one cannon watches the Star Pivot's two left files, and the left gate won't drop a pawn to fill in until round 4. Use the gap to break in on the left with your chariot, horse and edge soldier.",
+  "第 2 回合左右兩邊星門同時落卒、第 5 回合右邊再落一匹馬——兩翼夾擊，先封哪一邊？":"In round 2 both the left and right gates drop a pawn, and a horse drops on the right in round 5. Pincered from both wings: which side do you seal first?",
   "打贏一次黑洞後開放":"Opens after you win once in the Black Hole","領過七星授印禮後開放":"Opens after you receive the Seven Stars seal gift",
   "搭星槎起航會偏航進黑洞，打贏一盤就開放":"Sail the Star Raft and you'll drift into the Black Hole — win one game there to open it",
   "新地點開放":"New place unlocked","點一下繼續":"Tap to continue","雲河的盡頭，星斗垂得最低。青銅渾儀還在轉，天頂的黑洞在等你。":"At the end of the Cloud River the stars hang lowest. The bronze armillary still turns, and the black hole at the zenith is waiting for you.","西市開市了。胡商與棋客擠在同一條街上，聽雨茶坊的簾子後頭，有人在擺暗棋。":"The West Market is open. Foreign merchants and chess players crowd the same street, and behind the curtain of the Rain-Listening Teahouse someone is setting up a game of dark chess.",
@@ -47278,7 +47374,25 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "同一盤棋：你可以先吃掉對方一顆子，也可以先處理對方的威脅。":"Same game: you can capture a piece first, or deal with your opponent's threat first.",
   "選一條路。選完以後，兩條路都會照 Pikafish 算好的真實著法走給你看，最後比一比盤面。":"Pick a path. Afterward, both paths are played out with Pikafish's real moves, and you compare the final positions.",
   "例如：在哪個畫面、按了什麼、發生什麼事；或是希望增加的功能":"For example: which screen, what you tapped, what happened; or a feature you'd like",
-  "例如 LINE ID，方便回覆你":"For example, a LINE ID so we can reply"
+  "例如 LINE ID，方便回覆你":"For example, a LINE ID so we can reply",
+  /* 12/11 文字盤查 B-5：訓練營結業三星照程式實際（悔棋、輸了按「再試這一步」都不記失誤；hspass 期間照推薦改文字、不改程式） */
+  "過關就拿三星（悔棋、重試都不扣）":"Pass to earn 3 stars (undos and retries are not counted)",
+  /* 12/11 文字盤查 D-5：棋力測驗結果頁、週報、記譜法範例說明（外掛字典也沒有，英文介面整段中文） */
+  "怎麼判定的：每一題的難易度都先請電腦（Pikafish）分析過；你每答一題，系統就重新估一次你的程度，答對難題升得多、答錯簡單題降得多，估得夠準了就停。四類題目的對錯會記進「我的戰績 → 📈 我的成長」；題目難度會用大家的答題結果（只有題號和對錯，不含名字）定期校正。結果只是估計，不是正式段位。":"How it's judged: every question's difficulty was analyzed by the computer (Pikafish) in advance. After each answer the system re-estimates your level: a right answer on a hard question raises it more, a wrong answer on an easy one lowers it more, and it stops once the estimate is precise enough. Results for the four kinds of questions go into \"My record → 📈 My growth\". Question difficulty is recalibrated from everyone's answers (only question numbers and right/wrong, no names). The result is only an estimate, not an official rank.","做一次棋力測驗（大約 3 分鐘），就能算出看得懂幾成大師的棋。":"Take a strength test (about 3 minutes) to work out how much of a master's play you can follow.","紅方第二路的炮，橫走到第五路（這就是「中炮」）":"Red's Cannon on file 2 moves sideways to file 5 (this is the \"Central Cannon\")","黑方第 8 路的馬，往前跳到第 7 路":"Black's Horse on file 8 jumps forward to file 7","紅方第三路的兵，往前走一步":"Red's Soldier on file 3 moves forward 1 step","紅方第一路的車，往前走一步（直著走的棋子，最後一個字是步數）":"Red's Chariot on file 1 moves forward 1 step (for pieces that move straight, the last number is the number of steps)","紅方第三路的相，往前飛到第五路（斜著走的棋子，最後一個字是到達的路）":"Red's Elephant on file 3 flies forward to file 5 (for pieces that move diagonally, the last number is the file it arrives on)","黑方第 7 路的卒，往前走一步":"Black's Soldier on file 7 moves forward 1 step",/* A2：線上「段位怎麼算」（04-stats.js，照 net.js record()、scoreGate 補齊不計分的情形） */
+  "從 0 分（新手）開始，用等級分的算法：先算你贏的機率（跟實力差不多的人是一半），加減＝K×（結果−贏的機率）。前 15 盤 K＝48，跟實力差不多的人下，贏約 +24、輸約 −24；之後 K＝32，約 ±16。對手比你強，贏得更多、輸得更少，反過來也一樣；和棋也會依對手強弱小幅加減（對手比你強就加一點、比你弱就扣一點）。分數不會低於 0。中途取消、對方斷線中止、雙方還沒各走一步就結束（超時判負除外）的對局不計分；跟大廳虛擬棋客下的盤、雙方棋規不同的友誼賽、對方版本太舊無法驗證的盤，以及棋鐘不可信改為不計分的盤，也都不計分。":"Everyone starts at 0 (Novice), using a rating formula: first your chance of winning is estimated (half against someone of similar strength), and the change = K × (result − chance of winning). For your first 15 games K = 48, so against an even opponent a win is about +24 and a loss about −24; after that K = 32, about ±16. Beating a stronger opponent earns more and losing to one costs less, and the other way round; draws also adjust slightly by opponent strength (a little up against a stronger one, a little down against a weaker one). Your score never goes below 0. Games that are cancelled, aborted because the opponent disconnected, or end before both sides have moved (except a loss on time) are not rated; neither are games against the lobby's virtual players, friendly games where the two players chose different rules, games against an app version too old to verify, or games switched to unrated because the clock couldn't be trusted.",/* A3：離線說明（05-settings.js offInfo）；意見回饋離線會排隊（sendRecord＋flushFeedback），不算「要等有網路」。開頭空白接在粗體「要等有網路：」後面，跟外掛字典舊句同一種寫法 */
+  "線上對戰・觀戰、千秋盃、換手機、檢查新版，以及還沒下載過的棋譜和圖片。意見回饋可以先寫，會存在手機裡，有網路時自動送出。":" online games and watching, the Qianqiu Cup, changing phones, checking for updates, and game records and images you haven't downloaded yet. You can still write feedback: it's saved on your phone and sent automatically once you're online.",/* A4、A5、A6：我的成長「改錯力」、錯棋重練說明（照 08b-cpugame.js 萊特納盒：正著妙著升一格、其餘退一格、10 分鐘後再來）、我的開局頁底 */
+  "複習時走出正著、妙著升一格，其他走法退一格（靠提示走對的不升），升到第 3 格算記熟":"Each review: a Best or Brilliant move moves it up a step, any other move moves it down (hinted answers don't move it up); reaching step 3 counts as memorized","想出比上次好的一步，就算練會了。走出正著、妙著的題目會在 1、3、7、14、30 天後再出現讓你複習（間隔重複；靠提示才走對的，間隔不會拉長）；走出穩著、緩著或練錯，10 分鐘後就會再出現。練習的對局不算戰績。":"Find a better move than last time, and you've mastered it. Puzzles where you find a Best or Brilliant move return after 1, 3, 7, 14 and 30 days for review (spaced repetition; if you needed a hint, the interval doesn't grow). After a Good or Slow move, or a mistake, the puzzle comes back in 10 minutes. Practice games don't count toward your record.","今天沒有要複習的 👍 走出正著、妙著的題目會在 1、3、7、14、30 天後再出現。":"Nothing to review today 👍 Puzzles where you found a Best or Brilliant move come back after 1, 3, 7, 14 and 30 days.","回到你下錯的局面重下，找到 Pikafish 最好那一步（正著、妙著）的比例，0～100 分。":"How often you find Pikafish's best move (Best or Brilliant) when you replay positions where you went wrong, scored 0–100.","開局名稱依第一、二回合的走法自動判斷，只是大致分類。統計最近 150 盤挑戰電腦和 150 盤線上對戰。":"Opening names are detected automatically from the first two turns, so they're only a rough grouping. Based on your latest 150 computer games and 150 online games.",
+  /* B-3：石桌棋仙擂主棋力（06-cpu.js；舊 8 級第 7 級換到 18 級制是第 16 級，不是全力的前一級） */
+  "固定，不跟著段位變":"Fixed, doesn't follow your rank",
+  /* B-6：新手訓練營第 1 課三星（maxMistakes3＝2，亂點 2 次以內都給三星） */
+  "亂點不超過 2 次、不用提示":"No more than 2 wrong taps, no hints",
+  /* B-7：千秋盃提和門檻是 40 手（local.js g.moves.length<40）＝雙方各走 20 步；英文寫 20 moves 容易被讀成 20 手。這句內建蓋過外掛字典 */
+  "擂台比賽要下滿 20 回合才能提和":"In arena matches you can offer a draw only after 20 full moves (each side has moved 20 times)",
+  /* C-3：「黑洞裡的你」的等級是隨行夥伴自己的等級（ptyLv），不是修為 */
+  "夥伴等級越高，四項越強（夥伴最高練到你的修為）。":"The higher your companion's level, the stronger all four stats (companions can train up to your XP level).",
+  /* C2 第 3 條：兵的天賦 b_pt 是強化「勇往直前」（回 6 靈變 10 靈），以前跟招式「跑腿賺錢」（回體力）同名 */
+  "勇往直前・回靈":"Forward Spirit Boost",
+  "黑方第 9 路的車，橫走到第 1 路（先走了「車9進1」把車開出來）":"Black's Chariot on file 9 moves sideways to file 1 (after first playing \"R9+1\" to bring the Chariot out)"
 };
 /* 第 15 輪 X3「鍵值化」：核心流程（對局頁工具列與狀態列、認輸／悔棋確認、結果視窗、挑戰電腦開新局、設定頁標題、底欄）不靠整句比對，
    模組裡寫 i18nT("鍵","中文")（中文時原樣回傳）或在元素上標 data-i18n="鍵"（英文模式換掉那個元素自己的最後一段字；data-i18n-n 是 {n} 的值）。
@@ -47316,6 +47430,24 @@ const I18N_AGUARD=[];   /* 11/17 第 20 輪 D N4：剩下的四個（回星槎�
 const I18N_XSD_PC={帥:"General",將:"General",仕:"Advisor",士:"Advisor",相:"Elephant",象:"Elephant",俥:"Chariot",車:"Chariot",傌:"Horse",馬:"Horse",炮:"Cannon",包:"Cannon",兵:"Soldier",卒:"Soldier"};   /* 暗棋動態句的棋子名（字典裡的棋子名是 WXF 記譜字母，不適合整句） */
 const i18nXsdPc=(c,p)=>(c?(c==="紅"?"Red ":"Black "):"")+(I18N_XSD_PC[p]||p);
 const I18N_PAT=[
+  /* 12/11 文字盤查 C-4：星門圍城選關卡片讀螢幕標籤的第一段「易 5 星淵初探（單線守口・強敵關：急援——…）」（07sg2-siege2.js sg2CardHTML；i18nParts 依「，」切段後逐段翻）；
+     關名、主題、強敵屬性分開翻，有一段翻不出就整段留中文 */
+  [/^([易中難]) (\d+) (.+?)（(.*)）$/,(m,T)=>{const a=T(m[1]+" "+m[2]),b=T(m[3]);if(a==null||b==null)return null;let th="";
+    if(m[4]){const k=m[4].indexOf("強敵關："),p=k>0?[m[4].slice(0,k).replace(/・$/,""),m[4].slice(k)]:[m[4]],q=p.map(x=>T(x));if(q.some(x=>x==null))return null;th=q.join(" · ")}
+    return a+" "+b+(th?" ("+th+")":"")}],
+  /* 12/11 文字盤查 B-3：石桌棋仙擂主卡（06-cpu.js）；外掛字典只有舊句「固定，全力的前一級」的樣式 */
+  [/^擂主棋力：(.+)（固定，不跟著段位變）$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Champion strength: "+r+" (fixed; doesn't follow your rank)"}],
+  /* 12/11 文字盤查 B-2：石桌往事、訓練營結業、七星串門的石桌人物，進場前的級數改成 18 級制「第 N 級「名稱」」（07-legend.js jLvName、06-cpu.js arenaLvName） */
+  [/^跟第 (\d+) 級「(.+?)」的電腦下一盤，贏了就過關：(.+)$/,(m,T)=>{const r=T(m[2]),t=T(m[3]);return r==null||t==null?null:"Play the Level "+m[1]+" \""+r+"\" computer. Win to clear: "+t}],
+  [/^⚔ 對手：第 (\d+) 級「(.+?)」的電腦・你執([紅黑])$/,(m,T)=>{const r=T(m[2]);return r==null?null:"⚔ Opponent: Level "+m[1]+" \""+r+"\" computer · You play "+(m[3]==="紅"?"Red":"Black")}],
+  [/^守關的擂主是「(.*?)」（第 (\d+) 級「(.+?)」的實力）。贏了就過關，收幾顆子照回合數算，跟對弈一樣；還會順便蓋上擂台的章。$/,(m,T)=>{const a=m[1]?T(m[1]):"",r=T(m[3]);return a==null||r==null?null:"The stage guardian is "+(a?"\""+a+"\" ":"")+"(Level "+m[2]+" \""+r+"\" strength). Win to clear it; the pieces you collect depend on how many turns it takes, same as a normal game, and you'll also get that Arena's stamp."}],
+  [/^石桌往事裡的人物・第 (\d+) 級「(.+?)」的實力（照故事裡的棋力）$/,(m,T)=>{const r=T(m[2]);return r==null?null:"A character from Stone Table Tales · Level "+m[1]+" \""+r+"\" strength (as strong as in the story)"}],
+  /* 12/11 文字盤查 A6：改錯力卡「找到最好那步 N 次（P%）」（04-stats.js redoPowerHTML） */
+  [/^找到最好那步 (\d+) 次（(\d+)%）$/,m=>"Found the best move "+m[1]+(m[1]==="1"?" time":" times")+" ("+m[2]+"%)"],
+  /* 12/11 文字盤查 D-5：猜著法說明（一局猜 LEN 步，03-home-quiz.js） */
+  [/^每步請 Pikafish 算你猜的那步比最好的著法少幾分：跟大師一樣得 10 分，猜別的就看差多少給分。一局猜 (\d+) 步。這些資料會進到「我的戰績 → 🧬 天賦」的著法品質。$/,m=>"For each move, Pikafish works out how many points your guess loses compared with the best move: matching the master scores 10, other guesses score by how far off they are. Each game has "+m[1]+" moves to guess. These results feed the move-quality figures in \"My record → 🧬 Talents\"."],
+  /* 12/11 文字盤查 D-2：週報空白時的鼓勵句改成跟一盞茶實作一致（每天 3 題、約 5～8 分鐘）；舊句的英文在外掛字典，新句改由這裡翻 */
+  [/^這週(.+)在休息。每天花 5～8 分鐘喝一盞「今日茶單」（3 題殘局），就是很好的開始！$/,(m,T)=>{const r=T(m[1]);return "This week "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)+" took a rest. Spending 5–8 minutes a day on Today's Tea Menu (3 endgame puzzles) is a great start!"}],
   [/^(\d{4}) 年代$/,m=>m[1]+"s"],   /* W260 棋譜庫年代晶片：1960 年代 → 1960s */
   /* W344(h)（12/05 iMac Claude 2）：換機收資料的確認視窗「收到 N 筆資料、M 盤棋譜（時間 產生）。」（05b-save.js xf4Recv）；時間由 xf4AtStr 依語言排好，這裡原樣帶過 */
   [/^收到 (\d+) 筆資料(?:、(\d+) 盤棋譜)?（(.+?) 產生）。$/,m=>"Received "+m[1]+(m[1]==="1"?" item":" items")+(m[2]?" and "+m[2]+(m[2]==="1"?" game record":" game records"):"")+" (created "+m[3]+")."],
@@ -48174,11 +48306,11 @@ function i18nBotOk(s){s=String(s||"").trim();if(!s||!I18N_CJK.test(s))return tru
      lang 帶 App 的語言（rvLang：zh 或 en，W343⑦），Android 小視窗照它顯示，不照手機語言；iOS 的系統視窗不讀。叫不到就 reject。網頁只用 XQNative.has("XQReview")／XQNative.plug("XQReview") 判斷和呼叫。
    時機：跟電腦下贏一盤（08b-cpugame 發 xq-result "win"）、當天的每日同題自己解出來（07dq dqRecord 新記一筆 w:1、不是補玩）之後，
      等 RV.WAIT（結果視窗先出來）；這段時間又開始走棋（xq-play）就不叫——對局中不跳。
-   限頻（系統一年 3 次之外，App 自己再擋）：累積至少 RV.MIN 次好結果才第一次問；兩次至少隔 RV.GAP；滾動一年最多 RV.MAX 次。
+   限頻（系統一年 3 次之外，App 自己再擋）：累積至少 RV.MIN 次好結果才第一次問（12/10 下載量 PDCA v4，開發者選單：3 次改 2 次）；兩次至少隔 RV.GAP；滾動一年最多 RV.MAX 次。
      存在 store "rvAsk"＝{n：好結果次數, at：問過的時間}。
    分享：xqShareApp() 照平台給連結（iOS App Store、Android Google Play；網頁版用手機分享給那種手機的商店頁，電腦給網頁公開網址，12/10）；先叫 XQNative.share({title,text,url})，
      沒有就 navigator.share，再沒有就複製連結；取消（AbortError）就停。設定頁「分享給朋友」、線上大廳📤都開 02-shell shareSheet，裡面的按鈕走這裡、QR code 用 rvShareUrl。 */
-const RV={KEY:"rvAsk",MIN:3,GAP:60*864e5,YEAR:365*864e5,MAX:3,WAIT:2500,
+const RV={KEY:"rvAsk",MIN:2,GAP:60*864e5,YEAR:365*864e5,MAX:3,WAIT:2500,
   IOS:"https://apps.apple.com/tw/app/id6838687194",AND:"https://play.google.com/store/apps/details?id=com.raysonchen.xiangqiqianqiu"};
 function rvPlat(){try{const C=window.Capacitor;const p=C&&typeof C.getPlatform==="function"?String(C.getPlatform()):"";return p==="ios"||p==="android"?p:"web"}catch(e){return"web"}}
 /* W343⑦（12/04）：App 設繁中、手機是英文時，Android 評分小視窗原本跳英文；改成帶 App 自己的語言 */
@@ -48218,10 +48350,11 @@ async function xqShareApp(){const url=rvShareUrl(),d={title:"象棋千秋",text:
 /* 12/10 下載量 PDCA v3（開發者選單「全做：商店優先」）：網頁版各處的「下載 App」共用這一段；原生 App（xqNat() 為真）一律不出。
    xqStorePlat：iPhone／iPad（含 iPad 桌面模式：Macintosh＋觸控）→ ios，Android → and，其他（桌面）→ both；跟 07dq dqStorePlat 同一套判斷。
    xqStoreUrl(p,med)：Google Play 用 referrer 帶 utm_source=web、utm_medium=<med>、utm_campaign=pdca3（Play Console「取得管道」分得出來）；
-     App Store 的活動連結要 pt（App Store Connect 的提供者代碼），RV_PT 有值才加 pt＋ct（照 v3：分享＝app_share，其他網頁入口＝web_cta_pdca3），還沒有就給正式網址（歸因記「未取得」）。
+     App Store 的活動連結要 pt（App Store Connect 的提供者代碼），RV_PT 有值才加 pt＋ct（照 v3：分享＝app_share，其他網頁入口＝web_cta_pdca3），空的就給正式網址。
+     12/10 從 App Store Connect「分析 › 宣傳活動」讀到，公開連結本來就帶這個數字，不是金鑰；同一個活動滿 5 個 Apple 帳號安裝後台才看得到。
    med 只會是（12/10 照 v3 第 44 行對齊名稱）：web_home（首頁）、guide（手機網頁自動問）、shared（朋友點分享連結進來）、cpu_result（電腦對弈贏了）、daily_result（重看每日成績）、app_share（網頁版手機分享）。
    商店名稱只在 RV_NAME 出現一次（App Store 2.3.10：m/*.js 的字串常值不能隨便出現 Android／Google Play，test-review-e-1117 5d 有白名單）。 */
-const RV_PT="";
+const RV_PT="129859185";
 const RV_NAME={ios:"App Store",and:"Google Play"};
 function xqStorePlat(){let ua="",tp=0;try{ua=String(navigator.userAgent||"");tp=+navigator.maxTouchPoints||0}catch(e){}
   if(/Android/i.test(ua))return"and";if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&tp>1))return"ios";return"both"}
@@ -48235,6 +48368,11 @@ function xqStoreRowHTML(med,lead){if(typeof xqNat==="function"&&xqNat())return""
 function xqGetApp(med){if(typeof xqNat==="function"&&xqNat())return"";const p=xqStorePlat();
   if(p!=="both"){const u=xqStoreUrl(p,med);let w=null;try{w=window.open(u,"_blank")}catch(e){}if(!w){const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}return p}   /* 擋了彈出視窗就點一個暫時的連結（這檔不用 location，test-w347 chkWire） */
   modal(`<div class="em">📲</div><h2>下載象棋千秋 App</h2>${xqStoreRowHTML(med,"免費、沒有廣告、離線也能下")}`,[["關閉",()=>{},true]]);return"both"}
+/* 12/10 下載量 PDCA v4（開發者選單「輸棋、和局都顯示」）：電腦對弈輸了（cpu_lose）、和局（cpu_draw）的結果說明下面放一行小字，來源跟贏棋的 cpu_result 分開記。
+   手機整行就是自己這種手機的商店連結；桌面後面列兩家。連結上下留白，手指按得到（至少 44px 高）；原生 App 不出。 */
+function xqStoreLineHTML(med){if(typeof xqNat==="function"&&xqNat())return"";const p=xqStorePlat(),t="📲 裝 App，離線再練一盤",
+  a=(q,x)=>`<a style="display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:inherit;text-decoration:underline;text-underline-offset:3px" href="${xqStoreUrl(q,med)}" target="_blank" rel="noopener" data-xq-store="${q}">${x}</a>`;
+  return`<div class="xq-store-line muted" style="font-size:13px;margin:4px 0;text-align:center">${p==="both"?`<span>${t}</span>${a("ios",RV_NAME.ios)}${a("and",RV_NAME.and)}`:a(p,t)}</div>`}
 /* ================= 場景入口標籤防重疊（11/13 hspx 1098 開發者 iPhone 截圖「fix overlap issue」）=================
    設定房間（07s2）等滿版場景的入口標籤 .shp-spot 是照圖上百分比座標放的；英文字比較長（Board preview／Font and language／🔒 疊成一團），
    iPad、摺疊機這些比例不同的螢幕也可能疊到。這裡不改各場景的座標表，畫好之後量一次：兩個標籤的框有交疊就上下推開（各推一半、留 4px 縫），
@@ -49547,7 +49685,7 @@ const STQ_T=[
   {k:"mate",g:"換個擺法，一樣封住退路",ps:["4k4/R8/9/9/9/9/9/9/9/3K4R","5k3/R8/9/9/9/2R6/9/9/9/3K5"],esc:1},
   {k:"game",g:"跟電腦各走四步",n:4}];
 const STQ_TX={ok:"對了！",done:"完成！",seal:"這一步封住了退路",walk:"不是這格，再試一次",eatOther:"不是這顆，再試一次",eatNone:"要吃掉發亮的那顆",
-  noCheck:"這步沒有攻擊到黑將",escape:"將軍了，可是黑將還能逃",hint:"藍框就是答案，點點看",think:"電腦想一下…",pass:"過關！可以接著下完",
+  noCheck:"這步沒有攻擊到黑將",stale:"黑方無棋可走，困斃也算贏",escape:"將軍了，可是黑將還能逃",hint:"藍框就是答案，點點看",think:"電腦想一下…",pass:"過關！可以接著下完",
   win:"你贏了！",lose:"這盤輸了，再來一次",draw:"和棋",king:"先動俥"};
 /* 電腦還沒載好時的提示著法（紅方開局常見的幾步，ICCS） */
 const STQ_OPEN=["h2e2","b2e2","h0g2","b0c2","g3g4","c3c4","i0h0","a0b0"];
@@ -49568,12 +49706,13 @@ function stqJudge(T,B,f,t,step){const C=XQCore;if(!C.legal(B,"r").some(([a,b])=>
   if(T.k==="eat")return t===T.tg[step]&&B[f]==="R"?{ok:true}:{ok:false,why:B[f]==="K"?"king":B[t]?"eatOther":"eatNone"};
   const ck=C.inCheck(nb,"b");
   if(T.k==="check")return ck?{ok:true}:{ok:false,why:"noCheck"};
-  if(T.k==="mate")return ck&&!C.legal(nb,"b").length?{ok:true}:{ok:false,why:ck?"escape":"noCheck"};
+  /* 12/11 P3：困斃（黑方無棋可走、沒被將軍）在象棋也算贏，一樣算答對；stale＝提示那句改說「困斃也算贏」 */
+  if(T.k==="mate")return!C.legal(nb,"b").length?(ck?{ok:true}:{ok:true,stale:true}):{ok:false,why:ck?"escape":"noCheck"};
   return{ok:false,why:"walk"}}
 /* 提示：walk／eat＝俥和要去的格；check／mate＝第一個判斷會過的著法 */
 function stqHintMv(T,B,step){const C=XQCore;
   if(T.k==="walk"||T.k==="eat"){const r=B.indexOf("R");return r<0?null:[r,T.tg[step]]}
-  if(T.k==="check"||T.k==="mate"){const m=C.legal(B,"r").find(([f,t])=>stqJudge(T,B,f,t,step).ok);return m?[m[0],m[1]]:null}
+  if(T.k==="check"||T.k==="mate"){const L=C.legal(B,"r"),J=([f,t])=>stqJudge(T,B,f,t,step),m=L.find(x=>{const j=J(x);return j.ok&&!j.stale})||L.find(x=>J(x).ok);return m?[m[0],m[1]]:null}   /* 提示先給將死，沒有才給困斃 */
   return null}
 /* 規則內建的電腦（引擎還沒載好、或想太久時用）：一半機會先吃子，其他隨機；rnd 可以傳固定的亂數 */
 function stqBotMv(B,rnd){const C=XQCore,R=rnd||Math.random,L=C.legal(B,"b");if(!L.length)return null;
@@ -49700,7 +49839,7 @@ function stqTap(x){const U=STQ_UI;if(!U||U.busy||U.end&&STQ_T[U.n].k!=="game")re
 function stqMove(f,t){const U=STQ_UI,C=XQCore,T=STQ_T[U.n];U.sel=-1;if(T.k==="game")return stqGameMove(f,t);
   const r=stqJudge(T,U.B,f,t,U.step),nb=C.make(U.B,f,t),ck=C.inCheck(nb,"b"),g=U.gid;U.busy=true;
   if(r.ok){U.B=nb;U.hk=null;U.miss=0;U.last={f,t};U.ck=ck?C.kingSq(nb,"b"):-1;if(T.k==="mate"){U.sealed=U.esc.slice();try{vibrate([20,60,40])}catch(e){}}stqDraw();
-    stqSay(T.k==="mate"?STQ_TX.seal:STQ_TX.ok,"ok");setTimeout(()=>{if(STQ_UI!==U||U.gid!==g)return;U.busy=false;stqNext()},T.k==="mate"?2300:800);return}
+    stqSay(T.k==="mate"?(r.stale?STQ_TX.stale:STQ_TX.seal):STQ_TX.ok,"ok");setTimeout(()=>{if(STQ_UI!==U||U.gid!==g)return;U.busy=false;stqNext()},T.k==="mate"?2300:800);return}
   U.miss++;U.mark=t;U.last={f,t};U.ck=ck?C.kingSq(nb,"b"):-1;stqDraw(nb);U.mark=-1;try{vibrate([20,40,20])}catch(e){}stqSay(STQ_TX[r.why]||STQ_TX.walk,"no");
   setTimeout(()=>{if(STQ_UI!==U||U.gid!==g)return;U.busy=false;if(U.miss>=2)U.hk=stqHintMv(T,U.B,U.step);stqDraw();if(U.hk&&U.miss>=2)stqSay(STQ_TX.hint);else stqGoal()},1400)}
 /* 一題過了：walk／eat 換下一格（棋盤接著用），check／mate 換下一題；都做完＝任務完成 */
