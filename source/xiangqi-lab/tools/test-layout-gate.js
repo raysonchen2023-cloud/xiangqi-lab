@@ -127,6 +127,12 @@ test("③ 判定 judge：放得下卻折行、高度超過 1.3 倍、超框、�
   assert.deepEqual(J({ ...m, scrollW: 201 }), [], "差 1px 以內不算溢出");
   /* 旁段放得下卻掉到下一行 */
   assert.match(J({ ...m, s: { l: 0, r: 60, t: 22, b: 42 } }).join(), /放得下一行卻換行/);
+  /* 估算差 1～3px 是量測誤差（12/11 CI 一盞茶 375：需要 296、列寬 297，瀏覽器實際換行）不算錯；差 4px 以上照樣抓 */
+  { const wr = { ...m, s: { l: 0, r: 60, t: 22, b: 42 } }, need = 50 + 60 + 6;
+    assert.equal(G.NEED_TOL, 4);
+    assert.doesNotMatch(J({ ...wr, inner: need + 1 }).join(), /放得下一行卻換行/, "差 1px 是估算誤差");
+    assert.match(J({ ...wr, inner: need + 4 }).join(), /放得下一行卻換行/, "差 4px 要抓");
+    assert.match(J({ ...wr, inner: need + 10 }).join(), /放得下一行卻換行/); }
   assert.deepEqual(J({ ...m, sOneW: 180, s: { l: 0, r: 180, t: 22, b: 42 } }), [], "放不下就換行是對的");
   assert.match(J({ ...m, sLines: 2, sOneW: 120, s: { l: 0, r: 100, t: 22, b: 62 } }).join(), /旁段自己一行放得下還折行/);
   assert.match(J({ c: "x", w: 320, noRow: true })[0], /找不到列/);

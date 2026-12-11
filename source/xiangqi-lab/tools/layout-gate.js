@@ -96,6 +96,7 @@ function MEASURE() {
 
 /* ---------- 判定（node 這邊，自我測試直接測） ---------- */
 const ov = (a, b) => !(a.r <= b.l + TOL || b.r <= a.l + TOL || a.b <= b.t + TOL || b.b <= a.t + TOL);
+const NEED_TOL = 4;
 function judge(m) {
   const issues = [], info = [];
   if (m.noRow) return { issues: ["找不到列（樣板或選擇器對不上）"], info };
@@ -117,7 +118,9 @@ function judge(m) {
     const sw = m.sLines === 1 ? Math.max(m.s.r - m.s.l, m.sOneW) : m.sOneW, need = m.tOneW + sw + m.gap * (1 + m.nOther) + m.other;
     if (same) info.push("旁段同一行、" + (Math.abs(m.s.r - (m.row.r - m.rowPadR)) < 1.5 ? "靠右" : "不靠右"));
     else info.push("旁段換行");
-    if (!same && need <= m.inner - 1 && tl === 1) issues.push(`放得下一行卻換行：需要 ${need.toFixed(0)}、列內寬 ${m.inner.toFixed(0)}`);
+    /* NEED_TOL：「需要」是標題、旁段各自量的寬度加間距算出來的，少算了行內空白與小數點捨入；12/11 CI（Noto CJK）一盞茶 375 寬算出需要 296、列寬 297，
+       瀏覽器實際放不下而換行，是估算誤差不是版面錯。只在差 4px 以上（明顯放得下）才算錯；旁段換到下一行本身不違反 AGENTS.md 版面規則。 */
+    if (!same && need <= m.inner - NEED_TOL && tl === 1) issues.push(`放得下一行卻換行：需要 ${need.toFixed(0)}、列內寬 ${m.inner.toFixed(0)}`);
     if (m.sLines > 1 && sw <= m.inner + TOL && !same) issues.push("旁段自己一行放得下還折行");
   }
   if (m.scrollW > m.clientW + 1) issues.push(`列內容溢出：scrollWidth ${m.scrollW}＞clientWidth ${m.clientW}`);
@@ -271,7 +274,7 @@ function parseArgs(argv) {
   return o;
 }
 
-module.exports = { WIDTHS, LANGS, WRAP_H, CANARY, CHROME_NAMES, CHROME_MAC, findChrome, judge, buildPages, parseDom, toEn, loadI18n, reader, run, parseArgs };
+module.exports = { WIDTHS, LANGS, WRAP_H, NEED_TOL, CANARY, CHROME_NAMES, CHROME_MAC, findChrome, judge, buildPages, parseDom, toEn, loadI18n, reader, run, parseArgs };
 
 if (require.main === module) {
   let code;
