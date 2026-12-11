@@ -85,17 +85,16 @@ const enKey = (read, key, id) => { const s = read(M + "07i18n.js"), m = new RegE
   if (!m) throw Error(id + "：07i18n.js 找不到翻譯鍵 " + key); return JSON.parse('"' + m[1] + '"') };
 /* 08b 的 cgT("鍵","中文") 預設字；lang=en 用 07i18n.js 的英文 */
 const cgOf = (s, read, lang, key, id) => { const m = new RegExp('cgT\\("' + key.replace(/\./g, "\\.") + '","([^"]+)"').exec(s); if (!m) throw Error(id + "：找不到 cgT(\"" + key + "\")"); return lang === "en" ? enKey(read, key, id) : m[1] };
-/* 版面閘門頁面的視窗是 1400 寬，@media (max-width…) 永遠不會生效。這幾個案例把原始 CSS 裡跟它有關的 @media (max-width:Npx){…} 區塊
-   原封不動改寫成 @container lgv (max-width:Npx){…}，外面包一層寬度＝螢幕寬的容器，窄螢幕的寫法才量得到（只改「條件」，規則內容一字不改） */
-const LGV = (h) => `<div style="container:lgv / inline-size">${h}</div>`;
-function mqAsContainer(css, re) {
+/* 從原始 CSS 取出跟案例有關的 @media (max-width／min-width:Npx){…} 區塊，原封不動帶進案例 CSS。
+   #723 起每種寬度一個 iframe、寬度＝螢幕寬，@media 照實生效，不用再改寫成 @container。 */
+function mqBlocks(css, re) {
   const out = []; let i = 0;
   while ((i = css.indexOf("@media", i)) >= 0) {
     const o = css.indexOf("{", i); if (o < 0) break;
     const cond = css.slice(i + 6, o).trim(); let d = 1, j = o + 1;
     while (j < css.length && d) { if (css[j] === "{") d++; else if (css[j] === "}") d--; j++ }
     const body = css.slice(o + 1, j - 1);
-    if (/^\((max|min)-width:\s*\d+px\)$/.test(cond) && re.test(body)) out.push("@container lgv " + cond + "{" + body + "}");
+    if (/^\((max|min)-width:\s*\d+px\)$/.test(cond) && re.test(body)) out.push("@media " + cond + "{" + body + "}");
     i = j;
   }
   return out;
@@ -213,7 +212,7 @@ const CASES = [
   /* 15 挑戰電腦頂欄的晉級賽／練功房分頁鈕（.cpu-seg 放在 #title 的位置）：頂欄樣板切自 m.html，右邊 🌳、🏠、🗺 三顆（挑戰電腦時實際的數量），返回鈕「走回雅間」 */
   { id: "15 08b 頂欄 .cpu-seg 晉級賽／練功房", file: CG, wrap: "raw", cw: (w) => w, row: ".cpu-seg>button", t: "TEXT", nofold: false,   /* 兩顆等寬分頁鈕，沒辦法移到下一行；#730 讓它放不下時換行（不截字） */
     css: (read) => { const id = "15 08b 頂欄 .cpu-seg 晉級賽／練功房", re = /cpu-seg|#title|#back/;
-      const mc = mqAsContainer(read("xiangqi-db/m.css"), re), mi = mqAsContainer(i18nMq(read, re).join("\n"), re);
+      const mc = mqBlocks(read("xiangqi-db/m.css"), re), mi = mqBlocks(i18nMq(read, re).join("\n"), re);
       if (!mc.some((x) => /\.cpu-seg button/.test(x))) throw Error(id + "：m.css 找不到窄螢幕 .cpu-seg 的 @media 寫法");
       if (!mi.some((x) => /\.cpu-seg button/.test(x))) throw Error(id + "：07i18n.js 找不到英文窄螢幕 .cpu-seg 的 @media 寫法");
       const mq = [...mc, ...mi];
@@ -224,7 +223,7 @@ const CASES = [
       const seg = slice(s, 'seg.innerHTML=`', "`;", id).slice('seg.innerHTML=`'.length, -2);
       need(seg, '<button data-m="rank" role="tab">', id); need(s, 'b.innerHTML="<b>‹</b>走回雅間"', id); need(sm, 'b.className="ib stm-btn";', id);
       const st = slice(sm, 'b.innerHTML="<b aria-hidden=\\"true\\">', '</b>"', id).slice('b.innerHTML="'.length, -1).replace(/\\"/g, '"');
-      return LGV(tb.replace(need(tb, ' hidden><b>‹</b>返回</button>', id), '><b>‹</b>走回雅間</button>')
+      return (tb.replace(need(tb, ' hidden><b>‹</b>返回</button>', id), '><b>‹</b>走回雅間</button>')
         .replace(need(tb, '<h1 id="title">象棋千秋</h1>', id), `<h1 id="title"><div class="cpu-seg" role="tablist">${seg.replace('<button data-m="rank" role="tab">', '<button data-m="rank" role="tab" class="on">')}</div></h1>`)
         .replace(need(tb, '<span id="topRight"></span>', id), `<span id="topRight"><button class="ib">🌳</button><button class="ib">🏠</button><button class="ib stm-btn">${st}</button></span>`));
     } },
@@ -254,7 +253,7 @@ const CASES = [
   { id: "18 05-settings 換手機轉移碼兩鈕", file: ST, wrap: "raw", row: ".row>.btn", t: "TEXT", nofold: true,
     html: (read) => slice(read(ST), '<div class="sec-t">📱 換手機</div><div class="card">', "</button></div></div>", "18 05-settings 換手機轉移碼兩鈕") },
   /* 19 首頁三張大卡（.hub3 .hubc）＋對戰、學習頁的長條（T()，只取全部是字面值的呼叫）：標題 .t、右邊的 .go 不准折；副標 .s 是 nowrap＋ellipsis。
-     .home 最寬 680、≥700 內距 16（m.css 的 @media，在閘門的 1400 寬頁面一律生效，這裡用內容寬度照螢幕寬換算） */
+     .home 最寬 680、≥700 內距 16（m.css 的 @media；案例只帶 .tile 這幾條，容器寬度照螢幕寬換算） */
   { id: "19 03-home-quiz 首頁卡 hub3＋T() 長條", file: M + "03-home-quiz.js", wrap: "raw", cw: (w) => Math.min(w, 680) - (w >= 700 ? 32 : 24), row: ".tile", t: ".tile .t", nofold: true,   /* 不設 s：右邊「開始 ›」是 flex:none、nowrap，在橫排 flex 裡跟左邊文字塊垂直置中；英文 320 寬副標折成兩行時箭頭中線低於標題底，「放得下卻換行」會誤判。箭頭超出照樣由「列內容溢出」（scrollWidth）抓 */
     html: (read) => {
       const id = "19 03-home-quiz 首頁卡 hub3＋T() 長條", s = read(M + "03-home-quiz.js");
