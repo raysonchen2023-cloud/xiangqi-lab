@@ -4,6 +4,7 @@
 //   ③ 對照表沒有多出 terms.json 沒有的術語；卡片說明摘要不在字中間斷
 //   ④ 版面：英文名太長先縮字（最小 12px），縮到 12px 還放不下才換行，不用 … 截（vm 實跑 rulesTermFit）
 //   ⑤〔原始碼〕英文分支接線：卡片、搜尋、說明卡、出處說明走英文；中文介面的寫法不變
+//   ⑥ 英文介面搜尋提示字說英文、中文都能搜（#713 後英文名也搜得到），不寫「Chinese names」、320 寬不被截；英文大寫也搜得到
 // 用法：node source/run-tests.js test-terms-en-1211.js
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
@@ -94,6 +95,21 @@ test("④ 版面：英文名太長先縮字到放得下（最小 12px），12px 
   assert.ok(c.classList.contains("tm-wrap"), "12px 還放不下改換行，不截字");
   const h = mk("Iron Bolt", 0); R.fit(h);
   assert.equal(h.style.fontSize, "", "還沒排版（分頁藏著、寬 0）不動");
+});
+
+test("⑥ 英文介面搜尋提示字：說得出英文、中文都能搜，不再寫「Chinese names」，不夾中文；320 寬放得下（16px 約 7.7px／字，文字區 238px）", () => {
+  const m = QZ.match(/if\(EN\)\{qi\.placeholder=("[^"]*")/);
+  assert.ok(m, "找不到英文介面的搜尋提示字");
+  const ph = JSON.parse(m[1]);
+  assert.ok(!/chinese names/i.test(ph), "提示字還寫只能用中文名搜：" + ph);
+  assert.ok(/english/i.test(ph) && /chinese/i.test(ph), "提示字要說英文、中文都能搜：" + ph);
+  assert.ok(!CJK.test(ph), "英文提示字夾中文：" + ph);
+  assert.ok(ph.length <= 30, "提示字太長，320 寬會被截（" + ph.length + " 字）：" + ph);
+  assert.ok(QZ.includes('<input id="q" placeholder="搜尋術語，例如：馬後炮、屏風馬">'), "中文提示字不變");
+  /* 提示字講的要做得到：英文名不分大小寫搜得到 */
+  const R = load(), kl = "SCREEN HORSES".toLowerCase();
+  const hit = D.items.filter((t) => R.name(t.n).toLowerCase().includes(kl) || R.desc(t).toLowerCase().includes(kl)).map((t) => t.n);
+  assert.ok(hit.includes("屏風馬"), "英文大寫 SCREEN HORSES 搜不到屏風馬");
 });
 
 test("〔原始碼〕⑤ 英文分支接線：卡片、搜尋、說明卡、出處走英文；中文寫法不變；版面樣式不截字", () => {
