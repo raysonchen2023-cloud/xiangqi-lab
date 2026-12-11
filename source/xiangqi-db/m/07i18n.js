@@ -697,7 +697,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "沒有送出：目前不能報名，或這支手機的瀏覽器沒辦法簽名（請更新瀏覽器）":"Not sent: sign-up isn't open right now, or this phone's browser can't sign (please update your browser)","兵卒過河":"Soldiers Cross the River","車馬爭先":"Chariots and Horses Race",
   "炮震中原":"Cannons Shake the Plains","九宮論劍":"Duel in the Palace","雙士爭輝":"Advisors Vie for Glory","十六強":"Round of 16","八強":"Quarterfinals","準決賽":"Semifinals","決賽":"Final","紅黑各一盤":"one game each as Red and Black",
   "季軍戰":"Third-place match","千秋週擂":"Qianqiu Weekly Arena","本週擂主":"This week's champion","攻擂英雄":"Challenger hero","亞軍":"runner-up","守城大將":"Defending general","季軍":"third place","四強":"Final four","三屆擂主":"Three-time champion",
-  "千秋擂主":"Qianqiu champion","擂台常客":"Arena regular","雲遊棋客是星槎上的電腦棋友，隨時陪你下棋":"The Wandering Player is a computer player on the Star Raft, always ready to play","你是本週擂主":"You are this week's champion","闖進四強":"Made the final four",
+  "千秋擂主":"Qianqiu champion","🪨 千秋擂主碑":"🪨 Qianqiu Hall of Champions","擂台常客":"Arena regular","雲遊棋客是星槎上的電腦棋友，隨時陪你下棋":"The Wandering Player is a computer player on the Star Raft, always ready to play","你是本週擂主":"You are this week's champion","闖進四強":"Made the final four",
   "闖進八強":"Made the quarterfinals","謝謝你上擂台":"Thanks for entering the arena","這一屆真人不到 2 位，是闖擂練習，只發參加獎":"Fewer than 2 human players this time, so it's arena practice with participation prizes only","這一週你的名字旁邊會有 🏆，也刻上了千秋擂主碑。":"This week a 🏆 appears next to your name, and you're carved on the Qianqiu champions' stele.",
   "你的擂台比賽開始了":"Your arena match has started","5 分鐘內沒有入座算棄擂。比賽中不能悔棋，下滿 20 回合才能提和。":"Not seated within 5 minutes counts as a forfeit. No undo during the match, and draws can be offered only after 20 full moves (each side has moved 20 times).",
   "入座":"Take your seat","等一下":"Wait","你有一盤進行中的對局，去打擂台會離開它，確定？":"You have a game in progress. Going to the arena will leave it. Continue?","去打擂台":"Go to the arena","千秋盃要用安裝在手機上的 App（GitHub 版）。":"The Qianqiu Cup needs the app installed on your phone (GitHub version).",
@@ -1922,6 +1922,8 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   "html[lang=en] .modal .row button,html[lang=en] .modal .btn,html[lang=en] .opt button,html[lang=en] .pill,html[lang=en] .btn{white-space:normal;line-height:1.25;overflow-wrap:break-word}",
   "html[lang=en] .lvl button span,html[lang=en] .cpu-chip small{font-size:10px;letter-spacing:-.2px}",
   "html[lang=en] .muted,html[lang=en] .sec-t,html[lang=en] .card,html[lang=en] .item .tx span,html[lang=en] .cpu-lb{overflow-wrap:break-word;hyphens:auto}",
+  /* 12/11 版面盤查：m.css 的標題列 .fx-tl 中文標題不折行；英文標題可能比外框寬，改成可以縮、可以換行（照 07m5-family.js .fm-row） */
+  "html[lang=en] .fx-tl>.fx-t{flex:0 1 auto;white-space:normal;min-width:0}html[lang=en] .sec-t[data-sec=\"live\"]{white-space:normal}",
   /* 評比第 17、18 輪 B5：主線（首頁「下一步」、禮包、任務卡、電影大字、危機題說明）英文比較長，拿掉字距、允許換行；對話場景「（試過）」是 CSS 的字，英文換掉 */
   "html[lang=en] .mnq-next{white-space:normal;letter-spacing:0;font-size:16px;text-align:center}",
   "html[lang=en] #mnqGf h2,html[lang=en] #mnqCard b,html[lang=en] #mnqCard .cd-k,html[lang=en] #mnfPg .mnf-card b{letter-spacing:.02em;overflow-wrap:break-word}",
