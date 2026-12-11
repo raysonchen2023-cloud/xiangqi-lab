@@ -338,25 +338,28 @@ function Terms(v,pick){
     if(!t.ex&&!t.op&&!t.sh)return;
     const wrap=document.createElement("div");wrap.style.cssText="max-width:340px;margin:0 auto";const bd=Board(null);wrap.append(bd.svg);b.append(wrap);
     const cap=document.createElement("p");cap.style.textAlign="center";const ctl=document.createElement("div");ctl.className="opt";ctl.style.justifyContent="center";b.append(cap,ctl);
+    /* 12/12 W346：英文介面的示範說明、開局著法原本是中文（44 個術語）；EN 提到這裡，三種示範都用 */
+    const EN=typeof i18nLang==="function"&&i18nLang()==="en";
     if(t.ex){const b0=t.ex.board.split(",").map(x=>x||null);let solved=false;
       /* 12/11 判對錯盤查 P3：釣魚馬、拔簧馬、雙馬飲泉、悶殺的例局另有第二種一步殺，題意改成只指這個術語的殺法 */
-      const EN=typeof i18nLang==="function"&&i18nLang()==="en";
       const draw=()=>{if(!solved){bd.draw(b0,{});cap.textContent=EN?`${t.ex.side==="r"?"Red":"Black"} to move: mate in one with ${rulesTermEn(t.n)}. Which move is it?`:`用「${t.n}」的殺法，${PLAYER[t.ex.side]}走一步將死。想想看是哪一步？`}
         else{const nb=b0.slice();nb[t.ex.t]=nb[t.ex.f];nb[t.ex.f]=null;bd.draw(nb,{last:{f:t.ex.f,t:t.ex.t},check:nb.indexOf(t.ex.side==="r"?"k":"K")});cap.textContent=`${t.ex.cn}，將死！`}
         ctl.innerHTML=`<button>${solved?"↺ 再看一次":"👀 看答案"}</button>`;ctl.firstChild.onclick=()=>{solved=!solved;draw()}};draw()}
     else if(t.sh){const S=t.sh,b0=S.board.split(",").map(x=>x||null),has=S.f>=0;let shown=!has;
       const draw=()=>{const mk=S.mark&&S.mark.length?S.mark:null;
-        if(!shown){bd.draw(b0,{hint:mk});cap.textContent=S.illegal?"想想看：這步為什麼不能走？":`${PLAYER[S.side]}走，按「看示範」`}
-        else if(S.illegal){bd.draw(b0,{hint:mk,sugg:[{f:S.f,t:S.t}]});cap.textContent="✘ "+S.msg}
+        /* 巡河炮、騎河炮的資料 msg 自己又寫了一次著法（「炮二進二：炮二進二：…」），顯示時去掉重複的那段 */
+        const msg=EN?rulesTermShEn(t,S):(S.cn&&S.msg.startsWith(S.cn+"：")?S.msg.slice(S.cn.length+1):S.msg);
+        if(!shown){bd.draw(b0,{hint:mk});cap.textContent=S.illegal?(EN?"Think about it: why can't this move be played?":"想想看：這步為什麼不能走？"):(EN?`${S.side==="r"?"Red":"Black"} to move. Tap "See demo".`:`${PLAYER[S.side]}走，按「看示範」`)}
+        else if(S.illegal){bd.draw(b0,{hint:mk,sugg:[{f:S.f,t:S.t}]});cap.textContent="✘ "+msg}
         else if(has){const nb=b0.slice();nb[S.t]=nb[S.f];nb[S.f]=null;const k=nb.indexOf(S.side==="r"?"k":"K");
-          bd.draw(nb,{last:{f:S.f,t:S.t},hint:mk,check:S.want==="check"||S.want==="mate"?k:-1});cap.textContent=`${S.cn}：${S.msg}`}
-        else{bd.draw(b0,{hint:mk});cap.textContent=S.msg}
+          bd.draw(nb,{last:{f:S.f,t:S.t},hint:mk,check:S.want==="check"||S.want==="mate"?k:-1});cap.textContent=EN?`${rulesTermMv(S.cn)}: ${msg}`:`${S.cn}：${msg}`}
+        else{bd.draw(b0,{hint:mk});cap.textContent=msg}
         ctl.innerHTML=has?`<button>${shown?"↺ 再看一次":"👀 看示範"}</button>`:"";if(has)ctl.firstChild.onclick=()=>{shown=!shown;draw()}};draw()}
     else{let n=0,auto=null;const b0=parseFen(START);   // 意見回饋 170：從頭自動播放，播完可以重播（原本一打開就在最後一步，按「下一步」沒反應）
       const stopAuto=()=>{clearInterval(auto);auto=null},play=()=>{stopAuto();n=0;draw();auto=setInterval(()=>{if(!document.body.contains(ctl)||n>=t.op.moves.length)return stopAuto();n++;draw()},1100)};
       const draw=()=>{const bb=b0.slice();t.op.moves.slice(0,n).forEach(([f,to])=>{bb[to]=bb[f];bb[f]=null});const l=t.op.moves[n-1];
         bd.draw(bb,{last:l?{f:l[0],t:l[1]}:null});
-        cap.innerHTML=t.op.cn.map((c,j)=>`<span style="${j<n?"font-weight:700":"opacity:.45"}">${j%2?"":(j/2+1)+". "}${esc(c)}</span>`).join("　");
+        cap.innerHTML=t.op.cn.map((c,j)=>`<span style="${j<n?"font-weight:700":"opacity:.45"}">${j%2?"":(j/2+1)+". "}${esc(EN?rulesTermMv(c):c)}</span>`).join("　");
         const end=n>=t.op.moves.length;
         ctl.innerHTML=`<button id="p"${n>0?"":" disabled"}>◀ 上一步</button>${end?'<button id="r">↺ 重播</button>':'<button id="n">下一步 ▶</button>'}`;
         ctl.querySelector("#p").onclick=()=>{stopAuto();if(n>0){n--;draw()}};const nb=ctl.querySelector("#n");if(nb)nb.onclick=()=>{stopAuto();if(n<t.op.moves.length){n++;draw()}};
@@ -449,6 +452,43 @@ const RULES_TERM_DESC_EN={
 const RULES_TERM_NOTE_EN="Mate names follow the Chinese Wikibooks list of basic xiangqi mates (CC BY-SA 4.0). The descriptions were written by Claude from common definitions. The example positions are not from experts or books: the program sets them up from the descriptions and checks them with the rules engine (mates really end in checkmate; tactics really give check, attack a piece or pin). The opening moves are common lines.";
 function rulesTermName(n){return RULES_TERM_EN[n]||RULES_TERM_EN_MORE[n]||n}
 function rulesTermDesc(t){return RULES_TERM_DESC_EN[t.n]||t.d}
+/* 12/12 W346：示範（sh）的英文說明，照 data/terms.json 各術語 sh.msg 的中文意思寫，不加料；著法用遊戲英文記譜（WXF，07i18n i18nWxf） */
+const RULES_TERM_SH_EN={
+  "天地炮":"The heaven cannon on the central file pins the advisors and elephants so they cannot move, while the earth cannon on the back rank gives check over an elephant, attacking from above and below.",
+  "空頭炮":"The cannon comes to the central file with a soldier in front of it. Once that soldier moves away, or the central soldier is captured, nothing stands between the cannon and the general (an empty-head cannon), and the opponent's central advisors and elephants can hardly move.",
+  "海底撈月":"The chariot swings round behind the general to the back rank and checks from below, while your general controls the other file, scooping the general up.",
+  "側面虎":"The horse controls the general's escape from the side of the palace, and the chariot drops to the back rank from the other side to give check.",
+  "二鬼拍門":"Two soldiers stand on either side of the palace entrance. The black general cannot go anywhere, and when it is Black's turn there is no legal move (stalemate), so Red wins.",
+  "老兵搜山":"The soldier closes in on the palace step by step while your general controls the neighbouring file; one more soldier move and it can give check.",
+  "送佛歸殿":"Keep checking the general that has come out, driving it all the way back to its home square in the palace, then mate it there with your other pieces.",
+  "炮碾丹砂":"The cannon sits on the back rank and captures an elephant over the horse; it can then keep sweeping along the back rank to take the advisors and strip the general's defences.",
+  "抽將（抽車）":"As soon as the horse jumps away, the chariot behind it gives check (a discovered check), and the horse also attacks the black chariot. Black has to answer the check first, so the chariot is lost.",
+  "捉雙":"One horse jump attacks both chariots at once; Black can only save one of them.",
+  "牽制":"With the chariot on the central file, if the black horse moves away the general can be captured by the chariot, so the horse is pinned and cannot move.",
+  "閃將":"As soon as the soldier standing in between steps aside, the chariot behind it gives check directly.",
+  "棄子":"The chariot takes an advisor with check and is deliberately allowed to be recaptured (a chariot sacrifice). Once the black advisor takes it, the horse can continue the attack: one chariot traded for the initiative.",
+  "兌子":"Chariot faces chariot and each can take the other; a one-for-one exchange like this is a trade, often used to defuse the opponent's attack.",
+  "頓挫":"First play a check to force Black to answer it, then go back to the original plan, gaining a tempo.",
+  "等著（停著）":"Play a move that changes nothing important (such as moving an advisor up) and let the opponent move first, waiting for a weakness to appear.",
+  "先手":"The horse jumps to attack a chariot, so the opponent must respond. Red holds the initiative: that is what having the move (xianshou) means.",
+  "騎河車":"The chariot moves to the river line on the opponent's side (Red's sixth rank), controlling the opponent's soldier line and restricting the horses.",
+  "巡河車":"The chariot stops on the river line on your own side, ready to support left or right quickly.",
+  "巡河炮":"The cannon stops on the river line on your own side, protecting the soldiers and ready to move sideways at any time.",
+  "騎河炮":"The cannon stops on the river line on the opponent's side, pressing on the opponent's horses and soldiers.",
+  "沉底炮":"The cannon drops to the opponent's back rank, controlling the advisors, elephants and back rank, often combining with a chariot or horse to mate.",
+  "肋道（肋車）":"A chariot on the 4th or 6th file (the edge files of the palace) is a rib chariot, directly threatening the general and advisors.",
+  "窩心馬":"The horse jumps to the very center of your own palace and blocks your general's moves. It is easily smother-mated and is usually a bad shape.",
+  "蹩馬腿":"The horse wants to jump forward, but a piece stands right in front of it (on the horse's leg), so the move cannot be played.",
+  "塞象眼":"A piece stands on the center of the square the elephant wants to fly across (the elephant's eye), so it cannot fly there.",
+  "花心":"The soldier advances to the very center of the enemy palace (the palace heart), controlling every square around the general; a mate often follows.",
+  "宮頂線":"The chariot occupies the top line of the enemy palace, pressing on the general and advisors.",
+  "長將":"If Red keeps checking with the horse (or chariot) and the position keeps repeating, that is perpetual check: Red must change moves, or loses.",
+  "長捉":"The chariot attacks the black horse (the horse is unprotected and cannot capture the chariot back). The horse escapes, the chariot chases it again, and when the same position appears for the 3rd time the chaser loses for perpetual chase. If the target is a chariot that can capture back, it is a trade, not a perpetual chase.",
+  "困斃":"It is Black's turn and the black general is not in check, yet Black has no legal move at all. That is stalemate, and Black loses."};
+/* 沒有英文說明的（之後新增的術語）退回不帶中文的說法，不讓中文混進英文介面 */
+function rulesTermShEn(t,S){return RULES_TERM_SH_EN[t.n]||(S.illegal?"This move is not allowed.":"See the demo on the board.")}
+/* 中文記譜轉遊戲英文記譜（炮二平五→C2.5）；轉不了就照原樣 */
+function rulesTermMv(c){let w=null;try{if(typeof i18nWxf==="function")w=i18nWxf(c)}catch(e){}return w||c}
 /* 卡片上的說明只放開頭：90 字內在字中間斷就退回上一個空白，結尾加「…」；全文在說明卡 */
 function rulesTermPreview(d){d=String(d||"");if(d.length<=90)return d;const c=d.slice(0,90),i=c.lastIndexOf(" ");return(i>50?c.slice(0,i):c).replace(/[\s,;:(]+$/,"")+"…"}
 /* 版面（AGENTS.md「版面：字不能被擠折」）：英文標題不折不截，名字和「Example」各自 flex:none、整行可換行；名字太長先縮字（最小 12px），縮到 12px 還放不下才換行，不用 … 切。
