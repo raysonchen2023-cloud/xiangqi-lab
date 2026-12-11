@@ -3,7 +3,7 @@
 // 驗：
 //   ① 案例從現在的原始檔都切得到：練功房 .cr-pick 分組標題（難度、掌櫃、棋風）＋12/11 盤查的 9 處；中英文、每個寬度都有；英文用 App 自己的翻譯、data-noi18n 不翻
 //   ② 樣板改了切不到：錯誤訊息寫出哪個案例；整體結束代碼 2、不開 Chrome（不能默默略過或算通過）
-//   ③ 判定函式 judge：放得下卻折行（行數或高度＞1.3 倍單行高）、超出外框／列、重疊、列溢出、放得下卻換行都要抓；英文長字本身比列寬只記不算錯
+//   ③ 判定函式 judge：放得下卻折行（行數或高度＞1.3 倍單行高）、超出外框／列、重疊、字被截掉、列溢出、放得下卻換行都要抓；英文長字本身比列寬只記不算錯
 //   ④ 找 Chrome：照 --chrome、CHROME_BIN、PATH、macOS 的順序；找不到結束代碼 2（實跑 CLI）
 //   ⑤ 金絲雀：壞樣本每一份都要被判出對應的錯，有一份沒被判錯＝閘門瞎了，結束代碼 2；少結果、Chrome 失敗、沒寫出結果也都是 2
 //   ⑥ 量測用的 html 寫在系統暫存資料夾、跑完刪掉，不寫進倉庫
@@ -23,6 +23,7 @@ const BAD = {
   wrap: (m) => ({ ...m, tLines: 2, t: { ...m.t, b: 40 } }),                     /* 金絲雀 A 該有的樣子 */
   over: (m) => ({ ...m, s: { ...m.s, r: 300 }, scrollW: 300 }),                  /* 金絲雀 B */
   overlap: (m) => ({ ...m, s: { l: 8, r: 70, t: 0, b: 20 } }),                   /* 金絲雀 C */
+  clip: (m) => ({ ...m, clip: [{ text: "宗師之境", sw: 60, cw: 42, sh: 20, ch: 20 }] }), /* 金絲雀 D */
 };
 const unA = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&amp;/g, "&");
 const escT = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -34,7 +35,7 @@ function fakeLaunch(mode = {}) {
     const html = fs.readFileSync(file, "utf8"), lang = /data-lang="(\w+)"/.exec(html)[1], kind = /data-page="(\w+)"/.exec(html)[1];
     let out = [...html.matchAll(/<section data-case="([^"]*)" data-w="(\d+)"/g)].map(([, c, w]) => {
       const m = okM(unA(c), +w, lang);
-      if (kind === "canary") { const k = G.CANARY.findIndex((x) => x.id === m.c); const f = (mode.canary || ["wrap", "over", "overlap"])[k]; return f ? BAD[f](m) : m }
+      if (kind === "canary") { const k = G.CANARY.findIndex((x) => x.id === m.c); const f = (mode.canary || ["wrap", "over", "overlap", "clip"])[k]; return f ? BAD[f](m) : m }
       if (mode.cases && mode.cases(m)) return BAD.wrap(m);
       return m;
     });
@@ -107,7 +108,7 @@ test("② 樣板改了切不到：說出是哪個案例，結束代碼 2、不�
   assert.equal(runQ({ read: (rel) => (rel.endsWith("07i18n.js") ? "" : read(rel)), launch: fakeLaunch().launch }).code, 2);
 });
 
-test("③ 判定 judge：放得下卻折行、高度超過 1.3 倍、超框、重疊、溢出、放得下卻換行都要抓；英文長字本身比列寬只記不算錯", () => {
+test("③ 判定 judge：放得下卻折行、高度超過 1.3 倍、超框、重疊、溢出、字被截掉、放得下卻換行都要抓；英文長字本身比列寬只記不算錯", () => {
   const m = okM("x", 320, "zh"), J = (x) => G.judge(x).issues;
   assert.deepEqual(J(m), [], "正常的一列不能有錯");
   assert.equal(G.WRAP_H, 1.3);
@@ -125,6 +126,10 @@ test("③ 判定 judge：放得下卻折行、高度超過 1.3 倍、超框、�
   assert.match(J(BAD.overlap(m)).join(), /標題跟旁段重疊/);
   assert.match(J({ ...m, scrollW: 220 }).join(), /列內容溢出/);
   assert.deepEqual(J({ ...m, scrollW: 201 }), [], "差 1px 以內不算溢出");
+  /* 截字（#714 複審）：藏起溢出的元素內容比框寬或高 → 錯；沒有被藏起來的元素（clip 空）不算 */
+  assert.match(J(BAD.clip(m)).join(), /^字被截掉：「宗師之境」內容 60×20、框 42×20/);
+  assert.match(J({ ...m, clip: [{ text: "三行說明", sw: 100, cw: 100, sh: 60, ch: 40 }] }).join(), /字被截掉/, "line-clamp 往下截也要抓");
+  assert.deepEqual(J({ ...m, clip: [] }), [], "沒有被截的元素不算錯");
   /* 旁段放得下卻掉到下一行 */
   assert.match(J({ ...m, s: { l: 0, r: 60, t: 22, b: 42 } }).join(), /放得下一行卻換行/);
   /* 估算差 1～3px 是量測誤差（12/11 CI 一盞茶 375：需要 296、列寬 297，瀏覽器實際換行）不算錯；差 4px 以上照樣抓 */
@@ -167,20 +172,22 @@ test("④ 找 Chrome：--chrome、CHROME_BIN、PATH、macOS 的順序；找不�
 });
 
 test("⑤ 金絲雀：每一份壞樣本都要被判錯，判不出來＝閘門瞎了（2）；有真的錯是 1、全過是 0；少結果、Chrome 失敗、沒寫出結果都是 2", () => {
-  assert.equal(G.CANARY.length, 3);
+  assert.equal(G.CANARY.length, 4);
+  assert.match(G.CANARY[3].id, /ellipsis/);
   assert.match(G.CANARY[0].id, /練功房/);
   assert.equal(runQ({ read, launch: fakeLaunch().launch }).code, 0, "金絲雀都被判錯、案例全過＝0");
   const blind = runQ({ read, launch: fakeLaunch({ canary: [] }).launch });
   assert.equal(blind.code, 2, "金絲雀全部沒被判錯要 2");
   assert.match(blind.log, /閘門瞎了/);
-  for (let k = 0; k < 3; k++) {
-    const c = ["wrap", "over", "overlap"]; c[k] = null;
+  for (let k = 0; k < 4; k++) {
+    const c = ["wrap", "over", "overlap", "clip"]; c[k] = null;
     const r = runQ({ read, launch: fakeLaunch({ canary: c }).launch });
     assert.equal(r.code, 2, "少一份金絲雀沒被判錯也要 2：" + G.CANARY[k].id);
     assert.ok(r.log.includes(G.CANARY[k].id));
   }
   /* 金絲雀被判出「別種」錯不算：A 要的是標題折行 */
-  assert.equal(runQ({ read, launch: fakeLaunch({ canary: ["over", "over", "overlap"] }).launch }).code, 2, "A 被判成超框不算數");
+  assert.equal(runQ({ read, launch: fakeLaunch({ canary: ["over", "over", "overlap", "clip"] }).launch }).code, 2, "A 被判成超框不算數");
+  assert.equal(runQ({ read, launch: fakeLaunch({ canary: ["wrap", "over", "overlap", "over"] }).launch }).code, 2, "D 要的是截字，判成超框不算數");
   /* 真的有錯：1；金絲雀瞎了優先回 2 */
   const one = runQ({ read, launch: fakeLaunch({ cases: (m) => m.c === CASES[0].id && m.w === 320 && m.lang === "en" }).launch });
   assert.equal(one.code, 1);

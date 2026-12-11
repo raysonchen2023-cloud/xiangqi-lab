@@ -9,8 +9,8 @@
 //   ・每個案例放進固定寬度的容器（不靠 --window-size），寬度 320、375、390、430、466（iPhone Duo 外螢幕）、768、1180；語言 zh、en。
 //   ・無頭 Chrome --dump-dom 開頁，頁面裡量完把原始數字寫進 <pre id="out">；判定在 node 這邊做（judge，自我測試直接測）。
 //   ・判定：標題放得下一行卻被擠成兩行以上（行數＞1，或高度＞1.3 倍單行高）、標題或旁段超出列或外框、標題跟旁段重疊、
-//     列 scrollWidth＞clientWidth、旁段放得下卻換行。標題本身就比外框寬（英文長字）另外記，不算錯。
-//   ・金絲雀：每次同時量一份故意壞掉的樣本（練功房分組標題換回 #710 之前的舊寫法、硬塞一行會超框的列、疊在標題上的旁段），
+//     列 scrollWidth＞clientWidth、列裡的字被 overflow 或 ellipsis 截掉、旁段放得下卻換行。標題本身就比外框寬（英文長字）另外記，不算錯。
+//   ・金絲雀：每次同時量一份故意壞掉的樣本（練功房分組標題換回 #710 之前的舊寫法、硬塞一行會超框的列、疊在標題上的旁段、用 ellipsis 截掉的標題），
 //     每一份都要被判出對應的錯；判不出來＝閘門瞎了，整體結束代碼 2。
 // 用法：node layout-gate.js [--root <倉庫根>] [--chrome <路徑>] [--json out.json]
 //   Chrome 找的順序：--chrome、環境變數 CHROME_BIN、PATH 裡的 google-chrome、google-chrome-stable、chromium、chromium-browser、
@@ -81,6 +81,12 @@ function MEASURE() {
         const cs = getComputedStyle(row), rr = row.getBoundingClientRect(), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
         const t = pickT(row, sec.dataset.t), s = row.querySelector(sec.dataset.s);
         const m = { ...base, ri, inner: rr.width - pl - pr, row: R4(rr), rowPadR: pr, box: R4(bx), scrollW: row.scrollWidth, clientW: row.clientWidth, gap: parseFloat(cs.columnGap) || 0 };
+        /* 截字：列裡的元素把溢出藏起來（overflow 不是 visible，或 text-overflow:ellipsis），內容又比框寬或高 → 玩家看不到被截的字 */
+        const clip = [];
+        for (const e of row.querySelectorAll("*")) { const ec = getComputedStyle(e); if (ec.display === "none") continue;
+          const hid = ec.overflowX !== "visible" || ec.overflowY !== "visible" || ec.textOverflow === "ellipsis";
+          if (hid && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) clip.push({ text: e.textContent.trim().slice(0, 40), sw: e.scrollWidth, cw: e.clientWidth, sh: e.scrollHeight, ch: e.clientHeight }) }
+        m.clip = clip;
         if (!t) { out.push({ ...m, noT: true }); return }
         const o = one(t), tb = box(t);
         Object.assign(m, { tText: t.textContent.trim().slice(0, 40), tLines: lineTops(t), tOneW: o.w, tOneH: o.h, t: R4(tb) });
@@ -125,6 +131,8 @@ function judge(m) {
     if (m.sLines > 1 && sw <= m.inner + TOL && !same) issues.push("旁段自己一行放得下還折行");
   }
   if (m.scrollW > m.clientW + 1) issues.push(`列內容溢出：scrollWidth ${m.scrollW}＞clientWidth ${m.clientW}`);
+  /* 12/11 #714 複審：h4>span 改 overflow:hidden＋text-overflow:ellipsis，「宗師之境」被截成「…」，原本判不出來 */
+  for (const c of m.clip || []) issues.push(`字被截掉：「${c.text}」內容 ${c.sw}×${c.sh}、框 ${c.cw}×${c.ch}（overflow 藏起來或 ellipsis）`);
   return { issues, info };
 }
 
@@ -151,6 +159,8 @@ const CANARY = [
     html: '<div class="lgc-b" style="display:flex;justify-content:space-between;gap:6px"><b style="white-space:nowrap">背景下載</b><span style="white-space:nowrap">常用的都下載好了；其他朝代、西市、觀星臺第一次去時才下載，全部下載好了</span></div>' },
   { id: "金絲雀C 旁段絕對定位疊在標題上", expect: /^標題跟旁段重疊/, row: ".lgc-c", t: ".lgc-c>b", s: ".lgc-c>span",
     html: '<div class="lgc-c" style="position:relative;display:flex;gap:6px"><b style="white-space:nowrap">千秋擂主碑</b><span style="position:absolute;left:8px;top:0;white-space:nowrap">雲端・本機</span></div>' },
+  { id: "金絲雀D 標題用 ellipsis 截掉（#714 複審）", expect: /^字被截掉/, row: ".lgc-d", t: ".lgc-d>b", s: ".lgc-d>span",
+    html: '<div class="lgc-d" style="display:flex;gap:6px"><b style="flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">宗師之境・千秋擂主碑・背景下載</b><span style="flex:none;white-space:nowrap">常用的都下載好了，其他第一次去時才下載</span></div>' },
 ];
 
 /* 讀原始檔：rel 相對 source/（倉庫是 <root>/source；run-tests 的暫存配置是 tools/../..） */
