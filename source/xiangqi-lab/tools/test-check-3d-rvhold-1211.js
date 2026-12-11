@@ -72,6 +72,7 @@ test("③ 反測：記空的、App 沒有評分程式、讀回來的時間不是
   assert.equal(C3.rvHoldOk(Object.assign({}, ok, { last: ok.now - 3600e3 })), false, "記的不是剛剛");
   assert.equal(C3.rvHoldOk(Object.assign({}, ok, { canLater: false })), false, "過 60 天還不能問＝rvCan 沒在看時間，不算數");
   assert.equal(C3.rvHoldOk(Object.assign({}, ok, { key: "x" })), false);
+  assert.equal(C3.rvHoldOk(Object.assign({}, ok, { can: true })), false, "現在還能問＝沒記成剛問過（#720 審查）");
   assert.equal(C3.rvHoldAll([{ rvHold: ok }, { rvHold: ok }]), true);
   assert.equal(C3.rvHoldAll([{ rvHold: ok }, {}]), false, "有一個情境沒記到就不是全部");
   assert.equal(C3.rvHoldAll([]), false);
