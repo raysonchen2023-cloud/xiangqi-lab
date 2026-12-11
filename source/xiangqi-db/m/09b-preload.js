@@ -120,7 +120,7 @@ function preUi(o){o=o||{};const main="正在準備棋盤";if(o.phase==="check")r
 const preCanPlay=o=>!!(o&&(o.noList||o.skip||!(+o.firstLeft>0)));
 /* 背景下載狀態（設定 → 關於）：S＝preStat() */
 function preBgText(S){if(!S)return"";if(!S.left)return S.later?"常用的都下載好了；其他朝代、西市、觀星臺第一次去時才下載":"全部下載好了";return(S.thrift?"省流量中：還有 "+S.left+" 個檔暫停下載":"還有 "+S.left+" 個檔在背景下載")+"（約 "+Math.max(1,Math.round((+S.leftBytes||0)/1048576))+" MB）"}
-function preStatRow(){let S=null;try{S=preStat()}catch(e){}const t=preBgText(S);return t?`<div class="row" style="justify-content:space-between;gap:8px"><span class="muted">背景下載</span><b style="text-align:right">${t}</b></div>`:""}
+function preStatRow(){let S=null;try{S=preStat()}catch(e){}const t=preBgText(S);return t?`<div class="row fx-tl" style="justify-content:space-between;gap:0 8px"><span class="muted fx-t">背景下載</span><b class="fx-s" style="text-align:right">${t}</b></div>`:""}
 /* 開 App 時的網址是教練作業（#/hw、#/hw/<編碼>…），等待畫面收掉時網址被換掉了就回去 */
 const preBackTo=(h0,now)=>/^#\/(hw|daily)(\/|$)/.test(String(h0||""))&&now!==h0?h0:null;
 function preStat(){const M=PRE.M;if(!M)return null;const e=store.get("era","classic"),pc="data/tripo_app/"+store.get("pChar","")+".glb";let lb=0,left=0,later=0,laterBytes=0;

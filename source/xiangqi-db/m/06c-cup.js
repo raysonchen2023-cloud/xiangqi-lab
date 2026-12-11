@@ -21,7 +21,7 @@ function cupTitle(){try{const c=window.XQNet&&XQNet.cupChamp&&XQNet.cupChamp();i
 function cloudTip(){return"雲遊棋客是星槎上的電腦棋友，隨時陪你下棋"}
 /* 意見回饋 750：名單、對戰卡、對陣表只放一個小「☁」緊貼名字（滑過、點一下才有說明）；整顆「☁ 雲遊棋客」膠囊只在棋友資料卡（full）；區塊標題旁用 cloudLegend() 放一次圖例 */
 function cloudTag(on,full){return on?'<span class="cloudtag'+(full?" full":"")+'" role="note" tabindex="0" title="'+cloudTip()+'" aria-label="雲遊棋客・電腦：'+cloudTip()+'">'+(full?"☁ 雲遊棋客・電腦":"☁電腦")+"</span>":""}
-function cloudLegend(on){return on?'<span class="cloudleg">☁電腦＝雲遊棋客（電腦棋友）</span>':""}   /* 開發者 11/11 選大廳規劃書案 01：名冊、棋桌名牌直接寫出「電腦」，不用點才知道 */
+function cloudLegend(on){return on?'<span class="cloudleg fx-s">☁電腦＝雲遊棋客（電腦棋友）</span>':""}   /* 開發者 11/11 選大廳規劃書案 01：名冊、棋桌名牌直接寫出「電腦」，不用點才知道 */
 /* 開發者 11/11 選「電腦標示全入口核對」：這支手機認過的雲遊棋客代號記下來（最多 300 個），離線、重開 App、角色程式沒開的時候，
    歷史棋譜、對手資料、錯題本一樣標得出「電腦」（原本只有連上大廳、收到名單時才認得） */
 let CLOUD_IDS=null;
@@ -81,7 +81,7 @@ function CupPage(v){setTop("🏯 千秋盃","#/hub/battle");setTabs(true,"#/hub/
     box.querySelectorAll("[data-cw]").forEach(x=>x.onclick=()=>{XQNet.watch(x.dataset.cw);location.hash="#/pvp"})}
   function bracket(S){if(!S.m||!S.order||!S.order.length)return"";const me=meInfo().id;let h="";
     for(const r of[1,2,3,4,5]){const ms=S.order.map(id=>S.m[id]).filter(m=>m&&m.r===r);if(!ms.length)continue;
-      h+=`<div class="sec-t">${esc(CUP_RN[r])}・${esc(CUP_RN_SUB[r])}</div>`+ms.map(m=>{const mine=(m.a&&m.a.id===me)||(m.b&&m.b.id===me),aw=m.w&&m.a&&m.w===m.a.id,bw=m.w&&m.b&&m.w===m.b.id;
+      h+=`<div class="sec-t fx-tl"><span class="fx-t">${esc(CUP_RN[r])}・${esc(CUP_RN_SUB[r])}</span></div>`+ms.map(m=>{const mine=(m.a&&m.a.id===me)||(m.b&&m.b.id===me),aw=m.w&&m.a&&m.w===m.a.id,bw=m.w&&m.b&&m.w===m.b.id;
         const st=m.st==="live"?`<button class="pill" data-cw="${esc(m.gid)}" style="flex:none">👀 觀戰</button>`:m.st==="done"?`<span class="muted" style="font-size:12px;flex:none">${m.r===4?esc(m.sc.join(" : ")):"✔"}</span>`:m.st==="tb"||m.st==="next"?'<span class="muted" style="font-size:12px;flex:none">下一盤</span>':"";
         return`<div class="card row" style="justify-content:space-between;gap:8px;margin-bottom:6px${mine?";border:2px solid var(--accent2)":""}"><span style="flex:1;min-width:0;line-height:1.7">${pn(m.a,aw)}${pn(m.b,bw)}${m.why?`<div class="muted" style="font-size:12px">${esc(m.why)}</div>`:""}</span>${st}</div>`}).join("")}
     const bt=Object.values(S.m).some(m=>m&&[m.a,m.b].some(p=>p&&!p.none&&(p.bot||isCloud(p.id))));
@@ -90,6 +90,6 @@ function CupPage(v){setTop("🏯 千秋盃","#/hub/battle");setTabs(true,"#/hub/
     <p>・16 強單淘汰：兵卒過河（16 強）→ 車馬爭先（8 強）→ 炮震中原（準決賽）→ 九宮論劍（決賽，紅黑各一盤）；另有一盤雙士爭輝（季軍戰）。<br>・每方 10 分鐘，每走一步加 5 秒；每一步最多 3 分鐘。<br>・和棋就加賽一盤超快棋（紅 5 分、黑 4 分），正局拿黑的人拿紅；加賽再和，算黑方勝。<br>・落子無悔：比賽中不能悔棋，下滿 20 回合才能提和。<br>・開打 5 分鐘還沒入座算棄擂。比賽中斷線不會中止，時間照走，回來可以接著下。<br>・對手是不是本人：裁判台用報名時的簽名核對雙方手機的金鑰，比賽中兩支手機互傳的連線訊息也都簽名（點棋盤右下角的訊號膠囊，看得到「裁判台認證」和指紋）。<br>・名次獎：擂主 🪙將令 3 枚、亞軍 2 枚、四強 1 枚，八強 💡提示棋 3 顆，十六強 💡2 顆＋↶1 張，另有修為。</p></details>
     <details class="card" style="margin-top:8px;line-height:1.8"><summary><b>👨‍👩‍👧 家長看這裡</b></summary><p>千秋盃每週六下午 14:00 開始，大約 17:15 結束；每盤大約 20 分鐘，輸了就結束，最多下 5 盤。完全免費、沒有任何付費，獎品只是 App 裡的徽章和道具。比賽在公開伺服器上進行，只傳暱稱和棋步，建議不要用本名。人數不夠時，空位由 App 的常駐「虛擬棋客」補上，籤表上會標出來。</p></details>`}
   function hall(H){const L=(H&&H.list||[]).filter(x=>!x.test).slice(0,12);if(!L.length)return"";
-    return`<div class="sec-t">🪨 千秋擂主碑${cloudLegend(L.some(x=>x.bot))}</div><div class="card" style="line-height:1.9">${L.map(x=>`<div class="nmx"><span class="muted" style="flex:none">第 ${x.ed} 屆</span><b>${esc(lbnShow(x))}</b>${cloudTag(x.bot)}${x.practice?'<small class="muted">練習</small>':""}<small class="muted" style="margin-left:auto">${new Date(x.at).toLocaleDateString()}</small></div>`).join("")}</div>`}
+    return`<div class="sec-t fx-tl"><span class="fx-t">🪨 千秋擂主碑</span>${cloudLegend(L.some(x=>x.bot))}</div><div class="card" style="line-height:1.9">${L.map(x=>`<div class="nmx"><span class="muted" style="flex:none">第 ${x.ed} 屆</span><b>${esc(lbnShow(x))}</b>${cloudTag(x.bot)}${x.practice?'<small class="muted">練習</small>':""}<small class="muted" style="margin-left:auto">${new Date(x.at).toLocaleDateString()}</small></div>`).join("")}</div>`}
   const offs=[XQNet.on("cup",paint),XQNet.on("status",paint)];paint();const t=setInterval(paint,20000);
   return{stop:()=>{offs.forEach(f=>f());clearInterval(t)}}}
