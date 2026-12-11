@@ -60,7 +60,7 @@ function jhScrGuardFin(st,P,ok,why){store.set("jPending",null);try{if(typeof rsF
   const G=jhScrGet(),E=jhScrGuardEval(st);G.best=Math.max(G.best,Math.min(E.n,JH_SCR_GUARD.limit));let xp=0;
   if(ok&&!G.g){G.g={t:Date.now(),id:String(st.id||"").slice(0,60)};try{const cl=store.get("oscClaim",{})||{};if(!cl["guard:screen"]){cl["guard:screen"]=Date.now();xp=20;store.set("oscClaim",cl)}}catch(e){}}
   jhScrSet(G);if(xp&&typeof addXP==="function")try{addXP(xp,jhL("雙馬守中宮","Guard the palace"),"guard:"+st.id)}catch(e){}
-  toast(ok?jhL(`🐎 守住了！走滿 ${JH_SCR_GUARD.limit} 步，中宮沒破`,`🐎 Held! ${JH_SCR_GUARD.limit} moves and the palace stands`):why);
+  toast(ok?jhL(`🐎 守住了！走了 ${Math.max(E.n,JH_SCR_GUARD.limit)} 步，中宮沒破`,`🐎 Held! ${Math.max(E.n,JH_SCR_GUARD.limit)} moves and the palace stands`):why);   /* 12/11 #685 審查 P3：寬限期內第 11、12 步才取回時照實際步數寫，不再寫「走滿 10 步」 */
   stillHere(1800,()=>{if(typeof navKey==="function"&&navKey(location.hash)==="/journey/play")location.hash="#/jianghu/hall/screen"},()=>jhScrSame(st))}   /* W120：1.8 秒後還在這一盤（沒換頁、沒開新的一盤）才跳回屏風馬門 */
 /* W120：已經開了新的一盤（jPending 指向別盤）＝不是同一盤了 */
 function jhScrSame(st){try{const P=store.get("jPending",null);return!P||!st||P.game===st.id}catch(e){return false}}
@@ -73,8 +73,9 @@ try{if(typeof lvWatch==="function"&&!lvWatch.jhScr){const w0=lvWatch;lvWatch=fun
           if(E.net>=G.lose){if(g.owe==null){g.owe=E.n;store.set("jPending",P);toast(jhL(`⚠ 大子少了 ${E.net} 分：${G.grace} 步內取回就不算輸（先棄後取）`,`⚠ Down ${E.net} in material: win it back within ${G.grace} moves (sacrifice first, take back later)`))}
             else if(E.n-g.owe>=G.grace)return jhScrGuardFin(st,P,false,jhL(`💥 棄了子 ${G.grace} 步還沒取回，中宮沒守住。再試一次！`,`💥 The material wasn't won back within ${G.grace} moves. The palace fell. Try again!`))}
           else if(g.owe!=null){g.owe=null;store.set("jPending",P)}
-          if(E.n>=G.limit){if(E.net>=G.lose&&g.owe!=null&&E.n-g.owe<G.grace)return;   /* 寬限期還沒過：繼續下，等取回或寬限期滿 */
-            return E.net>=G.lose?jhScrGuardFin(st,P,false,jhL(`💥 走滿 ${G.limit} 步了，大子還虧，中宮沒守住。再試一次！`,`💥 ${G.limit} moves made, but still down material. Try again!`)):jhScrGuardFin(st,P,true)}}}catch(e){}return}
+          /* 12/11 #685 審查 P3：走到這裡還虧＝上面已記 owe、寬限期還沒過（過了已在上面判輸），所以原本「走滿還虧就判輸」那支跑不到，拿掉；寬限期內繼續下 */
+          if(E.n>=G.limit){if(E.net>=G.lose)return;
+            return jhScrGuardFin(st,P,true)}}}catch(e){}return}
     return w0.apply(this,arguments)};lvWatch.jhScr=1}}catch(e){}
 /* 沒守滿就分出勝負（被將死、認輸）：照常結算對局修為，另外記最多守了幾步 */
 try{if(typeof journeyGameEnd==="function"&&!journeyGameEnd.jhScr){const g0=journeyGameEnd;journeyGameEnd=function(st){let P=null;try{P=st&&st.result?jhScrGuardOf(st):null}catch(e){}
