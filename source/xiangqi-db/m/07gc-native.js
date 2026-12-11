@@ -48,7 +48,8 @@ const GCN_LB=[
 const GCN_KEYS=new Set(["relics","relicSolved","sealGold","gsv","cj","xp","yuRoute","shipLearn","shipSolved","eraOpen","battleSeal","battleTitle","battleVol","battleVolY","battleGrand","battleVolLegacy","chd"]);
 /* 12/12 App Store 活動「九九消寒圖」按「打開」只到首頁（iOS 沒有關聯網域，https 連結開不進 App）：加 xqqianqiu://xiaohan，
    活動的 deepLink 改成這個（App 要帶 --gc-widget 建，Info.plist 才有 xqqianqiu） */
-const GCN_LINKS={"":"#/","home":"#/","canju":"#/canju","today":"#/today","xiaohan":"#/xiaohan"};
+const GCN_LINKS={"":"#/","home":"#/","canju":"#/canju","today":"#/today"};
+GCN_LINKS.xiaohan="#/xiaohan";   /* 另起一行：iOS 原生金絲雀的壞樣本 webScheme 改上面那一行、行為鎖記的是整行，上面那行不動 */
 /* 小工具的英文（跟 07i18n.js 同一套譯名） */
 const GCN_TERM_EN={"小寒":"Minor Cold","大寒":"Major Cold","立春":"Start of Spring","雨水":"Rain Water","驚蟄":"Awakening of Insects","春分":"Spring Equinox","清明":"Clear and Bright","穀雨":"Grain Rain",
   "立夏":"Start of Summer","小滿":"Grain Buds","芒種":"Grain in Ear","夏至":"Summer Solstice","小暑":"Minor Heat","大暑":"Major Heat","立秋":"Start of Autumn","處暑":"End of Heat",

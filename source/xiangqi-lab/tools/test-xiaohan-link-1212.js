@@ -10,7 +10,7 @@ const assert = require("node:assert/strict"), test = require("node:test"), fs = 
 const rd = (f) => fs.readFileSync(path.join(__dirname, "../../xiangqi-db/m", f), "utf8").replace(/\r\n/g, "\n");
 const GC = rd("07gc-native.js"), SV = rd("05b-save.js");
 const grab = (s, re, name) => { const m = re.exec(s); assert.ok(m, "要有 " + name); return m[0] };
-const LINKS = grab(GC, /\nconst GCN_LINKS=[^\n]*\n/, "GCN_LINKS");
+const LINKS = grab(GC, /\nconst GCN_LINKS=[^\n]*\nGCN_LINKS\.xiaohan=[^\n]*\n/, "GCN_LINKS（兩行：原本那行＋xiaohan）");
 const GCNO = grab(GC, /\nconst GCN=\{[^\n]*\n/, "GCN");
 const HASH = grab(GC, /\nfunction gcnLinkHash\(u\)\{[^\n]*\n/, "gcnLinkHash");
 const GO = grab(GC, /\nfunction gcnGoLink\(u\)\{[^\n]*\n[^\n]*\n/, "gcnGoLink（兩行）");
