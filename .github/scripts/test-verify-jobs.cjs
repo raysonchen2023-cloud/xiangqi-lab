@@ -1,7 +1,7 @@
 // verify.yml 拆成同時跑的工作（W183，開發者 11/27 選「改成同時跑」）的自我測試。
 // 用法：node --test .github/scripts/test-verify-jobs.cjs
 // 鎖住四件事：
-//   ① 每一條檢查指令（拆開前的 24 條；W272 把整支原生金絲雀那條換成跳過、只跑兩條；W221 把單獨的 check-native 換成原地金絲雀、加它的自我測試；W69 高 7（#62）加略過白名單本身，共 27 條）一條不少、各只出現一次，放在該放的工作（清單寫死在這裡，不從 verify.yml 讀，改 verify.yml 改不到基準）；
+//   ① 每一條檢查指令（拆開前的 24 條；W272 把整支原生金絲雀那條換成跳過、只跑兩條；W221 把單獨的 check-native 換成原地金絲雀、加它的自我測試；W69 高 7（#62）加略過白名單本身；12/11 版面規則加版面閘門，共 28 條）一條不少、各只出現一次，放在該放的工作（清單寫死在這裡，不從 verify.yml 讀，改 verify.yml 改不到基準）；
 //   ② 分支保護的必要檢查叫 verify：verify 工作要 needs 四個工作、if: always()（被略過的必要檢查會被當成通過）；
 //   ③ 除了 verify 的 always()，沒有工作層的 if、沒有 continue-on-error（不准改成條件式略過或失敗照過）；
 //   ④ 實跑 verify 的彙整指令：四個都 success 才結束代碼 0，失敗、取消、略過、空值都要 1；
@@ -22,7 +22,9 @@ const SELFTEST_IOS = [
 /* W272：原本在 selftest-ios 的「node --test …/test-canary-www.cjs」移到這個工作；「node --test …/test-canary-native.cjs」拆成跳過、只跑兩條，合起來是整支（下面 ⑨ 驗） */
 const SELFTEST_IOS_2 = [
   "node --test source/xiangqi-ios/scripts/test-canary-www.cjs",
-  "node --test --test-name-pattern=\"W249：git 夾具完整跑\" source/xiangqi-ios/scripts/test-canary-native.cjs"
+  "node --test --test-name-pattern=\"W249：git 夾具完整跑\" source/xiangqi-ios/scripts/test-canary-native.cjs",
+  "fc-list :lang=zh | grep -q . || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk; }",   /* 12/11 版面閘門要的中文字型（CI 第一次實跑沒有中文字型，金絲雀只判出 1 列）；已經有就不裝 */
+  "node source/xiangqi-lab/tools/layout-gate.js"   /* 12/11 版面規則「自動把關」：版面閘門（無頭 Chrome 量標題＋旁段列，含金絲雀），不帶任何縮小範圍的參數 */
 ];
 /* W221：原本在 selftest-ios 的「node …/check-native.js」換成原地金絲雀（迴圈裡 3 次 @clean 就是正式檢查），加上它的自我測試 */
 const NATIVE_INPLACE = [
@@ -69,7 +71,7 @@ const SELF0 = SELFTEST_IOS[0];
 const same = (x, r) => x === r || (r === SELF0 && x.startsWith(r + " ") && /^( \.github\/scripts\/test-[a-z0-9-]+\.cjs)+$/.test(x.slice(r.length)));
 const runsOf = (s) => s.split("\n").filter((l) => /^\s+run: /.test(l)).map((l) => l.replace(/^\s+run: /, ""));
 
-test("① 27 條檢查指令都在、各只出現一次，放在該放的工作", () => {
+test("① 29 條檢查指令都在、各只出現一次，放在該放的工作", () => {
   const J = jobs(Y);
   assert.deepEqual(Object.keys(J).sort(), ["full", "native-inplace", "selftest-ios", "selftest-ios-2", "verify"], "工作只能有這五個");
   const all = runsOf(Y);
@@ -167,6 +169,16 @@ const STEP_IF = [
   ],
   [
     "run:node --test --test-name-pattern=\"W249：git 夾具完整跑\" source/xiangqi-ios/scripts/test-canary-native.cjs",
+    null,
+    null
+  ],
+  [
+    "run:fc-list :lang=zh | grep -q . || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk; }",
+    null,
+    null
+  ],
+  [
+    "run:node source/xiangqi-lab/tools/layout-gate.js",
     null,
     null
   ],
@@ -330,7 +342,7 @@ test("⑥ verify 彙整那一步：不准有步驟層 if、shell、continue-on-e
    任何字元改了都要紅：on、env、shell、defaults、引號鍵、多空格、註解……都包含。
    要改 verify.yml：連這個雜湊一起改，同一個 PR 會被當成計分規則 PR 逐行審（AGENTS.md「PR 審查標準」）。
    重算：用 sha256 算 .github/workflows/verify.yml 整個檔（例如 sha256sum） */
-const VERIFY_YML_SHA256 = "21c52b98414047225f9d895a1d021fcb5af6c26a065fbe528a9a0de6574b2687";
+const VERIFY_YML_SHA256 = "f83c02f9b4acdaf1d52bcbede988b5838f04065632602f48836e8496f9736797";
 test("⑦ 整份 verify.yml（逐位元組，註解也算）跟寫死的雜湊一樣", () => {
   assert.doesNotMatch(Y, /\r/, "不能有 CR");
   const h = require("crypto").createHash("sha256").update(fs.readFileSync(path.join(__dirname, "..", "workflows", "verify.yml"))).digest("hex");
