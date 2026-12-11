@@ -108,7 +108,40 @@ const QZ = rd("xiangqi-db/m/03-home-quiz.js");
 test("〔原始碼〕⑤ 術語例局：題意只指這個術語的殺法（中英文），不再寫「走一步就能將死」", () => {
   assert.ok(!QZ.includes("走一步就能將死，想想看是哪一步？"), "舊題意還在");
   assert.ok(QZ.includes("`用「${t.n}」的殺法，${PLAYER[t.ex.side]}走一步將死。想想看是哪一步？`"));
-  assert.ok(QZ.includes('mate in one with the "${t.n}" pattern'));
+  /* 12/11 #685 審查 P3：原本斷言英文題意要有 mate in one with the "${t.n}" pattern（英文介面夾中文術語名），改成英文題意走 rulesTermEn()、舊寫法不能再出現；實際每個術語的英文題意在下一項用 vm 實跑檢查 */
+  assert.ok(!QZ.includes('mate in one with the "${t.n}" pattern'), "英文題意還直接放中文術語名");
+  assert.ok(QZ.includes("mate in one with ${rulesTermEn(t.n)}. Which move is it?"), "英文題意要用 rulesTermEn()");
+});
+/* 12/11 #685 審查 P3：從原始碼抽出 RULES_TERM_EN、rulesTermEn() 和英文題意的樣板，對 terms.json 每個有例局的術語實際組出英文題意 */
+function loadTermEn(i18nText) {
+  const a = QZ.indexOf("const RULES_TERM_EN="), z = QZ.indexOf('"this pattern"}', a);
+  assert.ok(a >= 0 && z > a, "找不到 RULES_TERM_EN／rulesTermEn");
+  const m = QZ.match(/cap\.textContent=EN\?(`[^`]*`):/);
+  assert.ok(m, "找不到英文題意樣板");
+  const c = { i18nText }; vm.createContext(c);
+  vm.runInContext(QZ.slice(a, z + '"this pattern"}'.length) + ";this.T=RULES_TERM_EN;this.f=rulesTermEn;this.cap=(t)=>" + m[1] + ";", c);
+  return c;
+}
+const CJK = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/;
+test("⑤ 術語例局英文題意：每個有例局的術語都用英文名，不含中日韓字元", () => {
+  const D = JSON.parse(rd("xiangqi-lab/site/data/terms.json")), ex = D.items.filter((t) => t.ex);
+  assert.ok(ex.length >= 14, "有例局的術語至少 14 個（實際 " + ex.length + "）");
+  const c = loadTermEn(undefined), seen = new Set();
+  for (const t of ex) {
+    const s = c.cap(t);
+    assert.ok(!CJK.test(s), t.n + " 的英文題意夾中文：" + s);
+    assert.ok(c.T[t.n], t.n + " 沒有英文名，題意只會寫 this pattern");
+    assert.ok(s.includes('"' + c.T[t.n] + '"'), t.n + " 題意沒放英文名：" + s);
+    assert.match(s, /^(Red|Black) to move: mate in one with the ".+" pattern\. Which move is it\?$/);
+    seen.add(c.T[t.n].toLowerCase());
+  }
+  assert.equal(seen.size, ex.length, "英文名不能重複");
+  assert.notEqual(c.T["悶宮"].toLowerCase(), c.T["悶殺"].toLowerCase(), "悶宮、悶殺要分開");
+  /* 查不到表時：i18nText 給英文就用、給中文或沒有就寫 this pattern */
+  const g = loadTermEn((x) => (x === "新術語" ? "New Pattern" : x));
+  assert.equal(g.f("新術語"), 'the "New Pattern" pattern');
+  assert.equal(g.f("沒翻的術語"), "this pattern");
+  assert.equal(loadTermEn(undefined).f("沒翻的術語"), "this pattern");
 });
 test("〔原始碼〕⑥ 猜著法結算：平均每步跟最佳著法比（中英文），不寫「比大師少」", () => {
   assert.ok(!QZ.includes("比大師少"), "舊字還在");
