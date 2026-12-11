@@ -141,6 +141,7 @@ const CLASSIFIED = new Set([
   "test-galaxy.js",
   "test-gate-siege-3d.js",   /* 11/15 星門圍城切 3D 星盤（m/07bhg-gatesiege.js 檔尾 gsvFlat 那一段）：視角三態與記住、不再一律平面、舊版塔防與車輪戰不受影響、記號 3D 分類（貼地／直立／頭頂）、gsvFrame 兩種座標、「更多」那顆（06-cpu parkBtn）、3D 開不起來退回平面；DOM 與 park3d 都是假的，3D 畫面本身沒有實機驗收（行為 19、混合 3、原始碼 3） */
   "test-gate-siege.js",   /* 11/15 黑洞・星門圍城 gate-siege-v1 候選（m/07bhg-gatesiege.js 的 GSV 純規則、local.js tdRebuild 部署換手、接線原始碼；第 1、3、6 關） */
+  "test-gatesiege-raid-tips-1211.js",   /* 12/11 星門圍城急襲關第 13～24 關開局吐司拿掉「星樞性格」說法（文字盤查 C-2）：v2 沒有性格選步、say／tip 不再寫性格、提到的落子回合真的有波次、新句子在 I18N_EN 有英文（行為 4） */
   "test-gatesiege-tips-1211.js",   /* 12/11 星門圍城第 1～12 關開局吐司、輸了的提示照 v2 規則改寫（文字盤查 C-1）：不再提舊招式與舊機制、提到的招式都在 v2 招式表、新句子在 I18N_EN 有英文（行為 4） */
   "test-grade-wording.js",
   "test-growth.js",   /* 11/15 對戰後的角色成長（m/07grw-growth.js）：快照比對只列有變化的、升級那句、體力只比同一次開 App、結果視窗插入時機（延後、逾時）、減少動態不跳數字；遠征令拿掉、配樂收藏與再看第一章搬到設定聲音頁（07mnq）；08b／07bhw／05b／m.html 接點（行為 9、混合 1、原始碼 4） */
