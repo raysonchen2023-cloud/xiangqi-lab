@@ -39,7 +39,10 @@ async function stopServer() { if (!server) return; try { await touch([{ op: "qui
 function shot(name) { try { cp.execSync(`xcrun simctl io ${UDID} screenshot "${path.join(OUT, name)}.png"`, { stdio: "ignore" }); } catch (e) {} }
 
 /* ---------- App 裡的共用 JS ---------- */
-const PRE = `localStorage.setItem("xq_netRoot","xq_test");store.set("park3d",true);store.set("parkView","topfit");store.set("autoFlip",true);store.set("focusBoard",false);
+/* 12/11 建置 18（1.3）P0-3D 第 2 輪 bhx-back、siege-top、siege-iso 沒過：#668 把評分邀請改成第 2 次好結果就問，
+   第 1、2 輪各贏一次黑洞正面（bhx-front），第 2 輪後 iOS 系統的「喜歡象棋千秋嗎？」視窗蓋住棋盤，後面三個情境點不到。
+   評分視窗不是 3D 要驗的東西，系統視窗也不在網頁裡、清不掉：每個情境前把 rvAsk 記成「剛問過」（07rv-review.js 隔 60 天才再問），不讓它跳。 */
+const PRE = `localStorage.setItem("xq_netRoot","xq_test");store.set("park3d",true);store.set("parkView","topfit");store.set("autoFlip",true);store.set("focusBoard",false);store.set("rvAsk",{n:0,at:[Date.now()]});
   (window.__p03dRm=window.__p03dRm||[]);document.querySelectorAll("#tCont,.modal,#preov").forEach(e=>{try{window.__p03dRm.push("前置："+e.tagName+(e.id?"#"+e.id:"")+"."+String(e.className).slice(0,30)+"「"+e.textContent.trim().slice(0,24)+"」");e.remove()}catch(x){}});`;
 /* 就緒：3D 棋盤在、沒有開場動畫或遮罩 */
 const READY = `(()=>{try{return !!(PARK&&PARK.last&&PARK.v&&PARK.v.el&&PARK.v.el.isConnected&&PARK.v.el.getBoundingClientRect().width>0&&!pkGateEat()&&!document.querySelector("#pgate:not(.out),#preov:not(.out),.scrim.show"))}catch(e){return false}})()`;
