@@ -213,6 +213,15 @@ function run(o = {}) {
     const chrome = findChrome({ arg: o.chrome, env: o.env, platform: o.platform, pathDirs: o.pathDirs, exists: o.exists });
     if (!chrome) { log("✘ 找不到 Chrome（照順序找過：--chrome、CHROME_BIN、" + CHROME_NAMES.join("、") + "、" + CHROME_MAC + "）。版面沒有量，不算過。"); return 2 }
     log("Chrome：" + chrome);
+    /* 12/11 CI 第一次實跑：ubuntu 沒有中文字型時，中文用替代字形排，寬度跟手機（蘋方、Noto CJK）不同，金絲雀只判出 1 列（iMac 6 列）。
+       Linux 上一定要有中文字型（fc-list :lang=zh），沒有就不量、不算過；CI 先裝 fonts-noto-cjk。macOS 內建蘋方，不用查。 */
+    if ((o.platform || process.platform) === "linux") {
+      let fams = "";
+      try { fams = (o.fcList || (() => cp.execFileSync("fc-list", [":lang=zh", "family"], { encoding: "utf8" })))() } catch (e) { fams = "" }
+      fams = String(fams).split("\n").map((x) => x.trim()).filter(Boolean);
+      if (!fams.length) { log("✘ 這台 Linux 沒有中文字型（fc-list :lang=zh 是空的）：中文寬度跟手機不同，量了也不準。先裝 fonts-noto-cjk。版面沒有量，不算過。"); return 2 }
+      log("中文字型：" + fams.slice(0, 3).join("；"));
+    }
     launch = (file, tmp) => chromeLauncher(chrome, path.join(tmp, "profile"))(file);
   }
   const { pages, cutErrors } = buildPages(o.read || reader(srcDir));

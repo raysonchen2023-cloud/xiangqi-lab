@@ -23,6 +23,7 @@ const SELFTEST_IOS = [
 const SELFTEST_IOS_2 = [
   "node --test source/xiangqi-ios/scripts/test-canary-www.cjs",
   "node --test --test-name-pattern=\"W249：git 夾具完整跑\" source/xiangqi-ios/scripts/test-canary-native.cjs",
+  "fc-list :lang=zh | grep -q . || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk; }",   /* 12/11 版面閘門要的中文字型（CI 第一次實跑沒有中文字型，金絲雀只判出 1 列）；已經有就不裝 */
   "node source/xiangqi-lab/tools/layout-gate.js"   /* 12/11 版面規則「自動把關」：版面閘門（無頭 Chrome 量標題＋旁段列，含金絲雀），不帶任何縮小範圍的參數 */
 ];
 /* W221：原本在 selftest-ios 的「node …/check-native.js」換成原地金絲雀（迴圈裡 3 次 @clean 就是正式檢查），加上它的自我測試 */
@@ -70,7 +71,7 @@ const SELF0 = SELFTEST_IOS[0];
 const same = (x, r) => x === r || (r === SELF0 && x.startsWith(r + " ") && /^( \.github\/scripts\/test-[a-z0-9-]+\.cjs)+$/.test(x.slice(r.length)));
 const runsOf = (s) => s.split("\n").filter((l) => /^\s+run: /.test(l)).map((l) => l.replace(/^\s+run: /, ""));
 
-test("① 28 條檢查指令都在、各只出現一次，放在該放的工作", () => {
+test("① 29 條檢查指令都在、各只出現一次，放在該放的工作", () => {
   const J = jobs(Y);
   assert.deepEqual(Object.keys(J).sort(), ["full", "native-inplace", "selftest-ios", "selftest-ios-2", "verify"], "工作只能有這五個");
   const all = runsOf(Y);
@@ -168,6 +169,11 @@ const STEP_IF = [
   ],
   [
     "run:node --test --test-name-pattern=\"W249：git 夾具完整跑\" source/xiangqi-ios/scripts/test-canary-native.cjs",
+    null,
+    null
+  ],
+  [
+    "run:fc-list :lang=zh | grep -q . || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk; }",
     null,
     null
   ],
@@ -336,7 +342,7 @@ test("⑥ verify 彙整那一步：不准有步驟層 if、shell、continue-on-e
    任何字元改了都要紅：on、env、shell、defaults、引號鍵、多空格、註解……都包含。
    要改 verify.yml：連這個雜湊一起改，同一個 PR 會被當成計分規則 PR 逐行審（AGENTS.md「PR 審查標準」）。
    重算：用 sha256 算 .github/workflows/verify.yml 整個檔（例如 sha256sum） */
-const VERIFY_YML_SHA256 = "25e7fbbff6612b7fe316dc67ca295ce4a8a67bfa75f9afc786433a0eac99f9e3";
+const VERIFY_YML_SHA256 = "3c8a5cee24ba77ecca0879a3c6b01b45ce89d93753e8a4aaeaf9bb929127f71e";
 test("⑦ 整份 verify.yml（逐位元組，註解也算）跟寫死的雜湊一樣", () => {
   assert.doesNotMatch(Y, /\r/, "不能有 CR");
   const h = require("crypto").createHash("sha256").update(fs.readFileSync(path.join(__dirname, "..", "workflows", "verify.yml"))).digest("hex");

@@ -68,6 +68,9 @@ jobs:
       - name: iOS 原生檢查金絲雀自我檢查 2／2，只跑 W249 那一項（假專案做兩百多種壞樣本（每個子條件、每個字各一），都要被 check-native.js 抓到；把 check-native 的判斷一條一條改成恆真，金絲雀要判出失靈；AGENTS.md「P0 出口驗證要難作假」）
         run: node --test --test-name-pattern="W249：git 夾具完整跑" source/xiangqi-ios/scripts/test-canary-native.cjs
 
+      - name: 版面閘門要的中文字型（ubuntu 沒有中文字型時中文寬度跟手機不同，量了不準；已經有就不裝。版面閘門自己也會查，沒有中文字型就紅燈）
+        run: fc-list :lang=zh | grep -q . || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk; }
+
       - name: 版面閘門（開發者 12/11 版面規則的自動把關：練功房分組標題與 12/11 盤查的 9 處「標題＋旁段」列，寬度 320、375、390、430、768、1180，繁中、英文，用無頭 Chrome 量；標題被擠折、超框、重疊、溢出就紅燈；故意壞掉的金絲雀樣本沒被判錯、找不到 Chrome、案例切不到也紅燈；AGENTS.md「版面：字不能被擠折、截掉或疊住」）
         run: node source/xiangqi-lab/tools/layout-gate.js
 
