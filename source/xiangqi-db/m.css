@@ -48,7 +48,7 @@ input,select{font:inherit;font-size:16px;color:inherit}
 .tile:active{transform:scale(.97)}
 .tile .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;margin-bottom:auto;
   background:var(--bg);background:color-mix(in srgb,var(--c) 15%,var(--card))}
-.tile .t,.tile .s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .t,.tile .s{display:block}.tile .t{white-space:nowrap}.tile .s{text-wrap:balance}
 .tile .t{font-weight:900;font-size:16px;font-family:var(--serif);line-height:1.35}
 .tile .s{font-size:12px;color:var(--muted);line-height:1.4}
 .tile .bd{position:absolute;top:12px;right:12px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;color:var(--c);border:1px solid var(--c);background:var(--card)}
@@ -203,7 +203,7 @@ input,select{font:inherit;font-size:16px;color:inherit}
 .note{flex:1;min-height:0;overflow:auto;padding:4px 14px;font-size:13px;color:var(--muted);white-space:pre-wrap;-webkit-user-select:text;user-select:text}
 /* 底部動作列 */
 .actions{flex:none;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + var(--safeB))}
-.actions button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;color:var(--ink);padding:4px 0;border-radius:12px;min-height:52px;justify-content:center}
+.actions button{flex:1;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;color:var(--ink);padding:4px 0;border-radius:12px;min-height:52px;justify-content:center}
 .actions button .ic{font-size:22px;line-height:1.1}
 .actions button:active{background:var(--bg)}
 .actions button:disabled{opacity:.3}
@@ -409,7 +409,11 @@ html[data-era=ming] .topbar,html[data-era=qing] .topbar{border-bottom-width:4px}
 #preov.pv-dark{background:#07080f radial-gradient(120% 70% at 50% 30%,#1a1d3a 0%,#07080f 70%)}#preov.pv-dark .ld-img,#preov.pv-dark .ld-q{display:none}#preov.pv-dark .pre-t{color:#E8C77A}#preov.pv-dark .pre-s,#preov.pv-dark .pre-h,#preov.pv-dark .pre-skip{color:#BDB3A0;border-color:rgba(232,199,122,.35)}#preov.pv-dark .pre-n{color:#E8D9B8}#preov.pv-dark .pre-bar{background:rgba(232,199,122,.15)}#preov.pv-dark .pre-bar i{background:#E8C77A}
 .hub3{display:grid;gap:12px;margin-top:6px}.hub3 .hubc{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:14px;width:100%;min-height:112px;padding:16px 16px 16px 14px!important;text-align:left!important;position:relative}
 .hubc .hi{font-size:40px;width:64px;height:64px;display:flex;align-items:center;justify-content:center;flex:none;margin:0!important}.hubc .hi img{width:56px;height:56px;object-fit:contain}
-.hubc .tx{display:flex!important;flex-direction:column;gap:4px;flex:1;min-width:0;align-items:flex-start!important;text-align:left!important}.hubc .t{font-family:var(--serif);font-size:24px!important;font-weight:900;letter-spacing:.14em;line-height:1.2}.hubc .s{font-size:13px;line-height:1.5;color:var(--muted);white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block;max-width:100%}.hubc .go{flex:none;font-size:22px;color:var(--muted);margin:0!important}.hubc .bd{position:static!important;margin-left:8px;vertical-align:middle;letter-spacing:0;font-size:11px}
+.hubc .tx{display:flex!important;flex-direction:column;gap:4px;flex:1;min-width:0;align-items:flex-start!important;text-align:left!important}.hubc .t{font-family:var(--serif);font-size:24px!important;font-weight:900;letter-spacing:.14em;line-height:1.2}.hubc .s{font-size:13px;line-height:1.5;color:var(--muted);white-space:normal!important;text-wrap:balance;display:block;max-width:100%}.hubc .go{flex:none;font-size:22px;color:var(--muted);margin:0!important}.hubc .bd{position:static!important;margin-left:8px;vertical-align:middle;letter-spacing:0;font-size:11px}
+/* 12/12 版面閘門第 1 期（AGENTS.md 版面規則）：首頁三張大卡在 320 寬英文——右邊「Play ›」59px 把文字欄擠到 113px，「Old Manual Study」超出卡片右邊；
+   .tile 固定 124 高＋overflow:hidden，副標折成多行時上下被切。改成：卡片高度跟內容走、整列可換行（文字欄最少 150px，放不下時「開始 ›」換到下一行靠右）；
+   英文標題字距縮、320 寬縮到 19px（寫在英文介面的注入樣式，中文不變）。實量 320～1180 七種寬度、中英文：main 18 處截字／超框，這支 0 */
+.hub3 .hubc{height:auto!important;flex-wrap:wrap!important;row-gap:6px}.hub3 .hubc .tx{flex:1 1 150px}.hub3 .hubc>.go{margin-left:auto}
 .hubc.hb{border-color:color-mix(in srgb,#C8102E 40%,var(--line))}.hubc.ha{border-color:color-mix(in srgb,#8A5A2B 45%,var(--line))}.hubc.hl{border-color:color-mix(in srgb,#2E6E5E 45%,var(--line))}
 #sndPill{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:9000;padding:6px 12px;border-radius:99px;background:rgba(30,22,14,.78);color:#F6E7CF;font-size:13px;font-weight:700;pointer-events:none;animation:sndp 1.6s ease-in-out infinite}@keyframes sndp{50%{opacity:.6}}@media (prefers-reduced-motion:reduce){#sndPill{animation:none}}
 .instc{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;text-align:left;font:inherit;color:inherit;cursor:pointer;border:2px dashed color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--card))}.instc .ii{font-size:30px;flex:none}.instc .tx{display:flex;flex-direction:column;flex:1;min-width:0}.instc small{color:var(--muted);font-size:12.5px;line-height:1.5}.instc .go{color:var(--accent);font-size:20px}
@@ -650,7 +654,7 @@ html[data-era=ming] .topbar,html[data-era=qing] .topbar{border-bottom-width:4px}
 .st-lv td{text-align:center;padding:7px 0;border-top:1px solid var(--line)}.st-lv tr.tot td{font-weight:900}
 /* 挑戰電腦：頂部列的模式切換、對手列右邊的段位／難度按鈕、開新局選單 */
 .cpu-seg{display:flex;gap:2px;padding:2px;margin:0 auto;max-width:300px;border-radius:12px;background:#ffffff1f;font-family:var(--sans);letter-spacing:0}
-.cpu-seg button{flex:1;min-width:0;height:44px;border-radius:9px;font-size:14px;font-weight:500;color:var(--barink);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,color .15s}
+.cpu-seg button{flex:1;min-width:0;height:44px;padding:2px 4px;line-height:1.2;border-radius:9px;font-size:14px;font-weight:500;color:var(--barink);opacity:.75;white-space:normal;text-wrap:balance;transition:background .15s,color .15s}
 .cpu-seg button.on{background:var(--barink);color:var(--bar);opacity:1;font-weight:700;box-shadow:0 1px 3px #0000004d}
 .cpu-seg button:not(.on):active{background:#ffffff14}
 /* 第 16 輪版面缺陷清零（r15 device-fit：iPad 最窄側欄 320 寬，頂欄標題只剩 87px，「🥇 晉級賽」「📚 練功房」各 37px 寬、字被截成「🥇 ⋯」還壓到右邊的 ⋯）：
@@ -666,8 +670,8 @@ html[data-era=ming] .topbar,html[data-era=qing] .topbar{border-bottom-width:4px}
 .cpu-chip.rk{--c:var(--warn)}
 .cpu-chip:active{transform:scale(.96)}
 .cpu-chip>span{display:flex;flex-direction:column;min-width:0;line-height:1.25}
-.cpu-chip b{font-family:var(--serif);font-size:15px;font-weight:900;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cpu-chip small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.cpu-chip b{font-family:var(--serif);font-size:15px;font-weight:900;color:var(--ink);overflow-wrap:anywhere;text-wrap:balance}
+.cpu-chip small{font-size:12px;color:var(--muted);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .cpu-chip i{font-style:normal;font-size:20px;line-height:1;color:var(--c);margin-top:-2px}
 .cpu-rk{display:flex;flex-direction:column;gap:6px;padding:12px 14px;margin-bottom:12px;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
 .cpu-rk .mid{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -731,7 +735,7 @@ html[data-era="qing"]:not([data-font="sys"]){--serif:"XQ twkai","Noto Serif TC",
 .modal.res .mb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .modal.res .mb .btn{margin-top:0}
 .modal.res .mb .btn:not(.ghost){flex:1 1 100%;font-size:17px;padding:14px 10px}
-.modal.res .mb .btn.ghost{flex:1 1 0;min-width:0;padding:10px 4px;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modal.res .mb .btn.ghost{flex:1 1 auto;min-width:0;padding:10px 8px;font-size:14px;font-weight:700;white-space:normal;text-wrap:balance}
 .modal.res .mb .btn.ghost.wide{flex:1 1 100%;font-size:15px}
 
 /* 意見回饋 621：水墨「千秋穿梭」過場——一張張朝代山河圖淡入、推近、淡出；宣紙色底、四周墨色暗角 */
@@ -1276,8 +1280,8 @@ html:has(#xqTitle:not(.out)),html:has(#xqTitle:not(.out)) body{background:#F3ECD
    改用整列不折行：沒包標籤的字自己就是一個不縮的 flex 項目，效果同 .fx-t；雲遊圖例照樣是 .fx-s */
 .fx-tl,.sec-t[data-sec="live"]{flex-wrap:wrap;column-gap:8px}.fx-tl>.fx-t{flex:none;white-space:nowrap}.sec-t[data-sec="live"]{white-space:nowrap}
 .fx-tl>.fx-s,.sec-t[data-sec="live"]>.fx-s{margin-left:auto;min-width:0;white-space:normal;text-wrap:balance}
-.gc-l1{display:flex;align-items:baseline;gap:6px;min-width:0}.gc-vs{flex:none;font-size:12px;color:var(--muted)}
-.gc-p{display:flex;align-items:baseline;gap:3px;flex:1 1 0;min-width:0;cursor:pointer}.gc-p b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gc-p small{flex:none;font-size:11px;color:var(--muted);white-space:nowrap}
+.gc-l1{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;min-width:0}.gc-vs{flex:none;font-size:12px;color:var(--muted)}
+.gc-p{display:flex;align-items:baseline;gap:3px;flex:1 1 auto;min-width:0;cursor:pointer}.gc-p b{min-width:0;white-space:nowrap}.gc-p small{flex:none;font-size:11px;color:var(--muted);white-space:nowrap}
 .gc-l2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:12.5px}.gc-w{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;cursor:pointer}
 .gc-sub{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nmx{display:flex;align-items:baseline;gap:4px;min-width:0;white-space:nowrap}.nmx b{min-width:0;overflow:hidden;text-overflow:ellipsis}.nmx small{flex:none;font-size:11px}
@@ -1605,6 +1609,9 @@ html[data-lefty] .tskip{right:auto;left:14px}
    ① 底部動作列（同機對下的翻轉／新局／提和／認輸…）按鈕之間留 8px（第 11 輪是 0）；看得到的 7 顆以上縮成 4px、8 顆以上不留，免得每顆窄過 44px（藏起來的 [hidden] 按鈕不算） */
 .actions{column-gap:8px}
 .actions:has(> button:nth-child(7 of :not([hidden]))){column-gap:4px}
+/* 12/12 版面閘門第 1 期：按鈕不折不截（nowrap，最窄就是字的寬度）（AGENTS.md 版面規則）；320 寬英文五顆（Items／Undo (3)／New／Resign／Setup）加 8px 間距超出 4px。
+   360 寬以下間距縮成 2px，每顆仍寬過 50px */
+@media (max-width:359px){.actions{column-gap:2px}}
 .actions:has(> button:nth-child(8 of :not([hidden]))){column-gap:0}
 /* ② 首頁左上「我的角色」頭像膠囊：外觀不變（40 高），透明 ::before 把點選範圍撐到 44 高（頂欄本來就 ≥52 高，不會疊到別的） */
 #meChip{position:relative}
