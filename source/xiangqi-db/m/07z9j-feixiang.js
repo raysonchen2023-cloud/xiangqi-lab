@@ -83,7 +83,9 @@ function jhFxNearest(b,T){let best=null,alt=null;for(let i=0;i<90;i++){const p=b
     for(const x of T){if(x.p!==p||b[x.s])continue;D=D||jhFxDistOn(b,i);const d=D[x.s];
       if(d>=99){const e=jhFxDist(p,i)[x.s];if(!alt||e<alt.d)alt={at:i,to:x.s,d:e,p};continue}
       if(!best||d<best.d)best={at:i,to:x.s,d,p}}}
-  return best||alt}
+  return best||(alt?{...alt,blocked:1}:null)}   /* 12/11 #685 審查 P3：退回空盤估計時標 blocked，提示不報那個步數（路擋著，真的步數一定更多） */
+/* 12/11 #685 審查 P3：路被擋死時，找一顆讓開一步後 n.at 就走得到 n.to 的子（擋路的那顆）；找不到回 -1 */
+function jhFxUnblock(b,n){for(const [f,t] of jhFxMoves(b)){if(f===n.at)continue;if(jhFxDistOn(jhFxMove(b,f,t),n.at)[n.to]<99)return f}return-1}
 /* 提示找不到能直接到位的子時：目標格裡站著別的子（不是這格要的那種），先指出它 */
 function jhFxBlock(b,T){const x=T.find(x=>b[x.s]&&b[x.s]!==x.p);return x?{at:x.s,p:b[x.s]}:null}
 
@@ -119,8 +121,10 @@ function jhFeixiangOpen(lv0){const G=jhFxGet(),L=JH_FX_LV.find(x=>x.k===(lv0||G.
           say(jhL(`這一輪最少步數擺成 ${best}／${Q.length} 題。${xp?`全對，修為 +${xp}`:""}`,`${best}/${Q.length} in the fewest moves.${xp?` All right: +${xp} XP`:""}`))};
         return}
       sel=bd[x]&&JH_FX_NM[bd[x]]&&jhFxMoves(bd).some(([f])=>f===x)?x:-1;draw()};
-    $("#jhFxH").onclick=()=>{if(done)return;const n=jhFxNearest(bd,cur.T),k=n?null:jhFxBlock(bd,cur.T);sel=-1;mark=n?n.at:k?k.at:-1;draw();
-      say(n?jhL(`已走 ${steps} 步。離目標最近的是${JH_FX_NM[n.p]}（框起來的那顆），最快 ${n.d} 步能到位。`,`${steps} moves so far. The closest is the highlighted piece: ${n.d} move${n.d>1?"s":""} from its box.`)
+    $("#jhFxH").onclick=()=>{if(done)return;const n=jhFxNearest(bd,cur.T),k=n?null:jhFxBlock(bd,cur.T),u=n&&n.blocked?jhFxUnblock(bd,n):-1;sel=-1;mark=u>=0?u:n?n.at:k?k.at:-1;draw();
+      say(n&&n.blocked?(u>=0?jhL(`已走 ${steps} 步。${JH_FX_NM[n.p]}的路被${JH_FX_NM[bd[u]]||"別的子"}擋住了（框起來的那顆），先把它讓開。`,`${steps} moves so far. The highlighted piece is blocking the way. Move it aside first.`)
+          :jhL(`已走 ${steps} 步。離目標最近的是${JH_FX_NM[n.p]}（框起來的那顆），但路被擋住了，要先讓開別的子。`,`${steps} moves so far. The highlighted piece is closest, but its way is blocked. Move other pieces aside first.`))
+        :n?jhL(`已走 ${steps} 步。離目標最近的是${JH_FX_NM[n.p]}（框起來的那顆），最快 ${n.d} 步能到位。`,`${steps} moves so far. The closest is the highlighted piece: ${n.d} move${n.d>1?"s":""} from its box.`)
         :k?jhL(`已走 ${steps} 步。框裡站著別的子（框起來的那顆），先把它移開。`,`${steps} moves so far. Another piece is standing in a box (highlighted). Move it out first.`):"")};
     $("#jhFxR").onclick=()=>{if(!cur)return;if(done&&steps===cur.d)return;reset();say("")};
     start()})}

@@ -269,6 +269,7 @@ const CLASSIFIED = new Set([
   "test-p0-waiver-scope-1202.js",   /* 12/2 W235 P0 豁免的範圍：P0-3D 要寫 android 且跟報告相同、partial 要寫 scenarios 且跟實際跑的剛好一樣、code 不同不放行、今天的日期不吃環境變數 */
   "test-p3-en-layout-1208.js",   /* 12/08 P3 英文版面小修（m/00-util.js TAP44_CSS，只掛 html[lang^=en]）：開頭畫面引文縮字限行、頂欄船程可換兩行不截、千秋石盤朝代石縮字置中；含改壞驗證（原始碼 2） */
   "test-p3-judge-1211.js",   /* 12/11 判對錯盤查 P3 七項：築堤擺陣形提示照當下盤面、雙馬守中宮走滿也給寬限、挑錯著用詞、算盤子力算法、術語例局題意、猜著法比最佳著法、舊塔防兩招擋下（行為 5、混合 1、原始碼 3）；含改壞驗證 */
+  "test-p3-misc-1211.js",   /* 12/11 PR #685 審查發現的 P3：雙馬守中宮過關吐司照實際步數、拿掉跑不到的判輸；築堤提示路擋死時指出擋路的子；舊塔防兩招不帶上場（行為 7）；含改壞驗證 */
   "test-p3-zh-narrow-1210.js",   /* 12/10 P3 中文窄螢幕：頂欄船程小字可換兩行不截（07w8-shichen.js，「第 N 天」不斷行空白）、驛路文牒標題列 ≤480 兩顆按鈕不換行（00-util.js TAP44_CSS）；含改壞驗證（原始碼 3） */
   "test-pad-pointerup-1128.js",   /* 11/28 W219 黑洞背面十字鍵在 Android 12 慢機 pointerup 晚到、沒有 click：park3d.js p3TapBtn 改成 pointerup 就動作、略過之後的合成 click，鍵盤照舊；vm 跑真函式九種事件順序＋改壞驗證 */
   "test-park-firstflat.js",

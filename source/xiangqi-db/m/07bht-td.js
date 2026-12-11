@@ -187,7 +187,7 @@ const BHTD=(()=>{
     /* 11/16 開發者「黑洞裡可以用每個人的招式」「不要有隊長這個設定」：有隊伍（sq）時招式池＝已加入（不是木棋靈）的每一位、照各自等級已學會的招，全部帶上場（11/16 開發者：不再限 4 招）；
        靈力上限、每回合回靈、我方攻防＝七種平均（跟元氣一樣）；招式傷害在 cast 換成放招那位的攻擊。沒有隊伍（練習賽、舊版、單元測試）照舊看 cfg.ch 那一位 */
     const avgQ=k=>PCS.reduce((a,pc)=>a+(+sq[pc][k]||0),0)/PCS.length,SPM=sq?Math.round(avgQ("sp")):st.sp,SPR=sq?Math.round(avgQ("spRegen")):st.spRegen,ATK=sq?avgQ("atk"):st.atk,DEF=sq?avgQ("def"):st.def;
-    const pool=(sq?SK.filter(s=>PCS.some(pc=>sq[pc].ck===s.ch&&!sq[pc].wood&&s.lv<=sq[pc].L)).sort((a,b)=>JOIN_ORD.indexOf(a.ch)-JOIN_ORD.indexOf(b.ch)):SK.filter(s=>s.ch===st.ck&&s.lv<=st.L)).map(s=>s.id),sk=tl?pool.filter(id=>SKM[id].lv===1).slice(0,1):pool.slice();
+    const pool=(sq?SK.filter(s=>PCS.some(pc=>sq[pc].ck===s.ch&&!sq[pc].wood&&s.lv<=sq[pc].L)).sort((a,b)=>JOIN_ORD.indexOf(a.ch)-JOIN_ORD.indexOf(b.ch)):SK.filter(s=>s.ch===st.ck&&s.lv<=st.L)).map(s=>s.id).filter(id=>!OFF.includes(id)),sk=tl?pool.filter(id=>SKM[id].lv===1).slice(0,1):pool.slice();
     const td={v:3,spk:SPK,lv:n,nm:L.nm,ch:st.ck,cn:st.n,pc:st.pc,L:st.L,diff:Math.max(1,Math.min(5,+cfg.diff||2)),
       sq,me:{hp:hp0+hy,max:hp0+hy,sp:tl?Math.max(0,st.sp-(L.spGap||0)):Math.min(SPM,(L.sp0||0)+Math.max(0,Math.min(XM_CAP,Math.round(+cfg.xm||0)))+(tal.includes("xhcr")?TAL_SP:0)),spMax:SPM,spRg:SPR,atk:ATK,def:DEF},en:{hp:Math.min(L.hp,E.hp0||L.hp),max:L.hp,sp:L.noEsp?0:Math.min(ESP_MAX,E.sp0||0),spMax:L.noEsp?0:ESP_MAX},rnd:0,sk:sk.length?sk:pool.slice(0,4),castR:-1,
       pid:{},lost:[],pj:[],frz:[],frzR:[],li:[],sh:[],gd:0,ci:[],seal:0,disc:0,fn2:-1,pf:0,rf:{chk:0,hurt:0,dmg:0,cap:0},
@@ -365,6 +365,8 @@ const BHTD=(()=>{
   function rm(x,q){const tag=x.td.pid[q];edit(x.P,x.C,{[q]:null});delete x.td.pid[q];x.td.pj=x.td.pj.filter(t=>t!==tag);x.td.frz=x.td.frz.filter(t=>t!==tag);ev(x.td,{k:"rm",sq:q,src:"sk"})}
   function tp(x,f,t){const p=x.P.board[f],tag=x.td.pid[f];edit(x.P,x.C,{[f]:null,[t]:p});delete x.td.pid[f];x.td.pid[t]=tag;ev(x.td,{k:"tp",sq:f,t,src:"sk"})}
   const SKM={};for(const s of SK)SKM[s.id]=s;
+  /* 12/11 #685 審查 P3：帥令安軍、步步為營在這一版沒有效果（why() 已擋），開局帶招、選關頁招式列表都不列，免得玩家帶上場卻放不出來。SKM 留著，舊盤 td.sk 裡有也查得到名字 */
+  const OFF=["shen3","bu4"];
   const costOf=(td,id)=>{const s=SKM[id];if(!s)return 99;return td.disc>0?Math.max(SPK,s.cost-td.disc):s.cost};
   const ctx=(P,C)=>({P,td:P.td,b:P.board,C});
   /* 下一步可以點哪些（UI 和 cast 驗證共用）：回傳格子陣列，或長街破陣第二步的 {v,l} 選項 */
@@ -485,7 +487,7 @@ const BHTD=(()=>{
     for(const s of["r","b"]){const w=free(s,s==="r"?"b":"r");if(w)err.push(w)}
     const mat=L=>L.reduce((a,x)=>a+VALV[up(x[0])],0),mr=mat(T.r),mb=mat(T.b)+mat([].concat(...(T.w||[]).map(w=>w.p)));if(Math.abs(mr-mb)>RAID_MAT)err.push(`子力差太多（紅 ${mr}、黑 ${mb}）`);
     return err}
-  return{CH,LV,TL,SK,SKM,PCN,PBN,CAPB,CAPM,CAPMAX,CHK_HIT,VALV,FSK,LSQ,comboOf,chkDmg,stats,defDmg,atkPt,defPt,squad,atkR,defR,spCurve,SPK,CAP_SP,ESP_GAIN,XM_CAP,ESP_MAX,depthOf,startFen,lvPlan,lvCheck,canStand,boot,move,roundEnd,engine,pick,psBonus,foeDecide,foeMarks,foeEst,targets,why,cast,costOf,capDmg,netHits,sqOf,gatePick,G,tdFix,
+  return{CH,LV,TL,SK,SKM,OFF,PCN,PBN,CAPB,CAPM,CAPMAX,CHK_HIT,VALV,FSK,LSQ,comboOf,chkDmg,stats,defDmg,atkPt,defPt,squad,atkR,defR,spCurve,SPK,CAP_SP,ESP_GAIN,XM_CAP,ESP_MAX,depthOf,startFen,lvPlan,lvCheck,canStand,boot,move,roundEnd,engine,pick,psBonus,foeDecide,foeMarks,foeEst,targets,why,cast,costOf,capDmg,netHits,sqOf,gatePick,G,tdFix,
     TAL,TALM,TAL_ALL,TAL_HP,TAL_SP,TAL_EYE_SP,talValid,talSpent,talWhy,talBuy,talReset,DUST,dustOf,starsOf,nearOf,rndOf,GRADE,GSAY,gradeOf,AGAIN,RAID,RAIDM,RAID_HP,RAID_AI,RAID_MAT,raidWaves,raidLv,raidFen,raidCheck,raidSane}})();
 if(typeof window!=="undefined")window.XQ_TD=BHTD;
 /* ================= ② 畫面 ================= */
@@ -516,7 +518,8 @@ const bhtdFxMode=()=>{const v=store.get("bhtdFx","full");return BHTD_FXN[v]?v:"f
 const bhtdChar=()=>{let c="";try{c=typeof ptyLook==="function"?ptyLook():((typeof myChar==="function"&&myChar())||store.get("pChar",""))}catch(e){}return BHTD.CH[c]?c:"x_swordboy"};   /* 11/15 七星改版：出戰的是隊長（07pty-party.js），不再是選角那一位 */
 /* 11/16 取消隊長、全隊招式：bhtdLearned＝全隊已學會的招（沒有 07pty 的舊版照舊看 bhtdChar 那一位）；bhtdPick＝要帶的招，存在 P.sk["*"]（舊存檔沿用首頁小人那位的那份）；
    bhtdSpMax＝全隊平均的靈力上限（星芒換開局靈力用，跟 boot 一樣） */
-const bhtdLearned=()=>typeof ptyLearned==="function"?ptyLearned(BHTD.SK):BHTD.SK.filter(s=>s.ch===bhtdChar()&&s.lv<=bhtdL());
+/* 12/11 #685 審查 P3：沒有效果的招（BHTD.OFF）不列進學會的招、選關頁的招式列表 */
+const bhtdLearned=()=>{const K=BHTD.SK.filter(s=>!(BHTD.OFF||[]).includes(s.id));return typeof ptyLearned==="function"?ptyLearned(K):K.filter(s=>s.ch===bhtdChar()&&s.lv<=bhtdL())};
 const bhtdPick=()=>bhtdLearned().map(s=>s.id);   /* 11/16 開發者「已經沒有這個限制 請拿掉」：學會的全部帶上場 */
 const bhtdSpMax=()=>{try{const S=typeof ptySquad==="function"?BHTD.squad(ptySquad()):null;if(S){const K=Object.keys(S);return Math.round(K.reduce((a,k)=>a+S[k].sp,0)/K.length)}}catch(e){}return BHTD.stats(bhtdChar(),bhtdL()).sp};
 const bhtdL=c=>{try{if(typeof ptyLv==="function")return ptyLv(c||bhtdChar());return typeof xpInfo==="function"?xpInfo().L:1}catch(e){return 1}};   /* 11/15 七星改版：等級看那位角色自己的（不超過修為），不再整隊共用修為 */
@@ -730,7 +733,7 @@ body.bhtd-on #bbox .pkname{display:none!important}
 function bhtdSelect(k,cover){if(typeof SG2G!=="undefined"&&typeof gsvSelect==="function"){gsvSelect(k,cover);return}   /* 11/16 黑洞新規則第二期：遠征、急襲、練習賽都收起來，黑洞只剩星門圍城（開發者選單） */
   if(typeof bhtlNeed==="function"&&bhtlNeed()){bhtlOffer(k,cover);return}   /* 第一次進塔防：先問要不要下練習賽（07bhtl-tdlearn.js） */
   const opt=arguments[2]||{},BL=typeof gxtBackLb==="function"?gxtBackLb():"⛵ 星槎回航";   /* opt.after＝從結果視窗「返回星盤」回來：「之後再來」改成回航鍵 */
-  bhtdCss();const ck=bhtdChar(),L=bhtdL(),st=BHTD.stats(ck,L),diff=bhtdDiff(),P=bhtdProg(),D=bhtdDust(),pool=typeof ptyGroups==="function"?ptyGroups(BHTD.SK):[{c:st.ck,nm:st.n,L,sk:BHTD.SK.filter(s=>s.ch===st.ck)}],rdOk=bhtdRdOpen(P);   /* 11/16 全隊招式：照夥伴分組 */
+  bhtdCss();const ck=bhtdChar(),L=bhtdL(),st=BHTD.stats(ck,L),diff=bhtdDiff(),P=bhtdProg(),D=bhtdDust(),pool=typeof ptyGroups==="function"?ptyGroups(BHTD.SK.filter(s=>!(BHTD.OFF||[]).includes(s.id))):[{c:st.ck,nm:st.n,L,sk:BHTD.SK.filter(s=>s.ch===st.ck&&!(BHTD.OFF||[]).includes(s.id))}],rdOk=bhtdRdOpen(P);   /* 11/16 全隊招式：照夥伴分組 */
   let sel=1;for(let n=1;n<=BHTD.LV.length;n++)if(bhtdOpenLv(P,n))sel=n;if(P.last&&bhtdOpenLv(P,P.last)&&!P.c[P.last])sel=P.last;if(opt.rd&&rdOk)sel="rd";
   let pk=bhtdPick(P);
   const card=(n,info)=>{const V=BHTD.LV[n-1],ai=BHTD.depthOf(n,diff),op=bhtdOpenLv(P,n),dn=!!P.c[n],s3=Math.max(0,Math.min(3,+D.s[n]||0));
@@ -848,7 +851,7 @@ function bhtdTick(st){if(typeof document==="undefined")return;if(!bhtdIs(st)){if
 const bhtdMyTurn=st=>!!st&&!st.result&&st.turn===st.human&&!st.thinking;
 function bhtdPv(st){return{td:st.td,board:st.board.slice(),moves:st.moves||[],pos:[],human:st.human,turn:st.turn}}
 /* 絕招：這場帶的招裡耗靈最多的那招（一樣多取解鎖修為高的）；固定排在最後（直拿最右、橫拿 2×2 右下） */
-function bhtdUlt(td){let u=null;for(const id of td.sk||[]){const S=BHTD.SKM[id];if(!S)continue;const U=u&&BHTD.SKM[u];if(!U||S.cost>U.cost||(S.cost===U.cost&&S.lv>U.lv))u=id}return(td.sk||[]).length>1?u:null}
+function bhtdUlt(td){let u=null;for(const id of td.sk||[]){const S=BHTD.SKM[id];if(!S||(BHTD.OFF||[]).includes(id))continue;const U=u&&BHTD.SKM[u];if(!U||S.cost>U.cost||(S.cost===U.cost&&S.lv>U.lv))u=id}return(td.sk||[]).length>1?u:null}
 function bhtdHudPaint(){const st=BHTD_ST,en=document.getElementById("bhtdEn"),me=document.getElementById("bhtdMe");if(!st||!en||!me)return;const td=st.td,C=bhtdC(),Pv=bhtdPv(st),V=BHTD.LV[td.lv-1]||{};
   const g=td.gate,gl=g?(g.at-td.rnd<=0?"本回合結束落下":`${g.at-td.rnd} 回合後落下 ${g.p.length} 子`):"星門已盡";
   /* 11/14：舊版兩行式（標題＋星樞元氣＋星門＋預告卡）換成對峙資訊列（上排星樞、下排自己） */
@@ -863,7 +866,7 @@ function bhtdHudPaint(){const st=BHTD_ST,en=document.getElementById("bhtdEn"),me
   document.body.classList.toggle("bhtd-tg",!!BHTD_TG);   /* 11/13 實打驗收：選目標時，進階機制小卡（#bhtlTip）蓋在最上面兩排，點不到底下的目標格 → 選目標期間變半透明、點得穿 */
   const my=bhtdMyTurn(st),ci=(td.ci||[]).length;let sks="",tip="";
   if(BHTD_TG){const S=BHTD.SKM[BHTD_TG.id];tip=`<div class="bt-tip">${BHTD_TG.arm?`✦ 再點一次「${esc(S.nm)}」放出`:`🎯 ${esc(S.nm)}：${BHTD_TG.pk.length&&S.steps>1?"再選第 2 個":"點盤上發光的格"}`}<button type="button" data-x="cancel">取消</button></div>`}
-  const ult=bhtdUlt(td),ord=td.sk.filter(id=>id!==ult).concat(ult?[ult]:[]);
+  const ult=bhtdUlt(td),ord=td.sk.filter(id=>id!==ult&&!(BHTD.OFF||[]).includes(id)).concat(ult?[ult]:[]);   /* 12/11 #685 審查 P3：舊盤 td.sk 裡帶著沒效果的招也不顯示 */
   if(!st.result)sks=`<div class="bt-sks">${ord.map(id=>{const S=BHTD.SKM[id];if(!S)return"";const w=!my?(st.turn!==st.human?"等星樞走完":"請稍候"):BHTD_BUSY?"演出中":C?BHTD.why(Pv,id,C):"";const c=BHTD.costOf(td,id),arm=BHTD_TG&&BHTD_TG.id===id;
     return`<button type="button" class="bt-sk${w?" off":""}${id===ult?" ult":""}${arm?" arm":""}" data-k="${id}" data-w="${esc(w||"")}" aria-label="${esc(S.nm)}${id===ult?"（絕招）":""}，耗 ${c} 靈力${w?"，"+esc(w):""}"><b>${esc(S.nm)}</b><small>${c} 靈</small></button>`}).join("")}</div>`;
   sks+=`<div class="bt-aux"><button type="button" data-x="hint">💡 提示</button><button type="button" data-x="desel">✕ 取消選取</button><button type="button" class="bt-more" data-x="more" aria-label="更多：認輸、重開本關、戰鬥演出">⋯</button></div>`;
