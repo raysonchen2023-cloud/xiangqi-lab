@@ -212,7 +212,9 @@ function killFx(svg,win,why,kIdx,flip,o){svg=fxHost(svg);const r=svg.getBounding
   d.innerHTML=`<svg viewBox="0 0 560 620" preserveAspectRatio="none">${cr}
       <circle class="ring" cx="${kx}" cy="${ky}" r="260" stroke="#ffd36b" stroke-width="9"/><circle class="ring" cx="${kx}" cy="${ky}" r="180" stroke="#e0303a" stroke-width="15" style="animation-delay:.06s"/><circle class="ring" cx="${kx}" cy="${ky}" r="100" stroke="#fff3c4" stroke-width="5" style="animation-delay:.12s"/>
       <g class="swipe"><path d="${band}" fill="#0d0604" opacity=".93"/>${fb}</g></svg>`;
-  const pick=kxPick,G=KILL_GLY,word=/困斃/.test(why||"")?"困斃":"絕殺";
+  /* 12/11 開發者回報「對方認輸 畫面卻出現絕殺」：線上對戰的認輸、超時、離線也借這個動畫（09b-preload 意見回饋 323），大字卻一律寫「絕殺」。
+   呼叫端傳 o.word（「獲勝」「落敗」）時照它寫，也不用「絕殺」的書法字形；原因照舊寫在下面的 cap */
+  const pick=kxPick,G=KILL_GLY,word=o.word||(/困斃/.test(why||"")?"困斃":"絕殺");
   const kg=word==="絕殺"&&G?pick(G.kill):null,winSide=o.side||(o.seal==="紅"?"r":o.seal==="黑"?"b":null),sg=G&&winSide?pick(winSide==="r"?G.hong:G.hei):null;
   const gid="kxg"+Math.random().toString(36).slice(2,7);
   const defs=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">${lose?'<stop offset="0" stop-color="#f2f5f8"/><stop offset=".45" stop-color="#aab3bd"/><stop offset=".8" stop-color="#5e6670"/><stop offset="1" stop-color="#2c3238"/>':'<stop offset="0" stop-color="#fff7d6"/><stop offset=".45" stop-color="#f4cf6e"/><stop offset=".8" stop-color="#c88a26"/><stop offset="1" stop-color="#8a5414"/>'}</linearGradient></defs>`;

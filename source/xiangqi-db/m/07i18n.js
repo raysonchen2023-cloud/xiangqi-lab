@@ -472,7 +472,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   /* 著法評語（00-util QC） */
   "妙著":"Brilliant","正著":"Best","穩著":"Good","緩著":"Slow","失著":"Mistake","敗著":"Blunder",
   /* 結果視窗與結果原因（core.js、local.js） */
-  "你贏了":"You won","和局":"Draw","這盤輸了":"You lost this one","將死":"Checkmate","困斃":"Stalemate (no legal moves)","你認輸":"You resigned","紅方認輸":"Red resigned","黑方認輸":"Black resigned",
+  "你贏了":"You won","和局":"Draw","這盤輸了":"You lost this one","將死":"Checkmate","獲勝":"Victory","落敗":"Defeat","困斃":"Stalemate (no legal moves)","你認輸":"You resigned","紅方認輸":"Red resigned","黑方認輸":"Black resigned",
   "雙方同意和棋":"Draw by agreement","雙方均無進攻子力":"Neither side has attacking pieces left","中途離開，算輸":"Left mid-game; counted as a loss","循環待核，同意和局":"Repetition under review; draw agreed",
   "遊戲自然限著：60 回合未吃子":"Move limit: 60 moves without a capture","超時":"Time out","看看棋盤":"View board","再來一局":"Play again","挑戰下一級":"Next level",
   "看懂這盤最關鍵的一步":"Understand the key move of this game","復盤：看懂這盤最關鍵的一步":"Review: the key move of this game","再挑戰一盤":"Play another ranked game","再挑戰一次":"Try again","修為":"XP",
