@@ -1,14 +1,14 @@
 {
- "commit": "4a3f5e3e3f05fc9bfcf7783be620fc9a5127b8f0",
- "siteVersion": "20261210-2312",
+ "commit": "c6032628a341c41be3e422fd1b412d67458adf16",
+ "siteVersion": "20261211-0957",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
    "a78a4d5446ca"
   ],
   "CONTRIBUTING.md": [
-   4110,
-   "d845f621189d"
+   4092,
+   "130f90fc4b76"
   ],
   "GLTFLoader.mjs": [
    100443,
@@ -19,8 +19,8 @@
    "31a3d460bb3c"
   ],
   "LICENSE-ASSETS.md": [
-   7585,
-   "b6e3961df500"
+   7803,
+   "d16b1c0e5861"
   ],
   "LICENSE-Pikafish-GPL3.txt": [
    35149,
@@ -39,8 +39,8 @@
    "be0b9b6dfcdf"
   ],
   "README.md": [
-   2903,
-   "5a84ec5e31e6"
+   3352,
+   "b3fc993b0b61"
   ],
   "bossfx3d.js": [
    48243,
@@ -53,6 +53,126 @@
   "core.js": [
    35712,
    "972b7ec035c7"
+  ],
+  "daily/2026-11-13.html": [
+   6053,
+   "8346f75fa1d6"
+  ],
+  "daily/2026-11-14.html": [
+   6443,
+   "b61d8a1e8e35"
+  ],
+  "daily/2026-11-15.html": [
+   7671,
+   "c59c6b372bb0"
+  ],
+  "daily/2026-11-16.html": [
+   6838,
+   "2557dabd6ed6"
+  ],
+  "daily/2026-11-17.html": [
+   6320,
+   "41608e2b3bb0"
+  ],
+  "daily/2026-11-18.html": [
+   5299,
+   "45da3bbc515c"
+  ],
+  "daily/2026-11-19.html": [
+   6011,
+   "4376bd77f44d"
+  ],
+  "daily/2026-11-20.html": [
+   6100,
+   "0ee87696ed16"
+  ],
+  "daily/2026-11-21.html": [
+   6829,
+   "8a4e43b7aeb7"
+  ],
+  "daily/2026-11-22.html": [
+   6079,
+   "00129461d270"
+  ],
+  "daily/2026-11-23.html": [
+   6141,
+   "3663b3365501"
+  ],
+  "daily/2026-11-24.html": [
+   6113,
+   "4e380196b31a"
+  ],
+  "daily/2026-11-25.html": [
+   7162,
+   "243ae5741045"
+  ],
+  "daily/2026-11-26.html": [
+   5821,
+   "6077fecfb801"
+  ],
+  "daily/2026-11-27.html": [
+   6371,
+   "d70c82cc09a3"
+  ],
+  "daily/2026-11-28.html": [
+   5854,
+   "3c9ba20d0637"
+  ],
+  "daily/2026-11-29.html": [
+   6581,
+   "1be67fe9c4ba"
+  ],
+  "daily/2026-11-30.html": [
+   7307,
+   "b6d6e9d46ec6"
+  ],
+  "daily/2026-12-01.html": [
+   6143,
+   "1e3f4214defd"
+  ],
+  "daily/2026-12-02.html": [
+   6427,
+   "eca0ff15929b"
+  ],
+  "daily/2026-12-03.html": [
+   6577,
+   "381921617355"
+  ],
+  "daily/2026-12-04.html": [
+   6286,
+   "28e55bdccfc5"
+  ],
+  "daily/2026-12-05.html": [
+   6431,
+   "686563cd4792"
+  ],
+  "daily/2026-12-06.html": [
+   6861,
+   "9b4d9f94f51b"
+  ],
+  "daily/2026-12-07.html": [
+   6463,
+   "cfa1fb0c69fc"
+  ],
+  "daily/2026-12-08.html": [
+   6427,
+   "4097857fa7b9"
+  ],
+  "daily/2026-12-09.html": [
+   6609,
+   "b769ccb059ca"
+  ],
+  "daily/2026-12-10.html": [
+   5829,
+   "97819101f6a3"
+  ],
+  "daily/2026-12-11.html": [
+   6391,
+   "2e46c42b52b9"
+  ],
+  "daily/index.html": [
+   6414,
+   "746ca0c5149c"
   ],
   "data/actors/changyuchun.webp": [
    42352,
@@ -243,12 +363,12 @@
    "1ccbef27bd62"
   ],
   "data/docs/a11y-tour.md": [
-   12350,
-   "08a46b1657f0"
+   12441,
+   "2cfb7d4c495f"
   ],
   "data/docs/a11y.md": [
-   41261,
-   "69540c6b7454"
+   41607,
+   "629fef882526"
   ],
   "data/docs/ai-assets.md": [
    14534,
@@ -263,32 +383,32 @@
    "28eaf9c6045b"
   ],
   "data/docs/architecture.md": [
-   97337,
-   "d9f1b013c909"
+   99005,
+   "861a494fd7b9"
   ],
   "data/docs/blitz.md": [
    15246,
    "863685d09a70"
   ],
   "data/docs/coach.md": [
-   16106,
-   "002f7d7d2d92"
+   16348,
+   "e5327110a3ff"
   ],
   "data/docs/colorblind.md": [
    26054,
    "4d1291ae133b"
   ],
   "data/docs/credits.md": [
-   21269,
-   "426f34373841"
+   21659,
+   "65cb70aaf590"
   ],
   "data/docs/daily.md": [
-   18510,
-   "db56d4bb9e7a"
+   21152,
+   "24e97bedea37"
   ],
   "data/docs/evidence.md": [
-   936124,
-   "96063355b6c8"
+   944787,
+   "b6c1189a4118"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -323,48 +443,48 @@
    "110f8453fbb2"
   ],
   "data/docs/family.md": [
-   10747,
-   "a31b4da07718"
+   11014,
+   "4300de8698a8"
   ],
   "data/docs/focus-modes.md": [
    7279,
    "e0a31554c1d5"
   ],
   "data/docs/foss.md": [
-   43878,
-   "60c34697e54d"
+   44008,
+   "51307b9d6630"
   ],
   "data/docs/funnel.md": [
    7070,
    "6a9f302230d8"
   ],
   "data/docs/history.md": [
-   28311,
-   "55dec28b0abf"
+   28703,
+   "390ec9ec5095"
   ],
   "data/docs/i18n.md": [
-   21995,
-   "9e9b2eefb924"
+   22280,
+   "fd11b21cf8d7"
   ],
   "data/docs/limits.md": [
-   9942,
-   "f9ece044073f"
+   10086,
+   "005f17c61202"
   ],
   "data/docs/power.md": [
    12094,
    "ee53c073471c"
   ],
   "data/docs/privacy.md": [
-   39437,
-   "8c322fc7e846"
+   40016,
+   "bb81a0bc873a"
   ],
   "data/docs/recordings.md": [
    10120,
    "b833dfb40a05"
   ],
   "data/docs/release-notes.md": [
-   4967,
-   "cba62d9fdc20"
+   5383,
+   "aa9fefaf710e"
   ],
   "data/docs/report.md": [
    5837,
@@ -375,28 +495,28 @@
    "add419d0e52f"
   ],
   "data/docs/rules-cases.md": [
-   54133,
-   "c27e594f8e4a"
+   54303,
+   "459c1e023895"
   ],
   "data/docs/rules.md": [
-   42503,
-   "537a7b449f44"
+   42730,
+   "85e47d32f8cb"
   ],
   "data/docs/screens.md": [
    12851,
    "ea0b9d2d8f61"
   ],
   "data/docs/sound.md": [
-   15592,
-   "1e72594b3157"
+   15929,
+   "643e931d2ec7"
   ],
   "data/docs/support.md": [
-   2928,
-   "ecb807f8831c"
+   3054,
+   "a0d8ce41fdc8"
   ],
   "data/docs/threat-model.md": [
-   48352,
-   "421c54395c8a"
+   48694,
+   "abc7f64a48ff"
   ],
   "data/docs/touch-stress.md": [
    53958,
@@ -816,7 +936,7 @@
   ],
   "data/lines/opp.json": [
    55099,
-   "60c70d1c2c91"
+   "a963ec8c4f8b"
   ],
   "data/lines/preview.json": [
    22977,
@@ -1040,15 +1160,15 @@
   ],
   "data/park-legend.json": [
    419898,
-   "19624676b5aa"
+   "7c839077b28d"
   ],
   "data/park-legend2.json": [
-   483271,
-   "ff48b94ffb7c"
+   483274,
+   "a94731d2b27d"
   ],
   "data/park-novel.json": [
-   311182,
-   "e3ce34faba9e"
+   311164,
+   "d42a32fa5287"
   ],
   "data/park/classic_360_bookcliff.webp": [
    466580,
@@ -1196,7 +1316,7 @@
   ],
   "data/preload.json": [
    206867,
-   "a52a998d4f95"
+   "71524b5fc1ef"
   ],
   "data/pset/eras.json": [
    111,
@@ -1951,8 +2071,8 @@
    "55f031f1b097"
   ],
   "data/zmhall/screen-errata.json": [
-   5921,
-   "19276b7a1855"
+   6677,
+   "8b7374be77a3"
   ],
   "engine.js": [
    11138,
@@ -1987,8 +2107,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   8548197,
-   "f2847b1b0f44"
+   8587127,
+   "6760c1e3052b"
   ],
   "jsQR.min.js": [
    130594,
@@ -2612,11 +2732,15 @@
   ],
   "release.json": [
    8346,
-   "5fc4ebbd9ff8"
+   "89e55f94af52"
+  ],
+  "sitemap.xml": [
+   3019,
+   "7514e5f0974e"
   ],
   "sw.js": [
-   17743,
-   "72e2b4b03bd4"
+   17978,
+   "091a7b59c81c"
   ],
   "three-shim.mjs": [
    2170,
@@ -20551,8 +20675,8 @@
    "9ee8f3fb74d3"
   ],
   "native-build.json": [
-   4126,
-   "5e19c76da74b"
+   4145,
+   "c4443bec0d11"
   ]
  }
 }

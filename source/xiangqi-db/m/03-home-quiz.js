@@ -335,7 +335,7 @@ function Terms(v,pick){
     if(t.ex){const b0=t.ex.board.split(",").map(x=>x||null);let solved=false;
       /* 12/11 判對錯盤查 P3：釣魚馬、拔簧馬、雙馬飲泉、悶殺的例局另有第二種一步殺，題意改成只指這個術語的殺法 */
       const EN=typeof i18nLang==="function"&&i18nLang()==="en";
-      const draw=()=>{if(!solved){bd.draw(b0,{});cap.textContent=EN?`${t.ex.side==="r"?"Red":"Black"} to move: mate in one with the "${t.n}" pattern. Which move is it?`:`用「${t.n}」的殺法，${PLAYER[t.ex.side]}走一步將死。想想看是哪一步？`}
+      const draw=()=>{if(!solved){bd.draw(b0,{});cap.textContent=EN?`${t.ex.side==="r"?"Red":"Black"} to move: mate in one with ${rulesTermEn(t.n)}. Which move is it?`:`用「${t.n}」的殺法，${PLAYER[t.ex.side]}走一步將死。想想看是哪一步？`}
         else{const nb=b0.slice();nb[t.ex.t]=nb[t.ex.f];nb[t.ex.f]=null;bd.draw(nb,{last:{f:t.ex.f,t:t.ex.t},check:nb.indexOf(t.ex.side==="r"?"k":"K")});cap.textContent=`${t.ex.cn}，將死！`}
         ctl.innerHTML=`<button>${solved?"↺ 再看一次":"👀 看答案"}</button>`;ctl.firstChild.onclick=()=>{solved=!solved;draw()}};draw()}
     else if(t.sh){const S=t.sh,b0=S.board.split(",").map(x=>x||null),has=S.f>=0;let shown=!has;
@@ -363,6 +363,12 @@ function Terms(v,pick){
     v.querySelector("#src").textContent=d.note;paint();if(pick){const t=d.items.find(x=>x.n===pick);if(t)open(t)}}).catch(e=>{v.querySelector("#list").innerHTML=`<div class="card muted">⚠ ${esc(e.message)}</div>`});
   return{}}
 
+/* 12/11 #685 審查 P3：術語例局英文題意原本夾著中文術語名；有例局的術語給英文名，查不到才用不帶名字的說法 */
+/* 英文名先對齊遊戲裡既有的翻譯（07i18n 悶宮＝Smothered mate、門派戰術馬後炮響＝Horse-backed Cannon、雙車錯殺＝Twin Chariots Cross、臥槽叫將＝Horse in the Trough、石門掛角馬＝the corner horse、規則說明 flying general）；
+   悶殺要跟悶宮分開，用描述性的 Boxed-In General；夾車炮是車前炮後同一線，用 Cannon-Backed Chariot，不用字面的「夾」以免誤導 */
+const RULES_TERM_EN={"對面笑（白臉將）":"Flying General","馬後炮":"Horse-backed Cannon","臥槽馬":"Horse in the Trough","掛角馬":"Corner Horse","雙車錯":"Twin Chariots Cross","重炮":"Double Cannons","悶宮":"Smothered mate","夾車炮":"Cannon-Backed Chariot","鐵門栓":"Iron Bolt","釣魚馬":"Fishing Horse","拔簧馬":"Spring-Release Horse","雙馬飲泉":"Two Horses Drinking at the Spring","大膽穿心":"Bold Strike to the Heart","悶殺":"Boxed-In General"};
+function rulesTermEn(n){let e=RULES_TERM_EN[n];if(!e&&typeof i18nText==="function"){try{const r=i18nText(String(n));if(r&&!/[\u3400-\u9fff]/.test(r))e=r}catch(x){}}
+  return e?`the "${e}" pattern`:"this pattern"}
 // 玩法：目標、棋盤、七種棋子、勝負和
 /* 11/17 第 20 輪 D N5（P1，英文玩家學規則的主要頁面）：中文那段一句被 <b> 切成好幾段，07i18n 只能一段一段翻，結果中英混雜 → 英文介面直接用整段英文（結構、看走法按鈕、data-pc 都一樣） */
 /* 11/17 iMac 測試員 V P3-5：棋規碑「看走法／See the move」小膠囊只有 119×19 → 透明的 ::after 把可點高度撐到 44（外觀不變；每列上下各有 8px 留白，不會蓋到別列） */
