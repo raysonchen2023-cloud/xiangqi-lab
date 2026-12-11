@@ -2,7 +2,7 @@
    只在 iOS 原生 App 裡動（xqNat() 而且有 window.XQNative，由 xiangqi-ios/src/native-bridge.js 設）；網頁版這支檔整個不做事（不包函式、不掛事件、不碰存檔）。
    原生那邊：xiangqi-ios/native/ios/XQGameCenterPlugin.swift（外掛名 XQGameCenter）、XQWidgetDataPlugin.swift（XQWidgetData）、native/ios-widget/XQTodayWidget.swift（小工具）。
    ① 接線（gcnGlue）：native-bridge.js 沒有 XQNative.gc／XQNative.widget 時，這裡補上（都經 XQNative.plug 叫外掛；外掛沒裝、沒登入一律回 {ok:false}，不丟錯）。
-      點小工具開 App：xqqianqiu://canju → #/canju（只認 GCN_LINKS 列的幾個）。
+      點小工具開 App：xqqianqiu://canju → #/canju（只認 GCN_LINKS 列的幾個）；App Store 活動「九九消寒圖」用 xqqianqiu://xiaohan。
    ② Game Center：開 App 載入完 4 秒後在背景問「登入了沒」（不跳登入畫面、不擋遊戲；玩家拒絕也照玩）。登入了就把存檔裡已有的進度全部補報一次（gcnReportAll），
       之後在下面這些時候重算、只報「比這次開 App 已報過的更多」的：存檔寫入 GCN_KEYS 裡的鍵（包一層 store.set）、換頁（hashchange）、回到前景。
       成就對應表 GCN_ACH（id 先用佔位 qianqiu.ach.*，App Store Connect 建好後只改 GCN_PRE 或個別 id）；每一項的 f(C) 回 0～100（多少件的成就回進度百分比）。
@@ -46,7 +46,9 @@ const GCN_LB=[
   {k:"rank",zh:"段位分",en:"Rank Points",ev:"localStorage xq_cpuRate.pts（晉級賽，local.js 寫）",v:C=>C.rank}];
 /* 存檔寫入這些鍵時重算成就（"cj" 另外會更新小工具） */
 const GCN_KEYS=new Set(["relics","relicSolved","sealGold","gsv","cj","xp","yuRoute","shipLearn","shipSolved","eraOpen","battleSeal","battleTitle","battleVol","battleVolY","battleGrand","battleVolLegacy","chd"]);
-const GCN_LINKS={"":"#/","home":"#/","canju":"#/canju","today":"#/today"};
+/* 12/12 App Store 活動「九九消寒圖」按「打開」只到首頁（iOS 沒有關聯網域，https 連結開不進 App）：加 xqqianqiu://xiaohan，
+   活動的 deepLink 改成這個（App 要帶 --gc-widget 建，Info.plist 才有 xqqianqiu） */
+const GCN_LINKS={"":"#/","home":"#/","canju":"#/canju","today":"#/today","xiaohan":"#/xiaohan"};
 /* 小工具的英文（跟 07i18n.js 同一套譯名） */
 const GCN_TERM_EN={"小寒":"Minor Cold","大寒":"Major Cold","立春":"Start of Spring","雨水":"Rain Water","驚蟄":"Awakening of Insects","春分":"Spring Equinox","清明":"Clear and Bright","穀雨":"Grain Rain",
   "立夏":"Start of Summer","小滿":"Grain Buds","芒種":"Grain in Ear","夏至":"Summer Solstice","小暑":"Minor Heat","大暑":"Major Heat","立秋":"Start of Autumn","處暑":"End of Heat",
