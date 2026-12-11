@@ -25,6 +25,9 @@ test("哪些算判斷紅綠的程式：.github/scripts 全部、run-tests、chec
   /* PR #45（W69）、iOS P0-IMG 金絲雀：verify.yml 加跑的 iOS 三步也是判紅綠的程式；p03d.js、canary-www.js、README 是被檢查的對象，不換回 */
   for (const f of ["source/xiangqi-ios/scripts/check-native.js", "source/xiangqi-ios/scripts/p03d/test-p03d.cjs", "source/xiangqi-ios/scripts/test-canary-www.cjs", "source/xiangqi-ios/scripts/test-canary-native.cjs"]) assert.ok(isGuard(f), f);   /* #135 審查⑧：原生金絲雀的自我檢查也是守門 */
   for (const f of ["source/xiangqi-ios/scripts/p03d/p03d.js", "source/xiangqi-ios/scripts/p03d/README.md", "source/xiangqi-ios/scripts/install-native.js"]) assert.ok(!isGuard(f), f);
+  /* 版面閘門（#714）：判定、案例、自我測試三支都守；被量的畫面原始檔、同資料夾名字相近的檔不守 */
+  for (const f of ["source/xiangqi-lab/tools/layout-gate.js", "source/xiangqi-lab/tools/layout-cases.js", "source/xiangqi-lab/tools/test-layout-gate.js"]) assert.ok(isGuard(f), f);
+  for (const f of ["source/xiangqi-db/m/07z5-cpuroom.js", "source/xiangqi-lab/tools/test-layout-r16.js", "source/xiangqi-lab/tools/layout-gate.js.bak", "source/xiangqi-lab/tools/x-layout-gate.js"]) assert.ok(!isGuard(f), f);
 });
 
 test("要跑的檢查：功能模式跟 verify.yml 功能那一組一樣；發布模式要重產並比對證據、跑發布同步", () => {
@@ -37,6 +40,8 @@ test("要跑的檢查：功能模式跟 verify.yml 功能那一組一樣；發�
   for (const k of [".github/scripts/check-evidence.cjs data/docs/evidence.md base-evidence.md", "source/xiangqi-lab/tools/release-sync-check.js --dir .",
     ".github/scripts/check-test-skips.cjs base-verify.txt", ".github/scripts/check-verify-log.cjs . base-verify.txt", ".github/scripts/scan-changed.cjs origin/main"]) assert.ok(R.some((x) => x.startsWith(k)), "發布模式少了 " + k);   /* 私密掃描補強：PR #68 審查⑤ */
   assert.ok(R.some((x) => x.startsWith("source/xiangqi-lab/tools/verify-all.js") && !x.includes("--skip")), "發布模式要跑全套");
+  /* 版面閘門（#714）：兩種模式都用換回後的 main 版閘門量 PR 的畫面，不帶任何縮小範圍的參數 */
+  for (const S of [F, R]) assert.equal(S.filter((x) => x.includes("layout-gate")).join("|"), "source/xiangqi-lab/tools/layout-gate.js", "兩種模式都要跑版面閘門、不帶參數");
   for (const S of [F, R]) for (const k of ["source/xiangqi-ios/scripts/check-native.js", "--test source/xiangqi-ios/scripts/p03d/test-p03d.cjs", "--test source/xiangqi-ios/scripts/test-canary-www.cjs", "--test source/xiangqi-ios/scripts/test-canary-native.cjs"]) assert.ok(S.includes(k), "兩種模式都要跑 iOS 那三步（PR #45、iOS P0-IMG 金絲雀）：" + k);
 });
 
@@ -97,6 +102,9 @@ test("guard-base.yml：只跑本倉庫的 PR、pull_request_target、只讀權�
   for (const l of runs) assert.ok(!/\$\{\{/.test(l), "run 指令不能直接嵌 GitHub 欄位：" + l.trim());
   assert.match(y, /HEAD_REF: \$\{\{ github\.head_ref \}\}/);
   assert.ok(!/EVENT_NAME/.test(y), "pull_request_target 傳進去會被 ci-mode 當成發布模式");
+  /* 版面閘門（#714）要中文字型：裝字型那一步要在跑 base-guard 之前，指令跟 verify.yml 一樣（沒有才裝） */
+  const iFont = y.indexOf("fc-list :lang=zh | grep -q . || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk; }"), iRun = y.indexOf('run: node "$RUNNER_TEMP/base-guard.cjs" origin/main');
+  assert.ok(iFont > iCheckout && iRun > iFont, "裝中文字型要在 checkout 之後、跑 base-guard 之前");
 });
 
 /* 主流程：用假的 git、spawn 跑 runGuard（PR #43 審查 C：結尾一律 0、模式改看事件名稱，原本測不到） */
