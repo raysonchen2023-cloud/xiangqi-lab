@@ -366,7 +366,8 @@ function Terms(v,pick){
     /* 11/17 iMac V P2-1：分類鈕英文（「棋形」「俗語」字典沒有）；「目前選哪個」改看 data-c，不看鈕上的字（英文介面字被翻掉就對不上） */
     const EN=typeof i18nLang==="function"&&i18nLang()==="en",CL={全部:"All",殺法:"Mates",開局:"Openings",戰術:"Tactics",棋形:"Shapes",規則:"Rules",俗語:"Sayings"};
     for(const c of cats){const b=document.createElement("button");b.dataset.c=c;b.textContent=EN&&CL[c]?CL[c]:c;b.onclick=()=>{cat=c;paint()};cb.append(b)}
-    if(EN){qi.placeholder="Search terms (Chinese names), e.g. 馬後炮, 屏風馬";qi.setAttribute("data-noi18n","")}
+    /* 12/11 #713 後續：英文介面英文名也搜得到（不分大小寫），提示字不再寫「Chinese names」；320 寬搜尋框文字區只有 238px（16px 字），舊句連例子 375px 會被截，新句約 214px 放得下 */
+    if(EN){qi.placeholder="Search in English or Chinese";qi.setAttribute("data-noi18n","")}
     v.querySelector("#src").textContent=EN?RULES_TERM_NOTE_EN:d.note;paint();if(pick){const t=d.items.find(x=>x.n===pick);if(t)open(t)}}).catch(e=>{v.querySelector("#list").innerHTML=`<div class="card muted">⚠ ${esc(e.message)}</div>`});
   return{}}
 
