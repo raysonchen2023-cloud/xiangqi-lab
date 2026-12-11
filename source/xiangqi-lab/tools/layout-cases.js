@@ -166,7 +166,7 @@ const CASES = [
   /* ===== 第 1 期（12/11）：玩家每盤都會看到、風險最高的按鈕與標題 ===== */
   /* 13 結果視窗按鈕：08b resBtns 四種組合（快局、園子、從這步重下、掌門復盤）；主要鈕整排、wide 整排、次要三顆一排（ghost：nowrap＋ellipsis）。
      按鈕的 class 照 00-util.js modal() 的寫法組；視窗本身 position:fixed 改成跟著版面走（只改定位，內距、寬度上限照原本） */
-  { id: "13 08b 結果視窗按鈕（四種 resBtns）", file: CG, wrap: "raw", cw: (w) => w, row: ".mb>.btn", t: "TEXT", nofold: true,
+  { id: "13 08b 結果視窗按鈕（四種 resBtns）", file: CG, wrap: "raw", cw: (w) => w, row: ".mb>.btn", t: "TEXT", nofold: false,   /* 長句按鈕（英文「Understand the key move of this game」354px），最長狀態整列寬也放不下，照規則可以換行 */
     css: () => "[data-case] .modal,[data-case] .modal .box{animation:none!important}",
     html: (read, lang) => {
       const id = "13 08b 結果視窗按鈕（四種 resBtns）", s = read(CG), u = read(M + "00-util.js"), lg = read(M + "07-legend.js");
@@ -211,7 +211,7 @@ const CASES = [
       return bar(["bag", "undo", "new", "resign", "setup"], { undo: undoN }) + bar(["undo", "new", "resign", "peek"], { peek: "偷看（3）" });
     } },
   /* 15 挑戰電腦頂欄的晉級賽／練功房分頁鈕（.cpu-seg 放在 #title 的位置）：頂欄樣板切自 m.html，右邊 🌳、🏠、🗺 三顆（挑戰電腦時實際的數量），返回鈕「走回雅間」 */
-  { id: "15 08b 頂欄 .cpu-seg 晉級賽／練功房", file: CG, wrap: "raw", cw: (w) => w, row: ".cpu-seg>button", t: "TEXT", nofold: true,
+  { id: "15 08b 頂欄 .cpu-seg 晉級賽／練功房", file: CG, wrap: "raw", cw: (w) => w, row: ".cpu-seg>button", t: "TEXT", nofold: false,   /* 兩顆等寬分頁鈕，沒辦法移到下一行；#730 讓它放不下時換行（不截字） */
     css: (read) => { const id = "15 08b 頂欄 .cpu-seg 晉級賽／練功房", re = /cpu-seg|#title|#back/;
       const mc = mqAsContainer(read("xiangqi-db/m.css"), re), mi = mqAsContainer(i18nMq(read, re).join("\n"), re);
       if (!mc.some((x) => /\.cpu-seg button/.test(x))) throw Error(id + "：m.css 找不到窄螢幕 .cpu-seg 的 @media 寫法");
