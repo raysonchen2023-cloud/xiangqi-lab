@@ -46,6 +46,10 @@ const mnqShort=era=>String((MNQ_CH.find(c=>c[0]===era)||[0,era])[1]).split("・"
 const MNQ_GIFT={a1:{nm:"七星授印禮",seal:"授",say:"七星授印已成，雲河星槎為你點亮第一段航路。"},a2:{nm:"破局錦囊",seal:"勝",say:"你破開第一局迷霧，這份錦囊記下你的初勝。"},
   a6:{nm:"朝代遠征補給",seal:"補",say:"新朝渡口已至，請收下此地的樂聲、線索與圖鑑。"}};
 const MNQ_HINT_A1=5;
+/* 12/12 開發者「把楔子的功能拿掉，太多餘和沒意義」：楔子（第一章「河圖初渡」三段電影＋破局題）所有入口都拿掉——
+   首頁「📖 楔子」、更多玩法的「🎬 看楔子」、設定 → 聲音 → 氛圍的「🎬 再看楔子」、七星授印禮的「⛵ 開始楔子」和禮單那一行、下一步不再帶去楔子。
+   程式和存檔照留（比照 MNQ_PANEL_ON），改回 true 就恢復；已經看過的紀錄不動 */
+const MNQ_C1_ON=false;
 const MNQ_PANEL_ON=false;   /* 11/15 開發者選「整個拿掉」星槎遠征令面板：false＝所有入口都不出現（mnqPanel 改開配樂收藏），true＝退回舊面板 */
 /* ---------- 存檔、環境 ---------- */
 function mnqSt(){let s=null;try{s=store.get("mnq",null)}catch(e){}s=s&&typeof s==="object"?s:{};for(const k of["seg","qte","lamp","gift","title","clue","reach","vn"])if(!s[k]||typeof s[k]!=="object")s[k]={};
@@ -64,7 +68,7 @@ function mnqOpen(S,E,era){const C=MNQ_CHAP[era];if(!C)return false;if(C.open==="
   return!!((S.reach||{})[era]||((S.gift||{}).a6||{})[era]||(E&&E.at===era))}
 function mnqNextOf(S,E){S=S||{seg:{},gift:{a6:{}},lamp:{}};E=E||{};const G=S.gift||{},A6=G.a6||{},seg=S.seg||{};
   if(E.hasChar&&!G.a1)return{k:"gift",g:"a1",t:"七星授印"};
-  for(const id of MNQ_SEGS.classic)if(!seg[id])return{k:"film",era:"classic",id,t:MNQ_SEG_NM[id]};
+  if(typeof MNQ_C1_ON==="undefined"||MNQ_C1_ON)for(const id of MNQ_SEGS.classic)if(!seg[id])return{k:"film",era:"classic",id,t:MNQ_SEG_NM[id]};
   if(E.firstWin&&!G.a2)return{k:"gift",g:"a2",t:"破局錦囊"};
   if(E.at&&E.at!=="classic"&&MNQ_CH.some(c=>c[0]===E.at)&&!A6[E.at]&&!E.xsm)return{k:"gift",g:"a6",era:E.at,t:"遠征補給"};   /* 11/16：西市開了就不在首頁、星槎自動跳，改到西市雲河櫃坊合券領（07xsm xsmParcels） */
   /* 第二章起：照章序找第一個還沒看完的章；開放了就接著看（看到哪段接哪段），還沒開放就停下來（後面再看要不要叫玩家開船過去） */
@@ -138,17 +142,17 @@ function mnqCss(){if(document.getElementById("mnqCss"))return;const s=document.c
 /* ---------- 大禮包儀式 ---------- */
 function mnqGift(k,era,after){mnqCss();const G=MNQ_GIFT[k];if(!G)return;const got=mnqGrant(k,era),E=mnqEnv(),S=mnqSt();
   const el=era&&typeof eraLabel==="function"?eraLabel(era):"";let items=[],btn=null;
-  if(k==="a1"){items=[["🏠","家鄉棋盤・"+(E.homeLabel||"經典")],["🏅","稱號「雲河新使」"],["💡","提示棋 ×"+MNQ_HINT_A1],["📜","圖鑑入門卷"],["⛵","楔子・河圖初渡"]];btn=["⛵ 開始楔子",()=>mnqChapter("classic")]}
+  if(k==="a1"){items=[["🏠","家鄉棋盤・"+(E.homeLabel||"經典")],["🏅","稱號「雲河新使」"],["💡","提示棋 ×"+MNQ_HINT_A1],["📜","圖鑑入門卷"]].concat(MNQ_C1_ON?[["⛵","楔子・河圖初渡"]]:[]);btn=MNQ_C1_ON?["⛵ 開始楔子",()=>mnqChapter("classic")]:null}
   if(k==="a2"){items=[["🏅","稱號「初勝」"],["🍵","一盞茶額外題"]];btn=["🍵 去解額外題",async()=>{const id=await mnqA2Pick();location.hash=id?"#/canju/"+encodeURIComponent(id):"#/canju"}]}
   if(k==="a6"){items=[["♪",el+"的配樂"],["🌲","景點線索"],["📜","札記一頁・"+el]];btn=MNQ_PANEL_ON?["♪ 打開遠征令",()=>mnqPanel()]:["♪ 配樂收藏",()=>mnqMusic()];if(got)mnqMusicAdd(era)}
   if(k==="a2"&&got)mnqA2Pick();
   const o=document.createElement("div");o.id="mnqGf";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label",G.nm);
   o.innerHTML=`<div class="gf-st"><div class="gf-ray"></div><div class="gf-seal" data-noi18n>${esc(G.seal)}</div></div><h2>${esc(G.nm)}${el&&k==="a6"?"・"+esc(el):""}</h2><p class="gf-say">${esc(G.say)}</p>
-    <div class="gf-it">${items.map(([i,t])=>`<div><span>${i}</span>${esc(t)}</div>`).join("")}</div><div class="gf-b"><button type="button" id="mnqGf1">${esc(btn[0])}</button><button type="button" class="g" id="mnqGf2" data-i18n="mnq.accept">收下</button></div>`;
+    <div class="gf-it">${items.map(([i,t])=>`<div><span>${i}</span>${esc(t)}</div>`).join("")}</div><div class="gf-b">${btn?`<button type="button" id="mnqGf1">${esc(btn[0])}</button>`:""}<button type="button" class="g" id="mnqGf2" data-i18n="mnq.accept">收下</button></div>`;
   document.body.append(o);requestAnimationFrame(()=>o.classList.add("on"));try{if(typeof rfxSound==="function")rfxSound(false);else mnfSfx("bell")}catch(e){}
   const close=f=>{o.classList.remove("on");setTimeout(()=>o.remove(),360);mnqHomeSync();if(f)f();else if(after)setTimeout(after,200)};   /* 按鈕的事直接做（iPhone 要在點選當下開始放配樂） */
-  o.querySelector("#mnqGf1").onclick=()=>{if(typeof vibrate==="function")vibrate(8);close(btn[1])};o.querySelector("#mnqGf2").onclick=()=>close(null);
-  try{o.querySelector("#mnqGf1").focus({preventScroll:true})}catch(e){}return got}
+  const b1=o.querySelector("#mnqGf1");if(b1)b1.onclick=()=>{if(typeof vibrate==="function")vibrate(8);close(btn[1])};o.querySelector("#mnqGf2").onclick=()=>close(null);
+  try{(b1||o.querySelector("#mnqGf2")).focus({preventScroll:true})}catch(e){}return got}   /* 楔子拿掉後授印禮只剩「收下」一顆 */
 /* ---------- 任務卡（章末、跳過後）：大字寫現在要做什麼 ---------- */
 function mnqNextCard(n){n=n||mnqNextOf(mnqSt(),mnqEnv());return{t:mnqNextTxt(n),b:"出發",g:"回首頁"}}
 const mnqNextTxt=n=>n.k==="panel"?(n.soon&&!(typeof xqNat==="function"&&xqNat())?"第"+MNQ_CN[n.soon-1]+"章即將開放":n.t):n.t;   /* 11/17 App Store 審查（測試員 E，開發者選）：原生 App 不出現「第N章即將開放」，只寫面板名稱；網頁版照舊 */
@@ -178,7 +182,7 @@ function mnqSolved(era,P,r,go){const C=MNQ_CHAP[era]||MNQ_CHAP.classic,S=mnqSt()
   let L=null;try{L=typeof shipPuzzles==="function"?shipPuzzles(era):null}catch(e){}
   const R={k:era,id:P.id,cn:r.cn,state,L,set:C.set};if(C.rite!=="solve"){go();return R}   /* "end"／"step"：先回去，儀式之後再演 */
   mnfSolveRite(Object.assign(R,{onDone:go}));return R}
-function mnqChapter(era){era=era||"classic";const C=MNQ_CHAP[era],segs=C&&C.segs;if(!segs)return mnqSoon();if(C.vn)return mnqVn(era);const S=mnqSt();
+function mnqChapter(era){era=era||"classic";if(era==="classic"&&!MNQ_C1_ON)return;const C=MNQ_CHAP[era],segs=C&&C.segs;if(!segs)return mnqSoon();if(C.vn)return mnqVn(era);const S=mnqSt();
   let i=segs.findIndex(id=>!S.seg[id]);if(i<0)i=0;try{mnfMusic(MNF_FILMS[segs[i]].mus)}catch(e){}   /* 點選當下先開配樂（iPhone） */
   const P=Object.assign({},MNF_QTE[C.qte]);mnqQteFor(era).then(x=>Object.assign(P,x)).catch(()=>{});segs.forEach(id=>mnfPre(id,C.set));
   const N=mnqChLabel(era)+"・";let rite=null,all=false;
@@ -282,7 +286,7 @@ function mnqNotes(){mnqCss();const S=mnqSt();
 /* 設定 → 聲音 → 氛圍（05-settings.js 背景音樂那張卡 #snd3 呼叫）：♪ 配樂收藏（有收藏才出現）、🎬 再看第一章（收過授印禮或看過第一章才出現；還沒看完寫「看第一章」）。
    設定頁重畫會再叫一次：先拿掉舊的 #mnqSnd 再放 */
 function mnqSndRow(box){if(!box||!box.querySelector)return;mnqCss();const old=box.querySelector("#mnqSnd");if(old)old.remove();
-  const S=mnqSt(),lit=!!S.lamp.classic,ch=!!(S.gift.a1||lit||(MNQ_SEGS.classic||[]).some(id=>S.seg[id]));let op=false;try{op=typeof stqXuReplayOk==="function"&&stqXuReplayOk()}catch(e){}if(!S.music.length&&!ch&&!op)return;   /* 11/17 晚：「🎬 重看開場」（07stq stqXuReplay，只重播開場電影、不動進度）所有人都有 */
+  const S=mnqSt(),lit=!!S.lamp.classic,ch=MNQ_C1_ON&&!!(S.gift.a1||lit||(MNQ_SEGS.classic||[]).some(id=>S.seg[id]));let op=false;try{op=typeof stqXuReplayOk==="function"&&stqXuReplayOk()}catch(e){}if(!S.music.length&&!ch&&!op)return;   /* 11/17 晚：「🎬 重看開場」（07stq stqXuReplay，只重播開場電影、不動進度）所有人都有 */
   const d=document.createElement("div");d.id="mnqSnd";
   d.innerHTML=(S.music.length?`<button type="button" class="mnq-sr" data-k="mu"><span><b>♪ 配樂收藏</b><small>配樂 ${S.music.length} 首</small></span><i aria-hidden="true">›</i></button>`:"")+
     (ch?`<button type="button" class="mnq-sr" data-k="c1"><span><b>${lit?"🎬 再看楔子":"🎬 看楔子"}</b><small>河圖初渡</small></span><i aria-hidden="true">›</i></button>`:"")+

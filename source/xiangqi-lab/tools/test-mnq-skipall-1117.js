@@ -18,7 +18,9 @@ function run(how) {
   const ctx = { store: { get: (k, d) => (k in mem ? JSON.parse(JSON.stringify(mem[k])) : d), set: (k, v) => { mem[k] = JSON.parse(JSON.stringify(v)) } },
     esc: s => String(s), localStorage: { getItem: () => null }, console, location: { hash: "#/" }, Promise, setTimeout: f => f() };
   vm.createContext(ctx);
-  vm.runInContext(MNF + "\n" + MNV + "\n" + MNQ, ctx);
+  /* 12/12 開發者拿掉楔子（07mnq MNQ_C1_ON＝false，入口都不出現）：流程程式照留、開關改回 true 就恢復，這支照舊驗流程，載入時把開關打開 */
+  assert.ok(MNQ.includes("const MNQ_C1_ON=false;"), "找得到楔子開關");
+  vm.runInContext(MNF + "\n" + MNV + "\n" + MNQ.replace("const MNQ_C1_ON=false;", "const MNQ_C1_ON=true;"), ctx);
   const FILMS = vm.runInContext("MNF_FILMS", ctx);
   Object.assign(ctx, { mnfMusic() { }, mnfPre() { }, mnfMusicStop() { }, mnfVol() { }, mnqHomeSync() { }, cjData: () => Promise.resolve({ byId: {} }),
     mnqTaskCard: n => log.task.push(JSON.parse(JSON.stringify(n))), mnqGo: n => log.go.push(n), mnqC1Done: () => log.done.push(1), mnfSolveRite: o => { log.rite++; o.onDone && o.onDone() },
