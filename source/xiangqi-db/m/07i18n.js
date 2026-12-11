@@ -1448,9 +1448,11 @@ function i18nCnNum(s){s=String(s==null?"":s).replace(/[０-９]/g,c=>String.from
 /* 中文記譜（core.js notate 的格式：炮二平五、馬8進7、前炮平五、後車進1）→ { wxf, say }；不是記譜回 null。
    WXF：字母＋原來那一路＋動作（+ 進、- 退、. 平）＋目的路數或步數；同一路兩顆同樣的子，不寫原來那一路，改在字母前面加 +（前）、-（後）、=（中），例如 +C.5、-R+1 */
 const I18N_MV=/^([前中後一二三四五六七八九1-9１-９]?)([帥將仕士相象傌馬俥車炮砲包兵卒])([一二三四五六七八九1-9１-９]?)([進退平])([一二三四五六七八九1-9１-９])$/;
-function i18nMove(cn){const m=String(cn==null?"":cn).trim().match(I18N_MV);if(!m)return null;const[,pre,pc,fl,act,dst]=m;if(!pre===!fl)return null;
+function i18nMove(cn){const m=String(cn==null?"":cn).trim().match(I18N_MV);if(!m)return null;const[,pre,pc,fl,act,dst]=m;if(!pre&&!fl)return null;
   const L=I18N_PL[pc],d=i18nCnNum(dst),op={"進":"+","退":"-","平":"."}[act],tag={"前":"+","中":"=","後":"-"};let head,who;
-  if(fl){head=L+i18nCnNum(fl);who=I18N_PN[L]+" "+i18nCnNum(fl)}else if(tag[pre]){head=tag[pre]+L;who={"前":"Front ","中":"Middle ","後":"Rear "}[pre]+I18N_PN[L]}
+  /* 12/12 玩法盤查 G7：兩條直線各有好幾個兵時 core 寫「前兵六進一」（前後＋路數），英文照樣翻：+P6+1、Front Pawn 6 */
+  if(pre&&fl){const n=i18nCnNum(fl);head=(tag[pre]||i18nCnNum(pre))+L+n;who=(tag[pre]?{"前":"Front ","中":"Middle ","後":"Rear "}[pre]+I18N_PN[L]:I18N_PN[L]+" no. "+i18nCnNum(pre))+" on file "+n}
+  else if(fl){head=L+i18nCnNum(fl);who=I18N_PN[L]+" "+i18nCnNum(fl)}else if(tag[pre]){head=tag[pre]+L;who={"前":"Front ","中":"Middle ","後":"Rear "}[pre]+I18N_PN[L]}
   else{const n=i18nCnNum(pre);head=n+L;who=I18N_PN[L]+" no. "+n}
   const step=act!=="平"&&"RCPK".includes(L),verb=act==="平"?"traverses to ":act==="進"?(step?"advances ":"advances to "):(step?"retreats ":"retreats to ");
   return{wxf:head+op+d,say:who+" "+verb+d}}

@@ -129,7 +129,10 @@ function notate(b,f,t){
   const same=[];for(let r=0;r<10;r++)if(b[r*9+fc]===p)same.push(r);
   let head;
   if(same.length>1&&T!=="K"){const ord=s==="r"?same.sort((x,y)=>x-y):same.sort((x,y)=>y-x);const i=ord.indexOf(fr);
-    const pre=ord.length===2?(i?"後":"前"):ord.length===3?["前","中","後"][i]:num(i+1);head=pre+name}
+    const pre=ord.length===2?(i?"後":"前"):ord.length===3?["前","中","後"][i]:num(i+1);
+    /* 12/12 玩法盤查 G7：兩條以上直線各有兩個以上兵（卒）時，「前兵進一」會同時指兩個兵，照記譜慣例在前／後後面加路數（前兵六進一），匯出才匯得回來 */
+    let multi=false;if(T==="P")for(let c=0;c<9&&!multi;c++)if(c!==fc){let k=0;for(let r=0;r<10;r++)if(b[r*9+c]===p)k++;multi=k>1}
+    head=pre+name+(multi?num(file(fc)):"")}
   else head=name+num(file(fc));
   const fwd=s==="r"?fr-tr:tr-fr;let act,dest;
   if(fr===tr){act="平";dest=num(file(tc))}else{act=fwd>0?"進":"退";dest="NBA".includes(T)?num(file(tc)):num(Math.abs(fr-tr))}

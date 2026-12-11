@@ -328,10 +328,22 @@ const pgnIDig=s=>String(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCod
 const pgnIN=x=>x==null||x===""?"":String(PGN_NUM[x]||x);
 /* 中文或 WXF 著法 → 比對用的鍵（C2=5、N8+7、fC+1 前炮進一、#1P+1 一兵進一）；認不得回 "" */
 function pgnIKey(s){s=pgnIDig(s).replace(/\s+/g,"");let m=/^([前後后中一二三四五1-5])?([帥帅將将仕士相象傌馬马俥車车炮砲包兵卒])([一二三四五六七八九1-9])?([進进退平])([一二三四五六七八九1-9])$/.exec(s);
-  if(m){if(!!m[1]===!!m[3])return"";const pre=m[1]?({前:"f",後:"b",后:"b",中:"m"}[m[1]]||"#"+pgnIN(m[1])):"";return pre+PGN_PC[m[2]]+pgnIN(m[3])+PGN_OP[m[4]]+pgnIN(m[5])}
+  if(m){if(!m[1]&&!m[3])return"";const pre=m[1]?({前:"f",後:"b",后:"b",中:"m"}[m[1]]||"#"+pgnIN(m[1])):"";return pre+PGN_PC[m[2]]+pgnIN(m[3])+PGN_OP[m[4]]+pgnIN(m[5])}
   if((m=/^([KAEBHNRCP])([1-9])([+\-.=])([1-9])$/i.exec(s)))return PGN_WX[m[1].toUpperCase()]+m[2]+PGN_OP[m[3]]+m[4];
   if((m=/^([+\-])([KAEBHNRCP])([+\-.=])([1-9])$/i.exec(s))||(m=/^([KAEBHNRCP])([+\-])([+\-.=])([1-9])$/i.exec(s))){const a=/[+\-]/.test(m[1])?m[1]:m[2],p=/[+\-]/.test(m[1])?m[2]:m[1];return(a==="+"?"f":"b")+PGN_WX[p.toUpperCase()]+PGN_OP[m[3]]+m[4]}
   return""}
+/* 12/12 玩法盤查 G7（PA011 等）：同一步除了 core.notate 的寫法，也認得記譜慣例的其他寫法（回比對用的鍵）：
+   ① 同一路兩個相（仕）：照慣例寫路數「相三進五」「仕四進五」「E3+5」，也認得「前相／後相」；相、仕同一路的兩個子方向一定不同，不會撞。
+   ② 兵（卒）：前／後（中）帶不帶路數都認（前兵六進一、前兵進一）；不帶路數又有兩條直線都對得到時，照舊報「看不出是哪一步」。
+   ③ 同一路四個以上兵：最前面的也認「前兵」、最後面的也認「後兵」（core 寫一兵…四兵，照樣認得） */
+function pgnIKeys(C,b,f,to){const k0=pgnIKey(C.notate(b,f,to)),out=new Set([k0]),m=/^(f|b|m|#\d)?([A-Z])(\d)?([+=\-]\d)$/.exec(k0);if(!m)return out;
+  const p=b[f],s=C.sideOf(p),T=m[2],fc=f%9,fl=String(s==="r"?9-fc:fc+1),same=[];for(let r=0;r<10;r++)if(b[r*9+fc]===p)same.push(r);
+  if(same.length<2)return out;
+  if(T==="A"||T==="B")out.add(T+fl+m[4]);
+  if(T==="P"){const ord=same.sort((x,y)=>s==="r"?x-y:y-x),i=ord.indexOf(f/9|0),n=ord.length,pres=[m[1]||""];
+    if(n>=4){if(i===0)pres.push("f");if(i===n-1)pres.push("b")}
+    for(const pr of pres){out.add(pr+T+m[4]);out.add(pr+T+fl+m[4])}}
+  return out}
 const PGN_RX=/(\s+)|([A-Ia-i][0-9]-?[A-Ia-i][0-9])(?![0-9])|([+\-][KAEBHNRCPkaebhnrcp][+\-.=][1-9]|[KAEBHNRCPkaebhnrcp][1-9+\-][+\-.=][1-9])(?![0-9])|([前後后中一二三四五1-5]?[帥帅將将仕士相象傌馬马俥車车炮砲包兵卒][一二三四五六七八九1-9]?[進进退平][一二三四五六七八九1-9])|(1-0|0-1|1\/2-1\/2|½-½|\*)|(\d+\s*[.．、]+)|(\$\d+|[!?]+|…+|[.．。、，,;；:：|\-—_~=]+)|([\s\S])/y;
 const PGN_END=/^[紅红黑]?[方先]?([勝胜負负]|和棋?|和局)$|^(完|終|终|結束|结束|未完|中止)$/;
 function pgnIScan(s,T){const rx=new RegExp(PGN_RX.source,"y");let junk="";
@@ -355,10 +367,10 @@ function pgnIMove(b,s,t,strict){const C=window.XQCore,L=C.legal(b,s),side=PLAYER
     return{err:`${side}的${C.NAMES[s][p.toUpperCase()]}照規則不能這樣走${ck}`}}
   const k=pgnIKey(t.v);if(!k)return{err:"看不懂這個記法"};
   if(strict&&t.t==="c"){const cn=/[一二三四五六七八九]$/.test(pgnIDig(t.v));if(cn!==(s==="r"))return{err:`這是${cn?"紅方":"黑方"}的寫法（紅方用中文數字、黑方用阿拉伯數字），可是輪到${side}走；可能前面少了或多了一步`}}
-  const hit=L.filter(([f,to])=>pgnIKey(C.notate(b,f,to))===k);
+  const KT=k.replace(/^(f|b|m|#\d)/,"")[0],hit=L.filter(([f,to])=>b[f].toUpperCase()===KT&&pgnIKeys(C,b,f,to).has(k));   /* 先挑同一種子再算寫法（鍵的字母就是子的種類），長棋譜匯入不用每步把所有合法步都記一次譜 */
   if(hit.length===1)return{f:hit[0][0],t:hit[0][1]};if(hit.length>1)return{err:`有 ${hit.length} 種走法都可以寫成這樣，看不出是哪一步`};
-  const T=k.replace(/^(f|b|m|#\d)/,"")[0];if(!b.some(p=>p&&C.sideOf(p)===s&&p.toUpperCase()===T))return{err:`輪到${side}走，可是${side}沒有${C.NAMES[s][T]}`+(other((f,to)=>pgnIKey(C.notate(b,f,to))===k)?hint:"")};
-  return{err:`輪到${side}走，${side}照規則走不出這步${ck}`+(other((f,to)=>pgnIKey(C.notate(b,f,to))===k)?hint:"")}}
+  const T=k.replace(/^(f|b|m|#\d)/,"")[0];if(!b.some(p=>p&&C.sideOf(p)===s&&p.toUpperCase()===T))return{err:`輪到${side}走，可是${side}沒有${C.NAMES[s][T]}`+(other((f,to)=>pgnIKeys(C,b,f,to).has(k))?hint:"")};
+  return{err:`輪到${side}走，${side}照規則走不出這步${ck}`+(other((f,to)=>pgnIKeys(C,b,f,to).has(k))?hint:"")}}
 const PGN_RES={"1-0":"紅方勝","0-1":"黑方勝","1/2-1/2":"和局"};
 /* 一盤：H＝PGN 標頭、M＝中文記譜的抬頭（【標題】、紅方：、起始局面（FEN）：…）、T＝記號 */
 function pgnIGame(H,M,T){const C=window.XQCore,tx=x=>String(x==null?"":x).trim(),red=tx(H.Red||M.red),black=tx(H.Black||M.black);
