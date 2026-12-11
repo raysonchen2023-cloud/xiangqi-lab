@@ -180,7 +180,7 @@ class El {
   querySelector(s) { if (s[0] === "#") return this.children.find(c => c.id === s.slice(1)) || null; const m = /data-k=(\w+)/.exec(s); if (m && this.innerHTML.includes('data-k="' + m[1] + '"')) return this.btn[m[1]] || (this.btn[m[1]] = {}); return null }
   querySelectorAll() { return [] }
 }
-function mnq(state) {
+function mnq(state, on) {   /* on：12/12 楔子開關（07mnq MNQ_C1_ON，正式是 false）打開，驗留著的程式 */
   const mem = { mnq: state || {} }, SH = [], CALL = [];
   const ctx = {
     store: { get: (k, d) => (k in mem ? JSON.parse(JSON.stringify(mem[k])) : d), set: (k, v) => { mem[k] = JSON.parse(JSON.stringify(v)) } },
@@ -190,7 +190,7 @@ function mnq(state) {
     stqMore: () => CALL.push("stqMore"), CODEX: [], console
   };
   vm.createContext(ctx);
-  vm.runInContext(MNQ, ctx, { filename: "07mnq-mainquest.js" });
+  vm.runInContext(on ? MNQ.replace("const MNQ_C1_ON=false;", "const MNQ_C1_ON=true;") : MNQ, ctx, { filename: "07mnq-mainquest.js" });
   vm.runInContext("mnqChapter=function(e){CALL.push('chapter:'+e)}", Object.assign(ctx, { CALL }));
   return { ctx, mem, SH, CALL };
 }
@@ -219,7 +219,11 @@ test("〔混合〕千秋大百科「星槎遠征札記」：不再寫「航線�
 });
 
 test("配樂收藏搬到設定 → 聲音 → 氛圍（mnqSndRow）：有收藏才出現「♪ 配樂收藏」、點了開收藏；同一處「🎬 再看第一章」點了播第一章；重畫不重複；新玩家什麼都不放", () => {
-  const T = mnq(LIT), box = new El("div");
+  /* 12/12 開發者拿掉楔子：正式（MNQ_C1_ON＝false）設定列只有配樂收藏、沒有「🎬 再看楔子」；下面照舊驗開關打開時的樣子 */
+  const P = mnq(LIT), bp = new El("div"); P.ctx.mnqSndRow(bp);
+  assert.match(bp.children[0].innerHTML, /data-k="mu"/); assert.ok(!/data-k="c1"|楔子/.test(bp.children[0].innerHTML), "楔子拿掉：設定列沒有重看楔子");
+  const Up = mnq({ gift: { a1: 1, a6: {} } }), bu = new El("div"); Up.ctx.mnqSndRow(bu); assert.equal(bu.children.length, 0, "楔子拿掉：只領過授印禮、沒收藏的人什麼都不放");
+  const T = mnq(LIT, true), box = new El("div");
   T.ctx.mnqSndRow(box); T.ctx.mnqSndRow(box);
   assert.equal(box.children.length, 1, "設定頁重畫不重複");
   const d = box.children[0]; assert.equal(d.id, "mnqSnd");
@@ -228,7 +232,7 @@ test("配樂收藏搬到設定 → 聲音 → 氛圍（mnqSndRow）：有收藏�
   d.btn.mu.onclick(); assert.equal(T.SH[0].t, "♪ 配樂收藏");
   d.btn.c1.onclick(); assert.deepEqual(T.CALL, ["chapter:classic"]);
   /* 領過授印禮、還沒看完第一章（07stq 畢業的人）：寫「看第一章」；沒有收藏就不放配樂收藏那列 */
-  const U = mnq({ gift: { a1: 1, a6: {} } }), b2 = new El("div"); U.ctx.mnqSndRow(b2);
+  const U = mnq({ gift: { a1: 1, a6: {} } }, true), b2 = new El("div"); U.ctx.mnqSndRow(b2);
   assert.match(b2.children[0].innerHTML, /🎬 看楔子/); assert.ok(!/配樂收藏/.test(b2.children[0].innerHTML));
   const V = mnq({}), b3 = new El("div"); V.ctx.mnqSndRow(b3); assert.equal(b3.children.length, 0, "全新玩家什麼都不放");
 });

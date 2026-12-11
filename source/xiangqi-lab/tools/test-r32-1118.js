@@ -163,11 +163,12 @@ test("拿掉第二章：開發者試玩也不開；楔子看完不跳「下一�
 test("第一章改名「楔子」（英文 Prelude）：首頁按鈕、更多玩法、設定的重看、授印禮、電影標題（標籤）；畫面上的字不再寫第一章", () => {
   for (const f of ["07stq-starter.js", "07mnq-mainquest.js"]) { const L = strs(M(f)).filter(s => /第一章/.test(s)); assert.deepEqual(L, [], f) }
   assert.ok(M("07stq-starter.js").includes('"📖 接著看楔子":"📖 楔子"') && M("07stq-starter.js").includes('c1=lit?"再看楔子":"看楔子"'));
-  const Q = M("07mnq-mainquest.js"); assert.ok(Q.includes('const MNQ_C1="楔子";') && Q.includes('const N=mnqChLabel(era)+"・";') && Q.includes('btn=["⛵ 開始楔子",') && Q.includes('["⛵","楔子・河圖初渡"]') && Q.includes('"🎬 再看楔子":"🎬 看楔子"'));
+  const Q = M("07mnq-mainquest.js"); assert.ok(Q.includes('const MNQ_C1="楔子";') && Q.includes('const N=mnqChLabel(era)+"・";') && Q.includes('btn=MNQ_C1_ON?["⛵ 開始楔子",') && Q.includes('.concat(MNQ_C1_ON?[["⛵","楔子・河圖初渡"]]:[])') && Q.includes('"🎬 再看楔子":"🎬 看楔子"'));
   const S = M("07i18n.js"), a = S.indexOf("#I18N-PURE-BEGIN"), b = S.indexOf("/* #I18N-PURE-END */"), c = {}; vm.createContext(c); vm.runInContext(S.slice(S.indexOf("\n", a) + 1, b) + ";this.T=i18nText", c);
   for (const [z, e] of [["📖 楔子", "📖 Prelude"], ["📖 接著看楔子", "📖 Continue the Prelude"], ["⛵ 開始楔子", "⛵ Start the Prelude"], ["🎬 再看楔子", "🎬 Rewatch the Prelude"], ["更多玩法 ›", "More ways to play ›"]]) assert.equal(c.T(z), e, z);
   assert.ok(!CJK.test(c.T("楔子・河圖初渡")) && /^Prelude · /.test(c.T("楔子・河圖初渡")), "電影標籤");
-  assert.ok(M("07bh-blackhole.js").includes("才開始楔子。"));
+  /* 12/12 開發者拿掉楔子：黑洞大更新的說明不再說「才開始楔子」；授印禮那兩處跟著 MNQ_C1_ON（上面） */
+  assert.ok(!M("07bh-blackhole.js").includes("楔子") && M("07bh-blackhole.js").includes("跟星樞下一盤序局。</p>"));
 });
 test("新安裝判斷：只看手機裡有沒有存檔（m_／xq_ 開頭的鍵），測試房、測試開關（xq_netRoot 等）不算——測試房也驗得到全新安裝的預設（語言照系統、原生版三個匿名開關預設關）", () => {
   const H = rd("xiangqi-db/m.html"), i = H.indexOf("window.XQ_LANG_OF=f"), s = H.lastIndexOf("<script>", i), code = H.slice(s + 8, H.indexOf("</script>", i));
