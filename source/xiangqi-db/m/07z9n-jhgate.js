@@ -12,11 +12,17 @@ const JH_GATE_IMG="data/jhgate/ming.webp",JH_GATE_MS=3400,JH_GATE_RM_MS=1100,JH_
 /* 記「上一頁」：跟 07z9m-fall.js 同一個做法——路由的 hashchange 比這支先登記，Jianghu 被叫的時候這支的 hashchange 可能還沒跑。
    自己記最近兩個網址（last、prev）和第幾次換頁（n）：last 已經是目前這頁＝這支先跑過，來源是 prev；還不是＝來源就是 last。同一次換頁只播一次 */
 const jhgH=u=>{const s=String(u==null?"":u),i=s.indexOf("#");return i<0?"":s.slice(i)};
-let JHG_LAST=(()=>{try{return jhgH(location.href)}catch(e){return""}})(),JHG_PREV="",JHG_N=0,JHG_DONE=-1;
-if(typeof addEventListener==="function")addEventListener("hashchange",e=>{try{const h=jhgH(e&&e.newURL!=null?e.newURL:location.href);if(h!==JHG_LAST){JHG_PREV=JHG_LAST;JHG_LAST=h;JHG_N++}}catch(e2){}});
-function jhgVisit(){let cur="";try{cur=jhgH(location.href)}catch(e){}return JHG_LAST===cur?{from:JHG_PREV,n:JHG_N}:{from:JHG_LAST,n:JHG_N+1}}
-/* 要不要播：不是明朝；有上一頁（重新整理、直接開網址沒有）；上一頁不是十州棋館自己的頁；這次換頁還沒播過 */
-function jhgWant(V,era){if(!V||!(V.n>JHG_DONE))return false;if(String(era||"classic")==="ming")return false;const f=String(V.from||"");if(!f)return false;return!/^#\/(jianghu|school)(\/|\?|$)/.test(f)}
+/* 12/12 開發者「在十州棋館進出其他門派時，偶爾會再出現過場動畫」：門派挑戰、懸賞、殘局這些對局頁（#/journey/play、#/db/…、#/canju/…）
+   下完直接回十州棋館時，上一頁是對局頁、不是十州棋館自己的頁，就又播了一次。改成記最近 30 個網址（JHG_H），往回跳過對局頁，
+   看「進對局之前在哪」（origin）：在十州棋館裡就不播；從首頁、星槎等外面來的照播。對局頁之前查不到（重新整理在對局頁）也不播，跟重新整理的規則一樣 */
+const JHG_GAME=/^#\/(journey\/play|db\/|canju\/)/,JHG_IN=/^#\/(jianghu|school)(\/|\?|$)/;
+let JHG_H=[(()=>{try{return jhgH(location.href)}catch(e){return""}})()],JHG_N=0,JHG_DONE=-1;
+if(typeof addEventListener==="function")addEventListener("hashchange",e=>{try{const h=jhgH(e&&e.newURL!=null?e.newURL:location.href);if(h!==JHG_H[JHG_H.length-1]){JHG_H.push(h);if(JHG_H.length>30)JHG_H.shift();JHG_N++}}catch(e2){}});
+function jhgVisit(){let cur="";try{cur=jhgH(location.href)}catch(e){}const H=JHG_H,me=H[H.length-1]===cur,fi=me?H.length-2:H.length-1;
+  let i=fi;while(i>=0&&JHG_GAME.test(H[i]))i--;return{from:fi>=0?H[fi]:"",origin:i>=0?H[i]:"",n:me?JHG_N:JHG_N+1}}
+/* 要不要播：不是明朝；有上一頁（重新整理、直接開網址沒有）；進對局之前（沒經過對局就是上一頁）不是十州棋館自己的頁；這次換頁還沒播過 */
+function jhgWant(V,era){if(!V||!(V.n>JHG_DONE))return false;if(String(era||"classic")==="ming")return false;const f=String(V.from||"");if(!f)return false;
+  const o=String(V.origin!=null?V.origin:f);if(!o)return false;return!JHG_IN.test(o)}
 function jhgText(first){return{say:jhL(first?"星槎泊入晚明江淮":"十州棋局再開",first?"The star raft drifts into the late Ming":"Back to the Ten Prefectures"),title:jhL("萬曆江淮・十州棋館","Ten Prefectures · Wanli Era")}}
 /* 星線象棋盤：格距 10，寬 80（9 條直線）、高 90（10 條橫線）。中間的直線在河界（第 5、6 條橫線之間）斷開，兩邊的直線不斷；兩個九宮各兩條斜線。共 30 條線，逐條亮起 */
 function jhgBoardLines(){const L=[];for(let c=0;c<9;c++){const x=c*10;if(c===0||c===8)L.push([x,0,x,90]);else{L.push([x,0,x,40]);L.push([x,50,x,90])}}
