@@ -1,0 +1,273 @@
+#!/usr/bin/env node
+// 象棋千秋：版面閘門——「標題＋旁段」同一列的地方，逐寬度、中英文量，標題被擠折、超框、重疊就紅燈
+// Copyright (c) 2026 陳泓昇 (Chen Hung-Sheng)．SPDX-License-Identifier: GPL-3.0-or-later（見倉庫根目錄 LICENSE）
+//
+// 起因：開發者 12/11 定的版面規則（AGENTS.md「版面：字不能被擠折、截掉或疊住」的「自動把關」），同類問題修到第 6 次。
+// 做法（12/11 盤查 9 處、練功房 .cr-pick 用過、量過可靠的那一套）：
+//   ・案例在 layout-cases.js：從原始檔切出真的樣板和 CSS，${…} 換成範例值；載入真的 source/xiangqi-db/m.css；
+//     英文頁載 07i18n.js 的 I18N_CSS，字串用 App 自己的 i18nText 翻（data-noi18n 的元素照 App 的規矩不翻）。
+//   ・每個案例放進固定寬度的容器（不靠 --window-size），寬度 320、375、390、430、768、1180；語言 zh、en。
+//   ・無頭 Chrome --dump-dom 開頁，頁面裡量完把原始數字寫進 <pre id="out">；判定在 node 這邊做（judge，自我測試直接測）。
+//   ・判定：標題放得下一行卻被擠成兩行以上（行數＞1，或高度＞1.3 倍單行高）、標題或旁段超出列或外框、標題跟旁段重疊、
+//     列 scrollWidth＞clientWidth、旁段放得下卻換行。標題本身就比外框寬（英文長字）另外記，不算錯。
+//   ・金絲雀：每次同時量一份故意壞掉的樣本（練功房分組標題換回 #710 之前的舊寫法、硬塞一行會超框的列、疊在標題上的旁段），
+//     每一份都要被判出對應的錯；判不出來＝閘門瞎了，整體結束代碼 2。
+// 用法：node layout-gate.js [--root <倉庫根>] [--chrome <路徑>] [--json out.json]
+//   Chrome 找的順序：--chrome、環境變數 CHROME_BIN、PATH 裡的 google-chrome、google-chrome-stable、chromium、chromium-browser、
+//   macOS 的 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome。找不到不算過（結束代碼 2）。
+// 結束代碼：0 全過；1 有版面錯；2 工具本身出錯（找不到 Chrome、案例切不到、Chrome 沒跑完、少了結果、金絲雀沒被判錯）
+// 量測用的 html 放系統暫存資料夾（os.tmpdir），跑完刪掉，不寫進倉庫。
+"use strict";
+const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm"), cp = require("child_process");
+const { CASES } = require("./layout-cases.js");
+
+const WIDTHS = [320, 375, 390, 430, 768, 1180];
+const LANGS = ["zh", "en"];
+const TOL = 0.5;          /* 邊界容許的次像素誤差 */
+const WRAP_H = 1.3;       /* 標題高度超過單行高的 1.3 倍＝折行（AGENTS.md 版面規則：高度 ≤ 1.3 倍行高） */
+const CHROME_NAMES = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"];
+const CHROME_MAC = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
+/* ---------- 找 Chrome ---------- */
+/* o：{ arg, env, platform, exists(p), pathDirs }，都可注入（自我測試用） */
+function findChrome(o = {}) {
+  const env = o.env || process.env, platform = o.platform || process.platform;
+  const exists = o.exists || ((p) => { try { return fs.statSync(p).isFile() } catch (e) { return false } });
+  if (o.arg) return exists(o.arg) ? o.arg : null;   /* 指定了就只認它：路徑錯了要失敗，不能默默換一支 */
+  if (env.CHROME_BIN) return exists(env.CHROME_BIN) ? env.CHROME_BIN : null;
+  const dirs = o.pathDirs || String(env.PATH || "").split(path.delimiter).filter(Boolean);
+  for (const n of CHROME_NAMES) for (const d of dirs) { const p = path.join(d, n); if (exists(p)) return p }
+  if (platform === "darwin" && exists(CHROME_MAC)) return CHROME_MAC;
+  return null;
+}
+
+/* ---------- 英文：App 自己的 i18nText 與 I18N_CSS ---------- */
+function loadI18n(read) {
+  const src = read("xiangqi-db/m/07i18n.js");
+  const a = src.indexOf("#I18N-PURE-BEGIN"), b = src.indexOf("/* #I18N-PURE-END */");
+  if (a < 0 || b < 0) throw Error("07i18n.js 找不到 #I18N-PURE-BEGIN／#I18N-PURE-END，英文翻不了");
+  const ctx = { console }; vm.createContext(ctx);
+  vm.runInContext(src.slice(src.indexOf("\n", a) + 1, b) + ";this.T=i18nText;", ctx);
+  const c0 = src.indexOf("const I18N_CSS="), c1 = c0 < 0 ? -1 : src.indexOf('].join("\\n");', c0);
+  if (c0 < 0 || c1 < 0) throw Error("07i18n.js 找不到 const I18N_CSS");
+  const css = vm.runInNewContext(src.slice(c0 + "const I18N_CSS=".length, c1 + 1) + '.join("\\n")');
+  const one = (s) => { const r = ctx.T(s); return r == null ? null : r };
+  /* 整段翻不到就照「・（）／ 空白」拆開逐段翻（App 的 DOM 翻譯也是逐段找得到的就換） */
+  const T = (s) => { const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s); if (!m[2]) return s; let r = one(m[2]);
+    if (r == null) r = m[2].split(/([・（）()／ ]+)/).map((p) => /[・（）()／ ]/.test(p) || !p ? p : (one(p) ?? p)).join(""); return m[1] + r + m[3] };
+  return { T, one, css };
+}
+/* 英文頁：文字節點用 T 翻，但直接在 data-noi18n 元素裡的不翻（App 自己已經給了英文） */
+const toEn = (html, T) => html.replace(/(<[^>]*>)([^<>]+)(?=<)/g, (m, tag, txt) => /\bdata-noi18n\b/.test(tag) ? m : tag + T(txt));
+
+/* ---------- 頁面裡跑的量測（只量原始數字，不判定） ---------- */
+function MEASURE() {
+  function lineTops(node) { const r = document.createRange(); r.selectNodeContents(node); const tops = []; for (const q of r.getClientRects()) { if (q.width < 1) continue; if (!tops.some((t) => Math.abs(t - q.top) < q.height * 0.5)) tops.push(q.top) } return tops.length }
+  function box(node) { if (node.nodeType === 1) return node.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(node); return r.getBoundingClientRect() }
+  function one(node) { const c = document.createElement("span"); c.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;width:auto;max-width:none";
+    if (node.nodeType === 1) { const k = node.cloneNode(true); k.style.whiteSpace = "nowrap"; c.style.font = getComputedStyle(node).font; c.append(...k.childNodes) } else c.textContent = node.textContent;
+    node.parentNode.appendChild(c); const b = c.getBoundingClientRect(); c.remove(); return { w: b.width, h: b.height } }
+  const R4 = (b) => b && { l: b.left, r: b.right, t: b.top, b: b.bottom };
+  function pickT(row, sel) { for (const s of sel.split("|")) { if (s === "TEXT") { if (row.querySelector(".fx-t")) continue; for (const n of row.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return n } else { const e = row.querySelector(s); if (e) return e } } return null }
+  window.addEventListener("load", () => setTimeout(() => {
+    const out = [];
+    document.querySelectorAll("section[data-case]").forEach((sec) => {
+      const base = { c: sec.dataset.case, w: +sec.dataset.w, lang: document.documentElement.dataset.lang };
+      const rows = sec.querySelectorAll(sec.dataset.row);
+      if (!rows.length) { out.push({ ...base, ri: -1, noRow: true }); return }
+      const bx = sec.querySelector("[data-box]").firstElementChild.getBoundingClientRect();
+      rows.forEach((row, ri) => {
+        const cs = getComputedStyle(row), rr = row.getBoundingClientRect(), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
+        const t = pickT(row, sec.dataset.t), s = row.querySelector(sec.dataset.s);
+        const m = { ...base, ri, inner: rr.width - pl - pr, row: R4(rr), rowPadR: pr, box: R4(bx), scrollW: row.scrollWidth, clientW: row.clientWidth, gap: parseFloat(cs.columnGap) || 0 };
+        if (!t) { out.push({ ...m, noT: true }); return }
+        const o = one(t), tb = box(t);
+        Object.assign(m, { tText: t.textContent.trim().slice(0, 40), tLines: lineTops(t), tOneW: o.w, tOneH: o.h, t: R4(tb) });
+        if (s) { const so = one(s), sb = s.getBoundingClientRect(); let other = 0, nOther = 0;
+          /* 列裡其他東西（例如大廳標題前的圖示）也算進一行寬 */
+          for (const k of row.children) { if (k === s || k === t || k.contains(t) || getComputedStyle(k).position === "absolute") continue; other += k.getBoundingClientRect().width; nOther++ }
+          Object.assign(m, { sText: s.textContent.trim().slice(0, 40), sLines: lineTops(s), sOneW: so.w, s: R4(sb), other, nOther }) }
+        out.push(m);
+      });
+    });
+    document.getElementById("out").textContent = "@@LAYOUT@@" + JSON.stringify(out) + "@@END@@";
+  }, 400));
+}
+
+/* ---------- 判定（node 這邊，自我測試直接測） ---------- */
+const ov = (a, b) => !(a.r <= b.l + TOL || b.r <= a.l + TOL || a.b <= b.t + TOL || b.b <= a.t + TOL);
+function judge(m) {
+  const issues = [], info = [];
+  if (m.noRow) return { issues: ["找不到列（樣板或選擇器對不上）"], info };
+  if (m.noT) return { issues: ["找不到標題（樣板或選擇器對不上）"], info };
+  /* 行數：文字行頂數，或高度超過單行高 1.3 倍，取大的 */
+  const tH = m.t.b - m.t.t, tl = Math.max(m.tLines, m.tOneH > 0 && tH > m.tOneH * WRAP_H ? 2 : 1);
+  if (tl > 1) {
+    if (m.tOneW <= m.inner + TOL) issues.push(`標題折行（${tl} 行）：${m.tText}，一行寬 ${m.tOneW.toFixed(0)}、列內寬 ${m.inner.toFixed(0)}`);
+    else info.push(`標題本身比列寬，只能換行（${tl} 行，${m.tOneW.toFixed(0)}＞${m.inner.toFixed(0)}）`);
+  }
+  for (const [nm, b, txt] of [["標題", m.t, m.tText], ["旁段", m.s, m.sText]]) {
+    if (!b) continue;
+    if (b.r > m.box.r + TOL || b.l < m.box.l - TOL) issues.push(`超出外框：${nm}「${txt}」右緣 ${b.r.toFixed(1)}／外框 ${m.box.r.toFixed(1)}`);
+    if (b.r > m.row.r + TOL) issues.push(`超出列：${nm}「${txt}」`);
+  }
+  if (m.s) {
+    if (ov(m.t, m.s)) issues.push(`標題跟旁段重疊：「${m.tText}」／「${m.sText}」`);
+    const same = Math.abs(m.s.t - m.t.t) < (tH / Math.max(1, tl)) * 0.8 || m.s.t < m.t.b - 2;
+    const sw = m.sLines === 1 ? Math.max(m.s.r - m.s.l, m.sOneW) : m.sOneW, need = m.tOneW + sw + m.gap * (1 + m.nOther) + m.other;
+    if (same) info.push("旁段同一行、" + (Math.abs(m.s.r - (m.row.r - m.rowPadR)) < 1.5 ? "靠右" : "不靠右"));
+    else info.push("旁段換行");
+    if (!same && need <= m.inner - 1 && tl === 1) issues.push(`放得下一行卻換行：需要 ${need.toFixed(0)}、列內寬 ${m.inner.toFixed(0)}`);
+    if (m.sLines > 1 && sw <= m.inner + TOL && !same) issues.push("旁段自己一行放得下還折行");
+  }
+  if (m.scrollW > m.clientW + 1) issues.push(`列內容溢出：scrollWidth ${m.scrollW}＞clientWidth ${m.clientW}`);
+  return { issues, info };
+}
+
+/* ---------- 組頁 ---------- */
+const escAttr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+function sectionHtml(c, inner, w) {
+  const wrap = c.wrap === "card" ? `<div class="card" style="line-height:${c.lh || 1.5}">${inner}</div>` : `<div style="line-height:${c.lh || 1.5}">${inner}</div>`;
+  return `<section data-case="${escAttr(c.id)}" data-w="${w}" data-row="${escAttr(c.row)}" data-t="${escAttr(c.t)}" data-s="${escAttr(c.s)}" style="width:${w}px;border-top:1px solid #c00">` +
+    `<div class="pad" data-box${c.cw ? ` style="padding:0;width:${c.cw(w)}px"` : ""}>${wrap}</div></section>\n`;
+}
+function pageHtml({ lang, mcss, i18nCss, css, body, kind }) {
+  return `<!doctype html><html lang="${lang === "en" ? "en" : "zh-Hant"}" data-lang="${lang}" data-page="${kind}"><head><meta charset="utf-8"><style>${mcss}</style><style>${lang === "en" ? i18nCss : ""}</style><style>${css}</style>` +
+    `<style>html,body{height:auto!important;overflow:visible!important}</style></head><body>${body}<pre id="out"></pre><script>(${MEASURE.toString()})()</script></body></html>`;
+}
+
+/* 金絲雀：故意壞掉的樣本，每一份都要被判出 expect 裡的錯 */
+const CR_OLD_H4 = ".cr-pick .cr-sec h4{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:6px}.cr-pick .cr-sec h4 small{font-weight:400;color:var(--muted);font-size:13px}";
+const CANARY = [
+  { id: "金絲雀A 練功房分組標題舊寫法（#710 之前：space-between、沒有 nowrap／wrap）", expect: /^標題折行/, base: "1 練功房選難度 分組標題（難度）",
+    /* 原始檔的分組標題 CSS 行（.cr-pick .cr-sec h4 開頭）整行換成舊寫法；一行都換不到就丟錯（金絲雀做不出來不能算數） */
+    css: (realCss) => { const L = realCss.split("\n"), i = L.findIndex((l) => l.startsWith(".cr-pick .cr-sec h4{")); if (i < 0) throw Error("練功房 CSS 找不到「.cr-pick .cr-sec h4{」開頭的那一行");
+      return L.filter((l, k) => k === i || !l.startsWith(".cr-pick .cr-sec h4")).map((l) => (l === L[i] ? CR_OLD_H4 : l)).join("\n") } },
+  { id: "金絲雀B 硬塞一行、旁段 nowrap 超出外框", expect: /^(超出外框|超出列|列內容溢出)/, row: ".lgc-b", t: ".lgc-b>b", s: ".lgc-b>span",
+    html: '<div class="lgc-b" style="display:flex;justify-content:space-between;gap:6px"><b style="white-space:nowrap">背景下載</b><span style="white-space:nowrap">常用的都下載好了；其他朝代、西市、觀星臺第一次去時才下載，全部下載好了</span></div>' },
+  { id: "金絲雀C 旁段絕對定位疊在標題上", expect: /^標題跟旁段重疊/, row: ".lgc-c", t: ".lgc-c>b", s: ".lgc-c>span",
+    html: '<div class="lgc-c" style="position:relative;display:flex;gap:6px"><b style="white-space:nowrap">千秋擂主碑</b><span style="position:absolute;left:8px;top:0;white-space:nowrap">雲端・本機</span></div>' },
+];
+
+/* 讀原始檔：rel 相對 source/（倉庫是 <root>/source；run-tests 的暫存配置是 tools/../..） */
+const reader = (srcDir) => (rel) => fs.readFileSync(path.join(srcDir, rel), "utf8");
+
+/* 組出全部頁面：回傳 { pages:[{kind,lang,html,expect:[[case,w]...]}], cutErrors:[] } */
+function buildPages(read) {
+  const cutErrors = [], pages = [];
+  let mcss, i18n;
+  try { mcss = read("xiangqi-db/m.css") } catch (e) { cutErrors.push("讀不到 xiangqi-db/m.css：" + e.message) }
+  try { i18n = loadI18n(read) } catch (e) { cutErrors.push("英文：" + e.message) }
+  if (cutErrors.length) return { pages, cutErrors };
+  const built = {};
+  for (const c of CASES) {
+    try {
+      const css = c.css ? c.css(read) : "";
+      const zh = c.html(read, "zh", i18n.one), en = toEn(c.html(read, "en", i18n.one), i18n.T);
+      if (!zh || !en) throw Error(c.id + "：切出來是空的");
+      built[c.id] = { c, css, html: { zh, en } };
+    } catch (e) { cutErrors.push(`案例切不到「${c.id}」（${c.file}）：${e.message}`) }
+  }
+  if (cutErrors.length) return { pages, cutErrors };
+  for (const lang of LANGS) {
+    let body = "", css = "";
+    const expect = [];
+    for (const id in built) { const b = built[id]; css += b.css + "\n"; for (const w of WIDTHS) { body += sectionHtml(b.c, b.html[lang], w); expect.push([id, w]) } }
+    pages.push({ kind: "cases", lang, html: pageHtml({ lang, mcss, i18nCss: i18n.css, css, body, kind: "cases" }), expect });
+  }
+  /* 金絲雀頁：繁中、每個寬度；A 用真的練功房樣板配舊 CSS */
+  let body = "", css = "";
+  const expect = [];
+  for (const k of CANARY) {
+    let c, inner;
+    if (k.base) { const b = built[k.base]; c = { ...b.c, id: k.id }; inner = b.html.zh; try { css += k.css(b.css) + "\n" } catch (e) { cutErrors.push(k.id + "：" + e.message); continue } }
+    else { c = { id: k.id, wrap: "raw", row: k.row, t: k.t, s: k.s }; inner = k.html }
+    for (const w of WIDTHS) { body += sectionHtml(c, inner, w); expect.push([k.id, w]) }
+  }
+  if (cutErrors.length) return { pages: [], cutErrors };
+  pages.push({ kind: "canary", lang: "zh", html: pageHtml({ lang: "zh", mcss, i18nCss: "", css, body, kind: "canary" }), expect });
+  return { pages, cutErrors };
+}
+
+const unesc = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+/* 從 --dump-dom 的輸出取回量測結果；取不到回 null */
+function parseDom(dom) {
+  const m = /@@LAYOUT@@([\s\S]*?)@@END@@/.exec(String(dom || ""));
+  if (!m) return null;
+  try { return JSON.parse(unesc(m[1])) } catch (e) { return null }
+}
+
+/* 真的開 Chrome：回傳 --dump-dom 的輸出 */
+function chromeLauncher(chrome, profile) {
+  return (file) => cp.execFileSync(chrome, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", ...(process.platform === "linux" ? ["--no-sandbox"] : []),
+    "--user-data-dir=" + profile, "--allow-file-access-from-files", "--virtual-time-budget=5000", "--window-size=1400,3000", "--dump-dom", "file://" + file],
+  { encoding: "utf8", maxBuffer: 1 << 28, timeout: 120000, stdio: ["ignore", "pipe", "ignore"] });
+}
+
+/* 主流程：o = { root, chrome, json, env, platform, pathDirs, exists, launch, log }；回傳結束代碼 */
+function run(o = {}) {
+  const log = o.log || ((s) => console.log(s));
+  const srcDir = o.root ? path.join(path.resolve(o.root), "source") : path.resolve(__dirname, "..", "..");
+  let launch = o.launch;
+  if (!launch) {
+    const chrome = findChrome({ arg: o.chrome, env: o.env, platform: o.platform, pathDirs: o.pathDirs, exists: o.exists });
+    if (!chrome) { log("✘ 找不到 Chrome（照順序找過：--chrome、CHROME_BIN、" + CHROME_NAMES.join("、") + "、" + CHROME_MAC + "）。版面沒有量，不算過。"); return 2 }
+    log("Chrome：" + chrome);
+    launch = (file, tmp) => chromeLauncher(chrome, path.join(tmp, "profile"))(file);
+  }
+  const { pages, cutErrors } = buildPages(o.read || reader(srcDir));
+  if (cutErrors.length) { for (const e of cutErrors) log("✘ " + e); log("✘ 有案例切不到：樣板改了要更新 layout-cases.js。版面沒有量完，不算過。"); return 2 }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xq-layout-"));
+  const all = [];
+  try {
+    for (const p of pages) {
+      const file = path.join(tmp, `${p.kind}-${p.lang}.html`);
+      fs.writeFileSync(file, p.html);
+      let dom;
+      try { dom = launch(file, tmp) } catch (e) { log(`✘ Chrome 跑 ${p.kind}-${p.lang} 失敗：${(e && e.message || e).toString().split("\n")[0]}`); return 2 }
+      const res = parseDom(dom);
+      if (!res) { log(`✘ ${p.kind}-${p.lang}：頁面沒有寫出量測結果（Chrome 沒跑完或腳本出錯）`); return 2 }
+      /* 每個案例×寬度都要有結果，少一個都不算 */
+      const miss = p.expect.filter(([c, w]) => !res.some((r) => r.c === c && r.w === w));
+      if (miss.length) { log(`✘ ${p.kind}-${p.lang}：少了 ${miss.length} 組結果，例如「${miss[0][0]}」${miss[0][1]}px`); return 2 }
+      for (const r of res) all.push({ kind: p.kind, lang: p.lang, m: r, ...judge(r) });
+    }
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+
+  /* 金絲雀：每一份都要被判出對應的錯 */
+  const blind = CANARY.filter((k) => !all.some((x) => x.kind === "canary" && x.m.c === k.id && x.issues.some((i) => k.expect.test(i))));
+  const real = all.filter((x) => x.kind === "cases");
+  /* 結果表：案例×寬度×語言 */
+  const key = (x) => x.m.c + "\t" + x.m.w + "\t" + x.lang, groups = new Map();
+  for (const x of real) { const k = key(x); if (!groups.has(k)) groups.set(k, { c: x.m.c, w: x.m.w, lang: x.lang, n: 0, bad: [] }); const g = groups.get(k); g.n++; for (const i of x.issues) g.bad.push(i) }
+  log("案例\t寬度\t語言\t量了幾列\t結果");
+  for (const g of groups.values()) log(`${g.c}\t${g.w}\t${g.lang}\t${g.n}\t${g.bad.length ? "✘ " + g.bad.length + " 個錯：" + g.bad[0] : "✔"}`);
+  const nRows = real.length, nBad = real.filter((x) => x.issues.length).length, nCombo = [...groups.values()].filter((g) => g.bad.length).length;
+  log(`合計：${CASES.length} 個案例 × ${WIDTHS.length} 種寬度 × ${LANGS.length} 種語言，量了 ${nRows} 列；有錯的列 ${nBad}、有錯的組合 ${nCombo}／${groups.size}`);
+  for (const k of CANARY) { const hit = all.filter((x) => x.kind === "canary" && x.m.c === k.id && x.issues.some((i) => k.expect.test(i))); log(`金絲雀：${k.id}：${hit.length ? "被判錯（" + hit.length + " 列），閘門有效" : "✘ 沒被判錯"}`) }
+  if (o.json) fs.writeFileSync(o.json, JSON.stringify({ widths: WIDTHS, langs: LANGS, results: all.map((x) => ({ kind: x.kind, lang: x.lang, case: x.m.c, w: x.m.w, ri: x.m.ri, issues: x.issues, info: x.info, m: x.m })), canaryBlind: blind.map((k) => k.id) }, null, 1));
+  if (blind.length) { log("✘ 閘門瞎了：故意壞掉的樣本沒有被判錯（" + blind.map((k) => k.id).join("、") + "），這一輪不算。"); return 2 }
+  if (nBad) { log(`✘ 版面有錯：${nBad} 列（標題被擠折、超框、重疊或溢出），照 AGENTS.md「版面：字不能被擠折、截掉或疊住」修`); return 1 }
+  log("✔ 版面全過");
+  return 0;
+}
+
+function parseArgs(argv) {
+  const o = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--root" || a === "--chrome" || a === "--json") { if (i + 1 >= argv.length) throw Error(a + " 後面要接路徑"); o[a.slice(2)] = argv[++i] }
+    else throw Error("看不懂的參數：" + a);
+  }
+  return o;
+}
+
+module.exports = { WIDTHS, LANGS, WRAP_H, CANARY, CHROME_NAMES, CHROME_MAC, findChrome, judge, buildPages, parseDom, toEn, loadI18n, reader, run, parseArgs };
+
+if (require.main === module) {
+  let code;
+  let o;
+  try { o = parseArgs(process.argv.slice(2)) } catch (e) { console.log("✘ " + e.message + "（用法：node layout-gate.js [--root <倉庫根>] [--chrome <路徑>] [--json out.json]）"); o = null; code = 2 }
+  if (o) try { code = run(o) } catch (e) { console.log("✘ 版面閘門出錯：" + (e && e.stack || e)); code = 2 }
+  process.exitCode = code;
+}
