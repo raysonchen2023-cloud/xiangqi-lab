@@ -207,7 +207,7 @@ const CASES = [
       const undoN = lang === "en" ? enKey(read, "game.undoN", id).replace("{n}", "3") : "悔棋（3）";
       const peekL = slice(s, "acts.peek.innerHTML='", "'};", id); need(peekL, "偷看（'+Math.max(0,3-n)+'）", id);
       const btn = (x, label, hide) => `<button${x.pri ? ' class="pri"' : ""} data-act="${x.id}"${hide ? " hidden" : ""}>${fill(inner, [x.ic, label], id)}</button>`;
-      const bar = (show, lb) => `<div class="actions" style="margin-bottom:12px">${items.map((x) => btn(x, lb[x.id] || lab(x), !show.includes(x.id))).join("")}</div>`;
+      const bar = (show, lb) => `<div class="actions" id="acts" style="margin-bottom:12px">${items.map((x) => btn(x, lb[x.id] || lab(x), !show.includes(x.id))).join("")}</div>`;
       return bar(["bag", "undo", "new", "resign", "setup"], { undo: undoN }) + bar(["undo", "new", "resign", "peek"], { peek: "偷看（3）" });
     } },
   /* 15 挑戰電腦頂欄的晉級賽／練功房分頁鈕（.cpu-seg 放在 #title 的位置）：頂欄樣板切自 m.html，右邊 🌳、🏠、🗺 三顆（挑戰電腦時實際的數量），返回鈕「走回雅間」 */
