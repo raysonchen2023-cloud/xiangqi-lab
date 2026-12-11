@@ -46,10 +46,10 @@ function fakeLaunch(mode = {}) {
 }
 const runQ = (o) => { const L = []; const code = G.run({ log: (s) => L.push(s), ...o }); return { code, log: L.join("\n") } };
 
-test("① 案例從現在的原始檔都切得到：練功房三種分組標題＋9 處；中英文、6 種寬度；英文用 App 的翻譯、data-noi18n 不翻", () => {
+test("① 案例從現在的原始檔都切得到：練功房三種分組標題＋9 處；中英文、7 種寬度；英文用 App 的翻譯、data-noi18n 不翻", () => {
   const { pages, cutErrors } = G.buildPages(read);
   assert.deepEqual(cutErrors, []);
-  assert.deepEqual(G.WIDTHS, [320, 375, 390, 430, 768, 1180]);
+  assert.deepEqual(G.WIDTHS, [320, 375, 390, 430, 466, 768, 1180], "含 iPhone Duo 外螢幕 466");
   assert.deepEqual(G.LANGS, ["zh", "en"]);
   assert.ok(CASES.length >= 12, "案例至少 12 個：" + CASES.length);
   for (const k of ["難度", "掌櫃", "棋風"]) assert.ok(CASES.some((c) => c.id.includes("練功房") && c.id.includes(k)), "練功房要有：" + k);

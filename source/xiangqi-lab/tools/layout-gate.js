@@ -6,7 +6,7 @@
 // 做法（12/11 盤查 9 處、練功房 .cr-pick 用過、量過可靠的那一套）：
 //   ・案例在 layout-cases.js：從原始檔切出真的樣板和 CSS，${…} 換成範例值；載入真的 source/xiangqi-db/m.css；
 //     英文頁載 07i18n.js 的 I18N_CSS，字串用 App 自己的 i18nText 翻（data-noi18n 的元素照 App 的規矩不翻）。
-//   ・每個案例放進固定寬度的容器（不靠 --window-size），寬度 320、375、390、430、768、1180；語言 zh、en。
+//   ・每個案例放進固定寬度的容器（不靠 --window-size），寬度 320、375、390、430、466（iPhone Duo 外螢幕）、768、1180；語言 zh、en。
 //   ・無頭 Chrome --dump-dom 開頁，頁面裡量完把原始數字寫進 <pre id="out">；判定在 node 這邊做（judge，自我測試直接測）。
 //   ・判定：標題放得下一行卻被擠成兩行以上（行數＞1，或高度＞1.3 倍單行高）、標題或旁段超出列或外框、標題跟旁段重疊、
 //     列 scrollWidth＞clientWidth、旁段放得下卻換行。標題本身就比外框寬（英文長字）另外記，不算錯。
@@ -21,7 +21,8 @@
 const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm"), cp = require("child_process");
 const { CASES } = require("./layout-cases.js");
 
-const WIDTHS = [320, 375, 390, 430, 768, 1180];
+/* 466＝iPhone Duo 外螢幕（12/11 在 Duo 模擬器合起來實量 App 的 innerWidth 466、高 678，dpr 3；#714 審查要求補上） */
+const WIDTHS = [320, 375, 390, 430, 466, 768, 1180];
 const LANGS = ["zh", "en"];
 const TOL = 0.5;          /* 邊界容許的次像素誤差 */
 const WRAP_H = 1.3;       /* 標題高度超過單行高的 1.3 倍＝折行（AGENTS.md 版面規則：高度 ≤ 1.3 倍行高） */
