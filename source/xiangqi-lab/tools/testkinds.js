@@ -226,6 +226,7 @@ const CLASSIFIED = new Set([
   "test-kill-layout-1127.js",   /* 11/27 W192 殺棋動畫三塊位置（m/00-util.js kxLayout）：vm 跑真函式，手機直式、iPad、3D 公園 × kill.json 三組 10 版高寬比都不重疊、夠高不出界；改壞驗證換回固定百分比要抓到重疊；kxPick 隨機挑字跳過潦草的版 3、版 7（行為 4、原始碼 1） */
   "test-land3d.js",   /* 11/12 晚上逐項分類（第 8 輪證據頁） */
   "test-layout-r16.js",   /* 11/13 第 16 輪版面缺陷清零：棋譜庫、大廳、44×44 點選範圍、殘影讓開、量測誤報排除（tools/qa/device-fit.js）（行為 5、混合 1、原始碼 5） */
+  "test-layout-gate.js",   /* 12/11 版面閘門 layout-gate.js 自我測試（開發者 12/11 版面規則的自動把關）：練功房分組標題三種＋12/11 盤查 9 處從原始檔切得到、切不到寫出案例並結束代碼 2；judge 判定折行（行數、高度 1.3 倍）、超框、重疊、溢出；找 Chrome 順序與找不到回 2（實跑 CLI）；金絲雀沒被判錯回 2；量測 html 只放暫存資料夾。用假 Chrome 不開瀏覽器，實跑在 verify.yml（行為 6，改壞驗證 6 種） */
   "test-lefty.js",   /* 11/13 第 12 輪 F1 左撇子單手模式＋F2 剩餘小目標（行為 10、原始碼 2） */
   "test-legend-keep-1126.js",   /* 11/26 W157 外部複審：古戰場自由段保護任務（函谷關）提早結束時也要檢查保護的子；vm 跑 07-legend.js 的判斷，含改壞驗證 */
   "test-legend-wording-1124.js",   /* 11/24 開發者截圖：石桌往事第二回「她去掰」和三題記盤題（第 4、7、10 步，寫明是哪一步吃掉的那顆）改寫；正本放 source/xiangqi-db/park-legend.json（混合 1） */
