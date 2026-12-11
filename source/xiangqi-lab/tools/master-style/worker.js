@@ -13,7 +13,8 @@ const S2 = new Function("C", cut("/* STYLE2:BEGIN */", "/* STYLE2:END */") + "\n
 const BOOK = SP.bookParse(JSON.parse(fs.readFileSync(process.env.XYC_BOOK || path.join(LAB, "..", "..", "data", "xyc", "xyc_book.json"), "utf8")));
 
 const MB = {}, mbook = (id) => MB[id] || (MB[id] = SP.bookParse(JSON.parse(fs.readFileSync(path.join(process.env.BOOKS, `book-${id}.json`), "utf8")))), BOOK_PLY = +process.env.BOOK_PLY || 20;
-function rng(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296 } }
+/* 種子先打散再丟掉前 20 個：相近的種子（seed0＋i×7919）直接用 xorshift，前幾個數高度相關，開局庫第一手會抽偏（12/11 第一輪校準量到） */
+function rng(seed) { let x = (Math.imul(seed >>> 0, 2654435761) ^ 0x9e3779b9) >>> 0 || 1; const f = () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296 }; for (let i = 0; i < 20; i++) f(); return f }
 
 /* 原生 Pikafish（自己用倉庫的 pikafish-src 編，pikafish.nnue 放同一個資料夾）：PIKAFISH＝執行檔路徑 */
 if (!process.env.PIKAFISH) throw new Error("請設 PIKAFISH＝原生 Pikafish 執行檔路徑");
