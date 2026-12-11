@@ -75,6 +75,7 @@ const CLASSIFIED = new Set([
   "test-entries-findable-1209.js",   /* 12/09 退件後盤查入口：隱私卡最上面的刪除與聯絡快捷列（點了就點原本那顆）、伺服器刪除鈕紅框、關於文牒補開源授權；含改壞驗證 */
   "test-acct-guest-delete-1210.js",   /* 12/10 App Store 1.2 第三次 5.1.1(v)（W78）：訪客的帳號段也看得到「刪除帳號」，點了帶去登入、不呼叫刪除；含改壞驗證 */
   "test-acct-title-entry-1210.js",   /* 12/10 建置 14 驗收（W78）：登入、選訪客後，開頭畫面留著「☁ 帳號・刪除帳號」，點開就能刪除；含改壞驗證 */
+  "test-acct-title-width-1211.js",   /* 12/11 開發者 iPhone 截圖：開頭畫面「☁ 帳號・刪除帳號」比上面按鈕窄、往內縮（#accTitle、.acc-card 另外限寬 360）；含改壞驗證 */
   "test-acct-delete-done-1210.js",   /* 12/10 建置 15 驗收（W78）：刪除帳號完成有視窗、失敗有提示，開頭畫面的提示不被面板蓋住；含改壞驗證 */
   "test-review-audit-1210.js",   /* 12/10 送審前大盤查（W78）：iOS 不列 Google、刪除帳號入口、英文說明文件、漏翻；含改壞驗證 */
   "test-w78-ipad-resume-1210.js",   /* 12/10 建置 16 iPad 實機（W78）：切到別的 App 再回來整頁停在放大、100vw 卡在 490；iOS App 固定最大倍數（07x zmNatLock）、量到卡住就把 vw 換成 lvw（zmVuFix），網頁版、Android 不動；含改壞驗證 */
