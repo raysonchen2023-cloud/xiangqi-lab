@@ -552,6 +552,7 @@ const CLASSIFIED = new Set([
   "test-xfer.js",
   "test-xfer2.js",   /* 11/13 第 12 輪 X11 連線同步頻道（行為 15、原始碼 1）、換手機轉移碼補強（行為 11、原始碼 1） */
   "test-xfer4.js",   /* 11/13 紅藍隊 r15 R03（威脅模型 I5）轉移碼 v4：錯碼、過期、重放、竄改分段和說明、舊 8 碼警告（行為 10、原始碼 1） */
+  "test-xiaohan-link-1212.js",   /* 12/12 App Store 活動九九消寒圖 xqqianqiu://xiaohan：網址對頁、壞連結不算、熱啟換頁、冷啟開頭畫面留在消寒圖（行為 3；含改壞驗證） */
   "test-xiu-scene-1116.js",   /* 11/16 開發者「找gemini繪製環景圖 關於這一頁，按照天文專家的判斷」：二十八宿星圖頁改滿版圖＋程式畫的二十八宿 */
   "test-xq-account-1204.js",   /* 12/04 W261 第 1 期帳號綁定 Worker tools/xq-account：id_token 驗證、工作階段、雲端存檔版本衝突、刪帳號撤銷 Apple token（行為 12、原始碼 1） */
   "test-xqs-tb.js",
