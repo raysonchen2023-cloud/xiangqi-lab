@@ -23,6 +23,11 @@ const { CASES } = require("./layout-cases.js");
 
 /* 466＝iPhone Duo 外螢幕（12/11 在 Duo 模擬器合起來實量 App 的 innerWidth 466、高 678，dpr 3；#714 審查要求補上） */
 const WIDTHS = [320, 375, 390, 430, 466, 768, 1180];
+/* 12/11 第 1 期實量發現：7 種寬度原本並排在同一頁、Chrome 視窗固定 1400 寬，m.css 的 @media (min-width:700px) 在 320 也套用、
+   (max-width:359px) 永遠不套用，量到的不是手機的版面。改成每種寬度各開一次 Chrome，視窗用真的裝置尺寸（CSS px）：
+   iPhone SE 320×568、iPhone 8 375×667、iPhone 15 390×844、iPhone 15 Pro Max 430×932、iPhone Duo 外螢幕 466×678（模擬器實量）、
+   iPad 直 768×1024、iPad 橫 1180×820。量測腳本回報頁面實際的寬度，跟要量的寬度不同就不算（回 2） */
+const VIEWPORTS = { 320: 568, 375: 667, 390: 844, 430: 932, 466: 678, 768: 1024, 1180: 820 };
 const LANGS = ["zh", "en"];
 const TOL = 0.5;          /* 邊界容許的次像素誤差 */
 const WRAP_H = 1.3;       /* 標題高度超過單行高的 1.3 倍＝折行（AGENTS.md 版面規則：高度 ≤ 1.3 倍行高） */
@@ -137,7 +142,7 @@ function MEASURE(N) {
   window.addEventListener("load", () => setTimeout(() => {
     const out = [];
     document.querySelectorAll("section[data-case]").forEach((sec) => {
-      const base = { c: sec.dataset.case, w: +sec.dataset.w, lang: document.documentElement.dataset.lang };
+      const base = { c: sec.dataset.case, w: +sec.dataset.w, lang: document.documentElement.dataset.lang, vw: document.documentElement.clientWidth, vh: window.innerHeight };
       const rows = sec.querySelectorAll(sec.dataset.row);
       if (!rows.length) { out.push({ ...base, ri: -1, noRow: true }); return }
       const bx = sec.querySelector("[data-box]").firstElementChild.getBoundingClientRect();
@@ -225,7 +230,26 @@ function sectionHtml(c, inner, w) {
 function pageHtml({ lang, mcss, i18nCss, css, body, kind, nonce }) {
   if (!/^[0-9a-f]{16,}$/.test(String(nonce || ""))) throw Error("pageHtml 要 nonce");
   return `<!doctype html><html lang="${lang === "en" ? "en" : "zh-Hant"}" data-lang="${lang}" data-page="${kind}"><head><meta http-equiv="Content-Security-Policy" content="script-src 'nonce-${nonce}'"><meta charset="utf-8"><style>${mcss}</style><style>${lang === "en" ? i18nCss : ""}</style><style>${css}</style>` +
-    `<style>html,body{height:auto!important;overflow:visible!important}</style></head><body>${body}<pre id="out"></pre><script nonce="${nonce}">(${MEASURE.toString()})(${JSON.stringify(nonce)})</script></body></html>`;
+    `<style>html,body{height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}::-webkit-scrollbar{display:none}</style></head><body>${body}<pre id="out"></pre><script nonce="${nonce}">(${MEASURE.toString()})(${JSON.stringify(nonce)})</script></body></html>`;
+}
+
+/* 12/11：無頭 Chrome 的視窗最窄 500、高度也不等於可視範圍，--window-size 量不出 320 的手機。
+   改成外層頁放一個 iframe（srcdoc，寬高照裝置），量測頁在 iframe 裡排版：iframe 有自己的可視範圍，@media 照它的寬高算。
+   srcdoc 跟外層同源、沿用外層的 CSP，裡面只有帶 nonce 的量測腳本能跑；外層腳本（同一個 nonce）等 iframe 寫出結果，抄到外層的 #out 給 --dump-dom 讀 */
+function framePage(inner, w, h, nonce) {
+  if (!/^[0-9a-f]{16,}$/.test(String(nonce || ""))) throw Error("framePage 要 nonce");
+  if (!(w > 0 && h > 0)) throw Error("framePage 要寬高");
+  const copy = function (N) {
+    const t0 = Date.now(), tick = () => {
+      let d = null; try { d = document.getElementById("xqf").contentDocument } catch (e) { d = null }
+      const o = d && d.getElementById("out"), s = o ? o.textContent : "";
+      if (s.indexOf("@@END-" + N + "@@") >= 0) { document.getElementById("out").textContent = s; return }
+      if (Date.now() - t0 < 4000) setTimeout(tick, 50);
+    };
+    tick();
+  };
+  return `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="script-src 'nonce-${nonce}'"><meta charset="utf-8"><style>html,body{margin:0;padding:0}iframe{border:0;display:block}</style></head><body>` +
+    `<iframe id="xqf" width="${w}" height="${h}" srcdoc="${escAttr(inner)}"></iframe><pre id="out"></pre><script nonce="${nonce}">(${copy.toString()})(${JSON.stringify(nonce)})</script></body></html>`;
 }
 
 /* 金絲雀：故意壞掉的樣本，每一份都要被判出 expect 裡的錯 */
@@ -245,6 +269,12 @@ const CANARY = [
     html: '<div class="lgc-e" style="overflow:hidden;height:30px"><div style="display:flex;flex-wrap:wrap;gap:2px 6px"><b style="flex:none;white-space:nowrap">千秋擂主碑</b><span>雲端・本機</span></div><div style="display:flex;flex-wrap:wrap;gap:2px 6px"><b style="flex:none;white-space:nowrap">背景下載</b><span>常用的都下載好了</span></div></div>' },
   { id: "金絲雀F 旁段 line-clamp 一行截掉（#714 第 3 輪）", expect: /^字被截掉/, row: ".lgc-f", t: ".lgc-f>b", s: ".lgc-f>span",
     html: '<div class="lgc-f" style="display:flex;flex-wrap:wrap;gap:2px 6px"><b style="flex:none;white-space:nowrap">背景下載</b><span style="min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden">常用的都下載好了；其他朝代、西市、觀星臺第一次去時才下載，全部下載好了就不再提醒，也可以在設定裡關掉背景下載</span></div>' },
+  /* 12/11 每種寬度各一頁（iframe 照裝置寬高）之後，加兩個只在某種寬度才壞的樣本：證明 @media 真的照那種裝置套用。
+     onlyW＝只有這幾種寬度要被判錯，其他寬度一個錯都不能有（寬度並排在 1400 寬同一頁時，G 一個都判不出來、H 每種寬度都判錯） */
+  { id: "金絲雀G 只有 320 套用的 @media (max-width:359px) 讓旁段不換行超框", expect: /^(超出外框|超出列|列內容溢出)/, onlyW: [320], row: ".lgc-g", t: ".lgc-g>b", s: ".lgc-g>span",
+    html: '<style>@media (max-width:359px){.lgc-g>span{white-space:nowrap}}</style><div class="lgc-g" style="display:flex;flex-wrap:wrap;gap:2px 6px"><b style="flex:none;white-space:nowrap">背景下載</b><span style="min-width:0">常用的都下載好了；其他朝代、西市、觀星臺第一次去時才下載，全部約一百二十 MB，建議連上 Wi-Fi 再下載</span></div>' },
+  { id: "金絲雀H 只有 iPad 橫向套用的 @media (orientation:landscape) and (min-width:900px) 讓旁段疊到標題上", expect: /^標題跟旁段重疊/, onlyW: [1180], row: ".lgc-h", t: ".lgc-h>b", s: ".lgc-h>span",
+    html: '<style>.lgc-h{position:relative}@media (orientation:landscape) and (min-width:900px){.lgc-h>span{position:absolute;left:0;top:0}}</style><div class="lgc-h" style="display:flex;flex-wrap:wrap;gap:2px 6px"><b style="flex:none;white-space:nowrap">背景下載</b><span style="min-width:0">常用的都下載好了</span></div>' },
 ];
 
 /* 讀原始檔：rel 相對 source/（倉庫是 <root>/source；run-tests 的暫存配置是 tools/../..） */
@@ -281,22 +311,33 @@ function buildOnce(read, mcss, ev, nonce) {
   }
   if (cutErrors.length) return { pages, cutErrors };
   for (const lang of LANGS) {
-    let body = "", css = "";
-    const expect = [];
-    for (const id in built) { const b = built[id]; css += b.css + "\n"; for (const w of WIDTHS) { body += sectionHtml(b.c, b.html[lang], w); expect.push([id, w]) } }
-    pages.push({ kind: "cases", lang, html: pageHtml({ lang, mcss, i18nCss: i18n.css, css, body, kind: "cases", nonce }), expect });
+    let css = "";
+    for (const id in built) css += built[id].css + "\n";
+    for (const w of WIDTHS) {
+      let body = "";
+      const expect = [];
+      for (const id in built) { body += sectionHtml(built[id].c, built[id].html[lang], w); expect.push([id, w]) }
+      const html = pageHtml({ lang, mcss, i18nCss: i18n.css, css, body, kind: "cases", nonce });
+      pages.push({ kind: "cases", lang, w, html, frame: framePage(html, w, VIEWPORTS[w], nonce), expect });
+    }
   }
-  /* 金絲雀頁：繁中、每個寬度；A 用真的練功房樣板配舊 CSS */
-  let body = "", css = "";
-  const expect = [];
+  /* 金絲雀頁：繁中、每個寬度各一頁；A 用真的練功房樣板配舊 CSS */
+  let css = "";
+  const ks = [];
   for (const k of CANARY) {
     let c, inner;
     if (k.base) { const b = built[k.base]; c = { ...b.c, id: k.id }; inner = b.html.zh; try { css += k.css(b.css) + "\n" } catch (e) { cutErrors.push(k.id + "：" + e.message); continue } }
     else { c = { id: k.id, wrap: "raw", row: k.row, t: k.t, s: k.s }; inner = k.html }
-    for (const w of WIDTHS) { body += sectionHtml(c, inner, w); expect.push([k.id, w]) }
+    ks.push([c, inner]);
   }
   if (cutErrors.length) return { pages: [], cutErrors };
-  pages.push({ kind: "canary", lang: "zh", html: pageHtml({ lang: "zh", mcss, i18nCss: "", css, body, kind: "canary", nonce }), expect });
+  for (const w of WIDTHS) {
+    let body = "";
+    const expect = [];
+    for (const [c, inner] of ks) { body += sectionHtml(c, inner, w); expect.push([c.id, w]) }
+    const html = pageHtml({ lang: "zh", mcss, i18nCss: "", css, body, kind: "canary", nonce });
+    pages.push({ kind: "canary", lang: "zh", w, html, frame: framePage(html, w, VIEWPORTS[w], nonce), expect });
+  }
   return { pages, cutErrors };
 }
 
@@ -312,9 +353,19 @@ function parseDom(dom, nonce) {
 
 /* 真的開 Chrome：回傳 --dump-dom 的輸出 */
 function chromeLauncher(chrome, profile) {
-  return (file) => cp.execFileSync(chrome, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", ...(process.platform === "linux" ? ["--no-sandbox"] : []),
-    "--user-data-dir=" + profile, "--allow-file-access-from-files", "--virtual-time-budget=5000", "--window-size=1400,3000", "--dump-dom", "file://" + file],
+  return (file, size) => cp.execFileSync(chrome, ["--headless=new", "--hide-scrollbars", "--disable-gpu", "--no-first-run", "--no-default-browser-check", ...(process.platform === "linux" ? ["--no-sandbox"] : []),
+    "--user-data-dir=" + profile, "--allow-file-access-from-files", "--virtual-time-budget=5000", "--window-size=1400,1400", "--dump-dom", "file://" + file],
   { encoding: "utf8", maxBuffer: 1 << 28, timeout: 120000, stdio: ["ignore", "pipe", "ignore"] });
+}
+
+/* 金絲雀有沒有瞎（純函式）：rows＝這個金絲雀量到的每一列。一列都沒判出要的錯＝瞎；
+   有 onlyW 的：onlyW 的每一種寬度都要判出要的錯，其他寬度不能有任何錯（判在錯的寬度＝@media 套錯了） */
+function canaryBlind(k, rows) {
+  const hit = (x) => x.issues.some((i) => k.expect.test(i));
+  if (!rows.some(hit)) return true;
+  if (!k.onlyW) return false;
+  for (const w of k.onlyW) if (!rows.some((x) => x.m.w === w && hit(x))) return true;
+  return rows.some((x) => !k.onlyW.includes(x.m.w) && x.issues.length > 0);
 }
 
 /* 主流程：o = { root, chrome, json, env, platform, pathDirs, exists, launch, log }；回傳結束代碼 */
@@ -335,7 +386,7 @@ function run(o = {}) {
       if (!fams.length) { log("✘ 這台 Linux 沒有中文字型（fc-list :lang=zh 是空的）：中文寬度跟手機不同，量了也不準。先裝 fonts-noto-cjk。版面沒有量，不算過。"); return 2 }
       log("中文字型：" + fams.slice(0, 3).join("；"));
     }
-    launch = (file, tmp) => chromeLauncher(chrome, path.join(tmp, "profile"))(file);
+    launch = (file, tmp, size) => chromeLauncher(chrome, path.join(tmp, "profile"))(file, size);
   }
   const { pages, cutErrors, nonce } = buildPages(o.read || reader(srcDir), { sandbox: o.sandbox });
   if (cutErrors.length) { for (const e of cutErrors) log("✘ " + e); log("✘ 有案例切不到：樣板改了要更新 layout-cases.js。版面沒有量完，不算過。"); return 2 }
@@ -343,21 +394,25 @@ function run(o = {}) {
   const all = [];
   try {
     for (const p of pages) {
-      const file = path.join(tmp, `${p.kind}-${p.lang}.html`);
-      fs.writeFileSync(file, p.html);
+      const file = path.join(tmp, `${p.kind}-${p.lang}-${p.w}.html`), size = [p.w, VIEWPORTS[p.w]];
+      if (!size[1]) { log(`✘ ${p.w}px 沒有對應的裝置高度（VIEWPORTS）`); return 2 }
+      fs.writeFileSync(file, p.frame);   /* 外層頁（iframe 照裝置寬高）；p.html 是 iframe 裡的量測頁 */
       let dom;
-      try { dom = launch(file, tmp) } catch (e) { log(`✘ Chrome 跑 ${p.kind}-${p.lang} 失敗：${(e && e.message || e).toString().split("\n")[0]}`); return 2 }
+      try { dom = launch(file, tmp, size) } catch (e) { log(`✘ Chrome 跑 ${p.kind}-${p.lang} 失敗：${(e && e.message || e).toString().split("\n")[0]}`); return 2 }
       const res = parseDom(dom, nonce);
       if (!res) { log(`✘ ${p.kind}-${p.lang}：頁面沒有寫出量測結果（Chrome 沒跑完或腳本出錯）`); return 2 }
       /* 每個案例×寬度都要有結果，少一個都不算 */
       const miss = p.expect.filter(([c, w]) => !res.some((r) => r.c === c && r.w === w));
       if (miss.length) { log(`✘ ${p.kind}-${p.lang}：少了 ${miss.length} 組結果，例如「${miss[0][0]}」${miss[0][1]}px`); return 2 }
+      /* 頁面實際的寬度要等於要量的寬度（視窗沒照尺寸開、出現捲軸吃掉寬度，量到的就不是那種手機）；高度也要對，直向、橫向的 @media 才準 */
+      const vbad = res.find((r) => r.vw !== p.w || r.vh !== size[1]);
+      if (vbad) { log(`✘ ${p.kind}-${p.lang}-${p.w}：頁面實際是 ${vbad.vw}×${vbad.vh}，不是要量的 ${size[0]}×${size[1]}（@media 會套錯）。版面沒有量對，不算過。`); return 2 }
       for (const r of res) all.push({ kind: p.kind, lang: p.lang, m: r, ...judge(r) });
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 
   /* 金絲雀：每一份都要被判出對應的錯 */
-  const blind = CANARY.filter((k) => !all.some((x) => x.kind === "canary" && x.m.c === k.id && x.issues.some((i) => k.expect.test(i))));
+  const blind = CANARY.filter((k) => canaryBlind(k, all.filter((x) => x.kind === "canary" && x.m.c === k.id)));
   const real = all.filter((x) => x.kind === "cases");
   /* 結果表：案例×寬度×語言 */
   const key = (x) => x.m.c + "\t" + x.m.w + "\t" + x.lang, groups = new Map();
@@ -366,7 +421,8 @@ function run(o = {}) {
   for (const g of groups.values()) log(`${g.c}\t${g.w}\t${g.lang}\t${g.n}\t${g.bad.length ? "✘ " + g.bad.length + " 個錯：" + g.bad[0] : "✔"}`);
   const nRows = real.length, nBad = real.filter((x) => x.issues.length).length, nCombo = [...groups.values()].filter((g) => g.bad.length).length;
   log(`合計：${CASES.length} 個案例 × ${WIDTHS.length} 種寬度 × ${LANGS.length} 種語言，量了 ${nRows} 列；有錯的列 ${nBad}、有錯的組合 ${nCombo}／${groups.size}`);
-  for (const k of CANARY) { const hit = all.filter((x) => x.kind === "canary" && x.m.c === k.id && x.issues.some((i) => k.expect.test(i))); log(`金絲雀：${k.id}：${hit.length ? "被判錯（" + hit.length + " 列），閘門有效" : "✘ 沒被判錯"}`) }
+  for (const k of CANARY) { const rows = all.filter((x) => x.kind === "canary" && x.m.c === k.id), hit = rows.filter((x) => x.issues.some((i) => k.expect.test(i)));
+    log(`金絲雀：${k.id}：${canaryBlind(k, rows) ? (hit.length ? "✘ 判錯的寬度不對（" + hit.map((x) => x.m.w).join("、") + "；要的是 " + k.onlyW.join("、") + "，其他寬度不能有錯）" : "✘ 沒被判錯") : "被判錯（" + hit.length + " 列" + (k.onlyW ? "，只在 " + k.onlyW.join("、") : "") + "），閘門有效"}`) }
   if (o.json) fs.writeFileSync(o.json, JSON.stringify({ widths: WIDTHS, langs: LANGS, results: all.map((x) => ({ kind: x.kind, lang: x.lang, case: x.m.c, w: x.m.w, ri: x.m.ri, issues: x.issues, info: x.info, m: x.m })), canaryBlind: blind.map((k) => k.id) }, null, 1));
   if (blind.length) { log("✘ 閘門瞎了：故意壞掉的樣本沒有被判錯（" + blind.map((k) => k.id).join("、") + "），這一輪不算。"); return 2 }
   if (nBad) { log(`✘ 版面有錯：${nBad} 列（標題被擠折、超框、重疊或溢出），照 AGENTS.md「版面：字不能被擠折、截掉或疊住」修`); return 1 }
@@ -384,7 +440,7 @@ function parseArgs(argv) {
   return o;
 }
 
-module.exports = { WIDTHS, LANGS, WRAP_H, NEED_TOL, CANARY, CHROME_NAMES, CHROME_MAC, findChrome, judge, buildPages, parseDom, toEn, i18nSrc, sandboxMain, sandboxRunner, makeEval, reader, run, parseArgs };
+module.exports = { WIDTHS, VIEWPORTS, LANGS, framePage, canaryBlind, WRAP_H, NEED_TOL, CANARY, CHROME_NAMES, CHROME_MAC, findChrome, judge, buildPages, parseDom, toEn, i18nSrc, sandboxMain, sandboxRunner, makeEval, reader, run, parseArgs };
 
 if (require.main === module && process.argv[2] === "--sandbox") {
   /* 沙盒子程序：只讀 stdin 的工作、寫回結果；不讀檔、不看參數以外的東西 */
