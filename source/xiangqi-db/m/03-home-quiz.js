@@ -313,7 +313,7 @@ function Terms(v,pick){
   setTop("象棋規則","#/");setTabs(true,"#/");
   let tab=pick?"terms":store.get("rulesTab","play");
   v.innerHTML=`<div class="st-tabs" id="rTabs" style="margin:10px 12px 4px;position:static">${[["play","🎮 玩法"],["note","✍ 記譜法"],["terms","📚 術語"]].map(([k,l])=>`<button data-k="${k}">${l}</button>`).join("")}</div>
-    <div id="rPlay" class="home" style="padding-top:4px"></div><div id="rNote" class="home" style="padding-top:4px"></div><div id="rTerms">`+`<div class="search"><input id="q" placeholder="搜尋術語，例如：馬後炮、屏風馬"></div><div class="chips" id="cats"></div><div class="items" id="list"></div>
+    <div id="rPlay" class="home" style="padding-top:4px"></div><div id="rNote" class="home" style="padding-top:4px"></div><div id="rTerms">`+`<div class="search"><input id="q" placeholder="搜尋術語，如：馬後炮、屏風馬"></div><div class="chips" id="cats"></div><div class="items" id="list"></div>
     <p class="muted" id="src" style="padding:4px 16px 20px;font-size:12px"></p></div>`;
   const showTab=()=>{v.querySelectorAll("#rTabs button").forEach(b=>b.classList.toggle("on",b.dataset.k===tab));
     v.querySelector("#rPlay").hidden=tab!=="play";v.querySelector("#rNote").hidden=tab!=="note";v.querySelector("#rTerms").hidden=tab!=="terms";
