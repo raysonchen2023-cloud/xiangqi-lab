@@ -3,7 +3,7 @@
 《象棋千秋》Xiangqi Qianqiu　© 2026 陳泓昇（Chen Hung-Sheng）
 
 - 本 App 的程式碼：GNU GPL 第 3 版或（由你選擇）任何更新的版本，SPDX `GPL-3.0-or-later`（`LICENSE`），原始碼在 `source/`。寫在程式檔裡的介面文字、場景小故事和對白也算程式。
-- 本 App 開發者自製的素材（`data/` 底下的圖片、3D 模型、音樂、長篇劇情等）：CC BY-NC-SA 4.0（`LICENSE-ASSETS.md`）。`data/gmbios.json` 和 `data/voice/` 不在內，見下面〈資料〉。
+- 本 App 開發者自製的素材（`data/` 底下的圖片、3D 模型、音樂、長篇劇情等）：CC BY-NC-SA 4.0（`LICENSE-ASSETS.md`）。`data/gmbios.json` 不在內；2026 年 11 月 2 日～18 日的舊版附過的 `data/voice/` 也不在內，見下面〈資料〉。
 - 下面這些是**別人做的**，照各自的授權使用，不適用上面兩種授權。授權全文在 `licenses/` 和倉庫根目錄；每一項的來源、用途與查證狀態見 `data/docs/credits.md`、`data/docs/foss.md`。
 
 ## 程式庫（隨 App 散布）
@@ -46,7 +46,7 @@
 | 許銀川對局、特級大師對局、1956～2019 年比賽對局（`xuyinchuan.json`、`gmgames.json`、`tour-*.json`、`brilliant.json`） | 同上 | 著法是事實；資料庫的授權不明，**待釐清** |
 | 殺法名稱 | [Wikibooks〈中國象棋／基本殺法列表〉](https://zh.wikibooks.org/wiki/中国象棋/基本杀法列表) | CC BY-SA 4.0；只參考名稱，說明文字是自己寫的 |
 | 特級大師小傳（`gmbios.json`） | 中文維基百科、廣東象棋網、互動百科、新華網、澎湃新聞等（每筆附來源網址） | 改寫；照原來源的條件（維基百科是 CC BY-SA 4.0，其他網站各有著作權，**待釐清**），**不以本 App 的 GPL 或 CC BY-NC-SA 授權** |
-| 語音 12 檔（`data/voice/`） | Windows 內建語音合成（Microsoft Zhiwei、Yating）的輸出 | 再散布規定不明，**不以本 App 的 GPL 或 CC BY-NC-SA 授權** |
+| 語音 12 檔（`data/voice/`，只在 2026 年 11 月 2 日～18 日的舊版） | Windows 內建語音合成（Microsoft Zhiwei、Yating）的輸出 | 再散布規定不明，**不以本 App 的 GPL 或 CC BY-NC-SA 授權**；11 月 18 日起已拿掉，現在的版本改用手機或瀏覽器的系統語音，不附語音檔 |
 
 ## App 執行時才連線取得的資料（不隨 App 散布）
 
