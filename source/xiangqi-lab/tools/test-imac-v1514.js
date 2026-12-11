@@ -42,7 +42,8 @@ test("P2-1：術語碑介面英文——分類鈕（含「棋形」「俗語」�
   assert.ok(HQ.includes('const EN=typeof i18nLang==="function"&&i18nLang()==="en",CL={全部:"All",殺法:"Mates",開局:"Openings",戰術:"Tactics",棋形:"Shapes",規則:"Rules",俗語:"Sayings"};'));
   assert.ok(HQ.includes("b.dataset.c=c;b.textContent=EN&&CL[c]?CL[c]:c;"));
   assert.ok(HQ.includes('b.classList.toggle("on",(b.dataset.c||b.textContent)===cat)'), "選中狀態不受翻譯影響");
-  assert.ok(HQ.includes('qi.placeholder="Search terms (Chinese names), e.g. 馬後炮, 屏風馬";qi.setAttribute("data-noi18n","")'));
+  /* 12/11 #713 後續：英文名也搜得到，提示字從「Search terms (Chinese names), e.g. 馬後炮, 屏風馬」改成下面這句（行為斷言在 test-terms-en-1211.js ⑥）；仍鎖整句＋不走字典 */
+  assert.ok(HQ.includes('qi.placeholder="Search in English or Chinese";qi.setAttribute("data-noi18n","")'));
   /* 資料裡的分類都有英文 */
   const D = JSON.parse(rd("xiangqi-lab/site/data/terms.json")), CL = { 全部: 1, 殺法: 1, 開局: 1, 戰術: 1, 棋形: 1, 規則: 1, 俗語: 1 };
   for (const t of D.items) assert.ok(CL[t.k], "分類有英文：" + t.k);

@@ -313,7 +313,7 @@ function Terms(v,pick){
   setTop("象棋規則","#/");setTabs(true,"#/");
   let tab=pick?"terms":store.get("rulesTab","play");
   v.innerHTML=`<div class="st-tabs" id="rTabs" style="margin:10px 12px 4px;position:static">${[["play","🎮 玩法"],["note","✍ 記譜法"],["terms","📚 術語"]].map(([k,l])=>`<button data-k="${k}">${l}</button>`).join("")}</div>
-    <div id="rPlay" class="home" style="padding-top:4px"></div><div id="rNote" class="home" style="padding-top:4px"></div><div id="rTerms">`+`<div class="search"><input id="q" placeholder="搜尋術語，例如：馬後炮、屏風馬"></div><div class="chips" id="cats"></div><div class="items" id="list"></div>
+    <div id="rPlay" class="home" style="padding-top:4px"></div><div id="rNote" class="home" style="padding-top:4px"></div><div id="rTerms">`+`<div class="search"><input id="q" placeholder="搜尋術語，如：馬後炮、屏風馬"></div><div class="chips" id="cats"></div><div class="items" id="list"></div>
     <p class="muted" id="src" style="padding:4px 16px 20px;font-size:12px"></p></div>`;
   const showTab=()=>{v.querySelectorAll("#rTabs button").forEach(b=>b.classList.toggle("on",b.dataset.k===tab));
     v.querySelector("#rPlay").hidden=tab!=="play";v.querySelector("#rNote").hidden=tab!=="note";v.querySelector("#rTerms").hidden=tab!=="terms";
@@ -366,7 +366,8 @@ function Terms(v,pick){
     /* 11/17 iMac V P2-1：分類鈕英文（「棋形」「俗語」字典沒有）；「目前選哪個」改看 data-c，不看鈕上的字（英文介面字被翻掉就對不上） */
     const EN=typeof i18nLang==="function"&&i18nLang()==="en",CL={全部:"All",殺法:"Mates",開局:"Openings",戰術:"Tactics",棋形:"Shapes",規則:"Rules",俗語:"Sayings"};
     for(const c of cats){const b=document.createElement("button");b.dataset.c=c;b.textContent=EN&&CL[c]?CL[c]:c;b.onclick=()=>{cat=c;paint()};cb.append(b)}
-    if(EN){qi.placeholder="Search terms (Chinese names), e.g. 馬後炮, 屏風馬";qi.setAttribute("data-noi18n","")}
+    /* 12/11 #713 後續：英文介面英文名也搜得到（不分大小寫），提示字不再寫「Chinese names」；320 寬搜尋框文字區只有 238px（16px 字），舊句連例子 375px 會被截，新句約 214px 放得下 */
+    if(EN){qi.placeholder="Search in English or Chinese";qi.setAttribute("data-noi18n","")}
     v.querySelector("#src").textContent=EN?RULES_TERM_NOTE_EN:d.note;paint();if(pick){const t=d.items.find(x=>x.n===pick);if(t)open(t)}}).catch(e=>{v.querySelector("#list").innerHTML=`<div class="card muted">⚠ ${esc(e.message)}</div>`});
   return{}}
 
