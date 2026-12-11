@@ -18,7 +18,7 @@
 // 結束代碼：0 全過；1 有版面錯；2 工具本身出錯（找不到 Chrome、案例切不到、Chrome 沒跑完、少了結果、金絲雀沒被判錯）
 // 量測用的 html 放系統暫存資料夾（os.tmpdir），跑完刪掉，不寫進倉庫。
 "use strict";
-const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm"), cp = require("child_process");
+const fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm"), cp = require("child_process"), crypto = require("crypto");
 const { CASES } = require("./layout-cases.js");
 
 /* 466＝iPhone Duo 外螢幕（12/11 在 Duo 模擬器合起來實量 App 的 innerWidth 466、高 678，dpr 3；#714 審查要求補上） */
@@ -42,27 +42,91 @@ function findChrome(o = {}) {
   return null;
 }
 
-/* ---------- 英文：App 自己的 i18nText 與 I18N_CSS ---------- */
-function loadI18n(read) {
+/* ---------- 沙盒：原始檔裡的程式一律在子程序跑（#714 後續，iMac Claude 1 審查） ----------
+   為什麼：原本在主程序用 vm 跑 07i18n.js 的 PURE 段、練功房的 CR_LV／ZG_X／樣板運算式，context 裡放了主程序的 console、函式；
+   PR 只要在 07i18n.js 寫 console.log.constructor("return process")() 就拿到 process，把結束代碼改成 0（實測：印 91 列錯、回 0）。
+   vm 不是安全邊界，所以改成：主程序只把「要算什麼」交給子程序（node layout-gate.js --sandbox），收回字串或 JSON 值，
+   主程序自己不執行任何一行 PR 的程式。子程序就算被逃出去，也只碰得到子程序自己；它回的值本來就是 PR 的內容（翻譯、樣板的值）。
+   子程序被殺、逾時、回的格式不對、結果數量對不上，一律丟錯（＝案例切不到，結束代碼 2），不會當通過。 */
+const SB_TIMEOUT = 60000;
+/* 子程序那一邊：stdin 讀 { pure, cssExpr, tasks, nonce }，stdout 寫 @@SB-nonce@@[結果…]@@SB-nonce@@ */
+function sandboxMain(req) {
+  const ctx = vm.createContext(Object.create(null));   /* 不放任何主程序的物件 */
+  const run = (code) => vm.runInContext(code, ctx, { timeout: 5000 });
+  let i18nErr = null;
+  try { run(String(req.pure) + "\n;globalThis.__T=(typeof i18nText===\"function\")?i18nText:null;") } catch (e) { i18nErr = "07i18n.js 的 PURE 段跑不起來：" + (e && e.message) }
+  run('globalThis.__help=function(lang){return{crEn:function(){return lang==="en"},esc:function(x){return String(x)},crT:function(x){if(lang!=="en"||!globalThis.__T)return x;var r=globalThis.__T(x);return r==null?x:r}}};');
+  const J = (v) => JSON.stringify(v);
+  return (req.tasks || []).map((t) => {
+    try {
+      if (t.k === "T") { if (i18nErr) throw Error(i18nErr); return { v: run("(function(s){var r=globalThis.__T?globalThis.__T(s):null;return r==null?null:String(r)})(" + J(String(t.s)) + ")") } }
+      if (t.k === "css") return { v: String(run("[" + String(req.cssExpr) + "].join(\"\\n\")")) };
+      if (t.k === "json") return { v: JSON.parse(run("JSON.stringify(" + String(t.ex) + ")") || "null") };
+      if (t.k === "expr") { const vars = t.vars || {}, names = Object.keys(vars).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n));
+        return { v: String(run("(function(){var __h=globalThis.__help(" + J(String(t.lang)) + "),crEn=__h.crEn,esc=__h.esc,crT=__h.crT;var __v=JSON.parse(" + J(J(vars)) + ");" +
+          names.map((n) => "var " + n + "=__v[" + J(n) + "];").join("") + "return String((" + String(t.ex) + "))})()")) } }
+      throw Error("看不懂的工作 " + t.k);
+    } catch (e) { return { err: String(e && e.message || e) } }
+  });
+}
+/* 主程序這一邊：開子程序跑一批工作，回結果陣列（只接受 JSON） */
+function sandboxRunner(o = {}) {
+  const spawn = o.spawnSync || cp.spawnSync;
+  return (req) => {
+    const nonce = crypto.randomBytes(12).toString("hex");
+    const r = spawn(process.execPath, [__filename, "--sandbox"], { input: JSON.stringify({ ...req, nonce }), encoding: "utf8", timeout: SB_TIMEOUT, maxBuffer: 1 << 26,
+      env: { PATH: process.env.PATH || "" }, stdio: ["pipe", "pipe", "pipe"] });
+    if (r.error) throw Error("沙盒子程序沒跑完：" + r.error.message);
+    if (r.status !== 0) throw Error("沙盒子程序結束代碼 " + r.status + (r.signal ? "（訊號 " + r.signal + "）" : "") + "：" + String(r.stderr || "").split("\n")[0]);
+    const m = new RegExp("@@SB-" + nonce + "@@([\\s\\S]*?)@@SB-" + nonce + "@@").exec(String(r.stdout || ""));
+    if (!m) throw Error("沙盒子程序沒有回結果");
+    const res = JSON.parse(m[1]);
+    if (!Array.isArray(res) || res.length !== req.tasks.length) throw Error("沙盒回的結果數量不對（要 " + req.tasks.length + " 個）");
+    return res;
+  };
+}
+/* 查表：算過的直接回（值只收字串／null／JSON），沒算過的記下來、先回預設值；flush() 把記下來的一次交給子程序 */
+function makeEval(run, src) {
+  const memo = new Map(), pending = new Map();
+  const get = (task, dflt, fix) => { const k = JSON.stringify(task);
+    if (memo.has(k)) { const r = memo.get(k); if (r.err) throw Error(r.err); return fix(r.v) }
+    pending.set(k, task); return dflt };
+  const str = (v) => (typeof v === "string" ? v : String(v == null ? "" : v));
+  return {
+    one: (s) => get({ k: "T", s: String(s) }, null, (v) => (typeof v === "string" ? v : null)),
+    css: () => get({ k: "css" }, "", str),
+    json: (ex) => get({ k: "json", ex: String(ex) }, null, (v) => v),
+    expr: (ex, lang, vars) => get({ k: "expr", ex: String(ex), lang: String(lang), vars: JSON.parse(JSON.stringify(vars || {})) }, "", str),
+    pendingCount: () => pending.size,
+    flush() {
+      if (!pending.size) return false;
+      const keys = [...pending.keys()], tasks = [...pending.values()]; pending.clear();
+      const res = run({ pure: src.pure, cssExpr: src.cssExpr, tasks });
+      keys.forEach((k, i) => { const r = res[i]; memo.set(k, r && typeof r === "object" && r.err != null ? { err: String(r.err) } : { v: r && typeof r === "object" ? r.v : undefined }) });
+      return true;
+    },
+  };
+}
+/* 英文：從 07i18n.js 切出 PURE 段和 I18N_CSS 的陣列內容（只切字串，不執行）；整段翻不到就照「・（）／ 空白」拆開逐段翻（App 的 DOM 翻譯也是逐段找得到的就換） */
+function i18nSrc(read) {
   const src = read("xiangqi-db/m/07i18n.js");
   const a = src.indexOf("#I18N-PURE-BEGIN"), b = src.indexOf("/* #I18N-PURE-END */");
   if (a < 0 || b < 0) throw Error("07i18n.js 找不到 #I18N-PURE-BEGIN／#I18N-PURE-END，英文翻不了");
-  const ctx = { console }; vm.createContext(ctx);
-  vm.runInContext(src.slice(src.indexOf("\n", a) + 1, b) + ";this.T=i18nText;", ctx);
-  const c0 = src.indexOf("const I18N_CSS="), c1 = c0 < 0 ? -1 : src.indexOf('].join("\\n");', c0);
+  const c0 = src.indexOf("const I18N_CSS=["), c1 = c0 < 0 ? -1 : src.indexOf('].join("\\n");', c0);
   if (c0 < 0 || c1 < 0) throw Error("07i18n.js 找不到 const I18N_CSS");
-  const css = vm.runInNewContext(src.slice(c0 + "const I18N_CSS=".length, c1 + 1) + '.join("\\n")');
-  const one = (s) => { const r = ctx.T(s); return r == null ? null : r };
-  /* 整段翻不到就照「・（）／ 空白」拆開逐段翻（App 的 DOM 翻譯也是逐段找得到的就換） */
+  return { pure: src.slice(src.indexOf("\n", a) + 1, b), cssExpr: src.slice(c0 + "const I18N_CSS=[".length, c1) };
+}
+function i18nOf(ev) {
+  const one = ev.one;
   const T = (s) => { const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s); if (!m[2]) return s; let r = one(m[2]);
     if (r == null) r = m[2].split(/([・（）()／ ]+)/).map((p) => /[・（）()／ ]/.test(p) || !p ? p : (one(p) ?? p)).join(""); return m[1] + r + m[3] };
-  return { T, one, css };
+  return { T, one, css: ev.css() };
 }
 /* 英文頁：文字節點用 T 翻，但直接在 data-noi18n 元素裡的不翻（App 自己已經給了英文） */
 const toEn = (html, T) => html.replace(/(<[^>]*>)([^<>]+)(?=<)/g, (m, tag, txt) => /\bdata-noi18n\b/.test(tag) ? m : tag + T(txt));
 
 /* ---------- 頁面裡跑的量測（只量原始數字，不判定） ---------- */
-function MEASURE() {
+function MEASURE(N) {
   function lineTops(node) { const r = document.createRange(); r.selectNodeContents(node); const tops = []; for (const q of r.getClientRects()) { if (q.width < 1) continue; if (!tops.some((t) => Math.abs(t - q.top) < q.height * 0.5)) tops.push(q.top) } return tops.length }
   function box(node) { if (node.nodeType === 1) return node.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(node); return r.getBoundingClientRect() }
   function one(node) { const c = document.createElement("span"); c.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;width:auto;max-width:none";
@@ -108,7 +172,7 @@ function MEASURE() {
         out.push(m);
       });
     });
-    document.getElementById("out").textContent = "@@LAYOUT@@" + JSON.stringify(out) + "@@END@@";
+    document.getElementById("out").textContent = "@@LAYOUT-" + N + "@@" + JSON.stringify(out) + "@@END-" + N + "@@";
   }, 400));
 }
 
@@ -156,9 +220,12 @@ function sectionHtml(c, inner, w) {
   return `<section data-case="${escAttr(c.id)}" data-w="${w}" data-row="${escAttr(c.row)}" data-t="${escAttr(c.t)}" data-s="${escAttr(c.s)}" style="width:${w}px;border-top:1px solid #c00">` +
     `<div class="pad" data-box${c.cw ? ` style="padding:0;width:${c.cw(w)}px"` : ""}>${wrap}</div></section>\n`;
 }
-function pageHtml({ lang, mcss, i18nCss, css, body, kind }) {
-  return `<!doctype html><html lang="${lang === "en" ? "en" : "zh-Hant"}" data-lang="${lang}" data-page="${kind}"><head><meta charset="utf-8"><style>${mcss}</style><style>${lang === "en" ? i18nCss : ""}</style><style>${css}</style>` +
-    `<style>html,body{height:auto!important;overflow:visible!important}</style></head><body>${body}<pre id="out"></pre><script>(${MEASURE.toString()})()</script></body></html>`;
+/* 頁面裡只有帶 nonce 的量測腳本能跑（CSP 放在 <head> 第一個）：PR 的樣板、翻譯字串就算夾了 <script>、onerror，也跑不起來、改不了量測結果；
+   結果的開頭結尾記號也帶同一個 nonce（每次執行隨機產生，PR 的內容事先不知道），頁面裡寫死的假結果對不上 */
+function pageHtml({ lang, mcss, i18nCss, css, body, kind, nonce }) {
+  if (!/^[0-9a-f]{16,}$/.test(String(nonce || ""))) throw Error("pageHtml 要 nonce");
+  return `<!doctype html><html lang="${lang === "en" ? "en" : "zh-Hant"}" data-lang="${lang}" data-page="${kind}"><head><meta http-equiv="Content-Security-Policy" content="script-src 'nonce-${nonce}'"><meta charset="utf-8"><style>${mcss}</style><style>${lang === "en" ? i18nCss : ""}</style><style>${css}</style>` +
+    `<style>html,body{height:auto!important;overflow:visible!important}</style></head><body>${body}<pre id="out"></pre><script nonce="${nonce}">(${MEASURE.toString()})(${JSON.stringify(nonce)})</script></body></html>`;
 }
 
 /* 金絲雀：故意壞掉的樣本，每一份都要被判出 expect 裡的錯 */
@@ -184,17 +251,30 @@ const CANARY = [
 const reader = (srcDir) => (rel) => fs.readFileSync(path.join(srcDir, rel), "utf8");
 
 /* 組出全部頁面：回傳 { pages:[{kind,lang,html,expect:[[case,w]...]}], cutErrors:[] } */
-function buildPages(read) {
+/* 沙盒要來回幾輪：每輪把還沒算的一次交給子程序，算完再組一次；正常 3 輪內收斂（CR_LV → 樣板運算式 → 翻譯） */
+const SB_ROUNDS = 8;
+function buildPages(read, o = {}) {
+  let mcss, src;
+  try { mcss = read("xiangqi-db/m.css") } catch (e) { return { pages: [], cutErrors: ["讀不到 xiangqi-db/m.css：" + e.message] } }
+  try { src = i18nSrc(read) } catch (e) { return { pages: [], cutErrors: ["英文：" + e.message] } }
+  const ev = makeEval(o.sandbox || sandboxRunner(), src), nonce = o.nonce || crypto.randomBytes(16).toString("hex");
+  for (let round = 0; round < SB_ROUNDS; round++) {
+    const r = buildOnce(read, mcss, ev, nonce);
+    let more;
+    try { more = ev.flush() } catch (e) { return { pages: [], cutErrors: ["沙盒：" + e.message] } }
+    if (!more) return { ...r, nonce };
+  }
+  return { pages: [], cutErrors: ["沙盒來回 " + SB_ROUNDS + " 輪還有沒算完的（原始檔的運算式一直產生新的翻譯？）"] };
+}
+function buildOnce(read, mcss, ev, nonce) {
   const cutErrors = [], pages = [];
-  let mcss, i18n;
-  try { mcss = read("xiangqi-db/m.css") } catch (e) { cutErrors.push("讀不到 xiangqi-db/m.css：" + e.message) }
-  try { i18n = loadI18n(read) } catch (e) { cutErrors.push("英文：" + e.message) }
-  if (cutErrors.length) return { pages, cutErrors };
+  let i18n;
+  try { i18n = i18nOf(ev) } catch (e) { cutErrors.push("英文：" + e.message); return { pages, cutErrors } }
   const built = {};
   for (const c of CASES) {
     try {
       const css = c.css ? c.css(read) : "";
-      const zh = c.html(read, "zh", i18n.one), en = toEn(c.html(read, "en", i18n.one), i18n.T);
+      const zh = c.html(read, "zh", ev), en = toEn(c.html(read, "en", ev), i18n.T);
       if (!zh || !en) throw Error(c.id + "：切出來是空的");
       built[c.id] = { c, css, html: { zh, en } };
     } catch (e) { cutErrors.push(`案例切不到「${c.id}」（${c.file}）：${e.message}`) }
@@ -204,7 +284,7 @@ function buildPages(read) {
     let body = "", css = "";
     const expect = [];
     for (const id in built) { const b = built[id]; css += b.css + "\n"; for (const w of WIDTHS) { body += sectionHtml(b.c, b.html[lang], w); expect.push([id, w]) } }
-    pages.push({ kind: "cases", lang, html: pageHtml({ lang, mcss, i18nCss: i18n.css, css, body, kind: "cases" }), expect });
+    pages.push({ kind: "cases", lang, html: pageHtml({ lang, mcss, i18nCss: i18n.css, css, body, kind: "cases", nonce }), expect });
   }
   /* 金絲雀頁：繁中、每個寬度；A 用真的練功房樣板配舊 CSS */
   let body = "", css = "";
@@ -216,15 +296,17 @@ function buildPages(read) {
     for (const w of WIDTHS) { body += sectionHtml(c, inner, w); expect.push([k.id, w]) }
   }
   if (cutErrors.length) return { pages: [], cutErrors };
-  pages.push({ kind: "canary", lang: "zh", html: pageHtml({ lang: "zh", mcss, i18nCss: "", css, body, kind: "canary" }), expect });
+  pages.push({ kind: "canary", lang: "zh", html: pageHtml({ lang: "zh", mcss, i18nCss: "", css, body, kind: "canary", nonce }), expect });
   return { pages, cutErrors };
 }
 
 const unesc = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 /* 從 --dump-dom 的輸出取回量測結果；取不到回 null */
-function parseDom(dom) {
-  const m = /@@LAYOUT@@([\s\S]*?)@@END@@/.exec(String(dom || ""));
-  if (!m) return null;
+function parseDom(dom, nonce) {
+  if (!/^[0-9a-f]{16,}$/.test(String(nonce || ""))) return null;
+  const d = String(dom || ""), A = "@@LAYOUT-" + nonce + "@@", B = "@@END-" + nonce + "@@", i = d.indexOf(A), j = i < 0 ? -1 : d.indexOf(B, i);
+  if (i < 0 || j < 0 || d.indexOf(A, i + 1) >= 0) return null;   /* 一份頁面只能有一段結果 */
+  const m = [null, d.slice(i + A.length, j)];
   try { return JSON.parse(unesc(m[1])) } catch (e) { return null }
 }
 
@@ -255,7 +337,7 @@ function run(o = {}) {
     }
     launch = (file, tmp) => chromeLauncher(chrome, path.join(tmp, "profile"))(file);
   }
-  const { pages, cutErrors } = buildPages(o.read || reader(srcDir));
+  const { pages, cutErrors, nonce } = buildPages(o.read || reader(srcDir), { sandbox: o.sandbox });
   if (cutErrors.length) { for (const e of cutErrors) log("✘ " + e); log("✘ 有案例切不到：樣板改了要更新 layout-cases.js。版面沒有量完，不算過。"); return 2 }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xq-layout-"));
   const all = [];
@@ -265,7 +347,7 @@ function run(o = {}) {
       fs.writeFileSync(file, p.html);
       let dom;
       try { dom = launch(file, tmp) } catch (e) { log(`✘ Chrome 跑 ${p.kind}-${p.lang} 失敗：${(e && e.message || e).toString().split("\n")[0]}`); return 2 }
-      const res = parseDom(dom);
+      const res = parseDom(dom, nonce);
       if (!res) { log(`✘ ${p.kind}-${p.lang}：頁面沒有寫出量測結果（Chrome 沒跑完或腳本出錯）`); return 2 }
       /* 每個案例×寬度都要有結果，少一個都不算 */
       const miss = p.expect.filter(([c, w]) => !res.some((r) => r.c === c && r.w === w));
@@ -302,9 +384,21 @@ function parseArgs(argv) {
   return o;
 }
 
-module.exports = { WIDTHS, LANGS, WRAP_H, NEED_TOL, CANARY, CHROME_NAMES, CHROME_MAC, findChrome, judge, buildPages, parseDom, toEn, loadI18n, reader, run, parseArgs };
+module.exports = { WIDTHS, LANGS, WRAP_H, NEED_TOL, CANARY, CHROME_NAMES, CHROME_MAC, findChrome, judge, buildPages, parseDom, toEn, i18nSrc, sandboxMain, sandboxRunner, makeEval, reader, run, parseArgs };
 
-if (require.main === module) {
+if (require.main === module && process.argv[2] === "--sandbox") {
+  /* 沙盒子程序：只讀 stdin 的工作、寫回結果；不讀檔、不看參數以外的東西 */
+  let input = "";
+  process.stdin.setEncoding("utf8");
+  process.stdin.on("data", (d) => { input += d });
+  process.stdin.on("end", () => {
+    let req;
+    try { req = JSON.parse(input) } catch (e) { process.stderr.write("沙盒：stdin 不是 JSON\n"); process.exit(2) }
+    const nonce = String(req.nonce || "");
+    const out = JSON.stringify(sandboxMain(req));
+    process.stdout.write("@@SB-" + nonce + "@@" + out + "@@SB-" + nonce + "@@", () => process.exit(0));
+  });
+} else if (require.main === module) {
   let code;
   let o;
   try { o = parseArgs(process.argv.slice(2)) } catch (e) { console.log("✘ " + e.message + "（用法：node layout-gate.js [--root <倉庫根>] [--chrome <路徑>] [--json out.json]）"); o = null; code = 2 }

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 陳泓昇 (Chen Hung-Sheng)．SPDX-License-Identifier: GPL-3.0-or-later（見倉庫根目錄 LICENSE）
 //
 // 起因：開發者 12/11 定的版面規則（AGENTS.md「版面：字不能被擠折、截掉或疊住」），同類問題修到第 6 次（#301、#612、#617、#637、#653、#710）。
-// 每個案例都從原始檔切出「真的樣板」和 CSS，只把 ${…} 換成範例值（或在 vm 裡照原本的運算式算出來），所以原始檔的寫法改了，量的就是新寫法。
+// 每個案例都從原始檔切出「真的樣板」和 CSS，只把 ${…} 換成範例值（或在沙盒子程序裡照原本的運算式算出來），所以原始檔的寫法改了，量的就是新寫法。
 // 切不到（樣板改名、搬家）一律丟錯、寫明是哪個案例，layout-gate.js 收到就整體算失敗，不會默默略過。
 // 範例值用玩家會看到的最長狀態（提示小字、鎖住說明、最大的數字）。
 //
@@ -13,9 +13,10 @@
 //   lh      外層行高（照那個畫面實際的行高）
 //   cw(w)   內容寬度（沒有就用 .pad 的 12px 內距）
 //   row     列的選擇器；t 標題、s 旁段（t 可寫 "TEXT|.fx-t"：列裡直接的文字節點，有 .fx-t 時改量 .fx-t）
-//   css(read)、html(read, lang, T)   read(相對 source/ 的路徑) 讀原始檔；lang 是 zh／en；T 是 App 自己的 i18nText
+//   css(read)、html(read, lang, ev)   read(相對 source/ 的路徑) 讀原始檔；lang 是 zh／en；ev 是 layout-gate.js 的沙盒
+//   （#714 後續：原始檔裡的程式——CR_LV、ZG_X、樣板運算式、i18nText——一律交給 ev 在子程序跑，這支不用 vm、不在主程序執行 PR 的程式；
+//     ev.json(運算式) 回 JSON 值、ev.expr(運算式, lang, 變數) 回字串；還沒算出來時回預設值，layout-gate 會再跑一輪補上）
 "use strict";
-const vm = require("vm");
 
 /* 從 s 裡切出 a 開頭、到 b（含）為止的片段；切不到就丟錯，錯誤訊息帶案例名稱 */
 function slice(s, a, b, id) {
@@ -28,7 +29,7 @@ function slice(s, a, b, id) {
 
 /* 把樣板的 ${…} 依序換掉（平衡括號、略過字串與巢狀樣板）。
    vals 是陣列＝依序換成範例值，個數要剛好對上（多或少都丟錯：樣板改了就要看一下案例）；
-   vals 是函式＝vals(運算式原文, 第幾個) 的回傳值（在 vm 裡照原本的運算式算） */
+   vals 是函式＝vals(運算式原文, 第幾個) 的回傳值（在沙盒子程序裡照原本的運算式算） */
 function fill(s, vals, id) {
   let out = "", i = 0, k = 0;
   while (i < s.length) {
@@ -56,8 +57,8 @@ function fill(s, vals, id) {
   return out;
 }
 
-/* 照原本的運算式算：ctx 放樣板會用到的變數、函式 */
-const evalIn = (ctx, id) => (ex) => { try { return String(vm.runInNewContext("(" + ex + ")", { ...ctx })) } catch (e) { throw Error(id + "：樣板運算式算不出來 ${" + ex + "}：" + e.message) } };
+/* 照原本的運算式算（在沙盒子程序裡）：vars 只放 JSON 值（字串、數字、布林、物件、陣列），樣板會用到的 crEn、esc、crT 由沙盒自己定義 */
+const evalIn = (ev, lang, vars, id) => (ex) => { try { return ev.expr(ex, lang, vars) } catch (e) { throw Error(id + "：樣板運算式算不出來 ${" + ex + "}：" + e.message) } };
 
 /* 原始檔裡符合 re 的 CSS 行（不含 @media） */
 const cssLines = (s, re, id) => { const L = s.split("\n").filter((l) => re.test(l) && !/@media/.test(l)); if (!L.length) throw Error(id + "：切不到 CSS " + re); return L.join("\n") };
@@ -70,31 +71,31 @@ const SVG = '<svg viewBox="0 0 120 28" style="width:120px;height:28px;vertical-a
 /* 練功房選難度（07z5-cpuroom.js）：分組標題 h4 的 CSS 和三種列 */
 const CR = M + "07z5-cpuroom.js";
 const crCss = (read, id) => cssLines(read(CR), /^\.cr-pick/, id);
-const crLv = (src, id) => { const m = /^const CR_LV=(\[.*\]);$/m.exec(src); if (!m) throw Error(id + "：找不到 const CR_LV"); return vm.runInNewContext(m[1]) };
-const crBase = (lang, T) => ({ crEn: () => lang === "en", esc: (x) => String(x), crT: (x) => (lang === "en" && T ? (T(x) ?? x) : x) });
+const crLv = (src, id, ev) => { const m = /^const CR_LV=(\[.*\]);$/m.exec(src); if (!m) throw Error(id + "：找不到 const CR_LV"); const v = ev.json(m[1]); if (v == null) return []; if (!Array.isArray(v)) throw Error(id + "：CR_LV 不是陣列"); return v };
 const crWrap = (h) => `<div class="cr-pick">${h}</div>`;
 
 const CASES = [
   { id: "1 練功房選難度 分組標題（難度）", file: CR, wrap: "raw", cw: (w) => w - 32, row: ".cr-sec>h4", t: ".cr-sec>h4>span", s: ".cr-sec>h4>small",
     css: (read) => crCss(read, "1 練功房選難度 分組標題（難度）"),
-    html: (read, lang, T) => {
+    html: (read, lang, ev) => {
       const id = "1 練功房選難度 分組標題（難度）", s = read(CR), tp = slice(s, '<div class="cr-sec${dim?" dim":""}"><h4>', "</h4>", id);
       /* 第 3 組起是「上一卷還沒贏過」的狀態，說明最長（玩家會看到的最長狀態） */
-      return crWrap(crLv(s, id).map(([a, z, nm, note], i) => fill(tp, evalIn({ ...crBase(lang, T), a, z, nm, note, dim: i >= 2 }, id), id) + "</div>").join(""));
+      return crWrap(crLv(s, id, ev).map(([a, z, nm, note], i) => fill(tp, evalIn(ev, lang, { a, z, nm, note, dim: i >= 2 }, id), id) + "</div>").join(""));
     } },
   { id: "2 練功房選難度 分組標題（掌櫃）", file: CR, wrap: "raw", cw: (w) => w - 32, row: ".cr-sec>h4", t: ".cr-sec>h4>span", s: ".cr-sec>h4>small",
     css: (read) => crCss(read, "2 練功房選難度 分組標題（掌櫃）"),
-    html: (read, lang, T) => {
+    html: (read, lang, ev) => {
       const id = "2 練功房選難度 分組標題（掌櫃）", s = read(CR), tp = slice(s, '<div class="cr-sec"><h4><span>${esc(OPT_ZG.name)}', "</h4>", id);
       const o = read(M + "07m3-opptalk.js"), nm = /const OPT_ZG=\{name:"([^"]+)"/.exec(o), zx = /^const ZG_X=(\{.*\});$/m.exec(o);
       if (!nm || !zx) throw Error(id + "：07m3-opptalk.js 找不到 OPT_ZG.name 或 const ZG_X");
-      return crWrap(fill(tp, evalIn({ ...crBase(lang, T), OPT_ZG: { name: nm[1] }, ZG_X: vm.runInNewContext("(" + zx[1] + ")") }, id), id) + "</div>");
+      const zgx = ev.json("(" + zx[1] + ")");
+      return crWrap(fill(tp, evalIn(ev, lang, { OPT_ZG: { name: nm[1] }, ZG_X: zgx == null ? {} : zgx }, id), id) + "</div>");
     } },
   { id: "3 練功房選難度 分組標題（棋風）", file: CR, wrap: "raw", cw: (w) => w - 32, row: ".cr-sec>h4", t: ".cr-sec>h4>span", s: ".cr-sec>h4>small",
     css: (read) => crCss(read, "3 練功房選難度 分組標題（棋風）"),
-    html: (read, lang, T) => {
+    html: (read, lang, ev) => {
       const id = "3 練功房選難度 分組標題（棋風）", tp = slice(read(CR), '<div class="cr-sec${on?"":" dim"}" id="crStySec"><h4>', "</h4>", id);
-      return crWrap(fill(tp, evalIn({ ...crBase(lang, T), on: true }, id), id) + "</div>");
+      return crWrap(fill(tp, evalIn(ev, lang, { on: true }, id), id) + "</div>");
     } },
   { id: "4 09b-preload 背景下載", file: M + "09b-preload.js", wrap: "card", lh: 1.9, row: ".row", t: ".row>span", s: ".row>b",
     html: (read) => { const id = "4 09b-preload 背景下載", s = read(M + "09b-preload.js"), tp = slice(slice(s, "function preStatRow", "\n", id), '<div class="row', "</b></div>", id);
