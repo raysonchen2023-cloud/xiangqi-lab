@@ -105,7 +105,7 @@ test("⑥ 英文介面搜尋提示字：說得出英文、中文都能搜，不�
   assert.ok(/english/i.test(ph) && /chinese/i.test(ph), "提示字要說英文、中文都能搜：" + ph);
   assert.ok(!CJK.test(ph), "英文提示字夾中文：" + ph);
   assert.ok(ph.length <= 30, "提示字太長，320 寬會被截（" + ph.length + " 字）：" + ph);
-  assert.ok(QZ.includes('<input id="q" placeholder="搜尋術語，例如：馬後炮、屏風馬">'), "中文提示字不變");
+  assert.ok(QZ.includes('<input id="q" placeholder="搜尋術語，如：馬後炮、屏風馬">'), "中文提示字（12/11 縮成 13 字，320 寬放得下）");
   /* 提示字講的要做得到：英文名不分大小寫搜得到 */
   const R = load(), kl = "SCREEN HORSES".toLowerCase();
   const hit = D.items.filter((t) => R.name(t.n).toLowerCase().includes(kl) || R.desc(t).toLowerCase().includes(kl)).map((t) => t.n);
