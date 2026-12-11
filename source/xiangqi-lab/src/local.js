@@ -328,7 +328,7 @@ var XQ=(function(){
     stateRebuild(P);if(P.practice&&P.turn!==human)throw new Error("這步不是你走的");savePlay()}
   function playApply(f,t){if(tdOwn(P)){const r=window.XQ_TD.play(P,f,t,C);P.hint=null;if(r&&r.end)playEnd(r.end.w,r.end.why);savePlay();try{window.dispatchEvent(new Event("xq-play"))}catch(e){}return}   /* 11/16 黑洞新規則：不跑 judgeState（勝負照新規則）、不分析 */
     stateApply(P,f,t);P.hint=null;let tdE=null;if(P.td&&window.XQ_TD)try{tdE=window.XQ_TD.move(P,P.moves[P.moves.length-1],C)}catch(e){console.warn("[td]",e)}   /* 黑洞陣地塔防：扣元氣、星門落子（可能改盤面），再交給裁判 */
-    let r=judgeState(P);if(r&&P.noPerp&&/長將|長捉|長打/.test(r.why))r=null;if(!r&&tdE&&tdE.end)r=tdE.end;if(r)playEnd(r.w,r.why);savePlay();setTimeout(analyzePlay,0);
+    let r=judgeState(P);if(r&&P.noPerp&&/長將|長捉|長打/.test(r.why))r={w:null,why:"同一局面出現三次，照這關的老規矩算和"};   /* 12/12 玩法盤查 PA018：原本整個丟掉裁決，第四回、第三十回（goal:draw、長將算和）一路循環永遠不結束；改判和 */if(!r&&tdE&&tdE.end)r=tdE.end;if(r)playEnd(r.w,r.why);savePlay();setTimeout(analyzePlay,0);
     try{window.dispatchEvent(new Event("xq-play"))}catch(e){}}   // 通知畫面馬上更新，不用等下一次輪詢
   function playEnd(w,why){P.result={w,why,...(P.repetition&&!P.repetition.pending?{adjudication:P.repetition}:{})};const res=!w?"d":w===P.human?"w":"l";
     if(P.practice){savePlay();return}   // 錯棋重練：不算戰績、不存進對局紀錄
