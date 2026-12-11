@@ -170,6 +170,18 @@ function eyeResetOk(r) {
 }
 /* 報告用：每一個有跑到開局的情境都歸零成功才是 true（純函式） */
 const eyeResetAll = (results) => results.length > 0 && results.every((r) => eyeResetOk(r.eyeReset));
+/* 12/11（iOS 建置 18 的 P0-3D 撞上的同一件事，Android 也補上）：#668 的評分邀請（m/07rv-review.js）在第二次贏棋後跳；
+   Android 是 App 自己的原生小視窗，蓋在 WebView 上面，網頁清不掉、合法落點會被判「被蓋住」。九情境兩輪會一直贏棋，跑到後面一定撞上。
+   做法：每個情境開局前，用 App 自己的 RV、rvState、rvCan 把 rvAsk 記成「剛問過」（隔 RV.GAP＝60 天才再問），再讀回來核對：
+   就算之後再贏很多盤，rvCan 也回 false。不是略過：其他元件蓋住落點照樣判失敗；App 沒有這幾個函式、記不進去、讀回來還能問，這個情境直接判失敗 */
+const RV_HOLD = `(()=>{if(typeof RV!=="object"||!RV||typeof RV.KEY!=="string"||typeof rvState!=="function"||typeof rvCan!=="function")return {present:false};
+  const now=Date.now();store.set(RV.KEY,{n:0,at:[now]});const S=rvState();const T=Object.assign({},S,{n:S.n+RV.MIN+10});
+  return {present:true,key:RV.KEY,n:S.n,last:S.at.length?Math.max.apply(null,S.at):0,now,can:rvCan(T,now+6e5),canLater:rvCan(T,now+RV.GAP+6e4)}})()`;
+/* 記成剛問過有沒有成功（純函式）：App 有評分邀請、記的是剛剛、再贏很多盤 10 分鐘內也不問；過了 RV.GAP 又能問（證明 rvCan 真的在看時間，不是一律 false） */
+function rvHoldOk(r) {
+  return !!r && r.present === true && r.key === "rvAsk" && typeof r.now === "number" && r.last > 0 && Math.abs(r.now - r.last) < 1000 && r.can === false && r.canLater === true;
+}
+const rvHoldAll = (results) => results.length > 0 && results.every((r) => rvHoldOk(r.rvHold));
 /* W308（12/03，W296 第二支）：報告記下這一輪實際跑在哪一台 AVD、哪一版 Android（0947 那份「Android 12」其實跑在 16 上，事後才查出來）。
    android 照舊給 p0-gate 用，androidRelease 是同一個 getprop 的原字串，avdName 讀 adb emu avd name（實體手機讀不到、指令失敗都是空字串）。
    抽成函式匯出，測試拿假 adb 實跑（#420 審查） */
@@ -179,7 +191,7 @@ function devInfo(adb) {
   try { avd = adb("emu", "avd", "name").split(/\r?\n/).map((x) => x.trim()).find((x) => x && x !== "OK") || "" } catch (e) { avd = "" }
   return { android: rel, androidRelease: rel, avdName: avd };
 }
-module.exports = { devInfo, priorAttempts, roundPass, selfTestOk, siegeView, EYE_RESET, eyeResetOk, eyeResetAll, SCENARIOS, SAFE, PREFER, ONLY, BODY_TRIES, BODY, inSafe, inTop, bodyPoint, padPresses, PAD_GRID, padKeys, padMissing, knownFor, covered, chooseMoves, settled, toDevice, moved, webViewBounds, dumpsysWebViewBounds };
+module.exports = { devInfo, priorAttempts, roundPass, selfTestOk, siegeView, EYE_RESET, eyeResetOk, eyeResetAll, RV_HOLD, rvHoldOk, rvHoldAll, SCENARIOS, SAFE, PREFER, ONLY, BODY_TRIES, BODY, inSafe, inTop, bodyPoint, padPresses, PAD_GRID, padKeys, padMissing, knownFor, covered, chooseMoves, settled, toDevice, moved, webViewBounds, dumpsysWebViewBounds };
 if (require.main !== module) return;
 
 /* ---- 實機流程 ---- */
@@ -364,6 +376,9 @@ async function run(name, inject) {
     /* W264：開局前把護眼、休息提醒的計時歸零（見 EYE_RESET），歸零失敗這個情境就不算過 */
     R.eyeReset = await c.ev(EYE_RESET);
     if (!eyeResetOk(R.eyeReset)) throw Error("開局前護眼／休息提醒計時沒歸零成功：" + JSON.stringify(R.eyeReset));
+    /* 12/11：開局前把評分邀請記成剛問過（見 RV_HOLD），記不進去這個情境就不算過 */
+    R.rvHold = await c.ev(RV_HOLD);
+    if (!rvHoldOk(R.rvHold)) throw Error("開局前評分邀請沒記成剛問過：" + JSON.stringify(R.rvHold));
     /* 星門圍城自己記視角（store gsvView，沒選過＝平面），封測玩家狀態下沒選過：開局前先選好 3D 視角，不然 3D 永遠不會就緒（11/23 第一次實跑發現） */
     if (kind === "siege") await c.ev(`gsvSetView(${JSON.stringify(siegeView(name))})`);
     await c.ev(START[kind === "pvp" ? "pvp" : kind]);
@@ -452,6 +467,7 @@ async function run(name, inject) {
   fs.appendFileSync(AF, JSON.stringify({ at: S.at, aabSha256: S.aabSha256, android: S.android, build: S.build, full: S.full, rounds: S.rounds || 0, roundsPassed: S.roundsPassed || 0, pass: !!S.pass }) + "\n");
   if (S.failedBefore) console.log(`⚠ 這個 AAB 在 Android ${S.android} 之前失敗過 ${S.failedBefore} 次（第 ${S.attempt} 次嘗試）：報告照實記下，送審閘門會列出`);
   /* W264：報告寫明有做護眼／休息計時歸零，以及是不是每個情境都歸零成功 */
+  S.rvHold = { how: "每個情境開局前用 App 的 RV／rvState／rvCan 把評分邀請 rvAsk 記成剛問過，讀回來核對 10 分鐘內不問、過 60 天又能問（12/11，iOS 建置 18 同一件事）", all: rvHoldAll(S.results) };
   S.eyeReset = { how: "每個情境開局前用 App 的 FM_E／fmSaveE／fmSesGet／fmClose 把護眼與休息提醒計時歸零，已跳出的護眼／休息卡關掉（W264）", all: eyeResetAll(S.results) };
   fs.writeFileSync(path.join(O.out, "summary.json"), JSON.stringify(S, null, 2));
   console.log((S.pass ? "✔ 通過" : "✘ 沒過") + "：" + S.results.length + " 項" + (S.full ? "（九情境完整）" : "（只跑部分情境：送審不能用）") + "，報告 " + path.join(O.out, "summary.json"));
