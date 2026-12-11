@@ -54,10 +54,10 @@ function crCss(){if(document.getElementById("crCss"))return;const s=document.cre
 .cr-card p{margin:0}.cr-card small{display:block;margin-top:3px;font-size:13px;color:#5a4630}
 .cr-card .cr-lv{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(90,70,48,.4);font-size:13.5px}
 .cr-card .cr-g{margin-top:6px;font-size:13px;color:#6a5a48}
-.cr-card .cr-cont{margin-top:7px;display:flex;gap:8px;align-items:center;font-size:13.5px}
+.cr-card .cr-cont{margin-top:7px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13.5px}.cr-card .cr-cont>span{min-width:0;flex:1 1 8em;text-wrap:balance}
 .cr-card .cr-one{font:800 15px/1.45 var(--kai,var(--serif,serif));color:#3a2618}.cr-card .cr-rule{margin-top:3px;font-size:13.5px;color:#8a1e12}
 .cr-card .cr-more{display:inline-block;margin-top:4px;min-height:32px;border:0;background:none;padding:4px 0;color:#6a4a2a;text-decoration:underline;text-underline-offset:3px;font:700 13.5px/1.3 var(--serif,serif);cursor:pointer}
-.cr-card .cr-cont button{border:1px solid #8a6a3a;background:#f3ead2;color:#3a2618;border-radius:3px;padding:4px 10px;font:800 13.5px/1.2 var(--kai,var(--serif,serif))}
+.cr-card .cr-cont button{border:1px solid #8a6a3a;background:#f3ead2;color:#3a2618;border-radius:3px;padding:4px 10px;font:800 13.5px/1.2 var(--kai,var(--serif,serif));flex:none;white-space:nowrap;margin-left:auto}
 .cr-pick{display:grid;gap:10px}.cr-pick .cr-sec{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.cr-pick .cr-sec.dim{opacity:.5}
 .cr-pick .cr-sec h4{margin:0 0 6px;font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}.cr-pick .cr-sec h4>span{flex:none;white-space:nowrap}.cr-pick .cr-sec h4 small{margin-left:auto;min-width:0;text-wrap:balance;font-weight:400;color:var(--muted);font-size:13px}
 .cr-pick .cr-lvs{display:flex;flex-wrap:wrap;gap:6px}.cr-pick .cr-lvs button{min-width:62px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card,#fff);font:600 13.5px/1.25 var(--sans);text-align:center}
