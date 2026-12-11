@@ -28,6 +28,10 @@ const GUARD = [
      副檔名用 [a-z]+ 收 .js、.sh 和日後同名的其他副檔名；.bak 這類多一段的、inplace-old/ 底下的舊版原文（.txt）不算 */
   /^source\/xiangqi-ios\/scripts\/canary-native-inplace\.[a-z]+$/,
   /^source\/xiangqi-ios\/scripts\/test-canary-native-inplace\.cjs$/,   /* 原地金絲雀的自我測試（作弊的 check-native 都要被抓到），跟上面兩支金絲雀的自我檢查同一類 */
+  /* 版面閘門（#714，12/11 開發者版面規則「自動把關」）：layout-gate.js 的結束碼決定紅綠，layout-cases.js 決定量哪些列，test-layout-gate.js 鎖住判定與金絲雀。
+     不守的話，一支 PR 可以同時放寬判定（或刪案例、刪金絲雀）又改壞版面，verify.yml 跑的是 PR 自己那一份，照樣綠；
+     守了就換回 main 版，並照 STEPS 用 main 版的閘門量 PR 的畫面 */
+  /^source\/xiangqi-lab\/tools\/(layout-gate|layout-cases|test-layout-gate)\.js$/,
 ];
 const isGuard = (f) => GUARD.some((r) => r.test(f));
 
@@ -66,6 +70,8 @@ const assertEnv = (dir = ASSERT_DIR) => ({ ...process.env, XQ_ASSERT_DIR: dir, N
 /* 私密掃描補強（scan-changed）的暫存資料夾：每個程序一份（PR #68 審查⑤：基準版守門也要跑這一步，跟 verify.yml 兩種模式一樣） */
 const SCAN_TMP = path.resolve(process.env.RUNNER_TEMP || require("os").tmpdir(), "base-scan-changed-" + process.pid);
 const SCAN_STEP = (base) => ["私密掃描補強", ["node", ".github/scripts/scan-changed.cjs", base, SCAN_TMP]];
+/* 版面閘門：跟 verify.yml selftest-ios-2 最後一步同一個指令，不帶縮小範圍的參數；中文字型由 guard-base.yml 先裝（沒有中文字型閘門回 2） */
+const LAYOUT_STEP = ["版面閘門", ["node", "source/xiangqi-lab/tools/layout-gate.js"]];
 /* 要跑的檢查：跟 verify.yml 同一組（換回 main 版之後）；mode 由 main 版的 ci-mode.cjs 判斷（發布 PR 本來就會改網站檔，要跑發布那一組） */
 const STEPS = (base, mode) => mode === "release" ? [
   ["完整驗證（全套）", ["node", "source/xiangqi-lab/tools/verify-all.js", "--out", "base-verify.txt", "--tally-out", "base-tally.json"]],
@@ -85,6 +91,7 @@ const STEPS = (base, mode) => mode === "release" ? [
   ["iOS P0-3D 腳本自我檢查", ["node", "--test", "source/xiangqi-ios/scripts/p03d/test-p03d.cjs"]],
   ["iOS P0-IMG 金絲雀自我檢查", ["node", "--test", "source/xiangqi-ios/scripts/test-canary-www.cjs"]],   /* 跟 verify.yml 同一步 */
   ["iOS 原生檢查金絲雀自我檢查", ["node", "--test", "source/xiangqi-ios/scripts/test-canary-native.cjs"]],   /* 跟 verify.yml 同一步 */
+  LAYOUT_STEP,
   SCAN_STEP(base),
 ] : [
   ["假略過檢查", ["node", ".github/scripts/check-fake-skip.cjs"]],
@@ -103,6 +110,7 @@ const STEPS = (base, mode) => mode === "release" ? [
   ["iOS P0-3D 腳本自我檢查", ["node", "--test", "source/xiangqi-ios/scripts/p03d/test-p03d.cjs"]],
   ["iOS P0-IMG 金絲雀自我檢查", ["node", "--test", "source/xiangqi-ios/scripts/test-canary-www.cjs"]],   /* 跟 verify.yml 同一步 */
   ["iOS 原生檢查金絲雀自我檢查", ["node", "--test", "source/xiangqi-ios/scripts/test-canary-native.cjs"]],   /* 跟 verify.yml 同一步 */
+  LAYOUT_STEP,
 ];
 
 /* W273（12/04）：基準版守門分三組同時跑，縮短 guard-base（原本一步接一步，比 verify.yml 慢一大截，每支 PR 都在等它）。
