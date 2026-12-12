@@ -25,7 +25,7 @@ const I18N_MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have no items to lend, so losing costs nothing","借走 2 件寶物，7 天後寄回驛站":"Borrows 2 items; sent back to the inn in 7 days","被借走了（7 天後寄回驛站）":"borrowed (sent back to the inn in 7 days)","東西先借放在我這兒。":"I'll keep these items for now — you'll get them back.","你身上沒有寶物，什麼都沒借走":"You have no items; nothing was borrowed","看答案就算沒擋住，寇首會把東西借走。確定？":"Viewing the answer counts as not holding them off, and the leader will borrow your items. Sure?","被借走、被扣著的東西一定回得來：親手贖回，或時間到了自動歸還。修為永遠不會被扣。":"Borrowed or held items always come back: win them back yourself, or they return automatically in time. Your XP is never taken.","借放在":"Lent to",   /* W51（11/28）攔路棋客的「押」改成「借」：沒有真錢、一定歸還（App Store 年齡分級問卷「模擬賭博」答沒有） */
   /* 11/17 iMac H P3-10、J P1-1：灰色悔棋的說明（跟 I18N_KEY 的 undo.cpuNo 同一句）、開發者才看得到的講解說明、一般玩家連不到電腦時的訊息 */
   "挑戰電腦不能悔棋（要比真實力）；擂台、石桌往事的對局可以悔棋":"No undo against the computer (it's a true test of strength); arena and Stone Table Tales games allow undo",
-  "這局已經結束，不能悔棋":"This game is over, so you can't undo.",
+  "這局已經結束，不能悔棋":"This game is over, so you can't undo.","線上對戰不能悔棋":"Undo isn't allowed in online games.",
   "還沒有可以悔的棋：走過一步以後才能悔棋":"Nothing to undo yet: you can undo after you've made a move",
   /* 12/03 W330：04-stats「我的開局」中局著法、棋力五邊形沒有評過等的對局時的說明 */
   "還沒有評過等的中局著法":"No rated middlegame moves yet",
