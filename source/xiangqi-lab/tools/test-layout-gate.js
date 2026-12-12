@@ -496,6 +496,7 @@ test("⑩ 英文外掛字典（--i18n-ext）：照 App 的 i18nExtMerge 併進�
       /* #750 第八輪複審：繞過探針的寬句型要被「中幾格」擋下；Hangul 填充字也算空 */
       ["pat-7to10.json", { pat: [["^.{7,10}$", "X"]] }, /項太寬：沒翻的中文格子 \d+ 種裡中了 \d+ 種/],
       ["pat-15up.json", { pat: [["^.{15,}$", "X"]] }, /項太寬/],
+      ["pat-seg.json", { pat: [["^[一-龥]{7,10}$", "X"]] }, /項太寬/],   /* #750 第九輪：整格不中，App 先去前後圖示、照分隔符號切段後才中（「🔒 第一集都過了才打開」） */
       ["en-hf.json", { en: { [zh]: "\u3164" } }, /變成空的/],
     ]) {
       const f = path.join(tmp, nm); fs.writeFileSync(f, JSON.stringify(obj));

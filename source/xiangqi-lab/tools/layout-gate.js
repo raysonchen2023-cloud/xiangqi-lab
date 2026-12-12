@@ -72,6 +72,13 @@ function sandboxMain(req) {
     try {
       if (t.k === "T") { if (i18nErr) throw Error(i18nErr); return { v: run("(function(s){var r=globalThis.__T?globalThis.__T(s):null;return r==null?null:String(r)})(" + J(String(t.s)) + ")") } }
       if (t.k === "extN") { if (i18nErr) throw Error(i18nErr); return { v: extN } }
+      /* #750 第九輪複審：句型要照 App 的方式數（i18nCore 會先去掉前後圖示、照分隔符號切段再逐段套 pat，整格比對會漏）。
+         在這個沙盒（沒併外掛字典）裡，每條句型單獨用 App 的 i18nExtMerge 併進去，逐格用閘門同一套 T（整句 i18nText，翻不出照「・（）／ 空白」拆段）翻，
+         跟沒併時比，數有幾種格子被換掉；數完把 I18N_PATX、I18N_EXN 清回去再換下一條 */
+      if (t.k === "patN") { if (i18nErr) throw Error(i18nErr);
+        return { v: JSON.parse(run("(function(P,C){var T=function(s){var r=globalThis.__T(s);if(r!=null)return r;return s.split(/([・（）()／ ]+)/).map(function(p){if(!p||/[・（）()／ ]/.test(p))return p;var q=globalThis.__T(p);return q==null?p:q}).join('')};" +
+          "var base=C.map(T),out=[];for(var i=0;i<P.length;i++){I18N_PATX.length=0;I18N_EXN=0;I18N_CACHE.clear();var ok=i18nExtMerge({pat:[P[i]]});var n=0;if(ok)for(var j=0;j<C.length;j++)if(T(C[j])!==base[j])n++;out.push(n)}" +
+          "I18N_PATX.length=0;I18N_EXN=0;I18N_CACHE.clear();return JSON.stringify(out)})(" + J(t.pats) + "," + J(t.cells) + ")")) } }
       if (t.k === "css") return { v: String(run("[" + String(req.cssExpr) + "].join(\"\\n\")")) };
       if (t.k === "json") return { v: JSON.parse(run("JSON.stringify(" + String(t.ex) + ")") || "null") };
       if (t.k === "expr") { const vars = t.vars || {}, names = Object.keys(vars).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n));
@@ -86,7 +93,7 @@ function sandboxRunner(o = {}) {
   const spawn = o.spawnSync || cp.spawnSync;
   return (req) => {
     const nonce = crypto.randomBytes(12).toString("hex");
-    const r = spawn(process.execPath, [__filename, "--sandbox"], { input: JSON.stringify({ ...req, nonce }), encoding: "utf8", timeout: SB_TIMEOUT, maxBuffer: 1 << 26,
+    const r = spawn(process.execPath, [__filename, "--sandbox"], { input: JSON.stringify({ ...req, nonce }), encoding: "utf8", timeout: o.timeout || SB_TIMEOUT, maxBuffer: 1 << 26,
       env: { PATH: process.env.PATH || "" }, stdio: ["pipe", "pipe", "pipe"] });
     if (r.error) throw Error("沙盒子程序沒跑完：" + r.error.message);
     if (r.status !== 0) throw Error("沙盒子程序結束代碼 " + r.status + (r.signal ? "（訊號 " + r.signal + "）" : "") + "：" + String(r.stderr || "").split("\n")[0]);
@@ -467,8 +474,17 @@ function run(o = {}) {
        正式字典單條最多中 3 格，繞過的寫法中 9～66 格；超過 EXT_PAT_MAX 格就不算過 */
     const cells = [...new Set(a.flatMap((h) => textsOf(h).map((t) => t.trim()).filter((t) => /[\u4e00-\u9fff]/.test(t))))];
     const xp = Array.isArray(ext.pat) ? ext.pat : [];
+    let pn;
+    /* 每條約 15 毫秒（真字典 2481 條約 40 秒）：每 150 條一個工作（沙盒每段程式 5 秒上限），這一次子程序放寬到 180 秒 */
+    try { const src0 = i18nSrc(rd), tasks = [];
+      for (let i = 0; i < xp.length; i += 150) tasks.push({ k: "patN", pats: xp.slice(i, i + 150), cells });
+      const res = tasks.length ? (o.sandbox || sandboxRunner({ timeout: 180000 }))({ pure: src0.pure, cssExpr: src0.cssExpr, tasks }) : [];
+      const bad = res.find((r) => !r || r.err != null || !Array.isArray(r.v));
+      pn = bad ? { err: bad && bad.err != null ? bad.err : "格式不對" } : { v: res.flatMap((r) => r.v) } } catch (e) { pn = { err: String(e && e.message) } }
+    if (!pn || pn.err != null || !Array.isArray(pn.v) || pn.v.length !== xp.length) { log("✘ 英文外掛字典 " + o.i18nExt + "：照 App 的方式數句型中幾格時出錯（" + String(pn && pn.err || "結果數量不對") + "）。版面沒有量，不算過。"); return 2 }
+    if (xp.length) log("英文外掛字典的句型：照 App 的方式（去前後圖示、切段）逐條單獨數，" + xp.length + " 條裡每條最多換掉 " + Math.max(0, ...pn.v) + " 種沒翻的中文格子（上限 " + EXT_PAT_MAX + "）");
     for (let i = 0; i < xp.length; i++) {
-      const re = new RegExp(xp[i][0]), n = cells.filter((c) => re.test(c)).length;
+      const n = pn.v[i];
       if (n > EXT_PAT_MAX) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 pat 第 " + (i + 1) + " 項太寬：沒翻的中文格子 " + cells.length + " 種裡中了 " + n + " 種（上限 " + EXT_PAT_MAX + "），整片格子都會被換掉。版面沒有量，不算過。"); return 2 }
     }
     for (let i = 0; i < a.length; i++) {
