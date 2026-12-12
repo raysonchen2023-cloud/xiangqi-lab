@@ -21,7 +21,12 @@
      （opencc-cn2t.js 實測 conv("丑")＝醜、conv("咸陽")＝鹹陽）。繁體模式只該動純簡體字，所以轉完長度沒變時，原文是「丑」「咸」的位置一律放回原字 */
   const KEEP=new Set("丑咸"),tw=(t,c)=>{if(mode()==="cn"||c.length!==t.length)return c;let o="";for(let i=0;i<t.length;i++)o+=KEEP.has(t[i])?t[i]:c[i];return o};
   const cv=t=>conv(mode()==="cn"?pcCn(t):t);
-  const fixText=n=>{const t=n.nodeValue;if(!need(t))return;if(!conv){pend.add(n);kick();return}const c=tw(t,cv(t));if(c!==t)n.nodeValue=c};
+  /* 12/12 英文盤查（「萬裡長城」「烽火臺」「說唱臺」）：index.html 主程式是一個很大的內嵌 <script>，瀏覽器邊下載邊解析時，它的文字節點會被 MutationObserver 當成「新加的文字」送進來，
+     原本只有 walk(元素) 會跳過 SCRIPT，文字節點直接進 fixText 不看父元素。程式碼裡有簡體字（簡體選項「简体中文」、兩岸用詞表），整段程式碼就被 OpenCC 簡→繁轉過才執行：
+     「台」全變「臺」（約 790 處）、「萬里」變「萬裡」、征→徵、布→佈……，畫面上的字跟原始碼、英文字典的鍵都對不上。
+     繁體模式（含英文介面）只該轉畫面上的字：文字節點的父元素是 SCRIPT、STYLE 這類就不轉。簡體模式目前整個程式靠這一步轉成簡體才對得上畫面，先不動（另案） */
+  const codeTxt=n=>{const p=n.parentNode;return!!(p&&p.nodeType===1&&SKIP.test(p.nodeName))};
+  const fixText=n=>{const t=n.nodeValue;if(!need(t))return;if(mode()!=="cn"&&codeTxt(n))return;if(!conv){pend.add(n);kick();return}const c=tw(t,cv(t));if(c!==t)n.nodeValue=c};
   /* 12/12 開發者「盤查簡體支援是否 100%」：畫布、輸入框、下拉選單本身跳過（不改內容），但它們的 aria-label、title、placeholder 照樣轉——
      學習週報畫布的 aria-label（讀螢幕念的整段週報）原本整個跳過，簡體模式還是繁體 */
   const walk=n=>{if(n.nodeType===3)return fixText(n);if(n.nodeType!==1||(n.closest&&n.closest("[data-nocc]")))return;
