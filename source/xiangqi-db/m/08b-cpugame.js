@@ -66,7 +66,7 @@ function CpuGame(v,practicePage,mode){
   const modeOf=s=>s.ranked?"rank":"free",prefMode=()=>store.get("cpuRanked",true)?"rank":"free";
   const seg=OFF&&MODE==="cpu"?document.createElement("div"):null;
   if(seg){seg.className="cpu-seg";seg.setAttribute("role","tablist");
-    seg.innerHTML=`<button data-m="rank" role="tab"><span class="seg-ic" aria-hidden="true">🥇 </span>晉級賽</button><button data-m="free" role="tab"><span class="seg-ic" aria-hidden="true">📚 </span>練功房</button>`;   /* 12/12 開發者選單「窄螢幕拿掉 emoji」：430 寬以下 .seg-ic 不顯示，字才放得下一行（m.css） */
+    seg.innerHTML=`<button data-m="rank" role="tab"><span class="seg-ic" aria-hidden="true">🥇 </span>晉級賽</button><button data-m="free" role="tab" data-i18n="cpu.segFree"><span class="seg-ic" aria-hidden="true">📚 </span>練功房</button>`;   /* 12/12 英文盤查：英文鈕寫短的「Practice」（07i18n I18N_KEY cpu.segFree），320～390 寬不再折兩行；其他地方的「練功房」照舊 Practice room */   /* 12/12 開發者選單「窄螢幕拿掉 emoji」：430 寬以下 .seg-ic 不顯示，字才放得下一行（m.css） */
     const t=$("#title");t.textContent="";t.append(seg);paintSeg(prefMode());
     seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{vibrate(8);switchMode(b.dataset.m)})}
   function paintSeg(m){if(seg)seg.querySelectorAll("button").forEach(b=>{const on=b.dataset.m===m;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)})}
