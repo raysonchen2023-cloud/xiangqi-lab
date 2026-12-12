@@ -126,6 +126,7 @@ const CLASSIFIED = new Set([
   "test-emu-ready-1127.js",   /* 11/27 W190 Android P0 開跑前的模擬器預檢 emu-ready.js：每一項壞掉都擋在那一項、後面不再跑；健康的不誤擋；不合格時照 --retries 重開再檢查；用法錯誤回 2；改壞驗證 */
   "test-emu-ready-kill-1128.js",   /* 11/28 W218 emu-ready --restart-avd 遇到卡死的模擬器：emu kill 後這個 AVD 的程序還在就強制結束、關不掉不開新的；挑程序只挑剛好這個 AVD 的 emulator／qemu-system；改壞驗證 4 種（行為 5） */
   "test-en-gaps-1212.js",   /* 12/12 英文盤查：zh.js 繁體模式不轉主程式 <script> 的文字節點（假 DOM＋真 OpenCC，含改壞）、07i18n 補漏翻字串與句型實跑翻得出、挑戰電腦分頁鈕英文短標籤 Practice、320 寬英文按鈕列與分頁鈕的窄螢幕樣式（行為 6、原始碼比對 1，含改壞驗證） */
+  "test-en-fold-1212.js",   /* 12/12 P3 雜項英文按鈕折行（版面規則）：擂台卡「⚔ Challenge champion／🏮 Qianqiu seal album」、解題頁動作列「🔭 Try 3 moves (−5 XP, 2 left)」；照 m.css＋I18N_CSS 算層疊（320、375 × 繁中、英文）不折、不縮到比字窄、整列可換行，含改壞（原始碼 3） */
   "test-emu-ready-avd-1202.js",   /* 12/02 W296 emu-ready --restart-avd 核對這個埠跑的 AVD（emu avd name）：錯台或讀不到就交給重開、--expect-android 版本不符就擋；重開時等原本那台結束、不強制結束；讀不到版本、名稱多尾巴或大小寫不同、版本前綴相同都要擋；改壞驗證 6 種（行為 14） */
   "test-engine-budget-pgn.js",   /* 11/15 引擎預算敏感度 PGN 版 tools/engine-budget-pgn.js（用 App 匯出的帶評語棋譜重做＋手機評語 vs 電腦各檔；自編棋譜與假的評估函式，不啟動引擎；行為 8、原始碼 1） */
   "test-engine-ios-threads.js",   /* 11/25 iPad Air 4 實機 Pikafish 多執行緒記憶體越界、電腦不回棋：真正原因是共享記憶體算到一半加大，iPhone／iPad 一開始就給 384 MB、執行緒恢復最多 4 條（src/engine.js）。6 項行為（vm 載入 engine.js、看記憶體大小、建不起 384 MB 的退路和送出的 setoption） */

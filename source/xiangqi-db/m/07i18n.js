@@ -1960,6 +1960,14 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
      flex:1 的鈕預設 min-width:auto，六顆的字加起來比列寬就撐出去。窄螢幕英文：寬度照字長分（flex:1 1 auto，長的「Try 3 moves (−5 XP, 2 left)」拿多一點）、
      放不下時可以一起縮（min-width:0）、左右不留內距、字距收一點；字照版面規則最小 12px */
   "@media (max-width:359px){html[lang=en] #acts button{flex:1 1 auto;min-width:0;font-size:12px;padding-left:0;padding-right:0;letter-spacing:-.03em}}",
+  /* 12/12 P3 雜項（版面規則：按鈕的字不折不截）：一盞茶、每日同題解題頁（07c-canju）四顆「💡 Hint token (3 left)／Show answer／🔭 Try 3 moves (−5 XP, 2 left)／Skip the pot」
+     375～466 寬照上面 white-space:normal 折成兩、三行，320 寬照上面 min-width:0 縮到比字窄、字超出按鈕疊到隔壁。
+     英文一律不折（nowrap）、最窄就是字的寬度（min-width:auto，蓋過上面 359px 以下的 min-width:0 和 iPad 兩欄、特大字級的 min-width:0）；整列放不下時按鈕換到下一列（flex-wrap），不縮到比字窄。
+     字放得下的（對局五、六顆）照舊一列；上面兩條留著（舊測試鎖字串），這條排在後面、權重相同，後寫的贏 */
+  "html[lang=en] #acts{flex-wrap:wrap;row-gap:2px}html[lang=en] #acts>button{white-space:nowrap;min-width:auto}",
+  /* 同一次：擂台卡（06-cpu arenaSheet）兩顆鈕一列（m.css .row.ar-row 已經不折、整列可以換行）；英文「⛵ Back to the Star Raft, bound for Tang dynasty」是整句、比 320 寬的卡片還長，
+     自己佔一整列、可以換行（跟結果視窗長句同一種處理），旁邊的「🏮 Qianqiu seal album」換到下一列，不被擠折 */
+  "html[lang=en] .row.ar-row>#arShip{white-space:normal;flex-basis:100%!important;text-wrap:balance}",   /* 06-cpu 那顆鈕寫在行內的 flex:2（基準 0）要 !important 才蓋得過 */
   /* 同一次：挑戰電腦頂欄分頁鈕 .cpu-seg 的「Ranked」在 Noto 字型超出列；鈕上英文改成 Practice（I18N_KEY cpu.segFree）之外，窄螢幕英文兩顆內距、字距收窄（字 12px，版面規則下限） */
   "@media (max-width:359px){html[lang=en] .cpu-seg button{min-width:0;font-size:12px!important;letter-spacing:-.03em;padding:0 1px!important}}",   /* 12/12 版面閘門第 1 期（#731 審查）：320 寬「Undo (3)」一行 49px、按鈕 60px 放得下，上一條 normal 卻讓它折兩行；窄螢幕改不折（間距 2px，五顆放得下） */
   "html[lang=en] #tbb{flex-wrap:wrap}html[lang=en] #tbb button{flex:1 1 calc(50% - 8px);min-width:0;white-space:normal;padding:8px 6px;font-size:13px}",
