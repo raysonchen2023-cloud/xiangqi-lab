@@ -75,6 +75,7 @@
 	<array>
 		<string>zh-Hant</string>
 		<string>en</string>
+		<string>zh-Hans</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>在「意見回饋」附上圖片時，如果選「拍照」，會用相機拍一張附在回饋裡。照片只在你按下送出時，隨回饋一起傳給開發者。</string>
