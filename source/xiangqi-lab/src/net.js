@@ -336,7 +336,7 @@ var XQNet=(function(){
       ivN++;ivIn=ivIn.then(()=>v).then(r=>{if(r)iIn(x,r)}).catch(e=>console.error(e)).then(()=>{ivN--});return}   /* 要驗簽、抓上線狀態的：照收到的順序一則一則來 */
     if(p[0]==="g"&&cur&&p[1]===cur.gid){
       if(p[2]==="s"){if(!msg)return;let x;try{x=JSON.parse(msg)}catch(e){return}if(!x||x.gid!==p[1]||!Array.isArray(x.moves)||!x.red||!x.black)return;
-        vq=vq.then(()=>sgVet(x)).then(v=>{if(!cur||cur.gid!==x.gid)return;if(v.ok)gameIn(x,msg);else if(v.soft)sgSoft(x);else sgBad(x,v.why)}).catch(e=>console.error(e))}   /* 評審 P22 對局簽名：先驗簽（照收到的順序一則一則驗），過了才交給 gameIn（原本這裡的那段，含棋規握手的 rcNotice） */
+        vq=vq.then(()=>snapPrime(x)).then(()=>sgVet(x)).then(v=>{if(!cur||cur.gid!==x.gid)return;if(v.ok)gameIn(x,msg);else if(v.soft)sgSoft(x);else sgBad(x,v.why)}).catch(e=>console.error(e))}   /* 評審 P22 對局簽名：先驗簽（照收到的順序一則一則驗），過了才交給 gameIn（原本這裡的那段，含棋規握手的 rcNotice） */
       else if(p[2]==="k")lkIn(msg);   /* 評比第 12 輪 X11：對局的連線同步頻道（見 LINK 區段；舊版 App 不認 k，直接忽略） */
       else if(p[2]==="e"){try{const x=JSON.parse(msg),sid=G&&(x.by==="r"||x.by==="b")?(x.by==="r"?G.red.id:G.black.id):String(x.id||"");   /* 回饋 841：記下是誰傳的（照紅黑方對到對局裡的代號；新版也會附上 id），讀的時候濾掉封鎖的人 */
         emos.push({id:++emoN,by:x.by,sid,e:String(x.e||"").slice(0,12),text:String(x.text||"").slice(0,80),name:sid&&sid===me().id?realNm().slice(0,16):String(x.name||"").slice(0,16),at:Date.now()});   /* 回饋 842：自己的聊天在自己畫面顯示自己取的名字 */
@@ -731,12 +731,30 @@ var XQNet=(function(){
   function sgFix(){if(!(side()&&G&&wire&&wire.gid===G.gid&&cli&&cli.up))return;const w=Date.now()-fixAt;
     if(w>5000){fixAt=Date.now();cli.pub(`${ROOT}/g/${G.gid}/s`,wire.s,true)}else if(!fixT)fixT=setTimeout(()=>{fixT=null;sgFix()},5001-w)}   /* 評審 P22.2 混沌網路實測：5 秒內又看到舊的，以前直接略過（伺服器上可能就停在舊的那份），改成等滿 5 秒再補一次 */
   function sgBad(x,why){SUS.push({at:Date.now(),gid:x.gid,rev:x.rev,why});SUS=SUS.slice(-50);emit("suspicious",{gid:x.gid,why});if(G&&x.gid===G.gid)sgFix()}
+  /* 玩法盤查 PA016-a（12/12）：以前對局狀態只放記憶體，App 重開後手上沒有對局（G 是 null），收到的第一份一律照收、不經 okNext 比對——
+     改過的 App 趁我關著 App 時送一份少一步（或改過前面棋步）的狀態，我重開就收下了。
+     現在自己有下的對局（紅或黑是我），每次收下或送出一份，就把那份原封不動、簽好名的訊息存進 localStorage（xq_netSnap：gid → {s 原始訊息, t 存的時間, id, r 這份的 rev}，留最近 SNAP_MAX 盤，
+     單份超過 SNAP_LEN 字不存；壞資料、存不進去都略過）。重開後收到這盤的第一份（手上沒有這盤）時，先把存的那份照一般流程驗簽（sgVet）、接回來（gameIn），
+     再照平常的規則處理收到的那份：少一步＝okNext 不收、記「單方面悔棋」；同一盤、步數不少、前面的步卻不一樣＝不收、另記「改過前面的棋步」；
+     存的那份比伺服器上的新（自己送出後沒送到）＝照舊補送自己這份（sgFix）；判超時競逐（flagRace）、再來一局、對方往下走都照原本的規則收。
+     觀眾不存（不是自己下的盤）；沒有快照、快照壞了、驗不過，照舊直接收。代價：每份狀態多寫一次 localStorage（一盤約 2～4 KB，最多 30 盤） */
+  const SNAP_MAX=30,SNAP_LEN=64000;
+  const SNAP=(()=>{const v=ls.get("netSnap",{});return v&&typeof v==="object"&&!Array.isArray(v)?v:{}})();
+  function snapPut(g,s){try{if(!g||!g.gid||!g.red||!g.black||typeof s!=="string"||s.length>SNAP_LEN)return;const i=me().id;if(g.red.id!==i&&g.black.id!==i)return;
+    const o=SNAP[g.gid];if(o&&(o.s===s||(o.id===g.id&&+o.r>g.rev)))return;SNAP[g.gid]={s,t:Date.now(),id:g.id,r:g.rev};   /* 蓋章是非同步的：晚蓋好的舊份不蓋掉已經存的新份 */
+    const ks=Object.keys(SNAP);if(ks.length>SNAP_MAX)ks.sort((a,b)=>((SNAP[b]&&SNAP[b].t)||0)-((SNAP[a]&&SNAP[a].t)||0)).slice(SNAP_MAX).forEach(k=>{delete SNAP[k]});ls.set("netSnap",SNAP)}catch(e){}}
+  const mvPre=(a,b)=>a.every((m,i)=>Array.isArray(m)&&Array.isArray(b[i])&&m[0]===b[i][0]&&m[1]===b[i][1]);
+  function snapPrime(x){try{if(G&&G.gid===x.gid)return null;const o=SNAP[x.gid];if(!o||typeof o!=="object"||typeof o.s!=="string")return null;
+    let y=null;try{y=JSON.parse(o.s)}catch(e){return null}const i=me().id;
+    if(!y||y.gid!==x.gid||!Array.isArray(y.moves)||!y.red||!y.black||(y.red.id!==i&&y.black.id!==i))return null;
+    return sgVet(y).then(v=>{if(!v||!v.ok||!cur||cur.gid!==y.gid||(G&&G.gid===y.gid))return;gameIn(y,o.s);
+      if(G&&G.gid===x.gid&&x.id===y.id&&x.moves.length>=y.moves.length&&!mvPre(y.moves,x.moves))sgBad(x,"重開 App 後收到的對局改過前面的棋步")}).catch(e=>null)}catch(e){return null}}
   const sgState=()=>{if(!G)return null;const B=BIND[G.gid];return!B?"unknown":B.legacy?"legacy":B.cup?"cup":"signed"};
   /* 驗過的對局狀態（原本 onMsg 裡那段，照舊）：flagRace → 更新的 rev → 同 rev 裁決 → 舊的就補送自己的 */
   /* 評比第 12 輪 X11：via＝"k"（對手直接從連線同步頻道補來的，不代表伺服器有這份：不算回音確認，交給 netHeal 去核對、補到伺服器；比手上舊的直接不理）、
      "gap"（先前跳號暫放、補齊後再套用的）；跳號又接不上手上這份的先放 gapQ，跟對手要中間那幾份（LINK 區段） */
   function gameIn(x,msg,via){const vk=via==="k";rxAt=Date.now();lkHear(x);if(G&&G.ns&&!x.ns&&x.gid===G.gid&&x.id===G.id&&!side())x=Object.assign({},x,{ns:G.ns});   /* 第 16 輪第 5 項：觀眾看過「不計分」就一直記著 */if(vk&&G&&x.gid===G.gid&&x.rev<G.rev)return;if(G&&x.gid===G.gid&&side()&&flagRace(x))return;
-    if(!G||x.rev>G.rev||x.gid!==G.gid){if(G&&x.gid===G.gid&&side()&&!okNext(G,x)){if(x.id===G.id&&x.moves.length<G.moves.length)sgBad(x,"對方單方面悔棋（線上對戰不能悔棋）");else if(x.rev>G.rev+1)gapPut(x,msg);   /* PA016：步數比手上少＝悔棋，不收、記一筆可疑事件（簽名局多半在 authOk 就擋下；這裡擋舊版局、或簽成別種動作的） */badCheck(x);if(G.ns&&!x.ns&&x.id===G.id&&x.moves.length<=G.moves.length)sgFix();return}   /* 第 16 輪第 5 項：有人拿沒有「不計分」標記的舊狀態蓋掉伺服器保留的：把自己這份重送一次 */seenAt=Date.now();const before=side(),wasEnd=!!(G&&G.result),pv=G;if(!G||x.gid!==G.gid||x.moves.length!==G.moves.length)arr={n:x.moves.length,t:obsTk(x,G)};G=x;shObs(pv);netAck=vk?null:x;if(vk)pubTry=0;wire={gid:x.gid,rev:x.rev,s:msg};lkRing(x.gid,x.rev,msg);dirty=false;if(side()!==before||!!G.result!==wasEnd)presence();record();emit("game");if(typeof rcNotice==="function")rcNotice(G);gapRun()}
+    if(!G||x.rev>G.rev||x.gid!==G.gid){if(G&&x.gid===G.gid&&side()&&!okNext(G,x)){if(x.id===G.id&&x.moves.length<G.moves.length)sgBad(x,"對方單方面悔棋（線上對戰不能悔棋）");else if(x.rev>G.rev+1)gapPut(x,msg);   /* PA016：步數比手上少＝悔棋，不收、記一筆可疑事件（簽名局多半在 authOk 就擋下；這裡擋舊版局、或簽成別種動作的） */badCheck(x);if(G.ns&&!x.ns&&x.id===G.id&&x.moves.length<=G.moves.length)sgFix();return}   /* 第 16 輪第 5 項：有人拿沒有「不計分」標記的舊狀態蓋掉伺服器保留的：把自己這份重送一次 */seenAt=Date.now();const before=side(),wasEnd=!!(G&&G.result),pv=G;if(!G||x.gid!==G.gid||x.moves.length!==G.moves.length)arr={n:x.moves.length,t:obsTk(x,G)};G=x;shObs(pv);netAck=vk?null:x;if(vk)pubTry=0;wire={gid:x.gid,rev:x.rev,s:msg};snapPut(x,msg);lkRing(x.gid,x.rev,msg);dirty=false;if(side()!==before||!!G.result!==wasEnd)presence();record();emit("game");if(typeof rcNotice==="function")rcNotice(G);gapRun()}
     else if(x.rev===G.rev){if(gKey(x)===gKey(G)&&!vk){ackTurn();netAck=G}revTie(x)}else if(dirty&&G&&x.rev<G.rev)pubGame();else if(G&&x.rev<G.rev&&!sgLegacy(G)){if(side()){netAck=null;pubTry=0}sgFix()}}   /* 收到比手上舊的＝伺服器上留的可能被晚到的舊訊息蓋掉了：補送一次，而且改回「還沒確認」，補送那則也掉了的話 netHeal 會再送。netAck：伺服器轉回來的（含自己送出去的回音）跟手上這份一樣＝伺服器確實收到了 */
   /* ================= SIGN:END ================= */
   /* ================= LINK:BEGIN 連線同步頻道（評比第 12 輪 X11，評審「連線與雲端架構師」P22.1 斷線重連與狀態同步、P22.2 延遲與容錯；測試 tools/test-net-link.js） =================
@@ -955,7 +973,7 @@ var XQNet=(function(){
     if(auto)seeking=Date.now();presence();emit("matchfail",{auto});tryMatch()},12000)}
   /* 評審 P22 對局簽名：先蓋章（sgSeal，非同步）再送；照呼叫的順序送。沒連上馬上標「棋步連上後送出」 */
   function pubGame(){if(!G)return;const g=G;if(g!==pubG){pubG=g;pubTry=0}pubAt=Date.now();if(!(cli&&cli.up))dirty=true;
-    sigQ=sigQ.then(()=>sgSeal(g)).then(s=>{if(s==null)return;lkRing(g.gid,g.rev,s);if(cli&&cli.up&&cli.pub(`${ROOT}/g/${g.gid}/s`,s,true)){if(G===g)wire={gid:g.gid,rev:g.rev,s}}else{dirty=true;connect()}}).catch(e=>console.error(e))}
+    sigQ=sigQ.then(()=>sgSeal(g)).then(s=>{if(s==null)return;lkRing(g.gid,g.rev,s);snapPut(g,s);if(cli&&cli.up&&cli.pub(`${ROOT}/g/${g.gid}/s`,s,true)){if(G===g)wire={gid:g.gid,rev:g.rev,s}}else{dirty=true;connect()}}).catch(e=>console.error(e))}
   // 手機切到背景時主動下線（iPhone 背景會斷線），回來再連上
   const kick=()=>{if(!want)return;if(!cli){clearTimeout(retryT);connect()}else if(cli.up)presence()};
   /* 評審 P22.1（11/12）：上面那行註解以前只做了「回來再連上」，「切到背景主動下線」沒做——只靠 iPhone 系統把連線停掉、伺服器 45 秒後照遺囑清在線狀態；
