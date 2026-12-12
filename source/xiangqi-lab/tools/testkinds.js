@@ -559,6 +559,7 @@ const CLASSIFIED = new Set([
   "test-xq-account-1204.js",   /* 12/04 W261 第 1 期帳號綁定 Worker tools/xq-account：id_token 驗證、工作階段、雲端存檔版本衝突、刪帳號撤銷 Apple token（行為 12、原始碼 1） */
   "test-xqs-tb.js",
   "test-zh-canvas-1124.js",   /* 11/24 W94b 簡體模式：平面棋盤（SVG）與畫布（3D 棋子貼圖、河界）上的字也轉簡體，紅子寫「马」「车」不變罕見字（src/zh.js；朝代圖片棋子組改底圖＋文字：m/01-board.js、m/06-cpu.js；行為 5、混合 1） */
+  "test-zh-cn-full-1212.js",   /* 12/12 開發者「盤查簡體支援是否 100%」：簡體模式畫布／輸入框的 aria-label、placeholder 也轉，分享、複製、prompt、原生分享、每日提醒、小工具資料給簡體（src/zh.js、m/07gc-native.js、m/07rv-review.js；行為 3、原始碼 1） */
   "test-zh-lint.js",   /* 11/13 第 12 輪 X12 繁中用字一致性檢查 tools/zh-lint.js（行為 12、原始碼 1） */
   "test-zhanggui.js",
   "test-zm-hall-1121.js",   /* 11/21 W48 十派門內場景頁 JhHall（先做中炮門：設定範圍、百分比座標、前院門人、路由順序、圖讀不到退回小卡、立繪疊主位；前院門下棋友：資料、站位、請教與打聽、切磋只指定一次；PR #21 審查兩輪：指定用掉就清、45 秒時限與到期計時器、選單之後才開新局仍坐指定的人、外部指定優先、前院能下的優先（雜湊排前也一樣）；行為 13、原始碼 4，其中原圖檢查在公開副本略過；11/22 掌門立繪裁掉桌面以下＝坐在桌子後面，原始碼 +1） */
