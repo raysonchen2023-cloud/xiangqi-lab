@@ -299,7 +299,7 @@ var XQNet=(function(){
     cli=mqtt(URLS[urlI],{clientId:"xq"+m.id.slice(0,12)+Math.random().toString(36).slice(2,8),keepalive:30,will:{topic:`${ROOT}/u/${m.id}`,payload:"",retain:true},user:MQA.user,pass:MQA.pass});
     /* 回饋 854：連上時不再一律訂整份名單（u/+），改由 syncRoster 看頁面決定；sys/+、cup/+ 用萬用字元合併（專用伺服器每條連線最多 10 個訂閱）。
        30 秒的計時器還在（判對方離線太久），但在線狀態要有變化或滿 30 分鐘才真的送 */
-    cli.onup=()=>{const re=everUp;everUp=true;if(downAt)offSum+=Math.max(0,Date.now()-downAt);downAt=0;upAt=Date.now();rosterOn=false;trk.clear();prune();cli.sub([`${ROOT}/i/${m.id}`,`${ROOT}/sys/+`,`${ROOT}/cup/+`,...(cur?gt(cur.gid):[]),...Object.keys(QS).map(k=>`${ROOT}/${k}`)]);syncRoster();presence(true);pubHist();flushIRT();clearInterval(hb);hb=setInterval(()=>{presence();staleCheck()},30000);
+    cli.onup=()=>{const re=everUp;everUp=true;if(downAt)offSum+=Math.max(0,Date.now()-downAt);downAt=0;upAt=Date.now();if(cur)backAt=upAt;rosterOn=false;trk.clear();prune();cli.sub([`${ROOT}/i/${m.id}`,`${ROOT}/sys/+`,`${ROOT}/cup/+`,...(cur?gt(cur.gid):[]),...Object.keys(QS).map(k=>`${ROOT}/${k}`)]);syncRoster();presence(true);pubHist();flushIRT();clearInterval(hb);hb=setInterval(()=>{presence();staleCheck()},30000);
       if(dirty&&G){dirty=false;setTimeout(()=>{if(G&&cli&&cli.up)pubGame()},600)}if(cur&&!G)waitGame(cur.gid,false);rxAt=syncAt=Date.now();if(document.hidden&&!bgT)bgWatch();lkUp(re);emit("status")};   /* 評審 P22.1：剛訂閱會收到保留狀態，重抓計時從現在算；在背景連上的，滿 60 秒再下線 */
     cli.onmsg=onMsg;
     cli.ondown=was=>{cli=null;if(!was)mqNext();clearInterval(hb);if(!downAt)downAt=Date.now();emit("status");
@@ -394,11 +394,19 @@ var XQNet=(function(){
     if(!clkOk(a,b,me))return false;
     const v=window.XQ_netCheck?window.XQ_netCheck(B,b.rc):{ok:true,res:null};if(!v||!v.ok)return false;
     if(!b.result)return true;const w=b.result.w;
-    if(w===me||b.result.abort)return true;
+    if(w===me)return true;if(b.result.abort)return abortOk(a,b);
     if(v.res&&v.res.w===w)return true;
     if(w===null)return a.draw===me;
     if(b.result.timeout&&tmOf(a)===me){const c=a.clk?clockLeft(a,me):Infinity;return Math.min(c,TURN_MS-(Date.now()-turnAt(a)))<FLAG_GRACE}
     return false}catch(e){return false}}
+  /* 玩法盤查 PA017（12/12）：對方單方面送「中止」（{w:null, abort:true}，不計分）只在這支手機自己核對得過的情況才收；以前一律照收，快輸的一方可以把該輸的盤改成不計分。
+     合法的中止從哪裡來（都是對方手機發的）：endOnLeave（開局還沒走就離開＝對局取消；棋規版本不同的舊局；他看我離線）、staleCheck（他看我離線 10 分鐘）、peerAbort（他看我 90 秒沒回應）。
+     這支手機收得到這則＝現在連著線，所以收的條件是：①不到 2 步（record 本來就不計分，收不收積分都一樣；涵蓋「對局取消」）
+       ②這盤的棋規不是這個版本（這支手機也下不了：timeoutCheck、local.js 都不動舊局）
+       ③我自己剛回來：對局中重新連上（斷線、背景休眠、App 重開接回對局）或計時器被系統凍結過，ABORT_BACK（2 分鐘）內收到的——對方就是在我不在的時候判的。
+     其他情況不收（跟其他不合規則的動作一樣丟掉，對局照常；對方不再走，照舊 3 分鐘判他超時）。代價：我連著線、但訊息單向送不出去（對方看我 90 秒沒回應）時，他判的中止我不收 */
+  const ABORT_BACK=120000;let backAt=0;
+  function abortOk(a,b){return b.moves.length<2||a.rules!==RULE_ID||(backAt>0&&Date.now()-backAt<ABORT_BACK)}
   /* ChatGPT 數值盤查 11/11 P1 棋鐘（線上雙端競逐）：輪到 A 走、A 在最後一刻落子（M），同時 B 的手機判 A 超時（T）——兩邊各自把 rev 加 1 送出，
      舊版看到「rev 一樣」就各自忽略對方，結果 A 以為棋還在下、B 以為贏了，伺服器上留的是後到的那份。
      現在兩端用同一條規則裁決，只看兩份狀態的內容（不看各自手機的時鐘），所以兩端一定選同一份：
@@ -475,7 +483,7 @@ var XQNet=(function(){
   const NS_LATE=180000,NS_SLACK=180000,NS_WHY=new Set(["late","clock"]),NSW={},NSNOTE={};let frzSum=0,frzAt=0;
   const awayNow=()=>offNow()+frzSum;
   /* App 被系統凍結（計時器停了、連線看起來還在）：每 2 秒的計時器隔了 10 秒以上才跑，多出來的算成自己不在（不算進對方的用時） */
-  function frzTick(){const t=Date.now();if(frzAt&&t-frzAt>10000)frzSum+=t-frzAt-2000;frzAt=t}
+  function frzTick(){const t=Date.now();if(frzAt&&t-frzAt>10000){frzSum+=t-frzAt-2000;backAt=t}frzAt=t}   /* backAt：PA017 abortOk 用 */
   function nsPost(g){const r=g&&g.result,n=g&&Array.isArray(g.moves)?g.moves.length:0;if(!r||r.timeout||r.abort||r.forfeit||r.w==null||!n||r.w!==moverOf(n-1))return false;try{const v=window.XQ_netCheck?window.XQ_netCheck(g.moves,g.rc):null;return!!(v&&v.ok&&v.res&&v.res.w===r.w)}catch(e){return false}}
   function nsShape(x,s){const z=x&&x.ns,n=x&&Array.isArray(x.moves)?x.moves.length:0;return!!(z&&typeof z==="object"&&!x.cup&&(s==="r"||s==="b")&&z.s===s&&z.n===n&&n>0&&moverOf(n-1)===oppOf(s)&&NS_WHY.has(z.why)&&typeof z.v==="number"&&isFinite(z.v)&&z.v>=0&&(!x.result||nsPost(x)))}
   const nsEq=(p,q)=>!!(p&&q&&p.s===q.s&&p.n===q.n&&p.why===q.why&&p.v===q.v);
