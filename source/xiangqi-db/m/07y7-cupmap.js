@@ -198,7 +198,8 @@ function cp2Wrap(v,R){if(!CUP_MAP_ON||!window.XQNet||!v.querySelector("#cupb"))r
     const br=!!box.querySelector(":scope>.sec-t:not(details~*)");   /* 有各輪對陣嗎（沒有的話面板裡只有擂主碑） */
     if(!one("scr","對陣金榜")){try{t.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}return}
     if(!br)toast("還沒有排出對陣，週六點將截止後就會貼上金榜；先看看歷屆擂主")};
-  P.querySelector("#cp2Brd").onclick=()=>{if(feat){XQNet.watch(feat);location.hash="#/pvp";return}let S=null;try{S=XQNet.cup()}catch(e){}
+  P.querySelector("#cp2Brd").onclick=()=>{if(feat){netLeaveAsk("watch",()=>{XQNet.watch(feat);location.hash="#/pvp"});return}   /* 玩法盤查 PA048：有一盤一般對局在下時先確認（netLeaveAsk，02-shell.js） */
+    let S=null;try{S=XQNet.cup()}catch(e){}
     toast(S&&S.ph==="play"?"這會兒沒有正在下的對局，下一盤開打就掛上來，點一下觀戰":"週六開擂後，大掛盤會掛上正在下的對局，點一下就能觀戰")};
   draw();const offs=[XQNet.on("cup",draw)],t=setInterval(draw,20000);
   const cfg=Object.assign({},SHW_PG0,SHW_CP2,{HS:Object.assign({},SHW_CP2.HS,{cp2Scr:SHW_CP2.HS.cp2Scr.slice()})});P._shwCfg=cfg;
