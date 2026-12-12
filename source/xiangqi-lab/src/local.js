@@ -351,7 +351,16 @@ var XQ=(function(){
   const ucis=()=>P.moves.map(m=>iccs(m.f,m.t));
   /* 11/13 開發者截圖「⚠ 引擎給出不合法著法 g3g4（稍後自動再試）」：章回棋路有些關從殘局開始（P.start），以前一律送「標準開局＋走過的步」給引擎，
      引擎以為是另一盤棋、回了不存在的走法，電腦就一直卡住。改成有 P.start 就送「起始局面＋走過的步」 */
-  const engPos=()=>P.ed&&P.ed.length?{fen:fen(P.board,P.turn)}:P.start?{fen:P.start+" "+(P.startTurn==="b"?"b":"w"),moves:ucis()}:{moves:ucis()};
+  /* 12/13 玩法盤查 PA069（P1）：今日異象、自由擺陣的起始局面常有 Pikafish 不收的子數（一方三門炮、三隻傌…）。子數超額時走 Magellan（engOver），
+     下到子數回到正常那一手起改叫 Pikafish，以前送的卻還是「超額的起始局面＋走過的步」，Pikafish 報 Unsupported position 直接結束、沒有 bestmove，
+     local.js 每隔幾秒重送同一個局面，電腦永遠不走、這盤下不完（模擬 40 天有 11 天卡住）。現在起始局面超額時，改從「子數第一次回到正常」的那個局面起送，
+     後面的步照送（循環判斷用得到）；局面紀錄對不上時退回只送目前盤面 */
+  const engStart=()=>{let b0=null;try{b0=parseFen(P.start)}catch(e){}
+    if(!b0||!engOver(b0,P.startTurn==="b"?"b":"r"))return null;   /* 起始局面子數正常：照舊（engPos 那一行自己送「起始局面＋走過的步」） */
+    const ps=P.pos,u=ucis();if(Array.isArray(ps)&&ps.length===u.length+1)for(let k=1;k<ps.length;k++){const[bs,sd]=String(ps[k]).split(" ");let b=null;try{b=parseFen(bs)}catch(e){}
+      if(b&&!engOver(b,sd==="b"?"b":"r"))return{fen:bs+" "+(sd==="b"?"b":"w"),moves:u.slice(k)}}
+    return{fen:fen(P.board,P.turn)}};
+  const engPos=()=>P.ed&&P.ed.length?{fen:fen(P.board,P.turn)}:P.start?(typeof engStart==="function"&&engStart())||{fen:P.start+" "+(P.startTurn==="b"?"b":"w"),moves:ucis()}:{moves:ucis()};   /* typeof：tools/test-engine-start.js 只切這一行出來跑 */
   /* 意見回饋 363：秘境棋友的開局喜好是真的——跟他下時，這盤有 90% 機率照他愛下的開局走前一兩步（紅方、黑方各一套），之後才交給 Pikafish */
   const STYLE={
     liuji:{r:[["h2e2","b2e2"]],b:[["h7e7","b7e7"]]},                               // 劉伯溫：中炮（後手就還中炮）
