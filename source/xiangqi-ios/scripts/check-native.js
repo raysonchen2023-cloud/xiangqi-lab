@@ -759,8 +759,8 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
    project.pbxproj 只放行三種值：建置號（數字）、版號（1.0、1.0.1 這種）、專案層的開發團隊（空字串或 10 碼）；只接受兩份內容：現在這份、install-native.js --gc-widget 裝完那份（加的 id 是固定推出來的）。
    小工具目標（add-widget-target.rb，id 是亂數）真的要進倉庫時，走計分規則 PR 一起更新。換了專案檔、套件，走計分規則 PR 把下面印出來的雜湊填進去 */
 {
-  const PBX_FULL = ["21b87337cc1c4ef1", "4060d6a03742a408", "2523843fe8ed958a"], PKG_FULL = "a7ae546ecaf94a29", RES_FULL = "18ee47d01e7d5755", pj = path.join(HERE, "ios", "App", "App.xcodeproj"), pf = path.join(pj, "project.pbxproj"), kf = path.join(HERE, "ios", "App", "CapApp-SPM", "Package.swift"), rf = path.join(pj, "project.xcworkspace", "xcshareddata", "swiftpm", "Package.resolved");
-  /* 12/12 兩步換鎖第 1 步：PBX_FULL 第 3 個值＝第 2 步加 zh-Hans.lproj/InfoPlist.strings（簡體權限說明：檔案參照、變體群組、knownRegions 各一行）後的整份雜湊；第 2 步把舊的兩個值拿掉 */
+  const PBX_FULL = ["21b87337cc1c4ef1", "4060d6a03742a408", "2523843fe8ed958a", "aba1a0b3beb7066c"], PKG_FULL = "a7ae546ecaf94a29", RES_FULL = "18ee47d01e7d5755", pj = path.join(HERE, "ios", "App", "App.xcodeproj"), pf = path.join(pj, "project.pbxproj"), kf = path.join(HERE, "ios", "App", "CapApp-SPM", "Package.swift"), rf = path.join(pj, "project.xcworkspace", "xcshareddata", "swiftpm", "Package.resolved");
+  /* 12/12 兩步換鎖第 1 步：PBX_FULL 第 3、4 個值＝第 2 步加 zh-Hans.lproj/InfoPlist.strings（簡體權限說明：檔案參照、變體群組、knownRegions 各一行）後的整份雜湊：第 3 個是原樣、第 4 個是再跑 install-native --gc-widget 後（對應舊值 4060d6…）；第 2 步把舊的兩個值拿掉 */
   const pn = fs.existsSync(pf) ? rd(pf).replace(/(CURRENT_PROJECT_VERSION = )\d+;/g, "$1<建置號>;").replace(/(MARKETING_VERSION = )\d+(?:\.\d+){1,2};/g, "$1<版號>;").replace(/(DEVELOPMENT_TEAM = )(?:""|[A-Z0-9]{10});/g, "$1<團隊>;") : "";
   const h16 = (t) => sha(t).slice(0, 16), of = (f) => fs.existsSync(f) ? h16(rd(f)) : "檔案不在", ph = h16(pn), kh = of(kf), rh = of(rf);
   check(PBX_FULL.includes(ph), "project.pbxproj 整份跟鎖住的一樣（只放行建置號、版號、開發團隊；W267 B）" + (PBX_FULL.includes(ph) ? "" : "：現在是 " + ph + "，刻意改要更新 PBX_FULL"));
