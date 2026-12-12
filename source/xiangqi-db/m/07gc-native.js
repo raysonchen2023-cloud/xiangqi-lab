@@ -61,6 +61,8 @@ const GCN={inst:false,auth:false,done:{},lb:{},busy:false,again:false,kickT:0,wD
 
 function gcnNat(){try{return GCN_ON&&typeof xqNat==="function"&&!!xqNat()&&!!window.XQNative&&typeof window.XQNative.plug==="function"}catch(e){return false}}
 const gcnLang=()=>{try{return typeof i18nLang==="function"&&i18nLang()==="en"?"en":"zh"}catch(e){return"zh"}};
+/* 12/12 開發者「盤查簡體支援是否 100%」：簡體模式下，送到原生那邊的字（小工具、每日提醒通知、分享）也轉簡體；OpenCC 還沒載好就照原字 */
+const gcnCn=()=>{try{return gcnLang()!=="en"&&!!window.XQ_ZH&&XQ_ZH.mode()==="cn"}catch(e){return false}},gcnOut=t=>{try{return gcnCn()&&typeof t==="string"?XQ_ZH.cnText(t):t}catch(e){return t}};
 const gcnId=a=>GCN_PRE+a.k,gcnLbId=b=>GCN_LB_PRE+b.k;
 
 /* ---------- ① 接線 ---------- */
@@ -137,13 +139,13 @@ function gcnTermImg(t){const sea=(typeof SW7_HSEA!=="undefined"&&SW7_HSEA&&SW7_H
   try{if(typeof hbIsCl==="function"&&hbIsCl())pre="classic_";else if(typeof sw7HomeEra==="function")pre=sw7HomeEra()?sw7HomeEra()+"_":""}catch(e){pre=""}
   return"data/homemap/home_"+pre+sea+".webp"}
 async function gcnWidgetData(){const term=(()=>{try{return typeof tdTerm==="function"?tdTerm(new Date()):""}catch(e){return""}})();
-  const o={v:1,day:"",lang:gcnLang(),termZh:term,termEn:GCN_TERM_EN[term]||term,items:[],doneN:0,streak:0};
+  const o={v:1,day:"",lang:gcnCn()?"cn":gcnLang(),termZh:gcnOut(term),termEn:GCN_TERM_EN[term]||term,items:[],doneN:0,streak:0};
   try{o.day=typeof cjDay==="function"?cjDay():""}catch(e){}
   try{if(typeof cjData==="function"&&typeof cjState==="function"){const D=await cjData(),S=cjState();
       const L=S.day===o.day&&Array.isArray(S.list)&&S.list.length?S.list:(typeof cjToday==="function"?cjToday(D,S):[]);
       o.items=(L||[]).slice(0,3).map(x=>{const P=(D&&D.byId&&D.byId[x.id])||{},s=GCN_SLOT[x.slot]||["🍵",String(x.slot||""),String(x.slot||"")],t=String(P.t||"");let lv="";
         try{lv=P.d!=null&&typeof cjLv==="function"?String(cjLv(P.d)||""):""}catch(e){lv=""}
-        return{ic:s[0],zh:s[1]+(t?"・"+t:"")+(lv?"・"+lv:""),en:s[2]+(t?" · "+(GCN_TYPE_EN[t]||t):"")+(lv?" · "+(GCN_LV_EN[lv]||lv):""),done:x.st==="done"||x.st==="skip"}});
+        return{ic:s[0],zh:gcnOut(s[1]+(t?"・"+t:"")+(lv?"・"+lv:"")),en:s[2]+(t?" · "+(GCN_TYPE_EN[t]||t):"")+(lv?" · "+(GCN_LV_EN[lv]||lv):""),done:x.st==="done"||x.st==="skip"}});
       o.doneN=o.items.filter(x=>x.done).length;try{o.streak=typeof cjStreakNow==="function"?(cjStreakNow(S).n|0):0}catch(e){}}}catch(e){}
   return o}
 async function gcnWidgetPush(force){const W=gcnWG();if(!gcnNat()||!W||typeof W.setToday!=="function")return null;let o;try{o=await gcnWidgetData()}catch(e){return null}
@@ -179,7 +181,7 @@ function gcnDqOpts(){const pad=n=>String(n).padStart(2,"0"),o=[],end=gcnDqEnd(),
 /* 已排好的提醒落在禁玩時段（家長事後改了時間、或舊版排的）：改排到還允許的最後一格；回傳改成的「hh:mm」，沒改回傳 ""（E 第 20 輪 N20-4）。開機、改設定同時觸發時排隊一個一個查（GCN.dqP），不會重複排 */
 function gcnDqFix(){const D=gcnDqApi();if(!gcnNat()||!D||typeof D.status!=="function")return Promise.resolve("");
   return GCN.dqP=(GCN.dqP||Promise.resolve()).catch(()=>{}).then(()=>D.status()).then(st=>{const S=gcnDqOf(st),pad=n=>String(n).padStart(2,"0"),O=gcnDqOpts();if(!S.on||O.includes(pad(S.h)+":"+pad(S.m)))return"";
-    const t=O[O.length-1],[h,m]=t.split(":").map(Number);return Promise.resolve(D.enable(h,m)).then(r=>{if(!(r&&r.ok))return"";if(gcnLang()==="en")gcnDqEn(h,m);GCN.dqMoved=t;return t})}).catch(()=>"")}
+    const t=O[O.length-1],[h,m]=t.split(":").map(Number);return Promise.resolve(D.enable(h,m)).then(r=>{if(!(r&&r.ok))return"";if(gcnLang()==="en")gcnDqEn(h,m);else if(gcnCn())gcnDqCn(h,m);GCN.dqMoved=t;return t})}).catch(()=>"")}
 function gcnDqPaint(box,D,S,moved){try{if(!moved&&S.on&&GCN.dqMoved)moved=GCN.dqMoved;   /* E 第 21 輪 R21-1：改排過就一直寫「已改到」，直到有人動了提醒 */
   const en=gcnLang()==="en",pad=n=>String(n).padStart(2,"0"),opts=gcnDqOpts();
   let cur=pad(S.h)+":"+pad(S.m);const bad=!opts.includes(cur);if(bad)cur=opts[opts.length-1];
@@ -188,10 +190,13 @@ function gcnDqPaint(box,D,S,moved){try{if(!moved&&S.on&&GCN.dqMoved)moved=GCN.dq
   const apply=()=>{GCN.dqMoved="";try{const pm=box.querySelector("p");if(pm&&typeof pm.remove==="function")pm.remove()}catch(e){}   /* E 第 22 輪 R22-1：動了提醒就當場拿掉「已改到」那行，不用離開再回來 */
     const on=cb.checked,[h,m]=sel.value.split(":").map(Number);
     Promise.resolve(on?D.enable(h,m):D.disable()).then(r=>{if(on&&!(r&&r.ok)){cb.checked=false;try{toast(en?"Notifications are off for this app. Turn them on in the Settings app → Notifications.":String((r&&r.why)||"沒有通知權限，可到「設定」App → 通知 打開").replace(/iPhone ?設定/g,"「設定」App"))   /* 11/17 iMac G P3-4：iPad（含相容模式）也會跑，不寫死 iPhone */}catch(e){}return}
-      if(on){if(en)gcnDqEn(h,m);try{toast(en?"Reminder set for "+pad(h)+":"+pad(m)+" every day":"每天 "+pad(h)+":"+pad(m)+" 提醒你")}catch(e){}}},()=>{cb.checked=false})};
+      if(on){if(en)gcnDqEn(h,m);else if(gcnCn())gcnDqCn(h,m);try{toast(en?"Reminder set for "+pad(h)+":"+pad(m)+" every day":"每天 "+pad(h)+":"+pad(m)+" 提醒你")}catch(e){}}},()=>{cb.checked=false})};
   cb.onchange=apply;sel.onchange=()=>{if(cb.checked)apply()}}catch(e){}}
 /* 英文介面：bridge 排的通知內容寫死中文，排好之後用同一個 id（1001）重排一次英文內容（E 第 19 輪 P3-2） */
 function gcnDqEn(h,m){try{const N=window.XQNative.plug("LocalNotifications");if(!N||typeof N.schedule!=="function")return;Promise.resolve(N.cancel({notifications:[{id:1001}]})).catch(()=>{}).then(()=>N.schedule({notifications:[{id:1001,title:"Xiangqi Qianqiu · Daily Puzzle",body:"Today's puzzles are ready. Pick a sip, a cup or a pot and solve them!",schedule:{on:{hour:h,minute:m},allowWhileIdle:true},extra:{hash:"#/daily"}}]})).catch(()=>{})}catch(e){}}
+/* 簡體模式：同一個 id（1001）重排簡體內容（橋接排的是繁體）；OpenCC 沒載好轉不出來就不重排 */
+function gcnDqCn(h,m){try{const N=window.XQNative.plug("LocalNotifications");if(!N||typeof N.schedule!=="function")return;const t0="象棋千秋・每日同題",b0="今天的題目出來了，挑一口、一盞或一壺來解吧。",t=gcnOut(t0),b=gcnOut(b0);if(t===t0&&b===b0)return;
+  Promise.resolve(N.cancel({notifications:[{id:1001}]})).catch(()=>{}).then(()=>N.schedule({notifications:[{id:1001,title:t,body:b,schedule:{on:{hour:h,minute:m},allowWhileIdle:true},extra:{hash:"#/daily"}}]})).catch(()=>{})}catch(e){}}
 function gcnWrapDaily(){try{if(typeof DailyPage!=="function"||DailyPage.__gcn)return;const f0=DailyPage;DailyPage=function(){const r=f0.apply(this,arguments);setTimeout(gcnDqCard,0);setTimeout(gcnDqCard,600);return r};DailyPage.__gcn=1}catch(e){}}
 
 /* ---------- 開機 ---------- */

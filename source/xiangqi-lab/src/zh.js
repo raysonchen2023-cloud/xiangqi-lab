@@ -21,9 +21,17 @@
      （opencc-cn2t.js 實測 conv("丑")＝醜、conv("咸陽")＝鹹陽）。繁體模式只該動純簡體字，所以轉完長度沒變時，原文是「丑」「咸」的位置一律放回原字 */
   const KEEP=new Set("丑咸"),tw=(t,c)=>{if(mode()==="cn"||c.length!==t.length)return c;let o="";for(let i=0;i<t.length;i++)o+=KEEP.has(t[i])?t[i]:c[i];return o};
   const cv=t=>conv(mode()==="cn"?pcCn(t):t);
-  const fixText=n=>{const t=n.nodeValue;if(!need(t))return;if(!conv){pend.add(n);kick();return}const c=tw(t,cv(t));if(c!==t)n.nodeValue=c};
-  const walk=n=>{if(n.nodeType===3)return fixText(n);if(n.nodeType!==1||skipEl(n)||(n.closest&&n.closest("[data-nocc]")))return;
+  /* 12/12 英文盤查（「萬裡長城」「烽火臺」「說唱臺」）：index.html 主程式是一個很大的內嵌 <script>，瀏覽器邊下載邊解析時，它的文字節點會被 MutationObserver 當成「新加的文字」送進來，
+     原本只有 walk(元素) 會跳過 SCRIPT，文字節點直接進 fixText 不看父元素。程式碼裡有簡體字（簡體選項「简体中文」、兩岸用詞表），整段程式碼就被 OpenCC 簡→繁轉過才執行：
+     「台」全變「臺」（約 790 處）、「萬里」變「萬裡」、征→徵、布→佈……，畫面上的字跟原始碼、英文字典的鍵都對不上。
+     繁體模式（含英文介面）只該轉畫面上的字：文字節點的父元素是 SCRIPT、STYLE 這類就不轉。簡體模式目前整個程式靠這一步轉成簡體才對得上畫面，先不動（另案） */
+  const codeTxt=n=>{const p=n.parentNode;return!!(p&&p.nodeType===1&&SKIP.test(p.nodeName))};
+  const fixText=n=>{const t=n.nodeValue;if(!need(t))return;if(mode()!=="cn"&&codeTxt(n))return;if(!conv){pend.add(n);kick();return}const c=tw(t,cv(t));if(c!==t)n.nodeValue=c};
+  /* 12/12 開發者「盤查簡體支援是否 100%」：畫布、輸入框、下拉選單本身跳過（不改內容），但它們的 aria-label、title、placeholder 照樣轉——
+     學習週報畫布的 aria-label（讀螢幕念的整段週報）原本整個跳過，簡體模式還是繁體 */
+  const walk=n=>{if(n.nodeType===3)return fixText(n);if(n.nodeType!==1||(n.closest&&n.closest("[data-nocc]")))return;
     for(const a of ATTR){const v=n.getAttribute&&n.getAttribute(a);if(v&&need(v)){if(!conv){pend.add(n);kick()}else{const c=tw(v,cv(v));if(c!==v)n.setAttribute(a,c)}}}
+    if(skipEl(n))return;
     for(let c=n.firstChild;c;c=c.nextSibling)walk(c)};
   const pend=new Set();let kicked=false;
   const kick=()=>{if(kicked)return;kicked=true;load().then(()=>{const L=[...pend];pend.clear();for(const n of L)if(n.isConnected)walk(n);if(mode()==="cn")walk(document.body)}).catch(()=>{kicked=false})};
@@ -36,5 +44,13 @@
     const c=conv(p);if(cvMemo.size<4000)cvMemo.set(t,c);return c};
   if(mode()==="cn")for(const C of [typeof CanvasRenderingContext2D!=="undefined"&&CanvasRenderingContext2D,typeof OffscreenCanvasRenderingContext2D!=="undefined"&&OffscreenCanvasRenderingContext2D])
     if(C&&C.prototype&&!C.prototype.__xqCn){for(const k of ["fillText","strokeText","measureText"]){const f=C.prototype[k];if(typeof f==="function")C.prototype[k]=function(t,...a){return f.call(this,cvTxt(t),...a)}}C.prototype.__xqCn=1}
-  window.XQ_ZH={mode,cnText:cvTxt,set(m){localStorage.setItem("xq_zhMode",JSON.stringify(m==="cn"?"cn":"tw"));location.reload()}};
+  /* 12/12 同上：畫面以外送出去的字也要簡體——分享（navigator.share 的 title、text）、複製到剪貼簿、prompt 備援框、分頁標題（專注模式會改）。
+     JSON（開發者匯出的資料）不轉，免得改到資料內容。繁體模式完全不包 */
+  const outTxt=t=>typeof t==="string"&&!/^\s*[[{]/.test(t)?cvTxt(t):t;
+  if(mode()==="cn"){
+    try{const N=navigator;if(typeof N.share==="function"&&!N.share.__xqCn){const f=N.share.bind(N);N.share=Object.assign(d=>f(d&&typeof d==="object"?Object.assign({},d,typeof d.title==="string"?{title:outTxt(d.title)}:{},typeof d.text==="string"?{text:outTxt(d.text)}:{}):d),{__xqCn:1})}}catch(e){}
+    try{const C=navigator.clipboard;if(C&&typeof C.writeText==="function"&&!C.writeText.__xqCn){const f=C.writeText.bind(C);C.writeText=Object.assign(t=>f(outTxt(t)),{__xqCn:1})}}catch(e){}
+    try{const p0=window.prompt;if(typeof p0==="function"&&!p0.__xqCn)window.prompt=Object.assign((m,v)=>p0.call(window,outTxt(m),outTxt(v)),{__xqCn:1})}catch(e){}
+    try{const ti=()=>{const t=document.title,c=outTxt(t);if(c!==t)document.title=c};new MutationObserver(ti).observe(document.head||document.documentElement,{childList:true,subtree:true,characterData:true})}catch(e){}}
+  window.XQ_ZH={mode,cnText:cvTxt,out:t=>mode()==="cn"?outTxt(t):t,set(m){localStorage.setItem("xq_zhMode",JSON.stringify(m==="cn"?"cn":"tw"));location.reload()}};
   if(document.body)start();else document.addEventListener("DOMContentLoaded",start)})();

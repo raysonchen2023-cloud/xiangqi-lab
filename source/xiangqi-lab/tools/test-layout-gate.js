@@ -27,6 +27,7 @@ const BAD = {
   over: (m) => ({ ...m, s: { ...m.s, r: 300 }, scrollW: 300 }),                  /* 金絲雀 B */
   overlap: (m) => ({ ...m, s: { l: 8, r: 70, t: 0, b: 20 } }),                   /* 金絲雀 C */
   clip: (m) => ({ ...m, clip: [{ text: "宗師之境", sw: 60, cw: 42, sh: 20, ch: 20 }] }), /* 金絲雀 D、F */
+  nofold: (m) => ({ ...m, nofold: true, tLines: 2, tOneW: 260, t: { ...m.t, b: 40 } }),   /* 金絲雀 I：一行比列寬（只記 info 的形狀），但標了 nofold */
   anc: (m) => ({ ...m, anc: [{ who: "標題", text: "背景下載", tag: "DIV.lgc-e", item: { l: 0, t: 32, r: 50, b: 52 }, view: { l: 0, t: 0, r: 200, b: 30 } }] }), /* 金絲雀 E */
 };
 const unA = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&amp;/g, "&");
@@ -44,7 +45,7 @@ function fakeLaunch(mode = {}) {
       const m = { ...okM(unA(c), +w, lang), vw, vh };
       if (kind === "canary") {
         const k = G.CANARY.findIndex((x) => x.id === m.c), K = G.CANARY[k];
-        const f = (mode.canary || ["wrap", "over", "overlap", "clip", "anc", "clip", "over", "overlap"])[k];
+        const f = (mode.canary || ["wrap", "over", "overlap", "clip", "anc", "clip", "over", "overlap", "nofold"])[k];
         if (K.onlyW && !K.onlyW.includes(m.w) && !mode.anyW) return m;   /* 只在某種寬度壞的金絲雀：其他寬度正常（mode.anyW＝假裝 @media 套錯、每種寬度都壞） */
         return f ? BAD[f](m) : m;
       }
@@ -67,6 +68,11 @@ test("① 案例從現在的原始檔都切得到：練功房三種分組標題�
   assert.deepEqual(G.WIDTHS, [320, 375, 390, 430, 466, 768, 1180], "含 iPhone Duo 外螢幕 466");
   assert.deepEqual(G.LANGS, ["zh", "en"]);
   assert.ok(CASES.length >= 12, "案例至少 12 個：" + CASES.length);
+  /* 12/12 #743：每段帶 data-nofold，量測腳本讀回來；金絲雀 I 是 1、沒標 nofold 的案例是 0 */
+  const cv = pages.find((p) => p.kind === "canary").html;
+  assert.match(cv, /<section data-case="金絲雀I [^"]*" data-w="\d+" data-row="[^"]*" data-t="[^"]*" data-s="[^"]*" data-nofold="1"/);
+  assert.match(zh0(pages), /data-nofold="0"/);
+  assert.match(zh0(pages), /nofold: sec\.dataset\.nofold === "1"/);
   for (const k of ["難度", "掌櫃", "棋風"]) assert.ok(CASES.some((c) => c.id.includes("練功房") && c.id.includes(k)), "練功房要有：" + k);
   for (const k of ["09b-preload", "讀懂地圖列", "每月變化", "對陣表輪次", "千秋擂主碑", "正在對戰", "07i-codex", "07dq-daily", "07bht-td"]) assert.ok(CASES.some((c) => c.id.includes(k)), "12/11 盤查的 9 處要有：" + k);
   /* 12/11 每種寬度各一頁：繁中 7 頁、英文 7 頁、金絲雀 7 頁；每頁的 section 都是那一種寬度 */
@@ -136,6 +142,12 @@ test("③ 判定 judge：放得下卻折行、高度超過 1.3 倍、超框、�
   const long = { ...BAD.wrap(m), tOneW: 260, s: { l: 0, r: 60, t: 40, b: 60 } };
   assert.deepEqual(J(long), []);
   assert.match(G.judge(long).info.join(), /標題本身比列寬/);
+  /* 12/12 #743：同一個形狀標了 nofold（不准折的標題、按鈕）就算錯；沒有 nofold 欄位、false 照舊只記 info；放得下卻折行不重複報 */
+  assert.deepEqual(J({ ...long, nofold: true }), [`不准折卻折行（2 行）：標題，一行寬 260、列內寬 200`]);
+  assert.deepEqual(J({ ...long, nofold: false }), []);
+  assert.equal(J({ ...BAD.wrap(m), nofold: true }).length, 1);
+  assert.match(J({ ...BAD.wrap(m), nofold: true })[0], /^標題折行（2 行）/);
+  assert.deepEqual(J({ ...m, nofold: true }), [], "nofold 但一行不算錯");
   assert.match(J(BAD.over(m)).join(), /超出外框：旁段/);
   assert.match(J({ ...m, t: { ...m.t, l: -3 } }).join(), /超出外框：標題/);
   assert.match(J({ ...m, row: { ...m.row, r: 180 }, box: { ...m.box, r: 400 } }).join(), /超出列：旁段/);
@@ -195,7 +207,9 @@ test("④ 找 Chrome：--chrome、CHROME_BIN、PATH、macOS 的順序；找不�
 });
 
 test("⑤ 金絲雀：每一份壞樣本都要被判錯，判不出來＝閘門瞎了（2）；有真的錯是 1、全過是 0；少結果、Chrome 失敗、沒寫出結果都是 2", () => {
-  assert.equal(G.CANARY.length, 8);
+  assert.equal(G.CANARY.length, 9);
+  assert.match(G.CANARY[8].id, /nofold/);
+  assert.equal(G.CANARY[8].nofold, true);
   assert.match(G.CANARY[3].id, /ellipsis/);
   assert.match(G.CANARY[4].id, /外層 overflow/);
   assert.match(G.CANARY[5].id, /line-clamp/);
