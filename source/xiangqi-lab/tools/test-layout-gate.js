@@ -455,14 +455,23 @@ test("⑩ 英文外掛字典（--i18n-ext）：照 App 的 i18nExtMerge 併進�
       ["pat-numarr.json", '{"pat":[[1,2]]}', /pat 第 1 項格式不對：\[0\]、\[1\] 要是字串/],
       ["pat-ty.json", '{"pat":[["a","b"],["c","d",3]]}', /pat 第 2 項格式不對：\[2\] 要是字串或不給/],
       ["pat-re.json", '{"pat":[["(","x"]]}', /pat 第 1 項格式不對：\[0\] 不是合法的正規式/],
-      ["en-mixed.json", '{"en":{"x":"X","a":2}}', /en 有 1 個值不是字串（例如「a」）/],
+      ["en-mixed.json", '{"en":{"x":"X","a":2}}', /en 有 1 個值不是字串或是空字串（例如「a」）/],
+      /* #750 第五輪複審：空字串值、會匹配空字串的句型、併了卻沒作用（__proto__、案例裡沒有的字、永遠不中的句型）都是 2 */
+      ["en-empty.json", '{"en":{"直接下棋":""}}', /en 有 1 個值不是字串或是空字串/],
+      ["pat-empty.json", '{"pat":[["","X"]]}', /pat 第 1 項格式不對：\[0\] 會匹配空字串/],
+      ["pat-nc.json", '{"pat":[["(?:)","X"]]}', /會匹配空字串/],
+      ["pat-star.json", '{"pat":[["a*","X"]]}', /會匹配空字串/],
+      ["pat-end.json", '{"pat":[["$","X"]]}', /會匹配空字串/],
+      ["en-proto.json", '{"en":{"__proto__":"x"}}', /一格都沒換|一筆都沒有併進去/],
+      ["en-absent.json", '{"en":{"這句案例頁裡沒有QQ":"Nope"}}', /一格都沒換/],
+      ["pat-never.json", '{"pat":[["^永遠不會中的句型QQ$","Nope"]]}', /一格都沒換/],
     ]) {
       const f = path.join(tmp, nm); fs.writeFileSync(f, body);
       const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });
       assert.equal(r.code, 2, nm + " 要是 2"); assert.match(r.log, re, nm); assert.doesNotMatch(r.log, /併進 \d+ 筆/, nm);
     }
     const rg = runQ({ read, launch: fakeLaunch().launch, i18nExt: good });
-    assert.equal(rg.code, 0); assert.match(rg.log, /英文外掛字典：.*併進 1 筆/);
+    assert.equal(rg.code, 0); assert.match(rg.log, /英文外掛字典：.*併進 1 筆/); assert.match(rg.log, /英文外掛字典有作用：英文案例頁 \d+ 頁裡有 [1-9]\d* 頁/);
     const rn = runQ({ read, launch: fakeLaunch().launch });
     assert.equal(rn.code, 0); assert.match(rn.log, /△ 沒給英文外掛字典（--i18n-ext）/);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }

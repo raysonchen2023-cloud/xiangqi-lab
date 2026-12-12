@@ -420,21 +420,35 @@ function run(o = {}) {
     if ("pat" in ext && !Array.isArray(ext.pat)) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 pat 不是陣列（" + (ext.pat === null ? "null" : typeof ext.pat) + "）。版面沒有量，不算過。"); return 2 }
     /* #750 第四輪複審：逐項查。en 的值不是字串會被 App 默默丟掉；pat 元素不是 [字串, 字串, 字串?] 時 new RegExp(undefined) 變成 /(?:)/，
        英文頁冒出 "undefined" 還判全過。所以 en 每個值都要是字串，pat 每項都要是陣列、[0][1] 是字串、[2] 沒給或是字串、[0] 編得成 RegExp */
-    const badEn = isObj(ext.en) ? Object.keys(ext.en).filter((k) => typeof ext.en[k] !== "string") : [];
-    if (badEn.length) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 en 有 " + badEn.length + " 個值不是字串（例如「" + badEn[0] + "」）。版面沒有量，不算過。"); return 2 }
+    /* #750 第五輪複審：空字串也擋（換上去等於把字拿掉） */
+    const badEn = isObj(ext.en) ? Object.keys(ext.en).filter((k) => typeof ext.en[k] !== "string" || ext.en[k] === "") : [];
+    if (badEn.length) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 en 有 " + badEn.length + " 個值不是字串或是空字串（例如「" + badEn[0] + "」）。版面沒有量，不算過。"); return 2 }
     const patBad = (p) => {
       if (!Array.isArray(p)) return "不是陣列";
       if (typeof p[0] !== "string" || typeof p[1] !== "string") return "[0]、[1] 要是字串";
       if (p[2] !== undefined && typeof p[2] !== "string") return "[2] 要是字串或不給";
-      try { new RegExp(p[0]) } catch (e) { return "[0] 不是合法的正規式（" + (e && e.message) + "）" }
+      let re;
+      try { re = new RegExp(p[0]) } catch (e) { return "[0] 不是合法的正規式（" + (e && e.message) + "）" }
+      /* #750 第五輪複審：會匹配空字串的句型（""、"(?:)"、"a*"、"$"）每一格都會中，整格換成樣板，閘門卻照樣量；正式字典沒有這種句型 */
+      if (re.test("")) return "[0] 會匹配空字串（每一格都會被換掉）";
       return "";
     };
     const pats = Array.isArray(ext.pat) ? ext.pat : [];
     for (let i = 0; i < pats.length; i++) { const why = patBad(pats[i]); if (why) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 pat 第 " + (i + 1) + " 項格式不對：" + why + "。版面沒有量，不算過。"); return 2 } }
   }
-  const { pages, cutErrors, nonce, extN } = buildPages(o.read || reader(srcDir), { sandbox: o.sandbox, ext });
+  const rd = o.read || reader(srcDir);
+  const { pages, cutErrors, nonce, extN } = buildPages(rd, { sandbox: o.sandbox, ext });
   if (o.i18nExt != null && !cutErrors.length) {
     if (!(extN > 0)) { log("✘ 英文外掛字典 " + o.i18nExt + " 一筆都沒有併進去（格式不對？要有 en 或 pat）。版面沒有量，不算過。"); return 2 }
+    /* #750 第五輪複審：extN 是 App 自己數的，__proto__、案例裡沒有的字、永遠不中的句型都算「有併」。
+       用同一個 nonce 另建一份沒給字典的頁，英文案例頁至少要有一頁不一樣，才算字典真的有作用 */
+    const base = buildPages(rd, { sandbox: o.sandbox, nonce });
+    const enOf = (ps) => ps.filter((p) => p.kind === "cases" && p.lang === "en").map((p) => p.html);
+    const a = enOf(base.pages), b = enOf(pages);
+    if (base.cutErrors.length || a.length !== b.length) { log("✘ 英文外掛字典 " + o.i18nExt + "：沒給字典的對照頁建不起來，比不出字典有沒有作用。版面沒有量，不算過。"); return 2 }
+    const diff = b.filter((h, i) => h !== a[i]).length;
+    if (!diff) { log("✘ 英文外掛字典 " + o.i18nExt + "（App 數到 " + extN + " 筆），但英文案例頁跟沒給字典時一模一樣（一格都沒換）。版面沒有量，不算過。"); return 2 }
+    log("英文外掛字典有作用：英文案例頁 " + b.length + " 頁裡有 " + diff + " 頁跟沒給字典時不同");
     log("英文外掛字典：" + o.i18nExt + "，併進 " + extN + " 筆");
   } else if (o.i18nExt == null) log("△ 沒給英文外掛字典（--i18n-ext）：只用 07i18n.js 內建字典，外掛字典才有的字在英文頁留中文，英文寬度量得偏小");
   if (cutErrors.length) { for (const e of cutErrors) log("✘ " + e); log("✘ 有案例切不到：樣板改了要更新 layout-cases.js。版面沒有量完，不算過。"); return 2 }
