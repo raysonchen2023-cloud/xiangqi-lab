@@ -737,17 +737,24 @@ var XQNet=(function(){
      單份超過 SNAP_LEN 字不存；壞資料、存不進去都略過）。重開後收到這盤的第一份（手上沒有這盤）時，先把存的那份照一般流程驗簽（sgVet）、接回來（gameIn），
      再照平常的規則處理收到的那份：少一步＝okNext 不收、記「單方面悔棋」；同一盤、步數不少、前面的步卻不一樣＝不收、另記「改過前面的棋步」；
      存的那份比伺服器上的新（自己送出後沒送到）＝照舊補送自己這份（sgFix）；判超時競逐（flagRace）、再來一局、對方往下走都照原本的規則收。
-     觀眾不存（不是自己下的盤）；沒有快照、快照壞了、驗不過，照舊直接收。代價：每份狀態多寫一次 localStorage（一盤約 2～4 KB，最多 30 盤） */
+     觀眾不存（不是自己下的盤）；沒有快照、快照壞了、驗不過，照舊直接收。代價：每份狀態多寫一次 localStorage（一盤約 2～4 KB，最多 30 盤）
+     玩法盤查 PA045（12/13，P1）：快照多記 n（步數）、a（這一手從什麼時候起算＝當時的 arr.t）。以前接回快照時 gameIn 把這一手的起算時間設成「重開那一刻」，
+     輪到我走時把 App 滑掉超過 3 分鐘，對方合理判我超時，重開後 okNext 卻用重開那一刻算、覺得我還有將近 3 分鐘而不收，走一步就把對方的勝場推翻。
+     現在接回的那份輪到我走、還沒結束時，起算時間改回快照記的 a（不能比現在晚；比現在晚＝手機時間被往回調過，照舊用現在），
+     重開跟「只斷線沒關 App」一樣：照收超時、記一負，棋鐘也照實扣。輪到對方走時照舊從重開那一刻算（不因為舊快照一重開就判對方超時；伺服器還沒確認我那步時也不會誤判） */
   const SNAP_MAX=30,SNAP_LEN=64000;
   const SNAP=(()=>{const v=ls.get("netSnap",{});return v&&typeof v==="object"&&!Array.isArray(v)?v:{}})();
   function snapPut(g,s){try{if(!g||!g.gid||!g.red||!g.black||typeof s!=="string"||s.length>SNAP_LEN)return;const i=me().id;if(g.red.id!==i&&g.black.id!==i)return;
-    const o=SNAP[g.gid];if(o&&(o.s===s||(o.id===g.id&&+o.r>g.rev)))return;SNAP[g.gid]={s,t:Date.now(),id:g.id,r:g.rev};   /* 蓋章是非同步的：晚蓋好的舊份不蓋掉已經存的新份 */
+    const o=SNAP[g.gid];if(o&&(o.s===s||(o.id===g.id&&+o.r>g.rev)))return;
+    const n=g.moves.length,a=G&&G.gid===g.gid&&G.id===g.id&&arr.n===n?arr.t:o&&o.id===g.id&&o.n===n&&typeof o.a==="number"?o.a:undefined;   /* PA045：這一手的起算時間（同一手只換 rev 的新份沿用舊的） */
+    SNAP[g.gid]={s,t:Date.now(),id:g.id,r:g.rev,n,a};   /* 蓋章是非同步的：晚蓋好的舊份不蓋掉已經存的新份 */
     const ks=Object.keys(SNAP);if(ks.length>SNAP_MAX)ks.sort((a,b)=>((SNAP[b]&&SNAP[b].t)||0)-((SNAP[a]&&SNAP[a].t)||0)).slice(SNAP_MAX).forEach(k=>{delete SNAP[k]});ls.set("netSnap",SNAP)}catch(e){}}
   const mvPre=(a,b)=>a.every((m,i)=>Array.isArray(m)&&Array.isArray(b[i])&&m[0]===b[i][0]&&m[1]===b[i][1]);
   function snapPrime(x){try{if(G&&G.gid===x.gid)return null;const o=SNAP[x.gid];if(!o||typeof o!=="object"||typeof o.s!=="string")return null;
     let y=null;try{y=JSON.parse(o.s)}catch(e){return null}const i=me().id;
     if(!y||y.gid!==x.gid||!Array.isArray(y.moves)||!y.red||!y.black||(y.red.id!==i&&y.black.id!==i))return null;
     return sgVet(y).then(v=>{if(!v||!v.ok||!cur||cur.gid!==y.gid||(G&&G.gid===y.gid))return;gameIn(y,o.s);
+      if(G===y&&!y.result&&side()&&tmOf(y)===side()&&arr.n===y.moves.length&&o.n===y.moves.length&&typeof o.a==="number"&&o.a<=Date.now())arr={n:arr.n,t:o.a};   /* PA045：輪到我走的那一手，從重開前就開始算 */
       if(G&&G.gid===x.gid&&x.id===y.id&&x.moves.length>=y.moves.length&&!mvPre(y.moves,x.moves))sgBad(x,"重開 App 後收到的對局改過前面的棋步")}).catch(e=>null)}catch(e){return null}}
   const sgState=()=>{if(!G)return null;const B=BIND[G.gid];return!B?"unknown":B.legacy?"legacy":B.cup?"cup":"signed"};
   /* 驗過的對局狀態（原本 onMsg 裡那段，照舊）：flagRace → 更新的 rev → 同 rev 裁決 → 舊的就補送自己的 */
