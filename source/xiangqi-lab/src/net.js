@@ -518,12 +518,17 @@ var XQNet=(function(){
   let G0=null;
   const gKey=g=>JSON.stringify([g.id||null,g.rules||null,g.red&&g.red.id,g.black&&g.black.id,g.moves||[],g.result||null,g.draw||null,g.clk||null,...(g.ns?[g.ns]:[])]);
   const gRank=g=>[g.result?1:0,g.result&&!g.result.timeout&&!g.result.abort?1:0,Array.isArray(g.moves)?g.moves.length:0,g.ns?1:0];
-  function revPick(a,b){const ra=gRank(a),rb=gRank(b);for(let i=0;i<ra.length;i++)if(ra[i]!==rb[i])return ra[i]>rb[i]?a:b;return gKey(a)<=gKey(b)?a:b}
+  function revPick(a,b){const ra=gRank(a),rb=gRank(b);for(let i=0;i<ra.length;i++)if(ra[i]!==rb[i])return ra[i]>rb[i]?a:b;const ka=gKey(a),kb=gKey(b);if(ka!==kb)return ka<kb?a:b;return hcStr(a)<=hcStr(b)?a:b}
   /* 11/13（紅藍隊第 1 輪，長測改成可重現後抓到）：rev 撞號但其實接得上。情境：紅方落子後提和（rev n、n＋1），黑方只收到落子、自己也走一步再提和（rev n＋1、n＋2）；
      紅方照上面的規則改用黑方那一步、用 rev n＋2 轉送，剛好跟黑方的「提和」同一個 rev。黑方那份明明是接在紅方手上這份（內容一樣）後面簽的，
      以前紅方卻照 revPick 比字串、又因為 G0 不是那一份而不收，兩邊從此各走各的（另一邊一直當成拼接丟掉，可疑事件幾十則）。
      現在 sgVet 看出「對方簽的前一份雜湊＝我手上這份」時記 _pm，這裡用 okNext 核對過就當成一般的下一步收下 */
-  function revTie(x){if(!G||x.gid!==G.gid||gKey(x)===gKey(G))return;const sd=side(),pm=!!(sd&&x._pm&&okNext(G,x));
+  /* 玩法盤查 PA075（12/13，P1）：一盤結束後兩邊幾乎同時按「再來一局」（相差不到一則訊息的傳送時間，又在同一秒內），兩支手機各開一份新局：
+       對局 id、紅黑、棋步、棋鐘都一樣（gKey 相同），只有開局時間 tk 不同（內容雜湊 hcStr 不同）。以前這裡看 gKey 一樣就當成同一份、各留各的，
+       新紅方的第一步簽的「前一份雜湊」是他自己那份，黑方手上是另一份，sgVet 當成拼接不收；兩邊各等 3 分鐘，紅方判黑方超時加分、黑方沒記這一敗。
+       現在看簽名涵蓋的內容（hcStr）：一樣才不理；不一樣就照 revPick 選（gKey 也一樣時比 hcStr，小的贏），兩端選同一份，輸的照下面的規則改用贏的那份、雙方用 rev＋1 重送，
+       之後的落子接在同一份後面。輸的那方照舊要核對贏的那份是從 G0（按再來一局之前那份）合理改出來的（okNext），防拼接、防竄改的檢查不變 */
+  function revTie(x){if(!G||x.gid!==G.gid||hcStr(x)===hcStr(G))return;const sd=side(),pm=!!(sd&&x._pm&&okNext(G,x));
     if(!pm&&revPick(G,x)===G){if(sd){const n=JSON.parse(JSON.stringify(G));n.rev=x.rev+1;n.at=Date.now();sgRelay(n,G);G=n;pubGame()}return}
     if(!pm&&sd&&!(G0&&G0.gid===x.gid&&G0.rev===x.rev-1&&okNext(G0,x))){badCheck(x);return}
     const was=G,before=sd,wasEnd=!!G.result;if(was.result&&JSON.stringify(was.result)!==JSON.stringify(x.result))unrecord(was);
