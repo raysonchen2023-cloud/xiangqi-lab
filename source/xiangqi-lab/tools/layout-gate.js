@@ -142,7 +142,7 @@ function MEASURE(N) {
   window.addEventListener("load", () => setTimeout(() => {
     const out = [];
     document.querySelectorAll("section[data-case]").forEach((sec) => {
-      const base = { c: sec.dataset.case, w: +sec.dataset.w, lang: document.documentElement.dataset.lang, vw: document.documentElement.clientWidth, vh: window.innerHeight };
+      const base = { c: sec.dataset.case, w: +sec.dataset.w, nofold: sec.dataset.nofold === "1", lang: document.documentElement.dataset.lang, vw: document.documentElement.clientWidth, vh: window.innerHeight };
       const rows = sec.querySelectorAll(sec.dataset.row);
       if (!rows.length) { out.push({ ...base, ri: -1, noRow: true }); return }
       const bx = sec.querySelector("[data-box]").firstElementChild.getBoundingClientRect();
@@ -192,6 +192,9 @@ function judge(m) {
   const tH = m.t.b - m.t.t, tl = Math.max(m.tLines, m.tOneH > 0 && tH > m.tOneH * WRAP_H ? 2 : 1);
   if (tl > 1) {
     if (m.tOneW <= m.inner + TOL) issues.push(`標題折行（${tl} 行）：${m.tText}，一行寬 ${m.tOneW.toFixed(0)}、列內寬 ${m.inner.toFixed(0)}`);
+    /* 12/12 #731 審查：案例標了 nofold（標題、按鈕，照 AGENTS.md 版面規則不准折）時，按鈕自己當列、被旁邊擠窄而折行也算錯；
+       沒標 nofold 的（可以換行的說明、長句按鈕）照舊只記在 info */
+    else if (m.nofold) issues.push(`不准折卻折行（${tl} 行）：${m.tText}，一行寬 ${m.tOneW.toFixed(0)}、列內寬 ${m.inner.toFixed(0)}`);
     else info.push(`標題本身比列寬，只能換行（${tl} 行，${m.tOneW.toFixed(0)}＞${m.inner.toFixed(0)}）`);
   }
   for (const [nm, b, txt] of [["標題", m.t, m.tText], ["旁段", m.s, m.sText]]) {
@@ -222,7 +225,7 @@ function judge(m) {
 const escAttr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 function sectionHtml(c, inner, w) {
   const wrap = c.wrap === "card" ? `<div class="card" style="line-height:${c.lh || 1.5}">${inner}</div>` : `<div style="line-height:${c.lh || 1.5}">${inner}</div>`;
-  return `<section data-case="${escAttr(c.id)}" data-w="${w}" data-row="${escAttr(c.row)}" data-t="${escAttr(c.t)}" data-s="${escAttr(c.s)}" style="width:${w}px;border-top:1px solid #c00">` +
+  return `<section data-case="${escAttr(c.id)}" data-w="${w}" data-row="${escAttr(c.row)}" data-t="${escAttr(c.t)}" data-s="${escAttr(c.s)}" data-nofold="${c.nofold ? 1 : 0}" style="width:${w}px;border-top:1px solid #c00">` +
     `<div class="pad" data-box${c.cw ? ` style="padding:0;width:${c.cw(w)}px"` : ""}>${wrap}</div></section>\n`;
 }
 /* 頁面裡只有帶 nonce 的量測腳本能跑（CSP 放在 <head> 第一個）：PR 的樣板、翻譯字串就算夾了 <script>、onerror，也跑不起來、改不了量測結果；
