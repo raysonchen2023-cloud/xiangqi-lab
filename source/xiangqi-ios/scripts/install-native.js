@@ -117,6 +117,8 @@ fs.writeFileSync(PBX, pbx);
   addKey("CFBundleLocalizations", "<array>\n\t\t<string>zh-Hant</string>\n\t\t<string>en</string>\n\t</array>");
   /* 11/17 App Store 審查（測試員 E）：App 內可以切英文介面，CFBundleLocalizations 要列 en；舊的只有 zh-Hant 的補上 */
   s = s.replace(/(<key>CFBundleLocalizations<\/key>\s*<array>\s*<string>zh-Hant<\/string>)(\s*<\/array>)/, "$1\n\t\t<string>en</string>$2");
+  /* 12/12 開發者「盤查簡體支援是否 100%」：App 內有簡體，權限說明也有 zh-Hans.lproj，列出 zh-Hans；舊的沒有就補在 en 後面 */
+  if (!/<key>CFBundleLocalizations<\/key>\s*<array>[\s\S]*?<string>zh-Hans<\/string>/.test(s)) s = s.replace(/(<key>CFBundleLocalizations<\/key>\s*<array>[\s\S]*?<string>en<\/string>)/, "$1\n\t\t<string>zh-Hans</string>");
   /* 權限說明（沒有這幾行，網頁一呼叫相機／麥克風，App 會直接閃退）：
      相機＝意見回饋附圖時選「拍照」（05-settings.js 的 <input type=file accept=image/*>，iOS 會給「拍照」選項；11/17 iMac G-2：02-shell.js 的 getUserMedia 掃 QR 已經沒有入口）；麥克風＋語音辨識＝聲控走棋（06-cpu.js webkitSpeechRecognition）；
      加入相簿＝分享面板裡按「儲存影像」存成績圖、週報圖 */

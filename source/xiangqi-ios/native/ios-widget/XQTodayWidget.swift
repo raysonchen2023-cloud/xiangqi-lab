@@ -121,6 +121,12 @@ enum XQText {
     static func allDone(_ en: Bool) -> String { en ? "All done today ✔︎" : "今天的茶喝完了 ✔︎" }
     static func progress(_ en: Bool, _ n: Int) -> String { en ? "\(n)/3 done" : "已完成 \(n)／3" }
     static func streak(_ en: Bool, _ n: Int) -> String { en ? "🔥 \(n)-day streak" : "🔥 連續 \(n) 天" }
+    /// 12/12 開發者「盤查簡體支援是否 100%」：簡體模式把固定字裡的繁體字換掉（項目、節氣 App 那邊已轉好）
+    static func zh(_ s: String, _ cn: Bool) -> String {
+        guard cn else { return s }
+        let m: [Character: Character] = ["單": "单", "開": "开", "題": "题", "殘": "残", "換": "换", "連": "连", "續": "续"]
+        return String(s.map { m[$0] ?? $0 })
+    }
     static let displayName = "今日茶單 Today's tea"
     static let desc = "節氣圖和今天的三題殘局。Solar term and today's three puzzles."
 }
@@ -187,6 +193,8 @@ struct XQTodayView: View {
     let entry: XQTodayEntry
 
     private var en: Bool { entry.english }
+    /// 12/12：玩家在 App 裡選了簡體（today.json 的 lang＝"cn"）；只在畫面這層判斷，XQTodayStore 不動
+    private var cn: Bool { !entry.english && entry.data?.lang == "cn" }
     private var term: String? {
         guard let d = entry.data else { return nil }
         let t = en ? (d.termEn ?? d.termZh) : (d.termZh ?? d.termEn)
@@ -197,9 +205,9 @@ struct XQTodayView: View {
     private var streak: Int { entry.fresh ? max(0, entry.data?.streak ?? 0) : 0 }
 
     private var statusLine: String {
-        if entry.data == nil { return XQText.empty(en) }
-        if !entry.fresh { return XQText.stale(en) }
-        return doneN >= 3 ? XQText.allDone(en) : XQText.progress(en, doneN)
+        if entry.data == nil { return XQText.zh(XQText.empty(en), cn) }
+        if !entry.fresh { return XQText.zh(XQText.stale(en), cn) }
+        return XQText.zh(doneN >= 3 ? XQText.allDone(en) : XQText.progress(en, doneN), cn)
     }
 
     var body: some View {
@@ -221,7 +229,7 @@ struct XQTodayView: View {
                 .foregroundColor(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            Text(XQText.title(en))
+            Text(XQText.zh(XQText.title(en), cn))
                 .font(.caption.weight(.semibold))
                 .foregroundColor(xqInk)
                 .lineLimit(1)
@@ -265,7 +273,7 @@ struct XQTodayView: View {
                         ForEach(0..<min(3, items.count), id: \.self) { i in
                             row(items[i])
                         }
-                        Text(streak > 0 ? XQText.streak(en, streak) + "・" + statusLine : statusLine)
+                        Text(streak > 0 ? XQText.zh(XQText.streak(en, streak), cn) + "・" + statusLine : statusLine)
                             .font(.caption2)
                             .foregroundColor(xqInk.opacity(0.85))
                             .lineLimit(1)
@@ -289,7 +297,7 @@ struct XQTodayView: View {
     }
 
     private var mediumTitle: some View {
-        Text(XQText.title(en))
+        Text(XQText.zh(XQText.title(en), cn))
             .font(.caption)
             .foregroundColor(xqInk.opacity(0.8))
             .lineLimit(1)

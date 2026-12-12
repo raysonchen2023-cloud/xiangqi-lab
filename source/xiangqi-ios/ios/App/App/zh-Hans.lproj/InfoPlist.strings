@@ -1,0 +1,5 @@
+/* 象棋千秋 iOS 權限說明（簡體中文）。12/12 開發者「盤查簡體支援是否 100%」：簡體系統原本只會看到英文或繁體；內容由 zh-Hant 那份用 OpenCC 轉成，改繁體那份時這份要一起改。 */
+"NSMicrophoneUsageDescription" = "使用「声控走棋」时，听你说出要走的棋。App 不录音、不保存，也不会送给开发者。";
+"NSSpeechRecognitionUsageDescription" = "使用「声控走棋」时，用 iOS 的语音辨识把你说的着法转成文字（由 Apple 处理），App 不保存。";
+"NSCameraUsageDescription" = "在「意见回馈」附上图片时，如果选「拍照」，会用相机拍一张附在回馈里。照片只在你按下送出时，随回馈一起传给开发者。";
+"NSPhotoLibraryAddUsageDescription" = "把每日同题成绩图、学习周报图存到相册。App 不会读取你的相册。";
