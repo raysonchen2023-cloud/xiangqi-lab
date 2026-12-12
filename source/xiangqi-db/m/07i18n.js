@@ -1842,6 +1842,26 @@ Object.assign(I18N_EN,{"到園子裡下一盤":"A game in the garden",
 /* 12/12 版面閘門帶英文外掛字典量到：320 寬結果視窗這兩顆主要鈕（不准折）英文要 240、226px，鈕內只有 216、212px，折成兩行。
    內建字典比外掛字典優先（i18nExtMerge 跳過 I18N_EN 已有的鍵），在這裡放短一點的英文 */
 Object.assign(I18N_EN,{"⚔ 再下一盤（同一位）":"⚔ Rematch","🧠 練一題同樣的棋理 ›":"🧠 Practice this idea ›","‹ 回門派":"‹ Back to the school"});   /* 回門派：園子結果視窗回不到具名門派時的預設，外掛字典沒有 */
+/* 12/12 iPad 實機英文模式：3D 園子（src/park3d.js）的地圖提示 MH 沒翻——序局將死後小帥的「咦？這圓石台底下好像畫著什麼？」、剛進園子的「〇〇到〇〇有多遠？」、
+   電腦想棋時星樞／幻影棋客的話、第一次拉遠的朱印標籤「原來我們在這裡・〇〇」（只有外掛字典有一部分，外掛沒載到就整段中文）。
+   修一處查全部：同檔其他掛在畫面（DOM，不是畫布）上的字也補——進場操作提示、疆域開關與圖例、擂台過場、棋距、望遠鏡提示、疊子選單、點不準提示、＋－鈕讀屏名稱、黑洞巨盤視角選單。
+   跟外掛字典有的同一句照外掛的英文；城市名給「到」「原來我們在這裡」兩個句型代入。畫布上的對話泡泡（bubbleTex）照舊不翻 */
+Object.assign(I18N_EN,{"邯鄲":"Handan","許昌":"Xuchang","平城":"Pingcheng","大興":"Daxing","江都":"Jiangdu","開封":"Kaifeng","杭州":"Hangzhou","南京":"Nanjing","北京":"Beijing","江寧":"Jiangning",
+  "小帥：「咦？這圓石台底下好像畫著什麼？」":"Xiao Shuai: \"Huh? Is something drawn under this round stone table?\"","一直按「－」看看":"Keep tapping \"－\" and see",
+  "按「－」看地圖":"Tap \"－\" to see the map",
+  "星樞：「此步……容我再算一遍。」":"Star Pivot: \"This move... let me recalculate.\"","按右下角「－」，退遠看整盤星盤":"Tap \"－\" (bottom right) to zoom out over the star board",
+  "幻影棋客：「此步容我深思，你先退一步賞景？」":"Phantom Player: \"Let me ponder. Step back and enjoy the view?\"","按右下角「－」，到天上看看天下大勢":"Tap \"－\" (bottom right) to view the realm from the sky",
+  "點棋子走棋・點物件看介紹・拖曳轉頭・兩指縮放":"Tap a piece to move · Tap an object for info · Drag to look around · Pinch to zoom",
+  "最鼎盛時的疆域":"Territory at its height","疆域：開":"Territory: on","疆域：關":"Territory: off","陣法：開":"Array: on","陣法：關":"Array: off","千秋石桌・北斗陣眼":"Qianqiu stone table · Big Dipper Array",
+  "北斗七星（開陽、搖光要等千秋歸位才亮）":"Big Dipper (Kaiyang and Yaoguang light up after the Qianqiu Return)","西漢（約前 60 年）":"Western Han (c. 60 BCE)","西域都護府（前 60 年設）":"Protectorate of the Western Regions (est. 60 BCE)",
+  "南朝宋（約 449 年）":"Liu Song (c. 449 CE)","唐的都護府（羈縻地區）":"Tang protectorates (loosely ruled)","南方各國（十國）":"Southern states (Ten Kingdoms)","明的羈縻衛所":"Ming frontier garrisons (loosely ruled)",
+  "擂台開擂":"The Arena Opens","擂主登台中":"The champion is taking the stage","棋距":"Spacing",
+  "望遠鏡：兩指或＋放大（最多 40 倍），拖曳轉方向":"Spyglass: pinch or ＋ to zoom (up to 40×), drag to turn","回到棋盤視角":"Back to the board view",
+  "這裡疊了幾顆子，選一顆":"Several pieces are stacked here. Pick one","選哪顆？":"Which one?","兩個位置一樣近，請點準一點":"Two spots are equally close. Tap more precisely",
+  "放大":"Zoom in","縮小":"Zoom out",
+  "🌌 全盤":"🌌 Full board","🏔 低角度":"🏔 Low angle","🪞 側看上下鏡像":"🪞 Mirror side","🔄 棋盤背面":"🔄 Underside","🔭 從底下仰望":"🔭 Look up","✨ 星空俯瞰":"✨ Star view","🕳 望向黑洞":"🕳 Black hole","🧍 主帥近景":"🧍 General"});
+I18N_PAT.push([/^([^\s，。！？「」・：（）到]{2,3})到([^\s，。！？「」・：（）]{2,3})有多遠？$/,(m,T)=>{const a=T(m[1]),b=T(m[2]);return a==null||b==null||I18N_CJK.test(a+b)?null:"How far is it from "+a+" to "+b+"?"}],
+  [/^原來我們在這裡・([^\s，。！？「」・：（）]{2,3})$/,(m,T)=>{const a=T(m[1]);return a==null||I18N_CJK.test(a)?null:"We're here · "+a}]);
 /* #I18N-PURE-END */
 /* 目前語言：store "lang" 只有 "en" 才是英文；其他（沒設定）＝中文，繁簡照 zh.js。函式宣告會提前，設定頁比這個檔先畫也叫得到（只用 store，不碰這個檔的 const） */
 function i18nLang(){try{return store.get("lang",null)==="en"?"en":"zh"}catch(e){return"zh"}}
