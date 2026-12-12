@@ -262,6 +262,7 @@ const CLASSIFIED = new Set([
   "test-net-notes.js",   /* 11/13 開發者選「只記在對局紀錄」：晚到推翻、千秋盃擋下沒簽名的動作寫進賽後紀錄（net.js notes()、m/07hs-netsig.js nsgNotes、09b 結果視窗、10-db 檢討頁 ℹ；行為 5、原始碼 1） */
   "test-net-pin.js",   /* 11/13 第 14 輪 F2 開局公開金鑰驗證、千秋盃 k 簽名（行為 13、原始碼 1） */
   "test-net-reconnect.js",
+  "test-net-restart-1212.js",   /* 12/12 玩法盤查 PA016-a（P1）App 重開後收到的第一份對局也跟手機裡存的那份比對（xq_netSnap，最近 30 盤）：關著 App 時對方悔棋、改前面的棋步都不收、記可疑事件；正常往下走、快照比伺服器新、沒快照或壞掉、再來一局、觀眾照收；改壞驗證 6 種（行為 10） */
   "test-net-sign.js",
   "test-net-start.js",   /* 11/13 開局那一方第一步之前的每步 3 分鐘：每步剩餘照走、判超時不分岔、坐黑判得出紅方超時、重抓不往後挪（net.js arr／ackTurn myStart；行為 4） */
   "test-net-unilateral-1212.js",   /* 12/12 玩法盤查 PA017（P1）線上對戰不收單方面的中止（只有不到 2 步、舊棋規、自己剛從斷線回來才收）；正常落子、認輸、開局取消、斷線後判和照舊；改壞驗證 3 種（行為 7） */
