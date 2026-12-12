@@ -687,12 +687,12 @@ html[data-era=ming] .topbar,html[data-era=qing] .topbar{border-bottom-width:4px}
 /* 12/12 開發者選單「窄螢幕拿掉 emoji」：375、390 寬中文「晉級賽／練功房」連 emoji 要 65px、按鈕只有 48～56px 會折兩行；430 寬以下只留字 */
 @media (max-width:430px){.cpu-seg .seg-ic{display:none}}
 /* 第 16 輪版面缺陷清零（r15 device-fit：iPad 最窄側欄 320 寬，頂欄標題只剩 87px，「🥇 晉級賽」「📚 練功房」各 37px 寬、字被截成「🥇 ⋯」還壓到右邊的 ⋯）：
-   窄到 359px 以下改成圖示一行、字一行（字 11px，keep-all 只在空格換行，三個字放得下），按鈕照樣 44px 高 */
+   窄到 359px 以下改成圖示一行、字一行（keep-all 只在空格換行，三個字放得下），按鈕照樣 44px 高。
+   12/12 版面規則：按鈕字最小 12px，原本 11px 改成 12px（320 寬實量中英文都不超框、不截字） */
 @media (max-width:359px){
   #topbar:has(.cpu-seg) #back{flex:0 0 44px;min-width:44px;max-width:44px;font-size:0;padding:0}
   #topbar:has(.cpu-seg) #back b{font-size:28px}
   #topbar #title:has(.cpu-seg){padding-inline:2px;max-height:none;overflow:visible}
-  /* 12/12 版面規則（AGENTS.md「字不能被擠折、截掉或疊住」）玩家要讀的字最小 12px：.cpu-seg button 11px → 12px */
   .cpu-seg button{white-space:normal;word-break:keep-all;text-overflow:clip;font-size:12px;line-height:1.15;padding:0 1px}
 }
 .cpu-chip{--c:var(--accent2);flex:none;display:flex;align-items:center;gap:6px;max-width:52%;padding:5px 8px 5px 12px;border-radius:12px;text-align:right;

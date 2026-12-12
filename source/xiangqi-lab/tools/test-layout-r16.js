@@ -140,6 +140,7 @@ test("〔原始碼〕小人頭上的 💬 是裝飾 span（aria-hidden），點�
   /* W31（11/21）：原生線把這段改成多行，並讓返回鈕縮成 44px 方鈕（只留 ‹），按鈕仍在同一個 359px 區塊裡改兩行 */
   const m359 = CSS.match(/@media \(max-width:359px\)\{[^@]*?\.cpu-seg button\{[^}]*\}/);
   assert.ok(m359, "找不到 359px 區塊裡的 .cpu-seg button");
-  assert.match(m359[0], /\.cpu-seg button\{white-space:normal;[^}]*font-size:11px/);
+  /* 12/12 版面規則：按鈕字最小 12px，11px 改成 12px（版面閘門 320 寬中英文 0 錯） */
+  assert.match(m359[0], /\.cpu-seg button\{white-space:normal;[^}]*font-size:12px/);
   assert.match(m359[0], /#topbar:has\(\.cpu-seg\) #back\{flex:0 0 44px;min-width:44px;max-width:44px;/);
 });
