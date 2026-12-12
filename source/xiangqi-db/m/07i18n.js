@@ -1818,6 +1818,24 @@ Object.assign(I18N_EN,{"開局樹":"Opening tree","開局樹・比較走法":"Op
   "紅方被將死了":"Red is checkmated","黑方被將死了":"Black is checkmated","紅方無子可動（困斃）":"Red has no legal move (stalemate)","黑方無子可動（困斃）":"Black has no legal move (stalemate)",
   "電腦思考中…（約 1.5 秒）":"The computer is thinking… (about 1.5 seconds)","電腦沒有給出走法，請按「重新分析」。":"The computer gave no moves. Please tap \"Analyze again\".",
   "這個局面讀不懂，或不合規則。先到「♟ 局面還原」擺一個局面。":"This position can't be read or breaks the rules. Set one up in \"♟ Set up position\" first.","去局面還原":"Go to Set up position"});
+/* 12/12 英文盤查（正式站英文模式掃 59 個畫面）：zh.js 修好以後還剩的漏翻。
+   千秋大百科《雲河七星》卡的說明（07i-codex.js）、特級大師畫像長廊的圖說（07y6-gmmap.js 的 alt）；
+   渡口主人頭上的讀屏名稱（07q-buddy.js「阿轍：她闖禍了，點她聽她說」）；星槎第一站的【本站目標】、石桌的歸位之兆——這兩句的粗體標題跟後半句分在不同節點，
+   整句翻不出時 i18nHalf 會讓粗體留中文，所以整句給句型。名字翻不出時照人名規則留原文（I18N_NM0／I18N_NM1） */
+Object.assign(I18N_EN,{"雲河七星的長篇故事，每一站一章，最後還有一章終章；在星槎每站或船艙書架都能讀。":"The long story of the Cloud River Seven Stars: one chapter for each stop, plus a finale. Read it at any Star Raft stop or on the cabin bookshelf.",
+  "書閣二樓的畫像長廊":"Portrait Gallery on the second floor of the Library Pavilion","崇文書閣二樓的畫像長廊":"Portrait Gallery on the second floor of the Chongwen Library"});
+{const nm=(T,s)=>{const a=T(s);return a!=null&&!I18N_CJK.test(a)?a:I18N_NM0+s+I18N_NM1};
+  I18N_PAT.push([/^([^\s，。！？「」・：（）]{1,6})：她闖禍了，點她聽她說$/,(m,T)=>nm(T,m[1])+": She's in trouble. Tap to hear her out"],
+    [/^([^\s，。！？「」・：（）]{1,6})：她在等你$/,(m,T)=>nm(T,m[1])+": She's waiting for you"],
+    [/^【本站目標】翻開([^「」]{1,6})的《棋話》，看一頁棋理（(\d+)\/(\d+)）$/,(m,T)=>"【Goals at this stop】 Open the Chess Tales of "+nm(T,m[1])+" and read one page of theory ("+m[2]+"/"+m[3]+")"],
+    [/^歸位之兆\s*石桌上的紅子：(\d+)／(\d+)$/,m=>"Signs of Return: red pieces on the stone table: "+m[1]+"/"+m[2]],
+    [/^去解今天的 #(\d+)$/,m=>"Solve today's #"+m[1]])}   /* 每日一題（07dq-daily.js）日期不對時的按鈕；外掛字典有同一句，內建也放一份，字典沒到也是英文 */
+/* 挑戰電腦頂欄分頁鈕（08b-cpugame.js .cpu-seg，data-i18n="cpu.segFree"）：「Practice room」在 320、375、390 寬折兩行，鈕上改短的 Practice；
+   園子按鈕：十州門派那一盤的「到園子裡下一盤」（08b cgL 英文本來就有，這裡補字典給其他地方用）、3D 園子的「▦ 平面棋盤」鈕與讀屏名稱。
+   「從這步重下」「▶ 接著下」「回園子」內建字典本來就有，不重複放 */
+Object.assign(I18N_KEY,{"cpu.segFree":"Practice"});
+Object.assign(I18N_EN,{"到園子裡下一盤":"A game in the garden",
+  "平面棋盤":"2D board","換成平面棋盤：棋子比較大、比較好點":"Switch to the 2D board: bigger pieces, easier to tap"});   /* 3D 園子左下「▦ 平面棋盤」鈕（06-cpu.js .pk2d）；跟外掛字典同一句 */
 /* #I18N-PURE-END */
 /* 目前語言：store "lang" 只有 "en" 才是英文；其他（沒設定）＝中文，繁簡照 zh.js。函式宣告會提前，設定頁比這個檔先畫也叫得到（只用 store，不碰這個檔的 const） */
 function i18nLang(){try{return store.get("lang",null)==="en"?"en":"zh"}catch(e){return"zh"}}
