@@ -12,7 +12,8 @@
 //     列 scrollWidth＞clientWidth、列裡的字被 overflow 或 ellipsis 截掉、標題或旁段跑出外層 overflow 容器的可視範圍、上下超框、旁段放得下卻換行。標題本身就比外框寬（英文長字）另外記，不算錯。
 //   ・金絲雀：每次同時量一份故意壞掉的樣本（練功房分組標題換回 #710 之前的舊寫法、硬塞一行會超框的列、疊在標題上的旁段、用 ellipsis 截掉的標題、外層 overflow 切掉的列、line-clamp 截掉的旁段），
 //     每一份都要被判出對應的錯；判不出來＝閘門瞎了，整體結束代碼 2。
-// 用法：node layout-gate.js [--root <倉庫根>] [--chrome <路徑>] [--json out.json]
+// 用法：node layout-gate.js [--root <倉庫根>] [--chrome <路徑>] [--json out.json] [--i18n-ext <英文外掛字典 data/i18n-en.json>]
+//   --i18n-ext：英文外掛字典（正本 xiangqi-db/i18n-en.json，只放 CDN）。給了才量得到外掛字典才有的英文；讀不到、不是物件、併 0 筆都不算過（2）
 //   Chrome 找的順序：--chrome、環境變數 CHROME_BIN、PATH 裡的 google-chrome、google-chrome-stable、chromium、chromium-browser、
 //   macOS 的 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome。找不到不算過（結束代碼 2）。
 // 結束代碼：0 全過；1 有版面錯；2 工具本身出錯（找不到 Chrome、案例切不到、Chrome 沒跑完、少了結果、金絲雀沒被判錯）
@@ -403,16 +404,16 @@ function run(o = {}) {
      首頁三張大卡、結果視窗按鈕、收藏頁等很多英文字只在外掛字典裡；沒給的話英文頁留中文，量到的寬度偏小。
      --i18n-ext <檔> 給了就照 App 的 i18nExtMerge 併進去；檔案讀不到、不是 JSON、一筆都沒併進去都不算過（2）。沒給照舊量，但明白寫出來 */
   let ext = null;
-  if (o.i18nExt) {
+  if (o.i18nExt != null) {   /* 有沒有帶參數看 != null，空字串也算帶了（readFileSync("") 會失敗→2） */
     try { ext = JSON.parse(fs.readFileSync(path.resolve(o.i18nExt), "utf8")) } catch (e) { log("✘ 英文外掛字典讀不到或不是 JSON：" + o.i18nExt + "（" + (e && e.message || e) + "）。版面沒有量，不算過。"); return 2 }
   }
   /* 12/12 #750 審查：檔案內容是 null、數字、字串、陣列也是「帶了參數卻沒有字典」，一律不算過（不能變成「沒給字典」照舊量） */
-  if (o.i18nExt && (ext === null || typeof ext !== "object" || Array.isArray(ext))) { log("✘ 英文外掛字典 " + o.i18nExt + " 不是物件（內容是 " + (ext === null ? "null" : Array.isArray(ext) ? "陣列" : typeof ext) + "）。版面沒有量，不算過。"); return 2 }
+  if (o.i18nExt != null && (ext === null || typeof ext !== "object" || Array.isArray(ext))) { log("✘ 英文外掛字典 " + o.i18nExt + " 不是物件（內容是 " + (ext === null ? "null" : Array.isArray(ext) ? "陣列" : typeof ext) + "）。版面沒有量，不算過。"); return 2 }
   const { pages, cutErrors, nonce, extN } = buildPages(o.read || reader(srcDir), { sandbox: o.sandbox, ext });
-  if (o.i18nExt && !cutErrors.length) {
+  if (o.i18nExt != null && !cutErrors.length) {
     if (!(extN > 0)) { log("✘ 英文外掛字典 " + o.i18nExt + " 一筆都沒有併進去（格式不對？要有 en 或 pat）。版面沒有量，不算過。"); return 2 }
     log("英文外掛字典：" + o.i18nExt + "，併進 " + extN + " 筆");
-  } else if (!o.i18nExt) log("△ 沒給英文外掛字典（--i18n-ext）：只用 07i18n.js 內建字典，外掛字典才有的字在英文頁留中文，英文寬度量得偏小");
+  } else if (o.i18nExt == null) log("△ 沒給英文外掛字典（--i18n-ext）：只用 07i18n.js 內建字典，外掛字典才有的字在英文頁留中文，英文寬度量得偏小");
   if (cutErrors.length) { for (const e of cutErrors) log("✘ " + e); log("✘ 有案例切不到：樣板改了要更新 layout-cases.js。版面沒有量完，不算過。"); return 2 }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xq-layout-"));
   const all = [];
@@ -459,7 +460,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--root" || a === "--chrome" || a === "--json") { if (i + 1 >= argv.length) throw Error(a + " 後面要接路徑"); o[a.slice(2)] = argv[++i] }
-    else if (a === "--i18n-ext") { if (i + 1 >= argv.length) throw Error(a + " 後面要接路徑"); o.i18nExt = argv[++i] }
+    else if (a === "--i18n-ext") { if (i + 1 >= argv.length || !argv[i + 1]) throw Error(a + " 後面要接路徑"); o.i18nExt = argv[++i] }   /* 空字串也擋（#750 複審） */
     else throw Error("看不懂的參數：" + a);
   }
   return o;

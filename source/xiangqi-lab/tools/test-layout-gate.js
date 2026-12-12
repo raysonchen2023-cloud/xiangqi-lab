@@ -389,6 +389,7 @@ test("⑨ 每種寬度各一頁、放進照裝置寬高的 iframe：頁面實際
 test("⑩ 英文外掛字典（--i18n-ext）：照 App 的 i18nExtMerge 併進去、英文頁就翻得到；檔案壞、一筆都沒併進去都是 2；沒給要明白寫出來", () => {
   assert.deepEqual(G.parseArgs(["--i18n-ext", "/d.json"]), { i18nExt: "/d.json" });
   assert.throws(() => G.parseArgs(["--i18n-ext"]), /後面要接路徑/);
+  assert.throws(() => G.parseArgs(["--i18n-ext", ""]), /後面要接路徑/, "空字串也擋");
   /* 沙盒：同一支 PURE 段，給 ext 才翻得到外掛字典裡的字；extN＝併進幾筆 */
   const pure = "var X={};function i18nText(s){return Object.prototype.hasOwnProperty.call(X,s)?X[s]:null}function i18nExtMerge(o){var n=0;for(var k in o.en){X[k]=o.en[k];n++}return n}";
   const t = [{ k: "T", s: "直接下棋" }, { k: "extN" }];
@@ -398,16 +399,26 @@ test("⑩ 英文外掛字典（--i18n-ext）：照 App 的 i18nExtMerge 併進�
   assert.equal(yes[0].v, "Play Now");
   assert.equal(yes[1].v, 2, "併進 2 筆");
   /* 真的 07i18n.js：建頁時給外掛字典，首頁大卡「直接下棋」英文頁就是 Play Now；沒給留中文 */
-  const ext = { en: { "直接下棋": "Play Now" } };
-  const a = G.buildPages(read), b = G.buildPages(read, { ext });
+  /* #750 複審：要驗英文頁的字真的換掉。從沒給字典時英文頁還是中文的格子挑一句，外掛字典給它一個記號，給了之後英文頁要出現記號、原句不見 */
+  const a = G.buildPages(read);
+  const enA = a.pages.filter((p) => p.kind === "cases" && p.lang === "en").map((p) => p.html).join("");
+  const zh = [...enA.matchAll(/>([^<>]*[\u4e00-\u9fff][^<>]*)</g)].map((x) => x[1].trim()).find((x) => x && !/[・（）()／ ]/.test(x));
+  assert.ok(zh, "main 的案例英文頁要有還沒翻的中文句（沒有的話這項測不到）");
+  const ext = { en: { [zh]: "ZZ外掛字典記號ZZ".replace(/[\u4e00-\u9fff]/g, "") + "EXTMARK" } };
+  const b = G.buildPages(read, { ext });
   assert.deepEqual(b.cutErrors, []);
   assert.equal(a.extN, null);
   assert.ok(b.extN >= 1, "extN＝" + b.extN);
+  const enB = b.pages.filter((p) => p.kind === "cases" && p.lang === "en").map((p) => p.html).join("");
+  assert.doesNotMatch(enA, /ZZEXTMARK/);
+  assert.match(enB, /ZZEXTMARK/, "給了外掛字典，英文頁「" + zh + "」要換成記號");
+  assert.equal(enB.split(">" + zh + "<").length, 1, "原句不能留在英文頁");
   /* CLI：檔案不存在、不是 JSON、併進 0 筆都是 2；沒給要印「沒給英文外掛字典」；給了要印併進幾筆 */
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lg-ext-")), bad = path.join(tmp, "bad.json"), empty = path.join(tmp, "empty.json"), good = path.join(tmp, "good.json");
   fs.writeFileSync(bad, "{不是 JSON"); fs.writeFileSync(empty, JSON.stringify({ v: 1 })); fs.writeFileSync(good, JSON.stringify(ext));
   try {
     assert.equal(runQ({ read, launch: fakeLaunch().launch, i18nExt: path.join(tmp, "沒有.json") }).code, 2);
+    { const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: "" }); assert.equal(r.code, 2, "空字串要是 2"); assert.doesNotMatch(r.log, /沒給英文外掛字典/) }
     const rb = runQ({ read, launch: fakeLaunch().launch, i18nExt: bad });
     assert.equal(rb.code, 2); assert.match(rb.log, /英文外掛字典讀不到或不是 JSON/);
     const re = runQ({ read, launch: fakeLaunch().launch, i18nExt: empty });
