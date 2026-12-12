@@ -163,10 +163,13 @@ const CASES = [
       return fill(tp, ["1234", " ・<span>天賦</span> <b>12</b>／12"], id) } },
 
   /* ===== 第 1 期（12/11）：玩家每盤都會看到、風險最高的按鈕與標題 ===== */
-  /* 13 結果視窗按鈕：08b resBtns 四種組合（快局、園子、從這步重下、掌門復盤）；主要鈕整排、wide 整排、次要三顆一排（m.css .modal.res .mb .btn.ghost：flex:1 1 auto、min-width:0、white-space:normal、text-wrap:balance，可以縮、可以折）；拆成 13（主要鈕與 wide，可以換行）和 13b（次要三顆，不准折）。
+  /* 13 結果視窗按鈕：08b resBtns 四種組合（快局、園子、從這步重下、掌門復盤）；主要鈕整排、wide 整排、次要三顆一排（m.css .modal.res .mb .btn.ghost：flex:1 1 auto、min-width:0、white-space:normal、text-wrap:balance，可以縮、可以折）；拆成三個：13（三顆長句，可以換行）、13c（其他主要鈕與 wide，不准折）、13b（次要三顆，不准折）；長句用 data-lg 標出來，只加屬性、不改樣子。
      按鈕的 class 照 00-util.js modal() 的寫法組；視窗本身 position:fixed 改成跟著版面走（只改定位，內距、寬度上限照原本） */
-  { id: "13 08b 結果視窗按鈕（四種 resBtns）主要鈕與 wide", file: CG, wrap: "raw", cw: (w) => w, row: ".mb>.btn:not(.ghost),.mb>.btn.wide", t: "TEXT", nofold: false,   /* 長句按鈕（英文「Understand the key move of this game」354px），最長狀態整列寬也放不下，照規則可以換行 */
-    css: () => RES_CSS, html: (read, lang) => resBtnsHtml(read, lang, "13 08b 結果視窗按鈕（四種 resBtns）主要鈕與 wide") },
+  { id: "13 08b 結果視窗按鈕（四種 resBtns）三顆長句", file: CG, wrap: "raw", cw: (w) => w, row: ".mb>.btn[data-lg]", t: "TEXT", nofold: false,   /* 看懂關鍵步、復盤關鍵步、去茶肆正式上桌（英文「Understand the key move of this game」354px、「Go to the Teahouse for rated play」），最長狀態整列寬也放不下，照規則可以換行 */
+    css: () => RES_CSS, html: (read, lang) => resBtnsHtml(read, lang, "13 08b 結果視窗按鈕（四種 resBtns）三顆長句") },
+  /* 13c 其他主要鈕與 wide（再來一局、換一位棋友、回門派、回驛站…）：現況每種寬度都一行，照規則不准折（12/12 #731 第三輪複審：wide 擠到 26% 折成 5 行原本不報） */
+  { id: "13c 08b 結果視窗主要鈕與 wide（長句以外）", file: CG, wrap: "raw", cw: (w) => w, row: ".mb>.btn:not(.ghost):not([data-lg]),.mb>.btn.wide:not([data-lg])", t: "TEXT", nofold: true,
+    css: () => RES_CSS, html: (read, lang) => resBtnsHtml(read, lang, "13c 08b 結果視窗主要鈕與 wide（長句以外）") },
   /* 13b 次要三顆（檢討、首頁、看看棋盤；.ghost 不是 wide）：一排擠三顆，字短，照規則不准折（12/12 #731 複審：原本跟長句同一案例 nofold:false，擠窄折了也不報） */
   { id: "13b 08b 結果視窗次要鈕（ghost 不是 wide）", file: CG, wrap: "raw", cw: (w) => w, row: ".mb>.btn.ghost:not(.wide)", t: "TEXT", nofold: true,
     css: () => RES_CSS, html: (read, lang) => resBtnsHtml(read, lang, "13b 08b 結果視窗次要鈕（ghost 不是 wide）") },
@@ -189,7 +192,7 @@ const CASES = [
       return bar(["bag", "undo", "new", "resign", "setup"], { undo: undoN }) + bar(["undo", "new", "resign", "peek"], { peek: "偷看（3）" });
     } },
   /* 15 挑戰電腦頂欄的晉級賽／練功房分頁鈕（.cpu-seg 放在 #title 的位置）：頂欄樣板切自 m.html，右邊 🌳、🏠、🗺 三顆（挑戰電腦時實際的數量），返回鈕「走回雅間」 */
-  { id: "15 08b 頂欄 .cpu-seg 晉級賽／練功房", file: CG, wrap: "raw", cw: (w) => w, row: ".cpu-seg>button", t: "TEXT", nofold: false,   /* 兩顆等寬分頁鈕，沒辦法移到下一行；#730 讓它放不下時換行（不截字） */
+  { id: "15 08b 頂欄 .cpu-seg 晉級賽／練功房", file: CG, wrap: "raw", cw: (w) => w, row: ".cpu-seg>button", t: "TEXT", nofold: false,   /* 兩顆等寬分頁鈕，沒辦法移到下一行；#730 讓它放不下時換行（不截字）。暫時允許換行：英文 320～390「Practice room」現在會折兩行，等英文盤查 PR 把英文標籤縮短後改成 nofold:true（分頁鈕算按鈕，照規則不准折） */
     css: (read) => { const id = "15 08b 頂欄 .cpu-seg 晉級賽／練功房", re = /cpu-seg|#title|#back/;
       const mc = mqBlocks(read("xiangqi-db/m.css"), re), mi = mqBlocks(i18nMq(read, re).join("\n"), re);
       if (!mc.some((x) => /\.cpu-seg button/.test(x))) throw Error(id + "：m.css 找不到窄螢幕 .cpu-seg 的 @media 寫法");
@@ -231,7 +234,7 @@ const CASES = [
   /* 18 設定 → 📱 換手機：舊手機產生碼／新手機輸入碼兩顆並排（nowrap、min-width:0） */
   { id: "18 05-settings 換手機轉移碼兩鈕", file: ST, wrap: "raw", row: ".row>.btn", t: "TEXT", nofold: true,
     html: (read) => slice(read(ST), '<div class="sec-t">📱 換手機</div><div class="card">', "</button></div></div>", "18 05-settings 換手機轉移碼兩鈕") },
-  /* 19 首頁三張大卡（.hub3 .hubc）＋對戰、學習頁的長條（T()，只取全部是字面值的呼叫）：標題 .t、右邊的 .go 不准折；副標 .s 是 nowrap＋ellipsis。
+  /* 19 首頁三張大卡（.hub3 .hubc）＋對戰、學習頁的長條（T()，只取全部是字面值的呼叫）：標題 .t 不准折（閘門量）；右邊的 .go 是 m.css:137 自己寫 nowrap（不是閘門量的）；副標 .s 可以換行（m.css .tile .s 是 text-wrap:balance、.hubc .s 是 white-space:normal!important）。
      .home 最寬 680、≥700 內距 16（m.css 的 @media；案例只帶 .tile 這幾條，容器寬度照螢幕寬換算） */
   { id: "19 03-home-quiz 首頁卡 hub3＋T() 長條", file: M + "03-home-quiz.js", wrap: "raw", cw: (w) => Math.min(w, 680) - (w >= 700 ? 32 : 24), row: ".tile", t: ".tile .t", nofold: true,   /* 不設 s：右邊「開始 ›」是 flex:none、nowrap，在橫排 flex 裡跟左邊文字塊垂直置中；英文 320 寬副標折成兩行時箭頭中線低於標題底，「放得下卻換行」會誤判。箭頭超出照樣由「列內容溢出」（scrollWidth）抓 */
     html: (read) => {
@@ -312,7 +315,8 @@ function resBtnsHtml(read, lang, id) {
         res(t1[0], t1[1], true, t1[2]),                                                    /* 從這步重下：沒有檢討鈕（次要兩顆） */
         res(L("res.keyMoveZm"), "再挑戰這一關 ›", false, "‹ 回驛站"),                     /* 十派掌門沒贏：復盤關鍵步 */
       ];
-      return combos.map((B) => `<div class="modal res" style="position:relative;inset:auto;z-index:auto;background:none"><div class="box"><div class="em">💪</div><h2>這盤輸了</h2><div class="mb">${B.map(([t, g]) => `<button class="${cls(g)}">${t}</button>`).join("")}</div></div></div>`).join("");
+      const LONG = new Set([L("res.keyMove"), L("res.keyMoveZm"), "⚔ 去茶肆正式上桌"]);   /* 13 量這三顆（data-lg），13c 量其他主要鈕與 wide */
+      return combos.map((B) => `<div class="modal res" style="position:relative;inset:auto;z-index:auto;background:none"><div class="box"><div class="em">💪</div><h2>這盤輸了</h2><div class="mb">${B.map(([t, g]) => `<button class="${cls(g)}"${LONG.has(t) ? ' data-lg="1"' : ""}>${t}</button>`).join("")}</div></div></div>`).join("");
 }
 
 function lobbyCards(read, id) {
@@ -324,7 +328,7 @@ function lobbyCards(read, id) {
   const tc = fill(need(s, "`⏱ 每方 ${+tc} 分・`", id).slice(1, -1), ["30"], id);
   const ww = fill(slice(s, '`<button class="gc-w" data-ws="${esc(g)}">', "</button>`", id).slice(1, -1), ["g1", "128"], id);
   const P = (n, r, b) => fill(pn, ["u1", n, b ? badge : "", r], id);
-  return [fill(card, [";border:2px solid var(--accent2)", P("襄陽小學士・千秋棋院", "入門3", true) + vs + P("雲河星槎掌舵人", "業9"), "", tc, ww, "g1", "回去看"], id),
+  return [fill(card, [";border:2px solid var(--accent2)", P("千秋棋院試棋人・石桌棋話", "入門3", true) + vs + P("雲河星槎掌舵人", "業9"), "", tc, ww, "g1", "回去看"], id),
     fill(card, ["", P("東海釣叟・觀星臺常客", "專1-1"), one, tc, "還沒有人在看", "g2", "觀看"], id)].join("");
 }
 
