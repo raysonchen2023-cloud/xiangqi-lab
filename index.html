@@ -77,7 +77,7 @@ input,select{font:inherit;font-size:16px;color:inherit}
 .tile:active{transform:scale(.97)}
 .tile .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;margin-bottom:auto;
   background:var(--bg);background:color-mix(in srgb,var(--c) 15%,var(--card))}
-.tile .t,.tile .s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .t,.tile .s{display:block}.tile .t{white-space:nowrap}.tile .s{text-wrap:balance}
 .tile .t{font-weight:900;font-size:16px;font-family:var(--serif);line-height:1.35}
 .tile .s{font-size:12px;color:var(--muted);line-height:1.4}
 .tile .bd{position:absolute;top:12px;right:12px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;color:var(--c);border:1px solid var(--c);background:var(--card)}
@@ -232,7 +232,7 @@ input,select{font:inherit;font-size:16px;color:inherit}
 .note{flex:1;min-height:0;overflow:auto;padding:4px 14px;font-size:13px;color:var(--muted);white-space:pre-wrap;-webkit-user-select:text;user-select:text}
 /* 底部動作列 */
 .actions{flex:none;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + var(--safeB))}
-.actions button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;color:var(--ink);padding:4px 0;border-radius:12px;min-height:52px;justify-content:center}
+.actions button{flex:1;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;color:var(--ink);padding:4px 0;border-radius:12px;min-height:52px;justify-content:center}
 .actions button .ic{font-size:22px;line-height:1.1}
 .actions button:active{background:var(--bg)}
 .actions button:disabled{opacity:.3}
@@ -438,7 +438,11 @@ html[data-era=ming] .topbar,html[data-era=qing] .topbar{border-bottom-width:4px}
 #preov.pv-dark{background:#07080f radial-gradient(120% 70% at 50% 30%,#1a1d3a 0%,#07080f 70%)}#preov.pv-dark .ld-img,#preov.pv-dark .ld-q{display:none}#preov.pv-dark .pre-t{color:#E8C77A}#preov.pv-dark .pre-s,#preov.pv-dark .pre-h,#preov.pv-dark .pre-skip{color:#BDB3A0;border-color:rgba(232,199,122,.35)}#preov.pv-dark .pre-n{color:#E8D9B8}#preov.pv-dark .pre-bar{background:rgba(232,199,122,.15)}#preov.pv-dark .pre-bar i{background:#E8C77A}
 .hub3{display:grid;gap:12px;margin-top:6px}.hub3 .hubc{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:14px;width:100%;min-height:112px;padding:16px 16px 16px 14px!important;text-align:left!important;position:relative}
 .hubc .hi{font-size:40px;width:64px;height:64px;display:flex;align-items:center;justify-content:center;flex:none;margin:0!important}.hubc .hi img{width:56px;height:56px;object-fit:contain}
-.hubc .tx{display:flex!important;flex-direction:column;gap:4px;flex:1;min-width:0;align-items:flex-start!important;text-align:left!important}.hubc .t{font-family:var(--serif);font-size:24px!important;font-weight:900;letter-spacing:.14em;line-height:1.2}.hubc .s{font-size:13px;line-height:1.5;color:var(--muted);white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block;max-width:100%}.hubc .go{flex:none;font-size:22px;color:var(--muted);margin:0!important}.hubc .bd{position:static!important;margin-left:8px;vertical-align:middle;letter-spacing:0;font-size:11px}
+.hubc .tx{display:flex!important;flex-direction:column;gap:4px;flex:1;min-width:0;align-items:flex-start!important;text-align:left!important}.hubc .t{font-family:var(--serif);font-size:24px!important;font-weight:900;letter-spacing:.14em;line-height:1.2}.hubc .s{font-size:13px;line-height:1.5;color:var(--muted);white-space:normal!important;text-wrap:balance;display:block;max-width:100%}.hubc .go{flex:none;font-size:22px;color:var(--muted);margin:0!important}.hubc .bd{position:static!important;margin-left:8px;vertical-align:middle;letter-spacing:0;font-size:11px}
+/* 12/12 版面閘門第 1 期（AGENTS.md 版面規則）：首頁三張大卡在 320 寬英文——右邊「Play ›」59px 把文字欄擠到 113px，「Old Manual Study」超出卡片右邊；
+   .tile 固定 124 高＋overflow:hidden，副標折成多行時上下被切。改成：卡片高度跟內容走、整列可換行（文字欄最少 150px，放不下時「開始 ›」換到下一行靠右）；
+   英文標題字距縮、320 寬縮到 19px（寫在英文介面的注入樣式，中文不變）。實量 320～1180 七種寬度、中英文：main 18 處截字／超框，這支 0 */
+.hub3 .hubc{height:auto!important;flex-wrap:wrap!important;row-gap:6px}.hub3 .hubc .tx{flex:1 1 150px}.hub3 .hubc>.go{margin-left:auto}
 .hubc.hb{border-color:color-mix(in srgb,#C8102E 40%,var(--line))}.hubc.ha{border-color:color-mix(in srgb,#8A5A2B 45%,var(--line))}.hubc.hl{border-color:color-mix(in srgb,#2E6E5E 45%,var(--line))}
 #sndPill{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:9000;padding:6px 12px;border-radius:99px;background:rgba(30,22,14,.78);color:#F6E7CF;font-size:13px;font-weight:700;pointer-events:none;animation:sndp 1.6s ease-in-out infinite}@keyframes sndp{50%{opacity:.6}}@media (prefers-reduced-motion:reduce){#sndPill{animation:none}}
 .instc{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;text-align:left;font:inherit;color:inherit;cursor:pointer;border:2px dashed color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--card))}.instc .ii{font-size:30px;flex:none}.instc .tx{display:flex;flex-direction:column;flex:1;min-width:0}.instc small{color:var(--muted);font-size:12.5px;line-height:1.5}.instc .go{color:var(--accent);font-size:20px}
@@ -679,9 +683,11 @@ html[data-era=ming] .topbar,html[data-era=qing] .topbar{border-bottom-width:4px}
 .st-lv td{text-align:center;padding:7px 0;border-top:1px solid var(--line)}.st-lv tr.tot td{font-weight:900}
 /* 挑戰電腦：頂部列的模式切換、對手列右邊的段位／難度按鈕、開新局選單 */
 .cpu-seg{display:flex;gap:2px;padding:2px;margin:0 auto;max-width:300px;border-radius:12px;background:#ffffff1f;font-family:var(--sans);letter-spacing:0}
-.cpu-seg button{flex:1;min-width:0;height:44px;border-radius:9px;font-size:14px;font-weight:500;color:var(--barink);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,color .15s}
+.cpu-seg button{flex:1;min-width:0;height:44px;padding:2px 4px;line-height:1.2;border-radius:9px;font-size:14px;font-weight:500;color:var(--barink);opacity:.75;white-space:normal;text-wrap:balance;transition:background .15s,color .15s}
 .cpu-seg button.on{background:var(--barink);color:var(--bar);opacity:1;font-weight:700;box-shadow:0 1px 3px #0000004d}
 .cpu-seg button:not(.on):active{background:#ffffff14}
+/* 12/12 開發者選單「窄螢幕拿掉 emoji」：375、390 寬中文「晉級賽／練功房」連 emoji 要 65px、按鈕只有 48～56px 會折兩行；430 寬以下只留字 */
+@media (max-width:430px){.cpu-seg .seg-ic{display:none}}
 /* 第 16 輪版面缺陷清零（r15 device-fit：iPad 最窄側欄 320 寬，頂欄標題只剩 87px，「🥇 晉級賽」「📚 練功房」各 37px 寬、字被截成「🥇 ⋯」還壓到右邊的 ⋯）：
    窄到 359px 以下改成圖示一行、字一行（字 11px，keep-all 只在空格換行，三個字放得下），按鈕照樣 44px 高 */
 @media (max-width:359px){
@@ -695,8 +701,8 @@ html[data-era=ming] .topbar,html[data-era=qing] .topbar{border-bottom-width:4px}
 .cpu-chip.rk{--c:var(--warn)}
 .cpu-chip:active{transform:scale(.96)}
 .cpu-chip>span{display:flex;flex-direction:column;min-width:0;line-height:1.25}
-.cpu-chip b{font-family:var(--serif);font-size:15px;font-weight:900;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cpu-chip small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.cpu-chip b{font-family:var(--serif);font-size:15px;font-weight:900;color:var(--ink);overflow-wrap:anywhere;text-wrap:balance}
+.cpu-chip small{font-size:12px;color:var(--muted);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .cpu-chip i{font-style:normal;font-size:20px;line-height:1;color:var(--c);margin-top:-2px}
 .cpu-rk{display:flex;flex-direction:column;gap:6px;padding:12px 14px;margin-bottom:12px;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
 .cpu-rk .mid{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -760,7 +766,7 @@ html[data-era="qing"]:not([data-font="sys"]){--serif:"XQ twkai","Noto Serif TC",
 .modal.res .mb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .modal.res .mb .btn{margin-top:0}
 .modal.res .mb .btn:not(.ghost){flex:1 1 100%;font-size:17px;padding:14px 10px}
-.modal.res .mb .btn.ghost{flex:1 1 0;min-width:0;padding:10px 4px;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modal.res .mb .btn.ghost{flex:1 1 auto;min-width:0;padding:10px 8px;font-size:14px;font-weight:700;white-space:normal;text-wrap:balance}
 .modal.res .mb .btn.ghost.wide{flex:1 1 100%;font-size:15px}
 
 /* 意見回饋 621：水墨「千秋穿梭」過場——一張張朝代山河圖淡入、推近、淡出；宣紙色底、四周墨色暗角 */
@@ -1305,8 +1311,8 @@ html:has(#xqTitle:not(.out)),html:has(#xqTitle:not(.out)) body{background:#F3ECD
    改用整列不折行：沒包標籤的字自己就是一個不縮的 flex 項目，效果同 .fx-t；雲遊圖例照樣是 .fx-s */
 .fx-tl,.sec-t[data-sec="live"]{flex-wrap:wrap;column-gap:8px}.fx-tl>.fx-t{flex:none;white-space:nowrap}.sec-t[data-sec="live"]{white-space:nowrap}
 .fx-tl>.fx-s,.sec-t[data-sec="live"]>.fx-s{margin-left:auto;min-width:0;white-space:normal;text-wrap:balance}
-.gc-l1{display:flex;align-items:baseline;gap:6px;min-width:0}.gc-vs{flex:none;font-size:12px;color:var(--muted)}
-.gc-p{display:flex;align-items:baseline;gap:3px;flex:1 1 0;min-width:0;cursor:pointer}.gc-p b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gc-p small{flex:none;font-size:11px;color:var(--muted);white-space:nowrap}
+.gc-l1{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;min-width:0}.gc-vs{flex:none;font-size:12px;color:var(--muted)}
+.gc-p{display:flex;align-items:baseline;gap:3px;flex:1 1 auto;min-width:0;cursor:pointer}.gc-p b{min-width:0;white-space:nowrap}.gc-p small{flex:none;font-size:11px;color:var(--muted);white-space:nowrap}
 .gc-l2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:12.5px}.gc-w{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;cursor:pointer}
 .gc-sub{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nmx{display:flex;align-items:baseline;gap:4px;min-width:0;white-space:nowrap}.nmx b{min-width:0;overflow:hidden;text-overflow:ellipsis}.nmx small{flex:none;font-size:11px}
@@ -1634,6 +1640,9 @@ html[data-lefty] .tskip{right:auto;left:14px}
    ① 底部動作列（同機對下的翻轉／新局／提和／認輸…）按鈕之間留 8px（第 11 輪是 0）；看得到的 7 顆以上縮成 4px、8 顆以上不留，免得每顆窄過 44px（藏起來的 [hidden] 按鈕不算） */
 .actions{column-gap:8px}
 .actions:has(> button:nth-child(7 of :not([hidden]))){column-gap:4px}
+/* 12/12 版面閘門第 1 期：按鈕不折不截（nowrap，最窄就是字的寬度）（AGENTS.md 版面規則）；320 寬英文五顆（Items／Undo (3)／New／Resign／Setup）加 8px 間距超出 4px。
+   360 寬以下間距縮成 2px，每顆仍寬過 50px */
+@media (max-width:359px){.actions{column-gap:2px}}
 .actions:has(> button:nth-child(8 of :not([hidden]))){column-gap:0}
 /* ② 首頁左上「我的角色」頭像膠囊：外觀不變（40 高），透明 ::before 把點選範圍撐到 44 高（頂欄本來就 ≥52 高，不會疊到別的） */
 #meChip{position:relative}
@@ -1813,7 +1822,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261211-2157";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261212-1237";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -4848,25 +4857,28 @@ function Terms(v,pick){
     if(!t.ex&&!t.op&&!t.sh)return;
     const wrap=document.createElement("div");wrap.style.cssText="max-width:340px;margin:0 auto";const bd=Board(null);wrap.append(bd.svg);b.append(wrap);
     const cap=document.createElement("p");cap.style.textAlign="center";const ctl=document.createElement("div");ctl.className="opt";ctl.style.justifyContent="center";b.append(cap,ctl);
+    /* 12/12 W346：英文介面的示範說明、開局著法原本是中文（44 個術語）；EN 提到這裡，三種示範都用 */
+    const EN=typeof i18nLang==="function"&&i18nLang()==="en";
     if(t.ex){const b0=t.ex.board.split(",").map(x=>x||null);let solved=false;
       /* 12/11 判對錯盤查 P3：釣魚馬、拔簧馬、雙馬飲泉、悶殺的例局另有第二種一步殺，題意改成只指這個術語的殺法 */
-      const EN=typeof i18nLang==="function"&&i18nLang()==="en";
       const draw=()=>{if(!solved){bd.draw(b0,{});cap.textContent=EN?`${t.ex.side==="r"?"Red":"Black"} to move: mate in one with ${rulesTermEn(t.n)}. Which move is it?`:`用「${t.n}」的殺法，${PLAYER[t.ex.side]}走一步將死。想想看是哪一步？`}
         else{const nb=b0.slice();nb[t.ex.t]=nb[t.ex.f];nb[t.ex.f]=null;bd.draw(nb,{last:{f:t.ex.f,t:t.ex.t},check:nb.indexOf(t.ex.side==="r"?"k":"K")});cap.textContent=`${t.ex.cn}，將死！`}
         ctl.innerHTML=`<button>${solved?"↺ 再看一次":"👀 看答案"}</button>`;ctl.firstChild.onclick=()=>{solved=!solved;draw()}};draw()}
     else if(t.sh){const S=t.sh,b0=S.board.split(",").map(x=>x||null),has=S.f>=0;let shown=!has;
       const draw=()=>{const mk=S.mark&&S.mark.length?S.mark:null;
-        if(!shown){bd.draw(b0,{hint:mk});cap.textContent=S.illegal?"想想看：這步為什麼不能走？":`${PLAYER[S.side]}走，按「看示範」`}
-        else if(S.illegal){bd.draw(b0,{hint:mk,sugg:[{f:S.f,t:S.t}]});cap.textContent="✘ "+S.msg}
+        /* 巡河炮、騎河炮的資料 msg 自己又寫了一次著法（「炮二進二：炮二進二：…」），顯示時去掉重複的那段 */
+        const msg=EN?rulesTermShEn(t,S):(S.cn&&S.msg.startsWith(S.cn+"：")?S.msg.slice(S.cn.length+1):S.msg);
+        if(!shown){bd.draw(b0,{hint:mk});cap.textContent=S.illegal?(EN?"Think about it: why can't this move be played?":"想想看：這步為什麼不能走？"):(EN?`${S.side==="r"?"Red":"Black"} to move. Tap "See demo".`:`${PLAYER[S.side]}走，按「看示範」`)}
+        else if(S.illegal){bd.draw(b0,{hint:mk,sugg:[{f:S.f,t:S.t}]});cap.textContent="✘ "+msg}
         else if(has){const nb=b0.slice();nb[S.t]=nb[S.f];nb[S.f]=null;const k=nb.indexOf(S.side==="r"?"k":"K");
-          bd.draw(nb,{last:{f:S.f,t:S.t},hint:mk,check:S.want==="check"||S.want==="mate"?k:-1});cap.textContent=`${S.cn}：${S.msg}`}
-        else{bd.draw(b0,{hint:mk});cap.textContent=S.msg}
+          bd.draw(nb,{last:{f:S.f,t:S.t},hint:mk,check:S.want==="check"||S.want==="mate"?k:-1});cap.textContent=EN?`${rulesTermMv(S.cn)}: ${msg}`:`${S.cn}：${msg}`}
+        else{bd.draw(b0,{hint:mk});cap.textContent=msg}
         ctl.innerHTML=has?`<button>${shown?"↺ 再看一次":"👀 看示範"}</button>`:"";if(has)ctl.firstChild.onclick=()=>{shown=!shown;draw()}};draw()}
     else{let n=0,auto=null;const b0=parseFen(START);   // 意見回饋 170：從頭自動播放，播完可以重播（原本一打開就在最後一步，按「下一步」沒反應）
       const stopAuto=()=>{clearInterval(auto);auto=null},play=()=>{stopAuto();n=0;draw();auto=setInterval(()=>{if(!document.body.contains(ctl)||n>=t.op.moves.length)return stopAuto();n++;draw()},1100)};
       const draw=()=>{const bb=b0.slice();t.op.moves.slice(0,n).forEach(([f,to])=>{bb[to]=bb[f];bb[f]=null});const l=t.op.moves[n-1];
         bd.draw(bb,{last:l?{f:l[0],t:l[1]}:null});
-        cap.innerHTML=t.op.cn.map((c,j)=>`<span style="${j<n?"font-weight:700":"opacity:.45"}">${j%2?"":(j/2+1)+". "}${esc(c)}</span>`).join("　");
+        cap.innerHTML=t.op.cn.map((c,j)=>`<span style="${j<n?"font-weight:700":"opacity:.45"}">${j%2?"":(j/2+1)+". "}${esc(EN?rulesTermMv(c):c)}</span>`).join("　");
         const end=n>=t.op.moves.length;
         ctl.innerHTML=`<button id="p"${n>0?"":" disabled"}>◀ 上一步</button>${end?'<button id="r">↺ 重播</button>':'<button id="n">下一步 ▶</button>'}`;
         ctl.querySelector("#p").onclick=()=>{stopAuto();if(n>0){n--;draw()}};const nb=ctl.querySelector("#n");if(nb)nb.onclick=()=>{stopAuto();if(n<t.op.moves.length){n++;draw()}};
@@ -4959,6 +4971,43 @@ const RULES_TERM_DESC_EN={
 const RULES_TERM_NOTE_EN="Mate names follow the Chinese Wikibooks list of basic xiangqi mates (CC BY-SA 4.0). The descriptions were written by Claude from common definitions. The example positions are not from experts or books: the program sets them up from the descriptions and checks them with the rules engine (mates really end in checkmate; tactics really give check, attack a piece or pin). The opening moves are common lines.";
 function rulesTermName(n){return RULES_TERM_EN[n]||RULES_TERM_EN_MORE[n]||n}
 function rulesTermDesc(t){return RULES_TERM_DESC_EN[t.n]||t.d}
+/* 12/12 W346：示範（sh）的英文說明，照 data/terms.json 各術語 sh.msg 的中文意思寫，不加料；著法用遊戲英文記譜（WXF，07i18n i18nWxf） */
+const RULES_TERM_SH_EN={
+  "天地炮":"The heaven cannon on the central file pins the advisors and elephants so they cannot move, while the earth cannon on the back rank gives check over an elephant, attacking from above and below.",
+  "空頭炮":"The cannon comes to the central file with a soldier in front of it. Once that soldier moves away, or the central soldier is captured, nothing stands between the cannon and the general (an empty-head cannon), and the opponent's central advisors and elephants can hardly move.",
+  "海底撈月":"The chariot swings round behind the general to the back rank and checks from below, while your general controls the other file, scooping the general up.",
+  "側面虎":"The horse controls the general's escape from the side of the palace, and the chariot drops to the back rank from the other side to give check.",
+  "二鬼拍門":"Two soldiers stand on either side of the palace entrance. The black general cannot go anywhere, and when it is Black's turn there is no legal move (stalemate), so Red wins.",
+  "老兵搜山":"The soldier closes in on the palace step by step while your general controls the neighbouring file; one more soldier move and it can give check.",
+  "送佛歸殿":"Keep checking the general that has come out, driving it all the way back to its home square in the palace, then mate it there with your other pieces.",
+  "炮碾丹砂":"The cannon sits on the back rank and captures an elephant over the horse; it can then keep sweeping along the back rank to take the advisors and strip the general's defences.",
+  "抽將（抽車）":"As soon as the horse jumps away, the chariot behind it gives check (a discovered check), and the horse also attacks the black chariot. Black has to answer the check first, so the chariot is lost.",
+  "捉雙":"One horse jump attacks both chariots at once; Black can only save one of them.",
+  "牽制":"With the chariot on the central file, if the black horse moves away the general can be captured by the chariot, so the horse is pinned and cannot move.",
+  "閃將":"As soon as the soldier standing in between steps aside, the chariot behind it gives check directly.",
+  "棄子":"The chariot takes an advisor with check and is deliberately allowed to be recaptured (a chariot sacrifice). Once the black advisor takes it, the horse can continue the attack: one chariot traded for the initiative.",
+  "兌子":"Chariot faces chariot and each can take the other; a one-for-one exchange like this is a trade, often used to defuse the opponent's attack.",
+  "頓挫":"First play a check to force Black to answer it, then go back to the original plan, gaining a tempo.",
+  "等著（停著）":"Play a move that changes nothing important (such as moving an advisor up) and let the opponent move first, waiting for a weakness to appear.",
+  "先手":"The horse jumps to attack a chariot, so the opponent must respond. Red holds the initiative: that is what having the move (xianshou) means.",
+  "騎河車":"The chariot moves to the river line on the opponent's side (Red's sixth rank), controlling the opponent's soldier line and restricting the horses.",
+  "巡河車":"The chariot stops on the river line on your own side, ready to support left or right quickly.",
+  "巡河炮":"The cannon stops on the river line on your own side, protecting the soldiers and ready to move sideways at any time.",
+  "騎河炮":"The cannon stops on the river line on the opponent's side, pressing on the opponent's horses and soldiers.",
+  "沉底炮":"The cannon drops to the opponent's back rank, controlling the advisors, elephants and back rank, often combining with a chariot or horse to mate.",
+  "肋道（肋車）":"A chariot on the 4th or 6th file (the edge files of the palace) is a rib chariot, directly threatening the general and advisors.",
+  "窩心馬":"The horse jumps to the very center of your own palace and blocks your general's moves. It is easily smother-mated and is usually a bad shape.",
+  "蹩馬腿":"The horse wants to jump forward, but a piece stands right in front of it (on the horse's leg), so the move cannot be played.",
+  "塞象眼":"A piece stands on the center of the square the elephant wants to fly across (the elephant's eye), so it cannot fly there.",
+  "花心":"The soldier advances to the very center of the enemy palace (the palace heart), controlling every square around the general; a mate often follows.",
+  "宮頂線":"The chariot occupies the top line of the enemy palace, pressing on the general and advisors.",
+  "長將":"If Red keeps checking with the horse (or chariot) and the position keeps repeating, that is perpetual check: Red must change moves, or loses.",
+  "長捉":"The chariot attacks the black horse (the horse is unprotected and cannot capture the chariot back). The horse escapes, the chariot chases it again, and when the same position appears for the 3rd time the chaser loses for perpetual chase. If the target is a chariot that can capture back, it is a trade, not a perpetual chase.",
+  "困斃":"It is Black's turn and the black general is not in check, yet Black has no legal move at all. That is stalemate, and Black loses."};
+/* 沒有英文說明的（之後新增的術語）退回不帶中文的說法，不讓中文混進英文介面 */
+function rulesTermShEn(t,S){return RULES_TERM_SH_EN[t.n]||(S.illegal?"This move is not allowed.":"See the demo on the board.")}
+/* 中文記譜轉遊戲英文記譜（炮二平五→C2.5）；轉不了就照原樣 */
+function rulesTermMv(c){let w=null;try{if(typeof i18nWxf==="function")w=i18nWxf(c)}catch(e){}return w||c}
 /* 卡片上的說明只放開頭：90 字內在字中間斷就退回上一個空白，結尾加「…」；全文在說明卡 */
 function rulesTermPreview(d){d=String(d||"");if(d.length<=90)return d;const c=d.slice(0,90),i=c.lastIndexOf(" ");return(i>50?c.slice(0,i):c).replace(/[\s,;:(]+$/,"")+"…"}
 /* 版面（AGENTS.md「版面：字不能被擠折」）：英文標題不折不截，名字和「Example」各自 flex:none、整行可換行；名字太長先縮字（最小 12px），縮到 12px 還放不下才換行，不用 … 切。
@@ -6238,7 +6287,7 @@ function onboard(){if(journey())journeyLock();else titleScreen({})}
 const SAMPLE_FEN0="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",SAMPLE_FEN1="rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR",SAMPLE_LAST={f:70,t:67};
 /* 意見回饋 661：關於頁顯示整包遊戲要多大空間。XQ_SIZES 由 build-site.js 建置時填入（開發中的 m.html 是 null，就不顯示）
    W209（11/30）：原始碼一律是佔位。11/13 起這裡被寫成當時填好的數字，發布直接沿用，「關於」的預載容量停在 397,868,793（實際 402,034,193）；發布時由 fill-sizes.js 填入 */
-const XQ_SIZES={"pre":407529662,"code":15758335,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1270228277};
+const XQ_SIZES={"pre":407529662,"code":15783027,"eng":51511005,"gm":33668932,"bgm":308268539,"opt":[["比賽對局 1956–2010",21765744],["比賽對局 2011–2014",25596413],["比賽對局 2015–2019",24821916]],"other":381307731,"all":1270252969};
 const szMB=b=>b>=1073741824?(b/1073741824).toFixed(1)+" GB":Math.max(1,Math.round(b/1048576))+" MB";
 function aboutSizes(){const S=XQ_SIZES,bg=typeof preStatRow==="function"?preStatRow():"";if(!S)return bg;const opt=S.opt||[];   /* 意見回饋 662：玩家只看總數，細項只在開發者模式顯示；11/11 ChatGPT 介面報告 P1：開 App 等待畫面不再寫容量，背景下載狀態放這裡（09b preStatRow） */
   return `${setNat()?"":`<div class="row" style="justify-content:space-between">${aboutK("整包下載")}<b>約 ${szMB(S.all)}</b></div>`}${bg}
@@ -6511,7 +6560,7 @@ function Settings(v){
         <tr><td>JSON</td><td>棋譜、題庫、故事、朝代資料</td></tr></table>
         <div class="muted" style="font-size:12px;margin-top:4px">線上大廳用 MQTT 通訊協定連線；Pikafish 的神經網路權重另外下載。</div></details>`:""}</div>
     ${OFF?'<div class="sec-t" data-sm-title="隱私" data-i18n="set.section.privacy">隱私</div><div class="card muted" style="font-size:13.5px;line-height:1.7">'+setPvQuickHTML()+((typeof setNat==="function"&&setNat())?'<b style="display:block;margin-bottom:4px;color:var(--ink,inherit)">玩家登記預設關閉，你在下面打開「📨 送出玩家登記給開發者」才會送。</b>':'')+'App 每 7 天（或名字、段位改變時，或隔天又多用了 30 分鐘以上時）會把你在大廳顯示的名字（用「稱號」就是稱號）、裝置代號（這支手機固定的一組隨機碼）、線上段位、使用時間摘要（總時間和最常待的地方）、App 版本、手機種類和螢幕大小送到開發者的 Google 表單，方便查問題、校正難度；不會送棋譜或存檔。另外會匿名記下你在哪一頁停很久、哪裡點了沒反應、哪個走法看不懂（每次開 App 換一組亂數，不含名字和裝置代號），用來改善不好懂的地方。跟電腦下完一盤，也會匿名送出這盤你每一步的評估分數和評語、總分、電腦級數、你的段位（用 App 自己產生的匿名碼，不含名字、裝置代號、棋譜和存檔），用來校正評分方式。做測驗、殘局、讀譜的對錯和秒數、新手引導走到哪一步、成長曲線，也會匿名送出（不含名字和裝置代號），用來校正題目難度、改善新手引導。卡住的地方保留 90 天，對局評分和學習進度保留一年，過期就刪；關掉開關後，手機裡還沒送出的也一起丟掉。意見回饋和檢舉在處理完後保留一年（有停權的保留到停權結束），玩家登記在最後一次登記後保留一年；線上大廳的戰績摘要 90 天沒更新就清，對局棋譜最多保留 30 天（伺服器空間不夠會提早清，最短 7 天）。你可以用下面的開關關掉；家長關閉線上大廳時也不會送。你按「意見回饋」或「檢舉」時，會另外送出你寫的內容和附的截圖（檢舉還會附對方最近的快捷語）。App 不會用網路位置查你在哪裡；線上大廳要不要顯示城市，由你在下面自己選（預設不顯示；用「稱號」的人一律不顯示）。'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📨 送出玩家登記給開發者</span><input type="checkbox" class="sw" id="repS" aria-label="送出玩家登記給開發者"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📍 匿名記錄卡住的地方</span><input type="checkbox" class="sw" id="stkS" aria-label="匿名記錄卡住的地方"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📊 匿名送出對局評分（校正分數用）</span><input type="checkbox" class="sw" id="cpaS" aria-label="匿名送出對局評分"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">📈 匿名送出學習進度（新手引導、作答、成長曲線）</span><input type="checkbox" class="sw" id="lrnS" aria-label="匿名送出學習進度"></label>'+'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink,inherit)"><span style="flex:1">🏙 大廳顯示我的城市</span><select id="myCityS" class="xq-sel44" style="font:inherit;padding:4px 6px;border-radius:8px">'+[["","不顯示"],...CITY_ZH.map(([,z])=>[z,z])].map(([v,l])=>'<option value="'+v+'"'+(String(store.get("myCity","")||"").replace(/^台北$/,"臺北")===v?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'+'<button type="button" class="btn ghost" id="srvDelB" style="width:100%;margin-top:10px;font-size:13.5px;color:var(--red);border-color:var(--red)">🗑 申請刪除我在伺服器上的資料</button><div id="srvDelSt" style="font-size:12.5px;margin-top:4px">'+esc(srvDelLine())+'</div>'+'<button type="button" class="btn ghost" id="wipeB" style="width:100%;margin-top:10px;font-size:13.5px;color:var(--red);border-color:var(--red)">🗑 刪除這支手機的全部資料</button>'+'<label class="row" style="justify-content:space-between;padding:8px 0;margin-top:6px"><span><b>🩺 每天自動送匿名健康摘要</b><br><span class="muted" style="font-size:12.5px">預設關。打開後每天最多一次，把錯誤次數、卡頓、啟動時間、App 版本、裝置類型送給開發者；不含名字、裝置代號、棋譜、存檔</span></span><input type="checkbox" class="sw" id="teleSw" aria-label="每天自動送匿名健康摘要"></label>'+'<button type="button" class="btn ghost" id="healB" style="width:100%;margin-top:10px;font-size:13.5px">📊 本機使用與健康紀錄</button>'+xqDocBtns()+'</div>':''}
-    ${!OFF?'<div class="sec-t" id="devSec" data-sm-title="進階" data-i18n="set.section.advanced">進階</div><div class="items" style="padding:0"><button class="item" id="fa"><span class="lb">📋</span><span class="tx"><b>意見回饋管理</b><span>看所有回饋和截圖，決定玩家的回饋要不要修</span></span><span class="muted">›</span></button><button class="item" id="dvt"><span class="lb">🧪</span><span class="tx"><b>開發者測試台</b><span>不用等機率：直接掉進黑洞、叫出小黑洞／星門、開任一星系、重設黑洞篇進度</span></span><span class="muted">›</span></button></div>':""}${OFF?'<div class="sec-t">📱 換手機</div><div class="card"><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn" id="xfOut" style="flex:1;min-width:0;margin:0;white-space:nowrap;padding-left:6px;padding-right:6px">📤 舊手機產生碼</button><button class="btn ghost" id="xfIn" style="flex:1;min-width:0;margin:0;white-space:nowrap;padding-left:6px;padding-right:6px">📥 新手機輸入碼</button></div></div>':""}</div></div>`;
+    ${!OFF?'<div class="sec-t" id="devSec" data-sm-title="進階" data-i18n="set.section.advanced">進階</div><div class="items" style="padding:0"><button class="item" id="fa"><span class="lb">📋</span><span class="tx"><b>意見回饋管理</b><span>看所有回饋和截圖，決定玩家的回饋要不要修</span></span><span class="muted">›</span></button><button class="item" id="dvt"><span class="lb">🧪</span><span class="tx"><b>開發者測試台</b><span>不用等機率：直接掉進黑洞、叫出小黑洞／星門、開任一星系、重設黑洞篇進度</span></span><span class="muted">›</span></button></div>':""}${OFF?'<div class="sec-t">📱 換手機</div><div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="xfOut" style="flex:1 1 auto;min-width:0;margin:0;white-space:nowrap;padding-left:6px;padding-right:6px">📤 舊手機產生碼</button><button class="btn ghost" id="xfIn" style="flex:1 1 auto;min-width:0;margin:0;white-space:nowrap;padding-left:6px;padding-right:6px">📥 新手機輸入碼</button></div></div>':""}</div></div>`;
   let tbRefresh=()=>{};
   const showTab=()=>{if(stab==="look")tbRefresh();v.querySelectorAll("#sgTabs button").forEach(b=>b.classList.toggle("on",b.dataset.k===stab));v.querySelectorAll("[data-pane]").forEach(x=>x.hidden=x.dataset.pane!==stab)};
   v.querySelectorAll("#sgTabs button").forEach(b=>b.onclick=()=>{vibrate(5);stab=b.dataset.k;store.set("setTab",stab);showTab()});showTab();
@@ -13534,7 +13583,7 @@ function bhxNewJourney(slot){if(typeof journey==="function"&&journey()){try{for(
   try{opPre()}catch(e){}bhXuStart(false);if(typeof titleClose==="function")titleClose();location.hash="#/adventure"}
 /* 舊玩家：開 App 後首頁沒有開頭畫面、沒有別的視窗時，跳一次 */
 function bhxOldAsk(){try{if(!journey()||!bhxNeed()||store.get("bhXuAsk",null)||TITLE||!/^(#\/?)?$/.test(location.hash||"")||document.querySelector(".modal,#bhxPg,#bhxVx"))return false}catch(e){return false}store.set("bhXuAsk",Date.now());
-  modal(`<div class="em">🌀</div><h2>大更新：第〇章與黑洞序局</h2><p>故事前面多了一章神話開場——天裂成河、青石落入雲河。現在建好角色後，會先從星渦掉進黑洞，跟星樞下一盤序局，才開始楔子。</p><p class="muted" style="font-size:13px">建議從頭玩一次。開新的旅程會存到另一格，你現在這段旅程不會被蓋掉。</p>`,
+  modal(`<div class="em">🌀</div><h2>大更新：第〇章與黑洞序局</h2><p>故事前面多了一章神話開場——天裂成河、青石落入雲河。現在建好角色後，會先從星渦掉進黑洞，跟星樞下一盤序局。</p><p class="muted" style="font-size:13px">建議從頭玩一次。開新的旅程會存到另一格，你現在這段旅程不會被蓋掉。</p>`,
     [["🌀 開新的旅程",()=>titleScreen({view:"slots",mode:"new"})],["只看序章、下序局",()=>bhXuStart(true)],["之後再說",null,true]],"prolog");return true}
 /* hspx 開發者 11/12「降落到經典首頁後，玩家在這個場景停頓大約 5 分鐘，出現引導玩家前往主場朝代的任務，這樣玩家才知道有事情可以做」：
    序局下完降落經典星槎（bhxLand；開發者更正：落在星槎頁，不是首頁）之後，停在星槎頁、畫面在前景、沒有別的視窗，累計 5 分鐘（離開首頁就重算）→ 跳任務；按「之後再去」最多再提醒一次；到過主場就不再出現 */
@@ -29423,7 +29472,8 @@ function rd2Season(){const m=new Date().getMonth()+1,se=m>=3&&m<=5?"sp":m>=6&&m<
   if(se==="sp")g=P.map(([x,y],i)=>`<g fill="#7da35a" opacity=".75">${[0,1,2,3].map(j=>`<ellipse cx="${x+((i*7+j*3)%5)*.6}" cy="${y+((i+j*2)%3)*.5}" rx=".55" ry=".3"/>`).join("")}</g>`).join("");
   else if(se==="su")g=P.slice(0,6).map(([x,y],i)=>`<g><ellipse cx="${x}" cy="${y}" rx="${2.4+(i%3)*.5}" ry="${1+(i%2)*.25}" fill="#5f8f4e" opacity=".82"/><path d="M${x} ${y}l${1.6+(i%2)} ${-.4}" stroke="#3d6234" stroke-width=".15"/></g>`).join("")+`<path d="M49 27v-3.2" stroke="#4d6b3a" stroke-width=".2"/><ellipse cx="49" cy="23.6" rx=".55" ry=".9" fill="#e8a2a8"/>`;
   else if(se==="au")g=P.slice(0,7).map(([x,y],i)=>{const h=3+(i%3)*1.4,lx=x+(i%2?.8:-.8);return`<g opacity=".85"><path d="M${x} ${y}q${(i%2?.3:-.3)} ${-h*.6} ${lx-x} ${-h}" fill="none" stroke="#4a3a24" stroke-width=".22"/><path d="M${lx-1.3} ${y-h+.2}q1.3 -1 2.6 0q-.5 1 -1.3 1.3q-.8 -.3 -1.3 -1.3z" fill="#7a5a32"/><ellipse cx="${x}" cy="${y+.15}" rx="1" ry=".25" fill="rgba(60,45,30,.35)"/></g>`}).join("");
-  else g=`<rect x="0" y="0" width="100" height="100" fill="rgba(235,242,248,.35)"/><path d="M14 30l9 3 6-2 8 5M52 26l7 4 9-1M30 40l12-2 7 3M64 36l10 3" fill="none" stroke="rgba(255,255,255,.75)" stroke-width=".25"/>`;
+  /* 12/12 開發者手機截圖圈出冬天池面四道灰白折線（原本畫的冰裂紋，看起來像亂畫的線）：拿掉折線，改成淡霜色＋兩片柔和的冰面反光，不畫硬線 */
+  else g=`<defs><radialGradient id="rd2Ice"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect x="0" y="0" width="100" height="100" fill="rgba(235,242,248,.35)"/><ellipse cx="34" cy="33" rx="16" ry="3.2" fill="url(#rd2Ice)"/><ellipse cx="68" cy="30" rx="12" ry="2.4" fill="url(#rd2Ice)"/>`;
   return`<svg class="rd2-season" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${g}</svg>`}
 /* 離下次複習還有幾天（練會的題目裡最近的到期日；沒有就回 null） */
 function rd2Next(){const D=store.get("redoDone",{})||{},now=Date.now();let t=null;for(const k in D){const d=D[k];if(d&&d.ok&&d.due&&d.due>now&&(t==null||d.due<t))t=d.due}return t==null?null:Math.max(1,Math.ceil((t-now)/864e5))}
@@ -30102,11 +30152,11 @@ function crCss(){if(document.getElementById("crCss"))return;const s=document.cre
 .cr-card p{margin:0}.cr-card small{display:block;margin-top:3px;font-size:13px;color:#5a4630}
 .cr-card .cr-lv{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(90,70,48,.4);font-size:13.5px}
 .cr-card .cr-g{margin-top:6px;font-size:13px;color:#6a5a48}
-.cr-card .cr-cont{margin-top:7px;display:flex;gap:8px;align-items:center;font-size:13.5px}
+.cr-card .cr-cont{margin-top:7px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13.5px}.cr-card .cr-cont>span{min-width:0;flex:1 1 8em;text-wrap:balance}
 .cr-card .cr-one{font:800 15px/1.45 var(--kai,var(--serif,serif));color:#3a2618}.cr-card .cr-rule{margin-top:3px;font-size:13.5px;color:#8a1e12}
 .cr-card .cr-more{display:inline-block;margin-top:4px;min-height:32px;border:0;background:none;padding:4px 0;color:#6a4a2a;text-decoration:underline;text-underline-offset:3px;font:700 13.5px/1.3 var(--serif,serif);cursor:pointer}
-.cr-card .cr-cont button{border:1px solid #8a6a3a;background:#f3ead2;color:#3a2618;border-radius:3px;padding:4px 10px;font:800 13.5px/1.2 var(--kai,var(--serif,serif))}
-.cr-pick{display:grid;gap:10px}.cr-pick .cr-sec{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.cr-pick .cr-sec.dim{opacity:.5}
+.cr-card .cr-cont button{border:1px solid #8a6a3a;background:#f3ead2;color:#3a2618;border-radius:3px;padding:4px 10px;font:800 13.5px/1.2 var(--kai,var(--serif,serif));flex:none;white-space:nowrap;margin-left:auto}
+.cr-pick{display:grid;gap:10px}.cr-pick .cr-sec{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.cr-pick .cr-ok{position:sticky;bottom:0;margin-top:12px;padding:10px 0 4px;background:var(--bg,#f6f1e6)}.cr-pick .cr-ok button{width:100%;padding:11px;border-radius:10px;border:0;background:#8a1e12;color:#fff;font:700 16px/1.2 var(--sans)}
 .cr-pick .cr-sec h4{margin:0 0 6px;font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}.cr-pick .cr-sec h4>span{flex:none;white-space:nowrap}.cr-pick .cr-sec h4 small{margin-left:auto;min-width:0;text-wrap:balance;font-weight:400;color:var(--muted);font-size:13px}
 .cr-pick .cr-lvs{display:flex;flex-wrap:wrap;gap:6px}.cr-pick .cr-lvs button{min-width:62px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card,#fff);font:600 13.5px/1.25 var(--sans);text-align:center}
 .cr-pick .cr-lvs button.on{border-color:#8a1e12;box-shadow:0 0 0 2px rgba(138,30,18,.25)}.cr-pick .cr-lvs button b{display:block;font-size:15px}.cr-pick .cr-lvs button i{display:block;font-style:normal;font-size:12.5px;color:#8a1e12}
@@ -30157,24 +30207,44 @@ const KM_STY_UI=[["","預設","照這一級平常的下法","Default","plays thi
   ["def","防守型","愛兌子、補仕相、子力回防，不棄子","Defensive","trades pieces, shores up advisors and elephants, never sacrifices"],["sac","棄子型","敢送子換攻勢，常走險棋","Sacrificial","gives up material for an attack; expect risky shots"],
   ["grind","纏鬥型","不兌子、不走回頭路，把棋拖長磨你","Grinding","avoids trades and repetitions, drags the game out"],["harass","騷擾型","一直捉你沒人保護的子，每步都要先顧子","Harassing","keeps attacking your unprotected pieces"],
   ["pawn","兵卒衝鋒型","早早挺兵過河，用兵卒當前鋒","Pawn storm","pushes pawns across the river to lead the attack"]];
+/* 大師棋風（開發者 12/11 選單：「開局庫＋權重＋逐步吻合度」「虛構名號，不寫本名」）：十種，各取材一位特級大師的公開比賽對局；名號是虛構的，畫面不寫本名。
+   格式同 KM_STY_UI：[id, 中文名號, 中文說明, 英文名號, 英文說明]；id 跟 local.js 的 KM_MST 一樣，哪一級開哪幾位照 styOk */
+const KM_MST_UI=/*MSTUI*/[["m01","烈炮客","開局最愛當頭炮；中局見子就吃、少兌子","Cannon Zealot","opens with the central cannon most of the time; grabs material, rarely trades"],
+  ["m02","狂瀾刀","愛將軍、子力早過河，肯少子換攻勢","Storm Blade","loves checks and crossing the river; will give up material for an attack"],
+  ["m03","千面生","開局變化最多，左右中炮、飛相、挺兵都走；中局先穩陣腳","Thousand Faces","the widest opening repertoire; steadies the position before attacking"],
+  ["m04","臥龍叟","常以飛相開局；中局穩紮穩打，兵卒慢慢渡河","Sleeping Dragon","often opens with the elephant; patient middlegame, pawns cross the river slowly"],
+  ["m05","纏絲手","愛仙人指路開局；最不愛兌子、不棄子，把棋纏住","Silk Binder","favors the pawn opening; avoids trades and sacrifices, keeps the game tangled"],
+  ["m06","破陣郎","吃子積極、愛挺兵，肯棄子搶攻","Line Breaker","captures eagerly, pushes pawns, sacrifices to seize the attack"],
+  ["m07","鐵壁翁","子力回防、守得嚴，少兌子、後發制人","Iron Wall","keeps pieces home and defends tightly; avoids trades and strikes back later"],
+  ["m08","靜水客","精算穩健，不冒險、不愛兌子","Still Water","precise and steady; takes no risks and avoids trades"],
+  ["m09","青衫相","開局最愛飛相；中局不輕易挺兵、不棄子，步步為營","Blue-Robed Minister","opens with the elephant most of all; seldom pushes pawns, never gambles"],
+  ["m10","渡河將","子力早早過河、一直捉子，兵卒也往前推","River Crosser","sends pieces over the river early, keeps chasing your pieces, pawns march too"]];
+const crStyAll=()=>KM_STY_UI.concat(KM_MST_UI);
 const crStyOk=n=>((CR_ST&&CR_ST.styOk)||{})[n]||[];
-const crSty=()=>{const s=store.get("cpuSty","");return KM_STY_UI.some(x=>x[0]&&x[0]===s)?s:""};
-const crStyNm=s=>{const x=KM_STY_UI.find(y=>y[0]===s);return x?(crEn()?x[3]:x[1]):""};
+const crSty=()=>{const s=store.get("cpuSty","");return crStyAll().some(x=>x[0]&&x[0]===s)?s:""};
+const crStyNm=s=>{const x=crStyAll().find(y=>y[0]===s);return x?(crEn()?x[3]:x[1]):""};
 /* 一排棋風按鈕＋一句說明；n＝要看的級數（晉級賽不知道會配到幾級，n＝0：列全部、說明寫「第 10～16 級才有」） */
-function crStyRow(n){const ok=n?crStyOk(n):KM_STY_UI.map(x=>x[0]).filter(Boolean),cur=crSty(),on=!n||ok.length>0,L=KM_STY_UI.filter(x=>!x[0]||ok.includes(x[0]));
-  const d=KM_STY_UI.find(x=>x[0]===(ok.includes(cur)?cur:""))||KM_STY_UI[0];
+function crStyRow(n,c0){const ok=n?crStyOk(n):crStyAll().map(x=>x[0]).filter(Boolean),cur=c0==null?crSty():c0,on=!n||ok.length>0,L=KM_STY_UI.filter(x=>!x[0]||ok.includes(x[0])),LM=KM_MST_UI.filter(x=>ok.includes(x[0]));
+  const d=crStyAll().find(x=>x[0]===(ok.includes(cur)?cur:""))||KM_STY_UI[0],bt=x=>`<button type="button" data-sty="${x[0]}" class="${(x[0]===cur||(!x[0]&&!ok.includes(cur)))?"on":""}" data-noi18n><b>${esc(crEn()?x[3]:x[1])}</b></button>`;
   return`<div class="cr-sec${on?"":" dim"}" id="crStySec"><h4><span>${crEn()?"Phantom's style":"棋風"}</span><small data-noi18n>${crEn()?"Levels 10–16; same strength, different way of playing":"第 10～16 級；強度一樣、下法不同"}</small></h4>`+
-    (on?`<div class="cr-lvs">${L.map(x=>`<button type="button" data-sty="${x[0]}" class="${(x[0]===cur||(!x[0]&&!ok.includes(cur)))?"on":""}" data-noi18n><b>${esc(crEn()?x[3]:x[1])}</b></button>`).join("")}</div><p class="muted" id="crStyD" data-noi18n style="margin:6px 2px 0;font-size:13px">${esc(crEn()?d[4]:d[2])}</p>`:
+    (on?`<div class="cr-lvs">${L.map(bt).join("")}</div>`+(LM.length?`<h4 style="margin:12px 0 6px;display:block" data-noi18n><span>${crEn()?"Master styles":"大師棋風"}</span><small style="display:block;margin-top:2px">${crEn()?"Each learned from one grandmaster's public tournament games: same openings, same middlegame habits":"各學一位特級大師的公開比賽棋譜：開局照那位大師的佈局，中局照那位大師的習慣"}</small></h4><div class="cr-lvs" id="crMstRow">${LM.map(bt).join("")}</div>`:"")+`<p class="muted" id="crStyD" data-noi18n style="margin:6px 2px 0;font-size:13px">${esc(crEn()?d[4]:d[2])}</p>`:
       `<p class="muted" data-noi18n style="margin:0;font-size:13px">${crEn()?"Pick a level from 10 to 16 to choose a style.":"選第 10～16 級才能換棋風。"}</p>`)+`</div>`}
 function crStyBind(b,after){b.querySelectorAll("[data-sty]").forEach(x=>x.onclick=()=>{vibrate(5);store.set("cpuSty",x.dataset.sty);b.querySelectorAll("[data-sty]").forEach(y=>y.classList.toggle("on",y===x));
-  const d=KM_STY_UI.find(y=>y[0]===x.dataset.sty)||KM_STY_UI[0],p=b.querySelector("#crStyD");if(p)p.textContent=crEn()?d[4]:d[2];if(after)after()})}
+  const d=crStyAll().find(y=>y[0]===x.dataset.sty)||KM_STY_UI[0],p=b.querySelector("#crStyD");if(p)p.textContent=crEn()?d[4]:d[2];if(after)after()})}
 function crStySheet(P){sheet(crEn()?"🎭 Phantom's style":"🎭 幻影棋客的棋風",b=>{b.innerHTML=`<div class="cr-pick">${crStyRow(crRanked()?0:crLevel())}</div>`;crStyBind(b,()=>crPaint(P))})}
 function crPick(P){const lv0=crLevel();
   sheet("📚 練功房・選難度",b=>{b.innerHTML=`<p class="muted"${crEn()?" data-noi18n":""} style="margin:0 0 10px;font-size:13.5px;line-height:1.6">${crEn()?CR_LVTIP_EN:CR_LVTIP}</p><div class="cr-pick">${CR_LV.map(([a,z,nm,note],i)=>{const dim=crGrpDim(i);let h="";for(let n=a;n<=z;n++)h+=`<button type="button" data-l="${n}" class="${n===lv0?"on":""}"><b>${n}</b>${esc(rkTw(crLvName(n)||""))}${crPassed(n)?"<i>✔ 通關</i>":""}</button>`;
-      return`<div class="cr-sec${dim?" dim":""}"><h4><span>${esc(nm)}</span><small${crEn()?" data-noi18n":""}>${crEn()?`Levels ${a}–${z}${note?" · "+esc(crT(note)):""}${dim?" · open to play; beating the previous scroll first is suggested":""}`:`第 ${a}～${z} 級${note?"・"+esc(note):""}${dim?"・可以直接選，建議先贏過前一卷":""}`}</small></h4><div class="cr-lvs">${h}</div></div>`}).join("")}${crOpp()==="zhanggui"?`<div class="cr-sec"><h4><span>${esc(OPT_ZG.name)}</span><small>${esc(ZG_X.desc)}</small></h4><div class="cr-lvs"><button type="button" data-zx="1" class="${zgXOn("zhanggui")?"on":""}"><b>${esc(ZG_X.short)}</b>${esc(ZG_X.name)}</button></div></div>`:crStyRow(lv0)}</div>`;   /* 開發者 11/12：笑面掌櫃多一格「掌櫃真功夫」 */
-    b.querySelectorAll("[data-l]").forEach(x=>x.onclick=()=>{vibrate(5);store.set("cpuLevel",+x.dataset.l);store.set("zgX",false);closeSheet();crPaint(P)});
-    {const z=b.querySelector("[data-zx]");if(z)z.onclick=()=>{vibrate(5);store.set("zgX",true);closeSheet();crPaint(P)}}
-    crStyBind(b,()=>crPaint(P))})}
+      return`<div class="cr-sec${dim?" dim":""}"><h4><span>${esc(nm)}</span><small${crEn()?" data-noi18n":""}>${crEn()?`Levels ${a}–${z}${note?" · "+esc(crT(note)):""}${dim?" · open to play; beating the previous scroll first is suggested":""}`:`第 ${a}～${z} 級${note?"・"+esc(note):""}${dim?"・可以直接選，建議先贏過前一卷":""}`}</small></h4><div class="cr-lvs">${h}</div></div>`}).join("")}${crOpp()==="zhanggui"?`<div class="cr-sec"><h4><span>${esc(OPT_ZG.name)}</span><small>${esc(ZG_X.desc)}</small></h4><div class="cr-lvs"><button type="button" data-zx="1" class="${zgXOn("zhanggui")?"on":""}"><b>${esc(ZG_X.short)}</b>${esc(ZG_X.name)}</button></div></div>`:crStyRow(lv0)}<div class="cr-ok"><button type="button" id="crOk">確定</button></div></div>`;   /* 開發者 11/12：笑面掌櫃多一格「掌櫃真功夫」 */
+    /* 12/12 開發者手機截圖：「點了某一級之後就會收起，這操作方式不順，應該多一個確定按鈕」。級數、棋風、掌櫃真功夫都先選起來（亮框），
+       換級數時棋風那一段跟著換成這一級能選的；按底下「確定」才存、才收起。按 × 或點外面收起＝不改 */
+    let L=lv0,X=crOpp()==="zhanggui"&&zgXOn("zhanggui"),Y=crSty();
+    const sty=()=>{const o=b.querySelector("#crStySec");if(!o)return;const t=document.createElement("div");t.innerHTML=crStyRow(L,Y);o.replaceWith(t.firstElementChild);
+      b.querySelectorAll("[data-sty]").forEach(x=>x.onclick=()=>{vibrate(5);Y=x.dataset.sty;b.querySelectorAll("[data-sty]").forEach(y=>y.classList.toggle("on",y===x));
+        const d=crStyAll().find(y=>y[0]===Y)||KM_STY_UI[0],p=b.querySelector("#crStyD");if(p)p.textContent=crEn()?d[4]:d[2]})};
+    b.querySelectorAll("[data-l]").forEach(x=>x.onclick=()=>{vibrate(5);L=+x.dataset.l;X=false;b.querySelectorAll("[data-l]").forEach(y=>y.classList.toggle("on",y===x));const z=b.querySelector("[data-zx]");if(z)z.classList.remove("on");sty()});
+    {const z=b.querySelector("[data-zx]");if(z)z.onclick=()=>{vibrate(5);X=true;z.classList.add("on")}}
+    sty();
+    b.querySelector("#crOk").onclick=()=>{vibrate(5);store.set("cpuLevel",L);store.set("zgX",X);if(b.querySelector("#crStySec")){if(!Y||crStyOk(L).includes(Y))store.set("cpuSty",Y)};closeSheet();crPaint(P)}})}
 function crRankSheet(){const CR=(CR_ST&&CR_ST.cpuRate)||{},span=CR.hi!=null?CR.hi-CR.lo:0,pct=span?Math.round(100*(CR.pts-CR.lo)/span):100;
   sheet("🏅 我的晉級賽段位",b=>{b.innerHTML=`<div class="cpu-rk"><div class="mid"><span class="muted">段位</span><span class="pt"><b>${CR.pts||0}</b> 分</span></div><div class="rk">${esc(CR.rank||"新手")}</div>
     <div class="st-bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${CR.next?`再 ${CR.toNext} 分升「${esc(CR.next)}」`:"已經是最高段位"}・${CR.w||0} 勝 ${CR.l||0} 負 ${CR.d||0} 和</div>
@@ -32187,11 +32257,17 @@ const JH_GATE_IMG="data/jhgate/ming.webp",JH_GATE_MS=3400,JH_GATE_RM_MS=1100,JH_
 /* 記「上一頁」：跟 07z9m-fall.js 同一個做法——路由的 hashchange 比這支先登記，Jianghu 被叫的時候這支的 hashchange 可能還沒跑。
    自己記最近兩個網址（last、prev）和第幾次換頁（n）：last 已經是目前這頁＝這支先跑過，來源是 prev；還不是＝來源就是 last。同一次換頁只播一次 */
 const jhgH=u=>{const s=String(u==null?"":u),i=s.indexOf("#");return i<0?"":s.slice(i)};
-let JHG_LAST=(()=>{try{return jhgH(location.href)}catch(e){return""}})(),JHG_PREV="",JHG_N=0,JHG_DONE=-1;
-if(typeof addEventListener==="function")addEventListener("hashchange",e=>{try{const h=jhgH(e&&e.newURL!=null?e.newURL:location.href);if(h!==JHG_LAST){JHG_PREV=JHG_LAST;JHG_LAST=h;JHG_N++}}catch(e2){}});
-function jhgVisit(){let cur="";try{cur=jhgH(location.href)}catch(e){}return JHG_LAST===cur?{from:JHG_PREV,n:JHG_N}:{from:JHG_LAST,n:JHG_N+1}}
-/* 要不要播：不是明朝；有上一頁（重新整理、直接開網址沒有）；上一頁不是十州棋館自己的頁；這次換頁還沒播過 */
-function jhgWant(V,era){if(!V||!(V.n>JHG_DONE))return false;if(String(era||"classic")==="ming")return false;const f=String(V.from||"");if(!f)return false;return!/^#\/(jianghu|school)(\/|\?|$)/.test(f)}
+/* 12/12 開發者「在十州棋館進出其他門派時，偶爾會再出現過場動畫」：門派挑戰、懸賞、殘局這些對局頁（#/journey/play、#/db/…、#/canju/…）
+   下完直接回十州棋館時，上一頁是對局頁、不是十州棋館自己的頁，就又播了一次。改成記最近 30 個網址（JHG_H），往回跳過對局頁，
+   看「進對局之前在哪」（origin）：在十州棋館裡就不播；從首頁、星槎等外面來的照播。對局頁之前查不到（重新整理在對局頁）也不播，跟重新整理的規則一樣 */
+const JHG_GAME=/^#\/(journey\/play|db\/|canju\/)/,JHG_IN=/^#\/(jianghu|school)(\/|\?|$)/;
+let JHG_H=[(()=>{try{return jhgH(location.href)}catch(e){return""}})()],JHG_N=0,JHG_DONE=-1;
+if(typeof addEventListener==="function")addEventListener("hashchange",e=>{try{const h=jhgH(e&&e.newURL!=null?e.newURL:location.href);if(h!==JHG_H[JHG_H.length-1]){JHG_H.push(h);if(JHG_H.length>30)JHG_H.shift();JHG_N++}}catch(e2){}});
+function jhgVisit(){let cur="";try{cur=jhgH(location.href)}catch(e){}const H=JHG_H,me=H[H.length-1]===cur,fi=me?H.length-2:H.length-1;
+  let i=fi;while(i>=0&&JHG_GAME.test(H[i]))i--;return{from:fi>=0?H[fi]:"",origin:i>=0?H[i]:"",n:me?JHG_N:JHG_N+1}}
+/* 要不要播：不是明朝；有上一頁（重新整理、直接開網址沒有）；進對局之前（沒經過對局就是上一頁）不是十州棋館自己的頁；這次換頁還沒播過 */
+function jhgWant(V,era){if(!V||!(V.n>JHG_DONE))return false;if(String(era||"classic")==="ming")return false;const f=String(V.from||"");if(!f)return false;
+  const o=String(V.origin!=null?V.origin:f);if(!o)return false;return!JHG_IN.test(o)}
 function jhgText(first){return{say:jhL(first?"星槎泊入晚明江淮":"十州棋局再開",first?"The star raft drifts into the late Ming":"Back to the Ten Prefectures"),title:jhL("萬曆江淮・十州棋館","Ten Prefectures · Wanli Era")}}
 /* 星線象棋盤：格距 10，寬 80（9 條直線）、高 90（10 條橫線）。中間的直線在河界（第 5、6 條橫線之間）斷開，兩邊的直線不斷；兩個九宮各兩條斜線。共 30 條線，逐條亮起 */
 function jhgBoardLines(){const L=[];for(let c=0;c<9;c++){const x=c*10;if(c===0||c===8)L.push([x,0,x,90]);else{L.push([x,0,x,40]);L.push([x,50,x,90])}}
@@ -41077,7 +41153,7 @@ function CpuGame(v,practicePage,mode){
   const modeOf=s=>s.ranked?"rank":"free",prefMode=()=>store.get("cpuRanked",true)?"rank":"free";
   const seg=OFF&&MODE==="cpu"?document.createElement("div"):null;
   if(seg){seg.className="cpu-seg";seg.setAttribute("role","tablist");
-    seg.innerHTML=`<button data-m="rank" role="tab">🥇 晉級賽</button><button data-m="free" role="tab">📚 練功房</button>`;
+    seg.innerHTML=`<button data-m="rank" role="tab"><span class="seg-ic" aria-hidden="true">🥇 </span>晉級賽</button><button data-m="free" role="tab" data-i18n="cpu.segFree"><span class="seg-ic" aria-hidden="true">📚 </span>練功房</button>`;   /* 12/12 英文盤查：英文鈕寫短的「Practice」（07i18n I18N_KEY cpu.segFree），320～390 寬不再折兩行；其他地方的「練功房」照舊 Practice room */   /* 12/12 開發者選單「窄螢幕拿掉 emoji」：430 寬以下 .seg-ic 不顯示，字才放得下一行（m.css） */
     const t=$("#title");t.textContent="";t.append(seg);paintSeg(prefMode());
     seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{vibrate(8);switchMode(b.dataset.m)})}
   function paintSeg(m){if(seg)seg.querySelectorAll("button").forEach(b=>{const on=b.dataset.m===m;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)})}
@@ -43807,10 +43883,22 @@ const pgnIDig=s=>String(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCod
 const pgnIN=x=>x==null||x===""?"":String(PGN_NUM[x]||x);
 /* 中文或 WXF 著法 → 比對用的鍵（C2=5、N8+7、fC+1 前炮進一、#1P+1 一兵進一）；認不得回 "" */
 function pgnIKey(s){s=pgnIDig(s).replace(/\s+/g,"");let m=/^([前後后中一二三四五1-5])?([帥帅將将仕士相象傌馬马俥車车炮砲包兵卒])([一二三四五六七八九1-9])?([進进退平])([一二三四五六七八九1-9])$/.exec(s);
-  if(m){if(!!m[1]===!!m[3])return"";const pre=m[1]?({前:"f",後:"b",后:"b",中:"m"}[m[1]]||"#"+pgnIN(m[1])):"";return pre+PGN_PC[m[2]]+pgnIN(m[3])+PGN_OP[m[4]]+pgnIN(m[5])}
+  if(m){if(!m[1]&&!m[3])return"";const pre=m[1]?({前:"f",後:"b",后:"b",中:"m"}[m[1]]||"#"+pgnIN(m[1])):"";return pre+PGN_PC[m[2]]+pgnIN(m[3])+PGN_OP[m[4]]+pgnIN(m[5])}
   if((m=/^([KAEBHNRCP])([1-9])([+\-.=])([1-9])$/i.exec(s)))return PGN_WX[m[1].toUpperCase()]+m[2]+PGN_OP[m[3]]+m[4];
   if((m=/^([+\-])([KAEBHNRCP])([+\-.=])([1-9])$/i.exec(s))||(m=/^([KAEBHNRCP])([+\-])([+\-.=])([1-9])$/i.exec(s))){const a=/[+\-]/.test(m[1])?m[1]:m[2],p=/[+\-]/.test(m[1])?m[2]:m[1];return(a==="+"?"f":"b")+PGN_WX[p.toUpperCase()]+PGN_OP[m[3]]+m[4]}
   return""}
+/* 12/12 玩法盤查 G7（PA011 等）：同一步除了 core.notate 的寫法，也認得記譜慣例的其他寫法（回比對用的鍵）：
+   ① 同一路兩個相（仕）：照慣例寫路數「相三進五」「仕四進五」「E3+5」，也認得「前相／後相」；相、仕同一路的兩個子方向一定不同，不會撞。
+   ② 兵（卒）：前／後（中）帶不帶路數都認（前兵六進一、前兵進一）；不帶路數又有兩條直線都對得到時，照舊報「看不出是哪一步」。
+   ③ 同一路四個以上兵：最前面的也認「前兵」、最後面的也認「後兵」（core 寫一兵…四兵，照樣認得） */
+function pgnIKeys(C,b,f,to){const k0=pgnIKey(C.notate(b,f,to)),out=new Set([k0]),m=/^(f|b|m|#\d)?([A-Z])(\d)?([+=\-]\d)$/.exec(k0);if(!m)return out;
+  const p=b[f],s=C.sideOf(p),T=m[2],fc=f%9,fl=String(s==="r"?9-fc:fc+1),same=[];for(let r=0;r<10;r++)if(b[r*9+fc]===p)same.push(r);
+  if(same.length<2)return out;
+  if(T==="A"||T==="B")out.add(T+fl+m[4]);
+  if(T==="P"){const ord=same.sort((x,y)=>s==="r"?x-y:y-x),i=ord.indexOf(f/9|0),n=ord.length,pres=[m[1]||""];
+    if(n>=4){if(i===0)pres.push("f");if(i===n-1)pres.push("b")}
+    for(const pr of pres){out.add(pr+T+m[4]);out.add(pr+T+fl+m[4])}}
+  return out}
 const PGN_RX=/(\s+)|([A-Ia-i][0-9]-?[A-Ia-i][0-9])(?![0-9])|([+\-][KAEBHNRCPkaebhnrcp][+\-.=][1-9]|[KAEBHNRCPkaebhnrcp][1-9+\-][+\-.=][1-9])(?![0-9])|([前後后中一二三四五1-5]?[帥帅將将仕士相象傌馬马俥車车炮砲包兵卒][一二三四五六七八九1-9]?[進进退平][一二三四五六七八九1-9])|(1-0|0-1|1\/2-1\/2|½-½|\*)|(\d+\s*[.．、]+)|(\$\d+|[!?]+|…+|[.．。、，,;；:：|\-—_~=]+)|([\s\S])/y;
 const PGN_END=/^[紅红黑]?[方先]?([勝胜負负]|和棋?|和局)$|^(完|終|终|結束|结束|未完|中止)$/;
 function pgnIScan(s,T){const rx=new RegExp(PGN_RX.source,"y");let junk="";
@@ -43834,10 +43922,10 @@ function pgnIMove(b,s,t,strict){const C=window.XQCore,L=C.legal(b,s),side=PLAYER
     return{err:`${side}的${C.NAMES[s][p.toUpperCase()]}照規則不能這樣走${ck}`}}
   const k=pgnIKey(t.v);if(!k)return{err:"看不懂這個記法"};
   if(strict&&t.t==="c"){const cn=/[一二三四五六七八九]$/.test(pgnIDig(t.v));if(cn!==(s==="r"))return{err:`這是${cn?"紅方":"黑方"}的寫法（紅方用中文數字、黑方用阿拉伯數字），可是輪到${side}走；可能前面少了或多了一步`}}
-  const hit=L.filter(([f,to])=>pgnIKey(C.notate(b,f,to))===k);
+  const KT=k.replace(/^(f|b|m|#\d)/,"")[0],hit=L.filter(([f,to])=>b[f].toUpperCase()===KT&&pgnIKeys(C,b,f,to).has(k));   /* 先挑同一種子再算寫法（鍵的字母就是子的種類），長棋譜匯入不用每步把所有合法步都記一次譜 */
   if(hit.length===1)return{f:hit[0][0],t:hit[0][1]};if(hit.length>1)return{err:`有 ${hit.length} 種走法都可以寫成這樣，看不出是哪一步`};
-  const T=k.replace(/^(f|b|m|#\d)/,"")[0];if(!b.some(p=>p&&C.sideOf(p)===s&&p.toUpperCase()===T))return{err:`輪到${side}走，可是${side}沒有${C.NAMES[s][T]}`+(other((f,to)=>pgnIKey(C.notate(b,f,to))===k)?hint:"")};
-  return{err:`輪到${side}走，${side}照規則走不出這步${ck}`+(other((f,to)=>pgnIKey(C.notate(b,f,to))===k)?hint:"")}}
+  const T=k.replace(/^(f|b|m|#\d)/,"")[0];if(!b.some(p=>p&&C.sideOf(p)===s&&p.toUpperCase()===T))return{err:`輪到${side}走，可是${side}沒有${C.NAMES[s][T]}`+(other((f,to)=>pgnIKeys(C,b,f,to).has(k))?hint:"")};
+  return{err:`輪到${side}走，${side}照規則走不出這步${ck}`+(other((f,to)=>pgnIKeys(C,b,f,to).has(k))?hint:"")}}
 const PGN_RES={"1-0":"紅方勝","0-1":"黑方勝","1/2-1/2":"和局"};
 /* 一盤：H＝PGN 標頭、M＝中文記譜的抬頭（【標題】、紅方：、起始局面（FEN）：…）、T＝記號 */
 function pgnIGame(H,M,T){const C=window.XQCore,tx=x=>String(x==null?"":x).trim(),red=tx(H.Red||M.red),black=tx(H.Black||M.black);
@@ -46934,7 +47022,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "純淨與老闆鍵":"Clean screen and boss key","英文介面":"English UI","聯絡與支援":"Contact and support","圖片":"Image","讀取中":"Loading","現在讀不到這份說明（可能沒有網路）。連上網路後再打開一次。":"Can't load this guide right now (maybe no internet). Open it again once you're online.",
   "刪除這支手機的全部資料":"Delete all data on this phone","對局還在進行":"A game is still in progress","線上對局下完（或認輸）之後，才能刪除資料。":"You can delete data only after the online game ends (or you resign).","刪除這支手機的全部資料？":"Delete all data on this phone?",
   "會刪掉：全部對局紀錄和棋譜、解題和故事進度、每一格存檔、角色與收藏、設定、暱稱和線上積分。":"This deletes: all game records, puzzle and story progress, every save slot, characters and collections, settings, nickname and online rating.","不要刪":"Don't delete",
-  "真的要刪除嗎？":"Really delete?","刪掉就救不回來。":"Once deleted, it can't be recovered.","全部刪除":"Delete everything","對局紀錄和棋譜":"Game records","目前的進度":"Current progress","存檔格":"Save slots","帳號的本機備份":"Account local backup","照這一級平常的下法":"plays this level's usual way","進攻型":"Attacking","愛將軍、壓九宮、子力早早過河":"loves checks and piling pressure on your palace","防守型":"Defensive","愛兌子、補仕相、子力回防，不棄子":"trades pieces, shores up advisors and elephants, never sacrifices","棄子型":"Sacrificial","敢送子換攻勢，常走險棋":"gives up material for an attack; expect risky shots","纏鬥型":"Grinding","不兌子、不走回頭路，把棋拖長磨你":"avoids trades and repetitions, drags the game out","騷擾型":"Harassing","一直捉你沒人保護的子，每步都要先顧子":"keeps attacking your unprotected pieces","兵卒衝鋒型":"Pawn storm","早早挺兵過河，用兵卒當前鋒":"pushes pawns across the river to lead the attack","第 10～16 級；強度一樣、下法不同":"Levels 10–16; same strength, different way of playing","選第 10～16 級才能換棋風。":"Pick a level from 10 to 16 to choose a style.","🎭 幻影棋客的棋風":"🎭 Phantom's style","刪的時候出錯":"An error occurred while deleting",
+  "真的要刪除嗎？":"Really delete?","刪掉就救不回來。":"Once deleted, it can't be recovered.","全部刪除":"Delete everything","對局紀錄和棋譜":"Game records","目前的進度":"Current progress","存檔格":"Save slots","帳號的本機備份":"Account local backup","照這一級平常的下法":"plays this level's usual way","進攻型":"Attacking","愛將軍、壓九宮、子力早早過河":"loves checks and piling pressure on your palace","防守型":"Defensive","愛兌子、補仕相、子力回防，不棄子":"trades pieces, shores up advisors and elephants, never sacrifices","棄子型":"Sacrificial","敢送子換攻勢，常走險棋":"gives up material for an attack; expect risky shots","纏鬥型":"Grinding","不兌子、不走回頭路，把棋拖長磨你":"avoids trades and repetitions, drags the game out","騷擾型":"Harassing","一直捉你沒人保護的子，每步都要先顧子":"keeps attacking your unprotected pieces","兵卒衝鋒型":"Pawn storm","早早挺兵過河，用兵卒當前鋒":"pushes pawns across the river to lead the attack","第 10～16 級；強度一樣、下法不同":"Levels 10–16; same strength, different way of playing","選第 10～16 級才能換棋風。":"Pick a level from 10 to 16 to choose a style.","烈炮客":"Cannon Zealot","開局最愛當頭炮；中局見子就吃、少兌子":"opens with the central cannon most of the time; grabs material, rarely trades","狂瀾刀":"Storm Blade","愛將軍、子力早過河，肯少子換攻勢":"loves checks and crossing the river; will give up material for an attack","千面生":"Thousand Faces","開局變化最多，左右中炮、飛相、挺兵都走；中局先穩陣腳":"the widest opening repertoire; steadies the position before attacking","臥龍叟":"Sleeping Dragon","常以飛相開局；中局穩紮穩打，兵卒慢慢渡河":"often opens with the elephant; patient middlegame, pawns cross the river slowly","纏絲手":"Silk Binder","愛仙人指路開局；最不愛兌子、不棄子，把棋纏住":"favors the pawn opening; avoids trades and sacrifices, keeps the game tangled","破陣郎":"Line Breaker","吃子積極、愛挺兵，肯棄子搶攻":"captures eagerly, pushes pawns, sacrifices to seize the attack","鐵壁翁":"Iron Wall","子力回防、守得嚴，少兌子、後發制人":"keeps pieces home and defends tightly; avoids trades and strikes back later","靜水客":"Still Water","精算穩健，不冒險、不愛兌子":"precise and steady; takes no risks and avoids trades","青衫相":"Blue-Robed Minister","開局最愛飛相；中局不輕易挺兵、不棄子，步步為營":"opens with the elephant most of all; seldom pushes pawns, never gambles","渡河將":"River Crosser","子力早早過河、一直捉子，兵卒也往前推":"sends pieces over the river early, keeps chasing your pieces, pawns march too","大師棋風":"Master styles","各學一位特級大師的公開比賽棋譜：開局照那位大師的佈局，中局照那位大師的習慣":"Each learned from one grandmaster's public tournament games: same openings, same middlegame habits","🎭 幻影棋客的棋風":"🎭 Phantom's style","刪的時候出錯":"An error occurred while deleting",
   "被另一個開著的 App 分頁擋住":"Blocked by another open tab of the app","手機太久沒回應":"The phone didn't respond in time","正在刪除這支手機的資料":"Deleting data on this phone","有些資料還沒刪掉":"Some data wasn't deleted","先把其他開著這個 App 的分頁或視窗關掉，再按「再試一次」。":"Close other tabs or windows with this app open, then tap \"Try again\".",
   "先這樣":"Leave it for now","資料刪除中":"Deleting data","檢查中":"Checking","已是最新版":"Already up to date","下載新版中":"Downloading the new version","小":"Small","標準":"Standard","大":"Large","特大":"Extra large","超大":"Huge",
   "最大":"Largest","合成":"Synthesized","實木":"Solid wood","輕敲":"Light tap","經典 01–10":"Classic 01-10","園子擬音":"Garden foley","走棋音效":"Move sounds","棋子落下的聲音，從下面的選單挑一種，選了會先試聽（先走子、再吃子）":"The sound of a piece landing; pick one from the menu below to preview it (a move, then a capture)",
@@ -47849,9 +47937,11 @@ function i18nCnNum(s){s=String(s==null?"":s).replace(/[０-９]/g,c=>String.from
 /* 中文記譜（core.js notate 的格式：炮二平五、馬8進7、前炮平五、後車進1）→ { wxf, say }；不是記譜回 null。
    WXF：字母＋原來那一路＋動作（+ 進、- 退、. 平）＋目的路數或步數；同一路兩顆同樣的子，不寫原來那一路，改在字母前面加 +（前）、-（後）、=（中），例如 +C.5、-R+1 */
 const I18N_MV=/^([前中後一二三四五六七八九1-9１-９]?)([帥將仕士相象傌馬俥車炮砲包兵卒])([一二三四五六七八九1-9１-９]?)([進退平])([一二三四五六七八九1-9１-９])$/;
-function i18nMove(cn){const m=String(cn==null?"":cn).trim().match(I18N_MV);if(!m)return null;const[,pre,pc,fl,act,dst]=m;if(!pre===!fl)return null;
+function i18nMove(cn){const m=String(cn==null?"":cn).trim().match(I18N_MV);if(!m)return null;const[,pre,pc,fl,act,dst]=m;if(!pre&&!fl)return null;
   const L=I18N_PL[pc],d=i18nCnNum(dst),op={"進":"+","退":"-","平":"."}[act],tag={"前":"+","中":"=","後":"-"};let head,who;
-  if(fl){head=L+i18nCnNum(fl);who=I18N_PN[L]+" "+i18nCnNum(fl)}else if(tag[pre]){head=tag[pre]+L;who={"前":"Front ","中":"Middle ","後":"Rear "}[pre]+I18N_PN[L]}
+  /* 12/12 玩法盤查 G7：兩條直線各有好幾個兵時 core 寫「前兵六進一」（前後＋路數），英文照樣翻：+P6+1、Front Pawn 6 */
+  if(pre&&fl){const n=i18nCnNum(fl);head=(tag[pre]||i18nCnNum(pre))+L+n;who=(tag[pre]?{"前":"Front ","中":"Middle ","後":"Rear "}[pre]+I18N_PN[L]:I18N_PN[L]+" no. "+i18nCnNum(pre))+" on file "+n}
+  else if(fl){head=L+i18nCnNum(fl);who=I18N_PN[L]+" "+i18nCnNum(fl)}else if(tag[pre]){head=tag[pre]+L;who={"前":"Front ","中":"Middle ","後":"Rear "}[pre]+I18N_PN[L]}
   else{const n=i18nCnNum(pre);head=n+L;who=I18N_PN[L]+" no. "+n}
   const step=act!=="平"&&"RCPK".includes(L),verb=act==="平"?"traverses to ":act==="進"?(step?"advances ":"advances to "):(step?"retreats ":"retreats to ");
   return{wxf:head+op+d,say:who+" "+verb+d}}
@@ -48217,6 +48307,26 @@ Object.assign(I18N_EN,{"開局樹":"Opening tree","開局樹・比較走法":"Op
   "紅方被將死了":"Red is checkmated","黑方被將死了":"Black is checkmated","紅方無子可動（困斃）":"Red has no legal move (stalemate)","黑方無子可動（困斃）":"Black has no legal move (stalemate)",
   "電腦思考中…（約 1.5 秒）":"The computer is thinking… (about 1.5 seconds)","電腦沒有給出走法，請按「重新分析」。":"The computer gave no moves. Please tap \"Analyze again\".",
   "這個局面讀不懂，或不合規則。先到「♟ 局面還原」擺一個局面。":"This position can't be read or breaks the rules. Set one up in \"♟ Set up position\" first.","去局面還原":"Go to Set up position"});
+/* 12/12 英文盤查（正式站英文模式掃 59 個畫面）：zh.js 修好以後還剩的漏翻。
+   千秋大百科《雲河七星》卡的說明（07i-codex.js）、特級大師畫像長廊的圖說（07y6-gmmap.js 的 alt）；
+   渡口主人頭上的讀屏名稱（07q-buddy.js「阿轍：她闖禍了，點她聽她說」）；星槎第一站的【本站目標】、石桌的歸位之兆——這兩句的粗體標題跟後半句分在不同節點，
+   整句翻不出時 i18nHalf 會讓粗體留中文，所以整句給句型。名字翻不出時照人名規則留原文（I18N_NM0／I18N_NM1） */
+Object.assign(I18N_EN,{"雲河七星的長篇故事，每一站一章，最後還有一章終章；在星槎每站或船艙書架都能讀。":"The long story of the Cloud River Seven Stars: one chapter for each stop, plus a finale. Read it at any Star Raft stop or on the cabin bookshelf.",
+  "書閣二樓的畫像長廊":"Portrait Gallery on the second floor of the Library Pavilion","崇文書閣二樓的畫像長廊":"Portrait Gallery on the second floor of the Chongwen Library"});
+{const nm=(T,s)=>{const a=T(s);return a!=null&&!I18N_CJK.test(a)?a:I18N_NM0+s+I18N_NM1};
+  I18N_PAT.push([/^([^\s，。！？「」・：（）]{1,6})：她闖禍了，點她聽她說$/,(m,T)=>nm(T,m[1])+": She's in trouble. Tap to hear her out"],
+    [/^([^\s，。！？「」・：（）]{1,6})：她在等你$/,(m,T)=>nm(T,m[1])+": She's waiting for you"],
+    [/^【本站目標】翻開([^「」]{1,6})的《棋話》，看一頁棋理（(\d+)\/(\d+)）$/,(m,T)=>"【Goals at this stop】 Open the Chess Tales of "+nm(T,m[1])+" and read one page of theory ("+m[2]+"/"+m[3]+")"],
+    [/^歸位之兆\s*石桌上的紅子：(\d+)／(\d+)$/,m=>"Signs of Return: red pieces on the stone table: "+m[1]+"/"+m[2]],
+    [/^去解今天的 #(\d+)$/,m=>"Solve today's #"+m[1]])}   /* 每日一題（07dq-daily.js）日期不對時的按鈕；外掛字典有同一句，內建也放一份，字典沒到也是英文 */
+/* 挑戰電腦頂欄分頁鈕（08b-cpugame.js .cpu-seg，data-i18n="cpu.segFree"）：「Practice room」在 320、375、390 寬折兩行，鈕上改短的 Practice；
+   園子按鈕：十州門派那一盤的「到園子裡下一盤」（08b cgL 英文本來就有，這裡補字典給其他地方用）、3D 園子的「▦ 平面棋盤」鈕與讀屏名稱。
+   「從這步重下」「▶ 接著下」「回園子」內建字典本來就有，不重複放 */
+Object.assign(I18N_KEY,{"cpu.segFree":"Practice"});
+/* 每日一題做過的那天，按鈕列（07dq-daily.js .cj-row）的「再解一次（不改成績）」：逐段翻成 Solve again (result unchanged) 在 320 寬要 283px、列內只有 270px，折兩行 → 整句給短的 */
+Object.assign(I18N_EN,{"再解一次（不改成績）":"Replay (score kept)"});
+Object.assign(I18N_EN,{"到園子裡下一盤":"A game in the garden",
+  "平面棋盤":"2D board","換成平面棋盤：棋子比較大、比較好點":"Switch to the 2D board: bigger pieces, easier to tap"});   /* 3D 園子左下「▦ 平面棋盤」鈕（06-cpu.js .pk2d）；跟外掛字典同一句 */
 /* #I18N-PURE-END */
 /* 目前語言：store "lang" 只有 "en" 才是英文；其他（沒設定）＝中文，繁簡照 zh.js。函式宣告會提前，設定頁比這個檔先畫也叫得到（只用 store，不碰這個檔的 const） */
 function i18nLang(){try{return store.get("lang",null)==="en"?"en":"zh"}catch(e){return"zh"}}
@@ -48327,8 +48437,16 @@ const I18N_TABK={"#/":"tab.home","#/lobby":"tab.online","#/db":"tab.library","#/
 function i18nTabKeys(){try{document.querySelectorAll("#tabbar [data-go]").forEach(b=>{const k=I18N_TABK[b.getAttribute("data-go")];if(k&&!b.hasAttribute("data-i18n"))b.setAttribute("data-i18n",k)})}catch(e){}}
 /* 防爆版：英文字比較長，只在英文模式（html[lang=en]）縮底欄、工具列、分頁的字，按鈕與說明允許換行；不動 m.css */
 const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.1px;white-space:nowrap}",
+  "html[lang=en] .hub3 .hubc .t{letter-spacing:.02em;font-size:clamp(19px,5.6vw,24px)!important}",   /* 12/12：首頁三張大卡英文標題（Old Manual Study）320 寬超出卡片；字距縮、320 寬 19px，標題照樣不折（版面規則） */
   "@media (max-width:540px){html[lang=en] .me-name b{font-size:15px;line-height:1.15;letter-spacing:0;white-space:normal;text-align:center}}",   /* 12/10：我的角色名牌，英文名字長，跑出木牌被兩邊按鈕蓋住 */
   "html[lang=en] #acts button{font-size:12px;line-height:1.15;white-space:normal;overflow-wrap:break-word}",
+  "@media (max-width:359px){html[lang=en] #acts button{white-space:nowrap}}",
+  /* 12/12 英文盤查（#731 版面案例在 CI 的 Linux Chrome＋Noto 字型量到）：320 寬對局按鈕列（05-settings actionBar，盲棋多一顆偷看）「Setup」右緣到 323.9 超出外框——
+     flex:1 的鈕預設 min-width:auto，六顆的字加起來比列寬就撐出去。窄螢幕英文：寬度照字長分（flex:1 1 auto，長的「Try 3 moves (−5 XP, 2 left)」拿多一點）、
+     放不下時可以一起縮（min-width:0）、左右不留內距、字距收一點；字照版面規則最小 12px */
+  "@media (max-width:359px){html[lang=en] #acts button{flex:1 1 auto;min-width:0;font-size:12px;padding-left:0;padding-right:0;letter-spacing:-.03em}}",
+  /* 同一次：挑戰電腦頂欄分頁鈕 .cpu-seg 的「Ranked」在 Noto 字型超出列；鈕上英文改成 Practice（I18N_KEY cpu.segFree）之外，窄螢幕英文兩顆內距、字距收窄（字 12px，版面規則下限） */
+  "@media (max-width:359px){html[lang=en] .cpu-seg button{min-width:0;font-size:12px!important;letter-spacing:-.03em;padding:0 1px!important}}",   /* 12/12 版面閘門第 1 期（#731 審查）：320 寬「Undo (3)」一行 49px、按鈕 60px 放得下，上一條 normal 卻讓它折兩行；窄螢幕改不折（間距 2px，五顆放得下） */
   "html[lang=en] #tbb{flex-wrap:wrap}html[lang=en] #tbb button{flex:1 1 calc(50% - 8px);min-width:0;white-space:normal;padding:8px 6px;font-size:13px}",
   "html[lang=en] .st-tabs button{font-size:12.5px;padding-left:2px;padding-right:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
   /* 11/17 第 18 輪 D P3-1：設定四個分頁「Character」內容約 90px、按鈕只有 82px，變成「Charac…」→ 英文時圖示縮成 18px、字 11px、字距收一點（「圖示＋Character」約 74px），不再切字；360px 以下的窄螢幕只留字；overflow 改回 visible，05-settings 用 ::before 撐出的 44 高點選範圍才不會被裁掉。
@@ -48512,7 +48630,7 @@ function rvShareUrl(){const p=rvPlat();if(p==="ios")return RV.IOS;if(p==="androi
   try{return(typeof OFF!=="undefined"&&OFF&&typeof xqShareBase==="function"?xqShareBase():APP_HOME)+"?openExternalBrowser=1"}catch(e){return APP_HOME}}
 const rvAbort=e=>!!(e&&(e.name==="AbortError"||/cancel/i.test(String(e.message||""))));
 function xqCanShare(){let N=null;try{N=window.XQNative}catch(e){}return!!(N&&typeof N.share==="function")||(typeof navigator!=="undefined"&&!!navigator.share)}   /* W343⑧：分享面板按鈕字樣跟 xqShareApp 用同一個判斷 */
-async function xqShareApp(){const url=rvShareUrl(),d={title:"象棋千秋",text:"一起來下象棋：",url};let N=null;try{N=window.XQNative}catch(e){}
+async function xqShareApp(){const url=rvShareUrl(),zo=t=>{try{return window.XQ_ZH&&XQ_ZH.out?XQ_ZH.out(t):t}catch(e){return t}},d={title:zo("象棋千秋"),text:zo("一起來下象棋："),url};let N=null;try{N=window.XQNative}catch(e){}   /* 12/12 簡體模式：原生分享表也給簡體 */
   if(N&&typeof N.share==="function"){try{await N.share(d);return"native"}catch(e){if(rvAbort(e))return"abort"}}
   if(typeof navigator!=="undefined"&&navigator.share){try{await navigator.share(d);return"share"}catch(e){if(rvAbort(e))return"abort"}}
   try{await navigator.clipboard.writeText(url);toast("已複製連結");return"copy"}catch(e){try{prompt(typeof i18nUi==="function"?i18nUi("複製這個連結"):"複製這個連結",url)}catch(z){}return"prompt"}}
@@ -51904,13 +52022,13 @@ function stqPick(c){const U=STQ_UI;
   stqClose();try{if(/^(#\/?)?$/.test(location.hash||""))route();else goHome()}catch(e){}}
 /* ---------- 首頁按鈕（07mnq mnqHomeSync／按鈕先問這裡）：{t:字}；null＝照 07mnq 原本的「下一步」 ---------- */
 /* 11/16 開發者「如果一開始沒選第一章 這邊要顯示第一章讓玩家知道」：第一章還沒看完（07mnq lamp.classic＝看完）首頁這顆寫「📖 第一章」（看過一部分寫「接著看」），按了直接開；看完才回「更多玩法」 */
-function stqC1(){try{if(typeof mnqChapter!=="function"||typeof mnqSt!=="function"||typeof MNQ_SEGS==="undefined"||!MNQ_SEGS.classic)return null;const S=mnqSt(),seg=S.seg||{};if((S.lamp||{}).classic||MNQ_SEGS.classic.every(id=>seg[id]))return null;return MNQ_SEGS.classic.some(id=>seg[id])?"📖 接著看楔子":"📖 楔子"}catch(e){return null}}   /* 11/18 開發者：第一章改名「楔子」 */
+function stqC1(){try{if(typeof MNQ_C1_ON!=="undefined"&&!MNQ_C1_ON)return null;if(typeof mnqChapter!=="function"||typeof mnqSt!=="function"||typeof MNQ_SEGS==="undefined"||!MNQ_SEGS.classic)return null;const S=mnqSt(),seg=S.seg||{};if((S.lamp||{}).classic||MNQ_SEGS.classic.every(id=>seg[id]))return null;return MNQ_SEGS.classic.some(id=>seg[id])?"📖 接著看楔子":"📖 楔子"}catch(e){return null}}   /* 11/18 開發者：第一章改名「楔子」 */
 function stqHome(){if(!STQ_ON)return null;const S=stqSt0();if(S&&S.st==="run")return{k:"run",t:"🔰 繼續新手練習"};const c1=stqC1();if(c1)return{k:"c1",t:c1};return{k:"more",t:"更多玩法"}}
 function stqHomeGo(){const h=stqHome();if(!h)return false;if(h.k==="run"){if(stqCan())stqOpen();return true}if(h.k==="c1"){try{mnqChapter("classic")}catch(e){}return true}stqMore();return true}
 function stqMore(){stqCss();let mq=false;if(typeof MNQ_PANEL_ON!=="undefined"&&MNQ_PANEL_ON)try{const M=mnqSt();mq=!!(M.gift.a1||Object.keys(M.seg).length)}catch(e){}   /* 11/15 遠征令拿掉（07mnq MNQ_PANEL_ON＝false）：不放「⛵ 星槎遠征令」那顆 */
   const L=[["🤖","對弈電腦",typeof CpuRoom==="function"?"#/cpuroom":"#/cpu"],["🍵","一盞茶殘局","#/canju"],["📝","棋力測驗","#/quiz"],["🔰","新手訓練營","#/camp"]];
   /* 11/15 第一章入口原本只在「設定 → 氛圍」（07mnq mnqSndRow）：首頁「下一步」打開的這張清單也放一顆（有角色或看過任何一段才放；看完＝「再看第一章」） */
-  let c1="";try{if(typeof mnqChapter==="function"&&typeof MNQ_SEGS!=="undefined"&&MNQ_SEGS.classic){const M=mnqSt(),lit=!!M.lamp.classic;if(lit||M.gift.a1||MNQ_SEGS.classic.some(id=>M.seg[id])||mnqEnv().hasChar)c1=lit?"再看楔子":"看楔子"}}catch(e){c1=""}
+  let c1="";try{if((typeof MNQ_C1_ON==="undefined"||MNQ_C1_ON)&&typeof mnqChapter==="function"&&typeof MNQ_SEGS!=="undefined"&&MNQ_SEGS.classic){const M=mnqSt(),lit=!!M.lamp.classic;if(lit||M.gift.a1||MNQ_SEGS.classic.some(id=>M.seg[id])||mnqEnv().hasChar)c1=lit?"再看楔子":"看楔子"}}catch(e){c1=""}
   sheet("更多玩法",b=>{b.innerHTML=`<div class="stq-more">${L.map(([i,t,h])=>`<button type="button" class="item" data-h="${h}"><span class="lb" style="font-size:22px">${i}</span><span class="tx"><b>${esc(t)}</b></span></button>`).join("")}${c1?`<button type="button" class="item" data-k="c1"><span class="lb" style="font-size:22px">🎬</span><span class="tx"><b>${c1}</b><small class="muted" style="display:block">河圖初渡</small></span></button>`:""}${stqXuReplayOk()?`<button type="button" class="item" data-k="op"><span class="lb" style="font-size:22px">🎬</span><span class="tx"><b>重看開場</b><small class="muted" style="display:block">天河初裂</small></span></button>`:""}${mq?`<button type="button" class="btn ghost" data-k="mnq" style="width:100%">⛵ 星槎遠征令</button>`:""}</div>`;
     b.querySelectorAll("[data-h]").forEach(x=>x.onclick=()=>{try{vibrate(6)}catch(e){}closeSheet();location.hash=x.dataset.h});
     const k1=b.querySelector("[data-k=c1]");if(k1)k1.onclick=()=>{try{vibrate(6)}catch(e){}closeSheet();setTimeout(()=>{try{mnqChapter("classic")}catch(e){}},250)};
@@ -52030,6 +52148,10 @@ const mnqShort=era=>String((MNQ_CH.find(c=>c[0]===era)||[0,era])[1]).split("・"
 const MNQ_GIFT={a1:{nm:"七星授印禮",seal:"授",say:"七星授印已成，雲河星槎為你點亮第一段航路。"},a2:{nm:"破局錦囊",seal:"勝",say:"你破開第一局迷霧，這份錦囊記下你的初勝。"},
   a6:{nm:"朝代遠征補給",seal:"補",say:"新朝渡口已至，請收下此地的樂聲、線索與圖鑑。"}};
 const MNQ_HINT_A1=5;
+/* 12/12 開發者「把楔子的功能拿掉，太多餘和沒意義」：楔子（第一章「河圖初渡」三段電影＋破局題）所有入口都拿掉——
+   首頁「📖 楔子」、更多玩法的「🎬 看楔子」、設定 → 聲音 → 氛圍的「🎬 再看楔子」、七星授印禮的「⛵ 開始楔子」和禮單那一行、下一步不再帶去楔子。
+   程式和存檔照留（比照 MNQ_PANEL_ON），改回 true 就恢復；已經看過的紀錄不動 */
+const MNQ_C1_ON=false;
 const MNQ_PANEL_ON=false;   /* 11/15 開發者選「整個拿掉」星槎遠征令面板：false＝所有入口都不出現（mnqPanel 改開配樂收藏），true＝退回舊面板 */
 /* ---------- 存檔、環境 ---------- */
 function mnqSt(){let s=null;try{s=store.get("mnq",null)}catch(e){}s=s&&typeof s==="object"?s:{};for(const k of["seg","qte","lamp","gift","title","clue","reach","vn"])if(!s[k]||typeof s[k]!=="object")s[k]={};
@@ -52048,14 +52170,14 @@ function mnqOpen(S,E,era){const C=MNQ_CHAP[era];if(!C)return false;if(C.open==="
   return!!((S.reach||{})[era]||((S.gift||{}).a6||{})[era]||(E&&E.at===era))}
 function mnqNextOf(S,E){S=S||{seg:{},gift:{a6:{}},lamp:{}};E=E||{};const G=S.gift||{},A6=G.a6||{},seg=S.seg||{};
   if(E.hasChar&&!G.a1)return{k:"gift",g:"a1",t:"七星授印"};
-  for(const id of MNQ_SEGS.classic)if(!seg[id])return{k:"film",era:"classic",id,t:MNQ_SEG_NM[id]};
+  if(typeof MNQ_C1_ON==="undefined"||MNQ_C1_ON)for(const id of MNQ_SEGS.classic)if(!seg[id])return{k:"film",era:"classic",id,t:MNQ_SEG_NM[id]};
   if(E.firstWin&&!G.a2)return{k:"gift",g:"a2",t:"破局錦囊"};
   if(E.at&&E.at!=="classic"&&MNQ_CH.some(c=>c[0]===E.at)&&!A6[E.at]&&!E.xsm)return{k:"gift",g:"a6",era:E.at,t:"遠征補給"};   /* 11/16：西市開了就不在首頁、星槎自動跳，改到西市雲河櫃坊合券領（07xsm xsmParcels） */
   /* 第二章起：照章序找第一個還沒看完的章；開放了就接著看（看到哪段接哪段），還沒開放就停下來（後面再看要不要叫玩家開船過去） */
   for(const[e]of MNQ_CH){if(e==="classic"||!MNQ_CHAP[e]||mnqDone(S,e))continue;if(!mnqOpen(S,E,e))break;const id=MNQ_SEGS[e].find(x=>!seg[x]);return{k:"film",era:e,id,t:MNQ_SEG_NM[id]}}
   if(!E.firstWin)return{k:"cpu",t:"贏第一盤"};
   if(E.home&&E.at!==E.home&&!A6[E.home]&&!(E.xsm&&Array.isArray(E.dock)&&E.dock.includes(E.home)))return{k:"home",era:E.home,t:"回"+(E.homeLabel||"家鄉")};
-  const nx=MNQ_CH.find(([e])=>MNQ_CHAP[e]&&!mnqDone(S,e));
+  const nx=MNQ_CH.find(([e])=>MNQ_CHAP[e]&&!mnqDone(S,e)&&(e!=="classic"||typeof MNQ_C1_ON==="undefined"||MNQ_C1_ON));   /* 12/12 楔子拿掉：主線做完不再帶去「開往…第一章」 */
   if(nx)return{k:"ship",era:nx[0],t:"開往"+mnqShort(nx[0])+"・第"+MNQ_CN[mnqChN(nx[0])-1]+"章"};   /* 下一章有資料、還沒停到那一朝：帶去星槎開船 */
   if(!MNQ_PANEL_ON)return{k:"more",t:"更多玩法"};   /* 11/15 遠征令拿掉：主線做完就帶去「更多玩法」，不再說第幾章即將開放 */
   const soon=MNQ_CH.findIndex(([e])=>!MNQ_CHAP[e]);
@@ -52122,17 +52244,17 @@ function mnqCss(){if(document.getElementById("mnqCss"))return;const s=document.c
 /* ---------- 大禮包儀式 ---------- */
 function mnqGift(k,era,after){mnqCss();const G=MNQ_GIFT[k];if(!G)return;const got=mnqGrant(k,era),E=mnqEnv(),S=mnqSt();
   const el=era&&typeof eraLabel==="function"?eraLabel(era):"";let items=[],btn=null;
-  if(k==="a1"){items=[["🏠","家鄉棋盤・"+(E.homeLabel||"經典")],["🏅","稱號「雲河新使」"],["💡","提示棋 ×"+MNQ_HINT_A1],["📜","圖鑑入門卷"],["⛵","楔子・河圖初渡"]];btn=["⛵ 開始楔子",()=>mnqChapter("classic")]}
+  if(k==="a1"){items=[["🏠","家鄉棋盤・"+(E.homeLabel||"經典")],["🏅","稱號「雲河新使」"],["💡","提示棋 ×"+MNQ_HINT_A1],["📜","圖鑑入門卷"]].concat(MNQ_C1_ON?[["⛵","楔子・河圖初渡"]]:[]);btn=MNQ_C1_ON?["⛵ 開始楔子",()=>mnqChapter("classic")]:null}
   if(k==="a2"){items=[["🏅","稱號「初勝」"],["🍵","一盞茶額外題"]];btn=["🍵 去解額外題",async()=>{const id=await mnqA2Pick();location.hash=id?"#/canju/"+encodeURIComponent(id):"#/canju"}]}
   if(k==="a6"){items=[["♪",el+"的配樂"],["🌲","景點線索"],["📜","札記一頁・"+el]];btn=MNQ_PANEL_ON?["♪ 打開遠征令",()=>mnqPanel()]:["♪ 配樂收藏",()=>mnqMusic()];if(got)mnqMusicAdd(era)}
   if(k==="a2"&&got)mnqA2Pick();
   const o=document.createElement("div");o.id="mnqGf";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label",G.nm);
   o.innerHTML=`<div class="gf-st"><div class="gf-ray"></div><div class="gf-seal" data-noi18n>${esc(G.seal)}</div></div><h2>${esc(G.nm)}${el&&k==="a6"?"・"+esc(el):""}</h2><p class="gf-say">${esc(G.say)}</p>
-    <div class="gf-it">${items.map(([i,t])=>`<div><span>${i}</span>${esc(t)}</div>`).join("")}</div><div class="gf-b"><button type="button" id="mnqGf1">${esc(btn[0])}</button><button type="button" class="g" id="mnqGf2" data-i18n="mnq.accept">收下</button></div>`;
+    <div class="gf-it">${items.map(([i,t])=>`<div><span>${i}</span>${esc(t)}</div>`).join("")}</div><div class="gf-b">${btn?`<button type="button" id="mnqGf1">${esc(btn[0])}</button>`:""}<button type="button" class="g" id="mnqGf2" data-i18n="mnq.accept">收下</button></div>`;
   document.body.append(o);requestAnimationFrame(()=>o.classList.add("on"));try{if(typeof rfxSound==="function")rfxSound(false);else mnfSfx("bell")}catch(e){}
   const close=f=>{o.classList.remove("on");setTimeout(()=>o.remove(),360);mnqHomeSync();if(f)f();else if(after)setTimeout(after,200)};   /* 按鈕的事直接做（iPhone 要在點選當下開始放配樂） */
-  o.querySelector("#mnqGf1").onclick=()=>{if(typeof vibrate==="function")vibrate(8);close(btn[1])};o.querySelector("#mnqGf2").onclick=()=>close(null);
-  try{o.querySelector("#mnqGf1").focus({preventScroll:true})}catch(e){}return got}
+  const b1=o.querySelector("#mnqGf1");if(b1)b1.onclick=()=>{if(typeof vibrate==="function")vibrate(8);close(btn[1])};o.querySelector("#mnqGf2").onclick=()=>close(null);
+  try{(b1||o.querySelector("#mnqGf2")).focus({preventScroll:true})}catch(e){}return got}   /* 楔子拿掉後授印禮只剩「收下」一顆 */
 /* ---------- 任務卡（章末、跳過後）：大字寫現在要做什麼 ---------- */
 function mnqNextCard(n){n=n||mnqNextOf(mnqSt(),mnqEnv());return{t:mnqNextTxt(n),b:"出發",g:"回首頁"}}
 const mnqNextTxt=n=>n.k==="panel"?(n.soon&&!(typeof xqNat==="function"&&xqNat())?"第"+MNQ_CN[n.soon-1]+"章即將開放":n.t):n.t;   /* 11/17 App Store 審查（測試員 E，開發者選）：原生 App 不出現「第N章即將開放」，只寫面板名稱；網頁版照舊 */
@@ -52162,7 +52284,7 @@ function mnqSolved(era,P,r,go){const C=MNQ_CHAP[era]||MNQ_CHAP.classic,S=mnqSt()
   let L=null;try{L=typeof shipPuzzles==="function"?shipPuzzles(era):null}catch(e){}
   const R={k:era,id:P.id,cn:r.cn,state,L,set:C.set};if(C.rite!=="solve"){go();return R}   /* "end"／"step"：先回去，儀式之後再演 */
   mnfSolveRite(Object.assign(R,{onDone:go}));return R}
-function mnqChapter(era){era=era||"classic";const C=MNQ_CHAP[era],segs=C&&C.segs;if(!segs)return mnqSoon();if(C.vn)return mnqVn(era);const S=mnqSt();
+function mnqChapter(era){era=era||"classic";if(era==="classic"&&!MNQ_C1_ON)return;const C=MNQ_CHAP[era],segs=C&&C.segs;if(!segs)return mnqSoon();if(C.vn)return mnqVn(era);const S=mnqSt();
   let i=segs.findIndex(id=>!S.seg[id]);if(i<0)i=0;try{mnfMusic(MNF_FILMS[segs[i]].mus)}catch(e){}   /* 點選當下先開配樂（iPhone） */
   const P=Object.assign({},MNF_QTE[C.qte]);mnqQteFor(era).then(x=>Object.assign(P,x)).catch(()=>{});segs.forEach(id=>mnfPre(id,C.set));
   const N=mnqChLabel(era)+"・";let rite=null,all=false;
@@ -52266,7 +52388,7 @@ function mnqNotes(){mnqCss();const S=mnqSt();
 /* 設定 → 聲音 → 氛圍（05-settings.js 背景音樂那張卡 #snd3 呼叫）：♪ 配樂收藏（有收藏才出現）、🎬 再看第一章（收過授印禮或看過第一章才出現；還沒看完寫「看第一章」）。
    設定頁重畫會再叫一次：先拿掉舊的 #mnqSnd 再放 */
 function mnqSndRow(box){if(!box||!box.querySelector)return;mnqCss();const old=box.querySelector("#mnqSnd");if(old)old.remove();
-  const S=mnqSt(),lit=!!S.lamp.classic,ch=!!(S.gift.a1||lit||(MNQ_SEGS.classic||[]).some(id=>S.seg[id]));let op=false;try{op=typeof stqXuReplayOk==="function"&&stqXuReplayOk()}catch(e){}if(!S.music.length&&!ch&&!op)return;   /* 11/17 晚：「🎬 重看開場」（07stq stqXuReplay，只重播開場電影、不動進度）所有人都有 */
+  const S=mnqSt(),lit=!!S.lamp.classic,ch=MNQ_C1_ON&&!!(S.gift.a1||lit||(MNQ_SEGS.classic||[]).some(id=>S.seg[id]));let op=false;try{op=typeof stqXuReplayOk==="function"&&stqXuReplayOk()}catch(e){}if(!S.music.length&&!ch&&!op)return;   /* 11/17 晚：「🎬 重看開場」（07stq stqXuReplay，只重播開場電影、不動進度）所有人都有 */
   const d=document.createElement("div");d.id="mnqSnd";
   d.innerHTML=(S.music.length?`<button type="button" class="mnq-sr" data-k="mu"><span><b>♪ 配樂收藏</b><small>配樂 ${S.music.length} 首</small></span><i aria-hidden="true">›</i></button>`:"")+
     (ch?`<button type="button" class="mnq-sr" data-k="c1"><span><b>${lit?"🎬 再看楔子":"🎬 看楔子"}</b><small>河圖初渡</small></span><i aria-hidden="true">›</i></button>`:"")+
@@ -52400,7 +52522,7 @@ if(typeof window!=="undefined"&&typeof document!=="undefined")setTimeout(grwBoot
    只在 iOS 原生 App 裡動（xqNat() 而且有 window.XQNative，由 xiangqi-ios/src/native-bridge.js 設）；網頁版這支檔整個不做事（不包函式、不掛事件、不碰存檔）。
    原生那邊：xiangqi-ios/native/ios/XQGameCenterPlugin.swift（外掛名 XQGameCenter）、XQWidgetDataPlugin.swift（XQWidgetData）、native/ios-widget/XQTodayWidget.swift（小工具）。
    ① 接線（gcnGlue）：native-bridge.js 沒有 XQNative.gc／XQNative.widget 時，這裡補上（都經 XQNative.plug 叫外掛；外掛沒裝、沒登入一律回 {ok:false}，不丟錯）。
-      點小工具開 App：xqqianqiu://canju → #/canju（只認 GCN_LINKS 列的幾個）。
+      點小工具開 App：xqqianqiu://canju → #/canju（只認 GCN_LINKS 列的幾個）；App Store 活動「九九消寒圖」用 xqqianqiu://xiaohan。
    ② Game Center：開 App 載入完 4 秒後在背景問「登入了沒」（不跳登入畫面、不擋遊戲；玩家拒絕也照玩）。登入了就把存檔裡已有的進度全部補報一次（gcnReportAll），
       之後在下面這些時候重算、只報「比這次開 App 已報過的更多」的：存檔寫入 GCN_KEYS 裡的鍵（包一層 store.set）、換頁（hashchange）、回到前景。
       成就對應表 GCN_ACH（id 先用佔位 qianqiu.ach.*，App Store Connect 建好後只改 GCN_PRE 或個別 id）；每一項的 f(C) 回 0～100（多少件的成就回進度百分比）。
@@ -52444,7 +52566,10 @@ const GCN_LB=[
   {k:"rank",zh:"段位分",en:"Rank Points",ev:"localStorage xq_cpuRate.pts（晉級賽，local.js 寫）",v:C=>C.rank}];
 /* 存檔寫入這些鍵時重算成就（"cj" 另外會更新小工具） */
 const GCN_KEYS=new Set(["relics","relicSolved","sealGold","gsv","cj","xp","yuRoute","shipLearn","shipSolved","eraOpen","battleSeal","battleTitle","battleVol","battleVolY","battleGrand","battleVolLegacy","chd"]);
+/* 12/12 App Store 活動「九九消寒圖」按「打開」只到首頁（iOS 沒有關聯網域，https 連結開不進 App）：加 xqqianqiu://xiaohan，
+   活動的 deepLink 改成這個（App 要帶 --gc-widget 建，Info.plist 才有 xqqianqiu） */
 const GCN_LINKS={"":"#/","home":"#/","canju":"#/canju","today":"#/today"};
+GCN_LINKS.xiaohan="#/xiaohan";   /* 另起一行：iOS 原生金絲雀的壞樣本 webScheme 改上面那一行、行為鎖記的是整行，上面那行不動 */
 /* 小工具的英文（跟 07i18n.js 同一套譯名） */
 const GCN_TERM_EN={"小寒":"Minor Cold","大寒":"Major Cold","立春":"Start of Spring","雨水":"Rain Water","驚蟄":"Awakening of Insects","春分":"Spring Equinox","清明":"Clear and Bright","穀雨":"Grain Rain",
   "立夏":"Start of Summer","小滿":"Grain Buds","芒種":"Grain in Ear","夏至":"Summer Solstice","小暑":"Minor Heat","大暑":"Major Heat","立秋":"Start of Autumn","處暑":"End of Heat",
@@ -52456,6 +52581,8 @@ const GCN={inst:false,auth:false,done:{},lb:{},busy:false,again:false,kickT:0,wD
 
 function gcnNat(){try{return GCN_ON&&typeof xqNat==="function"&&!!xqNat()&&!!window.XQNative&&typeof window.XQNative.plug==="function"}catch(e){return false}}
 const gcnLang=()=>{try{return typeof i18nLang==="function"&&i18nLang()==="en"?"en":"zh"}catch(e){return"zh"}};
+/* 12/12 開發者「盤查簡體支援是否 100%」：簡體模式下，送到原生那邊的字（小工具、每日提醒通知、分享）也轉簡體；OpenCC 還沒載好就照原字 */
+const gcnCn=()=>{try{return gcnLang()!=="en"&&!!window.XQ_ZH&&XQ_ZH.mode()==="cn"}catch(e){return false}},gcnOut=t=>{try{return gcnCn()&&typeof t==="string"?XQ_ZH.cnText(t):t}catch(e){return t}};
 const gcnId=a=>GCN_PRE+a.k,gcnLbId=b=>GCN_LB_PRE+b.k;
 
 /* ---------- ① 接線 ---------- */
@@ -52532,13 +52659,13 @@ function gcnTermImg(t){const sea=(typeof SW7_HSEA!=="undefined"&&SW7_HSEA&&SW7_H
   try{if(typeof hbIsCl==="function"&&hbIsCl())pre="classic_";else if(typeof sw7HomeEra==="function")pre=sw7HomeEra()?sw7HomeEra()+"_":""}catch(e){pre=""}
   return"data/homemap/home_"+pre+sea+".webp"}
 async function gcnWidgetData(){const term=(()=>{try{return typeof tdTerm==="function"?tdTerm(new Date()):""}catch(e){return""}})();
-  const o={v:1,day:"",lang:gcnLang(),termZh:term,termEn:GCN_TERM_EN[term]||term,items:[],doneN:0,streak:0};
+  const o={v:1,day:"",lang:gcnCn()?"cn":gcnLang(),termZh:gcnOut(term),termEn:GCN_TERM_EN[term]||term,items:[],doneN:0,streak:0};
   try{o.day=typeof cjDay==="function"?cjDay():""}catch(e){}
   try{if(typeof cjData==="function"&&typeof cjState==="function"){const D=await cjData(),S=cjState();
       const L=S.day===o.day&&Array.isArray(S.list)&&S.list.length?S.list:(typeof cjToday==="function"?cjToday(D,S):[]);
       o.items=(L||[]).slice(0,3).map(x=>{const P=(D&&D.byId&&D.byId[x.id])||{},s=GCN_SLOT[x.slot]||["🍵",String(x.slot||""),String(x.slot||"")],t=String(P.t||"");let lv="";
         try{lv=P.d!=null&&typeof cjLv==="function"?String(cjLv(P.d)||""):""}catch(e){lv=""}
-        return{ic:s[0],zh:s[1]+(t?"・"+t:"")+(lv?"・"+lv:""),en:s[2]+(t?" · "+(GCN_TYPE_EN[t]||t):"")+(lv?" · "+(GCN_LV_EN[lv]||lv):""),done:x.st==="done"||x.st==="skip"}});
+        return{ic:s[0],zh:gcnOut(s[1]+(t?"・"+t:"")+(lv?"・"+lv:"")),en:s[2]+(t?" · "+(GCN_TYPE_EN[t]||t):"")+(lv?" · "+(GCN_LV_EN[lv]||lv):""),done:x.st==="done"||x.st==="skip"}});
       o.doneN=o.items.filter(x=>x.done).length;try{o.streak=typeof cjStreakNow==="function"?(cjStreakNow(S).n|0):0}catch(e){}}}catch(e){}
   return o}
 async function gcnWidgetPush(force){const W=gcnWG();if(!gcnNat()||!W||typeof W.setToday!=="function")return null;let o;try{o=await gcnWidgetData()}catch(e){return null}
@@ -52574,7 +52701,7 @@ function gcnDqOpts(){const pad=n=>String(n).padStart(2,"0"),o=[],end=gcnDqEnd(),
 /* 已排好的提醒落在禁玩時段（家長事後改了時間、或舊版排的）：改排到還允許的最後一格；回傳改成的「hh:mm」，沒改回傳 ""（E 第 20 輪 N20-4）。開機、改設定同時觸發時排隊一個一個查（GCN.dqP），不會重複排 */
 function gcnDqFix(){const D=gcnDqApi();if(!gcnNat()||!D||typeof D.status!=="function")return Promise.resolve("");
   return GCN.dqP=(GCN.dqP||Promise.resolve()).catch(()=>{}).then(()=>D.status()).then(st=>{const S=gcnDqOf(st),pad=n=>String(n).padStart(2,"0"),O=gcnDqOpts();if(!S.on||O.includes(pad(S.h)+":"+pad(S.m)))return"";
-    const t=O[O.length-1],[h,m]=t.split(":").map(Number);return Promise.resolve(D.enable(h,m)).then(r=>{if(!(r&&r.ok))return"";if(gcnLang()==="en")gcnDqEn(h,m);GCN.dqMoved=t;return t})}).catch(()=>"")}
+    const t=O[O.length-1],[h,m]=t.split(":").map(Number);return Promise.resolve(D.enable(h,m)).then(r=>{if(!(r&&r.ok))return"";if(gcnLang()==="en")gcnDqEn(h,m);else if(gcnCn())gcnDqCn(h,m);GCN.dqMoved=t;return t})}).catch(()=>"")}
 function gcnDqPaint(box,D,S,moved){try{if(!moved&&S.on&&GCN.dqMoved)moved=GCN.dqMoved;   /* E 第 21 輪 R21-1：改排過就一直寫「已改到」，直到有人動了提醒 */
   const en=gcnLang()==="en",pad=n=>String(n).padStart(2,"0"),opts=gcnDqOpts();
   let cur=pad(S.h)+":"+pad(S.m);const bad=!opts.includes(cur);if(bad)cur=opts[opts.length-1];
@@ -52583,10 +52710,13 @@ function gcnDqPaint(box,D,S,moved){try{if(!moved&&S.on&&GCN.dqMoved)moved=GCN.dq
   const apply=()=>{GCN.dqMoved="";try{const pm=box.querySelector("p");if(pm&&typeof pm.remove==="function")pm.remove()}catch(e){}   /* E 第 22 輪 R22-1：動了提醒就當場拿掉「已改到」那行，不用離開再回來 */
     const on=cb.checked,[h,m]=sel.value.split(":").map(Number);
     Promise.resolve(on?D.enable(h,m):D.disable()).then(r=>{if(on&&!(r&&r.ok)){cb.checked=false;try{toast(en?"Notifications are off for this app. Turn them on in the Settings app → Notifications.":String((r&&r.why)||"沒有通知權限，可到「設定」App → 通知 打開").replace(/iPhone ?設定/g,"「設定」App"))   /* 11/17 iMac G P3-4：iPad（含相容模式）也會跑，不寫死 iPhone */}catch(e){}return}
-      if(on){if(en)gcnDqEn(h,m);try{toast(en?"Reminder set for "+pad(h)+":"+pad(m)+" every day":"每天 "+pad(h)+":"+pad(m)+" 提醒你")}catch(e){}}},()=>{cb.checked=false})};
+      if(on){if(en)gcnDqEn(h,m);else if(gcnCn())gcnDqCn(h,m);try{toast(en?"Reminder set for "+pad(h)+":"+pad(m)+" every day":"每天 "+pad(h)+":"+pad(m)+" 提醒你")}catch(e){}}},()=>{cb.checked=false})};
   cb.onchange=apply;sel.onchange=()=>{if(cb.checked)apply()}}catch(e){}}
 /* 英文介面：bridge 排的通知內容寫死中文，排好之後用同一個 id（1001）重排一次英文內容（E 第 19 輪 P3-2） */
 function gcnDqEn(h,m){try{const N=window.XQNative.plug("LocalNotifications");if(!N||typeof N.schedule!=="function")return;Promise.resolve(N.cancel({notifications:[{id:1001}]})).catch(()=>{}).then(()=>N.schedule({notifications:[{id:1001,title:"Xiangqi Qianqiu · Daily Puzzle",body:"Today's puzzles are ready. Pick a sip, a cup or a pot and solve them!",schedule:{on:{hour:h,minute:m},allowWhileIdle:true},extra:{hash:"#/daily"}}]})).catch(()=>{})}catch(e){}}
+/* 簡體模式：同一個 id（1001）重排簡體內容（橋接排的是繁體）；OpenCC 沒載好轉不出來就不重排 */
+function gcnDqCn(h,m){try{const N=window.XQNative.plug("LocalNotifications");if(!N||typeof N.schedule!=="function")return;const t0="象棋千秋・每日同題",b0="今天的題目出來了，挑一口、一盞或一壺來解吧。",t=gcnOut(t0),b=gcnOut(b0);if(t===t0&&b===b0)return;
+  Promise.resolve(N.cancel({notifications:[{id:1001}]})).catch(()=>{}).then(()=>N.schedule({notifications:[{id:1001,title:t,body:b,schedule:{on:{hour:h,minute:m},allowWhileIdle:true},extra:{hash:"#/daily"}}]})).catch(()=>{})}catch(e){}}
 function gcnWrapDaily(){try{if(typeof DailyPage!=="function"||DailyPage.__gcn)return;const f0=DailyPage;DailyPage=function(){const r=f0.apply(this,arguments);setTimeout(gcnDqCard,0);setTimeout(gcnDqCard,600);return r};DailyPage.__gcn=1}catch(e){}}
 
 /* ---------- 開機 ---------- */
