@@ -12,7 +12,8 @@
 //     列 scrollWidth＞clientWidth、列裡的字被 overflow 或 ellipsis 截掉、標題或旁段跑出外層 overflow 容器的可視範圍、上下超框、旁段放得下卻換行。標題本身就比外框寬（英文長字）另外記，不算錯。
 //   ・金絲雀：每次同時量一份故意壞掉的樣本（練功房分組標題換回 #710 之前的舊寫法、硬塞一行會超框的列、疊在標題上的旁段、用 ellipsis 截掉的標題、外層 overflow 切掉的列、line-clamp 截掉的旁段），
 //     每一份都要被判出對應的錯；判不出來＝閘門瞎了，整體結束代碼 2。
-// 用法：node layout-gate.js [--root <倉庫根>] [--chrome <路徑>] [--json out.json]
+// 用法：node layout-gate.js [--root <倉庫根>] [--chrome <路徑>] [--json out.json] [--i18n-ext <英文外掛字典 data/i18n-en.json>]
+//   --i18n-ext：英文外掛字典（正本 xiangqi-db/i18n-en.json，只放 CDN）。給了才量得到外掛字典才有的英文；讀不到、不是物件、併 0 筆都不算過（2）
 //   Chrome 找的順序：--chrome、環境變數 CHROME_BIN、PATH 裡的 google-chrome、google-chrome-stable、chromium、chromium-browser、
 //   macOS 的 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome。找不到不算過（結束代碼 2）。
 // 結束代碼：0 全過；1 有版面錯；2 工具本身出錯（找不到 Chrome、案例切不到、Chrome 沒跑完、少了結果、金絲雀沒被判錯）
@@ -60,11 +61,24 @@ function sandboxMain(req) {
   const run = (code) => vm.runInContext(code, ctx, { timeout: 5000 });
   let i18nErr = null;
   try { run(String(req.pure) + "\n;globalThis.__T=(typeof i18nText===\"function\")?i18nText:null;") } catch (e) { i18nErr = "07i18n.js 的 PURE 段跑不起來：" + (e && e.message) }
+  /* 12/12 英文外掛字典（--i18n-ext）：照 App 自己的 i18nExtMerge 併進去（PURE 段裡的同一支函式），回報併了幾筆 */
+  let extN = null;
+  if (req.ext != null && !i18nErr) {
+    try { extN = Number(run("i18nExtMerge(JSON.parse(" + JSON.stringify(JSON.stringify(req.ext)) + "))")) } catch (e) { i18nErr = "英文外掛字典併不進去：" + (e && e.message) }
+  }
   run('globalThis.__help=function(lang){return{crEn:function(){return lang==="en"},esc:function(x){return String(x)},crT:function(x){if(lang!=="en"||!globalThis.__T)return x;var r=globalThis.__T(x);return r==null?x:r}}};');
   const J = (v) => JSON.stringify(v);
   return (req.tasks || []).map((t) => {
     try {
       if (t.k === "T") { if (i18nErr) throw Error(i18nErr); return { v: run("(function(s){var r=globalThis.__T?globalThis.__T(s):null;return r==null?null:String(r)})(" + J(String(t.s)) + ")") } }
+      if (t.k === "extN") { if (i18nErr) throw Error(i18nErr); return { v: extN } }
+      /* #750 第九輪複審：句型要照 App 的方式數（i18nCore 會先去掉前後圖示、照分隔符號切段再逐段套 pat，整格比對會漏）。
+         在這個沙盒（沒併外掛字典）裡，每條句型單獨用 App 的 i18nExtMerge 併進去，逐格用閘門同一套 T（整句 i18nText，翻不出照「・（）／ 空白」拆段）翻，
+         跟沒併時比，數有幾種格子被換掉；數完把 I18N_PATX、I18N_EXN 清回去再換下一條 */
+      if (t.k === "patN") { if (i18nErr) throw Error(i18nErr);
+        return { v: JSON.parse(run("(function(P,C){var T=function(s){var r=globalThis.__T(s);if(r!=null)return r;return s.split(/([・（）()／ ]+)/).map(function(p){if(!p||/[・（）()／ ]/.test(p))return p;var q=globalThis.__T(p);return q==null?p:q}).join('')};" +
+          "var base=C.map(T),out=[];for(var i=0;i<P.length;i++){I18N_PATX.length=0;I18N_EXN=0;I18N_CACHE.clear();var ok=i18nExtMerge({pat:[P[i]]});var n=0;if(ok)for(var j=0;j<C.length;j++)if(T(C[j])!==base[j])n++;out.push(n)}" +
+          "I18N_PATX.length=0;I18N_EXN=0;I18N_CACHE.clear();return JSON.stringify(out)})(" + J(t.pats) + "," + J(t.cells) + ")")) } }
       if (t.k === "css") return { v: String(run("[" + String(req.cssExpr) + "].join(\"\\n\")")) };
       if (t.k === "json") return { v: JSON.parse(run("JSON.stringify(" + String(t.ex) + ")") || "null") };
       if (t.k === "expr") { const vars = t.vars || {}, names = Object.keys(vars).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n));
@@ -79,7 +93,7 @@ function sandboxRunner(o = {}) {
   const spawn = o.spawnSync || cp.spawnSync;
   return (req) => {
     const nonce = crypto.randomBytes(12).toString("hex");
-    const r = spawn(process.execPath, [__filename, "--sandbox"], { input: JSON.stringify({ ...req, nonce }), encoding: "utf8", timeout: SB_TIMEOUT, maxBuffer: 1 << 26,
+    const r = spawn(process.execPath, [__filename, "--sandbox"], { input: JSON.stringify({ ...req, nonce }), encoding: "utf8", timeout: o.timeout || SB_TIMEOUT, maxBuffer: 1 << 26,
       env: { PATH: process.env.PATH || "" }, stdio: ["pipe", "pipe", "pipe"] });
     if (r.error) throw Error("沙盒子程序沒跑完：" + r.error.message);
     if (r.status !== 0) throw Error("沙盒子程序結束代碼 " + r.status + (r.signal ? "（訊號 " + r.signal + "）" : "") + "：" + String(r.stderr || "").split("\n")[0]);
@@ -91,7 +105,7 @@ function sandboxRunner(o = {}) {
   };
 }
 /* 查表：算過的直接回（值只收字串／null／JSON），沒算過的記下來、先回預設值；flush() 把記下來的一次交給子程序 */
-function makeEval(run, src) {
+function makeEval(run, src, ext) {
   const memo = new Map(), pending = new Map();
   const get = (task, dflt, fix) => { const k = JSON.stringify(task);
     if (memo.has(k)) { const r = memo.get(k); if (r.err) throw Error(r.err); return fix(r.v) }
@@ -102,11 +116,12 @@ function makeEval(run, src) {
     css: () => get({ k: "css" }, "", str),
     json: (ex) => get({ k: "json", ex: String(ex) }, null, (v) => v),
     expr: (ex, lang, vars) => get({ k: "expr", ex: String(ex), lang: String(lang), vars: JSON.parse(JSON.stringify(vars || {})) }, "", str),
+    extN: () => get({ k: "extN" }, null, (v) => (v == null ? null : Number(v))),
     pendingCount: () => pending.size,
     flush() {
       if (!pending.size) return false;
       const keys = [...pending.keys()], tasks = [...pending.values()]; pending.clear();
-      const res = run({ pure: src.pure, cssExpr: src.cssExpr, tasks });
+      const res = run(ext != null ? { pure: src.pure, cssExpr: src.cssExpr, tasks, ext } : { pure: src.pure, cssExpr: src.cssExpr, tasks });
       keys.forEach((k, i) => { const r = res[i]; memo.set(k, r && typeof r === "object" && r.err != null ? { err: String(r.err) } : { v: r && typeof r === "object" ? r.v : undefined }) });
       return true;
     },
@@ -128,7 +143,13 @@ function i18nOf(ev) {
   return { T, one, css: ev.css() };
 }
 /* 英文頁：文字節點用 T 翻，但直接在 data-noi18n 元素裡的不翻（App 自己已經給了英文） */
-const toEn = (html, T) => html.replace(/(<[^>]*>)([^<>]+)(?=<)/g, (m, tag, txt) => /\bdata-noi18n\b/.test(tag) ? m : tag + T(txt));
+/* #750 第六輪複審：App 把翻譯當純文字顯示（textContent），這裡也要跳脫 < > &，不然字典寫 <span hidden> 就能把長字藏起來、閘門量不到。
+   沒翻的原樣留著（原文裡的 &amp; 這類實體不動） */
+/* #750 第七輪複審：補 1～6 字的短探針，限長度的句型（^[一-龥]{1,6}$）也要探得到 */
+const EXT_PAT_MAX = 6;   /* 一條句型最多能中幾種沒翻的中文格子（#750 第八輪：正式字典最多 3） */
+const EXT_PROBES = ["這是一句閘門自己編的探針句子", "探針：甲乙丙丁戊己庚辛", "不存在的中文句子，的了嗎呢", "囗", "甲乙", "丙丁戊", "探針句子", "閘門探針甲", "探針甲乙丙丁"];
+const escText = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const toEn = (html, T) => html.replace(/(<[^>]*>)([^<>]+)(?=<)/g, (m, tag, txt) => { if (/\bdata-noi18n\b/.test(tag)) return m; const r = T(txt); return tag + (r === txt ? txt : escText(r)) });
 
 /* ---------- 頁面裡跑的量測（只量原始數字，不判定） ---------- */
 function MEASURE(N) {
@@ -297,12 +318,13 @@ function buildPages(read, o = {}) {
   let mcss, src;
   try { mcss = read("xiangqi-db/m.css") } catch (e) { return { pages: [], cutErrors: ["讀不到 xiangqi-db/m.css：" + e.message] } }
   try { src = i18nSrc(read) } catch (e) { return { pages: [], cutErrors: ["英文：" + e.message] } }
-  const ev = makeEval(o.sandbox || sandboxRunner(), src), nonce = o.nonce || crypto.randomBytes(16).toString("hex");
+  const ev = makeEval(o.sandbox || sandboxRunner(), src, o.ext), nonce = o.nonce || crypto.randomBytes(16).toString("hex");
   for (let round = 0; round < SB_ROUNDS; round++) {
     const r = buildOnce(read, mcss, ev, nonce);
+    const extN = o.ext != null ? ev.extN() : null;
     let more;
     try { more = ev.flush() } catch (e) { return { pages: [], cutErrors: ["沙盒：" + e.message] } }
-    if (!more) return { ...r, nonce };
+    if (!more) return { ...r, nonce, extN };
   }
   return { pages: [], cutErrors: ["沙盒來回 " + SB_ROUNDS + " 輪還有沒算完的（原始檔的運算式一直產生新的翻譯？）"] };
 }
@@ -398,7 +420,83 @@ function run(o = {}) {
     }
     launch = (file, tmp, size) => chromeLauncher(chrome, path.join(tmp, "profile"))(file, size);
   }
-  const { pages, cutErrors, nonce } = buildPages(o.read || reader(srcDir), { sandbox: o.sandbox });
+  /* 12/12 英文外掛字典（data/i18n-en.json，正本 xiangqi-db/i18n-en.json 只放 CDN、公開倉庫沒有）：
+     首頁三張大卡、結果視窗按鈕、收藏頁等很多英文字只在外掛字典裡；沒給的話英文頁留中文，量到的寬度偏小。
+     --i18n-ext <檔> 給了就照 App 的 i18nExtMerge 併進去；檔案讀不到、不是 JSON、一筆都沒併進去都不算過（2）。沒給照舊量，但明白寫出來 */
+  let ext = null;
+  if (o.i18nExt != null) {   /* 有沒有帶參數看 != null，空字串也算帶了（readFileSync("") 會失敗→2） */
+    try { ext = JSON.parse(fs.readFileSync(path.resolve(o.i18nExt), "utf8")) } catch (e) { log("✘ 英文外掛字典讀不到或不是 JSON：" + o.i18nExt + "（" + (e && e.message || e) + "）。版面沒有量，不算過。"); return 2 }
+  }
+  /* 12/12 #750 審查：檔案內容是 null、數字、字串、陣列也是「帶了參數卻沒有字典」，一律不算過（不能變成「沒給字典」照舊量） */
+  if (o.i18nExt != null && (ext === null || typeof ext !== "object" || Array.isArray(ext))) { log("✘ 英文外掛字典 " + o.i18nExt + " 不是物件（內容是 " + (ext === null ? "null" : Array.isArray(ext) ? "陣列" : typeof ext) + "）。版面沒有量，不算過。"); return 2 }
+  /* #750 第三輪複審：en 要是普通物件、pat 要是陣列。{"en":"str"}、{"en":[…]} 會被 Object.keys 拆成一個個字元或元素，算成「併進 N 筆」 */
+  if (o.i18nExt != null) {
+    const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+    if ("en" in ext && !isObj(ext.en)) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 en 不是物件（" + (Array.isArray(ext.en) ? "陣列" : ext.en === null ? "null" : typeof ext.en) + "）。版面沒有量，不算過。"); return 2 }
+    if ("pat" in ext && !Array.isArray(ext.pat)) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 pat 不是陣列（" + (ext.pat === null ? "null" : typeof ext.pat) + "）。版面沒有量，不算過。"); return 2 }
+    /* #750 第四輪複審：逐項查。en 的值不是字串會被 App 默默丟掉；pat 元素不是 [字串, 字串, 字串?] 時 new RegExp(undefined) 變成 /(?:)/，
+       英文頁冒出 "undefined" 還判全過。所以 en 每個值都要是字串，pat 每項都要是陣列、[0][1] 是字串、[2] 沒給或是字串、[0] 編得成 RegExp */
+    /* #750 第五輪複審：空字串也擋（換上去等於把字拿掉） */
+    const badEn = isObj(ext.en) ? Object.keys(ext.en).filter((k) => typeof ext.en[k] !== "string" || ext.en[k] === "") : [];
+    if (badEn.length) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 en 有 " + badEn.length + " 個值不是字串或是空字串（例如「" + badEn[0] + "」）。版面沒有量，不算過。"); return 2 }
+    const patBad = (p) => {
+      if (!Array.isArray(p)) return "不是陣列";
+      if (typeof p[0] !== "string" || typeof p[1] !== "string") return "[0]、[1] 要是字串";
+      if (p[2] !== undefined && typeof p[2] !== "string") return "[2] 要是字串或不給";
+      let re;
+      try { re = new RegExp(p[0]) } catch (e) { return "[0] 不是合法的正規式（" + (e && e.message) + "）" }
+      /* #750 第五輪複審：會匹配空字串的句型（""、"(?:)"、"a*"、"$"）每一格都會中，整格換成樣板，閘門卻照樣量；正式字典沒有這種句型 */
+      if (re.test("")) return "[0] 會匹配空字串（每一格都會被換掉）";
+      /* #750 第六輪複審：[\s\S]、.、「的」這種句型不中空字串，卻會把整頁格子都換掉。拿幾句介面不會有的中文去探，中了就擋（正式字典 0 條會中） */
+      for (const probe of EXT_PROBES) if (re.test(probe)) return "[0] 連探針句「" + probe + "」都會中（太寬，整頁格子都會被換掉）";
+      return "";
+    };
+    const pats = Array.isArray(ext.pat) ? ext.pat : [];
+    for (let i = 0; i < pats.length; i++) { const why = patBad(pats[i]); if (why) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 pat 第 " + (i + 1) + " 項格式不對：" + why + "。版面沒有量，不算過。"); return 2 } }
+  }
+  const rd = o.read || reader(srcDir);
+  const { pages, cutErrors, nonce, extN } = buildPages(rd, { sandbox: o.sandbox, ext });
+  if (o.i18nExt != null && !cutErrors.length) {
+    if (!(extN > 0)) { log("✘ 英文外掛字典 " + o.i18nExt + " 一筆都沒有併進去（格式不對？要有 en 或 pat）。版面沒有量，不算過。"); return 2 }
+    /* #750 第五輪複審：extN 是 App 自己數的，__proto__、案例裡沒有的字、永遠不中的句型都算「有併」。
+       用同一個 nonce 另建一份沒給字典的頁，英文案例頁至少要有一頁不一樣，才算字典真的有作用 */
+    const base = buildPages(rd, { sandbox: o.sandbox, nonce });
+    const enOf = (ps) => ps.filter((p) => p.kind === "cases" && p.lang === "en").map((p) => p.html);
+    const a = enOf(base.pages), b = enOf(pages);
+    if (base.cutErrors.length || a.length !== b.length) { log("✘ 英文外掛字典 " + o.i18nExt + "：沒給字典的對照頁建不起來，比不出字典有沒有作用。版面沒有量，不算過。"); return 2 }
+    const diff = b.filter((h, i) => h !== a[i]).length;
+    /* #750 第六輪複審：逐個文字節點比。原本有中文、給了字典後變成空的（樣板 ""、"$1" 配空群組、en 值只有空白／零寬／全形空白）＝字被拿掉，不算過 */
+    const textsOf = (h) => [...h.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "").matchAll(/>([^<>]*)</g)].map((x) => x[1]);
+    /* #750 第七輪複審：不用列舉空白字元（會漏 LRM、軟連字號、U+034F、U+2061～2064），換完沒有任何字母、數字、標點、符號就算空 */
+    /* #750 第八輪複審：先去掉 Default_Ignorable（Hangul 填充字 U+3164 這類屬於 \p{Lo}，看不見卻算字母） */
+    const BLANK = { test: (t) => !/[\p{L}\p{N}\p{P}\p{S}]/u.test(t.replace(/\p{Default_Ignorable_Code_Point}/gu, "")) };
+    /* #750 第八輪複審：固定探針一定繞得過（^.{15,}$、否定前瞻），改成直接數：拿沒給字典時英文頁還留著的中文格子，逐條算每個句型中幾格。
+       正式字典單條最多中 3 格，繞過的寫法中 9～66 格；超過 EXT_PAT_MAX 格就不算過 */
+    const cells = [...new Set(a.flatMap((h) => textsOf(h).map((t) => t.trim()).filter((t) => /[\u4e00-\u9fff]/.test(t))))];
+    const xp = Array.isArray(ext.pat) ? ext.pat : [];
+    let pn;
+    /* 每條約 15 毫秒（真字典 2481 條約 40 秒）：每 150 條一個工作（沙盒每段程式 5 秒上限），這一次子程序放寬到 180 秒 */
+    try { const src0 = i18nSrc(rd), tasks = [];
+      for (let i = 0; i < xp.length; i += 150) tasks.push({ k: "patN", pats: xp.slice(i, i + 150), cells });
+      const res = tasks.length ? (o.sandbox || sandboxRunner({ timeout: 180000 }))({ pure: src0.pure, cssExpr: src0.cssExpr, tasks }) : [];
+      const bad = res.find((r) => !r || r.err != null || !Array.isArray(r.v));
+      pn = bad ? { err: bad && bad.err != null ? bad.err : "格式不對" } : { v: res.flatMap((r) => r.v) } } catch (e) { pn = { err: String(e && e.message) } }
+    if (!pn || pn.err != null || !Array.isArray(pn.v) || pn.v.length !== xp.length) { log("✘ 英文外掛字典 " + o.i18nExt + "：照 App 的方式數句型中幾格時出錯（" + String(pn && pn.err || "結果數量不對") + "）。版面沒有量，不算過。"); return 2 }
+    if (xp.length) log("英文外掛字典的句型：照 App 的方式（去前後圖示、切段）逐條單獨數，" + xp.length + " 條裡每條最多換掉 " + Math.max(0, ...pn.v) + " 種沒翻的中文格子（上限 " + EXT_PAT_MAX + "）");
+    for (let i = 0; i < xp.length; i++) {
+      const n = pn.v[i];
+      if (n > EXT_PAT_MAX) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 pat 第 " + (i + 1) + " 項太寬：沒翻的中文格子 " + cells.length + " 種裡中了 " + n + " 種（上限 " + EXT_PAT_MAX + "），整片格子都會被換掉。版面沒有量，不算過。"); return 2 }
+    }
+    for (let i = 0; i < a.length; i++) {
+      const ta = textsOf(a[i]), tb = textsOf(b[i]);
+      if (ta.length !== tb.length) { log("✘ 英文外掛字典 " + o.i18nExt + "：給了字典後英文案例頁的文字節點數不同（" + ta.length + "→" + tb.length + "），翻譯插進了標籤？版面沒有量，不算過。"); return 2 }
+      const k = ta.findIndex((t, j) => /[\u4e00-\u9fff]/.test(t) && BLANK.test(tb[j]));
+      if (k >= 0) { log("✘ 英文外掛字典 " + o.i18nExt + "：「" + ta[k].trim().slice(0, 30) + "」給了字典後變成空的（字被拿掉，量不到真正的寬度）。版面沒有量，不算過。"); return 2 }
+    }
+    if (!diff) { log("✘ 英文外掛字典 " + o.i18nExt + "（App 數到 " + extN + " 筆），但英文案例頁跟沒給字典時一模一樣（一格都沒換）。版面沒有量，不算過。"); return 2 }
+    log("英文外掛字典有作用：英文案例頁 " + b.length + " 頁裡有 " + diff + " 頁跟沒給字典時不同");
+    log("英文外掛字典：" + o.i18nExt + "，併進 " + extN + " 筆");
+  } else if (o.i18nExt == null) log("△ 沒給英文外掛字典（--i18n-ext）：只用 07i18n.js 內建字典，外掛字典才有的字在英文頁留中文，英文寬度量得偏小");
   if (cutErrors.length) { for (const e of cutErrors) log("✘ " + e); log("✘ 有案例切不到：樣板改了要更新 layout-cases.js。版面沒有量完，不算過。"); return 2 }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xq-layout-"));
   const all = [];
@@ -445,6 +543,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--root" || a === "--chrome" || a === "--json") { if (i + 1 >= argv.length) throw Error(a + " 後面要接路徑"); o[a.slice(2)] = argv[++i] }
+    else if (a === "--i18n-ext") { if (i + 1 >= argv.length || !argv[i + 1]) throw Error(a + " 後面要接路徑"); o.i18nExt = argv[++i] }   /* 空字串也擋（#750 複審） */
     else throw Error("看不懂的參數：" + a);
   }
   return o;
@@ -467,7 +566,7 @@ if (require.main === module && process.argv[2] === "--sandbox") {
 } else if (require.main === module) {
   let code;
   let o;
-  try { o = parseArgs(process.argv.slice(2)) } catch (e) { console.log("✘ " + e.message + "（用法：node layout-gate.js [--root <倉庫根>] [--chrome <路徑>] [--json out.json]）"); o = null; code = 2 }
+  try { o = parseArgs(process.argv.slice(2)) } catch (e) { console.log("✘ " + e.message + "（用法：node layout-gate.js [--root <倉庫根>] [--chrome <路徑>] [--json out.json] [--i18n-ext data/i18n-en.json]）"); o = null; code = 2 }
   if (o) try { code = run(o) } catch (e) { console.log("✘ 版面閘門出錯：" + (e && e.stack || e)); code = 2 }
   process.exitCode = code;
 }

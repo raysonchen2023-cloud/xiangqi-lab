@@ -409,3 +409,108 @@ test("⑨ 每種寬度各一頁、放進照裝置寬高的 iframe：頁面實際
   assert.throws(() => G.framePage("<p>", 320, 0, "0123456789abcdef0123"), /寬高/);
   assert.throws(() => G.framePage("<p>", 320, 568, "x"), /nonce/);
 });
+
+test("⑩ 英文外掛字典（--i18n-ext）：照 App 的 i18nExtMerge 併進去、英文頁就翻得到；檔案壞、一筆都沒併進去都是 2；沒給要明白寫出來", () => {
+  assert.deepEqual(G.parseArgs(["--i18n-ext", "/d.json"]), { i18nExt: "/d.json" });
+  assert.throws(() => G.parseArgs(["--i18n-ext"]), /後面要接路徑/);
+  assert.throws(() => G.parseArgs(["--i18n-ext", ""]), /後面要接路徑/, "空字串也擋");
+  /* 沙盒：同一支 PURE 段，給 ext 才翻得到外掛字典裡的字；extN＝併進幾筆 */
+  const pure = "var X={};function i18nText(s){return Object.prototype.hasOwnProperty.call(X,s)?X[s]:null}function i18nExtMerge(o){var n=0;for(var k in o.en){X[k]=o.en[k];n++}return n}";
+  const t = [{ k: "T", s: "直接下棋" }, { k: "extN" }];
+  const no = G.sandboxMain({ pure, cssExpr: '""', tasks: t }), yes = G.sandboxMain({ pure, cssExpr: '""', tasks: t, ext: { en: { "直接下棋": "Play Now", "學棋解題": "Learn & Solve" } } });
+  assert.equal(no[0].v, null, "沒給外掛字典翻不到");
+  assert.equal(no[1].v, null);
+  assert.equal(yes[0].v, "Play Now");
+  assert.equal(yes[1].v, 2, "併進 2 筆");
+  /* 真的 07i18n.js：建頁時給外掛字典，首頁大卡「直接下棋」英文頁就是 Play Now；沒給留中文 */
+  /* #750 複審：要驗英文頁的字真的換掉。從沒給字典時英文頁還是中文的格子挑一句，外掛字典給它一個記號，給了之後英文頁要出現記號、原句不見 */
+  const a = G.buildPages(read);
+  const enA = a.pages.filter((p) => p.kind === "cases" && p.lang === "en").map((p) => p.html).join("");
+  const zh = [...enA.matchAll(/>([^<>]*[\u4e00-\u9fff][^<>]*)</g)].map((x) => x[1].trim()).find((x) => x && !/[・（）()／ ]/.test(x));
+  assert.ok(zh, "main 的案例英文頁要有還沒翻的中文句（沒有的話這項測不到）");
+  const ext = { en: { [zh]: "ZZ外掛字典記號ZZ".replace(/[\u4e00-\u9fff]/g, "") + "EXTMARK" } };
+  const b = G.buildPages(read, { ext });
+  assert.deepEqual(b.cutErrors, []);
+  assert.equal(a.extN, null);
+  assert.ok(b.extN >= 1, "extN＝" + b.extN);
+  const enB = b.pages.filter((p) => p.kind === "cases" && p.lang === "en").map((p) => p.html).join("");
+  assert.doesNotMatch(enA, /ZZEXTMARK/);
+  assert.match(enB, /ZZEXTMARK/, "給了外掛字典，英文頁「" + zh + "」要換成記號");
+  assert.equal(enB.split(">" + zh + "<").length, 1, "原句不能留在英文頁");
+  /* CLI：檔案不存在、不是 JSON、併進 0 筆都是 2；沒給要印「沒給英文外掛字典」；給了要印併進幾筆 */
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lg-ext-")), bad = path.join(tmp, "bad.json"), empty = path.join(tmp, "empty.json"), good = path.join(tmp, "good.json");
+  fs.writeFileSync(bad, "{不是 JSON"); fs.writeFileSync(empty, JSON.stringify({ v: 1 })); fs.writeFileSync(good, JSON.stringify(ext));
+  try {
+    assert.equal(runQ({ read, launch: fakeLaunch().launch, i18nExt: path.join(tmp, "沒有.json") }).code, 2);
+    { const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: "" }); assert.equal(r.code, 2, "空字串要是 2"); assert.doesNotMatch(r.log, /沒給英文外掛字典/) }
+    const rb = runQ({ read, launch: fakeLaunch().launch, i18nExt: bad });
+    assert.equal(rb.code, 2); assert.match(rb.log, /英文外掛字典讀不到或不是 JSON/);
+    const re = runQ({ read, launch: fakeLaunch().launch, i18nExt: empty });
+    assert.equal(re.code, 2); assert.match(re.log, /一筆都沒有併進去/);
+    /* #750 審查：內容是 null、數字、陣列也是 2，不能當成沒給字典 */
+    for (const [nm, body] of [["null.json", "null"], ["num.json", "3"], ["arr.json", "[]"], ["str.json", '"x"']]) {
+      const f = path.join(tmp, nm); fs.writeFileSync(f, body);
+      const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });
+      assert.equal(r.code, 2, nm + " 要是 2"); assert.match(r.log, /不是物件/); assert.doesNotMatch(r.log, /沒給英文外掛字典/);
+    }
+    /* #750 第三輪複審：en 不是物件、pat 不是陣列都是 2（不能把字串的字元、陣列的元素算成筆數） */
+    for (const [nm, body, re] of [["en-str.json", '{"en":"str"}', /en 不是物件/], ["en-arr.json", '{"en":["a","b"]}', /en 不是物件/], ["pat-obj.json", '{"pat":{}}', /pat 不是陣列/], ["en-null.json", '{"en":null,"pat":[]}', /en 不是物件/]]) {
+      const f = path.join(tmp, nm); fs.writeFileSync(f, body);
+      const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });
+      assert.equal(r.code, 2, nm + " 要是 2"); assert.match(r.log, re, nm); assert.doesNotMatch(r.log, /併進 \d+ 筆/, nm);
+    }
+    /* #750 第四輪複審：逐項查。pat 元素不是 [字串, 字串, 字串?]、[0] 編不成 RegExp、en 的值不是字串，都是 2 */
+    for (const [nm, body, re] of [
+      ["pat-nums.json", '{"pat":[1,2]}', /pat 第 1 項格式不對：不是陣列/],
+      ["pat-numarr.json", '{"pat":[[1,2]]}', /pat 第 1 項格式不對：\[0\]、\[1\] 要是字串/],
+      ["pat-ty.json", '{"pat":[["a","b"],["c","d",3]]}', /pat 第 2 項格式不對：\[2\] 要是字串或不給/],
+      ["pat-re.json", '{"pat":[["(","x"]]}', /pat 第 1 項格式不對：\[0\] 不是合法的正規式/],
+      ["en-mixed.json", '{"en":{"x":"X","a":2}}', /en 有 1 個值不是字串或是空字串（例如「a」）/],
+      /* #750 第五輪複審：空字串值、會匹配空字串的句型、併了卻沒作用（__proto__、案例裡沒有的字、永遠不中的句型）都是 2 */
+      ["en-empty.json", '{"en":{"直接下棋":""}}', /en 有 1 個值不是字串或是空字串/],
+      ["pat-empty.json", '{"pat":[["","X"]]}', /pat 第 1 項格式不對：\[0\] 會匹配空字串/],
+      ["pat-nc.json", '{"pat":[["(?:)","X"]]}', /會匹配空字串/],
+      ["pat-star.json", '{"pat":[["a*","X"]]}', /會匹配空字串/],
+      ["pat-end.json", '{"pat":[["$","X"]]}', /會匹配空字串/],
+      ["en-proto.json", '{"en":{"__proto__":"x"}}', /一格都沒換|一筆都沒有併進去/],
+      ["en-absent.json", '{"en":{"這句案例頁裡沒有QQ":"Nope"}}', /一格都沒換/],
+      ["pat-never.json", '{"pat":[["^永遠不會中的句型QQ$","Nope"]]}', /一格都沒換/],
+    ]) {
+      const f = path.join(tmp, nm); fs.writeFileSync(f, body);
+      const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });
+      assert.equal(r.code, 2, nm + " 要是 2"); assert.match(r.log, re, nm); assert.doesNotMatch(r.log, /併進 \d+ 筆/, nm);
+    }
+    /* #750 第六輪複審：① 太寬的句型（探針句也會中）② 字被換成空的 ③ 翻譯帶 HTML 要當純文字 */
+    const zre = zh.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    for (const [nm, obj, re] of [
+      ["pat-any.json", { pat: [["[\\s\\S]", "X"]] }, /連探針句.*都會中/],
+      ["pat-dot.json", { pat: [[".", "X"]] }, /連探針句.*都會中/],
+      ["pat-de.json", { pat: [["的", "X"]] }, /連探針句.*都會中/],
+      ["en-sp.json", { en: { [zh]: " " } }, /變成空的/],
+      ["en-zw.json", { en: { [zh]: "\u200b" } }, /變成空的/],
+      ["en-fw.json", { en: { [zh]: "\u3000" } }, /變成空的/],
+      ["pat-g1.json", { pat: [["^" + zre + "$", "$1"]] }, /變成空的/],
+      /* #750 第七輪複審：限長度的句型、列舉漏掉的不可見字元 */
+      ["pat-len.json", { pat: [["^[一-龥]{1,6}$", "X"]] }, /連探針句.*都會中/],
+      ["en-lrm.json", { en: { [zh]: "\u200e\u00ad\u034f\u2061\u2064" } }, /變成空的/],
+      /* #750 第八輪複審：繞過探針的寬句型要被「中幾格」擋下；Hangul 填充字也算空 */
+      ["pat-7to10.json", { pat: [["^.{7,10}$", "X"]] }, /項太寬：沒翻的中文格子 \d+ 種裡中了 \d+ 種/],
+      ["pat-15up.json", { pat: [["^.{15,}$", "X"]] }, /項太寬/],
+      ["pat-seg.json", { pat: [["^[一-龥]{7,10}$", "X"]] }, /項太寬/],   /* #750 第九輪：整格不中，App 先去前後圖示、照分隔符號切段後才中（「🔒 第一集都過了才打開」） */
+      ["en-hf.json", { en: { [zh]: "\u3164" } }, /變成空的/],
+    ]) {
+      const f = path.join(tmp, nm); fs.writeFileSync(f, JSON.stringify(obj));
+      const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });
+      assert.equal(r.code, 2, nm + " 要是 2"); assert.match(r.log, re, nm); assert.doesNotMatch(r.log, /併進 \d+ 筆/, nm);
+    }
+    /* ③ 翻譯當純文字：<span hidden> 要被跳脫成字，不能變成真的標籤把字藏起來 */
+    const hid = G.buildPages(read, { ext: { en: { [zh]: "<span hidden>LONGLONGLONG</span>" } } });
+    const enH = hid.pages.filter((p) => p.kind === "cases" && p.lang === "en").map((p) => p.html).join("");
+    assert.match(enH, /&lt;span hidden&gt;LONGLONGLONG&lt;\/span&gt;/);
+    assert.doesNotMatch(enH, /<span hidden>LONGLONGLONG/);
+    const rg = runQ({ read, launch: fakeLaunch().launch, i18nExt: good });
+    assert.equal(rg.code, 0); assert.match(rg.log, /英文外掛字典：.*併進 1 筆/); assert.match(rg.log, /英文外掛字典有作用：英文案例頁 \d+ 頁裡有 [1-9]\d* 頁/);
+    const rn = runQ({ read, launch: fakeLaunch().launch });
+    assert.equal(rn.code, 0); assert.match(rn.log, /△ 沒給英文外掛字典（--i18n-ext）/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+});
