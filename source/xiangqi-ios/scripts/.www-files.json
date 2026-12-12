@@ -1,6 +1,6 @@
 {
- "commit": "c6032628a341c41be3e422fd1b412d67458adf16",
- "siteVersion": "20261211-0957",
+ "commit": "ea91f7725288de5dad03b5bfa6265cbaacf28190",
+ "siteVersion": "20261212-1237",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -35,8 +35,8 @@
    "ac154548cb19"
   ],
   "NOTICE.md": [
-   5953,
-   "be0b9b6dfcdf"
+   6165,
+   "adefe4184e47"
   ],
   "README.md": [
    3352,
@@ -375,8 +375,8 @@
    "31f780617d84"
   ],
   "data/docs/ai-levels.md": [
-   22206,
-   "1233ccef1f02"
+   23424,
+   "509b870a1a49"
   ],
   "data/docs/analysis-cases.md": [
    23111,
@@ -407,8 +407,8 @@
    "24e97bedea37"
   ],
   "data/docs/evidence.md": [
-   944787,
-   "b6c1189a4118"
+   959665,
+   "b48fd8d8745b"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -452,7 +452,7 @@
   ],
   "data/docs/foss.md": [
    44008,
-   "51307b9d6630"
+   "c78ba3e0bfc8"
   ],
   "data/docs/funnel.md": [
    7070,
@@ -463,12 +463,12 @@
    "390ec9ec5095"
   ],
   "data/docs/i18n.md": [
-   22280,
-   "fd11b21cf8d7"
+   22593,
+   "67deeedb67e0"
   ],
   "data/docs/limits.md": [
-   10086,
-   "005f17c61202"
+   10348,
+   "d002980829c6"
   ],
   "data/docs/power.md": [
    12094,
@@ -503,8 +503,8 @@
    "85e47d32f8cb"
   ],
   "data/docs/screens.md": [
-   12851,
-   "ea0b9d2d8f61"
+   12794,
+   "f67e815dd57a"
   ],
   "data/docs/sound.md": [
    15929,
@@ -1021,6 +1021,46 @@
   "data/lobbymap/table_game.webp": [
    60406,
    "87b666848b09"
+  ],
+  "data/masters/m01.json": [
+   122543,
+   "6ec805763dc1"
+  ],
+  "data/masters/m02.json": [
+   124004,
+   "01d270f16ad1"
+  ],
+  "data/masters/m03.json": [
+   128630,
+   "8e9cbdc0e81f"
+  ],
+  "data/masters/m04.json": [
+   100699,
+   "b38e704ece7a"
+  ],
+  "data/masters/m05.json": [
+   108761,
+   "9e2925c4a6cc"
+  ],
+  "data/masters/m06.json": [
+   95573,
+   "b9453efc25d4"
+  ],
+  "data/masters/m07.json": [
+   89885,
+   "8ba30e8fba0a"
+  ],
+  "data/masters/m08.json": [
+   95732,
+   "25f0d7dd98ce"
+  ],
+  "data/masters/m09.json": [
+   82526,
+   "2a0f41eb8052"
+  ],
+  "data/masters/m10.json": [
+   53808,
+   "c0bd39894340"
   ],
   "data/meihuapu.json": [
    159151,
@@ -2090,6 +2130,10 @@
    727020,
    "d568cded4f5b"
   ],
+  "googleb682416d59950864.html": [
+   53,
+   "12c5ca3da9e2"
+  ],
   "icon-180.png": [
    47721,
    "2b0dbeda8d2d"
@@ -2107,8 +2151,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   8587127,
-   "6760c1e3052b"
+   8899516,
+   "f54e218a0930"
   ],
   "jsQR.min.js": [
    130594,
@@ -2163,8 +2207,8 @@
    "ab826c12f698"
   ],
   "local.js": [
-   138564,
-   "e0165d82bb82"
+   143491,
+   "1f1c12e6dd32"
   ],
   "manifest.json": [
    475,
@@ -2731,8 +2775,8 @@
    "2d06c1f823f3"
   ],
   "release.json": [
-   8346,
-   "89e55f94af52"
+   8382,
+   "6a96d42cb41c"
   ],
   "sitemap.xml": [
    3019,
@@ -2740,7 +2784,7 @@
   ],
   "sw.js": [
    17978,
-   "091a7b59c81c"
+   "0934d4089b2f"
   ],
   "three-shim.mjs": [
    2170,
@@ -2759,8 +2803,8 @@
    "e6da2f189079"
   ],
   "zh.js": [
-   13158,
-   "d7c120f4f572"
+   15784,
+   "a2ae9ec11580"
   ],
   "native-bridge.js": [
    15959,
@@ -20675,8 +20719,8 @@
    "9ee8f3fb74d3"
   ],
   "native-build.json": [
-   4145,
-   "c4443bec0d11"
+   4172,
+   "2a815352cdee"
   ]
  }
 }
