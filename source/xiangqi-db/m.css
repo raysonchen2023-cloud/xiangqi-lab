@@ -269,7 +269,7 @@ html[data-era=qin] .me-win{--oct:inset(0 round 8px)}html[data-era=song] .me-win{
 .me-name:active{transform:translateX(-50%) scale(.95)}
 .rkx{display:flex;align-items:center;gap:10px}.mr .me-seal{position:static;flex:none;animation:none;transform:rotate(-4deg)}
 .mws{align-items:end}.mw{justify-content:flex-end}
-.me-act{position:absolute;bottom:18px;z-index:3;width:56px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px;border:2px solid color-mix(in srgb,var(--trim,var(--accent)) 70%,var(--line));background:color-mix(in srgb,var(--card) 88%,transparent);font:11px var(--sans);color:var(--ink);box-shadow:0 2px 6px color-mix(in srgb,var(--bar) 18%,transparent);transition:transform .12s;cursor:pointer}
+.me-act{position:absolute;bottom:18px;z-index:3;width:56px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px;border:2px solid color-mix(in srgb,var(--trim,var(--accent)) 70%,var(--line));background:color-mix(in srgb,var(--card) 88%,transparent);font:12px var(--sans);color:var(--ink);box-shadow:0 2px 6px color-mix(in srgb,var(--bar) 18%,transparent);transition:transform .12s;cursor:pointer}
 .me-act.l{left:18px}.me-act.r{right:18px}.me-act:active,.me-seal:active{transform:scale(.92)}.me-name:active{transform:translateX(-50%) scale(.95)}.me-name{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* 意見回饋 578：長按名字橫匾不能把置中的 translateX 蓋掉（不然整塊往右跑），也不要跳出 iOS 選字選單 */
 .me-act em{font:900 18px/1 var(--serif);font-style:normal;color:var(--accent)}
 .me-act .pc{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:900 15px/1 var(--serif);background:var(--piece);border:1.5px solid currentColor;box-shadow:inset 0 0 0 2px var(--piece),inset 0 0 0 3px currentColor}
@@ -1142,7 +1142,7 @@ html[data-theme=dark] .prov-hist{color:#7FC79A}html[data-theme=dark] .prov-legen
 .bt2-vt{position:absolute;left:10px;right:10px;top:62px;z-index:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
 .bt2-vt::-webkit-scrollbar{display:none}
 .bt2-vb{flex:none;min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(58,42,30,.35);background:rgba(255,250,240,.92);color:#3a2a1c;font:800 14px/1.1 var(--serif,serif);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 4px rgba(60,40,20,.2)}
-.bt2-vb small{font:600 10.5px/1.1 system-ui,sans-serif;color:#8a6a4a}.bt2-vb.on{background:#A8321F;color:#FFF6E8;border-color:#A8321F}.bt2-vb.on small{color:#FFE2C8}.bt2-vb.lock{opacity:.7}
+.bt2-vb small{font:600 12px/1.1 system-ui,sans-serif;color:#8a6a4a}.bt2-vb.on{background:#A8321F;color:#FFF6E8;border-color:#A8321F}.bt2-vb.on small{color:#FFE2C8}.bt2-vb.lock{opacity:.7}
 .bt2-sh{position:absolute;left:0;right:0;bottom:0;height:60%;z-index:2;background:#FFFBF2;border-radius:18px 18px 0 0;box-shadow:0 -4px 18px rgba(40,25,10,.32);display:flex;flex-direction:column;transition:height .3s ease,transform .3s ease}
 .bt2-sh.full{height:calc(100% - 8px)}
 .bt2-sh[hidden]{display:none}
@@ -1289,7 +1289,7 @@ html:has(#xqTitle:not(.out)),html:has(#xqTitle:not(.out)) body{background:#F3ECD
 /* 意見回饋 735 第二期：一回一頁（07-legend.js BookChapter）：正文／棋局兩個頁籤，正文排法跟《雲河七星》一樣（.shp-rd） */
 .bk-tabs{display:flex;gap:0;margin:0 0 12px;border-bottom:2px solid var(--line);position:sticky;top:0;z-index:2;background:var(--bg)}
 .bk-tabs button{flex:1;padding:10px 6px;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;background:none;color:var(--muted);font:800 15px var(--serif,serif);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
-.bk-tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}.bk-tabs small{font:700 11px system-ui,sans-serif;color:#B22A1F;letter-spacing:1px}
+.bk-tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}.bk-tabs small{font:700 12px system-ui,sans-serif;color:#B22A1F;letter-spacing:1px}
 .bk-cg{width:100%;height:auto;border-radius:12px;display:block;margin:4px 0 14px}
 .bk-end{margin:18px 0 6px;text-align:center;line-height:1.7;border:1.5px solid color-mix(in srgb,#f2c94c 60%,var(--line))}.bk-end p{margin:0 0 8px!important;font-size:14.5px!important;text-align:center!important}.bk-end .btn{width:100%;white-space:normal}
 .bk-nav{gap:8px;margin-top:14px}.bk-nav .btn:disabled{opacity:.45;cursor:default}.bk-navt{font-size:13px;margin:6px 2px 0;text-align:center}
