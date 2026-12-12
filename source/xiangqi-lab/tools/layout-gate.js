@@ -409,6 +409,12 @@ function run(o = {}) {
   }
   /* 12/12 #750 審查：檔案內容是 null、數字、字串、陣列也是「帶了參數卻沒有字典」，一律不算過（不能變成「沒給字典」照舊量） */
   if (o.i18nExt != null && (ext === null || typeof ext !== "object" || Array.isArray(ext))) { log("✘ 英文外掛字典 " + o.i18nExt + " 不是物件（內容是 " + (ext === null ? "null" : Array.isArray(ext) ? "陣列" : typeof ext) + "）。版面沒有量，不算過。"); return 2 }
+  /* #750 第三輪複審：en 要是普通物件、pat 要是陣列。{"en":"str"}、{"en":[…]} 會被 Object.keys 拆成一個個字元或元素，算成「併進 N 筆」 */
+  if (o.i18nExt != null) {
+    const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+    if ("en" in ext && !isObj(ext.en)) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 en 不是物件（" + (Array.isArray(ext.en) ? "陣列" : ext.en === null ? "null" : typeof ext.en) + "）。版面沒有量，不算過。"); return 2 }
+    if ("pat" in ext && !Array.isArray(ext.pat)) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 pat 不是陣列（" + (ext.pat === null ? "null" : typeof ext.pat) + "）。版面沒有量，不算過。"); return 2 }
+  }
   const { pages, cutErrors, nonce, extN } = buildPages(o.read || reader(srcDir), { sandbox: o.sandbox, ext });
   if (o.i18nExt != null && !cutErrors.length) {
     if (!(extN > 0)) { log("✘ 英文外掛字典 " + o.i18nExt + " 一筆都沒有併進去（格式不對？要有 en 或 pat）。版面沒有量，不算過。"); return 2 }

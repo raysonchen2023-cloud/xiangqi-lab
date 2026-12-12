@@ -429,6 +429,12 @@ test("⑩ 英文外掛字典（--i18n-ext）：照 App 的 i18nExtMerge 併進�
       const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });
       assert.equal(r.code, 2, nm + " 要是 2"); assert.match(r.log, /不是物件/); assert.doesNotMatch(r.log, /沒給英文外掛字典/);
     }
+    /* #750 第三輪複審：en 不是物件、pat 不是陣列都是 2（不能把字串的字元、陣列的元素算成筆數） */
+    for (const [nm, body, re] of [["en-str.json", '{"en":"str"}', /en 不是物件/], ["en-arr.json", '{"en":["a","b"]}', /en 不是物件/], ["pat-obj.json", '{"pat":{}}', /pat 不是陣列/], ["en-null.json", '{"en":null,"pat":[]}', /en 不是物件/]]) {
+      const f = path.join(tmp, nm); fs.writeFileSync(f, body);
+      const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });
+      assert.equal(r.code, 2, nm + " 要是 2"); assert.match(r.log, re, nm); assert.doesNotMatch(r.log, /併進 \d+ 筆/, nm);
+    }
     const rg = runQ({ read, launch: fakeLaunch().launch, i18nExt: good });
     assert.equal(rg.code, 0); assert.match(rg.log, /英文外掛字典：.*併進 1 筆/);
     const rn = runQ({ read, launch: fakeLaunch().launch });
