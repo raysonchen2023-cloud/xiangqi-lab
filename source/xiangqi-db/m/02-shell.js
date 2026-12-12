@@ -597,7 +597,7 @@ if(OFF&&window.XQNet){if(!NET_KIDOFF)XQNet.start();   /* #185 審查：只擋「
   XQNet.on("rated",x=>{try{window.dispatchEvent(new CustomEvent("xq-result",{detail:x.res==="w"?"win":x.res==="l"?"lose":"draw"}))}catch(e){}});
   XQNet.on("rated",x=>setTimeout(()=>toast(`${x.res==="w"?"🏆 贏了":x.res==="l"?"輸了":"和棋"}　積分 ${x.d>0?"+"+x.d:x.d<0?x.d:"±0"}　→ ${x.pts} 分`+(x.rank!==x.was?`（${x.d>0?"升":"降"}為 ${x.rank}）`:"")),1200));
   XQNet.on("start",()=>{closeSheet();toast("對方接受了！"+(XQNet.side()==="b"?"你執黑，對方先走":"你執紅先走"));goGame()});
-  XQNet.on("matchfail",x=>{toast(x.auto?"對方離開了，繼續幫你找對手…":"對方離開了，這盤沒有開始");location.hash="#/lobby"});
+  XQNet.on("matchfail",x=>{toast(x.auto?"對方離開了，繼續幫你找對手…":x.why==="busy"?"對方已經在下別盤，這盤沒有開始":x.why==="cancel"?"對方已經撤回邀請，這盤沒有開始":"對方離開了，這盤沒有開始");location.hash="#/lobby"});   /* PA061：我接受了邀請，對方回「已經在下別盤／撤回了」（net.js waitEnd） */
   XQNet.on("matched",x=>{vibrate([40,60,40]);closeSheet();toast(`🎲 配對成功：對手是 ${lbnShow("",x.name)}`);goGame()})}
 
 // ================= 分享：讓別的手機也裝象棋千秋 =================
