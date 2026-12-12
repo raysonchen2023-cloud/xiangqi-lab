@@ -163,6 +163,16 @@ test("③ 判定 judge：放得下卻折行、高度超過 1.3 倍、超框、�
     assert.match(J({ ...wr, inner: need + 10 }).join(), /放得下一行卻換行/); }
   assert.deepEqual(J({ ...m, sOneW: 180, s: { l: 0, r: 180, t: 22, b: 42 } }), [], "放不下就換行是對的");
   assert.match(J({ ...m, sLines: 2, sOneW: 120, s: { l: 0, r: 100, t: 22, b: 62 } }).join(), /旁段自己一行放得下還折行/);
+  /* 12/12：「放得下」＝一行寬 ≤ 列內寬，不加 TOL。多 0.2px＝放不下，換行是對的；剛好等於、少 0.2px 都算放得下卻折行。標題、旁段同一標準 */
+  const sw2 = (w) => J({ ...m, sLines: 2, sOneW: w, s: { l: 0, r: 200, t: 22, b: 62 } }).join();
+  assert.doesNotMatch(sw2(200.2), /旁段自己一行放得下還折行/);
+  assert.match(sw2(200), /旁段自己一行放得下還折行/);
+  assert.match(sw2(199.8), /旁段自己一行放得下還折行/);
+  const tw2 = (w, nofold) => J({ ...m, nofold, tLines: 2, tOneW: w, t: { ...m.t, b: 40 } }).join();
+  assert.doesNotMatch(tw2(200.2), /標題折行/);
+  assert.match(tw2(200), /標題折行/);
+  assert.match(tw2(199.8), /標題折行/);
+  assert.match(tw2(200.2, true), /不准折卻折行/, "nofold 的標題多 0.2px 照樣判錯");
   assert.match(J({ c: "x", w: 320, noRow: true })[0], /找不到列/);
   assert.match(J({ ...m, noT: true })[0], /找不到標題/);
 });
