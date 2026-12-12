@@ -74,6 +74,7 @@ const CASES = [
   ["雲河七星的長篇故事，每一站一章，最後還有一章終章；在星槎每站或船艙書架都能讀。", null],
   ["書閣二樓的畫像長廊", "Portrait Gallery on the second floor of the Library Pavilion"],
   ["崇文書閣二樓的畫像長廊", "Portrait Gallery on the second floor of the Chongwen Library"],
+  ["再解一次（不改成績）", "Replay (score kept)"],
   ["去解今天的 #12", "Solve today's #12"], ["到園子裡下一盤", "A game in the garden"],
   ["平面棋盤", "2D board"], ["換成平面棋盤：棋子比較大、比較好點", "Switch to the 2D board: bigger pieces, easier to tap"],
 ];
@@ -92,7 +93,7 @@ test("② 改壞驗證：拿掉 12/12 補的那一段，這些字串就翻不出
   const a = I18N.indexOf("/* 12/12 英文盤查"), b = I18N.indexOf("/* #I18N-PURE-END */");
   assert.ok(a > 0 && b > a, "找不到 12/12 補的那一段");
   const T = tr(I18N.slice(0, a) + I18N.slice(b));
-  const still = CASES.filter(([zh]) => { const r = T(zh); return r != null && !CJK.test(r) }).map(([zh]) => zh);
+  const still = CASES.filter(([zh, en]) => { const r = T(zh); return r != null && !CJK.test(r) && (!en || r === en) }).map(([zh]) => zh);   /* 「再解一次（不改成績）」拿掉後會逐段翻成較長的舊英文，所以有指定譯文的看是不是還一樣 */
   assert.deepEqual(still, [], "拿掉以後還翻得出，測試沒測到補的那一段：" + still.join("、"));
 });
 
@@ -105,4 +106,13 @@ test("③ 挑戰電腦分頁鈕：練功房那顆帶 data-i18n=\"cpu.segFree\"�
   assert.equal(T("練功房"), "Practice room", "其他地方的練功房不受影響");
   const a = I18N.indexOf("/* 12/12 英文盤查"), b = I18N.indexOf("/* #I18N-PURE-END */");
   assert.equal(tr(I18N.slice(0, a) + I18N.slice(b)).KEY["cpu.segFree"], undefined, "改壞驗證：拿掉補的那一段就沒有這個鍵");
+});
+
+/* ④ 320 寬英文按鈕列（#731 版面案例在 CI 的 Linux Chrome＋Noto 量到）：對局按鈕列可以縮、照字長分寬；分頁鈕窄螢幕字小一點 */
+test("④ 窄螢幕英文：對局按鈕列（#acts）flex:1 1 auto＋min-width:0＋11px；分頁鈕 .cpu-seg 11.5px；只在 359px 以下、只在英文", () => {
+  const i = I18N.indexOf("const I18N_CSS=["), j = I18N.indexOf("];", i); assert.ok(i > 0 && j > i);
+  const css = I18N.slice(i, j);
+  assert.ok(css.includes('"@media (max-width:359px){html[lang=en] #acts button{flex:1 1 auto;min-width:0;font-size:11px;padding-left:1px;padding-right:1px;letter-spacing:-.01em}}"'), "對局按鈕列的窄螢幕規則不見了");
+  assert.ok(css.includes('"@media (max-width:359px){html[lang=en] .cpu-seg button{min-width:0;font-size:11.5px!important;letter-spacing:-.02em;padding:0 2px!important}}"'), "分頁鈕的窄螢幕規則不見了");
+  assert.ok(css.indexOf("html[lang=en] #acts button{flex:1 1 auto") > css.indexOf('html[lang=en] #acts button{white-space:nowrap}'), "要排在原本 nowrap 那條後面");
 });

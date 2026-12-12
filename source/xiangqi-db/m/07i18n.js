@@ -1834,6 +1834,8 @@ Object.assign(I18N_EN,{"雲河七星的長篇故事，每一站一章，最後�
    園子按鈕：十州門派那一盤的「到園子裡下一盤」（08b cgL 英文本來就有，這裡補字典給其他地方用）、3D 園子的「▦ 平面棋盤」鈕與讀屏名稱。
    「從這步重下」「▶ 接著下」「回園子」內建字典本來就有，不重複放 */
 Object.assign(I18N_KEY,{"cpu.segFree":"Practice"});
+/* 每日一題做過的那天，按鈕列（07dq-daily.js .cj-row）的「再解一次（不改成績）」：逐段翻成 Solve again (result unchanged) 在 320 寬要 283px、列內只有 270px，折兩行 → 整句給短的 */
+Object.assign(I18N_EN,{"再解一次（不改成績）":"Replay (score kept)"});
 Object.assign(I18N_EN,{"到園子裡下一盤":"A game in the garden",
   "平面棋盤":"2D board","換成平面棋盤：棋子比較大、比較好點":"Switch to the 2D board: bigger pieces, easier to tap"});   /* 3D 園子左下「▦ 平面棋盤」鈕（06-cpu.js .pk2d）；跟外掛字典同一句 */
 /* #I18N-PURE-END */
@@ -1949,7 +1951,13 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   "html[lang=en] .hub3 .hubc .t{letter-spacing:.02em;font-size:clamp(19px,5.6vw,24px)!important}",   /* 12/12：首頁三張大卡英文標題（Old Manual Study）320 寬超出卡片；字距縮、320 寬 19px，標題照樣不折（版面規則） */
   "@media (max-width:540px){html[lang=en] .me-name b{font-size:15px;line-height:1.15;letter-spacing:0;white-space:normal;text-align:center}}",   /* 12/10：我的角色名牌，英文名字長，跑出木牌被兩邊按鈕蓋住 */
   "html[lang=en] #acts button{font-size:12px;line-height:1.15;white-space:normal;overflow-wrap:break-word}",
-  "@media (max-width:359px){html[lang=en] #acts button{white-space:nowrap}}",   /* 12/12 版面閘門第 1 期（#731 審查）：320 寬「Undo (3)」一行 49px、按鈕 60px 放得下，上一條 normal 卻讓它折兩行；窄螢幕改不折（間距 2px，五顆放得下） */
+  "@media (max-width:359px){html[lang=en] #acts button{white-space:nowrap}}",
+  /* 12/12 英文盤查（#731 版面案例在 CI 的 Linux Chrome＋Noto 字型量到）：320 寬對局按鈕列（05-settings actionBar，盲棋多一顆偷看）「Setup」右緣到 323.9 超出外框——
+     flex:1 的鈕預設 min-width:auto，六顆的字加起來比列寬就撐出去。窄螢幕英文：寬度照字長分（flex:1 1 auto，長的「Try 3 moves (−5 XP, 2 left)」拿多一點）、
+     放不下時可以一起縮（min-width:0）、字 11px、左右內距 1px */
+  "@media (max-width:359px){html[lang=en] #acts button{flex:1 1 auto;min-width:0;font-size:11px;padding-left:1px;padding-right:1px;letter-spacing:-.01em}}",
+  /* 同一次：挑戰電腦頂欄分頁鈕 .cpu-seg 的「Ranked」在 Noto 字型超出列；鈕上英文改成 Practice（I18N_KEY cpu.segFree）之外，窄螢幕英文兩顆的字再小一點、內距收窄 */
+  "@media (max-width:359px){html[lang=en] .cpu-seg button{min-width:0;font-size:11.5px!important;letter-spacing:-.02em;padding:0 2px!important}}",   /* 12/12 版面閘門第 1 期（#731 審查）：320 寬「Undo (3)」一行 49px、按鈕 60px 放得下，上一條 normal 卻讓它折兩行；窄螢幕改不折（間距 2px，五顆放得下） */
   "html[lang=en] #tbb{flex-wrap:wrap}html[lang=en] #tbb button{flex:1 1 calc(50% - 8px);min-width:0;white-space:normal;padding:8px 6px;font-size:13px}",
   "html[lang=en] .st-tabs button{font-size:12.5px;padding-left:2px;padding-right:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
   /* 11/17 第 18 輪 D P3-1：設定四個分頁「Character」內容約 90px、按鈕只有 82px，變成「Charac…」→ 英文時圖示縮成 18px、字 11px、字距收一點（「圖示＋Character」約 74px），不再切字；360px 以下的窄螢幕只留字；overflow 改回 visible，05-settings 用 ::before 撐出的 44 高點選範圍才不會被裁掉。
