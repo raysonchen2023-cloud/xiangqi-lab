@@ -136,7 +136,11 @@ function i18nOf(ev) {
   return { T, one, css: ev.css() };
 }
 /* 英文頁：文字節點用 T 翻，但直接在 data-noi18n 元素裡的不翻（App 自己已經給了英文） */
-const toEn = (html, T) => html.replace(/(<[^>]*>)([^<>]+)(?=<)/g, (m, tag, txt) => /\bdata-noi18n\b/.test(tag) ? m : tag + T(txt));
+/* #750 第六輪複審：App 把翻譯當純文字顯示（textContent），這裡也要跳脫 < > &，不然字典寫 <span hidden> 就能把長字藏起來、閘門量不到。
+   沒翻的原樣留著（原文裡的 &amp; 這類實體不動） */
+const EXT_PROBES = ["這是一句閘門自己編的探針句子", "探針：甲乙丙丁戊己庚辛", "不存在的中文句子，的了嗎呢"];
+const escText = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const toEn = (html, T) => html.replace(/(<[^>]*>)([^<>]+)(?=<)/g, (m, tag, txt) => { if (/\bdata-noi18n\b/.test(tag)) return m; const r = T(txt); return tag + (r === txt ? txt : escText(r)) });
 
 /* ---------- 頁面裡跑的量測（只量原始數字，不判定） ---------- */
 function MEASURE(N) {
@@ -434,6 +438,8 @@ function run(o = {}) {
       try { re = new RegExp(p[0]) } catch (e) { return "[0] 不是合法的正規式（" + (e && e.message) + "）" }
       /* #750 第五輪複審：會匹配空字串的句型（""、"(?:)"、"a*"、"$"）每一格都會中，整格換成樣板，閘門卻照樣量；正式字典沒有這種句型 */
       if (re.test("")) return "[0] 會匹配空字串（每一格都會被換掉）";
+      /* #750 第六輪複審：[\s\S]、.、「的」這種句型不中空字串，卻會把整頁格子都換掉。拿幾句介面不會有的中文去探，中了就擋（正式字典 0 條會中） */
+      for (const probe of EXT_PROBES) if (re.test(probe)) return "[0] 連探針句「" + probe + "」都會中（太寬，整頁格子都會被換掉）";
       return "";
     };
     const pats = Array.isArray(ext.pat) ? ext.pat : [];
@@ -450,6 +456,15 @@ function run(o = {}) {
     const a = enOf(base.pages), b = enOf(pages);
     if (base.cutErrors.length || a.length !== b.length) { log("✘ 英文外掛字典 " + o.i18nExt + "：沒給字典的對照頁建不起來，比不出字典有沒有作用。版面沒有量，不算過。"); return 2 }
     const diff = b.filter((h, i) => h !== a[i]).length;
+    /* #750 第六輪複審：逐個文字節點比。原本有中文、給了字典後變成空的（樣板 ""、"$1" 配空群組、en 值只有空白／零寬／全形空白）＝字被拿掉，不算過 */
+    const textsOf = (h) => [...h.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "").matchAll(/>([^<>]*)</g)].map((x) => x[1]);
+    const BLANK = /^[\s\u00a0\u200b-\u200d\u2060\ufeff\u3000]*$/;
+    for (let i = 0; i < a.length; i++) {
+      const ta = textsOf(a[i]), tb = textsOf(b[i]);
+      if (ta.length !== tb.length) { log("✘ 英文外掛字典 " + o.i18nExt + "：給了字典後英文案例頁的文字節點數不同（" + ta.length + "→" + tb.length + "），翻譯插進了標籤？版面沒有量，不算過。"); return 2 }
+      const k = ta.findIndex((t, j) => /[\u4e00-\u9fff]/.test(t) && BLANK.test(tb[j]));
+      if (k >= 0) { log("✘ 英文外掛字典 " + o.i18nExt + "：「" + ta[k].trim().slice(0, 30) + "」給了字典後變成空的（字被拿掉，量不到真正的寬度）。版面沒有量，不算過。"); return 2 }
+    }
     if (!diff) { log("✘ 英文外掛字典 " + o.i18nExt + "（App 數到 " + extN + " 筆），但英文案例頁跟沒給字典時一模一樣（一格都沒換）。版面沒有量，不算過。"); return 2 }
     log("英文外掛字典有作用：英文案例頁 " + b.length + " 頁裡有 " + diff + " 頁跟沒給字典時不同");
     log("英文外掛字典：" + o.i18nExt + "，併進 " + extN + " 筆");

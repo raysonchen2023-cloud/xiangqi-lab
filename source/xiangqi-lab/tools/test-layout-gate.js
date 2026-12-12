@@ -480,6 +480,26 @@ test("⑩ 英文外掛字典（--i18n-ext）：照 App 的 i18nExtMerge 併進�
       const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });
       assert.equal(r.code, 2, nm + " 要是 2"); assert.match(r.log, re, nm); assert.doesNotMatch(r.log, /併進 \d+ 筆/, nm);
     }
+    /* #750 第六輪複審：① 太寬的句型（探針句也會中）② 字被換成空的 ③ 翻譯帶 HTML 要當純文字 */
+    const zre = zh.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    for (const [nm, obj, re] of [
+      ["pat-any.json", { pat: [["[\\s\\S]", "X"]] }, /連探針句.*都會中/],
+      ["pat-dot.json", { pat: [[".", "X"]] }, /連探針句.*都會中/],
+      ["pat-de.json", { pat: [["的", "X"]] }, /連探針句.*都會中/],
+      ["en-sp.json", { en: { [zh]: " " } }, /變成空的/],
+      ["en-zw.json", { en: { [zh]: "\u200b" } }, /變成空的/],
+      ["en-fw.json", { en: { [zh]: "\u3000" } }, /變成空的/],
+      ["pat-g1.json", { pat: [["^" + zre + "$", "$1"]] }, /變成空的/],
+    ]) {
+      const f = path.join(tmp, nm); fs.writeFileSync(f, JSON.stringify(obj));
+      const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });
+      assert.equal(r.code, 2, nm + " 要是 2"); assert.match(r.log, re, nm); assert.doesNotMatch(r.log, /併進 \d+ 筆/, nm);
+    }
+    /* ③ 翻譯當純文字：<span hidden> 要被跳脫成字，不能變成真的標籤把字藏起來 */
+    const hid = G.buildPages(read, { ext: { en: { [zh]: "<span hidden>LONGLONGLONG</span>" } } });
+    const enH = hid.pages.filter((p) => p.kind === "cases" && p.lang === "en").map((p) => p.html).join("");
+    assert.match(enH, /&lt;span hidden&gt;LONGLONGLONG&lt;\/span&gt;/);
+    assert.doesNotMatch(enH, /<span hidden>LONGLONGLONG/);
     const rg = runQ({ read, launch: fakeLaunch().launch, i18nExt: good });
     assert.equal(rg.code, 0); assert.match(rg.log, /英文外掛字典：.*併進 1 筆/); assert.match(rg.log, /英文外掛字典有作用：英文案例頁 \d+ 頁裡有 [1-9]\d* 頁/);
     const rn = runQ({ read, launch: fakeLaunch().launch });
