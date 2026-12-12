@@ -385,3 +385,36 @@ test("⑨ 每種寬度各一頁、放進照裝置寬高的 iframe：頁面實際
   assert.throws(() => G.framePage("<p>", 320, 0, "0123456789abcdef0123"), /寬高/);
   assert.throws(() => G.framePage("<p>", 320, 568, "x"), /nonce/);
 });
+
+test("⑩ 英文外掛字典（--i18n-ext）：照 App 的 i18nExtMerge 併進去、英文頁就翻得到；檔案壞、一筆都沒併進去都是 2；沒給要明白寫出來", () => {
+  assert.deepEqual(G.parseArgs(["--i18n-ext", "/d.json"]), { i18nExt: "/d.json" });
+  assert.throws(() => G.parseArgs(["--i18n-ext"]), /後面要接路徑/);
+  /* 沙盒：同一支 PURE 段，給 ext 才翻得到外掛字典裡的字；extN＝併進幾筆 */
+  const pure = "var X={};function i18nText(s){return Object.prototype.hasOwnProperty.call(X,s)?X[s]:null}function i18nExtMerge(o){var n=0;for(var k in o.en){X[k]=o.en[k];n++}return n}";
+  const t = [{ k: "T", s: "直接下棋" }, { k: "extN" }];
+  const no = G.sandboxMain({ pure, cssExpr: '""', tasks: t }), yes = G.sandboxMain({ pure, cssExpr: '""', tasks: t, ext: { en: { "直接下棋": "Play Now", "學棋解題": "Learn & Solve" } } });
+  assert.equal(no[0].v, null, "沒給外掛字典翻不到");
+  assert.equal(no[1].v, null);
+  assert.equal(yes[0].v, "Play Now");
+  assert.equal(yes[1].v, 2, "併進 2 筆");
+  /* 真的 07i18n.js：建頁時給外掛字典，首頁大卡「直接下棋」英文頁就是 Play Now；沒給留中文 */
+  const ext = { en: { "直接下棋": "Play Now" } };
+  const a = G.buildPages(read), b = G.buildPages(read, { ext });
+  assert.deepEqual(b.cutErrors, []);
+  assert.equal(a.extN, null);
+  assert.ok(b.extN >= 1, "extN＝" + b.extN);
+  /* CLI：檔案不存在、不是 JSON、併進 0 筆都是 2；沒給要印「沒給英文外掛字典」；給了要印併進幾筆 */
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lg-ext-")), bad = path.join(tmp, "bad.json"), empty = path.join(tmp, "empty.json"), good = path.join(tmp, "good.json");
+  fs.writeFileSync(bad, "{不是 JSON"); fs.writeFileSync(empty, JSON.stringify({ v: 1 })); fs.writeFileSync(good, JSON.stringify(ext));
+  try {
+    assert.equal(runQ({ read, launch: fakeLaunch().launch, i18nExt: path.join(tmp, "沒有.json") }).code, 2);
+    const rb = runQ({ read, launch: fakeLaunch().launch, i18nExt: bad });
+    assert.equal(rb.code, 2); assert.match(rb.log, /英文外掛字典讀不到或不是 JSON/);
+    const re = runQ({ read, launch: fakeLaunch().launch, i18nExt: empty });
+    assert.equal(re.code, 2); assert.match(re.log, /一筆都沒有併進去/);
+    const rg = runQ({ read, launch: fakeLaunch().launch, i18nExt: good });
+    assert.equal(rg.code, 0); assert.match(rg.log, /英文外掛字典：.*併進 1 筆/);
+    const rn = runQ({ read, launch: fakeLaunch().launch });
+    assert.equal(rn.code, 0); assert.match(rn.log, /△ 沒給英文外掛字典（--i18n-ext）/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+});

@@ -60,11 +60,17 @@ function sandboxMain(req) {
   const run = (code) => vm.runInContext(code, ctx, { timeout: 5000 });
   let i18nErr = null;
   try { run(String(req.pure) + "\n;globalThis.__T=(typeof i18nText===\"function\")?i18nText:null;") } catch (e) { i18nErr = "07i18n.js 的 PURE 段跑不起來：" + (e && e.message) }
+  /* 12/12 英文外掛字典（--i18n-ext）：照 App 自己的 i18nExtMerge 併進去（PURE 段裡的同一支函式），回報併了幾筆 */
+  let extN = null;
+  if (req.ext != null && !i18nErr) {
+    try { extN = Number(run("i18nExtMerge(JSON.parse(" + JSON.stringify(JSON.stringify(req.ext)) + "))")) } catch (e) { i18nErr = "英文外掛字典併不進去：" + (e && e.message) }
+  }
   run('globalThis.__help=function(lang){return{crEn:function(){return lang==="en"},esc:function(x){return String(x)},crT:function(x){if(lang!=="en"||!globalThis.__T)return x;var r=globalThis.__T(x);return r==null?x:r}}};');
   const J = (v) => JSON.stringify(v);
   return (req.tasks || []).map((t) => {
     try {
       if (t.k === "T") { if (i18nErr) throw Error(i18nErr); return { v: run("(function(s){var r=globalThis.__T?globalThis.__T(s):null;return r==null?null:String(r)})(" + J(String(t.s)) + ")") } }
+      if (t.k === "extN") { if (i18nErr) throw Error(i18nErr); return { v: extN } }
       if (t.k === "css") return { v: String(run("[" + String(req.cssExpr) + "].join(\"\\n\")")) };
       if (t.k === "json") return { v: JSON.parse(run("JSON.stringify(" + String(t.ex) + ")") || "null") };
       if (t.k === "expr") { const vars = t.vars || {}, names = Object.keys(vars).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n));
@@ -91,7 +97,7 @@ function sandboxRunner(o = {}) {
   };
 }
 /* 查表：算過的直接回（值只收字串／null／JSON），沒算過的記下來、先回預設值；flush() 把記下來的一次交給子程序 */
-function makeEval(run, src) {
+function makeEval(run, src, ext) {
   const memo = new Map(), pending = new Map();
   const get = (task, dflt, fix) => { const k = JSON.stringify(task);
     if (memo.has(k)) { const r = memo.get(k); if (r.err) throw Error(r.err); return fix(r.v) }
@@ -102,11 +108,12 @@ function makeEval(run, src) {
     css: () => get({ k: "css" }, "", str),
     json: (ex) => get({ k: "json", ex: String(ex) }, null, (v) => v),
     expr: (ex, lang, vars) => get({ k: "expr", ex: String(ex), lang: String(lang), vars: JSON.parse(JSON.stringify(vars || {})) }, "", str),
+    extN: () => get({ k: "extN" }, null, (v) => (v == null ? null : Number(v))),
     pendingCount: () => pending.size,
     flush() {
       if (!pending.size) return false;
       const keys = [...pending.keys()], tasks = [...pending.values()]; pending.clear();
-      const res = run({ pure: src.pure, cssExpr: src.cssExpr, tasks });
+      const res = run(ext != null ? { pure: src.pure, cssExpr: src.cssExpr, tasks, ext } : { pure: src.pure, cssExpr: src.cssExpr, tasks });
       keys.forEach((k, i) => { const r = res[i]; memo.set(k, r && typeof r === "object" && r.err != null ? { err: String(r.err) } : { v: r && typeof r === "object" ? r.v : undefined }) });
       return true;
     },
@@ -290,12 +297,13 @@ function buildPages(read, o = {}) {
   let mcss, src;
   try { mcss = read("xiangqi-db/m.css") } catch (e) { return { pages: [], cutErrors: ["讀不到 xiangqi-db/m.css：" + e.message] } }
   try { src = i18nSrc(read) } catch (e) { return { pages: [], cutErrors: ["英文：" + e.message] } }
-  const ev = makeEval(o.sandbox || sandboxRunner(), src), nonce = o.nonce || crypto.randomBytes(16).toString("hex");
+  const ev = makeEval(o.sandbox || sandboxRunner(), src, o.ext), nonce = o.nonce || crypto.randomBytes(16).toString("hex");
   for (let round = 0; round < SB_ROUNDS; round++) {
     const r = buildOnce(read, mcss, ev, nonce);
+    const extN = o.ext != null ? ev.extN() : null;
     let more;
     try { more = ev.flush() } catch (e) { return { pages: [], cutErrors: ["沙盒：" + e.message] } }
-    if (!more) return { ...r, nonce };
+    if (!more) return { ...r, nonce, extN };
   }
   return { pages: [], cutErrors: ["沙盒來回 " + SB_ROUNDS + " 輪還有沒算完的（原始檔的運算式一直產生新的翻譯？）"] };
 }
@@ -391,7 +399,18 @@ function run(o = {}) {
     }
     launch = (file, tmp, size) => chromeLauncher(chrome, path.join(tmp, "profile"))(file, size);
   }
-  const { pages, cutErrors, nonce } = buildPages(o.read || reader(srcDir), { sandbox: o.sandbox });
+  /* 12/12 英文外掛字典（data/i18n-en.json，正本 xiangqi-db/i18n-en.json 只放 CDN、公開倉庫沒有）：
+     首頁三張大卡、結果視窗按鈕、收藏頁等很多英文字只在外掛字典裡；沒給的話英文頁留中文，量到的寬度偏小。
+     --i18n-ext <檔> 給了就照 App 的 i18nExtMerge 併進去；檔案讀不到、不是 JSON、一筆都沒併進去都不算過（2）。沒給照舊量，但明白寫出來 */
+  let ext = null;
+  if (o.i18nExt) {
+    try { ext = JSON.parse(fs.readFileSync(path.resolve(o.i18nExt), "utf8")) } catch (e) { log("✘ 英文外掛字典讀不到或不是 JSON：" + o.i18nExt + "（" + (e && e.message || e) + "）。版面沒有量，不算過。"); return 2 }
+  }
+  const { pages, cutErrors, nonce, extN } = buildPages(o.read || reader(srcDir), { sandbox: o.sandbox, ext });
+  if (ext != null && !cutErrors.length) {
+    if (!(extN > 0)) { log("✘ 英文外掛字典 " + o.i18nExt + " 一筆都沒有併進去（格式不對？要有 en 或 pat）。版面沒有量，不算過。"); return 2 }
+    log("英文外掛字典：" + o.i18nExt + "，併進 " + extN + " 筆");
+  } else if (ext == null) log("△ 沒給英文外掛字典（--i18n-ext）：只用 07i18n.js 內建字典，外掛字典才有的字在英文頁留中文，英文寬度量得偏小");
   if (cutErrors.length) { for (const e of cutErrors) log("✘ " + e); log("✘ 有案例切不到：樣板改了要更新 layout-cases.js。版面沒有量完，不算過。"); return 2 }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xq-layout-"));
   const all = [];
@@ -438,6 +457,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--root" || a === "--chrome" || a === "--json") { if (i + 1 >= argv.length) throw Error(a + " 後面要接路徑"); o[a.slice(2)] = argv[++i] }
+    else if (a === "--i18n-ext") { if (i + 1 >= argv.length) throw Error(a + " 後面要接路徑"); o.i18nExt = argv[++i] }
     else throw Error("看不懂的參數：" + a);
   }
   return o;
@@ -460,7 +480,7 @@ if (require.main === module && process.argv[2] === "--sandbox") {
 } else if (require.main === module) {
   let code;
   let o;
-  try { o = parseArgs(process.argv.slice(2)) } catch (e) { console.log("✘ " + e.message + "（用法：node layout-gate.js [--root <倉庫根>] [--chrome <路徑>] [--json out.json]）"); o = null; code = 2 }
+  try { o = parseArgs(process.argv.slice(2)) } catch (e) { console.log("✘ " + e.message + "（用法：node layout-gate.js [--root <倉庫根>] [--chrome <路徑>] [--json out.json] [--i18n-ext data/i18n-en.json]）"); o = null; code = 2 }
   if (o) try { code = run(o) } catch (e) { console.log("✘ 版面閘門出錯：" + (e && e.stack || e)); code = 2 }
   process.exitCode = code;
 }
