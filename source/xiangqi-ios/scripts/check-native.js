@@ -640,11 +640,16 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
   /* 第七輪審查：檔名要綁資料夾——XQBridgeViewController.swift 改從 XQTodayWidget 登記，就繞過畫面鎖和 CODE_PINS。已知檔名只准放在這幾個完整路徑，別處同名一律違規 */
   const PLACE = (bn) => bn === "CapApp-SPM.swift" ? ["ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift"] : bn === "XQTodayWidget.swift" ? ["native/ios-widget/" + bn, "ios/App/XQTodayWidget/" + bn] : ["AppDelegate.swift", "SceneDelegate.swift"].includes(bn) ? ["ios/App/App/" + bn] : ["native/ios/" + bn, "ios/App/App/" + bn];
   for (const x of swiftDeep()) { const bn = path.basename(x.f); if ((bn in CODE_PINS || SKIP.some((y) => path.basename(y) === bn)) && !PLACE(bn).includes(x.f)) hit("place", x.f + "：這個檔名不准放在這裡") }
+  /* 12/12 開發者「盤查簡體支援是否 100%」兩步換鎖的第 1 步：小工具在簡體模式要把固定字（今日茶單、打開 App…、連續 N 天）換成簡體，要改 XQTodayWidget.swift。
+     check-native 在 guard-base 守門清單裡，同一支 PR 又改 Swift 又改鎖，換回 main 版就紅，所以先多認一個「下一版」的雜湊（只有這一個檔、只有這一個值）；
+     第 2 步的 PR 改 Swift、把 CODE_PINS 換成這個值，並刪掉這一段。值是第 2 步 Swift 照下面同一套算法（去註解、字串清空、每行去空白）算出來的 */
+  const CODE_PINS_NEXT = { "XQTodayWidget.swift": "4666023c3286d8c6" };
   const seenPin = new Set();
   for (const x of swiftDeep()) {
     const bn = path.basename(x.f); if (SKIP.includes(x.f) || x.link || !(bn in CODE_PINS)) continue;
     seenPin.add(bn); const n0 = bad0.length, c = swiftCode(rd(path.join(HERE, x.f)), bn); bad0.length = n0;
-    const h = sha(c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n")).slice(0, 16);
+    const h0 = sha(c.split("\n").map((l) => l.trim().replace(/[ \t]+/g, " ")).filter(Boolean).join("\n")).slice(0, 16);
+    const h = Object.prototype.hasOwnProperty.call(CODE_PINS_NEXT, bn) && h0 === CODE_PINS_NEXT[bn] ? CODE_PINS[bn] : h0;   /* 下一版雜湊視同現行鎖（第 2 步刪） */
     if (h !== CODE_PINS[bn]) hit("pins", x.f + "：程式碼跟鎖住的不一樣（改了要在計分規則 PR 裡更新 CODE_PINS）");
   }
   for (const bn of Object.keys(CODE_PINS)) if (!seenPin.has(bn)) hit("pins", bn + " 找不到");
@@ -754,7 +759,8 @@ const bad0 = bad;   /* W113：區塊裡另有同名的 bad，swiftCode 的斷詞
    project.pbxproj 只放行三種值：建置號（數字）、版號（1.0、1.0.1 這種）、專案層的開發團隊（空字串或 10 碼）；只接受兩份內容：現在這份、install-native.js --gc-widget 裝完那份（加的 id 是固定推出來的）。
    小工具目標（add-widget-target.rb，id 是亂數）真的要進倉庫時，走計分規則 PR 一起更新。換了專案檔、套件，走計分規則 PR 把下面印出來的雜湊填進去 */
 {
-  const PBX_FULL = ["21b87337cc1c4ef1", "4060d6a03742a408"], PKG_FULL = "a7ae546ecaf94a29", RES_FULL = "18ee47d01e7d5755", pj = path.join(HERE, "ios", "App", "App.xcodeproj"), pf = path.join(pj, "project.pbxproj"), kf = path.join(HERE, "ios", "App", "CapApp-SPM", "Package.swift"), rf = path.join(pj, "project.xcworkspace", "xcshareddata", "swiftpm", "Package.resolved");
+  const PBX_FULL = ["21b87337cc1c4ef1", "4060d6a03742a408", "2523843fe8ed958a", "aba1a0b3beb7066c"], PKG_FULL = "a7ae546ecaf94a29", RES_FULL = "18ee47d01e7d5755", pj = path.join(HERE, "ios", "App", "App.xcodeproj"), pf = path.join(pj, "project.pbxproj"), kf = path.join(HERE, "ios", "App", "CapApp-SPM", "Package.swift"), rf = path.join(pj, "project.xcworkspace", "xcshareddata", "swiftpm", "Package.resolved");
+  /* 12/12 兩步換鎖第 1 步：PBX_FULL 第 3、4 個值＝第 2 步加 zh-Hans.lproj/InfoPlist.strings（簡體權限說明：檔案參照、變體群組、knownRegions 各一行）後的整份雜湊：第 3 個是原樣、第 4 個是再跑 install-native --gc-widget 後（對應舊值 4060d6…）；第 2 步把舊的兩個值拿掉 */
   const pn = fs.existsSync(pf) ? rd(pf).replace(/(CURRENT_PROJECT_VERSION = )\d+;/g, "$1<建置號>;").replace(/(MARKETING_VERSION = )\d+(?:\.\d+){1,2};/g, "$1<版號>;").replace(/(DEVELOPMENT_TEAM = )(?:""|[A-Z0-9]{10});/g, "$1<團隊>;") : "";
   const h16 = (t) => sha(t).slice(0, 16), of = (f) => fs.existsSync(f) ? h16(rd(f)) : "檔案不在", ph = h16(pn), kh = of(kf), rh = of(rf);
   check(PBX_FULL.includes(ph), "project.pbxproj 整份跟鎖住的一樣（只放行建置號、版號、開發團隊；W267 B）" + (PBX_FULL.includes(ph) ? "" : "：現在是 " + ph + "，刻意改要更新 PBX_FULL"));
