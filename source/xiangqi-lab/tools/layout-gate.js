@@ -281,6 +281,10 @@ const CANARY = [
     html: '<style>@media (max-width:359px){.lgc-g>span{white-space:nowrap}}</style><div class="lgc-g" style="display:flex;flex-wrap:wrap;gap:2px 6px"><b style="flex:none;white-space:nowrap">背景下載</b><span style="min-width:0">常用的都下載好了；其他朝代、西市、觀星臺第一次去時才下載，全部約一百二十 MB，建議連上 Wi-Fi 再下載</span></div>' },
   { id: "金絲雀H 只有 iPad 橫向套用的 @media (orientation:landscape) and (min-width:900px) 讓旁段疊到標題上", expect: /^標題跟旁段重疊/, onlyW: [1180], row: ".lgc-h", t: ".lgc-h>b", s: ".lgc-h>span",
     html: '<style>.lgc-h{position:relative}@media (orientation:landscape) and (min-width:900px){.lgc-h>span{position:absolute;left:0;top:0}}</style><div class="lgc-h" style="display:flex;flex-wrap:wrap;gap:2px 6px"><b style="flex:none;white-space:nowrap">背景下載</b><span style="min-width:0">常用的都下載好了</span></div>' },
+  /* 12/12 #743 審查：nofold 的按鈕自己當列、被擠到比字窄而折行（#731 案例 15 挑戰電腦分頁鈕的形狀）。
+     沒有 nofold 這個判斷時只記 info，閘門判不出來＝瞎了 */
+  { id: "金絲雀I 不准折的分頁鈕被擠窄折行（nofold）", expect: /^不准折卻折行/, nofold: true, row: ".lgc-i>button", t: "TEXT",
+    html: '<div class="lgc-i" style="display:flex;width:100px;gap:2px"><button style="flex:1;min-width:0;padding:2px 4px;font-size:14px;white-space:normal">🥇 晉級賽</button><button style="flex:1;min-width:0;padding:2px 4px;font-size:14px;white-space:normal">📚 練功房</button></div>' },
 ];
 
 /* 讀原始檔：rel 相對 source/（倉庫是 <root>/source；run-tests 的暫存配置是 tools/../..） */
@@ -333,7 +337,7 @@ function buildOnce(read, mcss, ev, nonce) {
   for (const k of CANARY) {
     let c, inner;
     if (k.base) { const b = built[k.base]; c = { ...b.c, id: k.id }; inner = b.html.zh; try { css += k.css(b.css) + "\n" } catch (e) { cutErrors.push(k.id + "：" + e.message); continue } }
-    else { c = { id: k.id, wrap: "raw", row: k.row, t: k.t, s: k.s }; inner = k.html }
+    else { c = { id: k.id, wrap: "raw", row: k.row, t: k.t, s: k.s, nofold: k.nofold }; inner = k.html }
     ks.push([c, inner]);
   }
   if (cutErrors.length) return { pages: [], cutErrors };
