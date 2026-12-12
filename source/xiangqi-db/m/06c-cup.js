@@ -78,7 +78,7 @@ function CupPage(v){setTop("🏯 千秋盃","#/hub/battle");setTabs(true,"#/hub/
     if(b("#cuU"))b("#cuU").onclick=()=>confirmBox("確定取消這一屆的報名？",()=>{if(!XQNet.cupReq("unreg"))return toast(CUP_NOSEND);toast("已送出取消")},"取消報名");
     if(b("#cuK"))b("#cuK").onclick=()=>{if(!XQNet.cupReq("ck"))return toast(CUP_NOSEND);vibrate([20,40,20]);toast("🥁 點將送出了")};
     if(b("#cuJ"))b("#cuJ").onclick=e=>cupJoin(e.currentTarget.dataset.g);
-    box.querySelectorAll("[data-cw]").forEach(x=>x.onclick=()=>{XQNet.watch(x.dataset.cw);location.hash="#/pvp"})}
+    box.querySelectorAll("[data-cw]").forEach(x=>x.onclick=()=>netLeaveAsk("watch",()=>{XQNet.watch(x.dataset.cw);location.hash="#/pvp"}))}   /* 玩法盤查 PA048：有一盤一般對局在下時先確認（netLeaveAsk，02-shell.js） */
   function bracket(S){if(!S.m||!S.order||!S.order.length)return"";const me=meInfo().id;let h="";
     for(const r of[1,2,3,4,5]){const ms=S.order.map(id=>S.m[id]).filter(m=>m&&m.r===r);if(!ms.length)continue;
       h+=`<div class="sec-t fx-tl"><span class="fx-t">${esc(CUP_RN[r])}・${esc(CUP_RN_SUB[r])}</span></div>`+ms.map(m=>{const mine=(m.a&&m.a.id===me)||(m.b&&m.b.id===me),aw=m.w&&m.a&&m.w===m.a.id,bw=m.w&&m.b&&m.w===m.b.id;

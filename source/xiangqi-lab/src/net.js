@@ -177,6 +177,10 @@ var XQNet=(function(){
   /* QA P1-2：兩支手機的時鐘可能差很多，所以計時一律用「這支手機收到（或自己走出）這一步的時間」，不用對方手機寫的時間 */
   const effTk=g=>arr.n===g.moves.length?arr.t:g.tk&&g.tkN===g.moves.length?g.tk:(g.at||Date.now());
   const turnAt=g=>arr.n===g.moves.length?arr.t:Date.now();
+  /* 玩法盤查 PA046（12/13，P1）：這一手的起算時間（arr）以前只在「步數變了、或換了 gid」時重設。再來一局沿用同一個 gid，上一盤 0 步就結束（開局就認輸、0 步超時）時
+     新局也是 0 步，arr.t 還是上一盤開局那一刻：結果視窗停超過 3 分鐘再按再來一局，新局幾秒內就判紅方超時、而且計分；停不到 3 分鐘也被扣掉上一盤用掉的時間。
+     現在新的一盤（換了對局 id、或結果從有變成沒有）也重設 */
+  const turnNew=(a,b)=>!a||a.gid!==b.gid||a.id!==b.id||a.moves.length!==b.moves.length||(!!a.result&&!b.result);
   /* Android 三方實測 P2-3（11/13）：觀眾剛從大廳進來時，棋鐘比雙方慢約 38 秒（從自己進來那一刻起算），對方走一步才對齊。
      觀眾第一次看到這盤（還沒在看、或換了一盤）而且棋還沒結束：用走棋那方寫的 tk（tkN 要等於步數），但不能比現在晚（他的手機快）、也不能早過這一手最多能用的時間；
      不合理就照舊用現在。只影響觀眾的顯示（下棋的雙方照舊用自己收到的時間，見上面 QA P1-2；觀眾不判超時） */
@@ -514,7 +518,7 @@ var XQNet=(function(){
     if(!pm&&revPick(G,x)===G){if(sd){const n=JSON.parse(JSON.stringify(G));n.rev=x.rev+1;n.at=Date.now();sgRelay(n,G);G=n;pubGame()}return}
     if(!pm&&sd&&!(G0&&G0.gid===x.gid&&G0.rev===x.rev-1&&okNext(G0,x))){badCheck(x);return}
     const was=G,before=sd,wasEnd=!!G.result;if(was.result&&JSON.stringify(was.result)!==JSON.stringify(x.result))unrecord(was);
-    const n=JSON.parse(JSON.stringify(x));if(sd)n.rev=x.rev+1;n.at=Date.now();seenAt=n.at;if(n.moves.length!==was.moves.length)arr={n:n.moves.length,t:n.at};
+    const n=JSON.parse(JSON.stringify(x));if(sd)n.rev=x.rev+1;n.at=Date.now();seenAt=n.at;if(turnNew(was,n))arr={n:n.moves.length,t:n.at};
     G=n;G0=null;shObs(was);dirty=false;if(sd)pubGame();if(side()!==before||!!G.result!==wasEnd)presence();record();emit("game")}
   /* ================= SIGN:BEGIN 對局簽名（評審 P22，開發者 11/11「肯定要做」：根治冒充對方認輸；測試 tools/test-net-sign.js） =================
      金鑰：每支手機一把 ECDSA P-256（WebCrypto；私鑰不可匯出），存在 IndexedDB「xqlab-sign」；沒有就產生。公開金鑰（raw 65 位元組、base64url）放在在線狀態、邀請、接受裡。
@@ -737,24 +741,31 @@ var XQNet=(function(){
      單份超過 SNAP_LEN 字不存；壞資料、存不進去都略過）。重開後收到這盤的第一份（手上沒有這盤）時，先把存的那份照一般流程驗簽（sgVet）、接回來（gameIn），
      再照平常的規則處理收到的那份：少一步＝okNext 不收、記「單方面悔棋」；同一盤、步數不少、前面的步卻不一樣＝不收、另記「改過前面的棋步」；
      存的那份比伺服器上的新（自己送出後沒送到）＝照舊補送自己這份（sgFix）；判超時競逐（flagRace）、再來一局、對方往下走都照原本的規則收。
-     觀眾不存（不是自己下的盤）；沒有快照、快照壞了、驗不過，照舊直接收。代價：每份狀態多寫一次 localStorage（一盤約 2～4 KB，最多 30 盤） */
+     觀眾不存（不是自己下的盤）；沒有快照、快照壞了、驗不過，照舊直接收。代價：每份狀態多寫一次 localStorage（一盤約 2～4 KB，最多 30 盤）
+     玩法盤查 PA045（12/13，P1）：快照多記 n（步數）、a（這一手從什麼時候起算＝當時的 arr.t）。以前接回快照時 gameIn 把這一手的起算時間設成「重開那一刻」，
+     輪到我走時把 App 滑掉超過 3 分鐘，對方合理判我超時，重開後 okNext 卻用重開那一刻算、覺得我還有將近 3 分鐘而不收，走一步就把對方的勝場推翻。
+     現在接回的那份輪到我走、還沒結束時，起算時間改回快照記的 a（不能比現在晚；比現在晚＝手機時間被往回調過，照舊用現在），
+     重開跟「只斷線沒關 App」一樣：照收超時、記一負，棋鐘也照實扣。輪到對方走時照舊從重開那一刻算（不因為舊快照一重開就判對方超時；伺服器還沒確認我那步時也不會誤判） */
   const SNAP_MAX=30,SNAP_LEN=64000;
   const SNAP=(()=>{const v=ls.get("netSnap",{});return v&&typeof v==="object"&&!Array.isArray(v)?v:{}})();
   function snapPut(g,s){try{if(!g||!g.gid||!g.red||!g.black||typeof s!=="string"||s.length>SNAP_LEN)return;const i=me().id;if(g.red.id!==i&&g.black.id!==i)return;
-    const o=SNAP[g.gid];if(o&&(o.s===s||(o.id===g.id&&+o.r>g.rev)))return;SNAP[g.gid]={s,t:Date.now(),id:g.id,r:g.rev};   /* 蓋章是非同步的：晚蓋好的舊份不蓋掉已經存的新份 */
+    const o=SNAP[g.gid];if(o&&(o.s===s||(o.id===g.id&&+o.r>g.rev)))return;
+    const n=g.moves.length,a=G&&G.gid===g.gid&&G.id===g.id&&arr.n===n?arr.t:o&&o.id===g.id&&o.n===n&&typeof o.a==="number"?o.a:undefined;   /* PA045：這一手的起算時間（同一手只換 rev 的新份沿用舊的） */
+    SNAP[g.gid]={s,t:Date.now(),id:g.id,r:g.rev,n,a};   /* 蓋章是非同步的：晚蓋好的舊份不蓋掉已經存的新份 */
     const ks=Object.keys(SNAP);if(ks.length>SNAP_MAX)ks.sort((a,b)=>((SNAP[b]&&SNAP[b].t)||0)-((SNAP[a]&&SNAP[a].t)||0)).slice(SNAP_MAX).forEach(k=>{delete SNAP[k]});ls.set("netSnap",SNAP)}catch(e){}}
   const mvPre=(a,b)=>a.every((m,i)=>Array.isArray(m)&&Array.isArray(b[i])&&m[0]===b[i][0]&&m[1]===b[i][1]);
   function snapPrime(x){try{if(G&&G.gid===x.gid)return null;const o=SNAP[x.gid];if(!o||typeof o!=="object"||typeof o.s!=="string")return null;
     let y=null;try{y=JSON.parse(o.s)}catch(e){return null}const i=me().id;
     if(!y||y.gid!==x.gid||!Array.isArray(y.moves)||!y.red||!y.black||(y.red.id!==i&&y.black.id!==i))return null;
     return sgVet(y).then(v=>{if(!v||!v.ok||!cur||cur.gid!==y.gid||(G&&G.gid===y.gid))return;gameIn(y,o.s);
+      if(G===y&&!y.result&&side()&&tmOf(y)===side()&&arr.n===y.moves.length&&o.n===y.moves.length&&typeof o.a==="number"&&o.a<=Date.now())arr={n:arr.n,t:o.a};   /* PA045：輪到我走的那一手，從重開前就開始算 */
       if(G&&G.gid===x.gid&&x.id===y.id&&x.moves.length>=y.moves.length&&!mvPre(y.moves,x.moves))sgBad(x,"重開 App 後收到的對局改過前面的棋步")}).catch(e=>null)}catch(e){return null}}
   const sgState=()=>{if(!G)return null;const B=BIND[G.gid];return!B?"unknown":B.legacy?"legacy":B.cup?"cup":"signed"};
   /* 驗過的對局狀態（原本 onMsg 裡那段，照舊）：flagRace → 更新的 rev → 同 rev 裁決 → 舊的就補送自己的 */
   /* 評比第 12 輪 X11：via＝"k"（對手直接從連線同步頻道補來的，不代表伺服器有這份：不算回音確認，交給 netHeal 去核對、補到伺服器；比手上舊的直接不理）、
      "gap"（先前跳號暫放、補齊後再套用的）；跳號又接不上手上這份的先放 gapQ，跟對手要中間那幾份（LINK 區段） */
   function gameIn(x,msg,via){const vk=via==="k";rxAt=Date.now();lkHear(x);if(G&&G.ns&&!x.ns&&x.gid===G.gid&&x.id===G.id&&!side())x=Object.assign({},x,{ns:G.ns});   /* 第 16 輪第 5 項：觀眾看過「不計分」就一直記著 */if(vk&&G&&x.gid===G.gid&&x.rev<G.rev)return;if(G&&x.gid===G.gid&&side()&&flagRace(x))return;
-    if(!G||x.rev>G.rev||x.gid!==G.gid){if(G&&x.gid===G.gid&&side()&&!okNext(G,x)){if(x.id===G.id&&x.moves.length<G.moves.length)sgBad(x,"對方單方面悔棋（線上對戰不能悔棋）");else if(x.rev>G.rev+1)gapPut(x,msg);   /* PA016：步數比手上少＝悔棋，不收、記一筆可疑事件（簽名局多半在 authOk 就擋下；這裡擋舊版局、或簽成別種動作的） */badCheck(x);if(G.ns&&!x.ns&&x.id===G.id&&x.moves.length<=G.moves.length)sgFix();return}   /* 第 16 輪第 5 項：有人拿沒有「不計分」標記的舊狀態蓋掉伺服器保留的：把自己這份重送一次 */seenAt=Date.now();const before=side(),wasEnd=!!(G&&G.result),pv=G;if(!G||x.gid!==G.gid||x.moves.length!==G.moves.length)arr={n:x.moves.length,t:obsTk(x,G)};G=x;shObs(pv);netAck=vk?null:x;if(vk)pubTry=0;wire={gid:x.gid,rev:x.rev,s:msg};snapPut(x,msg);lkRing(x.gid,x.rev,msg);dirty=false;if(side()!==before||!!G.result!==wasEnd)presence();record();emit("game");if(typeof rcNotice==="function")rcNotice(G);gapRun()}
+    if(!G||x.rev>G.rev||x.gid!==G.gid){if(G&&x.gid===G.gid&&side()&&!okNext(G,x)){if(x.id===G.id&&x.moves.length<G.moves.length)sgBad(x,"對方單方面悔棋（線上對戰不能悔棋）");else if(x.rev>G.rev+1)gapPut(x,msg);   /* PA016：步數比手上少＝悔棋，不收、記一筆可疑事件（簽名局多半在 authOk 就擋下；這裡擋舊版局、或簽成別種動作的） */badCheck(x);if(G.ns&&!x.ns&&x.id===G.id&&x.moves.length<=G.moves.length)sgFix();return}   /* 第 16 輪第 5 項：有人拿沒有「不計分」標記的舊狀態蓋掉伺服器保留的：把自己這份重送一次 */seenAt=Date.now();const before=side(),wasEnd=!!(G&&G.result),pv=G;if(turnNew(G,x))arr={n:x.moves.length,t:obsTk(x,G)};G=x;shObs(pv);netAck=vk?null:x;if(vk)pubTry=0;wire={gid:x.gid,rev:x.rev,s:msg};snapPut(x,msg);lkRing(x.gid,x.rev,msg);dirty=false;if(side()!==before||!!G.result!==wasEnd)presence();record();emit("game");if(typeof rcNotice==="function")rcNotice(G);gapRun()}
     else if(x.rev===G.rev){if(gKey(x)===gKey(G)&&!vk){ackTurn();netAck=G}revTie(x)}else if(dirty&&G&&x.rev<G.rev)pubGame();else if(G&&x.rev<G.rev&&!sgLegacy(G)){if(side()){netAck=null;pubTry=0}sgFix()}}   /* 收到比手上舊的＝伺服器上留的可能被晚到的舊訊息蓋掉了：補送一次，而且改回「還沒確認」，補送那則也掉了的話 netHeal 會再送。netAck：伺服器轉回來的（含自己送出去的回音）跟手上這份一樣＝伺服器確實收到了 */
   /* ================= SIGN:END ================= */
   /* ================= LINK:BEGIN 連線同步頻道（評比第 12 輪 X11，評審「連線與雲端架構師」P22.1 斷線重連與狀態同步、P22.2 延遲與容錯；測試 tools/test-net-link.js） =================
@@ -1087,7 +1098,7 @@ var XQNet=(function(){
     // 對局有變化：發布新狀態（rev 越大越新）
     update(fn){if(!G)throw new Error("還在等對局資料，稍等一下");clkJump();const wasEnd=!!G.result,n=JSON.parse(JSON.stringify(G));fn(n);
       if(G.result&&!n.result&&n.id!==G.id&&n.clk&&+n.tc>0){n.clk={r:n.tc*60000,b:n.tc*60000};n.tk=Date.now();n.tkN=0;delete n.lft;delete n.lfN}if(n.id!==G.id)delete n.ns;   /* 評比第 15 輪 X4 弱網長測抓到：「再來一局」（換新的 id、清掉結果）以前沿用上一盤剩下的棋鐘（而且紅黑交換、鐘還照座位），連下幾盤後一開局就有人被判時間用完；新的一盤雙方棋鐘重設成時制 */
-      n.rev=G.rev+1;n.at=Date.now();if(n.moves.length!==G.moves.length||n.gid!==G.gid)arr={n:n.moves.length,t:n.at};if(n.id!==G.id||n.gid!==G.gid)myStart=n.gid+"|"+n.id;seenAt=n.at;G0=G;sgFresh(n,G);G=n;pubGame();if(!!G.result!==wasEnd)presence();record();emit("game");return G},
+      n.rev=G.rev+1;n.at=Date.now();if(turnNew(G,n))arr={n:n.moves.length,t:n.at};if(n.id!==G.id||n.gid!==G.gid)myStart=n.gid+"|"+n.id;seenAt=n.at;G0=G;sgFresh(n,G);G=n;pubGame();if(!!G.result!==wasEnd)presence();record();emit("game");return G},
     rating(){const R=rec(),i=heldIdx(R),nx=RANKS[i+1];return{pts:R.pts,rank:RANKS[i][0],w:R.w,l:R.l,d:R.d,next:nx?nx[0]:null,toNext:nx?nx[1]-R.pts:0,lo:RANKS[i][1],hi:nx?nx[1]:null,hist:R.hist}},
     rankOf,ranks:()=>RANKS.slice(),
     playing,finished:()=>!!(cur&&G&&G.result),
