@@ -139,6 +139,7 @@ function i18nOf(ev) {
 /* #750 第六輪複審：App 把翻譯當純文字顯示（textContent），這裡也要跳脫 < > &，不然字典寫 <span hidden> 就能把長字藏起來、閘門量不到。
    沒翻的原樣留著（原文裡的 &amp; 這類實體不動） */
 /* #750 第七輪複審：補 1～6 字的短探針，限長度的句型（^[一-龥]{1,6}$）也要探得到 */
+const EXT_PAT_MAX = 6;   /* 一條句型最多能中幾種沒翻的中文格子（#750 第八輪：正式字典最多 3） */
 const EXT_PROBES = ["這是一句閘門自己編的探針句子", "探針：甲乙丙丁戊己庚辛", "不存在的中文句子，的了嗎呢", "囗", "甲乙", "丙丁戊", "探針句子", "閘門探針甲", "探針甲乙丙丁"];
 const escText = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const toEn = (html, T) => html.replace(/(<[^>]*>)([^<>]+)(?=<)/g, (m, tag, txt) => { if (/\bdata-noi18n\b/.test(tag)) return m; const r = T(txt); return tag + (r === txt ? txt : escText(r)) });
@@ -460,7 +461,16 @@ function run(o = {}) {
     /* #750 第六輪複審：逐個文字節點比。原本有中文、給了字典後變成空的（樣板 ""、"$1" 配空群組、en 值只有空白／零寬／全形空白）＝字被拿掉，不算過 */
     const textsOf = (h) => [...h.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "").matchAll(/>([^<>]*)</g)].map((x) => x[1]);
     /* #750 第七輪複審：不用列舉空白字元（會漏 LRM、軟連字號、U+034F、U+2061～2064），換完沒有任何字母、數字、標點、符號就算空 */
-    const BLANK = { test: (t) => !/[\p{L}\p{N}\p{P}\p{S}]/u.test(t) };
+    /* #750 第八輪複審：先去掉 Default_Ignorable（Hangul 填充字 U+3164 這類屬於 \p{Lo}，看不見卻算字母） */
+    const BLANK = { test: (t) => !/[\p{L}\p{N}\p{P}\p{S}]/u.test(t.replace(/\p{Default_Ignorable_Code_Point}/gu, "")) };
+    /* #750 第八輪複審：固定探針一定繞得過（^.{15,}$、否定前瞻），改成直接數：拿沒給字典時英文頁還留著的中文格子，逐條算每個句型中幾格。
+       正式字典單條最多中 3 格，繞過的寫法中 9～66 格；超過 EXT_PAT_MAX 格就不算過 */
+    const cells = [...new Set(a.flatMap((h) => textsOf(h).map((t) => t.trim()).filter((t) => /[\u4e00-\u9fff]/.test(t))))];
+    const xp = Array.isArray(ext.pat) ? ext.pat : [];
+    for (let i = 0; i < xp.length; i++) {
+      const re = new RegExp(xp[i][0]), n = cells.filter((c) => re.test(c)).length;
+      if (n > EXT_PAT_MAX) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 pat 第 " + (i + 1) + " 項太寬：沒翻的中文格子 " + cells.length + " 種裡中了 " + n + " 種（上限 " + EXT_PAT_MAX + "），整片格子都會被換掉。版面沒有量，不算過。"); return 2 }
+    }
     for (let i = 0; i < a.length; i++) {
       const ta = textsOf(a[i]), tb = textsOf(b[i]);
       if (ta.length !== tb.length) { log("✘ 英文外掛字典 " + o.i18nExt + "：給了字典後英文案例頁的文字節點數不同（" + ta.length + "→" + tb.length + "），翻譯插進了標籤？版面沒有量，不算過。"); return 2 }

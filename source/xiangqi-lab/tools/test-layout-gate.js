@@ -493,6 +493,10 @@ test("⑩ 英文外掛字典（--i18n-ext）：照 App 的 i18nExtMerge 併進�
       /* #750 第七輪複審：限長度的句型、列舉漏掉的不可見字元 */
       ["pat-len.json", { pat: [["^[一-龥]{1,6}$", "X"]] }, /連探針句.*都會中/],
       ["en-lrm.json", { en: { [zh]: "\u200e\u00ad\u034f\u2061\u2064" } }, /變成空的/],
+      /* #750 第八輪複審：繞過探針的寬句型要被「中幾格」擋下；Hangul 填充字也算空 */
+      ["pat-7to10.json", { pat: [["^.{7,10}$", "X"]] }, /項太寬：沒翻的中文格子 \d+ 種裡中了 \d+ 種/],
+      ["pat-15up.json", { pat: [["^.{15,}$", "X"]] }, /項太寬/],
+      ["en-hf.json", { en: { [zh]: "\u3164" } }, /變成空的/],
     ]) {
       const f = path.join(tmp, nm); fs.writeFileSync(f, JSON.stringify(obj));
       const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });
