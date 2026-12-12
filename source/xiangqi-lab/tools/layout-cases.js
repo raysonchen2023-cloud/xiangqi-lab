@@ -77,7 +77,7 @@ const crWrap = (h) => `<div class="cr-pick">${h}</div>`;
 /* ---------- 第 1 期（12/11 盤點計畫第 4 節）共用 ----------
    這一批全部只切字串、填範例值，不執行原始檔裡的任何程式（沒有 vm、沒有 eval／Function），所以 #717 把程式搬到沙盒子程序後也不用改。
    nofold：true＝量的是「標題／按鈕」，照 AGENTS.md 版面規則不准折；false＝可以換行的說明，只查超框、截字、溢出。
-   （現行 layout-gate.js 的判定還沒讀 nofold：「標題本身比整列寬而換行」只記在 info；這個欄位先標清楚，判定要讀它另外開 PR，免得改守門又靠新守門。） */
+   （#743 起 layout-gate.js 的 judge 讀 nofold：nofold:true 的標題折行就算錯「不准折卻折行」；false 只記在 info。） */
 /* 原始檔裡一定要有的片段（拿來當範例值或確認寫法沒變）；沒有就丟錯 */
 const need = (s, sub, id) => { if (!s.includes(sub)) throw Error(id + "：原始檔找不到「" + sub.slice(0, 80) + "」（改了就要看一下案例）"); return sub };
 /* 從 07i18n.js 讀一個翻譯鍵的英文（只用正則切字串、JSON.parse 解跳脫，不執行） */
@@ -163,34 +163,13 @@ const CASES = [
       return fill(tp, ["1234", " ・<span>天賦</span> <b>12</b>／12"], id) } },
 
   /* ===== 第 1 期（12/11）：玩家每盤都會看到、風險最高的按鈕與標題 ===== */
-  /* 13 結果視窗按鈕：08b resBtns 四種組合（快局、園子、從這步重下、掌門復盤）；主要鈕整排、wide 整排、次要三顆一排（ghost：nowrap＋ellipsis）。
+  /* 13 結果視窗按鈕：08b resBtns 四種組合（快局、園子、從這步重下、掌門復盤）；主要鈕整排、wide 整排、次要三顆一排（m.css .modal.res .mb .btn.ghost：flex:1 1 auto、min-width:0、white-space:normal、text-wrap:balance，可以縮、可以折）；拆成 13（主要鈕與 wide，可以換行）和 13b（次要三顆，不准折）。
      按鈕的 class 照 00-util.js modal() 的寫法組；視窗本身 position:fixed 改成跟著版面走（只改定位，內距、寬度上限照原本） */
-  { id: "13 08b 結果視窗按鈕（四種 resBtns）", file: CG, wrap: "raw", cw: (w) => w, row: ".mb>.btn", t: "TEXT", nofold: false,   /* 長句按鈕（英文「Understand the key move of this game」354px），最長狀態整列寬也放不下，照規則可以換行 */
-    css: () => "[data-case] .modal,[data-case] .modal .box{animation:none!important}",
-    html: (read, lang) => {
-      const id = "13 08b 結果視窗按鈕（四種 resBtns）", s = read(CG), u = read(M + "00-util.js"), lg = read(M + "07-legend.js");
-      need(u, 'm.innerHTML=`<div class="box">${html}<div class="mb"></div></div>`', id);
-      need(u, 'b.className="btn"+(ghost?" ghost":"")+(typeof ghost==="string"?" "+ghost:"")', id);
-      const def = slice(s, "const resBtns=(main,back,noRev,back2)=>[", "]];", id);
-      for (const p of ["...(main?[main]:[])", '...(back?[[back[0],back[1],"wide"]]:[])', '...(back2?[[back2[0],back2[1],"wide"]]:[])', "...(noRev?[]:[[cgT(\"res.review\""]) need(def, p, id);
-      const gk = [...def.matchAll(/cgT\("(res\.\w+)","([^"]+)"\)/g)].map((m) => m[1]);
-      if (gk.join() !== "res.review,res.home,res.viewBoard") throw Error(id + "：resBtns 的次要鈕不是「檢討、首頁、看看棋盤」：" + gk.join());
-      const cls = (g) => "btn" + (g ? " ghost" : "") + (typeof g === "string" ? " " + g : "");
-      const L = (k) => cgOf(s, read, lang, k, id);
-      const res = (main, back, noRev, back2) => [main && [main], back && [back, "wide"], back2 && [back2, "wide"], ...(noRev ? [] : [[L(gk[0]), true]]), [L(gk[1]), true], [L(gk[2]), true]].filter(Boolean);
-      need(s, '["♟ "+nx[0],nx[1]]', id); need(s, '"⚔ 去"+QKH+"正式上桌"', id); need(s, 'hbHubN():"茶肆"', id);
-      const park = [need(s, '["🔄 換一位棋友"', id), need(s, '["⚔ 再下一盤（同一位）"', id)].map((x) => x.slice(2, -1));
-      need(lg, '["‹ 回"+(jRetName(r)||"門派")', id);
-      const t1 = [need(s, '["🧠 練一題同樣的棋理 ›"', id), need(s, '["♟ 再下一盤快速對局"', id), need(s, '["‹ 回到剛才那一步"', id)].map((x) => x.slice(2, -1));
-      need(s, '"再挑戰這一關 ›":"再下一盤 ›"', id); need(lg, '"inn:")?"驛站"', id);
-      const combos = [
-        res(L("res.keyMove"), "♟ " + L("res.again"), false, "⚔ 去茶肆正式上桌"),          /* 快局：看懂關鍵步／再來一局／去茶肆正式上桌 */
-        res(park[0], park[1], false, "‹ 回門派"),                                         /* 園子：換一位棋友／再下一盤（同一位）／回門派 */
-        res(t1[0], t1[1], true, t1[2]),                                                    /* 從這步重下：沒有檢討鈕（次要兩顆） */
-        res(L("res.keyMoveZm"), "再挑戰這一關 ›", false, "‹ 回驛站"),                     /* 十派掌門沒贏：復盤關鍵步 */
-      ];
-      return combos.map((B) => `<div class="modal res" style="position:relative;inset:auto;z-index:auto;background:none"><div class="box"><div class="em">💪</div><h2>這盤輸了</h2><div class="mb">${B.map(([t, g]) => `<button class="${cls(g)}">${t}</button>`).join("")}</div></div></div>`).join("");
-    } },
+  { id: "13 08b 結果視窗按鈕（四種 resBtns）主要鈕與 wide", file: CG, wrap: "raw", cw: (w) => w, row: ".mb>.btn:not(.ghost),.mb>.btn.wide", t: "TEXT", nofold: false,   /* 長句按鈕（英文「Understand the key move of this game」354px），最長狀態整列寬也放不下，照規則可以換行 */
+    css: () => RES_CSS, html: (read, lang) => resBtnsHtml(read, lang, "13 08b 結果視窗按鈕（四種 resBtns）主要鈕與 wide") },
+  /* 13b 次要三顆（檢討、首頁、看看棋盤；.ghost 不是 wide）：一排擠三顆，字短，照規則不准折（12/12 #731 複審：原本跟長句同一案例 nofold:false，擠窄折了也不報） */
+  { id: "13b 08b 結果視窗次要鈕（ghost 不是 wide）", file: CG, wrap: "raw", cw: (w) => w, row: ".mb>.btn.ghost:not(.wide)", t: "TEXT", nofold: true,
+    css: () => RES_CSS, html: (read, lang) => resBtnsHtml(read, lang, "13b 08b 結果視窗次要鈕（ghost 不是 wide）") },
   /* 14 對局按鈕列：05-settings actionBar 的按鈕寫法＋08b 的按鈕清單；一般對局（寶物、悔棋（3）、新局、認輸、擺盤）和盲棋（悔棋、新局、認輸、偷看（3）） */
   { id: "14 05-settings 對局按鈕列 actionBar（含盲棋）", file: ST, wrap: "raw", cw: (w) => w, row: ".actions>button:not([hidden])", t: "TEXT", nofold: true,
     html: (read, lang) => {
@@ -227,7 +206,7 @@ const CASES = [
         .replace(need(tb, '<h1 id="title">象棋千秋</h1>', id), `<h1 id="title"><div class="cpu-seg" role="tablist">${seg.replace('<button data-m="rank" role="tab">', '<button data-m="rank" role="tab" class="on">')}</div></h1>`)
         .replace(need(tb, '<span id="topRight"></span>', id), `<span id="topRight"><button class="ib">🌳</button><button class="ib">🏠</button><button class="ib stm-btn">${st}</button></span>`));
     } },
-  /* 16 對手列右邊的段位／難度晶片（.cpu-chip，b、small 都是 nowrap＋ellipsis）：玩家列切自 05-settings playerHTML、晶片切自 08b；晉級賽、練功房各一 */
+  /* 16 對手列右邊的段位／難度晶片（.cpu-chip，b、small 都是 overflow-wrap:anywhere，b 加 text-wrap:balance；不是 nowrap）：玩家列切自 05-settings playerHTML、晶片切自 08b；晉級賽、練功房各一 */
   { id: "16 08b 對手列 .cpu-chip", file: CG, wrap: "raw", cw: (w) => w, row: ".cpu-chip>span>*", t: "TEXT", nofold: true,
     html: (read) => {
       const id = "16 08b 對手列 .cpu-chip", s = read(CG), sb = read(ST);
@@ -300,7 +279,7 @@ const CASES = [
       return ["items", "legend", "seal", "hist"].map((k) => { const c = card(k);
         return fill(tp, ["", k, c.ic, c.nm, "已收 216／216 關", '<span class="st-bar"><i style="width:100%"></i></span>', `<div class="cx-s">${c.s}</div>`, c.say], id) }).map((h) => `<div style="margin-bottom:8px">${h}</div>`).join("");
     } },
-  /* 24 大廳對局卡第一行（.gc-l1 的 .gc-p：名字 b 是 nowrap＋ellipsis（意見回饋 750 的設計）、段位 small）：假資料，兩人都在＋只剩一人兩種 */
+  /* 24 大廳對局卡第一行（.gc-l1 的 .gc-p：名字 b 是 min-width:0＋white-space:nowrap、沒有 ellipsis，可以縮卻不換行，名字太長會溢出；段位 small 是 flex:none＋nowrap）：假資料，兩人都在＋只剩一人兩種 */
   { id: "24 02-shell 大廳對局卡 .gc-l1", file: SH, wrap: "raw", row: ".gc-p", t: ".gc-p>b", s: ".gc-p>small", nofold: true,
     html: (read) => lobbyCards(read, "24 02-shell 大廳對局卡 .gc-l1") },
   /* 25 大廳對局卡第二行（.gc-l2）：右邊「👀 回去看」鈕不准折；左邊「⏱ 每方 30 分・👀 128 人在看 ›」可以換行 */
@@ -309,6 +288,33 @@ const CASES = [
 ];
 
 /* 大廳對局卡（02-shell.js Lobby 的 card、pn 樣板）：假資料 */
+/* 13、13b 共用：結果視窗四種 resBtns 組合（快局、園子、從這步重下、掌門復盤） */
+const RES_CSS = "[data-case] .modal,[data-case] .modal .box{animation:none!important}";
+function resBtnsHtml(read, lang, id) {
+      const s = read(CG), u = read(M + "00-util.js"), lg = read(M + "07-legend.js");
+      need(u, 'm.innerHTML=`<div class="box">${html}<div class="mb"></div></div>`', id);
+      need(u, 'b.className="btn"+(ghost?" ghost":"")+(typeof ghost==="string"?" "+ghost:"")', id);
+      const def = slice(s, "const resBtns=(main,back,noRev,back2)=>[", "]];", id);
+      for (const p of ["...(main?[main]:[])", '...(back?[[back[0],back[1],"wide"]]:[])', '...(back2?[[back2[0],back2[1],"wide"]]:[])', "...(noRev?[]:[[cgT(\"res.review\""]) need(def, p, id);
+      const gk = [...def.matchAll(/cgT\("(res\.\w+)","([^"]+)"\)/g)].map((m) => m[1]);
+      if (gk.join() !== "res.review,res.home,res.viewBoard") throw Error(id + "：resBtns 的次要鈕不是「檢討、首頁、看看棋盤」：" + gk.join());
+      const cls = (g) => "btn" + (g ? " ghost" : "") + (typeof g === "string" ? " " + g : "");
+      const L = (k) => cgOf(s, read, lang, k, id);
+      const res = (main, back, noRev, back2) => [main && [main], back && [back, "wide"], back2 && [back2, "wide"], ...(noRev ? [] : [[L(gk[0]), true]]), [L(gk[1]), true], [L(gk[2]), true]].filter(Boolean);
+      need(s, '["♟ "+nx[0],nx[1]]', id); need(s, '"⚔ 去"+QKH+"正式上桌"', id); need(s, 'hbHubN():"茶肆"', id);
+      const park = [need(s, '["🔄 換一位棋友"', id), need(s, '["⚔ 再下一盤（同一位）"', id)].map((x) => x.slice(2, -1));
+      need(lg, '["‹ 回"+(jRetName(r)||"門派")', id);
+      const t1 = [need(s, '["🧠 練一題同樣的棋理 ›"', id), need(s, '["♟ 再下一盤快速對局"', id), need(s, '["‹ 回到剛才那一步"', id)].map((x) => x.slice(2, -1));
+      need(s, '"再挑戰這一關 ›":"再下一盤 ›"', id); need(lg, '"inn:")?"驛站"', id);
+      const combos = [
+        res(L("res.keyMove"), "♟ " + L("res.again"), false, "⚔ 去茶肆正式上桌"),          /* 快局：看懂關鍵步／再來一局／去茶肆正式上桌 */
+        res(park[0], park[1], false, "‹ 回門派"),                                         /* 園子：換一位棋友／再下一盤（同一位）／回門派 */
+        res(t1[0], t1[1], true, t1[2]),                                                    /* 從這步重下：沒有檢討鈕（次要兩顆） */
+        res(L("res.keyMoveZm"), "再挑戰這一關 ›", false, "‹ 回驛站"),                     /* 十派掌門沒贏：復盤關鍵步 */
+      ];
+      return combos.map((B) => `<div class="modal res" style="position:relative;inset:auto;z-index:auto;background:none"><div class="box"><div class="em">💪</div><h2>這盤輸了</h2><div class="mb">${B.map(([t, g]) => `<button class="${cls(g)}">${t}</button>`).join("")}</div></div></div>`).join("");
+}
+
 function lobbyCards(read, id) {
   const s = read(SH), cup = read(M + "06c-cup.js");
   const pn = slice(s, "pn=p=>`", "`,anyBot", id).slice("pn=p=>`".length, -"`,anyBot".length);
@@ -318,7 +324,7 @@ function lobbyCards(read, id) {
   const tc = fill(need(s, "`⏱ 每方 ${+tc} 分・`", id).slice(1, -1), ["30"], id);
   const ww = fill(slice(s, '`<button class="gc-w" data-ws="${esc(g)}">', "</button>`", id).slice(1, -1), ["g1", "128"], id);
   const P = (n, r, b) => fill(pn, ["u1", n, b ? badge : "", r], id);
-  return [fill(card, [";border:2px solid var(--accent2)", P("洛陽小翰林・千秋棋院", "入門3", true) + vs + P("雲河星槎掌舵人", "業9"), "", tc, ww, "g1", "回去看"], id),
+  return [fill(card, [";border:2px solid var(--accent2)", P("襄陽小學士・千秋棋院", "入門3", true) + vs + P("雲河星槎掌舵人", "業9"), "", tc, ww, "g1", "回去看"], id),
     fill(card, ["", P("東海釣叟・觀星臺常客", "專1-1"), one, tc, "還沒有人在看", "g2", "觀看"], id)].join("");
 }
 
