@@ -219,9 +219,7 @@ function judge(m) {
     /* NEED_TOL：「需要」是標題、旁段各自量的寬度加間距算出來的，少算了行內空白與小數點捨入；12/11 CI（Noto CJK）一盞茶 375 寬算出需要 296、列寬 297，
        瀏覽器實際放不下而換行，是估算誤差不是版面錯。只在差 4px 以上（明顯放得下）才算錯；旁段換到下一行本身不違反 AGENTS.md 版面規則。 */
     if (!same && need <= m.inner - NEED_TOL && tl === 1) issues.push(`放得下一行卻換行：需要 ${need.toFixed(0)}、列內寬 ${m.inner.toFixed(0)}`);
-    /* 12/12 帶英文外掛字典實跑：旁段一行要 218.2、列內寬 218，瀏覽器換行是對的，原本 inner＋TOL 把「寬 0.2px、放不下」算成放得下（圖鑑 320、每月變化 430）。
-       一行寬真的 ≤ 列內寬才算「放得下還折行」 */
-    if (m.sLines > 1 && sw <= m.inner && !same) issues.push("旁段自己一行放得下還折行");
+    if (m.sLines > 1 && sw <= m.inner + TOL && !same) issues.push("旁段自己一行放得下還折行");
   }
   if (m.scrollW > m.clientW + 1) issues.push(`列內容溢出：scrollWidth ${m.scrollW}＞clientWidth ${m.clientW}`);
   /* 12/11 #714 複審：h4>span 改 overflow:hidden＋text-overflow:ellipsis，「宗師之境」被截成「…」，原本判不出來 */
@@ -408,11 +406,13 @@ function run(o = {}) {
   if (o.i18nExt) {
     try { ext = JSON.parse(fs.readFileSync(path.resolve(o.i18nExt), "utf8")) } catch (e) { log("✘ 英文外掛字典讀不到或不是 JSON：" + o.i18nExt + "（" + (e && e.message || e) + "）。版面沒有量，不算過。"); return 2 }
   }
+  /* 12/12 #750 審查：檔案內容是 null、數字、字串、陣列也是「帶了參數卻沒有字典」，一律不算過（不能變成「沒給字典」照舊量） */
+  if (o.i18nExt && (ext === null || typeof ext !== "object" || Array.isArray(ext))) { log("✘ 英文外掛字典 " + o.i18nExt + " 不是物件（內容是 " + (ext === null ? "null" : Array.isArray(ext) ? "陣列" : typeof ext) + "）。版面沒有量，不算過。"); return 2 }
   const { pages, cutErrors, nonce, extN } = buildPages(o.read || reader(srcDir), { sandbox: o.sandbox, ext });
-  if (ext != null && !cutErrors.length) {
+  if (o.i18nExt && !cutErrors.length) {
     if (!(extN > 0)) { log("✘ 英文外掛字典 " + o.i18nExt + " 一筆都沒有併進去（格式不對？要有 en 或 pat）。版面沒有量，不算過。"); return 2 }
     log("英文外掛字典：" + o.i18nExt + "，併進 " + extN + " 筆");
-  } else if (ext == null) log("△ 沒給英文外掛字典（--i18n-ext）：只用 07i18n.js 內建字典，外掛字典才有的字在英文頁留中文，英文寬度量得偏小");
+  } else if (!o.i18nExt) log("△ 沒給英文外掛字典（--i18n-ext）：只用 07i18n.js 內建字典，外掛字典才有的字在英文頁留中文，英文寬度量得偏小");
   if (cutErrors.length) { for (const e of cutErrors) log("✘ " + e); log("✘ 有案例切不到：樣板改了要更新 layout-cases.js。版面沒有量完，不算過。"); return 2 }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "xq-layout-"));
   const all = [];
