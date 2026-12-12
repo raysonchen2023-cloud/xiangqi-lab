@@ -8,7 +8,7 @@
 "use strict";
 const fs=require("fs"),path=require("path"),crypto=require("crypto");
 const ROOT=path.join(__dirname,"..",".."),LAB=path.join(__dirname,".."),SRC=path.join(LAB,"src"),SITE=path.join(LAB,"site");
-const PUBLIC_BOOKS=["shiqingyaqu","juzhongmi","meihuapu","kaiju","canju","xuyinchuan","gmgames","brilliant"];   // brilliant＝妙棋精選（意見回饋 310，find-brilliant.js 產生；還沒產生就跳過）   // gmgames（33 MB）不預先下載：App 打開後在背景抓一次，存在不跟版本走的快取
+const PUBLIC_BOOKS=["shiqingyaqu","juzhongmi","meihuapu","kaiju","canju","xuyinchuan","gmgames","brilliant","jinju"];   // jinju＝今局新篇（當代賽事、直播對局，從解說影片轉錄、Pikafish 逐步校驗；正本 xiangqi-db/jinju.json，12/13）   // brilliant＝妙棋精選（意見回饋 310，find-brilliant.js 產生；還沒產生就跳過）   // gmgames（33 MB）不預先下載：App 打開後在背景抓一次，存在不跟版本走的快取
 // 太大不預先下載的棋譜：放在網站上，玩家在棋譜庫按「下載」才抓（存在手機裡，之後離線也能看）
 // 比賽對局（全國賽、公開賽…，依年代分包，由 xiangqi-db/tools/build-tournaments.js 產生）
 const BIG_BOOKS=(()=>{try{return JSON.parse(fs.readFileSync(path.join(__dirname,"..","..","xiangqi-db","tour-packs.json"),"utf8")).map(p=>[p.key,p.name,p.count,p.events])}catch(e){return[]}})();

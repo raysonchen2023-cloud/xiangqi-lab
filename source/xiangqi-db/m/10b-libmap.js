@@ -15,6 +15,7 @@ const LB_ERAS="qin han sanguo weijin nanbei sui tang wudai yuan ming qing".split
 function lbImg(){let e="";try{e=typeof hbDockEra==="function"?hbDockEra():typeof shipAt==="function"&&typeof shipDockList==="function"&&shipDockList()?shipAt():""}catch(x){}if(typeof hbIsCl==="function"&&hbIsCl())return"lib_classic";   /* 11/10 經典世界：石窟最深處（構圖跟書樓一樣，入口照舊） */
   return LB_ERAS.includes(e)?"lib_"+e:"lib"}
 const LB_OLD=[["shiqingyaqu","適情","適情雅趣"],["juzhongmi","橘中","橘中秘"],["meihuapu","梅花","梅花譜"],["kaiju","開局","古典開局譜"],["canju","殘局","古典殘局譜"],["brilliant","妙棋","妙棋精選"]];   /* [書, 書櫥格子上的短名, 全名] */
+const LB_PICK_MORE=[["jinju","今局","今局新篇"]];   /* 12/13 今局新篇（當代賽事、直播對局）：書櫥只有 6 格（LB_CELLS 座標照舊），不佔格子，只排在「📚 選一本棋譜」清單最後，跟妙棋精選一樣從這裡進 */
 /* 6 格書櫥的位置（格子中心，%；上下三層、每層兩格） */
 const LB_CELLS=[[10,55.5],[21,54],[10,60],[21,58.5],[10,64.5],[21,62.5]];
 const LB_BOX=[[69.5,30],[81.8,30.5],[94.1,31]];   /* 11/12 第 11 輪觸控測試：三口箱至少 44px、互不重疊（中心往左挪 1～2%） */
@@ -114,7 +115,7 @@ function libMap(v,c0){const root=v.querySelector(".lib");if(!root||v.querySelect
      點選區標 data-r07m：橫放矮螢幕的側欄入口選單（07t3 r07Menu）也會列出「📚 古譜」這一項 */
   {const sh=document.createElement("button");sh.type="button";sh.className="lb-shelf";sh.setAttribute("aria-label","古譜六部："+LB_OLD.map(x=>x[2]).join("、"));sh.dataset.r07m="📚 古譜";   /* 第 16 輪：書名籤改成裝飾，這塊點選區就是古譜的入口（讀螢幕、鍵盤也走這裡） */
 P.append(sh);   /* 位置交給 place */
-    sh.onclick=()=>{vibrate(5);sheet("📚 選一本棋譜",b=>{b.innerHTML=`<div class="lb-pick">${LB_OLD.map(([k,n,f])=>`<button type="button" data-c="${esc(k)}" data-f="${esc(f)}">${esc(n)}${f&&f!==n?`<small>${esc(f)}</small>`:""}</button>`).join("")}</div>`;
+    sh.onclick=()=>{vibrate(5);sheet("📚 選一本棋譜",b=>{b.innerHTML=`<div class="lb-pick">${[...LB_OLD,...LB_PICK_MORE].map(([k,n,f])=>`<button type="button" data-c="${esc(k)}" data-f="${esc(f)}">${esc(n)}${f&&f!==n?`<small>${esc(f)}</small>`:""}</button>`).join("")}</div>`;
       b.querySelectorAll("[data-c]").forEach(x=>x.onclick=()=>{vibrate(5);closeSheet();book(x.dataset.c,x.dataset.f)})})}}
   const GO={lbGm:()=>book("gmgames","大師對局"),lbMine:()=>book("play","我的對局",false,"mine"),lbFind:()=>open("搜尋",true),
     lbRead:()=>{const r=store.get("recent",[])[0];if(r)location.hash=`#/db/${encodeURIComponent(r.c)}/${encodeURIComponent(r.id)}`;else book("shiqingyaqu","適情雅趣")},

@@ -691,7 +691,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "賽後報告":"Post-game report","這份報告讀的是之前存在手機裡的評等，不用重算。":"This report uses ratings already saved on the phone; no recomputing needed.","賽後心得":"Post-game notes","從這一步和電腦下":"Play the computer from this move","複製 FEN":"Copy FEN",
   "改這個局面":"Edit this position","和電腦下是練習，不算戰績、不影響段位。":"Playing the computer here is practice; it doesn't count toward your record or rank.","這盤沒有著法可以匯出":"This game has no moves to export","沒有存檔，要留下來請自己走幾步再按 💾 存成棋譜":"not saved; to keep it, play a few moves and tap 💾 Save as game record",
   "翻轉棋盤":"Flip board","對手資料":"Opponent info","匯出棋譜":"Export game","適情雅趣":"Shiqing Yaqu","橘中秘":"Juzhong Mi","梅花譜":"Meihua Pu","古典開局譜":"Classical opening manuals","古典殘局譜":"Classical endgame manuals","妙棋":"Brilliant moves",
-  "妙棋精選":"Selected brilliant moves","瀏覽大師棋譜":"Browse master games","按棋手找譜":"Find games by player","按賽事找譜":"Find games by event","比賽對局":"Tournament games","三冊":"three volumes","崇文書閣":"Chongwen Library","書目":"Catalog",
+  "妙棋精選":"Selected brilliant moves","今局新篇":"Modern games","今局":"Modern","瀏覽大師棋譜":"Browse master games","按棋手找譜":"Find games by player","按賽事找譜":"Find games by event","比賽對局":"Tournament games","三冊":"three volumes","崇文書閣":"Chongwen Library","書目":"Catalog",
   "回到書閣":"Back to the library","選一本棋譜":"Choose a manual","搜尋":"Search","下載完成，箱子打開了":"Download complete; the chest is open","讀不到比賽對局的書目":"Can't load the tournament game catalog","讀不到特級大師的資料":"Can't load grandmaster data",
   "記譜":"Notation","術語":"Terms","棋盤的一到九路":"Files 1 to 9 of the board","書院碑林":"Academy stele forest","收起拓片":"Close the rubbing",
   /* 千秋盃（06c、07y7） */
