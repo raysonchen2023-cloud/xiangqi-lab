@@ -3,7 +3,7 @@
 //   ① 延遲：ping／pong 量來回時間、訊號格；對手收訊慢，格數跟著掉
 //   ② 重連補步：伺服器保留的那份被舊的蓋掉時，重連後靠「步數＋局面雜湊」比對，3 秒內由對方直接補（舊版要等 20 秒以上的重抓）
 //   ③ 重複、亂序：同一則 k 訊息收兩次只算一次、晚到的舊心跳丟掉；混沌網路（重複＋亂序＋延遲）下照樣收斂
-//   ④ 跳號：漏了中間一份（對方悔棋那份）又收到下一份，先暫放、跟對方要中間那份，補齊後照 rev 套用（舊版卡住不動）
+//   ④ 跳號：漏了中間一份（對方開「再來一局」那份；玩法盤查 PA016 起線上不能悔棋，不再用悔棋造跳號）又收到下一份，先暫放、跟對方要中間那份，補齊後照 rev 套用（舊版卡住不動）
 //   ⑤ 對方沒回應：30 秒「slow」、90 秒「gone」，可以判和（中止、不計分）；判超時規則照舊；自己斷線時是「self」
 //   ⑥ 跟舊版 App 相容：舊版（tools/fixtures/net-pre-x11-1113.js＝這輪改之前的 net.js）收到 k 訊息直接忽略、照常下完；新版改用伺服器心跳量延遲
 //   ⑦ 畫面（m/07hs-netsig.js）：訊號膠囊、對方沒回應視窗的內容
@@ -129,23 +129,27 @@ test("③ 混沌網路（30% 重複、50% 亂序、0～1.5 秒延遲）下整盤
 /* ================= ④ 跳號 ================= */
 async function gapGame(src) {
   const o = src ? { A: { src }, K: { src } } : null;
-  const { S, B } = world(), { red, black, gid } = await startGame(S, B, o);
-  move(red, "h2e2"); await S.run(1000); move(black, "h7e7"); await S.run(1000); move(red, "h0g2"); await S.run(1500);
+  const { S, B } = world(), t0 = await startGame(S, B, o), gid = t0.gid;
+  move(t0.red, "h2e2"); await S.run(1000); move(t0.black, "h7e7"); await S.run(1000); move(t0.red, "h0g2"); await S.run(1500);
+  t0.black.net.update(n => { n.result = { w: "r", why: "黑方認輸" }; n.draw = null }); await S.run(1500);
+  /* 玩法盤查 PA016：線上不能悔棋了，跳號改用「再來一局＋新局第一步」造：上一盤的黑方開再來一局（換坐紅、rev R+1），接著走新局第一步（rev R+2）。
+     R+2 那份接不上上一盤結束的那份（新局要一步都沒走才收），要先補到 R+1。下面的 red／black 是新局的座位 */
+  const red = t0.black, black = t0.red;
   const R = red.net.game().rev, d0 = B.deliver, re = new RegExp(`"rev":${R + 1}[,}]`);
-  /* 黑方收不到 rev R+1 那份（紅方悔掉自己那步）：live 和保留訊息都擋 */
+  /* 黑方收不到 rev R+1 那份（紅方開的再來一局）：live 和保留訊息都擋 */
   B.deliver = (c, bytes) => { if (c.P === black) { const s = Buffer.from(bytes).toString("utf8"); if (s.includes(`/g/${gid}/s`) && re.test(s)) return } d0(c, bytes) };
-  red.net.update(n => { n.moves.pop(); n.draw = null }); await S.run(300);
+  red.net.update(n => { const t = n.red; n.red = n.black; n.black = t; n.moves = []; n.result = null; n.draw = null; n.id = "gap-rm-1" }); await S.run(300);
   move(red, "b0c2"); await S.run(300);
-  const ok = await S.until(() => black.net.game().moves.length === 3 && black.net.game().moves[2][0] === red.net.game().moves[2][0] && black.net.game().rev === red.net.game().rev, 8000);
+  const ok = await S.until(() => black.net.game().moves.length === 1 && black.net.game().moves[0][0] === red.net.game().moves[0][0] && black.net.game().rev === red.net.game().rev, 8000);
   return { S, B, red, black, gid, ok, R };
 }
-test("④ 跳號：黑方漏了紅方悔棋那份（rev R+1）又收到下一份（R+2），接不上就先暫放、用 nd 跟紅方要中間那份，補齊後照 rev 由小到大套用", async () => {
+test("④ 跳號：黑方漏了紅方開再來一局那份（rev R+1）又收到下一份（R+2），接不上就先暫放、用 nd 跟紅方要中間那份，補齊後照 rev 由小到大套用", async () => {
   const t = await gapGame();
   assert.ok(t.ok, "8 秒內補齊");
   deq(core(t.black.net.game()), core(t.red.net.game()));
   assert.ok(t.black.net.linkStats().gap >= 1 && t.black.net.linkStats().nd >= 1, "有暫放、有跟對方要");
   deq(t.black.net.suspicious(), [], "中間那份照樣驗簽（接得上 p 雜湊），不是可疑事件");
-  move(t.black, "h9g7"); await t.S.run(1500); assert.equal(t.red.net.game().moves.length, 4, "接著下");
+  move(t.black, "h9g7"); await t.S.run(1500); assert.equal(t.red.net.game().moves.length, 2, "接著下");
   noErrors(t.S);
 });
 test("④ 反向驗證：這輪改之前的 net.js 同樣情況，黑方卡在舊的那份不動（30 秒後還是）", async () => {
