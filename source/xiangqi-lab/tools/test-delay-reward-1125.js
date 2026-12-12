@@ -68,6 +68,6 @@ test("〔原始碼〕千秋起手式修成：修為、珍品當下發，開箱�
 });
 
 /* 12/12 PA020：走之前也比對悔棋次數（悔棋後改走別步，步數會回到原本的 sn），正規式跟著加 sun */
-test("〔原始碼〕鏡像關卡電腦走子：0.7 秒後走之前比對同一盤、同一步、同一個悔棋次數、走法合法", () => {
-  assert.match(LOC, /const sm=styleMove\(\);if\(sm\)\{playBusy=true;const sid=P\.id,sn=P\.moves\.length,sun=P\.undoN\|0;setTimeout\(\(\)=>\{try\{if\(P&&P\.id===sid&&P\.moves\.length===sn&&\(P\.undoN\|0\)===sun&&!P\.result&&P\.turn!==P\.human&&legal\(P\.board,P\.turn\)\.some\(\(\[a,b\]\)=>a===sm\[0\]&&b===sm\[1\]\)\)playApply\(sm\[0\],sm\[1\]\)\}/);
+test("〔原始碼〕鏡像關卡電腦走子：0.7 秒後走之前比對同一盤、同一步、同一個退步計數、走法合法", () => {
+  assert.match(LOC, /const sm=styleMove\(\);if\(sm\)\{playBusy=true;const sid=P\.id,sn=P\.moves\.length,sun=P\.bk\|0;setTimeout\(\(\)=>\{try\{if\(P&&P\.id===sid&&P\.moves\.length===sn&&\(P\.bk\|0\)===sun&&!P\.result&&P\.turn!==P\.human&&legal\(P\.board,P\.turn\)\.some\(\(\[a,b\]\)=>a===sm\[0\]&&b===sm\[1\]\)\)playApply\(sm\[0\],sm\[1\]\)\}/);
 });
