@@ -414,6 +414,19 @@ function run(o = {}) {
     const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
     if ("en" in ext && !isObj(ext.en)) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 en 不是物件（" + (Array.isArray(ext.en) ? "陣列" : ext.en === null ? "null" : typeof ext.en) + "）。版面沒有量，不算過。"); return 2 }
     if ("pat" in ext && !Array.isArray(ext.pat)) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 pat 不是陣列（" + (ext.pat === null ? "null" : typeof ext.pat) + "）。版面沒有量，不算過。"); return 2 }
+    /* #750 第四輪複審：逐項查。en 的值不是字串會被 App 默默丟掉；pat 元素不是 [字串, 字串, 字串?] 時 new RegExp(undefined) 變成 /(?:)/，
+       英文頁冒出 "undefined" 還判全過。所以 en 每個值都要是字串，pat 每項都要是陣列、[0][1] 是字串、[2] 沒給或是字串、[0] 編得成 RegExp */
+    const badEn = isObj(ext.en) ? Object.keys(ext.en).filter((k) => typeof ext.en[k] !== "string") : [];
+    if (badEn.length) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 en 有 " + badEn.length + " 個值不是字串（例如「" + badEn[0] + "」）。版面沒有量，不算過。"); return 2 }
+    const patBad = (p) => {
+      if (!Array.isArray(p)) return "不是陣列";
+      if (typeof p[0] !== "string" || typeof p[1] !== "string") return "[0]、[1] 要是字串";
+      if (p[2] !== undefined && typeof p[2] !== "string") return "[2] 要是字串或不給";
+      try { new RegExp(p[0]) } catch (e) { return "[0] 不是合法的正規式（" + (e && e.message) + "）" }
+      return "";
+    };
+    const pats = Array.isArray(ext.pat) ? ext.pat : [];
+    for (let i = 0; i < pats.length; i++) { const why = patBad(pats[i]); if (why) { log("✘ 英文外掛字典 " + o.i18nExt + " 的 pat 第 " + (i + 1) + " 項格式不對：" + why + "。版面沒有量，不算過。"); return 2 } }
   }
   const { pages, cutErrors, nonce, extN } = buildPages(o.read || reader(srcDir), { sandbox: o.sandbox, ext });
   if (o.i18nExt != null && !cutErrors.length) {

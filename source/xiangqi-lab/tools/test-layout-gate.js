@@ -435,6 +435,18 @@ test("⑩ 英文外掛字典（--i18n-ext）：照 App 的 i18nExtMerge 併進�
       const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });
       assert.equal(r.code, 2, nm + " 要是 2"); assert.match(r.log, re, nm); assert.doesNotMatch(r.log, /併進 \d+ 筆/, nm);
     }
+    /* #750 第四輪複審：逐項查。pat 元素不是 [字串, 字串, 字串?]、[0] 編不成 RegExp、en 的值不是字串，都是 2 */
+    for (const [nm, body, re] of [
+      ["pat-nums.json", '{"pat":[1,2]}', /pat 第 1 項格式不對：不是陣列/],
+      ["pat-numarr.json", '{"pat":[[1,2]]}', /pat 第 1 項格式不對：\[0\]、\[1\] 要是字串/],
+      ["pat-ty.json", '{"pat":[["a","b"],["c","d",3]]}', /pat 第 2 項格式不對：\[2\] 要是字串或不給/],
+      ["pat-re.json", '{"pat":[["(","x"]]}', /pat 第 1 項格式不對：\[0\] 不是合法的正規式/],
+      ["en-mixed.json", '{"en":{"x":"X","a":2}}', /en 有 1 個值不是字串（例如「a」）/],
+    ]) {
+      const f = path.join(tmp, nm); fs.writeFileSync(f, body);
+      const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });
+      assert.equal(r.code, 2, nm + " 要是 2"); assert.match(r.log, re, nm); assert.doesNotMatch(r.log, /併進 \d+ 筆/, nm);
+    }
     const rg = runQ({ read, launch: fakeLaunch().launch, i18nExt: good });
     assert.equal(rg.code, 0); assert.match(rg.log, /英文外掛字典：.*併進 1 筆/);
     const rn = runQ({ read, launch: fakeLaunch().launch });
