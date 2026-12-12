@@ -292,15 +292,15 @@ function CpuGame(v,practicePage,mode){
         const NR=parkNpcOf(st);
         modal(`<div class="em">${win?"🏆":draw0?"🤝":"💪"}</div><h2 data-i18n="res.${win?"win":draw0?"draw":"lose"}">${win?"你贏了！":draw0?"和局":"這盤輸了"}</h2><p class="muted">${esc(st.result.why)}・🪨 ${esc(jName(j))}${NR?"・"+esc(NR.name)+"（第 "+st.level+" 級）":""}</p>`+(NR?`<p style="font-style:italic">${esc(NR.name)}：「${esc(win?NR.lose:draw0?"和了，改天再下一盤！":NR.win)}」</p>`:"")+XPL,
           (()=>{/* 意見回饋 607：劇情關「回到關卡」、回雲河棋路／驛站／園子都改成退回那一層（goUp），不再往前推一頁；雲河棋路的對弈關贏了，主要按鈕是「📖 下一回 ›」（下一關已經開放才有，做法跟過關畫面的「讀第 N 回」一樣） */
-            const bk=["‹ 回"+jPlace(j),()=>goUp(jBack(j))],again=[s0?"再挑戰這一關 ›":"再下一盤 ›",()=>{shownResult=null;sel=-1;if(s0)jPlay(s0,true);else jAgain(st).then(render).catch(e=>toast(e.message))}];
+            const bk=["‹ 回"+jPlace(j),()=>goUp(jBack(j))],rdo=jRedo(st),again=rdo?[s0?"再挑戰這一關 ›":"再下一盤 ›",()=>{shownResult=null;sel=-1;jRedoRun(rdo)}]:null;   /* 12/13 PA072／PA073：守中宮等有指定局面的盤，再下一盤照原樣重開（07-legend.js jRedo）；沒辦法安全重開就不給 */
             if(s0&&s0.t==="lv")return resBtns(["🎴 回到關卡 ›",()=>goUp("#/journey/"+j)]);
             /* 意見回饋 697（開發者 11/6）：園子下完一盤——換一位棋友、同一位再下一盤、回渡口（原本寫「回園子」其實回星槎） */
-            if(j==="park")return resBtns(["🔄 換一位棋友",()=>{shownResult=null;sel=-1;jStart("park",{human:"r",level:parkNpcLv(),journey:"park"},()=>{api("/play/state").then(s=>{render(s);const r=store.get("parkNpc",null),n=r&&PARK_NPC.find(x=>x.id===r.id);if(n)toast(`🌳 ${n.name}坐了過來`)}).catch(e=>toast(e.message))},true)}],["⚔ 再下一盤（同一位）",again[1]],false,typeof jParkBackBtn==="function"?jParkBackBtn():["‹ 回渡口",()=>upTo("#/port")]);   /* W80：從門派前院找園子棋友下的，回門派 */
+            if(j==="park")return resBtns(["🔄 換一位棋友",()=>{shownResult=null;sel=-1;jStart("park",{human:"r",level:parkNpcLv(),journey:"park"},()=>{api("/play/state").then(s=>{render(s);const r=store.get("parkNpc",null),n=r&&PARK_NPC.find(x=>x.id===r.id);if(n)toast(`🌳 ${n.name}坐了過來`)}).catch(e=>toast(e.message))},true)}],["⚔ 再下一盤（同一位）",again?again[1]:()=>goUp(jBack(j))],false,typeof jParkBackBtn==="function"?jParkBackBtn():["‹ 回渡口",()=>upTo("#/port")]);   /* W80：從門派前院找園子棋友下的，回門派 */
             if(win&&s0){const Ls=s0.book===2?jStages2():jStages(),i=Ls.findIndex(x=>x.id===s0.id),nx=i>=0&&i+1<Ls.length&&jOpen(Ls,i+1)?Ls[i+1]:null;
               return nx?resBtns(["📖 下一回 ›",()=>{if(nx.book===2)store.set("legBook",2);goUp(SHELF(nx.book===2?2:1),()=>nx.book===2?legendRead2(nx.n):legendRead(nx.n))}],bk):resBtns(bk)}
             /* W48 案 9「師徒復盤」（開發者 11/21）：十派掌門盤沒贏、自己下了 3 手以上——主要按鈕換成「看懂這盤最關鍵的一步」，接挑戰電腦同一套關鍵步重練（mflOpen）；不加修為、不改掌門強度 */
-            if(/^inn:zm_/.test(String(j||""))&&!win&&st.moves.filter(m=>m.by===st.human).length>=3){const gid=st.id,hu=st.human,lx=mflLx(st);return resBtns([cgT("res.keyMoveZm","🔎 復盤：看懂這盤最關鍵的一步 ›"),()=>mflOpen(gid,hu,lx)],again,false,bk)}
-            return resBtns(again,bk)})(),"res");return}
+            if(/^inn:zm_/.test(String(j||""))&&!win&&st.moves.filter(m=>m.by===st.human).length>=3){const gid=st.id,hu=st.human,lx=mflLx(st);return resBtns([cgT("res.keyMoveZm","🔎 復盤：看懂這盤最關鍵的一步 ›"),()=>mflOpen(gid,hu,lx)],again,false,bk)}   /* 掌門盤是 inn:，jRedo 一定有重下（again 不會是 null） */
+            return again?resBtns(again,bk):resBtns(bk)})(),"res");return}
       modal(`<div class="em">${win?"🏆":draw0?"🤝":"💪"}</div><h2 data-i18n="res.${win?"win":draw0?"draw":"lose"}">${win?"你贏了！":draw0?"和局":"這盤輸了"}</h2><p class="muted">${esc(st.result.why)}・${st.journey?`🪨 ${esc(jName(st.journey))}`:`${zgIs(st)?"對手"+esc(OPT_ZG.name)+"・":""}${st.zgx?esc(ZG_X.name):`第 ${st.level} 級「${esc(rkTw(lv.name||""))}」`}`}</p>`+(zgIs(st)?`<p style="font-size:14px;margin:8px 0 2px">🧮 ${esc(OPT_ZG.name)}：「${esc(win?OPT_ZG.lose:draw0?OPT_ZG.draw:OPT_ZG.win)}」</p>`:"")+XPL+QKN+(win&&typeof xqStoreRowHTML==="function"?xqStoreRowHTML("cpu_result","🏆 贏了！裝 App，隨時離線下一盤"):"")+(!win&&typeof xqStoreLineHTML==="function"?xqStoreLineHTML(draw0?"cpu_draw":"cpu_lose"):"")+(st.blind?`<p style="font-size:14px;margin:8px 0 2px">${win?"你在看不見的棋盤上，走出了一盤清清楚楚的勝局。":draw0?"看不見棋子也守成和局，記盤功力不錯。":"這盤棋沒守住，但你已經把棋盤放進心裡了一步。"}</p><p class="muted" style="font-size:12.5px;margin:0">盲棋不算段位、不記通關，也不算進「我的棋力」。</p>`:""),
         (()=>{const up=win&&st.level<18&&!FH()&&!st.zgx,nx=[up?cgT("res.nextLevel","挑戰下一級 ›"):cgT("res.again","再來一局"),()=>api("/play/new",{human:st.human,lx:up?st.level+1:st.level,...(FH()?{ranked:false}:{}),...(st.blind?{blind:true}:{}),...zgArg(zgIs(st)&&!FH()?"zhanggui":"km",!!st.ranked,!!st.zgx&&!FH())})   /* 掌櫃真功夫沒有「下一級」，再來一局照樣是真功夫 */   /* 開發者 11/6 修：等級是細分的 1～18 級，用 lx 傳、上限 18；原本傳 level 會被再換算一次，難度暴跳 */.then(render).catch(e=>toast(e.message))],hub=FH()?["⚔ 去"+QKH+"正式上桌",()=>{location.hash="#/hub/battle"}]:null;
           /* ChatGPT 改善單 T01：快局的主要按鈕＝看懂最關鍵的一步（這盤的編號、執哪一方、難度先記下來，按的時候 st 可能已經換了） */
@@ -391,9 +391,10 @@ async function review(rep,id,at){let it=null;for(let k=0;k<12&&!it;k++){try{cons
     startNew({human:st.human,level:st.level||store.get("cpuLevel",6),ranked:m==="rank",opp:cpuOppPref()})}
   // 開新局選單：只管這個模式的設定（紅黑、難度），模式本身在頂部切換
   /* 意見回饋 413：石桌往事的「新局」只有重下這一盤、回雲河棋路（驛站、園子），沒有挑戰電腦的難度選單 */
-  function jNewSheet(){const j=st.journey,s0=jFindStage(j),live=!st.result&&st.moves.length>=2;
-    modal(`<div class="em">🪨</div><h2>${esc(jName(j))}</h2><p class="muted">${live?"這盤還沒下完，重下就會放棄這一盤。":"跟同一位對手再下一盤，或回去換一位。"}</p>`,
-      [["⚔ 重下這一盤",()=>{shownResult=null;sel=-1;if(s0)jPlay(s0,true);else jAgain(st).then(render).catch(e=>toast(e.message))}],["‹ 回"+jPlace(j),()=>goUp(jBack(j))],["取消",null,true]])}   /* 意見回饋 607：退回那一層 */
+  function jNewSheet(){const j=st.journey,live=!st.result&&st.moves.length>=2,rdo=jRedo(st);   /* 12/13 PA068／PA070／PA072／PA073：重下照這一盤原本的開法（07-legend.js jRedo）；沒辦法安全重開就只給回去 */
+    modal(`<div class="em">🪨</div><h2>${esc(jName(j))}</h2><p class="muted">${!rdo?"這一盤要回到關卡重新開始。":live?"這盤還沒下完，重下就會放棄這一盤。":"跟同一位對手再下一盤，或回去換一位。"}</p>`,
+      [...(rdo?[["⚔ 重下這一盤",()=>{shownResult=null;sel=-1;jRedoRun(rdo)}]]:[]),["‹ 回"+jPlace(j),()=>goUp(jBack(j))],["取消",null,true]])}   /* 意見回饋 607：退回那一層 */
+  function jRedoRun(rdo){Promise.resolve().then(rdo).then(s=>{if(s&&s.id&&Array.isArray(s.board))render(s)}).catch(e=>toast(e&&e.message||String(e)))}   /* jAgain、jRedoGo 回新的一盤就馬上畫；jPlay、gxStart 這類自己換頁的回 undefined */
   /* 開發者 11/11（截圖：橋上快速對局也能選難度、切晉級賽）：從首頁快速對局進來的（07y hbFromHome），新局、等級按鈕只給「再來一盤（同樣難度）」，
    想換難度、打晉級賽就去茶肆（快局的價值是快，選難度留給茶肆）；頂欄不放晉級賽／練功房分頁，結算視窗也不給「挑戰下一級」 */
   const FH=()=>MODE==="cpu"&&typeof hbFromHome==="function"&&hbFromHome();

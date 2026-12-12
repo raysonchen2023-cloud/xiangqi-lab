@@ -575,7 +575,7 @@ async function jStart(id,b,go,force){jRetTake(id);let st;try{st=await api("/play
   const cur=st.journey&&!st.result&&st.moves&&st.moves.length?{journey:st.journey,n:st.moves.length}:null,o=(st.others||[]).find(z=>z.kind==="journey");let g=cur||(o?{journey:o.journey,n:o.n}:null);
   if(g&&typeof rsFinGame==="function"&&rsFinGame(rsJId(st)))g=null;   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：「撐過 N 步」已經過關的那盤，不問、直接開新的 */
   const fresh=async()=>{try{if(g&&String(g.journey)!==String(id))jRetDrop(g.journey);   /* W81：開新局會蓋掉手上那一盤（共用同一張棋桌），那一盤的來處紀錄一起清掉 */
-    store.set("cpuRanked",false);const ez=id==="park"&&typeof qqParkEasy==="function"?qqParkEasy():null;   /* 贖回攔路棋客押走的東西：那一盤低一級（07h-qqev.js） */const s=await api("/play/new",{...b,dx:typeof diffDx==="function"?diffDx():0,...(ez||{})});if(id==="park")parkNpcNew(s.id,ez?ez.level:b.level);   /* 意見回饋 675：照航行難度加減幾段（園子、驛站、秘境棋友、章回棋路對弈關都從這裡開） */store.set("jPending",id==="park"?null:{id,game:s.id});go(true)}catch(e){toast(e.message)}};
+    store.set("cpuRanked",false);const ez=id==="park"&&typeof qqParkEasy==="function"?qqParkEasy():null;   /* 贖回攔路棋客押走的東西：那一盤低一級（07h-qqev.js） */const s=await api("/play/new",{...b,dx:typeof diffDx==="function"?diffDx():0,...(ez||{})});if(id==="park")parkNpcNew(s.id,ez?ez.level:b.level);   /* 意見回饋 675：照航行難度加減幾段（園子、驛站、秘境棋友、章回棋路對弈關都從這裡開） */store.set("jPending",id==="park"?null:{id,game:s.id});go(true);jRedoKeep(id,b,s.id,go)}catch(e){toast(e.message)}};   /* 12/13 玩法盤查 PA068／PA070／PA072／PA073：記下這一盤的開法，「重下這一盤」照原樣重開（jRedo） */
   if(force||!g)return fresh();
   if(g.journey===id)return go(false);
   {const M=jSlotMsg(g.journey,g.n,jName(g.journey));modal(`<div class="em">${M.em}</div><h2>${esc(M.h)}</h2><p class="muted">${esc(M.p)}</p>`,
@@ -585,6 +585,39 @@ function jAgain(st){if(String(st.journey||"").startsWith("bt:")&&typeof battleOd
   const j=st.journey,n0=j==="park"?parkNpcOf(st):null,ix=String(j||"").startsWith("inn:")?INN.find(z=>"inn:"+z.id===j):null,rl=ix?innRlv(ix):null;if(ix)store.set("innCur",{id:ix.id,rl});   /* 意見回饋 548：驛站旅人再下一盤用調整後的強度 */
   {const ga=!ix&&typeof igAgainArgs==="function"?igAgainArgs(j,typeof diffDx==="function"?diffDx():0):null;if(ga)return api("/play/new",ga).then(s=>{store.set("jPending",{id:j,game:s.id});return s})}   /* 意見回饋 826：路過的客人再下一盤 */
   return api("/play/new",ix?{human:"r",level:Math.max(1,Math.min(6,1+Math.floor(rl/3))),rlv:rl,journey:j,dx:typeof diffDx==="function"?diffDx():0}:{human:"r",lx:st.level,journey:j}).then(s=>{if(j==="park")parkNpcNew(s.id,s.level,n0&&n0.id);store.set("jPending",j==="park"?null:{id:j,game:s.id});return s})}   /* 意見回饋 425：園子再下一盤＝同一位路人、同樣的難度。開發者 11/6 修：st.level 已是細分的 1～18 級，要用 lx 傳；原本傳 level 會被當成舊 1～8 級再換算一次，入門3 再下一盤變業5 */
+/* 12/13 玩法盤查 PA068（P1）、PA070、PA072、PA073：章回棋路的對局步驟、今日異象／自由擺陣、守中宮、十三星系、黑洞陣地戰／星淵急襲／星門圍城／陣地戰教學／序局，
+   下到一半按「＋ 新局 → ⚔ 重下這一盤」（守中宮輸了按結果視窗「再下一盤 ›」也一樣），以前走 jPlay／jAgain，開出來的是執紅的標準開局（不帶指定局面、執黑、讓子、塔防規則、jPending 的 lvp／jhg），
+   這盤下贏卻照代號記成這一關過了。改成：jStart 開新局時把開局參數（b）和開局後 jPending 多帶的標記存成「jRedo」（jRedoKeep），重下時照原樣再開一次（jRedoGo，force＝不問）。
+   jRedo(st)：回一個「重下」要做的事；回 null＝這一盤沒辦法安全重開，畫面就不給這顆鍵（只留「回關卡／回上一層」）。
+   - 有指定局面或特殊規則的盤（jRedoSp）：還沒分出勝負、有這一盤的開法紀錄＝照原樣重開；守中宮分出勝負後也照原樣重開（沒有進度序號）；
+     沒有紀錄（例如重新整理過）或已分出勝負：今日異象／自由擺陣走 gxdAgain、十三星系走 gxStart(id,true)、守中宮走 jhScrGuardStart(true)（都是那一關自己的重開），
+     章回棋路的對局步驟、黑洞類回 null（分出勝負後進度序號可能已經往前，照舊重開會把舊的那一步算到下一步頭上）。
+   - 其他（園子、驛站、大廳、古戰場、雲河棋路對弈／守關）照舊。 */
+let JRD_GO=null;   /* 這一頁記著的開局回呼（吐司、鏡頭、jPending 標記照原樣再來一次）；重新整理後沒有，就只補標記、回對局頁 */
+function jRedoKeep(id,b,game,go){try{const P=store.get("jPending",null),x={};
+  if(P&&P.game===game&&P.id===id)for(const k of Object.keys(P)){if(k==="id"||k==="game"||k==="hint")continue;let v=P[k];if(k==="lvp"&&v&&typeof v==="object"){v=Object.assign({},v);delete v.inc}x[k]=v}   /* inc＝上一盤的一炷香進度、hint＝上一盤用過提示：新的一盤不帶 */
+  store.set("jRedo",{game:String(game),j:String(id),b:JSON.parse(JSON.stringify(b||{})),x:JSON.parse(JSON.stringify(x)),t:Date.now()});JRD_GO={game:String(game),go:go&&("jrdBase" in go)?go.jrdBase:go}}catch(e){}}
+function jRedoRec(st){try{const R=store.get("jRedo",null);return R&&st&&R.b&&R.game===String(st.id)&&R.j===String(st.journey||"")?R:null}catch(e){return null}}
+function jRedoSp(j,R,st){j=String(j||"");if(/^(gx|gxd):/.test(j)||/^jh:guard:/.test(j)||/^bh:(td\d|gs\d|rd$|tl$|xu$)/.test(j))return true;
+  const s=jFindStage(j);if(s&&s.t==="lv")return true;
+  if(R&&((R.b&&(R.b.lv||R.b.td))||(R.x&&Object.keys(R.x).length)))return true;
+  return!!(st&&(st.start||st.td))}   /* 認不得的新玩法：起始局面不是標準開局、或帶塔防規則，也不能退回標準開局 */
+function jRedoGo(R){const base=JRD_GO&&JRD_GO.game===R.game?JRD_GO.go:null,x=R.x||{};
+  const go=fresh=>{try{const P=store.get("jPending",null);if(P&&P.id===R.j){let ch=false;for(const k of Object.keys(x))if(P[k]==null){P[k]=JSON.parse(JSON.stringify(x[k]));ch=true}if(ch)store.set("jPending",P)}}catch(e){}
+    if(typeof base==="function")return base(fresh);location.hash="#/journey/play";try{window.dispatchEvent(new Event("xq-play"))}catch(e){}};
+  go.jrdBase=typeof base==="function"?base:null;
+  return jStart(R.j,R.b,go,true).then(()=>api("/play/state"))}
+function jRedo(st){if(!st)return null;const j=String(st.journey||"");
+  if(!j||j==="park"||/^(bt|inn|char):/.test(j))return()=>jAgain(st);   /* 古戰場（同樣的讓子）、驛站、踢館、懸賞、掌門、園子、大廳：jAgain 本來就照原樣 */
+  const R=jRedoRec(st);
+  if(jRedoSp(j,R,st)){
+    if(R&&(!st.result||/^jh:guard:/.test(j)))return()=>jRedoGo(R);
+    if(j.startsWith("gxd:")&&typeof gxdAgain==="function")return()=>gxdAgain(st);
+    if(j.startsWith("gx:")&&typeof gxStart==="function")return()=>gxStart(j.slice(3),true);
+    if(j==="jh:guard:screen"&&typeof jhScrGuardStart==="function")return()=>jhScrGuardStart(true);
+    return null}
+  const s0=jFindStage(j);if(s0)return()=>jPlay(s0,true);   /* 雲河棋路的對弈關、守關：本來就是標準開局 */
+  return()=>jAgain(st)}
 async function jResume(box,only){if(!box)return;let st;try{st=await api("/play/state")}catch(e){return}
   const cur=st.journey&&!st.result&&st.moves&&st.moves.length?{journey:st.journey,n:st.moves.length,me:st.turn===st.human}:null,
     o=(st.others||[]).find(z=>z.kind==="journey"),g=cur||(o?{journey:o.journey,n:o.n,me:(o.n%2?"b":"r")===o.human}:null);
@@ -692,6 +725,7 @@ function journeyGameEnd(st){if(!st||!st.result)return;try{if(typeof qqParkEnd===
     return}
   if(P.id==="park"&&st.result.w){const a=store.get("parkAdj",0)||0;store.set("parkAdj",st.result.w===st.human?Math.min(2,a+1):Math.max(-2,a-1))}   /* 588：園子路人照輸贏微調難度 */
   const s=jStages().find(x=>x.id===P.id);if(!s)return;
+  if(s.t==="lv"){stillHere(1500,()=>toast(`🎴 這一盤不是「${s.name}」指定的對局，不算過關；回到關卡再開始`),jEndOk);return}   /* 12/13 PA068：對局步驟的盤一定帶 lvp（關卡頁開的）；沒帶＝標準開局，以前照樣整回收滿三子 */
   if(st.result.w===st.human){const n=st.moves.length,stars=Math.min(P.hint?2:3,n<=60?3:n<=100?2:1);jSet(s.id,stars,"闖關");stillHere(1500,()=>toast(`🗺 ${ROAD_NAME}「${roadSeg(s.r)}・${s.name}」過關！收到${ZI.slice(0,stars).join("、")}（${Math.ceil(n/2)} 回合內贏）`),jEndOk)}
   else stillHere(1500,()=>toast(`🗺 「${s.name}」還沒過關，回${ROAD_NAME}再挑戰一次`),jEndOk)}
 function Journey(v,sid){
