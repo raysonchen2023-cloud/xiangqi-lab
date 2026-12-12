@@ -1616,6 +1616,14 @@ html[data-lefty] .tskip{right:auto;left:14px}
    360 寬以下間距縮成 2px，每顆仍寬過 50px */
 @media (max-width:359px){.actions{column-gap:2px}}
 .actions:has(> button:nth-child(8 of :not([hidden]))){column-gap:0}
+/* 12/12 P3 雜項（版面規則：按鈕的字不折不截）：擂台卡（06-cpu arenaSheet）「⚔ 挑戰擂主／⛵ 回星槎開往〇朝／🔒 還沒停靠〇朝」＋「🏮 千秋印譜」一列兩顆（flex 2:1）。
+   320 寬中文「🏮 千秋印譜」、英文「⚔ Challenge champion」「🏮 Qianqiu seal album」被擠折成兩、四行。按鈕不折（nowrap），兩顆放不下時整列換行（各自一列、撐滿）；放得下照舊 2:1 */
+.row.ar-row{flex-wrap:wrap}
+.row.ar-row>.btn{white-space:nowrap}
+/* 同一次：一盞茶解題頁（07c-canju）320 寬中文四顆「💡 再一顆：落點（剩 3）／👁 看答案／🔭 試走 3 步（−5 修為・剩 2 次）／⏭ 跳過一壺」字加起來比列寬，最後一顆超出右邊 4px。
+   動作列可以換行：按鈕照舊 flex:1、不折（nowrap），最窄就是字的寬度，放不下的那顆換到下一列；放得下的（絕大多數）外觀不變。
+   iPad 兩欄、特大字級那幾條自己設 min-width:0／flex-wrap，照它們的 */
+#acts{flex-wrap:wrap;row-gap:2px}
 /* ② 首頁左上「我的角色」頭像膠囊：外觀不變（40 高），透明 ::before 把點選範圍撐到 44 高（頂欄本來就 ≥52 高，不會疊到別的） */
 #meChip{position:relative}
 #meChip::before{content:"";position:absolute;left:0;right:0;top:-2px;bottom:-2px;border-radius:999px}
