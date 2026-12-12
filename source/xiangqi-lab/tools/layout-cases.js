@@ -74,6 +74,36 @@ const crCss = (read, id) => cssLines(read(CR), /^\.cr-pick/, id);
 const crLv = (src, id, ev) => { const m = /^const CR_LV=(\[.*\]);$/m.exec(src); if (!m) throw Error(id + "：找不到 const CR_LV"); const v = ev.json(m[1]); if (v == null) return []; if (!Array.isArray(v)) throw Error(id + "：CR_LV 不是陣列"); return v };
 const crWrap = (h) => `<div class="cr-pick">${h}</div>`;
 
+/* ---------- 第 1 期（12/11 盤點計畫第 4 節）共用 ----------
+   這一批全部只切字串、填範例值，不執行原始檔裡的任何程式（沒有 vm、沒有 eval／Function），所以 #717 把程式搬到沙盒子程序後也不用改。
+   nofold：true＝量的是「標題／按鈕」，照 AGENTS.md 版面規則不准折；false＝可以換行的說明，只查超框、截字、溢出。
+   （#743 起 layout-gate.js 的 judge 讀 nofold：nofold:true 的標題折行就算錯「不准折卻折行」；false 只記在 info。） */
+/* 原始檔裡一定要有的片段（拿來當範例值或確認寫法沒變）；沒有就丟錯 */
+const need = (s, sub, id) => { if (!s.includes(sub)) throw Error(id + "：原始檔找不到「" + sub.slice(0, 80) + "」（改了就要看一下案例）"); return sub };
+/* 從 07i18n.js 讀一個翻譯鍵的英文（只用正則切字串、JSON.parse 解跳脫，不執行） */
+const enKey = (read, key, id) => { const s = read(M + "07i18n.js"), m = new RegExp('"' + key.replace(/\./g, "\\.") + '":"((?:[^"\\\\]|\\\\.)*)"').exec(s);
+  if (!m) throw Error(id + "：07i18n.js 找不到翻譯鍵 " + key); return JSON.parse('"' + m[1] + '"') };
+/* 08b 的 cgT("鍵","中文") 預設字；lang=en 用 07i18n.js 的英文 */
+const cgOf = (s, read, lang, key, id) => { const m = new RegExp('cgT\\("' + key.replace(/\./g, "\\.") + '","([^"]+)"').exec(s); if (!m) throw Error(id + "：找不到 cgT(\"" + key + "\")"); return lang === "en" ? enKey(read, key, id) : m[1] };
+/* 從原始 CSS 取出跟案例有關的 @media (max-width／min-width:Npx){…} 區塊，原封不動帶進案例 CSS。
+   #723 起每種寬度一個 iframe、寬度＝螢幕寬，@media 照實生效，不用再改寫成 @container。 */
+function mqBlocks(css, re) {
+  const out = []; let i = 0;
+  while ((i = css.indexOf("@media", i)) >= 0) {
+    const o = css.indexOf("{", i); if (o < 0) break;
+    const cond = css.slice(i + 6, o).trim(); let d = 1, j = o + 1;
+    while (j < css.length && d) { if (css[j] === "{") d++; else if (css[j] === "}") d--; j++ }
+    const body = css.slice(o + 1, j - 1);
+    if (/^\((max|min)-width:\s*\d+px\)$/.test(cond) && re.test(body)) out.push("@media " + cond + "{" + body + "}");
+    i = j;
+  }
+  return out;
+}
+/* 07i18n.js 裡 I18N_CSS 的字串（一行一個 "…" 字面值）中，符合 re 的 @media 寫法 */
+const i18nMq = (read, re) => read(M + "07i18n.js").split("\n").filter((l) => /^\s*"@media \(max-width/.test(l) && re.test(l))
+  .flatMap((l) => [...l.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse('"' + m[1] + '"')));
+const CG = M + "08b-cpugame.js", ST = M + "05-settings.js", DQ = M + "07dq-daily.js", CX = M + "07i-codex.js", SH = M + "02-shell.js";
+
 const CASES = [
   { id: "1 練功房選難度 分組標題（難度）", file: CR, wrap: "raw", cw: (w) => w - 32, row: ".cr-sec>h4", t: ".cr-sec>h4>span", s: ".cr-sec>h4>small",
     css: (read) => crCss(read, "1 練功房選難度 分組標題（難度）"),
@@ -131,6 +161,175 @@ const CASES = [
     css: (read) => cssLines(read(M + "07bht-td.js"), /^\.bt-dust/, "12 07bht-td 塵封天賦"),
     html: (read) => { const id = "12 07bht-td 塵封天賦", s = read(M + "07bht-td.js"), tp = slice(s, '<div class="bt-dust">', "</button></div>", id);
       return fill(tp, ["1234", " ・<span>天賦</span> <b>12</b>／12"], id) } },
+
+  /* ===== 第 1 期（12/11）：玩家每盤都會看到、風險最高的按鈕與標題 ===== */
+  /* 13 結果視窗按鈕：08b resBtns 四種組合（快局、園子、從這步重下、掌門復盤）；主要鈕整排、wide 整排、次要三顆一排（m.css .modal.res .mb .btn.ghost：flex:1 1 auto、min-width:0、white-space:normal、text-wrap:balance，可以縮、可以折）；拆成三個：13（三顆長句，可以換行）、13c（其他主要鈕與 wide，不准折）、13b（次要三顆，不准折）；長句用 data-lg 標出來，只加屬性、不改樣子。
+     按鈕的 class 照 00-util.js modal() 的寫法組；視窗本身 position:fixed 改成跟著版面走（只改定位，內距、寬度上限照原本） */
+  { id: "13 08b 結果視窗按鈕（四種 resBtns）三顆長句", file: CG, wrap: "raw", cw: (w) => w, row: ".mb>.btn[data-lg]", t: "TEXT", nofold: false,   /* 看懂關鍵步、復盤關鍵步、去茶肆正式上桌（英文「Understand the key move of this game」354px、「Go to the Teahouse for rated play」），最長狀態整列寬也放不下，照規則可以換行 */
+    css: () => RES_CSS, html: (read, lang) => resBtnsHtml(read, lang, "13 08b 結果視窗按鈕（四種 resBtns）三顆長句") },
+  /* 13c 其他主要鈕與 wide（再來一局、換一位棋友、回門派、回驛站…）：現況每種寬度都一行，照規則不准折（12/12 #731 第三輪複審：wide 擠到 26% 折成 5 行原本不報） */
+  { id: "13c 08b 結果視窗主要鈕與 wide（長句以外）", file: CG, wrap: "raw", cw: (w) => w, row: ".mb>.btn:not(.ghost):not([data-lg]),.mb>.btn.wide:not([data-lg])", t: "TEXT", nofold: true,
+    css: () => RES_CSS, html: (read, lang) => resBtnsHtml(read, lang, "13c 08b 結果視窗主要鈕與 wide（長句以外）") },
+  /* 13b 次要三顆（檢討、首頁、看看棋盤；.ghost 不是 wide）：一排擠三顆，字短，照規則不准折（12/12 #731 複審：原本跟長句同一案例 nofold:false，擠窄折了也不報） */
+  { id: "13b 08b 結果視窗次要鈕（ghost 不是 wide）", file: CG, wrap: "raw", cw: (w) => w, row: ".mb>.btn.ghost:not(.wide)", t: "TEXT", nofold: true,
+    css: () => RES_CSS, html: (read, lang) => resBtnsHtml(read, lang, "13b 08b 結果視窗次要鈕（ghost 不是 wide）") },
+  /* 14 對局按鈕列：05-settings actionBar 的按鈕寫法＋08b 的按鈕清單；一般對局（寶物、悔棋（3）、新局、認輸、擺盤）和盲棋（悔棋、新局、認輸、偷看（3）） */
+  { id: "14 05-settings 對局按鈕列 actionBar（含盲棋）", file: ST, wrap: "raw", cw: (w) => w, row: ".actions>button:not([hidden])", t: "TEXT", nofold: true,
+    html: (read, lang) => {
+      const id = "14 05-settings 對局按鈕列 actionBar（含盲棋）", sb = read(ST), s = read(CG);
+      const inner = slice(slice(sb, "function actionBar(box,items)", "box.append(b)", id), "b.innerHTML=`", "`;", id).slice("b.innerHTML=`".length, -2);
+      need(sb, 'if(pri)b.className="pri"', id);
+      const def = slice(s, 'const acts=actionBar(v.querySelector("#acts"),[', "]]);", id);
+      const items = [...def.matchAll(/\["(\w+)","([^"]+)",cgT\("([\w.]+)","([^"]+)"\)[^\]]*\]/g)].map((m) => ({ id: m[1], ic: m[2], key: m[3], zh: m[4], pri: /,true\]$/.test(m[0]) }));
+      if (items.map((x) => x.id).join() !== "bag,undo,new,resign,review,setup,peek") throw Error(id + "：08b 的按鈕清單變了：" + items.map((x) => x.id).join());
+      const lab = (x) => (lang === "en" ? enKey(read, x.key, id) : x.zh);
+      /* 悔棋（剩幾張）、偷看（剩幾次）：照 08b 換字的寫法 */
+      need(s, 'cgT("game.undoN","悔棋（"+undoLeft()+"）",{n:undoLeft()})', id);
+      const undoN = lang === "en" ? enKey(read, "game.undoN", id).replace("{n}", "3") : "悔棋（3）";
+      const peekL = slice(s, "acts.peek.innerHTML='", "'};", id); need(peekL, "偷看（'+Math.max(0,3-n)+'）", id);
+      const btn = (x, label, hide) => `<button${x.pri ? ' class="pri"' : ""} data-act="${x.id}"${hide ? " hidden" : ""}>${fill(inner, [x.ic, label], id)}</button>`;
+      const bar = (show, lb) => `<div class="actions" id="acts" style="margin-bottom:12px">${items.map((x) => btn(x, lb[x.id] || lab(x), !show.includes(x.id))).join("")}</div>`;
+      return bar(["bag", "undo", "new", "resign", "setup"], { undo: undoN }) + bar(["undo", "new", "resign", "peek"], { peek: "偷看（3）" });
+    } },
+  /* 15 挑戰電腦頂欄的晉級賽／練功房分頁鈕（.cpu-seg 放在 #title 的位置）：頂欄樣板切自 m.html，右邊 🌳、🏠、🗺 三顆（挑戰電腦時實際的數量），返回鈕「走回雅間」 */
+  { id: "15 08b 頂欄 .cpu-seg 晉級賽／練功房", file: CG, wrap: "raw", cw: (w) => w, row: ".cpu-seg>button", t: "TEXT", nofold: false,   /* 兩顆等寬分頁鈕，沒辦法移到下一行；#730 讓它放不下時換行（不截字）。暫時允許換行：英文 320～390「Practice room」現在會折兩行，等英文盤查 PR 把英文標籤縮短後改成 nofold:true（分頁鈕算按鈕，照規則不准折） */
+    css: (read) => { const id = "15 08b 頂欄 .cpu-seg 晉級賽／練功房", re = /cpu-seg|#title|#back/;
+      const mc = mqBlocks(read("xiangqi-db/m.css"), re), mi = mqBlocks(i18nMq(read, re).join("\n"), re);
+      if (!mc.some((x) => /\.cpu-seg button/.test(x))) throw Error(id + "：m.css 找不到窄螢幕 .cpu-seg 的 @media 寫法");
+      if (!mi.some((x) => /\.cpu-seg button/.test(x))) throw Error(id + "：07i18n.js 找不到英文窄螢幕 .cpu-seg 的 @media 寫法");
+      const mq = [...mc, ...mi];
+      return cssLines(read(M + "07z6-sitemap.js"), /^#topRight \.stm-btn/, id) + "\n" + mq.join("\n") },
+    html: (read) => {
+      const id = "15 08b 頂欄 .cpu-seg 晉級賽／練功房", s = read(CG), sm = read(M + "07z6-sitemap.js");
+      const tb = slice(read("xiangqi-db/m.html"), '<div class="topbar" id="topbar">', "</span></div>", id);
+      const seg = slice(s, 'seg.innerHTML=`', "`;", id).slice('seg.innerHTML=`'.length, -2);
+      need(seg, '<button data-m="rank" role="tab">', id); need(s, 'b.innerHTML="<b>‹</b>走回雅間"', id); need(sm, 'b.className="ib stm-btn";', id);
+      const st = slice(sm, 'b.innerHTML="<b aria-hidden=\\"true\\">', '</b>"', id).slice('b.innerHTML="'.length, -1).replace(/\\"/g, '"');
+      return (tb.replace(need(tb, ' hidden><b>‹</b>返回</button>', id), '><b>‹</b>走回雅間</button>')
+        .replace(need(tb, '<h1 id="title">象棋千秋</h1>', id), `<h1 id="title"><div class="cpu-seg" role="tablist">${seg.replace('<button data-m="rank" role="tab">', '<button data-m="rank" role="tab" class="on">')}</div></h1>`)
+        .replace(need(tb, '<span id="topRight"></span>', id), `<span id="topRight"><button class="ib">🌳</button><button class="ib">🏠</button><button class="ib stm-btn">${st}</button></span>`));
+    } },
+  /* 16 對手列右邊的段位／難度晶片（.cpu-chip，b、small 都是 overflow-wrap:anywhere，b 加 text-wrap:balance；不是 nowrap）：玩家列切自 05-settings playerHTML、晶片切自 08b；晉級賽、練功房各一 */
+  { id: "16 08b 對手列 .cpu-chip", file: CG, wrap: "raw", cw: (w) => w, row: ".cpu-chip>span>*", t: "TEXT", nofold: true,
+    html: (read) => {
+      const id = "16 08b 對手列 .cpu-chip", s = read(CG), sb = read(ST);
+      const pl = slice(slice(sb, "function playerHTML(side,name,sub,clock)", "\n", id), 'return`<div class="av ${side}', "`}", id).slice("return`".length, -2);
+      const chip = slice(s, '`<button class="cpu-chip', "</button>`", id).slice(1, -1);
+      need(read(M + "00-util.js"), 'const rkTw=s=>String(s==null?"":s).replace(/^業(\\d)$/,"業餘$1級")', id);
+      return [[" rk", "段位與開新局", "🏅 業餘9級", "1500 分"], ["", "換難度", "第 18 級", "業餘9級"]]
+        .map((c) => `<div class="player" id="pTop">${fill(pl, ["b", "", "將", "", "幻影棋客", "🥇 晉級賽", ""], id)}${fill(chip, c, id)}</div>`).join("");
+    } },
+  /* 17 設定 →「⚙ 更多設定」九條開關列（快棋、預走、左撇子、純淨畫面、老闆鍵、震動回饋、高對比、色弱、專注棋盤）：標題 b 不准折；下面的灰字說明可以換行。
+     ${…} 只有「原生版／網頁版」兩種字，取比較長的那一句（玩家會看到的最長狀態） */
+  { id: "17 05-settings 設定開關列（九條）", file: ST, wrap: "raw", row: "label.row", t: "label.row>span>b", nofold: true,
+    html: (read) => {
+      const id = "17 05-settings 設定開關列（九條）", sb = read(ST);
+      const seg = slice(sb, '<label class="row" style="justify-content:space-between;padding:8px 2px"><span><b>⚡ 快棋模式', '<div class="sec-t" data-i18n="set.moveFx">', id);
+      const longest = (ex) => { const L = [...ex.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]).sort((a, b) => b.length - a.length); if (!L.length) throw Error(id + "：${" + ex + "} 裡沒有字串可以當範例值"); return L[0] };
+      const rows = (seg.match(/<label class="row"[\s\S]*?<\/label>/g) || []).map((r) => fill(r, longest, id));
+      if (rows.length < 9) throw Error(id + "：只切到 " + rows.length + " 條開關列（要 9 條）");
+      const dt = need(sb, '<details class="card" style="padding:10px 12px;margin-top:14px"><summary style="font-weight:700;cursor:pointer" data-i18n="set.more">⚙ 更多設定</summary>', id);
+      return dt.replace("<details ", "<details open ") + rows.join("") + "</details>";
+    } },
+  /* 18 設定 → 📱 換手機：舊手機產生碼／新手機輸入碼兩顆並排（nowrap、min-width:0） */
+  { id: "18 05-settings 換手機轉移碼兩鈕", file: ST, wrap: "raw", row: ".row>.btn", t: "TEXT", nofold: true,
+    html: (read) => slice(read(ST), '<div class="sec-t">📱 換手機</div><div class="card">', "</button></div></div>", "18 05-settings 換手機轉移碼兩鈕") },
+  /* 19 首頁三張大卡（.hub3 .hubc）＋對戰、學習頁的長條（T()，只取全部是字面值的呼叫）：標題 .t 不准折（閘門量）；右邊的 .go 是 m.css:137 自己寫 nowrap（不是閘門量的）；副標 .s 可以換行（m.css .tile .s 是 text-wrap:balance、.hubc .s 是 white-space:normal!important）。
+     .home 最寬 680、≥700 內距 16（m.css 的 @media；案例只帶 .tile 這幾條，容器寬度照螢幕寬換算） */
+  { id: "19 03-home-quiz 首頁卡 hub3＋T() 長條", file: M + "03-home-quiz.js", wrap: "raw", cw: (w) => Math.min(w, 680) - (w >= 700 ? 32 : 24), row: ".tile", t: ".tile .t", nofold: true,   /* 不設 s：右邊「開始 ›」是 flex:none、nowrap，在橫排 flex 裡跟左邊文字塊垂直置中；英文 320 寬副標折成兩行時箭頭中線低於標題底，「放得下卻換行」會誤判。箭頭超出照樣由「列內容溢出」（scrollWidth）抓 */
+    html: (read) => {
+      const id = "19 03-home-quiz 首頁卡 hub3＋T() 長條", s = read(M + "03-home-quiz.js");
+      const hub = slice(s, '<div class="hub3" aria-label="下棋與研究">', '</div><div class="hero strips">', id).slice(0, -'<div class="hero strips">'.length);
+      const T = slice(s, "const T=(k,go,ic,t,id,s,x,cta)=>`", "`;", id).slice("const T=(k,go,ic,t,id,s,x,cta)=>`".length, -2);
+      const calls = [...s.matchAll(/\bT\("(k\d)","([^"]*)","([^"]*)","([^"]*)","([^"]*)","([^"]*)"(?:,"([^"]*)","([^"]*)")?\)/g)];
+      if (calls.length < 10) throw Error(id + "：T(...) 字面值呼叫只找到 " + calls.length + " 個");
+      return hub + `<div class="hero strips" style="margin-top:12px">${calls.map(([, k, go, ic, t, i, sub, x, cta]) => fill(T, [k, x || "", go, ic, t, i ? ` id="${i}"` : "", sub, cta || "›"], id)).join("")}</div>`;
+    } },
+  /* 20 練功房「上一盤還沒下完」列（.cr-cont）：按鈕「繼續上一盤 ›」不准折（左邊說明可以換行，在 flex 裡不會跟按鈕疊）；卡片原本絕對定位在場景圖上（左右各 5%），這裡改成跟著版面走 */
+  { id: "20 07z5-cpuroom 繼續上一盤 .cr-cont", file: CR, wrap: "raw", row: ".cr-cont>button", t: "TEXT", nofold: true,   /* 量按鈕自己的字（t 用元素會把按鈕內距算進高度，誤判折行） */
+    css: (read) => cssLines(read(CR), /^\.cr-card/, "20 07z5-cpuroom 繼續上一盤 .cr-cont"),
+    html: (read) => {
+      const id = "20 07z5-cpuroom 繼續上一盤 .cr-cont", s = read(CR);
+      const tp = slice(s, '<div class="cr-cont"><span>上一盤${lm}還沒下完</span>', "</div>", id); need(s, "`練功房第 ${CR_ST.level} 級`", id);
+      return `<div class="cr-card" style="position:relative;left:auto;right:auto;top:auto;margin:0 5%"><p class="cr-one">第 18 級・宗師之境，你執紅方（先走）。</p>${["練功房第 18 級", "晉級賽"].map((x) => fill(tp, [x], id)).join("")}</div>`;
+    } },
+  /* 21 每日一題結果頁按鈕列（.cj-row）：分享成績／成績圖、再解一次（不改成績）／回一盞茶、去解今天的 #N */
+  { id: "21 07dq-daily 每日一題按鈕列", file: DQ, wrap: "raw", cw: (w) => w, row: ".cj-row>.btn", t: "TEXT", nofold: true,
+    css: (read) => cssLines(read(DQ), /^\.dq-/, "21 07dq-daily 每日一題按鈕列") + "\n" + cssLines(read(M + "07c-canju.js"), /^\.cj-wrap\{/, "21 07dq-daily 每日一題按鈕列"),
+    html: (read) => {
+      const id = "21 07dq-daily 每日一題按鈕列", s = read(DQ);
+      const a = slice(s, "function dqBtnHTML(){return`", "`}", id).slice("function dqBtnHTML(){return`".length, -2);
+      const b = slice(s, '<div class="cj-row"><button class="btn ghost" id="dqRe">', "</div>", id);
+      const c = fill(slice(s, '<div class="cj-row"><button class="btn" id="dqT">', "</div>", id), ["1234"], id);
+      return `<div class="cj-wrap"><div class="card">${a}${c}</div>${b}</div>`;
+    } },
+  /* 22 每日一題方格圖例（.dq-lg）：可以換行的說明，只查超框、截字 */
+  { id: "22 07dq-daily 每日一題圖例", file: DQ, wrap: "raw", cw: (w) => w, row: ".cj-wrap>.card", t: "p.dq-lg", nofold: false,   /* 量段落本身（量文字節點會把行尾懸掛的全形空白「　」算成超出列） */
+    css: (read) => cssLines(read(DQ), /^\.dq-/, "22 07dq-daily 每日一題圖例") + "\n" + cssLines(read(M + "07c-canju.js"), /^\.cj-wrap\{/, "22 07dq-daily 每日一題圖例"),
+    html: (read) => {
+      const id = "22 07dq-daily 每日一題圖例", s = read(DQ), tp = slice(s, '<p class="dq-lg">', "</p>", id);
+      const E = /EMO:\{g:"([^"]+)",y:"([^"]+)",h:"([^"]+)",x:"([^"]+)"\}/.exec(s); if (!E) throw Error(id + "：找不到 DQ.EMO");
+      return `<div class="cj-wrap"><div class="card">${fill(tp, E.slice(1, 5), id)}</div></div>`;
+    } },
+  /* 23 圖鑑卡片的狀態列 .cx-s 和說明 .cx-say（可以換行的說明）：名稱、說明切自 07i-codex 的卡片清單，狀態列照原始樣板填最大的數字。≥640 兩欄（07i-codex 的 @media） */
+  { id: "23 07i-codex 圖鑑 .cx-s／.cx-say", file: CX, wrap: "raw", cw: (w) => (w >= 640 ? (w - 24 - 8) / 2 : w - 24), row: ".cx-b>div", t: "TEXT", nofold: false,
+    css: (read) => cssLines(read(CX), /^(\.cx-|html\[lang=en\] \.cx-)/, "23 07i-codex 圖鑑 .cx-s／.cx-say"),
+    html: (read) => {
+      const id = "23 07i-codex 圖鑑 .cx-s／.cx-say", s = read(CX), tp = slice(s, '<button class="cx-c${f?" full":""}"', "›</span></button>", id);
+      const card = (cid) => { const l = s.split("\n").find((x) => x.includes(`{id:"${cid}",`)); if (!l) throw Error(id + "：卡片清單找不到 " + cid);
+        const m = /ic:"([^"]+)",nm:"([^"]+)",(?:lv:1,)?say:"([^"]+)"/.exec(l), st = /s:`([^`]*)`/.exec(l); if (!m || !st) throw Error(id + "：" + cid + " 切不到名稱、說明或狀態列");
+        return { ic: m[1], nm: m[2], say: m[3], s: fill(st[1], (ex) => (/^jt\?/.test(ex) ? "・棋罐大師" : "216"), id) } };
+      return ["items", "legend", "seal", "hist"].map((k) => { const c = card(k);
+        return fill(tp, ["", k, c.ic, c.nm, "已收 216／216 關", '<span class="st-bar"><i style="width:100%"></i></span>', `<div class="cx-s">${c.s}</div>`, c.say], id) }).map((h) => `<div style="margin-bottom:8px">${h}</div>`).join("");
+    } },
+  /* 24 大廳對局卡第一行（.gc-l1 的 .gc-p：名字 b 是 min-width:0＋white-space:nowrap、沒有 ellipsis，可以縮卻不換行，名字太長會溢出；段位 small 是 flex:none＋nowrap）：假資料，兩人都在＋只剩一人兩種 */
+  { id: "24 02-shell 大廳對局卡 .gc-l1", file: SH, wrap: "raw", row: ".gc-p", t: ".gc-p>b", s: ".gc-p>small", nofold: true,
+    html: (read) => lobbyCards(read, "24 02-shell 大廳對局卡 .gc-l1") },
+  /* 25 大廳對局卡第二行（.gc-l2）：右邊「👀 回去看」鈕不准折；左邊「⏱ 每方 30 分・👀 128 人在看 ›」可以換行 */
+  { id: "25 02-shell 大廳對局卡 .gc-l2", file: SH, wrap: "raw", row: ".gc-l2>.pill", t: "TEXT", nofold: true,   /* 量按鈕自己的字（理由同 20）；左邊說明在 flex 裡可以換行 */
+    html: (read) => lobbyCards(read, "25 02-shell 大廳對局卡 .gc-l2") },
 ];
+
+/* 大廳對局卡（02-shell.js Lobby 的 card、pn 樣板）：假資料 */
+/* 13、13b 共用：結果視窗四種 resBtns 組合（快局、園子、從這步重下、掌門復盤） */
+const RES_CSS = "[data-case] .modal,[data-case] .modal .box{animation:none!important}";
+function resBtnsHtml(read, lang, id) {
+      const s = read(CG), u = read(M + "00-util.js"), lg = read(M + "07-legend.js");
+      need(u, 'm.innerHTML=`<div class="box">${html}<div class="mb"></div></div>`', id);
+      need(u, 'b.className="btn"+(ghost?" ghost":"")+(typeof ghost==="string"?" "+ghost:"")', id);
+      const def = slice(s, "const resBtns=(main,back,noRev,back2)=>[", "]];", id);
+      for (const p of ["...(main?[main]:[])", '...(back?[[back[0],back[1],"wide"]]:[])', '...(back2?[[back2[0],back2[1],"wide"]]:[])', "...(noRev?[]:[[cgT(\"res.review\""]) need(def, p, id);
+      const gk = [...def.matchAll(/cgT\("(res\.\w+)","([^"]+)"\)/g)].map((m) => m[1]);
+      if (gk.join() !== "res.review,res.home,res.viewBoard") throw Error(id + "：resBtns 的次要鈕不是「檢討、首頁、看看棋盤」：" + gk.join());
+      const cls = (g) => "btn" + (g ? " ghost" : "") + (typeof g === "string" ? " " + g : "");
+      const L = (k) => cgOf(s, read, lang, k, id);
+      const res = (main, back, noRev, back2) => [main && [main], back && [back, "wide"], back2 && [back2, "wide"], ...(noRev ? [] : [[L(gk[0]), true]]), [L(gk[1]), true], [L(gk[2]), true]].filter(Boolean);
+      need(s, '["♟ "+nx[0],nx[1]]', id); need(s, '"⚔ 去"+QKH+"正式上桌"', id); need(s, 'hbHubN():"茶肆"', id);
+      const park = [need(s, '["🔄 換一位棋友"', id), need(s, '["⚔ 再下一盤（同一位）"', id)].map((x) => x.slice(2, -1));
+      need(lg, '["‹ 回"+(jRetName(r)||"門派")', id);
+      const t1 = [need(s, '["🧠 練一題同樣的棋理 ›"', id), need(s, '["♟ 再下一盤快速對局"', id), need(s, '["‹ 回到剛才那一步"', id)].map((x) => x.slice(2, -1));
+      need(s, '"再挑戰這一關 ›":"再下一盤 ›"', id); need(lg, '"inn:")?"驛站"', id);
+      const combos = [
+        res(L("res.keyMove"), "♟ " + L("res.again"), false, "⚔ 去茶肆正式上桌"),          /* 快局：看懂關鍵步／再來一局／去茶肆正式上桌 */
+        res(park[0], park[1], false, "‹ 回門派"),                                         /* 園子：換一位棋友／再下一盤（同一位）／回門派 */
+        res(t1[0], t1[1], true, t1[2]),                                                    /* 從這步重下：沒有檢討鈕（次要兩顆） */
+        res(L("res.keyMoveZm"), "再挑戰這一關 ›", false, "‹ 回驛站"),                     /* 十派掌門沒贏：復盤關鍵步 */
+      ];
+      const LONG = new Set([L("res.keyMove"), L("res.keyMoveZm"), "⚔ 去茶肆正式上桌"]);   /* 13 量這三顆（data-lg），13c 量其他主要鈕與 wide */
+      return combos.map((B) => `<div class="modal res" style="position:relative;inset:auto;z-index:auto;background:none"><div class="box"><div class="em">💪</div><h2>這盤輸了</h2><div class="mb">${B.map(([t, g]) => `<button class="${cls(g)}"${LONG.has(t) ? ' data-lg="1"' : ""}>${t}</button>`).join("")}</div></div></div>`).join("");
+}
+
+function lobbyCards(read, id) {
+  const s = read(SH), cup = read(M + "06c-cup.js");
+  const pn = slice(s, "pn=p=>`", "`,anyBot", id).slice("pn=p=>`".length, -"`,anyBot".length);
+  const card = slice(s, 'return `<div class="card" style="margin-bottom:8px${watching', "</button></div></div>`", id).slice("return `".length, -1);
+  const vs = need(s, "'<span class=\"gc-vs\">對</span>'", id).slice(1, -1), one = need(s, "'<span class=\"gc-vs\">對 （暫時不在大廳）</span>'", id).slice(1, -1);
+  const badge = need(cup, "' <span title=\"本週擂主\" style=\"font-size:13px\">🏆</span>'", id).slice(1, -1);
+  const tc = fill(need(s, "`⏱ 每方 ${+tc} 分・`", id).slice(1, -1), ["30"], id);
+  const ww = fill(slice(s, '`<button class="gc-w" data-ws="${esc(g)}">', "</button>`", id).slice(1, -1), ["g1", "128"], id);
+  const P = (n, r, b) => fill(pn, ["u1", n, b ? badge : "", r], id);
+  return [fill(card, [";border:2px solid var(--accent2)", P("千秋棋院試棋人・石桌棋話", "入門3", true) + vs + P("雲河星槎掌舵人", "業9"), "", tc, ww, "g1", "回去看"], id),
+    fill(card, ["", P("東海釣叟・觀星臺常客", "專1-1"), one, tc, "還沒有人在看", "g2", "觀看"], id)].join("");
+}
 
 module.exports = { CASES, slice, fill, evalIn, cssLines };
