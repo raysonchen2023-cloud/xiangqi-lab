@@ -1952,6 +1952,9 @@ const I18N_TABK={"#/":"tab.home","#/lobby":"tab.online","#/db":"tab.library","#/
 function i18nTabKeys(){try{document.querySelectorAll("#tabbar [data-go]").forEach(b=>{const k=I18N_TABK[b.getAttribute("data-go")];if(k&&!b.hasAttribute("data-i18n"))b.setAttribute("data-i18n",k)})}catch(e){}}
 /* 防爆版：英文字比較長，只在英文模式（html[lang=en]）縮底欄、工具列、分頁的字，按鈕與說明允許換行；不動 m.css */
 const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.1px;white-space:nowrap}",
+  "html[lang=en] #xqTitle .xqt-logo{font-size:clamp(26px,8.6vw,40px);letter-spacing:.06em;white-space:nowrap;line-height:1.3}",
+  "html[lang=en] #xqTitle .xqt-sub{margin-top:8px;letter-spacing:.08em;line-height:1.45;text-wrap:balance}",
+  "@media (orientation:landscape) and (max-height:560px){html[lang=en] #xqTitle .xqt-logo{font-size:30px}html[lang=en] #xqTitle .xqt-sub{margin-top:6px}}",   /* 12/12 建置 19 iPad 實機：英文開頭畫面主標「Xiangqi Qianqiu」照中文的 .2em 字距在 320～390 折成兩行，副標 .3em 字距讓「Tales」單獨一行、離主標 g、q 的下伸部太近；英文字距縮、主標不折、副標加間距並平衡換行（版面規則） */
   "html[lang=en] .hub3 .hubc .t{letter-spacing:.02em;font-size:clamp(19px,5.6vw,24px)!important}",   /* 12/12：首頁三張大卡英文標題（Old Manual Study）320 寬超出卡片；字距縮、320 寬 19px，標題照樣不折（版面規則） */
   "@media (max-width:540px){html[lang=en] .me-name b{font-size:15px;line-height:1.15;letter-spacing:0;white-space:normal;text-align:center}}",   /* 12/10：我的角色名牌，英文名字長，跑出木牌被兩邊按鈕蓋住 */
   "html[lang=en] #acts button{font-size:12px;line-height:1.15;white-space:normal;overflow-wrap:break-word}",
