@@ -289,7 +289,7 @@ var XQ=(function(){
   /* 評比第 6 輪 F4（棋規閉環）：中途離開算輸也要跟 playEnd 同一關——只有千秋休閒規則的 ranked 才動積分；存檔被手改成原型棋規的晉級賽，結束不計分、中途離開也不扣分 */
   function forfeit(G){if(!G||!G.ranked||G.result||G.moves.length<2)return;const rc=C.ruleConfigOf(G);if(!(C.ruleRated(rc)&&rc.mode==="ranked"))return;const keep=P;P=G;
     P.result={w:opp(P.human),why:"中途離開，算輸"};cpuRateApply("l");pushGame("play",{id:P.id,date:P.id.slice(0,10),level:0,ranked:true,rk:P.rk,human:P.human,result:P.result,...assist(P),moves:saveMoves(P.moves)});P=keep}
-  const stashOut=G=>({id:G.id,rc:G.rc||null,human:G.human,level:G.level,rlv:G.rlv==null?null:G.rlv,ranked:!!G.ranked,reward:!!G.reward,arena:G.arena||null,journey:G.journey||null,rk:G.rk,result:null,practice:G.practice||null,...assist(G),...keepStart(G),moves:saveMoves(G.moves)});
+  const stashOut=G=>({id:G.id,rc:G.rc||null,human:G.human,level:G.level,rlv:G.rlv==null?null:G.rlv,ranked:!!G.ranked,reward:!!G.reward,arena:G.arena||null,journey:G.journey||null,rk:G.rk,result:null,practice:G.practice||null,...assist(G),...keepStart(G),...(G.bk?{bk:G.bk}:{}),moves:saveMoves(G.moves)});   /* PA020：退步計數跟著收起來（盤收起來再切回來不歸零；playBak 也走這裡） */
   // play2：收起來的棋，每一種一盤 {cpu,arena,journey}（舊版只存一盤，讀的時候換成新格式）
   function stashAll(){let s=ls.get("play2",null);if(s&&s.moves)s={[kindOf(s)]:s};const o={};
     for(const k of["cpu","arena","journey","practice"]){const g=s&&s[k];if(g&&g.moves&&g.moves.length&&!g.result)o[k]=g}return o}

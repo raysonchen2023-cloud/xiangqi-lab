@@ -87,6 +87,38 @@ function bkCheck(src) {
   if (!R.includes("P.bk=(P.bk|0)+1;")) bad.push("/play/repundo 沒有加退步計數");
   return bad;
 }
+/* 盤收起來再拿出來（stashOut／playOpen）：悔棋後還有棋步的盤才會收起來，所以先下完一回合（h2e2、h9g7），第二步 h0g2 時電腦在想 */
+async function pa020Stash(src) {
+  const T = tab(src);
+  let release;
+  const held = new Promise(r => { release = r });
+  T.reply = key => key === "h2e2" ? Promise.resolve("h9g7") : key === "h2e2 h9g7 h0g2" ? held.then(() => "i9i8") : Promise.resolve(key === "h2e2 h9g7 b2b9" ? "a9b9" : null);
+  await T.api("/play/open", { kind: "arena" });   /* 擂台盤（/play/new 帶 arena 不會變成擂台） */
+  assert.ok(JSON.parse(T.m.get("xq_play")).arena, "開的是擂台盤");
+  await T.api("/play/move", { f: sq("h2"), t: sq("e2") });
+  for (let i = 0; i < 4; i++) await T.pump();
+  let s = await T.api("/play/state"); assert.equal(s.moves.length, 2, "電腦回了 h9g7");
+  await T.api("/play/move", { f: sq("h0"), t: sq("g2") });
+  await T.pump(20);
+  assert.ok(T.asked.includes("h2e2 h9g7 h0g2"), "電腦在想 h0g2 的局面");
+  s = await T.api("/play/undo"); assert.equal(s.moves.length, 2, "悔棋退回第 2 手");
+  await T.api("/play/open", { kind: "cpu" });
+  assert.notEqual(JSON.parse(T.m.get("xq_play")).arena, "x", "切到練功房");
+  await T.api("/play/open", { kind: "arena" });
+  s = await T.api("/play/state"); assert.equal(s.moves.length, 2, "切回擂台那一盤");
+  assert.equal(JSON.parse(T.m.get("xq_play")).bk, 1, "切回來退步計數還在");
+  s = await T.api("/play/move", { f: sq("b2"), t: sq("b9") });
+  release();
+  for (let i = 0; i < 6; i++) await T.pump();
+  return { T, s: await T.api("/play/state") };
+}
+test("PA020：悔棋後把盤收起來（切去練功房）再切回擂台、改走別步，退步計數還在，電腦針對新局面重算", async () => {
+  const { T, s } = await pa020Stash();
+  assert.ok(T.asked.includes("h2e2 h9g7 b2b9"), "引擎被問過新局面：" + JSON.stringify(T.asked));
+  assert.equal(s.moves.length, 4);
+  assert.equal(C.iccs(s.moves[3].f, s.moves[3].t), "a9b9", "不是舊回應 i9i8");
+});
+
 test("〔原始碼〕PA020：playEngine 每個落子前的檢查都比退步計數；悔棋、悔一步變著都加 1", () => {
   assert.deepEqual(bkCheck(LOC), []);
 });
