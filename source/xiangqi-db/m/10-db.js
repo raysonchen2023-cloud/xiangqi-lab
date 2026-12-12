@@ -23,7 +23,7 @@ function Library(v,c0){
   let books=[],data=null,shown=[],grp=null,big=[];   // big：可以從網站下載的大型棋譜（例如特級大師對局）
   // 書目分三類：古譜／大師對局／我的對局
   const MINE=["ai","play","pvp","study"],GRPS=[["old","古譜"],["gm","大師對局"],["me","我的對局"]];
-  const grpOf=b=>MINE.includes(b.key)?"me":(b.synced||/^(xuyinchuan|gmgames|brilliant)$/.test(b.key))?"gm":"old";
+  const grpOf=b=>MINE.includes(b.key)?"me":(b.synced||/^(xuyinchuan|gmgames|brilliant|jinju)$/.test(b.key))?"gm":"old";   // 今局新篇（jinju）是當代對局，跟妙棋精選一樣放「大師對局」，不放古譜
   const empty=(e,t,btn)=>{const box=v.querySelector("#items");box.innerHTML=`<div class="lib-empty"><span class="e">${e}</span>${t}</div>`;
     if(btn){const b=document.createElement("button");b.className="btn";b.textContent=btn[0];b.onclick=btn[1];box.firstChild.append(b)}};
   const toBar=()=>{const t=v.querySelector("#cols").getBoundingClientRect().bottom-v.getBoundingClientRect().top+v.scrollTop;if(v.scrollTop>t)v.scrollTop=t};
