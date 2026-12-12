@@ -490,6 +490,9 @@ test("⑩ 英文外掛字典（--i18n-ext）：照 App 的 i18nExtMerge 併進�
       ["en-zw.json", { en: { [zh]: "\u200b" } }, /變成空的/],
       ["en-fw.json", { en: { [zh]: "\u3000" } }, /變成空的/],
       ["pat-g1.json", { pat: [["^" + zre + "$", "$1"]] }, /變成空的/],
+      /* #750 第七輪複審：限長度的句型、列舉漏掉的不可見字元 */
+      ["pat-len.json", { pat: [["^[一-龥]{1,6}$", "X"]] }, /連探針句.*都會中/],
+      ["en-lrm.json", { en: { [zh]: "\u200e\u00ad\u034f\u2061\u2064" } }, /變成空的/],
     ]) {
       const f = path.join(tmp, nm); fs.writeFileSync(f, JSON.stringify(obj));
       const r = runQ({ read, launch: fakeLaunch().launch, i18nExt: f });

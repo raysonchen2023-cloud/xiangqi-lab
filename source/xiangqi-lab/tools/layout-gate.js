@@ -138,7 +138,8 @@ function i18nOf(ev) {
 /* 英文頁：文字節點用 T 翻，但直接在 data-noi18n 元素裡的不翻（App 自己已經給了英文） */
 /* #750 第六輪複審：App 把翻譯當純文字顯示（textContent），這裡也要跳脫 < > &，不然字典寫 <span hidden> 就能把長字藏起來、閘門量不到。
    沒翻的原樣留著（原文裡的 &amp; 這類實體不動） */
-const EXT_PROBES = ["這是一句閘門自己編的探針句子", "探針：甲乙丙丁戊己庚辛", "不存在的中文句子，的了嗎呢"];
+/* #750 第七輪複審：補 1～6 字的短探針，限長度的句型（^[一-龥]{1,6}$）也要探得到 */
+const EXT_PROBES = ["這是一句閘門自己編的探針句子", "探針：甲乙丙丁戊己庚辛", "不存在的中文句子，的了嗎呢", "囗", "甲乙", "丙丁戊", "探針句子", "閘門探針甲", "探針甲乙丙丁"];
 const escText = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const toEn = (html, T) => html.replace(/(<[^>]*>)([^<>]+)(?=<)/g, (m, tag, txt) => { if (/\bdata-noi18n\b/.test(tag)) return m; const r = T(txt); return tag + (r === txt ? txt : escText(r)) });
 
@@ -458,7 +459,8 @@ function run(o = {}) {
     const diff = b.filter((h, i) => h !== a[i]).length;
     /* #750 第六輪複審：逐個文字節點比。原本有中文、給了字典後變成空的（樣板 ""、"$1" 配空群組、en 值只有空白／零寬／全形空白）＝字被拿掉，不算過 */
     const textsOf = (h) => [...h.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "").matchAll(/>([^<>]*)</g)].map((x) => x[1]);
-    const BLANK = /^[\s\u00a0\u200b-\u200d\u2060\ufeff\u3000]*$/;
+    /* #750 第七輪複審：不用列舉空白字元（會漏 LRM、軟連字號、U+034F、U+2061～2064），換完沒有任何字母、數字、標點、符號就算空 */
+    const BLANK = { test: (t) => !/[\p{L}\p{N}\p{P}\p{S}]/u.test(t) };
     for (let i = 0; i < a.length; i++) {
       const ta = textsOf(a[i]), tb = textsOf(b[i]);
       if (ta.length !== tb.length) { log("✘ 英文外掛字典 " + o.i18nExt + "：給了字典後英文案例頁的文字節點數不同（" + ta.length + "→" + tb.length + "），翻譯插進了標籤？版面沒有量，不算過。"); return 2 }
