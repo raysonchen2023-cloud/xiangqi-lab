@@ -1838,6 +1838,9 @@ Object.assign(I18N_KEY,{"cpu.segFree":"Practice"});
 Object.assign(I18N_EN,{"再解一次（不改成績）":"Replay (score kept)"});
 Object.assign(I18N_EN,{"到園子裡下一盤":"A game in the garden",
   "平面棋盤":"2D board","換成平面棋盤：棋子比較大、比較好點":"Switch to the 2D board: bigger pieces, easier to tap"});   /* 3D 園子左下「▦ 平面棋盤」鈕（06-cpu.js .pk2d）；跟外掛字典同一句 */
+/* 12/12 版面閘門帶英文外掛字典量到：320 寬結果視窗這兩顆主要鈕（不准折）英文要 240、226px，鈕內只有 216、212px，折成兩行。
+   內建字典比外掛字典優先（i18nExtMerge 跳過 I18N_EN 已有的鍵），在這裡放短一點的英文 */
+Object.assign(I18N_EN,{"⚔ 再下一盤（同一位）":"⚔ Rematch","🧠 練一題同樣的棋理 ›":"🧠 Practice this idea ›","‹ 回門派":"‹ Back to the school"});   /* 回門派：園子結果視窗回不到具名門派時的預設，外掛字典沒有 */
 /* #I18N-PURE-END */
 /* 目前語言：store "lang" 只有 "en" 才是英文；其他（沒設定）＝中文，繁簡照 zh.js。函式宣告會提前，設定頁比這個檔先畫也叫得到（只用 store，不碰這個檔的 const） */
 function i18nLang(){try{return store.get("lang",null)==="en"?"en":"zh"}catch(e){return"zh"}}
