@@ -362,7 +362,7 @@ var XQNet=(function(){
         sgBind(G,x.from.kv,x);enter(x.gid);pubGame();emit(auto?"matched":"start",{gid:x.gid,name:x.from.name});rcNotice(G)}
       else if(x.type==="decline"&&pending&&pending.gid===x.gid){const auto=pending.auto;pending=null;clearTimeout(pendT);if(auto){nope[x.from.id]=Date.now();tryMatch()}else emit("reply",{ok:false,name:x.from.name})}   /* 回饋 841：記下誰婉拒了隨機配對 */
       else if(x.type==="cancel"&&!blk(x.from.id))emit("cancel",x)}
-  /* QA P1-1：公開伺服器上誰都能發對局狀態。自己在下這盤時，只接受合理的下一步：紅黑雙方不變；只多出對方的一步（或對方悔掉他自己的一步），而且整盤棋步都合法；
+  /* QA P1-1：公開伺服器上誰都能發對局狀態。自己在下這盤時，只接受合理的下一步：紅黑雙方不變；只多出對方的一步，而且整盤棋步都合法（玩法盤查 PA016：線上對戰不能悔棋，步數比手上少的一律不收）；
      判對方贏的結果要站得住（將死等規則判得出來，或自己真的超時）；判和要自己先提和、或規則判和 */
   /* 開發者 11/11（大廳規劃書票 2.2）：對手送來的棋步重演起來不合法（連走兩步、馬走田…）＝擋下、這盤只算友誼賽不計分，通知畫面一次。
      只看「棋步本身不合法」，不看網路延遲造成的少一步、多一步（那些照舊默默忽略，免得誤判） */
@@ -389,8 +389,7 @@ var XQNet=(function(){
     const o=oppOf(me),A=a.moves,B=b.moves,n=Math.min(A.length,B.length);
     for(let i=0;i<n;i++)if(!B[i]||A[i][0]!==B[i][0]||A[i][1]!==B[i][1])return false;
     if(B.length===A.length+1){if(tmOf(a)!==o)return false}
-    else if(B.length===A.length-1){if(a.cup||((A.length-1)%2?o!=="b":o!=="r"))return false}   /* 擂台比賽落子無悔 */
-    else if(B.length!==A.length)return false;
+    else if(B.length!==A.length)return false;   /* 玩法盤查 PA016（12/12）：以前收「對方悔掉他自己的一步」，改過的 App 可以單方面悔棋、這盤照樣計分（畫面上線上對戰本來就不給悔棋）；現在步數比手上少的一律不收（少一步、少多步都一樣） */
     if(!clkOk(a,b,me))return false;
     const v=window.XQ_netCheck?window.XQ_netCheck(B,b.rc):{ok:true,res:null};if(!v||!v.ok)return false;
     if(!b.result)return true;const w=b.result.w;
@@ -636,7 +635,7 @@ var XQNet=(function(){
   function authOk(x,e){const s=e.s,r=x.result,n=x.moves.length,A=e.a;if((s!=="r"&&s!=="b")||!ACTS.has(A))return false;
     if((A==="start"||A==="rematch")&&(r||n))return false;
     if(A==="move"&&!(n>0&&moverOf(n-1)===s))return false;
-    if(A==="undo"&&moverOf(n)!==s)return false;
+    if(A==="undo")return false;   /* 玩法盤查 PA016：線上對戰不能悔棋，簽成悔棋的動作誰簽都不收（記成可疑事件） */
     if(A==="draw"&&x.draw!=null&&x.draw!==s)return false;
     if(A==="resign"&&!(r&&r.w===oppOf(s)&&!r.timeout&&!r.abort))return false;
     if(A==="drawok"&&!(r&&r.w==null&&!r.abort))return false;
@@ -737,7 +736,7 @@ var XQNet=(function(){
   /* 評比第 12 輪 X11：via＝"k"（對手直接從連線同步頻道補來的，不代表伺服器有這份：不算回音確認，交給 netHeal 去核對、補到伺服器；比手上舊的直接不理）、
      "gap"（先前跳號暫放、補齊後再套用的）；跳號又接不上手上這份的先放 gapQ，跟對手要中間那幾份（LINK 區段） */
   function gameIn(x,msg,via){const vk=via==="k";rxAt=Date.now();lkHear(x);if(G&&G.ns&&!x.ns&&x.gid===G.gid&&x.id===G.id&&!side())x=Object.assign({},x,{ns:G.ns});   /* 第 16 輪第 5 項：觀眾看過「不計分」就一直記著 */if(vk&&G&&x.gid===G.gid&&x.rev<G.rev)return;if(G&&x.gid===G.gid&&side()&&flagRace(x))return;
-    if(!G||x.rev>G.rev||x.gid!==G.gid){if(G&&x.gid===G.gid&&side()&&!okNext(G,x)){if(x.rev>G.rev+1)gapPut(x,msg);badCheck(x);if(G.ns&&!x.ns&&x.id===G.id&&x.moves.length<=G.moves.length)sgFix();return}   /* 第 16 輪第 5 項：有人拿沒有「不計分」標記的舊狀態蓋掉伺服器保留的：把自己這份重送一次 */seenAt=Date.now();const before=side(),wasEnd=!!(G&&G.result),pv=G;if(!G||x.gid!==G.gid||x.moves.length!==G.moves.length)arr={n:x.moves.length,t:obsTk(x,G)};G=x;shObs(pv);netAck=vk?null:x;if(vk)pubTry=0;wire={gid:x.gid,rev:x.rev,s:msg};lkRing(x.gid,x.rev,msg);dirty=false;if(side()!==before||!!G.result!==wasEnd)presence();record();emit("game");if(typeof rcNotice==="function")rcNotice(G);gapRun()}
+    if(!G||x.rev>G.rev||x.gid!==G.gid){if(G&&x.gid===G.gid&&side()&&!okNext(G,x)){if(x.id===G.id&&x.moves.length<G.moves.length)sgBad(x,"對方單方面悔棋（線上對戰不能悔棋）");else if(x.rev>G.rev+1)gapPut(x,msg);   /* PA016：步數比手上少＝悔棋，不收、記一筆可疑事件（簽名局多半在 authOk 就擋下；這裡擋舊版局、或簽成別種動作的） */badCheck(x);if(G.ns&&!x.ns&&x.id===G.id&&x.moves.length<=G.moves.length)sgFix();return}   /* 第 16 輪第 5 項：有人拿沒有「不計分」標記的舊狀態蓋掉伺服器保留的：把自己這份重送一次 */seenAt=Date.now();const before=side(),wasEnd=!!(G&&G.result),pv=G;if(!G||x.gid!==G.gid||x.moves.length!==G.moves.length)arr={n:x.moves.length,t:obsTk(x,G)};G=x;shObs(pv);netAck=vk?null:x;if(vk)pubTry=0;wire={gid:x.gid,rev:x.rev,s:msg};lkRing(x.gid,x.rev,msg);dirty=false;if(side()!==before||!!G.result!==wasEnd)presence();record();emit("game");if(typeof rcNotice==="function")rcNotice(G);gapRun()}
     else if(x.rev===G.rev){if(gKey(x)===gKey(G)&&!vk){ackTurn();netAck=G}revTie(x)}else if(dirty&&G&&x.rev<G.rev)pubGame();else if(G&&x.rev<G.rev&&!sgLegacy(G)){if(side()){netAck=null;pubTry=0}sgFix()}}   /* 收到比手上舊的＝伺服器上留的可能被晚到的舊訊息蓋掉了：補送一次，而且改回「還沒確認」，補送那則也掉了的話 netHeal 會再送。netAck：伺服器轉回來的（含自己送出去的回音）跟手上這份一樣＝伺服器確實收到了 */
   /* ================= SIGN:END ================= */
   /* ================= LINK:BEGIN 連線同步頻道（評比第 12 輪 X11，評審「連線與雲端架構師」P22.1 斷線重連與狀態同步、P22.2 延遲與容錯；測試 tools/test-net-link.js） =================
