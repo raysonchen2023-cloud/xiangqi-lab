@@ -45,12 +45,13 @@ function jhScrGuardCard(){const G=jhScrGet();
 function jhScrCn(mv){try{const C=window.XQCore;let b=C.parseFen(C.START.split(" ")[0]);const o=[];
     for(const u of mv.split(" ")){const f=C.parseSq(u.slice(0,2)),t=C.parseSq(u.slice(2,4)),cn=C.notate(b,f,t);o.push(typeof oscEn==="function"&&oscEn()&&typeof i18nWxf==="function"?(i18nWxf(cn)||cn):cn);b=C.make(b,f,t)}
     return o.join(" ")}catch(e){return mv}}
-function jhScrGuardStart(){if(typeof jStart!=="function")return;const lv=typeof parkNpcLv==="function"?parkNpcLv():3;
+function jhScrGuardStart(force){   /* force：重下這一盤（07-legend.js jRedo）＝不問、直接開新的 */
+  if(typeof jStart!=="function")return;const lv=typeof parkNpcLv==="function"?parkNpcLv():3;
   if(typeof jRetSet==="function")jRetSet(JH_SCR_J,"#/jianghu/hall/screen",typeof jhSch==="function"&&jhSch("screen")?jhSch("screen").nm:"屏風馬門");   /* W80：對局頁的返回鍵回屏風馬門門內（原本 jh:guard: 落到石桌往事書架） */
   jStart(JH_SCR_J,{human:"b",level:lv,journey:JH_SCR_J,lv:{fen:JH_SCR_GUARD.fen,turn:JH_SCR_GUARD.turn}},fresh=>{
     const P=store.get("jPending",null);if(P&&P.id===JH_SCR_J&&!P.jhg){P.jhg={limit:JH_SCR_GUARD.limit};store.set("jPending",P)}
     location.hash="#/journey/play";
-    if(fresh)setTimeout(()=>{try{toast(jhL("🐎 溫若蘅：「別急著反擊，兩匹馬先站穩。」","🐎 Wen Ruoheng: \"Don't rush to strike back. Let the two horses stand firm first.\""))}catch(e){}},500)})}
+    if(fresh)setTimeout(()=>{try{toast(jhL("🐎 溫若蘅：「別急著反擊，兩匹馬先站穩。」","🐎 Wen Ruoheng: \"Don't rush to strike back. Let the two horses stand firm first.\""))}catch(e){}},500)},!!force)}
 /* 這一盤是不是守中宮、走到哪了 */
 function jhScrGuardOf(st){const P=store.get("jPending",null);return P&&P.id===JH_SCR_J&&P.jhg&&st&&P.game===st.id?P:null}
 function jhScrGuardEval(st){const C=window.XQCore,b0=C.parseFen(JH_SCR_GUARD.fen),b=Array.isArray(st.board)?st.board:b0;   /* 對局狀態給的是 board 陣列（local.js），沒有 fen */
