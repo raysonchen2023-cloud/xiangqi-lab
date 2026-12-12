@@ -32,7 +32,7 @@ function nsgView(L,P,S,now,K){L=L||{};const b=L.bars==null?null:L.bars|0,up=!(L.
 function nsgAskSpec(P){const w=P.winIn!=null?nsgSec(P.winIn):null;
   const html=`<div class="em">📵</div><h2>對方沒有回應</h2><p class="muted">已經 ${nsgSec(P.ms)}沒收到對方的訊息${P.kpeer?"":"（對方顯示離線）"}，可能網路斷了、或切到別的 App。</p>`
     +`<p class="muted">${P.oppTurn?(w?`現在輪到對方：再過 ${w}他還沒走，會照原本的規則判他超時。`:"現在輪到對方。"):"現在輪到你：可以先走，等他回來。"}</p>`
-    +(P.canAbort?'<p class="muted">判和、離開都是「中止這盤、不計積分」。</p>':'<p class="muted">千秋盃沒有中止：可以先回大廳，這盤會保留。</p>');
+    +(P.canAbort?'<p class="muted">判和、離開都是「中止這盤、不計積分」。</p>':!P.oppTurn&&!P.cup?'<p class="muted">輪到你走時不能判和或中止：走完換他，他超過 3 分鐘沒走會照規則判他超時。</p>':'<p class="muted">千秋盃沒有中止：可以先回大廳，這盤會保留。</p>');   /* 玩法盤查 PA076（12/13）：輪到我走時 net.js 不給 canAbort（對方不欠我任何一步） */
   const opts=[{k:"wait",label:"⏳ 繼續等"}];
   if(P.canAbort)opts.push({k:"draw",label:"🤝 判和（不計分）"},{k:"leave",label:"🚪 離開這盤（不計分）"});else opts.push({k:"lobby",label:"🌐 回大廳（這盤保留）"});
   return{html,opts}}

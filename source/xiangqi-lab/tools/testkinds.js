@@ -267,6 +267,7 @@ const CLASSIFIED = new Set([
   "test-net-link.js",   /* 11/13 第 12 輪 X11 連線同步頻道（行為 15、原始碼 1）、換手機轉移碼補強（行為 11、原始碼 1） */
   "test-net-linksig.js",   /* 11/13 第 13 輪 X2 同步頻道簽名、防重放、除錯小卡（行為 11、原始碼 1） */
   "test-net-notes.js",   /* 11/13 開發者選「只記在對局紀錄」：晚到推翻、千秋盃擋下沒簽名的動作寫進賽後紀錄（net.js notes()、m/07hs-netsig.js nsgNotes、09b 結果視窗、10-db 檢討頁 ℹ；行為 5、原始碼 1） */
+  "test-net-p2-r10-1213.js",   /* 12/13 玩法盤查第 10 輪線上對戰 PA047（P1）再來一局對方沒同意不計分、PA055 斷線中認輸／同意和收斂、PA062、PA064、PA076、PA077、PA078、PA104；每條改壞驗證（行為 37） */
   "test-net-pin.js",   /* 11/13 第 14 輪 F2 開局公開金鑰驗證、千秋盃 k 簽名（行為 13、原始碼 1） */
   "test-net-reconnect.js",
   "test-net-rematch-race-1213.js",   /* 12/13 玩法盤查 PA075（P1）兩邊幾乎同時按「再來一局」（相差 5、30 毫秒，同一秒同 id、跨秒不同 id）收斂成同一份新局（net.js revTie 看 hcStr、revPick 同 gKey 時比 hcStr）：新紅方第一步黑方收得到、3 分鐘超時兩邊同記紅勝黑敗、沒有可疑事件；200 毫秒對照照常；改壞驗證 3 種（行為 8） */
