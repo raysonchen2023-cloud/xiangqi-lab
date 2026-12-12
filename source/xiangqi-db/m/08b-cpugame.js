@@ -92,7 +92,8 @@ function CpuGame(v,practicePage,mode){
   /* 意見回饋 594：悔棋要用悔棋符（練習不用） */
   /* 開發者 11/11 選 v3 規劃書 B03：悔棋確認框多一行「這一盤不算進我的棋力」（提示棋用的時候本來就有說，悔棋以前沒說） */
   function undoBox(text,yes,label){modal(`<h2 style="font-size:19px">${esc(text)}</h2><p class="muted" style="font-size:13px">${cgT("undo.note","悔棋以後，這一盤不算進「我的棋力」（輸贏照常算）。")}</p>`,[[label||cgT("dlg.ok","確定"),yes],[cgT("dlg.cancel","取消"),null,true]])}
-  function undoAsk(){if(!st)return;if(st.practice){if(!st.moves.some(m=>m.by===st.human)){vibrate(5);return toast(cgT("undo.noMove","還沒有可以悔的棋：走過一步以後才能悔棋"))}return post("/play/undo")}if(KIND(st)==="cpu"){vibrate(5);return toast(cgT("undo.cpuNo","挑戰電腦不能悔棋（要比真實力）；擂台、石桌往事的對局可以悔棋"))}{const no=itemBlock(st);if(no)return toast(no)}const n=undoLeft();
+  /* PA021（12/12 玩法盤查）：終局後不能悔棋（local.js 也擋），先說明，不跳「用悔棋符？」 */
+  function undoAsk(){if(!st)return;if(st.result){vibrate(5);return toast(cgT("undo.over","這局已經結束，不能悔棋"))}if(st.practice){if(!st.moves.some(m=>m.by===st.human)){vibrate(5);return toast(cgT("undo.noMove","還沒有可以悔的棋：走過一步以後才能悔棋"))}return post("/play/undo")}if(KIND(st)==="cpu"){vibrate(5);return toast(cgT("undo.cpuNo","挑戰電腦不能悔棋（要比真實力）；擂台、石桌往事的對局可以悔棋"))}{const no=itemBlock(st);if(no)return toast(no)}const n=undoLeft();
     /* 意見回饋 675：照航行難度，星槎和擂台的對局每盤有幾次免費悔棋（聽書不限） */
     {const fr=typeof undoFreeLeft==="function"?undoFreeLeft(st):0;if(fr){if(!st.moves.some(m=>m.by===st.human))return toast("你還沒走棋，不用悔棋");return undoBox(`免費悔棋：退回你的上一步？（${fr<0?"這個難度不限次數":"這盤還有 "+fr+" 次"}）`,()=>{post("/play/undo").then(ok=>{if(ok&&fr>0)undoFreeUse(st)})},"↶ 悔棋")}}
     if(n<=0)return toast("沒有悔棋符了");
