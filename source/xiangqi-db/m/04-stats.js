@@ -227,13 +227,13 @@ function oppCard(oid,name,opt){opt=opt||{};let live=null;try{live=window.XQNet&&
     <div class="card" style="margin-top:8px"><div class="muted" style="margin-bottom:4px">你跟他下過</div>${mine.length?`<b style="font-size:17px">${mw} 勝 ${ml} 負 ${md} 和</b><span class="muted">・共 ${mine.length} 盤</span>
       <div class="items" style="padding:0;margin-top:8px">${mine.slice(0,20).map(h=>`<button class="item" data-rid="${esc(h.rid||"")}"><span class="lb">${h.res==="w"?"🏆":h.res==="l"?"💪":"🤝"}</span><span class="tx"><b>${h.res==="w"?"勝":h.res==="l"?"負":"和"}${h.d?`（積分 ${h.d>0?"+":""}${h.d}）`:""}</b><span>${new Date(h.at).toLocaleDateString()}・${h.n||0} 步${h.why?"・"+esc(h.why):""}</span></span><span class="muted">${h.rid?"看棋譜 ›":""}</span></button>`).join("")}</div>`:'<span class="muted">還沒下過</span>'}</div>
     ${window.XQNet&&XQNet.fetchHist?'<button class="btn ghost" id="pg" style="margin-top:8px">📜 他的線上棋譜・戰績分析</button>':""}
-    ${live&&(live.st==="idle"||live.st==="seeking")&&opt.invite?'<button class="btn" id="pi">⚔ 邀請對戰</button>':live&&live.st==="playing"&&live.gid?'<button class="btn" id="pw">👀 觀看他的對局</button>':""}`;
+    ${live&&(live.st==="idle"||live.st==="seeking")&&opt.invite?'<button class="btn" id="pi">⚔ 邀請對戰</button>':live&&live.st==="playing"&&live.gid&&!netMyGame(live.gid)?'<button class="btn" id="pw">👀 觀看他的對局</button>':""}`;
     b.querySelectorAll("[data-rid]").forEach(x=>x.onclick=()=>{if(!x.dataset.rid)return;closeSheet();location.hash="#/db/pvp/"+encodeURIComponent(x.dataset.rid)});
     if(mine.length)api("/db/items?c=pvp&limit=500").then(r=>{const ids=new Set((r.items||[]).map(it=>it.id));b.querySelectorAll("[data-rid]").forEach(x=>{const rid=x.dataset.rid;if(rid&&!ids.has(rid)){x.dataset.rid="";const m=x.querySelector(".muted");if(m)m.textContent="找棋譜中…";
       const h=mine.find(q=>q.rid===rid);netRecover(h).then(ok=>{if(ok){x.dataset.rid=rid;if(m)m.textContent="看棋譜 ›"}else if(m)m.textContent="沒存到棋譜"})}})}).catch(()=>{});
     {const pg=b.querySelector("#pg");if(pg)pg.onclick=()=>{closeSheet();setTimeout(()=>playerGames(p.id||oid,p.name||name),250)}}
     const pi=b.querySelector("#pi"),pw=b.querySelector("#pw");if(pi)pi.onclick=()=>{closeSheet();opt.invite(live)};
-    if(pw)pw.onclick=()=>{closeSheet();XQNet.watch(live.gid);location.hash="#/pvp"}})}
+    if(pw)pw.onclick=()=>{closeSheet();netLeaveAsk("watch",()=>{XQNet.watch(live.gid);location.hash="#/pvp"})}})}   /* 玩法盤查 PA048：對手在跟我下的這盤不出觀戰鈕（netMyGame）；看別盤前先確認（netLeaveAsk，02-shell.js） */
 /* 意見回饋 494（開發者：「這個叫做愈練愈穩？」）：「越練越穩」原本是給進步最慢那一群的委婉說法（舊名「慢熱型」），跟「比 4% 的學棋者長得快」放在一起互相矛盾。
    改成照長棋速度的排名直接說：前 10% 學得飛快、前 30% 學習速度快、中間穩定成長、15～35% 進步偏慢、最後 15% 還沒明顯進步 */
 const speedLab=p=>p==null||!isFinite(p)?"還在觀察中":p>=90?"學得飛快":p>=70?"學習速度快":p>=35?"穩定成長":p>=15?"進步偏慢":"還沒明顯進步";
