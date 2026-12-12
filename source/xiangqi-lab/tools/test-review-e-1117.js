@@ -229,7 +229,7 @@ test("9 開場畫面「⚔ 新的旅程」切英文有翻譯（內建字典，�
 test("10 原生設定：loggingBehavior＝none、CFBundleLocalizations 有 en、CAPACITOR_DEBUG 只在 Debug 設定檔", () => {
   for (const p of ["xiangqi-ios/capacitor.config.json", "xiangqi-ios/ios/App/App/capacitor.config.json"]) assert.equal(JSON.parse(rd(p)).loggingBehavior, "none", p);
   const pl = rd("xiangqi-ios/ios/App/App/Info.plist"), arr = pl.match(/<key>CFBundleLocalizations<\/key>\s*<array>([\s\S]*?)<\/array>/)[1];
-  assert.deepEqual([...arr.matchAll(/<string>([^<]+)<\/string>/g)].map(m => m[1]), ["zh-Hant", "en"]);
+  assert.deepEqual([...arr.matchAll(/<string>([^<]+)<\/string>/g)].map(m => m[1]), ["zh-Hant", "en", "zh-Hans"]);   /* 12/12 原生簡體第 2 步：權限說明多了 zh-Hans.lproj，CFBundleLocalizations 跟著列 zh-Hans（標題不改：.github/test-skip-allow.json 照標題登記這項的略過） */
   assert.match(pl, /<key>CAPACITOR_DEBUG<\/key>\s*<string>\$\(CAPACITOR_DEBUG\)<\/string>/, "建置設定變數，原樣留著");
   assert.match(rd("xiangqi-ios/ios/debug.xcconfig"), /CAPACITOR_DEBUG = true/);
   const pbx = rd("xiangqi-ios/ios/App/App.xcodeproj/project.pbxproj");
