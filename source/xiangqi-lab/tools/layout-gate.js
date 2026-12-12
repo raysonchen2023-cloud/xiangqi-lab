@@ -191,7 +191,10 @@ function judge(m) {
   /* 行數：文字行頂數，或高度超過單行高 1.3 倍，取大的 */
   const tH = m.t.b - m.t.t, tl = Math.max(m.tLines, m.tOneH > 0 && tH > m.tOneH * WRAP_H ? 2 : 1);
   if (tl > 1) {
-    if (m.tOneW <= m.inner + TOL) issues.push(`標題折行（${tl} 行）：${m.tText}，一行寬 ${m.tOneW.toFixed(0)}、列內寬 ${m.inner.toFixed(0)}`);
+    /* 12/12：「放得下」用一行寬 ≤ 列內寬判斷，不加 TOL。兩個數都是 getBoundingClientRect 的小數像素（不是 clientWidth 整數），
+       一行寬 218.2、列內寬 218 時瀏覽器換行是對的；原本 inner＋TOL 會把 (inner, inner+0.5] 這 0.5px 的「真的放不下」判成放得下還折行（帶英文外掛字典實跑：圖鑑 en 320、每月變化 en 430 各 1 列）。
+       標題、旁段兩處同一個標準；nofold 的標題在這 0.5px 裡照樣由下面的「不准折卻折行」判錯 */
+    if (m.tOneW <= m.inner) issues.push(`標題折行（${tl} 行）：${m.tText}，一行寬 ${m.tOneW.toFixed(0)}、列內寬 ${m.inner.toFixed(0)}`);
     /* 12/12 #731 審查：案例標了 nofold（標題、按鈕，照 AGENTS.md 版面規則不准折）時，按鈕自己當列、被旁邊擠窄而折行也算錯；
        沒標 nofold 的（可以換行的說明、長句按鈕）照舊只記在 info */
     else if (m.nofold) issues.push(`不准折卻折行（${tl} 行）：${m.tText}，一行寬 ${m.tOneW.toFixed(0)}、列內寬 ${m.inner.toFixed(0)}`);
@@ -212,7 +215,7 @@ function judge(m) {
     /* NEED_TOL：「需要」是標題、旁段各自量的寬度加間距算出來的，少算了行內空白與小數點捨入；12/11 CI（Noto CJK）一盞茶 375 寬算出需要 296、列寬 297，
        瀏覽器實際放不下而換行，是估算誤差不是版面錯。只在差 4px 以上（明顯放得下）才算錯；旁段換到下一行本身不違反 AGENTS.md 版面規則。 */
     if (!same && need <= m.inner - NEED_TOL && tl === 1) issues.push(`放得下一行卻換行：需要 ${need.toFixed(0)}、列內寬 ${m.inner.toFixed(0)}`);
-    if (m.sLines > 1 && sw <= m.inner + TOL && !same) issues.push("旁段自己一行放得下還折行");
+    if (m.sLines > 1 && sw <= m.inner && !same) issues.push("旁段自己一行放得下還折行");   /* 標準同上面標題（不加 TOL） */
   }
   if (m.scrollW > m.clientW + 1) issues.push(`列內容溢出：scrollWidth ${m.scrollW}＞clientWidth ${m.clientW}`);
   /* 12/11 #714 複審：h4>span 改 overflow:hidden＋text-overflow:ellipsis，「宗師之境」被截成「…」，原本判不出來 */
