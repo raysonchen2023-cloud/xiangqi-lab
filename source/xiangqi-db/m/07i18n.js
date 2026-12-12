@@ -1954,10 +1954,10 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   "@media (max-width:359px){html[lang=en] #acts button{white-space:nowrap}}",
   /* 12/12 英文盤查（#731 版面案例在 CI 的 Linux Chrome＋Noto 字型量到）：320 寬對局按鈕列（05-settings actionBar，盲棋多一顆偷看）「Setup」右緣到 323.9 超出外框——
      flex:1 的鈕預設 min-width:auto，六顆的字加起來比列寬就撐出去。窄螢幕英文：寬度照字長分（flex:1 1 auto，長的「Try 3 moves (−5 XP, 2 left)」拿多一點）、
-     放不下時可以一起縮（min-width:0）、字 11px、左右內距 1px */
-  "@media (max-width:359px){html[lang=en] #acts button{flex:1 1 auto;min-width:0;font-size:11px;padding-left:1px;padding-right:1px;letter-spacing:-.01em}}",
-  /* 同一次：挑戰電腦頂欄分頁鈕 .cpu-seg 的「Ranked」在 Noto 字型超出列；鈕上英文改成 Practice（I18N_KEY cpu.segFree）之外，窄螢幕英文兩顆的字再小一點、內距收窄 */
-  "@media (max-width:359px){html[lang=en] .cpu-seg button{min-width:0;font-size:11.5px!important;letter-spacing:-.02em;padding:0 2px!important}}",   /* 12/12 版面閘門第 1 期（#731 審查）：320 寬「Undo (3)」一行 49px、按鈕 60px 放得下，上一條 normal 卻讓它折兩行；窄螢幕改不折（間距 2px，五顆放得下） */
+     放不下時可以一起縮（min-width:0）、左右不留內距、字距收一點；字照版面規則最小 12px */
+  "@media (max-width:359px){html[lang=en] #acts button{flex:1 1 auto;min-width:0;font-size:12px;padding-left:0;padding-right:0;letter-spacing:-.03em}}",
+  /* 同一次：挑戰電腦頂欄分頁鈕 .cpu-seg 的「Ranked」在 Noto 字型超出列；鈕上英文改成 Practice（I18N_KEY cpu.segFree）之外，窄螢幕英文兩顆內距、字距收窄（字 12px，版面規則下限） */
+  "@media (max-width:359px){html[lang=en] .cpu-seg button{min-width:0;font-size:12px!important;letter-spacing:-.03em;padding:0 1px!important}}",   /* 12/12 版面閘門第 1 期（#731 審查）：320 寬「Undo (3)」一行 49px、按鈕 60px 放得下，上一條 normal 卻讓它折兩行；窄螢幕改不折（間距 2px，五顆放得下） */
   "html[lang=en] #tbb{flex-wrap:wrap}html[lang=en] #tbb button{flex:1 1 calc(50% - 8px);min-width:0;white-space:normal;padding:8px 6px;font-size:13px}",
   "html[lang=en] .st-tabs button{font-size:12.5px;padding-left:2px;padding-right:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
   /* 11/17 第 18 輪 D P3-1：設定四個分頁「Character」內容約 90px、按鈕只有 82px，變成「Charac…」→ 英文時圖示縮成 18px、字 11px、字距收一點（「圖示＋Character」約 74px），不再切字；360px 以下的窄螢幕只留字；overflow 改回 visible，05-settings 用 ::before 撐出的 44 高點選範圍才不會被裁掉。

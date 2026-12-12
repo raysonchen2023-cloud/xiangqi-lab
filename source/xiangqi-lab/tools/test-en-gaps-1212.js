@@ -109,10 +109,10 @@ test("③ 挑戰電腦分頁鈕：練功房那顆帶 data-i18n=\"cpu.segFree\"�
 });
 
 /* ④ 320 寬英文按鈕列（#731 版面案例在 CI 的 Linux Chrome＋Noto 量到）：對局按鈕列可以縮、照字長分寬；分頁鈕窄螢幕字小一點 */
-test("④ 窄螢幕英文：對局按鈕列（#acts）flex:1 1 auto＋min-width:0＋11px；分頁鈕 .cpu-seg 11.5px；只在 359px 以下、只在英文", () => {
+test("④ 窄螢幕英文：對局按鈕列（#acts）flex:1 1 auto＋min-width:0＋12px；分頁鈕 .cpu-seg 12px（版面規則最小 12px）；只在 359px 以下、只在英文", () => {
   const i = I18N.indexOf("const I18N_CSS=["), j = I18N.indexOf("];", i); assert.ok(i > 0 && j > i);
   const css = I18N.slice(i, j);
-  assert.ok(css.includes('"@media (max-width:359px){html[lang=en] #acts button{flex:1 1 auto;min-width:0;font-size:11px;padding-left:1px;padding-right:1px;letter-spacing:-.01em}}"'), "對局按鈕列的窄螢幕規則不見了");
-  assert.ok(css.includes('"@media (max-width:359px){html[lang=en] .cpu-seg button{min-width:0;font-size:11.5px!important;letter-spacing:-.02em;padding:0 2px!important}}"'), "分頁鈕的窄螢幕規則不見了");
+  assert.ok(css.includes('"@media (max-width:359px){html[lang=en] #acts button{flex:1 1 auto;min-width:0;font-size:12px;padding-left:0;padding-right:0;letter-spacing:-.03em}}"'), "對局按鈕列的窄螢幕規則不見了");
+  assert.ok(css.includes('"@media (max-width:359px){html[lang=en] .cpu-seg button{min-width:0;font-size:12px!important;letter-spacing:-.03em;padding:0 1px!important}}"'), "分頁鈕的窄螢幕規則不見了");
   assert.ok(css.indexOf("html[lang=en] #acts button{flex:1 1 auto") > css.indexOf('html[lang=en] #acts button{white-space:nowrap}'), "要排在原本 nowrap 那條後面");
 });
