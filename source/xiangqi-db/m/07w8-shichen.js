@@ -138,7 +138,7 @@ function clkPaint(){const b=CLK.el;if(!b)return;const N=new Date(),h=clkHr(N),i=
   const EN=typeof tmxEn==="function"&&tmxEn(),T=EN&&typeof tmxT==="function"?tmxT:x=>x;
   if(CLK.sm){const B=CLK.sm.querySelector(".clk-sl>b"),L=CLK.sm.querySelectorAll(".clk-sl>span");if(B)B.textContent=CLK_ZHI[i]+"時";
     /* 11/17 iMac V P3-1：英文第三行「Qin · Day 1 · Start of Winter」太長被截成「Sta…」→ 英文的節氣在這一行用拼音簡寫（Lidong），完整英文名照舊在讀螢幕標籤和船齡卡 */
-    L[0].textContent=EN?T(day?`⛵ ${clkEraZh()}第 ${day} 天`:"⛵ 還沒登船")+(tm?" · "+(CLK_TERM_PY[tm]||T(tm)):""):(day?`⛵ ${clkEraZh()}第\u00a0${day}\u00a0天`:"⛵ 還沒登船")+(tm?"・"+tm:"");   /* 12/10 P3：中文船程可換兩行（00-util TAP44_CSS），「第 N 天」不拆開 */if(L[1])L[1].textContent=""}
+    L[0].textContent=EN?T(day?`⛵ ${clkEraZh()}第 ${day} 天`:"⛵ 還沒登船")+(tm?" · "+(CLK_TERM_PY[tm]||T(tm)):""):(day?`⛵ ${clkEraZh()}第\u00a0${day}\u00a0天`:"⛵ 還沒登船")+(tm?"・"+tm:"");   /* 12/10 P3：中文船程可換兩行（00-util TAP44_CSS），「第 N 天」不拆開 */if(L[1])L[1].textContent="";clkFitH()}
   /* iMac V P3-7：英文介面時辰鐘的讀螢幕標籤還是中文 → 英文整句（時段、節氣用字典的英文） */
   /* 11/17 測試員 D Z6：剛開機時外掛字典還沒到，「亥時」「立冬」翻不出來，讀螢幕標籤夾中文 → 時段直接用數字（clkHH）、地支用拼音、節氣用字典，字典沒到就用拼音（CLK_TERM_PY），不靠字典也全是英文 */
   if(EN){const hh=clkHH(i),tmE=tm?(()=>{const x=T(tm);return x&&!/[㐀-鿿]/.test(x)?x:(CLK_TERM_PY[tm]||"")})():"";
@@ -146,10 +146,14 @@ function clkPaint(){const b=CLK.el;if(!b)return;const N=new Date(),h=clkHr(N),i=
   b.setAttribute("aria-label",ship?"雲河無歲月：在星槎上，時辰不走。點了看船齡":`現在是${CLK_ZHI[i]}時（${k[0]}，${clkHH(i)[0]} 點到 ${clkHH(i)[1]} 點）${tm?"，節氣"+tm:""}。點了看船齡和十二時辰`)}
 /* 每次換頁（包一層 setTop）：判斷這一頁要不要星晷、在不在船上。框一直留在頂欄；剛出現時先保持上一頁（陸地／船上）的樣子，下兩格再換成這一頁的樣子＝淡入淡出 */
 function clkMode(m){const on=m==="ship";CLK.box.classList.toggle("ship",on);CLK.el.classList.toggle("ship",on)}
-function clkPlace(){const tb=document.getElementById("topbar"),h=document.getElementById("title"),x=CLK.box;if(!tb||!h||!x)return;const L=h.offsetLeft+6;x.style.left=L+"px";x.style.maxWidth=Math.max(160,h.offsetLeft+h.offsetWidth-L)+"px"}
+function clkPlace(){const tb=document.getElementById("topbar"),h=document.getElementById("title"),x=CLK.box;if(!tb||!h||!x)return;const L=h.offsetLeft+6;x.style.left=L+"px";x.style.maxWidth=Math.max(160,h.offsetLeft+h.offsetWidth-L)+"px";clkFitH()}
+/* 12/14 開發者「頂欄重疊現在修」：#title 底下固定留 36px 給鐘的小字（時辰 18＋船程一行 15）。船程放不下一行時（例：首頁星晷框 182 寬、小字格 118、「⛵ 秦・第 1 天・大雪」要 121）會照 12/10 的設計換兩行，
+   小字變 44px 高、往上長，「寅時」疊到「象棋千秋」、船程也像被擠折。改成量小字實際的高度：超過 36px 就用行內樣式把 #title 底下的留白加到放得下（頂欄跟著變高一點），放得下一行或不在有鐘的頁時拿掉，照舊 36px。
+   英文 ≤360 那條（07i18n padding-bottom:60px!important）照舊優先。從學室回首頁時 clkPlace 用的是真正的標題寬度，所以那時才換兩行；剛開 App 的第一次常常量到較寬的框，一行放得下，看不出來 */
+function clkFitH(){const h=document.getElementById("title"),s=CLK.sm;if(!h||!s)return;h.style.removeProperty("padding-bottom");if(!CLK.box||!CLK.box.isConnected||!document.getElementById("topbar")?.classList.contains("clk-on"))return;const H=Math.ceil(s.getBoundingClientRect().height);if(H>35)h.style.paddingBottom=(H+1)+"px"}
 function clkSync(){if(!CLK_ON)return;const tb=document.getElementById("topbar"),h=document.getElementById("title");if(!tb||!h)return;
   const k=clkKey(),ship=clkShip(),prev=CLK.mode||(ship?"ship":"land"),now=ship?"ship":"land";CLK.mode=now;clkSnd(ship);
-  const nt=CLK_NT_RE.test(k);tb.classList.toggle("clk-nt",nt);if(!(CLK_DIAL_RE.test(k)||nt)||!h.textContent.trim()){tb.classList.remove("clk-on","clk-nt");return}
+  const nt=CLK_NT_RE.test(k);tb.classList.toggle("clk-nt",nt);if(!(CLK_DIAL_RE.test(k)||nt)||!h.textContent.trim()){tb.classList.remove("clk-on","clk-nt");clkFitH();return}
   clkCss();clkMake();if(CLK.box.parentElement!==tb)tb.append(CLK.box);
   const was=tb.classList.contains("clk-on");if(!was){clkMode(prev);tb.classList.add("clk-on")}clkPlace();clkPaint();CLK.box.getBoundingClientRect();
   if(prev===now)clkMode(now);else requestAnimationFrame(()=>requestAnimationFrame(()=>{clkMode(now);clkPaint()}))}
