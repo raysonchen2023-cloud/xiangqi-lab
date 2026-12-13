@@ -1910,8 +1910,14 @@ body:has(#back:is([data-h^="#/daily"],[data-h^="#/xiaohan"]),.home-page,.camp-pa
 @media(max-width:360px){
   html[lang=en] #poArena{width:max-content;max-width:78%}
   html[lang=en] #poArena b{font-size:12px}
-  html[lang=en] #topbar #back[data-h^="#/simul"] + #title img.ti{display:none}
+  html[lang=en] #topbar:has(#topRight>button:nth-child(4)) #title:not(:has(button,select))>img{display:none}
+  html[lang=en] #topbar:has(#topRight>button:nth-child(4)) #topRight{gap:0}
   .lib-page :is(#lbRead,#lbMine){padding-inline:5px}
   .lib-page :is(#lbRead,#lbMine) b{font-size:12px}
 }
 html[lang=en] .cp2-page .shp-spot.ex-spot{width:max-content;max-width:calc(100% - 16px)}
+
+/* 書房直向小螢幕：左下保留給返回，換手機在右下，兩顆都保留原本的點擊高度。 */
+@media(max-width:390px) and (orientation:portrait){
+  html[lang=en] .set-page:not(.scw-l) #smPack{left:72%!important;max-width:52%;width:max-content}
+}
