@@ -35,7 +35,7 @@ function wire(P, src) {
   vm.runInContext(FAKE_DATE + "(function(){const C=XQCore,{legal,stateRebuild,stateApply,judgeState,opp}=XQCore,PLAYER={r:'紅方',b:'黑方'};const netBuild=()=>{const g=XQNet.game();if(!g)return null;const S={moves:g.moves.map(([f,t])=>({f,t})),rc:g.rc||null};stateRebuild(S);return{S,g}};const netState=()=>{const g=XQNet.game();return g?{draw:g.draw,result:g.result}:null};" + L.slice(i0, i1 + "\n    return netState()}".length) + ";window.__api=netPvp})();", P.ctx);
   const f = (u, b) => P.ctx.__api(u, b || {}); f.mv = u => f("/pvp/move", { f: MV(u)[0], t: MV(u)[1] }); return f;
 }
-const open = async (src, tc) => { const { S, B } = world(), s = (src || SRC0).net; const t = await startGame(S, B, { tc: tc || 10, A: { src: s }, K: { src: s } }); return { S, B, ...t, R: wire(t.red, src), K: wire(t.black, src) } };
+const open = async (src, tc, seed) => { const { S, B } = world(), s = (src || SRC0).net, sd = o => seed ? { seed: seed + o } : {}; const t = await startGame(S, B, { tc: tc || 10, A: { src: s, ...sd(0) }, K: { src: s, ...sd(7) } }); return { S, B, ...t, R: wire(t.red, src), K: wire(t.black, src) } };
 const reopen = async (S, B, P, name, src) => { const again = phone(S, B, { id: P.id, name, storage: P.storage, idb: P.idb, hash: "#/pvp", src: (src || SRC0).net }); again.net.start(); await S.run(4000); return again };
 
 /* ---------- PA047：對方沒按再來一局、一步都沒走：判超時、不計分 ---------- */
@@ -230,8 +230,12 @@ async function staleInvite(src, step) {
 }
 
 /* ---------- PA078：我離線時被判超時，回來後收下，不反判對方 ---------- */
-async function flagWhileAway(src, mode) {
-  const t = await open(src), { S, B, red, black, R } = t;
+/* 12/13 改壞驗證固定種子：黑方重連的等待時間是亂數（net.js backoff 用 Math.random）。重連拖到約 40 秒時，黑方先收到紅方那份「黑方超時」，
+   不用走 okNext 那一行就收斂了，改壞那行沒機會出錯；30 個種子裡有 1 個（17）、不固定種子 20 次裡有 1 次漏抓，CI 因此時好時壞（#786 第一輪）。
+   原檔 30 個種子、連線斷掉與關 App 兩種都過，所以 PA078 的兩條正式測項照舊不固定種子；只有改壞驗證和它的對照組固定用種子 1（實跑過：改壞必失敗、原檔必過）。 */
+const FW_SEED = 1;
+async function flagWhileAway(src, mode, seed) {
+  const t = await open(src, 0, seed), { S, B, red, black, R } = t;
   await R.mv("h2e2"); await S.run(1200); await t.K.mv("h9g7"); await S.run(1200);
   if (mode === "close") black.close(); else black.offline();
   await S.run(10000); await R.mv("h0g2"); await S.run(200000);
@@ -316,7 +320,7 @@ const MUT = [
   ["PA077 確認視窗沒記在邀請上", "shell", `[["接受",()=>{acc();x._ask=NET_LEAVE_LAST}],`, `[["接受",acc],`, s => staleInvite(s, "asked")],
   ["PA077 net.js 不記原本那則邀請", "net", `ivSeen.set(k,x);`, `ivSeen.set(k,1);`, s => staleInvite(s, "open")],
   ["PA077 respond 收已撤回的邀請", "net", `if(ok&&ivGone(x)&&playing())return false;`, ``, s => staleInvite(s, "direct")],
-  ["PA078 okNext 不收連回時的超時", "net", `if(b.result.timeout&&w===o&&B.length===A.length+1&&tmOf(b)===me&&backAt>0&&`, `if(false&&b.result.timeout&&w===o&&B.length===A.length+1&&tmOf(b)===me&&backAt>0&&`, s => flagWhileAway(s, "offline")],
+  ["PA078 okNext 不收連回時的超時", "net", `if(b.result.timeout&&w===o&&B.length===A.length+1&&tmOf(b)===me&&backAt>0&&`, `if(false&&b.result.timeout&&w===o&&B.length===A.length+1&&tmOf(b)===me&&backAt>0&&`, s => flagWhileAway(s, "offline", FW_SEED)],
   ["PA104 結果撤銷不收視窗", "preload", `{shownResult=null;if(resBox){try{resBox.remove();`, `{shownResult=null;if(false){try{resBox.remove();`, resRevoke],
   ["PA104 回大廳不確認", "preload", `["🌐 回大廳 ›",()=>resLobby()]`, `["🌐 回大廳 ›",()=>{XQNet.leave();goUp("#/lobby")}]`, resLobbyBtn],
 ];
