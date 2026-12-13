@@ -428,7 +428,7 @@ function Battlefield(v){const k=shipHere();setTop(btTopT(k),"^#/port");setTabs(f
       v.querySelector("#btBack").onclick=()=>goUp("#/port");return}
     const pk=await battlePicks(k);if(!v.isConnected)return;const S=battleSeals()[k]||{},n=cards.filter((c,i)=>S[i]).length,tt=battleTitleOf(k);
     const modeTxt=(c,i)=>{const m=battleMode(c);if(m==="hold"){const H=battleHoldCfg(B,c);return H?`${battleHoldNm(c)}：敵軍先動，撐過 ${H.n} 步，${battleKeepTxt(H.keep)}一顆都不能丟`:"守城（設定準備中）"}
-      if(m==="adv"||m==="rear"){const X=btg2CfgOf(B,c);return X?(m==="adv"?`⚖ 優勢判勝：${X.n} 步內讓敵軍潰退或將死`:`🛡 殿後：撐過 ${X.n} 步，可以丟子，帥和${esc(X.gname)}不能失`):(m==="adv"?"優勢判勝（設定準備中）":"殿後（設定準備中）")}
+      if(m==="adv"||m==="rear"){const X=btg2CfgOf(B,c);const en=btgEn();return X?(m==="adv"?(en?`⚖ Advantage Battle: rout the enemy or checkmate within ${X.n} moves`:`⚖ 優勢判勝：${X.n} 步內讓敵軍潰退或將死`):(en?`🛡 Rearguard: hold ${X.n} moves; you may lose pieces, but not the General or the ${X.gname==="糧車"?"supply cart":esc(X.gname)}`:`🛡 殿後：撐過 ${X.n} 步，可以丟子，帥和${esc(X.gname)}不能失`)):(m==="adv"?(en?"Advantage Battle (being prepared)":"優勢判勝（設定準備中）"):(en?"Rearguard (being prepared)":"殿後（設定準備中）"))}
       if(m==="odds"){const O=battleOddsCfg(B,c);return O?`⚖ 讓子對弈：你少了${esc(O.cut)}，跟第 ${O.lv} 級「${esc((typeof FINE_NM!=="undefined"&&FINE_NM[O.lv-1])||"")}」電腦下一盤，贏了才算`:"讓子對弈（設定準備中）"}
       const P=pk[i]&&D.byId[pk[i]];return P?`📜 <span>殘局題：</span><span>${esc(P.t)}</span>・<span>${cjLv(P.d)}</span>・<span>${cjSrc(P)}</span>`:"題目準備中"};   /* 11/17 測試員 B N15-1：標籤、題名、難度、出處各自一個節點，英文時標籤先翻得出來（出處的賽事名、書名之後再翻） */
     const ready=(c,i)=>battleMode(c)==="puzzle"?!!(pk[i]&&D.byId[pk[i]]):battleMode(c)==="hold"?!!battleHoldCfg(B,c):(battleMode(c)==="adv"||battleMode(c)==="rear")?!!btg2CfgOf(B,c):!!battleOddsCfg(B,c);
