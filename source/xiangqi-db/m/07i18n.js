@@ -2090,6 +2090,24 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   /* 11/17 第 25 輪 R25-5：英文「🧩 The Fragment Hall Is Open」橫幅（07q2 .cpl-door，右下角）太寬，往左蓋到左下的出口 → 英文縮字、可以換行、最寬 40vw，留在右邊 */
   "html[lang=en] .cpl-door{font-size:13px;padding:8px 12px;max-width:40vw;white-space:normal;line-height:1.2;text-align:center}",
   "html[lang=en] .shp-spot.ex-spot{max-width:min(52vw,210px)}html[lang=en] .shp-spot.ex-spot b{white-space:normal;font-size:12.5px;line-height:1.2;letter-spacing:0;text-align:center}",
+  /* 12/13 P3 英文小字（AGENTS.md 版面規則：玩家要讀的字最小 12px；按鈕、晶片的字不折不截，放不下就換行，不用刪節號）：上面六處英文字級小於 12px 的舊寫法留著（舊測試鎖字串），
+     這一段排在最後、權重相同或更高，後寫的贏。每處都用無頭 Chrome 在 320、375、390、430、466、768、1180 寬，載真的 m.css＋這份 I18N_CSS、App 會顯示的最長英文實量過（字 ≥12、不超框、不重疊、不拆單字）。
+     ① 底欄（.tabbar）10.5px → 12px：Home／Online／Library／Settings 一顆 80px 起跳，放得下一行。
+     ② 分頁鈕（.st-tabs：設定四分頁、規則說明三分頁、我的戰績）11px → 12px，字距不再收；放不下就在空白處換行（圖示和字分兩行、「My／progress」），不拆單字。
+        我的戰績（04-stats #sTabs）在 m.css 用 id 寫死不換行、內距 6px，英文 320～390 寬「Online」整顆被擠出外框（11px 時就超出）→ 英文時一樣可以換行、內距 2px。
+     ③④ 書齋牆標籤（07z4 .mz-lb）10.5～11.5px → 12px，內距、行高收一點；字大了幾張會疊在一起，逐張讓開：消寒圖（最上面）從錨點往下長、不超出牆頂；珍品改到錨點上面、讓開千秋印譜；
+        棋史卡往右挪、讓開千秋大百科和提示棋；大百科直式放寬到 21vw（「encyclopedia」放得下），iPad 橫式收到 76px（不碰園子棋友）；320 寬（≤359）再把棋罐、提示棋、棋史卡、大百科、園子棋友、珍品各挪一點。
+        標籤是入口按鈕的子元素，挪的只是字牌，點選範圍不變。
+     ⑤ 選難度級名（08b .lvl）、對局頂欄難度牌小字（.cpu-chip small）10px → 12px：「Expert 3 · Full strength」「Shopkeeper, full strength」在空白處換行；m.css 的 overflow-wrap:anywhere 會拆單字，英文改成放不下才拆。
+     ⑥ 時辰鐘船程小字：拿掉刪節號。頂欄裡實際生效的是 00-util TAP44_CSS 的 #topbar 那條（9.5px），這裡用 #topbar.clk-on 蓋過：寬 ≥430 改 12px（最長「⛵ Northern and Southern dynasties · Day 365 · Shuangjiang」兩行，放得進星晷框）；
+        窄螢幕 12px 要三、四行，會頂出頂欄被切，照舊 9.5px，另案處理 */
+  "html[lang=en] .tabbar button{font-size:12px;letter-spacing:0}",
+  "html[lang=en] .st-tabs button{font-size:12px;letter-spacing:0;white-space:normal;line-height:1.15;text-wrap:balance}html[lang=en] #sTabs button{white-space:normal;padding-left:2px;padding-right:2px}",
+  "html[lang=en] .mz-lb{padding:1px 3px}html[lang=en] .mz-lb :is(b,small),html[lang=en] :is(#mzXp,#mzCodex,#mzBox,#mzJar) .mz-lb :is(b,small){font-size:12px;line-height:1.05}",
+  "html[lang=en] .mz-wall:not(.scw-l) #mzXh .mz-lb{transform:translate(-50%,0)}html[lang=en] .mz-wall:not(.scw-l) #mzZhen .mz-lb{transform:translate(-50%,-100%)}html[lang=en] #mzHist .mz-lb{transform:translate(-25%,-50%)}html[lang=en] .mz-wall:not(.scw-l) #mzCodex .mz-lb{max-width:min(21vw,90px)}html[lang=en] .scw-l #mzCodex .mz-lb{max-width:76px}",
+  "@media (max-width:359px){html[lang=en] .mz-wall:not(.scw-l) #mzJar .mz-lb{transform:translate(-25%,-100%)}html[lang=en] .mz-wall:not(.scw-l) #mzBox .mz-lb{transform:translate(-20%,0)}html[lang=en] .mz-wall:not(.scw-l) #mzHist .mz-lb{transform:translate(-25%,-30%)}html[lang=en] .mz-wall:not(.scw-l) #mzZhen .mz-lb{transform:translate(-50%,-140%)}html[lang=en] .mz-wall:not(.scw-l) #mzCodex .mz-lb{transform:translate(-60%,0)}html[lang=en] .mz-wall:not(.scw-l) #mzLetter .mz-lb{transform:translate(-47%,-100%)}}",
+  "html[lang=en] .lvl button span,html[lang=en] .cpu-chip small{font-size:12px;letter-spacing:0;line-height:1.2;overflow-wrap:break-word;text-wrap:balance}",
+  "html[lang=en] .clk-sm .clk-sl>span,html[lang=en] .clk-sm .clk-ss{overflow:visible;text-overflow:clip}@media (min-width:430px){html[lang=en] .clk-sm .clk-sl>span,html[lang=en] .clk-sm .clk-ss,html[lang=en] #topbar.clk-on .clk-sm .clk-sl>span,html[lang=en] #topbar.clk-on .clk-sm .clk-ss{font-size:12px}}",
   "html[lang=en] #stmOv .here b{margin-left:.3em}"].join("\n");
 
 function i18nCss(){try{if(document.getElementById("i18nCss"))return;const s=document.createElement("style");s.id="i18nCss";s.textContent=I18N_CSS;(document.head||document.body).appendChild(s)}catch(e){}}
