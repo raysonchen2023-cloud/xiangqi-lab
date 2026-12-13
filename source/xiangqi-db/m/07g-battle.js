@@ -230,7 +230,7 @@ function btgOrdersOf(c,k,i,H){const m=battleMode(c);return battleOrders(m,m==="h
 function btgCss(){if(typeof document==="undefined"||document.getElementById("btgCss"))return;const s=document.createElement("style");s.id="btgCss";
   s.textContent=".btg-od{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px;text-align:left}.btg-od>b{flex:none;white-space:nowrap;font-size:14px}"+
     ".btg-chip{min-width:0;max-width:100%;font-size:13px;line-height:1.35;padding:3px 9px;border-radius:12px;border:1px solid rgba(150,110,50,.5);background:rgba(240,220,170,.18);text-wrap:balance;overflow-wrap:anywhere;white-space:normal}"+
-    ".btg-chip.ok{border-color:#2e7d32;color:#2e7d32;font-weight:700}.btg-g3{color:#C8961E;font-weight:900}"+
+    ".btg-chip.ok{border-color:#256B29;color:#256B29;font-weight:700}.btg-g3{color:#C8961E;font-weight:900}"+
     ".btg-gr{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 10px;margin:6px 0}.btg-gr>b{flex:none;white-space:nowrap;font-size:22px;font-weight:900}.btg-gr>span{min-width:0;text-wrap:balance}"+
     ".btg-xp{font-size:13px;margin:4px 0}";
   (document.head||document.body||document.documentElement).appendChild(s)}
