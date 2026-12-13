@@ -115,7 +115,7 @@ function libMap(v,c0){const root=v.querySelector(".lib");if(!root||v.querySelect
      點選區標 data-r07m：橫放矮螢幕的側欄入口選單（07t3 r07Menu）也會列出「📚 古譜」這一項 */
   {const sh=document.createElement("button");sh.type="button";sh.className="lb-shelf";sh.setAttribute("aria-label","古譜六部："+LB_OLD.map(x=>x[2]).join("、"));sh.dataset.r07m="📚 古譜";   /* 第 16 輪：書名籤改成裝飾，這塊點選區就是古譜的入口（讀螢幕、鍵盤也走這裡） */
 P.append(sh);   /* 位置交給 place */
-    sh.onclick=()=>{vibrate(5);sheet("📚 選一本棋譜",b=>{b.innerHTML=`<div class="lb-pick">${[...LB_OLD,...LB_PICK_MORE].map(([k,n,f])=>`<button type="button" data-c="${esc(k)}" data-f="${esc(f)}">${esc(n)}${f&&f!==n?`<small>${esc(f)}</small>`:""}</button>`).join("")}</div>`;
+    sh.onclick=()=>{vibrate(5);sheet("📚 選一本棋譜",b=>{b.innerHTML=`<div class="lb-pick">${[...LB_OLD,...LB_PICK_MORE.filter(([k])=>P._lbKeys&&P._lbKeys.has(k))].map(([k,n,f])=>`<button type="button" data-c="${esc(k)}" data-f="${esc(f)}">${esc(n)}${f&&f!==n?`<small>${esc(f)}</small>`:""}</button>`).join("")}</div>`;
       b.querySelectorAll("[data-c]").forEach(x=>x.onclick=()=>{vibrate(5);closeSheet();book(x.dataset.c,x.dataset.f)})})}}
   const GO={lbGm:()=>book("gmgames","大師對局"),lbMine:()=>book("play","我的對局",false,"mine"),lbFind:()=>open("搜尋",true),
     lbRead:()=>{const r=store.get("recent",[])[0];if(r)location.hash=`#/db/${encodeURIComponent(r.c)}/${encodeURIComponent(r.id)}`;else book("shiqingyaqu","適情雅趣")},
@@ -124,7 +124,8 @@ P.append(sh);   /* 位置交給 place */
   P.querySelectorAll(".lb-box").forEach(b=>b.onclick=()=>{vibrate(5);lbTours(P,book,b.dataset.i==null?undefined:+b.dataset.i)});
   /* 場景狀態：繼續研究的迷你棋盤、手抄冊的厚度、樟木箱的封條 */
   const fx=P.querySelector(".lb-fx"),r=store.get("recent",[])[0];fx.innerHTML=lbMini(r&&r.fen);
-  api("/db/books").then(bs=>{if(!P.isConnected)return;const n=bs.filter(x=>["play","pvp","study"].includes(x.key)).reduce((a,x)=>a+(x.count||0),0),lv=n>=200?3:n>=50?2:n>0?1:0;
+  api("/db/books").then(bs=>{if(!P.isConnected)return;P._lbKeys=new Set(bs.map(x=>x.key));   /* #772 預驗：LB_PICK_MORE（今局）只在書目裡真的有這本時才列進「選一本棋譜」，資料檔還沒上線前不會點到「手機裡沒有這個資料夾」 */
+    const n=bs.filter(x=>["play","pvp","study"].includes(x.key)).reduce((a,x)=>a+(x.count||0),0),lv=n>=200?3:n>=50?2:n>0?1:0;
     fx.insertAdjacentHTML("beforeend",Array.from({length:lv},(_,i)=>`<i class="lb-thick" style="top:${(77.6-i*1.1).toFixed(1)}%"></i>`).join(""));if(P._lbPlace)P._lbPlace();lbSeal(P,bs)}).catch(()=>{});
   if(LB_OPEN){const o=LB_OPEN;LB_OPEN=null;setTimeout(()=>open(o.t,o.q,o.m),30)}else{const o=lbPnBack(cK);if(o)setTimeout(()=>open(o.t,o.q,o.m),30)}
   /* 照當下的圖重放：古譜格、木箱（或整捆竹簡）、古譜點選區、小棋盤、厚度；橫式圖的值寫在 style，換回原圖就清掉交回 CSS */
