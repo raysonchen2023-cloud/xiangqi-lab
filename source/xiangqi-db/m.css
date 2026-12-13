@@ -1,6 +1,6 @@
 /* 象棋千秋 App 的主樣式（從 m.html 拆出來，意見回饋 594）。
    建置時 build-site.js 會把它塞回 index.html 的 <style>；開發伺服器 /m 也一樣，所以執行起來跟以前同一個檔。改樣式改這裡。 */
-:root{--bg:#F3EDE2;--card:#FFFDF8;--ink:#2A1F15;--muted:#7A6A58;--line:#E2D6C3;--accent:#B5452B;--accent2:#2F6B4F;--red:#B3261E;--blk:#1B1F1C;
+:root{--bg:#F3EDE2;--card:#FFFDF8;--ink:#2A1F15;--muted:#6F5F4C;--line:#E2D6C3;--accent:#B5452B;--accent2:#2F6B4F;--red:#B3261E;--blk:#1B1F1C;
 --wood:#E6BF83;--grid:#5B3B1C;--piece:#F8ECD4;--hl:#2F6B4F55;--bar:#3B2A1A;--barink:#F6E7CF;--warn:#B76E00;--info:#3D6A9E;
 --serif:"Noto Serif TC","Songti TC","SimSun",serif;--sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
 --safeT:env(safe-area-inset-top);--safeB:env(safe-area-inset-bottom)}
@@ -409,7 +409,7 @@ html[data-era=ming] .topbar,html[data-era=qing] .topbar{border-bottom-width:4px}
   filter:drop-shadow(0 .03em 0 #6b0d12) drop-shadow(0 .06em .1em #000a);animation:ckch .46s cubic-bezier(.2,1.25,.4,1) both}
 .ckfx .c1{animation-delay:.16s;--dx:-.6em}.ckfx .c2{animation-delay:.28s;--dx:.6em}
 .ckfx b.gl{background:none;width:1.25em;height:1.25em}.ckfx b.gl svg{display:block;width:100%;height:100%;overflow:visible}
-#lvO .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#lvO .btn.on{background:var(--btn-main,var(--accent));color:#fff;border-color:var(--btn-main,var(--accent))}
 .gst>div{display:grid;grid-template-columns:2em 4.2em 1fr;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)}.gst>div:last-of-type{border-bottom:0}.gst i{font-style:normal;font-size:1.25em;text-align:center}.gst b{white-space:nowrap}.gst span{color:var(--muted,#7a6a58)}.gst p{margin:6px 0 0;font-size:12.5px}
 .ckfx .seal{position:absolute;left:calc(50% + 4.4em);top:50%;white-space:nowrap;writing-mode:vertical-rl;text-orientation:upright;font-style:normal;font-weight:900;font-size:.27em;line-height:1;letter-spacing:.06em;
   padding:.34em .26em .3em;color:#fbecd0;background:radial-gradient(circle at 30% 25%,#d0222c,#a90f1a 70%,#8e0c15);border-radius:.14em .1em .16em .12em;
@@ -1394,7 +1394,7 @@ html .tabbar,html[data-era] .tabbar{border-top:1px solid color-mix(in srgb,var(-
 .actions button.pri .ic{background:var(--btn-main)}
 /* 秦、五代：開發者 11/8 看了「學習（秦）」對照圖，要求深色朝代改回原本的樣子——深色回紋滿版底、回紋標題列、圖示的方形色塊底與原本飽和度、卡片原本的邊框和陰影、原本的按鈕色。
    做法：把上面用到的變數在這兩朝換回原值（不套紙紋、不套圖示濾鏡），再把被蓋掉的幾條規則照原本的寫回來 */
-html[data-era=qin],html[data-era=wudai]{--paper-tex:none;--paper-bar:var(--bar);--ink-bar:var(--barink);--btn-main:var(--accent);--read-paper:transparent;
+html[data-era=qin],html[data-era=wudai]{--paper-tex:none;--paper-bar:var(--bar);--ink-bar:var(--barink);--btn-main:#B8402C;--read-paper:transparent;
   --ink-edge:color-mix(in srgb,var(--trim) 40%,var(--line));--ink-halo:0 1px 3px #0000001a;--ghost-edge:var(--line);--ico-f:saturate(1);--btn-r:14px}
 html[data-era=qin] .app,html[data-era=wudai] .app{background-image:var(--motif-bg)}
 html.gapfix[data-era=qin],html.gapfix[data-era=qin] body,html.gapfix[data-era=wudai],html.gapfix[data-era=wudai] body{background:var(--card)}
