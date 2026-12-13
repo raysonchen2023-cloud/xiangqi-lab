@@ -230,7 +230,7 @@ function btgOrdersOf(c,k,i,H){const m=battleMode(c);return battleOrders(m,m==="h
 function btgCss(){if(typeof document==="undefined"||document.getElementById("btgCss"))return;const s=document.createElement("style");s.id="btgCss";
   s.textContent=".btg-od{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px;text-align:left}.btg-od>b{flex:none;white-space:nowrap;font-size:14px}"+
     ".btg-chip{min-width:0;max-width:100%;font-size:13px;line-height:1.35;padding:3px 9px;border-radius:12px;border:1px solid rgba(150,110,50,.5);background:rgba(240,220,170,.18);text-wrap:balance;overflow-wrap:anywhere;white-space:normal}"+
-    ".btg-chip.ok{border-color:#256B29;color:#256B29;font-weight:700}.btg-g3{color:#C8961E;font-weight:900}"+
+    ".btg-chip.ok{border-color:#3E9A47;background:rgba(62,154,71,.16);color:inherit;font-weight:700}.btg-g3{color:#C8961E;font-weight:900}"+
     ".btg-gr{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 10px;margin:6px 0}.btg-gr>b{flex:none;white-space:nowrap;font-size:22px;font-weight:900}.btg-gr>span{min-width:0;text-wrap:balance}"+
     ".btg-xp{font-size:13px;margin:4px 0}";
   (document.head||document.body||document.documentElement).appendChild(s)}
@@ -243,7 +243,7 @@ function btgResultHTML(o,mode){if(!o||!o.gNow)return"";btgCss();const en=btgEn()
   return`<div class="btg-gr"><b class="btg-gn">${btgIc(o.gNow)} ${esc(btgName(o.gNow))}</b>${best>o.gNow?`<span class="muted">${en?"Best so far: ":"這一場最好："}${btgIc(best)} ${esc(btgName(best))}</span>`:""}</div>`+
     btgOrdersHTML(o.ords||battleOrders(mode),mode,["main",...(o.odNow||[])])+(xp.length?`<p class="btg-xp">🎁 ${xp.join(en?" · ":"・")}</p>`:"")}
 /* 卡片、清單上「已攻下」那一句換成勝級（自己一個 span，英文時不跟旁邊的中文黏成一段） */
-function btgQ(s,long){const g=btgG(s),en=btgEn();return`<span class="btg-q">${btgIc(g)} ${esc(btgName(g))}${long&&g<3?(en?" (replay with fewer mistakes and no hints to upgrade)":"（少走錯、不看提示再打一次，可以升級）"):""}${en?" · ":"・"}</span>`}
+function btgQ(s,long){const g=btgG(s),en=btgEn();return`<span class="btg-q">${btgIc(g)} ${esc(btgName(g))}${long&&g<3?(en?" (meet every side order to upgrade to Decisive Victory)":"（完成全部副令就能升成完勝）"):""}${en?" · ":"・"}</span>`}
 function btgLegend(){const en=btgEn();return en?'Taken: <span class="btg-g3">⚑︎</span> gold flag = Decisive Victory, 🚩 red flag = Victory, ⚐ hollow flag = Pyrrhic Victory':'已攻下：<span class="btg-g3">⚑︎</span> 金旗＝完勝、🚩 紅旗＝小勝、⚐ 空心旗＝慘勝'}
 /* 說明視窗多一段：勝級和軍令怎麼算 */
 function btgHelp(){const en=btgEn();return`<p class="muted" style="text-align:left;line-height:1.75;font-size:13px">${en?"Victory grades: every battle you take is graded Decisive Victory (gold flag), Victory (red flag) or Pyrrhic Victory (hollow flag); replaying keeps your best grade. Each battle has 📜 Orders: the main order is what it takes to win; side orders (no mistakes, no hints, swift, intact) are optional. Each side order gives +5 XP the first time, and your first Decisive Victory in a battle gives +10 XP. Opening the next scroll still only needs battles taken.":"勝負分級：每一場攻下時評「完勝（金旗）、小勝（紅旗）、慘勝（空心旗）」，重打只留最好的。每一場都有 📜 軍令：主令就是攻下的條件；副令（一次走對、不用提示、速戰、全師）可以選做，每條第一次完成修為 +5，第一次完勝再 +10。開下一卷照舊只看攻下幾場。"}</p>`}
