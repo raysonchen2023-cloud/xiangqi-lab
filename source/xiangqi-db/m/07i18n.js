@@ -2099,7 +2099,7 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
         棋史卡往右挪、讓開千秋大百科和提示棋；大百科直式放寬到 21vw（「encyclopedia」放得下），iPad 橫式收到 76px（不碰園子棋友）；320 寬（≤359）再把棋罐、提示棋、棋史卡、大百科、園子棋友、珍品各挪一點。
         標籤是入口按鈕的子元素，挪的只是字牌，點選範圍不變。
      ⑤ 選難度級名（08b .lvl）、對局頂欄難度牌小字（.cpu-chip small）10px → 12px：「Expert 3 · Full strength」「Shopkeeper, full strength」在空白處換行；m.css 的 overflow-wrap:anywhere 會拆單字，英文改成放不下才拆。
-     ⑥ 時辰鐘船程小字：拿掉刪節號。頂欄裡實際生效的是 00-util TAP44_CSS 的 #topbar 那條（9.5px），這裡用 #topbar.clk-on 蓋過：寬 ≥430 改 12px（最長「⛵ Northern and Southern dynasties · Day 365 · Shuangjiang」兩行，放得進星晷框）；
+     ⑥ 時辰鐘船程小字：拿掉刪節號。頂欄裡實際生效的是 00-util TAP44_CSS 的 #topbar 那條（9.5px），這裡用 #topbar.clk-on 蓋過：一律 12px：寬 ≥430 最長「⛵ Northern and Southern dynasties · Day 365 · Shuangjiang」兩行放得進星晷框；寬 <430 英文船程不寫朝代（07w8，開發者 12/13 選單），「⛵ Day 365 · Shuangjiang」兩行內；
         窄螢幕 12px 要三、四行，會頂出頂欄被切，照舊 9.5px，另案處理 */
   "html[lang=en] .tabbar button{font-size:12px;letter-spacing:0}",
   "html[lang=en] .st-tabs button{font-size:12px;letter-spacing:0;white-space:normal;line-height:1.15;text-wrap:balance}html[lang=en] #sTabs button{white-space:normal;padding-left:2px;padding-right:2px}",
@@ -2107,7 +2107,7 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   "html[lang=en] .mz-wall:not(.scw-l) #mzXh .mz-lb{transform:translate(-50%,0)}html[lang=en] .mz-wall:not(.scw-l) #mzZhen .mz-lb{transform:translate(-50%,-100%)}html[lang=en] #mzHist .mz-lb{transform:translate(-25%,-50%)}html[lang=en] .mz-wall:not(.scw-l) #mzCodex .mz-lb{max-width:min(21vw,90px)}html[lang=en] .scw-l #mzCodex .mz-lb{max-width:76px}",
   "@media (max-width:359px){html[lang=en] .mz-wall:not(.scw-l) #mzJar .mz-lb{transform:translate(-25%,-100%)}html[lang=en] .mz-wall:not(.scw-l) #mzBox .mz-lb{transform:translate(-20%,0)}html[lang=en] .mz-wall:not(.scw-l) #mzHist .mz-lb{transform:translate(-25%,-30%)}html[lang=en] .mz-wall:not(.scw-l) #mzZhen .mz-lb{transform:translate(-50%,-140%)}html[lang=en] .mz-wall:not(.scw-l) #mzCodex .mz-lb{transform:translate(-60%,0)}html[lang=en] .mz-wall:not(.scw-l) #mzLetter .mz-lb{transform:translate(-47%,-100%)}}",
   "html[lang=en] .lvl button span,html[lang=en] .cpu-chip small{font-size:12px;letter-spacing:0;line-height:1.2;overflow-wrap:break-word;text-wrap:balance}",
-  "html[lang=en] .clk-sm .clk-sl>span,html[lang=en] .clk-sm .clk-ss{overflow:visible;text-overflow:clip}@media (min-width:430px){html[lang=en] .clk-sm .clk-sl>span,html[lang=en] .clk-sm .clk-ss,html[lang=en] #topbar.clk-on .clk-sm .clk-sl>span,html[lang=en] #topbar.clk-on .clk-sm .clk-ss{font-size:12px}}",
+  "html[lang=en] .clk-sm .clk-sl>span,html[lang=en] .clk-sm .clk-ss{overflow:visible;text-overflow:clip}html[lang=en] .clk-sm .clk-sl>span,html[lang=en] .clk-sm .clk-ss,html[lang=en] #topbar.clk-on .clk-sm .clk-sl>span,html[lang=en] #topbar.clk-on .clk-sm .clk-ss{font-size:12px}",
   "html[lang=en] #stmOv .here b{margin-left:.3em}"].join("\n");
 
 function i18nCss(){try{if(document.getElementById("i18nCss"))return;const s=document.createElement("style");s.id="i18nCss";s.textContent=I18N_CSS;(document.head||document.body).appendChild(s)}catch(e){}}
