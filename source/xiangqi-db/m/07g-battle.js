@@ -253,6 +253,39 @@ function btgPuzzleMarkO(o,id){const P=typeof BATTLE_D!=="undefined"&&BATTLE_D&&B
 /* 守城的說明頁、結果頁是 07-legend.js jLevel 畫的（共用大檔不改）：畫完以後把軍令晶片插進去 */
 function btgInject(v,sel,html,after,later){const go=()=>{try{if(!v||!v.isConnected)return false;const el=v.querySelector(sel);if(!el||v.querySelector(".btg-ins"))return!!el;const d=document.createElement("div");d.className="btg-ins";d.innerHTML=html;el.parentNode.insertBefore(d,after?el.nextSibling:el);return true}catch(e){return true}};if(later||!go())setTimeout(go,0)}
 /* ---------- 勝負分級＋軍令（第 1 期）到這裡 ---------- */
+/* ---------- 古戰場改版第 2 期：優勢判勝（play.t="adv"）＋殿後防守戰（play.t="rear"）的判定（規格「古戰場改版規格_4組_20261213」4.2、4.3；開發者 12/13 選單：+600 連兩次、先寫程式、資料等發布）----------
+   這一段只放純函式（不碰畫面、不叫引擎），對局裡每次電腦走完、輪到你之前，07g 用裁判引擎評一次分，把結果餵進來；分數一律換成玩家視角 cp，mate>0＝玩家看得到殺。
+   評不出來（null）＝這一次跳過，不打斷「連兩次」也不算一次。資料（battles3.json 的 advs、rears）跟發布走，沒有資料時這兩種玩法不會出現。 */
+const BTG2_CFG={adv:{n:[24,22,20,18,16],win:600,streak:2,keep:200,depth:10},rear:{n:[8,10,12,14,16],ai:[3,4,5,6,7],counter:300,streak:2,g3:-200,g2:-600,depth:10}};
+/* 照航行難度（1～5）取陣列值；陣列太短取最後一個 */
+const btg2Pick=(A,d)=>Array.isArray(A)?A[Math.max(0,Math.min(A.length-1,(d|0)-1))]:A;
+/* 新的一盤的判定狀態 */
+function btg2New(mode,d,o){o=o||{};const C=BTG2_CFG[mode]||BTG2_CFG.adv;return{mode:mode==="rear"?"rear":"adv",N:(o.n|0)||btg2Pick(C.n,d),n:0,streak:0,last:null,guard:typeof o.guard==="number"?o.guard:-1,goal:typeof o.goal==="number"?o.goal:-1,end:null,g:0,why:""}}
+/* 殿後：護送子跟著著法走（f→t）；被吃回 -1 */
+function btg2Track(sq,f,t){if(sq<0)return sq;if(f===sq)return t;if(t===sq)return-1;return sq}
+/* 殿後的勝級：照最後一次評分（評不出來用前一次；從沒評出來算小勝） */
+function btg2RearGrade(cp){const C=BTG2_CFG.rear;if(typeof cp!=="number"||!isFinite(cp))return 2;return cp>=C.g3?3:cp>=C.g2?2:1}
+/* 餵一次事件；回傳更新後的狀態（end＝"win"／"lose"／null，g＝勝級 1～3，why＝結束原因代號）。
+   ev：{t:"move",f,to}＝玩家或電腦走了一步（f、to 是格子編號）（mine＝是不是玩家走的）；{t:"eval",cp,mate}＝電腦走完後的評分；{t:"mated"}＝玩家被將死；{t:"oppMated"}＝玩家將死或困斃對方 */
+function btg2Feed(S,ev){if(!S||S.end||!ev)return S;const C=BTG2_CFG[S.mode];
+  const fin=(end,g,why)=>{S.end=end;S.g=end==="win"?g:0;S.why=why;return S};
+  if(ev.t==="mated")return fin("lose",0,"mated");
+  if(ev.t==="oppMated")return fin("win",S.mode==="adv"?3:btg2RearGrade(S.last),"mate");
+  if(ev.t==="move"){if(S.mode==="rear"&&S.guard>=0){S.guard=btg2Track(S.guard,ev.f,ev.to);if(S.guard<0)return fin("lose",0,"guard")}
+    if(ev.mine){S.n++;if(S.mode==="rear"&&S.goal>=0&&S.guard===S.goal)return fin("win",btg2RearGrade(S.last),"breakout")}return S}
+  if(ev.t==="eval"){const mate=typeof ev.mate==="number"&&ev.mate>0,cp=typeof ev.cp==="number"&&isFinite(ev.cp)?ev.cp:null;
+    if(S.mode==="adv"){if(mate)return fin("win",3,"mate");if(cp==null)return btg2Due(S);S.last=cp;S.streak=cp>=C.win?S.streak+1:0;
+      if(S.streak>=C.streak)return fin("win",S.n<=S.N/2?3:2,"rout");return btg2Due(S)}
+    if(mate)return fin("win",3,"counter");if(cp==null)return btg2Due(S);S.last=cp;S.streak=cp>=C.counter?S.streak+1:0;
+    if(S.streak>=C.streak)return fin("win",3,"counter");return btg2Due(S)}
+  return S}
+/* 步數走滿：優勢判勝看最後評分 ≥+200 算慘勝、不到算沒拿下；殿後撐滿照最後評分給勝級 */
+function btg2Due(S){if(S.end||S.n<S.N)return S;const C=BTG2_CFG[S.mode];
+  if(S.mode==="adv"){if(typeof S.last==="number"&&S.last>=C.keep){S.end="win";S.g=1;S.why="hold"}else{S.end="lose";S.g=0;S.why="stalemate"}return S}
+  S.end="win";S.g=btg2RearGrade(S.last);S.why="held";return S}
+/* 引擎回的分數換成玩家視角：side＝這個分數是哪一方的視角（"r"／"b"），me＝玩家執哪一方 */
+function btg2Pov(v,side,me){if(v==null)return null;const s=(side||"r")===(me||"r")?1:-1;if(typeof v==="object"){const o={};if(typeof v.cp==="number")o.cp=v.cp*s;if(typeof v.mate==="number")o.mate=v.mate*s;return o}return typeof v==="number"?v*s:null}
+/* ---------- 第 2 期判定到這裡 ---------- */
 /* ---------- 朝代戰役地圖（SVG；座標都是地圖圖上的百分比，跟 park3d 的疆域、地名同一套）---------- */
 /* 11/17 測試員 D 第 7 輪 P2-6：地圖是 SVG，07i18n 不翻 SVG 裡的字（地名、戰役名、無障礙名稱一直是中文）→ 英文時在這裡先查字典；翻不出回 null（照原文）。中文照舊不動 */
 function btEn(s){try{if(typeof document!=="undefined"&&/^en/.test(document.documentElement.lang||"")&&typeof i18nText==="function")return i18nText(String(s))}catch(e){}return null}
