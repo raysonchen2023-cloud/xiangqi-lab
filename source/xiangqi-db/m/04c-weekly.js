@@ -119,7 +119,7 @@ function wkRender(c,R,M,H){const W=1080,P=78,ink="#2A1F15",mut="#6F5F4C",red="#9
     if(!k)item("🌱","這週還沒有打敗對手，下次去擂台試試看！")}
   gap();sec("看得懂大師的棋");
   if(R.read){y+=58;c.font=`900 56px ${WK_F}`;c.fillStyle=red;const s1=`約 ${R.read.now}%`;c.fillText(s1,P+6,y);const w1=c.measureText(s1).width;
-    if(R.read.d!=null){c.font=`700 30px ${WK_S}`;c.fillStyle=R.read.d>0&&R.read.sig?"#2E7D32":mut;c.fillText(!R.read.sig?`跟${R.read.vs}差不多`:R.read.d>0?`比${R.read.vs}多 ${R.read.d} 個百分點`:`比${R.read.vs}少 ${-R.read.d} 個百分點`,P+30+w1,y-6)}   /* 數學修正 11/11：差距在正常起伏內寫「差不多」；ChatGPT 數值盤查 11/11：兩個百分比相減是「百分點」（50%→55% 寫「多 5 個百分點」，不寫 +5%） */
+    if(R.read.d!=null){c.font=`700 30px ${WK_S}`;c.fillStyle=R.read.d>0&&R.read.sig?"#256B29":mut;c.fillText(!R.read.sig?`跟${R.read.vs}差不多`:R.read.d>0?`比${R.read.vs}多 ${R.read.d} 個百分點`:`比${R.read.vs}少 ${-R.read.d} 個百分點`,P+30+w1,y-6)}   /* 數學修正 11/11：差距在正常起伏內寫「差不多」；ChatGPT 數值盤查 11/11：兩個百分比相減是「百分點」（50%→55% 寫「多 5 個百分點」，不寫 +5%） */
     y+=26;c.fillStyle="#E4D6BF";wkRR(c,P+6,y,TW-12,20,10);c.fill();c.fillStyle=red;wkRR(c,P+6,y,Math.max(20,(TW-12)*Math.min(100,R.read.now)/100),20,10);c.fill();y+=20;
     item("📚",`三萬多盤特級大師對局裡，大約 ${R.read.now}% 看得懂最關鍵的那一手${R.read.wide?"（資料還少，先參考）":""}`)}
   else item("📚","做一次棋力測驗（大約 3 分鐘），就能算出看得懂幾成大師的棋。");
