@@ -746,6 +746,13 @@ async function reportPlayer(){if(!OFF||!FEEDBACK_FORM.action)return;if(navigator
   let kv="";try{if(typeof srvKeyV==="function")kv="🔑 "+await srvKeyV(srvKey())}catch(e){}
   if(await sendRecord(Object.assign(i,{type:"👤 玩家",text:[useSummary(),kv].filter(Boolean).join("\n"),contact:""})))store.set("playerRep",{k:key,at:Date.now(),u:ut})}
 setTimeout(()=>{flushFeedback();reportPlayer()},8000);window.addEventListener("online",()=>setTimeout(flushFeedback,2000));
+/* 12/13 開發者選單「取名後當場補送一筆」：玩家登記原本只在開 App 第 8 秒送一次，那時新玩家多半還沒選角色、沒有名字，管理頁顯示「（沒取名）」；
+   之後取了名字（或段位、裝置代號變了）要等下次開 App 才補送，看不出玩家有沒有留下來。改成每 20 秒比一次「代號｜對外名字｜段位」，跟第 8 秒那時不一樣就叫 reportPlayer 補送；
+   要不要送、送什麼照舊由 reportPlayer 決定（兒童模式、關登記、測試房、本機都不送；跟上次送過的一樣也不送）。同一組值這次開 App 只叫一次，送不出去就照舊進 fbQueue 等補送，不會每 20 秒排一筆。前綴 rpn */
+function rpnSnap(){try{const m=meInfo();let n=m.name||"";try{const pn=typeof window.XQ_PUBNAME==="function"?window.XQ_PUBNAME(m):"";if(pn)n=pn}catch(e){}const r=window.XQNet&&XQNet.rating?XQNet.rating():null;return(m.id||"")+"|"+n+"|"+(r&&r.rank!=null?String(r.rank):"")}catch(e){return""}}
+let RPN_SNAP=null,RPN_BUSY=false;
+function rpnTick(){if(RPN_SNAP===null||RPN_BUSY)return;const s=rpnSnap();if(!s||s===RPN_SNAP)return;RPN_SNAP=s;RPN_BUSY=true;return Promise.resolve().then(()=>reportPlayer()).catch(()=>{}).then(()=>{RPN_BUSY=false})}
+setTimeout(()=>{RPN_SNAP=rpnSnap()},8000);setInterval(rpnTick,20000);
 
 // ================= 意見回饋管理（開發者）：打開 Google 上的管理頁 =================
 function FbAdmin(v){setTop("意見回饋管理","#/settings");setTabs(false);
