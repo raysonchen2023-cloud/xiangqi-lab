@@ -228,7 +228,7 @@ async function joinLink(other){
   return u?u+"#/join/"+other:null}
 function PvpGame(v){
   setTabs(false);gameLayout(v);
-  let st=null,askD=false,sel=-1,flipMan=null,shownResult=null,busy=false,autoFlip=store.get("autoFlip",false),clockBase=null,drawAsked=null;   /* W24（開發者 11/21）：同桌對弈雙方面對面，預設不自動轉向輪到的一方（設定裡仍可打開、⇅ 仍可手動翻） */
+  let st=null,askD=false,sel=-1,flipMan=null,shownResult=null,busy=false,autoFlip=store.get("autoFlip",false),clockBase=null,drawAsked=null,drawBox=null,resBox=null;   /* drawBox、resBox：玩法盤查 PA064、PA104（12/13）開著的提和視窗、結果視窗，提和或結果不在了就收掉 */   /* W24（開發者 11/21）：同桌對弈雙方面對面，預設不自動轉向輪到的一方（設定裡仍可打開、⇅ 仍可手動翻） */
   // seat：連線對戰時這支手機坐哪一方（"r"／"b"）；null＝同一支手機輪流下
   // NET：線上大廳的網路對局（不用電腦）；seat="w" 表示在觀戰
   const NET=OFF&&!!window.XQNet&&XQNet.active();let PVP_GHOST=null;
@@ -236,6 +236,8 @@ function PvpGame(v){
   const bd=Board(i=>tap(i));v.querySelector("#bbox").append(bd.svg);
   const setTitle=()=>NET?setTop(seat==="w"?"👀 觀戰中":`🌐 我是${seat==="r"?"紅":"黑"}方`,"#/lobby",[parkBtn(()=>draw()),...(vcOn()?[["🎤",()=>voiceMove(()=>!st||st.result?{why:"這盤已經結束"}:seat==="w"?{why:"你在觀戰"}:seat&&st.turn!==seat?{why:"還沒輪到你"}:{board:st.board,legal:st.legal,play:(f,t)=>{sel=-1;flipMan=null;post("/pvp/move",{f,t})}}),"聲控走棋"]]:[]),["🌐",()=>netSheet(),"大廳"]])
     :setTop(seat?`連線對戰・我執${seat==="r"?"紅":"黑"}`:"👥 同桌對弈","#/hub/battle",((typeof DEVTOOLS==="function"&&DEVTOOLS())?[["👥",()=>seatSheet(),"連線對戰"]]:[]).concat([parkBtn(()=>draw()),...(vcOn()?[["🎤",()=>voiceMove(()=>!st||st.result?{why:"這盤已經結束"}:seat==="w"?{why:"你在觀戰"}:seat&&st.turn!==seat?{why:"還沒輪到你"}:{board:st.board,legal:st.legal,play:(f,t)=>{sel=-1;flipMan=null;post("/pvp/move",{f,t})}}),"聲控走棋"]]:[]),["⚙",()=>newSheet(),"新局設定"]]));setTitle();try{const bb=$("#back");if(bb&&typeof hbHubN==="function"&&String(bb.dataset.to||"").indexOf("/hub/battle")>=0)bb.innerHTML="<b>‹</b>走回"+hbHubN()}catch(e){}if(typeof hbHomeBack==="function")hbHomeBack();   /* 11/11：從首頁石桌進來的回首頁 */   /* 11/10：從茶坊後園走回茶坊 */   // 透過電腦的連線對戰只給開發者；玩家用「線上對戰」
+  /* PA104：結果視窗的「回大廳」：這盤又在下了（結果被撤銷）就跟「離開這盤」一樣先確認，不然直接離開 */
+  function resLobby(){const go=()=>{XQNet.leave();goUp("#/lobby")};if(NET&&st&&!st.result&&seat&&seat!=="w"&&window.XQNet&&XQNet.playing())return confirmBox(XQNet.oppOnline()&&st.moves.length?"對方還在線上，離開會算你認輸，確定？":"離開後這盤就結束，確定？",go,"離開");go()}
   function netSheet(){sheet(seat==="w"?"觀戰中":"網路對戰",b=>{b.innerHTML=`<button class="btn" id="lb">🌐 回大廳（這盤會保留）</button><button class="btn ghost" id="lv">${seat==="w"?"不看了":"離開這盤"}</button>`;
     b.querySelector("#lb").onclick=()=>{closeSheet();location.hash="#/lobby"};
     b.querySelector("#lv").onclick=()=>{closeSheet();const go=()=>{XQNet.leave();location.hash="#/lobby"};
@@ -375,11 +377,17 @@ function PvpGame(v){
     if(watchUI&&seat!=="w"&&NET&&XQNet.side()){route();return}   // 從觀戰變成自己下棋（例如在觀戰時接受了邀請）：重新進入對戰頁，按鈕換回悔棋、聊天、提和、認輸
     if(seat==="w"){setupWatchUI();acts.new.disabled=true;acts.new.hidden=true;acts.undo.disabled=curN()<=0;acts.draw.disabled=view==null;acts.resign.disabled=view==null;evalAt(curN());watchBar()}
     // 對方提和：問輪到的人（或另一方）要不要同意；連線對戰時只問對方那支手機
+    /* 玩法盤查 PA064（12/13）：對方提和後又收回（或直接走了一步），以前提和視窗還開著，按「拒絕」反而變成我向他提和。提和不在了（或換成另一次）就把視窗收掉 */
+    if(drawBox&&(!st.draw||st.result||drawAsked!==st.draw+st.moves.length)){try{drawBox.remove();if(typeof mdUnsay==="function")mdUnsay(drawBox)}catch(e){}drawBox=null}
     if(st.draw&&!st.result&&seat!=="w"&&(!seat||st.draw!==seat)&&drawAsked!==st.draw+st.moves.length){drawAsked=st.draw+st.moves.length;const o=opp(st.draw);
-      modal(`<div class="em">🤝</div><h2>${PLAYER[st.draw]}提議和棋</h2><p class="muted">${esc(nm(o))}（${PLAYER[o]}）要同意嗎？</p>`,[["同意和棋",()=>post("/pvp/draw",{side:o})],["拒絕",()=>post("/pvp/draw",{side:st.draw}),true]])}
+      drawBox=modal(`<div class="em">🤝</div><h2>${PLAYER[st.draw]}提議和棋</h2><p class="muted">${esc(nm(o))}（${PLAYER[o]}）要同意嗎？</p>`,[["同意和棋",()=>post("/pvp/draw",{side:o})],["拒絕",()=>post("/pvp/draw",{side:st.draw}),true]])}
     if(!st.draw)drawAsked=null;
     if(seat!=="w")pmFire();   /* 第 13 輪 F3：輪到你、有排好的預走就走出（不合法、子被吃就取消並提示） */
-    if(st.result&&shownResult!==st.id&&seat==="w"){shownResult=st.id;modal(`<div class="em">${st.result.w?"🏆":"🤝"}</div><h2 data-i18n="${st.result.w?"net.win."+st.result.w:"res.draw"}" data-i18n-n="${st.result.w?esc(nm(st.result.w)):""}">${st.result.w?`${PLAYER[st.result.w]}（${esc(nm(st.result.w))}）勝`:"和局"}</h2><p class="muted">${esc(st.result.why)}</p>${NET&&typeof nsgNoteHtml==="function"&&window.XQNet&&XQNet.notes?nsgNoteHtml(XQNet.notes()):""}`,[["回大廳",()=>{XQNet.leave();goUp("#/lobby")}],["留在這裡",null,true]],"res")}   /* 意見回饋 607：退回大廳那一層，不往前推一頁 */
+    /* 玩法盤查 PA104（12/13）：我的手機判對方超時、跳出結果視窗；他那一步晚十幾秒才送到（落子時還有時間），判決被撤銷、棋接著下，以前視窗還開著，
+       按「🌐 回大廳 ›」就變成離開進行中的對局、判我輸。現在結果不見了就把視窗收掉、提示棋局繼續；同一盤之後真的分出結果時照樣再跳（shownResult 歸零）。
+       視窗晚一點才出來（殺棋動畫期間排隊）沒收到時，「回大廳」也先看這盤是不是又在下了，是的話照「離開這盤」一樣先確認（resLobby） */
+    if(NET&&!st.result&&shownResult===st.id){shownResult=null;if(resBox){try{resBox.remove();if(typeof mdUnsay==="function")mdUnsay(resBox)}catch(e){}resBox=null}if(seat&&seat!=="w")toast("對方那一步送到了，棋局繼續")}
+    if(st.result&&shownResult!==st.id&&seat==="w"){shownResult=st.id;resBox=modal(`<div class="em">${st.result.w?"🏆":"🤝"}</div><h2 data-i18n="${st.result.w?"net.win."+st.result.w:"res.draw"}" data-i18n-n="${st.result.w?esc(nm(st.result.w)):""}">${st.result.w?`${PLAYER[st.result.w]}（${esc(nm(st.result.w))}）勝`:"和局"}</h2><p class="muted">${esc(st.result.why)}</p>${NET&&typeof nsgNoteHtml==="function"&&window.XQNet&&XQNet.notes?nsgNoteHtml(XQNet.notes()):""}`,[["回大廳",()=>{XQNet.leave();goUp("#/lobby")}],["留在這裡",null,true]],"res")}   /* 意見回饋 607：退回大廳那一層，不往前推一頁 */
     if(st.result&&shownResult!==st.id){shownResult=st.id;vibrate([30,40,30]);try{if(typeof shipGameDone==="function")shipGameDone(st)}catch(e){}
       /* 意見回饋 597：線上對戰也有機會掉寶物（照對手段位），線上不能用、跟電腦下時用 */
       if(NET&&seat&&seat!=="w"&&window.XQNet)try{const G=XQNet.game(),o=G&&(seat==="r"?G.black:G.red),pt=o?((XQNet.people().find(q=>q.id===o.id)||{}).pts??o.pts):null;
@@ -389,11 +397,11 @@ function PvpGame(v){
         if(w&&!st.result.abort&&st.moves.length>=2&&!(typeof blzSkip==="function"&&blzSkip("killFx"))){const loser=w==="r"?"b":"r",k=st.board.indexOf(loser==="r"?"K":"k");
           if(k>=0){MODAL_HOLD=Date.now()+2700;const mate=/將死|困斃/.test(st.result.why||""),cz=mine?(win?"對方":"你")+String(st.result.why||"").replace(/^(紅方|黑方)/,"").replace(/[，,].*$/,"").slice(0,12):String(st.result.why||"");
             try{killFx(bd.svg,win,st.result.why,k,isFlip(),{side:w,...(mate?{}:{word:win?"獲勝":"落敗",cap:cz+(win?"・你贏了！":"")})})}catch(e){}}}}
-      modal(`<div class="em">${st.result.w?"🏆":"🤝"}</div><h2 data-i18n="${st.result.w?"net.win."+st.result.w:"res.draw"}" data-i18n-n="${st.result.w?esc(nm(st.result.w)):""}">${st.result.w?`${PLAYER[st.result.w]}（${esc(nm(st.result.w))}）勝`:"和局"}</h2><p class="muted">${esc(st.result.why)}</p>${NET&&typeof nsgNoteHtml==="function"&&window.XQNet&&XQNet.notes?nsgNoteHtml(XQNet.notes()):""}`,
+      resBox=modal(`<div class="em">${st.result.w?"🏆":"🤝"}</div><h2 data-i18n="${st.result.w?"net.win."+st.result.w:"res.draw"}" data-i18n-n="${st.result.w?esc(nm(st.result.w)):""}">${st.result.w?`${PLAYER[st.result.w]}（${esc(nm(st.result.w))}）勝`:"和局"}</h2><p class="muted">${esc(st.result.why)}</p>${NET&&typeof nsgNoteHtml==="function"&&window.XQNet&&XQNet.notes?nsgNoteHtml(XQNet.notes()):""}`,
         /* 意見回饋 607（RPG 專家建議）：結果視窗＝主要按鈕一顆＋次要一排（📊 檢討・🏠 首頁・看看棋盤）。線上對戰自己下的人，主要按鈕是「🌐 回大廳 ›」（離開這盤、退回大廳那一層），再來一局放到次要；
            📊 檢討＝原本的「賽後報告」＋「檢討這盤」合併，打開時直接附報告 */
         (()=>{const again=()=>post("/pvp/new",{red:st.red,black:st.black,tc:st.tcKey}),sub=[["📊 檢討",()=>{store.set("openReport","pvp/"+st.id);location.hash="#/db/pvp/"+encodeURIComponent(st.id)},true],["🏠 首頁",()=>goHome(),true],["看看棋盤",null,true]];
-          return NET&&(seat==="r"||seat==="b")?[["🌐 回大廳 ›",()=>{XQNet.leave();goUp("#/lobby")}],["再來一局",again,"wide"],...sub]:[["再來一局 ›",again],...sub]})(),"res")}}
+          return NET&&(seat==="r"||seat==="b")?[["🌐 回大廳 ›",()=>resLobby()],["再來一局",again,"wide"],...sub]:[["再來一局 ›",again],...sub]})(),"res")}}
   /* 11/16 開發者「同桌對戰初始棋盤有錯」（一進來就是上一盤沒下完的那兩手），選單「先問繼續或新局」：同一支手機輪流下（不是線上、不是觀戰）、有走過、還沒結束，
      這次開 App 這一盤還沒問過（sessionStorage pvpAsk）就先問；開新局沿用兩方名字與計時 */
   function pvpAskResume(s){try{let a="";try{a=sessionStorage.getItem("pvpAsk")||""}catch(e){}if(NET||seat||!s||!s.moves||!s.moves.length||s.result||a===String(s.id))return;try{sessionStorage.setItem("pvpAsk",String(s.id))}catch(e){}

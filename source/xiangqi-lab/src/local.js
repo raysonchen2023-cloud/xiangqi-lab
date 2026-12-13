@@ -351,7 +351,16 @@ var XQ=(function(){
   const ucis=()=>P.moves.map(m=>iccs(m.f,m.t));
   /* 11/13 開發者截圖「⚠ 引擎給出不合法著法 g3g4（稍後自動再試）」：章回棋路有些關從殘局開始（P.start），以前一律送「標準開局＋走過的步」給引擎，
      引擎以為是另一盤棋、回了不存在的走法，電腦就一直卡住。改成有 P.start 就送「起始局面＋走過的步」 */
-  const engPos=()=>P.ed&&P.ed.length?{fen:fen(P.board,P.turn)}:P.start?{fen:P.start+" "+(P.startTurn==="b"?"b":"w"),moves:ucis()}:{moves:ucis()};
+  /* 12/13 玩法盤查 PA069（P1）：今日異象、自由擺陣的起始局面常有 Pikafish 不收的子數（一方三門炮、三隻傌…）。子數超額時走 Magellan（engOver），
+     下到子數回到正常那一手起改叫 Pikafish，以前送的卻還是「超額的起始局面＋走過的步」，Pikafish 報 Unsupported position 直接結束、沒有 bestmove，
+     local.js 每隔幾秒重送同一個局面，電腦永遠不走、這盤下不完（模擬 40 天有 11 天卡住）。現在起始局面超額時，改從「子數第一次回到正常」的那個局面起送，
+     後面的步照送（循環判斷用得到）；局面紀錄對不上時退回只送目前盤面 */
+  const engStart=()=>{let b0=null;try{b0=parseFen(P.start)}catch(e){}
+    if(!b0||!engOver(b0,P.startTurn==="b"?"b":"r"))return null;   /* 起始局面子數正常：照舊（engPos 那一行自己送「起始局面＋走過的步」） */
+    const ps=P.pos,u=ucis();if(Array.isArray(ps)&&ps.length===u.length+1)for(let k=1;k<ps.length;k++){const[bs,sd]=String(ps[k]).split(" ");let b=null;try{b=parseFen(bs)}catch(e){}
+      if(b&&!engOver(b,sd==="b"?"b":"r"))return{fen:bs+" "+(sd==="b"?"b":"w"),moves:u.slice(k)}}
+    return{fen:fen(P.board,P.turn)}};
+  const engPos=()=>P.ed&&P.ed.length?{fen:fen(P.board,P.turn)}:P.start?(typeof engStart==="function"&&engStart())||{fen:P.start+" "+(P.startTurn==="b"?"b":"w"),moves:ucis()}:{moves:ucis()};   /* typeof：tools/test-engine-start.js 只切這一行出來跑 */
   /* 意見回饋 363：秘境棋友的開局喜好是真的——跟他下時，這盤有 90% 機率照他愛下的開局走前一兩步（紅方、黑方各一套），之後才交給 Pikafish */
   const STYLE={
     liuji:{r:[["h2e2","b2e2"]],b:[["h7e7","b7e7"]]},                               // 劉伯溫：中炮（後手就還中炮）
@@ -817,10 +826,11 @@ var XQ=(function(){
       const T={moves:g.moves.map(([a,z])=>({f:a,t:z})),rc:g.rc||null};stateRebuild(T);stateApply(T,f,t);const r=judgeState(T);
       XQNet.update(n=>{if(XQNet.tickMove&&XQNet.tickMove(n,sd)===false)return;n.moves.push([f,t]);n.draw=null;if(r)n.result=r})}   /* ChatGPT 數值盤查 11/11 P1 棋鐘：tickMove 用同一個時間戳先裁決逾時，回 false＝自己已經落旗（tickMove 已把結果寫成超時判負），這步不下、不加秒 */
     else if(p==="/pvp/undo"){if(g.result)throw new Error("這局已經結束，不能悔棋");throw new Error("線上對戰不能悔棋")}   /* 12/12 PA016-b：線上對戰不給悔棋（畫面鈕已藏，09b-preload；對方 net.js 自 PA016 起也不收步數變少的狀態），這裡不再送出，免得被對方記成可疑事件 */
-    else if(p==="/pvp/draw"){if(g.result)throw new Error("這局已經結束");if(g.cup&&!(g.draw&&g.draw!==sd)&&g.moves.length<40)throw new Error("擂台比賽要下滿 20 回合才能提和");
-      XQNet.update(n=>{if(n.draw&&n.draw!==sd){n.result={w:null,why:"雙方同意和棋"};n.draw=null}else n.draw=n.draw===sd?null:sd})}
+    else if(p==="/pvp/draw"){if(g.result)throw new Error("這局已經結束");const dSide=b&&b.side;if(dSide&&dSide!==sd&&g.draw!==dSide)return netState();   /* 玩法盤查 PA064（12/13）：「拒絕」（side＝對方）時對方的提和已經不在了（他收回、或走了一步）：什麼都不做。以前落到下面變成我向他提和，他按同意就和局計分 */
+      if(g.cup&&!(g.draw&&g.draw!==sd)&&g.moves.length<40)throw new Error("擂台比賽要下滿 20 回合才能提和");
+      XQNet.update(n=>{if(n.draw&&dSide===n.draw&&n.draw!==sd){n.draw=null;return}if(n.draw&&n.draw!==sd){n.result={w:null,why:"雙方同意和棋"};n.draw=null}else n.draw=n.draw===sd?null:sd})}   /* 12/13 玩法盤查 PA：對方提和時按「拒絕」送 side＝提和方（09b-preload），以前這裡不看 side、只看自己座位，拒絕反而成了同意；side 等於提和方就只撤掉提和 */
     else if(p==="/pvp/resign"){if(!g.result)XQNet.update(n=>{n.result={w:opp(sd),why:PLAYER[sd]+"認輸"}})}
-    else if(p==="/pvp/new"){if(!g.result)throw new Error("這局還沒下完");if(g.cup)throw new Error("擂台比賽的下一盤由裁判台安排，請回到千秋盃頁");   // 再來一局：交換紅黑
+    else if(p==="/pvp/new"){if(!g.result)throw new Error("這局還沒下完");if(g.cup)throw new Error("擂台比賽的下一盤由裁判台安排，請回到千秋盃頁");if(XQNet.status&&XQNet.status()!=="up")throw new Error("網路斷線中，連上後再按「再來一局」");   /* 玩法盤查 PA055 (C)（12/13）：斷線中看到的結果可能還沒跟對方對齊（斷線那幾秒他也動了），連上、兩邊收斂後才開新局 */   // 再來一局：交換紅黑
       XQNet.update(n=>{const r=n.red;n.red=n.black;n.black=r;n.moves=[];n.result=null;n.draw=null;n.id=new Date().toISOString().replace(/[:.]/g,"-").slice(0,19)})}
     return netState()}
 

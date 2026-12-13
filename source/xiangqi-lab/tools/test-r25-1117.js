@@ -32,7 +32,7 @@ test("V3：系統給的預設名字（棋友／Player＋4 碼，大小寫都算�
 });
 test("V1：結算視窗的分析中（📈 正在評這盤、還有 N 步在分析、還有 N 步還沒分析完）英文", { skip: SKIP }, () => {
   const C = i18nKit(true), B = M("08b-cpugame.js");
-  assert.ok(B.includes("📈 電腦分析（Pikafish）正在評這盤，評完就知道棋力變化…") && B.includes("📈 還有 ${left} 步在分析，評完就知道棋力變化…") && B.includes("📈 還有 ${left} 步還沒分析完，打開「📊 檢討」會接著分析；評完會算進「我的棋力」。"));
+  assert.ok(B.includes("say(EN?`Analysing… ${left} left`:`分析中…還有 ${left} 步`)") && B.includes('paint(null,EN?"Not done, finishes in Review":"還沒分析完，檢討裡會接著算")'), "結算視窗分析中的字句（12/11 #686 精簡後由 08b 直接出中英文）");
   for (const p of ["📈 ", ""]) allT(C, [p + "電腦分析（Pikafish）正在評這盤，評完就知道棋力變化…", p + "還有 3 步在分析，評完就知道棋力變化…", p + "還有 3 步還沒分析完，打開「📊 檢討」會接著分析；評完會算進「我的棋力」。"]);
   allT(C, ["電腦分析（Pikafish）正在評這盤的每一步，馬上好…", "🔎 電腦分析（Pikafish）正在評這盤的每一步，馬上好…"]);
 });

@@ -552,10 +552,10 @@ function Lobby(v){setTop("線上大廳",false,[["📤",shareSheet,"分享給朋�
       <div class="card" style="margin-top:12px"><div class="muted" style="margin-bottom:6px">線上戰績</div>${p.w==null?'<div class="muted">對方的 App 還沒更新，看不到戰績</div>':`<div style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center">
         ${[["勝",p.w,"var(--accent2)"],["負",p.l,"var(--red)"],["和",p.d,"var(--muted)"],["勝率",N?Math.round(p.w*100/N)+"%":"—",""]].map(([l,x,c])=>`<div><div style="font-size:22px;font-weight:900;color:${c}">${x}</div><div class="muted">${l}</div></div>`).join("")}</div>`}</div>
       <div class="card" style="margin-top:8px"><div class="muted" style="margin-bottom:4px">你跟他下過</div>${mine.length?`<b>${mw} 勝 ${ml} 負 ${md} 和</b><span class="muted">・最近一盤 ${new Date(mine[0].at).toLocaleDateString()}</span>`:'<span class="muted">還沒下過</span>'}</div>
-      ${p.st==="idle"||p.st==="seeking"?'<button class="btn" id="pi">⚔ 邀請對戰</button>':p.st==="playing"&&p.gid?'<button class="btn" id="pw">👀 觀看他的對局</button>':""}`;
+      ${p.st==="idle"||p.st==="seeking"?'<button class="btn" id="pi">⚔ 邀請對戰</button>':p.st==="playing"&&p.gid&&!netMyGame(p.gid)?'<button class="btn" id="pw">👀 觀看他的對局</button>':""}`;
       const pi=b.querySelector("#pi"),pw=b.querySelector("#pw");
       if(pi)pi.onclick=()=>{closeSheet();if(XQNet.playing())return confirmBox("你有一盤進行中的對局，邀請新對局會離開它，確定？",()=>{XQNet.leave();invite(p)},"確定");invite(p)};
-      if(pw)pw.onclick=()=>{closeSheet();XQNet.watch(p.gid);location.hash="#/pvp"}})}
+      if(pw)pw.onclick=()=>{closeSheet();netLeaveAsk("watch",()=>{XQNet.watch(p.gid);location.hash="#/pvp"})}})}   /* PA048 */
   function invite(p,ok){const mt=XQNet.tc(),pt=XQNet.tcOf(p);
     /* 意見回饋 328：時制不一樣要先講好——改成對方的，或照自己的送出（對方要同意改成一樣才能開局） */
     if(!ok&&!XQNet.isBot(p.id)&&pt&&pt!==mt)return modal(`<div class="em">⏱</div><h2>時制不一樣</h2><p>${esc(lbnShow(p))} 設每方 <b>${pt} 分鐘</b>，你設每方 <b>${mt} 分鐘</b>。<br>兩邊要一樣才能開局。</p>`,
@@ -566,6 +566,18 @@ function Lobby(v){setTop("線上大廳",false,[["📤",shareSheet,"分享給朋�
   const offs=[XQNet.on("people",paint),XQNet.on("status",paint),XQNet.on("reply",r=>{closeSheet();toast(`${lbnShow("",r.name)} 婉拒了邀請`)})];
   paint();const t=setInterval(paint,15000);
   return{stop:()=>{offs.forEach(f=>f());clearInterval(t);if(XQNet.seeking()&&!XQNet.active())XQNet.seek(false)}}}
+/* 玩法盤查 PA048（12/13，P1）：線上對戰下到一半，點對手名牌開「棋友資料」，卡上的「👀 觀看他的對局」就是自己這盤，一按 XQNet.watch 先 endOnLeave，
+   沒有任何確認就判自己「離開對局」落敗並扣分；對局中按邀請視窗的「接受」、棋友卡和千秋盃的觀戰鈕也一樣沒確認。現在：
+   ①對手正在下的就是自己這盤時，棋友卡不出觀戰鈕（netMyGame）
+   ②其他會離開進行中對局的鈕，先跳確認、寫明會判你離開、算輸（netLeaveAsk，照大廳名單觀戰鈕的做法）；邀請的確認按「婉拒」＝婉拒這個邀請（對方不用乾等）
+   千秋盃的盤離開不算輸（net.js endOnLeave 不判），照舊直接走；沒在下棋、已經下完的也直接走 */
+const NET_LEAVE_TX={watch:"你有一盤進行中的對局，去觀戰會判你離開對局、算輸，確定？",accept:"你有一盤進行中的對局，接受邀請會判你離開對局、算輸，確定？"};
+/* 玩法盤查 PA077（12/13）：NET_LEAVE_LAST＝netLeaveAsk 剛開的確認視窗（直接走、沒開視窗＝null）。邀請視窗按「接受」後記在那則邀請上（x._ask），
+   對方撤回邀請時連這個「接受會判你離開對局、算輸，確定？」一起收掉，不會按了確定才發現邀請沒了、白輸一盤 */
+let NET_LEAVE_LAST=null;
+function netLeaveAsk(k,go,no){NET_LEAVE_LAST=null;let g=null;try{g=window.XQNet&&XQNet.playing()?XQNet.game():null}catch(e){}if(!g||g.cup)return go();
+  if(no)NET_LEAVE_LAST=modal(`<h2 style="font-size:19px">${esc(NET_LEAVE_TX[k])}</h2>`,[["確定",go],["婉拒",no,true]]);else confirmBox(NET_LEAVE_TX[k],go,"確定")}
+function netMyGame(gid){try{return!!gid&&!!window.XQNet&&XQNet.playing()&&XQNet.gid()===gid}catch(e){return false}}
 // 不管在哪個畫面都能收到邀請
 /* 11/25 審核（高）：兒童模式說「資料零收集」，但這裡開 App 就連大廳（連線帶裝置代號）。家長關掉線上大廳或開兒童模式時，啟動不連；
    直接讀存檔的 fmCfg（07m5 的 fmNetOff 這時還不能叫：它用到後面才宣告的常數，會出錯回 false）。大廳、千秋盃、觀戰在兒童模式本來就轉到說明頁 */
@@ -574,21 +586,21 @@ if(OFF&&window.XQNet){if(!NET_KIDOFF)XQNet.start();   /* #185 審查：只擋「
   XQNet.on("version",async x=>{if(!x||!x.v)return;const a=await appVer();if(a&&x.v>a&&window.XQ_notifyNew)XQ_notifyNew(x.v,x.note||"")});
   const goGame=()=>{if(location.hash==="#/pvp")route();else location.hash="#/pvp"};
   XQNet.on("invite",x=>{vibrate([40,60,40]);
-    const acc=()=>{const go=()=>{XQNet.respond(x,true);goGame()};if(XQNet.active()&&XQNet.game()&&!XQNet.game().result&&XQNet.side())XQNet.leave();go()};
+    const acc=pre=>{const go=()=>{if(typeof pre==="function")pre();if(XQNet.active()&&XQNet.game()&&!XQNet.game().result&&XQNet.side())XQNet.leave();XQNet.respond(x,true);goGame()};netLeaveAsk("accept",go,()=>XQNet.respond(x,false))};   /* PA048：對局中接受要先確認 */
     const ft=XQNet.tcOf(x.from),mt=XQNet.tc(),diff=ft&&!XQNet.isBot(x.from.id)&&ft!==mt;
     /* 意見回饋 328：時制不一樣不能直接開局，要先同意改成一樣 */
-    if(diff)modal(`<div class="em">⚔</div><h2>${esc(lbnShow(x.from))} 邀請你下一盤</h2>${isCloud(x.from.id)?`<p style="margin:2px 0 6px">${cloudTag(true,true)}</p>`:""}<p>⏱ 時制不一樣：對方每方 <b>${ft} 分鐘</b>，你設每方 <b>${mt} 分鐘</b>。<br>要改成一樣才能開局。</p>${typeof ruleLine==="function"?ruleLine(x):""}`,
-      [[`改成 ${ft} 分鐘並接受`,()=>{XQNet.setTc(ft);acc()}],["婉拒",()=>XQNet.respond(x,false),true],...(typeof lbsInviteBtn==="function"?[lbsInviteBtn(x)]:[])],"keep");   /* 意見回饋 607：對戰邀請換頁也不關 */   /* 回饋 841（開發者 11/9 選：大廳檢舉封鎖）：多一顆「🚫 婉拒並封鎖」（m/07x4-lobbysafe.js） */
-    else modal(`<div class="em">⚔</div><h2>${esc(lbnShow(x.from))} 邀請你下一盤</h2>${isCloud(x.from.id)?`<p style="margin:2px 0 6px">${cloudTag(true,true)}</p>`:""}<p class="muted">每方 ${ft||mt} 分鐘。接受後紅黑隨機決定，紅方先走。</p>${typeof ruleLine==="function"?ruleLine(x):""}`,
-      [["接受",acc],["婉拒",()=>XQNet.respond(x,false),true],...(typeof lbsInviteBtn==="function"?[lbsInviteBtn(x)]:[])],"keep")});
+    if(diff)x._box=modal(`<div class="em">⚔</div><h2>${esc(lbnShow(x.from))} 邀請你下一盤</h2>${isCloud(x.from.id)?`<p style="margin:2px 0 6px">${cloudTag(true,true)}</p>`:""}<p>⏱ 時制不一樣：對方每方 <b>${ft} 分鐘</b>，你設每方 <b>${mt} 分鐘</b>。<br>要改成一樣才能開局。</p>${typeof ruleLine==="function"?ruleLine(x):""}`,
+      [[`改成 ${ft} 分鐘並接受`,()=>{acc(()=>XQNet.setTc(ft));x._ask=NET_LEAVE_LAST}],["婉拒",()=>XQNet.respond(x,false),true],...(typeof lbsInviteBtn==="function"?[lbsInviteBtn(x)]:[])],"keep");   /* 意見回饋 607：對戰邀請換頁也不關 */   /* 回饋 841（開發者 11/9 選：大廳檢舉封鎖）：多一顆「🚫 婉拒並封鎖」（m/07x4-lobbysafe.js） */
+    else x._box=modal(`<div class="em">⚔</div><h2>${esc(lbnShow(x.from))} 邀請你下一盤</h2>${isCloud(x.from.id)?`<p style="margin:2px 0 6px">${cloudTag(true,true)}</p>`:""}<p class="muted">每方 ${ft||mt} 分鐘。接受後紅黑隨機決定，紅方先走。</p>${typeof ruleLine==="function"?ruleLine(x):""}`,
+      [["接受",()=>{acc();x._ask=NET_LEAVE_LAST}],["婉拒",()=>XQNet.respond(x,false),true],...(typeof lbsInviteBtn==="function"?[lbsInviteBtn(x)]:[])],"keep")});
   XQNet.on("tcwait",x=>{const o=(x.list||[]).filter(z=>z.tc).map(z=>`${lbnShow(z.id||"",z.name)}（${z.tc} 分）`).slice(0,3).join("、");if(o)toast(`⏱ 大廳裡 ${o} 也在找對手，但時制跟你（${x.tc} 分）不一樣。點他的名字邀請，講好時制再開局`)});
-  XQNet.on("cancel",x=>toast(`${lbnShow(x.from)} 取消了邀請`));
+  XQNet.on("cancel",x=>{toast(`${lbnShow(x.from)} 取消了邀請`);const v=x&&x._inv;if(v)for(const b of[v._box,v._ask])if(b&&typeof b.remove==="function"&&b.isConnected!==false){try{b.remove();if(typeof mdUnsay==="function")mdUnsay(b)}catch(e){}}});   /* 玩法盤查 PA077（12/13）：對方撤回邀請，還開著的那個邀請視窗、按了接受後的確認視窗一起收掉（_inv＝net.js 記的原本那則邀請；_box、_ask＝它的兩個視窗） */
   XQNet.on("friendly",x=>{try{const R=x&&x.rc&&window.XQCore&&XQCore.RULESETS&&XQCore.RULESETS[x.rc.rulesetId];toast(`⚖️ 這盤是友誼賽、不計積分：雙方的棋規設定不一樣，或用了原型棋規（這盤照${R?R.name:"千秋休閒規則"}判）`)}catch(e){}});   /* 11/11 Gemini 架構報告第一項：net.js 握手比對棋規 */
   XQNet.on("abnormal",()=>{try{modal(`<div class="em">⚠️</div><h2>對手送來不合規則的棋步</h2><p class="muted">已經擋下來了，你的棋盤沒有被改。這盤改成友誼賽，不計分。如果一直等不到對方，可以先離開這盤。</p>`,[["知道了",null]])}catch(e){toast("⚠ 對手送來不合規則的棋步，已擋下；這盤改成友誼賽，不計分")}});   /* 開發者 11/11 選大廳規劃書票 2.2 */
   XQNet.on("rated",x=>{try{window.dispatchEvent(new CustomEvent("xq-result",{detail:x.res==="w"?"win":x.res==="l"?"lose":"draw"}))}catch(e){}});
   XQNet.on("rated",x=>setTimeout(()=>toast(`${x.res==="w"?"🏆 贏了":x.res==="l"?"輸了":"和棋"}　積分 ${x.d>0?"+"+x.d:x.d<0?x.d:"±0"}　→ ${x.pts} 分`+(x.rank!==x.was?`（${x.d>0?"升":"降"}為 ${x.rank}）`:"")),1200));
   XQNet.on("start",()=>{closeSheet();toast("對方接受了！"+(XQNet.side()==="b"?"你執黑，對方先走":"你執紅先走"));goGame()});
-  XQNet.on("matchfail",x=>{toast(x.auto?"對方離開了，繼續幫你找對手…":"對方離開了，這盤沒有開始");location.hash="#/lobby"});
+  XQNet.on("matchfail",x=>{toast(x.auto?"對方離開了，繼續幫你找對手…":x.why==="busy"?"對方已經在下別盤，這盤沒有開始":x.why==="cancel"?"對方已經撤回邀請，這盤沒有開始":"對方離開了，這盤沒有開始");location.hash="#/lobby"});   /* PA061：我接受了邀請，對方回「已經在下別盤／撤回了」（net.js waitEnd） */
   XQNet.on("matched",x=>{vibrate([40,60,40]);closeSheet();toast(`🎲 配對成功：對手是 ${lbnShow("",x.name)}`);goGame()})}
 
 // ================= 分享：讓別的手機也裝象棋千秋 =================

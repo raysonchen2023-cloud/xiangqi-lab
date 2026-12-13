@@ -257,6 +257,7 @@ function oscCss(){if(document.getElementById("oscCss"))return;const s=document.c
 .osc-zm-big{flex-wrap:wrap}   /* W245（12/2）課修完：挑戰掌門的按鈕整列寬、字放大 */
 .osc-zm-big>.osc-row{flex:1 0 100%;margin-top:0}
 .osc-zm-big>.osc-row .btn{font-size:18px;min-height:56px}
+.osc-zm-go{display:block;width:100%;font-size:18px;min-height:56px;white-space:normal;text-wrap:balance;margin-bottom:8px}   /* 12/13 課修完的結尾畫面：挑戰掌門跟修行頁那顆一樣大 */
 .osc-bar{font-size:13px;color:var(--muted);text-align:center;padding:2px 10px;line-height:1.5;overflow-wrap:anywhere}
 `;document.head.append(s)}
 
@@ -413,9 +414,12 @@ function oscPlay(v,c,lk){oscCss();if(typeof lsnCss==="function")lsnCss();setTabs
       else if(res.need)h=oscL(`<h2>這題完成</h2><p>這一課要完成 ${LS.need} 個不同的例子，還差 ${res.need} 個。</p>`,`<h2>Example complete</h2><p>This lesson needs ${LS.need} different examples; ${res.need} to go.</p>`);
       else h=oscL(`<h2>✓ 重練完成</h2><p>這一課之前已經通過，這次是複習。</p>`,`<h2>✓ Review complete</h2><p>You'd already passed this lesson; this was a review.</p>`);
       const more=!res.pass&&!res.grad&&(res.need||!res.ok);
+      const zmF=!nx&&!more&&OSC.MST?OSC.MST.find(x=>x.sid===sid):null;
       v.innerHTML=`<div class="pad osc"><div class="card">${h}${xp?`<p class="osc-sub">${oscL(`修為 +${xp}（帳號第一次完成才給）`,`XP +${xp} (only the first time on this account)`)}</p>`:""}</div>
         ${more?`<button class="btn" id="oscNext">${res.ok?oscL("下一個例子","Next example"):oscL("換一題","Try another")} ›</button>`:nx&&nx!==n?`<button class="btn" id="oscNL">${oscL(`下一課：${esc(OSC.title(sid,nx))}`,`Next: ${esc(oscTitleE(sid,nx))}`)} ›</button>`:""}
+        ${zmF?`<button class="btn osc-zm-go" id="oscZm">${oscL(`🏯 課修完了：挑戰${esc(zmF.nm)}`,`🏯 Challenge ${esc(zmF.en)}`)}</button>`:""}
         <button class="btn ghost" id="oscBk">${oscL("回修行頁","Back to training")}</button></div>`;
+      const zb=q("#oscZm");if(zb)zb.onclick=()=>{try{vibrate(5)}catch(e){}zmStart(zmF,c)};   /* 12/13 Play 封測回饋（11/29）：上完最後一課，結尾畫面直接給醒目的「挑戰掌門」，不用先回修行頁 */
       const a=q("#oscNext");if(a)a.onclick=()=>start();const b2=q("#oscNL");if(b2)b2.onclick=()=>navReplace(`#/school/${c}/${OSC.lid(sid,nx)}`);q("#oscBk").onclick=()=>goUp(BK)}
     enter(ex.root)}
   return{stop(){st.tok++}}}

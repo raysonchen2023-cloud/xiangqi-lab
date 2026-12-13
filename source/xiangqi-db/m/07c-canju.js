@@ -338,7 +338,7 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
     let zs=null;if(Z&&!R.ans){const M=store.get("relicSolved",{}),zf=!M[Z.it.id];if(zf)M[Z.it.id]={at:Date.now(),p:perfect?1:0};else if(perfect)M[Z.it.id].p=1;store.set("relicSolved",M);
       const EL=Z.RL[Z.era]||[],n=EL.filter(x=>M[x.id]).length;zs={first:zf,n,all:EL.length,gold:EL.length>0&&n===EL.length,goldNew:zf&&EL.length>0&&n===EL.length};try{if(typeof qqHeldSolved==="function")qqHeldSolved(Z.it.id)}catch(e){}}   /* 千秋穿梭突發事件：寇船扣著的珍品，解開藏局就贖回 */
     const hs=HS&&!R.ans&&typeof histSolvedMark==="function"?histSolvedMark(HS.era,id):null;   /* 意見回饋 658：棋史卡的古法殘局 */
-    let xs=null;if(XM&&!R.ans)try{xs=XM.mark({perfect,hint:!!R.hintUsed})}catch(e){console.warn(e)}   /* 意見回饋 658：輿圖遊歷的一站、消寒圖的一瓣 */
+    let xs=null;if(XM&&!R.ans)try{xs=XM.mark({perfect,hint:!!R.hintUsed,mist:R.mist|0,hm:R.hm|0,slow:R.slow|0,ng:R.ng?1:0,gift:R.gift?1:0})}catch(e){console.warn(e)}   /* 意見回饋 658：輿圖遊歷的一站、消寒圖的一瓣；古戰場改版第 1 期（12/13）多交走錯幾次、提示層數、較慢的殺法、卡關提示、軍師送的提示，給勝負分級用（只多傳欄位，解題判定不變） */
     if(XM&&XM.fin)try{XM.fin({R,P,perfect,ms})}catch(e){console.warn(e)}   /* 評比第 13 輪 F1：每日同題記成績（解開或看答案都記；R.sx＝每一步走錯幾次、用到第幾層提示） */
     try{if(window.XQNet&&XQNet.shareIRT&&!(XM&&XM.noShare))XQNet.shareIRT({t:"cj",v:2,aid:cjAid(),th:+((r0-5.15)/.818).toFixed(2),r:[[id,R.ans?0:1,R.ans?4:(R.hm||0),R.mist,Math.round(ms/100)/10]]})}catch(e){}
     let rel=null;if(hit&&hit.relic){rel=await cjRelic(CJ0.ERA[(P.src||{}).era]||"classic");if(rel&&!rel.named){S=cjState();S.st.relics=(S.st.relics||0)+1;cjSave(S)}}
