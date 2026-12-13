@@ -32,6 +32,7 @@ const CLASSIFIED = new Set([
   "test-app-assets-check-1122.js",   /* 11/22 W69② iOS 送審前安裝包素材檢查 xiangqi-ios/scripts/check-app-assets.js（對應 Android W41①：首頁必要素材、清單 SHA-1、缺圖與切塊大檔、跟 CDN 清單比對、.ipa；反測必紅；--gate 送審閘門沒核對 CDN 就擋、.ipa 出錯也清暫存（PR #41 審查）；行為 8、原始碼 1） */
   "test-asian-rules.js",
   "test-askbot-city.js",   /* 第 12 輪 X12：小幫手天氣「台北／臺北」都認得 */
+  "test-battle-grade-1213.js",   /* 12/13 古戰場改版第 1 期 勝負分級＋多目標軍令（m/07g-battle.js、07c-canju.js 多交解題紀錄）：vm 跑真函式、真的 battles2.json；勝級三玩法邊界、軍令成立與否、舊印換算、g 只升不降與 od 聯集、修為只給一次、三種呼叫端、07u 包裝、改壞驗證（行為 10、混合 1） */
   "test-beidou-lines.js",   /* 11/12 hspx 北斗斗柄連線 */
   "test-bgm-ios-resume-1129.js",   /* 11/29 開發者 TestFlight 回報切到別的 App 再回來背景音樂沒聲音：iPhone／iPad 從背景回來第一次點選一律重建播放器、從原本位置接著播，其他平台照舊；vm 跑真的點選監聽＋改壞驗證 */
   "test-bh-drift-raid-1115.js",   /* 11/15 開發者選「星槎偏航＝突發的星淵急襲短戰」（m/07bh-blackhole.js bhStart／bhOffer、m/07bht-td.js bhtdRaidDrift）：急襲已開直接開打、沒開照舊選關、觀星臺入口不受影響（行為 7、原始碼 1） */
