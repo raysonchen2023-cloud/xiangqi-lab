@@ -164,6 +164,7 @@ function battleEdgeOdds(r,c){const e=battleEdge(c);if(!e)return r;const lv=Math.
   return{...r,rm,cut:[n?["","一個傌","兩個傌"][n]:"",q?["","一個兵","兩個兵"][q]:""].filter(Boolean).join("、")}}
 /* 選完（或之前選對過）告訴玩家得到什麼 */
 function battleEdgeTxt(c,B){const e=battleEdge(c),m=battleMode(c);if(!e)return"";if(m==="puzzle")return e>0?"🎁 第一次就選對：這一題送你 1 次提示，用了也不算空心旗":"";
+  if(m==="adv"||m==="rear")return"";   /* 古戰場第 2 期：軍師獻策的加減還沒套到優勢判勝、殿後，不寫（免得顯示成讓子的「還你一個兵」） */
   if(m==="hold")return e>0?"🎁 第一次就選對：敵軍被你料中，少撐 2 步":"⏳ 選到第三次才對，錯過時機：多撐 2 步";
   const o=(B&&B.odds||{})[c.play.bk],lv=o&&(o.lv||[])[diffNow()-1]||1;return e>0?(lv>1?"🎁 第一次就選對：敵軍被你料中，電腦低 1 級":"🎁 第一次就選對：敵軍被你料中，還你一個兵"):"⏳ 選到第三次才對，錯過時機：電腦高 1 級"}
 const battleKeepTxt=keep=>(keep||[]).map(p=>({A:"仕",B:"相",R:"俥",N:"傌",C:"炮",P:"兵"})[p]||p).join("、");
