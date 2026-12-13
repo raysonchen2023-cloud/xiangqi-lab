@@ -176,7 +176,7 @@ const battleKeepTxt=keep=>(keep||[]).map(p=>({A:"仕",B:"相",R:"俥",N:"傌",C:
    軍令：主令＝攻下條件本身；副令（可選）：殘局題＝一次走對、不用提示、速戰（只配給解答樹裡有「較慢也能贏」那種步的題）；守城＝全師（一子不失）、不用提示；讓子＝速戰 40 步內、全師（損失 ≤9 分）。
    存檔：battleSeal[朝代][戰役id] 多 g（勝級）、od（完成過的副令代號）；重打 g 取最大、od 取聯集（只升不降）。舊印沒有 g：h=1→慘勝、h=0→小勝，只在顯示時推，不寫回，重打才寫。
    修為：副令每條第一次完成 +5（xpKeys bt:od:<戰役id>:<代號>）、第一次完勝 +10（bt:g3:<戰役id>）；攻下照舊第一次 +15；卷集滿、開卷、千秋印照舊只看攻下。慘勝不影響下一場（第 4 期戰役卷才用）。 */
-const BTG_CFG={puzzle:{side:["clean","nohint","fast"],g2Mist:2,g2Hm:1},hold:{side:["intact","nohint"],x:0,g2Loss:4.5},odds:{side:["fast","intact"],n:40,x:9,g3Loss:9,g2Loss:18}};
+const BTG_CFG={puzzle:{side:["clean","nohint","fast"],g2Mist:2,g2Hm:1},hold:{side:["intact","nohint"],x:0,g2Loss:4.5},odds:{side:["fast","intact"],n:40,x:9,g3Loss:9,g2Loss:18},adv:{side:["fast","intact"],x:9},rear:{side:["intact"],x:9}};   /* adv、rear＝第 2 期（勝級由 btg2Feed 判，這裡只配副令） */
 const BTG_V={R:9,N:4,H:4,C:4.5,B:2,E:2,A:2,P:1,K:0};
 const btgEn=()=>{try{return typeof i18nLang==="function"&&i18nLang()==="en"}catch(e){return false}};
 const btgNum=x=>typeof x==="number"&&isFinite(x);
@@ -200,7 +200,7 @@ function battleGrade(mode,st){st=st||{};const C=BTG_CFG[mode]||BTG_CFG.puzzle;
   return!used&&st.mist<=C.g2Mist&&(hm<=C.g2Hm||!!st.gift)?2:1}
 /* 這一場的軍令（第一條是主令）；o.n＝守城要撐幾步，o.fast＝殘局題的解答樹有較慢的殺法 */
 function battleOrders(mode,o){o=o||{};const C=BTG_CFG[mode]||BTG_CFG.puzzle,L=[{t:"main",n:o.n|0}];
-  for(const t of C.side){if(t==="fast"&&mode==="puzzle"&&!o.fast)continue;L.push(t==="fast"?{t,n:mode==="odds"?C.n:0}:t==="intact"?{t,x:C.x}:{t})}return L}
+  for(const t of C.side){if(t==="fast"&&mode==="puzzle"&&!o.fast)continue;L.push(t==="fast"?{t,n:mode==="odds"?C.n:mode==="adv"?Math.max(1,Math.floor((o.n|0)/2)):0}:t==="intact"?{t,x:C.x}:{t})}return L}
 function battleOrderOk(od,mode,st){st=st||{};const pz=mode==="puzzle"||!(mode in BTG_CFG);
   switch(od&&od.t){case"main":return true;
     case"clean":return btgNum(st.mist)&&st.mist===0;
@@ -216,7 +216,8 @@ const btgG=s=>!s?0:(s.g===1||s.g===2||s.g===3)?s.g:(s.h?1:2);
 /* 旗：金旗用文字的 ⚑（加 FE0E 不變成彩色圖示，才上得了金色）；紅旗、空心旗照舊 */
 const btgIc=g=>g===3?'<span class="btg-g3" aria-hidden="true">⚑︎</span>':g===1?"⚐":g===2?"🚩":"";
 function battleOrderTxt(od,mode){const en=btgEn();switch(od&&od.t){
-    case"main":return mode==="hold"?(od.n?(en?`Main order: hold out for ${od.n} moves`:`主令：撐過 ${od.n} 步`):(en?"Main order: hold out":"主令：撐過敵軍攻勢")):mode==="odds"?(en?"Main order: win the game":"主令：贏下這一盤"):(en?"Main order: solve the position":"主令：破解這一局");
+    case"main":if(mode==="adv")return en?"Main order: rout the enemy or checkmate":"主令：讓敵軍潰退或將死";if(mode==="rear")return od.n?(en?`Main order: hold ${od.n} moves; keep the General and the escort`:`主令：撐過 ${od.n} 步，帥和護送的子不失`):(en?"Main order: hold the rearguard":"主令：撐住殿後");
+      return mode==="hold"?(od.n?(en?`Main order: hold out for ${od.n} moves`:`主令：撐過 ${od.n} 步`):(en?"Main order: hold out":"主令：撐過敵軍攻勢")):mode==="odds"?(en?"Main order: win the game":"主令：贏下這一盤"):(en?"Main order: solve the position":"主令：破解這一局");
     case"clean":return en?"No mistakes":"一次走對";
     case"nohint":return en?"No hints":"不用提示";
     case"fast":return od.n?(en?`Swift: within ${od.n} moves`:`速戰：${od.n} 步內`):(en?"Swift: find the fastest win":"速戰：走最快的殺法");
@@ -225,7 +226,7 @@ function battleOrderTxt(od,mode){const en=btgEn();switch(od&&od.t){
 function btgDoneOf(k,cid){try{const s=((battleSealsId()||{})[k]||{})[cid];if(!s)return[];return["main",...(Array.isArray(s.od)?s.od:[])]}catch(e){return[]}}
 /* 殘局題這一場配的題目有沒有較慢的殺法（題目還沒挑好就當沒有） */
 function btgPuzzleFast(k,i){try{const id=(BATTLE_PK[battlePkKey(k)]||[])[i],P=id&&BATTLE_D&&BATTLE_D.byId[id];return!!(P&&btgTreeSlow(P.tree))}catch(e){return false}}
-function btgOrdersOf(c,k,i,H){const m=battleMode(c);return battleOrders(m,m==="hold"?{n:H&&H.n}:m==="puzzle"?{fast:btgPuzzleFast(k,i)}:{})}
+function btgOrdersOf(c,k,i,H){const m=battleMode(c);return battleOrders(m,(m==="hold"||m==="adv"||m==="rear")?{n:H&&H.n}:m==="puzzle"?{fast:btgPuzzleFast(k,i)}:{})}
 /* 版面（AGENTS.md 版面規則）：標題 flex:none 不折；整排 flex-wrap 換行；晶片 min-width:0、可以換行、字 13px（最小 12px）、不用省略號 */
 function btgCss(){if(typeof document==="undefined"||document.getElementById("btgCss"))return;const s=document.createElement("style");s.id="btgCss";
   s.textContent=".btg-od{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px;text-align:left}.btg-od>b{flex:none;white-space:nowrap;font-size:14px}"+
@@ -286,6 +287,57 @@ function btg2Due(S){if(S.end||S.n<S.N)return S;const C=BTG2_CFG[S.mode];
 /* 引擎回的分數換成玩家視角：side＝這個分數是哪一方的視角（"r"／"b"），me＝玩家執哪一方 */
 function btg2Pov(v,side,me){if(v==null)return null;const s=(side||"r")===(me||"r")?1:-1;if(typeof v==="object"){const o={};if(typeof v.cp==="number")o.cp=v.cp*s;if(typeof v.mate==="number")o.mate=v.mate*s;return o}return typeof v==="number"?v*s:null}
 /* ---------- 第 2 期判定到這裡 ---------- */
+/* ---------- 第 2 期：設定、裁判、對局（資料 B.advs、B.rears 跟發布走；沒有就回 null，卡片照「設定準備中」不能點）---------- */
+/* 優勢判勝：B.advs[c.play.ap]＝{fen,turn,src,tags,say?,ai?}；步數照難度（卡片 play.n 可以蓋過） */
+function battleAdvCfg(B,c){const A=c&&c.play&&(B.advs||{})[c.play.ap];if(!A||!A.fen)return null;const d=diffNow();return{...A,turn:A.turn||"r",n:(c.play.n|0)||btg2Pick(BTG2_CFG.adv.n,d),ai:btg2Pick(A.ai||[3,4,5,6,7],d),depth:BTG2_CFG.adv.depth}}
+/* 殿後：B.rears[c.play.rp]＝{fen,turn:"b",guard:"e3"（護送子所在格）,gname?（「糧車」）,goal?:"e9"（突圍目標格）,ai?,say?} */
+function battleRearCfg(B,c){const R=c&&c.play&&(B.rears||{})[c.play.rp];if(!R||!R.fen||!R.guard)return null;const d=diffNow(),C=window.XQCore;let guard=-1,goal=-1;
+  try{guard=C.parseSq(R.guard);if(R.goal)goal=C.parseSq(R.goal)}catch(e){return null}if(!(guard>=0))return null;
+  return{...R,turn:R.turn||"b",n:(c.play.n|0)||btg2Pick(BTG2_CFG.rear.n,d),ai:btg2Pick(R.ai||BTG2_CFG.rear.ai,d),guard,goal,gname:R.gname||"糧車",depth:BTG2_CFG.rear.depth}}
+/* 卡片用：三種電腦對弈玩法的設定（守城、優勢判勝、殿後） */
+function btg2CfgOf(B,c){const m=battleMode(c);return m==="hold"?battleHoldCfg(B,c):m==="adv"?battleAdvCfg(B,c):m==="rear"?battleRearCfg(B,c):null}
+/* 裁判：固定深度評一次，換成玩家視角；4 秒內評不出來或沒有主線＝這次跳過（null） */
+async function btg2Judge(b,turn,me,depth){try{const C=window.XQCore;if(typeof XQEngine==="undefined"||!XQEngine.search)return null;
+  const r=await Promise.race([XQEngine.search({fen:C.fen(b,turn)},{depth:depth||10},1),new Promise(z=>setTimeout(()=>z(null),4000))]);
+  if(!r||r.nopv||!r.lines||!r.lines[0])return null;const L=r.lines[0];return btg2Pov(typeof L.mate==="number"?{mate:L.mate}:{cp:L.v},turn,me)}catch(e){return null}}
+/* 結束那一句 */
+function btg2Msg(S){const en=btgEn(),M={rout:["⚔ 敵軍潰退！","⚔ The enemy is routed!"],mate:["✔ 將死了！","✔ Checkmate!"],hold:["⚔ 勉強拿下","⚔ Narrowly taken"],stalemate:["兩軍相持，沒能拿下。","A stalemate: the battle wasn't taken."],
+  mated:["被將死了，這一段重來。","Checkmated. Try this part again."],guard:["護送的子被吃了，這一段重來。","The escort was captured. Try this part again."],held:["🛡 殿後成功","🛡 Rearguard held"],breakout:["🚩 突圍成功","🚩 Broke out"],counter:["⚔ 反擊成功","⚔ Counterattack succeeded"]}[S.why];
+  return M?M[en?1:0]:""}
+/* 給 07-legend relay 自由段的每步判定掛鉤（g.watch）；ui.eval(分數,狀態)＝畫戰況條 */
+function btg2Watch(mode,cfg,me,ui){const d=diffNow(),mk=()=>btg2New(mode,d,{n:cfg.n,guard:cfg.guard,goal:cfg.goal});let S=mk(),P=null;
+  const out=()=>S.end?{end:S.end,g:S.g,msg:btg2Msg(S)}:null;
+  return{get S(){return S},wait:btgEn()?"⚖ Judging the position…":"⚖ 裁判看盤…",
+    init(n){S=mk();S.n=n|0;if(P){if(typeof P.g==="number")S.guard=P.g;S.streak=P.s|0;S.last=typeof P.l==="number"?P.l:null;P=null}},
+    save(){return{g:S.guard,s:S.streak,l:S.last}},load(w){P=w&&typeof w==="object"?w:null},
+    feed(ev){btg2Feed(S,ev);return out()},due(){return out()},
+    async turn(b,turn){const x=await btg2Judge(b,turn,me,cfg.depth);try{if(ui&&ui.eval)ui.eval(x,S)}catch(e){}btg2Feed(S,{t:"eval",...(x||{})});return out()}}}
+/* 第 2 期的兩種玩法共用：說明頁 → relay 一段自由對局（07-legend.js），結束照判定狀態記勝級、副令 */
+function battleBtg2(v,k,i,c,B,mode){const X=mode==="adv"?battleAdvCfg(B,c):battleRearCfg(B,c),cards=B.eras[k],en=btgEn();
+  if(!X){v.innerHTML=`<div class="pad"><div class="card muted">${en?"This battle is still being prepared.":"這一場的局面還在準備。"}</div></div>`;return}
+  const dn=diffNow(),W=btg2Watch(mode,X,"r",{eval:(x,S)=>btg2Bar(v,x,S)}),ords=battleOrders(mode,{n:X.n});let res=null;
+  const gn=X.gname,nm=mode==="adv"?(en?"⚖ Advantage Battle":"⚖ 優勢判勝"):(en?"🛡 Rearguard":"🛡 殿後");
+  const pass=mode==="adv"?(en?`Within ${X.n} moves, rout the enemy (the judge sees a big edge twice in a row) or checkmate`:`${X.n} 步內讓敵軍潰退（裁判連兩次看到我軍大占上風）或將死`)
+    :(en?`Hold ${X.n} moves: you may lose pieces, but not the General or the ${gn==="糧車"?"supply cart":gn}`:`撐過 ${X.n} 步：可以丟子，帥和${gn}不能失`)+(X.goal>=0?(en?". Break out: get it to the flag":"。突圍：把"+gn+"送到旗子那一格也算"):"");
+  const G={name:c.name,intro:`${c.trick}：${c.line}`,skill:`${c.lesson}——${nm}`,pass,star3:en?"Decisive Victory":"打出完勝",rules:{maxMistakes3:0,maxMistakes2:1},
+    steps:[{t:"relay",say:X.say||"",start:{fen:X.fen,turn:X.turn},human:"r",segs:[{who:"you",name:"你",n:X.n,keep:[],opp:{ai:X.ai},watch:W,hint:pass,
+      fail:mode==="adv"?(en?"Build up pressure; trade only when it helps.":"先站穩陣腳，有利才兌子，慢慢把優勢擴大。"):(en?"Keep the escort close to your General and give up other pieces for time.":"護送的子靠著帥走，用別的子換時間。")}]}],
+    outro:mode==="adv"?(en?"The enemy line broke.":"敵陣動搖，大軍趁勢壓上。"):(en?"The main army got away safely.":"大軍安然撤走，殿後的將士功不可沒。")};
+  jLevel(v,{id:"bt:"+k+":"+battleKey(k,c.id)+":"+dn,name:c.name},{G,rk:"jRunB",icon:"⚔",back:"#/battle",title:`${eraLabel(k)}・${c.name}・${nm}`,
+    done:(stars,R)=>{const S=W.S,f1=R&&R.si&&R.si.t==="relay"?R.si.f:null,st={hint:!!(R&&R.hint),moves:S.n,loss:btgHoldLoss(X.fen,f1,[])};
+      res=battleMark(k,i,mode+":"+(c.play.ap||c.play.rp),{hint:st.hint,g:S.g||1,od:battleOrdersDone(mode,ords,st),ords});if(res&&res.gNow)btgInject(v,"h2 + div",btgResultHTML(res,mode),1,1);return stars},
+    line:()=>res?(en?`⚔ ${btgName(res.gNow||btgG(res))} · Taken ${res.n}/${res.all}`:`⚔ ${btgName(res.gNow||btgG(res))}・已攻下 ${res.n}／${res.all}`)+(res.full?"・🏅 "+battleTitleOf(k):""):"",
+    get next(){const j=battleNextIdx(k,i);return j>=0?[`下一場：${cards[j].name} ›`,()=>{location.hash=battleHref(k,j,cards[j])}]:["回古戰場",()=>goUp("#/battle")]}});
+  btgInject(v,"#lvGo",btgOrdersHTML(ords,mode,btgDoneOf(k,c.id)))}
+/* 戰況條：棋盤上方一條（中間均勢、往右我方占優），只在裁判評完更新；評不出來維持上一次 */
+function btg2Bar(v,x,S){if(!v||!v.isConnected||!x)return;btg2Css();let el=v.querySelector(".btg2-bar");const host=v.querySelector("#stat");if(!el){if(!host||!host.parentNode)return;el=document.createElement("div");el.className="btg2-bar";el.innerHTML='<i><b></b></i><span></span>';host.parentNode.insertBefore(el,host)}
+  const cp=typeof x.mate==="number"?(x.mate>0?1500:-1500):x.cp,p=Math.max(2,Math.min(98,50+50*Math.tanh((cp||0)/600)));el.querySelector("b").style.width=p+"%";
+  const en=btgEn(),t=cp>=600?(en?"We have the upper hand":"我軍大占上風"):cp>=150?(en?"We have a slight edge":"我軍稍好"):cp>-150?(en?"Evenly matched":"兩軍相持"):cp>-600?(en?"The enemy has a slight edge":"敵軍稍好"):(en?"The enemy has the upper hand":"敵軍大占上風");
+  el.querySelector("span").textContent=(en?"Battle state: ":"戰況：")+t}
+function btg2Css(){if(typeof document==="undefined"||document.getElementById("btg2Css"))return;const s=document.createElement("style");s.id="btg2Css";
+  s.textContent=".btg2-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 2px}.btg2-bar>i{flex:1 1 120px;min-width:0;height:8px;border-radius:4px;background:rgba(160,60,40,.35);overflow:hidden}.btg2-bar>i>b{display:block;height:100%;background:#2f6f3a;transition:width .6s}.btg2-bar>span{flex:none;font-size:12.5px;white-space:nowrap}";
+  (document.head||document.body||document.documentElement).appendChild(s)}
+/* ---------- 第 2 期到這裡 ---------- */
 /* ---------- 朝代戰役地圖（SVG；座標都是地圖圖上的百分比，跟 park3d 的疆域、地名同一套）---------- */
 /* 11/17 測試員 D 第 7 輪 P2-6：地圖是 SVG，07i18n 不翻 SVG 裡的字（地名、戰役名、無障礙名稱一直是中文）→ 英文時在這裡先查字典；翻不出回 null（照原文）。中文照舊不動 */
 function btEn(s){try{if(typeof document!=="undefined"&&/^en/.test(document.documentElement.lang||"")&&typeof i18nText==="function")return i18nText(String(s))}catch(e){}return null}
@@ -376,9 +428,10 @@ function Battlefield(v){const k=shipHere();setTop(btTopT(k),"^#/port");setTabs(f
       v.querySelector("#btBack").onclick=()=>goUp("#/port");return}
     const pk=await battlePicks(k);if(!v.isConnected)return;const S=battleSeals()[k]||{},n=cards.filter((c,i)=>S[i]).length,tt=battleTitleOf(k);
     const modeTxt=(c,i)=>{const m=battleMode(c);if(m==="hold"){const H=battleHoldCfg(B,c);return H?`${battleHoldNm(c)}：敵軍先動，撐過 ${H.n} 步，${battleKeepTxt(H.keep)}一顆都不能丟`:"守城（設定準備中）"}
+      if(m==="adv"||m==="rear"){const X=btg2CfgOf(B,c);return X?(m==="adv"?`⚖ 優勢判勝：${X.n} 步內讓敵軍潰退或將死`:`🛡 殿後：撐過 ${X.n} 步，可以丟子，帥和${esc(X.gname)}不能失`):(m==="adv"?"優勢判勝（設定準備中）":"殿後（設定準備中）")}
       if(m==="odds"){const O=battleOddsCfg(B,c);return O?`⚖ 讓子對弈：你少了${esc(O.cut)}，跟第 ${O.lv} 級「${esc((typeof FINE_NM!=="undefined"&&FINE_NM[O.lv-1])||"")}」電腦下一盤，贏了才算`:"讓子對弈（設定準備中）"}
       const P=pk[i]&&D.byId[pk[i]];return P?`📜 <span>殘局題：</span><span>${esc(P.t)}</span>・<span>${cjLv(P.d)}</span>・<span>${cjSrc(P)}</span>`:"題目準備中"};   /* 11/17 測試員 B N15-1：標籤、題名、難度、出處各自一個節點，英文時標籤先翻得出來（出處的賽事名、書名之後再翻） */
-    const ready=(c,i)=>battleMode(c)==="puzzle"?!!(pk[i]&&D.byId[pk[i]]):battleMode(c)==="hold"?!!battleHoldCfg(B,c):!!battleOddsCfg(B,c);
+    const ready=(c,i)=>battleMode(c)==="puzzle"?!!(pk[i]&&D.byId[pk[i]]):battleMode(c)==="hold"?!!battleHoldCfg(B,c):(battleMode(c)==="adv"||battleMode(c)==="rear")?!!btg2CfgOf(B,c):!!battleOddsCfg(B,c);
     if(BTL_MAP_ON)return battleField2(v,k,{cards,S,tt,modeTxt,ready,RJ,LJ,B});
     v.innerHTML=`<div class="pad bt-page">${battleMapHTML(k,cards,S,RJ,LJ)}<div class="card bt-head"><b>⚔ ${esc(eraLabel(k))}・${cards.length} 場戰役</b><div class="muted">已攻下 ${n}／${cards.length}${tt?"・🏅 "+esc(tt):"・集滿一卷 5 場：千秋印的古戰場那一邊亮起來、稱號「"+esc(shipShort(k))+"・百戰之將」＋一件珍品"}・殘局題每個難度都是同一題；守城、讓子的電腦強度照🎚 ${esc(diffOf().n)}<br>照年代一場一場打：打下一場，路線就延伸到下一場。</div></div>
       ${cards.map((c,i)=>{const s=S[i],o=battleOpen(k,i,S),ok=o&&ready(c,i);return`<button class="card bt-card${s?" done":""}${o?"":" lock"}${c.flag?" flag":""}" data-bi="${i}" id="btc${i}"${ok?"":" disabled"}>
@@ -470,7 +523,7 @@ function battleField2(v,k,X){btCss();const{cards,S,tt,modeTxt,ready,RJ,LJ,B}=X,N
     return`<div class="bt-pic bt2-pic${o?"":" lock"}" ${pic(c,i)}><span class="bt-pic-n">${esc(c.name)}</span><img src="data/battles/${esc(c.img||c.id+".webp")}" alt="" onerror="this.remove()">${s?`<span class="bt-seal">${btgIc(btgG(s))}</span>`:""}</div>
       <div class="bt2-tx">${multi?`<small class="bt2-vl">卷${BTL_VN[vOf(i)]||vOf(i)}</small>`:""}<b>${i+1}・${esc(c.name)}${c.flag?'<em class="bt-flag">⭐ 旗艦戰役</em>':""}</b><small>${esc(c.year)}${c.sides?"・"+esc(c.sides):""}${c.prov?`・<em class="bt-prov">${provOf(c)&&provOf(c).kind?"【"+esc(provOf(c).label)+"】":esc(c.prov)}</em>`:""}</small>
       ${c.at?`<small>📍 ${c.approx?"約在":""}${esc(c.at)}</small>`:""}<span class="bt-line">${esc(c.line)}</span>${btHistHtml(c)}<span class="bt-tag">🗡 <span>計謀：</span><span>${esc(c.trick)}</span>　📘 <span>道理：</span><span>${esc(c.lesson)}</span></span>
-      <span class="muted bt-q">${o?`${s?btgQ(s,1):""}${modeTxt(c,i)}`:`🔒 ${esc(battleLockTxt(k,i))}${/才會開$/.test(battleLockTxt(k,i))?"":"才開"}`}</span>${o?btgOrdersHTML(btgOrdersOf(c,k,i,battleMode(c)==="hold"&&B?battleHoldCfg(B,c):null),battleMode(c),btgDoneOf(k,c.id)):""}
+      <span class="muted bt-q">${o?`${s?btgQ(s,1):""}${modeTxt(c,i)}`:`🔒 ${esc(battleLockTxt(k,i))}${/才會開$/.test(battleLockTxt(k,i))?"":"才開"}`}</span>${o?btgOrdersHTML(btgOrdersOf(c,k,i,B?btg2CfgOf(B,c):null),battleMode(c),btgDoneOf(k,c.id)):""}
       ${s&&c.flag?`<details class="bt2-hist"><summary>📜 歷史上其實是這樣</summary><p>${esc(c.flag.hist)}</p>${c.flag.src?`<p class="muted">出處：${esc(c.flag.src)}</p>`:""}</details>`:""}</div>
       <div class="bt2-nav"><button class="btn ghost" data-go="${i-1}"${i<1?" disabled":""}>‹ 上一場</button><button class="btn" id="bt2Go"${ok?"":" disabled"}>${!o?"🔒 還沒開":!ok?"題目準備中":c.flag?(s?"⭐ 再打一次":"⭐ 聽軍師獻策"):s?"⚔ 再打一次":"⚔ 開戰"}</button><button class="btn ghost" data-go="${i+1}"${i>=N-1?" disabled":""}>下一場 ›</button></div>`};
   const open=full=>{Sh.hidden=false;Sh.classList.toggle("full",!!full);Sh.style.transform="";W.classList.add("sh");Bd.scrollTop=0;requestAnimationFrame(()=>{if(wide())fit();pan()})};
@@ -504,13 +557,14 @@ function BattleGo(v,k,i){i=+i|0;setTop("⚔ 古戰場","^#/battle");setTabs(fals
   battleData().then(({B})=>{if(!v.isConnected)return;const cards=(B.eras||{})[k]||[],c=cards[i];if(!c)return bad("找不到這一場戰役（資料可能更新了）。");battleAtSet(k,i);
     if(!battleOpen(k,i))return bad(`照年代一場一場打：${battleLockTxt(k,i)}。`);
     if(c.flag&&!BATTLE_PLAN_OK[k+":"+i])return battleCouncil(v,k,i,c,B);
-    const m=battleMode(c);if(m==="hold")return battleHold(v,k,i,c,B);if(m==="odds")return battleOdds(v,k,i,c,B);battlePicks(k).then(()=>navReplace("#/canju/b/"+k+"/"+i))}).catch(e=>bad(e&&e.message||"戰役資料載入失敗"));
+    const m=battleMode(c);if(m==="hold")return battleHold(v,k,i,c,B);if(m==="odds")return battleOdds(v,k,i,c,B);if(m==="adv"||m==="rear")return battleBtg2(v,k,i,c,B,m);battlePicks(k).then(()=>navReplace("#/canju/b/"+k+"/"+i))}).catch(e=>bad(e&&e.message||"戰役資料載入失敗"));
   return{}}
 /* ---------- 方案 C：軍師獻策（旗艦戰役；資料 card.flag，從 story/軍師獻策_12場.md 來）----------
    開場一句＋這場的開局棋盤＋三位軍師各獻一策（對話選擇，跟星槎終章的 talk 步驟同一種樣子）。選錯：軍師解釋這策在當時為什麼不行，再選一次（不扣分、不用另做局面）；
    選對（史實那一策）：照這場原本的玩法開打（殘局題、守城、讓子）。打下來以後跳「歷史上其實是這樣」小卡（battleMark；讓子對弈寫在結果視窗裡）。 */
 function battleStartPos(B,k,i,c){try{const C=window.XQCore,m=battleMode(c);
   if(m==="hold"){const H=battleHoldCfg(B,c);return H?{b:C.parseFen(H.fen),flip:false}:null}
+  if(m==="adv"||m==="rear"){const X=btg2CfgOf(B,c);return X?{b:C.parseFen(X.fen),flip:false}:null}
   if(m==="odds"){const O=battleOddsCfg(B,c);if(!O)return null;const b=C.parseFen(C.START);for(const q of O.rm)b[C.parseSq(q)]=null;return{b,flip:false}}
   return battleCouncilPos(k,i)}catch(e){return null}}
 function battleCouncil(v,k,i,c,B){battleMig();const F=c.flag,old=((store.get("battlePlan",{})||{})[k]||{})[battleKey(k,c.id)];setTop("⭐ 軍師獻策","^#/battle");setTabs(false);v.className="view";
