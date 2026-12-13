@@ -2412,7 +2412,6 @@
       SNAP.b=board;SNAP.t=Array.isArray(o.targets)?o.targets:[];SNAP.me=ex.botSide?(ex.botSide==="r"?"b":"r"):(nf?"b":"r");   /* 11/11 點擊吸附要知道：哪些是己方棋子、哪些是綠點 */
       /* 上一步、可走點、可吃、將軍、電腦建議：pkcbMarks 決定畫什麼（高對比／色弱模式換形狀和色碼，見 PKCB），這裡照著畫 */
       for(const d of pkcbMarks(board,o,ex,{hc:!!(LOOK&&LOOK.hc),cb:!!(LOOK&&LOOK.cb)})){const m=markAdd(d);if(d.chk)checkRing=m}
-      if(selI>=0&&board[selI]){markAdd({k:"ring",i:selI,col:0xFFFFFF,r:.7,w:.05,op:.9,m:"sel"});markAdd({k:"ring",i:selI,col:0xFFD25E,r:.63,w:.1,op:.95,m:"sel"})}   /* 12/13 Play 封測回饋（11/25）：選中的子在 3D 只會浮起，俯視看不出來；底下加一圈金色光環（外緣白邊，淺色木紋也看得到），2D 早在 #153 加了光暈 */
       for(const d of pkcbPre(o,pos))markAdd(d);   /* 第 13 輪 F4：預走標記（紫色虛線框、淡色箭頭、「預」字牌）、預走走出後對方那一步灰色虛線 */
       try{CR.chkSet(typeof o.check==="number"&&o.check>=0&&board[o.check]?sideOf(board[o.check]):null)}catch(e){}
       thinking=!!ex.thinking;setOpp(ex.opp||null);try{simSync(ex.simul)}catch(e){}setMate(ex.mateLook||null);setWatchers(ex.watchers);mySide=ex.botSide?(ex.botSide==="r"?"b":"r"):"r";try{CR.data(ex.crowd||null,o,ex)}catch(e){}
