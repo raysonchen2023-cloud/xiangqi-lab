@@ -124,7 +124,7 @@ function clkMake(){if(CLK.box)return;const x=document.createElement("div");x.cla
   const go=e=>{e.stopPropagation();if(typeof sw7AgeCard==="function")sw7AgeCard()};CLK.box=x;CLK.el=x.querySelector(".clk-dial");CLK.sm=x.querySelector(".clk-sm");CLK.el.onclick=go;CLK.sm.onclick=go}
 /* 回饋 848（開發者 11/9「在這一頁加入在哪個朝代」）：時辰鐘旁的小字前面加上星槎停靠的朝代，例如「⛵ 魏晉・第 4 天・立冬」；還沒登船、在雲河（classic）不寫 */
 const CLK_ERA={qin:"秦",han:"漢",sanguo:"三國",weijin:"魏晉",nanbei:"南北朝",sui:"隋",tang:"唐",wudai:"五代",song:"宋",yuan:"元",ming:"明",qing:"清"};
-function clkEraZh(){try{const e=typeof shipAt==="function"?shipAt():"";return CLK_ERA[e]?CLK_ERA[e]+"・":""}catch(x){return""}}
+function clkEraZh(){try{if(typeof tmxEn==="function"&&tmxEn()&&(typeof innerWidth==="number"?innerWidth:9999)<430)return"";const e=typeof shipAt==="function"?shipAt():"";return CLK_ERA[e]?CLK_ERA[e]+"・":""}catch(x){return""}}   /* 12/13 開發者選單「窄螢幕不寫朝代」：英文、寬 <430 不寫朝代（最長「Northern and Southern dynasties」12px 放不進星晷框；朝代照舊在船齡卡看得到）；中文不變 */
 /* 24 節氣拼音（英文時辰鐘那一行的簡寫） */
 const CLK_TERM_PY={立春:"Lichun",雨水:"Yushui",驚蟄:"Jingzhe",春分:"Chunfen",清明:"Qingming",穀雨:"Guyu",立夏:"Lixia",小滿:"Xiaoman",芒種:"Mangzhong",夏至:"Xiazhi",小暑:"Xiaoshu",大暑:"Dashu",
   立秋:"Liqiu",處暑:"Chushu",白露:"Bailu",秋分:"Qiufen",寒露:"Hanlu",霜降:"Shuangjiang",立冬:"Lidong",小雪:"Xiaoxue",大雪:"Daxue",冬至:"Dongzhi",小寒:"Xiaohan",大寒:"Dahan"};
