@@ -29,7 +29,7 @@ function ysSave(){try{sessionStorage.setItem("ysTrial",JSON.stringify(YS))}catch
 function ysReset(){YS.tip=false;if(YS.st===0){YS.route=[1];YS.cross=null;YS.harbor=null;YS.orders=[]}else if(YS.st===1){YS.orders=[];YS.harbor=null}else{YS.aim=-1;YS.sun=0;YS.moon=0;YS.fired=false}}
 const ysEn=()=>{try{return typeof i18nLang==="function"&&i18nLang()==="en"}catch(e){return false}};
 function ysCss(){if(typeof document==="undefined"||document.getElementById("ysCss"))return;const s=document.createElement("style");s.id="ysCss";s.textContent=
-  ".ys{max-width:1040px;margin:0 auto}.ys-nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.ys-nav .btn{flex:1 1 96px;min-width:0;white-space:normal;text-wrap:balance}.ys-nav .btn.on{background:#9e4029;color:#fff;border-color:#9e4029}"+
+  "body:has(.ys)>.xqbot{display:none!important}.ys{max-width:1040px;margin:0 auto}.ys-nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.ys-nav .btn{flex:1 1 auto;white-space:nowrap}.ys-nav .btn.on{background:#9e4029;color:#fff;border-color:#9e4029}"+
   ".ys-main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}@media (max-width:699px){.ys-main{grid-template-columns:minmax(0,1fr)}}"+
   ".ys-bd{background:#203b3d;color:#faeccf;border-radius:13px;padding:16px 12px;box-shadow:inset 0 0 40px rgba(0,17,19,.7)}.ys-bd small{font-size:13px;color:#ecc38a}"+
   ".ys-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px}.ys-row>*{min-width:0}"+
@@ -41,7 +41,7 @@ function ysCss(){if(typeof document==="undefined"||document.getElementById("ysCs
   ".ys-dial button.mark{background:#9e4029;color:#fff}.ys-seal{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e0a43a;color:#2a1a08;font-weight:800}.ys-seal.moon{background:#cfd8e6}"+
   ".ys-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 22px/1 var(--serif,serif)}"+
   ".ys-side h2{margin:2px 0 6px;font-size:22px;line-height:1.3}.ys-side .ys-sub{font-size:13px;color:var(--muted,#8a7a66)}"+
-  ".ys-ctl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.ys-ctl .btn,.ys-ctl select{flex:1 1 auto;min-width:0;white-space:normal;text-wrap:balance;min-height:44px}.ys-ctl .btn.on{background:#9e4029;color:#fff;border-color:#9e4029}"+
+  ".ys-ctl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.ys-ctl .btn,.ys-ctl select{flex:1 1 auto;white-space:nowrap;min-height:44px;max-width:100%}.ys-ctl .btn.on{background:#9e4029;color:#fff;border-color:#9e4029}"+
   ".ys-tip{padding:10px 12px;border-left:3px solid #ce9d5b;background:rgba(206,157,91,.12);line-height:1.65;min-height:64px}.ys-tip.ok{border-color:#3E9A47;background:rgba(62,154,71,.14)}"+
   ".ys-foot{font-size:13px;line-height:1.6;margin-top:12px}";document.head.appendChild(s)}
 function YishouGo(v,i){ysCss();ysLoad();const en=ysEn(),T=(z,e)=>en?e:z;
@@ -49,7 +49,7 @@ function YishouGo(v,i){ysCss();ysLoad();const en=ysEn(),T=(z,e)=>en?e:z;
   try{setTop(T("🎲 一手千秋・試玩","🎲 One Move, A Thousand Autumns (trial)"),"^#/battle");setTabs(false)}catch(e){}
   v.className="view";const D=k=>T(YS_DIRS[k][0],YS_DIRS[k][1]);
   const B=(label,act,o)=>`<button class="btn${o&&o.on?" on":""}${o&&o.ghost?" ghost":""}" data-a="${act}"${o&&o.off?" disabled":""}>${label}</button>`;
-  function draw(){if(!v.isConnected)return;ysSave();let bd="",sub="",title="",desc="",ctl="",info="",hint="",ok=false;
+  function draw(){if(!v.isConnected)return;let bd="",sub="",title="",desc="",ctl="",info="",hint="",ok=false;
     if(YS.st===0){const R=YS.route;
       sub=T("張飛 × 趙雲　／　車轍成航線","Zhang Fei × Zhao Yun / Wheel ruts become sea lanes");title=T("橋只剩一格","One plank left");
       desc=T("從左邊的車出發。每次向右走一格，可斜走。走過兩座驛站，最後回到中間的橋頭。","Start from the cart on the left. Each step moves one column right, diagonals allowed. Pass both posts, then end at the bridgehead in the middle.");
@@ -59,7 +59,7 @@ function YishouGo(v,i){ysCss();ysLoad();const en=ysEn(),T=(z,e)=>en?e:z;
         bd+=`<button class="${hit?"set ":ready?"ready ":""}${post?"post":""}" data-a="s${y}"${ready?"":" disabled"} aria-label="${x},${y}">${t}</button>`}
       bd+=`</div><small>${T("下岸　·　赤壁南泊　｜　亮邊可走","South bank · Red Cliffs south mooring | glowing rims are open")}</small>`;
       const over=R.length===5;ok=ysBridgeOk(R);
-      if(ok){YS.cross=ysBridgeCross(R);info=T(`末車過橋。你先到${YS.cross?"南":"北"}驛，下一戰的${YS.cross?"南":"北"}船少走一格。`,`The last cart is across. You reached the ${YS.cross?"south":"north"} post first, so the ${YS.cross?"south":"north"} ship is one space closer next battle.`);ctl=B(T("帶車轍去赤壁 ›","Carry the ruts to Red Cliffs ›"),"go1")}
+      if(ok){info=T(`末車過橋。你先到${YS.cross?"南":"北"}驛，下一戰的${YS.cross?"南":"北"}船少走一格。`,`The last cart is across. You reached the ${YS.cross?"south":"north"} post first, so the ${YS.cross?"south":"north"} ship is one space closer next battle.`);ctl=B(T("帶車轍去赤壁 ›","Carry the ruts to Red Cliffs ›"),"go1")}
       else info=over?T("車隊未到齊。北、南兩驛各走一次，終點在中央。","The convoy is not complete. Visit the north and south posts once each and finish in the middle."):T("北、南兩驛各走一次。第一座決定赤壁哪條航線更短。","Visit the north and south posts once each. The first one decides which lane is shorter at Red Cliffs.");
       const last=YS.log[YS.log.length-1];if(last&&!over)info=T(`上次先到${last.r?"南":"北"}驛。這次試另一條路，看看箭落在哪裡。`,`Last time you reached the ${last.r?"south":"north"} post first. Try the other road and see where the arrow lands.`);
       hint=T("第二列先到北驛或南驛，第三列回中間，第四列走另一岸。","Column 2: go to a post. Column 3: back to the middle. Column 4: the other bank.")}
@@ -73,7 +73,7 @@ function YishouGo(v,i){ysCss();ysLoad();const en=ysEn(),T=(z,e)=>en?e:z;
       ok=ysCoastOk(YS.cross,O);
       ctl=B(T("周瑜連舟","Zhou Yu: link ships"),"o0",{on:O.includes(0),off:!ysCoastCan(O,0)})+B(T("魯肅摺北","Lu Su: fold north"),"o1",{on:O.includes(1),off:!ysCoastCan(O,1)})+B(T("魯肅摺南","Lu Su: fold south"),"o2",{on:O.includes(2),off:!ysCoastCan(O,2)})+B(T("接應","Bring in"),"o3",{off:!ysCoastCan(O,3)});
       info=over?T("仍有一艘船在水上。倒回一步或重試。","A ship is still on the water. Step back or retry."):T("先看哪艘船離港口較遠。連舟與摺岸各用一次，最後接應。","See which ship is farther out. Use the link and one fold, then bring them in.");
-      if(ok){YS.harbor=ysCoastHarbor(YS.cross,O);info=T(`兩船到齊。${YS.harbor?"南":"北"}線水痕會改變定軍山日月印的起點。`,`Both ships are in. The ${YS.harbor?"south":"north"} wake changes where the sun and moon seals start at Mount Dingjun.`);ctl=B(T("循水痕登定軍山 ›","Follow the wake up Mount Dingjun ›"),"go2")}
+      if(ok){info=T(`兩船到齊。${YS.harbor?"南":"北"}線水痕會改變定軍山日月印的起點。`,`Both ships are in. The ${YS.harbor?"south":"north"} wake changes where the sun and moon seals start at Mount Dingjun.`);ctl=B(T("循水痕登定軍山 ›","Climb Mount Dingjun ›"),"go2")}
       hint=T(`把魯肅的摺圖留給${YS.cross===1?"北":"南"}船，周瑜再讓兩船一起動。`,`Save Lu Su's fold for the ${YS.cross===1?"north":"south"} ship; Zhou Yu then moves both.`)}
     else{const p=ysPeak(YS.level,YS.harbor),{s,m}=ysPeakAt(p,YS.sun,YS.moon);
       sub=T("黃忠 × 法正　／　","Huang Zhong × Fa Zheng / ")+(YS.harbor==null?T("獨立初局","standalone start"):YS.harbor?T("承接南線水痕","carrying the south wake"):T("承接北線水痕","carrying the north wake"));title=T("箭落之前","Before the arrow falls");
@@ -100,10 +100,10 @@ function YishouGo(v,i){ysCss();ysLoad();const en=ysEn(),T=(z,e)=>en?e:z;
       <div class="ys-ctl">${B(T("退一步","Step back"),"back",{ghost:1,off:backOff})}${B(T("重試","Retry"),"reset",{ghost:1})}${B(YS.tip?T("收起提示","Hide hint"):T("軍師提示","Strategist's hint"),"tip",{ghost:!YS.tip,on:YS.tip,off:ok})}</div></div></div>
       <p class="muted ys-foot">${T("古戰場機制試玩：不計分、不影響戰役進度；紀錄只留在這個分頁，關掉就清空。三戰串場是遊戲演繹。","Battlefield mechanic trial: no score, no effect on campaign progress. Records stay in this tab only and clear when it closes. Linking the three battles is a game invention.")}
       <br><a href="#/battle">${T("‹ 回古戰場","‹ Back to battlefields")}</a></p></div>`;
-    v.querySelectorAll("[data-a]").forEach(b=>{const a=b.dataset.a;if(a==="lv"){b.onchange=()=>{YS.level=+b.value|0;ysReset();draw()};return}b.onclick=()=>{try{vibrate(5)}catch(e){}act(a)}})}
+    ysSave();v.querySelectorAll("[data-a]").forEach(b=>{const a=b.dataset.a;if(a==="lv"){b.onchange=()=>{YS.level=+b.value|0;ysReset();draw()};return}b.onclick=()=>{try{vibrate(5)}catch(e){}act(a)}})}
   function act(a){if(/^go\d$/.test(a)){const n=+a[2];if(location.hash!=="#/battle/yishou/"+n){location.hash="#/battle/yishou/"+n;return}YS.st=n;ysReset();return draw()}
-    if(a[0]==="s"){const y=+a[1];if(ysBridgeCan(YS.route,y)){YS.route.push(y);YS.tip=false}}
-    else if(a[0]==="o"){const k=+a[1];if(ysCoastCan(YS.orders,k)){YS.orders.push(k);YS.tip=false}}
+    if(a[0]==="s"){const y=+a[1];if(ysBridgeCan(YS.route,y)){YS.route.push(y);YS.tip=false;YS.cross=ysBridgeCross(YS.route)}}   /* 過關就當場記下 cross（換頁 ysLoad 會讀回存檔，不能等 draw 才算） */
+    else if(a[0]==="o"){const k=+a[1];if(ysCoastCan(YS.orders,k)){YS.orders.push(k);YS.tip=false;YS.harbor=ysCoastHarbor(YS.cross,YS.orders)}}
     else if(a[0]==="a"&&!(YS.sun||YS.moon||YS.fired)){YS.aim=+a[1];YS.tip=false}
     else if(a[0]==="u"&&YS.aim>=0&&!YS.sun&&!YS.fired)YS.sun=+a.slice(1);
     else if(a[0]==="m"&&YS.sun&&!YS.moon&&!YS.fired)YS.moon=+a.slice(1);
