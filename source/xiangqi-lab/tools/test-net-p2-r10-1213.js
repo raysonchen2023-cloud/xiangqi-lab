@@ -36,6 +36,8 @@ function wire(P, src) {
   const f = (u, b) => P.ctx.__api(u, b || {}); f.mv = u => f("/pvp/move", { f: MV(u)[0], t: MV(u)[1] }); return f;
 }
 const open = async (src, tc, seed) => { const { S, B } = world(), s = (src || SRC0).net, sd = o => seed ? { seed: seed + o } : {}; const t = await startGame(S, B, { tc: tc || 10, A: { src: s, ...sd(0) }, K: { src: s, ...sd(7) } }); return { S, B, ...t, R: wire(t.red, src), K: wire(t.black, src) } };
+/* 12/13 #788 複審：net.js 重連等待（backoff）最長約 72 秒，以前寫死等 60 秒，種子 36、83 這種重連比較慢的就紅。改成等 status 變 up（最多 3 分鐘），連上後再給 15 秒交換狀態 */
+const backOnline = async (S, P) => { P.online(); assert.ok(await S.until(() => P.net.status() === "up", 3 * 60000), "3 分鐘內要連得回來"); await S.run(15000) };
 const reopen = async (S, B, P, name, src) => { const again = phone(S, B, { id: P.id, name, storage: P.storage, idb: P.idb, hash: "#/pvp", src: (src || SRC0).net }); again.net.start(); await S.run(4000); return again };
 
 /* ---------- PA047：對方沒按再來一局、一步都沒走：判超時、不計分 ---------- */
@@ -107,7 +109,7 @@ async function rematchOffline(src) {
   assert.notEqual(black.net.status(), "up", "黑方手機已經知道斷線");
   await assert.rejects(K("/pvp/new"), /網路斷線中/, "斷線中按再來一局先擋");
   assert.equal(black.net.game().result && black.net.game().result.why, "黑方認輸", "黑方手上還是剛才那盤");
-  black.online(); await S.run(60000);
+  await backOnline(S, black);
   assert.equal(black.net.status(), "up");
   await K("/pvp/new"); await S.run(3000);
   assert.equal(red.net.game().id, black.net.game().id, "連上後照常開新局");
@@ -178,7 +180,7 @@ async function abortOnMyTurn(src) {
   assert.ok(A.html.includes("輪到你走時不能判和或中止"), "說明寫清楚為什麼不能判和");
   U.nsgDo("draw"); await S.run(3000);
   assert.equal(res(red), null, "照舊按判和也不成立");
-  black.online(); await S.run(60000);
+  await backOnline(S, black);
   assert.deepEqual([res(red), res(black)], [null, null], "對方回來，棋局繼續");
   assert.deepEqual([red.hist(), black.hist()], [[], []]);
   noErrors(S);
@@ -232,7 +234,7 @@ async function staleInvite(src, step) {
 /* ---------- PA078：我離線時被判超時，回來後收下，不反判對方 ---------- */
 /* 12/13 改壞驗證固定種子：黑方重連的等待時間是亂數（net.js backoff 用 Math.random）。重連拖到約 40 秒時，黑方先收到紅方那份「黑方超時」，
    不用走 okNext 那一行就收斂了，改壞那行沒機會出錯；30 個種子裡有 1 個（17）、不固定種子 20 次裡有 1 次漏抓，CI 因此時好時壞（#786 第一輪）。
-   原檔 30 個種子、連線斷掉與關 App 兩種都過，所以 PA078 的兩條正式測項照舊不固定種子；只有改壞驗證和它的對照組固定用種子 1（實跑過：改壞必失敗、原檔必過）。 */
+   正式測項照舊不固定種子（重連改成等 status 變 up，見 backOnline）；只有改壞驗證和它的對照組固定用種子 1（實跑過：改壞必失敗、原檔必過）。 */
 const FW_SEED = 1;
 async function flagWhileAway(src, mode, seed) {
   const t = await open(src, 0, seed), { S, B, red, black, R } = t;
@@ -242,7 +244,7 @@ async function flagWhileAway(src, mode, seed) {
   const TO = { w: "r", why: "黑方超過 3 分鐘沒走，超時判負" };
   assert.deepEqual(res(red), TO, "紅方判黑方超時");
   red.net.leave(); await S.run(2000);   // 紅方看到勝利，按「回大廳」
-  let b2 = black; if (mode === "close") b2 = await reopen(S, B, black, "乙", src); else { black.online(); await S.run(60000) }
+  let b2 = black; if (mode === "close") b2 = await reopen(S, B, black, "乙", src); else await backOnline(S, black);
   await S.run(5000);
   assert.deepEqual(res(b2), TO, (mode === "close" ? "黑方重開 App" : "黑方連回來") + "：收下「黑方超時」（以前反過來判紅方超時）");
   assert.equal(b2.net.playing(), false);
