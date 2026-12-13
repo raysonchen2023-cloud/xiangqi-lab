@@ -533,7 +533,7 @@ function battleField2(v,k,X){btCss();const{cards,S,tt,modeTxt,ready,RJ,LJ,B}=X,N
   function show(i,keep){if(!cards[i])return;const wasFull=keep&&!Sh.hidden&&Sh.classList.contains("full");if(multi&&vOf(i)!==vol){vol=vOf(i);lastA=0;tabs();fit()}sel=i;battleAtSet(k,i);Bd.innerHTML=card(i);mark();open(wasFull);
     Bd.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{vibrate(5);show(+b.dataset.go,1)});
     const go=Bd.querySelector("#bt2Go");if(go)go.onclick=()=>{vibrate(5);battleAtSet(k,i);location.hash=battleHref(k,i,cards[i])}}
-  function list(){sel=-1;mark();Bd.innerHTML=`<div class="bt2-lh"><b>⚔ ${esc(eraLabel(k))}・${N} 場戰役</b><span class="muted">已攻下 ${n}／${N}</span></div>`+cards.map((c,i)=>{const s=S[i],o=battleOpen(k,i,S),vo=vOf(i);
+  function list(){sel=-1;mark();Bd.innerHTML=`<div class="bt2-lh"><b>⚔ ${esc(eraLabel(k))}・${N} 場戰役</b><span class="muted">已攻下 ${n}／${N}</span></div>`+(k==="sanguo"&&typeof YishouGo==="function"?`<a class="bt2-li bt2-ys" href="#/battle/yishou/0" style="text-decoration:none;font-weight:800">${btgEn()?"🎲 Trial: One Move, A Thousand Autumns (Changban → Red Cliffs → Mount Dingjun)":"🎲 試玩：一手千秋（長坂 → 赤壁 → 定軍山）"}</a>`:"")+cards.map((c,i)=>{const s=S[i],o=battleOpen(k,i,S),vo=vOf(i);
       return`${multi&&vFirst(vo)===i?`<div class="bt2-lv">卷${BTL_VN[vo]||vo}・${battleVolSeals(k,vo,S)}／${cards.filter(z=>(z.vol||1)===vo).length}${o?"":"　🔒 "+esc(battleLockTxt(k,i))}</div>`:""}<button class="bt2-li${s?" done":""}${o?"":" lock"}" data-li="${i}"><span class="bt2-lp" style="background-image:url(data/battles/${esc(c.img||c.id+".webp")}),url(data/shipmap/port_${k}.webp)"></span><span class="tx"><b>${i+1}・${esc(c.name)}${c.flag?" ⭐":""}</b><small>${esc(c.year)}・${s?`<span class="btg-q">${btgIc(btgG(s))} ${esc(btgName(btgG(s)))}</span>`:o?"⚔ 可以打":"🔒 還沒開"}</small></span></button>`}).join("");
     Bd.querySelectorAll("[data-li]").forEach(b=>b.onclick=()=>{vibrate(5);show(+b.dataset.li)});open(!wide()&&N>6)}
   const info=()=>modal(`<div class="em">⚔</div><h2>${esc(eraLabel(k))}古戰場</h2><div class="bt2-lg">${RE&&RE.year?`<p>🗺 地圖是${esc(eraLabel(k))}・${esc(RE.year)}的疆域</p>`:""}
@@ -552,7 +552,7 @@ function battleField2(v,k,X){btCss();const{cards,S,tt,modeTxt,ready,RJ,LJ,B}=X,N
   setTimeout(fit,350);
   return{}}
 /* ---------- 守城、讓子的入口 #/battle/<朝代>/<第幾張> ---------- */
-function BattleGo(v,k,i){i=+i|0;setTop("⚔ 古戰場","^#/battle");setTabs(false);v.className="view";
+function BattleGo(v,k,i){i=+i|0;if(k==="yishou"&&typeof YishouGo==="function")return YishouGo(v,i);   /* 一手千秋・三戰試玩（07g3-yishou.js） */setTop("⚔ 古戰場","^#/battle");setTabs(false);v.className="view";
   const bad=m=>{v.className="view";v.innerHTML=`<div class="pad"><div class="card muted">${esc(m)}<br><a href="#/battle">回古戰場</a></div></div>`};
   if(eraLocked(k)){bad(eraLockMsg(k));return{}}
   v.innerHTML='<div class="pad muted">載入中…</div>';
