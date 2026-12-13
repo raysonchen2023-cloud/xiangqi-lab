@@ -1,7 +1,7 @@
 /* 古戰場改版第 2 期（12/13）：07-legend.js relay 自由段的「每步判定」掛鉤（g.watch）接上 07g-battle.js 的 btg2Watch。
    用真的 core.js 走子、真的 07-legend.js jStepsB2 relay、真的 07g 第 2 期程式在 vm 跑；引擎用假的（電腦照規則挑一步、裁判照劇本回分數）：
    ① 優勢判勝：裁判連兩次 +700 → 敵軍潰退、完勝、出「繼續」；② 走滿步數只有 +100 → 兩軍相持、這一段重來；
-   ③ 殿後：電腦吃掉護送子 → 這一段重來；④ 殿後撐滿、最後 −300 → 殿後成功、小勝；⑤ 沒有 watch 的自由段（守城）行為不變；
+   ③ 殿後：電腦吃掉護送子 → 這一段重來；藍框一直標出護送子和目標格；④ 殿後撐滿、最後 −300 → 殿後成功、小勝；⑤ 沒有 watch 的自由段（守城）行為不變；
    ⑥ 中斷接續：存檔帶判定狀態（護送子位置、連續次數、最後評分），接回來照舊；⑦ 改壞驗證：拿掉「電腦走完也告訴判定」，③要抓不到。
    用法 node source/run-tests.js test-battle-adv-relay-1213.js */
 "use strict";
@@ -32,7 +32,7 @@ function rig(o) {
   });
   vm.runInContext((o.leg || legSrc(LEG)) + "\n" + G2, x);
   const v = { isConnected: true, querySelector: (q) => el(q) };
-  const X = { v, bd: { draw: (b) => { ctx.board = b } }, boardPage() { }, stop() { }, next: () => { ctx.next = true }, failCard: (m) => { ctx.fail = m },
+  const X = { v, bd: { draw: (b, op) => { ctx.board = b; ctx.opts = op } }, boardPage() { }, stop() { }, next: () => { ctx.next = true }, failCard: (m) => { ctx.fail = m },
     miss() { }, useHint() { }, setTap: (f) => { ctx.tap = f }, siSet: (s) => { ctx.si = JSON.parse(JSON.stringify(s)) }, siGet: () => o.resume || null };
   ctx.W = o.watch ? vm.runInContext(`btg2Watch(${JSON.stringify(o.watch.mode)},${JSON.stringify(o.watch.cfg)},"r",null)`, x) : null;
   ctx.guardSq = () => ctx.W ? ctx.W.S.guard : -1;
@@ -62,6 +62,12 @@ test("殿後：撐滿 2 步、最後 −300 → 殿後成功、小勝", async ()
   const g = XQ.parseSq("i3"), c = rig({ n: 2, fen: RFEN("8P"), turn: "b", cps: [-300, -300], watch: { mode: "rear", cfg: { n: 2, guard: g, goal: -1, depth: 10 } } });
   c.run(); await tick(); await c.my(); await c.my();
   assert.equal(c.fail, null, String(c.fail)); assert.deepEqual([c.W.S.end, c.W.S.g, c.W.S.why], ["win", 2, "held"]); assert.match(c.stat(), /殿後成功/);
+});
+test("殿後：棋盤一直用藍框標出護送子和目標格（走子、選子之後也在）", async () => {
+  const g = XQ.parseSq("i3"), goal = XQ.parseSq("i5"), c = rig({ n: 4, fen: RFEN("8P"), turn: "b", cps: [-300, -300, -300], watch: { mode: "rear", cfg: { n: 4, guard: g, goal, depth: 10 } } });
+  c.run(); await tick(); assert.deepEqual([...(c.opts.hint || [])].sort(), [g, goal].sort(), "電腦走完、輪到你時要框出來");
+  const L = XQ.legal(c.board, "r").find(([f]) => f !== g); c.tap(L[0]); assert.ok((c.opts.hint || []).includes(g) && c.opts.sel === L[0], "選子時也要在");
+  c.tap(L[1]); await tick(); assert.ok((c.opts.hint || []).includes(g), "走完、電腦回應後也要在");
 });
 test("沒有 watch 的自由段（守城）行為不變：走滿步數＝這一段撐過了", async () => {
   const c = rig({ n: 1 }); c.run(); await tick(); await c.my(); assert.equal(c.fail, null); assert.match(c.stat(), /這一段撐過了/);

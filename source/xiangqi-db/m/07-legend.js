@@ -989,19 +989,19 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
           sel=L.some(([f])=>f===x)?x:-1;draw(hx(sel>=0?{sel,targets:L.filter(([f])=>f===sel).map(z=>z[1])}:null))});nextOpp();return}
       /* free：你自由下 n 步，對面是電腦 */
       {const n0=g.n||6,keep=g.keep||[],cnt=p=>pos.b.filter(x=>x===p).length,W=g.watch||null;let kept0=keep.map(cnt),save0=pos,last0=lastMv,n=0,sel=-1;   /* 古戰場第 2 期（12/13）：W＝每步判定的掛鉤（優勢判勝、殿後，m/07g-battle.js 給）；有 W 時這一段什麼時候結束、算贏算輸都照 W，keep 不檢查 */
-        if(RS&&RS.si===si&&RS.fr){const F=RS.fr;try{n=F.n|0;save0={b:C.parseFen(F.f0),turn:F.t0==="b"?"b":"r"};last0=F.l0||null;if(Array.isArray(F.k0))kept0=F.k0;if(W&&W.load&&F.w)W.load(F.w)}catch(e){}}RS=null;if(W&&W.init)W.init(n);   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：自由段走到一半：步數、這段開頭的局面照舊（被將死要重來時退回那裡） */
+        if(RS&&RS.si===si&&RS.fr){const F=RS.fr;try{n=F.n|0;save0={b:C.parseFen(F.f0),turn:F.t0==="b"?"b":"r"};last0=F.l0||null;if(Array.isArray(F.k0))kept0=F.k0;if(W&&W.load&&F.w)W.load(F.w)}catch(e){}}RS=null;if(W&&W.init)W.init(n);const dw=o=>draw(W&&W.mark?{...(W.mark()||{}),...(o||{})}:o);   /* 古戰場第 2 期：殿後的護送子、突圍目標格每次畫盤都框出來 */   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：自由段走到一半：步數、這段開頭的局面照舊（被將死要重來時退回那裡） */
         const frv=()=>rsv({fr:{n,f0:FN(save0.b),t0:save0.turn,l0:last0,k0:kept0,...(W&&W.save?{w:W.save()}:{})}});note(g.hint||(g.goal==="mate"?`${n0} 步內將死對方`:`走滿 ${n0} 步，${keep.map(p=>B2_CN[p]).join("、")}不能丟`));
         const fail=msg=>{X.setTap(null);X.miss();pos=save0;lastMv=last0;draw();if(W&&W.init)W.init(0);X.failCard(msg)};
         const wend=E=>{if(E.end!=="win")return fail(E.msg||"沒有拿下，這一段重來。");X.setTap(null);stat(E.msg||"✔ 過關");if(E.note)note(E.note);si++;rsv();si--;return acts([["next","›","繼續",()=>{si++;seg()},true]])};
         const after=async()=>{if(over()){if(g.watch&&g.watch.feed){const E=g.watch.feed(pos.turn===me?{t:"mated"}:{t:"oppMated"});if(E)return wend(E)}if(g.goal!=="mate"&&keep.some((p,i)=>cnt(p)<kept0[i]))return fail(`${keep.map(p=>B2_CN[p]).join("、")}不能丟，這一段重來。`+(g.fail?" "+g.fail:""));   /* W157（11/26 外部複審）：函谷關可以丟一仕一相、靠黑方困斃提早過關；對局提早結束時也要檢查保護的子 */X.setTap(null);stat(C.inCheck(pos.b,pos.turn)?"✔ 將死了！":"✔ 困斃！對方一步都動不了");if(g.goal==="keep")si=st.segs.length-1;return acts([["next","›","繼續",()=>{si++;seg()},true]])}
           if(W&&n>=n0&&W.due){const E=W.due();if(E)return wend(E)}
           if(!W&&n>=n0){if(g.goal!=="mate"&&!keep.some((p,i)=>cnt(p)<kept0[i])){si++;rsv();si--}   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：這段撐過了，記成下一段 */if(g.goal==="mate")return fail(`${n0} 步內沒有贏下來，這一段重來。`+(g.fail?" "+g.fail:""));if(keep.some((p,i)=>cnt(p)<kept0[i]))return fail("有子被吃掉了，這一段重來。"+(g.fail?" "+g.fail:""));X.setTap(null);stat("✔ 這一段撐過了");return acts([["next","›","繼續",()=>{si++;seg()},true]])}
-          if(pos.turn!==me){X.setTap(null);const m=await b2Eng(pos.b,pos.turn,(g.opp&&g.opp.ai)||3);if(!alive())return;if(m){mv(m.f,m.t);if(W&&W.feed){const E=W.feed({t:"move",f:m.f,to:m.t,mine:false});if(E)return wend(E)}}if(over()){if(W&&W.feed){const E=W.feed({t:"mated"});if(E)return wend(E)}return fail("被將死了，這一段重來。"+(g.fail?" "+g.fail:""))}
+          if(pos.turn!==me){X.setTap(null);const m=await b2Eng(pos.b,pos.turn,(g.opp&&g.opp.ai)||3);if(!alive())return;if(m){mv(m.f,m.t);if(W)dw();if(W&&W.feed){const E=W.feed({t:"move",f:m.f,to:m.t,mine:false});if(E)return wend(E)}}if(over()){if(W&&W.feed){const E=W.feed({t:"mated"});if(E)return wend(E)}return fail("被將死了，這一段重來。"+(g.fail?" "+g.fail:""))}
             if(W&&W.turn){stat(W.wait||"⚖ 裁判看盤…");const E=await W.turn(pos.b,pos.turn);if(!alive())return;if(E)return wend(E)}X.setTap(tap)}
           frv();stat(`第 ${si+1} 段・你走（${n}／${n0} 步）`)};   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：輪到你走時記下盤面 */
-        const tap=x=>{const L=C.legal(pos.b,pos.turn);if(pos.turn!==me)return;if(sel>=0&&L.some(([f,t])=>f===sel&&t===x)){const f0=sel;mv(sel,x);sel=-1;n++;vibrate(8);if(W&&W.feed){const E=W.feed({t:"move",f:f0,to:x,mine:true});if(E)return wend(E)}after();return}
-          sel=L.some(([f])=>f===x)?x:-1;draw(sel>=0?{sel,targets:L.filter(([f])=>f===sel).map(z=>z[1])}:null)};
-        X.setTap(tap);after()}}}
+        const tap=x=>{const L=C.legal(pos.b,pos.turn);if(pos.turn!==me)return;if(sel>=0&&L.some(([f,t])=>f===sel&&t===x)){const f0=sel;mv(sel,x);sel=-1;n++;vibrate(8);if(W)dw();if(W&&W.feed){const E=W.feed({t:"move",f:f0,to:x,mine:true});if(E)return wend(E)}after();return}
+          sel=L.some(([f])=>f===x)?x:-1;dw(sel>=0?{sel,targets:L.filter(([f])=>f===sel).map(z=>z[1])}:null)};
+        X.setTap(tap);if(W)dw();after()}}}
 
   /* ---- duet：兩手一方（你跟電腦搭檔輪流替同一方下；猜中搭檔的意思就亮一格默契燈） ---- */
   function duet(st){const side=st.side||"r",flip=side==="b",P=st.partner||{},Q=st.opp||{};let pos=lvBoard(st.start),ours=0,mine=0,sync=0,slow=0,sel=-1,last=null,plan=null,busy=false;X.boardPage(st);
