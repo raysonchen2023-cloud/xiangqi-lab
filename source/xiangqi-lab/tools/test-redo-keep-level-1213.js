@@ -15,7 +15,7 @@ const C = require(path.join(ROOT, "xiangqi-lab/site/core.js"));
 const MDIR = "xiangqi-db/m/";
 const FILES = ["05b-save.js", "07-legend.js", "07gxd-daily.js", "07gx-galaxy.js", "07z9c-screen.js", "07bh-blackhole.js", "07bht-td.js", "07bhtl-tdlearn.js", "07bhg-gatesiege.js", "07sg2-siege2.js"];
 const SRC = Object.fromEntries(FILES.map((f) => [f, rd(MDIR + f)]));
-const EXP = ["jStart", "jRedo", "jStages", "jStars", "journeyGameEnd", "gxdOmenGo", "gxStart", "jhScrGuardStart", "jhScrGuardOf", "JH_SCR_GUARD", "bhtdStart", "bhtdRaid", "gsvStart", "bhtlStart"];
+const EXP = ["jStart", "jRedo", "jStages", "jStars", "journeyGameEnd", "gxdOmenGo", "gxStart", "jhScrGuardStart", "jhScrGuardOf", "JH_SCR_GUARD", "bhtdStart", "bhtdRaid", "gsvStart", "bhtlStart", "gxdDate"];
 const swap = (s, a, b) => { assert.equal(s.split(a).length, 2, "改壞的目標要剛好出現一次：" + a.slice(0, 60)); return s.replace(a, () => b) };
 
 /* 沙盒的計時器：縮短等待；10 秒以上的（引擎逾時重試等）不跑；unref＝測完不會被一直在想的電腦、重畫迴圈拖住不結束 */
@@ -114,15 +114,16 @@ test("章回棋路對局步驟：沒帶 lvp 的盤（標準開局）下贏，不
 });
 
 /* ---------- 今日異象／自由擺陣（PA070） ---------- */
-const OMEN = { date: "2026-12-13", fen: "2bakab2/9/ccc1cc1c1/p1p1p1p1p/9/9/P1PR1RP1P/B7B/4A4/R1BAKABN1 w", title: "今日異象：測試" };
+/* 12/14：日期原本寫死 2026-12-13，過了那天 gxdAgain 會當成「今天的異象換了」改開觀星臺面板（沙盒沒有那顆鈕就報錯），main 從 12/14 起紅燈 → 改用遊戲自己的 gxdDate() 拿「今天」 */
+const OMEN = (X) => ({ date: X.gxdDate(), fen: "2bakab2/9/ccc1cc1c1/p1p1p1p1p/9/9/P1PR1RP1P/B7B/4A4/R1BAKABN1 w", title: "今日異象：測試" });
 test("今日異象下到一半重下：還是今天的異象陣容、同一級", async () => {
   const E = boot(null, { diff: 2, xp: 0 });
-  const r = await redoSame(E, (X) => X.gxdOmenGo(OMEN));
-  assert.equal(r.g1.journey, "gxd:2026-12-13"); assert.ok(String(r.g1.start).startsWith("2bakab2/9/ccc1cc1c1"), "起始局面是異象：" + r.g1.start);
+  const r = await redoSame(E, (X) => X.gxdOmenGo(OMEN(X)));
+  assert.equal(r.g1.journey, "gxd:" + E.X.gxdDate()); assert.ok(String(r.g1.start).startsWith("2bakab2/9/ccc1cc1c1"), "起始局面是異象：" + r.g1.start);
 });
 test("今日異象：開法紀錄不在時改走觀星臺自己的重開（gxdAgain），還是同一個陣容", async () => {
   const E = boot(null, { diff: 2, xp: 0 });
-  const r = await redoSame(E, (X) => X.gxdOmenGo(OMEN), { forget: true });
+  const r = await redoSame(E, (X) => X.gxdOmenGo(OMEN(X)), { forget: true });
   assert.ok(String(r.g1.start).startsWith("2bakab2/9/ccc1cc1c1"));
 });
 
