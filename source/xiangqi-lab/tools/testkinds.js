@@ -32,6 +32,7 @@ const CLASSIFIED = new Set([
   "test-app-assets-check-1122.js",   /* 11/22 W69② iOS 送審前安裝包素材檢查 xiangqi-ios/scripts/check-app-assets.js（對應 Android W41①：首頁必要素材、清單 SHA-1、缺圖與切塊大檔、跟 CDN 清單比對、.ipa；反測必紅；--gate 送審閘門沒核對 CDN 就擋、.ipa 出錯也清暫存（PR #41 審查）；行為 8、原始碼 1） */
   "test-asian-rules.js",
   "test-askbot-city.js",   /* 第 12 輪 X12：小幫手天氣「台北／臺北」都認得 */
+  "test-battle-adv-pick-1213.js",   /* 12/13 古戰場改版第 2 期 優勢判勝中局候選篩選工具 tools/battle-adv-pick.js：假評分函式測回合切片、子力差、換視角、去重、範圍過濾（行為 6；含改壞驗證） */
   "test-battle-grade-1213.js",   /* 12/13 古戰場改版第 1 期 勝負分級＋多目標軍令（m/07g-battle.js、07c-canju.js 多交解題紀錄）：vm 跑真函式、真的 battles2.json；勝級三玩法邊界、軍令成立與否、舊印換算、g 只升不降與 od 聯集、修為只給一次、三種呼叫端、07u 包裝、改壞驗證（行為 10、混合 1） */
   "test-battle-adv-rear-1213.js",   /* 12/13 古戰場改版第 2 期 優勢判勝、殿後防守戰的判定純函式（m/07g-battle.js）：vm 跑真函式、假評分序列；+600 連兩次、N/2 完勝、走滿 +200 慘勝、mate、護送子被吃、突圍、反擊、勝級邊界、視角換算、改壞驗證（行為 6、混合 1） */
   "test-battle-adv-relay-1213.js",   /* 12/13 古戰場改版第 2 期 07-legend.js relay 自由段的每步判定掛鉤（g.watch）接 07g btg2Watch：真 core.js、真 relay、假引擎；潰退、相持重來、護送子被吃、殿後成功、藍框標護送子、沒 watch 照舊、中斷接續帶判定狀態、改壞驗證（行為 7、混合 1） */
