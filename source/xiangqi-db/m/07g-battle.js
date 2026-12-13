@@ -311,6 +311,7 @@ function btg2Watch(mode,cfg,me,ui){const d=diffNow(),mk=()=>btg2New(mode,d,{n:cf
     init(n){S=mk();S.n=n|0;if(P){if(typeof P.g==="number")S.guard=P.g;S.streak=P.s|0;S.last=typeof P.l==="number"?P.l:null;P=null}},
     save(){return{g:S.guard,s:S.streak,l:S.last}},load(w){P=w&&typeof w==="object"?w:null},
     feed(ev){btg2Feed(S,ev);return out()},due(){return out()},
+    mark(){const h=[S.guard,S.goal].filter(q=>typeof q==="number"&&q>=0);return h.length?{hint:h}:null},   /* 殿後：護送子、目標格用藍色虛線框標出來 */
     async turn(b,turn){const x=await btg2Judge(b,turn,me,cfg.depth);try{if(ui&&ui.eval)ui.eval(x,S)}catch(e){}btg2Feed(S,{t:"eval",...(x||{})});return out()}}}
 /* 第 2 期的兩種玩法共用：說明頁 → relay 一段自由對局（07-legend.js），結束照判定狀態記勝級、副令 */
 function battleBtg2(v,k,i,c,B,mode){const X=mode==="adv"?battleAdvCfg(B,c):battleRearCfg(B,c),cards=B.eras[k],en=btgEn();
@@ -318,7 +319,7 @@ function battleBtg2(v,k,i,c,B,mode){const X=mode==="adv"?battleAdvCfg(B,c):battl
   const dn=diffNow(),W=btg2Watch(mode,X,"r",{eval:(x,S)=>btg2Bar(v,x,S)}),ords=battleOrders(mode,{n:X.n});let res=null;
   const gn=X.gname,nm=mode==="adv"?(en?"⚖ Advantage Battle":"⚖ 優勢判勝"):(en?"🛡 Rearguard":"🛡 殿後");
   const pass=mode==="adv"?(en?`Within ${X.n} moves, rout the enemy (the judge sees a big edge twice in a row) or checkmate`:`${X.n} 步內讓敵軍潰退（裁判連兩次看到我軍大占上風）或將死`)
-    :(en?`Hold ${X.n} moves: you may lose pieces, but not the General or the ${gn==="糧車"?"supply cart":gn}`:`撐過 ${X.n} 步：可以丟子，帥和${gn}不能失`)+(X.goal>=0?(en?". Break out: get it to the flag":"。突圍：把"+gn+"送到旗子那一格也算"):"");
+    :(en?`Hold ${X.n} moves: you may lose pieces, but not the General or the ${gn==="糧車"?"supply cart":gn} (blue dashed box)`:`撐過 ${X.n} 步：可以丟子，帥和${gn}（藍色虛線框）不能失`)+(X.goal>=0?(en?". Break out: get it to the other blue box":"。突圍：把"+gn+"送到另一個藍框那一格也算"):"");
   const G={name:c.name,intro:`${c.trick}：${c.line}`,skill:`${c.lesson}——${nm}`,pass,star3:en?"Decisive Victory":"打出完勝",rules:{maxMistakes3:0,maxMistakes2:1},
     steps:[{t:"relay",say:X.say||"",start:{fen:X.fen,turn:X.turn},human:"r",segs:[{who:"you",name:"你",n:X.n,keep:[],opp:{ai:X.ai},watch:W,hint:pass,
       fail:mode==="adv"?(en?"Build up pressure; trade only when it helps.":"先站穩陣腳，有利才兌子，慢慢把優勢擴大。"):(en?"Keep the escort close to your General and give up other pieces for time.":"護送的子靠著帥走，用別的子換時間。")}]}],
