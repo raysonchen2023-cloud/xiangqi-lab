@@ -232,7 +232,7 @@ var XQ=(function(){
     if(h&&LOG_MERGE[ev]&&h.ev===ev&&h.id===o.id){h.at=o.at;h.n=o.n;h.c=(h.c||1)+1;h.tab=TAB;if(o.end)h.end=1}
     else if(ev==="swap"&&A.slice(0,5).some(y=>y.ev==="swap"&&y.id===o.id&&y.to===o.to))return;
     else A.unshift(o);ls.set("saveLog",A.slice(0,LOG_N))}catch(e){}}
-  const playOut=()=>({id:P.id,rc:P.rc||null,human:P.human,level:P.level,rlv:P.rlv==null?null:P.rlv,ranked:!!P.ranked,reward:!!P.reward,arena:P.arena||null,journey:P.journey||null,stamp:P.stamp||null,prize:P.prize||null,rk:P.rk,rate:P.rate||null,result:P.result,practice:P.practice||null,...assist(P),...keepStart(P),moves:saveMoves(P.moves)});
+  const playOut=()=>({id:P.id,rc:P.rc||null,human:P.human,level:P.level,rlv:P.rlv==null?null:P.rlv,ranked:!!P.ranked,reward:!!P.reward,arena:P.arena||null,journey:P.journey||null,stamp:P.stamp||null,prize:P.prize||null,rk:P.rk,rate:P.rate||null,result:P.result,practice:P.practice||null,...assist(P),...keepStart(P),...(P.bk?{bk:P.bk}:{}),moves:saveMoves(P.moves)});   /* PA020：退步計數跟著存檔（另一個分頁改過、這邊重讀時不歸零） */
   function playWrite(prev){if(!P)return false;const raw=lsRaw(),v=verOf(raw),h=headOf(raw);
     if(VER!=null&&v!==VER){const G=P;P=null;VER=null;saveLog("clash",G);try{window.dispatchEvent(new CustomEvent("xq-play-newer",{detail:{id:G.id}}))}catch(e){}return false}
     const seq=(h?h.seq:0)+1,take=!!(h&&h.tab&&h.tab!==TAB&&h.id===P.id);
@@ -289,7 +289,7 @@ var XQ=(function(){
   /* 評比第 6 輪 F4（棋規閉環）：中途離開算輸也要跟 playEnd 同一關——只有千秋休閒規則的 ranked 才動積分；存檔被手改成原型棋規的晉級賽，結束不計分、中途離開也不扣分 */
   function forfeit(G){if(!G||!G.ranked||G.result||G.moves.length<2)return;const rc=C.ruleConfigOf(G);if(!(C.ruleRated(rc)&&rc.mode==="ranked"))return;const keep=P;P=G;
     P.result={w:opp(P.human),why:"中途離開，算輸"};cpuRateApply("l");pushGame("play",{id:P.id,date:P.id.slice(0,10),level:0,ranked:true,rk:P.rk,human:P.human,result:P.result,...assist(P),moves:saveMoves(P.moves)});P=keep}
-  const stashOut=G=>({id:G.id,rc:G.rc||null,human:G.human,level:G.level,rlv:G.rlv==null?null:G.rlv,ranked:!!G.ranked,reward:!!G.reward,arena:G.arena||null,journey:G.journey||null,rk:G.rk,result:null,practice:G.practice||null,...assist(G),...keepStart(G),moves:saveMoves(G.moves)});
+  const stashOut=G=>({id:G.id,rc:G.rc||null,human:G.human,level:G.level,rlv:G.rlv==null?null:G.rlv,ranked:!!G.ranked,reward:!!G.reward,arena:G.arena||null,journey:G.journey||null,rk:G.rk,result:null,practice:G.practice||null,...assist(G),...keepStart(G),...(G.bk?{bk:G.bk}:{}),moves:saveMoves(G.moves)});   /* PA020：退步計數跟著收起來（盤收起來再切回來不歸零；playBak 也走這裡） */
   // play2：收起來的棋，每一種一盤 {cpu,arena,journey}（舊版只存一盤，讀的時候換成新格式）
   function stashAll(){let s=ls.get("play2",null);if(s&&s.moves)s={[kindOf(s)]:s};const o={};
     for(const k of["cpu","arena","journey","practice"]){const g=s&&s[k];if(g&&g.moves&&g.moves.length&&!g.result)o[k]=g}return o}
@@ -351,7 +351,16 @@ var XQ=(function(){
   const ucis=()=>P.moves.map(m=>iccs(m.f,m.t));
   /* 11/13 開發者截圖「⚠ 引擎給出不合法著法 g3g4（稍後自動再試）」：章回棋路有些關從殘局開始（P.start），以前一律送「標準開局＋走過的步」給引擎，
      引擎以為是另一盤棋、回了不存在的走法，電腦就一直卡住。改成有 P.start 就送「起始局面＋走過的步」 */
-  const engPos=()=>P.ed&&P.ed.length?{fen:fen(P.board,P.turn)}:P.start?{fen:P.start+" "+(P.startTurn==="b"?"b":"w"),moves:ucis()}:{moves:ucis()};
+  /* 12/13 玩法盤查 PA069（P1）：今日異象、自由擺陣的起始局面常有 Pikafish 不收的子數（一方三門炮、三隻傌…）。子數超額時走 Magellan（engOver），
+     下到子數回到正常那一手起改叫 Pikafish，以前送的卻還是「超額的起始局面＋走過的步」，Pikafish 報 Unsupported position 直接結束、沒有 bestmove，
+     local.js 每隔幾秒重送同一個局面，電腦永遠不走、這盤下不完（模擬 40 天有 11 天卡住）。現在起始局面超額時，改從「子數第一次回到正常」的那個局面起送，
+     後面的步照送（循環判斷用得到）；局面紀錄對不上時退回只送目前盤面 */
+  const engStart=()=>{let b0=null;try{b0=parseFen(P.start)}catch(e){}
+    if(!b0||!engOver(b0,P.startTurn==="b"?"b":"r"))return null;   /* 起始局面子數正常：照舊（engPos 那一行自己送「起始局面＋走過的步」） */
+    const ps=P.pos,u=ucis();if(Array.isArray(ps)&&ps.length===u.length+1)for(let k=1;k<ps.length;k++){const[bs,sd]=String(ps[k]).split(" ");let b=null;try{b=parseFen(bs)}catch(e){}
+      if(b&&!engOver(b,sd==="b"?"b":"r"))return{fen:bs+" "+(sd==="b"?"b":"w"),moves:u.slice(k)}}
+    return{fen:fen(P.board,P.turn)}};
+  const engPos=()=>P.ed&&P.ed.length?{fen:fen(P.board,P.turn)}:P.start?(typeof engStart==="function"&&engStart())||{fen:P.start+" "+(P.startTurn==="b"?"b":"w"),moves:ucis()}:{moves:ucis()};   /* typeof：tools/test-engine-start.js 只切這一行出來跑 */
   /* 意見回饋 363：秘境棋友的開局喜好是真的——跟他下時，這盤有 90% 機率照他愛下的開局走前一兩步（紅方、黑方各一套），之後才交給 Pikafish */
   const STYLE={
     liuji:{r:[["h2e2","b2e2"]],b:[["h7e7","b7e7"]]},                               // 劉伯溫：中炮（後手就還中炮）
@@ -639,34 +648,36 @@ var XQ=(function(){
   async function playEngine(){
     if(!P||P.result||P.turn===P.human||playBusy)return;
     if(!P.moves.length){if(FIRST.id!==P.id)FIRST={id:P.id,t0:Date.now()};const w=playFirstWait(FIRST.t0,Date.now(),boardReady(),veilOn());if(w){setTimeout(playEngine,w);return}}   /* W101：電腦先手，等開場封面收掉再走第一步 */
-    {const nk=npcKeyOf(P,localStorage);if(nk&&P.moves.length<NPCB_MAX&&P.npcOut!==1){playBusy=true;const id=P.id,n=P.moves.length;let pk=null;   /* 棋友棋路：照表走（見上面 npcBookPick） */
-      try{const B=await npcBookLoad();if(P&&P.id===id&&P.moves.length===n&&!P.result&&P.turn!==P.human){if(P.npcOrd==null)P.npcOrd=/^inn:zm_/.test(nk)?zmLeanOrd(nk):(Math.random()<.75?0:1);pk=npcBookPick(B,NPC_SCH[nk],P.board,P.turn,P.npcOrd,Math.random);if(!pk&&B)P.npcOut=1}}catch(e){}
-      if(pk){setTimeout(()=>{try{if(P&&P.id===id&&P.moves.length===n&&!P.result&&P.turn!==P.human){const f=parseSq(pk.u.slice(0,2)),t=parseSq(pk.u.slice(2,4));if(legal(P.board,P.turn).some(([a,b])=>a===f&&b===t)){playApply(f,t);playMsg="";engFail=0}}}finally{playBusy=false;setTimeout(playEngine,0)}},900);return}
-      playBusy=false;if(!P||P.id!==id||P.moves.length!==n||P.result)return}}
-    {const sm=styleMove();if(sm){playBusy=true;const sid=P.id,sn=P.moves.length;setTimeout(()=>{try{if(P&&P.id===sid&&P.moves.length===sn&&!P.result&&P.turn!==P.human&&legal(P.board,P.turn).some(([a,b])=>a===sm[0]&&b===sm[1]))playApply(sm[0],sm[1])}   /* W119：0.7 秒內換盤、悔棋，排好的這一步不能套到別盤（照上一行棋友棋路的檢查） */finally{playBusy=false;setTimeout(playEngine,0)}},700);return}}
-    playBusy=true;playSince=Date.now();const id=P.id,n=P.moves.length,lv=P.ranked?RLV[P.rk]||RLV[0]:P.rlv!=null?RLV[P.rlv]||RLV[0]:LEVELS[P.level-1]||LEVELS[2];   /* 意見回饋 548：驛站旅人用段位強度 rlv 浮動 */
+    {const nk=npcKeyOf(P,localStorage);if(nk&&P.moves.length<NPCB_MAX&&P.npcOut!==1){playBusy=true;const id=P.id,n=P.moves.length,un=P.bk|0;let pk=null;   /* 棋友棋路：照表走（見上面 npcBookPick） */
+      try{const B=await npcBookLoad();if(P&&P.id===id&&P.moves.length===n&&(P.bk|0)===un&&!P.result&&P.turn!==P.human){if(P.npcOrd==null)P.npcOrd=/^inn:zm_/.test(nk)?zmLeanOrd(nk):(Math.random()<.75?0:1);pk=npcBookPick(B,NPC_SCH[nk],P.board,P.turn,P.npcOrd,Math.random);if(!pk&&B)P.npcOut=1}}catch(e){}
+      if(pk){setTimeout(()=>{try{if(P&&P.id===id&&P.moves.length===n&&(P.bk|0)===un&&!P.result&&P.turn!==P.human){const f=parseSq(pk.u.slice(0,2)),t=parseSq(pk.u.slice(2,4));if(legal(P.board,P.turn).some(([a,b])=>a===f&&b===t)){playApply(f,t);playMsg="";engFail=0}}}finally{playBusy=false;setTimeout(playEngine,0)}},900);return}
+      playBusy=false;if(!P||P.id!==id||P.moves.length!==n||(P.bk|0)!==un||P.result)return}}
+    {const sm=styleMove();if(sm){playBusy=true;const sid=P.id,sn=P.moves.length,sun=P.bk|0;setTimeout(()=>{try{if(P&&P.id===sid&&P.moves.length===sn&&(P.bk|0)===sun&&!P.result&&P.turn!==P.human&&legal(P.board,P.turn).some(([a,b])=>a===sm[0]&&b===sm[1]))playApply(sm[0],sm[1])}   /* W119：0.7 秒內換盤、悔棋，排好的這一步不能套到別盤（照上一行棋友棋路的檢查） */finally{playBusy=false;setTimeout(playEngine,0)}},700);return}}
+    /* PA020（12/12 玩法盤查）：電腦還在想時悔棋、馬上改走別步，步數又回到出發時的 n，只比局 id 和步數會把舊局面算出的回應下在新局面上。
+       P.bk＝退步計數：/play/undo、/play/repundo（悔一步變著）每退一次加 1（undoN 只算悔棋，repundo 不加，不能拿來比），出發時記下 un，每個落子前的檢查都多比一次 */
+    playBusy=true;playSince=Date.now();const id=P.id,n=P.moves.length,un=P.bk|0,lv=P.ranked?RLV[P.rk]||RLV[0]:P.rlv!=null?RLV[P.rlv]||RLV[0]:LEVELS[P.level-1]||LEVELS[2];   /* 意見回饋 548：驛站旅人用段位強度 rlv 浮動 */
     const t0=Date.now();   /* 11/10 開發者「我剛走完一步，電腦就馬上落子」：低等級用淺層深度幾毫秒就算完，至少等 1～1.5 秒再落子，讓玩家看清自己那一步 */
     const zg=zgOn(P);   /* 笑面掌櫃：前 20 手先查開局庫（照次數加權抽，不叫引擎）；出庫後引擎多給幾條候選，STYLEPICK 照棋風挑 */
     try{if(zg&&!P.start&&n<SP.DEF.bookMaxPly){const B=await zgBookLoad(),u=B&&n<B.maxPly?SP.bookPick(B,P.board,P.turn,Math.random):null;
         if(u){const w=TP.ms(P,u,null,lv,cpuPace())-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w));
-          if(!P||P.id!==id||P.moves.length!==n||P.result)return;
+          if(!P||P.id!==id||P.moves.length!==n||(P.bk|0)!==un||P.result)return;
           const f=parseSq(u.slice(0,2)),t=parseSq(u.slice(2,4));if(legal(P.board,P.turn).some(([a,b])=>a===f&&b===t)){playApply(f,t);playMsg="";engFail=0;return}}}
       {const mb=!zg&&!P.start&&n<MST_BOOK_PLY&&KM_MST.includes(P.sty)&&kmStyTune(P)?await mstBookLoad(P.sty):null,u=mb&&n<mb.maxPly?SP.bookPick(mb,P.board,P.turn,Math.random):null;   /* 大師棋風：前 20 手照他自己的開局庫抽 */
         if(u){const w=TP.ms(P,u,null,lv,cpuPace())-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w));
-          if(!P||P.id!==id||P.moves.length!==n||P.result)return;
+          if(!P||P.id!==id||P.moves.length!==n||(P.bk|0)!==un||P.result)return;
           const f=parseSq(u.slice(0,2)),t=parseSq(u.slice(2,4));if(legal(P.board,P.turn).some(([a,b])=>a===f&&b===t)){playApply(f,t);playMsg="";engFail=0;return}}}
-      if(tdOwn(P)){await new Promise(z=>setTimeout(z,30));if(!P||P.id!==id||P.moves.length!==n||P.result)return;const mv=window.XQ_TD.decide(P,C);   /* 11/16 黑洞新規則：星樞照新規則自己算（易 1 步／中 2 步／難 3 步），不叫 Pikafish */
-        {const w=900-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}if(!P||P.id!==id||P.moves.length!==n||P.result)return;if(!mv)return;playApply(mv[0],mv[1]);playMsg="";engFail=0;return}
-      if(engOver(P.board,P.turn)){const vm=await varMove(P,lv);if(!P||P.id!==id||P.moves.length!==n||P.result)return;   /* 11/16 開發者選單「接 XQVar＋調權重」：Pikafish 不收的局面改請 Magellan（src/varengine.js＝XQVar，背景執行緒）算；算不出來才停下說明 */
+      if(tdOwn(P)){await new Promise(z=>setTimeout(z,30));if(!P||P.id!==id||P.moves.length!==n||(P.bk|0)!==un||P.result)return;const mv=window.XQ_TD.decide(P,C);   /* 11/16 黑洞新規則：星樞照新規則自己算（易 1 步／中 2 步／難 3 步），不叫 Pikafish */
+        {const w=900-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}if(!P||P.id!==id||P.moves.length!==n||(P.bk|0)!==un||P.result)return;if(!mv)return;playApply(mv[0],mv[1]);playMsg="";engFail=0;return}
+      if(engOver(P.board,P.turn)){const vm=await varMove(P,lv);if(!P||P.id!==id||P.moves.length!==n||(P.bk|0)!==un||P.result)return;   /* 11/16 開發者選單「接 XQVar＋調權重」：Pikafish 不收的局面改請 Magellan（src/varengine.js＝XQVar，背景執行緒）算；算不出來才停下說明 */
         const vf=vm?parseSq(vm.slice(0,2)):-1,vt=vm?parseSq(vm.slice(2,4)):-1;if(!vm||!legal(P.board,P.turn).some(([a,b])=>a===vf&&b===vt)){P.engOver=1;playMsg="⚠ "+ENG_OVER_MSG;return}   /* 不送 Pikafish、不重試（finally 看 P.engOver） */
-        {const w=900-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}if(!P||P.id!==id||P.moves.length!==n||P.result)return;delete P.engOver;playApply(vf,vt);playMsg="";engFail=0;return}
+        {const w=900-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}if(!P||P.id!==id||P.moves.length!==n||(P.bk|0)!==un||P.result)return;delete P.engOver;playApply(vf,vt);playMsg="";engFail=0;return}
       /* W92（11/24 Windows Claude 2 在 Android 16 模擬器 WebView 133 發現）：舊 WebView 沒有多執行緒，Pikafish 載不起來（02-shell 設 XQ_ENG_FALLBACK）→ 改請備用的 Magellan 走；
          照上面「棋子數超過」那一段的做法，算不出來才停下說明（後面接 02-shell 分平台的那句，iOS 不提 Play 商店） */
-      if(!P.td&&window.XQ_ENG_FALLBACK){const vm=await varMove(P,lv);if(!P||P.id!==id||P.moves.length!==n||P.result)return;
+      if(!P.td&&window.XQ_ENG_FALLBACK){const vm=await varMove(P,lv);if(!P||P.id!==id||P.moves.length!==n||(P.bk|0)!==un||P.result)return;
         const vf=vm?parseSq(vm.slice(0,2)):-1,vt=vm?parseSq(vm.slice(2,4)):-1;if(!vm||!legal(P.board,P.turn).some(([a,b])=>a===vf&&b===vt)){P.engOver=1;playMsg="⚠ 備用的簡易棋手這一步算不出來。"+(typeof NATIVE_OLDWV==="string"?NATIVE_OLDWV:"");return}
-        {const w=900-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}if(!P||P.id!==id||P.moves.length!==n||P.result)return;delete P.engOver;playApply(vf,vt);playMsg="";engFail=0;return}
+        {const w=900-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}if(!P||P.id!==id||P.moves.length!==n||(P.bk|0)!==un||P.result)return;delete P.engOver;playApply(vf,vt);playMsg="";engFail=0;return}
       if(P.td&&window.XQ_TD){const TD=window.XQ_TD.engine(P,C),r=await engRace(XQEngine.search(engPos(),{depth:TD.depth,searchmoves:TD.sm},TD.mpv),engTmo()),mv=window.XQ_TD.pick(r,TD,Math.random);   /* 黑洞陣地塔防：星樞推算 N 步＋失誤率；被定身的子不走（敵方沒別步可走時照常走） */
-        {const w=1100-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}if(!P||P.id!==id||P.moves.length!==n||P.result)return;
+        {const w=1100-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}if(!P||P.id!==id||P.moves.length!==n||(P.bk|0)!==un||P.result)return;
         const f=parseSq(mv.slice(0,2)),t=parseSq(mv.slice(2,4));if(!legal(P.board,P.turn).some(([a,b])=>a===f&&b===t))throw new Error("引擎給出不合法著法 "+mv);playApply(f,t);playMsg="";engFail=0;return}
       const hp=!zg&&HP.on(lv),zl=zg?zgLv(P,lv):lv;   /* 低段（新手～業1）擬人選步：見上面 HUMANPICK；zl＝掌櫃這一盤用的設定（真功夫＝固定節點數） */
       const sy=!zg&&!hp?kmStyTune(P):null;   /* 幻影棋客棋風（第 10～16 級）：多要幾條候選，照棋風在安全範圍內挑（見 STYLE2） */
@@ -675,7 +686,7 @@ var XQ=(function(){
       if(sy)mv=S2.pick(r,lv,P.board,P.turn,P.sty,sy,Math.random,new Set(P.pos||[])).mv;   /* 棋風：基準步照這一級的前 multipv 條重抽，再照棋風在門檻內換 */   /* 先挑好這一步，思考時間才看得到是不是回吃（F4） */
       {const nk=!zg&&npcKeyOf(P,localStorage);if(nk){const sw=npcStylePick(r,mv,NPC_SCH[nk][P.npcOrd?1:0],P.board,P.turn,lv.margin);if(sw.sw){mv=sw.mv;P.npcSty=(P.npcSty|0)+1}}}   /* 出表後的棋風偏好：只在候選裡、安全範圍內換（見 npcStylePick） */
       {const w=TP.ms(P,mv,r,lv,cpuPace())-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}
-      if(!P||P.id!==id||P.moves.length!==n||P.result)return;
+      if(!P||P.id!==id||P.moves.length!==n||(P.bk|0)!==un||P.result)return;
       const f=parseSq(mv.slice(0,2)),t=parseSq(mv.slice(2,4));
       if(!legal(P.board,P.turn).some(([a,b])=>a===f&&b===t))throw new Error("引擎給出不合法著法 "+mv);
       playApply(f,t);playMsg="";engFail=0}
@@ -713,9 +724,10 @@ var XQ=(function(){
       if(!(tdOwn(P)?window.XQ_TD.legal(P,C):legal(P.board,P.turn)).some(([x,y])=>x===f&&y===t))throw new Error("這步不合法");playApply(f,t);setTimeout(playEngine,0)}
     else if(p==="/play/td"){if(!P.td||!window.XQ_TD)throw new Error("這盤沒有招式");if(P.result)throw new Error("這局已經結束");if(P.turn!==P.human)throw new Error("還沒輪到你");   /* 黑洞陣地塔防：放招（不佔走棋） */
       const o=window.XQ_TD.cast(P,b,C)||{};if(o.err)throw new Error(o.err);if(o.end)playEnd(o.end.w,o.end.why);savePlay();if(o.pass&&!P.result)setTimeout(playEngine,0);try{window.dispatchEvent(new Event("xq-play"))}catch(e){}}   /* o.pass：星門圍城部署後備＝用掉這一手，換電腦走 */
-    else if(p==="/play/undo"){if(P.ranked)throw new Error("積分挑戰不能悔棋");if(P.td)throw new Error("黑洞陣地戰不能悔棋");/* 意見回饋 651：開發者 597 決定擂台也能用悔棋符，這裡原本還擋著（382 的舊規則），App 先扣了悔棋符、悔棋卻失敗——拿掉 *//* 意見回饋 380：電腦（擂主）還在想的時候也能悔棋——引擎算完會發現步數變了、自動丟掉那步 */
+    else if(p==="/play/undo"){/* PA021（12/12 玩法盤查）：被將死或認輸後還能悔棋接著下，翻盤贏了紀錄仍是輸的那一版、石桌往事也不算過關；終局後不能悔棋（悔棋符、免費悔棋都是成功才扣，擋下來不會白扣） */
+      if(P.result)throw new Error("這局已經結束，不能悔棋");if(P.ranked)throw new Error("積分挑戰不能悔棋");if(P.td)throw new Error("黑洞陣地戰不能悔棋");/* 意見回饋 651：開發者 597 決定擂台也能用悔棋符，這裡原本還擋著（382 的舊規則），App 先扣了悔棋符、悔棋卻失敗——拿掉 *//* 意見回饋 380：電腦（擂主）還在想的時候也能悔棋——引擎算完會發現步數變了、自動丟掉那步 */
       const floor=P.practice?P.practice.base:0;if(P.moves.length<=floor)throw new Error(P.practice?"已經回到練習的起點":"你還沒走棋，不用悔棋");if(!P.moves.slice(floor).some(m=>m.by===P.human))throw new Error("你還沒走棋，不用悔棋");
-      while(P.moves.length>floor){const m=P.moves.pop();if(m.by===P.human)break}P.undoN=(P.undoN||0)+1;P.result=null;P.hint=null;stateRebuild(P);savePlay();setTimeout(playEngine,0)}
+      while(P.moves.length>floor){const m=P.moves.pop();if(m.by===P.human)break}P.undoN=(P.undoN||0)+1;P.bk=(P.bk|0)+1;P.result=null;P.hint=null;stateRebuild(P);savePlay();setTimeout(playEngine,0)}
     else if(p==="/play/hint"){throw new Error("挑戰電腦不提供提示，要靠自己");if(P.result||P.turn!==P.human)throw new Error("現在不能提示");
       const r=await XQEngine.search(engPos(),{movetime:1500},1),f=parseSq(r.best.slice(0,2)),t=parseSq(r.best.slice(2,4));P.hint={f,t,cn:notate(P.board,f,t)};P.hintN=(P.hintN||0)+1;savePlay()}
     else if(p==="/play/hintmark"){if(!P.result){P.hintN=(P.hintN||0)+1;savePlay()}}   /* 意見回饋 415：雲河棋路的提示棋在畫面那邊算，這裡只記「這盤用過提示」 */
@@ -723,7 +735,7 @@ var XQ=(function(){
     /* 開發者 11/11 選「人機遇待核給和局／悔棋」：裁判判循環「待核」時（亞洲棋例沒辦法自動判的循環），跟電腦下的人可以直接選和局，或退回自己上一步之前變著（不算悔棋次數） */
     else if(p==="/play/repdraw"){if(P.result||!(P.repetition&&P.repetition.pending))throw new Error("現在沒有待核的循環");playEnd(null,"循環待核，同意和局")}
     else if(p==="/play/repundo"){if(P.td)throw new Error("黑洞陣地戰不能退回，可以選和局");if(P.result||!(P.repetition&&P.repetition.pending))throw new Error("現在沒有待核的循環");const floor=P.practice?P.practice.base:0;if(!P.moves.slice(floor).some(m=>m.by===P.human))throw new Error("沒有可以退回的棋");
-      while(P.moves.length>floor){const m=P.moves.pop();if(m.by===P.human)break}P.result=null;P.hint=null;stateRebuild(P);savePlay();setTimeout(playEngine,0)}
+      while(P.moves.length>floor){const m=P.moves.pop();if(m.by===P.human)break}P.bk=(P.bk|0)+1;P.result=null;P.hint=null;stateRebuild(P);savePlay();setTimeout(playEngine,0)}   /* PA020：悔一步變著也是退步，退步計數加 1 */
     return playState()}
 
   // ---------- 雙人對戰（同一支手機） ----------
@@ -813,12 +825,12 @@ var XQ=(function(){
       if(!legal(S.board,S.turn).some(([x,y])=>x===f&&y===t))throw new Error("這步不合法");
       const T={moves:g.moves.map(([a,z])=>({f:a,t:z})),rc:g.rc||null};stateRebuild(T);stateApply(T,f,t);const r=judgeState(T);
       XQNet.update(n=>{if(XQNet.tickMove&&XQNet.tickMove(n,sd)===false)return;n.moves.push([f,t]);n.draw=null;if(r)n.result=r})}   /* ChatGPT 數值盤查 11/11 P1 棋鐘：tickMove 用同一個時間戳先裁決逾時，回 false＝自己已經落旗（tickMove 已把結果寫成超時判負），這步不下、不加秒 */
-    else if(p==="/pvp/undo"){if(g.result)throw new Error("這局已經結束，不能悔棋");if(g.cup)throw new Error("擂台比賽落子無悔，不能悔棋");const last=S.moves[S.moves.length-1];
-      if(!last||last.by!==sd)throw new Error("對方已經走了，不能悔棋");XQNet.update(n=>{n.moves.pop();n.draw=null})}
-    else if(p==="/pvp/draw"){if(g.result)throw new Error("這局已經結束");if(g.cup&&!(g.draw&&g.draw!==sd)&&g.moves.length<40)throw new Error("擂台比賽要下滿 20 回合才能提和");
-      XQNet.update(n=>{if(n.draw&&n.draw!==sd){n.result={w:null,why:"雙方同意和棋"};n.draw=null}else n.draw=n.draw===sd?null:sd})}
+    else if(p==="/pvp/undo"){if(g.result)throw new Error("這局已經結束，不能悔棋");throw new Error("線上對戰不能悔棋")}   /* 12/12 PA016-b：線上對戰不給悔棋（畫面鈕已藏，09b-preload；對方 net.js 自 PA016 起也不收步數變少的狀態），這裡不再送出，免得被對方記成可疑事件 */
+    else if(p==="/pvp/draw"){if(g.result)throw new Error("這局已經結束");const dSide=b&&b.side;if(dSide&&dSide!==sd&&g.draw!==dSide)return netState();   /* 玩法盤查 PA064（12/13）：「拒絕」（side＝對方）時對方的提和已經不在了（他收回、或走了一步）：什麼都不做。以前落到下面變成我向他提和，他按同意就和局計分 */
+      if(g.cup&&!(g.draw&&g.draw!==sd)&&g.moves.length<40)throw new Error("擂台比賽要下滿 20 回合才能提和");
+      XQNet.update(n=>{if(n.draw&&dSide===n.draw&&n.draw!==sd){n.draw=null;return}if(n.draw&&n.draw!==sd){n.result={w:null,why:"雙方同意和棋"};n.draw=null}else n.draw=n.draw===sd?null:sd})}   /* 12/13 玩法盤查 PA：對方提和時按「拒絕」送 side＝提和方（09b-preload），以前這裡不看 side、只看自己座位，拒絕反而成了同意；side 等於提和方就只撤掉提和 */
     else if(p==="/pvp/resign"){if(!g.result)XQNet.update(n=>{n.result={w:opp(sd),why:PLAYER[sd]+"認輸"}})}
-    else if(p==="/pvp/new"){if(!g.result)throw new Error("這局還沒下完");if(g.cup)throw new Error("擂台比賽的下一盤由裁判台安排，請回到千秋盃頁");   // 再來一局：交換紅黑
+    else if(p==="/pvp/new"){if(!g.result)throw new Error("這局還沒下完");if(g.cup)throw new Error("擂台比賽的下一盤由裁判台安排，請回到千秋盃頁");if(XQNet.status&&XQNet.status()!=="up")throw new Error("網路斷線中，連上後再按「再來一局」");   /* 玩法盤查 PA055 (C)（12/13）：斷線中看到的結果可能還沒跟對方對齊（斷線那幾秒他也動了），連上、兩邊收斂後才開新局 */   // 再來一局：交換紅黑
       XQNet.update(n=>{const r=n.red;n.red=n.black;n.black=r;n.moves=[];n.result=null;n.draw=null;n.id=new Date().toISOString().replace(/[:.]/g,"-").slice(0,19)})}
     return netState()}
 

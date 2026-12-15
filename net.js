@@ -161,7 +161,7 @@ var XQNet=(function(){
   /* 回饋 850（線上聊天只能用快捷語）：收到的文字只顯示快捷語清單裡的原句（m/07x4-lobbysafe.js 的 XQ_CHAT_OK 對 EMOTES）；舊版送來的自由文字不顯示 */
   const chatOk=t=>{try{return typeof window.XQ_CHAT_OK==="function"?!!window.XQ_CHAT_OK(t):true}catch(e){return false}};
   let cupS=null,cupF=null;
-  let cli=null,want=false,urlI=0,everUp=false,hb=null,retryT=null,people={},pending=null,G=null,emos=[],emoN=0,seeking=0,pendT=null,dirty=false,downAt=0,arr={n:-1,t:0};
+  let cli=null,want=false,urlI=0,everUp=false,hb=null,retryT=null,people={},pending=null,sentG=new Map(),waitA=null,G=null,emos=[],emoN=0,seeking=0,pendT=null,dirty=false,downAt=0,arr={n:-1,t:0};
   /* 回饋 854：BOTS_ST＝sys/bots（大廳角色程式在不在線、角色代號）；那條連線斷了，角色們一起當作離線（角色共用一條連線，沒有各自的遺囑）。
      ONL＝sys/online 的在線人數。botMem：看過的角色（名單收掉後，邀請時還認得出是角色） */
   let BOTS_ST=null,ONL=null;const botMem={};
@@ -177,6 +177,10 @@ var XQNet=(function(){
   /* QA P1-2：兩支手機的時鐘可能差很多，所以計時一律用「這支手機收到（或自己走出）這一步的時間」，不用對方手機寫的時間 */
   const effTk=g=>arr.n===g.moves.length?arr.t:g.tk&&g.tkN===g.moves.length?g.tk:(g.at||Date.now());
   const turnAt=g=>arr.n===g.moves.length?arr.t:Date.now();
+  /* 玩法盤查 PA046（12/13，P1）：這一手的起算時間（arr）以前只在「步數變了、或換了 gid」時重設。再來一局沿用同一個 gid，上一盤 0 步就結束（開局就認輸、0 步超時）時
+     新局也是 0 步，arr.t 還是上一盤開局那一刻：結果視窗停超過 3 分鐘再按再來一局，新局幾秒內就判紅方超時、而且計分；停不到 3 分鐘也被扣掉上一盤用掉的時間。
+     現在新的一盤（換了對局 id、或結果從有變成沒有）也重設 */
+  const turnNew=(a,b)=>!a||a.gid!==b.gid||a.id!==b.id||a.moves.length!==b.moves.length||(!!a.result&&!b.result);
   /* Android 三方實測 P2-3（11/13）：觀眾剛從大廳進來時，棋鐘比雙方慢約 38 秒（從自己進來那一刻起算），對方走一步才對齊。
      觀眾第一次看到這盤（還沒在看、或換了一盤）而且棋還沒結束：用走棋那方寫的 tk（tkN 要等於步數），但不能比現在晚（他的手機快）、也不能早過這一手最多能用的時間；
      不合理就照舊用現在。只影響觀眾的顯示（下棋的雙方照舊用自己收到的時間，見上面 QA P1-2；觀眾不判超時） */
@@ -233,7 +237,16 @@ var XQNet=(function(){
   const cupKeyed=(g,B)=>!!(B&&B.ka==="cert"&&B.k&&sgPk(B.k[g.red.id])&&sgPk(B.k[g.black.id])&&+B.sv>=1);
   function scoreGate(g){const B=BIND[g.gid];if(!B||B.legacy)return false;if(B.cup)return cupKeyed(g,B);const s=side(),o=s==="r"?g.black:g.red;return!!(B.nv&&!botSys(o.id))}
   function nsRec(){if(G.ns){nsSeen(G);if(side())unrecord(G);return true}if(side()&&NSW[lateK(G)])setTimeout(nsTry,0);return false}   /* ①：有 ns＝不記、撤回；還沒加上去（例如最後一步是自己的）就等下一次再試（nsTry） */
-  function record(){if(!G||badG.has(G.gid)||sgLegacy(G)||nsRec()||lateNs(G)||G.rules!==RULE_ID||!rcRated(G)||!G.result||G.result.abort||G.result.forfeit||(G.moves.length<2&&!G.result.timeout))return;   // 超時判負一定計分   // 雙方都還沒走就結束：不計分
+  /* 玩法盤查 PA047（12/13，P1）：對方已回大廳（或停在結果視窗沒動）時按「再來一局」，新局就單方面開始，3 分鐘後判對方超時、我拿積分，可以每 3 分鐘刷一次。
+     再來一局要對方也同意才算數：記下每一輪再來一局是誰按的（RMS[gid]＝{ids 這一輪的新局 id, s 按的人在新局的座位}；自己按的在 update 記，對方按的從他簽名的動作 sg.a＝"rematch" 記；
+     兩邊幾乎同時按（PA075）各開一份、收斂成同一份時，兩份算同一輪、兩個人都算按了）。這一盤是再來一局、被判超時的那方這盤一步都沒走（不到 2 步）、而且他沒按再來一局＝他沒同意、也不在這盤：
+     照樣判超時（棋局結束），但不計分（rmFree）。他走過任何一步、或是他自己按的再來一局，照舊計分。不改訊息格式：sg 本來就在每份狀態裡，舊版照樣送得出來。存在手機裡（xq_netRm，留最近 30 個 gid），重開 App 也記得 */
+  const RMS=(()=>{const v=ls.get("netRm",{});return v&&typeof v==="object"&&!Array.isArray(v)?v:{}})();
+  function rmNote(g,seat,same){try{if(!g||!g.gid||g.cup||(seat!=="r"&&seat!=="b"))return;let o=RMS[g.gid];if(!o||!Array.isArray(o.ids)||!Array.isArray(o.s)||!(same||o.ids.includes(g.id)))o=RMS[g.gid]={ids:[],s:[]};
+    if(!o.ids.includes(g.id))o.ids.push(g.id);if(!o.s.includes(seat))o.s.push(seat);o.t=Date.now();const ks=Object.keys(RMS);if(ks.length>30)ks.sort((a,b)=>(RMS[a].t||0)-(RMS[b].t||0)).slice(0,ks.length-30).forEach(k=>{delete RMS[k]});ls.set("netRm",RMS)}catch(e){}}
+  function rmIn(x){try{const e=x&&x.sg;if(!e||e.a!=="rematch"||x.cup)return;const o=RMS[x.gid];rmNote(x,e.s,!!(o&&Array.isArray(o.ids)&&G&&G.gid===x.gid&&!G.result&&!G.moves.length&&o.ids.includes(G.id)))}catch(e){}}   /* 收到對方按的再來一局（簽名驗過的）；手上這份是這一輪還沒走的新局＝同一輪（兩邊同時按） */
+  const rmFree=g=>{try{if(g.cup||!g.result||!g.result.timeout||!g.result.w||g.moves.length>=2)return false;const o=RMS[g.gid];return!!(o&&Array.isArray(o.ids)&&o.ids.includes(g.id)&&Array.isArray(o.s)&&!o.s.includes(oppOf(g.result.w)))}catch(e){return false}};
+  function record(){if(!G||badG.has(G.gid)||sgLegacy(G)||nsRec()||lateNs(G)||G.rules!==RULE_ID||!rcRated(G)||!G.result||G.result.abort||G.result.forfeit||(G.moves.length<2&&!G.result.timeout)||rmFree(G))return;   // 超時判負一定計分   // 雙方都還沒走就結束：不計分
     const s=side();if(!s||!scoreGate(G))return;const R=rec();if(R.hist.some(h=>h.gid===G.gid&&(!h.rid||h.rid===G.id)))return;   /* 意見回饋 619：「再來一局」沿用同一個 gid，改用 gid＋這盤的 id 判斷有沒有記過，第二盤以後才會記進戰績 */
     const o=s==="r"?G.black:G.red,pp=people[o.id],pv=ptsVet(o.id,o.pts!=null?o.pts:pp?(pp.ptsRaw!=null?pp.ptsRaw:pp.pts):0),op=pv.pts;   /* 評審 P22.5：對手的分數先核對（ptsVet），不過就用保守值 */
     /* 意見回饋 段位失準：原本贏 +20、輸 −15 會停在勝率 43% 那一階、而且越下越高（每盤淨增 5 分）。
@@ -292,14 +305,21 @@ var XQNet=(function(){
     sendInvite(c[0],true)}
   function sendInvite(to,auto){if(selfBan())return null;const m=me(),   /* 回饋 852：停權中不能邀請 */gid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);pending={gid,to:to.id,name:to.name,auto};
     iSend(to.id,{type:"invite",gid,auto:!!auto,from:{id:m.id,name:m.name,pts:myPts(),n:gamesOf(rec()),tc:tcPref(),rules:RULE_ID,rs:rsPref(),pk:PK||undefined,kv:PK?2:undefined,nv:PK?1:undefined},at:Date.now()});   /* 評比第 13 輪 X2：kv＝2 表示這支手機的連線同步頻道（k）會簽名，對方也是新版的話這盤的 k 一律要簽名。第 14 輪 F2：iSend 先用手機金鑰簽名（sg）再送（見 PIN 區段） */
-    clearTimeout(pendT);if(auto)pendT=setTimeout(()=>{if(pending&&pending.gid===gid){pending=null;tryMatch()}},8000);return gid}
+    clearTimeout(pendT);if(auto)pendT=setTimeout(()=>{if(pending&&pending.gid===gid){pending=null;tryMatch()}},8000);sentG.set(gid,to.id);if(sentG.size>50)sentG.delete(sentG.keys().next().value);return gid}
+  /* 玩法盤查 PA061（12/13，P1）：我送出的邀請，對方晚按「接受」時我已經在下別盤（或已接受別人的邀請、已配對成功），以前照樣開新局、把我拉過去，手上那盤沒提示就丟下。
+     現在：①sentG 記下自己送過的邀請（gid → 對方代號），dropPend＝把還掛著的邀請撤掉（手動邀請照「取消邀請」送 cancel 給對方；隨機配對的不送，對方晚到的接受由②回覆）；
+       接受別人的邀請（respond）、去觀戰或進擂台（watch）、改按隨機配對（seek）、改邀請別人（invite）時都先撤掉
+     ②收到「接受」但這則已經不是手上的邀請、或我正在下別盤：不開局，回 cancel 給他（只回自己真的送過的那幾則，別人亂送的不理；我正在下或正在等開局時多帶 busy）；
+       他那邊正在等這盤開局（waitGame）就馬上結束等待，跳「對方已經在下別盤」或「對方已經撤回邀請」，不用空等 12 秒、也不會進一盤空局 */
+  function pubCancel(to,gid,busy){const m=me();cli&&cli.pub(`${ROOT}/i/${to}`,JSON.stringify(Object.assign({type:"cancel",gid,from:{id:m.id,name:m.name},at:Date.now()},busy?{busy:1}:{})))}
+  function dropPend(){if(!pending)return;const p=pending;pending=null;clearTimeout(pendT);if(!p.auto)pubCancel(p.to,p.gid)}
   /* W53：開 App 一律從主伺服器（URLS[0]）開始；沒連上就斷換下一個。只有 IPv6 的網路連主伺服器會很快失敗，下一次就換到備援 */
   function mqNext(){if(URLS.length>1)urlI=(urlI+1)%URLS.length}
   function connect(){if(cli||!want)return;if(netOff()){want=false;clearTimeout(retryT);return}const m=me();
     cli=mqtt(URLS[urlI],{clientId:"xq"+m.id.slice(0,12)+Math.random().toString(36).slice(2,8),keepalive:30,will:{topic:`${ROOT}/u/${m.id}`,payload:"",retain:true},user:MQA.user,pass:MQA.pass});
     /* 回饋 854：連上時不再一律訂整份名單（u/+），改由 syncRoster 看頁面決定；sys/+、cup/+ 用萬用字元合併（專用伺服器每條連線最多 10 個訂閱）。
        30 秒的計時器還在（判對方離線太久），但在線狀態要有變化或滿 30 分鐘才真的送 */
-    cli.onup=()=>{const re=everUp;everUp=true;if(downAt)offSum+=Math.max(0,Date.now()-downAt);downAt=0;upAt=Date.now();rosterOn=false;trk.clear();prune();cli.sub([`${ROOT}/i/${m.id}`,`${ROOT}/sys/+`,`${ROOT}/cup/+`,...(cur?gt(cur.gid):[]),...Object.keys(QS).map(k=>`${ROOT}/${k}`)]);syncRoster();presence(true);pubHist();flushIRT();clearInterval(hb);hb=setInterval(()=>{presence();staleCheck()},30000);
+    cli.onup=()=>{const re=everUp;everUp=true;if(downAt)offSum+=Math.max(0,Date.now()-downAt);downAt=0;upAt=Date.now();if(cur)backAt=upAt;rosterOn=false;trk.clear();prune();cli.sub([`${ROOT}/i/${m.id}`,`${ROOT}/sys/+`,`${ROOT}/cup/+`,...(cur?gt(cur.gid):[]),...Object.keys(QS).map(k=>`${ROOT}/${k}`)]);syncRoster();presence(true);pubHist();flushIRT();clearInterval(hb);hb=setInterval(()=>{presence();staleCheck()},30000);
       if(dirty&&G){dirty=false;setTimeout(()=>{if(G&&cli&&cli.up)pubGame()},600)}if(cur&&!G)waitGame(cur.gid,false);rxAt=syncAt=Date.now();if(document.hidden&&!bgT)bgWatch();lkUp(re);emit("status")};   /* 評審 P22.1：剛訂閱會收到保留狀態，重抓計時從現在算；在背景連上的，滿 60 秒再下線 */
     cli.onmsg=onMsg;
     cli.ondown=was=>{cli=null;if(!was)mqNext();clearInterval(hb);if(!downAt)downAt=Date.now();emit("status");
@@ -336,14 +356,19 @@ var XQNet=(function(){
       ivN++;ivIn=ivIn.then(()=>v).then(r=>{if(r)iIn(x,r)}).catch(e=>console.error(e)).then(()=>{ivN--});return}   /* 要驗簽、抓上線狀態的：照收到的順序一則一則來 */
     if(p[0]==="g"&&cur&&p[1]===cur.gid){
       if(p[2]==="s"){if(!msg)return;let x;try{x=JSON.parse(msg)}catch(e){return}if(!x||x.gid!==p[1]||!Array.isArray(x.moves)||!x.red||!x.black)return;
-        vq=vq.then(()=>sgVet(x)).then(v=>{if(!cur||cur.gid!==x.gid)return;if(v.ok)gameIn(x,msg);else if(v.soft)sgSoft(x);else sgBad(x,v.why)}).catch(e=>console.error(e))}   /* 評審 P22 對局簽名：先驗簽（照收到的順序一則一則驗），過了才交給 gameIn（原本這裡的那段，含棋規握手的 rcNotice） */
+        vq=vq.then(()=>snapPrime(x)).then(()=>sgVet(x)).then(v=>{if(!cur||cur.gid!==x.gid)return;if(v.ok)gameIn(x,msg);else if(v.soft)sgSoft(x);else sgBad(x,v.why)}).catch(e=>console.error(e))}   /* 評審 P22 對局簽名：先驗簽（照收到的順序一則一則驗），過了才交給 gameIn（原本這裡的那段，含棋規握手的 rcNotice） */
       else if(p[2]==="k")lkIn(msg);   /* 評比第 12 輪 X11：對局的連線同步頻道（見 LINK 區段；舊版 App 不認 k，直接忽略） */
       else if(p[2]==="e"){try{const x=JSON.parse(msg),sid=G&&(x.by==="r"||x.by==="b")?(x.by==="r"?G.red.id:G.black.id):String(x.id||"");   /* 回饋 841：記下是誰傳的（照紅黑方對到對局裡的代號；新版也會附上 id），讀的時候濾掉封鎖的人 */
         emos.push({id:++emoN,by:x.by,sid,e:String(x.e||"").slice(0,12),text:String(x.text||"").slice(0,80),name:sid&&sid===me().id?realNm().slice(0,16):String(x.name||"").slice(0,16),at:Date.now()});   /* 回饋 842：自己的聊天在自己畫面顯示自己取的名字 */
         emos=emos.slice(-40);emit("game")}catch(e){}}}}
   /* 收件匣（原本 onMsg 裡那段）：v＝invVet 的結果（kc 對方金鑰的狀態、iv 邀請／接受有沒有驗過簽名） */
   const IV_WIN=12*3600e3,ivSeen=new Map();
-  function iIn(x,v){if(x.type==="invite"){const k=String(x.gid)+"|"+String(x.from.id);if(ivSeen.has(k))return;ivSeen.set(k,1);if(ivSeen.size>300)ivSeen.delete(ivSeen.keys().next().value)}   /* 評比第 15 輪 X4：同一則邀請（gid＋送的人）只處理一次（網路重複送、被重放都一樣）；驗過簽名才記，偽造的搶先送不會擋掉真的 */
+  /* 玩法盤查 PA077（12/13）：對方撤回邀請（cancel）時，以前只跳吐司，邀請視窗還開著；對局中按「接受」→確定，先判手上這盤離開算輸，才發現邀請已經沒了。
+     現在記下「這則邀請（gid＋送的人）已經撤回」：只認自己真的收過的邀請（ivSeen 記著那則邀請本身）；正在下棋時 respond 接受已撤回的邀請＝不做（不判離開、不送接受）；
+     cancel 事件多帶 _inv＝原本那則邀請（畫面用它把還開著的邀請視窗收掉） */
+  const ivCx=new Set(),ivK=x=>String(x&&x.gid)+"|"+String(x&&x.from&&x.from.id),ivGone=x=>ivCx.has(ivK(x));
+  function ivCancel(c){const k=ivK(c),iv=ivSeen.get(k);if(!iv||typeof iv!=="object")return;ivCx.add(k);if(ivCx.size>300)ivCx.delete(ivCx.values().next().value);try{Object.defineProperty(c,"_inv",{value:iv,configurable:true})}catch(e){}}
+  function iIn(x,v){if(x.type==="invite"){const k=String(x.gid)+"|"+String(x.from.id);if(ivSeen.has(k))return;ivSeen.set(k,x);if(ivSeen.size>300)ivSeen.delete(ivSeen.keys().next().value)}   /* 評比第 15 輪 X4：同一則邀請（gid＋送的人）只處理一次（網路重複送、被重放都一樣）；驗過簽名才記，偽造的搶先送不會擋掉真的 */
     if(v.kc){Object.defineProperty(x,"_kc",{value:v.kc,configurable:true});Object.defineProperty(x,"_iv",{value:!!v.iv,configurable:true});x.ks=v.kc.st}
       if((x.type==="invite"||x.type==="accept")&&x.from.rules!==RULE_ID){
         ruleMismatch();const m=me();cli&&cli.pub(`${ROOT}/i/${x.from.id}`,JSON.stringify({type:"decline",gid:x.gid,from:{id:m.id,name:m.name,rules:RULE_ID,rs:rsPref()},at:Date.now()}));
@@ -352,17 +377,19 @@ var XQNet=(function(){
       if((x.type==="invite"||x.type==="accept")&&!(ptsSeen[x.from.id]&&ptsSeen[x.from.id].length))ptsNote(x.from.id,x.from.pts,x.from.n);   /* 評審 P22.5：邀請裡報的分數只在完全沒看過他的在線狀態時才當來源（有在線狀態就拿來對照，不採信） */
       if(x.type==="invite"&&x.auto){   // 隨機配對來的：還在找就自動接受，不然婉拒
         const m=me();const ok=!!seeking&&!playing()&&!pending&&tcOk(x.from)&&!blk(x.from.id)&&!selfBan();iSend(x.from.id,{type:ok?"accept":"decline",gid:x.gid,from:{id:m.id,name:m.name,pts:myPts(),n:gamesOf(rec()),tc:tcPref(),rules:RULE_ID,rs:rsPref(),pk:ok&&PK||undefined,kv:ok&&PK?2:undefined,nv:ok&&PK?1:undefined},at:Date.now()});
-        if(ok){sgAccepted(x);seeking=0;G=null;enter(x.gid);waitGame(x.gid,true);emit("matched",{name:x.from.name})}}
+        if(ok){sgAccepted(x);seeking=0;G=null;enter(x.gid);waitGame(x.gid,true,x.from.id);emit("matched",{name:x.from.name})}}
       else if(x.type==="invite"){if(blk(x.from.id)||selfBan()){const m=me();cli&&cli.pub(`${ROOT}/i/${x.from.id}`,JSON.stringify({type:"decline",gid:x.gid,from:{id:m.id,name:m.name,pts:myPts(),tc:tcPref(),rules:RULE_ID,rs:rsPref()},at:Date.now()}))}else emit("invite",x)}   /* 回饋 841：封鎖的人送來的邀請，不跳視窗、直接婉拒 */
-      else if(x.type==="accept"&&pending&&pending.gid===x.gid){const m=me(),auto=pending.auto;pending=null;clearTimeout(pendT);seeking=0;
+      else if(x.type==="accept"&&sentG.get(x.gid)===String(x.from.id)&&(!pending||pending.gid!==x.gid||playing())){sentG.delete(x.gid);if(pending&&pending.gid===x.gid){pending=null;clearTimeout(pendT)}pubCancel(x.from.id,x.gid,playing()||!!waitA)}   /* PA061：晚到的接受（見 dropPend 上面的說明） */
+      else if(x.type==="accept"&&pending&&pending.gid===x.gid){const m=me(),auto=pending.auto;pending=null;clearTimeout(pendT);seeking=0;sentG.delete(x.gid);
         let red={id:m.id,name:m.name,pts:myPts(),pk:PK||undefined},black={id:x.from.id,name:outNm(x.from.id,x.from.name),pts:+x.from.pts||0,pk:sgPk(x.from.pk)};if(Math.random()<.5)[red,black]=[black,red];   // 紅黑一律隨機（意見回饋 191）
         const tc=tcPref(),now=Date.now();
         G={rules:RULE_ID,rc:netRc(x.from.rs),gid:x.gid,id:new Date().toISOString().replace(/[:.]/g,"-").slice(0,19),rev:1,red,black,moves:[],result:null,draw:null,at:now,tc,clk:{r:tc*60000,b:tc*60000},tk:now,tkN:0};
         arr={n:0,t:now};myStart=G.gid+"|"+G.id;   /* 11/13（Android 三方實測 P2 之後發現）：開局的這一方以前沒記「這一手從什麼時候起算」（arr），turnAt 一直回「現在」：自己是紅方時每步剩餘停在 3:00、對方合理判超時也不收（分岔）；自己是黑方時紅方不走永遠判不了超時。開局就記；自己是黑方時再照回音（ackTurn）往後挪 */
         sgBind(G,x.from.kv,x);enter(x.gid);pubGame();emit(auto?"matched":"start",{gid:x.gid,name:x.from.name});rcNotice(G)}
-      else if(x.type==="decline"&&pending&&pending.gid===x.gid){const auto=pending.auto;pending=null;clearTimeout(pendT);if(auto){nope[x.from.id]=Date.now();tryMatch()}else emit("reply",{ok:false,name:x.from.name})}   /* 回饋 841：記下誰婉拒了隨機配對 */
-      else if(x.type==="cancel"&&!blk(x.from.id))emit("cancel",x)}
-  /* QA P1-1：公開伺服器上誰都能發對局狀態。自己在下這盤時，只接受合理的下一步：紅黑雙方不變；只多出對方的一步（或對方悔掉他自己的一步），而且整盤棋步都合法；
+      else if(x.type==="decline"&&pending&&pending.gid===x.gid){const auto=pending.auto;pending=null;sentG.delete(x.gid);clearTimeout(pendT);if(auto){nope[x.from.id]=Date.now();tryMatch()}else emit("reply",{ok:false,name:x.from.name})}   /* 回饋 841：記下誰婉拒了隨機配對 */
+      else if(x.type==="cancel"&&waitA&&waitA.gid===x.gid&&waitA.from===String(x.from.id))waitEnd(x.gid,x.busy?"busy":"cancel");   /* PA061：我接受了他的邀請、正在等開局，他回「已經在下別盤」（或撤掉了）：馬上結束等待 */
+      else if(x.type==="cancel"&&!blk(x.from.id)){ivCancel(x);emit("cancel",x)}}
+  /* QA P1-1：公開伺服器上誰都能發對局狀態。自己在下這盤時，只接受合理的下一步：紅黑雙方不變；只多出對方的一步，而且整盤棋步都合法（玩法盤查 PA016：線上對戰不能悔棋，步數比手上少的一律不收）；
      判對方贏的結果要站得住（將死等規則判得出來，或自己真的超時）；判和要自己先提和、或規則判和 */
   /* 開發者 11/11（大廳規劃書票 2.2）：對手送來的棋步重演起來不合法（連走兩步、馬走田…）＝擋下、這盤只算友誼賽不計分，通知畫面一次。
      只看「棋步本身不合法」，不看網路延遲造成的少一步、多一步（那些照舊默默忽略，免得誤判） */
@@ -389,16 +416,29 @@ var XQNet=(function(){
     const o=oppOf(me),A=a.moves,B=b.moves,n=Math.min(A.length,B.length);
     for(let i=0;i<n;i++)if(!B[i]||A[i][0]!==B[i][0]||A[i][1]!==B[i][1])return false;
     if(B.length===A.length+1){if(tmOf(a)!==o)return false}
-    else if(B.length===A.length-1){if(a.cup||((A.length-1)%2?o!=="b":o!=="r"))return false}   /* 擂台比賽落子無悔 */
-    else if(B.length!==A.length)return false;
+    else if(B.length!==A.length)return false;   /* 玩法盤查 PA016（12/12）：以前收「對方悔掉他自己的一步」，改過的 App 可以單方面悔棋、這盤照樣計分（畫面上線上對戰本來就不給悔棋）；現在步數比手上少的一律不收（少一步、少多步都一樣） */
     if(!clkOk(a,b,me))return false;
     const v=window.XQ_netCheck?window.XQ_netCheck(B,b.rc):{ok:true,res:null};if(!v||!v.ok)return false;
     if(!b.result)return true;const w=b.result.w;
-    if(w===me||b.result.abort)return true;
+    if(w===me)return true;if(b.result.abort)return abortOk(a,b);
     if(v.res&&v.res.w===w)return true;
     if(w===null)return a.draw===me;
     if(b.result.timeout&&tmOf(a)===me){const c=a.clk?clockLeft(a,me):Infinity;return Math.min(c,TURN_MS-(Date.now()-turnAt(a)))<FLAG_GRACE}
+    if(b.result.timeout&&w===o&&B.length===A.length+1&&tmOf(b)===me&&backAt>0&&Date.now()-backAt<ABORT_BACK){const c=a.clk?a.clk[me]:Infinity,t0=Math.min(turnAt(a),snapAt(a));return Date.now()-t0>=Math.min(c,TURN_MS)-FLAG_GRACE}   /* 玩法盤查 PA078（12/13）：見下面 snapAt 的說明 */
     return false}catch(e){return false}}
+  /* 玩法盤查 PA017（12/12）：對方單方面送「中止」（{w:null, abort:true}，不計分）只在這支手機自己核對得過的情況才收；以前一律照收，快輸的一方可以把該輸的盤改成不計分。
+     合法的中止從哪裡來（都是對方手機發的）：endOnLeave（開局還沒走就離開＝對局取消；棋規版本不同的舊局；他看我離線）、staleCheck（他看我離線 10 分鐘）、peerAbort（他看我 90 秒沒回應）。
+     這支手機收得到這則＝現在連著線，所以收的條件是：①不到 2 步（record 本來就不計分，收不收積分都一樣；涵蓋「對局取消」）
+       ②這盤的棋規不是這個版本（這支手機也下不了：timeoutCheck、local.js 都不動舊局）
+       ③我自己剛回來：對局中重新連上（斷線、背景休眠、App 重開接回對局）或計時器被系統凍結過，ABORT_BACK（2 分鐘）內收到的——對方就是在我不在的時候判的。
+     其他情況不收（跟其他不合規則的動作一樣丟掉，對局照常；對方不再走，照舊 3 分鐘判他超時）。代價：我連著線、但訊息單向送不出去（對方看我 90 秒沒回應）時，他判的中止我不收 */
+  const ABORT_BACK=120000;let backAt=0;
+  /* 玩法盤查 PA078（12/13）：我走完一步就斷線（或關 App），對方接著走一步、等 3 分鐘判我超時後回大廳；我回來時收到的那份是「他那一步＋判我超時」一起，
+     以前 okNext 只認「輪到我的那一手判我超時」，連他那一步一起丟掉，接著反過來判他超時，同一盤兩邊各記一勝。
+     現在：我剛回來（ABORT_BACK 內，跟 abortOk 同一個條件），收到「多他一步、然後判我超時」的，從輪到他那一刻（這支手機的 arr；重開 App 的話用快照記的起算時間 snapAt）
+     到現在已經過了我那一手能用的時間（棋鐘剩餘、每步 3 分鐘取小，減 5 秒寬限）＝站得住，收下記一負。一直連著線時不走這條（他那一步我會先收到） */
+  const snapAt=a=>{try{const o=SNAP[a.gid];return o&&o.id===a.id&&o.n===a.moves.length&&typeof o.a==="number"&&o.a<=Date.now()?o.a:Infinity}catch(e){return Infinity}};
+  function abortOk(a,b){return b.moves.length<2||a.rules!==RULE_ID||(backAt>0&&Date.now()-backAt<ABORT_BACK)}
   /* ChatGPT 數值盤查 11/11 P1 棋鐘（線上雙端競逐）：輪到 A 走、A 在最後一刻落子（M），同時 B 的手機判 A 超時（T）——兩邊各自把 rev 加 1 送出，
      舊版看到「rev 一樣」就各自忽略對方，結果 A 以為棋還在下、B 以為贏了，伺服器上留的是後到的那份。
      現在兩端用同一條規則裁決，只看兩份狀態的內容（不看各自手機的時鐘），所以兩端一定選同一份：
@@ -475,7 +515,7 @@ var XQNet=(function(){
   const NS_LATE=180000,NS_SLACK=180000,NS_WHY=new Set(["late","clock"]),NSW={},NSNOTE={};let frzSum=0,frzAt=0;
   const awayNow=()=>offNow()+frzSum;
   /* App 被系統凍結（計時器停了、連線看起來還在）：每 2 秒的計時器隔了 10 秒以上才跑，多出來的算成自己不在（不算進對方的用時） */
-  function frzTick(){const t=Date.now();if(frzAt&&t-frzAt>10000)frzSum+=t-frzAt-2000;frzAt=t}
+  function frzTick(){const t=Date.now();if(frzAt&&t-frzAt>10000){frzSum+=t-frzAt-2000;backAt=t}frzAt=t}   /* backAt：PA017 abortOk 用 */
   function nsPost(g){const r=g&&g.result,n=g&&Array.isArray(g.moves)?g.moves.length:0;if(!r||r.timeout||r.abort||r.forfeit||r.w==null||!n||r.w!==moverOf(n-1))return false;try{const v=window.XQ_netCheck?window.XQ_netCheck(g.moves,g.rc):null;return!!(v&&v.ok&&v.res&&v.res.w===r.w)}catch(e){return false}}
   function nsShape(x,s){const z=x&&x.ns,n=x&&Array.isArray(x.moves)?x.moves.length:0;return!!(z&&typeof z==="object"&&!x.cup&&(s==="r"||s==="b")&&z.s===s&&z.n===n&&n>0&&moverOf(n-1)===oppOf(s)&&NS_WHY.has(z.why)&&typeof z.v==="number"&&isFinite(z.v)&&z.v>=0&&(!x.result||nsPost(x)))}
   const nsEq=(p,q)=>!!(p&&q&&p.s===q.s&&p.n===q.n&&p.why===q.why&&p.v===q.v);
@@ -498,16 +538,28 @@ var XQNet=(function(){
   let G0=null;
   const gKey=g=>JSON.stringify([g.id||null,g.rules||null,g.red&&g.red.id,g.black&&g.black.id,g.moves||[],g.result||null,g.draw||null,g.clk||null,...(g.ns?[g.ns]:[])]);
   const gRank=g=>[g.result?1:0,g.result&&!g.result.timeout&&!g.result.abort?1:0,Array.isArray(g.moves)?g.moves.length:0,g.ns?1:0];
-  function revPick(a,b){const ra=gRank(a),rb=gRank(b);for(let i=0;i<ra.length;i++)if(ra[i]!==rb[i])return ra[i]>rb[i]?a:b;return gKey(a)<=gKey(b)?a:b}
+  function revPick(a,b){const ra=gRank(a),rb=gRank(b);for(let i=0;i<ra.length;i++)if(ra[i]!==rb[i])return ra[i]>rb[i]?a:b;const ka=gKey(a),kb=gKey(b);if(ka!==kb)return ka<kb?a:b;return hcStr(a)<=hcStr(b)?a:b}
   /* 11/13（紅藍隊第 1 輪，長測改成可重現後抓到）：rev 撞號但其實接得上。情境：紅方落子後提和（rev n、n＋1），黑方只收到落子、自己也走一步再提和（rev n＋1、n＋2）；
      紅方照上面的規則改用黑方那一步、用 rev n＋2 轉送，剛好跟黑方的「提和」同一個 rev。黑方那份明明是接在紅方手上這份（內容一樣）後面簽的，
      以前紅方卻照 revPick 比字串、又因為 G0 不是那一份而不收，兩邊從此各走各的（另一邊一直當成拼接丟掉，可疑事件幾十則）。
      現在 sgVet 看出「對方簽的前一份雜湊＝我手上這份」時記 _pm，這裡用 okNext 核對過就當成一般的下一步收下 */
-  function revTie(x){if(!G||x.gid!==G.gid||gKey(x)===gKey(G))return;const sd=side(),pm=!!(sd&&x._pm&&okNext(G,x));
+  /* 玩法盤查 PA075（12/13，P1）：一盤結束後兩邊幾乎同時按「再來一局」（相差不到一則訊息的傳送時間，又在同一秒內），兩支手機各開一份新局：
+       對局 id、紅黑、棋步、棋鐘都一樣（gKey 相同），只有開局時間 tk 不同（內容雜湊 hcStr 不同）。以前這裡看 gKey 一樣就當成同一份、各留各的，
+       新紅方的第一步簽的「前一份雜湊」是他自己那份，黑方手上是另一份，sgVet 當成拼接不收；兩邊各等 3 分鐘，紅方判黑方超時加分、黑方沒記這一敗。
+       現在看簽名涵蓋的內容（hcStr）：一樣才不理；不一樣就照 revPick 選（gKey 也一樣時比 hcStr，小的贏），兩端選同一份，輸的照下面的規則改用贏的那份、雙方用 rev＋1 重送，
+       之後的落子接在同一份後面。輸的那方照舊要核對贏的那份是從 G0（按再來一局之前那份）合理改出來的（okNext），防拼接、防竄改的檢查不變 */
+  /* 玩法盤查 PA055（12/13）：上面的同 rev 裁決，前提是兩份都送得到對方。網路斷幾秒時：黑方斷線中按認輸（或同意和棋），紅方同時走了一步（或收回提和），
+     黑方連回來先收到紅方那份（同一個 rev），照 revPick 自己這份贏，改用 rev＋1 重送；紅方從沒看過同 rev 的那份，只收到 rev＋1，
+     以前走「rev 比較大」那條用 okNext(手上這份, 新的) 核對——新的步數比較少、或是我已經撤掉的提和＝不收，之後黑方每次重送都被丟掉（還記成「單方面悔棋」），兩邊永遠對不上。
+     現在：rev 剛好多 1、同一盤、okNext 不過時，再看它是不是「跟我手上這份從同一份（G0）改出來的另一份」：照 revPick 它贏、而且從 G0 核對得過（跟 revTie 同一套），
+     就當成同 rev 裁決的結果收下（積分被改判先撤回再照新結果記），兩邊收斂到同一份、戰績一致。不改訊息格式，舊版送來的照樣適用 */
+  function revSib(x){const sd=side();if(!sd||!G||!G0||x.gid!==G.gid||G0.gid!==G.gid||x.id!==G.id||G0.id!==G.id||x.rev!==G.rev+1||G0.rev!==G.rev-1||hcStr(x)===hcStr(G))return false;
+    if(revPick(G,x)!==x||!okNext(G0,x))return false;if(G.result&&JSON.stringify(G.result)!==JSON.stringify(x.result))unrecord(G);G0=null;return true}
+  function revTie(x){if(!G||x.gid!==G.gid||hcStr(x)===hcStr(G))return;const sd=side(),pm=!!(sd&&x._pm&&okNext(G,x));
     if(!pm&&revPick(G,x)===G){if(sd){const n=JSON.parse(JSON.stringify(G));n.rev=x.rev+1;n.at=Date.now();sgRelay(n,G);G=n;pubGame()}return}
     if(!pm&&sd&&!(G0&&G0.gid===x.gid&&G0.rev===x.rev-1&&okNext(G0,x))){badCheck(x);return}
     const was=G,before=sd,wasEnd=!!G.result;if(was.result&&JSON.stringify(was.result)!==JSON.stringify(x.result))unrecord(was);
-    const n=JSON.parse(JSON.stringify(x));if(sd)n.rev=x.rev+1;n.at=Date.now();seenAt=n.at;if(n.moves.length!==was.moves.length)arr={n:n.moves.length,t:n.at};
+    const n=JSON.parse(JSON.stringify(x));if(sd)n.rev=x.rev+1;n.at=Date.now();seenAt=n.at;if(turnNew(was,n))arr={n:n.moves.length,t:n.at};
     G=n;G0=null;shObs(was);dirty=false;if(sd)pubGame();if(side()!==before||!!G.result!==wasEnd)presence();record();emit("game")}
   /* ================= SIGN:BEGIN 對局簽名（評審 P22，開發者 11/11「肯定要做」：根治冒充對方認輸；測試 tools/test-net-sign.js） =================
      金鑰：每支手機一把 ECDSA P-256（WebCrypto；私鑰不可匯出），存在 IndexedDB「xqlab-sign」；沒有就產生。公開金鑰（raw 65 位元組、base64url）放在在線狀態、邀請、接受裡。
@@ -628,7 +680,7 @@ var XQNet=(function(){
   function authOk(x,e){const s=e.s,r=x.result,n=x.moves.length,A=e.a;if((s!=="r"&&s!=="b")||!ACTS.has(A))return false;
     if((A==="start"||A==="rematch")&&(r||n))return false;
     if(A==="move"&&!(n>0&&moverOf(n-1)===s))return false;
-    if(A==="undo"&&moverOf(n)!==s)return false;
+    if(A==="undo")return false;   /* 玩法盤查 PA016：線上對戰不能悔棋，簽成悔棋的動作誰簽都不收（記成可疑事件） */
     if(A==="draw"&&x.draw!=null&&x.draw!==s)return false;
     if(A==="resign"&&!(r&&r.w===oppOf(s)&&!r.timeout&&!r.abort))return false;
     if(A==="drawok"&&!(r&&r.w==null&&!r.abort))return false;
@@ -724,12 +776,37 @@ var XQNet=(function(){
   function sgFix(){if(!(side()&&G&&wire&&wire.gid===G.gid&&cli&&cli.up))return;const w=Date.now()-fixAt;
     if(w>5000){fixAt=Date.now();cli.pub(`${ROOT}/g/${G.gid}/s`,wire.s,true)}else if(!fixT)fixT=setTimeout(()=>{fixT=null;sgFix()},5001-w)}   /* 評審 P22.2 混沌網路實測：5 秒內又看到舊的，以前直接略過（伺服器上可能就停在舊的那份），改成等滿 5 秒再補一次 */
   function sgBad(x,why){SUS.push({at:Date.now(),gid:x.gid,rev:x.rev,why});SUS=SUS.slice(-50);emit("suspicious",{gid:x.gid,why});if(G&&x.gid===G.gid)sgFix()}
+  /* 玩法盤查 PA016-a（12/12）：以前對局狀態只放記憶體，App 重開後手上沒有對局（G 是 null），收到的第一份一律照收、不經 okNext 比對——
+     改過的 App 趁我關著 App 時送一份少一步（或改過前面棋步）的狀態，我重開就收下了。
+     現在自己有下的對局（紅或黑是我），每次收下或送出一份，就把那份原封不動、簽好名的訊息存進 localStorage（xq_netSnap：gid → {s 原始訊息, t 存的時間, id, r 這份的 rev}，留最近 SNAP_MAX 盤，
+     單份超過 SNAP_LEN 字不存；壞資料、存不進去都略過）。重開後收到這盤的第一份（手上沒有這盤）時，先把存的那份照一般流程驗簽（sgVet）、接回來（gameIn），
+     再照平常的規則處理收到的那份：少一步＝okNext 不收、記「單方面悔棋」；同一盤、步數不少、前面的步卻不一樣＝不收、另記「改過前面的棋步」；
+     存的那份比伺服器上的新（自己送出後沒送到）＝照舊補送自己這份（sgFix）；判超時競逐（flagRace）、再來一局、對方往下走都照原本的規則收。
+     觀眾不存（不是自己下的盤）；沒有快照、快照壞了、驗不過，照舊直接收。代價：每份狀態多寫一次 localStorage（一盤約 2～4 KB，最多 30 盤）
+     玩法盤查 PA045（12/13，P1）：快照多記 n（步數）、a（這一手從什麼時候起算＝當時的 arr.t）。以前接回快照時 gameIn 把這一手的起算時間設成「重開那一刻」，
+     輪到我走時把 App 滑掉超過 3 分鐘，對方合理判我超時，重開後 okNext 卻用重開那一刻算、覺得我還有將近 3 分鐘而不收，走一步就把對方的勝場推翻。
+     現在接回的那份輪到我走、還沒結束時，起算時間改回快照記的 a（不能比現在晚；比現在晚＝手機時間被往回調過，照舊用現在），
+     重開跟「只斷線沒關 App」一樣：照收超時、記一負，棋鐘也照實扣。輪到對方走時照舊從重開那一刻算（不因為舊快照一重開就判對方超時；伺服器還沒確認我那步時也不會誤判） */
+  const SNAP_MAX=30,SNAP_LEN=64000;
+  const SNAP=(()=>{const v=ls.get("netSnap",{});return v&&typeof v==="object"&&!Array.isArray(v)?v:{}})();
+  function snapPut(g,s){try{if(!g||!g.gid||!g.red||!g.black||typeof s!=="string"||s.length>SNAP_LEN)return;const i=me().id;if(g.red.id!==i&&g.black.id!==i)return;
+    const o=SNAP[g.gid];if(o&&(o.s===s||(o.id===g.id&&+o.r>g.rev)))return;
+    const n=g.moves.length,a=G&&G.gid===g.gid&&G.id===g.id&&arr.n===n?arr.t:o&&o.id===g.id&&o.n===n&&typeof o.a==="number"?o.a:undefined;   /* PA045：這一手的起算時間（同一手只換 rev 的新份沿用舊的） */
+    SNAP[g.gid]={s,t:Date.now(),id:g.id,r:g.rev,n,a};   /* 蓋章是非同步的：晚蓋好的舊份不蓋掉已經存的新份 */
+    const ks=Object.keys(SNAP);if(ks.length>SNAP_MAX)ks.sort((a,b)=>((SNAP[b]&&SNAP[b].t)||0)-((SNAP[a]&&SNAP[a].t)||0)).slice(SNAP_MAX).forEach(k=>{delete SNAP[k]});ls.set("netSnap",SNAP)}catch(e){}}
+  const mvPre=(a,b)=>a.every((m,i)=>Array.isArray(m)&&Array.isArray(b[i])&&m[0]===b[i][0]&&m[1]===b[i][1]);
+  function snapPrime(x){try{if(G&&G.gid===x.gid)return null;const o=SNAP[x.gid];if(!o||typeof o!=="object"||typeof o.s!=="string")return null;
+    let y=null;try{y=JSON.parse(o.s)}catch(e){return null}const i=me().id;
+    if(!y||y.gid!==x.gid||!Array.isArray(y.moves)||!y.red||!y.black||(y.red.id!==i&&y.black.id!==i))return null;
+    return sgVet(y).then(v=>{if(!v||!v.ok||!cur||cur.gid!==y.gid||(G&&G.gid===y.gid))return;gameIn(y,o.s);
+      if(G===y&&!y.result&&side()&&tmOf(y)===side()&&arr.n===y.moves.length&&o.n===y.moves.length&&typeof o.a==="number"&&o.a<=Date.now())arr={n:arr.n,t:o.a};   /* PA045：輪到我走的那一手，從重開前就開始算 */
+      if(G&&G.gid===x.gid&&x.id===y.id&&x.moves.length>=y.moves.length&&!mvPre(y.moves,x.moves))sgBad(x,"重開 App 後收到的對局改過前面的棋步")}).catch(e=>null)}catch(e){return null}}
   const sgState=()=>{if(!G)return null;const B=BIND[G.gid];return!B?"unknown":B.legacy?"legacy":B.cup?"cup":"signed"};
   /* 驗過的對局狀態（原本 onMsg 裡那段，照舊）：flagRace → 更新的 rev → 同 rev 裁決 → 舊的就補送自己的 */
   /* 評比第 12 輪 X11：via＝"k"（對手直接從連線同步頻道補來的，不代表伺服器有這份：不算回音確認，交給 netHeal 去核對、補到伺服器；比手上舊的直接不理）、
      "gap"（先前跳號暫放、補齊後再套用的）；跳號又接不上手上這份的先放 gapQ，跟對手要中間那幾份（LINK 區段） */
-  function gameIn(x,msg,via){const vk=via==="k";rxAt=Date.now();lkHear(x);if(G&&G.ns&&!x.ns&&x.gid===G.gid&&x.id===G.id&&!side())x=Object.assign({},x,{ns:G.ns});   /* 第 16 輪第 5 項：觀眾看過「不計分」就一直記著 */if(vk&&G&&x.gid===G.gid&&x.rev<G.rev)return;if(G&&x.gid===G.gid&&side()&&flagRace(x))return;
-    if(!G||x.rev>G.rev||x.gid!==G.gid){if(G&&x.gid===G.gid&&side()&&!okNext(G,x)){if(x.rev>G.rev+1)gapPut(x,msg);badCheck(x);if(G.ns&&!x.ns&&x.id===G.id&&x.moves.length<=G.moves.length)sgFix();return}   /* 第 16 輪第 5 項：有人拿沒有「不計分」標記的舊狀態蓋掉伺服器保留的：把自己這份重送一次 */seenAt=Date.now();const before=side(),wasEnd=!!(G&&G.result),pv=G;if(!G||x.gid!==G.gid||x.moves.length!==G.moves.length)arr={n:x.moves.length,t:obsTk(x,G)};G=x;shObs(pv);netAck=vk?null:x;if(vk)pubTry=0;wire={gid:x.gid,rev:x.rev,s:msg};lkRing(x.gid,x.rev,msg);dirty=false;if(side()!==before||!!G.result!==wasEnd)presence();record();emit("game");if(typeof rcNotice==="function")rcNotice(G);gapRun()}
+  function gameIn(x,msg,via){const vk=via==="k";rxAt=Date.now();lkHear(x);rmIn(x);if(G&&G.ns&&!x.ns&&x.gid===G.gid&&x.id===G.id&&!side())x=Object.assign({},x,{ns:G.ns});   /* 第 16 輪第 5 項：觀眾看過「不計分」就一直記著 */if(vk&&G&&x.gid===G.gid&&x.rev<G.rev)return;if(G&&x.gid===G.gid&&side()&&flagRace(x))return;
+    if(!G||x.rev>G.rev||x.gid!==G.gid){if(G&&x.gid===G.gid&&side()&&!okNext(G,x)&&!revSib(x)){if(x.id===G.id&&x.moves.length<G.moves.length)sgBad(x,"對方單方面悔棋（線上對戰不能悔棋）");else if(x.rev>G.rev+1)gapPut(x,msg);   /* PA016：步數比手上少＝悔棋，不收、記一筆可疑事件（簽名局多半在 authOk 就擋下；這裡擋舊版局、或簽成別種動作的） */badCheck(x);if(G.ns&&!x.ns&&x.id===G.id&&x.moves.length<=G.moves.length)sgFix();return}   /* 第 16 輪第 5 項：有人拿沒有「不計分」標記的舊狀態蓋掉伺服器保留的：把自己這份重送一次 */seenAt=Date.now();const before=side(),wasEnd=!!(G&&G.result),pv=G;if(turnNew(G,x))arr={n:x.moves.length,t:obsTk(x,G)};G=x;shObs(pv);netAck=vk?null:x;if(vk)pubTry=0;wire={gid:x.gid,rev:x.rev,s:msg};snapPut(x,msg);lkRing(x.gid,x.rev,msg);dirty=false;if(side()!==before||!!G.result!==wasEnd)presence();record();emit("game");if(typeof rcNotice==="function")rcNotice(G);gapRun()}
     else if(x.rev===G.rev){if(gKey(x)===gKey(G)&&!vk){ackTurn();netAck=G}revTie(x)}else if(dirty&&G&&x.rev<G.rev)pubGame();else if(G&&x.rev<G.rev&&!sgLegacy(G)){if(side()){netAck=null;pubTry=0}sgFix()}}   /* 收到比手上舊的＝伺服器上留的可能被晚到的舊訊息蓋掉了：補送一次，而且改回「還沒確認」，補送那則也掉了的話 netHeal 會再送。netAck：伺服器轉回來的（含自己送出去的回音）跟手上這份一樣＝伺服器確實收到了 */
   /* ================= SIGN:END ================= */
   /* ================= LINK:BEGIN 連線同步頻道（評比第 12 輪 X11，評審「連線與雲端架構師」P22.1 斷線重連與狀態同步、P22.2 延遲與容錯；測試 tools/test-net-link.js） =================
@@ -864,7 +941,7 @@ var XQNet=(function(){
     const winIn=oppTurn?Math.max(0,Math.min(G.clk?clockLeft(G,t):Infinity,TURN_MS-(now-turnAt(G)))):null;
     if(!(cli&&cli.up))return{st:"self",ms:downAt?now-downAt:0,kpeer:lkK,oppTurn,winIn,canAbort:false};
     const ms=lkK?Math.max(0,now-lkHeard):lkOff?now-lkOff:0,st=ms>=LK_GONE?"gone":ms>=LK_SLOW?"slow":"ok";
-    return{st,ms,kpeer:lkK,oppTurn,winIn,canAbort:st==="gone"&&!G.cup}}
+    return{st,ms,kpeer:lkK,oppTurn,winIn,canAbort:st==="gone"&&!G.cup&&oppTurn,cup:!!G.cup}}   /* 玩法盤查 PA076（12/13）：輪到我走時對方不欠我任何一步，不給判和／離開（不計分）：以前快輸的一方趁對方切出去 90 秒就能把這盤洗掉 */
   /* ver（評比第 13 輪 X2）：src 是 peer 時，true＝最近幾次的 pong 都驗過簽名；false＝有未驗證的（對方是上一輪的版本，k 不簽），畫面標「未驗證」 */
   function latency(){const now=Date.now();if(!(cli&&cli.up))return{ms:null,bars:0,src:null};let ms=null,src=null,ver=null;
     if(lkRtt.length&&now-lkRttAt<60000){const a=lkRtt.map(e=>e.ms).sort((p,q)=>p-q);ms=a[a.length>>1];src="peer";ver=lkRtt.every(e=>e.ver)}
@@ -944,11 +1021,12 @@ var XQNet=(function(){
   function endOnLeave(){if(!playing()||G.cup)return;if(G.rules!==RULE_ID)return setResult({w:null,abort:true,why:"棋規版本不同，舊局中止（不計分）"});   /* 擂台比賽離開畫面不算認輸（小朋友常誤觸），回來可以接著下 */const s=side(),o=oppOf(s),oid=o==="r"?G.red.id:G.black.id;
     setResult(onl(oid)&&G.moves.length?{w:o,why:PL[s]+"離開對局"}:{w:null,abort:true,why:onl(oid)?"對局取消":"對方離線，對局中止"})}
   // 接受後 12 秒還沒收到對局（對方剛好關掉 App）：取消，隨機配對的話繼續找
-  function waitGame(gid,auto){setTimeout(()=>{if(!cur||cur.gid!==gid||G)return;if(cli&&cli.up)cli.unsub(gt(gid));cur=null;ls.set("net",null);
-    if(auto)seeking=Date.now();presence();emit("matchfail",{auto});tryMatch()},12000)}
+  function waitGame(gid,auto,from){waitA={gid,auto,from:String(from||"")};setTimeout(()=>waitEnd(gid),12000)}
+  function waitEnd(gid,why){if(!waitA||waitA.gid!==gid)return;const auto=waitA.auto;waitA=null;if(!cur||cur.gid!==gid||G)return;if(cli&&cli.up)cli.unsub(gt(gid));cur=null;ls.set("net",null);
+    if(auto)seeking=Date.now();presence();emit("matchfail",why?{auto,why}:{auto});tryMatch()}
   /* 評審 P22 對局簽名：先蓋章（sgSeal，非同步）再送；照呼叫的順序送。沒連上馬上標「棋步連上後送出」 */
   function pubGame(){if(!G)return;const g=G;if(g!==pubG){pubG=g;pubTry=0}pubAt=Date.now();if(!(cli&&cli.up))dirty=true;
-    sigQ=sigQ.then(()=>sgSeal(g)).then(s=>{if(s==null)return;lkRing(g.gid,g.rev,s);if(cli&&cli.up&&cli.pub(`${ROOT}/g/${g.gid}/s`,s,true)){if(G===g)wire={gid:g.gid,rev:g.rev,s}}else{dirty=true;connect()}}).catch(e=>console.error(e))}
+    sigQ=sigQ.then(()=>sgSeal(g)).then(s=>{if(s==null)return;lkRing(g.gid,g.rev,s);snapPut(g,s);if(cli&&cli.up&&cli.pub(`${ROOT}/g/${g.gid}/s`,s,true)){if(G===g)wire={gid:g.gid,rev:g.rev,s}}else{dirty=true;connect()}}).catch(e=>console.error(e))}
   // 手機切到背景時主動下線（iPhone 背景會斷線），回來再連上
   const kick=()=>{if(!want)return;if(!cli){clearTimeout(retryT);connect()}else if(cli.up)presence()};
   /* 評審 P22.1（11/12）：上面那行註解以前只做了「回來再連上」，「切到背景主動下線」沒做——只靠 iPhone 系統把連線停掉、伺服器 45 秒後照遺囑清在線狀態；
@@ -1033,14 +1111,14 @@ var XQNet=(function(){
       return all.filter(x=>!blk(x.id)&&!(x.st==="playing"&&x.gid&&bg.has(x.gid)))},   /* 回饋 841：封鎖的人藏起來；他正在下的那盤也不列（不然對戰卡只剩對手一個人） */
     blocked:id=>blk(id),
     me,active:()=>!!cur,side,game:()=>{const rn=G?realNm():"";if(G!==gvS||rn!==gvN){gvS=G;gvN=rn;gvL=locG(G)}return gvL},gid:()=>cur&&cur.gid,   /* 回饋 842：自己畫面上的對局，自己那一方顯示自己取的名字（對外照舊是稱號） */
-    invite(to){seeking=0;return sendInvite(to,false)},
-    seek(on){if(on&&selfBan())on=false;if(on&&playing())endOnLeave();if(on&&cur&&!playing()){if(cli&&cli.up)cli.unsub(gt(cur.gid));cur=null;G=null;ls.set("net",null)}seeking=on?Date.now():0;if(!on&&pending&&pending.auto)pending=null;syncRoster();presence();tryMatch();emit("people")},
+    invite(to){seeking=0;dropPend();return sendInvite(to,false)},   /* PA061：先撤掉手上還掛著的舊邀請 */
+    seek(on){if(on&&selfBan())on=false;if(on&&pending&&!pending.auto)dropPend();   /* PA061／PA063：改按隨機配對＝不等手動邀請了，撤掉（以前手動邀請一直掛著，tryMatch 永遠不配、別人來配對也被自動婉拒） */if(on&&playing())endOnLeave();if(on&&cur&&!playing()){if(cli&&cli.up)cli.unsub(gt(cur.gid));cur=null;G=null;ls.set("net",null)}seeking=on?Date.now():0;if(!on&&pending&&pending.auto)pending=null;syncRoster();presence();tryMatch();emit("people")},
     seeking:()=>!!seeking,
     seekers(){const now=Date.now(),i=me().id;return Object.values(people).filter(x=>x.st==="seeking"&&x.id!==i&&fresh(x,now)&&!blk(x.id)).length},   /* 回饋 841：不算封鎖的人 */
     cancelInvite(){if(!pending)return;const m=me();cli&&cli.pub(`${ROOT}/i/${pending.to}`,JSON.stringify({type:"cancel",gid:pending.gid,from:{id:m.id,name:m.name},at:Date.now()}));pending=null},
-    respond(x,ok){const m=me();if(ok)endOnLeave();iSend(x.from.id,{type:ok?"accept":"decline",gid:x.gid,from:{id:m.id,name:m.name,pts:myPts(),n:gamesOf(rec()),tc:tcPref(),rules:RULE_ID,rs:rsPref(),pk:ok&&PK||undefined,kv:ok&&PK?2:undefined,nv:ok&&PK?1:undefined},at:Date.now()});
-      if(ok){sgAccepted(x);G=null;enter(x.gid);waitGame(x.gid,false)}},
-    watch(gid){endOnLeave();G=null;enter(gid)},
+    respond(x,ok){const m=me();if(ok&&ivGone(x)&&playing())return false;   /* 玩法盤查 PA077（12/13）：對方已經撤回這則邀請、我又正在下別盤：不接受、也不判手上這盤離開（沒在下棋時照舊送出，對方回「已經撤回」） */if(ok){endOnLeave();dropPend()}   /* PA061：接受別人的邀請，先撤掉自己還掛著的邀請 */if(ok)seeking=0;   /* 玩法盤查 PA062（12/13）：接受邀請也停掉隨機配對（以前一直開著，這盤下完就自己掛回「正在找對手」、被別人配走） */iSend(x.from.id,{type:ok?"accept":"decline",gid:x.gid,from:{id:m.id,name:m.name,pts:myPts(),n:gamesOf(rec()),tc:tcPref(),rules:RULE_ID,rs:rsPref(),pk:ok&&PK||undefined,kv:ok&&PK?2:undefined,nv:ok&&PK?1:undefined},at:Date.now()});
+      if(ok){sgAccepted(x);G=null;enter(x.gid);waitGame(x.gid,false,x.from.id)}},
+    watch(gid){endOnLeave();dropPend();G=null;seeking=0;enter(gid)},   /* PA061：去觀戰、進擂台也撤掉還掛著的邀請。PA062：也停掉隨機配對 */
     tc:()=>tcPref(),tcs:TCS,tcOf,isBot,tcOk:f=>tcOk(f),setTc(v){if(TCS.includes(+v)){ls.set("tc",+v);presence();emit("people")}},
     clocks(){return G&&G.clk?{r:clockLeft(G,"r"),b:clockLeft(G,"b")}:null},
     /* 走棋前呼叫：扣掉走的人這步用的時間，從現在開始算對方的 */
@@ -1062,7 +1140,7 @@ var XQNet=(function(){
     // 對局有變化：發布新狀態（rev 越大越新）
     update(fn){if(!G)throw new Error("還在等對局資料，稍等一下");clkJump();const wasEnd=!!G.result,n=JSON.parse(JSON.stringify(G));fn(n);
       if(G.result&&!n.result&&n.id!==G.id&&n.clk&&+n.tc>0){n.clk={r:n.tc*60000,b:n.tc*60000};n.tk=Date.now();n.tkN=0;delete n.lft;delete n.lfN}if(n.id!==G.id)delete n.ns;   /* 評比第 15 輪 X4 弱網長測抓到：「再來一局」（換新的 id、清掉結果）以前沿用上一盤剩下的棋鐘（而且紅黑交換、鐘還照座位），連下幾盤後一開局就有人被判時間用完；新的一盤雙方棋鐘重設成時制 */
-      n.rev=G.rev+1;n.at=Date.now();if(n.moves.length!==G.moves.length||n.gid!==G.gid)arr={n:n.moves.length,t:n.at};if(n.id!==G.id||n.gid!==G.gid)myStart=n.gid+"|"+n.id;seenAt=n.at;G0=G;sgFresh(n,G);G=n;pubGame();if(!!G.result!==wasEnd)presence();record();emit("game");return G},
+      n.rev=G.rev+1;n.at=Date.now();if(turnNew(G,n))arr={n:n.moves.length,t:n.at};if(n.id!==G.id||n.gid!==G.gid)myStart=n.gid+"|"+n.id;if(G.result&&!n.result&&n.id!==G.id&&n.gid===G.gid)rmNote(n,n.red.id===me().id?"r":n.black.id===me().id?"b":null,false);   /* PA047：自己按的再來一局 */seenAt=n.at;G0=G;sgFresh(n,G);G=n;pubGame();if(!!G.result!==wasEnd)presence();record();emit("game");return G},
     rating(){const R=rec(),i=heldIdx(R),nx=RANKS[i+1];return{pts:R.pts,rank:RANKS[i][0],w:R.w,l:R.l,d:R.d,next:nx?nx[0]:null,toNext:nx?nx[1]-R.pts:0,lo:RANKS[i][1],hi:nx?nx[1]:null,hist:R.hist}},
     rankOf,ranks:()=>RANKS.slice(),
     playing,finished:()=>!!(cur&&G&&G.result),
