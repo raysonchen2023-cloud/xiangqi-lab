@@ -90,7 +90,7 @@ const SG2=(()=>{
   /* 帥被誰打得到：回 [{f, kill}] */
   function threats(S,side){const k=kingOf(S.b,side),o=[];if(k<0)return o;const kr=RW(k),kc=CL(k);for(let i=0;i<90;i++){const p=S.b[i];if(!p||sd(p)===side)continue;const P=up(p),dr=Math.abs(RW(i)-kr),dc=Math.abs(CL(i)-kc);   /* 先用位置篩：車炮帥要同一行或列、馬兩格內、兵相鄰；仕相過不了河打不到帥 */
       if(P==="A"||P==="B")continue;if((P==="R"||P==="C"||P==="K")&&dr&&dc)continue;if(P==="N"&&(dr>2||dc>2))continue;if(P==="P"&&dr+dc!==1)continue;if(pseudo(S.b,i,S.net).includes(k))o.push({f:i,kill:calc(S,i,k).kill})}return o}
-  function safe(S,side,chk){if(kingOf(S.b,side)<0)return false;if(facing(S.b))return false;const T=threats(S,side);return chk==="all"?!T.length:!T.some(x=>x.kill)}
+  function safe(S,side,chk){chk=chk||CHK;if(kingOf(S.b,side)<0)return false;if(facing(S.b))return false;const T=threats(S,side);return chk==="all"?!T.length:!T.some(x=>x.kill)}   /* W483（PA024）：沒帶 chk 照預設 CHK（跟 legal 一樣），部署、招式的目標檢查才會擋「被將軍不應」 */
   let CHK="all";   /* 11/16 開發者選單：照一般象棋，被將軍都要應（帥的體力只會被招式扣、勝負多半是將死／困斃）；"lethal" 留著給模擬對照 */
   function setChk(m){CHK=m==="lethal"?"lethal":"all"}
   /* 試走一步再復原（不整份複製，手機上快很多）：會變的只有起點、終點、終點四周（護帥分擔）和結對的另一顆 */
