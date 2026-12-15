@@ -13,6 +13,8 @@ function cgGardenGate(j,k,who){const sch=cgFromSchool(j),nm=String(who||"").slic
     title:sch?cgL("到園子裡下一盤","A game in the garden"):cgL("走進"+parkName(k),"Enter "+cgParkEn(k)),
     sub:nm?cgL(nm+"在石桌邊等你","Your opponent waits at the stone table"):cgL("旅人在石桌邊等你","A traveler waits at the stone table"),bg:"#2b2a22",qk:k}}
 /* 第 15 輪 X3 鍵值化：核心字串用鍵，英文模式回 07i18n.js I18N_KEY 的英文，其他（或沒有 07i18n）照原文 */
+/* W494（PA059）：「沿用上次難度」的級數。晉級賽的 level 固定存 0，照段位名（rkName）找回同強度的級數（跟 mflLx 同一套）；找不到、或不是晉級賽就用這盤的級數，都沒有才用預設第 6 級。首頁快速對局（07z-homemap）也用這一支 */
+function cgLastLx(s){if(!s)return 6;if(s.ranked){const i=(s.levels||[]).findIndex(l=>l&&l.name===s.rkName);if(i>=0)return i+1}return +s.level||6}
 function cgT(k,z,v){return typeof i18nT==="function"?i18nT(k,z,v):z}
 /* 11/17 第 23 輪 T1：錯棋重練評分後的提示是好幾段拼起來的（棋評、第幾次、提示一～三、卡關泡泡、棋子名），字典句型對不完 → 英文介面這幾句直接組英文；中文照舊 */
 function rdxEn(){try{return typeof i18nLang==="function"&&i18nLang()==="en"}catch(e){return false}}
@@ -398,10 +400,10 @@ async function review(rep,id,at){let it=null;for(let k=0;k<12&&!it;k++){try{cons
   /* 開發者 11/11（截圖：橋上快速對局也能選難度、切晉級賽）：從首頁快速對局進來的（07y hbFromHome），新局、等級按鈕只給「再來一盤（同樣難度）」，
    想換難度、打晉級賽就去茶肆（快局的價值是快，選難度留給茶肆）；頂欄不放晉級賽／練功房分頁，結算視窗也不給「挑戰下一級」 */
   const FH=()=>MODE==="cpu"&&typeof hbFromHome==="function"&&hbFromHome();
-  function quickSheet(){const hub=typeof hbHubN==="function"?hbHubN():"茶肆";let qo="km";   /* hspx 11/12：橋上快速對局固定幻影棋客（笑面掌櫃只在茶肆），不給選對手 */sheet("♟ 快速對局",b=>{const paint=()=>{b.innerHTML=`<p class="muted" style="margin:0 0 10px">快速對局用上一盤的難度（${st.zgx?esc(ZG_X.name):`第 ${st.level} 級`}），不算段位分。想換難度、打晉級賽，請到${esc(hub)}正式上桌。</p>
+  function quickSheet(){const hub=typeof hbHubN==="function"?hbHubN():"茶肆";let qo="km";   /* hspx 11/12：橋上快速對局固定幻影棋客（笑面掌櫃只在茶肆），不給選對手 */sheet("♟ 快速對局",b=>{const paint=()=>{b.innerHTML=`<p class="muted" style="margin:0 0 10px">快速對局用上一盤的難度（${st.zgx?esc(ZG_X.name):`第 ${cgLastLx(st)} 級`}），不算段位分。想換難度、打晉級賽，請到${esc(hub)}正式上桌。</p>
       <div style="height:4px"></div>
       <button class="btn" id="qkAgain" style="width:100%;margin:0 0 8px">♟ 再來一盤（同樣難度）</button><button class="btn ghost" id="qkHub" style="width:100%;margin:0">⚔ 去${esc(hub)}選難度、打晉級賽</button>`;
-    b.querySelector("#qkAgain").onclick=()=>{closeSheet();const go=()=>api("/play/new",{human:st.human,lx:st.level,ranked:false,...zgArg(qo,false,!!st.zgx&&qo==="zhanggui")}).then(render).catch(e=>toast(e.message));if(!st.result&&st.moves.length>=2)confirmBox(st.ranked?"這盤晉級賽還沒下完，重開會算輸，確定？":"這盤還沒下完，確定重開一盤？",go,"再來一盤");else go()};
+    b.querySelector("#qkAgain").onclick=()=>{closeSheet();const go=()=>api("/play/new",{human:st.human,lx:cgLastLx(st),ranked:false,...zgArg(qo,false,!!st.zgx&&qo==="zhanggui")}).then(render).catch(e=>toast(e.message));if(!st.result&&st.moves.length>=2)confirmBox(st.ranked?"這盤晉級賽還沒下完，重開會算輸，確定？":"這盤還沒下完，確定重開一盤？",go,"再來一盤");else go()};
     b.querySelector("#qkHub").onclick=()=>{closeSheet();location.hash="#/hub/battle"}};paint()})}
   function newSheet(){if(!st)return;if(FH())return quickSheet();if(MODE==="arena")return arenaSheet(ARENA[st.arena]?st.arena:store.get("era","classic"),arenaStart);if(MODE==="journey")return jNewSheet();   /* 意見回饋 396：擂台裡按「新局」只出現挑戰擂台（再挑戰擂主、集章簿），不出現自選難度 */
     let side=st.human,level=st.level||store.get("cpuLevel",6),opp=cpuOppPref(),zx=zgXOn(opp);const ranked=OFF&&!!st.ranked;   /* zx＝笑面掌櫃「掌櫃真功夫」檔位（07m3 ZG_X） */   /* 11/11 笑面掌櫃：練功房的新局可以換對手，晉級賽固定幻影棋客 */

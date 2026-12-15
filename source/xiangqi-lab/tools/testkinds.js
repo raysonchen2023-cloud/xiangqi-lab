@@ -616,6 +616,7 @@ const CLASSIFIED = new Set([
   "test-sg2-safe-chk-1216.js",   /* 12/16 W483（PA024）星門圍城 SG2.safe 沒帶 chk 照預設 all：被將軍不能靠部署換手、回營與飛燕還巢不把帥放成被將（行為 4） */
   "test-arena-again-1216.js",   /* 12/16 W490（PA042）擂台「再挑戰一次」傳 arenaLevel，擂主不再一次比一次強：真的 local.js＋08b／06 原文（行為 2） */
   "test-arena-cpulevel-1216.js",   /* 12/16 W491（PA043）打擂台不再把擂主級數記成練功房選的級數 cpuLevel：真的 local.js＋08b／07z5 原文（行為 2） */
+  "test-quick-after-ranked-1216.js",   /* 12/16 W494（PA059）晉級賽後首頁快速對局、快速對局選單沿用那一段的強度（08b cgLastLx）：真的 local.js＋07z／08b 原文（行為 2） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
