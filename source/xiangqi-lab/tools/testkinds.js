@@ -612,6 +612,7 @@ const CLASSIFIED = new Set([
   "test-w354-preload-sync-1207.js",   /* 12/07 W354 preload-sync.js：preload.json 照倉庫的檔優先、其次 CDN 清單補正大小與指紋，重算 v、bytes、first0；--check 不寫、兩邊都沒有不刪；改壞驗證（只看 CDN 會被抓） */
   "test-w358-pad-grid-1207.js",   /* 12/07 W358① P0-3D check-3d.js 黑洞背面十字鍵改照格線位置找（PAD_GRID、padKeys），英文模式 aria-label 翻成英文也找得到；缺鍵、重複回 null；PAD_GRID 跟 park3d.js padUI 實際位置一致；12/08 W358③④ 缺鍵判斷抽成 padMissing 直接測、改壞驗證改成在記憶體裡真的改壞 check-3d.js 三處（行為 5 含兩項改壞驗證；〔原始碼〕2：PAD_GRID 對 park3d.js、check-3d.js 改用 padKeys 並呼叫 padMissing）；12/08 W365② 〔原始碼〕2 加：padMissing(G) 呼叫只能一處且不在註解裡、不能遮蔽或重新指定 padMissing、不能把 G 的鍵補成假值（字串比對，模板字串、死函式、Reflect.set 騙得過） */
   "test-rpn-name-report-1213.js",   /* 12/13 開發者選單「取名後當場補送一筆」：05-settings.js rpn 段，名字、稱號、段位、裝置代號變了補送玩家登記，不重送、離線不疊、兒童模式與關登記不送（vm 載入真的 reportPlayer；行為 8） */
+  "test-sg2-dep-stalemate-1216.js",   /* 12/16 W482（PA023）星門圍城部署後備後黑方沒步：cast 當場判困斃、回 end（行為 2） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
