@@ -4,7 +4,9 @@
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
 const Z = fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db/m/07z-homemap.js"), "utf8").replace(/\r\n/g, "\n");
-const SEG = Z.slice(Z.indexOf("const HMW_ON=true"), Z.indexOf("function hmwSet("));
+const SEG0 = Z.slice(Z.indexOf("const HMW_ON=true"), Z.indexOf("function hmwSet("));
+/* 12/16 #790 審查：四個版號常數同值時，經典橫版誤用 HMW_IMGV 也會過。vm 裡把兩個寬版常數換成不同的記號（HM_IMGV 在 ctx 是 "hm"），網址看得出用了哪一個；真正的版號另在最後一個測試核對 */
+const SEG = SEG0.replace(/HMW_IMGV="[^"]*"/, 'HMW_IMGV="w"').replace(/HMW_CL_IMGV="[^"]*"/, 'HMW_CL_IMGV="cl"');
 const RF = Z.slice(Z.indexOf("function hmWvRefreshCl("), Z.indexOf("function hmWvRefresh("));
 const SEAS = ["spring", "summer", "autumn", "winter"];
 const ALL8 = SEAS.flatMap(s => ["classic_" + s, "classic_" + s + "_night"]);
@@ -34,8 +36,8 @@ test("8 個變體都登記，名字跟 07w7 sw7HomeWx 經典世界回傳的一�
   assert.deepEqual([...api.HMW_CL].sort(), [...ALL8].sort());
   for (const w of ALL8) {
     const { api: a } = load({ wv: w, dev: true });
-    assert.equal(a.hmwSrc("l1610"), `data/homemap/home_${w}_l1610.webp?v=26121302`, w);
-    assert.equal(a.hmwSrc("p34"), "data/homemap/home_p34.webp?v=26121302", "直版不受影響");
+    assert.equal(a.hmwSrc("l1610"), `data/homemap/home_${w}_l1610.webp?v=cl`, w);
+    assert.equal(a.hmwSrc("p34"), "data/homemap/home_p34.webp?v=w", "直版不受影響");
   }
   /* 07w7 真的會回傳這幾個名字：照原始碼確認 classic_ 前綴＋s2＋nt 的組法還在 */
   const W7 = fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db/m/07w7-seasons.js"), "utf8");
@@ -65,11 +67,11 @@ test("經典世界只有橫版：橫向換 l1610；直向、近正方形照舊�
 test("不是經典世界的變體（宋的季節、朝代、雨雪、晨昏）照舊不換；沒有變體照舊用原圖的寬版", () => {
   for (const w of ["spring", "autumn_night", "snow", "rain", "tang_summer", "summer_dawn", "classic"]) {
     const { api } = load({ wv: w, cdn: true });
-    assert.equal(api.hmwPick(LAND), "", w); assert.equal(api.hmwSrc("l1610"), "data/homemap/home_l1610.webp?v=26121302", w);
+    assert.equal(api.hmwPick(LAND), "", w); assert.equal(api.hmwSrc("l1610"), "data/homemap/home_l1610.webp?v=w", w);
   }
   const base = load({ wv: "", cdn: true });
   assert.equal(base.api.hmwPick(LAND), "l1610"); assert.equal(base.api.hmwPick(PORT), "p34");
-  assert.equal(base.api.hmwSrc("l1610"), "data/homemap/home_l1610.webp?v=26121302");
+  assert.equal(base.api.hmwSrc("l1610"), "data/homemap/home_l1610.webp?v=w");
 });
 
 test("入口座標沿用 l1610；只有秋夜的書院山門（hmLearn）x +0.35%、y −1.4%，其他 7 張、其他入口不動", () => {
@@ -104,7 +106,7 @@ test("橫版開著跨過入夜：先載好下一張橫版才換（hmwSet），�
   assert.equal(t.api.hmWvRefreshCl(P), false, "同一張不動"); assert.equal(t.imgs.length, 0);
   t.ctx._wv = "classic_summer_night";
   assert.equal(t.api.hmWvRefreshCl(P), true);
-  assert.equal(t.imgs[0].src, "data/homemap/home_classic_summer_night_l1610.webp?v=26121302");
+  assert.equal(t.imgs[0].src, "data/homemap/home_classic_summer_night_l1610.webp?v=cl");
   assert.equal(P._hmWvBusy, true); assert.deepEqual(t.sets, [], "圖還沒載好不換");
   t.imgs[0].onload();
   assert.equal(P._hmWv, "classic_summer_night"); assert.deepEqual(t.sets, ["l1610"]); assert.equal(P._hmWvBusy, false);
@@ -121,4 +123,15 @@ test("homeMap、hmWvRefresh 接上了：退回原圖時退回這個變體的直�
   assert.match(H, /if\(cw\)P\._hmWv=cw;/);
   assert.match(H, /if\(cw\)\{const tm=setInterval\(\(\)=>\{if\(!P\.isConnected\)\{clearInterval\(tm\);return\}try\{hmWvRefresh\(P\)\}catch\(e\)\{\}\},60000\)\}/);
   assert.match(Z, /function hmWvRefresh\(P\)\{if\(P&&P\.isConnected&&!P\._hmWvBusy&&P\.dataset\.hmw==="l1610"&&HMW_CL\.has\(P\._hmWv\|\|""\)\)return hmWvRefreshCl\(P\);/);
+});
+
+test("換圖版號：HM_IMGV、HMW_IMGV、HMW_CL_IMGV（07z）和 HMP_IMGV（07hmp）都是這次換圖的版號；vm 換記號前，兩個寬版常數各自只出現一次", () => {
+  const VER = "26121302";   /* 換圖時跟著改 */
+  const P = fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db/m/07hmp-pano.js"), "utf8");
+  for (const [k, src] of [["HM_IMGV", Z], ["HMW_IMGV", Z], ["HMW_CL_IMGV", Z], ["HMP_IMGV", P]]) {
+    const m = src.match(new RegExp("\\b" + k + '="([^"]*)"'));
+    assert.ok(m, k + " 找不到"); assert.equal(m[1], VER, k);
+  }
+  assert.equal((SEG0.match(/HMW_IMGV="/g) || []).length, 1); assert.equal((SEG0.match(/HMW_CL_IMGV="/g) || []).length, 1);
+  assert.notEqual(SEG, SEG0, "記號有換上");
 });
