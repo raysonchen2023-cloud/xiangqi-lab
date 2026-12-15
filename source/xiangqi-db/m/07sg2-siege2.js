@@ -377,7 +377,10 @@ const SG2G=(()=>{
     if(id==="dep"){const p=String(o.p||"").toUpperCase(),q=+tg[0],d=td.dp.find(x=>x.sq===q);if(!td.res.includes(p))return{err:"後備沒有這種子"};if(!d||!d.al.includes(p))return{err:"這個補給點不收這種子"};if(S.b[q])return{err:"補給點有子"};const dck=ckOf(td,p);if(!dck)return{err:"這顆後備子的夥伴還沒加入，不能部署"};if(spOf(td,dck)<DEP_COST)return{err:"靈力不夠（要 "+DEP_COST+"）"};
       const T=SG2.clone(S);SG2.put(T,q,p,lvSq(td.sq,p),1);if(!SG2.safe(T,"r"))return{err:"部署完帥會有危險"};
       const nid=SG2.put(S,q,p,lvSq(td.sq,p),1);talHp(td,q);td.home[nid]=q;td.sp[dck]-=DEP_COST;td.dep++;td.res.splice(td.res.indexOf(p),1);td.turn="b";P.turn="b";P.board=S.b.slice();P.pos=P.pos||[];P.pos.push(C.fen(P.board,P.turn));
-      ev(td,{k:"dep",p,sq:q,cost:DEP_COST});return{ok:1,pass:1}}
+      ev(td,{k:"dep",p,sq:q,cost:DEP_COST});
+      /* W482（PA023）：部署算一手，換黑方走；黑方沒有合法步就當場判（跟 play 第 293 行同一套：被將＝將死、沒被將＝困斃），不然電腦永遠不落子 */
+      if(!SG2.legal(S,"b").length){const end={w:"r",why:SG2.inCheck(S,"b")?"將死":"困斃"};td.over=end;ev(td,{k:"end",w:end.w,why:end.why});return{ok:1,pass:1,end}}
+      return{ok:1,pass:1}}
     if(s.info)return{ok:1,info:1};
     if(s.tg){const need=s.tg.length;if(tg.length<need)return{err:"還沒選好目標"};for(let i=0;i<need;i++)if(!targets(P,id,tg.slice(0,i),C).includes(tg[i]))return{err:"這個目標不行"}}
     const run=RUN[id];if(!run)return{err:"這一招還沒做"};const c=costOf(td,id);
