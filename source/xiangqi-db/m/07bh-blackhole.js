@@ -396,7 +396,7 @@ function bhxPages(keys,done,first){bhxCss();let i=0,tm=[],MT=null;const o=docume
   const show=()=>{clr();if(MT){MT.stop();MT=null}const P=BHX_PG[keys[i]];if(!P)return end();
     o.style.backgroundImage=`url(${P.imgN||P.img}),url(data/park/bh_far2.webp)`;o.classList.toggle("bd",!!P.board);
     o.innerHTML=`${P.board?bhxBoardSvg():""}${P.meteor?`<div class="bx-cap">${esc(BHX_TXT.rain)}</div>`:""}${first&&i===0?`<div class="bx-t">第〇章　${esc(BHX_TXT.title)}</div>`:""}${P.big.map(t=>`<div class="bx-l">${esc(t)}</div>`).join("")}${P.narr?`<div class="bx-n">說書人：${esc(P.narr)}</div>`:""}<button class="bx-k" type="button">略過</button>`;
-    {const B=o.querySelector(".bx-bd");if(B){const W=o.clientWidth||innerWidth,H=o.clientHeight||innerHeight,k=Math.max(W/768,H/1376);B.style.top=((H-1376*k)/2+819*k)+"px"}}
+    {const B=o.querySelector(".bx-bd");if(B){const W=o.clientWidth||innerWidth,H=o.clientHeight||innerHeight,k=Math.max(W/768,H/1376),ry=(BHX_DUST.p1&&BHX_DUST.p1.band)||715;B.style.top=((H-1376*k)/2+ry*k)+"px"}}   /* 12/16 #793：分頁版跟電影版共用新圖星河高度（BHX_DUST.p1.band＝715），原本寫死舊圖的 819 */
     o.querySelector(".bx-k").onclick=e=>{e.stopPropagation();vibrate(5);end()};
     /* hspx 開發者 11/12「語句的原則不要換行，這樣很不好看」（截圖：「天上有一張星盤。」被擠成兩行）：每句一行（nowrap），字級照最長那句算到放得下（字距 .08em＋左右留白），最大 28px */
     {const n=Math.max(...P.big.map(t=>[...t].length)),w=(o.clientWidth||innerWidth)-48;o.style.setProperty("--bxfs",Math.max(14,Math.min(28,Math.floor(w/(n*1.1))))+"px")}
@@ -822,7 +822,7 @@ function bhxFilm(F,done){bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduc
   const setShot=i=>{si=i;S=F.shots[i];fired={};P.length=0;DU.length=0;dEm.acc=0;dEm.burst=false;const PG=S.img&&BHX_PG[S.img];
     bg.style.backgroundImage=PG?`url(${PG.imgN||PG.img}),url(data/park/bh_far2.webp)`:"none";st.querySelectorAll(".bx-bd,.fm-ly,.fm-gr").forEach(e=>e.remove());
     LY=(S.ly||[]).map(([lt,k,fd,md])=>{const d=document.createElement("div");d.className="fm-bg fm-ly";const pg=BHX_PG[k];d.style.backgroundImage=pg?`url(${pg.img})`:"none";d.style.opacity="0";st.append(d);return{t:lt,k,fd:Math.max(.05,fd||1),md,d}});GR=S.grow?bhxGrowSvg(st):null;   /* 同一個鏡頭裡的後續圖：交叉淡入，或 "r"＝從裂口中心往外揭開 */
-   /* 河界對準圖上橫流的星河（圖上 y≈819），不同手機長寬比都對得上 */
+   /* 河界對準圖上橫流的星河（圖上 y≈715），不同手機長寬比都對得上 */
     tx.innerHTML=(S.say||[]).map(([,t])=>`<div class="bx-l">${esc(t)}</div>`).join("")+(S.nar?`<div class="bx-n">說書人：${esc(S.nar[1])}</div>`:"");
     o.classList.toggle("bd",S.board!=null)};
   const nextAt=i=>i+1<F.shots.length?F.shots[i+1].at:F.end;
@@ -846,7 +846,7 @@ function bhxFilm(F,done){bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduc
     let shake=0;if(S.crack!=null&&t>=S.crack&&t<S.crack+.35)shake=(1-(t-S.crack)/.35)*6;for(const[ts,d,am]of S.shk||[])if(t>=ts&&t<ts+d)shake=Math.max(shake,(1-(t-ts)/d)*am);
     st.style.transformOrigin=`${kbNow[1]}% ${kbNow[2]}%`;st.style.transform=`translate3d(${(Math.random()-.5)*shake}px,${(Math.random()-.5)*shake}px,0) scale(${kbNow[0]})`;
     let topK=S.img;for(const Lr of LY){const k=Math.max(0,Math.min(1,(t-Lr.t)/Lr.fd));if(k>0)topK=Lr.k;if(Lr.md==="r"){if(low){Lr.d.style.webkitMaskImage="none";Lr.d.style.maskImage="none";Lr.d.style.opacity=k.toFixed(3)}else{if(k>0&&k<1){const c=cover(S.rc||[384,600]);c[0]-=(W-artW)/2;const R=k*Math.hypot(W,H)*1.1,m=`radial-gradient(circle at ${c[0]}px ${c[1]}px,#000 ${R}px,transparent ${R+80}px)`;Lr.d.style.webkitMaskImage=m;Lr.d.style.maskImage=m}else{Lr.d.style.webkitMaskImage="none";Lr.d.style.maskImage="none"}Lr.d.style.opacity=k>0?"1":"0"}}else Lr.d.style.opacity=k.toFixed(3)}
-    if(S.board!=null&&t>=S.board&&!fired.bd){fired.bd=1;st.insertAdjacentHTML("beforeend",bhxBoardSvg());placeBoard()}   /* 到點才放進去，線一條條畫出來；河界對準圖上的星河（p1 y≈819），河畔初枰照石面（y≈657、寬≈440） */
+    if(S.board!=null&&t>=S.board&&!fired.bd){fired.bd=1;st.insertAdjacentHTML("beforeend",bhxBoardSvg());placeBoard()}   /* 到點才放進去，線一條條畫出來；河界對準圖上的星河（p1 y≈715），河畔初枰照石面（y≈657、寬≈440） */
     for(const[ts,k]of S.sfx||[])if(t>=ts&&t<ts+1&&!fired["s"+ts]){fired["s"+ts]=1;opSfx(k)}
     (S.say||[]).forEach(([ts],j)=>{const L=tx.querySelectorAll(".bx-l")[j];if(L&&t>=ts)L.classList.add("on")});
     if(S.nar&&t>=S.nar[0]){const N=tx.querySelector(".bx-n");if(N)N.classList.add("on")}
