@@ -193,7 +193,7 @@ function hmGoBar(P,nw){const bar=document.createElement("div");bar.className="hm
     /* ChatGPT 改善單 T01：主流程的「從這步重下」（練習，practice.t01）還沒下完＝「▶ 接著下」回那盤；下完了＝快下一盤沿用原本那盤的難度（不是預設第 3 級） */
     if(!g){if(nw)return;const T1=st&&st.kind==="practice"&&st.practice&&st.practice.t01;
       if(T1&&!st.result&&(st.moves||[]).length)return set({go:"#/redo/play",t:"▶ 接著下",s:`從這步重下・第 ${st.moves.length} 手`});
-      if(st&&st.kind==="cpu"&&st.result&&!st.practice)set({go:"#/cpu",t:"♟ 快速對局",s:"沿用上次難度・不算段位",fresh:{human:st.human||"r",lx:st.level,ranked:false}});
+      if(st&&st.kind==="cpu"&&st.result&&!st.practice)set({go:"#/cpu",t:"♟ 快速對局",s:"沿用上次難度・不算段位",fresh:{human:st.human||"r",lx:typeof cgLastLx==="function"?cgLastLx(st):st.level,ranked:false}});   /* W494（PA059）：上一盤是晉級賽時 st.level 是 0，照段位找回同強度的級數（08b cgLastLx） */
       else if(T1&&T1.lx)set({go:"#/cpu",t:"♟ 快速對局",s:"沿用上次難度・不算段位",fresh:{human:st.human||"r",lx:T1.lx,ranked:false}});return}const o=g.sw&&(st.others||[]).find(z=>z&&z.kind===g.sw),n=o?+o.n:st&&st.moves?st.moves.length:0;
     set({gid:st&&st.id,go:g.go,sw:g.sw,park:g.park,t:"▶ 接著下",s:String(g.t).replace(/^.*：/,"")+(n>0?`・第 ${n} 手`:"")})}).catch(()=>{})}
 /* 完全沒下過棋（跟原本首頁「🔰 第一次下象棋？」卡同一個判斷） */
