@@ -283,7 +283,7 @@ function CpuGame(v,practicePage,mode){
           (win?(Z&&Z.first?`${(typeof sealLitHTML==="function"&&sealLitHTML(st.arena,"arena"))||`<p style="font-size:17px;font-weight:900">${sealHTML(st.arena,true)} 打贏了 ${Z.total} / 13 位擂主</p>`}${newT?`<p style="color:var(--accent);font-weight:900">🎉 得到稱號「${esc(t)}」</p>`:""}`:'<p class="muted">這一朝千秋印的「擂台」那一邊已經亮了，這盤當作練功。</p>'):'<p class="muted">和局、輸棋，千秋印不會亮，再挑戰一次吧！</p>')+XPL,
           /* 意見回饋 607：贏了主要按鈕是「下一位擂主 ›」（照集章簿順序找還沒蓋章的朝代，打開他的擂主卡），全部蓋完才是看集章簿；輸、和是再挑戰一次 */
           (()=>{const SS=arenaStamps(),nf=f=>ARENA_ORDER.find(k=>k!==st.arena&&ARENA[k]&&!SS[k]&&f(k)),nx=win?nf(k=>!eraLocked(k))||nf(()=>true):null,   /* 意見回饋 697：先找停靠過的；別朝的擂主卡只能看，要挑戰得回星槎開過去 */book=["🏮 看千秋印譜",()=>stampBook(arenaStart)];
-            return resBtns(win?(nx?["下一位擂主 ›",()=>arenaSheet(nx,arenaStart)]:book):["再挑戰一次 ›",()=>arenaStart(st.arena,st.level)],win&&nx?book:null)})(),"res");return}
+            return resBtns(win?(nx?["下一位擂主 ›",()=>arenaSheet(nx,arenaStart)]:book):["再挑戰一次 ›",()=>arenaStart(st.arena,arenaLevel(st.arena))],win&&nx?book:null)})(),"res");return}   /* W490（PA042）：st.level 已是換算過的 1～18 級（含航行難度），再挑戰一次要跟擂主卡一樣傳 arenaLevel（舊 1～8 級），不然一次比一次強 */
       /* 意見回饋 413：石桌往事（含守關）的結果：再挑戰同一關／同一位對手，或回雲河棋路、驛站、園子；不會變成挑戰電腦，也不是擂台 */
       if(MODE==="journey"){const j=st.journey,s0=jFindStage(j);
         if(String(j||"").startsWith("bt:")&&typeof battleResultModal==="function"){battleResultModal(st,win,draw0,XPR);return}
