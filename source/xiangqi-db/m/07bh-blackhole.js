@@ -322,6 +322,7 @@ if(typeof addEventListener==="function")addEventListener("hashchange",()=>{try{i
    舊玩家（hspx 11/12「提醒已經創好角色的玩家，有大更新建議從頭開始遊玩」，開發者選推播＋開 App 跳一次視窗）：開新的旅程／只看序章、下序局／之後再說 */
 const BHX_ID="bh:xu",BHX_FEN="4k4/4a4/2N1R1N2/4C4/8P/9/9/9/9/4KAB2",BHX_SOL=[22,13];   /* 紅俥 e7（第 2 排第 5 路）進一吃黑士＝將死；兩匹傌封住將的左右、也護住俥 */
 const BHX_PG={
+  p0:{img:"data/story0/s0_0.webp",big:[]},
   p1:{img:"data/story0/s0_13.webp",board:true,big:["千秋之前，天上有一張星盤。","一裂開，星光便流成河。","那道河，人間後來叫它界。"],narr:"棋路，先於棋名。"},
   p2:{img:"data/story0/s0_14.webp",big:["人間傳說，有五色石補過天。","另有一角青石，落入雲河。","它記住了萬年的棋聲。"],narr:"石未開口，局已在心。"},
   p3:{img:"data/story0/s0_3b.webp",big:["青石成桌，桌上有河。","河邊少了一塊界石。","七碗茶，正等七個人醒來。"],narr:"茶未入口，緣已同船。"},
@@ -741,13 +742,13 @@ function opSfx(k,big){if(typeof withAudio!=="function")return;withAudio(()=>{con
 const OP_FILM1={n:1,end:89.5,shots:[
   /* 11/18 開發者 iPhone「字幕兩行還沒跑完，畫面就跳到下一張」：每一個換圖點（下一鏡、鏡頭內疊圖 ly 開始、星雨）之前的最後一行字，要淡入完（0.9 秒）＋讀完（每行至少 1.2 秒、每字 0.2 秒）才換。
      鏡頭的時間（at）跟著配樂不動，只把字往前挪；第 2 段「青石化成石桌」的溶接改在兩行字都出完、讀完才開始，溶接加長到 2 秒（test-r32-1118.js 逐格算） */
-  {at:0,img:null,fx:"dark",sfx:[[0,"vortex"]],say:[[1.0,"第〇章"],[1.8,"天裂星盤沉雲河"],[2.6,"黑洞殘局啟千秋"]]},
-  {at:5.4,img:"p10",ly:[[10.4,"p11",.55,"r"],[12.4,"p12",.3,"r"],[17.6,"p1",.7]],rc:[390,545],kb:[[1.0,50,42],[1.1,50,40]],fx:"tear",crack:12.4,shk:[[10.4,.3,4],[12.4,.4,9]],sfx:[[12.4,"crack"]],say:[[5.5,"千秋之前，"],[7.8,"天上有張星盤。"],[12.4,"一聲巨響，天裂了。"],[15.2,"星光從縫中落。"]]},
+  {at:0,img:"p0",fx:"dark",sfx:[[0,"vortex"]],say:[[1.0,"第〇章"],[1.8,"天裂星盤沉雲河"],[2.6,"黑洞殘局啟千秋"]]},
+  {at:5.4,img:"p10",ly:[[10.4,"p11",.55,"r"],[12.4,"p12",.3,"r"],[17.6,"p1",.7]],rc:[389,506],kb:[[1.0,50,42],[1.1,50,40]],fx:"tear",crack:12.4,shk:[[10.4,.3,4],[12.4,.4,9]],sfx:[[12.4,"crack"]],say:[[5.5,"千秋之前，"],[7.8,"天上有張星盤。"],[12.4,"一聲巨響，天裂了。"],[15.2,"星光從縫中落。"]]},
   {at:20,img:"p6",kb:[[1.2,50,22],[1.0,50,62]],fx:"fall",say:[[20.5,"裂口灑下星光。"],[24.0,"像細雨入山河。"],[27.8,"大河先被點亮。"],[31.6,"村燈跟著醒來。"]]},
-  {at:35,img:"p1",kb:[[1.4,50,68],[1.05,50,62]],fx:"river",board:36,bp:[1000,560],rvy:1000,sfx:[[36,"lines"]],say:[[35.5,"星河橫過天心。"],[39.0,"星線交成棋路。"],[42.8,"那道河，後來叫界。"],[46.5,"兩岸從此相望。"]]},
+  {at:35,img:"p1",kb:[[1.4,50,68],[1.05,50,62]],fx:"river",board:36,bp:[715,440],rvy:715,sfx:[[36,"lines"]],say:[[35.5,"星河橫過天心。"],[39.0,"星線交成棋路。"],[42.8,"那道河，後來叫界。"],[46.5,"兩岸從此相望。"]]},
   {at:50,img:"p7",kb:[[1.0,50,48],[1.12,50,47]],fx:"stars",board:51,bp:[657,440],sfx:[[51,"lines"]],say:[[50.5,"河畔有塊青石。"],[53.5,"沉睡不知幾年。"],[56.5,"星光落在石面。"],[59.5,"棋盤慢慢醒來。"]],nar:[61.5,"棋路，先於棋名。"]},
   {at:65,img:"p8",kb:[[1.0,50,45],[1.22,62,56]],fx:"whirl",say:[[65.4,"天上星盤傾斜。"],[67.8,"一角滑入暗彎。"],[70.2,"墨色漩渦初開。"],[72.4,"誰也望不到底。"]]},
-  {at:75,img:"p5",kb:[[1,50,32],[1.4,50,26]],fx:"whirl",sfx:[[76,"suck"]],say:[[75.4,"黑洞張開無聲。"],[78.2,"星槎被河牽去。"],[81.0,"棋聲在深處響。"],[83.8,"一步一步未停。"]],nar:[86.0,"黑非惡，只是深。"]}]};
+  {at:75,img:"p5",kb:[[1,50,32],[1.4,50,40]],fx:"whirl",sfx:[[76,"suck"]],say:[[75.4,"黑洞張開無聲。"],[78.2,"星槎被河牽去。"],[81.0,"棋聲在深處響。"],[83.8,"一步一步未停。"]],nar:[86.0,"黑非惡，只是深。"]}]};
 const OP_FILM2={n:3,end:60,shots:[
   {at:0,img:"p2",ly:[[8.6,"p15",1.4]],kb:[[1.12,52,40],[1.0,50,52]],fx:"stone",splash:9.4,say:[[0.4,"五色石曾補天。"],[2.3,"另有一角青石。"],[4.2,"一枚界石相隨。"],[6.2,"同落雲河深處。"]],nar:[9.2,"它記住萬年棋聲。"]},
   {at:12.5,img:"p15",ly:[[12.6,"p16",2.2],[17.0,"p3",2.0]],kb:[[1.0,50,52],[1.22,44,60]],fx:"steam",say:[[12.8,"青石後來成桌。"],[14.6,"桌上仍有星河。"],[19.0,"河邊少了界石。"],[20.6,"七碗茶正等候。"]]},
@@ -757,7 +758,7 @@ const OP_FILM2={n:3,end:60,shots:[
    第 1 首天裂鏡頭＝完整青瓷天（p10，天幕被頂起）→ 10.4 秒裂紋從中心爆開（p11，縫裡透光）→ 12.4 秒「天裂了」崩成破洞（p12）→ 17.6 秒淡到天河全景（p1）；
    第 3 首開頭＝圓青石與界石從破洞墜落（p2）→ 落進雲河（p15），冰裂紋依圓板透視一條條長成棋盤線（9 直 10 橫、楚河漢界、九宮），河帶通到缺口（界石的位置）
    → 青瓷洗成灰白青石（p16）→ 線沉回石裡、只留河 → 星槎上的青石桌（p3，河光接到缺口）。圖都是 Gemini 畫的（開發者逐張看過）；棋盤線由程式畫（Gemini 畫的線數不對） */
-const BHX_DUST={p11:{c:[392,560]},p12:{c:[390,560],rad:[190,245],tip:[402,808]},p1:{c:[390,360],rad:[105,125],tip:[396,515],band:1000}};   /* 落塵：裂口中心、破洞半徑、下緣出口、銀河高度（圖上像素） */
+const BHX_DUST={p11:{c:[389,506]},p12:{c:[393,578],rad:[245,200],tip:[400,791]},p1:{c:[383,278],rad:[107,78],tip:[389,350],band:715}};   /* 落塵：裂口中心、破洞半徑、下緣出口、銀河高度（圖上像素） */
 const BHX_BD3={cx:388,cy:750,rx:262,ry:118,th:52.7*Math.PI/180,S:.17,g0:10.0,f0:15.4,f1:16.6};   /* 雲河上那塊圓青石的頂面橢圓（p15／p16 同一個位置）、河帶指向缺口的角度、棋盤大小；g0 開始長線、f0～f1 線沉回石裡 */
 /* 11/16 開發者「第一章的動畫裡面不要再做用線畫成棋盤的樣子 前面有出現過 看了很膩」：p2、p15 兩幕拿掉 grow（不再長棋盤線）；bhxGrowSvg／bhxGrowTick 留著沒人叫 */
 function bhxGrowSvg(st){const B=BHX_BD3,ex=[Math.cos(B.th),Math.sin(B.th)],ey=[-Math.sin(B.th),Math.cos(B.th)],P=(a,b)=>{const u=(a*ex[0]+b*ey[0])*B.S,v=(a*ex[1]+b*ey[1])*B.S;return[B.cx+u*B.rx,B.cy+v*B.ry]};
@@ -776,14 +777,14 @@ function bhxGrowSvg(st){const B=BHX_BD3,ex=[Math.cos(B.th),Math.sin(B.th)],ey=[-
   st.append(svg);return{svg,L}}
 function bhxGrowTick(R,t){const B=BHX_BD3;for(const o of R.L){const k=Math.max(0,Math.min(1,(t-o.s)/o.d));o.el.setAttribute("stroke-dashoffset",(1-k).toFixed(3));o.el.style.opacity=(o.keep?1:Math.max(0,Math.min(1,1-(t-B.f0)/(B.f1-B.f0)))).toFixed(2)}
   R.svg.style.opacity=Math.max(0,Math.min(1,1-(t-B.f1)/1.0)).toFixed(2)}   /* 線沉回石裡只留河，再淡到星槎 */
-const opImgXY={p1:[396,515],p5:[384,350],p2:[388,700],p3:[300,880],p6:[384,40],p7:[384,657],p8:[545,795],p9:[380,1020]};   /* 各張圖粒子的源頭（圖上像素，768×1376）：天裂口、黑洞心、青石、茶碗 */
+const opImgXY={p1:[389,350],p5:[378,321],p2:[388,700],p3:[300,880],p6:[384,40],p7:[384,657],p8:[612,728],p9:[380,1020]};   /* 各張圖粒子的源頭（圖上像素，768×1376）：天裂口、黑洞心、青石、茶碗 */
 function bhxFilm(F,done){bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){}
   const o=document.createElement("div");o.id="bhxPg";o.className="fm on";o.setAttribute("role","dialog");o.setAttribute("aria-label","第〇章");document.body.append(o);try{if(typeof preFilmHide==="function")preFilmHide()}catch(e){}   /* 11/18 N33-3：已經蓋著的「研墨鋪紙…」馬上藏起來，不擋字幕和「略過」 */
   o.innerHTML=`<div class="fm-st"><div class="fm-bg"></div></div><canvas class="fm-fx"></canvas><div class="fm-cap"></div><div class="fm-tx"></div><button class="bx-k" type="button">略過</button><button class="fm-nx" type="button" aria-label="下一個鏡頭">▶</button>`;
   try{if(BHX_PG.p4&&BHX_PG.p4.imgN)(new Image).src=BHX_PG.p4.imgN}catch(e){}   /* 11/13：七星那一幕的無紅光底圖先載好 */
   const st=o.querySelector(".fm-st"),bg=o.querySelector(".fm-bg"),cv=o.querySelector(".fm-fx"),tx=o.querySelector(".fm-tx"),capE=o.querySelector(".fm-cap"),g=cv.getContext("2d");
   const low=bhxLowDevice();let dpr=1;bhxPreImg();
-  let W=0,H=0;const fit=()=>{W=o.clientWidth||innerWidth;H=o.clientHeight||innerHeight;dpr=bhxDpr(W,H,low);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0);
+  let W=0,H=0,artW=0;const fit=()=>{W=o.clientWidth||innerWidth;H=o.clientHeight||innerHeight;artW=F===OP_FILM1?(st.clientWidth||W):W;if(F===OP_FILM1&&st.querySelector(".bx-bd"))placeBoard();dpr=bhxDpr(W,H,low);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0);
     const n=Math.max(15,...F.shots.flatMap(S=>(S.say||[]).map(([,t])=>[...t].length)));o.style.setProperty("--bxfs",Math.max(14,Math.min(28,Math.floor((W-48)/(n*1.1))))+"px")};fit();addEventListener("resize",fit);
   const P=[],add=(x,y,vx,vy,life,r,col)=>{if(P.length<(low?90:260))P.push({x,y,vx,vy,l:0,m:life,r,col})};
   let si=-1,S=null,kbNow=[1,50,50],fin=false,raf=0,mt=null,fired={};
@@ -795,7 +796,7 @@ function bhxFilm(F,done){bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduc
     sz:(k==="streak"?8+Math.random()*20:k==="chip"?2+Math.random()*4:k==="mote"?.8+Math.random()*1.6:.4+Math.random()*.6)*(.7+z*.6),tl:.12+Math.random()*.13,ph:Math.random()*6.283,fr:4+Math.random()*7,
     rot:Math.random()*6.283,vr:(Math.random()-.5)*8,side:Math.random()<.5?-1:1,st:.3+Math.random()*.5,col:k==="streak"?(Math.random()<.5?"255,244,214":"205,225,255"):["255,255,255","255,230,170","200,240,235"][Math.floor(Math.random()*3)]})};
   const dPick=()=>{const r=Math.random();return r<.3?"streak":r<.65?"mote":r<.8?"chip":"glit"};
-  const tearEmit=(t,dt,K)=>{const D=BHX_DUST[K];if(!D)return;const cs=Math.max(W/768,H/1376)*kbNow[0];
+  const tearEmit=(t,dt,K)=>{const D=BHX_DUST[K];if(!D)return;const cs=Math.max(artW/768,H/1376)*kbNow[0];
     if(K==="p11"&&Math.random()<dt*4){const c=onScr(cover(D.c));dAdd("chip",c[0]+(Math.random()-.5)*40*cs,c[1]+(Math.random()-.3)*30*cs,(Math.random()-.5)*40,20+Math.random()*40,Math.random())}   /* 裂紋爆開：縫裡掉出一點瓷片 */
     if(S.crack!=null&&t>=S.crack&&!dEm.burst&&D.rad){dEm.burst=true;const c=onScr(cover(D.c));for(let i=0;i<120;i++){const an=Math.random()*6.283,ex=c[0]+Math.cos(an)*D.rad[0]*cs*.85,ey=c[1]+Math.sin(an)*D.rad[1]*cs*.85,r=Math.random(),k=r<.5?"streak":r<.75?"chip":"mote",v=(k==="chip"?60:90)+Math.random()*110,z=Math.random();
       dAdd(k,ex,ey,Math.cos(an)*v*(.5+z),Math.sin(an)*v*(.5+z)+40,z)}}   /* 崩開那一下：沿破洞邊緣多點噴出 54 顆（光絲一半、碎片四分之一） */
@@ -803,7 +804,7 @@ function bhxFilm(F,done){bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduc
     while(dEm.acc>=1){dEm.acc-=1;const z=Math.random(),k=dPick();let p;
       if(D.rad&&Math.random()<.55){const c=onScr(cover(D.c)),an=.15+Math.random()*(Math.PI-.3);p=[c[0]+Math.cos(an)*D.rad[0]*cs*.9,c[1]+Math.sin(an)*D.rad[1]*cs*.9]}else{const q=onScr(cover(D.tip));p=[q[0]+(Math.random()-.5)*34*cs,q[1]+(Math.random()-.5)*14*cs]}
       dAdd(k,p[0],p[1],(Math.random()-.5)*50,(k==="streak"?90:k==="glit"?14:35)*(.6+z*.8),z)}};   /* 之後從破洞下緣持續洩出；開發者 11/13 晚「破洞落下的粒子有點空虛，加強大量落下的視覺感」：速率約 10 倍、一半從尖端成瀑布、一半沿破洞整個下緣灑落，同時上限 700（低階 300），裂開那一下 120 顆 */
-  const tearDraw=(t,dt,K)=>{const D=BHX_DUST[K]||{},cs=Math.max(W/768,H/1376)*kbNow[0],cx=D.tip?onScr(cover(D.tip))[0]:W/2,by=D.band?onScr(cover([0,D.band]))[1]:H*2;
+  const tearDraw=(t,dt,K)=>{const D=BHX_DUST[K]||{},cs=Math.max(artW/768,H/1376)*kbNow[0],cx=D.tip?onScr(cover(D.tip))[0]:W/2,by=D.band?onScr(cover([0,D.band]))[1]:H*2;
     for(let j=DU.length-1;j>=0;j--){const q=DU[j];q.a+=dt;if(q.a>=q.life||q.y>H+40||q.x<-40||q.x>W+40){DU.splice(j,1);continue}
       const wind=Math.sin(t*1.2+q.y*.01)*(5+q.z*13);
       if(q.k==="chip"){q.vy+=70*dt;q.rot+=q.vr*dt;q.vx*=1-.6*dt}
@@ -816,7 +817,8 @@ function bhxFilm(F,done){bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduc
         g.strokeStyle=gr;g.lineWidth=.6+q.z*.9;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(x2,y2);g.stroke();continue}
       if(q.k==="glit"){g.fillStyle=`rgba(255,255,255,${al})`;g.fillRect(q.x,q.y,1,1);continue}
       const s=q.sz*3;g.globalAlpha=al;g.drawImage(spr(q.col),q.x-s,q.y-s,2*s,2*s);g.globalAlpha=1}};
-  const cover=([ix,iy])=>{const s=Math.max(W/768,H/1376);return[(W-768*s)/2+ix*s,(H-1376*s)/2+iy*s]},onScr=pt=>{const[s,fx,fy]=kbNow,ox=W*fx/100,oy=H*fy/100;return[ox+(pt[0]-ox)*s,oy+(pt[1]-oy)*s]};
+  const cover=([ix,iy])=>{const s=Math.max(artW/768,H/1376);return[(W-768*s)/2+ix*s,(H-1376*s)/2+iy*s]},onScr=pt=>{const[s,fx,fy]=kbNow,ox=(W-artW)/2+artW*fx/100,oy=H*fy/100;return[ox+(pt[0]-ox)*s,oy+(pt[1]-oy)*s]};
+  function placeBoard(){const B=st.querySelector(".bx-bd"),cs=Math.max(artW/768,H/1376);if(!B||!S)return;B.style.top=cover([0,S.bp?S.bp[0]:819])[1]+"px";if(S.bp)B.style.width=Math.min(S.bp[1]*cs,.94*artW/Math.max(1,...S.kb.map(k=>k[0])))+"px"}
   const setShot=i=>{si=i;S=F.shots[i];fired={};P.length=0;DU.length=0;dEm.acc=0;dEm.burst=false;const PG=S.img&&BHX_PG[S.img];
     bg.style.backgroundImage=PG?`url(${PG.imgN||PG.img}),url(data/park/bh_far2.webp)`:"none";st.querySelectorAll(".bx-bd,.fm-ly,.fm-gr").forEach(e=>e.remove());
     LY=(S.ly||[]).map(([lt,k,fd,md])=>{const d=document.createElement("div");d.className="fm-bg fm-ly";const pg=BHX_PG[k];d.style.backgroundImage=pg?`url(${pg.img})`:"none";d.style.opacity="0";st.append(d);return{t:lt,k,fd:Math.max(.05,fd||1),md,d}});GR=S.grow?bhxGrowSvg(st):null;   /* 同一個鏡頭裡的後續圖：交叉淡入，或 "r"＝從裂口中心往外揭開 */
@@ -843,8 +845,8 @@ function bhxFilm(F,done){bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduc
     if(S.kb){const[A,B]=S.kb;kbNow=[A[0]+(B[0]-A[0])*e,A[1]+(B[1]-A[1])*e,A[2]+(B[2]-A[2])*e]}else kbNow=[1,50,50];
     let shake=0;if(S.crack!=null&&t>=S.crack&&t<S.crack+.35)shake=(1-(t-S.crack)/.35)*6;for(const[ts,d,am]of S.shk||[])if(t>=ts&&t<ts+d)shake=Math.max(shake,(1-(t-ts)/d)*am);
     st.style.transformOrigin=`${kbNow[1]}% ${kbNow[2]}%`;st.style.transform=`translate3d(${(Math.random()-.5)*shake}px,${(Math.random()-.5)*shake}px,0) scale(${kbNow[0]})`;
-    let topK=S.img;for(const Lr of LY){const k=Math.max(0,Math.min(1,(t-Lr.t)/Lr.fd));if(k>0)topK=Lr.k;if(Lr.md==="r"){if(low){Lr.d.style.webkitMaskImage="none";Lr.d.style.maskImage="none";Lr.d.style.opacity=k.toFixed(3)}else{if(k>0&&k<1){const c=cover(S.rc||[384,600]),R=k*Math.hypot(W,H)*1.1,m=`radial-gradient(circle at ${c[0]}px ${c[1]}px,#000 ${R}px,transparent ${R+80}px)`;Lr.d.style.webkitMaskImage=m;Lr.d.style.maskImage=m}else{Lr.d.style.webkitMaskImage="none";Lr.d.style.maskImage="none"}Lr.d.style.opacity=k>0?"1":"0"}}else Lr.d.style.opacity=k.toFixed(3)}
-    if(S.board!=null&&t>=S.board&&!fired.bd){fired.bd=1;st.insertAdjacentHTML("beforeend",bhxBoardSvg());const B=st.querySelector(".bx-bd"),cs=Math.max(W/768,H/1376);if(B){B.style.top=cover([0,S.bp?S.bp[0]:819])[1]+"px";if(S.bp)B.style.width=S.bp[1]*cs+"px"}}   /* 到點才放進去，線一條條畫出來；河界對準圖上的星河（p1 y≈819），河畔初枰照石面（y≈657、寬≈440） */
+    let topK=S.img;for(const Lr of LY){const k=Math.max(0,Math.min(1,(t-Lr.t)/Lr.fd));if(k>0)topK=Lr.k;if(Lr.md==="r"){if(low){Lr.d.style.webkitMaskImage="none";Lr.d.style.maskImage="none";Lr.d.style.opacity=k.toFixed(3)}else{if(k>0&&k<1){const c=cover(S.rc||[384,600]);c[0]-=(W-artW)/2;const R=k*Math.hypot(W,H)*1.1,m=`radial-gradient(circle at ${c[0]}px ${c[1]}px,#000 ${R}px,transparent ${R+80}px)`;Lr.d.style.webkitMaskImage=m;Lr.d.style.maskImage=m}else{Lr.d.style.webkitMaskImage="none";Lr.d.style.maskImage="none"}Lr.d.style.opacity=k>0?"1":"0"}}else Lr.d.style.opacity=k.toFixed(3)}
+    if(S.board!=null&&t>=S.board&&!fired.bd){fired.bd=1;st.insertAdjacentHTML("beforeend",bhxBoardSvg());placeBoard()}   /* 到點才放進去，線一條條畫出來；河界對準圖上的星河（p1 y≈819），河畔初枰照石面（y≈657、寬≈440） */
     for(const[ts,k]of S.sfx||[])if(t>=ts&&t<ts+1&&!fired["s"+ts]){fired["s"+ts]=1;opSfx(k)}
     (S.say||[]).forEach(([ts],j)=>{const L=tx.querySelectorAll(".bx-l")[j];if(L&&t>=ts)L.classList.add("on")});
     if(S.nar&&t>=S.nar[0]){const N=tx.querySelector(".bx-n");if(N)N.classList.add("on")}
@@ -862,7 +864,7 @@ function bhxFilm(F,done){bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduc
       if(S.fx==="steam"&&opImgXY[topK]&&Math.random()<.4)add(src[0]+(Math.random()-.5)*40,src[1],(Math.random()-.5)*.3,-.4-Math.random()*.6,90,2+Math.random()*3,"240,240,240")}
     g.globalCompositeOperation="lighter";if(GR)bhxGrowTick(GR,t);
     if(S.fx==="tear"){const ct=t-S.crack;if(ct>=0&&ct<.18){g.fillStyle=`rgba(255,250,235,${(1-ct/.18)*.45})`;g.fillRect(0,0,W,H)}const D=BHX_DUST[topK];if(D&&D.c){let a=0;if(topK==="p11")a=.3+.2*Math.sin(t*9);else if(ct>=0&&topK==="p12")a=Math.max(0,.85*(1-ct/1.4));   /* 裂紋時縫裡一明一暗地透光；崩開時一圈光散掉（閃白 0.18 秒，ChatGPT 142） */
-      if(a>0){const c=onScr(cover(D.c)),R=(D.rad?D.rad[0]:170)*Math.max(W/768,H/1376)*kbNow[0]*1.3,gr=g.createRadialGradient(c[0],c[1],0,c[0],c[1],R);gr.addColorStop(0,`rgba(255,248,226,${a})`);gr.addColorStop(.5,`rgba(220,230,255,${a*.35})`);gr.addColorStop(1,"rgba(220,230,255,0)");g.fillStyle=gr;g.fillRect(c[0]-R,c[1]-R,2*R,2*R)}}}
+      if(a>0){const c=onScr(cover(D.c)),R=(D.rad?D.rad[0]:170)*Math.max(artW/768,H/1376)*kbNow[0]*1.3,gr=g.createRadialGradient(c[0],c[1],0,c[0],c[1],R);gr.addColorStop(0,`rgba(255,248,226,${a})`);gr.addColorStop(.5,`rgba(220,230,255,${a*.35})`);gr.addColorStop(1,"rgba(220,230,255,0)");g.fillStyle=gr;g.fillRect(c[0]-R,c[1]-R,2*R,2*R)}}}
     if(S.fx==="crack"&&t>=S.crack){const k=Math.min(1,(t-S.crack)/.6),fl=Math.max(0,1-(t-S.crack)/.5);if(fl>0){g.fillStyle=`rgba(255,250,235,${fl*.55})`;g.fillRect(0,0,W,H)}
       /* 開發者 11/12「這裂痕太假，重畫」：不再用程式畫裂紋線（疊在畫好的裂縫上很假），改成裂口爆出一圈柔和的白金光暈，擴散後淡掉 */
       const ct=t-S.crack,ca=Math.max(0,1-ct/2.2);if(ca>0){const R=(40+ct*260)*Math.min(1.6,kbNow[0]),gr=g.createRadialGradient(src[0],src[1],0,src[0],src[1],R);gr.addColorStop(0,`rgba(255,250,232,${.85*ca})`);gr.addColorStop(.35,`rgba(255,226,170,${.35*ca})`);gr.addColorStop(1,"rgba(255,226,170,0)");g.fillStyle=gr;g.beginPath();g.arc(src[0],src[1],R,0,6.2832);g.fill()}}
