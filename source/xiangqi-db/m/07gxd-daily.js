@@ -89,7 +89,10 @@ function gxdFreeStart(L,m,O,close){if(!O||!O.fen)return false;
 function gxdAgain(st){const k=gxdKind(st.journey);
   if(k==="omen"&&String(st.journey).slice(4)!==gxdDate()){toast("🌗 今天的異象換了");location.hash="#/guanxing";gxdSoon(400,/^#\/guanxing$/,()=>gxdOmen());return}   /* W120：0.4 秒後還在觀星臺才開擺陣面板 */
   if(!st.start){location.hash="#/guanxing";gxdSoon(400,/^#\/guanxing$/,()=>k==="free"?gxdFree():gxdOmen());return}
-  jStart(st.journey,{human:"r",lx:st.level,journey:st.journey,lv:{fen:gxdFen(st.start),turn:"r"}},()=>{location.hash="#/journey/play"},true)}
+  /* 12/16 W496（PA071）：st.level 已經含航行難度（jStart 開局時加過 diffDx），再傳回 jStart 又加一次，破陣 10→12→14…、聽書 5→2→1。
+     改傳加難度之前的基準級數：先用這一盤的開法紀錄（jRedoRec：開局時存的 b.lx），沒有紀錄（重新整理過）照第一次開局的算法重算（今日異象一律標準、自由擺陣照上次選的難度） */
+  const R=typeof jRedoRec==="function"?jRedoRec(st):null,lx=R&&R.b&&+R.b.lx>0?+R.b.lx:gxdLx(k==="omen"?"std":(gxdFreeGet().m||"std"));
+  jStart(st.journey,{human:"r",lx,journey:st.journey,lv:{fen:gxdFen(st.start),turn:"r"}},()=>{location.hash="#/journey/play"},true)}
 /* ---------- 結算（同一盤只算一次）---------- */
 function gxdSettle(st,forced){if(!gxdIs(st)||!st.id)return null;const D=store.get("gxdDone",null)||{};if(D.id===st.id)return D.r;
   const res=st.result;if(!res&&!forced)return null;const me=st.human||"r",k=gxdKind(st.journey),won=forced?forced==="win":!!(res&&res.w===me),lost=forced?forced==="lose":!!(res&&res.w&&res.w!==me);
