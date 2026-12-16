@@ -211,7 +211,7 @@ var XQ=(function(){
   /* 意見回饋 415：這盤用過幾次提示（/play/hint、雲河棋路的提示棋 /play/hintmark）、悔過幾次棋（/play/undo）。
      存檔時一起寄進對局紀錄，我的戰績算棋力、成長時把這種盤排除，才公平；舊存檔沒有這兩欄就照算 */
   const assist=G=>({...(G&&G.hintN?{hintN:G.hintN}:{}),...(G&&G.undoN?{undoN:G.undoN}:{})});
-  const keepStart=G=>({...(G&&G.start?{start:G.start,startTurn:G.startTurn||"r"}:{}),...(G&&G.noPerp?{noPerp:true}:{}),...(G&&G.styleOn!=null?{styleOn:G.styleOn}:{}),...(G&&G.opp==="zhanggui"?{opp:"zhanggui",...(G.zgx?{zgx:true}:{})}:{}),...(G&&G.td?{td:G.td}:{}),...(G&&G.ed&&G.ed.length?{ed:G.ed}:{})});   /* td、ed：黑洞陣地塔防的狀態與盤面變化（m/07bht-td.js），存檔、收起來都要帶著 */   /* 對局中途可接續（開發者 11/9）：殘局起手、讓子的關（start）關掉 App 再打開或收起來再拿出來，要從同一個起始局面重建，不然盤面會錯 */
+  const keepStart=G=>({...(G&&G.start?{start:G.start,startTurn:G.startTurn||"r"}:{}),...(G&&G.noPerp?{noPerp:true}:{}),...(G&&G.styleOn!=null?{styleOn:G.styleOn}:{}),...(G&&G.opp==="zhanggui"?{opp:"zhanggui",...(G.zgx?{zgx:true}:{})}:{}),...(G&&G.td?{td:G.td}:{}),...(G&&G.ed&&G.ed.length?{ed:G.ed}:{}),...(G&&typeof G.sty==="string"&&/^[a-z0-9]{2,8}$/.test(G.sty)?{sty:G.sty}:{})});   /* W485（PA028）：sty＝開局選的棋風（含大師棋風），存檔、收起來都帶著，關掉 App 再開、去別種對局再回來還是同一種下法（有沒有效照舊由 kmStyTune 判斷） */   /* td、ed：黑洞陣地塔防的狀態與盤面變化（m/07bht-td.js），存檔、收起來都要帶著 */   /* 對局中途可接續（開發者 11/9）：殘局起手、讓子的關（start）關掉 App 再打開或收起來再拿出來，要從同一個起始局面重建，不然盤面會錯 */
   /* ---------- 存檔版本號、保存紀錄（評比循環第 2 輪 ChatGPT：續局與分頁衝突的可視化復原紀錄；各鍵的格式見 story/88 第 8 節）----------
      xq_play 最前面多兩欄：seq＝第幾版（每次寫 +1）、tab＝寫的那個分頁的代號（sessionStorage xqTab，同一個分頁重新整理不變）。VER＝這個分頁「知道的那一版」（讀進來的或自己寫的）。
      savePlay 寫之前先看 localStorage 裡現在是哪一版：跟 VER 不一樣＝另一個分頁在這之後寫過 → 不覆蓋，丟掉記憶體那份（下次 ensureP 重讀最新的），發 xq-play-newer（畫面提示）。
