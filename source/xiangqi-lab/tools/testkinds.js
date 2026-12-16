@@ -624,6 +624,7 @@ const CLASSIFIED = new Set([
   "test-classify-lt-1216b.js",   /* 12/16 W500（PA095）檢討頁評等帶對方上一步落點 lt，被迫回吃不再評成妙著：真的 local.js＋core.js，替身引擎（行為 4、〔原始碼〕1：10-db.js 四處 /an/classify 都帶 lt） */
   "test-cj-park-run-1216b.js",   /* 12/16 W488（PA038）一盞茶、每日同題換題時把手上那一題的進度收進 pk、回來拿回，走錯次數與看過答案不再被洗掉：vm 跑 07c-canju.js cjPkSwap 與開題、finish 原文（行為 4） */
   "test-duet-incense-race-1216b.js",   /* 12/16 W487（PA035）第二集第 11 回兩手一方香燒完當場鎖棋盤、替走回來時盤面變了就作廢，不再同一方連走兩步：vm 跑 07-legend.js B2_CN、b2Eng、jStepsB2、lvBoard 原文（行為 2） */
+  "test-duet-entry-draw-1217.js",   /* 12/17 W499（PA087）第二集第 33 回第 3 步兩手一方玩家先走、沒有 lock：duet() 進場一律先畫一次，不再停在上一步局面或空棋盤：vm 跑 07-legend.js B2_CN、b2Eng、jStepsB2、lvBoard 原文（行為 3） */
   "test-legend-qq-fair-1216d.js",   /* 12/16 W497（PA079）第一百盤用車馬將死不算過、W501（PA097）守相仕車換相不算丟子、W502（PA101）攔路棋客玩家接輪到走的一方：vm 跑 07-legend.js journeyGameEnd、自由段 lost()、07h-qqev.js qqBlock 原文（行為 6） */
   "test-cr-stash-live-1216c.js",   /* 12/16 W484（PA027）雅間 crLiveG 認得收在收納格的人機盤、繼續上一盤先 /play/switch；主線「贏第一盤」有沒下完的人機盤先接回：真的 local.js＋07z5／07mnq 原文（行為 3） */
   "test-kick-resume-1216c.js",   /* 12/16 W486（PA032）踢館下到一半離開再按接下戰書／挑戰掌門接回同一盤，zmCur 留著那盤開局的 kick，贏了記破陣、給 30 修為：真的 local.js＋05b／07-legend／07z9／07z9b／07sfz 原文（行為 3） */

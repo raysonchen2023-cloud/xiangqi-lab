@@ -1013,7 +1013,8 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
     const lamp=()=>{const n=$("#lvT");if(n)n.innerHTML=`<div class="muted" style="font-size:13px;margin:4px 2px">默契燈 ${"●".repeat(sync)}${"○".repeat(Math.max(0,(st.sync&&st.sync.star||0)-sync))}${st.limit?`・你走了 ${mine}／${st.limit} 步`:""}</div>`};
     const end=()=>{const L=C.legal(pos.b,pos.turn);if(L.length)return null;return pos.turn===side?"lose":"win"};
     for(const u of st.lock||[]){const[f,t]=lvSq(u);if(pos.turn===side)ours++;mv(f,t)}
-    note(st.say||"");lamp();setTimeout(loop,500);
+    /* 12/17 W499（PA087）：原本只有 mv() 會畫棋盤，玩家先走、沒有鎖定第一步的回（第 33 回第 3 步）進場不畫，畫面停在上一步的局面、接回時是空棋盤。進場一律先畫一次 */
+    draw();note(st.say||"");lamp();setTimeout(loop,500);
     async function loop(){if(!alive()||busy)return;const e=end();if(e)return fin(e);
       if(st.limit&&mine>=st.limit)return fin(st.goal==="survive"||st.goal==="draw"?"win":"limit");
       if(pos.turn!==side){busy=true;stat(`${Q.name||"對手"}思考中…`);const m=await b2Eng(pos.b,pos.turn,Q.ai||4);busy=false;if(!m)return fin("win");const said=C.iccs(m.f,m.t);mv(m.f,m.t);if(plan&&plan.pv&&plan.pv[1]!==said)plan=null;return loop()}
