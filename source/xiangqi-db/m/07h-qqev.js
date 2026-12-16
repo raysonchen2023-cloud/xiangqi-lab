@@ -196,10 +196,10 @@ function qqBlockWho(era){const L=qqLog(),now=Date.now(),W=(typeof NPC_BOND!=="un
 function qqBlockRule(C){const nb=C.ev.t==="invite",di=qqDi(),h=qqHint(),u=undoLeft(),ln=lingN();
   const toll=nb?null:di<=2?(h||u?{k:"item",txt:h>=u?"1 顆提示棋":"1 張悔棋符"}:{k:"item",txt:"1 顆提示棋或 1 張悔棋符",no:true}):di===3?{k:"ling",n:1,txt:"1 枚將令",no:ln<1}:{k:"ling",n:2,txt:"2 枚將令",no:ln<2};
   return{nb,di,toll,lose:nb?"none":di<=2?"item1":di===3?"item2":"relic"}}
-async function qqBlock(C){const ev=C.ev,era=ev.era,pe=typeof eraLocked==="function"&&eraLocked(era)?C.to:era,who=qqBlockWho(era),R=qqBlockRule(C),di=R.di,me=Math.random()<.5?"r":"b",n=QQ_STEPS[di],ai=QQ_AI[di];
+async function qqBlock(C){const ev=C.ev,era=ev.era,pe=typeof eraLocked==="function"&&eraLocked(era)?C.to:era,who=qqBlockWho(era),R=qqBlockRule(C),di=R.di,n=QQ_STEPS[di],ai=QQ_AI[di];
   const pool=QQ_POOL||await qqPool();if(!pool||!pool.length){toast("局面池載入失敗，這回先不攔了");return qqClose(C)}if(!C.live)return;
-  const pos=qqRnd(pool),xp=Math.round(30*QQ_MULT[di]),bond=!!(who.n&&typeof bondOf==="function"&&bondOf(who.n.id).n<3);
-  let rel=null;if(R.lose==="relic"){rel=await qqRelicPick();if(!C.live)return}
+  const pos=qqRnd(pool),me=pos.turn==="b"?"b":"r",xp=Math.round(30*QQ_MULT[di]),bond=!!(who.n&&typeof bondOf==="function"&&bondOf(who.n.id).n<3);
+  let rel=null;if(R.lose==="relic"){rel=await qqRelicPick();if(!C.live)return}   /* W502（PA101）：你接的一方就是這局輪到走的那一方，不會一開局先讓對手走、白送一輛車 */
   const ib=R.lose==="item1"?"1 件寶物（提示棋或悔棋符，挑你比較多的那種）":"2 件寶物（提示棋或悔棋符，挑你比較多的那種）",place=`到${eraLabel(pe)}的園子贏${who.n?"她一盤":"一盤棋"}`;
   const loseTxt=R.lose==="none"?"沒有懲罰，還送你修為 +5":R.lose==="relic"&&rel?`她借走珍品〈${rel.it.name}〉——${place}就還；3 天後自動歸還`:qqItemsN()?`借走 ${R.lose==="relic"?"2 件寶物（你沒有珍品可借）":ib}——${place}就還；7 天後寄回驛站`:"你身上沒有寶物可借，輸了也不扣東西";
   if(R.lose==="relic"&&!rel)R.lose="item2";
