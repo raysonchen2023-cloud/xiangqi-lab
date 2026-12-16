@@ -36,8 +36,8 @@ const CLASSIFIED = new Set([
   "test-battle-grade-1213.js",   /* 12/13 古戰場改版第 1 期 勝負分級＋多目標軍令（m/07g-battle.js、07c-canju.js 多交解題紀錄）：vm 跑真函式、真的 battles2.json；勝級三玩法邊界、軍令成立與否、舊印換算、g 只升不降與 od 聯集、修為只給一次、三種呼叫端、07u 包裝、改壞驗證（行為 10、混合 1） */
   "test-battle-adv-rear-1213.js",   /* 12/13 古戰場改版第 2 期 優勢判勝、殿後防守戰的判定純函式（m/07g-battle.js）：vm 跑真函式、假評分序列；+600 連兩次、N/2 完勝、走滿 +200 慘勝、mate、護送子被吃、突圍、反擊、勝級邊界、視角換算、改壞驗證（行為 6、混合 1） */
   "test-battle-adv-relay-1213.js",   /* 12/13 古戰場改版第 2 期 07-legend.js relay 自由段的每步判定掛鉤（g.watch）接 07g btg2Watch：真 core.js、真 relay、假引擎；潰退、相持重來、護送子被吃、殿後成功、藍框標護送子、沒 watch 照舊、中斷接續帶判定狀態、改壞驗證（行為 7、混合 1） */
-  "test-yishou-trial-1213.js",   /* 12/13 一手千秋三戰試玩 07g3-yishou.js；12/16 改版成真的下象棋後內容換成新玩法：長坂、定軍山的每步判定（窮舉黑馬落點、俥被吃、俥停哪半盤、車跟著走），入口接線、不寫戰役進度、藏小帥，主線流程換頁後俥停哪半盤／走哪一翼帶得過去，改壞驗證 4 處（行為 5） */
-  "test-yishou-chess-1216.js",   /* 12/16 一手千秋改版成真的下象棋 07g3-yishou.js＋07-legend.js 殺法題 g.alts：局面合法（含鏡像）、赤壁兩條三步殺窮舉（不靠引擎）、真的 relay 跑三關、跨關局面接上、改壞驗證 4 處（行為 7、原始碼 1） */
+  "test-yishou-trial-1213.js",   /* 12/13 一手千秋三戰試玩 07g3-yishou.js：長坂、赤壁窮舉走法，定軍山各難度解數（照 Astra 原型），入口接線、不寫戰役進度、藏小帥，主線流程換頁後 cross／harbor 帶得過去，改壞驗證 4 處（行為 2、混合 3） */
+  "test-yishou-chess-1216.js",   /* 12/16 一手千秋改版成真的下象棋 07g3-yishou.js＋07-legend.js 殺法題 g.alts：局面合法（含鏡像）、赤壁兩條三步殺窮舉（不靠引擎）、真的 relay 跑三關、跨關局面接上、長坂換子照 #798 兩個方向、重新整理後戰報、改壞驗證（行為 11、原始碼 1）；同一次改寫了 test-yishou-trial-1213.js 的內容（舊玩法拿掉），那一行登記沒動 */
   "test-beidou-lines.js",   /* 11/12 hspx 北斗斗柄連線 */
   "test-bgm-ios-resume-1129.js",   /* 11/29 開發者 TestFlight 回報切到別的 App 再回來背景音樂沒聲音：iPhone／iPad 從背景回來第一次點選一律重建播放器、從原本位置接著播，其他平台照舊；vm 跑真的點選監聽＋改壞驗證 */
   "test-bh-drift-raid-1115.js",   /* 11/15 開發者選「星槎偏航＝突發的星淵急襲短戰」（m/07bh-blackhole.js bhStart／bhOffer、m/07bht-td.js bhtdRaidDrift）：急襲已開直接開打、沒開照舊選關、觀星臺入口不受影響（行為 7、原始碼 1） */
