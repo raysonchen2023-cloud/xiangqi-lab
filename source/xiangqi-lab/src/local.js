@@ -907,7 +907,9 @@ var XQ=(function(){
       await idb.set(k,out);return out}
     if(p==="/an/line")return{moves:lineInfo(b.board,b.side,b.moves)};
     if(p==="/an/study-save")return studySave(b);
-    if(p==="/an/classify"){const f=+b.f,t=+b.t;if(!legal(b.board,b.side).some(([x,y])=>x===f&&y===t))throw new Error("這步不合法");return(await classify(b.board,b.side,f,t))||{q:"—"}}
+    if(p==="/an/classify"){const f=+b.f,t=+b.t;if(!legal(b.board,b.side).some(([x,y])=>x===f&&y===t))throw new Error("這步不合法");
+      /* 12/16 W500（PA095）：收「對方上一步落在哪」（lt），跟對局中 analyzeList 一樣傳給 classify；被迫回吃（吃掉剛走過來的子）才不會被評成妙著。沒帶或不是 0～89 的整數＝不知道（照舊） */
+      const lt=b.lt==null||b.lt===""?null:+b.lt;return(await classify(b.board,b.side,f,t,Number.isInteger(lt)&&lt>=0&&lt<90?lt:null))||{q:"—"}}
     throw new Error("不支援："+p)}
 
   // ---------- 連上電腦（掃電腦上的 QR code 會帶 #connect=網址&k=存取碼） ----------
