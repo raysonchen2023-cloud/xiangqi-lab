@@ -1,48 +1,50 @@
 /* 一手千秋・三戰試玩（12/13，Astra 交接 ASTRA-300.2；開發者選單選「接，先做三場 2D 試玩」）：07g3-yishou.js 的判斷純函式＋入口接線。
-   ① 長坂：窮舉全部走法，只有「北驛→橋心→南驛→橋心」「南驛→橋心→北驛→橋心」兩條過關，先到哪一驛決定 cross。
-   ② 赤壁：窮舉三道令的順序，承接北／南兩種車轍各有解，且魯肅摺的那一岸決定 harbor；接應只能當第三令、摺北摺南只能擇一。
-   ③ 定軍山：照 Astra 原型「首三段難度每種初局各有一解，後兩段各容許兩種正確落點」；軍師提示的方位一定在解裡；harbor 會改變解。
-   ④ 入口：m.html 載入 07g3、BattleGo 把 #/battle/yishou/<n> 轉給 YishouGo、三國戰役清單有入口；試玩不寫 battleSeal、修為（battleMark、xpAdd 都沒出現）。
-   ⑤ 改壞驗證：拿掉長坂「第一步不能留在中間」、赤壁「摺岸只能一次」、定軍山「月盤跟著轉」各一處，都要抓得到。 */
+   12/16 改版成真的下象棋（設計稿「一手千秋改版_象棋玩法_設計稿_20261216」）：舊玩法（長坂走格子、赤壁排令、定軍山轉日月盤）的純函式都拿掉了，
+   這支檔照舊驗判斷、入口、主線流程，內容換成新玩法（局面、兩條正解、relay 實跑在 test-yishou-chess-1216.js）：
+   ① 長坂、定軍山的每步判定：窮舉黑馬每一種走法（過河＝重來）、俥被吃、俥停哪半盤（中路不改）、撐滿步數；定軍山的車跟著走、吃到就過、步數用完重來。
+   ② 入口：m.html 載入 07g3、BattleGo 把 #/battle/yishou/<n> 轉給 YishouGo、三國戰役清單有入口；試玩不寫 battleSeal、修為（battleMark、xpAdd 都沒出現）。（12/13 原樣保留）
+   ③ 改壞驗證：拿掉長坂「馬過河」、長坂「俥換半盤」、定軍山「車跟著走」各一處，都要抓得到。
+   ④ 主線流程：假的 view／sessionStorage／location／jLevel 真的跑 YishouGo，按「開始這一關」、照玩家打完的結果呼叫 done、按「下一關」換頁；
+      長坂俥停右半盤 → 赤壁乙；赤壁走左翼 → 定軍山鏡像局面；換頁後讀回 sessionStorage 也帶得過去；三關打完出戰報。
+   ⑤ 改壞驗證：長坂打完不記俥停哪半盤（ysDone 不寫 cross）要抓得到。 */
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
 const M = path.join(__dirname, "..", "..", "xiangqi-db");
 const SRC = fs.readFileSync(path.join(M, "m", "07g3-yishou.js"), "utf8");
-const load = (src) => { const c = {}; vm.runInNewContext(src + ";this.F={ysBridgeCan,ysBridgeOk,ysBridgeCross,ysCoastDist,ysCoastCan,ysCoastOk,ysCoastHarbor,ysPeak,ysPeakAt,ysPeakOk,ysPeakSolutions}", c); return c.F };
+const ROOT = path.join(__dirname, "..", "..", "..");
+const CORE = [path.join(__dirname, "..", "site", "core.js"), path.join(ROOT, "core.js")].find((f) => fs.existsSync(f));
+const XQ = require(CORE);
+const load = (src) => { const c = { window: { XQCore: XQ }, Math, JSON }; vm.runInNewContext(src + ";this.F={ysCbWatch,ysDjWatch,ysHalf,YS_CB,YS_CS,YS_DJ,ysDjOf,ysMirFen}", c); return c.F };
 
 function problems(F) {
-  const bad = [];
-  /* ① 長坂：窮舉 */
-  const wins = [];
-  const walk = (r) => { if (r.length === 5) { if (F.ysBridgeOk(r)) wins.push(r.join("")); return } for (let y = 0; y < 3; y++) if (F.ysBridgeCan(r, y)) walk([...r, y]) };
-  walk([1]);
-  if (wins.sort().join(",") !== "10121,12101") bad.push("長坂：只能有北→中→南→中、南→中→北→中兩條過關，實得 " + wins.join(","));
-  if (F.ysBridgeCross([1, 0, 1, 2, 1]) !== 0 || F.ysBridgeCross([1, 2, 1, 0, 1]) !== 1) bad.push("長坂：先到北驛 cross＝0、先到南驛＝1");
-  if (F.ysBridgeCan([1], 3) || F.ysBridgeCan([1, 0], 2)) bad.push("長坂：不能出界、不能一步跨兩列");
-  /* ② 赤壁：窮舉三道令 */
-  for (const cross of [null, 0, 1]) {
-    const ok = [];
-    const go = (o) => { if (o.length === 3) { if (F.ysCoastOk(cross, o)) ok.push(o.join("")); return } for (let k = 0; k < 4; k++) if (F.ysCoastCan(o, k)) go([...o, k]) };
-    go([]);
-    const want = cross === 1 ? ["013", "103"] : ["023", "203"];
-    if (ok.sort().join(",") !== want.join(",")) bad.push(`赤壁 cross=${cross}：解要是 ${want}，實得 ${ok}`);
-    for (const s of ok) { const h = F.ysCoastHarbor(cross, s.split("").map(Number)); if (h !== (s.includes("1") ? 0 : 1)) bad.push(`赤壁：${s} 的 harbor 錯`) }
+  const bad = [], P = (s) => XQ.parseSq(s), msg = () => "";
+  /* ① 長坂：黑馬從 b9 跳到棋盤上每一格（不管合不合法，判定只看落點），落點在紅方半盤（1～4 路以下的第 0～4 行）就要判「馬過河」 */
+  for (let t = 0; t < 90; t++) {
+    if (t === P("b4")) continue;   /* 跳到俥那一格＝吃俥，另外驗 */
+    const W = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), n: 6, msg }); W.init(0);
+    const E = W.feed({ t: "move", f: P("b9"), to: t, mine: false }), over = 9 - Math.floor(t / 9) <= 4;
+    if (over !== !!(E && E.end === "lose" && E.why === "horse")) bad.push(`長坂：馬跳到第 ${9 - Math.floor(t / 9)} 行，判定錯（${E && E.why}）`);
   }
-  if (F.ysCoastCan([0, 1], 2) || F.ysCoastCan([0], 3) || F.ysCoastCan([1, 0, 3], 2)) bad.push("赤壁：摺北摺南只能擇一、接應只能當第三令、三令用完不能再下");
-  /* ③ 定軍山 */
-  for (let l = 0; l < 5; l++) for (const h of [null, 0, 1]) {
-    const S = F.ysPeakSolutions(l, h), p = F.ysPeak(l, h);
-    if (S.length !== (l < 3 ? 1 : 2)) bad.push(`定軍山 難度 ${l} 水痕 ${h}：解要有 ${l < 3 ? 1 : 2} 個，實得 ${S.length}`);
-    if (!S.some(([a]) => a === p.key)) bad.push(`定軍山 難度 ${l}：軍師提示的方位不在解裡`);
-    for (const [a, s, m] of S) if (!F.ysPeakOk(p, a, s, m)) bad.push(`定軍山 難度 ${l}：列出的解判不過`);
-    for (let a = 0; a < 8; a++) for (const s of [-1, 1]) for (const m of p.dm ? [-1, 1] : [0]) if (F.ysPeakOk(p, a, s, m) && !S.some((x) => x[0] === a && x[1] === s && x[2] === m)) bad.push(`定軍山 難度 ${l}：有解沒列出`);
-    if (F.ysPeakOk(p, -1, 1, 1) || F.ysPeakOk(p, p.key, 0, 0)) bad.push(`定軍山 難度 ${l}：沒選落點、沒轉盤不能過`);
-  }
-  for (let l = 0; l < 5; l++) if (JSON.stringify(F.ysPeakSolutions(l, 0)) === JSON.stringify(F.ysPeakSolutions(l, 1))) bad.push(`定軍山 難度 ${l}：赤壁水痕要改變解（不然三戰沒有相連）`);
+  { const W = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), n: 6, msg }); W.init(0); const E = W.feed({ t: "move", f: P("a9"), to: P("b4"), mine: false }); if (!E || E.why !== "rook") bad.push("長坂：俥被吃要重來") }
+  { const W = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), n: 3, msg }); W.init(0);
+    W.feed({ t: "move", f: P("b4"), to: P("h4"), mine: true }); if (W.S.side !== 1) bad.push("長坂：俥走到右半盤要記右");
+    W.feed({ t: "move", f: P("h4"), to: P("e4"), mine: true }); if (W.S.side !== 1) bad.push("長坂：俥走到中路不改半盤");
+    if (W.due() !== null && W.S.n < 3) bad.push("長坂：沒撐滿不能過");
+    W.feed({ t: "move", f: P("e4"), to: P("a4"), mine: true }); const E = W.due(); if (!E || E.end !== "win" || E.side !== 0) bad.push("長坂：撐滿 3 步、俥在左半盤要過、記左") }
+  { const W = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), n: 6, msg }); W.init(0); W.feed({ t: "move", f: P("b4"), to: P("b9"), mine: true });
+    const E = W.feed({ t: "move", f: P("b9"), to: P("b3"), mine: false }); if (E && E.why === "horse") bad.push("長坂：馬被吃掉之後，那一格的子動了不算馬過河") }
+  for (const [t, why] of [["mated", "mated"], ["oppMated", "mate"]]) { const W = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), n: 6, msg }); W.init(0); const E = W.feed({ t }); if (!E || E.why !== why || E.end !== (t === "mated" ? "lose" : "win")) bad.push("長坂：" + t) }
+  /* ① 定軍山：車跟著走、吃到就過、步數用完重來 */
+  { const W = F.ysDjWatch({ tgt: P("g5"), n: 3, msg }); W.init(0);
+    W.feed({ t: "move", f: P("h5"), to: P("g7"), mine: true }); W.feed({ t: "move", f: P("g5"), to: P("g7"), mine: false }); if (W.S.t !== P("g7")) bad.push("定軍山：車走了要跟著");
+    const E = W.feed({ t: "move", f: P("h7"), to: P("g7"), mine: true }); if (!E || E.end !== "win" || E.why !== "took" || E.n !== 2) bad.push("定軍山：第 2 步吃到車要過") }
+  { const W = F.ysDjWatch({ tgt: P("g5"), n: 2, msg }); W.init(0); W.feed({ t: "move", f: P("a0"), to: P("a1"), mine: true }); if (W.due() !== null) bad.push("定軍山：步數沒用完不能判");
+    W.feed({ t: "move", f: P("a1"), to: P("g5"), mine: false }); W.feed({ t: "move", f: P("a1"), to: P("a2"), mine: true }); const E = W.due(); if (!E || E.end !== "lose" || E.why !== "time") bad.push("定軍山：步數用完要重來") }
+  { const W = F.ysDjWatch({ tgt: P("g5"), n: 3, msg }); W.init(0); const E = W.feed({ t: "mated" }); if (!E || E.end !== "lose") bad.push("定軍山：被將死要重來") }
   return bad;
 }
 
-test("一手千秋：長坂、赤壁、定軍山的判斷（窮舉）", () => { assert.deepEqual(problems(load(SRC)), []) });
+test("一手千秋：長坂、定軍山的每步判定（窮舉黑馬落點、俥被吃、俥停哪半盤、車跟著走）", () => { assert.deepEqual(problems(load(SRC)), []) });
 
 test("一手千秋：入口接線，試玩不寫戰役進度、修為", () => {
   const html = fs.readFileSync(path.join(M, "m.html"), "utf8"), bt = fs.readFileSync(path.join(M, "m", "07g-battle.js"), "utf8");
@@ -56,9 +58,9 @@ test("一手千秋：入口接線，試玩不寫戰役進度、修為", () => {
 
 test("改壞驗證：三處規則各拿掉一個要抓得到", () => {
   const cuts = [
-    ["長坂第一步不能留在中間", "&&route[1]!==1}", "}"],
-    ["赤壁摺岸只能一次", "if((k===1||k===2)&&orders.some(n=>n===1||n===2))return false;", ""],
-    ["定軍山月盤跟著轉", "origM:ysMod(key-dy*dm-dx*couple)", "origM:ysMod(key-dy*dm)"],
+    ["長坂馬過河", 'if(ysRank(S.k)<=4)fin("lose","horse")', ""],
+    ["長坂俥換半盤", "if(h!=null)S.side=h", ""],
+    ["定軍山車跟著走", "else if(ev.f===S.t)S.t=ev.to", ""],
   ];
   for (const [nm, a, b] of cuts) {
     assert.equal(SRC.split(a).length, 2, nm + "：改前的寫法要剛好出現一次");
@@ -68,43 +70,52 @@ test("改壞驗證：三處規則各拿掉一個要抓得到", () => {
   assert.deepEqual(problems(load(SRC)), [], "對照組：原版照樣全過");
 });
 
-/* 主線流程：用假的 view／sessionStorage／location 真的跑 YishouGo，按鈕照玩家的順序按；換頁時重新呼叫 YishouGo（跟 route() 一樣），
-   長坂的 cross、赤壁的 harbor 要帶得過去（iMac Claude 1 #789 預驗：原本 draw 開頭就存檔、cross 在後面才算，換頁後被舊存檔蓋成 null） */
+/* 主線流程：假的 view／sessionStorage／location／jLevel 真的跑 YishouGo；按鈕照玩家的順序按；換頁時重新呼叫 YishouGo（跟 route() 一樣），
+   jLevel 收到的關卡照玩家打完的結果呼叫 done（長坂：俥走到右半盤撐滿；赤壁：走第一條＝左翼；定軍山：第 2 步吃到車） */
 function playMain(src) {
   const store = {}, ctx = { sessionStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v) } },
-    document: { getElementById: () => ({}), createElement: () => ({}), head: { appendChild() {} } }, i18nLang: () => "zh", setTop() {}, setTabs() {}, vibrate() {}, Math, JSON };
+    document: { getElementById: () => ({}), createElement: () => ({}), head: { appendChild() {} } }, i18nLang: () => "zh", setTop() {}, setTabs() {}, vibrate() {}, Math, JSON,
+    window: { XQCore: XQ }, setTimeout: () => 0, clearTimeout() {}, esc: (s) => String(s), Board: () => ({ svg: {}, draw() {} }), jRunSet() {} };
+  const lv = [];ctx.jLevel = (v, s, src) => lv.push({ v, s, src });
   ctx.location = { _h: "", get hash() { return this._h }, set hash(h) { this._h = h; const m = /^#\/battle\/yishou\/(\d)$/.exec(h); if (m) open(+m[1]) } };
-  vm.createContext(ctx); vm.runInContext(src + ";this.YishouGo=YishouGo;this.YS=YS", ctx);
+  vm.createContext(ctx); vm.runInContext(src + ";this.YishouGo=YishouGo;this.YS=YS;this.F={YS_CS,YS_DJ,ysMirFen,ysMirSq}", ctx);
   let v = null, els = [];
   function open(n) {
-    v = { isConnected: true, className: "", _h: "", get innerHTML() { return this._h }, set innerHTML(h) { this._h = h; els = [...h.matchAll(/<(button|select)([^>]*)data-a="([^"]+)"([^>]*)>/g)].map((m) => ({ dataset: { a: m[3] }, disabled: /disabled/.test(m[2] + m[4]), value: "0" })) },
-      querySelectorAll: () => els };
+    v = { isConnected: true, className: "", _h: "", get innerHTML() { return this._h }, set innerHTML(h) { this._h = h; els = [...h.matchAll(/<(button|select)([^>]*)data-a="([^"]+)"([^>]*)>/g)].map((m) => ({ dataset: { a: m[3] }, disabled: /disabled/.test(m[2] + m[4]), value: "1" })) },
+      querySelector: () => ({ append() {} }), querySelectorAll: () => els };
     ctx.YishouGo(v, n);
   }
-  const tap = (a) => { const b = els.find((e) => e.dataset.a === a && !e.disabled); if (!b) throw new Error("按不到 " + a + "：" + els.filter((e) => !e.disabled).map((e) => e.dataset.a).join(",")); b.onclick() };
+  const tap = (a) => { const b = els.find((e) => e.dataset.a === a && !e.disabled); if (!b) throw new Error("按不到 " + a); b.onclick() };
   const text = () => v.innerHTML.replace(/<[^>]+>/g, "");
-  ctx.location.hash = "#/battle/yishou/0";
-  for (const a of ["s0", "s1", "s2", "s1"]) tap(a);
-  tap("go1");
-  const coast = text();
-  for (const a of ["o0", "o2", "o3"]) tap(a);
-  tap("go2");
-  const peak = text(), p = vm.runInContext("ysPeak(YS.level,YS.harbor)", ctx), [[aim, sun, moon]] = vm.runInContext(`ysPeakSolutions(YS.level,YS.harbor)`, ctx);
-  tap("a" + aim); tap("u" + sun); if (moon) tap("m" + moon); tap("fire");
-  return { coast, peak, end: text(), cross: ctx.YS.cross, harbor: ctx.YS.harbor, saved: JSON.parse(store.ysTrial || "{}") };
+  const P = (s) => XQ.parseSq(s), out = {};
+  ctx.location.hash = "#/battle/yishou/0"; tap("play");
+  { const L = lv.pop(), W = L.src.G.steps[0].segs[0].watch; out.cbFen = L.src.G.steps[0].start.fen; W.init(0);
+    for (let k = 0; k < 6; k++) W.feed({ t: "move", f: k ? P("h4") : P("b4"), to: P("h4"), mine: true });
+    L.src.done(3); out.cbLine = L.src.line(3); L.src.next[1]() }
+  out.coast = text(); tap("play");
+  { const L = lv.pop(), seg = L.src.G.steps[0].segs[0]; out.csFen = L.src.G.steps[0].start.fen; seg.pick(seg.solution); L.src.done(3); L.src.next[1]() }
+  out.peak = text(); tap("play");
+  { const L = lv.pop(), seg = L.src.G.steps[0].segs[0], W = seg.watch; out.djFen = L.src.G.steps[0].start.fen; out.djTgt = W.S.t; W.init(0);
+    W.feed({ t: "move", f: P("a0"), to: P("a1"), mine: true }); W.feed({ t: "move", f: W.S.t, to: P("a1"), mine: true }); L.src.done(3); L.src.next[1]() }
+  out.end = text(); out.saved = JSON.parse(store.ysTrial || "{}"); out.F = ctx.F;
+  return out;
 }
 function flowProblems(src) {
   const bad = [];let r;
   try { r = playMain(src) } catch (e) { return ["主線流程跑不完：" + e.message] }
-  if (!r.coast.includes("承接長坂車轍")) bad.push("長坂過關進赤壁，要顯示「承接長坂車轍」（不是預設北泊）");
-  if (!r.peak.includes("承接南線水痕")) bad.push("赤壁（魯肅摺南）過關進定軍山，要顯示「承接南線水痕」（不是獨立初局）");
-  if (!r.end.includes("你從長坂帶來的車轍，終於照亮了山頂")) bad.push("三場連著過關，定軍山要出現「車轍照亮山頂」");
-  if (r.saved.cross !== 0) bad.push("存檔的 cross 要是 0（先到北驛），實得 " + r.saved.cross);
+  const F = r.F;
+  if (!r.coast.includes("承接長坂：俥停在右半盤")) bad.push("長坂俥停右半盤進赤壁，要顯示「承接長坂：俥停在右半盤」");
+  if (r.csFen !== F.YS_CS[1].fen) bad.push("長坂俥停右半盤，赤壁要擺乙局面");
+  if (!r.peak.includes("承接赤壁：走了左翼（摺北）")) bad.push("赤壁走左翼進定軍山，要顯示「承接赤壁：走了左翼（摺北）」");
+  if (r.djFen !== F.ysMirFen(F.YS_DJ.fen) || r.djTgt !== XQ.parseSq(F.ysMirSq(F.YS_DJ.tgt))) bad.push("赤壁走左翼，定軍山要擺鏡像局面、盯鏡像那一格的車");
+  if (!/戰報/.test(r.end) || !r.end.includes("第 2 步取下夏侯淵的車")) bad.push("三關打完要出戰報、寫第幾步取車");
+  if (r.saved.cross !== 1 || r.saved.wing !== 0 || !r.saved.dj) bad.push("sessionStorage 要記 cross=1、wing=0、定軍山結果，實得 " + JSON.stringify(r.saved));
+  if (!(r.saved.log || []).some((x) => x.c === 1 && x.w === 0)) bad.push("三關連著打完要記進 log（雙線戰報用）");
   return bad;
 }
 test("一手千秋：主線流程換頁後因果帶得過去（長坂 → 赤壁 → 定軍山）", () => { assert.deepEqual(flowProblems(SRC), []) });
-test("改壞驗證：cross、harbor 不在點擊時算（回到 #789 第一版的寫法）要抓得到", () => {
-  const a = ";YS.cross=ysBridgeCross(YS.route)}}", b = ";YS.harbor=ysCoastHarbor(YS.cross,YS.orders)}}";
-  assert.equal(SRC.split(a).length, 2); assert.equal(SRC.split(b).length, 2);
-  assert.ok(flowProblems(SRC.replace(a, "}}").replace(b, "}}")).length > 0, "改壞了卻沒抓到");
+test("改壞驗證：長坂打完不記俥停哪半盤（ysDone 不寫 cross）要抓得到", () => {
+  const a = "if(i===0){YS.cross=r.side==null?0:r.side;";
+  assert.equal(SRC.split(a).length, 2);
+  assert.ok(flowProblems(SRC.replace(a, "if(i===0){YS.cross=null;")).length > 0, "改壞了卻沒抓到");
 });
