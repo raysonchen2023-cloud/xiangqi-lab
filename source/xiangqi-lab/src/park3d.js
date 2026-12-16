@@ -1163,7 +1163,7 @@
         <div style="font:900 26px 'Noto Serif TC','PMingLiU',serif;letter-spacing:.2em;margin-top:4px">擂台開擂</div><div class="ag-t" style="font:600 14px sans-serif;margin-top:4px">擂主登台中</div></div>`}
     /* 意見回饋 410：石桌往事選完朝代、線上對戰進公園時，過場也換成畫好的入口圖（跟朝代擂台一樣），不再是小帥走路。
        opt.gate＝{img:[依序試的圖], icon, title, sub, duel（線上：帥和將從兩邊衝過來碰一下）, bg} */
-    else if(opt.gate&&opt.gate.title){const G=opt.gate,gtDur=G=>G.quote&&G.quote.q?Math.min(9000,Math.max(4800,3200+String(G.quote.q).length*120)):G.walk,imgs=(G.img||[]).filter(u=>typeof u==="string"&&/^data\/[\w\/.-]+$/.test(u));
+    else if(opt.gate&&opt.gate.title){const G=opt.gate,gtDur=G=>G.quote&&G.quote.q?Math.min(9000,Math.max(4800,3200+String(G.quote.q).length*120)):G.walk,imgs=(G.img||[]).filter(u=>typeof u==="string"&&/^data\/[\w\/.-]+(\?v=[\w.-]+)?$/.test(u));   /* 12/16 #790：過場圖可以帶 ?v=版號（首頁石桌過場用 HM_IMGV，換圖後手機才會重抓）；其他字元照舊擋掉 */
       veil.style.background=/^#[0-9a-f]{3,8}$/i.test(G.bg||"")?G.bg:"#22201c";veil.style.color="#fff";
       veil.innerHTML=`<style>@keyframes gtZoom{from{transform:scale(1.12)}to{transform:scale(1)}}@keyframes gtWalk{0%{transform:scale(1.03)}22%{transform:scale(1.05)}100%{transform:scale(2.1)}}@keyframes gtGlow{0%,62%{opacity:0}100%{opacity:.92}}@keyframes gtTxt{0%{opacity:0;transform:translateY(8px)}14%,58%{opacity:1;transform:none}80%,100%{opacity:0;transform:translateY(-6px)}}@keyframes gtDots{0%{content:""}33%{content:"．"}66%{content:"．．"}100%{content:"．．．"}}.gt-s::after{content:"";animation:gtDots 1.2s steps(1) infinite}
         @keyframes gtBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@keyframes gtQ{to{opacity:1;transform:none}}
