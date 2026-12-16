@@ -16,7 +16,7 @@
    左右邊的「‹」「›」放在雲弈閣、今日推薦兩個標籤中間的高度；中間那屏有箭頭標籤時，同方向的按鈕旁白不重複念（aria-hidden、不進 Tab），手指照樣點得到。
    手機橫放（07t3 側欄模式）外框只露出圖那一欄；桌面置中（r07-fit）左右兩屏露在兩旁（寬螢幕多看到一點）。iPad 寬版圖（p34／l1610）不開長卷，照舊。
    純計算 hmpVar／hmpSrc／hmpScr／hmpFollow／hmpSnap／hmpWalk 不碰 DOM，測試 xiangqi-lab/tools/test-home-pano.js 用 vm 跑 */
-const HMP_ON=true,HMP_IMGV="26121302";   /* 圖的版本：同檔名換圖時改掉，手機才會重抓 */
+const HMP_ON=true,HMP_IMGV="26121601";   /* 圖的版本：同檔名換圖時改掉，手機才會重抓 */
 /* 有長卷的首頁變體（07w7 sw7HomeWx 的回傳；沒有回傳＝classic）。tools/homemap_pano.py 最後會印出該有哪些 */
 const HMP_PANO={classic:1,classic_spring:1,classic_spring_night:1,classic_summer:1,classic_summer_night:1,classic_autumn:1,classic_autumn_night:1,classic_winter:1,classic_winter_night:1};   /* 11/14 九張到齊；新增變體先跑 tools/homemap_pano.py 再加進來，沒加的變體照舊單張 */
 const HMP_MS=750;   /* 鏡頭滑一屏的時間（毫秒） */

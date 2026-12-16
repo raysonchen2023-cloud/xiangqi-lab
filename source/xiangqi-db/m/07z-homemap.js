@@ -11,7 +11,7 @@
    接 07w 走路（座標表 SHW_HOMEMAP）、07x 兩指縮放。圖片網址帶 HM_IMGV（data/homemap 在不跟版本走的快取裡，換圖要改這個數字）。
    開關 HOME_MAP_ON（false＝照舊卡片首頁）；樣式在 hmCss */
 const HOME_MAP_ON=true;   /* 開發者 11/8 說打開 */
-const HM_IMGV="26121302";   /* 圖的版本：同檔名換圖時改掉，手機才會重抓 */
+const HM_IMGV="26121601";   /* 圖的版本：同檔名換圖時改掉，手機才會重抓 */
 /* 入口：[標籤 id（也是 07w 的入口代號）, 標籤左%, 上%, 大字]（量 768×1376 的 home_v5，標籤放在東西上方） */
 /* 開發者 11/9「把首頁的學習和對戰用不同朝代的詞彙來表示」：照星槎停靠的朝代換說法（學習頁、對戰頁頂欄標題也用這個）；還沒登船、在雲河＝學習、對戰。
    學：秦學室（睡虎地秦簡）、漢與三國太學、魏晉國子學（西晉咸寧二年）、南北朝國學、隋國子寺、唐五代國子監、宋以後書院；
@@ -52,7 +52,7 @@ const SHW_HOMEMAP={el:40,h:[.05,60,.0008],look0:[50,99],
    換寬版時入口標籤、主張紙條、走路節點都換成寬版那一組（各自以母圖量的 %）；版面由 07fl xflHmw 用 cover 填滿，不再放大裁切、模糊延伸。
    轉向、改視窗大小：07fl 包的 r07Wide 每次先問 hmwSync，比例跨過門檻就原地換圖、換座標、重掛走路角色，圖載好再重排一次。
    純計算 hmwKind／hmwSpots／hmwSrc 不碰 DOM，自動測試 xiangqi-lab/tools/test-home-wide.js 用 vm 跑 */
-const HMW_ON=true,HMW_IMGV="26121302";   /* 寬版圖的版本：同檔名換圖時改掉，手機才會重抓 */
+const HMW_ON=true,HMW_IMGV="26121601";   /* 寬版圖的版本：同檔名換圖時改掉，手機才會重抓 */
 const HMW_PORT=[0.6,0.89],HMW_LAND=1.3,HMW_LMIN=600;   /* 回饋 889：直版上限 0.85 → 0.89（HMW_LAND 已不用，留著給舊說明對照） */
 /* 意見回饋 889（iPhone 主畫面 App 669×869，可用寬÷可用高約 0.87）：原本 0.85～1.3 這段「接近正方形」哪一種寬版都不用，退回原圖縮到等高置中＝中間一窄條、兩側模糊。
    改成：① 0.6～0.89 直版 p34（直版上下最多裁 16%＝安全區 t 6%＋b 10%，0.75÷0.84≈0.89 以下 cover 剛好蓋滿）；
@@ -83,7 +83,7 @@ const HMW={p34:{f:"home_p34",w:1536,h:2048,S:HM_SPOTS_P34,sl:1.4,safe:{l:.06,r:.
    經典世界的 sw7HomeWx() 一定回傳 classic_<季>[_night]，在這 8 個裡面就換橫版；直版（p34）沒有經典世界的圖，照舊用直式變體。
    圖跟 home_l1610 一樣不在公開倉庫，照發布流程上 CDN；HMW_CL_CDN＝false 時正式玩家照舊，只有開發用開關（localStorage xqScwDev=1，跟 07sw 同一個）才用；上 CDN 的同一個 PR 改成 true */
 let HMW_CL_CDN=true;
-const HMW_CL=new Set(["classic_spring","classic_spring_night","classic_summer","classic_summer_night","classic_autumn","classic_autumn_night","classic_winter","classic_winter_night"]),HMW_CL_IMGV="26121302";
+const HMW_CL=new Set(["classic_spring","classic_spring_night","classic_summer","classic_summer_night","classic_autumn","classic_autumn_night","classic_winter","classic_winter_night"]),HMW_CL_IMGV="26121601";
 const HMW_CL_FIX={classic_autumn_night:{hmLearn:[.35,-1.4]}};
 function hmwClOn(){if(HMW_CL_CDN)return true;try{return localStorage.getItem("xqScwDev")==="1"}catch(e){return false}}
 function hmwWv(){try{return typeof sw7HomeWx==="function"?sw7HomeWx()||"":""}catch(e){return""}}
