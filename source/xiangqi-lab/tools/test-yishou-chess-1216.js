@@ -7,6 +7,7 @@
    ④ 跨關接上：長坂左／右 → 赤壁甲／乙局面；赤壁左／右翼 → 定軍山鏡像／原局面；沒打前一關用預設局面。
    ⑤ 不寫戰役進度、修為：07g3 不出現 battleMark、battleSeals、xpAdd、addXP、localStorage、store.set、rankAdd、cloud 這些字；紀錄只放 sessionStorage。
    ⑥ 改壞驗證：拿掉 07-legend 的 alts、定軍山的鏡像、長坂的過河判定、赤壁哪一翼的判定，各自要被抓到。
+   ⑧ 長坂換過子（ctr）重新整理後戰報照樣對（#800 第三輪審查）；改壞驗證一種。
    ⑦ 長坂換子照 #798（#800 審查兩輪）：你先吃、對方同格吃俥（mp），或對方先吃俥、你同格吃回（xp），都比分值；只換回小子＝丟子；接續帶得過去；改壞驗證四種。
    用法 node source/run-tests.js test-yishou-chess-1216.js */
 "use strict";
@@ -262,6 +263,8 @@ function tradeProblems(F) {
     const bd3 = s.bd; if (back) bd3[P("b1")] = "C";
     const E = W2.feed({ t: "move", f: P(back ? "b1" : "e0"), to: P(back ? "b4" : "e1"), mine: true });
     if (back ? !!E : !(E && E.why === "rook")) bad.push("讀檔後" + (back ? "吃回要算換子" : "沒吃回要判丟子"));
+    if (back && !W2.S.tr) bad.push("讀檔後吃回換子要記成換掉的（tr）");
+    if (!back) { const W3 = mk(); play(W3, "e0e1 b9c7 e1e0 a9a5 e0e1 a5b5 b4b5 c7b5"); const s3 = JSON.parse(JSON.stringify(W3.save())), W4 = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bd, n: 12, msg }); W4.load(s3); W4.init(4); if (!W4.S.tr) bad.push("換過子再存讀檔，tr 要帶得過去") }
   }
   /* f. 換子後撐滿步數照樣過關，記成換掉的 */
   { const W = mk(8); play(W, "e0e1 b9c7 e1e0 a9a5 e0e1 a5b5 b4b5 c7b5 e1e0 i9i8 e0e1 i8i9 e1e0 i9i8 e0e1"); const E = W.due();
@@ -280,7 +283,23 @@ test("⑦ 改壞驗證：拿掉 mp 方向、拿掉 xp 方向、不比分值、�
     ["xp 方向", "else if(val(pc)>=RV)S.xp=ev.to;else", "else"],
     ["不比分值", "S.xc+=Math.min(RV,S.mp.v)", "S.xc+=RV"],
     ["存檔不帶 xp", "S.xp=P.xp==null?-1:P.xp;", ""],
+    ["讀檔不帶 tr", "S.tr=P.tr?1:0;", ""],
   ];
   for (const [nm, a, b] of M) { const bad = tradeProblems(loadYs(swap(YSRC, a, b, nm))); assert.ok(bad.length > 0, nm + "：改壞卻沒抓到") }
   assert.deepEqual(tradeProblems(loadYs(YSRC)), [], "對照組：原版照樣全過");
+});
+
+/* ⑧ #800 第三輪審查：長坂換過子（ctr）要存進 sessionStorage，重新整理（重跑 ysLoad）後戰報照樣寫「俥換掉前」。用 vm 跑 07g3 原文，假的 sessionStorage 跨兩個 context 共用。 */
+function ctrReload(src) {
+  const store = {}, ss = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v) } };
+  const mk = () => { const c = { window: { XQCore: XQ }, Math, JSON, String, sessionStorage: ss, i18nLang: () => "zh" }; vm.createContext(c); vm.runInContext(src + ";this.F={ysDone,ysLoad,ysReport,YS}", c); return c.F };
+  const A = mk(); A.ysDone(0, { side: 1, tr: 1 });
+  const B = mk(); B.ysLoad(); return B.ysReport(false);
+}
+test("⑧ 長坂換過子，重新整理後戰報照樣寫「俥換掉前停在右半盤」", () => {
+  assert.match(ctrReload(YSRC), /俥換掉前停在右半盤/);
+});
+test("⑧ 改壞驗證：ysLoad 清單拿掉 ctr，就抓得到", () => {
+  const a = '"cross","ctr","wing"'; assert.equal(YSRC.split(a).length, 2, "改前的寫法要剛好出現一次");
+  assert.doesNotMatch(ctrReload(YSRC.replace(a, '"cross","wing"')), /俥換掉前/);
 });
