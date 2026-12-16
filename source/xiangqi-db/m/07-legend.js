@@ -983,10 +983,11 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
           for(const u of it.before||[]){const[f,t]=lvSq(u);mv(f,t)}note(it.ask||"這一步該怎麼走？");const opts=iccsOpts(pos.b,it.options);
           optPreview(pos.b,flip,opts,c=>{const o=opts[c],hit=o.u===it.answer;if(hit)vibrate(15);else X.miss(g.rules&&g.rules.noCapture&&pos.b[lvSq(o.u)[1]]?"先留路，別急著吃":"");
             const[f,t]=lvSq(it.answer);mv(f,t);stat(hit?"✔ 對了":"✘ 正解："+((opts.find(z=>z.u===it.answer)||{}).cn||it.answer));note(it.note||"");acts([["next","›","繼續",()=>{k++;q()},true]])})};return q()}
-      if(g.mode==="puzzle"){const sol=g.solution||[];let j=0,sel=-1,wr=0,hk=null;note(g.ask||"照劇情走出殺法");const save0=pos;   /* wr／hk：卡關主動提示（07c-canju.js stuckNudge），走錯 3 次亮出要動的那顆子 */
+      if(g.mode==="puzzle"){let sol=g.solution||[];let j=0,sel=-1,wr=0,hk=null;   /* 12/16 一手千秋改版（07g3）：g.alts＝另外幾條也算對的解（前面走的都一樣、這一手對上就換到那一條）；g.pick(走完的那一條)＝殺完時告訴呼叫端走的是哪一條 */
+        note(g.ask||"照劇情走出殺法");const save0=pos;   /* wr／hk：卡關主動提示（07c-canju.js stuckNudge），走錯 3 次亮出要動的那顆子 */
         const hx=o=>hk?{...(o||{}),hint:hk}:o;
-        const nextOpp=async()=>{while(j<sol.length&&pos.turn!==me){await wait(450);const[f,t]=lvSq(sol[j]);mv(f,t);j++}if(j>=sol.length){X.setTap(null);stat("✔ 殺了！");note(g.note||"");return acts([["next","›","繼續",()=>{si++;seg()},true]])}};
-        X.setTap(x=>{const L=C.legal(pos.b,pos.turn);if(sel>=0&&L.some(([f,t])=>f===sel&&t===x)){if(C.iccs(sel,x)===sol[j]){hk=null;mv(sel,x);j++;sel=-1;vibrate(15);nextOpp()}else{const nz=typeof stuckNudge==="function"&&++wr===STUCK_N;if(nz){X.useHint();hk=[lvSq(sol[j])[0]]}X.miss(g.hint||"不是這步");sel=-1;draw(hx(null));if(nz)stuckNudge()}return}
+        const nextOpp=async()=>{while(j<sol.length&&pos.turn!==me){await wait(450);const[f,t]=lvSq(sol[j]);mv(f,t);j++}if(j>=sol.length){X.setTap(null);if(g.pick)try{g.pick(sol)}catch(e){}stat("✔ 殺了！");note(g.note||"");return acts([["next","›","繼續",()=>{si++;seg()},true]])}};
+        X.setTap(x=>{const L=C.legal(pos.b,pos.turn);if(sel>=0&&L.some(([f,t])=>f===sel&&t===x)){{const u=C.iccs(sel,x);if(u!==sol[j]){const alt=(g.alts||[]).find(a=>a[j]===u&&a.slice(0,j).join()===sol.slice(0,j).join());if(alt)sol=alt}}if(C.iccs(sel,x)===sol[j]){hk=null;mv(sel,x);j++;sel=-1;vibrate(15);nextOpp()}else{const nz=typeof stuckNudge==="function"&&++wr===STUCK_N;if(nz){X.useHint();hk=[lvSq(sol[j])[0]]}X.miss(g.hint||"不是這步");sel=-1;draw(hx(null));if(nz)stuckNudge()}return}
           sel=L.some(([f])=>f===x)?x:-1;draw(hx(sel>=0?{sel,targets:L.filter(([f])=>f===sel).map(z=>z[1])}:null))});nextOpp();return}
       /* free：你自由下 n 步，對面是電腦 */
       {const n0=g.n||6,keep=g.keep||[],cnt=p=>pos.b.filter(x=>x===p).length,W=g.watch||null;let kept0=keep.map(cnt),save0=pos,last0=lastMv,n=0,sel=-1;
