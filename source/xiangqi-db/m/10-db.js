@@ -265,7 +265,8 @@ function Viewer(v,c,id){
   let gfBusy=false;
   async function gradeFree(){if(gfBusy)return;gfBusy=true;
     try{for(;;){if(!FREE||screen!==self)break;const F=FREE,i=F.all.findIndex(m=>!m.g);if(i<0)break;const m=F.all[i],p=freeAt(i);
-        try{m.g=await api("/an/classify",{...p,f:m.f,t:m.t})}catch(e){m.g={q:"—"}}if(FREE===F)show()}}finally{gfBusy=false}}
+        const lt=i>0?F.all[i-1].t:F.base>0?ltAt(line,F.base+1):null;   /* 12/16 W500：對方上一步落點（變化的第一步＝分叉前主線那一步） */
+        try{m.g=await api("/an/classify",{...p,f:m.f,t:m.t,lt})}catch(e){m.g={q:"—"}}if(FREE===F)show()}}finally{gfBusy=false}}
   // ▶ 推演：把 Pikafish 的某一條變化接在目前局面後面
   async function playLine(i){const l=AN&&AN.lines&&AN.lines[i];if(!l)return;const pos=curPos(),k=posKey(pos);
     try{let pvm=l.pvm,src=l;
@@ -446,7 +447,7 @@ function Viewer(v,c,id){
   async function pendFill(){const sd=mySide();if(PF||!it||!sd||(c!=="play"&&c!=="pvp")||!L.get(0))return;const end=endPly(0),ms=seq(0,end);
     if(c==="pvp"&&!ms.some((m,i)=>g0(ms,i+1)))return;if(!pendN())return;PF={run:true};const G={};let fail=0;show();
     try{for(let p=1;p<=end;p++){if(screen!==self||!it)return;if(moverAt(p)!==sd||g0(ms,p))continue;const m=ms[p-1];let g=null;
-      try{g=await api("/an/classify",{board:boardAt(0,p-1),side:sd,f:m.f,t:m.t});fail=0}catch(e){if(++fail>=3)break;continue}   /* 缺 PV（e.retry）先跳過；連續 3 次失敗（引擎沒載好）就先停 */
+      try{g=await api("/an/classify",{board:boardAt(0,p-1),side:sd,f:m.f,t:m.t,lt:p>1&&ms[p-2]?ms[p-2].t:null});fail=0}catch(e){if(++fail>=3)break;continue}   /* 缺 PV（e.retry）先跳過；連續 3 次失敗（引擎沒載好）就先停 */
       if(g&&g.q){grades["0|"+p]=g;G[p]={f:m.f,t:m.t,...g};if(screen===self)show()}}}
     finally{PF.run=false;if(screen===self&&it)show();if(Object.keys(G).length)api("/db/grades",{c,id,g:G}).catch(()=>{})}}
   async function loadGrades(){const want=new Map();
@@ -468,9 +469,11 @@ function Viewer(v,c,id){
         const hist=(FREE?seq(line,FREE.base).map(m=>m.cn).concat(FREE.all.slice(0,FREE.cur).map(m=>m.cn)):seq(line,ply).map(m=>m.cn)).join(" ");
         try{const d=await api("/an/explain",{...pos,who,lines:(AN&&AN.lines)||[],history:hist});box.textContent=d.text}catch(e){box.textContent="⚠ "+e.message}};
       if(AN&&AN.k===k)paint();else run(false)})}
+  /* 12/16 W500（PA095）：評第 p 步時一起送「對方上一步（第 p−1 步）落在哪」，local.js 才認得出被迫回吃、不評成妙著（對局中 analyzeList 本來就有帶） */
+  function ltAt(ln,p){if(p<2)return null;const pm=seq(ln,p)[p-2];return pm&&pm.t!=null?pm.t:null}
   async function gradeLine(){const end=endPly(line);toast("開始評等，每步約 0.6 秒");
     for(let p=1;p<=end;p++){if(screen!==self||!it)return;if(gradeOf(p))continue;const m=seq(line,p)[p-1];
-      try{grades[owner(line,p)+"|"+p]=await api("/an/classify",{board:boardAt(line,p-1),side:moverAt(p),f:m.f,t:m.t});show()}catch(e){toast(e.message);return}}
+      try{grades[owner(line,p)+"|"+p]=await api("/an/classify",{board:boardAt(line,p-1),side:moverAt(p),f:m.f,t:m.t,lt:ltAt(line,p)});show()}catch(e){toast(e.message);return}}
     toast("評等完成")}
   // 📊 賽後報告：主線每步都要評等過；還沒評等的先請 Pikafish 補算
   let rpBusy=false,rpNew=0;   /* 開發者 11/11 選規劃書方案 03：rpNew＝這次剛請 Pikafish 評的手數（0＝整份讀之前存的） */
@@ -484,7 +487,7 @@ function Viewer(v,c,id){
       /* 意見回饋 337：換到別的頁面也繼續評（評好的存在手機裡），不用回來再按一次；評好了點「看報告」會帶你回這盤 */
       const home=location.hash;let stop=false,done=false;bar.querySelector("button").onclick=()=>{stop=true;bar.remove()};
       try{for(let k=0;k<miss.length;k++){if(stop||!it)return;const p=miss[k],m=seq(line,p)[p-1];
-        grades[owner(line,p)+"|"+p]=(await api("/an/classify",{board:boardAt(line,p-1),side:moverAt(p),f:m.f,t:m.t}))||{q:"—"};
+        grades[owner(line,p)+"|"+p]=(await api("/an/classify",{board:boardAt(line,p-1),side:moverAt(p),f:m.f,t:m.t,lt:ltAt(line,p)}))||{q:"—"};
         const n=bar.querySelector(".rpn");if(n)n.textContent=k+1;if(screen===self&&!FREE&&k%4===3)show()}
         done=true;rpNew=miss.length}
       catch(e){toast(e.message);return}finally{rpBusy=false;if(!done)bar.remove()}
