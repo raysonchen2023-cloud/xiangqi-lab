@@ -622,6 +622,7 @@ const CLASSIFIED = new Set([
   "test-classify-lt-1216b.js",   /* 12/16 W500（PA095）檢討頁評等帶對方上一步落點 lt，被迫回吃不再評成妙著：真的 local.js＋core.js，替身引擎（行為 4、〔原始碼〕1：10-db.js 四處 /an/classify 都帶 lt） */
   "test-cj-park-run-1216b.js",   /* 12/16 W488（PA038）一盞茶、每日同題換題時把手上那一題的進度收進 pk、回來拿回，走錯次數與看過答案不再被洗掉：vm 跑 07c-canju.js cjPkSwap 與開題、finish 原文（行為 4） */
   "test-duet-incense-race-1216b.js",   /* 12/16 W487（PA035）第二集第 11 回兩手一方香燒完當場鎖棋盤、替走回來時盤面變了就作廢，不再同一方連走兩步：vm 跑 07-legend.js B2_CN、b2Eng、jStepsB2、lvBoard 原文（行為 2） */
+  "test-legend-qq-fair-1216d.js",   /* 12/16 W497（PA079）第一百盤用車馬將死不算過、W501（PA097）守相仕車換相不算丟子、W502（PA101）攔路棋客玩家接輪到走的一方：vm 跑 07-legend.js journeyGameEnd、自由段 lost()、07h-qqev.js qqBlock 原文（行為 6） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
