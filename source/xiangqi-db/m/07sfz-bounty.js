@@ -73,10 +73,12 @@ function btyStart(sid,kind,c0){const day=btyDay(),b=btyToday(day).find(x=>x.sid=
   const P=typeof ptyGet==="function"?ptyGet():null,c=c0||(P&&P.look);
   if(!c||!P||typeof PTY==="undefined"||!PTY.has(P,c)){toast(btyL("要先有修行角色：已加入隊伍的七星才能接懸賞","You need a training character first: only Seven Stars in your party can take a bounty"));return null}
   const rl=OSC.zmRlv(zmGet(),m),A=btyArgs(b,m,rl);if(!A)return null;
-  store.set("zmCur",{id:m.id,rl,c,bty:b.key+"|"+sid});
+  const N={id:m.id,rl,c,bty:b.key+"|"+sid},O=store.get("zmCur",null);
   if(typeof jhRetHere==="function")jhRetHere("inn:"+m.id);
   jStart("inn:"+m.id,A,fresh=>{
-    if(!fresh){try{const C=store.get("zmCur",null);if(C&&C.bty){delete C.bty;store.set("zmCur",C)}}catch(e){}}   /* 接著下原本那一盤（不是懸賞的局面）：不算懸賞 */
+    /* 12/16 W489（PA040）：開了新的一盤才寫這個懸賞的 zmCur；接回原本那一盤：那盤開局時的紀錄（O）照舊——原本就是這個懸賞的讓子盤就照樣給賞，
+       原本是一般掌門盤就照樣不算懸賞；沒有原本的紀錄（舊存檔）才照以前拿掉 bty。跳視窗按取消或繼續那一盤不會回呼，zmCur 不動（07z9-school zmCurOpen 同一套） */
+    try{if(fresh!==false)store.set("zmCur",N);else if(O&&O.id===N.id)store.set("zmCur",O);else{const C=Object.assign({},N);delete C.bty;store.set("zmCur",C)}}catch(e){}
     location.hash="#/journey/play";
     if(fresh)setTimeout(()=>{try{toast(kind==="zs"?btyL(`📜 ${m.nm}：「讓你一子，照樣贏你。」`,`📜 ${m.en}: "I'll spot you a piece and still win."`):btyL("☁ 雲遊棋客：「讓掌門一子還能贏，賞就是你的。」","☁ Wanderer: \"Spot the master a piece and still win, and the bounty is yours.\""))}catch(e){}},500)});
   return A}

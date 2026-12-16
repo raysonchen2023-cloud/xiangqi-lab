@@ -78,7 +78,13 @@ const crSide=()=>store.get("cpuSide","r")==="b"?"b":"r";
 const crPassed=n=>!!(((CR_ST&&CR_ST.record)||{})[n]||{}).w;
 function crGrpDim(i){if(i<2)return false;const[a,b]=CR_LV[i-1];for(let n=a;n<=b;n++)if(crPassed(n))return false;return true}
 function crLvName(n){const L=(CR_ST&&CR_ST.levels||[])[n-1];return L?L.name:""}
-function crLive(){const s=CR_ST;return!!(s&&s.kind==="cpu"&&!s.result&&(s.moves||[]).length>=2)}
+function crLive(){return!!crLiveG()}
+/* 12/16 W484（玩法盤查 PA027）：以前只看棋桌上那一盤（/play/state 的 kind）。晉級賽下到一半去打擂台、石桌往事，晉級賽收進收納格（others），
+   回雅間 crLive 是 false：卡片沒有「繼續上一盤」、按開始也不問，/play/new 把收著的晉級賽判負扣分。改成收納格裡沒下完的人機盤也算：
+   crLiveG 回那一盤（{ranked,blind,level,st:true＝在收納格}），繼續上一盤先 /play/switch 換回棋桌（crResume），開新局照舊先問、晉級賽寫明會算輸 */
+function crLiveG(){const s=CR_ST;if(!s)return null;if(s.kind==="cpu"&&!s.result&&(s.moves||[]).length>=2)return s;
+  const o=(s.others||[]).find(z=>z&&z.kind==="cpu"&&(+z.n||0)>=2);return o?{ranked:!!o.ranked,blind:!!o.blind,level:o.level,st:true}:null}
+async function crResume(){const g=crLiveG();try{if(g&&g.st)await api("/play/switch",{kind:"cpu"})}catch(e){toast(e.message);return}location.hash="#/cpu"}
 /* hspx（開發者 11/12 07:39「這邊視覺怪怪的，掌櫃不應該透明」）：改用上半身圖 data/zhanggui/seat.webp（坐在椅子上、下半身在桌子後面），不透明；四種場景（明清／經典／秦～五代／宋元）的壺具用 SVG 輪廓遮罩，壺留在他前面（座位框百分比座標，tools 端 zgbust.py 同一組） */
 /* hspx（開發者 11/12「沒有換到 3D 角色」）：選笑面掌櫃時，對面座位原本只放「掌」字圓牌；改放掌櫃立繪 data/zhanggui/idle.webp（Gemini 畫、開發者看過，也是 3D k_zg 的來源），圖載不到才退回圓牌 */
 /* 11/11 笑面掌櫃：練功房、盲棋可以選對手（store cpuOpp）；晉級賽固定幻影棋客 */
@@ -93,13 +99,13 @@ function crPaint(P){const rk=crRanked(),bl=crBlind(),lv=crLevel(),sd=crSide(),CR
   {const rb=P.querySelector("#crRank"),rn=CR.rank||"新手";rb.querySelector("b").textContent=CR.next&&CR.toNext!=null?`🏅 ${rn}・差 ${CR.toNext} 分升段`:CR.rank?`🏅 ${rn}・最高段位`:`🏅 ${rn}`;
     rb.setAttribute("aria-label",`段位牌：${rn}，${CR.pts||0} 分`+(CR.next&&CR.toNext!=null?`，還差 ${CR.toNext} 分升「${CR.next}」`:"")+"，按下看詳細")}
   {const sb=P.querySelector("#crScroll");if(sb)sb.setAttribute("aria-label",`卷軸，按下可換難度，目前第 ${lv} 級`+(crPassed(lv)?"，已通關":""))}
-  const live=crLive(),lm=live?(CR_ST.ranked?"晉級賽":CR_ST.blind?`盲棋第 ${CR_ST.level} 級`:`練功房第 ${CR_ST.level} 級`):"";
+  const live=crLive(),lm=live?(CR_ST=>CR_ST.ranked?"晉級賽":CR_ST.blind?`盲棋第 ${CR_ST.level} 級`:`練功房第 ${CR_ST.level} 級`)(crLiveG()):"";   /* W484：收在收納格的那一盤（crLiveG）也照它自己的種類、級數寫 */
   const md=rk?"rank":bl?"blind":"free",zx=!rk&&zgXOn(crOpp()),info=zx?`${OPT_ZG.name}・${ZG_X.name}：${ZG_X.desc}你執${sd==="b"?"黑方（後走）":"紅方（先走）"}。`:crInfo(md,lv,sd,{rank:rkTw(CR.rank||"新手"),passed:crPassed(lv)});   /* 掌櫃真功夫：不跟等級走，說明換成這一格的 */
   {const gb=P.querySelector("#crGo"),ic=crEra()==="han"?"🍶":"🍵";if(gb){gb.querySelector("b").textContent=ic+" "+CR_GO[md];gb.setAttribute("aria-label",crEn()?crT(CR_GO[md])+": "+(zx?crT(info):info):CR_GO[md]+"："+info)}}
   P.querySelector(".cr-card").innerHTML=`<p class="cr-one">${esc(info)}</p>`+(rk?`<p class="cr-rule">⚠ ${esc(CR_RULE)}</p>`:"")+
     (live?`<div class="cr-cont"><span>上一盤${lm}還沒下完</span><button type="button" id="crCont">繼續上一盤 ›</button></div>`:"")+
     `<button type="button" class="cr-more" id="crDiff" aria-haspopup="dialog">模式差在哪？</button>`+(zo?"":`<button type="button" class="cr-more" id="crStyB" aria-haspopup="dialog" data-noi18n>🎭 ${crEn()?"Style: ":"棋風："}${esc(crStyNm((rk||crStyOk(crLevel()).includes(crSty()))?crSty():"")||crStyNm(""))}</button>`);
-  const cb=P.querySelector("#crCont");if(cb)cb.onclick=e=>{e.stopPropagation();vibrate(5);location.hash="#/cpu"};
+  const cb=P.querySelector("#crCont");if(cb)cb.onclick=e=>{e.stopPropagation();vibrate(5);crResume()};
   const db=P.querySelector("#crDiff");if(db)db.onclick=e=>{e.stopPropagation();vibrate(5);crDiffSheet()};
   const yb=P.querySelector("#crStyB");if(yb)yb.onclick=e=>{e.stopPropagation();vibrate(5);crStySheet(P)};
   try{crFit(P)}catch(e){}}
@@ -153,8 +159,8 @@ function crRankSheet(){const CR=(CR_ST&&CR_ST.cpuRate)||{},span=CR.hi!=null?CR.h
     <p>晉級賽的對手照你的段位配：跟實力差不多的幻影棋客下，贏約 +16、輸約 −16，跟線上對戰分開記分。</p></div>`})}
 async function crStart(){const rk=crRanked(),lv=crLevel(),sd=crSide();
   const go=async()=>{try{await api("/play/new",{human:sd,lx:lv,ranked:rk,...(crBlind()?{blind:true}:{}),...zgArg(crOpp(),rk,zgXOn(crOpp())),...(crOpp()!=="zhanggui"&&crSty()?{sty:crSty()}:{})});if(OFF)store.set("cpuRanked",rk);location.hash="#/cpu"}catch(e){toast(e.message||"開不了局")}};
-  if(crLive()){const s=CR_ST;modal(`<div class="em">🀄</div><h2>上一盤還沒下完</h2><p class="muted">${s.ranked?"晉級賽下到一半開新局會算輸。":"可以接著下，或放棄那盤開新局。"}</p>`,
-    [["繼續上一盤",()=>{location.hash="#/cpu"}],[s.ranked?"開新局（上一盤算輸）":"開新局",go],["取消",null,true]]);return}
+  if(crLive()){const s=crLiveG();modal(`<div class="em">🀄</div><h2>上一盤還沒下完</h2><p class="muted">${s.ranked?"晉級賽下到一半開新局會算輸。":"可以接著下，或放棄那盤開新局。"}</p>`,
+    [["繼續上一盤",()=>{crResume()}],[s.ranked?"開新局（上一盤算輸）":"開新局",go],["取消",null,true]]);return}
   go()}
 /* 11/12 ChatGPT 文案檢查第 2、3 條（開發者核准）：卡片拿掉「點書架上的卷軸換」「點對面的名牌換」後，第一次進雅間用一次性的短暫泡泡指給玩家看（不加常駐小字）；各只出現一次，晉級賽不換難度、不換對手就不提示 */
 function crTips(P){if(typeof tmxBub!=="function")return;

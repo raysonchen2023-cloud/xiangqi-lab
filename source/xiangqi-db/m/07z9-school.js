@@ -453,9 +453,16 @@ function zmGate(j){try{const m=zmAct(j)&&OSC.mst(j),S=m&&oscSchE(m.sid);if(!m||!
     return{img:["data/zmhall/"+m.sid+".webp"],icon:"🏯",title:oscL("走進"+S.nm,"Enter the "+S.nm),sub:oscL("掌門"+m.nm+"等你過招","Master "+(m.en||m.nm)+" is ready for a game"),bg:"#2b2a22",walk:2600}}catch(e){return null}}
 function zmPlace(j){try{const m=zmAct(j)&&OSC.mst(j),S=m&&oscSchE(m.sid);return m&&S?"🏯 "+S.nm:null}catch(e){return null}}
 function zmStart(m,c0){const P=typeof ptyGet==="function"?ptyGet():null,c=c0||(P&&P.look);if(!c||!P||!PTY.has(P,c)){toast(oscL("要先有修行角色：已加入隊伍的七星才能挑戰","You need a training character first: only Seven Stars in your party can challenge"));return}
-  const rl=OSC.zmRlv(zmGet(),m);store.set("zmCur",{id:m.id,rl,c});
+  const rl=OSC.zmRlv(zmGet(),m),N={id:m.id,rl,c},O=store.get("zmCur",null);
   if(typeof jhRetHere==="function")jhRetHere("inn:"+m.id);   /* W80：從十州棋館、門內頁、門派修行頁挑戰掌門，返回鍵回原來那一頁（原本借用驛站的對局，回驛站） */
-  jStart("inn:"+m.id,zmArgs(m,rl),()=>{location.hash="#/journey/play";setTimeout(()=>toast(zmSay(m,m.pre)),500)})}
+  jStart("inn:"+m.id,zmArgs(m,rl),fresh=>{zmCurOpen(N,O,fresh);if(fresh!==false&&typeof jhWindMark==="function")jhWindMark(m);location.hash="#/journey/play";setTimeout(()=>toast(zmSay(m,m.pre)),500)})}
+/* 12/16 W486／W489／W492（玩法盤查 PA032、PA040、PA053）：zmCur 只有一格，記的是「棋桌上那一盤掌門盤」的掌門、強度、角色、踢館（kick）、懸賞（bty）。
+   以前挑戰掌門、接下戰書、接懸賞一按就先重寫 zmCur 再叫 jStart，結果：手上是別位掌門的盤、跳「還有一盤沒下完」按取消或繼續那一盤，zmCur 已經換成這次按的掌門，
+   回去贏了那一盤對不上、整場不記；同一位掌門接回原本那盤（踢館、懸賞的局面），又把 kick／bty 拿掉，贏了不算破陣、不給懸賞。
+   改成：真的開了新的一盤（fresh）才寫這次的 N；接回原本那一盤時，原本那盤開局時寫的紀錄（O，同一位掌門）照舊；沒有原本的紀錄（舊存檔）才照以前寫 N、拿掉 kick／bty；
+   跳視窗按取消或繼續那一盤（jStart 不回呼）就什麼都不動。jhKickStart（07z9b）、btyStart（07sfz-bounty）同一套寫法 */
+function zmCurOpen(N,O,fresh){try{if(fresh!==false){store.set("zmCur",N);return}if(O&&O.id===N.id){store.set("zmCur",O);return}
+  const C=Object.assign({},N);delete C.kick;delete C.bty;store.set("zmCur",C)}catch(e){}}
 /* 再下一盤：同一位掌門、調整後的強度、同一位修行角色 */
 function zmAgainArgs(j,dx){const m=zmAct(j)&&OSC.mst(j);if(!m)return null;const C=store.get("zmCur",null),rl=OSC.zmRlv(zmGet(),m);
   store.set("zmCur",{id:m.id,rl,c:C&&C.id===m.id&&C.c?C.c:(typeof ptyLook==="function"?ptyLook():"")});return zmArgs(m,rl,dx)}

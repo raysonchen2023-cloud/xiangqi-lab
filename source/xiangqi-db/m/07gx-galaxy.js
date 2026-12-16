@@ -70,9 +70,12 @@ async function gxStart(id,again,mode){const g=id==="mirror"?{id:"mirror",n:"第�
   if(g.fen)b.lv={fen:g.fen,turn:"r"};else if(g.remove)b.lv={fen:"",remove:g.remove.slice(),turn:"r"};else if(g.shuffle)b.lv={fen:gxShuffleFen(),turn:"r"};
   else if(g.canju){if(!R.list||!R.list.length||R.k===0)R.list=await gxCanjuPick(b.lx);const it=(R.list||[])[R.k];if(!it){toast("殘局題庫載入失敗，稍後再試");return}b.lv={fen:it.fen,turn:"r"}}
   else if(id==="mirror"){b.human="b";b.lv={fen:"",turn:"r",mirror:await gxMirrorLine()}}
-  store.set("gxRun",R);store.set("park3d",true);
-  const sub=g.canju?`第 ${R.k+1}／${g.canju} 局`:g.twice?`第 ${R.ph}／2 盤`:"";
-  jStart("gx:"+id,b,()=>{const rn=ROUTE_N;location.hash="#/journey/play";setTimeout(()=>{if(jPlayOk(rn,"gx:"+id))toast(`🌌 ${g.t}${sub?"・"+sub:""}：「${g.say}」`)},600)},!!again)}   /* 11/25 W120：到時還在對局頁、是這一盤、還沒結束才說（jPlayOk 在 05b-save.js） */
+  store.set("park3d",true);
+  /* 12/16 W493（玩法盤查 PA056）：以前在這裡就寫 gxRun（檔位 m、玉宿第幾局 k、北辰第幾盤 ph），同一顆星有沒下完的盤時 jStart 接回原本那一盤（不開新局），
+     檔位和進度卻已經被這次點選蓋掉（輕鬆開的盤回來點挑戰拿金印、玉宿已贏的局數歸零）。改成 jStart 真的開了新的一盤才寫；接回原本那盤（有那顆星的紀錄 R0）、跳視窗按取消或繼續那一盤都不動 gxRun；接回卻沒有紀錄（舊存檔）才照以前寫這次的 */
+  const R0=store.get("gxRun",null),RS=fresh=>fresh===false&&R0&&R0.id===id?R0:R;
+  const sub0=Q=>g.canju?`第 ${Q.k+1}／${g.canju} 局`:g.twice?`第 ${Q.ph}／2 盤`:"";
+  jStart("gx:"+id,b,fresh=>{if(RS(fresh)===R)store.set("gxRun",R);const sub=sub0(RS(fresh));const rn=ROUTE_N;location.hash="#/journey/play";setTimeout(()=>{if(jPlayOk(rn,"gx:"+id))toast(`🌌 ${g.t}${sub?"・"+sub:""}：「${g.say}」`)},600)},!!again)}   /* 11/25 W120：到時還在對局頁、是這一盤、還沒結束才說（jPlayOk 在 05b-save.js） */
 /* 判一盤：回 {ok,fin,next,why}；ok＝這一步過了，fin＝整關過了（給星印），next＝還要接著下 */
 function gxJudge(st,forced){const id=String(st.journey||"").slice(3),g=id==="mirror"?{id:"mirror"}:gxGet(id),R=store.get("gxRun",null)||{id,k:0,ph:1};if(!g)return null;
   const me=st.human,res=st.result,won=forced?forced==="win":!!(res&&res.w===me),lost=forced?forced==="lose":!!(res&&res.w&&res.w!==me);

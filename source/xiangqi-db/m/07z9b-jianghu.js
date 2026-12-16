@@ -812,9 +812,11 @@ function jhKickArgs(k,m,rl,dx){return Object.assign(zmArgs(m,rl,dx),{human:OSC.s
 function jhKickStart(key,c0){const k=jhKickOf(key),m=k&&OSC.MST.find(x=>x.sid===k.b);if(!k||!m||typeof zmArgs!=="function"||typeof jStart!=="function")return;
   const P=typeof ptyGet==="function"?ptyGet():null,c=c0||(P&&P.look);
   if(!c||!P||!PTY.has(P,c)){toast(jhL("要先有修行角色：已加入隊伍的七星才能踢館","You need a training character first: only Seven Stars in your party can take a challenge"));return}
-  const rl=OSC.zmRlv(zmGet(),m);store.set("zmCur",{id:m.id,rl,c,kick:key});
+  const rl=OSC.zmRlv(zmGet(),m),N={id:m.id,rl,c,kick:key},O=store.get("zmCur",null);
   if(typeof jhRetHere==="function")jhRetHere("inn:"+m.id);jStart("inn:"+m.id,jhKickArgs(k,m,rl),fresh=>{
-    if(!fresh){try{const C=store.get("zmCur",null);if(C&&C.kick){delete C.kick;store.set("zmCur",C)}}catch(e){}}   /* 接著下原本那一盤（不是踢館的局面）：不算踢館 */
+    /* 12/16 W486／W489（PA032、PA040）：開了新的一盤才寫這張戰書的 zmCur；接回原本那一盤：那盤開局時的紀錄（O）照舊——原本就是這張戰書的踢館局就照樣算破陣，
+       原本是一般掌門盤就照樣不算；沒有原本的紀錄（舊存檔）才照以前拿掉 kick。跳「還有一盤沒下完」按取消或繼續那一盤不會回呼，zmCur 不動（07z9-school zmCurOpen 同一套） */
+    try{if(fresh!==false)store.set("zmCur",N);else if(O&&O.id===N.id)store.set("zmCur",O);else{const C=Object.assign({},N);delete C.kick;store.set("zmCur",C)}}catch(e){}
     location.hash="#/journey/play";
     if(fresh)setTimeout(()=>{try{toast(jhL(`📜 ${m.nm}：「你學的${jhSch(k.a).op}，就在這裡驗一驗。」`,`📜 ${m.en}: "Let's see your ${jhSch(k.a).op}."`))}catch(e){}},500)})}
 /* 下完：先讓原本的掌門結算跑完（戰績、強度、帳號第一次贏掌門的修為），是踢館而且贏了才記破陣 */
