@@ -155,7 +155,7 @@ function SimulPage(v){
      3D 棋客（Tripo）還沒做好，對手先由 3D 場景預設 */
   setTop("🀄 車輪戰","#/hub/battle",[["＋",()=>setup(),"重開一場"],...(typeof parkBtn==="function"?[parkBtn(()=>paint())]:[])]);
   const acts=actionBar(v.querySelector("#acts"),[["new","＋","重開",()=>setup(),true],
-    ["resign","🏳","這桌認輸",()=>{const t=T();if(!t||t.result)return toast("這桌已經下完");confirmBox(`第 ${cur+1} 桌認輸？`,()=>post("/simul/resign",{i:cur}),"認輸")}],
+    ["resign","🏳","這桌認輸",()=>{const t=T();if(!t||t.result)return toast("這桌已經下完");const i=cur;confirmBox(`第 ${i+1} 桌認輸？`,()=>post("/simul/resign",{i}),"認輸")}],   /* 12/16 W503（PA103）：開視窗時就記下桌號，視窗開著時畫面自動換桌，按「認輸」仍認視窗寫的那一桌 */
     ["all","⏹","全部結束",()=>{if(!S||S.none||S.done)return toast("這一場已經下完");confirmBox("還沒下完的桌子都算認輸，確定結束這一場？",()=>post("/simul/resignall"),"結束")}]]);
   const T=()=>S&&!S.none?S.tb[cur]:null;
   const nextMine=from=>{if(!S||S.none)return-1;for(let k=1;k<=S.n;k++){const j=(from+k)%S.n,t=S.tb[j];if(!t.result&&t.turn==="r")return j}return-1};
