@@ -7,7 +7,7 @@
    ④ 跨關接上：長坂左／右 → 赤壁甲／乙局面；赤壁左／右翼 → 定軍山鏡像／原局面；沒打前一關用預設局面。
    ⑤ 不寫戰役進度、修為：07g3 不出現 battleMark、battleSeals、xpAdd、addXP、localStorage、store.set、rankAdd、cloud 這些字；紀錄只放 sessionStorage。
    ⑥ 改壞驗證：拿掉 07-legend 的 alts、定軍山的鏡像、長坂的過河判定、赤壁哪一翼的判定，各自要被抓到。
-   ⑦ 長坂換子（#800 審查）：黑車吃俥、紅方下一手同一格吃回＝換子不判輸；別的子吃俥、沒吃回、黑車已不在都照舊判輸；接續帶得過去；改壞驗證兩種。
+   ⑦ 長坂換子照 #798（#800 審查兩輪）：你先吃、對方同格吃俥（mp），或對方先吃俥、你同格吃回（xp），都比分值；只換回小子＝丟子；接續帶得過去；改壞驗證四種。
    用法 node source/run-tests.js test-yishou-chess-1216.js */
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
@@ -20,7 +20,7 @@ const cut = (s, a, b, keepEnd) => { const i = s.indexOf(a), j = s.indexOf(b, i +
 const RET = "return{judge,audit,simul,arrange,relay,duet,tapPt,place,grad}}";
 const legSrc = (L) => [cut(L, "const B2_CN=", "\n"), cut(L, "function jStepsB2(X){", RET, 1), cut(L, "function lvBoard(", "\n/* ")].join("\n");
 const tick = async (n = 40) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 1)) };
-const NAMES = "ysFenSq,ysMirFen,ysMirSq,ysMirU,ysHalf,ysCsOf,ysDjOf,ysCsWing,ysCbWatch,ysDjWatch,ysSetup,ysGame,YS_CB,YS_CS,YS_DJ,YS_LV";
+const NAMES = "ysFenBd,ysMirFen,ysMirSq,ysMirU,ysHalf,ysCsOf,ysDjOf,ysCsWing,ysCbWatch,ysDjWatch,ysSetup,ysGame,YS_CB,YS_CS,YS_DJ,YS_LV";
 const loadYs = (src) => { const c = { window: { XQCore: XQ }, Math, JSON, String }; vm.createContext(c); vm.runInContext(src + ";this.F={" + NAMES + "}", c); return c.F };
 
 /* ---------- 規則小工具（不靠引擎） ---------- */
@@ -233,41 +233,54 @@ test("⑥ 改壞驗證：拿掉 alts、鏡像、過河判定、哪一翼的判�
   assert.deepEqual(linkProblems(loadYs(YSRC)), []); assert.deepEqual(chibiProblems(loadYs(YSRC), false), []);
 });
 
-/* ⑦ #800 審查（iMac Claude 2，12/16）：長坂換子照設計稿「同一格當場吃回才算換子」。直接餵 ysCbWatch 走子事件（格號照 parseSq），不靠電腦。 */
+/* ⑦ #800 審查兩輪（iMac Claude 2，12/16）：長坂換子照 #798——兩個方向（對方吃俥你同格吃回＝xp；你先吃、對方同格吃俥＝mp），都比分值。
+   用長坂真的開局盤面（ysFenBd），直接餵 ysCbWatch 走子事件（照 parseSq 的格號），不靠電腦。 */
 function tradeProblems(F) {
-  const bad = [], P = (s) => XQ.parseSq(s), msg = () => "", bk = [P("a9")];
-  const mk = (n = 6) => { const W = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bk, n, msg }); W.init(0); return W };
-  /* 黑車 a9 走到 a4，再吃 b4 的俥；紅方下一手 b0? 無子——用假的子 b1 在同一格 b4 吃回 */
-  { const W = mk(); W.feed({ t: "move", f: P("b4"), to: P("h4"), mine: true }); W.feed({ t: "move", f: P("a9"), to: P("a4"), mine: false });
-    W.feed({ t: "move", f: P("h4"), to: P("b4"), mine: true }); const E1 = W.feed({ t: "move", f: P("a4"), to: P("b4"), mine: false });
-    if (E1) bad.push("黑車吃俥當下不能馬上判輸（紅方還有一手可以吃回）：" + (E1 && E1.why));
-    const E2 = W.feed({ t: "move", f: P("b1"), to: P("b4"), mine: true });
-    if (E2) bad.push("同一格吃回黑車＝換子，不判輸：" + (E2 && E2.why));
-    if (W.S.side !== 0) bad.push("換子後俥停的半盤照換子前（左）");
-    for (let k = 0; k < 3; k++) { W.feed({ t: "move", f: P("e0"), to: P("e0"), mine: false }); W.feed({ t: "move", f: P("e1"), to: P("e1"), mine: true }) }
-    const E3 = W.due(); if (!E3 || E3.end !== "win") bad.push("換子後撐滿步數要過關") }
-  { const W = mk(); W.feed({ t: "move", f: P("a9"), to: P("a4"), mine: false }); W.feed({ t: "move", f: P("e3"), to: P("e4"), mine: true });
-    W.feed({ t: "move", f: P("a4"), to: P("b4"), mine: false }); const E = W.feed({ t: "move", f: P("e4"), to: P("e5"), mine: true });
-    if (!E || E.end !== "lose" || E.why !== "rook") bad.push("黑車吃俥、紅方下一手沒在同一格吃回，要判輸") }
-  { const W = mk(); const E = W.feed({ t: "move", f: P("c7"), to: P("b4"), mine: false });
-    if (!E || E.why !== "rook") bad.push("車以外的子（分值比俥低）吃俥，照舊馬上判輸") }
-  { const W = mk(); W.feed({ t: "move", f: P("a9"), to: P("a4"), mine: false }); W.feed({ t: "move", f: P("a0"), to: P("a4"), mine: true });
-    const E = W.feed({ t: "move", f: P("c7"), to: P("b4"), mine: false }); if (!E || E.why !== "rook") bad.push("黑車已經被吃掉，之後別的子吃俥要判輸（不能當成換子）") }
-  { const W = mk(); W.feed({ t: "move", f: P("a9"), to: P("a4"), mine: false }); W.feed({ t: "move", f: P("e3"), to: P("e4"), mine: true }); W.feed({ t: "move", f: P("a4"), to: P("b4"), mine: false });
-    const s = W.save(), W2 = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bk, n: 6, msg }); W2.load(JSON.parse(JSON.stringify(s))); W2.init(2);
-    const E = W2.feed({ t: "move", f: P("b1"), to: P("b4"), mine: true }); if (E) bad.push("接續後也要記得這一格可以吃回換子") }
+  const bad = [], P = (s) => XQ.parseSq(s), msg = () => "", bd = F.ysFenBd(F.YS_CB.fen);
+  const mk = (n = 12) => { const W = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bd, n, msg }); W.init(0); return W };
+  const play = (W, ms) => { let E = null; ms.split(" ").forEach((u, k) => { E = W.feed({ t: "move", f: P(u.slice(0, 2)), to: P(u.slice(2)), mine: k % 2 === 0 }) || E }); return E };
+  /* a. 你先吃（mp）：俥吃車、對方馬同格吃回俥＝9 換 9，算換子（第二輪審查重現步） */
+  { const W = mk(); const E = play(W, "e0e1 b9c7 e1e0 a9a5 e0e1 a5b5 b4b5 c7b5");
+    if (E) bad.push("俥換車（你先吃、對方同格吃回）要算換子：" + E.why); if (!W.S.tr || W.S.r !== -1) bad.push("換子後俥不在盤上、記成換掉的");
+    if (W.S.side !== 0) bad.push("換子後半盤照換子前（左）");
+    const E2 = play(W, "e1e0"); if (E2) bad.push("換子之後繼續走不能判輸"); }
+  /* b. 你先吃馬（4 分）、對方車同格吃俥，你再吃回車：#798 只算 4 分＝丟子 */
+  { const W = mk(); const E = play(W, "e0e1 b9c7 e1e0 a9a5 e0e1 c7b5 b4b5 a5b5");
+    if (!E || E.why !== "rook") bad.push("俥吃馬、車同格吃俥：只換回 4 分，要判丟子（" + (E && E.why) + "）"); }
+  /* c. 對方車吃俥（xp），你下一手同格吃回＝換子；沒吃回＝丟子 */
+  { const W = mk(); const E = play(W, "e0e1 a9a4 e1e0 a4b4"); if (E) bad.push("車吃俥當下要等你吃回：" + E.why);
+    const E2 = W.feed({ t: "move", f: P("e1"), to: P("e0"), mine: true }); if (!E2 || E2.why !== "rook") bad.push("車吃俥、你下一手沒吃回要判丟子"); }
+  { const bd2 = bd.slice(); bd2[P("b1")] = "C"; const W = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bd: bd2, n: 12, msg }); W.init(0);
+    const E = play(W, "e0e1 a9a4 e1e0 a4b4 b1b4"); if (E) bad.push("車吃俥、你炮同格吃回車＝換子：" + E.why);
+    if (!W.S.tr) bad.push("xp 方向換子要記成換掉的"); }
+  /* d. 馬、炮吃俥（分值比俥低），沒有先手可抵＝馬上丟子 */
+  { const W = mk(); const E = play(W, "e0e1 h7h4 e1e0 h4b4"); if (!E || E.why !== "rook") bad.push("炮吃俥要馬上判丟子"); }
+  /* e. 接續：車吃俥之後存檔、讀檔，下一手沒吃回照樣判丟子；吃回照樣換子 */
+  for (const back of [false, true]) {
+    const W = mk(); play(W, "e0e1 a9a4 e1e0 a4b4"); const s = JSON.parse(JSON.stringify(W.save()));
+    const W2 = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bd, n: 12, msg }); W2.load(s); W2.init(3);
+    const bd3 = s.bd; if (back) bd3[P("b1")] = "C";
+    const E = W2.feed({ t: "move", f: P(back ? "b1" : "e0"), to: P(back ? "b4" : "e1"), mine: true });
+    if (back ? !!E : !(E && E.why === "rook")) bad.push("讀檔後" + (back ? "吃回要算換子" : "沒吃回要判丟子"));
+  }
+  /* f. 換子後撐滿步數照樣過關，記成換掉的 */
+  { const W = mk(8); play(W, "e0e1 b9c7 e1e0 a9a5 e0e1 a5b5 b4b5 c7b5 e1e0 i9i8 e0e1 i8i9 e1e0 i9i8 e0e1"); const E = W.due();
+    if (!E || E.end !== "win" || !E.tr) bad.push("換子後撐滿步數要過關、tr=1"); }
   return bad;
 }
-test("⑦ 長坂換子：黑車吃俥、下一手同一格吃回不判輸；別的子吃俥、沒吃回照舊判輸；接續帶得過去", () => {
+test("⑦ 長坂換子照 #798：你先吃或對方先吃都算、都比分值；只換回小子算丟子；接續帶得過去", () => {
   const F = loadYs(YSRC);
   assert.deepEqual(tradeProblems(F), []);
-  assert.deepEqual([...F.ysFenSq("rnbakab2/9/7c1/9/4P4/1R7/9/9/9/2BAKAB2", "r")], [XQ.parseSq("a9")], "黑車的格子要從局面算對");
+  const B = F.ysFenBd(F.YS_CB.fen); assert.equal(B[XQ.parseSq("a9")], "r"); assert.equal(B[XQ.parseSq("b4")], "R"); assert.equal(B.filter(Boolean).length, 15, "開局盤面 15 子");
 });
-test("⑦ 改壞驗證：拿掉換子那一段、拿掉黑車跟著走，各自要被抓到", () => {
+test("⑦ 改壞驗證：拿掉 mp 方向、拿掉 xp 方向、不比分值、存檔不帶 xp，各自要被抓到", () => {
   const swap = (s, a, b, nm) => { assert.equal(s.split(a).length, 2, nm + "：改前的寫法要剛好出現一次"); return s.replace(a, b) };
-  const m1 = swap(YSRC, 'if(bi>=0)S.x=ev.to;else fin("lose","rook")', 'fin("lose","rook")', "換子");
-  assert.ok(tradeProblems(loadYs(m1)).length > 0, "拿掉換子卻沒抓到");
-  const m2 = swap(YSRC, "if(bi>=0)S.bk[bi]=ev.to;", "", "黑車跟著走");
-  assert.ok(tradeProblems(loadYs(m2)).length > 0, "黑車沒跟著走卻沒抓到");
+  const M = [
+    ["mp 方向", "if(S.mp&&ev.to===S.mp.s){", "if(false){"],
+    ["xp 方向", "else if(val(pc)>=RV)S.xp=ev.to;else", "else"],
+    ["不比分值", "S.xc+=Math.min(RV,S.mp.v)", "S.xc+=RV"],
+    ["存檔不帶 xp", "S.xp=P.xp==null?-1:P.xp;", ""],
+  ];
+  for (const [nm, a, b] of M) { const bad = tradeProblems(loadYs(swap(YSRC, a, b, nm))); assert.ok(bad.length > 0, nm + "：改壞卻沒抓到") }
   assert.deepEqual(tradeProblems(loadYs(YSRC)), [], "對照組：原版照樣全過");
 });
