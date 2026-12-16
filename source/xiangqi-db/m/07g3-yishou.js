@@ -72,7 +72,7 @@ function ysDjWatch(cfg){const mk=()=>({n:0,t:cfg.tgt,end:null,why:""});let S=mk(
     mark(){return S.t>=0?{hint:[S.t]}:null}}}
 
 const YS={st:0,level:1,cross:null,wing:null,dj:null,log:[]};
-function ysLoad(){try{const o=JSON.parse(sessionStorage.getItem("ysTrial")||"null");if(o&&typeof o==="object")for(const k of["st","level","cross","wing","dj","log"])if(k in o)YS[k]=o[k]}catch(e){}
+function ysLoad(){try{const o=JSON.parse(sessionStorage.getItem("ysTrial")||"null");if(o&&typeof o==="object")for(const k of["st","level","cross","ctr","wing","dj","log"])if(k in o)YS[k]=o[k]}catch(e){}
   if(typeof YS.level!=="number"){YS.level=1}YS.level=ysLv(YS.level);if(!Array.isArray(YS.log))YS.log=[]}
 function ysSave(){try{sessionStorage.setItem("ysTrial",JSON.stringify(YS))}catch(e){}}
 /* 三關打完的結果（玩家按了過關），寫進 YS；長坂重打會把後面兩關的結果清掉（路換了） */
@@ -163,7 +163,7 @@ function ysPlay(v,i,set){const en=ysEn(),tx=ysTx(en),{T}=tx,C=window.XQCore,res=
   const nx=i===0?[T("帶著俥去赤壁 ›","Take the chariot to Red Cliffs ›"),()=>{location.hash="#/battle/yishou/1"}]:i===1?[T("循著這一翼登定軍山 ›","On to Mount Dingjun ›"),()=>{location.hash="#/battle/yishou/2"}]:[T("看三戰戰報 ›","See the three-battle report ›"),()=>YishouGo(v,2)];
   jLevel(v,{id,name:tx.title[i]},{G,rk:"jRunE",icon:"🎲",back:"^#/battle",title:T("一手千秋・試玩","One Move, A Thousand Autumns (trial)"),solo:true,
     done:stars=>{if(i===0)ysDone(0,{side:res.W.S.side,tr:res.W.S.tr});else if(i===1)ysDone(1,{wing:res.wing});else ysDone(2,{n:res.W.S.n,why:res.W.S.why});return stars},
-    line:()=>i===0?T(`俥停在${tx.H(YS.cross)}，赤壁擺${YS.cross?"乙":"甲"}陣`,`Chariot on the ${tx.H(YS.cross)}: Red Cliffs formation ${YS.cross?"B":"A"}`):i===1?T(`走了${tx.W(YS.wing)}`,`You took the ${tx.W(YS.wing)}`):(YS.dj&&YS.dj.m?T(`第 ${YS.dj.n} 步將死夏侯淵`,`Checkmated Xiahou Yuan on move ${YS.dj.n}`):T(`第 ${YS.dj?YS.dj.n:"?"} 步取下夏侯淵的車`,`Took Xiahou Yuan's chariot on move ${YS.dj?YS.dj.n:"?"}`)),
+    line:()=>i===0?(YS.ctr?T(`俥換掉前停在${tx.H(YS.cross)}，赤壁擺${YS.cross?"乙":"甲"}陣`,`Chariot traded on the ${tx.H(YS.cross)}: Red Cliffs formation ${YS.cross?"B":"A"}`):T(`俥停在${tx.H(YS.cross)}，赤壁擺${YS.cross?"乙":"甲"}陣`,`Chariot on the ${tx.H(YS.cross)}: Red Cliffs formation ${YS.cross?"B":"A"}`)):i===1?T(`走了${tx.W(YS.wing)}`,`You took the ${tx.W(YS.wing)}`):(YS.dj&&YS.dj.m?T(`第 ${YS.dj.n} 步將死夏侯淵`,`Checkmated Xiahou Yuan on move ${YS.dj.n}`):T(`第 ${YS.dj?YS.dj.n:"?"} 步取下夏侯淵的車`,`Took Xiahou Yuan's chariot on move ${YS.dj?YS.dj.n:"?"}`)),
     next:nx,
     onFail:(msg,run)=>{v.className="view";v.innerHTML=`<div class="pad"><div class="card" style="text-align:center;line-height:1.8"><div style="font-size:40px">💪</div><p>${esc(msg)}</p><button class="btn" id="ysR" style="width:100%">${T("再試這一關","Try this battle again")}</button><button class="btn ghost" id="ysB" style="width:100%;margin-top:6px">${T("回這一關的說明","Back to the briefing")}</button></div></div>`;
       v.querySelector("#ysR").onclick=run;v.querySelector("#ysB").onclick=()=>YishouGo(v,i)}})}
