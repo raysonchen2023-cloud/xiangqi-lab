@@ -139,7 +139,7 @@ function YishouGo(v,i){ysCss();ysLoad();const en=ysEn(),tx=ysTx(en),{T}=tx;
   try{setTop(T("🎲 一手千秋・試玩","🎲 One Move, A Thousand Autumns (trial)"),"^#/battle");setTabs(false)}catch(e){}
   try{if(typeof jRunSet==="function")jRunSet(null,"jRunE")}catch(e){}   /* 上一盤沒打完的棋局進度不留（試玩關掉＝沒發生） */
   v.className="view";const C=window.XQCore,set=ysSetup(i,YS.cross,YS.wing,YS.level),B=(label,act,o)=>`<button class="btn${o&&o.ghost?" ghost":""}" data-a="${act}"${o&&o.off?" disabled":""}>${label}</button>`;
-  const carry=i===0?"":i===1?(set.carry==null?T("預設局面（還沒打長坂）","Default position (Changban not played yet)"):T(`承接長坂：俥停在${tx.H(set.carry)}`,`Carried from Changban: chariot on the ${tx.H(set.carry)}`))
+  const carry=i===0?"":i===1?(set.carry==null?T("預設局面（還沒打長坂）","Default position (Changban not played yet)"):(YS.ctr?T(`承接長坂：俥換掉前停在${tx.H(set.carry)}`,`Carried from Changban: chariot traded on the ${tx.H(set.carry)}`):T(`承接長坂：俥停在${tx.H(set.carry)}`,`Carried from Changban: chariot on the ${tx.H(set.carry)}`)))
     :(set.carry==null?T("預設局面（還沒打赤壁）","Default position (Red Cliffs not played yet)"):T(`承接赤壁：走了${tx.W(set.carry)}`,`Carried from Red Cliffs: ${tx.W(set.carry)}`));
   const lvSel=i===1?"":`<div class="ys-lv"><b>${T("難度","Difficulty")}</b><select class="btn ghost" data-a="lv" aria-label="${T("難度","Difficulty")}">`+YS_LV.map((z,k)=>`<option value="${k}"${k===YS.level?" selected":""}>${T(z[0],z[1])}</option>`).join("")+`</select><span>${T(`電腦 ${set.ai} 級、${set.n} 步`,`Computer level ${set.ai}, ${set.n} moves`)}</span></div>`;
   v.innerHTML=`<div class="pad ys"><div class="ys-nav">${tx.nav.map((z,k)=>B(z,"go"+k,{ghost:k!==i})).join("")}</div>
@@ -160,7 +160,7 @@ function YishouGo(v,i){ysCss();ysLoad();const en=ysEn(),tx=ysTx(en),{T}=tx;
 /* 開打：照 qqBlockGo 臨時組一個 relay 關卡丟給 jLevel（jRunE、intro 已看過） */
 function ysPlay(v,i,set){const en=ysEn(),tx=ysTx(en),{T}=tx,C=window.XQCore,res={},G=ysGame(i,set,en,C,res),id="ys:"+i+":"+(set.carry==null?"d":set.carry)+":"+YS.level;
   jRunSet({id,k:0,miss:0,hint:false,intro:1},"jRunE");
-  const nx=i===0?[T("帶著俥去赤壁 ›","Take the chariot to Red Cliffs ›"),()=>{location.hash="#/battle/yishou/1"}]:i===1?[T("循著這一翼登定軍山 ›","On to Mount Dingjun ›"),()=>{location.hash="#/battle/yishou/2"}]:[T("看三戰戰報 ›","See the three-battle report ›"),()=>YishouGo(v,2)];
+  const nx=i===0?[T("前往赤壁 ›","On to Red Cliffs ›"),()=>{location.hash="#/battle/yishou/1"}]:i===1?[T("循著這一翼登定軍山 ›","On to Mount Dingjun ›"),()=>{location.hash="#/battle/yishou/2"}]:[T("看三戰戰報 ›","See the three-battle report ›"),()=>YishouGo(v,2)];
   jLevel(v,{id,name:tx.title[i]},{G,rk:"jRunE",icon:"🎲",back:"^#/battle",title:T("一手千秋・試玩","One Move, A Thousand Autumns (trial)"),solo:true,
     done:stars=>{if(i===0)ysDone(0,{side:res.W.S.side,tr:res.W.S.tr});else if(i===1)ysDone(1,{wing:res.wing});else ysDone(2,{n:res.W.S.n,why:res.W.S.why});return stars},
     line:()=>i===0?(YS.ctr?T(`俥換掉前停在${tx.H(YS.cross)}，赤壁擺${YS.cross?"乙":"甲"}陣`,`Chariot traded on the ${tx.H(YS.cross)}: Red Cliffs formation ${YS.cross?"B":"A"}`):T(`俥停在${tx.H(YS.cross)}，赤壁擺${YS.cross?"乙":"甲"}陣`,`Chariot on the ${tx.H(YS.cross)}: Red Cliffs formation ${YS.cross?"B":"A"}`)):i===1?T(`走了${tx.W(YS.wing)}`,`You took the ${tx.W(YS.wing)}`):(YS.dj&&YS.dj.m?T(`第 ${YS.dj.n} 步將死夏侯淵`,`Checkmated Xiahou Yuan on move ${YS.dj.n}`):T(`第 ${YS.dj?YS.dj.n:"?"} 步取下夏侯淵的車`,`Took Xiahou Yuan's chariot on move ${YS.dj?YS.dj.n:"?"}`)),

@@ -260,7 +260,6 @@ function tradeProblems(F) {
   for (const back of [false, true]) {
     const W = mk(); play(W, "e0e1 a9a4 e1e0 a4b4"); const s = JSON.parse(JSON.stringify(W.save()));
     const W2 = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bd, n: 12, msg }); W2.load(s); W2.init(3);
-    const bd3 = s.bd; if (back) bd3[P("b1")] = "C";
     const E = W2.feed({ t: "move", f: P(back ? "b1" : "e0"), to: P(back ? "b4" : "e1"), mine: true });
     if (back ? !!E : !(E && E.why === "rook")) bad.push("讀檔後" + (back ? "吃回要算換子" : "沒吃回要判丟子"));
     if (back && !W2.S.tr) bad.push("讀檔後吃回換子要記成換掉的（tr）");
@@ -290,14 +289,17 @@ test("⑦ 改壞驗證：拿掉 mp 方向、拿掉 xp 方向、不比分值、�
 });
 
 /* ⑧ #800 第三輪審查：長坂換過子（ctr）要存進 sessionStorage，重新整理（重跑 ysLoad）後戰報照樣寫「俥換掉前」。用 vm 跑 07g3 原文，假的 sessionStorage 跨兩個 context 共用。 */
-function ctrReload(src) {
+function ctrReload(src, tr = 1) {
   const store = {}, ss = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v) } };
   const mk = () => { const c = { window: { XQCore: XQ }, Math, JSON, String, sessionStorage: ss, i18nLang: () => "zh" }; vm.createContext(c); vm.runInContext(src + ";this.F={ysDone,ysLoad,ysReport,YS}", c); return c.F };
-  const A = mk(); A.ysDone(0, { side: 1, tr: 1 });
+  const A = mk(); A.ysDone(0, { side: 1, tr });
   const B = mk(); B.ysLoad(); return B.ysReport(false);
 }
 test("⑧ 長坂換過子，重新整理後戰報照樣寫「俥換掉前停在右半盤」", () => {
   assert.match(ctrReload(YSRC), /俥換掉前停在右半盤/);
+});
+test("⑧ 反向：沒換子（tr:0）重新整理後戰報寫「俥停在右半盤」，不寫「換掉前」", () => {
+  const r = ctrReload(YSRC, 0); assert.match(r, /俥停在右半盤/); assert.doesNotMatch(r, /換掉前/);
 });
 test("⑧ 改壞驗證：ysLoad 清單拿掉 ctr，就抓得到", () => {
   const a = '"cross","ctr","wing"'; assert.equal(YSRC.split(a).length, 2, "改前的寫法要剛好出現一次");
