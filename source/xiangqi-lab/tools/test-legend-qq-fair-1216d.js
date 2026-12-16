@@ -82,7 +82,27 @@ test("W501：判定只認同一格當場吃回（traded 看 xc），三處判定
   assert.ok(LEG.includes("return kv>0&&xc>=kv},lost="), "traded 要看換回來的分值 xc");
   assert.equal(LEG.split("if(typeof traded===\"function\"&&traded())kept0=keep.map(cnt);").length, 2, "提早結束的判定要看 traded()");
   assert.ok(LEG.split("lost()").length - 1 >= 2, "走滿步數的兩處判定要呼叫 lost()");
-  assert.ok(LEG.includes("const frv=()=>rsv({fr:{n,xc,xp,"), "中斷接續要記 xc、xp");
+  assert.ok(LEG.includes("const frv=()=>rsv({fr:{n,xc,xp,mp,"), "中斷接續要記 xc、xp、mp");
+});
+/* 攔路棋客（keep 車）：你先吃對方的車、對方在同一格吃回你的車＝換車，跟對方先吃一樣算換子（iMac Claude 2 預驗 gm22051） */
+const FEN_RR = "4k4/9/9/9/2r6/9/9/2R6/9/4K4";   /* 黑車 38、紅車 65，中間是空的 */
+function playRR(src, plays) {
+  const oppRec = snip(src, "if(m){", "mv(m.f,m.t);"), meRec = snip(src, "const f0=sel;", "mv(sel,x);");
+  const pos = { b: C0.parseFen(FEN_RR) }, keep = ["R"];
+  const ctx = { me: "r", keep, pos, save0: { b: pos.b.slice() }, cnt: (p) => pos.b.filter((x) => x === p).length, C0 };
+  ctx.kept0 = keep.map(ctx.cnt); vm.createContext(ctx);
+  vm.runInContext(lostCode(src) + ";this.lost=lost;this.opp=(m)=>{" + oppRec + "pos.b=C0.make(pos.b,m.f,m.t)};this.mine=(x,sel)=>{" + meRec + "pos.b=C0.make(pos.b,sel,x)}", ctx);
+  for (const [who, f, t] of plays) who === "opp" ? ctx.opp({ f, t }) : ctx.mine(t, f);
+  return ctx.lost();
+}
+test("W501／W502：你先吃車、對方同一格吃回＝換車，不算丟車；對方別處吃你的車才算", () => {
+  /* 記帳只看格子和子，不查合法性：對方「從 4 吃到 38」代表黑方任一子在同一格吃回 */
+  assert.equal(playRR(LEG, [["me", 65, 38], ["opp", 4, 38]]), false, "同一格吃回＝換車");
+  assert.equal(playRR(LEG, [["me", 65, 47], ["opp", 38, 47]]), true, "你沒吃到子、車被白吃");
+});
+test("W501／W502 改壞驗證：拿掉「你先吃」那一邊的記帳，換車又被判丟車", () => {
+  const a = "if(kv1&&mp&&m.t===mp.s){xc+=Math.min(kv1,mp.v);xp=null}else "; once(LEG, a);
+  assert.equal(playRR(LEG.replace(a, ""), [["me", 65, 38], ["opp", 4, 38]]), true);
 });
 test("W501 改壞驗證：traded 改成一律不算換子，車換相又被判丟子", () => {
   const a = "return kv>0&&xc>=kv},lost="; once(LEG, a);
