@@ -1,6 +1,6 @@
 {
- "commit": "ea91f7725288de5dad03b5bfa6265cbaacf28190",
- "siteVersion": "20261212-1237",
+ "commit": "5597f7a66fc063d8977aedf411642b81e0e2d571",
+ "siteVersion": "20261216-0734",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -235,8 +235,8 @@
    "2df53a5e986c"
   ],
   "data/books.json": [
-   1346,
-   "6d7b3a1f8ce4"
+   1528,
+   "8359f1f898a4"
   ],
   "data/brilliant.json": [
    707502,
@@ -399,16 +399,16 @@
    "4d1291ae133b"
   ],
   "data/docs/credits.md": [
-   21659,
-   "65cb70aaf590"
+   22687,
+   "453eefb12675"
   ],
   "data/docs/daily.md": [
    21152,
    "24e97bedea37"
   ],
   "data/docs/evidence.md": [
-   959665,
-   "b48fd8d8745b"
+   987708,
+   "9dd4bf8533a6"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -452,15 +452,15 @@
   ],
   "data/docs/foss.md": [
    44008,
-   "c78ba3e0bfc8"
+   "6ce4425cc129"
   ],
   "data/docs/funnel.md": [
    7070,
    "6a9f302230d8"
   ],
   "data/docs/history.md": [
-   28703,
-   "390ec9ec5095"
+   29978,
+   "0015f34c54ff"
   ],
   "data/docs/i18n.md": [
    22593,
@@ -479,8 +479,8 @@
    "bb81a0bc873a"
   ],
   "data/docs/recordings.md": [
-   10120,
-   "b833dfb40a05"
+   10685,
+   "a90412daa83e"
   ],
   "data/docs/release-notes.md": [
    5383,
@@ -499,8 +499,8 @@
    "459c1e023895"
   ],
   "data/docs/rules.md": [
-   42730,
-   "85e47d32f8cb"
+   46209,
+   "f45730859fbe"
   ],
   "data/docs/screens.md": [
    12794,
@@ -797,6 +797,10 @@
   "data/inkfx/fx-map.json": [
    25842,
    "2f5a062c1646"
+  ],
+  "data/jinju.json": [
+   148730,
+   "7736bbecd389"
   ],
   "data/journey/char_agula_young_idle.webp": [
    30980,
@@ -2151,8 +2155,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   8899516,
-   "f54e218a0930"
+   8987766,
+   "c0c5ec1e4df3"
   ],
   "jsQR.min.js": [
    130594,
@@ -2207,8 +2211,8 @@
    "ab826c12f698"
   ],
   "local.js": [
-   143491,
-   "1f1c12e6dd32"
+   147065,
+   "152df855d6d0"
   ],
   "manifest.json": [
    475,
@@ -2219,8 +2223,8 @@
    "4c61afaf0fbf"
   ],
   "net.js": [
-   169651,
-   "334fcededf75"
+   187019,
+   "4d482692fa12"
   ],
   "opencc-cn2t.js": [
    1060190,
@@ -2231,8 +2235,8 @@
    "af08a4669afd"
   ],
   "park3d.js": [
-   494481,
-   "b91c39f9ae43"
+   494847,
+   "84019db01eec"
   ],
   "pikafish-src/build-pinned.sh": [
    4148,
@@ -2775,8 +2779,8 @@
    "2d06c1f823f3"
   ],
   "release.json": [
-   8382,
-   "6a96d42cb41c"
+   8418,
+   "65ef72886ae3"
   ],
   "sitemap.xml": [
    3019,
@@ -2784,7 +2788,7 @@
   ],
   "sw.js": [
    17978,
-   "0934d4089b2f"
+   "a439e7943610"
   ],
   "three-shim.mjs": [
    2170,
@@ -19531,20 +19535,20 @@
    "8d362ae96e2a"
   ],
   "data/story0/s0_10.webp": [
-   47058,
-   "c97ffdfa3ef1"
+   182286,
+   "13f0daa4b383"
   ],
   "data/story0/s0_11.webp": [
-   68356,
-   "eed86abbb82d"
+   194756,
+   "e117df11be64"
   ],
   "data/story0/s0_12.webp": [
-   70758,
-   "22f084081252"
+   212096,
+   "6272f5b2630d"
   ],
   "data/story0/s0_13.webp": [
-   89534,
-   "e1a8bf760093"
+   138328,
+   "538a873acc6f"
   ],
   "data/story0/s0_14.webp": [
    73742,
@@ -19575,20 +19579,20 @@
    "2977825321c5"
   ],
   "data/story0/s0_5.webp": [
-   87290,
-   "d63c40b950cd"
+   213522,
+   "27bd2a0ccfe1"
   ],
   "data/story0/s0_6.webp": [
-   78266,
-   "af0d4ac844e4"
+   262410,
+   "d40bb5cb03a9"
   ],
   "data/story0/s0_7.webp": [
-   81848,
-   "3fc0ec2b9939"
+   168552,
+   "c73c85bcc1bf"
   ],
   "data/story0/s0_8.webp": [
-   109204,
-   "9f97ebcb3fa2"
+   254628,
+   "c363cd1bed23"
   ],
   "data/story0/s0_9.webp": [
    81176,
@@ -20718,9 +20722,13 @@
    1022296,
    "9ee8f3fb74d3"
   ],
+  "data/story0/s0_0.webp": [
+   118602,
+   "b84f99ac1421"
+  ],
   "native-build.json": [
-   4172,
-   "2a815352cdee"
+   4201,
+   "1491ac1bf9f3"
   ]
  }
 }
