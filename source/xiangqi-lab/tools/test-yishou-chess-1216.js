@@ -258,7 +258,7 @@ function tradeProblems(F) {
   { const W = mk(); const E = play(W, "e0e1 h7h4 e1e0 h4b4"); if (!E || E.why !== "rook") bad.push("炮吃俥要馬上判丟子"); }
   /* e. 接續：車吃俥之後存檔、讀檔，下一手沒吃回照樣判丟子；吃回照樣換子 */
   for (const back of [false, true]) {
-    const W = mk(); play(W, "e0e1 a9a4 e1e0 a4b4"); const s = JSON.parse(JSON.stringify(W.save()));
+    const W = mk(); play(W, "e0e1 a9a4 e1e0 a4b4"); const s = JSON.parse(JSON.stringify(W.save())); if (back) s.bd[P("b1")] = "C";   /* 吃回的炮放在讀檔前的盤面上（#803 審查：讀檔後再改沒作用） */
     const W2 = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bd, n: 12, msg }); W2.load(s); W2.init(3);
     const E = W2.feed({ t: "move", f: P(back ? "b1" : "e0"), to: P(back ? "b4" : "e1"), mine: true });
     if (back ? !!E : !(E && E.why === "rook")) bad.push("讀檔後" + (back ? "吃回要算換子" : "沒吃回要判丟子"));
