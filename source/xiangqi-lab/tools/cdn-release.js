@@ -16,6 +16,7 @@
      --wait <秒>               等 CDN 生效最多幾秒（預設 180）
      --sample <數字>           另外抽查幾個沒帶的檔（預設 5）
      --lab <資料夾>            xiangqi-lab 的位置（預設這支的上一層）
+     --min-files <數字>        W504：stage 清單至少要有幾個檔才准上傳（預設 4000；CDN 現在約 4969 檔，整份快照少檔＝刪檔）
    結束代碼：0 全部核對一致；1 某一步失敗（已上傳的話，收據會寫哪一步、哪些檔不一致）；2 參數錯或還沒上傳就擋下 */
 "use strict";
 const fs = require("fs"), path = require("path"), crypto = require("crypto"), cp = require("child_process");
@@ -68,6 +69,37 @@ async function applyPlan(ST, man, cdnFiles, P, D) {
   fs.writeFileSync(path.join(ST, "cdn-manifest.json"), JSON.stringify(man));
 }
 
+/* 2b. W504 部署閘門（12/16 PDCA：用被清空的鏡像部署，CDN 約 4900 檔 404）：Pages 每次部署是整份快照，stage 少一個檔就等於從 CDN 刪掉它。
+   上傳前逐檔核對 stage 跟它自己的清單：清單上的檔都在、大小與 sha1 對得上（切塊大檔看 parts.json 和每一塊）、沒有清單外的檔、檔數不少於 minFiles。
+   回傳 { n, miss, bad, extra }；任一項不空、或 n < minFiles，run() 就停在上傳前（結束代碼 2）。 */
+const STAGE_OK_EXTRA = new Set(["cdn-manifest.json", "robots.txt", "_headers", "_redirects"]);
+function checkStage(ST, man, minFiles) {
+  const miss = [], bad = [], extra = [], known = new Set(STAGE_OK_EXTRA);
+  for (const [rel, v] of Object.entries(man.files || {})) {
+    if (v[0] > SPLIT_OVER) {
+      const pj = path.join(ST, rel + ".parts.json"); known.add(rel + ".parts.json");
+      if (!fs.existsSync(pj)) { miss.push(rel + ".parts.json"); continue }
+      let J; try { J = JSON.parse(fs.readFileSync(pj, "utf8")) } catch (e) { bad.push(rel + ".parts.json"); continue }
+      let tot = 0, ok = J.size === v[0] && String(J.sha1 || "").startsWith(v[1]) && Array.isArray(J.parts);
+      for (const p of J.parts || []) { const pr = path.posix.dirname(rel) + "/" + p.f; known.add(pr); const fp = path.join(ST, pr);
+        if (!fs.existsSync(fp)) { miss.push(pr); ok = false; continue } const sz = fs.statSync(fp).size; tot += sz; if (sz !== p.size) ok = false }
+      if (!ok || tot !== v[0]) bad.push(rel);
+      continue;
+    }
+    known.add(rel); const fp = path.join(ST, rel);
+    if (!fs.existsSync(fp)) { miss.push(rel); continue }
+    const b = fs.readFileSync(fp); if (b.length !== v[0] || !sha1(b).startsWith(v[1])) bad.push(rel);
+  }
+  const all = []; (function walk(d, r) { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const rr = r ? r + "/" + e.name : e.name; if (e.isDirectory()) walk(path.join(d, e.name), rr); else all.push(rr) } })(ST, "");
+  for (const f of all) if (!known.has(f)) extra.push(f);
+  const n = Object.keys(man.files || {}).length, problems = [];
+  if (miss.length) problems.push("缺 " + miss.length + " 個檔（" + miss.slice(0, 5).join("、") + "）");
+  if (bad.length) problems.push("指紋或大小不符 " + bad.length + " 個（" + bad.slice(0, 5).join("、") + "）");
+  if (extra.length) problems.push("清單外多出 " + extra.length + " 個檔（" + extra.slice(0, 5).join("、") + "）");
+  if (n < (minFiles || 0)) problems.push("清單只有 " + n + " 個檔，少於下限 " + minFiles + "（整份快照少檔＝從 CDN 刪掉）");
+  return { n, miss, bad, extra, problems };
+}
+
 /* 3. 下載一個檔（切塊的照 parts.json 接回），回傳內容 */
 async function getCdn(rel, size, D) {
   if (size <= SPLIT_OVER) { const r = await D.fetch(CDN + enc(rel) + "?t=" + D.now()); if (!r.ok) throw new Error(r.status + " " + rel); return Buffer.from(await r.arrayBuffer()) }
@@ -102,6 +134,11 @@ async function run(opt, D) {
   await applyPlan(ST, man, before, P, D);
   const want = man.files;
   step("stage 只留這次要帶的改動", true, { note: "帶 " + P.took.length + "、換回 " + P.rev.length + "、先不帶 " + P.del.length });
+  /* ②b W504 部署閘門：上傳的是整份 stage，少檔、壞檔、多檔、檔數太少都擋在上傳前 */
+  const G = checkStage(ST, man, opt.minFiles);
+  rec.stageCheck = { n: G.n, miss: G.miss.length, bad: G.bad.length, extra: G.extra.length, minFiles: opt.minFiles || 0 };
+  if (G.problems.length) { step("部署前檢查 stage", false, { note: G.problems.join("；") }); receipt(); throw new Stop("部署前檢查沒過，沒有上傳：" + G.problems.join("；"), 2) }
+  D.log("✔ 部署前檢查 stage：" + G.n + " 個檔都在、指紋對、沒有清單外的檔");   /* 通過不另記一步（收據的 steps 照舊五步，檢查結果在 rec.stageCheck） */
   /* ③ 上傳 */
   const u = D.spawn(process.platform === "win32" ? "npx.cmd" : "npx", ["wrangler", "pages", "deploy", "stage", "--project-name", PROJECT, "--branch", "main", "--commit-dirty=true"], { cwd: path.join(LAB, "cf"), shell: process.platform === "win32" });
   if (u.status !== 0) { step("wrangler 上傳", false, { note: "結束代碼 " + u.status }); receipt(); return { code: 1, rec } }
@@ -139,11 +176,11 @@ function parseArgs(argv) {
   if (!only) throw new Stop("要給 --only \"<路徑正則>\"：只帶這次要上的檔（例如 \"^data/story1/\"）", 2);
   const num = (k) => { const v = get(k); if (v == null) return undefined; if (!/^\d+$/.test(v)) throw new Stop(k + " 要是數字", 2); return +v };
   return { only: new RegExp(only), allowDelete: get("--allow-delete") ? new RegExp(get("--allow-delete")) : undefined, max: num("--max"), wait: num("--wait"), sample: num("--sample"),
-    dryRun: argv.includes("--dry-run"), lab: path.resolve(get("--lab") || path.join(__dirname, "..")) };
+    minFiles: num("--min-files") == null ? 4000 : num("--min-files"), dryRun: argv.includes("--dry-run"), lab: path.resolve(get("--lab") || path.join(__dirname, "..")) };
 }
 
 const DEPS = { fetch: (...a) => fetch(...a), spawn: (c, a, o) => cp.spawnSync(c, a, Object.assign({ stdio: "inherit" }, o)), now: () => Date.now(), sleep: (ms) => new Promise((r) => setTimeout(r, ms)), random: Math.random, log: (s) => console.log(s) };
-module.exports = { plan, applyPlan, run, parseArgs, Stop, SPLIT_OVER, CDN };
+module.exports = { plan, applyPlan, checkStage, run, parseArgs, Stop, SPLIT_OVER, CDN };
 if (require.main === module) {
   (async () => { const r = await run(parseArgs(process.argv.slice(2)), DEPS); process.exitCode = r.code })()
     .catch((e) => { console.error("✘ " + e.message); process.exitCode = e instanceof Stop ? e.code : 1 });
