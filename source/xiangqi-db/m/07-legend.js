@@ -1017,7 +1017,10 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
       if(partnerTurn){busy=true;stat(`${P.name||"搭檔"}思考中…`);const m=await b2Eng(pos.b,pos.turn,P.ai||5,true);busy=false;if(!m)return fin("lose");
         const cap=!!pos.b[m.t],pc=(pos.b[m.f]||"").toUpperCase();mv(m.f,m.t);ours++;const line=m.r&&m.r.lines&&m.r.lines.find(l=>l.mv===m.mv);plan={pv:line&&line.pv||[m.mv]};
         const tag=cap||C.inCheck(pos.b,pos.turn)?"攻":"AKB".includes(pc)?"守":"等你";stat(`${P.name||"搭檔"}走了・${tag}`);await wait(500);return loop()}
-      stat("輪到你");if(st.timer){X.setInc(lvIncense($("#lvT"),st.timer,async()=>{slow++;X.miss("慢了");if(st.slowLimit&&slow>=st.slowLimit)return fin("slow");const m=await b2Eng(pos.b,pos.turn,1);if(m){mv(m.f,m.t);ours++;mine++;lamp()}loop()}))}
+      /* 12/16 W487（PA035）：香燒完到替走那一步算出來要 0.9～1.3 秒，這段時間棋盤還收點擊，玩家剛好落子就兩步都落下（同一方連走兩步）。
+         改成：香燒完當場鎖住棋盤（busy＋不收點擊）；替走的那一步回來時盤面已經不是原來那個（玩家已經走了），就作廢 */
+      stat("輪到你");if(st.timer){X.setInc(lvIncense($("#lvT"),st.timer,async()=>{if(busy||pos.turn!==side)return;busy=true;X.setTap(null);sel=-1;slow++;X.miss("慢了");if(st.slowLimit&&slow>=st.slowLimit){busy=false;return fin("slow")}
+        const p0=pos,m=await b2Eng(pos.b,pos.turn,1);busy=false;if(!alive())return;if(m&&pos===p0&&C.legal(pos.b,pos.turn).some(([f,t])=>f===m.f&&t===m.t)){mv(m.f,m.t);ours++;mine++;lamp()}loop()}))}
       X.setTap(tap)}
     async function tap(x){if(pos.turn!==side||busy)return;const L=C.legal(pos.b,pos.turn);if(sel>=0&&L.some(([f,t])=>f===sel&&t===x)){X.stop();const u=C.iccs(sel,x),from=sel;sel=-1;
         let intent=plan&&plan.pv&&plan.pv[2];if(!intent){try{const r=await XQEngine.search({fen:C.fen(pos.b,pos.turn)},{depth:6},1);intent=r.best}catch(e){}}
