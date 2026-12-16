@@ -15,6 +15,8 @@ function cgGardenGate(j,k,who){const sch=cgFromSchool(j),nm=String(who||"").slic
 /* 第 15 輪 X3 鍵值化：核心字串用鍵，英文模式回 07i18n.js I18N_KEY 的英文，其他（或沒有 07i18n）照原文 */
 /* W494（PA059）：「沿用上次難度」的級數。晉級賽的 level 固定存 0，照段位名（rkName）找回同強度的級數（跟 mflLx 同一套）；找不到、或不是晉級賽就用這盤的級數，都沒有才用預設第 6 級。首頁快速對局（07z-homemap）也用這一支 */
 function cgLastLx(s){if(!s)return 6;if(s.ranked){const i=(s.levels||[]).findIndex(l=>l&&l.name===s.rkName);if(i>=0)return i+1}return +s.level||6}
+/* W485（PA028）：結算視窗的「再來一局／挑戰下一級」「再挑戰一盤」沿用這盤的棋風（state.sty；笑面掌櫃沒有棋風，不帶） */
+function cgStyArg(s){return s&&typeof s.sty==="string"&&s.sty&&!(typeof zgIs==="function"&&zgIs(s))?{sty:s.sty}:{}}
 function cgT(k,z,v){return typeof i18nT==="function"?i18nT(k,z,v):z}
 /* 11/17 第 23 輪 T1：錯棋重練評分後的提示是好幾段拼起來的（棋評、第幾次、提示一～三、卡關泡泡、棋子名），字典句型對不完 → 英文介面這幾句直接組英文；中文照舊 */
 function rdxEn(){try{return typeof i18nLang==="function"&&i18nLang()==="en"}catch(e){return false}}
@@ -276,7 +278,7 @@ function CpuGame(v,practicePage,mode){
       if(st.ranked){const R=st.rate;
         modal(`<div class="em">${win?"🏆":draw0?"🤝":"💪"}</div><h2 data-i18n="res.${win?"win":draw0?"draw":"lose"}">${win?"你贏了！":draw0?"和局":"這盤輸了"}</h2><p class="muted">${esc(st.result.why)}・晉級賽（${esc(rkTw(st.rkName))}）</p>`+
           (R?`<p style="font-size:18px;font-weight:900">積分 ${R.d>0?"+"+R.d:R.d<0?R.d:"±0"} → ${R.pts} 分${R.rank!==R.was?`<br><span style="color:var(--accent2)">${R.d>0?"🎉 升為":"降為"} ${esc(R.rank)}</span>`:""}</p>`:'<p class="muted">雙方還沒各走一步，這盤不計分</p>')+RLK+RGW,
-          resBtns([cgT("res.rankedAgain","再挑戰一盤 ›"),()=>api("/play/new",{human:st.human,ranked:true}).then(render).catch(e=>toast(e.message))]),"res");return}
+          resBtns([cgT("res.rankedAgain","再挑戰一盤 ›"),()=>api("/play/new",{human:st.human,ranked:true,...cgStyArg(st)}).then(render).catch(e=>toast(e.message))]),"res");return}
       if(MODE==="arena"&&ARENA[st.arena]){const A=ARENA[st.arena],Z=st.stamp;
         if(win&&Z&&Z.first){const e1=st.arena,g1=st.id;stillHere(MODAL_HOLD>Date.now()?MODAL_HOLD-Date.now():300,()=>stampFx(e1),()=>!!st&&st.id===g1)}   /* W120：朝代當下就記（不在回呼時讀 st）；換頁、換盤就不蓋印章特效 */
         const t=arenaTitle(),newT=win&&Z&&Z.first&&ARENA_TITLES.some(([k])=>k===Z.total);
@@ -304,7 +306,7 @@ function CpuGame(v,practicePage,mode){
             if(/^inn:zm_/.test(String(j||""))&&!win&&st.moves.filter(m=>m.by===st.human).length>=3){const gid=st.id,hu=st.human,lx=mflLx(st);return resBtns([cgT("res.keyMoveZm","🔎 復盤：看懂這盤最關鍵的一步 ›"),()=>mflOpen(gid,hu,lx)],again,false,bk)}   /* 掌門盤是 inn:，jRedo 一定有重下（again 不會是 null） */
             return again?resBtns(again,bk):resBtns(bk)})(),"res");return}
       modal(`<div class="em">${win?"🏆":draw0?"🤝":"💪"}</div><h2 data-i18n="res.${win?"win":draw0?"draw":"lose"}">${win?"你贏了！":draw0?"和局":"這盤輸了"}</h2><p class="muted">${esc(st.result.why)}・${st.journey?`🪨 ${esc(jName(st.journey))}`:`${zgIs(st)?"對手"+esc(OPT_ZG.name)+"・":""}${st.zgx?esc(ZG_X.name):`第 ${st.level} 級「${esc(rkTw(lv.name||""))}」`}`}</p>`+(zgIs(st)?`<p style="font-size:14px;margin:8px 0 2px">🧮 ${esc(OPT_ZG.name)}：「${esc(win?OPT_ZG.lose:draw0?OPT_ZG.draw:OPT_ZG.win)}」</p>`:"")+XPL+QKN+(win&&typeof xqStoreRowHTML==="function"?xqStoreRowHTML("cpu_result","🏆 贏了！裝 App，隨時離線下一盤"):"")+(!win&&typeof xqStoreLineHTML==="function"?xqStoreLineHTML(draw0?"cpu_draw":"cpu_lose"):"")+(st.blind?`<p style="font-size:14px;margin:8px 0 2px">${win?"你在看不見的棋盤上，走出了一盤清清楚楚的勝局。":draw0?"看不見棋子也守成和局，記盤功力不錯。":"這盤棋沒守住，但你已經把棋盤放進心裡了一步。"}</p><p class="muted" style="font-size:12.5px;margin:0">盲棋不算段位、不記通關，也不算進「我的棋力」。</p>`:""),
-        (()=>{const up=win&&st.level<18&&!FH()&&!st.zgx,nx=[up?cgT("res.nextLevel","挑戰下一級 ›"):cgT("res.again","再來一局"),()=>api("/play/new",{human:st.human,lx:up?st.level+1:st.level,...(FH()?{ranked:false}:{}),...(st.blind?{blind:true}:{}),...zgArg(zgIs(st)&&!FH()?"zhanggui":"km",!!st.ranked,!!st.zgx&&!FH())})   /* 掌櫃真功夫沒有「下一級」，再來一局照樣是真功夫 */   /* 開發者 11/6 修：等級是細分的 1～18 級，用 lx 傳、上限 18；原本傳 level 會被再換算一次，難度暴跳 */.then(render).catch(e=>toast(e.message))],hub=FH()?["⚔ 去"+QKH+"正式上桌",()=>{location.hash="#/hub/battle"}]:null;
+        (()=>{const up=win&&st.level<18&&!FH()&&!st.zgx,nx=[up?cgT("res.nextLevel","挑戰下一級 ›"):cgT("res.again","再來一局"),()=>api("/play/new",{human:st.human,lx:up?st.level+1:st.level,...(FH()?{ranked:false}:{}),...(st.blind?{blind:true}:{}),...zgArg(zgIs(st)&&!FH()?"zhanggui":"km",!!st.ranked,!!st.zgx&&!FH()),...cgStyArg(st)})   /* 掌櫃真功夫沒有「下一級」，再來一局照樣是真功夫 */   /* 開發者 11/6 修：等級是細分的 1～18 級，用 lx 傳、上限 18；原本傳 level 會被再換算一次，難度暴跳 */.then(render).catch(e=>toast(e.message))],hub=FH()?["⚔ 去"+QKH+"正式上桌",()=>{location.hash="#/hub/battle"}]:null;
           /* ChatGPT 改善單 T01：快局的主要按鈕＝看懂最關鍵的一步（這盤的編號、執哪一方、難度先記下來，按的時候 st 可能已經換了） */
           if(MF){const gid=st.id,hu=st.human,lx=mflLx(st);return resBtns([cgT("res.keyMove","🔎 看懂這盤最關鍵的一步 ›"),()=>mflOpen(gid,hu,lx)],["♟ "+nx[0],nx[1]],false,hub)}
           return resBtns(nx,hub)})(),"res")}}

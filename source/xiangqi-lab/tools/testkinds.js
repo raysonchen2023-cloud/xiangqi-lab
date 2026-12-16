@@ -632,6 +632,7 @@ const CLASSIFIED = new Set([
   "test-gx-resume-1216c.js",   /* 12/16 W493（PA056）十三星系 gxStart 開了新盤才寫 gxRun，接回同一盤時檔位、北辰第 2 盤照開局：真的 local.js＋05b／07-legend／07gx 原文（行為 4） */
   "test-lv-play-ask-1216c.js",   /* 12/16 W495（PA066）章回「開始對局」改傳 force="own"，手上是驛站等別的盤先跳「還有一盤沒下完」：真的 local.js＋05b／07-legend 原文、開始對局那句 jStart 從原文切出來跑（行為 3） */
   "test-yishou-hidden-1216.js",   /* 12/16 開發者說一手千秋玩法莫名其妙、選「先藏入口」：vm 跑 07g-battle.js 三國清單試玩入口那一句原文，確認 display:none、aria-hidden、網址不變（行為 2） */
+  "test-cpu-sty-keep-1216e.js",   /* 12/16 W485（PA028）棋風 sty 跟著存檔、收納格走（local.js keepStart），結算視窗再來一局、晉級賽再挑戰一盤帶 sty（08b cgStyArg）：真的 local.js＋08b／07m3 原文，含改壞驗證（行為 3） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
