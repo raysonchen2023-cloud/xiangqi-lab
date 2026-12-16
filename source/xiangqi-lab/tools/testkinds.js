@@ -623,6 +623,12 @@ const CLASSIFIED = new Set([
   "test-cj-park-run-1216b.js",   /* 12/16 W488（PA038）一盞茶、每日同題換題時把手上那一題的進度收進 pk、回來拿回，走錯次數與看過答案不再被洗掉：vm 跑 07c-canju.js cjPkSwap 與開題、finish 原文（行為 4） */
   "test-duet-incense-race-1216b.js",   /* 12/16 W487（PA035）第二集第 11 回兩手一方香燒完當場鎖棋盤、替走回來時盤面變了就作廢，不再同一方連走兩步：vm 跑 07-legend.js B2_CN、b2Eng、jStepsB2、lvBoard 原文（行為 2） */
   "test-legend-qq-fair-1216d.js",   /* 12/16 W497（PA079）第一百盤用車馬將死不算過、W501（PA097）守相仕車換相不算丟子、W502（PA101）攔路棋客玩家接輪到走的一方：vm 跑 07-legend.js journeyGameEnd、自由段 lost()、07h-qqev.js qqBlock 原文（行為 6） */
+  "test-cr-stash-live-1216c.js",   /* 12/16 W484（PA027）雅間 crLiveG 認得收在收納格的人機盤、繼續上一盤先 /play/switch；主線「贏第一盤」有沒下完的人機盤先接回：真的 local.js＋07z5／07mnq 原文（行為 3） */
+  "test-kick-resume-1216c.js",   /* 12/16 W486（PA032）踢館下到一半離開再按接下戰書／挑戰掌門接回同一盤，zmCur 留著那盤開局的 kick，贏了記破陣、給 30 修為：真的 local.js＋05b／07-legend／07z9／07z9b／07sfz 原文（行為 3） */
+  "test-bty-resume-1216c.js",   /* 12/16 W489（PA040）懸賞下到一半離開再按接下懸賞／挑戰掌門接回同一盤，zmCur 留著 bty，贏了給懸賞、不算第一勝：真的 local.js＋05b／07-legend／07z9／07z9b／07sfz 原文（行為 4） */
+  "test-zm-cross-1216c.js",   /* 12/16 W492（PA053）跟甲掌門下到一半按挑戰乙掌門／乙派戰書、視窗按取消或繼續那一盤，zmCur 不換，回來贏了甲掌門照記戰績：真的 local.js＋05b／07-legend／07z9／07z9b／07sfz 原文（行為 4） */
+  "test-gx-resume-1216c.js",   /* 12/16 W493（PA056）十三星系 gxStart 開了新盤才寫 gxRun，接回同一盤時檔位、北辰第 2 盤照開局：真的 local.js＋05b／07-legend／07gx 原文（行為 4） */
+  "test-lv-play-ask-1216c.js",   /* 12/16 W495（PA066）章回「開始對局」改傳 force="own"，手上是驛站等別的盤先跳「還有一盤沒下完」：真的 local.js＋05b／07-legend 原文、開始對局那句 jStart 從原文切出來跑（行為 3） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

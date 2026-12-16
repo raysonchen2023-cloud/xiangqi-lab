@@ -213,11 +213,17 @@ function mnqVn(era){const C=MNQ_CHAP[era],S=mnqSt(),CH=typeof MNV_CH!=="undefine
       if(!r.walk&&P2.id===mnqQteId(era).id)try{if(typeof shipMark==="function")shipMark(era,P2.id,{hint:r.hint})}catch(e){}},
     onEnd:k=>{mnqHomeSync();if(k===1)location.hash="#/adventure"},onLeave:()=>mnqHomeSync()})}
 function mnqMark(id,era){const S=mnqSt();if(!S.seg[id])S.seg[id]=Date.now();if(MNQ_SEGS[era]&&MNQ_SEGS[era].every(x=>S.seg[x])&&!S.lamp[era])S.lamp[era]=Date.now();mnqSave(S)}
+/* 12/16 W484（玩法盤查 PA027，同型入口）：主線「贏第一盤」以前直接 /play/new，手上有沒下完的晉級賽（在棋桌上或收在收納格）會被判負扣分。
+   改成跟首頁快速對局（05-settings mflQuick）一樣：有沒下完的人機盤就先接著下那一盤，沒有才開新的 */
+async function mnqCpu(){const go=()=>{location.hash="#/cpu"};let st=null;try{st=await api("/play/state")}catch(e){}
+  const cur=!!(st&&st.kind==="cpu"&&!st.result&&(st.moves||[]).length),oc=!cur&&!!(st&&(st.others||[]).some(z=>z&&z.kind==="cpu"&&z.n));
+  try{if(oc)await api("/play/switch",{kind:"cpu"});else if(!cur)await api("/play/new",{human:"r",lx:1,ranked:false})}catch(e){}
+  go()}
 /* ---------- 下一步：照 mnqNextOf 的結果去做 ---------- */
 function mnqGo(n){n=n||mnqNextOf(mnqSt(),mnqEnv());if(typeof vibrate==="function")vibrate(8);
   if(n.k==="gift")return mnqGift(n.g,n.era);
   if(n.k==="film")return mnqChapter(n.era||"classic");
-  if(n.k==="cpu"){const go=()=>{location.hash="#/cpu"};try{api("/play/new",{human:"r",lx:1,ranked:false}).then(go,go)}catch(e){go()}return}
+  if(n.k==="cpu")return mnqCpu();
   if(n.k==="home"||n.k==="ship"){location.hash="#/adventure";setTimeout(()=>{try{shipGoTo(n.era)}catch(e){}},700);return}   /* ship：下一章要星槎停到那一朝才開放（航線還沒開到那一站時 shipGoTo 自己會說） */
   if(n.k==="more"||!MNQ_PANEL_ON){if(typeof stqMore==="function")return stqMore();location.hash="#/cpu";return}   /* 11/15 遠征令拿掉：更多玩法清單（07stq） */
   mnqPanel()}

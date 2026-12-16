@@ -576,8 +576,8 @@ async function jStart(id,b,go,force){jRetTake(id);let st;try{st=await api("/play
   if(g&&typeof rsFinGame==="function"&&rsFinGame(rsJId(st)))g=null;   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：「撐過 N 步」已經過關的那盤，不問、直接開新的 */
   const fresh=async()=>{try{if(g&&String(g.journey)!==String(id))jRetDrop(g.journey);   /* W81：開新局會蓋掉手上那一盤（共用同一張棋桌），那一盤的來處紀錄一起清掉 */
     store.set("cpuRanked",false);const ez=id==="park"&&typeof qqParkEasy==="function"?qqParkEasy():null;   /* 贖回攔路棋客押走的東西：那一盤低一級（07h-qqev.js） */const s=await api("/play/new",{...b,dx:typeof diffDx==="function"?diffDx():0,...(ez||{})});if(id==="park")parkNpcNew(s.id,ez?ez.level:b.level);   /* 意見回饋 675：照航行難度加減幾段（園子、驛站、秘境棋友、章回棋路對弈關都從這裡開） */store.set("jPending",id==="park"?null:{id,game:s.id});go(true);jRedoKeep(id,b,s.id,go)}catch(e){toast(e.message)}};   /* 12/13 玩法盤查 PA068／PA070／PA072／PA073：記下這一盤的開法，「重下這一盤」照原樣重開（jRedo） */
-  if(force||!g)return fresh();
-  if(g.journey===id)return go(false);
+  if((force&&force!=="own")||!g)return fresh();   /* 12/16 W495（PA066）：force＝"own" 只重開「這一關自己的那一盤」（手上那盤同代號就重開）；手上是別的對手的盤照樣先問，不悄悄蓋掉 */
+  if(g.journey===id)return force==="own"?fresh():go(false);
   {const M=jSlotMsg(g.journey,g.n,jName(g.journey));modal(`<div class="em">${M.em}</div><h2>${esc(M.h)}</h2><p class="muted">${esc(M.p)}</p>`,
     [["⏳ 繼續那一盤",()=>{location.hash="#/journey/play"}],["放棄，開新的",fresh],["取消",null,true]])}}
 /* 結果視窗、新局：跟同一位對手（園子、驛站）再下一盤 */
@@ -1322,7 +1322,7 @@ function jLevel(v,s,src){prevData();const BKP=jChapterHref(s);setTop((src&&src.i
       if(same)try{const S0=await api("/play/state");if(S0&&S0.id===P0.game&&S0.result&&typeof rsWasOpen==="function"&&rsWasOpen(S0.id)){location.hash="#/journey/play";return}}catch(e){}   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：那盤在對局頁外分出了勝負，先回對局頁把結果算完 */
       jStart(s.id,{human:st.human==="b"?"b":"r",level:Math.max(1,Math.min(8,st.ai||3)),journey:s.id,lv:{fen:st.start&&st.start.fen||"",turn:st.start&&st.start.turn||"r",remove:st.remove||[],noPerpetual:!!st.noPerpetual}},()=>{
         const P=store.get("jPending",null);if(P){const inc=same&&P.lvp?P.lvp.inc:undefined;P.lvp={goal:st.goal||"win",limit:st.limit||0,timer:st.timer||0,blind:!!st.blind,opp:st.opp||null,step:R.k,rule:st.rule||null,...(inc?{inc}:{})};store.set("jPending",P)}
-        location.hash="#/journey/play"},!same)}}
+        location.hash="#/journey/play"},same?false:"own")}}   /* W495：不是接回這一步的盤＝重開這一回自己的盤（"own"）；手上是驛站、園子、掌門、踢館等別的盤，先跳「還有一盤沒下完」 */
   function finish(){stop();const r=G.rules||{},m3=src?(r.maxMistakes3!=null?r.maxMistakes3:0):lvM3(G),m2=Math.max(r.maxMistakes2!=null?r.maxMistakes2:2,m3);
     /* 開發者 11/5：三星太難（零失誤＋變體＋第二集的額外條件），改成只比兩星難一級：失誤不超過 1 次、不用提示棋；不用再過變體 */
     let stars=Math.min(src?(b2StarOk(G,R)?3:2):3,R.miss<=m3&&!R.hint?3:R.miss<=m2?2:1);
