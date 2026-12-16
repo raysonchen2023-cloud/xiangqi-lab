@@ -618,6 +618,7 @@ const CLASSIFIED = new Set([
   "test-arena-cpulevel-1216.js",   /* 12/16 W491（PA043）打擂台不再把擂主級數記成練功房選的級數 cpuLevel：真的 local.js＋08b／07z5 原文（行為 2） */
   "test-quick-after-ranked-1216.js",   /* 12/16 W494（PA059）晉級賽後首頁快速對局、快速對局選單沿用那一段的強度（08b cgLastLx）：真的 local.js＋07z／08b 原文（行為 2） */
   "test-simul-resign-table-1216b.js",   /* 12/16 W503（PA103）車輪戰「這桌認輸」開視窗時記下桌號，視窗開著時自動換桌也認視窗寫的那一桌：vm 跑 08s-simul.js 認輸鈕原文（行為 3） */
+  "test-gxd-again-level-1216b.js",   /* 12/16 W496（PA071）今日異象／自由擺陣「再挑戰一次」改傳加航行難度前的基準級數，破陣、聽書不再一盤比一盤強／弱：真的 local.js＋05b／07-legend／07gxd 原文（行為 4） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
