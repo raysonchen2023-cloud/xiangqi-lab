@@ -53,27 +53,45 @@ test("W497 改壞驗證：拿掉 &&!fwBad，用車將死又過關", () => {
 });
 
 /* ---------- W501 ---------- */
+/* 判定（traded／lost）是自由段原文那兩行；「同一格當場吃回」的記帳是對方落子前、你落子前那兩句原文，切出來照順序跑 */
 function lostCode(src) { const L = lines(src), i = at(L, "        const KPV="); return L[i] + "\n" + L[i + 1] }
-function lostOf(src, fenNow) {
-  const save0 = { b: C0.parseFen(FEN501) }, pos = { b: C0.parseFen(fenNow) }, keep = ["B", "A"];
-  const ctx = { me: "r", keep, pos, save0, cnt: (p) => pos.b.filter((x) => x === p).length };
-  ctx.kept0 = keep.map((p) => save0.b.filter((x) => x === p).length);
-  vm.createContext(ctx); vm.runInContext(lostCode(src) + ";this.lost=lost", ctx); return ctx.lost();
-}
+function snip(src, a, b) { const i = src.indexOf(a); assert.ok(i >= 0, "找不到：" + a.slice(0, 40)); const j = src.indexOf(b, i); assert.ok(j > i); return src.slice(i + a.length, j) }
 const FEN501 = "4k4/9/9/9/2r6/2B6/9/4B4/4A4/4KA3";   /* xl-weijin-hold 的開局 */
-test("W501：黑車換掉一顆有根的相（車也被吃回）不算丟子；相白白被吃、仕被吃才算", () => {
-  assert.equal(lostOf(LEG, "4k4/9/9/9/9/2B6/9/9/4A4/4KA3"), false, "車換相：對方丟車 9 分、你丟相 2 分");
-  assert.equal(lostOf(LEG, "4k4/9/9/9/2r6/9/9/4B4/4A4/4KA3"), true, "相白丟");
-  assert.equal(lostOf(LEG, "4k4/9/9/9/2r6/2B6/9/4B4/9/4KA3"), true, "仕白丟");
-  assert.equal(lostOf(LEG, FEN501), false, "什麼都沒丟");
+const FEN_N = "4k4/9/9/9/2r6/2B3n2/9/4B4/4A4/4KA3";   /* 多放一匹黑馬在 51，給下面的相去吃（別處吃子） */
+/* plays：依序 ["opp", f, t] 或 ["me", f, t]（盤面索引 0～89） */
+function play501(src, plays, fen = FEN501) {
+  const oppRec = snip(src, "if(m){", "mv(m.f,m.t);"), meRec = snip(src, "const f0=sel;", "mv(sel,x);");
+  const pos = { b: C0.parseFen(fen) }, keep = ["B", "A"];
+  const ctx = { me: "r", keep, pos, save0: { b: pos.b.slice() }, cnt: (p) => pos.b.filter((x) => x === p).length, C0 };
+  ctx.kept0 = keep.map(ctx.cnt);
+  vm.createContext(ctx);
+  vm.runInContext(lostCode(src) + ";this.lost=lost;this.opp=(m)=>{" + oppRec + "pos.b=C0.make(pos.b,m.f,m.t)};this.mine=(x,sel)=>{" + meRec + "pos.b=C0.make(pos.b,sel,x)}", ctx);
+  for (const [who, f, t] of plays) who === "opp" ? ctx.opp({ f, t }) : ctx.mine(t, f);
+  return ctx.lost();
+}
+/* 黑車在 38（第 4 列第 2 行）；紅相在 47（第 5 列第 2 行）、67（第 7 列第 4 行）；紅仕 76、86 */
+test("W501：黑車吃相、你下一步在同一格吃回車＝換子，不算丟子", () => {
+  assert.equal(play501(LEG, [["opp", 38, 47], ["me", 67, 47]]), false);
 });
-test("W501：自由段三處丟子判定都看 traded()（提早結束那處、走滿步數兩處）", () => {
+test("W501：相被白吃（下一步沒吃回），之後別處吃到子也不能抵", () => {
+  assert.equal(play501(LEG, [["opp", 38, 47], ["me", 85, 84]]), true, "沒吃回");
+  assert.equal(play501(LEG, [["opp", 38, 47], ["me", 67, 51]], FEN_N), true, "相被白吃後在別處吃到一匹馬也不能抵");
+  assert.equal(play501(LEG, []), false, "什麼都沒丟");
+});
+test("W501：判定只認同一格當場吃回（traded 看 xc），三處判定都看它", () => {
+  assert.ok(LEG.includes("return kv>0&&xc>=kv},lost="), "traded 要看換回來的分值 xc");
   assert.equal(LEG.split("if(typeof traded===\"function\"&&traded())kept0=keep.map(cnt);").length, 2, "提早結束的判定要看 traded()");
   assert.ok(LEG.split("lost()").length - 1 >= 2, "走滿步數的兩處判定要呼叫 lost()");
+  assert.ok(LEG.includes("const frv=()=>rsv({fr:{n,xc,xp,"), "中斷接續要記 xc、xp");
 });
-test("W501 改壞驗證：lost() 改回只數自己的子，車換相又被判丟子", () => {
-  const a = "return kv>0&&oppV(save0.b)-oppV(pos.b)>=kv"; once(LEG, a);
-  assert.equal(lostOf(LEG.replace(a, "return false"), "4k4/9/9/9/9/2B6/9/9/4A4/4KA3"), true);
+test("W501 改壞驗證：traded 改成一律不算換子，車換相又被判丟子", () => {
+  const a = "return kv>0&&xc>=kv},lost="; once(LEG, a);
+  assert.equal(play501(LEG.replace(a, "return false},lost="), [["opp", 38, 47], ["me", 67, 47]]), true);
+});
+test("W501 改壞驗證：吃回不檢查是不是同一格，別處吃子也抵掉", () => {
+  const a = "if(xp&&x===xp.s&&pos.b[x])"; once(LEG, a);
+  const bad = LEG.replace(a, "if(xp&&pos.b[x])");
+  assert.equal(play501(bad, [["opp", 38, 47], ["me", 67, 51]], FEN_N), false, "改壞後別處吃馬也抵掉（證明測試抓得到）");
 });
 
 /* ---------- W502 ---------- */
