@@ -35,8 +35,14 @@ let CJ_P=null;
 function cjFitN(node,left){if(!node||!node.o||!(left>0))return;const L=t=>{let m=0;if(t&&t.o)for(const k in t.o){const c=t.o[k];m=Math.max(m,1+(c&&c[1]?L(c[1]):0))}return m};
   const ks=Object.keys(node.o);for(const u of ks){const c=node.o[u],len=1+(c&&c[1]?L(c[1]):0);
     if(len>left&&Object.keys(node.o).length>1){delete node.o[u];(node.s||(node.s={}))[u]=len}else if(c&&c[1])cjFitN(c[1],left-1)}}
+/* W477（12/17 盤查 PA001）：古譜校錯題的應法樹（tree.w）有幾步其實也是殺、只是比正解慢，卻被標成 w（贏不下來），玩家走了被判走錯、說明還寫「贏不下來了」。
+   題庫檔同樣不改，載入時把 Pikafish 證實是殺的那幾步從 tree.w 移到 tree.s（也能贏、但較慢，不算走錯），數字＝連這一步共幾回合殺。
+   fx-zx150-0-17 俥四進一 f9f8：depth 44 mate 16（正解俥四平六 #12）；fx-ys377-0-4 將 e1f1：depth 64 mate 11（正解 #7）。其餘 7 個 w 步 depth 32 只有 +3～+7 兵，照舊判錯 */
+const CJ_WSLOW={"fx-zx150-0-17":{f9f8:16},"fx-ys377-0-4":{e1f1:11}};
+function cjWSlow(x){const m=x&&CJ_WSLOW[x.id],t=x&&x.tree;if(!m||!t||typeof t.w!=="string")return;const keep=[];
+  for(const e of t.w.split(";")){const[u,c]=e.split(" ");if(c==="w"&&m[u]&&!(t.o&&t.o[u]))(t.s||(t.s={}))[u]=m[u];else keep.push(e)}t.w=keep.join(";");delete t._w}
 function cjData(){return CJ_P||(CJ_P=Promise.all([fetch(CJ0.URL).then(r=>{if(!r.ok)throw new Error("題庫載入失敗（"+r.status+"）");return r.json()}),fetch(CJ0.SHIP).then(r=>r.ok?r.json():null).catch(()=>null)])
-  .then(([d,s])=>{d.byId={};for(const x of d.items){d.byId[x.id]=x;if(x.tree&&!x.hold&&(x.n|0)>0)cjFitN(x.tree,x.n|0)}if(s&&Array.isArray(s.items))for(const x of s.items)if(!d.byId[x.id])d.byId[x.id]=x;return d}).catch(e=>{CJ_P=null;throw e}))}
+  .then(([d,s])=>{d.byId={};for(const x of d.items){d.byId[x.id]=x;cjWSlow(x);if(x.tree&&!x.hold&&(x.n|0)>0)cjFitN(x.tree,x.n|0)}if(s&&Array.isArray(s.items))for(const x of s.items)if(!d.byId[x.id])d.byId[x.id]=x;return d}).catch(e=>{CJ_P=null;throw e}))}
 const cjPad=n=>String(n).padStart(2,"0");
 function cjDay(t){const d=new Date((t==null?Date.now():t)-4*36e5);return d.getFullYear()+"-"+cjPad(d.getMonth()+1)+"-"+cjPad(d.getDate())}
 const cjDN=k=>Math.round(Date.parse(k+"T12:00:00Z")/864e5);
