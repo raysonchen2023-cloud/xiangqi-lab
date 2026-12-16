@@ -126,7 +126,7 @@ test("homeMap、hmWvRefresh 接上了：退回原圖時退回這個變體的直�
 });
 
 test("換圖版號：HM_IMGV、HMW_IMGV、HMW_CL_IMGV（07z）和 HMP_IMGV（07hmp）都是這次換圖的版號；vm 換記號前，兩個寬版常數各自只出現一次", () => {
-  const VER = "26121302";   /* 換圖時跟著改 */
+  const VER = "26121601";   /* 換圖時跟著改 */
   const P = fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db/m/07hmp-pano.js"), "utf8");
   for (const [k, src] of [["HM_IMGV", Z], ["HMW_IMGV", Z], ["HMW_CL_IMGV", Z], ["HMP_IMGV", P]]) {
     const m = src.match(new RegExp("\\b" + k + '="([^"]*)"'));
