@@ -30,23 +30,34 @@ function ysDjOf(wing){const m=wing===0;return{fen:m?ysMirFen(YS_DJ.fen):YS_DJ.fe
 /* 赤壁走的是哪一翼：照俥將死那一格在哪半盤 */
 function ysCsWing(line){const u=line&&line[line.length-1];if(!u)return null;const c="abcdefghi".indexOf(u[2]);return c<4?0:c>4?1:null}
 /* 長坂的每步判定（給 relay 自由段的 g.watch）：sq＝格子編號換算（XQCore.parseSq） */
-/* 換子（#800 審查，照設計稿「換子照 #798：同一格當場吃回才算換子」）：cfg.bk＝黑車的格子（跟著走）；黑車吃俥時記下那一格（S.x），紅方下一手在同一格吃回＝換子，不判輸，俥停的半盤照換子前；
-   吃俥的是車以外的子（馬、炮、卒，分值比俥低），或下一手沒吃回，照舊判輸 */
-function ysCbWatch(cfg){const mk=()=>({n:0,r:cfg.rook,k:cfg.horse,bk:(cfg.bk||[]).slice(),x:-1,side:ysHalf(cfg.rook),end:null,why:""});let S=mk(),P=null;
-  const fin=(e,w)=>{S.end=e;S.why=w;return S};
-  const out=()=>S.end?{end:S.end,why:S.why,side:S.side,msg:cfg.msg(S)}:null;
-  return{get S(){return S},
-    init(n){S=mk();S.n=n|0;if(P){S.r=P.r;S.k=P.k;S.side=P.s;if(Array.isArray(P.b))S.bk=P.b.slice();S.x=P.x==null?-1:P.x;P=null}},save(){return{r:S.r,k:S.k,s:S.side,b:S.bk,x:S.x}},load(w){P=w&&typeof w==="object"?w:null},
+/* 換子（#800 審查兩輪，照設計稿「換子照 #798」）：跟 07-legend.js 自由段同一套分值與兩個方向——
+   KPV 分值；mp＝你剛吃了對方一子（格、分值），對方下一手在同一格吃掉俥＝換子，xc 加 min(俥, 你吃的那子)；
+   xp＝對方吃了俥（格），你下一手在同一格吃回＝換子，xc 加 min(俥, 你吃回的那子)；俥沒了而 xc 不到俥的分值（9）＝丟子，重來。
+   盤面自己跟著走子事件更新（cfg.bd＝開局 90 格，沒給就只放俥和馬），才知道每一手吃到的是什麼子。
+   S.tr＝俥是換掉的（戰報寫「俥換掉前停在哪半盤」）。 */
+const YS_KPV={r:9,n:4,c:4.5,a:2,b:2,p:1,k:0};
+function ysCbWatch(cfg){const bd0=()=>{if(Array.isArray(cfg.bd))return cfg.bd.slice();const b=Array(90).fill(null);b[cfg.rook]="R";b[cfg.horse]="n";return b};
+  const mk=()=>({n:0,bd:bd0(),k:cfg.horse,side:ysHalf(cfg.rook),xc:0,xp:-1,mp:null,tr:0,end:null,why:""});let S=mk(),P=null;
+  const fin=(e,w)=>{S.end=e;S.why=w;return S},val=p=>p?YS_KPV[String(p).toLowerCase()]||0:0,RV=9,rook=()=>S.bd.indexOf("R");
+  const out=()=>S.end?{end:S.end,why:S.why,side:S.side,tr:S.tr,msg:cfg.msg(S)}:null;
+  return{get S(){return{...S,r:rook()}},
+    init(n){S=mk();S.n=n|0;if(P){if(Array.isArray(P.bd)&&P.bd.length===90)S.bd=P.bd.slice();S.k=P.k;S.side=P.s;S.xc=+P.xc||0;S.xp=P.xp==null?-1:P.xp;S.mp=P.mp||null;S.tr=P.tr?1:0;P=null}},
+    save(){return{bd:S.bd,k:S.k,s:S.side,xc:S.xc,xp:S.xp,mp:S.mp,tr:S.tr}},load(w){P=w&&typeof w==="object"?w:null},
     feed(ev){if(S.end||!ev)return out();
       if(ev.t==="mated")fin("lose","mated");else if(ev.t==="oppMated")fin("win","mate");
-      else if(ev.t==="move"){if(ev.mine){S.n++;if(S.x>=0){if(ev.to!==S.x)return fin("lose","rook"),out();S.bk=S.bk.filter(q=>q!==S.x);S.x=-1;S.r=-1}
-          else if(ev.f===S.r){S.r=ev.to;const h=ysHalf(S.r);if(h!=null)S.side=h}if(ev.to===S.k)S.k=-1;S.bk=S.bk.filter(q=>q!==ev.to)}
-        else{const bi=S.bk.indexOf(ev.f);if(bi>=0)S.bk[bi]=ev.to;if(S.r>=0&&ev.to===S.r){if(bi>=0)S.x=ev.to;else fin("lose","rook")}else if(ev.f===S.k){S.k=ev.to;if(ysRank(S.k)<=4)fin("lose","horse")}}}
+      else if(ev.t==="move"){const pc=S.bd[ev.f],cap=S.bd[ev.to];S.bd[ev.to]=pc;S.bd[ev.f]=null;
+        if(ev.mine){S.n++;
+          if(S.xp>=0){if(ev.to===S.xp&&cap)S.xc+=Math.min(RV,val(cap));S.xp=-1;S.mp=null;if(rook()<0){if(S.xc>=RV)S.tr=1;else return fin("lose","rook"),out()}}
+          else S.mp=cap?{s:ev.to,v:val(cap)}:null;
+          const r=rook();if(r>=0){const h=ysHalf(r);if(h!=null)S.side=h}if(ev.to===S.k)S.k=-1}
+        else{if(cap==="R"){if(S.mp&&ev.to===S.mp.s){S.xc+=Math.min(RV,S.mp.v);if(S.xc>=RV)S.tr=1;else fin("lose","rook")}
+            else if(val(pc)>=RV)S.xp=ev.to;else fin("lose","rook")}
+          S.mp=null;if(!S.end&&ev.f===S.k){S.k=ev.to;if(ysRank(S.k)<=4)fin("lose","horse")}}}
       return out()},
-    due(){if(!S.end&&S.x<0&&S.n>=cfg.n)fin("win","held");return out()},
+    due(){if(!S.end&&S.xp<0&&S.n>=cfg.n)fin("win","held");return out()},
     mark(){return S.k>=0?{hint:[S.k]}:null}}}
-/* FEN 裡某種子的全部格號（格號＝FEN 列×9＋欄，跟 XQCore.parseSq 同一套） */
-function ysFenSq(fen,p){const R=[];String(fen).split(" ")[0].split("/").forEach((row,y)=>{let x=0;for(const c of row){if(/\d/.test(c))x+=+c;else{if(c===p)R.push(y*9+x);x++}}});return R}
+/* FEN 換成 90 格的盤面（格號＝FEN 列×9＋欄，跟 XQCore.parseSq 同一套；空格 null） */
+function ysFenBd(fen){const B=Array(90).fill(null);String(fen).split(" ")[0].split("/").forEach((row,y)=>{let x=0;for(const c of row){if(/\d/.test(c))x+=+c;else{B[y*9+x]=c;x++}}});return B}
 /* 定軍山的每步判定：tgt＝夏侯淵那輛車的格子（跟著它走），吃到就贏；步數用完、被將死就輸 */
 function ysDjWatch(cfg){const mk=()=>({n:0,t:cfg.tgt,end:null,why:""});let S=mk(),P=null;
   const fin=(e,w)=>{S.end=e;S.why=w;return S};
@@ -65,7 +76,7 @@ function ysLoad(){try{const o=JSON.parse(sessionStorage.getItem("ysTrial")||"nul
   if(typeof YS.level!=="number"){YS.level=1}YS.level=ysLv(YS.level);if(!Array.isArray(YS.log))YS.log=[]}
 function ysSave(){try{sessionStorage.setItem("ysTrial",JSON.stringify(YS))}catch(e){}}
 /* 三關打完的結果（玩家按了過關），寫進 YS；長坂重打會把後面兩關的結果清掉（路換了） */
-function ysDone(i,r){if(i===0){YS.cross=r.side==null?0:r.side;YS.wing=null;YS.dj=null}
+function ysDone(i,r){if(i===0){YS.cross=r.side==null?0:r.side;YS.ctr=r.tr?1:0;YS.wing=null;YS.dj=null}
   else if(i===1){YS.wing=r.wing==null?null:r.wing;YS.dj=null}
   else{YS.dj={n:r.n|0,lv:YS.level,m:r.why==="mate"?1:0};if(YS.cross!=null&&YS.wing!=null){const e={c:YS.cross,w:YS.wing,lv:YS.level,n:r.n|0};if(!YS.log.some(x=>x.c===e.c&&x.w===e.w&&x.lv===e.lv))YS.log.push(e);YS.log=YS.log.slice(-8)}}
   ysSave()}
@@ -103,8 +114,8 @@ function ysSetup(i,cross,wing,level){const lv=ysLv(level);
 /* 組 jLevel 要的關卡（G）。C＝XQCore；res＝結束時回填 */
 function ysGame(i,set,en,C,res){const{T}=ysTx(en),task=ysTask(i,en,set),tx=ysTx(en);
   const base={name:tx.title[i],intro:"",skill:tx.sub[i],pass:task,star3:"",rules:{maxMistakes3:0,maxMistakes2:1}};
-  if(i===0){const W=ysCbWatch({rook:C.parseSq(YS_CB.rook),horse:C.parseSq(YS_CB.horse),bk:ysFenSq(set.fen,"r"),n:set.n,
-      msg:S=>S.why==="held"||S.why==="mate"?T(`🛡 撐住了！俥停在${tx.H(S.side)}。`,`🛡 Held! Your chariot stands on the ${tx.H(S.side)}.`):S.why==="horse"?T("曹軍的馬過河了，這一段重來。","Cao's horse crossed the river. Try again."):S.why==="rook"?T("俥被吃掉了，又沒有當場在同一格吃回對方的車，這一段重來。","Your chariot was captured and you did not take the enemy chariot back on that square. Try again."):T("被將死了，這一段重來。","Checkmated. Try again.")});
+  if(i===0){const W=ysCbWatch({rook:C.parseSq(YS_CB.rook),horse:C.parseSq(YS_CB.horse),bd:ysFenBd(set.fen),n:set.n,
+      msg:S=>S.why==="held"||S.why==="mate"?(S.tr?T(`🛡 撐住了！俥換掉前停在${tx.H(S.side)}。`,`🛡 Held! Before the trade your chariot stood on the ${tx.H(S.side)}.`):T(`🛡 撐住了！俥停在${tx.H(S.side)}。`,`🛡 Held! Your chariot stands on the ${tx.H(S.side)}.`)):S.why==="horse"?T("曹軍的馬過河了，這一段重來。","Cao's horse crossed the river. Try again."):S.why==="rook"?T("俥被吃掉了，又沒有在同一格當場換回分量相當的子，這一段重來。","Your chariot was lost without an equal trade on the same square. Try again."):T("被將死了，這一段重來。","Checkmated. Try again.")});
     res.W=W;
     return{...base,steps:[{t:"relay",say:"",start:{fen:set.fen,turn:"r"},human:"r",segs:[{who:"you",name:T("你","You"),n:set.n,keep:[],opp:{ai:set.ai},watch:W,hint:task,fail:T("俥守在馬前面、卡住馬腿，比追著吃子穩。","Guard the horse's path and block its leg rather than chasing pieces.")}]}],
       outro:T("張飛橫矛橋上，曹軍不敢過河。","Zhang Fei stands on the bridge; Cao's army dares not cross.")}}
@@ -119,7 +130,7 @@ function ysGame(i,set,en,C,res){const{T}=ysTx(en),task=ysTask(i,en,set),tx=ysTx(
 /* 戰報：這一趟三關各走了哪條路；打過的路（log）兩岸都有就顯示雙線 */
 function ysReport(en){const{T,H,W}=ysTx(en),lvN=l=>T(YS_LV[l][0],YS_LV[l][1]);
   const row=(ok,a,b)=>`<li>${a}：${ok?`<span class="ok">${b}</span>`:T("還沒打","not yet")}</li>`;
-  let h=`<div class="ys-rep card"><b>${T("📜 戰報","📜 Battle report")}</b><ol>`+row(YS.cross!=null,T("長坂","Changban"),T(`俥停在${H(YS.cross)}`,`chariot on the ${H(YS.cross)}`))+row(YS.wing!=null,T("赤壁","Red Cliffs"),W(YS.wing))+row(!!YS.dj,T("定軍山","Mount Dingjun"),YS.dj?(YS.dj.m?T(`第 ${YS.dj.n} 步將死夏侯淵（${lvN(YS.dj.lv)}）`,`checkmated Xiahou Yuan on move ${YS.dj.n} (${lvN(YS.dj.lv)})`):T(`第 ${YS.dj.n} 步取下夏侯淵的車（${lvN(YS.dj.lv)}）`,`took Xiahou Yuan's chariot on move ${YS.dj.n} (${lvN(YS.dj.lv)})`)):"")+"</ol>";
+  let h=`<div class="ys-rep card"><b>${T("📜 戰報","📜 Battle report")}</b><ol>`+row(YS.cross!=null,T("長坂","Changban"),YS.ctr?T(`俥換掉前停在${H(YS.cross)}`,`chariot traded on the ${H(YS.cross)}`):T(`俥停在${H(YS.cross)}`,`chariot on the ${H(YS.cross)}`))+row(YS.wing!=null,T("赤壁","Red Cliffs"),W(YS.wing))+row(!!YS.dj,T("定軍山","Mount Dingjun"),YS.dj?(YS.dj.m?T(`第 ${YS.dj.n} 步將死夏侯淵（${lvN(YS.dj.lv)}）`,`checkmated Xiahou Yuan on move ${YS.dj.n} (${lvN(YS.dj.lv)})`):T(`第 ${YS.dj.n} 步取下夏侯淵的車（${lvN(YS.dj.lv)}）`,`took Xiahou Yuan's chariot on move ${YS.dj.n} (${lvN(YS.dj.lv)})`)):"")+"</ol>";
   if(YS.log.length){const two=new Set(YS.log.map(x=>x.c+"-"+x.w)).size>1;h+=`<p class="muted" style="font-size:13px;margin:6px 0 0">${two?T("雙線戰報：","Two-road report: "):T("走完的路：","Roads finished: ")}${YS.log.map(x=>T(`${H(x.c)}→${W(x.w)}`,`${H(x.c)} → ${W(x.w)}`)).join(T("；","; "))}${two?"":T("。改寫長坂俥停的位置，可以走另一條路。"," Change where the chariot stands at Changban to take the other road.")}</p>`}
   return h+"</div>"}
 
@@ -151,7 +162,7 @@ function ysPlay(v,i,set){const en=ysEn(),tx=ysTx(en),{T}=tx,C=window.XQCore,res=
   jRunSet({id,k:0,miss:0,hint:false,intro:1},"jRunE");
   const nx=i===0?[T("帶著俥去赤壁 ›","Take the chariot to Red Cliffs ›"),()=>{location.hash="#/battle/yishou/1"}]:i===1?[T("循著這一翼登定軍山 ›","On to Mount Dingjun ›"),()=>{location.hash="#/battle/yishou/2"}]:[T("看三戰戰報 ›","See the three-battle report ›"),()=>YishouGo(v,2)];
   jLevel(v,{id,name:tx.title[i]},{G,rk:"jRunE",icon:"🎲",back:"^#/battle",title:T("一手千秋・試玩","One Move, A Thousand Autumns (trial)"),solo:true,
-    done:stars=>{if(i===0)ysDone(0,{side:res.W.S.side});else if(i===1)ysDone(1,{wing:res.wing});else ysDone(2,{n:res.W.S.n,why:res.W.S.why});return stars},
+    done:stars=>{if(i===0)ysDone(0,{side:res.W.S.side,tr:res.W.S.tr});else if(i===1)ysDone(1,{wing:res.wing});else ysDone(2,{n:res.W.S.n,why:res.W.S.why});return stars},
     line:()=>i===0?T(`俥停在${tx.H(YS.cross)}，赤壁擺${YS.cross?"乙":"甲"}陣`,`Chariot on the ${tx.H(YS.cross)}: Red Cliffs formation ${YS.cross?"B":"A"}`):i===1?T(`走了${tx.W(YS.wing)}`,`You took the ${tx.W(YS.wing)}`):(YS.dj&&YS.dj.m?T(`第 ${YS.dj.n} 步將死夏侯淵`,`Checkmated Xiahou Yuan on move ${YS.dj.n}`):T(`第 ${YS.dj?YS.dj.n:"?"} 步取下夏侯淵的車`,`Took Xiahou Yuan's chariot on move ${YS.dj?YS.dj.n:"?"}`)),
     next:nx,
     onFail:(msg,run)=>{v.className="view";v.innerHTML=`<div class="pad"><div class="card" style="text-align:center;line-height:1.8"><div style="font-size:40px">💪</div><p>${esc(msg)}</p><button class="btn" id="ysR" style="width:100%">${T("再試這一關","Try this battle again")}</button><button class="btn ghost" id="ysB" style="width:100%;margin-top:6px">${T("回這一關的說明","Back to the briefing")}</button></div></div>`;
