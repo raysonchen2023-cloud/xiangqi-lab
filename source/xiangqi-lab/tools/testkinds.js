@@ -634,6 +634,7 @@ const CLASSIFIED = new Set([
   "test-lv-play-ask-1216c.js",   /* 12/16 W495（PA066）章回「開始對局」改傳 force="own"，手上是驛站等別的盤先跳「還有一盤沒下完」：真的 local.js＋05b／07-legend 原文、開始對局那句 jStart 從原文切出來跑（行為 3） */
   "test-yishou-hidden-1216.js",   /* 12/16 開發者說一手千秋玩法莫名其妙、選「先藏入口」：vm 跑 07g-battle.js 三國清單試玩入口那一句原文，確認 display:none、aria-hidden、網址不變（行為 2） */
   "test-cpu-sty-keep-1216e.js",   /* 12/16 W485（PA028）棋風 sty 跟著存檔、收納格走（local.js keepStart），結算視窗再來一局、晉級賽再挑戰一盤帶 sty（08b cgStyArg）：真的 local.js＋08b／07m3 原文，含改壞驗證（行為 3） */
+  "test-canju-w477-1217.js",   /* 12/17 W477（PA001）古譜校錯 fx-zx150-0-17 俥四進一 f9f8 是 16 回合殺卻標 w 判走錯：07c-canju.js 載入時 cjWSlow 把 Pikafish 證實是殺的 w 步移到 tree.s（不算走錯、說也能贏），不改題庫；vm 跑真函式、真題庫（行為 4、原始碼 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
