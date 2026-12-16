@@ -40,6 +40,14 @@ function cjData(){return CJ_P||(CJ_P=Promise.all([fetch(CJ0.URL).then(r=>{if(!r.
 const cjPad=n=>String(n).padStart(2,"0");
 function cjDay(t){const d=new Date((t==null?Date.now():t)-4*36e5);return d.getFullYear()+"-"+cjPad(d.getMonth()+1)+"-"+cjPad(d.getDate())}
 const cjDN=k=>Math.round(Date.parse(k+"T12:00:00Z")/864e5);
+/* 12/16 W488（PA038）：一盞茶（cjRun）、每日同題（DQ.RK，今天和補玩共用）一種玩法只有一格解題進度，換去開另一題再回來，這一題的走錯次數、看過答案、走到哪一步整份歸零
+   （照答案走完記成全綠、完美）。改成：換題時把手上那一題的進度收進同一格的 pk（只留今天的、最多 6 題），回來時拿回來接著用；解完的那一題不收。
+   cjPkSwap(RK,old,id)＝{r:這一題收著的進度（沒有＝null）, pk:換題後要帶著的 pk（沒有＝null）}；其他玩法（星槎、古戰場…）照舊一題一格 */
+function cjPkSwap(RK,old,id){if(!(RK==="cjRun"||(typeof DQ!=="undefined"&&RK===DQ.RK)))return{r:null,pk:null};
+  const d=cjDay(),runs=Object.assign({},old&&old.pk&&old.pk.day===d&&old.pk.runs||{});
+  if(old&&old.id&&old.id!==id&&(old.path&&old.path.length||old.mist||old.ans||old.hl||old.hintUsed||old.undo||old.tryN)){const o=Object.assign({},old);delete o.pk;runs[old.id]=o}
+  const r=runs[id]||null;delete runs[id];const ks=Object.keys(runs);while(ks.length>6)delete runs[ks.shift()];
+  return{r,pk:Object.keys(runs).length?{day:d,runs}:null}}
 const cjLv=d=>CJ0.LV.find(x=>d<=x[0])[1];
 /* W206（11/28 外部唯讀審核第 20 項）：題數、題型照題庫實際算，不寫死。
    古譜＝不是《特級大師對局》的題（511）、大師實戰＝《特級大師對局》（110）；殺棋題（n≥2、不是古譜校錯）分「將死」和「困斃」（題庫 kill＝"困斃"，跟 W160 的 cjTask 一致）。
@@ -180,7 +188,7 @@ function canjuCardBind(el){const c=el&&(el.id==="cjHome"?el:el.querySelector&&el
 /* ---------- 今日茶單頁 ---------- */
 function CanjuDaily(v){cjCSS();setTop("🍵 一盞茶殘局","#/hub/learn");if(typeof setTabs==="function")setTabs(true,"#/");v.className="view";v.innerHTML='<div class="pad muted">茶單準備中…</div>';
   setTimeout(cjGuardNote,400);cjData().then(D=>{if(!v.isConnected)return;const S=cjState(),L=cjToday(D,S),T=cjStreakNow(S),run=store.get("cjRun",null),nSolved=cjSolvedN(D,S),CC=cjSetCount(D);   /* W206：只算題庫裡不看答案解開的題 */
-    const stTxt=x=>{if(x.st==="done")return x.res&&x.res.a?"👁 看過答案":x.res&&x.res.p?"✔ 完美":"✔ 解開";if(x.st==="skip")return"跳過";if(run&&run.id===x.id&&run.path&&run.path.length)return`解到第 ${run.path.length+1} 步`;return"開始 ›"};
+    const stTxt=x=>{if(x.st==="done")return x.res&&x.res.a?"👁 看過答案":x.res&&x.res.p?"✔ 完美":"✔ 解開";if(x.st==="skip")return"跳過";const rr=run&&run.id===x.id?run:run&&run.pk&&run.pk.day===cjDay()&&run.pk.runs?run.pk.runs[x.id]:null;if(rr&&rr.path&&rr.path.length)return`解到第 ${rr.path.length+1} 步`;return"開始 ›"};
     const tea=x=>{const P=D.byId[x.id],[nm,ic]=CJ0.SLOT[x.slot];return`<button class="cj-tea${x.st==="done"||x.st==="skip"?" done":""}" data-id="${esc(x.id)}"><span class="cj-ic">${ic}</span><span class="tx"><b>${nm}・${esc(P.t)}</b><small>${cjEra(P)}${cjLv(P.d)}・${cjSrc(P)}</small></span><span class="cj-st">${stTxt(x)}</span></button>`};
     const cnt=t=>{const a=D.items.filter(x=>x.t===t);return`${a.filter(x=>cjSolvedOk(S,x.id)).length}／${a.length}`};
     const left=7-(T.n%7),LV=cjLeave(S);   /* 回饋 844（請假條）：可以補昨天時，茶單上多一顆按鈕 */
@@ -252,7 +260,7 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
     if(!((typeof relicsMine==="function"?relicsMine():{})[e]||[]).includes(x.id))throw new Error("還沒找到這件珍品，撿到了才能解它藏著的殘局。");Object.assign(Z,{era:e,it:x,RL});id=x.cj;return d});
   if(XM&&XM.err){v.className="view";v.innerHTML=`<div class="pad"><div class="card muted">${esc(XM.err)}<br><a href="${BK}">回去</a></div></div>`;return{}}   /* 意見回饋 658：還沒走到的站、今天的份走完了、還沒到的花瓣 */
   cjData().then(d=>Z?zLoad(d):d).then(d=>{if(!v.isConnected)return;D=d;P=D.byId[id];if(!P){v.className="view";v.innerHTML=`<div class="pad"><div class="card muted">找不到這一題（題庫可能更新了）。<br><a href="${BK}">${Z?"回珍品冊":HS||XM?"回去":"回今日茶單"}</a></div></div>`;return}
-    S=cjState();me=P.side;flip=me==="b";R=store.get(RK,null);if(!R||R.id!==id)R={id,path:[],mist:0,hl:0,hm:0,hintUsed:false,ans:false,slow:0,undo:0,t0:Date.now()};if(C.ruleConfigOf)R.rc=C.ruleConfigOf({rc:R.rc||C.ruleConfig(C.RULESET_DEFAULT,"puzzle")});   /* 11/11 Gemini 架構報告第一項：殘局也記棋規設定（解題照題目的解答樹判，不經循環裁判；固定千秋休閒規則、puzzle；舊進度沒有就補） */
+    S=cjState();me=P.side;flip=me==="b";R=store.get(RK,null);if(!R||R.id!==id){const W=cjPkSwap(RK,R,id);R=W.r||{id,path:[],mist:0,hl:0,hm:0,hintUsed:false,ans:false,slow:0,undo:0,t0:Date.now()};if(W.pk)R.pk=W.pk;else delete R.pk}   /* W488：換題不再把前一題的進度整份丟掉 */if(C.ruleConfigOf)R.rc=C.ruleConfigOf({rc:R.rc||C.ruleConfig(C.RULESET_DEFAULT,"puzzle")});   /* 11/11 Gemini 架構報告第一項：殘局也記棋規設定（解題照題目的解答樹判，不經循環裁判；固定千秋休閒規則、puzzle；舊進度沒有就補） */
     if(XM&&XM.hint1&&!R.path.length&&!R.hl&&!R.ans){R.hl=1;R.hm=Math.max(R.hm||0,1)}   /* 意見回饋 685：星槎聽書難度的劇情局，一開始就打開第一層（免費）提示 */
     {const sl=slotOf();if(sl&&sl.st==="todo"){const S2=cjState();const x=S2.list.find(y=>y.id===id);x.st="run";cjSave(S2)}}
     if(!rebuild())return finish();save();show()}).catch(e=>{v.className="view";v.innerHTML=`<div class="pad"><div class="card muted">${esc(e.message)}${Z?'<br><a href="#/me/relics">回珍品冊</a>':HS||XM?`<br><a href="${BK}">回去</a>`:""}</div></div>`});
@@ -333,7 +341,7 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
     if(!R.ans&&!(XM&&XM.noXP)&&typeof addXP==="function")addXP(5,"殘局","cj:"+id);   /* 意見回饋 685：星槎的選做題（熱身、七星同局圖鑑）不給修為 */
     let ins="";if(perfect&&first&&typeof insightN==="function"){const c=insightN()+1;store.set("insightN",c);if(c%5===0){store.set("hintBonus",(store.get("hintBonus",0)||0)+1);ins="🎁 攢滿 5 個心得，換到 1 顆提示棋"}else ins=`💡 有心得（${c%5}／5，攢滿 5 個換 1 顆提示棋）`}
     let hit=null;const sl=!Z&&!HS&&!XM&&S.day===cjDay()?(S.list||[]).find(x=>x.id===id):null;if(sl&&sl.st!=="done"){sl.st="done";sl.res={p:perfect?1:0,a:R.ans?1:0};if(cjCleared(S.list))hit=cjStreakHit(S)}
-    cjSave(S);store.set(RK,null);
+    cjSave(S);store.set(RK,R.pk&&R.pk.day===cjDay()?{id:"",path:[],pk:R.pk}:null);   /* W488：解完的這一題不留，收著的別題進度照留 */
     /* 藏局：不看答案解開就蓋「已解」印；這一朝 10 件都解開＝朝代名變金色 */
     let zs=null;if(Z&&!R.ans){const M=store.get("relicSolved",{}),zf=!M[Z.it.id];if(zf)M[Z.it.id]={at:Date.now(),p:perfect?1:0};else if(perfect)M[Z.it.id].p=1;store.set("relicSolved",M);
       const EL=Z.RL[Z.era]||[],n=EL.filter(x=>M[x.id]).length;zs={first:zf,n,all:EL.length,gold:EL.length>0&&n===EL.length,goldNew:zf&&EL.length>0&&n===EL.length};try{if(typeof qqHeldSolved==="function")qqHeldSolved(Z.it.id)}catch(e){}}   /* 千秋穿梭突發事件：寇船扣著的珍品，解開藏局就贖回 */
