@@ -19,7 +19,7 @@ function make(src, hash) {
   let calls = 0, spent = 0;
   const ctx = { console, Promise, Math, Date, JSON, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 5)), clearTimeout, window: { XQCore: C }, XQCore: C, location: { hash }, navigator: {},
     document: { getElementById: () => null, createElement: () => mkEl(), querySelector: () => null, head: { append() {} }, body: { append() {} } },
-    fetch: async (u) => { const p = path.join(SITE, u); if (!fs.existsSync(p)) return { ok: false, status: 404 }; const t = fs.readFileSync(p, "utf8"); return { ok: true, status: 200, json: async () => JSON.parse(t) } },
+    fetch: async (u) => { const p = path.join(SITE, u), has = fs.existsSync(p), t = has ? fs.readFileSync(p, "utf8") : ""; return has ? { ok: true, status: 200, json: async () => JSON.parse(t) } : { ok: false, status: 404 } },   /* 假的 fetch：網站檔有就回、沒有就 404（不是略過測試） */
     store: { get: (k, d) => (S.has(k) ? JSON.parse(S.get(k)) : d), set: (k, v) => { S.set(k, JSON.stringify(v)) } },
     esc: (s) => String(s == null ? "" : s), toast: (t) => { st.toasts.push(t) }, vibrate() {}, sheet() {}, closeSheet() {}, modal() {}, confirmBox: (m, go) => go(), setTop() {}, setTabs() {}, goUp() {},
     Board: (tap) => { st.tap = tap; return { svg: {}, draw: (b, o) => { st.draw = { b: b.slice(), o: o || {} } } } }, actionBar: (el, a) => { st.acts = a },
