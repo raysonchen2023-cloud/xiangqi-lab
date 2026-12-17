@@ -275,8 +275,11 @@ function shipDoneHTML(k,o,ans,id,isX){if(ans||!o)return`<p class="muted">看了�
 
 /* ---------- 免費悔棋（照難度：星槎、擂台的對局每盤幾次；08b-cpugame.js undoAsk 呼叫） ---------- */
 function undoFreeLeft(st){try{const D=diffOf();if(!st||!D.undo||st.ranked||st.practice)return 0;const k=st.kind||(st.journey?"journey":st.arena?"arena":"cpu");if(k!=="journey"&&k!=="arena")return 0;
-  if(D.undo<0)return-1;const U=store.get("undoFree",null)||{};return Math.max(0,D.undo-(U.id===st.id?U.n|0:0))}catch(e){return 0}}
-function undoFreeUse(st){const U=store.get("undoFree",null)||{};store.set("undoFree",U.id===st.id?{id:st.id,n:(U.n|0)+1}:{id:st.id,n:1})}
+  if(D.undo<0)return-1;return Math.max(0,D.undo-undoFreeN(st))}catch(e){return 0}}
+/* PA044：每一盤各記各的（原本只存一筆 {id,n}，換一盤就整筆換掉，切回來次數又滿了）。存 {g:{盤號:次數},o:[最近的盤號]}，留最近 12 盤；舊格式 {id,n} 照讀 */
+function undoFreeMap(){const U=store.get("undoFree",null)||{};if(U.g&&typeof U.g==="object")return{g:Object.assign({},U.g),o:Array.isArray(U.o)?U.o.map(String):Object.keys(U.g)};const g={};if(U.id!=null)g[String(U.id)]=U.n|0;return{g,o:U.id!=null?[String(U.id)]:[]}}
+function undoFreeN(st){try{return st&&st.id!=null?(undoFreeMap().g[String(st.id)]|0):0}catch(e){return 0}}
+function undoFreeUse(st){const M=undoFreeMap(),k=String(st.id);M.g[k]=(M.g[k]|0)+1;M.o=M.o.filter(x=>x!==k).concat([k]);while(M.o.length>12)delete M.g[M.o.shift()];store.set("undoFree",M)}
 
 /* ---------- 航行難度：選、改（星槎頁行囊、設定都叫這個） ---------- */
 function diffSheet(after){sheet("🎚 航行難度",b=>{const cur=diffNow(),sg=diffSuggest();

@@ -90,7 +90,7 @@ try{if(typeof Jianghu==="function"&&!Jianghu.sfzCy){const j0=Jianghu;Jianghu=fun
 /* 能用悔棋符的那幾種棋才算（照 07f undoFreeLeft：石桌往事、擂台；不算晉級賽、練習、挑戰電腦） */
 function sfzTaijiOk(st){if(!st||st.ranked||st.practice||!sfzFound("zhangsanfeng"))return false;const k=st.kind||(st.journey?"journey":st.arena?"arena":"cpu");return k==="journey"||k==="arena"}
 const sfzDiffUndo=()=>{try{return typeof diffOf==="function"?(+diffOf().undo||0):0}catch(e){return 0}};
-const sfzUsed=st=>{try{const U=store.get("undoFree",null)||{};return U.id===st.id?U.n|0:0}catch(e){return 0}};
+const sfzUsed=st=>{try{if(typeof undoFreeN==="function")return undoFreeN(st);const U=store.get("undoFree",null)||{};return U.id===st.id?U.n|0:0}catch(e){return 0}};
 /* r＝原本的免費次數（-1＝不限）；有太極就多 1 次（跟航行難度的免費悔棋共用 undoFree 的次數） */
 function sfzTaijiLeft(st,r){if(r<0||!sfzTaijiOk(st))return r;const D=sfzDiffUndo();if(D<0)return r;return Math.max(r|0,D+1-sfzUsed(st))}
 /* 用掉的這一次是不是太極那一次（航行難度的免費次數先用完才輪到太極） */
