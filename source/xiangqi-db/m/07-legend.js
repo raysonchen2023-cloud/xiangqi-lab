@@ -713,11 +713,13 @@ function lvReviewPick(fen,mv,me){const C=window.XQCore;let b;try{b=C.parseFen(fe
   if(!op.length)return null;let ans=op[op.length-1],best=-1;for(const i of op)if(gain[i]!=null&&gain[i]>best){best=gain[i];ans=i}
   const rest=op.filter(i=>i!==ans),pick=[...new Set([rest[Math.floor(rest.length/3)],rest[Math.floor(rest.length*2/3)]])].filter(i=>i!=null);
   return{ans,opts:[ans,...pick].sort((x,y)=>x-y)}}
-/* W498：第一集資料（data/park-legend.json，跟發布走）還沒改到之前，載入關卡時在這裡補上；資料改好後這裡什麼都不做（有就不動）。
-   h17「指導棋」：對局補 rule（前 20 回合不准將死、全局吃子不超過 6 顆；三星 4 顆）、最後補一步覆盤（review）。 */
+/* W498／W478：第一集資料（data/park-legend.json，跟發布走）還沒改到之前，載入關卡時在這裡補上；資料改好後這裡什麼都不做（有就不動）。
+   h17「指導棋」：對局補 rule（前 20 回合不准將死、全局吃子不超過 6 顆；三星 4 顆）、最後補一步覆盤（review）。
+   h30「賈半步的殘局」第 2 步：玩家執黑，紅方的試殺放進 auto 自動走，玩家走黑方的解（原本要玩家替紅方走、解法被自動走掉） */
 const LV_FIX1={
   h17:G=>{const P=G.steps.find(z=>z.t==="play");if(P&&!P.rule)P.rule={noMateWithin:20,maxCaptures:6,maxCaptures3:4,msg:"說好的指導棋：前 20 回合不將死、全局吃子不超過 6 顆。"};
-    if(!G.steps.some(z=>z.t==="review"))G.steps.push({t:"review",say:"男孩把棋子一顆一顆倒回去：「我哪一步錯了？」",ask:"從他走過的這三步裡，指出他錯的那一步"})}};
+    if(!G.steps.some(z=>z.t==="review"))G.steps.push({t:"review",say:"男孩把棋子一顆一顆倒回去：「我哪一步錯了？」",ask:"從他走過的這三步裡，指出他錯的那一步"})},
+  h30:G=>{const S=G.steps[1];if(S&&S.t==="puzzle")S.items=(S.items||[]).map(it=>it.auto||!it.start||it.start.turn!=="r"||(it.line||[]).length!==2?it:{...it,auto:[it.line[0]],line:[it.line[1]]})}};
 function lvFix(s,G){const f=s&&s.book!==2&&LV_FIX1[jBaseId(s.id)];if(!f||!G||!Array.isArray(G.steps))return G;const g=JSON.parse(JSON.stringify(G));f(g);return g}
 /* ---- review：覆盤（W498 第一集第 17 回「指導棋」）：把上一步過關的那盤棋（R.lg）倒回去，從對手走過的三步裡指出他錯的那一步（lvReviewPick）；
    指錯算一次失誤、可以再指；那盤棋沒留下來（更新前下的）就回到對局那一步再下一盤 ---- */
@@ -1324,7 +1326,7 @@ function jLevel(v,s,src){prevData();const BKP=jChapterHref(s);setTop((src&&src.i
     if(RS){i=RS.i;solved=RS.sv|0;for(let q=0;q<(RS.g|0);q++)got.push(1)}   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：回到做到的那一題；RS.j＝這一題已經走到第幾手 */
     const sv=(o)=>siSet({t:"puzzle",i,sv:solved,g:got.length,...(o||{})});ask();
     function ask(){stop();const it=items[i];if(!it){return solved>=((st.pass!=null?st.pass:items.length))?next():failCard(`解出 ${solved} 題，要解出 ${(st.pass!=null?st.pass:items.length)} 題才過這一步。`)}
-      let {b,turn}=lvBoard(it.start,it.auto),j=0,sel=-1,last=null,peek=false,hk=null,wr=0,ng=false;   /* wr／ng：這一題走錯幾次、主動提示給過沒（07c-canju.js stuckNudge） */const me=turn,flip=me==="b";
+      let {b,turn}=lvBoard(it.start,it.auto),j=0,sel=-1,last=(it.auto||[]).length?(([f,t])=>({f,t}))(lvSq(it.auto[it.auto.length-1])):null,peek=false,hk=null,wr=0,ng=false;   /* wr／ng：這一題走錯幾次、主動提示給過沒（07c-canju.js stuckNudge） */const me=turn,flip=me==="b";
       if(RS&&RS.ii===i&&RS.j>0&&RS.j<it.line.length){for(let q=0;q<RS.j;q++){const[f,t]=lvSq(it.line[q]);b=C.make(b,f,t);last={f,t};turn=turn==="r"?"b":"r"}j=RS.j;peek=!!RS.pk}RS=null;   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：這一題走到一半：照正解擺回那一手 */
       const coll=st.t==="collect"?`\n收集：${(st.items||[]).map((x,k)=>k<got.length?"✔"+x:"□"+x).join("　")}`:"";
       const draw=()=>bd.draw(b,{flip,sel,last,targets:sel>=0?C.legal(b,turn).filter(([f])=>f===sel).map(x=>x[1]):[],...(hk?{hint:hk}:{})});
