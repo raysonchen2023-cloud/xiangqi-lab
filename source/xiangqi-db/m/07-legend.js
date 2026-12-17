@@ -758,7 +758,7 @@ function journeyGameEnd(st){if(!st||!st.result)return;try{if(typeof qqParkEnd===
     const fw=L.rule&&L.rule.finishWith&&!L.rule.finishWith.starOnly?L.rule.finishWith:null,fwBad=!!(fw&&won&&String(lvLastPiece(st)||"").toUpperCase()!==String(fw.piece||"P").toUpperCase());   /* W497（PA079）：第 35 回「第一百盤」說明寫最後一將必須用兵；非 starOnly 的 finishWith 用車馬將死不算過，以前照樣過關還拿三星 */
     const RL=L.rule||{},early=!!(won&&RL.noMateWithin&&n<=RL.noMateWithin),capN=RL.maxCaptures!=null?lvCaps(st,me):0,capBad=!!(won&&RL.maxCaptures!=null&&capN>RL.maxCaptures);   /* W498（PA086）：第 17 回「指導棋」說明寫前 20 回合不准將死、全局吃子不超過 6 顆，以前只看輸贏，14 回合將死、吃 14 顆照樣零失誤過關 */
     const ok=!early&&!capBad&&(L.goal==="survive"||L.goal==="draw"?!lost:won)&&!fwBad,over=ok&&L.limit&&L.goal!=="survive"&&n>L.limit;
-    if(R){if(P.hint)R.hint=true;if(over)R.miss++;R.f={...(R.f||{}),win:won,draw:!st.result.w,plies:st.moves.length};{const k0=L.step!=null?L.step:R.k;R.fs=R.fs||{};const o=R.fs[k0]||{};R.fs[k0]={...o,win:won,draw:!st.result.w,survived:ok&&!won&&!st.result.w,mine:n,lastPiece:won?lvLastPiece(st):null,retried:o.retried||!ok}}if(L.rule)R.miss+=lvRuleMiss(st,L.rule,me);if(ok){R.k++;try{const C=window.XQCore;R.lg={fen:st.start||"",mv:st.moves.map(m=>C.iccs(m.f,m.t)),me}}catch(e){}}else R.lose=(R.lose||0)+1;R.ret=true;jRunSet(R)}   /* W498：過了的那一盤留著，下一步覆盤（review）用 */
+    if(R){if(P.hint)R.hint=true;if(over)R.miss++;R.f={...(R.f||{}),win:won,draw:!st.result.w,plies:st.moves.length};{const k0=L.step!=null?L.step:R.k;R.fs=R.fs||{};const o=R.fs[k0]||{};R.fs[k0]={...o,win:won,draw:!st.result.w,survived:ok&&!won&&!st.result.w,mine:n,lastPiece:won?lvLastPiece(st):null,retried:o.retried||!ok,pk:L.blind?(((store.get("blindPeek",{})||{})[st.id]||0)>0):!!o.pk}}if(L.rule)R.miss+=lvRuleMiss(st,L.rule,me);if(ok){R.k++;try{const C=window.XQCore;R.lg={fen:st.start||"",mv:st.moves.map(m=>C.iccs(m.f,m.t)),me}}catch(e){}}else R.lose=(R.lose||0)+1;R.ret=true;jRunSet(R)}   /* W498：過了的那一盤留著，下一步覆盤（review）用 */
     stillHere(1500,()=>toast(ok?`🎴 這一步過了${over?`（超過 ${L.limit} 步，算一次失誤）`:""}，回到關卡繼續`:fwBad?`🎴 ${fw.msg||"最後一將用錯了子。"}這一步沒過，回到關卡再試一次`:early||capBad?`🎴 ${early?`第 ${n} 回合就將死了，`:`吃了 ${capN} 顆子，`}${RL.msg||""}這一步沒過，回到關卡再試一次`:"🎴 這一步沒過，回到關卡再試一次"),jEndOk);
     return}
   const s=jStages().find(x=>x.id===P.id);if(!s)return;
@@ -1123,7 +1123,7 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
   return{judge,audit,simul,arrange,relay,duet,tapPt,place,grad}}
 /* 三星的機器判定（story/book2/levels_schema_b2.md 的 stars／star）：條件不滿足最多兩顆星；不認得的條件當作過 */
 function b2StarOk(G,R){const FS=R.fs||{},F=R.f||{},at=c=>c.step!=null?(FS[c.step]||{}):F,FO=R.fo||{};
-  const fromStep=(G.steps||[]).flatMap((st,i)=>{const z=st&&st.star;if(!z||typeof z!=="object")return[];const o=[];if(z.win)o.push({k:"win",step:i});if(z.orDraw)o.push({k:"winOrDraw",step:i});if(z.winWithin)o.push({k:"winWithin",step:i,n:z.winWithin});return o});   /* 第 19～36 回把三星條件寫在對局步驟的 star 裡 */
+  const fromStep=(G.steps||[]).flatMap((st,i)=>{const z=st&&st.star;if(!z||typeof z!=="object")return[];const o=[];if(z.win)o.push({k:"win",step:i});if(z.orDraw)o.push({k:"winOrDraw",step:i});if(z.winWithin)o.push({k:"winWithin",step:i,n:z.winWithin});if(z.noPeek)o.push({k:"noPeek",step:i});return o});   /* PA089：noPeek＝盲棋全程沒偷看（fs[step].pk，08b 偷看記在 blindPeek、結算時寫進來） */   /* 第 19～36 回把三星條件寫在對局步驟的 star 裡 */
   for(const c of [].concat(G.stars||[],fromStep)){const k=c.k||c.key,x=at(c);
     if(k==="win"&&!x.win)return false;if(k==="draw"&&!x.draw)return false;
     if((k==="winOrDraw"||k==="orDraw")&&!(x.win||x.draw||x.survived))return false;
@@ -1132,7 +1132,7 @@ function b2StarOk(G,R){const FS=R.fs||{},F=R.f||{},at=c=>c.step!=null?(FS[c.step
     if(k==="duetSync"&&!((x.sync||0)>=(c.n||0)))return false;
     if(k==="noRetry"&&x.retried)return false;if(k==="noHint"&&R.hint)return false;
     if(k==="finishWith"&&!(x.win&&x.lastPiece===String(c.piece||"P")))return false;
-    if(k==="noRelisten"&&F.relisten)return false}return true}
+    if(k==="noRelisten"&&F.relisten)return false;if(k==="noPeek"&&x.pk)return false}return true}
 
 /* ================= 🎴 石桌往事的特製關卡（開發者：36 回每回一關，照劇情設計玩法）=================
    資料在 park-legend.json 每一回的 game（來源 story/book1/levels.json，格式見 story/book1/levels_schema.md）。
@@ -1364,7 +1364,7 @@ function jLevel(v,s,src){prevData();const BKP=jChapterHref(s);setTop((src&&src.i
     (v.querySelector("#lvP")||{}).onclick=async()=>{if(st.blind){if(R.p3===undefined){R.p3=parkOn();save()}store.set("park3d",false)}
       if(same)try{const S0=await api("/play/state");if(S0&&S0.id===P0.game&&S0.result&&typeof rsWasOpen==="function"&&rsWasOpen(S0.id)){location.hash="#/journey/play";return}}catch(e){}   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：那盤在對局頁外分出了勝負，先回對局頁把結果算完 */
       jStart(s.id,{human:st.human==="b"?"b":"r",level:Math.max(1,Math.min(8,st.ai||3)),journey:s.id,lv:{fen:st.start&&st.start.fen||"",turn:st.start&&st.start.turn||"r",remove:st.remove||[],noPerpetual:!!st.noPerpetual}},()=>{
-        const P=store.get("jPending",null);if(P){const inc=same&&P.lvp?P.lvp.inc:undefined;P.lvp={goal:st.goal||"win",limit:st.limit||0,timer:st.timer||0,blind:!!st.blind,opp:st.opp||null,step:R.k,rule:st.rule||null,...(inc?{inc}:{})};store.set("jPending",P)}
+        const P=store.get("jPending",null);if(P){const inc=same&&P.lvp?P.lvp.inc:undefined;P.lvp={goal:st.goal||"win",limit:st.limit||0,timer:st.timer||0,blind:!!st.blind,...(st.blind&&st.peek!=null?{peek:Math.max(0,+st.peek||0)}:{}),opp:st.opp||null,step:R.k,rule:st.rule||null,...(inc?{inc}:{})};   /* PA089：盲棋的偷看次數（08b peekMax；沒寫＝3 次） */store.set("jPending",P)}
         location.hash="#/journey/play"},same?false:"own")}}   /* W495：不是接回這一步的盤＝重開這一回自己的盤（"own"）；手上是驛站、園子、掌門、踢館等別的盤，先跳「還有一盤沒下完」 */
   function finish(){stop();const r=G.rules||{},m3=src?(r.maxMistakes3!=null?r.maxMistakes3:0):lvM3(G),m2=Math.max(r.maxMistakes2!=null?r.maxMistakes2:2,m3);
     /* 開發者 11/5：三星太難（零失誤＋變體＋第二集的額外條件），改成只比兩星難一級：失誤不超過 1 次、不用提示棋；不用再過變體 */
