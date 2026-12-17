@@ -513,7 +513,7 @@ try{if(typeof STM_AREAS!=="undefined"){const A=k=>STM_AREAS.find(a=>a[0]===k);co
    Claude 核對時拿掉原案的「花修為切換關注州府」（門派系統不扣修為）與「對局先手優勢」（改棋局、不公平）。 */
 const JH_WIND={sun:["central","same_cannon","opposite_cannon","horse","elephant"],rain:["screen","pawn","cross_palace"],snow:["elephant","advisor_corner","palace_horse"],night:["horse","palace_horse","advisor_corner","screen"]};
 const JH_WIND_NM={sun:["晴","Clear"],rain:["雨","Rain"],snow:["雪","Snow"],night:["夜","Night"]};
-const JH_WIND_MUL=1.5,JH_WIND_GIFT=10;
+const JH_WIND_MUL=1.5,JH_WIND_GIFT=10,JH_WIND_MIN=10;   /* 12/17 W346（玩法盤查 PA051）：掌門盤一步沒走就認輸也算「下完一盤」，順風禮 +10 照拿；照一般對局修為的門檻（07-legend.js：雙方合計不到 10 手不給） */
 function jhWindDay(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function jhWindHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h>>>0}
 /* 這個時段的天氣：雪、雨照共用天氣；沒下雨雪時，日落後到日出前算夜（07w7 sw7HomeNightA），其餘算晴 */
@@ -540,7 +540,7 @@ function jhWindXp(xp,sid,done,d,on){d=d||new Date();if(!(on===undefined?jhWindOn
 /* 包住 07z9 的兩個發修為函式（不改 07z9）：修行頁 finish、掌門結算 zmGameEnd 都是呼叫 OSC.reward／OSC.zmReward */
 try{if(typeof OSC!=="undefined"&&!OSC.jhWind){const r0=OSC.reward,z0=OSC.zmReward;
   OSC.reward=function(claim,sid,n,res,now){return jhWindXp(r0.apply(this,arguments),sid,!!(res&&res.ok))};
-  OSC.zmReward=function(claim,m,res,now){return jhWindXp(z0.apply(this,arguments),m&&m.sid,!!res,null,jhWindAt(m))};OSC.jhWind=1}}catch(e){}
+  OSC.zmReward=function(claim,m,res,now,n){return jhWindXp(z0.apply(this,arguments),m&&m.sid,!!res&&(n==null||+n>=JH_WIND_MIN),null,jhWindAt(m))};OSC.jhWind=1}}catch(e){}   /* n＝這盤雙方合計幾手（zmGameEnd 傳；沒傳照舊），不到 JH_WIND_MIN 不送順風禮 */
 /* PR #15 審查（iMac Claude 2）：日出、日落落在 4 小時段中間時，順風的派會在段內換掉——開局看到順風、結算時卻沒加成。
    掌門盤開局（zmStart）與再下一盤（zmAgainArgs）時，把「這一刻順不順風」記進 zmCur.jw，結算照開局那一刻算 */
 function jhWindMark(m){try{const C=store.get("zmCur",null);if(m&&C&&C.id===m.id)store.set("zmCur",{...C,jw:jhWindOn(m.sid)?1:0})}catch(e){}}
