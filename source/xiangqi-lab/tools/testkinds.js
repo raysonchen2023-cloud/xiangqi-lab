@@ -647,6 +647,7 @@ const CLASSIFIED = new Set([
   "test-jh-screen-mate-full-1217.js",   /* 12/17 W346（PA033）雙馬守中宮走滿 10 步（含寬限期）那一步將死照守住結算：vm 跑 07z9c-screen.js journeyGameEnd 包裝（行為 3；改壞 1） */
   "test-ship-game-once-1217.js",   /* 12/17 W346（PA091）同桌對弈同一盤再進頁不重複算歷練盤數：vm 跑 07f-ship.js shipGameDone（行為 2；改壞 1） */
   "test-blind-new-game-1217.js",   /* 12/17 W346（PA081）盲棋按「＋ 新局」再開一盤盲棋，不跳練功房選單：vm 跑 08b-cpugame.js newSheet（行為 3；改壞 1） */
+  "test-legend-guide-1217.js",   /* 12/17 W498（PA086）第一集第 17 回「指導棋」前 20 回合不准將死、吃子不超過 6 顆，贏了還要覆盤指出對手錯的那一步：07-legend.js journeyGameEnd 讀 rule.noMateWithin／maxCaptures、新增 review 步驟 lvReview、LV_FIX1 載入時補資料；vm 跑原文、真資料（行為 9） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
