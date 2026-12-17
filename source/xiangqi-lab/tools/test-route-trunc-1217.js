@@ -1,6 +1,6 @@
 // 12/17 W346（PA099）：分享網址（#/pz、#/pos、#/tree 帶 %2F、%20）被聊天軟體截在 % 或 %2 後面，
 //   原本 02-shell.js route() 對每一段直接 decodeURIComponent，丟 URIError：冷啟動跳「畫面沒有載入成功」，App 內整頁空白。
-//   修法：route() 的每一段、以及 theme／canju／legend／journey 的第二次解碼，和 07w5-ouyu.js 的 id 都改用 routeSeg（解不開回原字）。
+//   修法：route() 的每一段、以及 theme／legend／journey 的第二次解碼（canju 那一行照舊，見下面原始碼檢查），和 07w5-ouyu.js 的 id 都改用 routeSeg（解不開回原字）。
 // 驗法：從 02-shell.js 切出 routeSeg 和 route() 算 p 的那一行在 vm 跑；原始碼檢查 route() 和 OuyuPage 不再有裸的 decodeURIComponent。
 // 用法：node source/run-tests.js test-route-trunc-1217.js
 "use strict";
@@ -27,8 +27,10 @@ test("截在 % 編碼中間的分享網址：route 算路徑不丟例外，解�
 });
 test("〔原始碼〕route() 裡、OuyuPage 的 id 不再有裸的 decodeURIComponent（第二次解碼遇到 % 也會丟）", () => {
   const i = SH.indexOf("function route(){"), j = SH.indexOf("\nfunction ", i + 10), body = SH.slice(i, j);
-  assert.equal((body.match(/decodeURIComponent\(/g) || []).length, 0, "route() 還有裸的 decodeURIComponent");
-  assert.match(body, /if\(p\[0\]==="canju"\)return screen=p\[1\]\?CanjuPlay\(v,routeSeg\(/);
+  /* canju 那一行照舊（test-jh-canal-1122、test-w323-canju-cold-1203 釘著原寫法；題號不含 %，記進 P3 雜項） */
+  const bare = body.split("\n").filter((l) => /decodeURIComponent\(/.test(l) && !/^\s*if\(p\[0\]==="canju"\)/.test(l));
+  assert.deepEqual(bare, [], "route() 除了 canju 那一行，不能再有裸的 decodeURIComponent");
+  for (const k of ["theme", "legend", "journey"]) assert.match(body, new RegExp('if\\(p\\[0\\]==="' + k + '"\\)return screen=[^\\n]*routeSeg\\('), k + " 路由要用 routeSeg");
   assert.match(lineOf(OY, "function OuyuPage("), /id=routeSeg\(parts\[1\]\|\|""\)/);
   /* 第二次解碼的例子：網址 %25 第一次解成 %，原本再 decodeURIComponent 一次就丟 */
   const c = {}; vm.createContext(c); vm.runInContext(lineOf(SH, "function routeSeg(x)") + ";this.f=routeSeg", c);
