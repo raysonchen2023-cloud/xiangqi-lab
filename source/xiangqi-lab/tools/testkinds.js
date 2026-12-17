@@ -643,6 +643,7 @@ const CLASSIFIED = new Set([
   "test-gx-yuxiu-nodraw-1217.js",   /* 12/17 W479（PA008）玉宿・殘星局題池不抽古譜校錯「有救」題（紅方最好只能和）：vm 跑 07gx-galaxy.js gxCanjuPick，13～18 級各抽 400 輪（行為 2） */
   "test-book-illegal-cut-1217.js",   /* 12/17 W480（PA013）棋譜庫有不合規則的一步：local.js dbItem 讀出時 cutBad 停在那一步、寫註解；真的 core.js fullItem＋data/canju.json 盤查列的 6 盤實跑（行為 3；〔原始碼〕1） */
   "test-jh-wind-min-moves-1217.js",   /* 12/17 W346（PA051）十州順風：掌門盤不到 10 手就認輸不送順風禮；vm 載入 osc-core＋風向標，假天氣、假 addXP（行為 2；〔原始碼〕1；改壞 1） */
+  "test-lsn-check-why-1217.js",   /* 12/17 W346（PA085）主題解題走錯但有將軍的說明：墊到中間才說擋住、炮架走開說少了炮架；vm 跑 07z7-lesson.js lsnCheckWhy＋真的 core.js（行為 2；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
