@@ -407,7 +407,9 @@ async function review(rep,id,at){let it=null;for(let k=0;k<12&&!it;k++){try{cons
       <button class="btn" id="qkAgain" style="width:100%;margin:0 0 8px">♟ 再來一盤（同樣難度）</button><button class="btn ghost" id="qkHub" style="width:100%;margin:0">⚔ 去${esc(hub)}選難度、打晉級賽</button>`;
     b.querySelector("#qkAgain").onclick=()=>{closeSheet();const go=()=>api("/play/new",{human:st.human,lx:cgLastLx(st),ranked:false,...zgArg(qo,false,!!st.zgx&&qo==="zhanggui")}).then(render).catch(e=>toast(e.message));if(!st.result&&st.moves.length>=2)confirmBox(st.ranked?"這盤晉級賽還沒下完，重開會算輸，確定？":"這盤還沒下完，確定重開一盤？",go,"再來一盤");else go()};
     b.querySelector("#qkHub").onclick=()=>{closeSheet();location.hash="#/hub/battle"}};paint()})}
-  function newSheet(){if(!st)return;if(FH())return quickSheet();if(MODE==="arena")return arenaSheet(ARENA[st.arena]?st.arena:store.get("era","classic"),arenaStart);if(MODE==="journey")return jNewSheet();   /* 意見回饋 396：擂台裡按「新局」只出現挑戰擂台（再挑戰擂主、集章簿），不出現自選難度 */
+  function newSheet(){if(!st)return;if(FH())return quickSheet();if(MODE==="arena")return arenaSheet(ARENA[st.arena]?st.arena:store.get("era","classic"),arenaStart);if(MODE==="journey")return jNewSheet();
+    if(st.blind){const go=()=>{closeSheet();shownResult=null;sel=-1;post("/play/new",{human:st.human,lx:st.level||store.get("cpuLevel",6),ranked:false,blind:true})};   /* 12/17 W346（玩法盤查 PA081）：盲棋按「＋ 新局」以前跳練功房選單、開出一般對局（棋子不蓋、輸贏記進戰績）；改成跟結果視窗「再來一局」一樣，同一級再開一盤盲棋 */
+      return st.result||st.moves.length<2?go():confirmBox("這盤盲棋還沒下完，要重開一盤盲棋嗎？",go,"重開盲棋")}   /* 意見回饋 396：擂台裡按「新局」只出現挑戰擂台（再挑戰擂主、集章簿），不出現自選難度 */
     let side=st.human,level=st.level||store.get("cpuLevel",6),opp=cpuOppPref(),zx=zgXOn(opp);const ranked=OFF&&!!st.ranked;   /* zx＝笑面掌櫃「掌櫃真功夫」檔位（07m3 ZG_X） */   /* 11/11 笑面掌櫃：練功房的新局可以換對手，晉級賽固定幻影棋客 */
     const sh=sheet(ranked?cgT("new.titleRanked","🥇 晉級賽・開新局"):cgT("new.titlePractice","📚 練功房・開新局"),b=>{const rec=st.record||{},CR=st.cpuRate||{};
       const paint=()=>{const span=CR.hi!=null?CR.hi-CR.lo:0,pct=span?Math.round(100*(CR.pts-CR.lo)/span):100;
