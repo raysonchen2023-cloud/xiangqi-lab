@@ -1,6 +1,5 @@
-Download once and play Chinese chess (xiangqi) with no internet: face the Pikafish engine, solve three endgame puzzles a day, and replay master games move by move.
-Free, with no ads and no in-app purchases. No account needed to play.
-Pick a level from beginner to master and start a game.
+Free, offline Chinese chess (xiangqi) with no ads. Play the computer at 18 levels from beginner to master, solve three endgame puzzles a day, learn 220 lessons from ten opening schools, and replay over 30,000 master games move by move. Two players can also share one phone.
+No in-app purchases and no account needed; only online play needs the internet.
 
 PLAY AND PRACTICE
 - Play the Pikafish engine at levels from beginner to master
@@ -22,9 +21,9 @@ FOR PARENTS
 - Kids Mode turns off the online lobby and sign-in; Settings also has eye-break reminders
 
 OFFLINE AND PRIVACY
-- Scene art, music, 3D models and the engine are installed with the app, so there is nothing to wait for while you play; only the online lobby and cloud sync need the internet
+- Scene art, music, 3D models and the engine are installed with the app, so playing, puzzles and the story work offline; the online lobby, cloud sync, moving to a new phone, feedback and Xiao Shuai's weather and encyclopedia lookups need the internet
 - The app does not track you. On a new install, anonymous statistics and player registration are off until you turn them on in Settings
-- English and Traditional Chinese interface
+- English, Traditional Chinese and Simplified Chinese interface
+- The online lobby uses EMQX Cloud; accounts and cloud saves use Cloudflare; feedback goes to a Google Form
 
-LICENSES
-The code is GPL-3.0-or-later. Artwork, 3D models, music and story texts are CC BY-NC-SA 4.0 (non-commercial). The Pikafish neural network weights may not be used commercially. The online lobby uses EMQX Cloud; feedback goes to a Google Form.
+Licenses: code GPL-3.0-or-later; art, music and story CC BY-NC-SA 4.0; Pikafish weights non-commercial. Details: https://github.com/raysonchen2023-cloud/xiangqi-lab
