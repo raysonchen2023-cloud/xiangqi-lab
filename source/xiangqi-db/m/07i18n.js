@@ -452,7 +452,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "可回來續下；若未下完就另開新局，原局判負。":"You can come back to finish; starting a new game before finishing counts as a loss.",
   "晉級賽的對手照你的段位配：跟實力差不多的幻影棋客下，贏約 +16、輸約 −16，跟線上對戰分開記分。":"Ranked opponents match your rank: you play a Phantom Player of similar strength; a win is about +16 and a loss about -16, kept separate from online play.",
   "上一盤還沒下完":"Your last game isn't finished","茶坊深處的對弈雅間：棋桌、戰帖、棋譜、棋罐、茶爐":"A private game room deep in the teahouse: board, challenge letters, game records, piece jars, tea stove",
-  "再來一盤":"Play again","同樣難度":"same level","這盤晉級賽還沒下完，重開會算輸，確定？":"This ranked game isn't finished; restarting counts as a loss. Restart anyway?",
+  "再來一盤":"Play again","同樣難度":"same level","這盤盲棋還沒下完，要重開一盤盲棋嗎？":"This blind game isn't finished. Start a new blind game?","重開盲棋":"New blind game","這盤晉級賽還沒下完，重開會算輸，確定？":"This ranked game isn't finished; restarting counts as a loss. Restart anyway?",
   "這盤還沒下完，確定重開一盤？":"This game isn't finished. Start a new one?",
   /* 對手與玩家名字（雲河七星與電腦對手；別的人名照舊用中文） */
   "幻影棋客":"Phantom Player","笑面掌櫃":"Smiling Shopkeeper","掌櫃真功夫":"Shopkeeper, full strength",
