@@ -88,9 +88,13 @@ function CpuGame(v,practicePage,mode){
   const acts=actionBar(v.querySelector("#acts"),[["bag","🎒",cgT("game.items","寶物"),()=>bagSheet()],["undo","↶",cgT("game.undo","悔棋"),()=>undoAsk()],
     ["new","＋",cgT("game.new","新局"),()=>newSheet(),true],["resign","🏳",cgT("game.resign","認輸"),()=>confirmBox(cgT("game.resignAsk","確定認輸？"),()=>post("/play/resign"),cgT("game.resign","認輸"))],["review","📖",cgT("game.review","檢討"),()=>review(false,st&&st.id)],["setup","🧪",cgT("game.setup","擺盤"),()=>st&&setupSheet(st.board,st.turn,st.human==="b",!st.ranked)],["peek","👁",cgT("game.peek","偷看"),()=>peek()]]);
   /* 開發者 11/11 茶肆盲棋：每盤偷看 3 次、每次 3 秒（次數記在 blindPeek，換一盤重算） */
-  function peek(){if(!st||!st.blind||st.result)return;const K=store.get("blindPeek",{})||{},n=K[st.id]||0;if(n>=3)return toast("這盤的 3 次偷看用完了");
+  /* 12/18 W346（玩法盤查 PA089）：章回的盲棋關（jPending.lvp.blind，st.blind 是 false）以前沒有偷看鈕、擺盤鈕卻照常顯示，一按整盤棋子都攤開。
+     改成跟茶肆盲棋一樣：有偷看（次數照關卡資料 peek，沒寫就 3 次；同樣記在 blindPeek，結算時記進這一步的 pk，三星「一次都沒看」用）、擺盤鈕藏起來 */
+  const blindNow=()=>!!st&&!st.result&&(!!st.blind||!!(((typeof lvPlayOf==="function"&&lvPlayOf(st))||{}).lvp||{}).blind);
+  const peekMax=()=>{if(!st)return 0;if(st.blind)return 3;const L=typeof lvPlayOf==="function"?lvPlayOf(st):null;return L&&L.lvp&&L.lvp.blind?(L.lvp.peek!=null?Math.max(0,+L.lvp.peek||0):3):0};
+  function peek(){if(!blindNow())return;const K=store.get("blindPeek",{})||{},n=K[st.id]||0,M=peekMax();if(n>=M)return toast("這盤的 "+M+" 次偷看用完了");
     store.set("blindPeek",{[st.id]:n+1});vibrate(5);peekUntil=Date.now()+3000;draw();peekLbl();setTimeout(draw,3050)}
-  const peekLbl=()=>{if(!acts.peek||!st)return;const n=(store.get("blindPeek",{})||{})[st.id]||0;acts.peek.innerHTML='<span class="ic">👁</span>偷看（'+Math.max(0,3-n)+'）'};
+  const peekLbl=()=>{if(!acts.peek||!st)return;const n=((store.get("blindPeek",{})||{})[st.id]||0)+3-peekMax();acts.peek.innerHTML='<span class="ic">👁</span>偷看（'+Math.max(0,3-n)+'）'};   /* n＝用掉的次數＋(3−這盤的上限)，3−n＝還剩幾次；寫法照舊（版面檢查 layout-cases 照這段字找按鈕列案例） */
   let repAsked=null,peekUntil=0,bOff=false;   /* 盲棋：偷看到什麼時候、是不是盲棋暫時關掉了 3D 園子 */   /* 這盤這一手已經問過待核了 */
   async function post(u,b){if(busy)return false;busy=true;try{render(await api(u,b||{}));return true}catch(e){toast(e.message);return false}finally{busy=false}}
   /* 意見回饋 594：悔棋要用悔棋符（練習不用） */
@@ -129,7 +133,7 @@ function CpuGame(v,practicePage,mode){
       vibrate(15);return post("/play/move",{f,t:i})}
     sel=i===sel?-1:st.legal.some(([f])=>f===i)?i:-1;if(sel>=0)vibrate(5);draw()}
   function draw(){if(!st)return;const last=st.moves[st.moves.length-1],N=parkNpcOf(st),hb=v.querySelector("#bbox"),pk0=!!(PARK&&PARK.host===hb&&document.body.contains(PARK.v.el));
-    const o={flip:st.human==="b",me:st.human,axOpp:"電腦",last,sel,targets:sel>=0?st.legal.filter(([f])=>f===sel).map(x=>x[1]):[],hint:st.hint?[st.hint.f,st.hint.t]:pHint&&pHint.n===st.moves.length?(pHint.t==null?[pHint.f]:[pHint.f,pHint.t]):null,check:st.check,fx:true};if(typeof pmvOpts==="function")pmvOpts(st,st.human,o);try{if(typeof formTick==="function")o.form=formTick(st,MODE,draw)}catch(e){}try{if(typeof tacTick==="function")tacTick(st,MODE)}catch(e){}   /* W176：實戰使出本派絕學（07z9n osc-tac-ui） */   /* W166 第 3 期：門派陣法連線（07z9n-formation.js formTick；判定、古琴、報讀） */   /* 第 12 輪 F3：預走選子、排好的預走、對方剛走那步（07pm-premove.js） */const LVB=lvPlayOf(st),BLD=!st.result&&(LVB&&LVB.lvp.blind||st.blind&&Date.now()>=peekUntil);hb.classList.toggle("lvblind",!!BLD);
+    const o={flip:st.human==="b",me:st.human,axOpp:"電腦",last,sel,targets:sel>=0?st.legal.filter(([f])=>f===sel).map(x=>x[1]):[],hint:st.hint?[st.hint.f,st.hint.t]:pHint&&pHint.n===st.moves.length?(pHint.t==null?[pHint.f]:[pHint.f,pHint.t]):null,check:st.check,fx:true};if(typeof pmvOpts==="function")pmvOpts(st,st.human,o);try{if(typeof formTick==="function")o.form=formTick(st,MODE,draw)}catch(e){}try{if(typeof tacTick==="function")tacTick(st,MODE)}catch(e){}   /* W176：實戰使出本派絕學（07z9n osc-tac-ui） */   /* W166 第 3 期：門派陣法連線（07z9n-formation.js formTick；判定、古琴、報讀） */   /* 第 12 輪 F3：預走選子、排好的預走、對方剛走那步（07pm-premove.js） */const LVB=lvPlayOf(st),BLD=!st.result&&!!(LVB&&LVB.lvp.blind||st.blind)&&Date.now()>=peekUntil;   /* PA089：章回盲棋也照偷看的 3 秒掀開 */hb.classList.toggle("lvblind",!!BLD);
     /* 茶肆盲棋：3D 園子會畫出棋子，這盤先用平面棋盤（下完、換一般對局就恢復） */
     if(st.blind&&!st.result){if(!PARK_OFF){PARK_OFF=true;bOff=true}try{parkDraw(hb,bd,st.board,o,{tap})}catch(e){}}else if(bOff){PARK_OFF=false;bOff=false}
     if(BLD){bd.draw(st.board.map(()=>null),o);return}bd.draw(st.board,o);
@@ -203,7 +207,7 @@ function CpuGame(v,practicePage,mode){
     acts.undo.disabled=!undoK&&(st.ranked||noMv);   /* 意見回饋 597：擂台也能用悔棋符 */
     {const cpuK=KIND(st)==="cpu",noU=(cpuK&&!st.practice)||(!!st.practice&&noMv);acts.bag.hidden=!!st.practice||cpuK;acts.undo.hidden=false;acts.undo.classList.toggle("xq-off",noU);acts.undo.setAttribute("aria-disabled",noU?"true":"false");   /* 11/17 iMac H P3-10：挑戰電腦照舊不能悔棋（設計如此），但留一顆灰色「悔棋」，點了說明，免得以為功能壞了 */   /* 11/10 開發者「跟電腦或線上不能使用寶物」：挑戰電腦（晉級賽、練功房）不放寶物和悔棋（悔棋符也是寶物）；擂台、石桌往事照舊 */
       if(!st.practice&&!acts.undo.disabled&&!noU)acts.undo.innerHTML='<span class="ic">↶</span>'+(undoLeft()?cgT("game.undoN","悔棋（"+undoLeft()+"）",{n:undoLeft()}):cgT("game.undo","悔棋"));else acts.undo.innerHTML='<span class="ic">↶</span>'+cgT("game.undo","悔棋")}   /* 意見回饋 380：電腦還在想也能悔棋；382：朝代擂台不能悔棋 */
-    acts.resign.hidden=!!st.result;acts.review.hidden=!st.result;acts.peek.hidden=!(st.blind&&!st.result);acts.setup.hidden=!!(st.blind&&!st.result);if(st.blind)peekLbl();
+    acts.resign.hidden=!!st.result;acts.review.hidden=!st.result;acts.peek.hidden=!(blindNow()&&peekMax()>0);acts.setup.hidden=blindNow();if(blindNow())peekLbl();   /* PA089：茶肆盲棋、章回盲棋都有偷看、藏擺盤 */
     {const xl=typeof bhxLocked==="function"&&bhxLocked(st);acts.new.hidden=xl;if(xl){acts.resign.hidden=true;acts.setup.hidden=true}}   /* 11/16 開發者「打完boss才能繼續」：序局還沒打完，不放新局、認輸、擺盤（07bh bhxLocked） */
     /* 開發者 11/11「下一盤目標」：跟電腦的新一盤開始時提示一次上盤留下的目標 */
     if(!st.result&&!st.practice&&KIND(st)==="cpu"&&st.id&&typeof ngGet==="function"){const g=ngGet();if(g&&g.from!==st.id&&g.shown!==st.id){store.set("nextGoal",{...g,shown:st.id});{const g1=st.id;stillHere(900,()=>toast("🎯 本盤目標："+NG_TXT(g)),()=>!!st&&st.id===g1)}}}   /* W120：同一盤、還在原頁才出 */
