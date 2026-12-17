@@ -234,7 +234,7 @@ function CpuGame(v,practicePage,mode){
          這塊從一個框 4～6 行（這一級勝負、跟電腦總勝率、每步準確度跟平常比、棋力綜合、上盤／下一盤目標）縮成一行「📈 準確度 63・0 勝 1 負　我的棋力 ›」。
          總勝率、綜合、目標的細節在「我的棋力」頁；下一盤目標照舊在背景記好（ngH 不再畫字，只存 nextGoal），下一盤開局時提示。練習題、錯棋重練、盲棋不放 */
       const resGrow=()=>{if(st.practice||!st.id||st.blind)return"";const gid=st.id,hu=st.human,EN=rdxEn();
-        let rec="";if(KIND(st)==="cpu"&&!(st.ranked&&st.moves.length<2)){const C=st.cpuRate||{},me=st.ranked?C:(st.record||{})[st.level]||{};rec=EN?`${me.w||0}W ${me.l||0}L${me.d?" "+me.d+"D":""}`:`${me.w||0} 勝 ${me.l||0} 負${me.d?" "+me.d+" 和":""}`}
+        let rec="";if(KIND(st)==="cpu"&&!(st.ranked&&st.moves.length<2)){const C=st.cpuRate||{},me=st.ranked?C:(st.record||{})[st.zgx?"zgx":st.level]||{};rec=EN?`${me.w||0}W ${me.l||0}L${me.d?" "+me.d+"D":""}`:`${me.w||0} 勝 ${me.l||0} 負${me.d?" "+me.d+" 和":""}`}
         let n=0,seen=false;const box=()=>document.querySelector(".modal.res .resgrow"),
         ngH=(c,acc,ref)=>{if(!c||KIND(st)!=="cpu")return;const g0=ngGet(),j=g0&&g0.from!==gid&&g0.shown===gid?ngJudge(g0,c,acc):null;   /* 下一盤目標（04-stats ngPick／ngJudge）：只存、不畫 */
           const nx=ngPick(c,ref!=null?ref:acc);if(nx)store.set("nextGoal",{...nx,from:gid,at:Date.now()});else if(j)store.set("nextGoal",null)},
