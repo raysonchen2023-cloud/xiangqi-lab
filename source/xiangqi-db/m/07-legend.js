@@ -1213,10 +1213,12 @@ function jLevel(v,s,src){prevData();const BKP=jChapterHref(s);setTop((src&&src.i
      R.si＝這一步做到哪裡（{k 第幾步,t 步驟種類,…}，猜著法／記盤／殘局題／收集／看盤問答做到第幾題、殘局題走到第幾手、接香到第幾段和盤面），關掉 App 再打開回到同一題、同一個局面，已經記的失誤不會因為重做再記一次 */
   const save=()=>{jRunSet(R,RK);if(RK!=="jRunE"&&typeof rsPg==="function")try{if(R.done)rsPgClear("lv",s.id);else rsPg("lv",RK,s.id,H0,s.name,R.k,N)}catch(e){}};
   const siGet=t=>R.si&&R.si.k===R.k&&R.si.t===t?R.si:null,siSet=o=>{R.si={k:R.k,...o};save()};
-  const hdr=()=>`<div class="lvh"><b>${esc(G.name||s.lvName)}</b><span>第 ${Math.min(R.k+1,N)}／${N} 步・失誤 ${R.miss}${R.hint?"・用過提示":""}</span>${src&&!/~v$/.test(s.id)?"":prevBtn(s)}</div>`;
+  /* 12/17 W346（#800 預驗）：只有一段的關（一手千秋試玩、攔路棋客等）頂欄寫「第 1／1 步」沒有意思，又跟棋盤下面的「第 1 段・你走（3／8 步）」打架；只有一段就不寫步數 */
+  const stepTx=()=>N>1?`第 ${Math.min(R.k+1,N)}／${N} 步・`:"";
+  const hdr=()=>`<div class="lvh"><b>${esc(G.name||s.lvName)}</b><span>${stepTx()}失誤 ${R.miss}${R.hint?"・用過提示":""}</span>${src&&!/~v$/.test(s.id)?"":prevBtn(s)}</div>`;
   const stop=()=>{if(inc){inc.stop();inc=null}onTap=null};
   const next=()=>{stop();R.k++;delete R.si;save();run()};   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：換下一步，清掉這一步的進度 */
-  const miss=why=>{R.miss++;save();try{STK_MISS[R.k]=(STK_MISS[R.k]||0)+1;if(STK_MISS[R.k]===3&&typeof stkEv==="function")stkEv("miss",s.id+" 第 "+(R.k+1)+" 步")}catch(e){}vibrate([20,40,20]);if(why)toast(why);const h=v.querySelector(".lvh span");if(h)h.textContent=`第 ${Math.min(R.k+1,N)}／${N} 步・失誤 ${R.miss}${R.hint?"・用過提示":""}`};
+  const miss=why=>{R.miss++;save();try{STK_MISS[R.k]=(STK_MISS[R.k]||0)+1;if(STK_MISS[R.k]===3&&typeof stkEv==="function")stkEv("miss",s.id+" 第 "+(R.k+1)+" 步")}catch(e){}vibrate([20,40,20]);if(why)toast(why);const h=v.querySelector(".lvh span");if(h)h.textContent=`${stepTx()}失誤 ${R.miss}${R.hint?"・用過提示":""}`};
   const failCard=msg=>{stop();if(R.si){delete R.si;save()}   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：這一步沒過、要重來，進度從頭 */if(src&&src.onFail)return src.onFail(msg,run);v.className="view";v.innerHTML=`<div class="pad">${hdr()}<div class="card" style="text-align:center;line-height:1.8"><div style="font-size:40px">💪</div><p>${esc(msg)}</p><button class="btn" id="lvR" style="width:100%">再試這一步</button><button class="btn ghost" id="lvB" style="width:100%;margin-top:6px">${src?(src.backLabel||"回上一頁"):s.book===2?"回第二集":"回"+ROAD_NAME}</button></div></div>`;
     (v.querySelector("#lvR")||{}).onclick=run;(v.querySelector("#lvB")||{}).onclick=()=>goBack(src?src.back:BKP)};
   const sayBox=t=>t?`<div class="card lvsay">${esc(t)}</div>`:"";
