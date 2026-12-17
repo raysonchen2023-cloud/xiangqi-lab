@@ -304,9 +304,9 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
     if(typeof confirmBox==="function")confirmBox(`試走 3 步：扣 ${CJ_TRY.cost} 修為（這一題還能試 ${CJ_TRY.max-(R.tryN|0)} 次）。從現在的局面自由走 3 步，看 Pikafish 怎麼應，不算進解題；用過這一題就算用了提示、不算完美。確定？`,go,"試走");else go()}
   function tryDraw(){bd.draw(TR.b,{flip,sel:TR.sel,last:TR.last,check:ck(TR.b),targets:TR.sel>=0?C.legal(TR.b,me).filter(([f])=>f===TR.sel).map(x=>x[1]):[]})}
   function tryShow(){busy=false;stat(`🔭 試走：${C.PLAYER[me]}走・第 ${TR.n+1}／${CJ_TRY.plies} 步（不算進解題）`);note(TR.log.length?TR.log.join("　"):"自由走一步，看 Pikafish 怎麼應");actionBar($("#acts"),[["back","↩","結束試走、回到題目",tryEnd]]);tryDraw()}
-  function tryDone(t){busy=false;stat("🔭 "+t);note(TR.log.join("　"));actionBar($("#acts"),[["back","↩","回到題目",tryEnd,1]]);tryDraw()}
+  function tryDone(t){busy=false;if(TR)TR.over=1;stat("🔭 "+t);note(TR.log.join("　"));actionBar($("#acts"),[["back","↩","回到題目",tryEnd,1]]);tryDraw()}
   function tryEnd(){if(!TR)return;TR=null;tok++;show()}
-  function tryTap(x){if(busy)return;const L=C.legal(TR.b,me);if(TR.sel>=0&&L.some(([f,t])=>f===TR.sel&&t===x)){const f=TR.sel;TR.sel=-1;return tryMove(f,x)}TR.sel=L.some(([f])=>f===x)?x:-1;if(TR.sel>=0&&typeof vibrate==="function")vibrate(5);tryDraw()}
+  function tryTap(x){if(busy||!TR||TR.over)return;   /* 12/17 W346（PA039）：走滿 3 步、將死／困斃或引擎算不出來（tryDone）之後棋盤鎖住，只剩「回到題目」；原本還能一步一步一直走、每步都問引擎 */const L=C.legal(TR.b,me);if(TR.sel>=0&&L.some(([f,t])=>f===TR.sel&&t===x)){const f=TR.sel;TR.sel=-1;return tryMove(f,x)}TR.sel=L.some(([f])=>f===x)?x:-1;if(TR.sel>=0&&typeof vibrate==="function")vibrate(5);tryDraw()}
   async function tryMove(f,t){const T=TR,op=C.opp(me);T.log.push(C.notate(T.b,f,t));T.b=C.make(T.b,f,t);T.last={f,t};T.n++;busy=true;tryDraw();note(T.log.join("　"));
     if(!C.legal(T.b,op).length)return tryDone(C.inCheck(T.b,op)?"將死！試走結束":"困斃！試走結束");
     stat("🔭 Pikafish 在想…");let u=null;try{const d=await api("/an/engine",{board:T.b,side:op,ms:CJ_TRY.ms,multipv:1});u=(((d&&d.lines)||[])[0]||{}).pvm;u=u&&u[0]}catch(e){}
