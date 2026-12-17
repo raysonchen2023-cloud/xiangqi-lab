@@ -9,6 +9,8 @@
    ⑥ 改壞驗證：拿掉 07-legend 的 alts、定軍山的鏡像、長坂的過河判定、赤壁哪一翼的判定，各自要被抓到。
    ⑧ 長坂換過子（ctr）重新整理後戰報照樣對（#800 第三輪審查）；改壞驗證一種。
    ⑦ 長坂換子照 #798（#800 審查兩輪）：你先吃、對方同格吃俥（mp），或對方先吃俥、你同格吃回（xp），都比分值；只換回小子＝丟子；接續帶得過去；改壞驗證四種。
+   ⑨ #803 改的文字（赤壁承接、長坂打完那一行、「前往赤壁」按鈕）中英文、換子／沒換子都驗；改壞驗證三種（12/17 W346）。
+   ⑩ jLevel 頂欄只有一段不寫「第 1／1 步」（12/17 W346）。⑦c、⑦e 的吃回改成合法的傌 c2b4，並用 core.js 核對合法（原本炮 b1b4 沒有砲架）。
    用法 node source/run-tests.js test-yishou-chess-1216.js */
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
@@ -236,6 +238,12 @@ test("⑥ 改壞驗證：拿掉 alts、鏡像、過河判定、哪一翼的判�
 
 /* ⑦ #800 審查兩輪（iMac Claude 2，12/16）：長坂換子照 #798——兩個方向（對方吃俥你同格吃回＝xp；你先吃、對方同格吃俥＝mp），都比分值。
    用長坂真的開局盤面（ysFenBd），直接餵 ysCbWatch 走子事件（照 parseSq 的格號），不靠電腦。 */
+/* 盤面 b0 走完 ms（紅先、輪流），再看紅方走 u 合不合法（core.js 的 legal，不靠 07g3） */
+function legalAfter(b0, ms, u) {
+  let b = b0.slice(), side = "r";
+  for (const m of ms.split(" ").filter(Boolean)) { const [f, t] = sq(m); if (!XQ.legal(b, side).some(([a, c]) => a === f && c === t)) return false; b = XQ.make(b, f, t); side = other(side) }
+  const [f, t] = sq(u); return side === "r" && XQ.legal(b, "r").some(([a, c]) => a === f && c === t);
+}
 function tradeProblems(F) {
   const bad = [], P = (s) => XQ.parseSq(s), msg = () => "", bd = F.ysFenBd(F.YS_CB.fen);
   const mk = (n = 12) => { const W = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bd, n, msg }); W.init(0); return W };
@@ -251,16 +259,19 @@ function tradeProblems(F) {
   /* c. 對方車吃俥（xp），你下一手同格吃回＝換子；沒吃回＝丟子 */
   { const W = mk(); const E = play(W, "e0e1 a9a4 e1e0 a4b4"); if (E) bad.push("車吃俥當下要等你吃回：" + E.why);
     const E2 = W.feed({ t: "move", f: P("e1"), to: P("e0"), mine: true }); if (!E2 || E2.why !== "rook") bad.push("車吃俥、你下一手沒吃回要判丟子"); }
-  { const bd2 = bd.slice(); bd2[P("b1")] = "C"; const W = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bd: bd2, n: 12, msg }); W.init(0);
-    const E = play(W, "e0e1 a9a4 e1e0 a4b4 b1b4"); if (E) bad.push("車吃俥、你炮同格吃回車＝換子：" + E.why);
+  /* 12/17 W346：原本放炮在 b1 走 b1b4 吃回，中間沒有砲架＝不合法；改放傌在 c2，c2b4 是合法的吃回（legalAfter 實際核對） */
+  { const bd2 = bd.slice(); bd2[P("c2")] = "N"; const W = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bd: bd2, n: 12, msg }); W.init(0);
+    if (!legalAfter(bd2, "e0e1 a9a4 e1e0 a4b4", "c2b4")) bad.push("測試本身：傌 c2b4 吃回要是合法著法");
+    const E = play(W, "e0e1 a9a4 e1e0 a4b4 c2b4"); if (E) bad.push("車吃俥、你傌同格吃回車＝換子：" + E.why);
     if (!W.S.tr) bad.push("xp 方向換子要記成換掉的"); }
   /* d. 馬、炮吃俥（分值比俥低），沒有先手可抵＝馬上丟子 */
   { const W = mk(); const E = play(W, "e0e1 h7h4 e1e0 h4b4"); if (!E || E.why !== "rook") bad.push("炮吃俥要馬上判丟子"); }
   /* e. 接續：車吃俥之後存檔、讀檔，下一手沒吃回照樣判丟子；吃回照樣換子 */
   for (const back of [false, true]) {
-    const W = mk(); play(W, "e0e1 a9a4 e1e0 a4b4"); const s = JSON.parse(JSON.stringify(W.save())); if (back) s.bd[P("b1")] = "C";   /* 吃回的炮放在讀檔前的盤面上（#803 審查：讀檔後再改沒作用） */
+    const W = mk(); play(W, "e0e1 a9a4 e1e0 a4b4"); const s = JSON.parse(JSON.stringify(W.save())); if (back) s.bd[P("c2")] = "N";   /* 吃回的傌放在讀檔前的盤面上（#803 審查：讀檔後再改沒作用）；12/17 W346：原本炮 b1b4 沒有砲架不合法，改傌 c2b4 */
+    if (back && !legalAfter(s.bd, "", "c2b4")) bad.push("測試本身：讀檔後傌 c2b4 吃回要是合法著法");
     const W2 = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bd, n: 12, msg }); W2.load(s); W2.init(3);
-    const E = W2.feed({ t: "move", f: P(back ? "b1" : "e0"), to: P(back ? "b4" : "e1"), mine: true });
+    const E = W2.feed({ t: "move", f: P(back ? "c2" : "e0"), to: P(back ? "b4" : "e1"), mine: true });
     if (back ? !!E : !(E && E.why === "rook")) bad.push("讀檔後" + (back ? "吃回要算換子" : "沒吃回要判丟子"));
     if (back && !W2.S.tr) bad.push("讀檔後吃回換子要記成換掉的（tr）");
     if (!back) { const W3 = mk(); play(W3, "e0e1 b9c7 e1e0 a9a5 e0e1 a5b5 b4b5 c7b5"); const s3 = JSON.parse(JSON.stringify(W3.save())), W4 = F.ysCbWatch({ rook: P("b4"), horse: P("b9"), bd, n: 12, msg }); W4.load(s3); W4.init(4); if (!W4.S.tr) bad.push("換過子再存讀檔，tr 要帶得過去") }
@@ -304,4 +315,64 @@ test("⑧ 反向：沒換子（tr:0）重新整理後戰報寫「俥停在右半
 test("⑧ 改壞驗證：ysLoad 清單拿掉 ctr，就抓得到", () => {
   const a = '"cross","ctr","wing"'; assert.equal(YSRC.split(a).length, 2, "改前的寫法要剛好出現一次");
   assert.doesNotMatch(ctrReload(YSRC.replace(a, '"cross","wing"')), /俥換掉前/);
+});
+
+/* ⑨ 12/17 W346（#803 審查留下的）：#803 改的兩處文字和戰報那一行，用 vm 跑 07g3 原文的畫面函式（YishouGo、ysPlay），
+   假的 sessionStorage 先放長坂結果，jLevel 換成只記錄參數的替身，不靠瀏覽器。
+   a. 赤壁說明頁的承接那一行：換過子寫「承接長坂：俥換掉前停在X」、沒換子寫「承接長坂：俥停在X」（中英文）。
+   b. 長坂打完的那一行（jLevel 的 line()）：換過子寫「俥換掉前停在X」、沒換子寫「俥停在X」。
+   c. 長坂打完的下一步按鈕是「前往赤壁 ›」／「On to Red Cliffs ›」，按了去 #/battle/yishou/1。 */
+function ysUI(src, { cross, tr, lang = "zh" }) {
+  const store = { ysTrial: JSON.stringify({ cross, ctr: tr ? 1 : 0, wing: null, dj: null, log: [] }) };
+  const ss = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v) } };
+  const lv = []; const loc = { hash: "" };
+  const v = { className: "", innerHTML: "", isConnected: true, querySelector: () => null, querySelectorAll: () => [] };
+  const c = { window: { XQCore: XQ }, Math, JSON, String, sessionStorage: ss, i18nLang: () => lang, location: loc, esc: (s) => String(s),
+    setTop() {}, setTabs() {}, vibrate() {}, jRunSet() {}, jLevel: (vv, s, o) => lv.push(o) };
+  vm.createContext(c); vm.runInContext(src + ";this.F={YishouGo,ysPlay,ysSetup,YS}", c);
+  const F = c.F;
+  F.YishouGo(v, 1); const brief = v.innerHTML;
+  F.YishouGo(v, 0); F.ysPlay(v, 0, F.ysSetup(0, null, null, F.YS.level)); const o = lv[lv.length - 1];
+  o.next[1]();
+  return { brief, line: o.line(), next: o.next[0], hash: loc.hash };
+}
+test("⑨ #803 的文字：赤壁承接、長坂打完那一行照換子改寫；下一步按鈕是「前往赤壁」", () => {
+  const a = ysUI(YSRC, { cross: 1, tr: 1 }), b = ysUI(YSRC, { cross: 0, tr: 0 });
+  assert.match(a.brief, /承接長坂：俥換掉前停在右半盤/); assert.match(b.brief, /承接長坂：俥停在左半盤/); assert.doesNotMatch(b.brief, /換掉前/);
+  assert.equal(a.line, "俥換掉前停在右半盤，赤壁擺乙陣"); assert.equal(b.line, "俥停在左半盤，赤壁擺甲陣");
+  assert.equal(a.next, "前往赤壁 ›"); assert.equal(a.hash, "#/battle/yishou/1");
+  const e = ysUI(YSRC, { cross: 1, tr: 1, lang: "en" }), f = ysUI(YSRC, { cross: 0, tr: 0, lang: "en" });
+  assert.match(e.brief, /Carried from Changban: chariot traded on the right half/); assert.match(f.brief, /Carried from Changban: chariot on the left half/);
+  assert.match(e.line, /^Chariot traded on the right half: Red Cliffs formation B$/); assert.match(f.line, /^Chariot on the left half: Red Cliffs formation A$/);
+  assert.equal(e.next, "On to Red Cliffs ›");
+});
+test("⑨ 改壞驗證：承接不分換子、line() 不分換子、按鈕改回舊字，各自要被抓到", () => {
+  const swap = (s, a, b, nm) => { assert.equal(s.split(a).length, 2, nm + "：改前的寫法要剛好出現一次"); return s.replace(a, b) };
+  const M = [
+    ["承接不分換子", "(YS.ctr?T(`承接長坂：俥換掉前停在", "(false?T(`承接長坂：俥換掉前停在"],
+    ["line() 不分換子", "line:()=>i===0?(YS.ctr?", "line:()=>i===0?(false?"],
+    ["按鈕舊字", 'T("前往赤壁 ›","On to Red Cliffs ›")', 'T("下一關 ›","Next battle ›")'],
+  ];
+  for (const [nm, x, y] of M) {
+    const bad = swap(YSRC, x, y, nm);
+    assert.throws(() => { const a = ysUI(bad, { cross: 1, tr: 1 }); assert.match(a.brief, /承接長坂：俥換掉前停在右半盤/); assert.equal(a.line, "俥換掉前停在右半盤，赤壁擺乙陣"); assert.equal(a.next, "前往赤壁 ›") }, (err) => { console.log("  改壞「" + nm + "」被抓到：" + err.message.split("\n")[0]); return err instanceof assert.AssertionError }, nm + "：改壞卻沒抓到（或不是斷言失敗、是程式壞掉）");
+  }
+});
+
+/* ⑩ 12/17 W346（#800 預驗意見）：jLevel 頂欄只有一段的關（一手千秋試玩三關都是一段）不寫「第 1／1 步」，多段的照舊寫第幾步；
+   從 07-legend.js 切出 stepTx、hdr 用的那一行和 miss 更新頂欄的那一行，在 vm 跑。 */
+function lvhText(L, N, k, miss) {
+  const i = L.indexOf("const stepTx=()=>"), j = L.indexOf(";", L.indexOf('"";', i)) + 1;
+  assert.ok(i > 0 && j > i, "07-legend.js 要有 stepTx");
+  const c = { N, R: { k, miss, hint: false }, Math }; vm.createContext(c); vm.runInContext(L.slice(i, j) + ";this.t=stepTx()+`失誤 ${R.miss}`", c); return c.t;
+}
+test("⑩ 頂欄：只有一段不寫「第 1／1 步」，多段照舊；hdr 和失誤後更新頂欄都用同一個 stepTx", () => {
+  assert.equal(lvhText(LEG, 1, 0, 0), "失誤 0");
+  assert.equal(lvhText(LEG, 3, 1, 2), "第 2／3 步・失誤 2");
+  const jl = cut(LEG, "function jLevel(", "const sayBox=");
+  assert.equal((jl.match(/\$\{stepTx\(\)\}失誤 \$\{R\.miss\}/g) || []).length, 2, "hdr 和 miss() 兩處都用 stepTx");
+  assert.doesNotMatch(jl, /第 \$\{Math\.min\(R\.k\+1,N\)\}／\$\{N\} 步・失誤/, "不能留下不分段數的寫法");
+  /* 改壞：stepTx 改回一律寫步數，一段的關就會出現「第 1／1 步」 */
+  const a = 'N>1?`第 ${Math.min(R.k+1,N)}／${N} 步・`:""'; assert.equal(LEG.split(a).length, 2);
+  assert.equal(lvhText(LEG.replace(a, '`第 ${Math.min(R.k+1,N)}／${N} 步・`'), 1, 0, 0), "第 1／1 步・失誤 0", "改壞驗證要真的改到");
 });

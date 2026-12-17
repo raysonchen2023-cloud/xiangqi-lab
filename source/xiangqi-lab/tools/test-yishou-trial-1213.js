@@ -72,6 +72,14 @@ test("改壞驗證：三處規則各拿掉一個要抓得到", () => {
 
 /* 主線流程：假的 view／sessionStorage／location／jLevel 真的跑 YishouGo；按鈕照玩家的順序按；換頁時重新呼叫 YishouGo（跟 route() 一樣），
    jLevel 收到的關卡照玩家打完的結果呼叫 done（長坂：俥走到右半盤撐滿；赤壁：走第一條＝左翼；定軍山：第 2 步吃到車） */
+/* 在真的盤面上照順序走（紅先、輪流），每一手都要是 core.js 認可的合法著法，走一手就把格號交給 cb(f,t,是不是紅方) */
+function real(fen, ms, cb) {
+  let b = XQ.parseFen(fen.split(" ")[0]), side = "r";
+  for (const u of ms) { const f = XQ.parseSq(u.slice(0, 2)), t = XQ.parseSq(u.slice(2, 4));
+    if (!XQ.legal(b, side).some(([x, y]) => x === f && y === t)) throw new Error(`不合法的著法 ${u}（${side === "r" ? "紅" : "黑"}方）`);
+    b = XQ.make(b, f, t); cb(f, t, side === "r"); side = side === "r" ? "b" : "r" }
+  return b;
+}
 function playMain(src) {
   const store = {}, ctx = { sessionStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v) } },
     document: { getElementById: () => ({}), createElement: () => ({}), head: { appendChild() {} } }, i18nLang: () => "zh", setTop() {}, setTabs() {}, vibrate() {}, Math, JSON,
@@ -89,14 +97,24 @@ function playMain(src) {
   const text = () => v.innerHTML.replace(/<[^>]+>/g, "");
   const P = (s) => XQ.parseSq(s), out = {};
   ctx.location.hash = "#/battle/yishou/0"; tap("play");
+  /* 12/17 W346（#800 第四輪意見⑤）：原本餵假的走法（俥原地 h4→h4、黑方不走、定軍山 a0a1 再「自己」吃車）；改成在真的盤面上輪流走合法著法，每一手用 core.js 的 legal 核對 */
   { const L = lv.pop(), W = L.src.G.steps[0].segs[0].watch; out.cbFen = L.src.G.steps[0].start.fen; W.init(0);
-    for (let k = 0; k < 6; k++) W.feed({ t: "move", f: k ? P("h4") : P("b4"), to: P("h4"), mine: true });
+    /* 紅：俥 b4h4，之後 h4、h3 來回；黑：車 a9、a8 來回（不碰俥、不動馬）。走到 due() 判過關為止，最多 20 回合 */
+    const ms = ["b4h4", "a9a8"]; for (let k = 1; k < 20; k++) ms.push(k % 2 ? "h4h3" : "h3h4", k % 2 ? "a8a9" : "a9a8");
+    let E = null, i = 0; real(out.cbFen, ms, (f, t, mine) => { if (E) return; E = W.feed({ t: "move", f, to: t, mine }); if (!E && !mine) E = W.due(); i++ });
+    out.cbEnd = E; out.cbPlies = i;
     L.src.done(3); out.cbLine = L.src.line(3); L.src.next[1]() }
   out.coast = text(); tap("play");
   { const L = lv.pop(), seg = L.src.G.steps[0].segs[0]; out.csFen = L.src.G.steps[0].start.fen; seg.pick(seg.solution); L.src.done(3); L.src.next[1]() }
   out.peak = text(); tap("play");
   { const L = lv.pop(), seg = L.src.G.steps[0].segs[0], W = seg.watch; out.djFen = L.src.G.steps[0].start.fen; out.djTgt = W.S.t; W.init(0);
-    W.feed({ t: "move", f: P("a0"), to: P("a1"), mine: true }); W.feed({ t: "move", f: W.S.t, to: P("a1"), mine: true }); L.src.done(3); L.src.next[1]() }
+    /* 棄子引車：找第一手落在車吃得到的格、車吃下去之後俥（傌）吃得回車的著法，三手都在真的盤面上走 */
+    const b0 = XQ.parseFen(out.djFen), tg = W.S.t; let line = null;
+    for (const [f, t] of XQ.legal(b0, "r")) { const b1 = XQ.make(b0, f, t); if (!XQ.legal(b1, "b").some(([x, y]) => x === tg && y === t)) continue;
+      const b2 = XQ.make(b1, tg, t), back = XQ.legal(b2, "r").find(([, y]) => y === t); if (back) { line = [XQ.iccs(f, t), XQ.iccs(tg, t), XQ.iccs(back[0], back[1])]; break } }
+    if (!line) throw new Error("定軍山找不到棄子引車的真走法");
+    let E = null; real(out.djFen, line, (f, t, mine) => { E = W.feed({ t: "move", f, to: t, mine }) || E }); out.djEnd = E; out.djLine = line.join(" ");
+    L.src.done(3); L.src.next[1]() }
   out.end = text(); out.saved = JSON.parse(store.ysTrial || "{}"); out.F = ctx.F;
   return out;
 }
@@ -104,6 +122,8 @@ function flowProblems(src) {
   const bad = [];let r;
   try { r = playMain(src) } catch (e) { return ["主線流程跑不完：" + e.message] }
   const F = r.F;
+  if (!r.cbEnd || r.cbEnd.end !== "win" || r.cbEnd.side !== 1) bad.push("長坂：真的走法撐滿步數、俥停右半盤要過關記右，實得 " + JSON.stringify(r.cbEnd));
+  if (!r.djEnd || r.djEnd.end !== "win" || r.djEnd.why !== "took" || r.djEnd.n !== 2) bad.push("定軍山：真的走法（" + r.djLine + "）第 2 步吃到車要過，實得 " + JSON.stringify(r.djEnd));
   if (!r.coast.includes("承接長坂：俥停在右半盤")) bad.push("長坂俥停右半盤進赤壁，要顯示「承接長坂：俥停在右半盤」");
   if (r.csFen !== F.YS_CS[1].fen) bad.push("長坂俥停右半盤，赤壁要擺乙局面");
   if (!r.peak.includes("承接赤壁：走了左翼（摺北）")) bad.push("赤壁走左翼進定軍山，要顯示「承接赤壁：走了左翼（摺北）」");
