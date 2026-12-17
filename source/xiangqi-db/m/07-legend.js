@@ -702,7 +702,38 @@ function lvRuleMiss(st,rule,me){const C=window.XQCore;let b,miss=0,n=0,crossed=f
   for(let i=0;i<mv.length;i++){const m=mv[i],p=String(b[m.f]||"");if(m.by===me){n++;const nc=rule.noCross;
       if(nc&&!crossed&&n<=(nc.until||12)&&p.toUpperCase()===String(nc.piece||"R").toUpperCase()){const row=Math.floor(m.t/9);if(me==="r"?row<=4:row>=5){crossed=true;miss++}}
       if(rule.finishWith&&i===mv.length-1&&st.result&&st.result.w===me&&p.toUpperCase()!==String(rule.finishWith.piece||"P").toUpperCase())miss++}
-    b=C.make(b,m.f,m.t)}return miss}
+    b=C.make(b,m.f,m.t)}if(rule.maxCaptures3!=null&&st.result&&st.result.w===me&&lvCaps(st,me)>rule.maxCaptures3)miss++;return miss}   /* W498：maxCaptures3＝三星的吃子上限，超過算一次失誤（不擋過關） */
+/* W498（PA086）：這一盤我方吃了幾顆子（st.start 是 FEN，st.moves 是 {f,t,by}） */
+function lvCaps(st,me){const C=window.XQCore;let b,n=0;try{b=C.parseFen(st.start||C.START)}catch(e){return 0}for(const m of st.moves||[]){if(m.by===me&&b[m.t])n++;b=C.make(b,m.f,m.t)}return n}
+/* W498（PA086）第 17 回「指導棋」覆盤：找出對手錯的那一步＝走完之後我方下一手吃到最值錢的子（同值取最早）；整盤沒吃到子就算最後一步（讓我將死的那一步）。
+   fen＝開局局面，mv＝整盤 ICCS 著法，me＝我方；回 {ans:答案在 mv 的位置, opts:三個選項（含答案，照先後排）}，對手不到一步回 null */
+const LV_PV={r:9,c:4.5,n:4,b:2,a:2,p:1,k:0};
+function lvReviewPick(fen,mv,me){const C=window.XQCore;let b;try{b=C.parseFen(fen||C.START)}catch(e){return null}const op=[],gain={};
+  for(let i=0;i<mv.length;i++){const[f,t]=lvSq(mv[i]),pc=b[f];if(pc&&C.sideOf(pc)!==me){op.push(i);if(i+1<mv.length){const nb=C.make(b,f,t),[f2,t2]=lvSq(mv[i+1]),q=nb[t2];if(nb[f2]&&C.sideOf(nb[f2])===me&&q)gain[i]=LV_PV[String(q).toLowerCase()]||0}}b=C.make(b,f,t)}
+  if(!op.length)return null;let ans=op[op.length-1],best=-1;for(const i of op)if(gain[i]!=null&&gain[i]>best){best=gain[i];ans=i}
+  const rest=op.filter(i=>i!==ans),pick=[...new Set([rest[Math.floor(rest.length/3)],rest[Math.floor(rest.length*2/3)]])].filter(i=>i!=null);
+  return{ans,opts:[ans,...pick].sort((x,y)=>x-y)}}
+/* W498：第一集資料（data/park-legend.json，跟發布走）還沒改到之前，載入關卡時在這裡補上；資料改好後這裡什麼都不做（有就不動）。
+   h17「指導棋」：對局補 rule（前 20 回合不准將死、全局吃子不超過 6 顆；三星 4 顆）、最後補一步覆盤（review）。 */
+const LV_FIX1={
+  h17:G=>{const P=G.steps.find(z=>z.t==="play");if(P&&!P.rule)P.rule={noMateWithin:20,maxCaptures:6,maxCaptures3:4,msg:"說好的指導棋：前 20 回合不將死、全局吃子不超過 6 顆。"};
+    if(!G.steps.some(z=>z.t==="review"))G.steps.push({t:"review",say:"男孩把棋子一顆一顆倒回去：「我哪一步錯了？」",ask:"從他走過的這三步裡，指出他錯的那一步"})}};
+function lvFix(s,G){const f=s&&s.book!==2&&LV_FIX1[jBaseId(s.id)];if(!f||!G||!Array.isArray(G.steps))return G;const g=JSON.parse(JSON.stringify(G));f(g);return g}
+/* ---- review：覆盤（W498 第一集第 17 回「指導棋」）：把上一步過關的那盤棋（R.lg）倒回去，從對手走過的三步裡指出他錯的那一步（lvReviewPick）；
+   指錯算一次失誤、可以再指；那盤棋沒留下來（更新前下的）就回到對局那一步再下一盤 ---- */
+function lvReview(X,st){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q),stat=t=>{const e=$("#stat");if(e)e.textContent=t},note=t=>{const e=$("#note");if(e)e.textContent=t},O=h=>{const e=$("#lvO");if(e)e.innerHTML=h},acts=a=>actionBar($("#acts"),a);
+  const g=X.lastGame&&X.lastGame(),P=g&&Array.isArray(g.mv)?lvReviewPick(g.fen,g.mv,g.me):null;
+  if(!P){if(X.backToPlay)X.backToPlay();return X.failCard("這一盤的棋譜沒有留下來，再下一盤才能覆盤。")}
+  const flip=g.me==="b",at=k=>{let b=C.parseFen(g.fen||C.START);for(let i=0;i<k;i++){const[f,t]=lvSq(g.mv[i]);b=C.make(b,f,t)}return b},cnAt=i=>{const b=at(i),[f,t]=lvSq(g.mv[i]);try{return C.notate(b,f,t)}catch(e){return g.mv[i]}};
+  const opts=P.opts.map(i=>{const[f,t]=lvSq(g.mv[i]);return{i,b:at(i),f,t,cn:`第 ${Math.floor(i/2)+1} 回合・${cnAt(i)}`}});
+  X.boardPage(st);bd.draw(at(g.mv.length),{flip});stat("覆盤：整盤從頭擺一遍");note((st.say?st.say+"\n":"")+(st.ask||"他錯在哪一步？"));
+  let cur=-1;O(opts.map((o,k)=>`<button class="btn ghost" data-k="${k}">${esc(o.cn)}</button>`).join(""));acts([]);
+  v.querySelectorAll("#lvO [data-k]").forEach(x=>x.onclick=()=>{if(x.disabled)return;cur=+x.dataset.k;const o=opts[cur];v.querySelectorAll("#lvO [data-k]").forEach(y=>y.classList.toggle("on",+y.dataset.k===cur));
+    bd.draw(o.b,{flip,last:{f:o.f,t:o.t},sel:o.f,targets:[o.t],arrow:true,forceArrow:true});vibrate(5);acts([["ok","✔","就是這一步",()=>{if(cur>=0)pick(cur)},true]])});
+  function pick(k){const o=opts[k],btn=v.querySelector(`#lvO [data-k="${k}"]`);acts([]);
+    if(o.i!==P.ans){X.miss("不是這一步，再擺一遍看看");if(btn){btn.disabled=true;btn.classList.remove("on")}cur=-1;return}
+    vibrate(15);v.querySelectorAll("#lvO [data-k]").forEach(z=>{z.disabled=true;if(+z.dataset.k===k)z.classList.remove("ghost")});stat("✔ 對，就是這一步");
+    note(`他走了「${cnAt(o.i)}」${o.i+1<g.mv.length?`，你下一手就「${cnAt(o.i+1)}」`:""}。${st.note||""}`);acts([["next","›","繼續",()=>X.next(),true]])}}
 function journeyGameEnd(st){if(!st||!st.result)return;try{if(typeof qqParkEnd==="function")qqParkEnd(st)}catch(e){}   /* 千秋穿梭突發事件：在園子贏了攔路棋客＝贖回押著的東西 */
   if(!st.practice&&(st.moves||[]).length>=10&&!(typeof bhtdNoXp==="function"&&bhtdNoXp(st)))addXP(st.result.w===st.human?40:15,"對局","g:"+st.id);   /* 11/14：星淵急襲只給星塵、不給修為（07bht bhtdNoXp） */   /* QA P1-3：雙方各走不到 5 步就結束（走一步就認輸）不給修為，免得刷經驗 */
   const P=store.get("jPending",null);if(!P||P.game!==st.id)return;store.set("jPending",null);
@@ -720,9 +751,10 @@ function journeyGameEnd(st){if(!st||!st.result)return;try{if(typeof qqParkEnd===
     else stillHere(1500,()=>toast(`${x.ic} ${x.name}：「${st.result.w?TK.win:TK.draw}」`),jEndOk);return}
   if(P.lvp){const R=jRunGet(P.id),L=P.lvp,me=st.human,won=st.result.w===me,lost=!!st.result.w&&st.result.w!==me,n=st.moves.filter(m=>m.by===me).length;
     const fw=L.rule&&L.rule.finishWith&&!L.rule.finishWith.starOnly?L.rule.finishWith:null,fwBad=!!(fw&&won&&String(lvLastPiece(st)||"").toUpperCase()!==String(fw.piece||"P").toUpperCase());   /* W497（PA079）：第 35 回「第一百盤」說明寫最後一將必須用兵；非 starOnly 的 finishWith 用車馬將死不算過，以前照樣過關還拿三星 */
-    const ok=(L.goal==="survive"||L.goal==="draw"?!lost:won)&&!fwBad,over=ok&&L.limit&&L.goal!=="survive"&&n>L.limit;
-    if(R){if(P.hint)R.hint=true;if(over)R.miss++;R.f={...(R.f||{}),win:won,draw:!st.result.w,plies:st.moves.length};{const k0=L.step!=null?L.step:R.k;R.fs=R.fs||{};const o=R.fs[k0]||{};R.fs[k0]={...o,win:won,draw:!st.result.w,survived:ok&&!won&&!st.result.w,mine:n,lastPiece:won?lvLastPiece(st):null,retried:o.retried||!ok}}if(L.rule)R.miss+=lvRuleMiss(st,L.rule,me);if(ok)R.k++;else R.lose=(R.lose||0)+1;R.ret=true;jRunSet(R)}
-    stillHere(1500,()=>toast(ok?`🎴 這一步過了${over?`（超過 ${L.limit} 步，算一次失誤）`:""}，回到關卡繼續`:fwBad?`🎴 ${fw.msg||"最後一將用錯了子。"}這一步沒過，回到關卡再試一次`:"🎴 這一步沒過，回到關卡再試一次"),jEndOk);
+    const RL=L.rule||{},early=!!(won&&RL.noMateWithin&&n<=RL.noMateWithin),capN=RL.maxCaptures!=null?lvCaps(st,me):0,capBad=!!(won&&RL.maxCaptures!=null&&capN>RL.maxCaptures);   /* W498（PA086）：第 17 回「指導棋」說明寫前 20 回合不准將死、全局吃子不超過 6 顆，以前只看輸贏，14 回合將死、吃 14 顆照樣零失誤過關 */
+    const ok=!early&&!capBad&&(L.goal==="survive"||L.goal==="draw"?!lost:won)&&!fwBad,over=ok&&L.limit&&L.goal!=="survive"&&n>L.limit;
+    if(R){if(P.hint)R.hint=true;if(over)R.miss++;R.f={...(R.f||{}),win:won,draw:!st.result.w,plies:st.moves.length};{const k0=L.step!=null?L.step:R.k;R.fs=R.fs||{};const o=R.fs[k0]||{};R.fs[k0]={...o,win:won,draw:!st.result.w,survived:ok&&!won&&!st.result.w,mine:n,lastPiece:won?lvLastPiece(st):null,retried:o.retried||!ok}}if(L.rule)R.miss+=lvRuleMiss(st,L.rule,me);if(ok){R.k++;try{const C=window.XQCore;R.lg={fen:st.start||"",mv:st.moves.map(m=>C.iccs(m.f,m.t)),me}}catch(e){}}else R.lose=(R.lose||0)+1;R.ret=true;jRunSet(R)}   /* W498：過了的那一盤留著，下一步覆盤（review）用 */
+    stillHere(1500,()=>toast(ok?`🎴 這一步過了${over?`（超過 ${L.limit} 步，算一次失誤）`:""}，回到關卡繼續`:fwBad?`🎴 ${fw.msg||"最後一將用錯了子。"}這一步沒過，回到關卡再試一次`:early||capBad?`🎴 ${early?`第 ${n} 回合就將死了，`:`吃了 ${capN} 顆子，`}${RL.msg||""}這一步沒過，回到關卡再試一次`:"🎴 這一步沒過，回到關卡再試一次"),jEndOk);
     return}
   if(P.id==="park"&&st.result.w){const a=store.get("parkAdj",0)||0;store.set("parkAdj",st.result.w===st.human?Math.min(2,a+1):Math.max(-2,a-1))}   /* 588：園子路人照輸贏微調難度 */
   const s=jStages().find(x=>x.id===P.id);if(!s)return;
@@ -1197,7 +1229,7 @@ function jVarG(G,mode){const all=G.steps||[];let steps=all.filter(st=>["guess","
   return{name:(G.name||"")+"・變體",intro:`這是「${G.name||""}」的變體：${sw?"整盤轉過來、紅黑對調":"棋盤左右翻過來"}了，同一個思路再走一次。零失誤、不用提示過關，就拿到這一關的第三顆星。`,skill:G.skill,pass:"跟原關卡的棋盤題一樣",star3:"零失誤、不用提示",rules:G.rules,steps:steps.map(cv)}}
 function jVarLevel(v,x){const back=jChapterHref(x),H=jHid()[x.id];if(!H){navReplace(back);return{}}const hard=H.k==="hard";
   setTop(HIDN.ic+" "+x.name+"・"+HIDN.lv,back);setTabs(false);v.className="view";v.innerHTML='<div class="pad muted">載入中…</div>';
-  (x.book===2?legendData2():legendData()).then(D=>{const G=D&&D.chapters[x.n-1]&&D.chapters[x.n-1].game,vid=x.id+"~v",R0=jRunGet(vid),M=store.get("jVarMode",{});let m=R0&&!R0.done&&M[x.id];if(!m){m=Math.random()<.5?"m":"s";M[x.id]=m;store.set("jVarMode",M)}
+  (x.book===2?legendData2():legendData()).then(D=>{const G=lvFix(x,D&&D.chapters[x.n-1]&&D.chapters[x.n-1].game),vid=x.id+"~v",R0=jRunGet(vid),M=store.get("jVarMode",{});let m=R0&&!R0.done&&M[x.id];if(!m){m=Math.random()<.5?"m":"s";M[x.id]=m;store.set("jVarMode",M)}
     if(!G||!(G.steps||[]).length){v.innerHTML='<div class="pad"><div class="card muted">這一關的資料還沒準備好</div></div>';return}
     const VV=jVarG(G,m),base=VV||{skill:G.skill,steps:G.steps},how=VV?"局面翻過來了，同一個思路再走一次":"同一關再走一次",
       need=hard?`零失誤、不用提示棋${(G.stars||[]).length?"，還要做到這一關原本的特別條件":""}`:"過關就好";
@@ -1207,7 +1239,7 @@ function jVarLevel(v,x){const back=jChapterHref(x),H=jHid()[x.id];if(!H){navRepl
       done:n=>{const ok=n>=(hard?3:1),Hs=jHid(),h=Hs[x.id];if(ok&&h&&!h.got){lingN();h.got=true;store.set("jHid",Hs);lingAdd(1);addXP(40,HIDN.lv,"jh:"+x.id);setTimeout(()=>toast(`${HIDN.ic} 得到一枚將令！現在有 ${lingN()} 枚，可以去 🏮 驛站的點將台換東西`),600)}return n},
       line:n=>{const g=(jHid()[x.id]||{}).got;return n>=(hard?3:1)||g?`${HIDN.ic} 將令到手（現在有 ${lingN()} 枚）`:`這次沒拿到${HIDN.star}：要${need}，可以再挑戰`}})});return{}}
 function jLevel(v,s,src){prevData();const BKP=jChapterHref(s);setTop((src&&src.icon||"🎴")+" "+s.name,src?src.back:BKP);setTabs(false);v.className="view";v.innerHTML='<div class="pad muted">載入中…</div>';
-  (src?Promise.resolve(null):s.book===2?legendData2():legendData()).then(D=>{const ch=src?{title:src.title||"",game:src.G}:D&&D.chapters[s.n-1],G=ch&&ch.game;if(!G||!(G.steps||[]).length){v.innerHTML='<div class="pad"><div class="card muted">這一關的資料還沒準備好</div></div>';return}
+  (src?Promise.resolve(null):s.book===2?legendData2():legendData()).then(D=>{const ch=src?{title:src.title||"",game:src.G}:D&&D.chapters[s.n-1],G=src?ch&&ch.game:lvFix(s,ch&&ch.game);if(!G||!(G.steps||[]).length){v.innerHTML='<div class="pad"><div class="card muted">這一關的資料還沒準備好</div></div>';return}
   const RK=src&&src.rk||"jRun";const STK_MISS={};   /* 卡關訊號（05b-save.js）：這一關每一步錯了幾次，錯第 3 次記一筆 miss */
   let R=jRunGet(s.id,RK);if(!R||R.done){R={id:s.id,k:0,miss:0,hint:false};jRunSet(R,RK)}
   const N=G.steps.length,H0=location.hash,bd=Board(x=>onTap&&onTap(x));let onTap=null,inc=null;
@@ -1225,13 +1257,14 @@ function jLevel(v,s,src){prevData();const BKP=jChapterHref(s);setTop((src&&src.i
     (v.querySelector("#lvR")||{}).onclick=run;(v.querySelector("#lvB")||{}).onclick=()=>goBack(src?src.back:BKP)};
   const sayBox=t=>t?`<div class="card lvsay">${esc(t)}</div>`:"";
   const blank=b=>b.map(()=>null);
-  const B2=jStepsB2({v,bd,boardPage,stop,next,miss,failCard,siGet,siSet,   /* 回饋 838（開發者 11/9 選：全模式中斷接續） */setTap:f=>{onTap=f},setInc:i=>{inc=i},useHint:()=>{R.hint=true;save();try{if(typeof stkEv==="function")stkEv("hint",s.id+" 第 "+(R.k+1)+" 步")}catch(e){}},flag:(k,x)=>{R.f=R.f||{};R.f[k]=x;save()},sflag:o=>{R.fs=R.fs||{};R.fs[R.k]={...(R.fs[R.k]||{}),...o};save()}});
+  const BX={v,bd,boardPage,stop,next,miss,failCard,siGet,siSet,   /* 回饋 838（開發者 11/9 選：全模式中斷接續） */setTap:f=>{onTap=f},setInc:i=>{inc=i},useHint:()=>{R.hint=true;save();try{if(typeof stkEv==="function")stkEv("hint",s.id+" 第 "+(R.k+1)+" 步")}catch(e){}},flag:(k,x)=>{R.f=R.f||{};R.f[k]=x;save()},sflag:o=>{R.fs=R.fs||{};R.fs[R.k]={...(R.fs[R.k]||{}),...o};save()},
+    lastGame:()=>R.lg||null,backToPlay:()=>{const k=G.steps.slice(0,R.k).map(z=>z.t).lastIndexOf("play");if(k>=0){R.k=k;delete R.si;save()}}},B2=jStepsB2(BX);   /* W498：覆盤（review）讀上一步那盤棋；棋譜沒留下來就退回對局那一步 */
   if(R.k===0&&!R.intro){v.innerHTML=`<div class="pad">${hdr()}${ch.title?`<p class="muted" style="font-size:13px;margin:0 2px 8px">📖 ${esc(ch.title)}</p>`:""}${sayBox(G.intro||"")}
     <div class="card" style="font-size:14px;line-height:1.8">${G.skill?`<b>練什麼</b>：${esc(G.skill)}<br>`:""}<b>過關</b>：${esc(G.pass||"")}<br><b>${src&&src.hid?"拿"+HIDN.star:src?"三星":"收車"}</b>：${esc(src?G.star3||"":lvStar3(G))}${src?"":prevLine(s)}</div><button class="btn" id="lvGo" style="width:100%;margin-top:10px">開始</button>${(()=>{const h=!src&&jHid()[s.id];return h&&!h.got?`<button class="btn ghost" id="lvHd" style="width:100%;margin-top:6px">${HIDN.ic} ${HIDN.lv}（${h.k==="hard"?"困難":"簡單"}）</button>`:""})()}</div>`;
     (v.querySelector("#lvGo")||{}).onclick=()=>{R.intro=1;save();run()};(v.querySelector("#lvHd")||{}).onclick=()=>{jRunSet(null,RK);location.hash="#/journey/"+s.id+"~v"};return}
   run();
   function run(){stop();const st=G.steps[R.k];if(!st)return finish();
-    ({talk,guess,memory,play,puzzle,collect:puzzle,...B2}[st.t]||next)(st)}
+    ({talk,guess,memory,play,puzzle,collect:puzzle,...B2,review:z=>lvReview(BX,z)}[st.t]||next)(st)}
   /* ---- 對話選項 ---- */
   function talk(st){v.className="view";v.innerHTML=`<div class="pad">${hdr()}<div id="lvT"></div>${sayBox(st.say)}${st.start?'<div class="boardbox" id="lvTB" style="max-width:360px;margin:0 auto 8px"></div>':""}<div class="lvch">${(st.choices||[]).map((x,i)=>`<button class="btn ghost" data-i="${i}">${esc(x.label)}</button>`).join("")}</div><div id="lvRp"></div></div>`;
     if(st.start){const tb=v.querySelector("#lvTB");if(tb){tb.append(bd.svg);bd.draw(lvBoard(st.start).b,{flip:st.start.turn==="b"})}}   /* 星槎終章：對話選項旁邊亮出棋盤（有 start 才畫） */
