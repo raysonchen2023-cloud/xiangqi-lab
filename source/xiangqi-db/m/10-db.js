@@ -451,7 +451,7 @@ function Viewer(v,c,id){
       if(g&&g.q){grades["0|"+p]=g;G[p]={f:m.f,t:m.t,...g};if(screen===self)show()}}}
     finally{PF.run=false;if(screen===self&&it)show();if(Object.keys(G).length)api("/db/grades",{c,id,g:G}).catch(()=>{})}}
   async function loadGrades(){const want=new Map();
-    for(const l of it.lines){let b=boardAt(l.id,l.start-1);l.moves.forEach((m,i)=>{const p=l.start+i;want.set(fenC(b,moverAt(p))+"|"+iccsC(m.f,m.t),l.id+"|"+p);b=b.slice();b[m.t]=b[m.f];b[m.f]=null})}
+    for(const l of it.lines){let b=boardAt(l.id,l.start-1);l.moves.forEach((m,i)=>{const p=l.start+i,lt=b[m.t]?ltAt(l.id,p):null;want.set(fenC(b,moverAt(p))+"|"+iccsC(m.f,m.t)+(lt!=null?"|"+lt:""),l.id+"|"+p);   /* 12/17 W346（PA096）：吃子步照 classify 的鍵加「|上一手落點」 */b=b.slice();b[m.t]=b[m.f];b[m.f]=null})}
     if(!want.size)return;try{const d=await api("/an/lookup",{grade:[...want.keys()].slice(0,5000)});for(const[k,g]of Object.entries(d.grade))grades[want.get(k)]=g;show()}catch(e){}}
   function anSheet(){const pos=curPos(),k=posKey(pos);
     sheet("Pikafish 分析",b=>{

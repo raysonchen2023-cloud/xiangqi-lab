@@ -894,8 +894,11 @@ var XQ=(function(){
   function pvText(b,s,pv){const out=[];let bb=b.slice();for(const u of pv.slice(0,30)){const f=parseSq(u.slice(0,2)),t=parseSq(u.slice(2,4));
     if(!bb[f]||!legal(bb,C.sideOf(bb[f])).some(([x,y])=>x===f&&y===t))break;out.push(notate(bb,f,t));bb=C.make(bb,f,t)}return out}
   async function anPost(p,b){
-    if(p==="/an/lookup"){const ks=[].concat((b.grade||[]).map(k=>"g:"+k),(b.engine||[]).map(k=>"e:"+k)),got=await idb.many(ks),g={},e={};
-      for(const[k,v]of Object.entries(got)){if(k.startsWith("g:"))g[k.slice(2)]=v;else e[k.slice(2)]=v}return{grade:g,engine:e}}
+    /* 12/17 W346（PA096）：classify 從 11/6 起只寫新鍵 g2:（吃子步另加「|上一手落點」），這裡原本只查舊鍵 g:，新評的永遠讀不回來；改成新鍵優先、舊鍵補 */
+    if(p==="/an/lookup"){const G=b.grade||[],ks=[].concat(G.map(k=>"g2:"+k),G.map(k=>"g:"+k),(b.engine||[]).map(k=>"e:"+k)),got=await idb.many(ks),g={},e={};
+      for(const[k,v]of Object.entries(got)){if(k.startsWith("g2:"))g[k.slice(3)]=v;else if(k.startsWith("e:"))e[k.slice(2)]=v}
+      for(const[k,v]of Object.entries(got))if(k.startsWith("g:")&&!(k.slice(2)in g))g[k.slice(2)]=v;
+      return{grade:g,engine:e}}
     checkBoard(b.board,b.side);const sg=b.side==="r"?1:-1;
     if(p==="/an/legal"){let bd=b.board,sd=b.side,cn=null;
       if(b.f!=null){const f=+b.f,t=+b.t;if(!legal(bd,sd).some(([x,y])=>x===f&&y===t))throw new Error("這步不合法");cn=notate(bd,f,t);bd=C.make(bd,f,t);sd=opp(sd)}
