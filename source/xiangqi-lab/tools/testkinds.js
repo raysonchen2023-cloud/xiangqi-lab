@@ -639,6 +639,7 @@ const CLASSIFIED = new Set([
   "test-canju-try-lock-1217.js",   /* 12/17 W346（PA039）一盞茶試走 3 步走滿後鎖住棋盤：vm 跑 07c-canju.js CanjuPlay 原文、假引擎（行為 2） */
   "test-grade-lookup-g2-1217.js",   /* 12/17 W346（PA096）檢討頁讀回評等查新鍵 g2:：真的 local.js＋core.js，假 IndexedDB、替身引擎（行為 2；〔原始碼〕1：10-db.js loadGrades 吃子步帶 ltAt） */
   "test-hint-fail-refund-1217.js",   /* 12/17 PA022 提示棋引擎丟錯不扣今天的次數、庫存，也不記 hintmark、jPending.hint：07-legend.js jBattleHint 先看 hintInfo 有沒有次數，引擎算出來才 useHint；vm 跑 localDay、hintInfo、useHint、jBattleHint 原文（行為 6） */
+  "test-gxd-daily-retry-1217.js",   /* 12/17 PA006 今日異象 2028-11-28、2033-07-31 擺不出騎兵陣：varengine.js dailySetup 改用 dailyGen，擺不出來才照固定順序換種子、換風格；vm 跑 src/varengine.js 原文，core.js 驗合法、前 3000 天跟 main 版只差那兩天，含改壞驗證（行為 3） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

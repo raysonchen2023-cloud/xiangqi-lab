@@ -847,12 +847,22 @@
     throw new Error("擺不出合法的" + STYLES[st].name + "（預算 " + budget + "）");
   }
   function taiwanDate() { return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); }
+  /* PA006（12/17）：今日異象擺陣。第一次照原本的種子擺（擺得出來的日子結果跟以前一樣）；
+     擺不出來（例如 2028-11-28、2033-07-31 紅方炮陣對黑方騎兵陣，黑方 60 次都開局就被將軍）才照固定順序換種子、再換風格，
+     同一天每次算出來一樣。genSetup 的種子是數字時取 >>> 0，所以 XOR 出負數跟無號數是同一個種子 */
+  function dailyGen(style, opts) {
+    var first = null, k, i, st = styleKey(style);
+    try { return genSetup(st, opts); } catch (e) { first = e; }
+    for (k = 1; k <= 8; k++) { try { return genSetup(st, Object.assign({}, opts, { seed: (opts.seed + Math.imul(k, 0x9e3779b9)) >>> 0 })); } catch (e) { } }
+    for (i = 1; i < STYLE_LIST.length; i++) { var s2 = STYLE_LIST[(STYLE_LIST.indexOf(st) + i) % STYLE_LIST.length]; try { return genSetup(s2, opts); } catch (e) { } }
+    throw first;
+  }
   /* 今日異象：同一天所有人同一套（日期當種子） */
   function dailySetup(dateStr) {
     var date = dateStr || taiwanDate(), seed = hashStr("XQVar-daily|" + date), R0 = rng(seed);
     var rs = STYLE_LIST[Math.floor(R0() * STYLE_LIST.length)], bs = STYLE_LIST[Math.floor(R0() * STYLE_LIST.length)];
-    var red = genSetup(rs, { side: "r", seed: seed ^ 0x5bd1e995 });
-    var black = genSetup(bs, { side: "b", seed: seed ^ 0x1b873593, against: red });
+    var red = dailyGen(rs, { side: "r", seed: (seed ^ 0x5bd1e995) >>> 0 });
+    var black = dailyGen(bs, { side: "b", seed: (seed ^ 0x1b873593) >>> 0, against: red });
     return { date: date, title: "今日異象：紅方" + red.name + " 對 黑方" + black.name, red: red, black: black, fen: setupsToFen(red, black, "r") };
   }
   /* 七星本命陣（11/13 開發者定案的新點數規則；紅方觀點；原案超出預算的已調整，original 是原案、adjust 是怎麼調的；細節見 xiangqi-db/story/黑洞超展開_點數校正.md） */
