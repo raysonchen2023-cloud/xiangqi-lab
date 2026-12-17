@@ -80,7 +80,8 @@ try{if(typeof lvWatch==="function"&&!lvWatch.jhScr){const w0=lvWatch;lvWatch=fun
     return w0.apply(this,arguments)};lvWatch.jhScr=1}}catch(e){}
 /* 沒守滿就分出勝負（被將死、認輸）：照常結算對局修為，另外記最多守了幾步 */
 try{if(typeof journeyGameEnd==="function"&&!journeyGameEnd.jhScr){const g0=journeyGameEnd;journeyGameEnd=function(st){let P=null;try{P=st&&st.result?jhScrGuardOf(st):null}catch(e){}
-    const r=g0.apply(this,arguments);if(P)try{const G=jhScrGet(),E=jhScrGuardEval(st);G.best=Math.max(G.best,Math.min(E.n,JH_SCR_GUARD.limit));jhScrSet(G);
+    const r=g0.apply(this,arguments);if(P)try{const E0=jhScrGuardEval(st);if(st.result.w===st.human&&E0.n>=JH_SCR_GUARD.limit){jhScrGuardFin(st,P,true);return r}}catch(e){}   /* 12/17 W346（玩法盤查 PA033）：走滿 10 步（含先棄後取寬限期內）那一步直接將死，lvWatch 看到有結果就不判，這裡以前一律說「要走滿 10 步才算」；已經走滿就照守住結算 */
+    if(P)try{const G=jhScrGet(),E=jhScrGuardEval(st);G.best=Math.max(G.best,Math.min(E.n,JH_SCR_GUARD.limit));jhScrSet(G);
       stillHere(1500,()=>toast(st.result.w===st.human?jhL("🐎 直接贏下來了！不過守中宮要走滿 10 步才算，再來一次吧","🐎 You won outright! The trial needs 10 moves held, though. Try again"):jhL(`🐎 中宮被攻破了（守了 ${E.n} 步）`,`🐎 The palace fell after ${E.n} moves`)),()=>jhScrSame(st))}catch(e){}   /* W120：守的步數當下就記；吐司只在還在這一盤時出 */
     return r};journeyGameEnd.jhScr=1}}catch(e){}
 try{if(typeof jName==="function"&&!jName.jhScr){const n0=jName;jName=function(j){if(j===JH_SCR_J)return jhL("屏風馬門・雙馬守中宮","Screen Horses · Guard the palace");return n0.apply(this,arguments)};jName.jhScr=1}}catch(e){}
