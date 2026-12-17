@@ -269,7 +269,8 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
     S=cjState();me=P.side;flip=me==="b";R=store.get(RK,null);if(!R||R.id!==id){const W=cjPkSwap(RK,R,id);R=W.r||{id,path:[],mist:0,hl:0,hm:0,hintUsed:false,ans:false,slow:0,undo:0,t0:Date.now()};if(W.pk)R.pk=W.pk;else delete R.pk}   /* W488：換題不再把前一題的進度整份丟掉 */if(C.ruleConfigOf)R.rc=C.ruleConfigOf({rc:R.rc||C.ruleConfig(C.RULESET_DEFAULT,"puzzle")});   /* 11/11 Gemini 架構報告第一項：殘局也記棋規設定（解題照題目的解答樹判，不經循環裁判；固定千秋休閒規則、puzzle；舊進度沒有就補） */
     if(XM&&XM.hint1&&!R.path.length&&!R.hl&&!R.ans){R.hl=1;R.hm=Math.max(R.hm||0,1)}   /* 意見回饋 685：星槎聽書難度的劇情局，一開始就打開第一層（免費）提示 */
     {const sl=slotOf();if(sl&&sl.st==="todo"){const S2=cjState();const x=S2.list.find(y=>y.id===id);x.st="run";cjSave(S2)}}
-    if(!rebuild())return finish();save();show()}).catch(e=>{v.className="view";v.innerHTML=`<div class="pad"><div class="card muted">${esc(e.message)}${Z?'<br><a href="#/me/relics">回珍品冊</a>':HS||XM?`<br><a href="${BK}">回去</a>`:""}</div></div>`});
+    if(!rebuild())return finish();if((R.hl|0)>=2&&node){const[f,t]=sq(key());hk=R.hl>=3?[f,t]:[f]}save();show()}).catch(   /* PA034：接續同一題時，這一步已經花提示棋亮過的藍框（hl 2＝要動的子、3＝子和落點）照樣亮回來；原本只存 hl 不存藍框，重進後提示鍵寫「已全部提示」、棋盤卻沒有框 */
+      e=>{v.className="view";v.innerHTML=`<div class="pad"><div class="card muted">${esc(e.message)}${Z?'<br><a href="#/me/relics">回珍品冊</a>':HS||XM?`<br><a href="${BK}">回去</a>`:""}</div></div>`});
   /* 照存檔的 path 重走一遍；回傳 false＝其實已經解完 */
   function rebuild(){b=C.parseFen(P.fen);node=P.tree;step=0;last=null;for(const u of R.path){const o=node&&node.o[u];if(!o){R.path=R.path.slice(0,step);break}
       const[f,t]=sq(u);b=C.make(b,f,t);last={f,t};step++;if(o[1]){const[f2,t2]=sq(o[0]);b=C.make(b,f2,t2);last={f:f2,t:t2};node=o[1]}else{node=null;return false}}return true}
