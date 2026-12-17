@@ -1,9 +1,9 @@
 // 12/17 W479（玩法盤查 PA008）：玉宿・殘星局三局都要贏，題池不能抽到古譜校錯「有救」題（紅方最好只能和）
 "use strict";
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), vm = require("vm");
-const ROOT = path.join(__dirname, "..", "..", "..");
-const SRC = fs.readFileSync(path.join(ROOT, "source/xiangqi-db/m/07gx-galaxy.js"), "utf8");
-const SET = JSON.parse(fs.readFileSync(path.join(ROOT, "data/canju/canju-set.json"), "utf8"));
+const ROOT = path.join(__dirname, "../..");
+const SRC = fs.readFileSync(path.join(ROOT, "xiangqi-db/m/07gx-galaxy.js"), "utf8");
+const SET = JSON.parse(fs.readFileSync(path.join(ROOT, "xiangqi-lab/site/data/canju/canju-set.json"), "utf8"));
 function pickFn() {
   const i = SRC.indexOf("async function gxCanjuPick("), j = SRC.indexOf("\n/* ", i);
   const ctx = { fetch: async () => ({ json: async () => SET }), Math, out: null };
