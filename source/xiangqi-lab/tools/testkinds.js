@@ -657,6 +657,7 @@ const CLASSIFIED = new Set([
   "test-gxd-free-keep-1218.js",   /* 12/18 W346（PA074）自由擺陣下到一半、改選難度再開戰後選「繼續那一盤」或「取消」，結算視窗照實際那一盤寫難度、電腦陣名：07gxd-daily.js gxdFreeStart 開了新的一盤才把這一盤的 m、opp 記在 gxdFree.g[journey]，gxdResultModal／gxdAgain 用 gxdFreeOf 讀；真的 local.js＋05b、07-legend、07gxd 原文（行為 4；改壞 1） */
   "test-maze-gong-layers-1218.js",   /* 12/18 W346（PA054、PA100）地底迷宮掌門提示的門派貢獻照各層加總；換過提示的那點被拖回時不丟回箱子：vm 跑 07z9m-maze.js 帳務函式（行為 4；改壞 1） */
   "test-zm-wind-resume-1218.js",   /* 12/18 W346（PA058）掌門盤接回同一盤時順風照開局那一刻算：vm 跑 07z9-school.js zmStart／zmCurOpen 與 07z9b 包裝（行為 2；改壞 1） */
+  "test-park-adj-1218.js",   /* 12/18 W346（PA067）園子路人照輸贏微調難度真的會動：07-legend.js journeyGameEnd 在 jPending 檢查之前照 journey 調 parkAdj（贏 +1 最多 +2、輸 −1 最少 −2、同一盤只調一次）；vm 跑 parkLv、jStart、journeyGameEnd 原文（行為 2；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

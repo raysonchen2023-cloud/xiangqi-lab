@@ -738,6 +738,9 @@ function lvReview(X,st){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q),s
     note(`他走了「${cnAt(o.i)}」${o.i+1<g.mv.length?`，你下一手就「${cnAt(o.i+1)}」`:""}。${st.note||""}`);acts([["next","›","繼續",()=>X.next(),true]])}}
 function journeyGameEnd(st){if(!st||!st.result)return;try{if(typeof qqParkEnd==="function")qqParkEnd(st)}catch(e){}   /* 千秋穿梭突發事件：在園子贏了攔路棋客＝贖回押著的東西 */
   if(!st.practice&&(st.moves||[]).length>=10&&!(typeof bhtdNoXp==="function"&&bhtdNoXp(st)))addXP(st.result.w===st.human?40:15,"對局","g:"+st.id);   /* 11/14：星淵急襲只給星塵、不給修為（07bht bhtdNoXp） */   /* QA P1-3：雙方各走不到 5 步就結束（走一步就認輸）不給修為，免得刷經驗 */
+  if(st.journey==="park"&&st.result.w)try{const r=store.get("parkNpc",null);if(r&&r.game===st.id&&!r.adj){const a=store.get("parkAdj",0)||0;store.set("parkAdj",st.result.w===st.human?Math.min(2,a+1):Math.max(-2,a-1));store.set("parkNpc",Object.assign({},r,{adj:1}))}}catch(e){}   /* 588：園子路人照輸贏微調難度（贏 +1 最多 +2、輸 −1 最少 −2、和棋不動）。
+     12/18 W346（玩法盤查 PA067）：園子盤開局不記 jPending（jStart／jAgain 都存 null），這一段原本寫在下一行 jPending 檢查之後，永遠走不到、parkAdj 一直是 0；改成照這一盤的 journey 判斷、放在檢查之前。
+     同一盤只調一次：parkNpc 紀錄是這一盤的才調，調過記 adj，重新整理後結果視窗再結算一次不會重複加減 */
   const P=store.get("jPending",null);if(!P||P.game!==st.id)return;store.set("jPending",null);
   const jEndOk=()=>{const q=store.get("jPending",null);return!q||q.game===st.id};   /* W120：賽後延遲吐司（1.5／4 秒）用 stillHere 擋換頁；這段時間又開了新的一盤（jAgain／jStart 會記新的 jPending）也不出 */
   if(String(P.id).startsWith("bh:")){if(typeof bhGameEnd==="function")bhGameEnd(st,P);return}
@@ -758,7 +761,6 @@ function journeyGameEnd(st){if(!st||!st.result)return;try{if(typeof qqParkEnd===
     if(R){if(P.hint)R.hint=true;if(over)R.miss++;R.f={...(R.f||{}),win:won,draw:!st.result.w,plies:st.moves.length};{const k0=L.step!=null?L.step:R.k;R.fs=R.fs||{};const o=R.fs[k0]||{};R.fs[k0]={...o,win:won,draw:!st.result.w,survived:ok&&!won&&!st.result.w,mine:n,lastPiece:won?lvLastPiece(st):null,retried:o.retried||!ok}}if(L.rule)R.miss+=lvRuleMiss(st,L.rule,me);if(ok){R.k++;try{const C=window.XQCore;R.lg={fen:st.start||"",mv:st.moves.map(m=>C.iccs(m.f,m.t)),me}}catch(e){}}else R.lose=(R.lose||0)+1;R.ret=true;jRunSet(R)}   /* W498：過了的那一盤留著，下一步覆盤（review）用 */
     stillHere(1500,()=>toast(ok?`🎴 這一步過了${over?`（超過 ${L.limit} 步，算一次失誤）`:""}，回到關卡繼續`:fwBad?`🎴 ${fw.msg||"最後一將用錯了子。"}這一步沒過，回到關卡再試一次`:early||capBad?`🎴 ${early?`第 ${n} 回合就將死了，`:`吃了 ${capN} 顆子，`}${RL.msg||""}這一步沒過，回到關卡再試一次`:"🎴 這一步沒過，回到關卡再試一次"),jEndOk);
     return}
-  if(P.id==="park"&&st.result.w){const a=store.get("parkAdj",0)||0;store.set("parkAdj",st.result.w===st.human?Math.min(2,a+1):Math.max(-2,a-1))}   /* 588：園子路人照輸贏微調難度 */
   const s=jStages().find(x=>x.id===P.id);if(!s)return;
   if(s.t==="lv"){stillHere(1500,()=>toast(`🎴 這一盤不是「${s.name}」指定的對局，不算過關；回到關卡再開始`),jEndOk);return}   /* 12/13 PA068：對局步驟的盤一定帶 lvp（關卡頁開的）；沒帶＝標準開局，以前照樣整回收滿三子 */
   if(st.result.w===st.human){const n=st.moves.length,stars=Math.min(P.hint?2:3,n<=60?3:n<=100?2:1);jSet(s.id,stars,"闖關");stillHere(1500,()=>toast(`🗺 ${ROAD_NAME}「${roadSeg(s.r)}・${s.name}」過關！收到${ZI.slice(0,stars).join("、")}（${Math.ceil(n/2)} 回合內贏）`),jEndOk)}
