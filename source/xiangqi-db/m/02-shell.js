@@ -111,6 +111,8 @@ topMoreRun.drop=()=>{try{if(typeof topMoreRun.cx==="function")topMoreRun.cx()}ca
 try{addEventListener("hashchange",()=>{let h=null;try{h=location.hash}catch(e){}if(topMoreRun.h!=null&&h!==topMoreRun.h)topMoreRun.drop()})}catch(e){}   /* 第 26 輪 R26-2：換到別頁就放掉排隊中的選單項目 */   /* 第 25 輪 R25-2：退回到了（不管是誰的） */
 function setTabs(show,on){$("#tabbar").hidden=!show;for(const b of $("#tabbar").children)b.classList.toggle("on",b.dataset.go===on)}
 for(const b of $("#tabbar").children)b.onclick=()=>{vibrate(5);if(b.dataset.go==="#/")goHome();else location.hash=b.dataset.go};   /* 意見回饋 607：底部「首頁」也是退回首頁 */
+/* 12/17 W346（PA099）：路由的每一段解碼；不完整的 % 編碼（聊天軟體把網址截在 %、%2 後面）解不開就回原字，不丟 URIError */
+function routeSeg(x){try{return decodeURIComponent(x)}catch(e){return x}}
 function route(){
   try{if(typeof fmRouteGate==="function"&&fmRouteGate())return}catch(e){}   /* 回饋 843（開發者 11/9 選：護眼提醒＋家長時段）：家長設的時間到了，除了首頁、設定、週報、意見回饋都回首頁（m/07m5-family.js） */
   try{if(typeof dglRouteGate==="function"&&dglRouteGate())return}catch(e){}   /* 開發者 11/13 平日體力：定軌力用完（化墨退場）後，人間的頁先關著、回星槎歇息（m/07dgl-stamina.js） */
@@ -121,14 +123,14 @@ function route(){
   closeSheet();if(screen&&screen.stop)screen.stop();screen=null;PARK_OFF=false;PARK_J=null;PARK_LK=false;
   const v=$("#view");v.className="view";v.innerHTML="";v.scrollTop=0;
   if(window.XQ&&XQ.parseConnect&&location.hash.startsWith("#connect=")){XQ.parseConnect();route();if(!myName())setTimeout(()=>nameSheet(true),500);return}   // 離線版：掃 QR code 帶來的連線資訊
-  const h=location.hash.replace(/^#/,"")||"/",p=h.split("/").filter(Boolean).map(decodeURIComponent);
+  const h=location.hash.replace(/^#/,"")||"/",p=h.split("/").filter(Boolean).map(routeSeg);   /* 12/17 W346（PA099）：截斷在 % 編碼中間的分享網址不能讓整個路由丟 URIError，解不開的那一段照原字交給各頁自己判斷「網址不完整」 */
   if(OFF&&window.XQNet&&XQNet.finished()&&p[0]!=="pvp")XQNet.leave();
   if(REVIEW_BACK&&p[0]!=="db"&&navKey(location.hash)!==navKey(REVIEW_BACK.h))REVIEW_BACK=null;   /* 意見回饋 607：看完報告沒有回到那盤棋，就不再留著「回來不要開新局」的記號 */
   if(OFF&&typeof preGate==="function"&&preGate(p))return;   /* 回饋 845（開發者 11/9 選：折衷先載）：這頁要的圖還沒下載到，先蓋水墨等待畫面、優先下載，好了再進（09b-preload.js） */
   if(!p.length)return screen=Home(v);
   if(p[0]==="hub"&&(p[1]==="battle"||p[1]==="learn"))return screen=Home(v,p[1]);
   if(p[0]==="camp")return screen=Camp(v,p[1]?+p[1]:0);
-  if(p[0]==="theme")return screen=Theme(v,p[1]?decodeURIComponent(p[1]):"");
+  if(p[0]==="theme")return screen=Theme(v,p[1]?routeSeg(p[1]):"");
   if(p[0]==="play"){navReplace("#/");return}   // 舊的「對弈」頁已經併進首頁
   if(p[0]==="cpu")return screen=CpuGame(v,false,"cpu");
   if(p[0]==="arena")return screen=CpuGame(v,false,"arena");   /* 意見回饋 413：朝代擂台自己一個網址 */
@@ -168,11 +170,11 @@ function route(){
   if(p[0]==="hw"&&typeof Homework==="function")return screen=Homework(v,p[1]||"",p[2]);   /* 評比第 3 輪 P17 教練作業：#/hw 出作業、#/hw/<編碼> 作業清單與成績、#/hw/<編碼>/<第幾題>（m/10d-coach.js） */
   if(p[0]==="daily"&&typeof DailyPage==="function"){try{return screen=DailyPage(v,p[1]||"",p[2]||"")}catch(e){if(e instanceof ReferenceError&&!route.tdz){route.tdz=1;setTimeout(()=>{route.tdz=0;route()},0);return}throw e}}   /* 11/13 第 15 輪證據包抓到：冷開分享連結 #/daily/<日期> 時，11-watch.js 檔尾第一次 route() 比 07dq 的 const DQ 早跑（還沒初始化就丟 ReferenceError，整個 App 停在載入失敗）；遇到就等整支程式跑完再排一次 */   /* 評比第 13 輪 F1 每日同題：#/daily 今天、#/daily/<日期>、#/daily/<日期>/play（m/07dq-daily.js） */
   if(p[0]==="canju"&&p[1]==="dq"&&!route.tdzDQ){try{void DQ.EPOCH}catch(e){if(e instanceof ReferenceError){route.tdzDQ=1;setTimeout(()=>route(),0);return}throw e}}   /* W323（12/03 Windows Claude 1 預驗 #410 抓到，P1）：全新分頁冷開每日同題解題網址 #/canju/dq/<日期>/<題號> 時，第一次 route() 比 07dq-daily.js 的 const DQ 早跑（CanjuPlay→dqXM→dqBad 讀 DQ.EPOCH 丟 ReferenceError，整個 App 停在載入失敗）；先摸一下 DQ，還沒初始化就等整支程式跑完再排一次（比照 #/daily、#/coop）。只重排一次（tdzDQ 不清），第二次照常走下一行，真的沒有 DQ 照樣丟錯 */
-  if(p[0]==="canju")return screen=p[1]?CanjuPlay(v,decodeURIComponent(p.slice(1).join("/"))):CanjuDaily(v);   /* 一盞茶殘局：今日茶單／解題 */
+  if(p[0]==="canju")return screen=p[1]?CanjuPlay(v,routeSeg(p.slice(1).join("/"))):CanjuDaily(v);   /* 一盞茶殘局：今日茶單／解題 */
   if(p[0]==="xiaohan"&&typeof XiaohanPage==="function")return screen=XiaohanPage(v);   /* 意見回饋 658（D）：九九消寒圖（07e-garden2.js） */
-  if(p[0]==="legend")return screen=LegendScene(v,decodeURIComponent(p[1]||""));
+  if(p[0]==="legend")return screen=LegendScene(v,routeSeg(p[1]||""));
   if(p[0]==="journey"&&p[1]==="play")return screen=CpuGame(v,false,"journey");   /* 意見回饋 413：石桌往事（雲河棋路、驛站、園子、守關）的對局頁 */
-  if(p[0]==="journey")return screen=Journey(v,p[1]?decodeURIComponent(p[1]):null);
+  if(p[0]==="journey")return screen=Journey(v,p[1]?routeSeg(p[1]):null);
   if(p[0]==="port"&&typeof Port==="function"){store.set("dbReturn",null);return screen=Port(v)}   /* 意見回饋 697（開發者 11/6 定案方案 B）：渡口＝每一朝的中心（07f-ship.js） */
   if(p[0]==="adventure"){store.set("dbReturn",null);return screen=typeof Voyage==="function"?Voyage(v):Adventure(v)}   /* 意見回饋 674：#/adventure 改成雲河星槎頁（07f-ship.js），舊網址照樣能用 */
   if(p[0]==="battle"&&typeof Battlefield==="function"){store.set("dbReturn",null);return screen=p[1]&&typeof BattleGo==="function"?BattleGo(v,p[1],p[2]):Battlefield(v)}   /* 意見回饋 725：古戰場・戰役題卡＋戰役地圖（07g-battle.js）；#/battle/<朝代>/<第幾張>＝守城、讓子的入口 */

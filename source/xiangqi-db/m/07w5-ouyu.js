@@ -265,7 +265,7 @@ function oyFacing(b){const C=window.XQCore,a=C.kingSq(b,"r"),k=C.kingSq(b,"b");i
 function oyFreeMoves(b,from){const C=window.XQCore;return oyPseudo(b,from).filter(t=>!b[t]&&!oyFacing(C.make(b,from,t)))}
 /* 花擔：黑方吃不吃得到 pot（pot 當一顆紅子） */
 function oyRainHitters(b,pot){const C=window.XQCore,n=b.slice();if(!n[pot])n[pot]="P";return C.legal(n,"b").filter(([f,t])=>t===pot).map(([f])=>f)}
-function OuyuPage(v,parts){const w=parts[0],id=decodeURIComponent(parts[1]||""),S=oySt(),cur=S.cur||{},W=OY_WHO[w];
+function OuyuPage(v,parts){const w=parts[0],id=routeSeg(parts[1]||""),S=oySt(),cur=S.cur||{},W=OY_WHO[w];
   const era=cur.w===w&&cur.pz===id?cur.era:w==="zf"&&S.zf.open===id?id:"",place=cur.place||"port",back=oyBackHash(place);
   if(!OUYU_ON||!W||!era){setTop("🧭 偶遇",back);v.innerHTML=`<div class="pad"><div class="card muted">這位客人已經走了。下次在渡口、驛站遇到再幫他吧。<br><a href="${back}">回去</a></div></div>`;return{}}
   if(w==="zf")return oyZf(v,era,place);
