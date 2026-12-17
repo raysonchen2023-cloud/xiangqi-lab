@@ -10,7 +10,7 @@
         珍品  store "relics"＝{朝代:[珍品 id]}（07-legend.js relicDrop、07v relicSightDrop、07c cjRelic 等都寫這裡），稀有度看 data/relics/relics.json（relicsData()）；
              store "relicSolved"＝{珍品 id:{at,p}}（07c-canju.js 珍品藏局不看答案解開）；一朝 10 件都收到又都解開＝珍品冊朝代名變金色（relicBook 同一條件）。
         千秋印 07i2-seal.js 的 sealLitN()／sealGoldN()（從 shipLearn、xq_arenaStamps、battle*、yuRoute 即時算；鑄成金印時 sealGoldCheck 寫 store "sealGold"）。
-        星門圍城 store "gsv"（07bhg-gatesiege.js gsvProg）：c[關].w>0＝破關；章節照 GSV.CHP（序章 31～39、第一章 1～6、第二章 7～12）。
+        星門圍城 store "gsv"（07bhg-gatesiege.js gsvProg）：c[關].w>0 或 h[關].w>0＝破關（12/18 PA065：難度「難」記在 h）；章節照 GSV.CHP（序章 31～39、第一章 1～6、第二章 7～12）。
         一盞茶 store "cj".st（07c-canju.js）：best＝最長連續天數。修為 store "xp"、等級 xpInfo()（07-legend.js）。段位分 localStorage xq_cpuRate.pts（rankInfo()）。
       排行榜 GCN_LB：累積修為、段位分（Game Center 只留最高分）。
    ③ 今日茶單小工具：開 App、回到前景、茶單進度（store "cj"）變了，就把今天的節氣（tdTerm，07y5-todaymap.js）、茶單三題（cjToday，07c-canju.js）、
@@ -33,9 +33,9 @@ const GCN_ACH=[
   {k:"seal_gold",pt:30,zh:"鑄成金印",en:"First Gold Seal",dzh:"第一次鑄成金印。",den:"Forge your first gold seal.",ev:"sealGoldN()≥1（sealGoldCheck 寫 store sealGold）",f:C=>C.sealGold>=1?100:0},
   {k:"seal_gold_7",pt:60,zh:"金印七方",en:"Seven Gold Seals",dzh:"鑄成 7 方金印。",den:"Forge 7 gold seals.",ev:"sealGoldN()",f:C=>gcnPct(C.sealGold,7)},
   {k:"seal_master",pt:100,zh:"千秋印主",en:"Master of the Seals",dzh:"13 方千秋印都鑄成金印。",den:"Turn all 13 Qianqiu seals to gold.",ev:"sealGoldN()＝13（稱號「千秋印主」sealTitle）",f:C=>gcnPct(C.sealGold,C.sealN)},
-  {k:"siege_prologue",pt:30,zh:"星槎序章結業",en:"Star Raft Graduate",dzh:"星門圍城：打贏序章全部 9 關。",den:"Star Gate Siege: win all 9 prologue stages.",ev:"store gsv.c[31～39].w>0（gsvResult）",f:C=>gcnPct(C.sg[0][0],C.sg[0][1])},
-  {k:"siege_ch1",pt:40,zh:"星門入侵",en:"Gate Invasion",dzh:"星門圍城：打贏第一章全部 6 關。",den:"Star Gate Siege: win all 6 stages of Chapter 1.",ev:"store gsv.c[1～6].w>0",f:C=>gcnPct(C.sg[1][0],C.sg[1][1])},
-  {k:"siege_ch2",pt:50,zh:"俥路調度",en:"Chariot Maneuvers",dzh:"星門圍城：打贏第二章全部 6 關。",den:"Star Gate Siege: win all 6 stages of Chapter 2.",ev:"store gsv.c[7～12].w>0",f:C=>gcnPct(C.sg[2][0],C.sg[2][1])},
+  {k:"siege_prologue",pt:30,zh:"星槎序章結業",en:"Star Raft Graduate",dzh:"星門圍城：打贏序章全部 9 關。",den:"Star Gate Siege: win all 9 prologue stages.",ev:"store gsv.c 或 gsv.h [31～39].w>0（gsvResult、sg2End）",f:C=>gcnPct(C.sg[0][0],C.sg[0][1])},
+  {k:"siege_ch1",pt:40,zh:"星門入侵",en:"Gate Invasion",dzh:"星門圍城：打贏第一章全部 6 關。",den:"Star Gate Siege: win all 6 stages of Chapter 1.",ev:"store gsv.c 或 gsv.h [1～6].w>0（難度「難」記在 h）",f:C=>gcnPct(C.sg[1][0],C.sg[1][1])},
+  {k:"siege_ch2",pt:50,zh:"俥路調度",en:"Chariot Maneuvers",dzh:"星門圍城：打贏第二章全部 6 關。",den:"Star Gate Siege: win all 6 stages of Chapter 2.",ev:"store gsv.c 或 gsv.h [7～12].w>0（難度「難」記在 h）",f:C=>gcnPct(C.sg[2][0],C.sg[2][1])},
   {k:"tea_7",pt:20,zh:"七日茶香",en:"A Week of Tea",dzh:"一盞茶連續 7 天喝完今日茶單。",den:"Finish the daily tea menu 7 days in a row.",ev:"store cj.st.best（cjStreakHit）",f:C=>gcnPct(C.cjBest,7)},
   {k:"tea_30",pt:50,zh:"月月有茶",en:"A Month of Tea",dzh:"一盞茶連續 30 天喝完今日茶單。",den:"Finish the daily tea menu 30 days in a row.",ev:"store cj.st.best",f:C=>gcnPct(C.cjBest,30)},
   {k:"lv_10",pt:15,zh:"修為十級",en:"Level 10",dzh:"棋道修行升到 Lv 10。",den:"Reach cultivation level 10.",ev:"store xp → xpInfo().L（addXP）",f:C=>gcnPct(C.lv,10)},
@@ -95,8 +95,9 @@ function gcnLinks(){try{const A=window.XQNative.plug("App");if(A&&typeof A.addLi
 function gcnSiege(){const D=[[31,32,33,34,35,36,37,38,39],[1,2,3,4,5,6],[7,8,9,10,11,12]];let L=D;
   try{if(typeof GSV!=="undefined"&&GSV&&Array.isArray(GSV.CHP))L=[0,1,2].map(n=>{const c=GSV.CHP.find(x=>x.n===n);return c&&Array.isArray(c.lv)&&c.lv.length?c.lv:D[n]})}catch(e){}
   let P=null;try{P=store.get("gsv",null)}catch(e){}const mode=typeof GSV!=="undefined"&&GSV&&GSV.MODE?GSV.MODE:"gate-siege-v1";
-  const c=P&&typeof P==="object"&&P.mv===mode&&P.c&&typeof P.c==="object"?P.c:{};
-  return L.map(lv=>[lv.filter(k=>c[k]&&c[k].w>0).length,lv.length])}
+  const ok=P&&typeof P==="object"&&P.mv===mode,c=ok&&P.c&&typeof P.c==="object"?P.c:{},h=ok&&P.h&&typeof P.h==="object"?P.h:{};
+  /* 12/18 PA065：sg2End 把難度「難」的勝場記在 gsv.h（易、中記在 c），原本只數 c，用「難」打贏的關不算；改成 c、h 哪邊有勝場都算（跟解鎖下一關、星芒一樣） */
+  return L.map(lv=>[lv.filter(k=>(c[k]&&c[k].w>0)||(h[k]&&h[k].w>0)).length,lv.length])}
 function gcnCtx(){const C={rel:0,relN:130,relLeg:0,relSolved:0,relEraGold:0,sealLit:0,sealGold:0,sealN:13,lv:1,xp:0,cjBest:0,rank:0,sg:[[0,9],[0,6],[0,6]]};
   let M={},Z={};try{M=store.get("relics",{})||{};for(const e in M)C.rel+=Array.isArray(M[e])?M[e].length:0}catch(e){}
   try{Z=store.get("relicSolved",{})||{};C.relSolved=Object.keys(Z).length}catch(e){}
