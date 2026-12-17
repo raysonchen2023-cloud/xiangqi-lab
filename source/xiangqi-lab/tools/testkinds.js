@@ -641,6 +641,7 @@ const CLASSIFIED = new Set([
   "test-hint-fail-refund-1217.js",   /* 12/17 PA022 提示棋引擎丟錯不扣今天的次數、庫存，也不記 hintmark、jPending.hint：07-legend.js jBattleHint 先看 hintInfo 有沒有次數，引擎算出來才 useHint；vm 跑 localDay、hintInfo、useHint、jBattleHint 原文（行為 6） */
   "test-gxd-daily-retry-1217.js",   /* 12/17 PA006 今日異象 2028-11-28、2033-07-31 擺不出騎兵陣：varengine.js dailySetup 改用 dailyGen，擺不出來才照固定順序換種子、換風格；vm 跑 src/varengine.js 原文，core.js 驗合法、前 3000 天跟 main 版只差那兩天，含改壞驗證（行為 3） */
   "test-gx-yuxiu-nodraw-1217.js",   /* 12/17 W479（PA008）玉宿・殘星局題池不抽古譜校錯「有救」題（紅方最好只能和）：vm 跑 07gx-galaxy.js gxCanjuPick，13～18 級各抽 400 輪（行為 2） */
+  "test-book-illegal-cut-1217.js",   /* 12/17 W480（PA013）棋譜庫有不合規則的一步：local.js dbItem 讀出時 cutBad 停在那一步、寫註解；真的 core.js fullItem＋data/canju.json 盤查列的 6 盤實跑（行為 3；〔原始碼〕1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

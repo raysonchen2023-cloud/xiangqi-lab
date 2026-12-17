@@ -866,7 +866,22 @@ var XQ=(function(){
   async function dbItem(c,id){
     if(c==="study"){const g=((await idb.get("games:study"))||[]).find(x=>x.id===id);if(!g)throw new Error("找不到這份研究");return studyItem(g)}
     if(c==="play"||c==="pvp"||c==="peek"){const it=(await gameItems(c)).find(x=>x.id===id);if(!it)throw new Error("找不到這一局");return it}
-    const d=await loadBook(c);const it=d&&d.byId.get(id);if(!it)throw new Error("找不到這一局");return fullItem(it)}
+    const d=await loadBook(c);const it=d&&d.byId.get(id);if(!it)throw new Error("找不到這一局");return cutBad(fullItem(it))}
+  /* 12/17 W480（玩法盤查 PA013）：內建古典殘局譜 6 處、大棋譜庫 50 處有不合規則的一步（例如將走進兵的攻擊），annotate／檢討頁不驗證、照樣把子搬過去，後面整段盤面都錯。
+     資料要等發布另修；這裡先在讀出來時逐條走一遍，走到不合規則的那一步就停（那一步和後面都不顯示），在停下來那一步的註解寫明；接在被切掉那段上的變化也一起拿掉 */
+  function cutBad(it){if(!it||!Array.isArray(it.lines)||it._cut)return it;Object.defineProperty(it,"_cut",{value:true});
+    const byId=new Map(it.lines.map(l=>[l.id,l])),gone=new Set(),m0=(it.lines[0]&&it.lines[0].moves[0])||null,first=m0&&it.board[m0.f]?C.sideOf(it.board[m0.f]):it.startTurn==="b"?"b":"r";
+    const seq=(id,p)=>{const l=byId.get(id);if(!l)return[];if(p<l.start)return l.parent==null?[]:seq(l.parent,p);return(l.parent==null?[]:seq(l.parent,l.start-1)).concat(l.moves.slice(0,p-l.start+1))};
+    for(const l of it.lines){if(l.parent!=null&&(gone.has(l.parent)||!byId.has(l.parent))){gone.add(l.id);continue}
+      const pr=l.parent!=null?byId.get(l.parent):null;if(pr&&l.start-1>pr.start+pr.moves.length-1){gone.add(l.id);continue}   /* 分支點在被切掉的那段裡 */
+      let b=it.board.slice();for(const m of l.parent!=null?seq(l.parent,l.start-1):[])b=C.make(b,m.f,m.t);
+      for(let i=0;i<l.moves.length;i++){const m=l.moves[i],p=l.start+i,sd=(p-1)%2===0?first:opp(first);
+        if(!b[m.f]||C.sideOf(b[m.f])!==sd||!legal(b,sd).some(([x,y])=>x===m.f&&y===m.t)){
+          const nt="⚠ 原棋譜第 "+p+" 步（"+iccs(m.f,m.t)+"）不合規則，是資料錯誤，後面先不顯示";if(!it.comments)it.comments={};
+          if(p-1>=1){const k=l.id+"_"+(p-1);it.comments[k]=(it.comments[k]?it.comments[k]+"\n":"")+nt}else it.note=(it.note?it.note+"\n":"")+nt;
+          l.moves=l.moves.slice(0,i);break}
+        b=C.make(b,m.f,m.t)}}
+    if(gone.size)it.lines=it.lines.filter(l=>!gone.has(l.id));return it}
 
   // ---------- 研究：合法著法、引擎分析、評等、快取查詢 ----------
   const checkBoard=(b,s)=>{if(!Array.isArray(b)||b.length!==90)throw new Error("棋盤資料不對");if(s!=="r"&&s!=="b")throw new Error("輪走方不對")};
