@@ -658,6 +658,7 @@ const CLASSIFIED = new Set([
   "test-maze-gong-layers-1218.js",   /* 12/18 W346（PA054、PA100）地底迷宮掌門提示的門派貢獻照各層加總；換過提示的那點被拖回時不丟回箱子：vm 跑 07z9m-maze.js 帳務函式（行為 4；改壞 1） */
   "test-zm-wind-resume-1218.js",   /* 12/18 W346（PA058）掌門盤接回同一盤時順風照開局那一刻算：vm 跑 07z9-school.js zmStart／zmCurOpen 與 07z9b 包裝（行為 2；改壞 1） */
   "test-park-adj-1218.js",   /* 12/18 W346（PA067）園子路人照輸贏微調難度真的會動：07-legend.js journeyGameEnd 在 jPending 檢查之前照 journey 調 parkAdj（贏 +1 最多 +2、輸 −1 最少 −2、同一盤只調一次）；vm 跑 parkLv、jStart、journeyGameEnd 原文（行為 2；改壞 1） */
+  "test-canju-stale-anim-1218.js",   /* 12/18 W346（PA094）一盞茶解題頁反駁動畫還在播時返回又點回同一題，舊頁的動畫停下、不再改新頁的說明和動作列：07c-canju.js CanjuPlay 記頁號（v.cjPg），here() 比頁號，anim 每一步看 here()；vm 跑原文＋真的 core.js（行為 3；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

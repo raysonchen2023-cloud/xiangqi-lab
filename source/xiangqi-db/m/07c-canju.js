@@ -245,7 +245,7 @@ function stuckNudge(t){t=t||"卡住了嗎？我把第一步要動的那顆子框
   requestAnimationFrame(()=>d.classList.add("show"));setTimeout(()=>{d.classList.remove("show");setTimeout(()=>d.remove(),400)},5200)}
 
 /* ---------- 解題畫面 ---------- */
-function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&location.hash===H0;   /* 畫面容器換頁後還是同一個：用網址判斷還在不在這一題（示範後續還在跑時換頁，解完卡不要跳到下一題上） */const C=window.XQCore;
+function CanjuPlay(v,id){cjCSS();const H0=location.hash,PG=v.cjPg=(v.cjPg||0)+1,here=()=>v.isConnected&&location.hash===H0&&v.cjPg===PG;   /* 12/18 W346（玩法盤查 PA094）：返回後馬上點回同一題，網址一樣、容器也是同一個，舊的一頁還當自己在；每開一次解題頁記一個頁號（v.cjPg），頁號換了就是舊頁 */   /* 畫面容器換頁後還是同一個：用網址判斷還在不在這一題（示範後續還在跑時換頁，解完卡不要跳到下一題上） */const C=window.XQCore;
   /* 意見回饋 644：#/canju/z/<珍品 id>＝珍品藏局（不算茶單，存檔用 cjRunZ） */
   /* 意見回饋 658：#/canju/h/<朝代>/<題號>＝棋史卡的古法殘局（07d-garden.js；不算茶單，存檔用 cjRunH，不看答案解開記進 store "histSolved"） */
   /* 意見回饋 658：#/canju/r/<朝代>/<第幾站>＝輿圖遊歷、#/canju/x/<冬至那年>/<第幾瓣>＝九九消寒圖（07e-garden2.js 的 cjXMode 給這一題的設定 XM；不算茶單，存檔用 XM.rk，不看答案解開才呼叫 XM.mark） */
@@ -265,7 +265,7 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
   const zLoad=d=>relicsData().then(RL=>{const e=Object.keys(RL).find(k=>(RL[k]||[]).some(x=>x.id===Z.rid)),x=e&&RL[e].find(y=>y.id===Z.rid);if(!x||!x.cj)throw new Error("找不到這件珍品的藏局（資料可能更新了）。");
     if(!((typeof relicsMine==="function"?relicsMine():{})[e]||[]).includes(x.id))throw new Error("還沒找到這件珍品，撿到了才能解它藏著的殘局。");Object.assign(Z,{era:e,it:x,RL});id=x.cj;return d});
   if(XM&&XM.err){v.className="view";v.innerHTML=`<div class="pad"><div class="card muted">${esc(XM.err)}<br><a href="${BK}">回去</a></div></div>`;return{}}   /* 意見回饋 658：還沒走到的站、今天的份走完了、還沒到的花瓣 */
-  cjData().then(d=>Z?zLoad(d):d).then(d=>{if(!v.isConnected)return;D=d;P=D.byId[id];if(!P){v.className="view";v.innerHTML=`<div class="pad"><div class="card muted">找不到這一題（題庫可能更新了）。<br><a href="${BK}">${Z?"回珍品冊":HS||XM?"回去":"回今日茶單"}</a></div></div>`;return}
+  cjData().then(d=>Z?zLoad(d):d).then(d=>{if(!here())return;D=d;P=D.byId[id];if(!P){v.className="view";v.innerHTML=`<div class="pad"><div class="card muted">找不到這一題（題庫可能更新了）。<br><a href="${BK}">${Z?"回珍品冊":HS||XM?"回去":"回今日茶單"}</a></div></div>`;return}
     S=cjState();me=P.side;flip=me==="b";R=store.get(RK,null);if(!R||R.id!==id){const W=cjPkSwap(RK,R,id);R=W.r||{id,path:[],mist:0,hl:0,hm:0,hintUsed:false,ans:false,slow:0,undo:0,t0:Date.now()};if(W.pk)R.pk=W.pk;else delete R.pk}   /* W488：換題不再把前一題的進度整份丟掉 */if(C.ruleConfigOf)R.rc=C.ruleConfigOf({rc:R.rc||C.ruleConfig(C.RULESET_DEFAULT,"puzzle")});   /* 11/11 Gemini 架構報告第一項：殘局也記棋規設定（解題照題目的解答樹判，不經循環裁判；固定千秋休閒規則、puzzle；舊進度沒有就補） */
     if(XM&&XM.hint1&&!R.path.length&&!R.hl&&!R.ans){R.hl=1;R.hm=Math.max(R.hm||0,1)}   /* 意見回饋 685：星槎聽書難度的劇情局，一開始就打開第一層（免費）提示 */
     {const sl=slotOf();if(sl&&sl.st==="todo"){const S2=cjState();const x=S2.list.find(y=>y.id===id);x.st="run";cjSave(S2)}}
@@ -331,8 +331,8 @@ function CanjuPlay(v,id){cjCSS();const H0=location.hash,here=()=>v.isConnected&&
   /* 意見回饋 696：man＝玩家自己按「下一步」看（答對後的後續）；不帶 man 照舊自動播 */
   function anim(seq,start,cap,done,first,man){const my=++tok;let bb=start,i=0;const sp=$("#cjStep"),clr=()=>{if(sp)sp.innerHTML=""},fin=()=>{clr();done&&done(bb)};
     const one=()=>{if(i>=seq.length)return false;const u=seq[i++],[f,t]=sq(u);if(!bb[f])return false;const tx=C.notate(bb,f,t);bb=C.make(bb,f,t);bd.draw(bb,{flip,last:{f,t},check:ck(bb)});cap&&cap(tx,i);return true};
-    const go=()=>{if(my!==tok||!v.isConnected)return;if(!one()){fin();return}setTimeout(()=>{if(my!==tok||!v.isConnected)return;if(i>=seq.length)fin();else go()},i===1&&first?500:750)};
-    if(man&&sp&&seq.length){const show=()=>{if(my!==tok||!v.isConnected)return;if(i>=seq.length){setTimeout(()=>{if(my===tok)fin()},600);clr();return}
+    const go=()=>{if(my!==tok||!here())return;if(!one()){fin();return}setTimeout(()=>{if(my!==tok||!here())return;if(i>=seq.length)fin();else go()},i===1&&first?500:750)};   /* PA094：每一步和結束前都看這一頁還在（here() 含頁號）；離開了就停，不再寫說明、動作列 */
+    if(man&&sp&&seq.length){const show=()=>{if(my!==tok||!here())return;if(i>=seq.length){setTimeout(()=>{if(my===tok&&here())fin()},600);clr();return}
         sp.innerHTML=`<button class="btn" data-nx>下一步 ›（${i+1}／${seq.length}）</button><button class="btn ghost" data-all>自動播完</button>`;
         sp.querySelector("[data-nx]").onclick=()=>{vibrate(5);if(my!==tok)return;if(!one()){fin();return}show()};sp.querySelector("[data-all]").onclick=()=>{vibrate(5);clr();go()}};show();return}
     go()}
