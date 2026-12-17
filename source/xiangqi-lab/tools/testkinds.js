@@ -654,6 +654,7 @@ const CLASSIFIED = new Set([
   "test-canju-hint-box-resume-1218.js",   /* 12/18 W346（PA034）一盞茶花提示棋亮過的藍框，接續同一題時亮回來：vm 跑 07c-canju.js rebuild 與還原那一句（行為 2；改壞 1） */
   "test-osc-bad-help-1218.js",   /* 12/18 W346（PA057）開局門派上課走了吃虧著、反駁線播完後按提示／示範：先退回這一步再給提示或示範，不再按了沒反應；vm 跑 07z7-lesson.js＋07z9-school.js oscPlay 原文、真的 data/opening-school/central.json（行為 2；改壞 1） */
   "test-gc-siege-hard-1218.js",   /* 12/18 W346（PA065）星門圍城用難度「難」打贏的關也算 Game Center 成就進度：07gc-native.js gcnSiege 數 gsv.c 或 gsv.h 的勝場；vm 跑原文（行為 3；改壞 1） */
+  "test-gxd-free-keep-1218.js",   /* 12/18 W346（PA074）自由擺陣下到一半、改選難度再開戰後選「繼續那一盤」或「取消」，結算視窗照實際那一盤寫難度、電腦陣名：07gxd-daily.js gxdFreeStart 開了新的一盤才把這一盤的 m、opp 記在 gxdFree.g[journey]，gxdResultModal／gxdAgain 用 gxdFreeOf 讀；真的 local.js＋05b、07-legend、07gxd 原文（行為 4；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

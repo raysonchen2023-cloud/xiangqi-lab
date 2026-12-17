@@ -16,7 +16,7 @@
    修為（量級照幻譜星門）：幻譜星門一盤贏拿的是 journeyGameEnd 一般對局的 40（07gx 自己不另給），所以今日異象每天第一次贏「另給 40」
      （addXP 的 key "gxd:<日期>" 擋重複）＝那一盤共 80；自由擺陣只拿一般的 40／15。
    存檔鍵（05b JOURNEY_KEYS 另一行 push）：gxdOmen＝{d 日期, n 盤數, w 贏, best 最快幾回合贏}（只留最新那一天）、
-     gxdFree＝{lay 上次擺的陣, m 難度, n 盤數, w 贏, opp 上一盤電腦的陣名}、gxdDone＝結算過的那一盤（同一盤只算一次）。
+     gxdFree＝{lay 上次擺的陣, m 難度, n 盤數, w 贏, opp 上一盤電腦的陣名, g 最近 8 盤各自的 {m, opp}（以 journey 為鍵，12/18 PA074）}、gxdDone＝結算過的那一盤（同一盤只算一次）。
    點數一律寫「預算」（記憶「開發者視角跟玩家一樣」：畫面上不寫最高額度那類字眼）。 */
 const GXD_XP=40;   /* 今日異象每天第一次贏另給的修為（＝幻譜星門一盤贏的量） */
 const GXD_NM={r:{K:"帥",A:"仕",B:"相",N:"傌",R:"俥",C:"炮",P:"兵"},b:{K:"將",A:"士",B:"象",N:"馬",R:"車",C:"砲",P:"卒"}};
@@ -84,14 +84,20 @@ async function gxdFreePick(L,avoid){const v=await gxdCall("validateSetup",{side:
 function gxdFreeStart(L,m,O,close){if(!O||!O.fen)return false;
   const F=gxdFreeGet();F.lay=Object.assign({},L);F.m=m;F.opp=O.black.name||"";store.set("gxdFree",F);
   const j=gxdFreeId(O.fen),b=gxdArgs(O.fen,gxdLx(m),j);if(close)close();try{store.set("park3d",true)}catch(e){}
-  jStart(j,b,()=>{location.hash="#/journey/play";gxdSoon(600,/^#\/journey\/play/,()=>toast("🀄 電腦擺了「"+(O.black.name||"一陣")+"」"),j)},false);return true}
+  /* 12/18 PA074：m、opp 上面在 jStart 問「上一盤還沒下完」之前就寫了，選「繼續那一盤」或「取消」，結算視窗讀到的是後來選的那一組。
+     改成真的開了這一盤（jStart 回呼 fresh＝true）才把這一盤自己的設定記在 gxdFree.g[journey]（只留最近 8 盤），結算視窗、再一盤先讀這一份 */
+  jStart(j,b,fresh=>{if(fresh)try{const G=gxdFreeGet(),g=Object.assign({},G.g&&typeof G.g==="object"?G.g:{});delete g[j];g[j]={m,opp:O.black.name||""};
+      const ks=Object.keys(g);for(const k of ks.slice(0,Math.max(0,ks.length-8)))delete g[k];G.g=g;store.set("gxdFree",G)}catch(e){}
+    location.hash="#/journey/play";gxdSoon(600,/^#\/journey\/play/,()=>toast("🀄 電腦擺了「"+(O.black.name||"一陣")+"」"),j)},false);return true}
+/* 這一盤自己的設定（PA074）：有記就用，沒有（更新前開的盤）照舊讀 gxdFree 的 m、opp */
+function gxdFreeOf(j){const F=gxdFreeGet(),g=F.g&&typeof F.g==="object"?F.g[String(j||"")]:null;return g&&typeof g==="object"?{m:g.m,opp:g.opp||""}:{m:F.m,opp:F.opp||""}}
 /* 結果視窗的「再一盤」：同一個局面（st.start）、同一級（st.level 已是細分 1～18 級）；今日異象跨過午夜＝換今天的題 */
 function gxdAgain(st){const k=gxdKind(st.journey);
   if(k==="omen"&&String(st.journey).slice(4)!==gxdDate()){toast("🌗 今天的異象換了");location.hash="#/guanxing";gxdSoon(400,/^#\/guanxing$/,()=>gxdOmen());return}   /* W120：0.4 秒後還在觀星臺才開擺陣面板 */
   if(!st.start){location.hash="#/guanxing";gxdSoon(400,/^#\/guanxing$/,()=>k==="free"?gxdFree():gxdOmen());return}
   /* 12/16 W496（PA071）：st.level 已經含航行難度（jStart 開局時加過 diffDx），再傳回 jStart 又加一次，破陣 10→12→14…、聽書 5→2→1。
      改傳加難度之前的基準級數：先用這一盤的開法紀錄（jRedoRec：開局時存的 b.lx），沒有紀錄（重新整理過）照第一次開局的算法重算（今日異象一律標準、自由擺陣照上次選的難度） */
-  const R=typeof jRedoRec==="function"?jRedoRec(st):null,lx=R&&R.b&&+R.b.lx>0?+R.b.lx:gxdLx(k==="omen"?"std":(gxdFreeGet().m||"std"));
+  const R=typeof jRedoRec==="function"?jRedoRec(st):null,lx=R&&R.b&&+R.b.lx>0?+R.b.lx:gxdLx(k==="omen"?"std":(gxdFreeOf(st.journey).m||"std"));
   jStart(st.journey,{human:"r",lx,journey:st.journey,lv:{fen:gxdFen(st.start),turn:"r"}},()=>{location.hash="#/journey/play"},true)}
 /* ---------- 結算（同一盤只算一次）---------- */
 function gxdSettle(st,forced){if(!gxdIs(st)||!st.id)return null;const D=store.get("gxdDone",null)||{};if(D.id===st.id)return D.r;
@@ -108,9 +114,9 @@ function gxdResultModal(st,win,draw0,XPR){const r=gxdSettle(st)||{won:win,k:gxdK
     modal(`<div class="em">${win?"✨":draw0?"🤝":"🌗"}</div><h2>${win?"異象已破":draw0?"和局":"異象未解"}</h2><p class="muted">${why}・🌗 今日異象（不計積分、不扣分）</p>`+
       `<p class="pl-say">✦ ${esc(win?GXD_TXT.win:GXD_TXT.lose)}</p>`+(r.first?`<p style="font-weight:900;margin:6px 0 0">🎁 今天第一次破解：另得 ${GXD_XP} 修為</p>`:"")+`<p class="muted" style="margin:6px 0 0">${esc(gxdRecTxt(R))}</p>`+(XPR||""),
       [[win?"再玩一次":"再挑戰一次",()=>gxdAgain(st)],home],"res");return}
-  const F=gxdFreeGet();
-  modal(`<div class="em">${win?"🏆":draw0?"🤝":"💪"}</div><h2>${win?"陣成而勝":draw0?"和局":"這一陣輸了"}</h2><p class="muted">${why}・🀄 自由擺陣・${esc(gxdModeName(F.m))}（不計積分、不扣分）</p>`+
-    (F.opp?`<p style="margin:6px 0 0">電腦這盤擺的是「${esc(F.opp)}」。</p>`:"")+`<p class="muted" style="margin:6px 0 0">自由擺陣一共下了 ${F.n||0} 盤、贏 ${F.w||0} 盤</p>`+(XPR||""),
+  const F=gxdFreeGet(),G=gxdFreeOf(st.journey);
+  modal(`<div class="em">${win?"🏆":draw0?"🤝":"💪"}</div><h2>${win?"陣成而勝":draw0?"和局":"這一陣輸了"}</h2><p class="muted">${why}・🀄 自由擺陣・${esc(gxdModeName(G.m))}（不計積分、不扣分）</p>`+
+    (G.opp?`<p style="margin:6px 0 0">電腦這盤擺的是「${esc(G.opp)}」。</p>`:"")+`<p class="muted" style="margin:6px 0 0">自由擺陣一共下了 ${F.n||0} 盤、贏 ${F.w||0} 盤</p>`+(XPR||""),
     [["同一陣再下",()=>gxdAgain(st)],["重新擺陣",()=>{location.hash="#/guanxing";gxdSoon(400,/^#\/guanxing$/,()=>gxdFree())}],home],"res")}
 /* ---------- 3D：星空背景、點遠方的說明 ---------- */
 function gxdParkEx(st){if(!gxdIs(st))return null;const k=gxdKind(st.journey),om=k==="omen",nm=om?"今日異象":"自由擺陣";
