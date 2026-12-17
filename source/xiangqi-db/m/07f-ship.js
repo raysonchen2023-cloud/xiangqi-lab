@@ -522,7 +522,9 @@ const BAG_SPOT=[[28,50],[73,47],[26,77],[73,71]];
    第 1 站船艙、第 2 站家鄉看過《棋話》那一頁就能走；已經停靠的站不收回；說書人的學徒不設門檻；終章照舊要 13 站都學會。
    文案（開發者選 Gemini 第 1、2、6 案）：起航頁「【本站歷練】完成 3 件事即可起航（n/3）」、沒達成按起航時旅伴「等一下啦，我們還沒逛完這裡呢！」、3 件都完成時旅伴「行李收好啦！星槎準備出發！」 */
 const SAIL_GATE_ON=true,SAIL_NEED=3;
-function shipGameDone(st){try{if(!st||st.practice||!st.moves||!st.result)return;const e=store.get("era","classic"),n=st.moves.length,win=!!(st.human&&st.result.w&&st.result.w===st.human),
+/* 12/17 W346（玩法盤查 PA091）：同桌對弈下完後每次再進那一頁，結果區塊重跑、又算一盤（同一盤進頁 4 次，歷練「🌳 對弈」就 3/3 打勾）。
+   記最近算過的 40 盤對局 id，同一盤只算一次 */
+function shipGameDone(st){try{if(!st||st.practice||!st.moves||!st.result)return;if(st.id!=null){const D=store.get("shipGameIds",[])||[],k=String(st.id);if(D.includes(k))return;D.push(k);store.set("shipGameIds",D.slice(-40))}const e=store.get("era","classic"),n=st.moves.length,win=!!(st.human&&st.result.w&&st.result.w===st.human),
   up=(key,f)=>{const G=store.get(key,{})||{};G[e]=f(G[e]);store.set(key,G)};
   if(n>=20)up("shipGames",x=>(x|0)+1);if(win)up("shipWins",x=>(x|0)+1);if(st.arena&&(win||n>=30))up("shipArena",()=>Date.now())}catch(x){}}
 function shipFront(){const D=shipDockList();return D&&D.length?D[D.length-1]:null}
