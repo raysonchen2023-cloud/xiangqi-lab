@@ -58,7 +58,7 @@ async function gxMirrorLine(){const D=["h2e2","h0g2"];try{const L=((await api("/
       if(!g||g.mid||g.start)continue;const mv=((g.lines||[])[0]||{}).moves||[];if(mv.length<3)continue;const k=gxIccs(mv[0].f)+gxIccs(mv[0].t)+","+gxIccs(mv[2].f)+gxIccs(mv[2].t);cnt[k]=(cnt[k]||0)+1;n++}
     const b=Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0];return b?b[0].split(","):D}catch(e){return D}}
 /* 玉宿：照實力挑 3 個殘局（canju-set 紅先、難度跟級數） */
-async function gxCanjuPick(lv){let A=[];try{A=(((await (await fetch("data/canju/canju-set.json")).json())||{}).items||[]).filter(x=>x&&x.side==="r"&&typeof x.fen==="string"&&x.fen.split("/").length===10)}catch(e){}
+async function gxCanjuPick(lv){let A=[];try{A=(((await (await fetch("data/canju/canju-set.json")).json())||{}).items||[]).filter(x=>x&&x.side==="r"&&x.fixKind!=="有救"&&typeof x.fen==="string"&&x.fen.split("/").length===10)}catch(e){}   /* 12/17 W479（玩法盤查 PA008）：古譜校錯「有救」題紅方找對也只能守和，三局都要贏的玉宿不抽 */
   if(!A.length)return[];const lo=lv<=6?0:lv<=12?1.8:2.6,hi=lv<=6?2.2:lv<=12?3.4:9,B=A.filter(x=>(+x.d||0)>=lo&&(+x.d||0)<=hi),C=(B.length>=3?B:A).slice();
   const out=[];while(out.length<3&&C.length){const i=Math.floor(Math.random()*C.length);out.push({fen:C[i].fen,t:C[i].t||"殘局",id:C[i].id});C.splice(i,1)}return out}
 /* 開一關。run＝這一關的進度（玉宿第幾局、北辰第幾盤） */
