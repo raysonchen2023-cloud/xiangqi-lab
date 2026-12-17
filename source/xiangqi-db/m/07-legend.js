@@ -702,7 +702,7 @@ function lvRuleMiss(st,rule,me){const C=window.XQCore;let b,miss=0,n=0,crossed=f
   for(let i=0;i<mv.length;i++){const m=mv[i],p=String(b[m.f]||"");if(m.by===me){n++;const nc=rule.noCross;
       if(nc&&!crossed&&n<=(nc.until||12)&&p.toUpperCase()===String(nc.piece||"R").toUpperCase()){const row=Math.floor(m.t/9);if(me==="r"?row<=4:row>=5){crossed=true;miss++}}
       if(rule.finishWith&&i===mv.length-1&&st.result&&st.result.w===me&&p.toUpperCase()!==String(rule.finishWith.piece||"P").toUpperCase())miss++}
-    b=C.make(b,m.f,m.t)}if(rule.maxCaptures3!=null&&st.result&&st.result.w===me&&lvCaps(st,me)>rule.maxCaptures3)miss++;return miss}   /* W498：maxCaptures3＝三星的吃子上限，超過算一次失誤（不擋過關） */
+    b=C.make(b,m.f,m.t)}if(rule.maxCaptures3!=null&&st.result&&st.result.w===me){const n=lvCaps(st,me);if(n>rule.maxCaptures3&&!(rule.maxCaptures!=null&&n>rule.maxCaptures))miss++}return miss}   /* W498：maxCaptures3＝三星的吃子上限，超過算一次失誤（不擋過關）；超過 maxCaptures 那盤本來就不算過，不再另記失誤（#809 預驗 iMac Claude 2 發現） */
 /* W498（PA086）：這一盤我方吃了幾顆子（st.start 是 FEN，st.moves 是 {f,t,by}） */
 function lvCaps(st,me){const C=window.XQCore;let b,n=0;try{b=C.parseFen(st.start||C.START)}catch(e){return 0}for(const m of st.moves||[]){if(m.by===me&&b[m.t])n++;b=C.make(b,m.f,m.t)}return n}
 /* W498（PA086）第 17 回「指導棋」覆盤：找出對手錯的那一步＝走完之後我方下一手吃到最值錢的子（同值取最早）；整盤沒吃到子就算最後一步（讓我將死的那一步）。

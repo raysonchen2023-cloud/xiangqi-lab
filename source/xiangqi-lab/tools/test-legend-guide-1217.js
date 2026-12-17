@@ -73,6 +73,7 @@ test("吃 8 顆子（25 回合才將死）：不算過；吃 3 顆、25 回合�
   let T = load(LEG); const P = fixed(LEG).steps.find((z) => z.t === "play");
   let r = finish(T, game(25, 8), P.rule);
   assert.equal(r.R.k, 0); assert.match(r.toast, /吃了 8 顆子/);
+  assert.equal(r.R.miss, 0, "沒過的那盤不另記三星失誤（#809 預驗）");
   T = load(LEG); r = finish(T, game(25, 3), P.rule);
   assert.equal(r.R.k, 1, "過了"); assert.equal(r.R.miss, 0);
   assert.ok(r.R.lg && r.R.lg.mv.length === 49 && r.R.lg.me === "r", "留下整盤 ICCS 給覆盤");
