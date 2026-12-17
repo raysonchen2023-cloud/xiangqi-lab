@@ -68,8 +68,12 @@ function lsnStuck(b,sq){const C=XQCore,p=b[sq];if(!p)return"";const s=C.sideOf(p
 /* s 走 f→t 是將軍時，對方怎麼解（舉一個）：先找吃掉這顆子，再找帥（將）走開，最後是擋；將死回 null、不是將軍回 "" */
 function lsnCheckWhy(b,f,t){const C=XQCore,p=b[f];if(!p)return"";const s=C.sideOf(p),o=C.opp(s),nb=C.make(b,f,t);if(!C.inCheck(nb,o))return"";
   const L=C.legal(nb,o);if(!L.length)return null;const PN=C.NAMES[s][p.toUpperCase()],EK=C.NAMES[o].K,k=C.kingSq(nb,o);
-  const cap=L.find(([x,y])=>y===t),run=L.find(([x])=>x===k),a=cap||run||L[0],cn=C.notate(nb,a[0],a[1]);
-  return cap?`對方可以用${lsnPN(nb,a[0])}吃掉你的${PN}（${cn}）`:run?`對方的${EK}可以躲開（${cn}）`:`對方可以用${lsnPN(nb,a[0])}擋住（${cn}）`}
+  /* 12/17 W346（玩法盤查 PA085）：以前吃不掉、躲不開就一律說「擋住」，還拿合法步清單的第一步；砲將軍時對方把炮架走開也被說成「擋住」。
+     改成分清楚：落在將軍那顆子和將帥中間（馬看馬腳）才是擋；從中間走開的是拆炮架；都不是才寫「化解」 */
+  const rc=i=>[Math.floor(i/9),i%9],[tr,tc]=rc(t),[kr,kc]=rc(k),sg=Math.sign,mid=q=>{const[r,c]=rc(q);if(tr===kr)return r===tr&&(c-tc)*(c-kc)<0;if(tc===kc)return c===tc&&(r-tr)*(r-kr)<0;return false};
+  const leg=p.toUpperCase()==="N"?(Math.abs(kr-tr)===2?(tr+sg(kr-tr))*9+tc:tr*9+tc+sg(kc-tc)):-1;
+  const cap=L.find(([x,y])=>y===t),run=L.find(([x])=>x===k),blk=L.find(([x,y])=>x!==k&&(mid(y)||y===leg)),scr=L.find(([x])=>x!==k&&mid(x)),a=cap||run||blk||scr||L[0],cn=C.notate(nb,a[0],a[1]);
+  return cap?`對方可以用${lsnPN(nb,a[0])}吃掉你的${PN}（${cn}）`:run?`對方的${EK}可以躲開（${cn}）`:blk?`對方可以用${lsnPN(nb,a[0])}擋住（${cn}）`:scr?`對方可以把${lsnPN(nb,a[0])}走開（${cn}），你的${PN}少了炮架`:`對方可以走${lsnPN(nb,a[0])}（${cn}）`}
 /* 棋盤上疊箭頭（每次重畫棋盤後呼叫）：list＝[{f,t,c,o}]；沒有 t＝只在 f 畫一圈 */
 function lsnArrows(svg,list,flip){svg.querySelectorAll(".lsn-ov").forEach(x=>x.remove());if(!list||!list.length)return;
   const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","lsn-ov");g.setAttribute("pointer-events","none");g.setAttribute("aria-hidden","true");
