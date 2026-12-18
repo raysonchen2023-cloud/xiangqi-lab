@@ -262,6 +262,10 @@ test("core-gen（W507）：真的從倉庫的 build-site.js＋xiangqi-referee.js
   assert.deepEqual(CG.mismatch(core, core), []);
   assert.match(CG.mismatch(core.replace("function stateRebuild(", "function stateRebuild2("), core)[0], /第 \d+ 行起/);
   assert.deepEqual(CG.mismatch(null, core), ["根目錄沒有 core.js"]);
+  /* 主審複審 1：長度不變、只改一個字也要抓到（不能只比長度） */
+  const same = core.replace("function stateRebuild(", "function stateRebuilD(");
+  assert.equal(same.length, core.length); assert.notEqual(same, core);
+  assert.match(CG.mismatch(same, core)[0], /第 \d+ 行起/);
   /* 假倉庫：複製 build-site.js 與裁判，改裁判一個字，產生的就要跟原本的不一樣 */
   const os = require("os"), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "core-gen-"));
   try {
@@ -305,6 +309,16 @@ test("J 端到端（W507 主審第一輪）：小倉庫實跑 guard-release-pr.c
     fs.mkdirSync(path.join(tmp, "source/xiangqi-lab/src"), { recursive: true }); put("source/xiangqi-lab/src/.keep", "");
     put("man.json", JSON.stringify({ files: {} })); put("data/preload.json", JSON.stringify({ items: [] })); put("index.html", "v1");
     const fresh = CG.childGenerate(tmp);
+    /* 主審複審 2：預期值不能只拿 core-gen 自己產的比自己。在假倉庫實跑 build-site.js --core-only（原本的產生方式），要逐位元相同 */
+    const bs = spawnSync(process.execPath, ["source/xiangqi-lab/tools/build-site.js", "--core-only"], { cwd: tmp, encoding: "utf8" });
+    assert.equal(bs.status, 0, "build-site --core-only：" + bs.stderr);
+    assert.ok(fs.readFileSync(path.join(tmp, "source/xiangqi-lab/site/core.js")).equals(Buffer.from(fresh, "utf8")), "core-gen 跟 build-site --core-only 要逐位元相同");
+    fs.rmSync(path.join(tmp, "source/xiangqi-lab/site"), { recursive: true, force: true });
+    /* --check 的結束代碼：一樣 0、不一樣 1 */
+    const chk = (f) => spawnSync(process.execPath, [".github/scripts/core-gen.cjs", "--check", f], { cwd: tmp, encoding: "utf8" }).status;
+    put("c-ok.js", fresh); put("c-bad.js", fresh.replace("function stateRebuild(", "function stateRebuilD("));
+    assert.equal(chk("c-ok.js"), 0); assert.equal(chk("c-bad.js"), 1, "長度不變改一個字，--check 要回 1"); assert.equal(chk("c-none.js"), 1, "沒有檔要回 1");
+    fs.rmSync(path.join(tmp, "c-ok.js")); fs.rmSync(path.join(tmp, "c-bad.js"));
     put("core.js", fresh.replace("function stateRebuild(", "function stateRebuildOld("));   /* 基準版：舊的 core.js */
     git("init", "-q"); git("add", "-A"); git("commit", "-qm", "base"); git("update-ref", "refs/remotes/origin/main", "HEAD");
     /* ① 發布 PR 只改 index.html，core.js 是舊的 → 1 */
@@ -313,9 +327,17 @@ test("J 端到端（W507 主審第一輪）：小倉庫實跑 guard-release-pr.c
     /* ② 同一支 PR 再重產 core.js → 0 */
     put("core.js", fresh); git("commit", "-qam", "regen");
     r = guard(); assert.equal(r.status, 0, "重產後要過：\n" + r.stdout + r.stderr); assert.match(r.stdout, /✔ M core\.js/);
+    /* ②b 長度不變、只改一個字 → 1 */
+    put("core.js", fresh.replace("function stateRebuild(", "function stateRebuilD(")); git("commit", "-qam", "same-len");
+    r = guard(); assert.equal(r.status, 1, "長度不變改一個字要擋：\n" + r.stdout); assert.match(r.stdout, /✘ M core\.js/);
+    put("core.js", fresh); git("commit", "-qam", "regen2");
     /* ③ 基準已是重產的、這支 PR 沒改 core.js → 0 */
     git("update-ref", "refs/remotes/origin/main", "HEAD"); put("index.html", "v3"); git("commit", "-qam", "rel2");
     r = guard(); assert.equal(r.status, 0, "沒改但一樣要過：\n" + r.stdout + r.stderr); assert.match(r.stdout, /✔ 根目錄 core\.js 跟從裁判正本產生的一樣/);
+    /* ③b 刪掉根目錄 core.js → 1 */
+    fs.rmSync(path.join(tmp, "core.js")); git("commit", "-qam", "rm-core");
+    r = guard(); assert.equal(r.status, 1, "刪 core.js 要擋：\n" + r.stdout); assert.match(r.stdout, /core\.js 不能刪/);
+    put("core.js", fresh); git("add", "-A"); git("commit", "-qm", "back");
     /* ④ build-site.js 那一段結尾標記不見（重產失敗）→ 非 0，不能當成一樣 */
     put("source/xiangqi-lab/tools/build-site.js", fs.readFileSync(path.join(repo, "source/xiangqi-lab/tools/build-site.js"), "utf8").replace(CG.END, "// 別的註解"));
     r = guard(); assert.notEqual(r.status, 0, "重產失敗不能回 0：\n" + r.stdout); assert.match(r.stdout, /重產失敗/);
