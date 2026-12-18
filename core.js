@@ -44,7 +44,10 @@ function notate(b,f,t){
   const same=[];for(let r=0;r<10;r++)if(b[r*9+fc]===p)same.push(r);
   let head;
   if(same.length>1&&T!=="K"){const ord=s==="r"?same.sort((x,y)=>x-y):same.sort((x,y)=>y-x);const i=ord.indexOf(fr);
-    const pre=ord.length===2?(i?"後":"前"):ord.length===3?["前","中","後"][i]:num(i+1);head=pre+name}
+    const pre=ord.length===2?(i?"後":"前"):ord.length===3?["前","中","後"][i]:num(i+1);
+    /* 12/12 玩法盤查 G7：兩條以上直線各有兩個以上兵（卒）時，「前兵進一」會同時指兩個兵，照記譜慣例在前／後後面加路數（前兵六進一），匯出才匯得回來 */
+    let multi=false;if(T==="P")for(let c=0;c<9&&!multi;c++)if(c!==fc){let k=0;for(let r=0;r<10;r++)if(b[r*9+c]===p)k++;multi=k>1}
+    head=pre+name+(multi?num(file(fc)):"")}
   else head=name+num(file(fc));
   const fwd=s==="r"?fr-tr:tr-fr;let act,dest;
   if(fr===tr){act="平";dest=num(file(tc))}else{act=fwd>0?"進":"退";dest="NBA".includes(T)?num(file(tc)):num(Math.abs(fr-tr))}
@@ -230,6 +233,23 @@ function rulesetVerdict(rep,S){
 /* 循環預警（預警與判決分離）：輪到 me、眼前局面第二次出現時，模擬「照上一輪再走一圈」，每一步都交給 judgeState 判；
    回傳警告事件 {type,kind:"loss"|"review",side,why,ply,verdict}，或 null（判和、不判、輪不到、這關不判長將長捉）。畫面只照事件顯示，不自己推輸贏 */
 function repetitionWarning(st,me){
+  const w=repetitionWarningCycle(st,me);if(w||!st||st.result||!me||st.turn!==me||!st.moves||st.moves.length<4)return w;
+  return repetitionWarningStep(st,me)}
+/* 12/18 W346（玩法盤查 PA026）：長將方每圈從不同路線回到同一局面時，「輪到我時眼前局面」可能一次都沒重複，上面照上一輪走一圈的預警看不到；
+   判決（repetitionVerdict、twRepetitionVerdict 的 !same 分支）卻會在那個局面第 3（臺灣棋規第 4）次出現時判長將方負。
+   補一道：眼前每個合法著法，只挑「走了會讓局面出現到要判的次數」的，照樣交給同一個 judgeState 判；判我輸才預警。不動任何判決 */
+function repetitionWarningStep(st,me){
+  const base={start:st.start||null,startTurn:st.startTurn||"r",moves:st.moves.map(m=>({f:m.f,t:m.t}))};if(st.rc)base.rc=st.rc;
+  const S={...base,moves:base.moves.slice()};stateRebuild(S);if(S.turn!==me)return null;
+  const need=st.rc&&st.rc.rulesetId==="tw113"?TW_RULES.occurrences-1:REP_RULES.occurrences-1,n=S.moves.length,seen=new Map();
+  for(const p of S.pos)seen.set(p,(seen.get(p)||0)+1);
+  for(const[f,t]of legal(S.board,me)){if((seen.get(fen(make(S.board,f,t),opp(me)))||0)<need)continue;
+    const T={...base,moves:S.moves.slice(),pos:S.pos.slice(),board:S.board,turn:S.turn};stateApply(T,f,t);const v=judgeState(T);
+    if(!v||v.w!==opp(me)||!v.adjudication)continue;
+    if(st.noPerp&&/長將|長捉|長打/.test(v.why||""))continue;
+    return{type:"repetition-warning",kind:"loss",side:me,why:v.why||"",ply:n,verdict:v,move:{f,t}}}
+  return null}
+function repetitionWarningCycle(st,me){
   if(!st||st.result||!me||st.turn!==me||!st.moves||st.moves.length<4)return null;
   const base={start:st.start||null,startTurn:st.startTurn||"r",moves:st.moves.map(m=>({f:m.f,t:m.t}))};if(st.rc)base.rc=st.rc;
   const S={...base,moves:base.moves.slice()};stateRebuild(S);
@@ -283,7 +303,7 @@ function stateApply(S,f,t){
   m.ch=[...chasePairs(S.board,mover)].some(x=>!chB.has(x));
   S.moves.push(m);return m}
 function stateRebuild(S){const old=S.moves||[];S.moves=[];S.board=parseFen(S.start||START);S.turn=S.startTurn||"r";S.pos=[fen(S.board,S.turn)];
-  for(const o of old){const m=stateApply(S,o.f,o.t);for(const k of["q","loss","ev","bv","bmt","pmt","rr","bc","bm","bp"])if(o[k]!==undefined)m[k]=o[k]}S.repetition=rulesetVerdict(repetitionVerdict(S),S)}   /* bv：開發者 11/11 影子模式，見 classifyRaw；bmt、pmt：ChatGPT 數值盤查 11/11 殺棋訊號（走方視角），見 classifyRaw */
+  for(const o of old){const m=stateApply(S,o.f,o.t);for(const k of["q","loss","ev","bv","bmt","pmt","rr","bc","bm","bp"])if(o[k]!==undefined)m[k]=o[k]}S.repetition=S.rc&&S.rc.rulesetId==="tw113"?twRepetitionVerdict(S):rulesetVerdict(repetitionVerdict(S),S)}   /* bv：開發者 11/11 影子模式，見 classifyRaw；bmt、pmt：ChatGPT 數值盤查 11/11 殺棋訊號（走方視角），見 classifyRaw */
 function judgeState(S){
   const n=S.moves.length;S.repetition=null;if(!n)return null;
   const mover=S.moves[n-1].by,other=opp(mover);
