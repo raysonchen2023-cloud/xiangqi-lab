@@ -5,6 +5,7 @@
 //   安全：build-site.js 不在 base-guard 的 GUARD 清單（一般 PR 就能改），那一段裡如果有 process.exit(0) 之類，在守門自己的程序裡跑會讓整支守門以 0 結束、什麼都不判
 //   （W507 審查第一輪找到）。所以守門一律用 childGenerate 在子程序產生：子程序要結束代碼 0、輸出要有開頭標記和結尾記號，不然算產生失敗。
 //   J 仍然信任 build-site.js 那一段抄出來的內容：功能 PR 改到那一段，要看產生的 core.js 有沒有跟著變。
+//   自我測試（test-release-guard.cjs）也一律用 childGenerate：在 node --test 的程序裡跑那一段，process.exit(0) 會讓整支測試檔提早以 0 結束（複審問題 1）。
 // 用法：node .github/scripts/core-gen.cjs --out core.js     重產根目錄 core.js（發布時跑）
 //       node .github/scripts/core-gen.cjs --check core.js   比對（在子程序產生）：一樣回 0，不一樣回 1，產生失敗回 2
 //       node .github/scripts/core-gen.cjs --print [--repo <倉庫>]   產生的內容印到標準輸出，最後加一行 TAIL（childGenerate 用）
@@ -28,7 +29,7 @@ function generate(repo = ".") {
 /* 在子程序產生：子程序提早結束（不管結束代碼是幾）、印不出結尾記號，都丟錯，不當成一樣 */
 const TAIL = "\n//#core-gen-end#\n";
 function childGenerate(repo = ".") {
-  const r = require("child_process").spawnSync(process.execPath, [__filename, "--print", "--repo", path.resolve(repo)], { encoding: "utf8", maxBuffer: 64e6 });
+  const r = require("child_process").spawnSync(process.execPath, [__filename, "--print", "--repo", path.resolve(repo)], { encoding: "utf8", maxBuffer: 64e6, timeout: 120000 });   /* 卡住就算失敗（審查複審建議 3） */
   if (r.error) throw new Error("子程序跑不起來：" + r.error.message);
   const out = r.stdout || "";
   if (r.status !== 0 || !out.endsWith(TAIL)) throw new Error("子程序沒有正常產生（結束代碼 " + r.status + "、輸出 " + out.length + " 字" + (r.stderr ? "：" + r.stderr.trim().slice(0, 200) : "") + "）");

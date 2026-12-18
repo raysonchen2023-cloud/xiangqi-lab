@@ -240,6 +240,11 @@ test("J（W507 審查第一輪問題 1）：守門的 coreBad 要在子程序產
   assert.match(line, /\.childGenerate\("\."\)/);
   assert.doesNotMatch(line, /\.generate\(/, "同程序的 generate 會被 process.exit(0) 繞過整支守門");
 });
+test("J（W507 複審問題 1）：這支自我測試也不在自己的程序跑 build-site.js 那一段（process.exit(0) 會讓整支測試檔提早以 0 結束）", () => {
+  const T = fs.readFileSync(__filename, "utf8"), dot = ".", gen = "generate(";
+  assert.ok(!T.includes("CG" + dot + gen), "要用 CG.childGenerate");
+  assert.ok(T.includes("CG" + dot + "child" + gen[0].toUpperCase() + gen.slice(1)));
+});
 test("主流程（W507）：core.js 沒重產回 1，就算改到的檔都對得到來源；改到 core.js 但不一樣也回 1；ctx 少了 coreBad 回 2", async () => {
   const stale = mkCtx({ coreBad: ["舊的"] });
   assert.equal((await run([["M", "index.html"]], { c: stale })).code, 1);
@@ -250,10 +255,10 @@ test("主流程（W507）：core.js 沒重產回 1，就算改到的檔都對得
 });
 test("core-gen（W507）：真的從倉庫的 build-site.js＋xiangqi-referee.js 產生；改裁判一個字就對不上；標記不唯一要丟錯", () => {
   const repo = path.join(__dirname, "..", "..");
-  const core = CG.generate(repo);
+  const core = CG.childGenerate(repo);
   assert.match(core, /^\/\/ 自動產生，請勿直接修改：來源是 xiangqi-referee\.js/);
   assert.ok(core.includes("function stateRebuild(") && core.includes("var XQCore="));
-  assert.equal(CG.generate(repo), core, "同一份來源產生兩次要一樣");
+  assert.equal(CG.childGenerate(repo), core, "同一份來源產生兩次要一樣");
   assert.deepEqual(CG.mismatch(core, core), []);
   assert.match(CG.mismatch(core.replace("function stateRebuild(", "function stateRebuild2("), core)[0], /第 \d+ 行起/);
   assert.deepEqual(CG.mismatch(null, core), ["根目錄沒有 core.js"]);
@@ -263,10 +268,10 @@ test("core-gen（W507）：真的從倉庫的 build-site.js＋xiangqi-referee.js
     const put = (rel, txt) => { fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true }); fs.writeFileSync(path.join(tmp, rel), txt) };
     const BS = fs.readFileSync(path.join(repo, "source/xiangqi-lab/tools/build-site.js"), "utf8"), REF = fs.readFileSync(path.join(repo, "source/xiangqi-referee.js"), "utf8");
     put("source/xiangqi-lab/tools/build-site.js", BS); put("source/xiangqi-referee.js", REF);
-    assert.equal(CG.generate(tmp), core, "假倉庫同樣來源要產生一樣的");
+    assert.equal(CG.childGenerate(tmp), core, "假倉庫同樣來源要產生一樣的");
     const A = "function stateRebuild(S){"; assert.ok(REF.includes(A));
     put("source/xiangqi-referee.js", REF.replace(A, A + "/*改*/"));
-    const changed = CG.generate(tmp);
+    const changed = CG.childGenerate(tmp);
     console.log("  改壞：裁判 stateRebuild 加一段註解 → 產生的 core.js " + (changed === core ? "一樣（沒抓到）" : "不一樣"));
     assert.notEqual(changed, core);
     /* 審查第一輪問題 1：build-site.js 那一段放 process.exit(0)，在守門程序裡跑會讓整支守門以 0 結束；子程序產生要丟錯、不能當成一樣 */
@@ -277,8 +282,8 @@ test("core-gen（W507）：真的從倉庫的 build-site.js＋xiangqi-referee.js
     put("source/xiangqi-lab/tools/build-site.js", BS.replace(/(\/\/ ---------- 1\. core\.js[^\n]*\n)/, "$1process.exit(3);\n"));
     assert.throws(() => CG.childGenerate(tmp), /結束代碼 3/);
     put("source/xiangqi-lab/tools/build-site.js", BS + "\n" + CG.START + "\n");
-    assert.throws(() => CG.generate(tmp), /唯一/, "開頭標記兩個要丟錯");
+    assert.throws(() => CG.childGenerate(tmp), /唯一/, "開頭標記兩個要丟錯");
     put("source/xiangqi-lab/tools/build-site.js", BS.replace(CG.END, "// 別的註解"));
-    assert.throws(() => CG.generate(tmp), /唯一/, "結尾標記不見要丟錯");
+    assert.throws(() => CG.childGenerate(tmp), /唯一/, "結尾標記不見要丟錯");
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 });
