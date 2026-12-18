@@ -303,7 +303,7 @@ var XQNet=(function(){
     if(!c.length&&all.length&&now-tcWaitAt>60000){tcWaitAt=now;emit("tcwait",{list:all.map(x=>({name:x.name,tc:tcOf(x)})),tc:tcPref()})}
     if(!c.length||c[0].id<i)return;   // 有人代號比我小：等他來邀請
     sendInvite(c[0],true)}
-  function sendInvite(to,auto){if(selfBan())return null;const m=me(),   /* 回饋 852：停權中不能邀請 */gid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);pending={gid,to:to.id,name:to.name,auto};
+  function sendInvite(to,auto){if(selfBan())return null;const m=me(),   /* 回饋 852：停權中不能邀請 */gid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);pending={gid,to:to.id,name:to.name,auto,tc:tcPref()};
     iSend(to.id,{type:"invite",gid,auto:!!auto,from:{id:m.id,name:m.name,pts:myPts(),n:gamesOf(rec()),tc:tcPref(),rules:RULE_ID,rs:rsPref(),pk:PK||undefined,kv:PK?2:undefined,nv:PK?1:undefined},at:Date.now()});   /* 評比第 13 輪 X2：kv＝2 表示這支手機的連線同步頻道（k）會簽名，對方也是新版的話這盤的 k 一律要簽名。第 14 輪 F2：iSend 先用手機金鑰簽名（sg）再送（見 PIN 區段） */
     clearTimeout(pendT);if(auto)pendT=setTimeout(()=>{if(pending&&pending.gid===gid){pending=null;tryMatch()}},8000);sentG.set(gid,to.id);if(sentG.size>50)sentG.delete(sentG.keys().next().value);return gid}
   /* 玩法盤查 PA061（12/13，P1）：我送出的邀請，對方晚按「接受」時我已經在下別盤（或已接受別人的邀請、已配對成功），以前照樣開新局、把我拉過去，手上那盤沒提示就丟下。
@@ -311,8 +311,14 @@ var XQNet=(function(){
        接受別人的邀請（respond）、去觀戰或進擂台（watch）、改按隨機配對（seek）、改邀請別人（invite）時都先撤掉
      ②收到「接受」但這則已經不是手上的邀請、或我正在下別盤：不開局，回 cancel 給他（只回自己真的送過的那幾則，別人亂送的不理；我正在下或正在等開局時多帶 busy）；
        他那邊正在等這盤開局（waitGame）就馬上結束等待，跳「對方已經在下別盤」或「對方已經撤回邀請」，不用空等 12 秒、也不會進一盤空局 */
-  function pubCancel(to,gid,busy){const m=me();cli&&cli.pub(`${ROOT}/i/${to}`,JSON.stringify(Object.assign({type:"cancel",gid,from:{id:m.id,name:m.name},at:Date.now()},busy?{busy:1}:{})))}
-  function dropPend(){if(!pending)return;const p=pending;pending=null;clearTimeout(pendT);if(!p.auto)pubCancel(p.to,p.gid)}
+  function pubCancel(to,gid,busy,acc){const m=me();cli&&cli.pub(`${ROOT}/i/${to}`,JSON.stringify(Object.assign({type:"cancel",gid,from:{id:m.id,name:m.name},at:Date.now()},busy?{busy:1}:{},acc?{acc}:{})))}
+  /* 玩法盤查 PA092（12/18）：雙方互邀、兩邊都按接受——以前兩邊 dropPend 都送 cancel，對方正在等開局（waitA）收到就結束，兩邊都跳「對方已經撤回邀請」，誰也沒開成。
+     現在：接受的就是「我邀請的那個人」的邀請時，cancel 多帶 acc＝我接受的那一則（他自己的 gid），他看到 acc 是他送給我的邀請就知道是互邀、不結束等待；
+     之後兩邊各收到對方的接受（我的舊邀請），照代號比：代號小的那一則算數，送出那一則的人開局（mutHost），另一邊不理、照樣等那一盤開局 */
+  let mutP=null,mutAcc=null;   /* mutAcc：respond 接受的那一則邀請（dropPend 用來判斷是不是互邀；只有 respond 會設） */
+  function dropPend(){const acc=mutAcc;mutAcc=null;if(!pending)return;const p=pending;pending=null;clearTimeout(pendT);const mu=acc&&String(p.to)===String(acc.from&&acc.from.id)&&!p.auto;mutP=mu?p:null;if(!p.auto)pubCancel(p.to,p.gid,0,mu?acc.gid:0)}
+  const mutOf=x=>x.type==="accept"&&!pending&&!!waitA&&waitA.from===String(x.from.id)&&!!mutP&&mutP.gid===x.gid&&sentG.get(x.gid)===String(x.from.id);
+  function mutHost(x){if(!mutOf(x)||!(String(x.gid)<String(waitA.gid)))return false;pending={gid:x.gid,to:x.from.id,name:mutP.name,auto:false,tc:mutP.tc};mutP=null;waitA=null;return true}
   /* W53：開 App 一律從主伺服器（URLS[0]）開始；沒連上就斷換下一個。只有 IPv6 的網路連主伺服器會很快失敗，下一次就換到備援 */
   function mqNext(){if(URLS.length>1)urlI=(urlI+1)%URLS.length}
   function connect(){if(cli||!want)return;if(netOff()){want=false;clearTimeout(retryT);return}const m=me();
@@ -379,14 +385,16 @@ var XQNet=(function(){
         const m=me();const ok=!!seeking&&!playing()&&!pending&&tcOk(x.from)&&!blk(x.from.id)&&!selfBan();iSend(x.from.id,{type:ok?"accept":"decline",gid:x.gid,from:{id:m.id,name:m.name,pts:myPts(),n:gamesOf(rec()),tc:tcPref(),rules:RULE_ID,rs:rsPref(),pk:ok&&PK||undefined,kv:ok&&PK?2:undefined,nv:ok&&PK?1:undefined},at:Date.now()});
         if(ok){sgAccepted(x);seeking=0;G=null;enter(x.gid);waitGame(x.gid,true,x.from.id);emit("matched",{name:x.from.name})}}
       else if(x.type==="invite"){if(blk(x.from.id)||selfBan()){const m=me();cli&&cli.pub(`${ROOT}/i/${x.from.id}`,JSON.stringify({type:"decline",gid:x.gid,from:{id:m.id,name:m.name,pts:myPts(),tc:tcPref(),rules:RULE_ID,rs:rsPref()},at:Date.now()}))}else emit("invite",x)}   /* 回饋 841：封鎖的人送來的邀請，不跳視窗、直接婉拒 */
+      else if(x.type==="accept"&&mutOf(x)&&!mutHost(x)){}   /* PA092：互邀、我那一則代號比較大：不理（不回 cancel），照樣等他開局 */
       else if(x.type==="accept"&&sentG.get(x.gid)===String(x.from.id)&&(!pending||pending.gid!==x.gid||playing())){sentG.delete(x.gid);if(pending&&pending.gid===x.gid){pending=null;clearTimeout(pendT)}pubCancel(x.from.id,x.gid,playing()||!!waitA)}   /* PA061：晚到的接受（見 dropPend 上面的說明） */
-      else if(x.type==="accept"&&pending&&pending.gid===x.gid){const m=me(),auto=pending.auto;pending=null;clearTimeout(pendT);seeking=0;sentG.delete(x.gid);
+      else if(x.type==="accept"&&pending&&pending.gid===x.gid){const m=me(),auto=pending.auto,ptc=pending.tc;pending=null;clearTimeout(pendT);seeking=0;sentG.delete(x.gid);
         let red={id:m.id,name:m.name,pts:myPts(),pk:PK||undefined},black={id:x.from.id,name:outNm(x.from.id,x.from.name),pts:+x.from.pts||0,pk:sgPk(x.from.pk)};if(Math.random()<.5)[red,black]=[black,red];   // 紅黑一律隨機（意見回饋 191）
-        const tc=tcPref(),now=Date.now();
+        const tc=TCS.includes(+ptc)?+ptc:tcPref(),now=Date.now();   /* PA093：照邀請送出時講好的時制（對方看到、同意的是 from.tc）；原本用接受那一刻的 tcPref，邀請方中途在大廳改了時制，對方同意 30 分鐘卻下成 5 分鐘 */
         G={rules:RULE_ID,rc:netRc(x.from.rs),gid:x.gid,id:new Date().toISOString().replace(/[:.]/g,"-").slice(0,19),rev:1,red,black,moves:[],result:null,draw:null,at:now,tc,clk:{r:tc*60000,b:tc*60000},tk:now,tkN:0};
         arr={n:0,t:now};myStart=G.gid+"|"+G.id;   /* 11/13（Android 三方實測 P2 之後發現）：開局的這一方以前沒記「這一手從什麼時候起算」（arr），turnAt 一直回「現在」：自己是紅方時每步剩餘停在 3:00、對方合理判超時也不收（分岔）；自己是黑方時紅方不走永遠判不了超時。開局就記；自己是黑方時再照回音（ackTurn）往後挪 */
         sgBind(G,x.from.kv,x);enter(x.gid);pubGame();emit(auto?"matched":"start",{gid:x.gid,name:x.from.name});rcNotice(G)}
       else if(x.type==="decline"&&pending&&pending.gid===x.gid){const auto=pending.auto;pending=null;sentG.delete(x.gid);clearTimeout(pendT);if(auto){nope[x.from.id]=Date.now();tryMatch()}else emit("reply",{ok:false,name:x.from.name})}   /* 回饋 841：記下誰婉拒了隨機配對 */
+      else if(x.type==="cancel"&&waitA&&waitA.gid===x.gid&&waitA.from===String(x.from.id)&&x.acc&&sentG.get(String(x.acc))===String(x.from.id))ivCancel(x);   /* PA092：他撤的是因為接受了我的邀請（acc＝我送給他的那一則）＝互邀，不結束等待、不跳「取消了邀請」 */
       else if(x.type==="cancel"&&waitA&&waitA.gid===x.gid&&waitA.from===String(x.from.id))waitEnd(x.gid,x.busy?"busy":"cancel");   /* PA061：我接受了他的邀請、正在等開局，他回「已經在下別盤」（或撤掉了）：馬上結束等待 */
       else if(x.type==="cancel"&&!blk(x.from.id)){ivCancel(x);emit("cancel",x)}}
   /* QA P1-1：公開伺服器上誰都能發對局狀態。自己在下這盤時，只接受合理的下一步：紅黑雙方不變；只多出對方的一步，而且整盤棋步都合法（玩法盤查 PA016：線上對戰不能悔棋，步數比手上少的一律不收）；
@@ -1116,7 +1124,7 @@ var XQNet=(function(){
     seeking:()=>!!seeking,
     seekers(){const now=Date.now(),i=me().id;return Object.values(people).filter(x=>x.st==="seeking"&&x.id!==i&&fresh(x,now)&&!blk(x.id)).length},   /* 回饋 841：不算封鎖的人 */
     cancelInvite(){if(!pending)return;const m=me();cli&&cli.pub(`${ROOT}/i/${pending.to}`,JSON.stringify({type:"cancel",gid:pending.gid,from:{id:m.id,name:m.name},at:Date.now()}));pending=null},
-    respond(x,ok){const m=me();if(ok&&ivGone(x)&&playing())return false;   /* 玩法盤查 PA077（12/13）：對方已經撤回這則邀請、我又正在下別盤：不接受、也不判手上這盤離開（沒在下棋時照舊送出，對方回「已經撤回」） */if(ok){endOnLeave();dropPend()}   /* PA061：接受別人的邀請，先撤掉自己還掛著的邀請 */if(ok)seeking=0;   /* 玩法盤查 PA062（12/13）：接受邀請也停掉隨機配對（以前一直開著，這盤下完就自己掛回「正在找對手」、被別人配走） */iSend(x.from.id,{type:ok?"accept":"decline",gid:x.gid,from:{id:m.id,name:m.name,pts:myPts(),n:gamesOf(rec()),tc:tcPref(),rules:RULE_ID,rs:rsPref(),pk:ok&&PK||undefined,kv:ok&&PK?2:undefined,nv:ok&&PK?1:undefined},at:Date.now()});
+    respond(x,ok){mutAcc=ok?x:null;const m=me();if(ok&&ivGone(x)&&playing())return false;   /* 玩法盤查 PA077（12/13）：對方已經撤回這則邀請、我又正在下別盤：不接受、也不判手上這盤離開（沒在下棋時照舊送出，對方回「已經撤回」） */if(ok){endOnLeave();dropPend()}   /* PA061：接受別人的邀請，先撤掉自己還掛著的邀請 */if(ok)seeking=0;   /* 玩法盤查 PA062（12/13）：接受邀請也停掉隨機配對（以前一直開著，這盤下完就自己掛回「正在找對手」、被別人配走） */iSend(x.from.id,{type:ok?"accept":"decline",gid:x.gid,from:{id:m.id,name:m.name,pts:myPts(),n:gamesOf(rec()),tc:tcPref(),rules:RULE_ID,rs:rsPref(),pk:ok&&PK||undefined,kv:ok&&PK?2:undefined,nv:ok&&PK?1:undefined},at:Date.now()});
       if(ok){sgAccepted(x);G=null;enter(x.gid);waitGame(x.gid,false,x.from.id)}},
     watch(gid){endOnLeave();dropPend();G=null;seeking=0;enter(gid)},   /* PA061：去觀戰、進擂台也撤掉還掛著的邀請。PA062：也停掉隨機配對 */
     tc:()=>tcPref(),tcs:TCS,tcOf,isBot,tcOk:f=>tcOk(f),setTc(v){if(TCS.includes(+v)){ls.set("tc",+v);presence();emit("people")}},
