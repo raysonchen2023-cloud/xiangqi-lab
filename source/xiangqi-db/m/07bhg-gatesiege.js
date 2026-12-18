@@ -775,8 +775,16 @@ function gsvStart(n,k,cover,sk,force,hard,diff){const C=gsvC();if(!C)return toas
   let ck=gsvChar(),L=gsvL();const P=gsvProg(),V2=typeof SG2G!=="undefined",lk=V2?SG2G.lockWhy(P,n,gsvDevAll(),gsvHas()):GSV.lockWhy(P,n,hard,gsvDevAll(),gsvHas());if(lk)return toast(`🔒 ${V2?SG2G.nameOf(n):GSV.lvName(n)}${hard&&!V2?"困難版":""}：${lk}`);
   P.sk["*"]=typeof ptyPick==="function"?ptyPick(GSV.SK,sk):GSV.skPick(ck,L,sk);if(typeof SG2G!=="undefined")P.sk["*"]=[];   /* 11/16：v2 每位學會的招都能用，不用選（開局照隊伍自己算） */   /* 11/16 取消隊長：存全隊那一份；畫面上的名字、頭像＝首頁小人（ck） */P.last=n;P.lastH=hard;store.set("gsv",P);const J="bh:gs"+n+(hard?"h":"");
   const R0=store.get("bhRet",null);store.set("bhRet",{k:k||(R0&&R0.k)||store.get("era","classic"),cover:k?cover!==false:!!(R0&&R0.cover),at:Date.now(),first:false});
+  const ex={ask:st=>gsvAsk(st,J,diff,n),cancel:()=>{store.set("bhRet",R0)}};   /* 12/18 W346（PA049）：同一關有沒下完的盤、這次選了別的難度或借將＝先問接著下還是重開（gsvAsk）；在「還有一盤沒下完」按取消＝回航記號照原本的（不吃掉欠著的停靠） */
   jStart(J,{human:"r",lx:V.depth,journey:J,lv:{fen:GSV.startFen(n,C),turn:"r",noPerpetual:true},td:{mode:typeof SG2G!=="undefined"?SG2G.MODE:GSV.MODE,lv:n,diff,sk:P.sk["*"]}},()=>{const was=/^#\/journey\/play/.test(location.hash);location.hash="#/journey/play";
-    if(was)try{window.dispatchEvent(new Event("xq-play"))}catch(e){}const ok=gsvStill(J);if(typeof SG2G==="undefined")setTimeout(()=>{if(ok())toast(`🌠 星門圍城・${GSV.lvName(n)}・${V.nm}（${["","易","中","難"][diff]}）`)},700);{const ws=typeof ptyWoodSay==="function"?ptyWoodSay(GSV.plan(n).red.map(x=>String(x[0]).toUpperCase())):"";if(ws)setTimeout(()=>{if(ok())toast(ws)},5200)}setTimeout(()=>{if(ok())toast("✦ 星樞："+V.say)},3200)},!!force)}
+    if(was)try{window.dispatchEvent(new Event("xq-play"))}catch(e){}const ok=gsvStill(J);if(typeof SG2G==="undefined")setTimeout(()=>{if(ok())toast(`🌠 星門圍城・${GSV.lvName(n)}・${V.nm}（${["","易","中","難"][diff]}）`)},700);{const ws=typeof ptyWoodSay==="function"?ptyWoodSay(GSV.plan(n).red.map(x=>String(x[0]).toUpperCase())):"";if(ws)setTimeout(()=>{if(ok())toast(ws)},5200)}setTimeout(()=>{if(ok())toast("✦ 星樞："+V.say)},3200)},!!force,ex)}
+/* 12/18 W346（PA049，玩法盤查）：對局代號 J＝"bh:gs"+關號不含難度，同一關下到一半離開、回選關改選別的難度（或按了借將）再出戰，jStart 以前直接接回原本那一盤，畫面沒說明，借將記號標了也沒開新局。
+   這裡給 jStart 的 ex.ask：手上那盤（目前這盤，或收著的那盤＝jRedo 記的開法）難度跟這次選的不一樣、或這次借了將，回要問的話；一樣（或認不得原本的難度、也沒借將）回 null＝照舊接著下 */
+function gsvAsk(st,J,diff,n){let od=0;try{if(st&&String(st.journey)===J&&!st.result&&st.td)od=+st.td.diff||0;else{const R=store.get("jRedo",null);if(R&&R.j===J&&R.b&&R.b.td)od=+R.b.td.diff||0}}catch(e){od=0}
+  let bor=false;try{bor=typeof SGBR_ARM!=="undefined"&&!!SGBR_ARM&&!!SGBR_ARM.go&&SGBR_ARM.n===+n}catch(e){}
+  if(!bor&&(!od||od===diff))return null;const nm=d=>["","易","中","難"][d]||"";
+  const why=[od?`原本那盤是「${nm(od)}」；這次選的是「${nm(diff)}」${bor?"，還借了將":""}。`:`這次選的是「${nm(diff)}」，還借了將。`];if(bor)why.push("借將只算重開的那一盤；接著下原本那盤不借將，也不扣門派貢獻。");
+  return{why,keep:od?`⏳ 接著下原本那盤（${nm(od)}）`:"⏳ 接著下原本那盤",fresh:"放棄，照這次選的重開"}}
 /* W120：開局那幾句吐司（0.7／3.2／5.2 秒後）到時先確認還在對局頁、還是這一關這一盤、還沒結束。
    這裡剛設 location.hash，換頁（ROUTE_N 加一）要等 hashchange 才發生，不能用 stillHere 當下記；改成：網址要是 #/journey/play、GSV_ST 是這一關（J）、
    新開的那盤（jPending 記的 game）同一盤、沒有 result；ROUTE_N 在第一次確認時記下，之後換過頁就不出 */
