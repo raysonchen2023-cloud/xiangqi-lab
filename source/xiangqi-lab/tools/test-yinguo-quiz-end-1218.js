@@ -10,8 +10,8 @@ const ROOT = path.join(__dirname, "../..");
 const rd = p => fs.readFileSync(path.join(ROOT, p), "utf8").replace(/\r\n/g, "\n");
 const YG = rd("xiangqi-db/m/07yzy-yinguo.js"), QZ = rd("xiangqi-db/m/03-home-quiz.js");
 const cut = (src, a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i + a.length); assert.ok(i >= 0 && j > i, "找不到 " + a); return src.slice(i, j) };
-const NOW = Date.UTC(2026, 11, 18, 2, 0, 0);   // 臺灣 10:00
-const YEST = NOW - 20 * 36e5;                  // 昨天臺灣 14:00
+const NOW = new Date(2026, 11, 18, 10, 0, 0).getTime();   // 照執行環境的當地時間：今天 10:00（CI 是 UTC，不能寫死臺灣時間）
+const YEST = new Date(2026, 11, 17, 14, 0, 0).getTime();  // 昨天 14:00
 function done(src, mem) {
   const g = { store: { get: (k, d) => (k in mem ? mem[k] : d) }, Date: class extends Date { static now() { return NOW } constructor(...a) { super(...(a.length ? a : [NOW])) } }, Quiz() {}, Guess() {} };
   vm.createContext(g);
