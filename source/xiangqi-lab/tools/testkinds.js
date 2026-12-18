@@ -665,6 +665,7 @@ const CLASSIFIED = new Set([
   "test-net-result-revoked-1218.js",   /* 12/18 W346（PA106）超時判決撤銷後，真人對局拿掉先前存的那一筆、下完再存：真的 local.js＋假 XQNet（行為 1；改壞 1） */
   "test-yinguo-quiz-end-1218.js",   /* 12/18 W346（PA041 B 半）因果錄的測驗、猜著法照做完時間（end）判斷是不是今天：vm 跑 07yzy-yinguo.js YG_TASKS、03-home-quiz 記 end（行為 3；改壞 1） */
   "test-net-invite-tc-1218.js",   /* 12/18 W346（PA093）線上邀請開局照邀請送出時講好的時制，不是接受那一刻：net-harness 跑真的 src/net.js（行為 1；改壞 1） */
+  "test-teacard-handicap-1218.js",   /* 12/18 W346（PA037）借勢帖照譜小卡：起始局面不是標準開局（懸賞讓子、掌門少子）就不出：vm 跑 07sfz-teacard.js twcInfo，資料用真的（行為 1；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

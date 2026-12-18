@@ -59,6 +59,7 @@ async function twcInfo(X,s){if(!X||!X.T||!s)return null;const C=twcCore();if(!C|
   let Z=null;try{Z=store.get("zmCur",null)}catch(e){}
   const k=Z&&Z.kick&&Z.id===m.id&&typeof jhKickOf==="function"?jhKickOf(Z.kick):null;
   if(k&&k.b===sid){const p=twcKickPlan(C,k,ps);return p?{kind:"kick",sid,Y:k.b,ps,ms,...p}:null}
+  if(s.start&&String(s.start).split(" ")[0]!==C.START.split(" ")[0])return null;   /* PA037：照譜小卡一律從標準開局走譜；懸賞讓子盤（少炮、少馬…）、掌門少子的盤是別的局面，「① 砲2平5」可能根本走不出來，不跳（踢館上面另有自己的計畫） */
   const Y=twcToday(sid),B=await twcBook();if(!B)return null;
   const Ds=[];for(const F of Y===sid?[Y]:[Y,sid]){const D=await twcCourse(F);if(D)Ds.push([F,D])}
   const f0=(s.moves||[])[0];let m1="";try{if(ms==="r"&&f0&&f0.by==="r"&&Number.isInteger(f0.f)&&Number.isInteger(f0.t))m1=C.iccs(f0.f,f0.t)}catch(e){m1=""}
