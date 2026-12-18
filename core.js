@@ -283,7 +283,7 @@ function stateApply(S,f,t){
   m.ch=[...chasePairs(S.board,mover)].some(x=>!chB.has(x));
   S.moves.push(m);return m}
 function stateRebuild(S){const old=S.moves||[];S.moves=[];S.board=parseFen(S.start||START);S.turn=S.startTurn||"r";S.pos=[fen(S.board,S.turn)];
-  for(const o of old){const m=stateApply(S,o.f,o.t);for(const k of["q","loss","ev","bv","bmt","pmt","rr","bc","bm","bp"])if(o[k]!==undefined)m[k]=o[k]}S.repetition=rulesetVerdict(repetitionVerdict(S),S)}   /* bv：開發者 11/11 影子模式，見 classifyRaw；bmt、pmt：ChatGPT 數值盤查 11/11 殺棋訊號（走方視角），見 classifyRaw */
+  for(const o of old){const m=stateApply(S,o.f,o.t);for(const k of["q","loss","ev","bv","bmt","pmt","rr","bc","bm","bp"])if(o[k]!==undefined)m[k]=o[k]}S.repetition=S.rc&&S.rc.rulesetId==="tw113"?twRepetitionVerdict(S):rulesetVerdict(repetitionVerdict(S),S)}   /* 12/18 W346（PA019）：臺灣棋規重新載入、悔棋後照 judgeState 用 tw113 那一套，不再改用千秋休閒規則（第 3 次就待核） */   /* bv：開發者 11/11 影子模式，見 classifyRaw；bmt、pmt：ChatGPT 數值盤查 11/11 殺棋訊號（走方視角），見 classifyRaw */
 function judgeState(S){
   const n=S.moves.length;S.repetition=null;if(!n)return null;
   const mover=S.moves[n-1].by,other=opp(mover);
