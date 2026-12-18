@@ -49,7 +49,18 @@ function gxLock(id){const g=gxGet(id);if(!g)return"沒有這個星系";if(g.off)
 /* 外圍 13 點星光：打過的亮起（給 park3d 的星門） */
 const gxLit=()=>{const S=gxSeals();return GX_LIST.map(g=>!!S[g.id])};
 /* 勾陳亂陣局：雙方的車、馬、炮在 a0、b0、h0、i0、b2、h2 這六格一起打亂（黑方上下對稱同一種排法）；相、仕、帥、兵不動，局面一定合法 */
-function gxShuffleFen(rnd){rnd=rnd||Math.random;const P=["r","r","n","n","c","c"];for(let i=P.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[P[i],P[j]]=[P[j],P[i]]}
+/* 12/18 W346（玩法盤查 PA009）：90 種排法裡 72 種紅方第一步就有 +300 分以上（第二排的子跟對面同一路只隔空格，車吃車、炮隔子打車馬，對方吃回後自己再吃回，淨賺一子）。
+   排法抽出來先用 core 的走法產生器檢查：任一方第一步的吃子，照「雙方輪流用最便宜的子吃回這一格」算下來，淨賺超過一個兵就重抽。
+   重抽照同一個 rnd 往下抽（同種子同結果），最多 GX_SHUFFLE_TRIES 次；都不行（或沒有 core）就退回第一次抽到的排法。
+   淨賺一個兵（炮隔兵打邊兵）不擋：擋了 90 種只剩 1 種；照這個門檻剩 7 種，Pikafish depth 16 紅先都在 +150 以內 */
+const GX_SHUFFLE_TRIES=200;
+function gxShuffleOk(fen){const C=(typeof window!=="undefined"&&window.XQCore)||null;if(!C||!C.legal||!C.parseFen||!C.make||!C.VAL)return true;
+  const V=p=>C.VAL[String(p).toUpperCase()]||0,b=C.parseFen(fen.split(" ")[0]);
+  const see=(B,t,s)=>{let f=-1;for(const[x,y]of C.legal(B,s))if(y===t&&(f<0||V(B[x])<V(B[f])))f=x;return f<0?0:Math.max(0,V(B[t])-see(C.make(B,f,t),t,s==="r"?"b":"r"))};
+  for(const s of["r","b"])for(const[f,t]of C.legal(b,s))if(b[t]&&V(b[t])-see(C.make(b,f,t),t,s==="r"?"b":"r")>1)return false;
+  return true}
+function gxShuffleFen(rnd){rnd=rnd||Math.random;let first=null;for(let k=0;k<GX_SHUFFLE_TRIES;k++){const f=gxShuffleRaw(rnd);if(first===null)first=f;if(gxShuffleOk(f))return f}return first}
+function gxShuffleRaw(rnd){const P=["r","r","n","n","c","c"];for(let i=P.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[P[i],P[j]]=[P[j],P[i]]}
   const[a,b,h,i,b2,h2]=P,row0=a+b+"bakab"+h+i,row2="1"+b2+"5"+h2+"1";return row0+"/9/"+row2+"/p1p1p1p1p/9/9/P1P1P1P1P/"+row2.toUpperCase()+"/9/"+row0.toUpperCase()}
 const gxIccs=i=>"abcdefghi"[i%9]+(9-Math.floor(i/9));
 /* 第十四顆：從人機對局紀錄找你執紅贏最多的前兩步（沒有就用中炮、跳馬） */
