@@ -449,7 +449,8 @@ const SG2G=(()=>{
     const blk=[],red=[];for(let q=0;q<90;q++){const p=S.b[q];if(!p)continue;(sd(p)==="b"?blk:red).push(q)}const VAL={R:9,C:4.5,N:4,B:2,A:2,P:1,K:0};
     if(eReady(td,"heal")){const t=blk.filter(q=>/[RNC]/.test(up(S.b[q]))&&S.h[q]*2<S.x[q]).sort((a,b)=>VAL[up(S.b[b])]-VAL[up(S.b[a])])[0];if(t!=null){const n=heal(td,t,15,"回氣");eCast(td,"heal",t,{n});return"heal"}}
     if(eReady(td,"fall")){const f=blk.filter(q=>S.b[q]!=="k").sort((a,b)=>SG2.atkAt(S,b)-SG2.atkAt(S,a))[0];if(f!=null){const A=SG2.atkAt(S,f);let best=null;
-        for(const t of red){if(up(S.b[t])==="K")continue;S.ax={[f]:Math.round(A*.6)-A};const c=SG2.calc(S,f,t,true);S.ax=null;const v=VAL[up(S.b[t])],sc=c.kill?100+v:c.ok&&/[RNC]/.test(up(S.b[t]))?10+v:-1;if(sc>0&&(!best||sc>best.sc))best={t,sc}}
+        const nt=new Set(act(td.ctl.noTake,R).map(o=>o.id));   /* W346（PA083）：這回合受煙幕護耳保護的子（ctl.noTake，同 legal 那一套）不選 */
+        for(const t of red){if(up(S.b[t])==="K"||nt.has(S.i[t]))continue;S.ax={[f]:Math.round(A*.6)-A};const c=SG2.calc(S,f,t,true);S.ax=null;const v=VAL[up(S.b[t])],sc=c.kill?100+v:c.ok&&/[RNC]/.test(up(S.b[t]))?10+v:-1;if(sc>0&&(!best||sc>best.sc))best={t,sc}}
         if(best){eCast(td,"fall",best.t);hit(td,f,best.t,.6);return"fall"}}}
     if(eReady(td,"shield")){const k=SG2.kingOf(S.b,"b");let best=null;for(const t of blk){let thr=false;for(const a of red){if(SG2.pseudo(S.b,a,S.net).includes(t)){const c=SG2.calc(S,a,t);if(c.kill||(k>=0&&SG2.nb4(k).includes(t)&&c.ok)){thr=true;break}}}
         if(thr){const v=VAL[up(S.b[t])]+(S.b[t]==="k"?20:0);if(!best||v>best.v)best={t,v}}}if(best){defUp(td,best.t,10,R+1);eCast(td,"shield",best.t);return"shield"}}
