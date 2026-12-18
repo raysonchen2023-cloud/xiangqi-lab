@@ -43,6 +43,13 @@ test("〔原始碼〕08b：結果段的 killFx、棋盤層特效都先問 lvFwBa
   assert.ok(B8.includes('check:st.check,fx:!(st.result&&typeof lvFwBad==="function"&&lvFwBad(st))};'), "棋盤層特效");
   assert.ok(B8.includes('if(st.result.w&&/將死|困斃/.test(st.result.why||"")&&!(typeof blzSkip==="function"&&blzSkip("killFx"))){const loser='), "test-blitz、test-premove-online3d 釘住的字串");
 });
+test("〔原始碼〕08b 石桌往事結算：用錯子將死不開「你贏了！」，改開「這一步沒過」；英文有對應", () => {
+  const A = 'if(win&&typeof lvFwBad==="function"&&lvFwBad(st)){modal(`<div class="em">🎴</div><h2>這一步沒過</h2>';
+  assert.equal(B8.split(A).length, 2, "結算視窗那一句");
+  assert.ok(B8.indexOf(A) < B8.indexOf('        const NR=parkNpcOf(st);'), "在一般「你贏了！」視窗之前");
+  const I = rd("xiangqi-db/m/07i18n.js");
+  for (const k of ["這一步沒過", "最後一將用錯了子，這一步不算過。"]) assert.ok(I.includes('"' + k + '":"'), "英文：" + k);
+});
 test("改壞驗證：journeyGameEnd 不記這盤代號，結算後又放絕殺", () => {
   const A = "    if(fwBad)LV_FWBAD=String(st.id);\n";
   assert.equal(LEG.split(A).length, 2, "改後的寫法要找得到");
