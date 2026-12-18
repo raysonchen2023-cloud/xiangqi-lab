@@ -660,6 +660,9 @@ const CLASSIFIED = new Set([
   "test-park-adj-1218.js",   /* 12/18 W346（PA067）園子路人照輸贏微調難度真的會動：07-legend.js journeyGameEnd 在 jPending 檢查之前照 journey 調 parkAdj（贏 +1 最多 +2、輸 −1 最少 −2、同一盤只調一次）；vm 跑 parkLv、jStart、journeyGameEnd 原文（行為 2；改壞 1） */
   "test-canju-stale-anim-1218.js",   /* 12/18 W346（PA094）一盞茶解題頁反駁動畫還在播時返回又點回同一題，舊頁的動畫停下、不再改新頁的說明和動作列：07c-canju.js CanjuPlay 記頁號（v.cjPg），here() 比頁號，anim 每一步看 here()；vm 跑原文＋真的 core.js（行為 3；改壞 1） */
   "test-lv-blind-peek-1218.js",   /* 12/18 W346（PA089）章回盲棋關有偷看（照資料 peek，沒寫 3 次）、擺盤藏起來，三星 noPeek 照這一盤有沒有偷看判：08b-cpugame.js blindNow／peekMax、07-legend.js lvp.peek、journeyGameEnd 記 fs.pk、b2StarOk；vm 跑原文＋真的 park-legend 資料（行為 4；改壞 1） */
+  "test-mygames-pvp-side-1218.js",   /* 12/18 W346（PA031）我的開局、錯棋重練認得改名前、伺服器補回的線上對局：vm 跑 04-stats.js myGames／pvpMySide（行為 1；改壞 1） */
+  "test-watch-view-newgame-1218.js",   /* 12/18 W346（PA105）線上觀戰換了一盤就回到看最新：vm 跑 09b-preload.js render 開頭（行為 1；改壞 1） */
+  "test-net-result-revoked-1218.js",   /* 12/18 W346（PA106）超時判決撤銷後，真人對局拿掉先前存的那一筆、下完再存：真的 local.js＋假 XQNet（行為 1；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
