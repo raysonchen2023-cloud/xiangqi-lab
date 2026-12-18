@@ -1,6 +1,6 @@
 {
- "commit": "7f6b1547164dec6b0910074e61a30629b800bd1e",
- "siteVersion": "20261218-2353",
+ "commit": "b5745e3fed5a9a4de4d2ca57461016d18636a98d",
+ "siteVersion": "20261219-0406",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -51,8 +51,8 @@
    "57e50c0ca840"
   ],
   "core.js": [
-   35712,
-   "972b7ec035c7"
+   37779,
+   "086c5a99af87"
   ],
   "daily/2026-11-13.html": [
    6053,
@@ -407,8 +407,8 @@
    "24e97bedea37"
   ],
   "data/docs/evidence.md": [
-   1027193,
-   "0fac251d55b1"
+   1028095,
+   "460b7e37112d"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -452,7 +452,7 @@
   ],
   "data/docs/foss.md": [
    44008,
-   "313ede5bb04c"
+   "ce31224bb66f"
   ],
   "data/docs/funnel.md": [
    7070,
@@ -499,8 +499,8 @@
    "459c1e023895"
   ],
   "data/docs/rules.md": [
-   45769,
-   "e1429fd92568"
+   46713,
+   "82f0dbaa0aa3"
   ],
   "data/docs/screens.md": [
    12794,
@@ -2155,8 +2155,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   9039118,
-   "a93042f0eb89"
+   9041593,
+   "4efbfb147982"
   ],
   "jsQR.min.js": [
    130594,
@@ -2780,7 +2780,7 @@
   ],
   "release.json": [
    8418,
-   "0f378c949089"
+   "8517fa1f3cac"
   ],
   "sitemap.xml": [
    3019,
@@ -2788,7 +2788,7 @@
   ],
   "sw.js": [
    17978,
-   "b8fbb4ef3a0c"
+   "eba93b67dd7f"
   ],
   "three-shim.mjs": [
    2170,
@@ -20728,7 +20728,7 @@
   ],
   "native-build.json": [
    4201,
-   "ffd91680e92e"
+   "12eeb82c6d5d"
   ]
  }
 }
