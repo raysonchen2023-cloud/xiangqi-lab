@@ -464,6 +464,7 @@
     var best = -INF, bestM = 0, legal = 0, a0 = alpha, k1 = this.killer[ply * 2], k2 = this.killer[ply * 2 + 1];
     for (var i = 0; i < n; i++) {
       var m = this.pick(base, i, n);
+      if (ply === 0 && this.avoid && this.avoid.indexOf(m) >= 0) continue;
       var isCap = pos.b[m >> 7] !== 0;
       if (!pos.make(m)) continue;
       legal++;
@@ -512,6 +513,8 @@
     this.nodes = 0; this.stop = false; this.deadline = lim.timeMs ? t0 + lim.timeMs : Infinity; this.nodeLimit = lim.nodes || Infinity;
     for (var i = 0; i < this.killer.length; i++) this.killer[i] = 0;
     var legalMoves = pos.legal();
+    this.avoid = null;   /* 12/18 PA098：呼叫端說這幾步會被裁判判負（例如長將第三次重複），根著法不考慮；全部都要避開時照舊全算 */
+    if (lim.avoid && lim.avoid.length) { var kept = legalMoves.filter(function (x) { return lim.avoid.indexOf(x) < 0; }); if (kept.length) { legalMoves = kept; this.avoid = lim.avoid; } }
     var res = { move: 0, score: 0, depth: 0, nodes: 0, ms: 0, pv: [], roots: null, legal: legalMoves.length };
     if (!legalMoves.length) { res.score = -MATE; return res; }
     var bestM = legalMoves[0], bestV = 0, doneD = 0;
@@ -572,7 +575,8 @@
     var depth = opts.depth || cfg.depth, noise = opts.noise != null ? opts.noise : cfg.noise;
     var S = opts.searcher || defSearcher(); if (opts.fresh) S.clear();
     var R0 = opts.rng || (opts.seed != null ? rng(opts.seed) : Math.random);
-    var r = S.search(pos, { depth: depth, timeMs: timeMs, nodes: opts.nodes, rootScores: noise > 0 });
+    var avoid = (opts.avoid || []).map(parseMv).filter(function (x) { return x >= 0; });
+    var r = S.search(pos, { depth: depth, timeMs: timeMs, nodes: opts.nodes, rootScores: noise > 0, avoid: avoid });
     var out = { move: null, from: -1, to: -1, score: r.score, depth: r.depth, nodes: r.nodes, ms: Math.round(r.ms), pv: r.pv.map(mvName), level: cfg.n, weaken: cfg.n - cfg.eff, noise: noise };
     if (!r.legal) { out.status = status(pos); return out; }
     var m = r.move;

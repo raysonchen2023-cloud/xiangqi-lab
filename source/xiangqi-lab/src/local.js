@@ -40,9 +40,14 @@ var XQ=(function(){
      級數：App 的 1～18 級照比例換成 XQVar 的 1～8 級；20 秒沒回來當作算不出來 */
   let VW=null,VW_ID=0;const VW_CB=new Map();
   function varWorker(){if(VW)return VW;try{VW=new Worker("varengine-worker.js");VW.onmessage=e=>{const d=e.data||{},cb=VW_CB.get(d.id);if(cb){VW_CB.delete(d.id);cb(d)}};VW.onerror=()=>{for(const[,cb]of VW_CB)cb({ok:false});VW_CB.clear();VW=null}}catch(e){VW=null}return VW}
-  function varMove(P,lv){return new Promise(res=>{const w=varWorker();if(!w)return res(null);const id=++VW_ID,to=setTimeout(()=>{VW_CB.delete(id);res(null)},20000);
+  /* 12/18 玩法盤查 PA098：備用棋手（Magellan）只看眼前盤面、把重複當和棋，落後時會一直將軍來回，第三次重複就被裁判判長將負。
+     這裡先照裁判試走一次：這步會讓電腦自己被判長將／長捉負，就請它避開這步重算（最多 4 次；每步都會被判負時照最後一步走） */
+  function varPerpLoss(P,mv){try{const f=parseSq(mv.slice(0,2)),t=parseSq(mv.slice(2,4));if(P.noPerp||!legal(P.board,P.turn).some(([a,b])=>a===f&&b===t))return false;
+    const T={...P,moves:(P.moves||[]).map(m=>({f:m.f,t:m.t})),result:null};stateRebuild(T);stateApply(T,f,t);const r=judgeState(T);return!!(r&&r.w===opp(P.turn)&&/長將|長捉|長打/.test(r.why||""))}catch(e){return false}}
+  async function varMove(P,lv){const av=[];let vm=null;for(let k=0;k<4;k++){const m=await varMoveRaw(P,lv,av);if(!m)return vm;vm=m;if(av.includes(m)||!varPerpLoss(P,m))return m;av.push(m)}return vm}
+  function varMoveRaw(P,lv,avoid){return new Promise(res=>{const w=varWorker();if(!w)return res(null);const id=++VW_ID,to=setTimeout(()=>{VW_CB.delete(id);res(null)},20000);
     VW_CB.set(id,d=>{clearTimeout(to);res(d&&d.ok&&d.result&&typeof d.result.move==="string"?d.result.move:null)});
-    const lx=+P.level||4,level=Math.max(1,Math.min(8,Math.round(lx*8/18)));try{w.postMessage({id,cmd:"bestMove",args:[fen(P.board,P.turn),{level}]})}catch(e){clearTimeout(to);VW_CB.delete(id);res(null)}})}
+    const lx=+P.level||4,level=Math.max(1,Math.min(8,Math.round(lx*8/18)));try{w.postMessage({id,cmd:"bestMove",args:[fen(P.board,P.turn),avoid&&avoid.length?{level,avoid}:{level}]})}catch(e){clearTimeout(to);VW_CB.delete(id);res(null)}})}
   const ENG_OVER_MSG="這個局面的棋子數超出電腦棋手能算的範圍（例如一方超過兩門炮），電腦沒辦法接著下。按「新局」或回觀星臺換一局";
   window.evalPos=async(b,s,ms,multipv)=>{if(!legal(b,s).length)return{lines:[],dead:true};if(engOver(b,s))throw new Error(ENG_OVER_MSG);
     return XQEngine.search({fen:fen(b,s)},{movetime:ms||ANALYZE_MS},multipv||1)};
