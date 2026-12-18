@@ -138,7 +138,8 @@ function Quiz(v){
   let D=null,ans=[],sel=-1,LEGAL=[],q=null,board=null,answered=false,mu=0,est={th:0,se:1},asked=new Set(),t0=0,share=true,sid=0;   /* 意見回饋 302：不再顯示匿名分享的勾選框 */
   /* 意見回饋 309：每答一題就記進 quizLog（part＝還沒做完），中途離開也算數；做完才估段位、更新最好成績。
      沒做完的那幾題，下次打開測驗時再匿名送去校正題目難度 */
-  function saveLog(final){if(!ans.length)return;const lg=store.get("quizLog",[]),i=lg.findIndex(x=>x.at===sid),e={at:sid,n:(D&&D.ranks.length)||15,mode:"cat",th:est.th,se:est.se,part:final?0:1,sh:final?1:0,a:ans.map(x=>[x.tier,x.ok?1:0,x.mate,x.ms,x.cat,x.id,x.tech||"",x.p&&isFinite(x.p.a)?+(+x.p.a).toFixed(2):null,x.p&&isFinite(x.p.b)?+(+x.p.b).toFixed(2):null])};
+  /* PA041：at＝開始那一刻（也當這一回的代號），接續昨天的測驗今天做完 at 還是昨天；做完時另記 end，因果錄照 end 判斷是不是今天做的 */
+  function saveLog(final){if(!ans.length)return;const lg=store.get("quizLog",[]),i=lg.findIndex(x=>x.at===sid),e={at:sid,...(final?{end:Date.now()}:{}),n:(D&&D.ranks.length)||15,mode:"cat",th:est.th,se:est.se,part:final?0:1,sh:final?1:0,a:ans.map(x=>[x.tier,x.ok?1:0,x.mate,x.ms,x.cat,x.id,x.tech||"",x.p&&isFinite(x.p.a)?+(+x.p.a).toFixed(2):null,x.p&&isFinite(x.p.b)?+(+x.p.b).toFixed(2):null])};
     if(i>=0)lg[i]=e;else lg.push(e);store.set("quizLog",lg.slice(-40))}
   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：做到一半的測驗存在 store quizRun＝{sid,mu 起始程度,a [{id,ok,ms,tech}] 答過的題,cur 目前這題,an 這題答了沒,at}；
      打開測驗頁可以「繼續上次的測驗」：同一份（sid 一樣，修為不會重給）、同一題（不能關掉重開換題），7 天沒動就作廢。還能接續的那一份先不送去校正題目，免得做完又送一次 */
@@ -235,7 +236,7 @@ function Guess(v){
   /* 意見回饋 309：每猜一步就記進 guessLog（part＝這盤還沒猜完），中途離開也會算進天賦分析 */
   /* ChatGPT 數值盤查 11/11（猜大師著法的分母）：n 照舊是走過的步數（含看答案），另外拆存 vw＝看答案幾步、tr＝真的猜了幾步（嘗試數）、gr＝引擎評到品質的步數（可評數）；
      pts 只加有分數的步（引擎沒評到又沒猜中的那步是「品質待評」，不給固定分）。天賦練習量、週報改用 tr（04-stats.js gsTried，舊存檔從 h 的「-」回算） */
-  const saveG=final=>{if(!res.length||!it)return;const lg=store.get("guessLog",[]),D=res.filter(x=>x.d!=null).map(x=>x.d),e={at:gsid,title:toT(`${it.red||""} 對 ${it.black||""}`)+(it.year?"（"+it.year+"）":""),src,n:res.length,vw:res.filter(x=>x.skip).length,tr:res.filter(x=>!x.skip).length,gr:D.length,m:res.filter(x=>x.hit).length,pts:Math.round(res.reduce((a,x)=>a+(x.pts||0),0)),d:D,part:final?0:1,gid:it.id,ps:res.map(x=>x.p),h:res.map(x=>x.skip?"-":x.hit?"1":"0").join("")},i=lg.findIndex(x=>x.at===gsid);   /* 意見回饋 737：記棋譜 id、每一步是第幾步、猜中與否（h：1 猜中、0 沒中、- 看大師怎麼走），算「已讀懂」用 */
+  const saveG=final=>{if(!res.length||!it)return;const lg=store.get("guessLog",[]),D=res.filter(x=>x.d!=null).map(x=>x.d),e={at:gsid,title:toT(`${it.red||""} 對 ${it.black||""}`)+(it.year?"（"+it.year+"）":""),src,n:res.length,vw:res.filter(x=>x.skip).length,tr:res.filter(x=>!x.skip).length,gr:D.length,m:res.filter(x=>x.hit).length,pts:Math.round(res.reduce((a,x)=>a+(x.pts||0),0)),d:D,part:final?0:1,...(final?{end:Date.now()}:{}),gid:it.id,ps:res.map(x=>x.p),h:res.map(x=>x.skip?"-":x.hit?"1":"0").join("")},i=lg.findIndex(x=>x.at===gsid);   /* 意見回饋 737：記棋譜 id、每一步是第幾步、猜中與否（h：1 猜中、0 沒中、- 看大師怎麼走），算「已讀懂」用 */
     if(i>=0)lg[i]=e;else lg.push(e);store.set("guessLog",lg.slice(-60));
     if(typeof rdGuess==="function")rdGuess(src,it.id,res.filter(x=>x.hit).length,res.filter(x=>!x.skip).length)};   /* 意見回饋 737 第二期：這盤答對幾手，存進 rdLog（存檔會帶著走） */
   const bd=Board(x=>tap(x));
