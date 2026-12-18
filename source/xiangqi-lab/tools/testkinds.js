@@ -675,6 +675,7 @@ const CLASSIFIED = new Set([
   "test-sg2-pv-cq-1218.js",   /* 12/18 W346（PA082）星門圍城第二期攻擊預覽 pv 跟 play 同一套加攻：天賦長驅（俥直走 3 格以上 +6）也算，預覽扣的跟實際一樣；vm 跑 07bhg＋07sg2 pv、play 原文（行為 3；改壞 1） */
   "test-sg2-fall-notake-1218.js",   /* 12/18 W346（PA083）星門圍城第二期星樞星落不選這回合受煙幕護耳保護（ctl.noTake）的子：中、難都改打別顆，沒保護照常；vm 跑 07bhg＋07sg2 cast lei5、play、enemySkill 原文（行為 3；改壞 1） */
   "test-sg2-hurt-skill-1218.js",   /* 12/18 W346（PA084）星門圍城第二期招式傷害（hit，星樞星落）也記進 td.hurt：紅方上一回合被星落扣體力，盾陣回靈放得出來；vm 跑 07bhg＋07sg2 play、enemySkill、roundEnd、why、cast 原文（行為 2；改壞 1） */
+  "test-net-mutual-invite-1218.js",   /* 12/18 W346（PA092）雙方互邀都按接受開成一盤（代號小的算數）、不跳撤回：net-harness 跑真的 src/net.js（行為 2；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
