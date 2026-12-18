@@ -23,6 +23,12 @@ const ygEsc=s=>typeof esc==="function"?esc(s):String(s).replace(/[&<>"]/g,c=>({"
 const ygPad=n=>String(n).padStart(2,"0");
 function ygDay(t){if(typeof cjDay==="function")return cjDay(t);const d=new Date((t==null?Date.now():t)-4*36e5);return d.getFullYear()+"-"+ygPad(d.getMonth()+1)+"-"+ygPad(d.getDate())}
 const ygIsToday=t=>!!t&&+t>0&&ygDay(+t)===ygDay();
+/* 12/18 玩法盤查 PA041：每日同題臺灣午夜換題，因果錄凌晨 4 點才換日。凌晨 0～4 點解開的新題，4 點後照「今天（臺灣日曆）解了今天那題」算；
+   凌晨 0～4 點因果錄還是昨天，昨天那題昨天解的也照算（不會一過午夜就取消打勾）。看答案、補玩照舊不算 */
+const ygTwDay=t=>new Date(+t+8*36e5).toISOString().slice(0,10);
+const ygDqOk=r=>!!(r&&r.w&&!r.a&&!r.l&&+r.at>0);
+function ygDqEdge(){const k=dqToday(),r=dqRec(k);if(ygDqOk(r)&&ygTwDay(r.at)===k)return true;
+  const k0=ygDay();if(k0!==k){const r0=dqRec(k0);if(ygDqOk(r0)&&ygIsToday(r0.at))return true}return false}
 const ygFlag=k=>typeof xqFlag!=="function"||xqFlag(k);
 try{if(typeof JOURNEY_KEYS!=="undefined"){const key="m_"+YG_KEY;if(!JOURNEY_KEYS.includes(key)){JOURNEY_KEYS.push(key);if(typeof JK!=="undefined"&&JK.add)JK.add(key)}}}catch(e){}
 
@@ -33,7 +39,7 @@ const YG_TASKS=[
    done:()=>{const S=cjState();return S.day===ygDay()&&Array.isArray(S.list)&&S.list.length===3&&!!cjCleared(S.list)}},
   {id:"dq",nm:"每日同題",nmEn:"Daily puzzle",zh:"解開今天的每日同題",en:"solve today's daily puzzle",go:()=>"#/daily",
    open:()=>typeof dqRec==="function"&&typeof dqToday==="function"&&(typeof DQ==="undefined"||!DQ.EPOCH||dqToday()>=DQ.EPOCH),
-   done:()=>{const r=dqRec(dqToday());return!!(r&&r.w&&!r.a&&!r.l&&ygIsToday(r.at))}},
+   done:()=>{if(ygDqEdge())return true;const r=dqRec(dqToday());return!!(r&&r.w&&!r.a&&!r.l&&ygIsToday(r.at))}},
   {id:"quiz",nm:"棋力測驗",nmEn:"Strength quiz",zh:"做完一回棋力測驗",en:"finish a round of the strength quiz",go:()=>"#/quiz",
    open:()=>typeof Quiz==="function",
    done:()=>(store.get("quizLog",[])||[]).some(e=>e&&!e.part&&Array.isArray(e.a)&&e.a.length>0&&ygIsToday(e.end||e.at))},   /* PA041：照做完的時間（03-home-quiz 做完時記 end；舊紀錄沒有就照開始時間） */

@@ -677,6 +677,7 @@ const CLASSIFIED = new Set([
   "test-sg2-hurt-skill-1218.js",   /* 12/18 W346（PA084）星門圍城第二期招式傷害（hit，星樞星落）也記進 td.hurt：紅方上一回合被星落扣體力，盾陣回靈放得出來；vm 跑 07bhg＋07sg2 play、enemySkill、roundEnd、why、cast 原文（行為 2；改壞 1） */
   "test-net-mutual-invite-1218.js",   /* 12/18 W346（PA092）雙方互邀都按接受開成一盤（代號小的算數）、不跳撤回：net-harness 跑真的 src/net.js（行為 2；改壞 1） */
   "test-var-perp-avoid-1218.js",   /* 12/18 W346（PA098）備用棋手 Magellan 落後時不再長將到被判負（local.js 照裁判試走、varengine bestMove avoid 避開）：真的 core＋local＋varengine（行為 2；改壞 local、varengine 各紅） */
+  "test-yinguo-dq-dawn-1218.js",   /* 12/18 W346（PA041 A 半）因果錄每日同題：凌晨 0～4 點解的新題 4 點後照算、昨天那題凌晨照算；原文取 07yzy＋07dq，Date 照臺灣時間（行為 3；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
