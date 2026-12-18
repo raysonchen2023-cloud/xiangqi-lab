@@ -667,6 +667,7 @@ const CLASSIFIED = new Set([
   "test-net-invite-tc-1218.js",   /* 12/18 W346（PA093）線上邀請開局照邀請送出時講好的時制，不是接受那一刻：net-harness 跑真的 src/net.js（行為 1；改壞 1） */
   "test-teacard-handicap-1218.js",   /* 12/18 W346（PA037）借勢帖照譜小卡：起始局面不是標準開局（懸賞讓子、掌門少子）就不出：vm 跑 07sfz-teacard.js twcInfo，資料用真的（行為 1；改壞 1） */
   "test-gsv-diff-ask-1218.js",   /* 12/18 W346（PA049）星門圍城同一關下到一半、改選別的難度或按了借將再出戰：先問接著下原本那盤（寫出原本難度）還是照新選的重開，取消不吃掉回航記號；vm 跑 07bhg gsvStart／gsvAsk、07-legend jStart、07sgbr 原文（行為 6；改壞 1） */
+  "test-drift-ask-1218.js",   /* 12/18 W346（PA050）星槎偏航按接受打星門圍城、手上有沒下完的盤：先問繼續那一盤／放棄開新的／取消，取消＝照常回星槎停靠；vm 跑 07bhg gsvStart、07sg2 sg2Drift、07-legend jStart、07bh bhReturn 原文（行為 5；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
