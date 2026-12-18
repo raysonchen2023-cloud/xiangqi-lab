@@ -281,9 +281,46 @@ test("core-gen（W507）：真的從倉庫的 build-site.js＋xiangqi-referee.js
     assert.throws(() => CG.childGenerate(tmp), /子程序沒有正常產生（結束代碼 0/, "提早以 0 結束要丟錯");
     put("source/xiangqi-lab/tools/build-site.js", BS.replace(/(\/\/ ---------- 1\. core\.js[^\n]*\n)/, "$1process.exit(3);\n"));
     assert.throws(() => CG.childGenerate(tmp), /結束代碼 3/);
+    /* 主審第一輪 3：先印出完整內容和結尾記號、再以 3 結束，也要算失敗（不能只看結尾記號） */
+    put("source/xiangqi-lab/tools/build-site.js", BS.replace(/(\/\/ ---------- 1\. core\.js[^\n]*\n)/, "$1process.stdout.write(\"var XQCore=1\"+" + JSON.stringify(CG.TAIL) + ");process.exit(3);\n"));
+    assert.throws(() => CG.childGenerate(tmp), /結束代碼 3/, "印了結尾記號但結束代碼不是 0");
     put("source/xiangqi-lab/tools/build-site.js", BS + "\n" + CG.START + "\n");
     assert.throws(() => CG.childGenerate(tmp), /唯一/, "開頭標記兩個要丟錯");
     put("source/xiangqi-lab/tools/build-site.js", BS.replace(CG.END, "// 別的註解"));
     assert.throws(() => CG.childGenerate(tmp), /唯一/, "結尾標記不見要丟錯");
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+});
+
+/* 主審第一輪 1、2（iMac Claude 2）：上面 J 的測試都用 mkCtx 注入結果，真的 makeCtx、core-gen 沒被測到（coreBad 改成一律 []、catch 改回 [] 測試照樣全過）。
+   這裡做一個小 git 倉庫，實跑守門指令：舊 core.js 要回 1、重產後回 0、沒改到但已是重產的回 0、重產失敗回非 0 */
+test("J 端到端（W507 主審第一輪）：小倉庫實跑 guard-release-pr.cjs，舊 core.js、重產、重產失敗三種結束代碼", () => {
+  const { execFileSync, spawnSync } = require("child_process"), os = require("os");
+  const repo = path.join(__dirname, "..", ".."), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "guard-j-"));
+  const git = (...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...a], { cwd: tmp, encoding: "utf8" });
+  const put = (rel, txt) => { fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true }); fs.writeFileSync(path.join(tmp, rel), txt) };
+  const cp = (rel) => put(rel, fs.readFileSync(path.join(repo, rel)));
+  const guard = () => spawnSync(process.execPath, [".github/scripts/guard-release-pr.cjs", "origin/main", "--manifest", "man.json"], { cwd: tmp, encoding: "utf8" });
+  try {
+    for (const f of [".github/scripts/guard-release-pr.cjs", ".github/scripts/core-gen.cjs", "source/xiangqi-lab/tools/build-site.js", "source/xiangqi-referee.js"]) cp(f);
+    fs.mkdirSync(path.join(tmp, "source/xiangqi-lab/src"), { recursive: true }); put("source/xiangqi-lab/src/.keep", "");
+    put("man.json", JSON.stringify({ files: {} })); put("data/preload.json", JSON.stringify({ items: [] })); put("index.html", "v1");
+    const fresh = CG.childGenerate(tmp);
+    put("core.js", fresh.replace("function stateRebuild(", "function stateRebuildOld("));   /* 基準版：舊的 core.js */
+    git("init", "-q"); git("add", "-A"); git("commit", "-qm", "base"); git("update-ref", "refs/remotes/origin/main", "HEAD");
+    /* ① 發布 PR 只改 index.html，core.js 是舊的 → 1 */
+    put("index.html", "v2"); git("commit", "-qam", "rel");
+    let r = guard(); assert.equal(r.status, 1, "舊 core.js 要擋：\n" + r.stdout + r.stderr); assert.match(r.stdout, /沒改 core\.js/);
+    /* ② 同一支 PR 再重產 core.js → 0 */
+    put("core.js", fresh); git("commit", "-qam", "regen");
+    r = guard(); assert.equal(r.status, 0, "重產後要過：\n" + r.stdout + r.stderr); assert.match(r.stdout, /✔ M core\.js/);
+    /* ③ 基準已是重產的、這支 PR 沒改 core.js → 0 */
+    git("update-ref", "refs/remotes/origin/main", "HEAD"); put("index.html", "v3"); git("commit", "-qam", "rel2");
+    r = guard(); assert.equal(r.status, 0, "沒改但一樣要過：\n" + r.stdout + r.stderr); assert.match(r.stdout, /✔ 根目錄 core\.js 跟從裁判正本產生的一樣/);
+    /* ④ build-site.js 那一段結尾標記不見（重產失敗）→ 非 0，不能當成一樣 */
+    put("source/xiangqi-lab/tools/build-site.js", fs.readFileSync(path.join(repo, "source/xiangqi-lab/tools/build-site.js"), "utf8").replace(CG.END, "// 別的註解"));
+    r = guard(); assert.notEqual(r.status, 0, "重產失敗不能回 0：\n" + r.stdout); assert.match(r.stdout, /重產失敗/);
+    /* ⑤ 那一段 process.exit(0) → 非 0（守門程序本身不會被結束） */
+    put("source/xiangqi-lab/tools/build-site.js", fs.readFileSync(path.join(repo, "source/xiangqi-lab/tools/build-site.js"), "utf8").replace(/(\/\/ ---------- 1\. core\.js[^\n]*\n)/, "$1process.exit(0);\n"));
+    r = guard(); assert.notEqual(r.status, 0, "exit(0) 不能讓守門過：\n" + r.stdout); assert.match(r.stdout, /重產失敗/);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 });
