@@ -3,8 +3,9 @@
 async function myGames(maxPer){
   const me=myName(),out=[];
   for(const c of["play","pvp"]){let d;try{d=await api("/db/items?c="+c+"&limit="+(maxPer||120))}catch(e){continue}
-    for(const s of d.items.slice(0,maxPer||120)){const side=c==="play"?(s.red==="你"?"r":"b"):me&&s.red===me?"r":me&&s.black===me?"b":null;if(!side)continue;
+    for(const s of d.items.slice(0,maxPer||120)){let side=c==="play"?(s.red==="你"?"r":"b"):me&&s.red===me?"r":me&&s.black===me?"b":null;
       let it;try{it=await api(`/db/item?c=${c}&id=${encodeURIComponent(s.id)}`)}catch(e){continue}
+      if(c==="pvp")side=pvpMySide(it,s.id)||side;if(!side)continue;   /* PA031：線上對局跟「我的戰績」同一套（先看存檔的 mine、再看線上戰績的 sd、最後比名字）；原本只比現在的名字，改名前下的、從伺服器補回（名字是對外稱號）的整盤不算 */
       const L=it.lines&&it.lines[0];if(!L||!it.board||!L.moves.length)continue;
       const moves=L.moves.map((m,i)=>({...m,by:m.by||(i%2?"b":"r")}));
       out.push({c,id:s.id,side,it,moves,opp:side==="r"?s.black:s.red,res:resultFor(it.result,side)})}}
