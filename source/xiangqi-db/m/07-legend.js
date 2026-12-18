@@ -1043,8 +1043,10 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
           if(!W&&n>=n0){if(g.goal!=="mate"&&!lost()){si++;rsv();si--}   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：這段撐過了，記成下一段 */if(g.goal==="mate")return fail(`${n0} 步內沒有贏下來，這一段重來。`+(g.fail?" "+g.fail:""));if(lost())return fail("有子被吃掉了，這一段重來。"+(g.fail?" "+g.fail:""));X.setTap(null);stat("✔ 這一段撐過了");return acts([["next","›","繼續",()=>{si++;seg()},true]])}
           if(pos.turn!==me){X.setTap(null);const m=await b2Eng(pos.b,pos.turn,(g.opp&&g.opp.ai)||3);if(!alive())return;if(m){const cp=pos.b[m.t],kv1=cp&&keep.includes(cp)?KPV[String(cp).toLowerCase()]||1:0;if(kv1&&mp&&m.t===mp.s){xc+=Math.min(kv1,mp.v);xp=null}else xp=kv1?{s:m.t,v:kv1}:null;mp=null;mv(m.f,m.t);if(W)dw();if(W&&W.feed){const E=W.feed({t:"move",f:m.f,to:m.t,mine:false});if(E)return wend(E)}}if(over()){if(W&&W.feed){const E=W.feed({t:"mated"});if(E)return wend(E)}return fail("被將死了，這一段重來。"+(g.fail?" "+g.fail:""))}
             if(W&&W.turn){stat(W.wait||"⚖ 裁判看盤…");const E=await W.turn(pos.b,pos.turn);if(!alive())return;if(E)return wend(E)}X.setTap(tap)}
-          frv();stat(`第 ${si+1} 段・你走（${n}／${n0} 步）`)};   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：輪到你走時記下盤面 */
-        const tap=x=>{const L=C.legal(pos.b,pos.turn);if(pos.turn!==me)return;if(sel>=0&&L.some(([f,t])=>f===sel&&t===x)){const f0=sel;if(xp&&x===xp.s&&pos.b[x])xc+=Math.min(xp.v,KPV[String(pos.b[x]).toLowerCase()]||0);mp=pos.b[x]&&!(xp&&x===xp.s)?{s:x,v:KPV[String(pos.b[x]).toLowerCase()]||0}:null;xp=null;mv(sel,x);sel=-1;n++;vibrate(8);if(W)dw();if(W&&W.feed){const E=W.feed({t:"move",f:f0,to:x,mine:true});if(E)return wend(E)}after();return}
+          frv();stat(`第 ${si+1} 段・你走（${n}／${n0} 步）`);icArm()};   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：輪到你走時記下盤面 */
+        /* 12/18 W346（PA090）：接香的 st.timer（第二集第 20 回兩關各 90 秒）以前沒讀，沒有香、也沒有時間限制。現在輪到你走就點一炷香；燒完算一次失誤，替你走一步最簡單的（跟兩手一方 duet 一樣） */
+        let ic=null;const icOff=()=>{if(ic){ic.stop();ic=null}},icArm=()=>{icOff();if(!st.timer||pos.turn!==me)return;const p0=pos;X.setInc(ic=lvIncense($("#lvT"),st.timer,async()=>{ic=null;if(!alive()||pos!==p0||pos.turn!==me)return;X.setTap(null);sel=-1;X.miss("慢了");const m=await b2Eng(pos.b,pos.turn,1);if(!alive()||pos!==p0)return;X.setTap(tap);if(m&&C.legal(pos.b,pos.turn).some(([f,t])=>f===m.f&&t===m.t)){sel=m.f;tap(m.t)}else icArm()}))};
+        const tap=x=>{const L=C.legal(pos.b,pos.turn);if(pos.turn!==me)return;if(sel>=0&&L.some(([f,t])=>f===sel&&t===x)){icOff();const f0=sel;if(xp&&x===xp.s&&pos.b[x])xc+=Math.min(xp.v,KPV[String(pos.b[x]).toLowerCase()]||0);mp=pos.b[x]&&!(xp&&x===xp.s)?{s:x,v:KPV[String(pos.b[x]).toLowerCase()]||0}:null;xp=null;mv(sel,x);sel=-1;n++;vibrate(8);if(W)dw();if(W&&W.feed){const E=W.feed({t:"move",f:f0,to:x,mine:true});if(E)return wend(E)}after();return}
           sel=L.some(([f])=>f===x)?x:-1;dw(sel>=0?{sel,targets:L.filter(([f])=>f===sel).map(z=>z[1])}:null)};
         X.setTap(tap);if(W)dw();after()}}}
 
@@ -1055,6 +1057,9 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
     const end=()=>{const L=C.legal(pos.b,pos.turn);if(L.length)return null;return pos.turn===side?"lose":"win"};
     for(const u of st.lock||[]){const[f,t]=lvSq(u);if(pos.turn===side)ours++;mv(f,t)}
     /* 12/17 W499（PA087）：原本只有 mv() 會畫棋盤，玩家先走、沒有鎖定第一步的回（第 33 回第 3 步）進場不畫，畫面停在上一步的局面、接回時是空棋盤。進場一律先畫一次 */
+    /* 12/18 W346（PA090）：st.undo（第二集第 33 回第 3 步＝1）以前沒讀，走錯一步收不回來，只能輸掉整盤重下。現在輪到你走時有「悔棋」鈕，退回你上一步之前（連同搭檔、對手接著走的），最多 st.undo 次 */
+    const UN=Math.max(0,+st.undo||0),hist=[];let undone=0;
+    const unBtn=()=>{if(!UN)return;const ok=undone<UN&&hist.length>0;acts(ok?[["undo","↶",`悔棋（剩 ${UN-undone}）`,()=>{if(busy||pos.turn!==side||!hist.length||undone>=UN)return;X.stop();const H=hist.pop();pos=H.pos;last=H.last;ours=H.ours;mine=H.mine;sync=H.sync;plan=H.plan;sel=-1;undone++;X.flag("undo",undone);draw();lamp();loop()}]]:[])};
     draw();note(st.say||"");lamp();setTimeout(loop,500);
     async function loop(){if(!alive()||busy)return;const e=end();if(e)return fin(e);
       if(st.limit&&mine>=st.limit)return fin(st.goal==="survive"||st.goal==="draw"?"win":"limit");
@@ -1065,14 +1070,14 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
         const tag=cap||C.inCheck(pos.b,pos.turn)?"攻":"AKB".includes(pc)?"守":"等你";stat(`${P.name||"搭檔"}走了・${tag}`);await wait(500);return loop()}
       /* 12/16 W487（PA035）：香燒完到替走那一步算出來要 0.9～1.3 秒，這段時間棋盤還收點擊，玩家剛好落子就兩步都落下（同一方連走兩步）。
          改成：香燒完當場鎖住棋盤（busy＋不收點擊）；替走的那一步回來時盤面已經不是原來那個（玩家已經走了），就作廢 */
-      stat("輪到你");if(st.timer){X.setInc(lvIncense($("#lvT"),st.timer,async()=>{if(busy||pos.turn!==side)return;busy=true;X.setTap(null);sel=-1;slow++;X.miss("慢了");if(st.slowLimit&&slow>=st.slowLimit){busy=false;return fin("slow")}
+      stat("輪到你");unBtn();if(st.timer){X.setInc(lvIncense($("#lvT"),st.timer,async()=>{if(busy||pos.turn!==side)return;busy=true;X.setTap(null);sel=-1;slow++;X.miss("慢了");if(st.slowLimit&&slow>=st.slowLimit){busy=false;return fin("slow")}
         const p0=pos,m=await b2Eng(pos.b,pos.turn,1);busy=false;if(!alive())return;if(m&&pos===p0&&C.legal(pos.b,pos.turn).some(([f,t])=>f===m.f&&t===m.t)){mv(m.f,m.t);ours++;mine++;lamp()}loop()}))}
       X.setTap(tap)}
     async function tap(x){if(pos.turn!==side||busy)return;const L=C.legal(pos.b,pos.turn);if(sel>=0&&L.some(([f,t])=>f===sel&&t===x)){X.stop();const u=C.iccs(sel,x),from=sel;sel=-1;
         let intent=plan&&plan.pv&&plan.pv[2];if(!intent){try{const r=await XQEngine.search({fen:C.fen(pos.b,pos.turn)},{depth:6},1);intent=r.best}catch(e){}}
-        const same=intent&&(intent===u||C.parseSq(intent.slice(0,2))===from);mv(from,x);ours++;mine++;if(same){sync++;vibrate([10,30,10]);toast("💡 同一個意思")}lamp();plan=null;return loop()}
+        const same=intent&&(intent===u||C.parseSq(intent.slice(0,2))===from);if(UN){hist.push({pos,last,ours,mine,sync,plan});acts([])}mv(from,x);ours++;mine++;if(same){sync++;vibrate([10,30,10]);toast("💡 同一個意思")}lamp();plan=null;return loop()}
       sel=L.some(([f])=>f===x)?x:-1;draw(sel>=0?{sel,targets:L.filter(([f])=>f===sel).map(z=>z[1])}:null)}
-    function fin(r){X.stop();X.flag("sync",sync);X.sflag(r==="win"?{sync,win:true,mine}:{retried:true});if(r==="win"){X.flag("win",true);stat("✔ 贏了！");note(`默契 ${sync} 次`);return acts([["next","›","繼續",X.next,true]])}
+    function fin(r){X.stop();X.flag("sync",sync);X.sflag(r==="win"?{sync,win:true,mine,...(UN?{undo:undone}:{})}:{retried:true});if(r==="win"){X.flag("win",true);stat("✔ 贏了！");note(`默契 ${sync} 次`);return acts([["next","›","繼續",X.next,true]])}
       X.failCard(r==="slow"?"太慢了，這盤判負。":r==="limit"?`${st.limit} 步內沒有贏，再試一次。`:"這盤輸了，再跟搭檔試一次。")}}
   /* ---- tapPt：認識棋盤——點亮發光的交叉點（教交叉點、九宮） ---- */
   function tapPt(st){const flip=!!st.flip,pos=st.start?lvBoard(st.start):{b:C.parseFen("9/9/9/9/9/9/9/9/9/9")};
