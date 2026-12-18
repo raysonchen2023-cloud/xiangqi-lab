@@ -545,7 +545,9 @@ try{if(typeof OSC!=="undefined"&&!OSC.jhWind){const r0=OSC.reward,z0=OSC.zmRewar
    掌門盤開局（zmStart）與再下一盤（zmAgainArgs）時，把「這一刻順不順風」記進 zmCur.jw，結算照開局那一刻算 */
 function jhWindMark(m){try{const C=store.get("zmCur",null);if(m&&C&&C.id===m.id)store.set("zmCur",{...C,jw:jhWindOn(m.sid)?1:0})}catch(e){}}
 function jhWindAt(m){try{const C=store.get("zmCur",null);if(m&&C&&C.id===m.id&&"jw" in C)return !!C.jw}catch(e){}return undefined}
-try{if(typeof zmStart==="function"&&!zmStart.jhw){const s0=zmStart;zmStart=function(m){const r=s0.apply(this,arguments);jhWindMark(m);return r};zmStart.jhw=1}
+/* PA058：原本每次點「挑戰掌門」都重寫 zmCur.jw，接回同一盤時被改成「回來那一刻」的風向（開局順風、隔天不順風回來贏只拿 30）。
+   改成這一盤還沒有風向紀錄才記：07z9 zmStart 真的開新的一盤（jStart 回呼 fresh）會自己記，接回原本那盤照開局的紀錄（zmCurOpen 還原 O） */
+try{if(typeof zmStart==="function"&&!zmStart.jhw){const s0=zmStart;zmStart=function(m){const r=s0.apply(this,arguments);if(jhWindAt(m)===undefined)jhWindMark(m);return r};zmStart.jhw=1}
   if(typeof zmAgainArgs==="function"&&!zmAgainArgs.jhw){const a0=zmAgainArgs;zmAgainArgs=function(j){const r=a0.apply(this,arguments);if(r)jhWindMark(OSC.mst(j));return r};zmAgainArgs.jhw=1}}catch(e){}
 /* ---------- W48 案 4「掌門暗樁」（開發者 11/21 選 Gemini 189 案 4）----------
    在驛站、園子、秘境贏了某一派的門下棋友（OSC.NPC 主修是這一派，雙方合計至少 10 步），就打聽到這派掌門「今天」打算走主修還是副修的棋路。
