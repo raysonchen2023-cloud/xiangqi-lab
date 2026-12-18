@@ -234,5 +234,5 @@ function gxtBackLb(){return gxtFromTd()?"🔭 回觀星臺":"⛵ 星槎回航"}
    還沒登船的人、開場序局、從觀星臺進來的人都會看到一顆通往星槎的鈕。改成照實際從哪裡來：從觀星臺開的回觀星臺；開場序局回首頁；
    星槎偏航進來的（bhRet.cover）而且真的有航程才回星槎；其餘回首頁。字由 02-shell.js 照去處自動寫（回觀星臺／回首頁／回星槎） */
 function gxtBhBack(j){try{if(gxtFromTd())return"#/guanxing";if(String(j||"")==="bh:xu")return"#/";const R=store.get("bhRet",null);if(R&&R.cover&&typeof shipDockList==="function"&&shipDockList())return"#/adventure"}catch(e){}return"#/"}
-if(typeof bhReturn==="function"){const f3=bhReturn;bhReturn=function(){if(!gxtFromTd())return f3.apply(this,arguments);try{sessionStorage.removeItem("gxtFrom")}catch(e){}store.set("bhRet",null);location.hash="#/guanxing"}}
+if(typeof bhReturn==="function"){const f3=bhReturn;bhReturn=function(){if(!gxtFromTd())return f3.apply(this,arguments);try{sessionStorage.removeItem("gxtFrom")}catch(e){}const R=store.get("bhRet",null);store.set("bhRet",R&&R.cover&&R.k?R:null);location.hash="#/guanxing"}}   /* 12/18 W346（PA052）：回觀星臺時，偏航欠著的停靠（bhRet.cover）不清掉，留給星槎頁 bhDockLate 補跑；沒欠停靠的照舊清 */
 if(typeof bhStart==="function"){const f4=bhStart;bhStart=function(){try{sessionStorage.removeItem("gxtFrom")}catch(e){}return f4.apply(this,arguments)}}   /* 星槎偏航進黑洞＝照舊回星槎 */

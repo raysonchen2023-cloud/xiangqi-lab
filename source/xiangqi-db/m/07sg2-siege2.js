@@ -735,7 +735,7 @@ ${XPR||""}`,
    結算顯示「分勝負那一回合是第幾回合」＝對局時頂端最後看到的數字；黑方走完、回合結束後才判的（打滿回合、紅方沒步可走）td.rnd 已經 +1，照舊。只改顯示，星星、最佳紀錄照舊用 td.rnd */
 function sg2Rnds(st){const td=st&&st.td;if(!td)return 0;const L=st.moves||[],m=L[L.length-1],R=+td.rnd||0;if(!m)return R;const mid=m.by==="r"||(m.by==="b"&&td.over&&td.over.why==="將帥體力歸零");return mid?Math.min(R+1,+td.rlim||R+1):R}
 function sg2ResDrift(k,cv){let d=false;try{d=sessionStorage.getItem("bhDrift")==="1"}catch(e){}return d&&!!k&&!!cv}
-function sg2ResHome(){try{sessionStorage.removeItem("bhDrift")}catch(e){}if(typeof bhReturn==="function")bhReturn();else location.hash="#/adventure"}
+function sg2ResHome(){try{sessionStorage.removeItem("bhDrift")}catch(e){}try{sessionStorage.removeItem("gxtFrom")}catch(e){}if(typeof bhReturn==="function")bhReturn();else location.hash="#/adventure"}   /* 12/18 W346（PA052）：這顆鈕只給偏航來的盤（sg2ResDrift）。下到一半去觀星臺點過「星門圍城」「車輪戰」會留下 gxtFrom，07gxt 包的 bhReturn 看到就改去觀星臺、清掉欠著的停靠；偏航來的這一盤不算從觀星臺來，先清掉，照常回星槎出停靠封面 */
 
 /* ---------- 第二期：選關（序章／易／中／難四組，每一關再選易中難）、解鎖、偏航、舊玩法的盤 ----------
    07bhg 的 gsvSelect 看到 SG2G 就交給 sg2Select；gsvStart 的鎖改問 SG2G.lockWhy。存檔照舊是 gsv（v2＝{關:{難度:{w,l,d,st,best}}}）。 */
