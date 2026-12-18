@@ -371,8 +371,10 @@ const SG2G=(()=>{
     if(id==="lei3"&&!own(S,p=>p==="C").some(c=>canT(S,c).length))return"炮打不到敵子";
     if(id==="lei4"&&!own(S,p=>p==="C").length)return"場上沒有炮";
     if(id==="tian2"&&!own(S,(p,q)=>SG2.inPal(q,"r")).length)return"九宮裡沒有己子";
+    if(s.tg&&s.tg.length>1&&targets(P,id,[],C).length&&!tgPath(P,id,[],C))return"現在沒有可以選的目標";   /* 12/18（#795 預驗發現）：兩步選目標的招（神行百里、長街破陣、雙燕斜護…）第一步有目標、第二步卻沒有，以前說能用、選完第一步才卡住 */
     if(s.tg&&!targets(P,id,[],C).length)return"現在沒有可以選的目標";
     return""}
+  function tgPath(P,id,pk,C){const s=SKM[id]||{};if(pk.length>=(s.tg||[]).length)return true;return targets(P,id,pk,C).some(t=>tgPath(P,id,pk.concat([t]),C))}
   function cast(P,o,C){const td=P.td,id=o&&o.k,s=SKM[id]||{},tg=(o&&o.tg||[]).map(x=>typeof x==="string"&&/^[0-9]+$/.test(x)?+x:x);const w=why(P,id,C);if(w)return{err:w};const S=td.s,R=td.rnd;
     if(id==="dep"){const p=String(o.p||"").toUpperCase(),q=+tg[0],d=td.dp.find(x=>x.sq===q);if(!td.res.includes(p))return{err:"後備沒有這種子"};if(!d||!d.al.includes(p))return{err:"這個補給點不收這種子"};if(S.b[q])return{err:"補給點有子"};const dck=ckOf(td,p);if(!dck)return{err:"這顆後備子的夥伴還沒加入，不能部署"};if(spOf(td,dck)<DEP_COST)return{err:"靈力不夠（要 "+DEP_COST+"）"};
       const T=SG2.clone(S);SG2.put(T,q,p,lvSq(td.sq,p),1);if(!SG2.safe(T,"r"))return{err:"部署完帥會有危險"};
