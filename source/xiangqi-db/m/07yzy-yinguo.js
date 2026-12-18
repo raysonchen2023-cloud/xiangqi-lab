@@ -36,10 +36,10 @@ const YG_TASKS=[
    done:()=>{const r=dqRec(dqToday());return!!(r&&r.w&&!r.a&&!r.l&&ygIsToday(r.at))}},
   {id:"quiz",nm:"棋力測驗",nmEn:"Strength quiz",zh:"做完一回棋力測驗",en:"finish a round of the strength quiz",go:()=>"#/quiz",
    open:()=>typeof Quiz==="function",
-   done:()=>(store.get("quizLog",[])||[]).some(e=>e&&!e.part&&Array.isArray(e.a)&&e.a.length>0&&ygIsToday(e.at))},
+   done:()=>(store.get("quizLog",[])||[]).some(e=>e&&!e.part&&Array.isArray(e.a)&&e.a.length>0&&ygIsToday(e.end||e.at))},   /* PA041：照做完的時間（03-home-quiz 做完時記 end；舊紀錄沒有就照開始時間） */
   {id:"guess",nm:"猜著法",nmEn:"Guess the move",zh:"猜完一盤大師著法",en:"finish a game of guess-the-move",go:()=>"#/guess",
    open:()=>typeof Guess==="function",
-   done:()=>(store.get("guessLog",[])||[]).some(e=>e&&!e.part&&(e.tr|0)>0&&ygIsToday(e.at))},
+   done:()=>(store.get("guessLog",[])||[]).some(e=>e&&!e.part&&(e.tr|0)>0&&ygIsToday(e.end||e.at))},
   {id:"story",nm:"石桌往事",nmEn:"Stone Table Tales",zh:"讀一回石桌往事",en:"read a chapter of Stone Table Tales",go:()=>{try{const x=tdHpStory();if(x&&x.go)return x.go}catch(e){}return"#/shelf/1"},
    open:()=>{try{return typeof tdHpStory==="function"&&!!tdHpStory()}catch(e){return false}},
    done:()=>{const R=store.get("legRead",{})||{};return Object.values(R).some(E=>Object.values(E||{}).some(ygIsToday))}}];
