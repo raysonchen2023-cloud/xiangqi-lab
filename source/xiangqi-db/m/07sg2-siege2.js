@@ -304,12 +304,12 @@ const SG2G=(()=>{
     const B=td.buf.shen5;if(B&&B.n>0){const k=SG2.kingOf(S.b,"r");if(k===85){B.n--;heal(td,k,4,"九宮守心")}if(B.n<=0)delete td.buf.shen5}
     spawn(P,C);sync(P,C);
     if(R>=td.rlim)return{w:null,why:"打滿 "+td.rlim+" 回合沒分勝負"};return null}
-  /* 星門落子：門格有紅子＝截援（這一顆不來了，回 6 靈）；有黑子、會讓紅方沒步、將帥照面＝晚一回合（最多晚 3 回合，再不行就不來） */
+  /* 星門落子：門格有紅子＝截援（這一顆不來了，回 6 靈）；有黑子、會讓紅方沒步、將帥照面、黑將被將＝晚一回合（最多晚 3 回合，再不行就不來） */
   function spawn(P,C){const td=P.td,S=td.s,R=td.rnd;
     for(const w of td.waves){if(w.st!=="wait"||w.at>R)continue;const q=w.sq,x=S.b[q];
       if(x&&sd(x)==="r"){w.st="cut";spAdd(td,ckOf(td,x),CUT_SP);ev(td,{k:"cut",sq:q,p:w.p});continue}
       if(S.b.filter(y=>y===w.p).length>=(STD[up(w.p)]||0)){w.st="gone";continue}
-      let bad=!!x;if(!bad){const T=SG2.clone(S);SG2.put(T,q,w.p,td.elv,SG2.DIFF[td.diff].mul);bad=SG2.facing(T.b)||!SG2.legal(T,"r").length}
+      let bad=!!x;if(!bad){const T=SG2.clone(S);SG2.put(T,q,w.p,td.elv,SG2.DIFF[td.diff].mul);bad=SG2.facing(T.b)||!SG2.legal(T,"r").length||SG2.inCheck(T,"b")}   /* W346（PA025）：落子後黑方自己被將（例如卒落成紅炮的炮架）也算不行，晚一回合 */
       if(bad){w.dl=(w.dl||0)+1;w.at=R+1;if(w.dl>3)w.st="gone";continue}
       const id=SG2.put(S,q,w.p,td.elv,SG2.DIFF[td.diff].mul);td.home[id]=q;w.st="down";ev(td,{k:"spawn",sq:q,p:w.p,wv:w.wv})}}
   /* 還沒落的援軍（畫面預告用）：照回合排 */
