@@ -126,7 +126,8 @@ async function runReleaseGuard({ base = "origin/main", git, getManifest, makeCtx
   log(bad.length ? `✘ ${bad.length} 個檔對不到來源：發布 PR 只能放發布產物與對得到來源的網站檔` : "✔ 每個改到的檔都對得到來源");
   log(stale.length ? `✘ ${stale.length} 個根目錄檔沒跟上 src：發布時要把 source/xiangqi-lab/src 的同名檔複製到根目錄` : "✔ 根目錄跟 src 同名的檔都跟上了");
   log(pstale.length ? `✘ data/preload.json 有 ${pstale.length} 筆跟素材對不上` : "✔ data/preload.json 每一筆都對得上倉庫的檔或 CDN 清單");
-  log(cstale.length ? "✘ 根目錄 core.js 沒有從裁判正本重產" : "✔ 根目錄 core.js 跟從裁判正本產生的一樣");
+  const coreOk = !cstale.length && !R.some((x) => x.path === "core.js" && !x.ok);   /* 改到 core.js 的由 judgeOne 判，總結也要跟著它（審查第一輪問題 2） */
+  log(coreOk ? "✔ 根目錄 core.js 跟從裁判正本產生的一樣" : "✘ 根目錄 core.js 沒有從裁判正本重產");
   return bad.length || stale.length || pstale.length || cstale.length ? 1 : 0;
 }
 
@@ -166,7 +167,7 @@ const makeCtx = (manifest) => ({
   info,
   preloadBad: () => { try { return preloadMismatch(JSON.parse(read("data/preload.json").toString("utf8")), info, manifest) } catch (e) { return ["preload.json 讀不到或不是 JSON"] } },
   dailyBad: () => { if (!dailyMemo) { try { dailyMemo = dailyMismatch(".", require(require("path").resolve("source/xiangqi-lab/tools/daily-pages.js")), (f) => read(f).toString("utf8")) } catch (e) { dailyMemo = ["daily-pages.js 載入失敗：" + e.message] } } return dailyMemo },
-  coreBad: () => { if (!coreMemo) { try { const g = require("./core-gen.cjs"); coreMemo = g.mismatch(exists("core.js") ? read("core.js").toString("utf8") : null, g.generate(".")) } catch (e) { coreMemo = ["重產失敗：" + e.message] } } return coreMemo },
+  coreBad: () => { if (!coreMemo) { try { const g = require("./core-gen.cjs"); coreMemo = g.mismatch(exists("core.js") ? read("core.js").toString("utf8") : null, g.childGenerate(".")) } catch (e) { coreMemo = ["重產失敗：" + e.message] } } return coreMemo },
   evidenceRefs: (name) => exists("data/docs/evidence.md") && read("data/docs/evidence.md").toString("utf8").includes(name),
 });
 runReleaseGuard({ base, git, getManifest, makeCtx }).then((c) => process.exit(c)).catch((e) => { console.error("✘ " + (e.stack || e)); process.exit(2) });
