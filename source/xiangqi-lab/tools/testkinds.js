@@ -672,6 +672,7 @@ const CLASSIFIED = new Set([
   "test-duet-undo-relay-timer-1218.js",   /* 12/18 W346（PA090）兩手一方讀 st.undo 出悔棋鈕、接香讀 st.timer 點香：vm 跑 07-legend.js jStepsB2 的 duet、relay（行為 2；改壞 1） */
   "test-lv-draw-limit-1218.js",   /* 12/18 W346（PA080）石桌往事 goal＝draw 下滿步數就判和過關（跟 survive 一樣）、吐司英文：vm 跑 07-legend.js lvWatch（行為 3；改壞 1） */
   "test-sg2-spawn-selfchk-1218.js",   /* 12/18 W346（PA025）星門圍城第二期星門落子不能讓黑方自己被將（卒落成紅炮的炮架）：被將就晚一回合、晚滿 3 回合不來；vm 跑 07bhg＋07sg2 spawn 原文（行為 3；改壞 1） */
+  "test-sg2-pv-cq-1218.js",   /* 12/18 W346（PA082）星門圍城第二期攻擊預覽 pv 跟 play 同一套加攻：天賦長驅（俥直走 3 格以上 +6）也算，預覽扣的跟實際一樣；vm 跑 07bhg＋07sg2 pv、play 原文（行為 3；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

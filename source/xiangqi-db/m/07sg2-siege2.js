@@ -429,9 +429,9 @@ const SG2G=(()=>{
     luo4:(X,tg)=>{X.td.buf.luo4=1;return{n:heal(X.td,tg[0],6,"驛鈴回氣")}},
     luo5:(X,tg)=>{const l=legBlocked(X.S.b,tg[0]).find(q=>legSpot(X.S,q)!=null),to=legSpot(X.S,l);SG2.play(X.S,l,to);return{mv:[l,to]}},
   };
-  /* 攻擊預覽（畫面：選了己子後，每個打得到的敵子上標「−扣多少／擊破／打不動」）：跟 play 同一套加攻（直路衝鋒） */
+  /* 攻擊預覽（畫面：選了己子後，每個打得到的敵子上標「−扣多少／擊破／打不動」）：跟 play 同一套加攻（天賦長驅、直路衝鋒） */
   function pv(P,f,t){const td=P.td,S=td.s,R=td.rnd,p=S.b[f],v=S.b[t];if(!p||!v)return null;const ax={};
-    if(sd(p)==="r"){if(td.buf.qi2&&td.buf.qi2.until>=R&&up(p)==="R")ax[f]=(ax[f]||0)+Math.min(10,2*straight(f,t))}
+    if(sd(p)==="r"){if(up(p)==="R"&&hasT(td,"q_cq")&&straight(f,t)>=3)ax[f]=(ax[f]||0)+6;if(td.buf.qi2&&td.buf.qi2.until>=R&&up(p)==="R")ax[f]=(ax[f]||0)+Math.min(10,2*straight(f,t))}   /* W346（PA082）：天賦長驅也算，跟 play 第 273 行同一套 */
     S.ax=ax;const c=SG2.calc(S,f,t);S.ax=null;
     if(!c.ok){let d=Math.max(0,S.d[t]-c.down);if(sd(p)==="r"&&up(p)==="N"&&hasT(td,"l_hm"))d=Math.max(0,d-3);c.D1=SG2.defWith(S,t,d)}   /* 11/17 iMac 17：打不動的預覽寫「防 現在→打完」，現在＝c.D＝資料卡的防禦（同一個 defAt），打完＝實際會降到多少（含回馬槍） */
     return c}
