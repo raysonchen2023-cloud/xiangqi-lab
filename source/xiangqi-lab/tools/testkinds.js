@@ -681,6 +681,7 @@ const CLASSIFIED = new Set([
   "test-lv-rewind-1218.js",   /* 12/18 W497 剩下的（PA079）第 35 回第一百盤用車馬將死：提示後從三步前重下（jRedo 開法、限步扣已走步數）；沒紀錄照舊回關卡；vm 跑 07-legend 原文（行為 3；改壞 1） */
   "test-sg2-why-path-1218.js",   /* 12/18（#795 預驗發現）星門圍城第二期兩步招第二步沒目標時 why 說不能用（tgPath）；vm 跑 07bhg＋07sg2 第 4 關局面（行為 2；改壞 1） */
   "test-gc-siege-text-1218.js",   /* 12/18 W346（PA065 說明那半，開發者選單選改說明）Game Center 成就「星門入侵」「俥路調度」說明改列選關畫面上那 6 關的名稱；vm 跑 07bhg＋07sg2 算名稱比對（行為 1；改壞 1） */
+  "test-rep-warn-route-1218.js",   /* 12/18 W346（PA026）長將方每圈換路線回到同一局面時也先預警：repetitionWarning 補看眼前每個合法著法、交給同一個 judgeState 判，判我輸才預警；core 用 xiangqi-referee.js 現場組（行為 5；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
