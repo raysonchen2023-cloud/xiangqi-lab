@@ -670,6 +670,7 @@ const CLASSIFIED = new Set([
   "test-drift-ask-1218.js",   /* 12/18 W346（PA050）星槎偏航按接受打星門圍城、手上有沒下完的盤：先問繼續那一盤／放棄開新的／取消，取消＝照常回星槎停靠；vm 跑 07bhg gsvStart、07sg2 sg2Drift、07-legend jStart、07bh bhReturn 原文（行為 5；改壞 1） */
   "test-drift-gxt-return-1218.js",   /* 12/18 W346（PA052）偏航那盤中途去過觀星臺（gxtFrom）打完按星槎回航：照常回星槎出停靠封面；真的從觀星臺來的盤回觀星臺時欠著的停靠留給 bhDockLate；vm 跑 07bh、07gxt、07sg2 原文（行為 3；改壞 1） */
   "test-duet-undo-relay-timer-1218.js",   /* 12/18 W346（PA090）兩手一方讀 st.undo 出悔棋鈕、接香讀 st.timer 點香：vm 跑 07-legend.js jStepsB2 的 duet、relay（行為 2；改壞 1） */
+  "test-lv-draw-limit-1218.js",   /* 12/18 W346（PA080）石桌往事 goal＝draw 下滿步數就判和過關（跟 survive 一樣）、吐司英文：vm 跑 07-legend.js lvWatch（行為 3；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
