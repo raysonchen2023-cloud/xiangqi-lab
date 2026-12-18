@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261218-2353）
+# 驗證紀錄（版本 20261219-0406）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-50336230848-2（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-19 00:51:01（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 5977 項＝**通過 5836**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1429 個檔，樹雜湊 SHA-256 `fbccf2a0934b426c0ac4c6fe760432445bfae7757377ddd37d1ada9e8af36b10`），對應的發布版：`20261218-2353`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-50379305268-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-19 04:13:34（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 5984 項＝**通過 5843**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1431 個檔，樹雜湊 SHA-256 `f72bc879a0d474253861d15d64828a812598651ac8d04b49b760b70f6fd25bd1`），對應的發布版：`20261219-0406`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,7 +158,7 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 4255 項（通過 4248、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 行為 | 4262 項（通過 4255、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
 | 混合 | 182 項（通過 180、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
 | 原始碼比對 | 486 項（通過 480、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
@@ -914,6 +914,7 @@
 | test-canju-stale-anim-1218.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-canju-try-lock-1217.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-canju-w477-1217.js | — | 4 | 0 | 1 |  | 5／5 |
+| test-canju-wx-1219.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-cap-crop-1117.js | — | 0 | 0 | 0 | 4 | 4／4 |
 | test-cdn-route-1123.js | — | 16 | 0 | 2 |  | 18／18 |
 | test-cdn-svg-1117.js | — | 0 | 0 | 0 | 4 | 4／4 |
@@ -1358,6 +1359,7 @@
 | test-tk-pool-1128.js | — | 8 | 0 | 0 |  | 8／8 |
 | test-toast-pass-1117.js | — | 0 | 0 | 0 | 3 | 3／3 |
 | test-touch-fixes.js | — | 5 | 2 | 5 |  | 12／12 |
+| test-tw-rebuild-1219.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-ui-1113.js | — | 5 | 0 | 0 |  | 5／5 |
 | test-ui-redundancy.js | — | 8 | 1 | 9 |  | 18／18 |
 | test-undo-free-per-game-1218.js | — | 3 | 0 | 0 |  | 3／3 |
@@ -2388,6 +2390,13 @@
 - ✔ 〔行為〕同類 fx-ys377-0-4：e1f1（mate 11）改不算走錯；e1e0 只是優勢照舊判錯
 - ✔ 〔行為〕整個題庫只動到這兩題的這兩步；跑兩次結果一樣
 - ✔ 〔原始碼〕載入時有呼叫；move() 先看 s（也能贏、不算走錯）再判走錯
+
+### test-canju-wx-1219.js
+
+- ✔ 〔行為〕PA003：名冊裡 23 個著法載入後代碼從 w 改成 x，說明是「N 步之內收不下來」
+- ✔ 〔行為〕PA003：同一節點其他著法不受影響；沒列的題不動
+- ✔ 〔行為〕PA004：jc106、sq423c8 題目說明補將死也算；其他困斃題照舊；英文有對應
+- ✔ 〔行為〕改壞驗證：cjWx 不改代碼（main 版的行為），23 個都還是 w／d
 
 ### test-cap-crop-1117.js
 
@@ -7474,6 +7483,12 @@
 - ✔ 〔原始碼〕大師對局清單：觸控時列高 48、翻頁鍵與紙籤至少 44
 - ✔ 〔原始碼〕對局頁：棋規徽章、3D 場景、著法籤 44 高；頂欄圖示有間隔；星槎「立體」讓開底部安全區
 - ✔ 〔原始碼〕11/13 開發者截圖：首頁「回報問題」跟快速對局置中對齊（列裡的 .hm-inst 把 left、bottom 歸零）；今日推薦建好立刻推回畫面內、下一幀前再推一次（不再先畫在外面再跳）
+
+### test-tw-rebuild-1219.js
+
+- ✔ 〔行為〕tw113：走完 8 手 judgeState 不判，重新載入後也不能變成待核
+- ✔ 〔行為〕千秋休閒規則（沒有 rc）照舊：重新載入後跟 judgeState 一致
+- ✔ 〔行為〕改壞驗證：stateRebuild 拿掉 tw113 分支，臺灣棋規重新載入後又變成千秋規則的結果
 
 ### test-ui-1113.js
 
