@@ -435,7 +435,7 @@ function jhMzSolved(S,id){S.pz=null;if(id==="door"){jhMzOpenDoor(S);return}
   const G=S.caughtBy||S.guard,P=S.player;S.caughtBy=null;S.fails.trap=0;if(S.cur)delete S.cur.trap;if(!G)return;G.stun=4;
   if(G.x===P.x&&G.y===P.y){if(G.dy&&!G.dx)G.y=Math.max(1,Math.min(S.H-2,G.y+(P.y<S.H/2?3:-3)));else G.x=Math.max(1,Math.min(S.W-2,G.x+(P.x<7?3:-3)));G.fx=G.x;G.fy=G.y}}   /* W71e ⑤（#97 審查低-4）：暈倒被推開＝直接放到新位置；原本被邊界夾到只移 2 格時，jhMzGlide 會照 2 格（跳糧袋的距離）等速滑過中間的格子，看起來像穿牆 */
 /* 拖回入口（W71b）：最後撿到的那件被暗匪搶走、丟回原來的箱子（箱子重新出現，可以再去撿；不會永久不見，對兒童友善）；回傳被丟回的獎勵代號（沒有＝""） */
-function jhMzCaughtBack(S){S.fails.trap=0;S.pz=null;S.caughtBy=null;if(S.cur)delete S.cur.trap;let lost="";const g=S.got&&S.got.pop();if(g){S.bag[g.r]=Math.max(0,(S.bag[g.r]||0)-1);S.chests.add(g.k);lost=g.r}jhMzReset(S,false);return lost}
+function jhMzCaughtBack(S){S.fails.trap=0;S.pz=null;S.caughtBy=null;if(S.cur)delete S.cur.trap;let lost="";const g=S.got&&S.got.pop();if(g&&(S.bag[g.r]||0)>0){S.bag[g.r]--;S.chests.add(g.k);lost=g.r}jhMzReset(S,false);return lost}   /* PA100：那一件已經拿去換掌門提示（袋裡是 0）就不丟回箱子；原本照樣丟回，再撿一次又能換提示，累計貢獻每輪虛增 1 */
 
 /* ===== 存檔：第一次走完、最佳步數、累計箱子 ===== */
 /* W87：每一派各存一份（鍵照該派設定；中炮門照舊 jhMaze，舊存檔不用搬） */
@@ -444,11 +444,15 @@ function jhMzGet(sid){const lv=jhMzLv(sid);let o=null;try{o=store.get(lv.key,nul
 /* W97（11/24 開發者選單「每趟免費 1 次、之後花貢獻」）：掌門提示——走一趟迷宮第一次免費，之後每次花 1 點門派貢獻（先扣存檔裡的，不夠再扣這一趟撿到的）；
    沒有「門派貢獻」這種獎勵的門派就只有免費那一次。提示只亮「要動哪顆子」、不亮落點；答錯 3 次不再自動亮 */
 const JH_MZ_HINT_COST=1;
-function jhMzMerit(S){const has=S.lv.rew.some(r=>r.k==="gong");return has?jhMzGet(S.lv).gong+(S.bag.gong||0):0}
+/* PA054：門派貢獻照這一派各層加總（跟門內頁 rkBal、藏經閣 vtSpend 同一筆帳）；原本只讀「這一層」的存檔，存在別層的點數提示用不到，畫面還寫「你有 0 點」。
+   各層照 07z9r rkLayers（還沒載入就只看這一層）；扣的時候先扣這一層、再扣別層、最後扣這一趟撿到的 */
+function jhMzGongLv(S){let L=null;try{if(typeof rkLayers==="function"&&S.lv.sid)L=rkLayers(S.lv.sid)}catch(e){}L=Array.isArray(L)&&L.length?L.filter(x=>x&&x.key):[];
+  const k=S.lv.key;return[S.lv].concat(L.filter(x=>x.key!==k))}
+function jhMzMerit(S){const has=S.lv.rew.some(r=>r.k==="gong");if(!has)return 0;let t=0;for(const L of jhMzGongLv(S))try{t+=jhMzGet(L).gong}catch(e){}return t+(S.bag.gong||0)}
 function jhMzHintCost(S){return S.hintUsed?JH_MZ_HINT_COST:0}
 function jhMzUseHint(S){if(!S.hintUsed){S.hintUsed=true;return{ok:true,cost:0}}
   const have=jhMzMerit(S);if(have<JH_MZ_HINT_COST)return{ok:false,need:JH_MZ_HINT_COST,have};
-  let left=JH_MZ_HINT_COST;const G=jhMzGet(S.lv),a=Math.min(left,G.gong);if(a){G.gong-=a;left-=a;try{store.set(S.lv.key,G)}catch(e){}}if(left)S.bag.gong-=left;
+  let left=JH_MZ_HINT_COST;for(const L of jhMzGongLv(S)){if(!left)break;const G=jhMzGet(L),a=Math.min(left,G.gong);if(a){G.gong-=a;left-=a;try{store.set(L.key,G)}catch(e){}}}if(left)S.bag.gong-=left;
   return{ok:true,cost:JH_MZ_HINT_COST}}
 function jhMzSave(S){const lv=S.lv,G=jhMzGet(lv),first=!G.clear;G.clear++;G.best=G.best?Math.min(G.best,S.turn):S.turn;for(const r of lv.rew)G[r.k]+=S.bag[r.k]||0;
   try{store.set(lv.key,G)}catch(e){}
