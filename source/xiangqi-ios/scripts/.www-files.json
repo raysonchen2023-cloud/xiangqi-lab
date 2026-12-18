@@ -1,6 +1,6 @@
 {
- "commit": "5597f7a66fc063d8977aedf411642b81e0e2d571",
- "siteVersion": "20261216-0734",
+ "commit": "7f6b1547164dec6b0910074e61a30629b800bd1e",
+ "siteVersion": "20261218-2353",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -252,7 +252,7 @@
   ],
   "data/canju.json": [
    2066508,
-   "96473323c032"
+   "ce3e86406312"
   ],
   "data/canju/battles.json": [
    65864,
@@ -263,12 +263,12 @@
    "9b9347e5b6f2"
   ],
   "data/canju/canju-set.json": [
-   1410258,
-   "3efdbc4d925b"
+   1411139,
+   "5d0ae08bba08"
   ],
   "data/canju/episode-set.json": [
    44596,
-   "174cd47f3bf0"
+   "d51b8f6e1e76"
   ],
   "data/canju/even-mid.json": [
    71793,
@@ -288,15 +288,15 @@
   ],
   "data/canju/ship-set.json": [
    48954,
-   "40abf9306d49"
+   "0c753531a13a"
   ],
   "data/canju/tags.json": [
    120094,
    "d56fcde07911"
   ],
   "data/canju/women-set.json": [
-   13213,
-   "709a50884045"
+   13209,
+   "f6ebbbc6f90c"
   ],
   "data/canju/yunhe-allusions.json": [
    8664,
@@ -407,8 +407,8 @@
    "24e97bedea37"
   ],
   "data/docs/evidence.md": [
-   987708,
-   "9dd4bf8533a6"
+   1027193,
+   "0fac251d55b1"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -452,7 +452,7 @@
   ],
   "data/docs/foss.md": [
    44008,
-   "6ce4425cc129"
+   "313ede5bb04c"
   ],
   "data/docs/funnel.md": [
    7070,
@@ -499,8 +499,8 @@
    "459c1e023895"
   ],
   "data/docs/rules.md": [
-   46209,
-   "f45730859fbe"
+   45769,
+   "e1429fd92568"
   ],
   "data/docs/screens.md": [
    12794,
@@ -928,7 +928,7 @@
   ],
   "data/juzhongmi.json": [
    345309,
-   "47d415aa26f6"
+   "6f402e545134"
   ],
   "data/kaiju.json": [
    560902,
@@ -1203,12 +1203,12 @@
    "5f62f9cdef13"
   ],
   "data/park-legend.json": [
-   419898,
-   "7c839077b28d"
+   419961,
+   "4fbdf9abfd3d"
   ],
   "data/park-legend2.json": [
-   483274,
-   "a94731d2b27d"
+   483289,
+   "c7afc71c0a88"
   ],
   "data/park-novel.json": [
    311164,
@@ -1360,7 +1360,7 @@
   ],
   "data/preload.json": [
    206867,
-   "71524b5fc1ef"
+   "8ddc41fd6083"
   ],
   "data/pset/eras.json": [
    111,
@@ -1379,8 +1379,8 @@
    "78217ee8f996"
   ],
   "data/quiz.json": [
-   379980,
-   "694b9a2d9ed9"
+   379972,
+   "ff657a36eafe"
   ],
   "data/redomap/rd_book.webp": [
    5272,
@@ -1399,8 +1399,8 @@
    "f64530c7e766"
   ],
   "data/relics/relics.json": [
-   64083,
-   "406a55f853d8"
+   64138,
+   "db31c059b8d1"
   ],
   "data/rostermap/mf_card.webp": [
    7018,
@@ -2155,8 +2155,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   8987766,
-   "c0c5ec1e4df3"
+   9039118,
+   "a93042f0eb89"
   ],
   "jsQR.min.js": [
    130594,
@@ -2211,8 +2211,8 @@
    "ab826c12f698"
   ],
   "local.js": [
-   147065,
-   "152df855d6d0"
+   152122,
+   "aa852eb997f0"
   ],
   "manifest.json": [
    475,
@@ -2223,8 +2223,8 @@
    "4c61afaf0fbf"
   ],
   "net.js": [
-   187019,
-   "4d482692fa12"
+   189032,
+   "28245d9e846a"
   ],
   "opencc-cn2t.js": [
    1060190,
@@ -2780,7 +2780,7 @@
   ],
   "release.json": [
    8418,
-   "65ef72886ae3"
+   "0f378c949089"
   ],
   "sitemap.xml": [
    3019,
@@ -2788,7 +2788,7 @@
   ],
   "sw.js": [
    17978,
-   "a439e7943610"
+   "b8fbb4ef3a0c"
   ],
   "three-shim.mjs": [
    2170,
@@ -2803,8 +2803,8 @@
    "916e08b9f4de"
   ],
   "varengine.js": [
-   65350,
-   "e6da2f189079"
+   66830,
+   "b3d0748cd755"
   ],
   "zh.js": [
    15784,
@@ -20728,7 +20728,7 @@
   ],
   "native-build.json": [
    4201,
-   "1491ac1bf9f3"
+   "ffd91680e92e"
   ]
  }
 }
