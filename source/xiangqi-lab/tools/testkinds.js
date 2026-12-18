@@ -684,6 +684,7 @@ const CLASSIFIED = new Set([
   "test-rep-warn-route-1218.js",   /* 12/18 W346（PA026）長將方每圈換路線回到同一局面時也先預警：repetitionWarning 補看眼前每個合法著法、交給同一個 judgeState 判，判我輸才預警；core 用 xiangqi-referee.js 現場組（行為 5；改壞 1） */
   "test-gx-shuffle-fair-1218.js",   /* 12/18 W346（PA009）勾陳・亂陣局排法不讓任一方第一步白吃子：gxShuffleOk 用 core 走法產生器算「最便宜的子輪流吃回」淨賺超過一兵就照同一個 rnd 重抽（最多 200 次，不行退回第一次）；core 現場組、vm 跑 07gx-galaxy 原文（行為 5；改壞 1） */
   "test-lv-fwbad-fx-1218.js",   /* 12/18（#814 預驗發現）關卡規定最後一將用兵、用俥將死時不放「絕殺・你贏了」：07-legend lvFwBad＋journeyGameEnd 記代號、08b 兩處先問、石桌往事結算改開「這一步沒過」；vm 跑 07-legend 原文（行為 2、原始碼 2；改壞 1） */
+  "test-canju-wx-1219.js",   /* 12/19 W509（PA003 後半、PA004）名冊裡的題載入時改說明代碼 x、困斃題補「將死也算」：真的 canju-set，vm 跑 07c、07i18n（行為 3；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
