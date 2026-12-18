@@ -464,6 +464,7 @@
     var best = -INF, bestM = 0, legal = 0, a0 = alpha, k1 = this.killer[ply * 2], k2 = this.killer[ply * 2 + 1];
     for (var i = 0; i < n; i++) {
       var m = this.pick(base, i, n);
+      if (ply === 0 && this.avoid && this.avoid.indexOf(m) >= 0) continue;
       var isCap = pos.b[m >> 7] !== 0;
       if (!pos.make(m)) continue;
       legal++;
@@ -512,6 +513,8 @@
     this.nodes = 0; this.stop = false; this.deadline = lim.timeMs ? t0 + lim.timeMs : Infinity; this.nodeLimit = lim.nodes || Infinity;
     for (var i = 0; i < this.killer.length; i++) this.killer[i] = 0;
     var legalMoves = pos.legal();
+    this.avoid = null;   /* 12/18 PA098：呼叫端說這幾步會被裁判判負（例如長將第三次重複），根著法不考慮；全部都要避開時照舊全算 */
+    if (lim.avoid && lim.avoid.length) { var kept = legalMoves.filter(function (x) { return lim.avoid.indexOf(x) < 0; }); if (kept.length) { legalMoves = kept; this.avoid = lim.avoid; } }
     var res = { move: 0, score: 0, depth: 0, nodes: 0, ms: 0, pv: [], roots: null, legal: legalMoves.length };
     if (!legalMoves.length) { res.score = -MATE; return res; }
     var bestM = legalMoves[0], bestV = 0, doneD = 0;
@@ -572,7 +575,8 @@
     var depth = opts.depth || cfg.depth, noise = opts.noise != null ? opts.noise : cfg.noise;
     var S = opts.searcher || defSearcher(); if (opts.fresh) S.clear();
     var R0 = opts.rng || (opts.seed != null ? rng(opts.seed) : Math.random);
-    var r = S.search(pos, { depth: depth, timeMs: timeMs, nodes: opts.nodes, rootScores: noise > 0 });
+    var avoid = (opts.avoid || []).map(parseMv).filter(function (x) { return x >= 0; });
+    var r = S.search(pos, { depth: depth, timeMs: timeMs, nodes: opts.nodes, rootScores: noise > 0, avoid: avoid });
     var out = { move: null, from: -1, to: -1, score: r.score, depth: r.depth, nodes: r.nodes, ms: Math.round(r.ms), pv: r.pv.map(mvName), level: cfg.n, weaken: cfg.n - cfg.eff, noise: noise };
     if (!r.legal) { out.status = status(pos); return out; }
     var m = r.move;
@@ -847,12 +851,22 @@
     throw new Error("擺不出合法的" + STYLES[st].name + "（預算 " + budget + "）");
   }
   function taiwanDate() { return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); }
+  /* PA006（12/17）：今日異象擺陣。第一次照原本的種子擺（擺得出來的日子結果跟以前一樣）；
+     擺不出來（例如 2028-11-28、2033-07-31 紅方炮陣對黑方騎兵陣，黑方 60 次都開局就被將軍）才照固定順序換種子、再換風格，
+     同一天每次算出來一樣。genSetup 的種子是數字時取 >>> 0，所以 XOR 出負數跟無號數是同一個種子 */
+  function dailyGen(style, opts) {
+    var first = null, k, i, st = styleKey(style);
+    try { return genSetup(st, opts); } catch (e) { first = e; }
+    for (k = 1; k <= 8; k++) { try { return genSetup(st, Object.assign({}, opts, { seed: (opts.seed + Math.imul(k, 0x9e3779b9)) >>> 0 })); } catch (e) { } }
+    for (i = 1; i < STYLE_LIST.length; i++) { var s2 = STYLE_LIST[(STYLE_LIST.indexOf(st) + i) % STYLE_LIST.length]; try { return genSetup(s2, opts); } catch (e) { } }
+    throw first;
+  }
   /* 今日異象：同一天所有人同一套（日期當種子） */
   function dailySetup(dateStr) {
     var date = dateStr || taiwanDate(), seed = hashStr("XQVar-daily|" + date), R0 = rng(seed);
     var rs = STYLE_LIST[Math.floor(R0() * STYLE_LIST.length)], bs = STYLE_LIST[Math.floor(R0() * STYLE_LIST.length)];
-    var red = genSetup(rs, { side: "r", seed: seed ^ 0x5bd1e995 });
-    var black = genSetup(bs, { side: "b", seed: seed ^ 0x1b873593, against: red });
+    var red = dailyGen(rs, { side: "r", seed: (seed ^ 0x5bd1e995) >>> 0 });
+    var black = dailyGen(bs, { side: "b", seed: (seed ^ 0x1b873593) >>> 0, against: red });
     return { date: date, title: "今日異象：紅方" + red.name + " 對 黑方" + black.name, red: red, black: black, fen: setupsToFen(red, black, "r") };
   }
   /* 七星本命陣（11/13 開發者定案的新點數規則；紅方觀點；原案超出預算的已調整，original 是原案、adjust 是怎麼調的；細節見 xiangqi-db/story/黑洞超展開_點數校正.md） */

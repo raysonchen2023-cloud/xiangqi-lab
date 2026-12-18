@@ -40,9 +40,14 @@ var XQ=(function(){
      級數：App 的 1～18 級照比例換成 XQVar 的 1～8 級；20 秒沒回來當作算不出來 */
   let VW=null,VW_ID=0;const VW_CB=new Map();
   function varWorker(){if(VW)return VW;try{VW=new Worker("varengine-worker.js");VW.onmessage=e=>{const d=e.data||{},cb=VW_CB.get(d.id);if(cb){VW_CB.delete(d.id);cb(d)}};VW.onerror=()=>{for(const[,cb]of VW_CB)cb({ok:false});VW_CB.clear();VW=null}}catch(e){VW=null}return VW}
-  function varMove(P,lv){return new Promise(res=>{const w=varWorker();if(!w)return res(null);const id=++VW_ID,to=setTimeout(()=>{VW_CB.delete(id);res(null)},20000);
+  /* 12/18 玩法盤查 PA098：備用棋手（Magellan）只看眼前盤面、把重複當和棋，落後時會一直將軍來回，第三次重複就被裁判判長將負。
+     這裡先照裁判試走一次：這步會讓電腦自己被判長將／長捉負，就請它避開這步重算（最多 4 次；每步都會被判負時照最後一步走） */
+  function varPerpLoss(P,mv){try{const f=parseSq(mv.slice(0,2)),t=parseSq(mv.slice(2,4));if(P.noPerp||!legal(P.board,P.turn).some(([a,b])=>a===f&&b===t))return false;
+    const T={...P,moves:(P.moves||[]).map(m=>({f:m.f,t:m.t})),result:null};stateRebuild(T);stateApply(T,f,t);const r=judgeState(T);return!!(r&&r.w===opp(P.turn)&&/長將|長捉|長打/.test(r.why||""))}catch(e){return false}}
+  async function varMove(P,lv){const av=[];let vm=null;for(let k=0;k<4;k++){const m=await varMoveRaw(P,lv,av);if(!m)return vm;vm=m;if(av.includes(m)||!varPerpLoss(P,m))return m;av.push(m)}return vm}
+  function varMoveRaw(P,lv,avoid){return new Promise(res=>{const w=varWorker();if(!w)return res(null);const id=++VW_ID,to=setTimeout(()=>{VW_CB.delete(id);res(null)},20000);
     VW_CB.set(id,d=>{clearTimeout(to);res(d&&d.ok&&d.result&&typeof d.result.move==="string"?d.result.move:null)});
-    const lx=+P.level||4,level=Math.max(1,Math.min(8,Math.round(lx*8/18)));try{w.postMessage({id,cmd:"bestMove",args:[fen(P.board,P.turn),{level}]})}catch(e){clearTimeout(to);VW_CB.delete(id);res(null)}})}
+    const lx=+P.level||4,level=Math.max(1,Math.min(8,Math.round(lx*8/18)));try{w.postMessage({id,cmd:"bestMove",args:[fen(P.board,P.turn),avoid&&avoid.length?{level,avoid}:{level}]})}catch(e){clearTimeout(to);VW_CB.delete(id);res(null)}})}
   const ENG_OVER_MSG="這個局面的棋子數超出電腦棋手能算的範圍（例如一方超過兩門炮），電腦沒辦法接著下。按「新局」或回觀星臺換一局";
   window.evalPos=async(b,s,ms,multipv)=>{if(!legal(b,s).length)return{lines:[],dead:true};if(engOver(b,s))throw new Error(ENG_OVER_MSG);
     return XQEngine.search({fen:fen(b,s)},{movetime:ms||ANALYZE_MS},multipv||1)};
@@ -211,7 +216,7 @@ var XQ=(function(){
   /* 意見回饋 415：這盤用過幾次提示（/play/hint、雲河棋路的提示棋 /play/hintmark）、悔過幾次棋（/play/undo）。
      存檔時一起寄進對局紀錄，我的戰績算棋力、成長時把這種盤排除，才公平；舊存檔沒有這兩欄就照算 */
   const assist=G=>({...(G&&G.hintN?{hintN:G.hintN}:{}),...(G&&G.undoN?{undoN:G.undoN}:{})});
-  const keepStart=G=>({...(G&&G.start?{start:G.start,startTurn:G.startTurn||"r"}:{}),...(G&&G.noPerp?{noPerp:true}:{}),...(G&&G.styleOn!=null?{styleOn:G.styleOn}:{}),...(G&&G.opp==="zhanggui"?{opp:"zhanggui",...(G.zgx?{zgx:true}:{})}:{}),...(G&&G.td?{td:G.td}:{}),...(G&&G.ed&&G.ed.length?{ed:G.ed}:{})});   /* td、ed：黑洞陣地塔防的狀態與盤面變化（m/07bht-td.js），存檔、收起來都要帶著 */   /* 對局中途可接續（開發者 11/9）：殘局起手、讓子的關（start）關掉 App 再打開或收起來再拿出來，要從同一個起始局面重建，不然盤面會錯 */
+  const keepStart=G=>({...(G&&G.start?{start:G.start,startTurn:G.startTurn||"r"}:{}),...(G&&G.noPerp?{noPerp:true}:{}),...(G&&G.styleOn!=null?{styleOn:G.styleOn}:{}),...(G&&G.opp==="zhanggui"?{opp:"zhanggui",...(G.zgx?{zgx:true}:{})}:{}),...(G&&G.td?{td:G.td}:{}),...(G&&G.ed&&G.ed.length?{ed:G.ed}:{}),...(G&&typeof G.sty==="string"&&/^[a-z0-9]{2,8}$/.test(G.sty)?{sty:G.sty}:{})});   /* W485（PA028）：sty＝開局選的棋風（含大師棋風），存檔、收起來都帶著，關掉 App 再開、去別種對局再回來還是同一種下法（有沒有效照舊由 kmStyTune 判斷） */   /* td、ed：黑洞陣地塔防的狀態與盤面變化（m/07bht-td.js），存檔、收起來都要帶著 */   /* 對局中途可接續（開發者 11/9）：殘局起手、讓子的關（start）關掉 App 再打開或收起來再拿出來，要從同一個起始局面重建，不然盤面會錯 */
   /* ---------- 存檔版本號、保存紀錄（評比循環第 2 輪 ChatGPT：續局與分頁衝突的可視化復原紀錄；各鍵的格式見 story/88 第 8 節）----------
      xq_play 最前面多兩欄：seq＝第幾版（每次寫 +1）、tab＝寫的那個分頁的代號（sessionStorage xqTab，同一個分頁重新整理不變）。VER＝這個分頁「知道的那一版」（讀進來的或自己寫的）。
      savePlay 寫之前先看 localStorage 裡現在是哪一版：跟 VER 不一樣＝另一個分頁在這之後寫過 → 不覆蓋，丟掉記憶體那份（下次 ensureP 重讀最新的），發 xq-play-newer（畫面提示）。
@@ -335,7 +340,7 @@ var XQ=(function(){
     if(P.ranked&&C.ruleRated(P.rc)&&P.rc.mode==="ranked"){if(P.moves.length>=2)cpuRateApply(res)}   /* 原型棋規、或棋規設定不是 ranked 的不計分 */   // 雙方都還沒走就結束不計分
     if(P.arena&&!P.journey&&res==="w"&&P.moves.length>=2){const S=ls.get("arenaStamps",{}),first=!S[P.arena];if(first)S[P.arena]={at:new Date().toISOString(),lv:P.level,n:P.moves.length};ls.set("arenaStamps",S);
       P.stamp={era:P.arena,first,total:Object.keys(S).length}}
-    else if(kindOf(P)==="cpu"&&!/-b$/.test(String(P.id))){const rec=ls.get("record",{}),L=rec[P.level]||(rec[P.level]={w:0,l:0,d:0});L[res]++;ls.set("record",rec)}
+    else if(kindOf(P)==="cpu"&&!/-b$/.test(String(P.id))){const rk=zgOn(P)&&P.zgx?"zgx":P.level,rec=ls.get("record",{}),L=rec[rk]||(rec[rk]={w:0,l:0,d:0});L[res]++;ls.set("record",rec)}   /* PA029：掌櫃真功夫強度固定、不跟級數走，戰績另記 record.zgx，不蓋到當時卷軸選的那一級（原本贏了就在那一級打「✔ 通關」） */
     /* 意見回饋 594：石桌往事從中局開始的關也存（記起始局面），我的成長才算得到故事裡下的棋 */
     if((P.ed&&P.ed.length)||tdOwn(P)){savePlay();return}   /* 黑洞陣地塔防：盤面被招式、星門改過的那盤不存進棋譜（棋譜重放沒有這些變化，會走出不合法的步） */
     pushGame("play",{id:P.id,rc:P.rc||null,date:P.id.slice(0,10),level:P.level,ranked:!!P.ranked,reward:!!P.reward,rk:P.rk,human:P.human,result:P.result,...(P.start?{start:P.start,startTurn:P.startTurn||"r"}:{}),...(P.journey?{journey:P.journey}:{}),...(zgOn(P)?{opp:"zhanggui"}:{}),...assist(P),moves:saveMoves(P.moves)});savePlay()}
@@ -701,7 +706,8 @@ var XQ=(function(){
   function playState(){ensureP();
     const CR=cpuRate(),ci=heldIdx(CR),nx=RANKS[ci+1];
     const SA=stashAll(),others=Object.values(SA).filter(g=>kindOf(g)!==kindOf(P)).map(g=>({kind:kindOf(g),opp:zgOn(g)?"zhanggui":null,arena:g.arena||null,journey:g.journey||null,ranked:!!g.ranked,reward:!!g.reward,level:g.level,n:g.moves.length,human:g.human}));
-    return{rules:C.REP_RULES,rc:P.rc||null,repetition:P.repetition||null,kind:kindOf(P),opp:zgOn(P)?"zhanggui":null,zgx:zgOn(P)&&!!P.zgx,sty:kmStyTune(P)?P.sty:null,styOk:Object.fromEntries(Object.keys(Object.assign({},KM_STY_TUNE,KM_MST_TUNE)).map(n=>[n,[...KM_STY.filter(k=>(KM_STY_TUNE[n]||{})[k]),...KM_MST.filter(k=>(KM_MST_TUNE[n]||{})[k])]])),others,other:others[0]||null,journey:P.journey||null,noPerp:!!P.noPerp,start:P.start||null,startTurn:P.startTurn||"r",id:P.id,blind:/-b$/.test(String(P.id)),board:P.board,turn:P.turn,human:P.human,level:P.level,rlv:P.rlv==null?null:P.rlv,ranked:!!P.ranked,reward:!!P.reward,arena:P.arena||null,stamp:P.stamp||null,prize:P.prize||null,rkName:P.ranked?RANKS[P.rk][0]:null,rate:P.rate||null,
+    return{rules:C.REP_RULES,rc:P.rc||null,repetition:P.repetition||null,kind:kindOf(P),opp:zgOn(P)?"zhanggui":null,zgx:zgOn(P)&&!!P.zgx,sty:kmStyTune(P)?P.sty:null,styOk:Object.fromEntries(Object.keys(Object.assign({},KM_STY_TUNE,KM_MST_TUNE)).map(n=>[n,[...KM_STY.filter(k=>(KM_STY_TUNE[n]||{})[k]),...KM_MST.filter(k=>(KM_MST_TUNE[n]||{})[k])]])),others,other:others[0]||null,journey:P.journey||null,noPerp:!!P.noPerp,start:P.start||null,startTurn:P.startTurn||"r",id:P.id,blind:/-b$/.test(String(P.id)),board:P.board,turn:P.turn,human:P.human,level:P.level,rlv:P.rlv==null?null:P.rlv,ranked:!!P.ranked,reward:!!P.reward,arena:P.arena||null,stamp:P.stamp||null,prize:P.prize||null,rkName:P.ranked?RANKS[P.rk][0]:null,rk:P.ranked&&P.rk!=null?P.rk:null,rate:P.rate||null,   /* PA060：07-legend.js undoDrop 讀 st.rk 算晉級賽掉寶機率（業5＝9%），原本沒給這一欄，一律退回 level 0＝1% */
+      
       cpuRate:{pts:CR.pts,rank:RANKS[ci][0],w:CR.w,l:CR.l,d:CR.d,next:nx?nx[0]:null,toNext:nx?nx[1]-CR.pts:0,lo:RANKS[ci][1],hi:nx?nx[1]:null,hist:CR.hist},
       levels:LEVELS.map(l=>({n:l.n,name:l.name,desc:l.desc})),record:ls.get("record",{}),
       moves:P.moves.map(moveOut),result:P.result,practice:P.practice||null,thinking:playBusy&&P.turn!==P.human,msg:playMsg,eval:lastEv(P.moves),hint:P.hint,hintN:P.hintN||0,undoN:P.undoN||0,   /* 開發者 11/11 選 v3 規劃書 B03：這盤用過幾次提示、悔棋，給畫面標示用 */
@@ -786,6 +792,9 @@ var XQ=(function(){
   function netBuild(){const g=XQNet.game();if(!g)return null;if(NB&&NB.key===g.gid+"|"+g.rev)return NB;
     const S={moves:g.moves.map(([f,t])=>({f,t})),rc:g.rc||null};stateRebuild(S);NB={key:g.gid+"|"+g.rev,S,g};   /* g.rc：邀請握手時定的棋規（net.js），沒有＝舊版對局，千秋休閒規則 */
     // 下完的網路對局存到「真人對局」，之後可以看賽後報告
+    /* PA106：判對方超時的那一刻就存了「紅方勝、5 步」；對方那步送到、判決撤銷（net.js flagRace）後同一盤繼續下，pushGame 同一個 id 不再存，真人對局永遠是錯的結果。
+       這一盤又沒有結果了＝先前存的那一筆作廢：拿掉那一筆和「已存」記號，等真的下完再存一次 */
+    if(!g.result&&g.id&&netSaved.has(g.id)){netSaved.delete(g.id);ls.set("netSaved",[...netSaved].slice(-200));const id=g.id;PG=PG.then(async()=>{const list=(await idb.get("games:pvp"))||[],i=list.findIndex(x=>x.id===id);if(i>=0){list.splice(i,1);await idb.set("games:pvp",list)}}).catch(()=>{})}
     if(g.result&&!netSaved.has(g.id)&&XQNet.side()){netSaved.add(g.id);ls.set("netSaved",[...netSaved].slice(-200));
       pushGame("pvp",{id:g.id,rc:S.rc,date:g.id.slice(0,10),red:g.red.name,black:g.black.name,tc:"none",result:g.result,moves:saveMoves(S.moves),net:true,mine:XQNet.side(),...netNoteOf(g)}).catch(()=>{netSaved.delete(g.id);ls.set("netSaved",[...netSaved].slice(-200))})}   /* 意見回饋 619：沒存成功就拿掉「已存」記號，下次再存 */   /* 意見回饋（開發者 11/6 分數審查）：多存 mine＝我是紅還是黑，戰績頁認自己用 */
     return NB}
@@ -866,7 +875,22 @@ var XQ=(function(){
   async function dbItem(c,id){
     if(c==="study"){const g=((await idb.get("games:study"))||[]).find(x=>x.id===id);if(!g)throw new Error("找不到這份研究");return studyItem(g)}
     if(c==="play"||c==="pvp"||c==="peek"){const it=(await gameItems(c)).find(x=>x.id===id);if(!it)throw new Error("找不到這一局");return it}
-    const d=await loadBook(c);const it=d&&d.byId.get(id);if(!it)throw new Error("找不到這一局");return fullItem(it)}
+    const d=await loadBook(c);const it=d&&d.byId.get(id);if(!it)throw new Error("找不到這一局");return cutBad(fullItem(it))}
+  /* 12/17 W480（玩法盤查 PA013）：內建古典殘局譜 6 處、大棋譜庫 50 處有不合規則的一步（例如將走進兵的攻擊），annotate／檢討頁不驗證、照樣把子搬過去，後面整段盤面都錯。
+     資料要等發布另修；這裡先在讀出來時逐條走一遍，走到不合規則的那一步就停（那一步和後面都不顯示），在停下來那一步的註解寫明；接在被切掉那段上的變化也一起拿掉 */
+  function cutBad(it){if(!it||!Array.isArray(it.lines)||it._cut)return it;Object.defineProperty(it,"_cut",{value:true});
+    const byId=new Map(it.lines.map(l=>[l.id,l])),gone=new Set(),m0=(it.lines[0]&&it.lines[0].moves[0])||null,first=m0&&it.board[m0.f]?C.sideOf(it.board[m0.f]):it.startTurn==="b"?"b":"r";
+    const seq=(id,p)=>{const l=byId.get(id);if(!l)return[];if(p<l.start)return l.parent==null?[]:seq(l.parent,p);return(l.parent==null?[]:seq(l.parent,l.start-1)).concat(l.moves.slice(0,p-l.start+1))};
+    for(const l of it.lines){if(l.parent!=null&&(gone.has(l.parent)||!byId.has(l.parent))){gone.add(l.id);continue}
+      const pr=l.parent!=null?byId.get(l.parent):null;if(pr&&l.start-1>pr.start+pr.moves.length-1){gone.add(l.id);continue}   /* 分支點在被切掉的那段裡 */
+      let b=it.board.slice();for(const m of l.parent!=null?seq(l.parent,l.start-1):[])b=C.make(b,m.f,m.t);
+      for(let i=0;i<l.moves.length;i++){const m=l.moves[i],p=l.start+i,sd=(p-1)%2===0?first:opp(first);
+        if(!b[m.f]||C.sideOf(b[m.f])!==sd||!legal(b,sd).some(([x,y])=>x===m.f&&y===m.t)){
+          const nt="⚠ 原棋譜第 "+p+" 步（"+iccs(m.f,m.t)+"）不合規則，是資料錯誤，後面先不顯示";if(!it.comments)it.comments={};
+          if(p-1>=1){const k=l.id+"_"+(p-1);it.comments[k]=(it.comments[k]?it.comments[k]+"\n":"")+nt}else it.note=(it.note?it.note+"\n":"")+nt;
+          l.moves=l.moves.slice(0,i);break}
+        b=C.make(b,m.f,m.t)}}
+    if(gone.size)it.lines=it.lines.filter(l=>!gone.has(l.id));return it}
 
   // ---------- 研究：合法著法、引擎分析、評等、快取查詢 ----------
   const checkBoard=(b,s)=>{if(!Array.isArray(b)||b.length!==90)throw new Error("棋盤資料不對");if(s!=="r"&&s!=="b")throw new Error("輪走方不對")};
@@ -894,8 +918,11 @@ var XQ=(function(){
   function pvText(b,s,pv){const out=[];let bb=b.slice();for(const u of pv.slice(0,30)){const f=parseSq(u.slice(0,2)),t=parseSq(u.slice(2,4));
     if(!bb[f]||!legal(bb,C.sideOf(bb[f])).some(([x,y])=>x===f&&y===t))break;out.push(notate(bb,f,t));bb=C.make(bb,f,t)}return out}
   async function anPost(p,b){
-    if(p==="/an/lookup"){const ks=[].concat((b.grade||[]).map(k=>"g:"+k),(b.engine||[]).map(k=>"e:"+k)),got=await idb.many(ks),g={},e={};
-      for(const[k,v]of Object.entries(got)){if(k.startsWith("g:"))g[k.slice(2)]=v;else e[k.slice(2)]=v}return{grade:g,engine:e}}
+    /* 12/17 W346（PA096）：classify 從 11/6 起只寫新鍵 g2:（吃子步另加「|上一手落點」），這裡原本只查舊鍵 g:，新評的永遠讀不回來；改成新鍵優先、舊鍵補 */
+    if(p==="/an/lookup"){const G=b.grade||[],ks=[].concat(G.map(k=>"g2:"+k),G.map(k=>"g:"+k),(b.engine||[]).map(k=>"e:"+k)),got=await idb.many(ks),g={},e={};
+      for(const[k,v]of Object.entries(got)){if(k.startsWith("g2:"))g[k.slice(3)]=v;else if(k.startsWith("e:"))e[k.slice(2)]=v}
+      for(const[k,v]of Object.entries(got))if(k.startsWith("g:")&&!(k.slice(2)in g))g[k.slice(2)]=v;
+      return{grade:g,engine:e}}
     checkBoard(b.board,b.side);const sg=b.side==="r"?1:-1;
     if(p==="/an/legal"){let bd=b.board,sd=b.side,cn=null;
       if(b.f!=null){const f=+b.f,t=+b.t;if(!legal(bd,sd).some(([x,y])=>x===f&&y===t))throw new Error("這步不合法");cn=notate(bd,f,t);bd=C.make(bd,f,t);sd=opp(sd)}
@@ -907,7 +934,9 @@ var XQ=(function(){
       await idb.set(k,out);return out}
     if(p==="/an/line")return{moves:lineInfo(b.board,b.side,b.moves)};
     if(p==="/an/study-save")return studySave(b);
-    if(p==="/an/classify"){const f=+b.f,t=+b.t;if(!legal(b.board,b.side).some(([x,y])=>x===f&&y===t))throw new Error("這步不合法");return(await classify(b.board,b.side,f,t))||{q:"—"}}
+    if(p==="/an/classify"){const f=+b.f,t=+b.t;if(!legal(b.board,b.side).some(([x,y])=>x===f&&y===t))throw new Error("這步不合法");
+      /* 12/16 W500（PA095）：收「對方上一步落在哪」（lt），跟對局中 analyzeList 一樣傳給 classify；被迫回吃（吃掉剛走過來的子）才不會被評成妙著。沒帶或不是 0～89 的整數＝不知道（照舊） */
+      const lt=b.lt==null||b.lt===""?null:+b.lt;return(await classify(b.board,b.side,f,t,Number.isInteger(lt)&&lt>=0&&lt<90?lt:null))||{q:"—"}}
     throw new Error("不支援："+p)}
 
   // ---------- 連上電腦（掃電腦上的 QR code 會帶 #connect=網址&k=存取碼） ----------
