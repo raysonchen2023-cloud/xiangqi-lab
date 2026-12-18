@@ -1871,6 +1871,8 @@ Object.assign(I18N_EN,{"接著下原本那盤":"Continue that game","放棄，�
 {const D={易:"Easy",中:"Medium",難:"Hard"};I18N_PAT.push([/^接著下原本那盤（([易中難])）$/,m=>"Continue that game ("+D[m[1]]+")"],
   [/^原本那盤是「([易中難])」；這次選的是「([易中難])」(，還借了將)?。$/,m=>"That game is on "+D[m[1]]+"; this time you picked "+D[m[2]]+(m[3]?", with a borrowed ally":"")+"."],
   [/^這次選的是「([易中難])」，還借了將。$/,m=>"This time you picked "+D[m[1]]+", with a borrowed ally."])}
+/* 12/18 W346（PA080）：石桌往事下滿步數過關的吐司（survive 那句原本也沒有英文，順手補） */
+I18N_PAT.push([/^🎉 撐過 (\d+) 步了！回到關卡繼續$/,m=>"🎉 You held out for "+m[1]+" moves! Back to the level"],[/^🤝 下滿 (\d+) 步，算和棋過關！回到關卡繼續$/,m=>"🤝 "+m[1]+" moves played: it counts as a draw and you pass! Back to the level"]);
 /* #I18N-PURE-END */
 /* 目前語言：store "lang" 只有 "en" 才是英文；其他（沒設定）＝中文，繁簡照 zh.js。函式宣告會提前，設定頁比這個檔先畫也叫得到（只用 store，不碰這個檔的 const） */
 function i18nLang(){try{return store.get("lang",null)==="en"?"en":"zh"}catch(e){return"zh"}}

@@ -1393,8 +1393,9 @@ let LV_INC=null,LV_KEY=null;
 function lvWatch(st,v){const P=lvPlayOf(st);
   if(!P||st.result){if(LV_INC){LV_INC.stop();LV_INC=null}LV_KEY=null;return}
   const L=P.lvp,me=st.human,n=st.moves.filter(m=>m.by===me).length;
-  if(L.goal==="survive"&&L.limit&&n>=L.limit){const R=jRunGet(P.id);if(R){R.k++;R.ret=true;jRunSet(R)}store.set("jPending",null);if(LV_INC){LV_INC.stop();LV_INC=null}try{if(typeof rsFin==="function")rsFin(st.id)}catch(e){}   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：這盤沒有結果，記下來：不再問要不要接續、石桌往事開新盤也不問 */
-    toast(`🎉 撐過 ${L.limit} 步了！回到關卡繼續`);setTimeout(()=>{if(navKey(location.hash)==="/journey/play")goUp("#/journey/"+P.id)},1600);return}   /* 意見回饋 607：退回關卡那一層（不往前推一頁）；這 1.6 秒裡已經離開對局頁就不動 */
+  if((L.goal==="survive"||L.goal==="draw")&&L.limit&&n>=L.limit){   /* 12/18 W346（PA080）：goal＝draw（第一集第 34 回、第二集第 29 回「下滿 N 步算和」）以前只在分出結果時看步數，玩家要一直下到真的分出勝負，過關還多記一次失誤；跟 survive 一樣，下滿就判和過關 */
+   const R=jRunGet(P.id);if(R){R.k++;R.ret=true;jRunSet(R)}store.set("jPending",null);if(LV_INC){LV_INC.stop();LV_INC=null}try{if(typeof rsFin==="function")rsFin(st.id)}catch(e){}   /* 回饋 838（開發者 11/9 選：全模式中斷接續）：這盤沒有結果，記下來：不再問要不要接續、石桌往事開新盤也不問 */
+    toast(L.goal==="draw"?`🤝 下滿 ${L.limit} 步，算和棋過關！回到關卡繼續`:`🎉 撐過 ${L.limit} 步了！回到關卡繼續`);setTimeout(()=>{if(navKey(location.hash)==="/journey/play")goUp("#/journey/"+P.id)},1600);return}   /* 意見回饋 607：退回關卡那一層（不往前推一頁）；這 1.6 秒裡已經離開對局頁就不動 */
   if(!L.timer)return;const mine=st.turn===me&&!st.thinking,key=st.id+":"+st.moves.length;
   if(!mine){if(LV_INC){LV_INC.stop();LV_INC=null}LV_KEY=null;return}
   if(LV_KEY===key&&LV_INC)return;if(LV_INC)LV_INC.stop();LV_KEY=key;
