@@ -787,6 +787,9 @@ var XQ=(function(){
   function netBuild(){const g=XQNet.game();if(!g)return null;if(NB&&NB.key===g.gid+"|"+g.rev)return NB;
     const S={moves:g.moves.map(([f,t])=>({f,t})),rc:g.rc||null};stateRebuild(S);NB={key:g.gid+"|"+g.rev,S,g};   /* g.rc：邀請握手時定的棋規（net.js），沒有＝舊版對局，千秋休閒規則 */
     // 下完的網路對局存到「真人對局」，之後可以看賽後報告
+    /* PA106：判對方超時的那一刻就存了「紅方勝、5 步」；對方那步送到、判決撤銷（net.js flagRace）後同一盤繼續下，pushGame 同一個 id 不再存，真人對局永遠是錯的結果。
+       這一盤又沒有結果了＝先前存的那一筆作廢：拿掉那一筆和「已存」記號，等真的下完再存一次 */
+    if(!g.result&&g.id&&netSaved.has(g.id)){netSaved.delete(g.id);ls.set("netSaved",[...netSaved].slice(-200));const id=g.id;PG=PG.then(async()=>{const list=(await idb.get("games:pvp"))||[],i=list.findIndex(x=>x.id===id);if(i>=0){list.splice(i,1);await idb.set("games:pvp",list)}}).catch(()=>{})}
     if(g.result&&!netSaved.has(g.id)&&XQNet.side()){netSaved.add(g.id);ls.set("netSaved",[...netSaved].slice(-200));
       pushGame("pvp",{id:g.id,rc:S.rc,date:g.id.slice(0,10),red:g.red.name,black:g.black.name,tc:"none",result:g.result,moves:saveMoves(S.moves),net:true,mine:XQNet.side(),...netNoteOf(g)}).catch(()=>{netSaved.delete(g.id);ls.set("netSaved",[...netSaved].slice(-200))})}   /* 意見回饋 619：沒存成功就拿掉「已存」記號，下次再存 */   /* 意見回饋（開發者 11/6 分數審查）：多存 mine＝我是紅還是黑，戰績頁認自己用 */
     return NB}
