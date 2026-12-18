@@ -260,11 +260,11 @@ const SG2G=(()=>{
   const ckOf=(td,pc)=>{const x=td.sq&&td.sq[up(pc)];return x&&x.ck&&!x.wood?x.ck:null};
   const spOf=(td,ck)=>ck&&td.sp&&td.sp[ck]!=null?td.sp[ck]:0;
   function spAdd(td,ck,n){if(!ck||!td.sp||td.sp[ck]==null)return 0;const a=Math.max(0,Math.min(n,td.spMax[ck]-td.sp[ck]));td.sp[ck]+=a;return a}
-  /* 招式打一下（攻擊者不移動）：mul＝攻擊力倍率。回 calc 的結果 */
+  /* 招式打一下（攻擊者不移動）：mul＝攻擊力倍率。回 calc 的結果。W346（PA084）：打得動就跟 play 一樣記 td.hurt（星落扣紅方體力，下一回合盾陣回靈才放得出來） */
   function hit(td,f,t,mul){const S=td.s,A=SG2.atkAt(S,f);S.ax={[f]:Math.round(A*(mul||1))-A};const c=SG2.calc(S,f,t,true);S.ax=null;const v=S.b[t];
     if(!c.ok){S.d[t]=Math.max(0,S.d[t]-c.down);ev(td,{k:"att",f,t,ok:0,down:c.down,sk:1,D0:c.D,D1:SG2.defAt(S,t),A:c.A});return c}
     if(c.share){S.h[c.share.q]-=c.share.dmg;if(S.h[c.share.q]<=0)gone(td,c.share.q)}
-    S.h[t]-=c.dmg;ev(td,{k:"att",f,t,ok:1,dmg:c.dmg,sh:c.share,sk:1});if(S.h[t]<=0){const by=S.b[f];gone(td,t);if(sd(v)==="b"){spAdd(td,ckOf(td,by),KILL_SP);if(up(by)==="C"&&hasT(td,"r_jl"))spAdd(td,"x_martialgirl",8)}}return c}
+    S.h[t]-=c.dmg;td.hurt[sd(v)]=1;ev(td,{k:"att",f,t,ok:1,dmg:c.dmg,sh:c.share,sk:1});if(S.h[t]<=0){const by=S.b[f];gone(td,t);if(sd(v)==="b"){spAdd(td,ckOf(td,by),KILL_SP);if(up(by)==="C"&&hasT(td,"r_jl"))spAdd(td,"x_martialgirl",8)}}return c}
   /* 一顆子被打死：紅方的記到 lost（回營用），從盤上拿掉 */
   function gone(td,q){const S=td.s,p=S.b[q],id=S.i[q];if(!p)return;if(sd(p)==="r"&&up(p)!=="K"){td.lost.push({id,p,home:td.home[id]});td.lostN=(td.lostN||0)+1}ev(td,{k:"kill",sq:q,p});SG2.clear(S,q)}
   function straight(f,t){if(RW(f)===RW(t))return Math.abs(CL(f)-CL(t));if(CL(f)===CL(t))return Math.abs(RW(f)-RW(t));return 0}
