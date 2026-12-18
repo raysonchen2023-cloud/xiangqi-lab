@@ -41,8 +41,15 @@ function cjFitN(node,left){if(!node||!node.o||!(left>0))return;const L=t=>{let m
 const CJ_WSLOW={"fx-zx150-0-17":{f9f8:16},"fx-ys377-0-4":{e1f1:11}};
 function cjWSlow(x){const m=x&&CJ_WSLOW[x.id],t=x&&x.tree;if(!m||!t||typeof t.w!=="string")return;const keep=[];
   for(const e of t.w.split(";")){const[u,c]=e.split(" ");if(c==="w"&&m[u]&&!(t.o&&t.o[u]))(t.s||(t.s={}))[u]=m[u];else keep.push(e)}t.w=keep.join(";");delete t._w}
+/* W509（12/19，盤查 PA003 後半）：這 23 個著法其實還有強制殺、只是超過剩下的步數，說明卻寫「讓對方的將逃掉了」（代碼 w）；
+   題目在每日名冊（daily-roster.json 記了整棵樹的雜湊），改題庫會讓 verify-daily 對不上，所以照 W477 的做法在載入時把代碼改成 x（N 步之內收不下來），照舊判錯。
+   鍵＝路徑（我方、對方著法依序接起來，空字串＝第一步）；Pikafish depth 30 逐條驗過（子代理 a003.log）。另外 20 個已在 #816 改題庫 */
+const CJ_WX={"lk047":{"":["a4b4","c4c5","c4e4","a4a1","c4g4","a4a5","c4b4"]},"sq165c6":{"d6d7e0d0":["f8f2","f8f6"]},"sq405c4":{"g8f8d1e1f1f2e0d0":["a7c6"]},"jz010":{"e8e9d9e9":["i7h5","i7g8"]},"gm2011-24A44KA1r1r":{"g4g7f7f8a7c8d7e8c8e7e8f9e7d9f8e8":["g7d7"]},"sq151c5":{"":["b5b9","b5h5","e1d0"]},"gm1991-7P4BA33K59b":{"d4c2d5b6d7d8e2g0e8d7b6d5":["e6e3"],"d4c2d5b6d7d8e2g0e8f9i3i4e6d6b6d7":["d6g6"]},"sq323":{"h7h1e1e0d0e0c5e7":["f2c2","e0d0"]},"mr030":{"c7d9c1c9f8f9e9f9g8f8f9e9f8e8e9f9":["e2e3"]},"mr020":{"c8d8d9e9d8e8e1e8f8e8f7e8a9c8e9d9":["h0i0"]},"gm1999-P6P7P5K399b":{"e8f7h6f5":["e9e8"]}};
+function cjWx(x){const m=x&&CJ_WX[x.id];if(!m||!x.tree)return;for(const[p,us]of Object.entries(m)){let N=x.tree;const mv=cjSplit(p);
+  for(let i=0;N&&i<mv.length;i+=2){const c=N.o&&N.o[mv[i]];N=c&&c[0]===mv[i+1]?c[1]:null}if(!N||typeof N.w!=="string")continue;
+  N.w=N.w.split(";").map(e=>{const q=e.split(" ");if(us.includes(q[0])&&(q[1]==="w"||q[1]==="d"))q[1]="x";return q.join(" ")}).join(";");delete N._w}}
 function cjData(){return CJ_P||(CJ_P=Promise.all([fetch(CJ0.URL).then(r=>{if(!r.ok)throw new Error("題庫載入失敗（"+r.status+"）");return r.json()}),fetch(CJ0.SHIP).then(r=>r.ok?r.json():null).catch(()=>null)])
-  .then(([d,s])=>{d.byId={};for(const x of d.items){d.byId[x.id]=x;cjWSlow(x);if(x.tree&&!x.hold&&(x.n|0)>0)cjFitN(x.tree,x.n|0)}if(s&&Array.isArray(s.items))for(const x of s.items)if(!d.byId[x.id])d.byId[x.id]=x;return d}).catch(e=>{CJ_P=null;throw e}))}
+  .then(([d,s])=>{d.byId={};for(const x of d.items){d.byId[x.id]=x;cjWSlow(x);cjWx(x);if(x.tree&&!x.hold&&(x.n|0)>0)cjFitN(x.tree,x.n|0)}if(s&&Array.isArray(s.items))for(const x of s.items)if(!d.byId[x.id])d.byId[x.id]=x;return d}).catch(e=>{CJ_P=null;throw e}))}
 const cjPad=n=>String(n).padStart(2,"0");
 function cjDay(t){const d=new Date((t==null?Date.now():t)-4*36e5);return d.getFullYear()+"-"+cjPad(d.getMonth()+1)+"-"+cjPad(d.getDate())}
 const cjDN=k=>Math.round(Date.parse(k+"T12:00:00Z")/864e5);
@@ -151,8 +158,9 @@ function cjSrc(P,long){const s=P.src||{};if(s.book==="特級大師對局"){const
   {const nn=String(s.no||"").match(/\d+/);if(nn&&s.book&&typeof i18nLang==="function"&&i18nLang()==="en")return`《${esc(s.book)}》 No. ${nn[0]}`}   /* 11/17 第 19 輪 E19-5（2.1 在地化）：英文介面古譜的〈題名〉（551 個）沒有英文，題頭會留一段中文 → 寫書名＋局號（外掛字典 pat 把「《書名》 No. 局號」換成英文書名） */
   return`《${esc(s.book)}》〈${esc(s.title)}〉${long&&s.no?" "+esc(s.no):""}${long&&s.part?"・"+esc(s.part):""}`}
 const cjEra=P=>(P.src||{}).era?`<span class="cj-era">${esc(P.src.era)}</span>`:"";
+/* W509（盤查 PA004）：jc106、sq423c8 標「困斃」，部分正解分支其實收在將死；題目在每日名冊、kill 不能改（test-w160 也釘 10 題），題目說明補一句（名單寫在函式裡，test-w160 只切 cjTask 這段） */
 function cjTask(P){if(P.task)return P.task;if(P.t==="古譜校錯")return`古譜這裡走了「${P.book.cn}」。Pikafish 認為這步可以更好——你找得到嗎？`;
-  if(P.n===1)return P.t==="大師收官"?"大師當年在這裡只有一步能保住勝勢，找出來":"只有一步能保住勝勢，找出來";return P.kill==="困斃"?`${P.n} 步之內困斃對方：走到對方沒有棋可走（對方每步都會用最頑強的應法）`:`${P.n} 步之內將死對方（對方每步都會用最頑強的應法）`}   /* W160（11/26 外部複審）：多步題有 10 題是困斃（題庫 kill＝"困斃"），不能統稱將死 */
+  if(P.n===1)return P.t==="大師收官"?"大師當年在這裡只有一步能保住勝勢，找出來":"只有一步能保住勝勢，找出來";if(P.kill==="困斃"&&({jc106:1,sq423c8:1})[P.id])return`${P.n} 步之內困斃對方：走到對方沒有棋可走，有些變化最後是將死，一樣算過關（對方每步都會用最頑強的應法）`;return P.kill==="困斃"?`${P.n} 步之內困斃對方：走到對方沒有棋可走（對方每步都會用最頑強的應法）`:`${P.n} 步之內將死對方（對方每步都會用最頑強的應法）`}   /* W160（11/26 外部複審）：多步題有 10 題是困斃（題庫 kill＝"困斃"），不能統稱將死 */
 const cjWhy=(P,c)=>c==="x"?(P.n===1?"對方還有棋可走，緩過氣來了。":`對方緩過氣來，${P.n} 步之內收不下來了。`):c&&c[0]==="m"?`對方反過來 ${c.slice(1)} 回合就能殺你。`:c==="l"?"局面反而變差了。":c==="d"?"這樣只能和棋。":c==="w"?(P.n===1?"還有優勢，但贏不下來了。":"還算不錯，但讓對方的將逃掉了。"):"這步不在解答裡。";
 const cjSplit=s=>String(s||"").match(/.{4}/g)||[];
 function cjW(N){if(!N._w){N._w={};for(const e of String(N.w||"").split(";")){if(!e)continue;const[u,c,l]=e.split(" ");N._w[u]={c,line:cjSplit(l)}}}return N._w}
