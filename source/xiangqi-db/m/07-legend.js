@@ -577,7 +577,10 @@ async function jStart(id,b,go,force){jRetTake(id);let st;try{st=await api("/play
   const fresh=async()=>{try{if(g&&String(g.journey)!==String(id))jRetDrop(g.journey);   /* W81：開新局會蓋掉手上那一盤（共用同一張棋桌），那一盤的來處紀錄一起清掉 */
     store.set("cpuRanked",false);const ez=id==="park"&&typeof qqParkEasy==="function"?qqParkEasy():null;   /* 贖回攔路棋客押走的東西：那一盤低一級（07h-qqev.js） */const s=await api("/play/new",{...b,dx:typeof diffDx==="function"?diffDx():0,...(ez||{})});if(id==="park")parkNpcNew(s.id,ez?ez.level:b.level);   /* 意見回饋 675：照航行難度加減幾段（園子、驛站、秘境棋友、章回棋路對弈關都從這裡開） */store.set("jPending",id==="park"?null:{id,game:s.id});go(true);jRedoKeep(id,b,s.id,go)}catch(e){toast(e.message)}};   /* 12/13 玩法盤查 PA068／PA070／PA072／PA073：記下這一盤的開法，「重下這一盤」照原樣重開（jRedo） */
   if((force&&force!=="own")||!g)return fresh();   /* 12/16 W495（PA066）：force＝"own" 只重開「這一關自己的那一盤」（手上那盤同代號就重開）；手上是別的對手的盤照樣先問，不悄悄蓋掉 */
-  if(g.journey===id)return force==="own"?fresh():go(false);
+  let A=null;const ex=arguments[4]||null;try{if(g.journey===id&&force!=="own"&&ex&&typeof ex.ask==="function")A=ex.ask(st,g)}catch(e){A=null}   /* 12/18 W346（PA049、PA050）：第 5 個參數 ex＝{ask(st,g), cancel()}（沒給照舊）。ask：同一個代號的盤，開局參數跟手上那盤不一樣（星門圍城改選別的難度、借將）時回 {why:[說明], keep:接著下的鈕, fresh:重開的鈕}，先問不悄悄接回；cancel：按「取消」要做的事（星槎偏航＝照常停靠） */
+  if(g.journey===id&&!A)return force==="own"?fresh():go(false);
+  if(A||(ex&&typeof ex.cancel==="function")){const M=jSlotMsg(g.journey,g.n,jName(g.journey));modal(`<div class="em">${M.em}</div><h2>${esc(M.h)}</h2>${A?(A.why||[]).map(t=>`<p>${esc(t)}</p>`).join(""):""}<p class="muted">${esc(M.p)}</p>`,
+    [[A?A.keep:"⏳ 繼續那一盤",A?()=>go(false):()=>{location.hash="#/journey/play"}],[A&&A.fresh||"放棄，開新的",fresh],["取消",ex&&typeof ex.cancel==="function"?ex.cancel:null,true]]);return}
   {const M=jSlotMsg(g.journey,g.n,jName(g.journey));modal(`<div class="em">${M.em}</div><h2>${esc(M.h)}</h2><p class="muted">${esc(M.p)}</p>`,
     [["⏳ 繼續那一盤",()=>{location.hash="#/journey/play"}],["放棄，開新的",fresh],["取消",null,true]])}}
 /* 結果視窗、新局：跟同一位對手（園子、驛站）再下一盤 */

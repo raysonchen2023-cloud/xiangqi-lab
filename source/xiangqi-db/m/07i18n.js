@@ -1865,6 +1865,12 @@ Object.assign(I18N_EN,{"邯鄲":"Handan","許昌":"Xuchang","平城":"Pingcheng"
   "🌌 全盤":"🌌 Full board","🏔 低角度":"🏔 Low angle","🪞 側看上下鏡像":"🪞 Mirror side","🔄 棋盤背面":"🔄 Underside","🔭 從底下仰望":"🔭 Look up","✨ 星空俯瞰":"✨ Star view","🕳 望向黑洞":"🕳 Black hole","🧍 主帥近景":"🧍 General"});
 I18N_PAT.push([/^([^\s，。！？「」・：（）到]{2,3})到([^\s，。！？「」・：（）]{2,3})有多遠？$/,(m,T)=>{const a=T(m[1]),b=T(m[2]);return a==null||b==null||I18N_CJK.test(a+b)?null:"How far is it from "+a+" to "+b+"?"}],
   [/^原來我們在這裡・([^\s，。！？「」・：（）]{2,3})$/,(m,T)=>{const a=T(m[1]);return a==null||I18N_CJK.test(a)?null:"We're here · "+a}]);
+/* 12/18 W346（PA049）：星門圍城同一關還有一盤沒下完、這次選了別的難度或借將（07bhg gsvAsk 經 07-legend jStart 問） */
+Object.assign(I18N_EN,{"接著下原本那盤":"Continue that game","放棄，照這次選的重開":"Abandon it and start over with this choice",
+  "借將只算重開的那一盤；接著下原本那盤不借將，也不扣門派貢獻。":"The borrowed ally only joins a new game. Continuing that game has no ally and costs no school merit."});
+{const D={易:"Easy",中:"Medium",難:"Hard"};I18N_PAT.push([/^接著下原本那盤（([易中難])）$/,m=>"Continue that game ("+D[m[1]]+")"],
+  [/^原本那盤是「([易中難])」；這次選的是「([易中難])」(，還借了將)?。$/,m=>"That game is on "+D[m[1]]+"; this time you picked "+D[m[2]]+(m[3]?", with a borrowed ally":"")+"."],
+  [/^這次選的是「([易中難])」，還借了將。$/,m=>"This time you picked "+D[m[1]]+", with a borrowed ally."])}
 /* #I18N-PURE-END */
 /* 目前語言：store "lang" 只有 "en" 才是英文；其他（沒設定）＝中文，繁簡照 zh.js。函式宣告會提前，設定頁比這個檔先畫也叫得到（只用 store，不碰這個檔的 const） */
 function i18nLang(){try{return store.get("lang",null)==="en"?"en":"zh"}catch(e){return"zh"}}
