@@ -664,6 +664,7 @@ const CLASSIFIED = new Set([
   "test-watch-view-newgame-1218.js",   /* 12/18 W346（PA105）線上觀戰換了一盤就回到看最新：vm 跑 09b-preload.js render 開頭（行為 1；改壞 1） */
   "test-net-result-revoked-1218.js",   /* 12/18 W346（PA106）超時判決撤銷後，真人對局拿掉先前存的那一筆、下完再存：真的 local.js＋假 XQNet（行為 1；改壞 1） */
   "test-yinguo-quiz-end-1218.js",   /* 12/18 W346（PA041 B 半）因果錄的測驗、猜著法照做完時間（end）判斷是不是今天：vm 跑 07yzy-yinguo.js YG_TASKS、03-home-quiz 記 end（行為 3；改壞 1） */
+  "test-net-invite-tc-1218.js",   /* 12/18 W346（PA093）線上邀請開局照邀請送出時講好的時制，不是接受那一刻：net-harness 跑真的 src/net.js（行為 1；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
