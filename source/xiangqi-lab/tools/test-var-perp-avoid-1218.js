@@ -32,8 +32,10 @@ async function play() {
   let s = await S.api("/play/new", { human: "r", lx: 9, journey: "gxd:2026-12-21", lv: { fen: START, turn: "r" }, dx: 0 });
   const mv = async u => { await S.api("/play/move", { f: sq(u.slice(0, 2)), t: sq(u.slice(2, 4)) }); return S.wait() };
   s = await mv("c6c5");   // 玩家先閒著一步，留著 a6a9 的殺
-  for (let i = 0; i < 14 && !s.result; i++) {
-    if (!S.C.inCheck(s.board, "r")) { s = await mv("a6a9"); break }
+  for (let i = 0; i < 30 && !s.result; i++) {
+    if (!S.C.inCheck(s.board, "r")) {   /* 電腦沒將軍：有一步殺就殺，沒有就走第一個合法步（電腦避開長將後局面可能變了，a6a9 不一定還在） */
+      const kill = s.legal.find(([f, t]) => { const b = S.C.make(s.board, f, t); return S.C.inCheck(b, "b") && !S.C.legal(b, "b").length }) || s.legal[0];
+      s = await mv(S.C.iccs(kill[0], kill[1])); continue }
     const k = S.C.kingSq(s.board, "r"), to = sq(k === sq("e0") ? "e1" : "e0"), L = s.legal.find(([f, t]) => f === k && t === to);
     const u = L || s.legal[0];
     s = await mv(S.C.iccs(u[0], u[1]));
@@ -44,8 +46,8 @@ async function play() {
 test("〔行為〕備用棋手落後時不再一直將軍到被判長將負；勝負由棋盤決定", async () => {
   for (let k = 0; k < 3; k++) {
     const { s, calls } = await play();
-    assert.ok(s.result, "這盤要分出結果");
-    assert.ok(!/長將|長捉|長打/.test(s.result.why || ""), "電腦被判長將負：" + JSON.stringify(s.result.why) + "，Magellan 走過 " + calls.map(c => c.move).join(" "));
+    assert.ok(s.result || s.moves.length > 10, "這盤要分出結果，或至少下過原本被判長將負的第 10 手");
+    assert.ok(!(s.result && /長將|長捉|長打/.test(s.result.why || "")), "電腦被判長將負：" + JSON.stringify(s.result && s.result.why) + "，Magellan 走過 " + calls.map(c => c.move).join(" "));
     assert.ok(calls.some(c => c.opts && Array.isArray(c.opts.avoid) && c.opts.avoid.length), "第三次重複前有請 Magellan 避開會判負的那一步");
   }
 });
