@@ -701,6 +701,13 @@ function jPlay(s,force){const b=s.t==="boss"?{human:"r",level:s.lv,arena:s.era,j
 /* 第二集 play 的 rule（starOnly 版本：不擋、只記失誤）：noCross 前幾步車過河、finishWith 最後一將不是指定的子 */
 /* 贏棋時最後一將是哪一顆子（FEN 字母；第二集三星 finishWith 用） */
 function lvLastPiece(st){const C=window.XQCore;let b;try{b=C.parseFen(st.start||C.START)}catch(e){return null}const mv=st.moves||[];let p=null;for(const m of mv){p=b[m.f]||null;b=C.make(b,m.f,m.t)}return p}
+/* 12/18 W497 剩下的（PA079）：第 35 回「第一百盤」關卡寫 finishWith.rewind＝3：用車馬完成最後一將不算，棋盤停在將死那一刻、提示後「從三步前重下」。
+   lvRewindPlan：照這一盤開局時記的開法（jRedo）回一個重開計畫（退回你倒數第 rw 步之前的局面；你走不到 rw 步就從頭）；沒有紀錄（重新整理過）回 null，照舊回關卡 */
+function lvRewindPlan(st,P,rw){try{if(!(rw>0)||typeof jRedoRec!=="function"||typeof jStart!=="function")return null;const RD=jRedoRec(st);if(!RD||!RD.b||!RD.b.lv)return null;
+  const C=window.XQCore,me=st.human,mv=st.moves||[];let k=mv.length,c=0;while(k>0&&c<rw){k--;if(mv[k].by===me)c++}if(c<rw)k=0;
+  let lv=RD.b.lv,mine=0;if(k){let b=C.parseFen(st.start||C.START);for(let i=0;i<k;i++)b=C.make(b,mv[i].f,mv[i].t);const turn=mv[k-1].by==="r"?"b":"r";mine=mv.slice(0,k).filter(m=>m.by===me).length;lv={...lv,fen:C.fen(b,turn).split(" ")[0],turn,remove:[]}}
+  const L={...(P.lvp||{})};delete L.inc;if(L.limit&&mine)L.limit=Math.max(1,L.limit-mine);return{b:{...RD.b,lv},lvp:L,k}}catch(e){return null}}
+function lvRewindGo(P,X){jStart(P.id,X.b,()=>{const Q=store.get("jPending",null);if(Q){Q.lvp=X.lvp;store.set("jPending",Q)}location.hash="#/journey/play"},true)}
 function lvRuleMiss(st,rule,me){const C=window.XQCore;let b,miss=0,n=0,crossed=false;try{b=C.parseFen(st.start||C.START)}catch(e){return 0}const mv=st.moves||[];
   for(let i=0;i<mv.length;i++){const m=mv[i],p=String(b[m.f]||"");if(m.by===me){n++;const nc=rule.noCross;
       if(nc&&!crossed&&n<=(nc.until||12)&&p.toUpperCase()===String(nc.piece||"R").toUpperCase()){const row=Math.floor(m.t/9);if(me==="r"?row<=4:row>=5){crossed=true;miss++}}
@@ -762,6 +769,8 @@ function journeyGameEnd(st){if(!st||!st.result)return;try{if(typeof qqParkEnd===
     const RL=L.rule||{},early=!!(won&&RL.noMateWithin&&n<=RL.noMateWithin),capN=RL.maxCaptures!=null?lvCaps(st,me):0,capBad=!!(won&&RL.maxCaptures!=null&&capN>RL.maxCaptures);   /* W498（PA086）：第 17 回「指導棋」說明寫前 20 回合不准將死、全局吃子不超過 6 顆，以前只看輸贏，14 回合將死、吃 14 顆照樣零失誤過關 */
     const ok=!early&&!capBad&&(L.goal==="survive"||L.goal==="draw"?!lost:won)&&!fwBad,over=ok&&L.limit&&L.goal!=="survive"&&n>L.limit;
     if(R){if(P.hint)R.hint=true;if(over)R.miss++;R.f={...(R.f||{}),win:won,draw:!st.result.w,plies:st.moves.length};{const k0=L.step!=null?L.step:R.k;R.fs=R.fs||{};const o=R.fs[k0]||{};R.fs[k0]={...o,win:won,draw:!st.result.w,survived:ok&&!won&&!st.result.w,mine:n,lastPiece:won?lvLastPiece(st):null,retried:o.retried||!ok,pk:L.blind?(((store.get("blindPeek",{})||{})[st.id]||0)>0):!!o.pk}}if(L.rule)R.miss+=lvRuleMiss(st,L.rule,me);if(ok){R.k++;try{const C=window.XQCore;R.lg={fen:st.start||"",mv:st.moves.map(m=>C.iccs(m.f,m.t)),me}}catch(e){}}else R.lose=(R.lose||0)+1;R.ret=true;jRunSet(R)}   /* W498：過了的那一盤留著，下一步覆盤（review）用 */
+    const rwX=fwBad?lvRewindPlan(st,P,+fw.rewind||0):null;   /* W497：用錯子將死＝從 rewind 步前重下（棋盤先停在將死那一刻，吐司後 2 秒重開） */
+    if(rwX){stillHere(1500,()=>{toast(`🎴 ${fw.msg||"最後一將用錯了子。"}這一步沒過，從 ${fw.rewind} 步前重下`);setTimeout(()=>{if(jEndOk())lvRewindGo(P,rwX)},2000)},jEndOk);return}
     stillHere(1500,()=>toast(ok?`🎴 這一步過了${over?`（超過 ${L.limit} 步，算一次失誤）`:""}，回到關卡繼續`:fwBad?`🎴 ${fw.msg||"最後一將用錯了子。"}這一步沒過，回到關卡再試一次`:early||capBad?`🎴 ${early?`第 ${n} 回合就將死了，`:`吃了 ${capN} 顆子，`}${RL.msg||""}這一步沒過，回到關卡再試一次`:"🎴 這一步沒過，回到關卡再試一次"),jEndOk);
     return}
   const s=jStages().find(x=>x.id===P.id);if(!s)return;

@@ -678,6 +678,7 @@ const CLASSIFIED = new Set([
   "test-net-mutual-invite-1218.js",   /* 12/18 W346（PA092）雙方互邀都按接受開成一盤（代號小的算數）、不跳撤回：net-harness 跑真的 src/net.js（行為 2；改壞 1） */
   "test-var-perp-avoid-1218.js",   /* 12/18 W346（PA098）備用棋手 Magellan 落後時不再長將到被判負（local.js 照裁判試走、varengine bestMove avoid 避開）：真的 core＋local＋varengine（行為 2；改壞 local、varengine 各紅） */
   "test-yinguo-dq-dawn-1218.js",   /* 12/18 W346（PA041 A 半）因果錄每日同題：凌晨 0～4 點解的新題 4 點後照算、昨天那題凌晨照算；原文取 07yzy＋07dq，Date 照臺灣時間（行為 3；改壞 1） */
+  "test-lv-rewind-1218.js",   /* 12/18 W497 剩下的（PA079）第 35 回第一百盤用車馬將死：提示後從三步前重下（jRedo 開法、限步扣已走步數）；沒紀錄照舊回關卡；vm 跑 07-legend 原文（行為 3；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
