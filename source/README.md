@@ -59,7 +59,14 @@ node source/check-build.js --out 組好的.html
 node source/xiangqi-db/tools/mhtml.js --out 組好的.html
 ```
 
-`core.js` 由 `xiangqi-referee.js` 抽出，可以這樣重產再比對（會寫到 `source/xiangqi-lab/site/core.js`，比完可以刪掉）：
+`core.js` 由 `xiangqi-referee.js` 抽出，是產物不是手寫檔：改裁判要改 `xiangqi-referee.js`，發布時在倉庫根目錄重產，發布 PR 的守門（`guard-release-pr.cjs` 的 J）會核對根目錄 `core.js` 跟重產的逐字相同（W507，12/19 起；以前發布沒重產，11/12 以後的裁判修正沒上線）：
+
+```
+node .github/scripts/core-gen.cjs --out core.js      # 發布時重產
+node .github/scripts/core-gen.cjs --check core.js    # 只比對
+```
+
+也可以照 `build-site.js` 原本的做法重產（會寫到 `source/xiangqi-lab/site/core.js`，比完可以刪掉）：
 
 ```
 cd source
