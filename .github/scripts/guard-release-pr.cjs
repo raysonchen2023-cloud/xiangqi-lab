@@ -20,6 +20,8 @@
 //        所以每個發布 PR 都要抓 CDN 清單（抓不到回 3），對不上就擋，並提示用 source/xiangqi-lab/tools/preload-sync.js 照同一套規則補正
 //     I. （12/10 下載量 PDCA v4）每日殘局的獨立網頁 daily/index.html、daily/日期.html 和 sitemap.xml：整組要跟 source/xiangqi-lab/tools/daily-pages.js
 //        重產的逐字相同，日期算到 release.json 版號那一天；缺一頁、多一頁、改一個字、放了還沒到的題都擋。不能刪。發布 PR 沒改到這組就不查
+//     J. （W507，2026-12-19）根目錄 core.js 是 build-site.js 從 source/xiangqi-referee.js 抄出來的產物：不管這個 PR 有沒有改到，都要跟
+//        .github/scripts/core-gen.cjs 重產的逐字相同；不能刪。以前發布沒重產，11/12 以後改在裁判正本的修正（#741 記譜、PA026）合了卻沒上線
 // 用法：node .github/scripts/guard-release-pr.cjs [比較基準，預設 origin/main] [--manifest <cdn-manifest.json>]
 // 結束代碼：0＝每個檔都對得到來源；1＝有對不到的；2＝用法或環境錯誤；3＝抓不到 CDN 清單（缺驗；W354 起每個發布 PR 都要抓，因為 H 要核對 preload.json）
 "use strict";
@@ -41,6 +43,11 @@ function judgeOne(c, ctx) {
     if (c.status === "D") return { ok: false, why: "每日殘局網頁不能刪（搜尋引擎已經收錄的網址會壞掉）" };
     const bad = typeof ctx.dailyBad === "function" ? ctx.dailyBad() : ["ctx 少了 dailyBad，沒辦法重產比對"];
     return bad.length ? { ok: false, why: "每日殘局網頁跟重產的不一樣（" + bad.slice(0, 3).join("、") + "）：跑 node source/xiangqi-lab/tools/daily-pages.js --to <版號那一天> --out ." } : { ok: true, why: "整組每日殘局網頁跟 daily-pages.js 重產的一樣" };
+  }
+  if (f === "core.js") {
+    if (c.status === "D") return { ok: false, why: "core.js 不能刪（網站要載入它）" };
+    const bad = typeof ctx.coreBad === "function" ? ctx.coreBad() : ["ctx 少了 coreBad，沒辦法重產比對"];
+    return bad.length ? { ok: false, why: "core.js " + bad[0] } : { ok: true, why: "跟 core-gen.cjs 從裁判正本產生的一樣" };
   }
   if (c.status === "D") return /^data\//.test(f) ? { ok: true, why: "刪除 data 檔：會影響 P0-IMG（安裝包素材），要確認" } : { ok: false, why: "發布 PR 不能刪 data/ 以外的檔" };
   if (!f.includes("/") && ctx.srcHas(f)) return ctx.srcSame(f) ? { ok: true, why: "跟 source/xiangqi-lab/src 同一份" } : { ok: false, why: "跟 source/xiangqi-lab/src/" + f + " 不一樣（根目錄 js 只能由原始碼複製過來）" };
@@ -64,6 +71,13 @@ function staleRoot(changes, ctx) {
   if (typeof ctx.srcList !== "function" || typeof ctx.rootHas !== "function") throw new Error("ctx 少了 srcList／rootHas，沒辦法檢查根目錄有沒有跟上 src");
   const touched = new Set(changes.map((c) => c.path));
   return ctx.srcList().filter((f) => !f.includes("/") && !touched.has(f) && !PRODUCTS.some((r) => r.test(f)) && ctx.rootHas(f) && !ctx.srcSame(f)).sort();
+}
+
+/* J（W507）：PR 沒改到根目錄 core.js 也要比（改到的、刪掉的由 judgeOne 判，不重複算）。ctx.coreBad 一定要有：少了就丟錯（回 2），不當成沒事 */
+function coreStale(changes, ctx) {
+  if (changes.some((c) => c.path === "core.js")) return [];
+  if (typeof ctx.coreBad !== "function") throw new Error("ctx 少了 coreBad，沒辦法檢查根目錄 core.js 有沒有從裁判正本重產");
+  return ctx.coreBad();
 }
 
 /* H（W354）：PR 沒改到 data/preload.json（改到的由 judgeOne 的 E 判，刪掉的由 F 標要確認）也要核對它，回傳對不上的網址。
@@ -102,16 +116,18 @@ async function runReleaseGuard({ base = "origin/main", git, getManifest, makeCtx
   const manifest = await getManifest();
   if (!manifest) { log("△ 抓不到 CDN 的 cdn-manifest.json：沒辦法核對 data／engine 與 data/preload.json（缺驗）"); return 3 }
   const ctx = makeCtx(manifest), R = judge(changes, ctx), bad = R.filter((x) => !x.ok);
-  let stale, pstale;
-  try { stale = staleRoot(changes, ctx); pstale = preloadStale(changes, ctx) } catch (e) { log("✘ " + e.message); return 2 }
+  let stale, pstale, cstale;
+  try { stale = staleRoot(changes, ctx); pstale = preloadStale(changes, ctx); cstale = coreStale(changes, ctx) } catch (e) { log("✘ " + e.message); return 2 }
   log(`發布 PR 改到 ${R.length} 個檔（比較基準 ${base}）：`);
   for (const x of R) log(`  ${x.ok ? "✔" : "✘"} ${x.status} ${x.path}｜${x.why}`);
   for (const f of stale) log(`  ✘ 沒改 ${f}｜根目錄這份跟 source/xiangqi-lab/src/${f} 不一樣，發布 PR 沒有從 src 複製過來（W116）`);
   if (pstale.length) log(`  ✘ 沒改 data/preload.json｜有 ${pstale.length} 筆跟倉庫的檔或 CDN 清單對不上（例：${pstale.slice(0, 3).join("、")}）：跑 node source/xiangqi-lab/tools/preload-sync.js 補正，再把 data/preload.json 放進發布 PR（W354）`);
+  if (cstale.length) log(`  ✘ 沒改 core.js｜${cstale[0]}（W507）`);
   log(bad.length ? `✘ ${bad.length} 個檔對不到來源：發布 PR 只能放發布產物與對得到來源的網站檔` : "✔ 每個改到的檔都對得到來源");
   log(stale.length ? `✘ ${stale.length} 個根目錄檔沒跟上 src：發布時要把 source/xiangqi-lab/src 的同名檔複製到根目錄` : "✔ 根目錄跟 src 同名的檔都跟上了");
   log(pstale.length ? `✘ data/preload.json 有 ${pstale.length} 筆跟素材對不上` : "✔ data/preload.json 每一筆都對得上倉庫的檔或 CDN 清單");
-  return bad.length || stale.length || pstale.length ? 1 : 0;
+  log(cstale.length ? "✘ 根目錄 core.js 沒有從裁判正本重產" : "✔ 根目錄 core.js 跟從裁判正本產生的一樣");
+  return bad.length || stale.length || pstale.length || cstale.length ? 1 : 0;
 }
 
 /* I：整組每日殘局網頁跟重產的比。版號 YYYYMMDD-HHMM 的日期就是最後一天；版號讀不懂、工具或資料壞掉都算不符，不當通過 */
@@ -122,7 +138,7 @@ function dailyMismatch(root, tool, read) {
   } catch (e) { return ["重產失敗：" + e.message] }
 }
 
-module.exports = { dailyMismatch, PRODUCTS, judgeOne, judge, staleRoot, preloadStale, parseNameStatus, preloadMismatch, runReleaseGuard };
+module.exports = { dailyMismatch, PRODUCTS, judgeOne, judge, staleRoot, coreStale, preloadStale, parseNameStatus, preloadMismatch, runReleaseGuard };
 if (require.main !== module) return;
 
 const args = process.argv.slice(2), mi = args.indexOf("--manifest");
@@ -138,7 +154,7 @@ const getManifest = async () => {
 };
 const exists = (f) => fs.existsSync(f), read = (f) => fs.readFileSync(f);
 const info = (f) => { if (!exists(f) || !fs.statSync(f).isFile()) return null; const b = read(f); return { size: b.length, sha12: crypto.createHash("sha1").update(b).digest("hex").slice(0, 12) } };
-let dailyMemo = null;
+let dailyMemo = null, coreMemo = null;
 const makeCtx = (manifest) => ({
   manifest,
   srcHas: (f) => exists("source/xiangqi-lab/src/" + f),
@@ -150,6 +166,7 @@ const makeCtx = (manifest) => ({
   info,
   preloadBad: () => { try { return preloadMismatch(JSON.parse(read("data/preload.json").toString("utf8")), info, manifest) } catch (e) { return ["preload.json 讀不到或不是 JSON"] } },
   dailyBad: () => { if (!dailyMemo) { try { dailyMemo = dailyMismatch(".", require(require("path").resolve("source/xiangqi-lab/tools/daily-pages.js")), (f) => read(f).toString("utf8")) } catch (e) { dailyMemo = ["daily-pages.js 載入失敗：" + e.message] } } return dailyMemo },
+  coreBad: () => { if (!coreMemo) { try { const g = require("./core-gen.cjs"); coreMemo = g.mismatch(exists("core.js") ? read("core.js").toString("utf8") : null, g.generate(".")) } catch (e) { coreMemo = ["重產失敗：" + e.message] } } return coreMemo },
   evidenceRefs: (name) => exists("data/docs/evidence.md") && read("data/docs/evidence.md").toString("utf8").includes(name),
 });
 runReleaseGuard({ base, git, getManifest, makeCtx }).then((c) => process.exit(c)).catch((e) => { console.error("✘ " + (e.stack || e)); process.exit(2) });
