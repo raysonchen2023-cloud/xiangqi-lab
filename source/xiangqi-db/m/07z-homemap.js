@@ -16,6 +16,13 @@ const HM_IMGV="26121601";   /* 圖的版本：同檔名換圖時改掉，手機�
    所有組首頁圖網址的地方（本檔、07hmp 長卷、07w7 換季轉場、07y 石桌過場、07gc 小工具節氣圖）都問這裡，不准再寫死路徑（測試 test-home-art-toggle-1219.js）；
    store homeArt＝"real" 才換，沒設、別的值、讀不到一律原路徑。設定頁「首頁畫風」、首頁底部小膠囊（hmArtBtn）改的都是這個鍵 */
 function hmDir(){try{return store.get("homeArt","now")==="real"?"data/homemap-real/":"data/homemap/"}catch(e){return"data/homemap/"}}
+/* 現在是哪一種畫風（"real"／"now"）；切換＝存起來、toast 一句（設定頁 05-settings 也用同樣兩句，英文在 07i18n） */
+const hmArtCur=()=>hmDir()==="data/homemap-real/"?"real":"now";
+function hmArtSet(k){k=k==="real"?"real":"now";store.set("homeArt",k);try{toast(k==="real"?"🖼 首頁換成寫實畫風":"🖼 首頁換回目前的畫風")}catch(e){}return k}
+/* 首頁底部那一條上面的小膠囊（跟「📲 加到主畫面」同一列、同一種樣子）：顯示「要切去的那一種」，按一下切換、重跑路由重畫首頁（不整頁重新載入） */
+function hmArtBtn(){const cur=hmArtCur(),b=document.createElement("button");b.type="button";b.className="hm-inst hm-art";b.id="hmArt";
+  b.textContent=cur==="real"?"🖼 目前":"🖼 寫實";b.setAttribute("aria-label",cur==="real"?"首頁畫風：換回目前":"首頁畫風：換成寫實");
+  b.onclick=e=>{e.stopPropagation();vibrate(5);hmArtSet(cur==="real"?"now":"real");try{if(typeof route==="function")route()}catch(err){}};return b}
 /* 入口：[標籤 id（也是 07w 的入口代號）, 標籤左%, 上%, 大字]（量 768×1376 的 home_v5，標籤放在東西上方） */
 /* 開發者 11/9「把首頁的學習和對戰用不同朝代的詞彙來表示」：照星槎停靠的朝代換說法（學習頁、對戰頁頂欄標題也用這個）；還沒登船、在雲河＝學習、對戰。
    學：秦學室（睡虎地秦簡）、漢與三國太學、魏晉國子學（西晉咸寧二年）、南北朝國學、隋國子寺、唐五代國子監、宋以後書院；
@@ -178,13 +185,14 @@ function hmGoBar(P,nw){const bar=document.createElement("div");bar.className="hm
      點了直接用那盤的等級和模式（晉級賽／練功房）開新局（fresh）——原本只會打開那盤已經結束的棋，要再按新局，不算「馬上」 */
   let R=nw?Object.assign({},HM_FIRST):{go:"#/cpu",t:"♟ 快速對局",s:"不用選・不算段位",fresh:{human:"r",lx:3,ranked:false}};   /* 11/11 方案 1：沒有下到一半的棋＝一律開一盤不算分的新局（原本會打開預設的晉級賽） */
   const set=r=>{R=r;b.innerHTML=`<span>${esc(r.t)}</span><small>${esc(r.s||"")}</small>`;b.setAttribute("aria-label",r.t+(r.s?"："+r.s:""))};set(R);
-  const row=document.createElement("div");row.className="hm-pills";const ap=P.querySelector("#hmApp");if(ap)row.append(ap);const ib=P.querySelector("#hmInst");if(ib)row.append(ib);
+  const row=document.createElement("div");row.className="hm-pills";const ap=P.querySelector("#hmApp"),ib=P.querySelector("#hmInst");if(ap&&ib)row.append(ap);else if(ap)ap.remove();if(ib)row.append(ib);   /* 下載 App 照舊只在有「加到主畫面」時才出（原本沒有 ib 時這一列不放，ap 跟著不見） */
+  let ab=null;try{ab=hmArtBtn()}catch(e){}if(ab)row.append(ab);   /* 12/19 首頁畫風切換鈕：每個人都有，排在這一列最後；一列放不下就換行（.hm-pills flex-wrap） */
   /* 開發者 11/11「把意見回饋放在明顯的首頁地方，讓玩家一眼看出可以回報問題」：大按鈕正上方固定一顆「💬 回報問題」（原本只在設定頁裡） */
   const fb=document.createElement("button");fb.type="button";fb.className="hm-inst hm-fb";fb.id="hmFb";fb.textContent="💬 回報問題";fb.setAttribute("aria-label","回報問題");fb.onclick=e=>{e.stopPropagation();vibrate(5);if(typeof feedbackSheet==="function")feedbackSheet();else location.hash="#/settings"};
   /* 開發者 11/15（截圖：回報問題夾在「更多玩法」和快速對局中間）「把回報問題移到快速對戰下面」「回報問題的按鈕也用快速對戰／更多玩法的 UI 風格」：
      回報問題排在大按鈕下面，外形跟上面兩顆同一家（一樣寬、一樣的圓角方塊、粗邊、大字；樣式 .hm-go-bar .hm-fb），用深底金字當第三顆，44 高、本身就夠點，不用再撐透明點選範圍；
      「加到主畫面」照舊是小膠囊、在大按鈕上面（沒有它的時候上面那列不放，免得多一段空隙） */
-  if(ib)bar.append(row);bar.append(b);bar.append(fb);P.append(bar);
+  if(row.children.length)bar.append(row);bar.append(b);bar.append(fb);P.append(bar);
   /* ChatGPT 改善單 T01（開發者 11/11 核准）安全接續：按鈕一開始是「快下一盤」（fresh＝開新局），問完 /play/state 才知道有沒有下到一半的棋要改成「▶ 接著下」。
      這中間就按下去，/play/new 會把桌上那盤沒下完的挑戰電腦換掉（晉級賽還會算輸）——所以先等那一問（RD，最多 1.5 秒）再照最新的 R 走 */
   let RD=Promise.resolve();
