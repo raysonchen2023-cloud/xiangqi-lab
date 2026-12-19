@@ -112,6 +112,7 @@ function sw7Css(){if(document.getElementById("sw7Css"))return;const s=document.c
 const SW7_PAGES=[
   {k:"home",re:/data\/homemap\/home\.webp/,m:"out",rg:"s",fg:[[[300,60],[400,20],[520,0],[768,0],[768,387],[720,387],[700,200],[640,153],[560,140],[467,127],[387,107]]],tr:[[[80,960],[149,935],[229,949],[261,1009],[249,1089],[200,1109],[109,1120],[69,1060]],[[527,940],[600,915],[689,935],[709,1000],[689,1085],[600,1095],[540,1060]],[[693,1260],[768,1240],[768,1376],[693,1376]],[[261,261],[300,257],[305,309],[265,312]]]},
   {k:"homeAlt",re:/data\/homemap\/home_(snow|rain|spring|summer|autumn|winter|[a-z]+_(spring|summer|autumn|winter))/,m:"out",rg:"s"},
+  {k:"homeReal",re:/data\/homemap-real\/home/,m:"out",rg:"s"},   /* 12/19 首頁畫風「寫實」（07z hmDir）：構圖跟水墨版不是逐像素對齊，前景（fg）、落葉樹（tr）的多邊形不套，只照樣下雨下雪 */
   {k:"today",re:/data\/todaymap\/today_day/,m:"out",rg:"s",tr:[[[0,120],[60,109],[140,149],[149,249],[120,329],[0,340]],[[215,149],[289,125],[360,160],[365,249],[220,255]],[[400,160],[469,128],[549,149],[549,245],[400,249]]]},
   {k:"todayN",re:/data\/todaymap\//,m:"out",rg:"s"},
   {k:"learn",re:/data\/hubmap\/learn/,m:"semi",rg:"s",sky:[[[0,0],[768,0],[768,300],[560,300],[480,331],[300,320],[180,331],[0,291]],[[131,720],[627,720],[660,800],[651,1000],[560,963],[380,949],[213,965],[140,1000],[115,800]]]},
@@ -157,7 +158,7 @@ function sw7Page(src){if(/_l1610\.webp/.test(src||"")&&typeof scwSw7==="function
 function sw7TermFor(P,o){return P&&P.dataset&&P.dataset.sw7Term||sw7Term()}   /* ⑥ 四時風物匣點了某一季＝這一頁 data-sw7-term 暫時覆寫，離開這頁就沒了 */
 /* 11/10 開發者「同一個朝代某個場景下雨，其他場景也要統一下雨」：棋鎮各頁（首頁、書院、茶坊、天井…）原本固定算南方 "s"，渡口、驛站照那一朝自己的地區算，停在唐、五代時會一邊下一邊晴；
    停靠某一朝時，棋鎮各頁改用那一朝渡口的地區，同一天同一時段的雨雪就一致（沒停靠照舊 "s"） */
-const SW7_TOWN=/^(home|homeAlt|today|todayN|learn|battle|lobby|canju|terms|redo|theme|shipMap|shipDeck)$/;   /* 回饋 858（開發者 11/10）「兩邊場景的天氣不同」：星槎航線圖、甲板也跟著停靠那一朝渡口的天氣（停在船艙＝雲河自己的天氣） */
+const SW7_TOWN=/^(home|homeAlt|homeReal|today|todayN|learn|battle|lobby|canju|terms|redo|theme|shipMap|shipDeck)$/;   /* 回饋 858（開發者 11/10）「兩邊場景的天氣不同」：星槎航線圖、甲板也跟著停靠那一朝渡口的天氣（停在船艙＝雲河自己的天氣） */
 function sw7Rg(o){if(!o||!o.rg)return"";if(o.rg==="cl"){const h=SW7_PAGES.find(x=>x.k==="home");if(h&&h!==o)return sw7Rg(h)}   /* 11/16 開發者（船艙截圖）「這邊的天氣錯了，要跟首頁對齊天氣」：雲河自己的地方（船艙渡口、船艙驛站、航線圖、甲板，rg "cl"）一律跟首頁同一個地區，同一時間同一種天氣 */
 if(!SW7_TOWN.test(o.k||""))return o.rg;let e="";try{e=typeof hbDockEra==="function"?hbDockEra():""}catch(x){}const q=e&&SW7_PAGES.find(x=>x.k==="port_"+e);return q&&q.rg||o.rg}
 function sw7WxFor(P,o){if(!o||o.m==="in"||!o.rg||o.fix)return null;return sw7Precip(sw7TermFor(P,o),sw7Rg(o))}
@@ -208,7 +209,7 @@ function sw7SeaCss(){if(document.getElementById("sw7SeaCss"))return;const s=docu
 function sw7SeaTurn(P,im0,newSrc){const sea=sw7SeaNow();if(!sea)return false;let prev=store.get("hmSea",null);
   if(!prev){const old=(()=>{try{return typeof sw7Born==="function"&&sw7Born()>0}catch(e){return false}})();if(!old){store.set("hmSea",sea);return false}prev="spring"}
   if(prev===sea)return false;store.set("hmSea",sea);sw7SeaCss();
-  const era=sw7HomeEra(),oldSrc=prev==="spring"&&!era?im0.src:"data/homemap/home_"+(era?era+"_":"")+prev+".webp?v="+(typeof HM_IMGV!=="undefined"?HM_IMGV:"");
+  const era=sw7HomeEra(),oldSrc=prev==="spring"&&!era?im0.src:hmDir()+"home_"+(era?era+"_":"")+prev+".webp?v="+(typeof HM_IMGV!=="undefined"?HM_IMGV:"");
   const ov=document.createElement("img");ov.className="sw7-turn";ov.alt="";ov.setAttribute("aria-hidden","true");let started=false;
   const go=()=>{if(started)return;started=true;if(!P.isConnected)return;P.insertBefore(ov,im0.nextSibling);im0.src=newSrc;sw7SeaWait(P,()=>sw7SeaPlay(P,ov,sea))};
   ov.onload=go;ov.onerror=()=>{ov.src=im0.src};setTimeout(go,1500);ov.src=oldSrc;return true}

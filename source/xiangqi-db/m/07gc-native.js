@@ -138,7 +138,7 @@ function gcnFmChanged(){try{const p=gcnDqFix();if(p&&typeof p.then==="function")
 /* ---------- ③ 今日茶單小工具 ---------- */
 function gcnTermImg(t){const sea=(typeof SW7_HSEA!=="undefined"&&SW7_HSEA&&SW7_HSEA[t])||"spring";let pre="";
   try{if(typeof hbIsCl==="function"&&hbIsCl())pre="classic_";else if(typeof sw7HomeEra==="function")pre=sw7HomeEra()?sw7HomeEra()+"_":""}catch(e){pre=""}
-  return"data/homemap/home_"+pre+sea+".webp"}
+  return hmDir()+"home_"+pre+sea+".webp"}   /* 12/19 首頁畫風：小工具的節氣圖跟首頁同一種畫風（07z hmDir） */
 async function gcnWidgetData(){const term=(()=>{try{return typeof tdTerm==="function"?tdTerm(new Date()):""}catch(e){return""}})();
   const o={v:1,day:"",lang:gcnCn()?"cn":gcnLang(),termZh:gcnOut(term),termEn:GCN_TERM_EN[term]||term,items:[],doneN:0,streak:0};
   try{o.day=typeof cjDay==="function"?cjDay():""}catch(e){}
