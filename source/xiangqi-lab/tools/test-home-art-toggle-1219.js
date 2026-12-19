@@ -36,25 +36,39 @@ test("hmDir：預設、存 real、存 now／別的值、localStorage 丟錯、st
 });
 
 /* ---------- 靜態掃描：程式碼（去掉註解）裡不准寫死 "data/homemap/ 或 `data/homemap/（hmDir 那一行除外） ---------- */
-/* 判斷某個位置在不在註解裡：同一行前面有 //（不是 :// 網址）、或在還沒關的 /* 裡、或在 HTML 註解 <!-- --> 裡 */
-function inComment(s, i) {
-  const ls = s.lastIndexOf("\n", i) + 1, pre = s.slice(ls, i);
-  for (let k = pre.indexOf("//"); k >= 0; k = pre.indexOf("//", k + 1)) {   /* 前面不是「:」（網址），而且 // 前面的引號都成對（不在字串裡） */
-    const h = pre.slice(0, k); if (pre[k - 1] === ":") continue;
-    if (['"', "'", "`"].every(q => (h.split(q).length - 1) % 2 === 0)) return true;
+/* 去註解：逐字走一遍，認字串（' " `，反引號裡的 ${…} 會巢狀回到程式）、正規式字面值、行註解與區塊註解；
+   註解換成空白（換行保留），長度不變，位置對得回原文。字串裡的 "/*"、網址的 "//" 都不會被當成註解（12/19 審查 B3） */
+const RX_BEFORE = /[(,=:[!&|?{};+\-*%<>~^]$|(^|[^\w$])(return|typeof|case|do|else|in|of|new|delete|void|throw|yield|await)$/;
+function stripComments(s) {
+  const o = s.split(""), st = [];   /* st：反引號／${ 的巢狀堆疊 */
+  let i = 0, mode = "code", q = "", depth = 0, last = "";
+  const blank = (a, b) => { for (let k = a; k < b; k++) if (o[k] !== "\n") o[k] = " " };
+  while (i < s.length) {
+    const c = s[i], d = s[i + 1];
+    if (mode === "str") { if (c === "\\") { i += 2; continue } if (c === q) mode = "code"; else if (q === "`" && c === "$" && d === "{") { st.push(depth); depth = 0; mode = "code"; i += 2; continue } i++; continue }
+    if (mode === "re") { if (c === "\\") { i += 2; continue } if (c === "[") mode = "rec"; else if (c === "/") { mode = "code"; last = "x" } i++; continue }
+    if (mode === "rec") { if (c === "\\") { i += 2; continue } if (c === "]") mode = "re"; i++; continue }
+    /* code */
+    if (c === "/" && d === "/") { const e = s.indexOf("\n", i); const j = e < 0 ? s.length : e; blank(i, j); i = j; continue }
+    if (c === "/" && d === "*") { const e = s.indexOf("*/", i + 2); const j = e < 0 ? s.length : e + 2; blank(i, j); i = j; continue }
+    if (c === "'" || c === '"' || c === "`") { mode = "str"; q = c; i++; continue }
+    if (c === "/") { const pre = s.slice(Math.max(0, i - 12), i).replace(/\s+$/, ""); if (!pre || RX_BEFORE.test(pre)) { mode = "re"; i++; continue } }
+    if (c === "{") depth++;
+    if (c === "}") { if (depth === 0 && st.length) { depth = st.pop(); mode = "str"; q = "`"; i++; continue } depth--; }
+    if (!/\s/.test(c)) last = c;
+    i++;
   }
-  const bo = s.lastIndexOf("/*", i), bc = s.lastIndexOf("*/", i); if (bo > bc) return true;
-  const ho = s.lastIndexOf("<!--", i), hc = s.lastIndexOf("-->", i); if (ho > hc && ho >= ls) return true;
-  return false;
+  return o.join("");
 }
 function scan(files) {
   const bad = [];
   for (const [f, s] of Object.entries(files)) {
+    const C = stripComments(s); assert.equal(C.length, s.length);
     const re = /["'`]data\/homemap\//g; let m;
     while ((m = re.exec(s))) {
       const ls = s.lastIndexOf("\n", m.index) + 1, le = s.indexOf("\n", m.index), L = s.slice(ls, le < 0 ? s.length : le);
       if (/^function hmDir\(\)\{/.test(L)) continue;
-      if (inComment(s, m.index)) continue;
+      if (/^\s/.test(C.slice(m.index, m.index + 1))) continue;   /* 去註解後這個位置變成空白＝在註解裡 */
       bad.push(f + ":" + (s.slice(0, m.index).split("\n").length) + "：" + L.slice(Math.max(0, m.index - ls - 40), m.index - ls + 60));
     }
   }
@@ -80,6 +94,13 @@ test("〔原始碼〕m/*.js、src/*.js 的程式碼裡沒有寫死的首頁圖�
   assert.equal(scan({ a: "const u=`data/homemap/${k}.webp`;" }).length, 1, "反引號");
   assert.equal(scan({ a: "const u='data/homemap/a.webp';" }).length, 1, "單引號");
   assert.equal(scan({ a: 'const r="https://x.y/a";const u="data/homemap/a.webp";' }).length, 1, "同一行前面有網址的 // 不算註解");
+  assert.equal(scan({ a: 'const g="a/*b";const u="data/homemap/a.webp";/* "data/homemap/c" */' }).length, 1, "字串裡的 /* 不能把後面的程式當成註解（審查 B3）");
+  assert.equal(scan({ a: 'const r=/["\']/g,u="data/homemap/a.webp";' }).length, 1, "正規式裡的引號不能把狀態弄亂");
+  assert.equal(scan({ a: 'const t=`x${a?"/*":""}y`;const u="data/homemap/a.webp";' }).length, 1, "反引號 ${} 裡的字串");
+  /* 去註解只拿掉註解：每一支去掉註解後還是合法的程式（vm.Script 編得過），而且非空白字元只少不多 */
+  for (const [f, s0] of Object.entries(F)) {
+    const C = stripComments(s0); assert.doesNotThrow(() => new vm.Script(C, { filename: f }), f + " 去註解後編不過＝去錯了");
+  }
 });
 
 /* ---------- 各呼叫點在「寫實」時的網址 ---------- */
@@ -193,4 +214,62 @@ test("〔混合〕改壞驗證：把呼叫點換回寫死的 data/homemap/、hmD
   /* 設定頁拿掉那一列：原始碼檢查抓得到 */
   const S2 = SET0.replace(`<div class="sec-t">首頁畫風</div><div class="opt" id="hmArtO"></div>`, "");
   assert.notEqual(S2, SET0); assert.ok(!S2.includes('id="hmArtO"'));
+});
+
+/* ---------- 12/19 審查 B1：寫實模式「入夜色調照開，其他先關」（開發者選單決定）；B2：sw.js 外觀快取收寫實圖 ---------- */
+const W70 = M("07w7-seasons.js"), W6B = M("07w6b-scenedata.js"), W6C = M("07w6c-scenepoem.js"), SW0 = rd("xiangqi-lab", "src", "sw.js");
+const cutA = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i + 1); assert.ok(i >= 0 && j > i, "切不到 " + a.slice(0, 30)); return s.slice(i, j) };
+/* vm 跑 07w7 的 SW7_PAGES、sw7Page0、sw7Page、sw7Fill 原文；其他依賴給假的（不下雨雪、入夜程度 0.8），看 box 有沒有 sw7-night */
+function nightTone(src, W7 = W70) {
+  const box = { innerHTML: "", querySelector: () => null };
+  const c = vm.createContext({ sw7On: () => true, sw7ImgOk: () => true, sw7HomeNightA: () => .8, SW7_HSEA: {}, sw7TermFor: () => "冬至", sw7WxFor: () => null, SW7_AMB: {}, sw7SeaOf: () => "", sw7RM: () => false,
+    sw7TdHas: () => false, sw7ClWx: () => false, sw7Tint: () => null, sw7ClCloud: () => false, sw7PolyCss: () => "", esc: x => x, SW7: {}, sw7Size() {}, sw7Leaf() {}, sw7Box() {} });
+  vm.runInContext(cutA(W7, "const SW7_PAGES=[", "\n/* W107-L") + "\n" + cutA(W7, "function sw7Page(src){", "\n") + "\n" + cutA(W7, "function sw7Fill(R){", "\n/* 掛到頁上") + "\nthis.f=sw7Fill", c);
+  const R = { P: { classList: { contains: () => false }, dataset: {} }, box, img: { getAttribute: () => src }, sig: "" };
+  c.f(R); return /class="sw7-night"/.test(box.innerHTML);
+}
+test("寫實模式入夜色調照開：sw7Fill 對 homemap-real 首頁圖有 sw7-night，跟 homemap 一樣（對照組）", () => {
+  assert.equal(nightTone("data/homemap/home.webp?v=1"), true, "對照組：水墨首頁入夜有色調");
+  assert.equal(nightTone("data/homemap-real/home.webp?v=1"), true, "寫實首頁入夜也有色調");
+  assert.equal(nightTone("data/homemap-real/home_classic_winter.webp?v=1"), true);
+  assert.equal(nightTone("data/homemap-real/home_night.webp?v=1"), false, "本來就是夜景圖不再疊色調（跟水墨一樣）");
+  assert.equal(nightTone("data/homemap/home_night.webp?v=1"), false);
+});
+test("寫實模式刻意關閉（開發者 12/19 選單）：朝代殘影 cyPage、點圖物件卡與粉牆黛瓦小故事（07w6b）、夜景詩句（07w6c）不認 homemap-real；水墨照舊（對照組）", () => {
+  const cy = vm.runInNewContext(line(Y0, /^function cyPage\(src\)\{.*$/m, "07y cyPage") + "\ncyPage");
+  assert.equal(cy("data/homemap/home_classic_winter.webp"), "home"); assert.equal(cy("data/homemap-real/home_classic_winter.webp"), "");
+  const re6b = vm.runInNewContext(line(W6B, /^\{re:\/data\\\/homemap\\\/home\[_\.\]\/.*$/m, "07w6b 首頁條目").match(/^\{re:(\/.*?\/),D:/)[1]);
+  assert.ok(re6b.test("data/homemap/home.webp")); assert.ok(!re6b.test("data/homemap-real/home.webp")); assert.ok(!re6b.test("data/homemap-real/home_snow.webp"));
+  const onWall = vm.runInNewContext("(" + line(W6B, /\{n:"粉牆黛瓦",on:P=>.*?\|\|""\)/, "粉牆黛瓦 on").replace(/^\{n:"粉牆黛瓦",on:/, "") + ")");
+  const P = src => ({ querySelector: () => ({ src }) });
+  assert.equal(onWall(P("http://x/data/homemap/home_spring.webp")), true); assert.equal(onWall(P("http://x/data/homemap-real/home_spring.webp")), false);
+  const era = vm.runInNewContext(cutA(W6C, "function spmEra(src) {", "\n/* 登記") + "\nspmEra");
+  assert.equal(era("data/homemap/home_tang_night.webp"), "tang"); assert.equal(era("data/homemap-real/home_tang_night.webp"), null);
+  const reg = vm.runInNewContext(line(W6C, /^\s*\{ re: \/\\\/homemap\\\/home\[\\w\]\*_night\\\.webp\/,.*$/m, "07w6c 首頁夜景熱區").match(/re: (\/.*?\/),/)[1]);
+  assert.ok(reg.test("data/homemap/home_night.webp")); assert.ok(!reg.test("data/homemap-real/home_night.webp"));
+  for (const [f, s] of [["07y", Y0], ["07w6b", W6B], ["07w6c", W6C]]) assert.ok(s.includes("寫實模式刻意關閉，開發者 12/19 選單決定"), f + " 要寫明刻意關閉");
+});
+/* sw.js 外觀快取那一條正則（xqlab-look） */
+const lookRe = S => new RegExp(line(S, /if\(\/\\\/data\\\/\(boards\|[^)]*\)\\\/\/.*$/m, "sw.js 外觀快取正則").match(/if\(\/(.*?)\/\.test\(url\.pathname\)/)[1]);
+test("sw.js 外觀快取（xqlab-look）收 homemap-real：寫實圖跟水墨圖一樣不跟版本走；不相干的資料夾照舊不收", () => {
+  const re = lookRe(SW0);
+  assert.ok(re.test("/data/homemap/home.webp")); assert.ok(re.test("/data/homemap-real/home.webp")); assert.ok(re.test("/xiangqi-lab/data/homemap-real/home_classic_winter_l1610.webp"));
+  assert.ok(!re.test("/data/homemap-realx/home.webp")); assert.ok(!re.test("/data/story1/c1_home.webp"));
+  /* preload-list 刻意不列 homemap-real（寫實圖不進預先下載）：清單裡沒有，而且寫明原因 */
+  const PL = rd("xiangqi-lab", "tools", "preload-list.js");
+  assert.ok(!/"homemap-real"/.test(line(PL, /^const DIRS=\[.*$/m, "preload DIRS"))); assert.ok(PL.includes("這裡刻意不列——寫實圖不進預先下載"));
+});
+test("〔混合〕改壞驗證（B1、B2）：sw7Fill 不認 homeReal、sw.js 拿掉 homemap-real、該關的 cyPage 改成會認寫實，都抓得到", () => {
+  const a = "/^(home|homeAlt|homeReal|learn|battle|lobby)$/.test(o.k)&&!/_(dawn";
+  assert.equal(W70.split(a).length, 2, "改壞點要剛好一次");
+  const W7b = W70.replace(a, "/^(home|homeAlt|learn|battle|lobby)$/.test(o.k)&&!/_(dawn");
+  console.log("改壞 07w7 sw7Fill：拿掉 homeReal → 寫實入夜色調 " + nightTone("data/homemap-real/home.webp", W7b) + "，水墨對照 " + nightTone("data/homemap/home.webp", W7b));
+  assert.equal(nightTone("data/homemap-real/home.webp", W7b), false); assert.equal(nightTone("data/homemap/home.webp", W7b), true);
+  const b = "|homemap|homemap-real|lobbymap|"; assert.equal(SW0.split(b).length, 2);
+  const SWb = SW0.replace(b, "|homemap|lobbymap|"); console.log("改壞 sw.js：拿掉 homemap-real → 寫實圖進外觀快取 " + lookRe(SWb).test("/data/homemap-real/home.webp"));
+  assert.ok(!lookRe(SWb).test("/data/homemap-real/home.webp")); assert.ok(lookRe(SWb).test("/data/homemap/home.webp"));
+  const c0 = "/homemap\\/home_classic/.test(src)"; assert.equal(Y0.split(c0).length, 2);
+  const cyb = vm.runInNewContext(line(Y0.replace(c0, "/homemap(-real)?\\/home_classic/.test(src)"), /^function cyPage\(src\)\{.*$/m, "cyPage") + "\ncyPage");
+  console.log("改壞 07y cyPage：改成認寫實 → 寫實網址回 " + JSON.stringify(cyb("data/homemap-real/home_classic.webp")));
+  assert.notEqual(cyb("data/homemap-real/home_classic.webp"), "", "改壞後會啟用＝上面那項會紅");
 });

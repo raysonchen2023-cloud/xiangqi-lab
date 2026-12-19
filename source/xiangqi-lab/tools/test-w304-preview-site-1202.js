@@ -119,7 +119,10 @@ test("W304 正式站行為不變：github.io 上 data/ 照舊先問 CDN；拿掉
   /* 12/10：每日殘局網頁的放行（兩行，逐字）是 W304 之後才加的，發布前根目錄還沒有，兩邊都拿掉再比；多改一個字就拿不掉、照樣紅 */
   const DAILY = '  /* 12/10 下載量 PDCA v4：每日殘局的獨立網頁（daily/ 目錄和 daily/日期.html，tools/daily-pages.js 產生）也一樣，直接問網路 */\n  if(/^daily(\\/(index\\.html|\\d{4}-\\d{2}-\\d{2}\\.html)?)?$/.test(rel))return;\n';
   assert.equal(SWV.split(DAILY).length, 2, "src/sw.js 的每日殘局放行要剛好是這兩行");
-  const strip = s => s.replace(DAILY, "").replace(/\/\* W304（12\/2）[\s\S]*?const PREVIEW=[^;]+;\n/, "").replace("!PREVIEW&&", "")
+  /* 12/19 首頁畫風「寫實」：外觀快取多收 homemap-real（一行說明＋正則多一個資料夾，逐字），發布前根目錄還沒有，兩邊都拿掉再比 */
+  const HMR = "    // 12/19 首頁畫風「寫實」：data/homemap-real/（跟 data/homemap/ 同檔名，07z hmDir）也進這個快取，切過去看過一次之後改版不用重抓\n";
+  assert.equal(SWV.split(HMR).length, 2, "src/sw.js 的寫實圖說明要剛好是這一行"); assert.equal(SWV.split("|homemap|homemap-real|").length, 2, "外觀快取正則的 homemap-real 要剛好一處");
+  const strip = s => s.replace(HMR, "").replace("|homemap|homemap-real|", "|homemap|").replace(DAILY, "").replace(/\/\* W304（12\/2）[\s\S]*?const PREVIEW=[^;]+;\n/, "").replace("!PREVIEW&&", "")
     .replace(/if\(PREVIEW\)\{e\.waitUntil[^\n]*?return\}[^\n]*?\*\/ ?/, "").replace(/\n  if\(PREVIEW\)\{e\.respondWith\(pvGet[^\n]*/, "").replace(/\/\* W304：預覽站的抓法[\s\S]*?status:503,headers:\{"content-type":"text\/plain; charset=utf-8"\}\}\)\}\n/, "");
   const before = strip(SWV);
   for (const k of ["PREVIEW", "pvGet"]) assert.ok(!before.includes(k), "拿掉 W304 段落後還剩 " + k);

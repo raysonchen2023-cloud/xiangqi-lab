@@ -210,6 +210,7 @@ function cyCss(){if(document.getElementById("cyCss"))return;const s=document.cre
 .cy img{width:100%;display:block}.cy.ln{opacity:.7}.cy.ln img{filter:drop-shadow(0 0 3px rgba(240,200,110,.95)) drop-shadow(0 0 9px rgba(240,200,110,.55))}
 .cy-l.nt .cy img{filter:invert(1) brightness(.9)}.cy-l.nt .cy.ln img{filter:invert(1) brightness(.95) drop-shadow(0 0 4px rgba(240,200,110,.9))}
 @keyframes cyF{0%,100%{margin-top:0}50%{margin-top:-.6%}}@media (prefers-reduced-motion:reduce){.cy{animation:none}}`;document.head.append(s)}
+/* 12/19 首頁畫風：朝代殘影（cyPage）寫實模式刻意關閉，開發者 12/19 選單決定（「入夜色調照開，其他先關」），座標照水墨圖；正則只認 data/homemap/，不認 data/homemap-real/（07z hmDir），測試 test-home-art-toggle-1219.js 釘住 */
 function cyPage(src){return/homemap\/home_classic/.test(src)?"home":/hubmap\/battle_classic/.test(src)?"battle":/hubmap\/learn_classic/.test(src)?"learn":/libmap\/lib_classic/.test(src)?"lib":""}
 function cyMount(P,img){const src=img.getAttribute("src")||"",pg=cyPage(src),nt=/_night/.test(src);let L=P.querySelector(":scope>.cy-l");
   /* W107-L：iPad 橫向專用橫式圖（07sw）照條目 fx.cy 擺；條目沒給的頁（對戰）橫式圖上先不放 */
