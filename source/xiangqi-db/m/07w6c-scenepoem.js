@@ -14,6 +14,7 @@ const SPM_ERAS = ["qin","han","sanguo","weijin","nanbei","sui","tang","wudai","s
 let SPM_P = null;
 const spmData = () => SPM_P || (SPM_P = fetch("data/poems/poems.json").then(r => r.ok ? r.json() : null).catch(() => { SPM_P = null; return null; }));
 /* 看圖網址判朝代：回傳 classic / 某朝 / "song"（原圖）；不是首頁夜景就回 null */
+/* 12/19 首頁畫風：夜景詩句（spmEra）寫實模式刻意關閉，開發者 12/19 選單決定（「入夜色調照開，其他先關」），座標照水墨圖；正則只認 data/homemap/，不認 data/homemap-real/（07z hmDir），測試 test-home-art-toggle-1219.js 釘住 */
 function spmEra(src) {
   src = String(src || "");
   if (!/\/homemap\/home[\w]*_night\.webp/.test(src)) return null;
@@ -22,6 +23,7 @@ function spmEra(src) {
   return m[1] || "song";
 }
 /* 登記：哪張圖、哪個物件、熱區形狀（圓 [x,y,r] 或多邊形）。座標原圖 768×1376 像素 */
+/* 12/19 首頁畫風：首頁夜景詩句熱區（下面第一條）寫實模式刻意關閉，開發者 12/19 選單決定（「入夜色調照開，其他先關」），座標照水墨圖；正則只認 data/homemap/，不認 data/homemap-real/（07z hmDir），測試 test-home-art-toggle-1219.js 釘住 */
 const POEM_REG = [
   { re: /\/homemap\/home[\w]*_night\.webp/, img: ".shp-page.cq>img", items: [
     { obj: "moon", shape: [208, 66, 62] }

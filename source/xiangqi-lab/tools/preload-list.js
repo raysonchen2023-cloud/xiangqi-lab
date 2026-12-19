@@ -8,6 +8,7 @@
    舊版 App 只讀前三格，第四格會被忽略（舊版照舊全部載完才進首頁）。
    pages：哪一頁要先有哪些檔（資料夾規則，{e}＝玩家目前的朝代，{1}＝網址第二段）；玩家走進一頁而那些檔還沒下載到，App 只為那一頁蓋等待畫面、優先下載。 */
 const fs=require("fs"),path=require("path"),crypto=require("crypto");
+/* 12/19：sw.js 的 xqlab-look 多收 homemap-real（首頁畫風「寫實」，預設不用），這裡刻意不列——寫實圖不進預先下載，玩家切過去才抓 */
 /* 只列「外觀快取」那些資料夾（跟 sw.js 的 xqlab-look 規則一樣）；特級大師對局、全國比賽、神經網路這些大型選購資料不在裡面 */
 const DIRS=["qianqiu","shipmap","battles","canju","fonts","lines","boards","pieces","glyphs","sfx","qa","park","park3d","pika2","path","inn","map","stonetable","treasure","legend","champ","stones","seat","pano","journey","xs","people","icons","arenagate","parkgate","pset","map3d","levels","npc","loading","pika","blind","actors","tripo_app","eramap","relics","inkfx","yizhan","hubmap","homemap","lobbymap","setmap","libmap","tabink","feedback","campmap","canjumap","thememap","termsmap","todaymap","gmmap","cupmap","redomap","exammap","statmap","studymap","openmap","deskmap","rostermap","passmap","seasonbox","tabtube","ximarket","gxground","guanxing"];   /* 開發者 11/4：開 App 時全部載好；真實 3D 和地圖由 App 照設定挑 */
 const ERAS=["classic","qin","han","sanguo","weijin","nanbei","sui","tang","wudai","song","yuan","ming","qing"];

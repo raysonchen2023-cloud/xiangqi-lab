@@ -687,7 +687,7 @@ const CLASSIFIED = new Set([
   "test-lv-fwbad-fx-1218.js",   /* 12/18（#814 預驗發現）關卡規定最後一將用兵、用俥將死時不放「絕殺・你贏了」：07-legend lvFwBad＋journeyGameEnd 記代號、08b 兩處先問、石桌往事結算改開「這一步沒過」；vm 跑 07-legend 原文（行為 2、原始碼 2；改壞 1） */
   "test-canju-wx-1219.js",   /* 12/19 W509（PA003 後半、PA004）名冊裡的題載入時改說明代碼 x、困斃題補「將死也算」：真的 canju-set，vm 跑 07c、07i18n（行為 3；改壞 1） */
   "test-home-gate-imgv-1216.js",   /* 12/16 #790 審查 A：vm 跑 07y-hubmap.js hbHomeGate 原文，首頁石桌過場圖帶 ?v=HM_IMGV，並過得了 park3d.js 原文的過場圖篩選（行為 3） */
-  "test-home-art-toggle-1219.js",   /* 12/19 首頁畫風「目前／寫實」一鍵切換：vm 跑 07z hmDir／hmwSrc／hmArtBtn、07hmp hmpSrc、07y hbHomeGate、07gc gcnTermImg、05-settings 首頁畫風事件、07i18n 新字串；靜態掃 m/*.js、src/*.js 不准寫死首頁圖目錄（行為 5、混合 2、原始碼 2；改壞 6 處＋hmDir＋設定頁） */
+  "test-home-art-toggle-1219.js",   /* 12/19 首頁畫風「目前／寫實」一鍵切換：vm 跑 07z hmDir／hmwSrc／hmArtBtn、07hmp hmpSrc、07y hbHomeGate、07gc gcnTermImg、05-settings 首頁畫風事件、07i18n 新字串；靜態掃 m/*.js、src/*.js 不准寫死首頁圖目錄；審查 B1 寫實入夜色調照開（07w7 sw7Fill）、朝代殘影／物件卡／夜景詩句刻意關閉，B2 sw.js 外觀快取收 homemap-real（行為 8、混合 3、原始碼 2；改壞 6 處＋hmDir＋設定頁＋sw7Fill＋sw.js＋cyPage） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
