@@ -10,7 +10,7 @@ const IMGV = HM.match(/const HM_IMGV="([^"]+)"/)[1];
 function gate(hub, cl, withV = true) {
   const a = hub.indexOf("function hbHomeGate(){"), b = hub.indexOf("\n", a);
   assert.ok(a >= 0 && b > a, "找不到 hbHomeGate");
-  const ctx = { hbIsCl: () => cl };
+  const ctx = { hbIsCl: () => cl, hmDir: () => "data/homemap/" };   /* 12/19 首頁畫風：目錄問 07z hmDir（這裡固定「目前」） */
   if (withV) ctx.HM_IMGV = IMGV;
   const g = vm.runInNewContext(hub.slice(a, b) + "\nhbHomeGate()", ctx); return { ...g, img: Array.from(g.img) };   /* vm 另一個 realm 的陣列，換成本地陣列才比得了 */
 }
