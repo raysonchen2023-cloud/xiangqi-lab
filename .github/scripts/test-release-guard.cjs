@@ -3,7 +3,7 @@
 // 用法：node --test .github/scripts/test-release-guard.cjs
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path");
-const { dailyMismatch, judgeOne, judge, staleRoot, coreStale, parseNameStatus, preloadMismatch, runReleaseGuard } = require("./guard-release-pr.cjs");
+const { parseArgs, dailyMismatch, judgeOne, judge, staleRoot, coreStale, parseNameStatus, preloadMismatch, runReleaseGuard } = require("./guard-release-pr.cjs");
 const CG = require("./core-gen.cjs");
 const { STEPS } = require("./base-guard.cjs");
 const NUL = String.fromCharCode(0);
@@ -293,6 +293,22 @@ test("core-gen（W507）：真的從倉庫的 build-site.js＋xiangqi-referee.js
     put("source/xiangqi-lab/tools/build-site.js", BS.replace(CG.END, "// 別的註解"));
     assert.throws(() => CG.childGenerate(tmp), /唯一/, "結尾標記不見要丟錯");
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+});
+
+/* P3（W507 審查時發現）：沒給 --manifest 時第一個參數（比較基準）被跳過，node guard-release-pr.cjs HEAD~1 實際比 origin/main */
+test("指令列參數：比較基準不管有沒有 --manifest 都照給的算", () => {
+  const eq = (args, base, man) => assert.deepEqual(parseArgs(args), { base, man }, JSON.stringify(args));
+  eq([], "origin/main", null);
+  eq(["HEAD~1"], "HEAD~1", null);
+  eq(["origin/main"], "origin/main", null);
+  eq(["HEAD~1", "--manifest", "m.json"], "HEAD~1", "m.json");
+  eq(["--manifest", "m.json", "HEAD~2"], "HEAD~2", "m.json");
+  eq(["--manifest", "m.json"], "origin/main", "m.json");
+  /* CLI 那一段要真的用 parseArgs，不能又自己解析一次 */
+  const src = fs.readFileSync(path.join(__dirname, "guard-release-pr.cjs"), "utf8");
+  const cli = src.slice(src.indexOf("if (require.main !== module) return;"));
+  assert.match(cli, /=\s*parseArgs\(process\.argv\.slice\(2\)\)/);
+  assert.doesNotMatch(cli, /indexOf\("--manifest"\)/);
 });
 
 /* 主審第一輪 1、2（iMac Claude 2）：上面 J 的測試都用 mkCtx 注入結果，真的 makeCtx、core-gen 沒被測到（coreBad 改成一律 []、catch 改回 [] 測試照樣全過）。
