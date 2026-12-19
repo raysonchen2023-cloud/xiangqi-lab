@@ -35,7 +35,7 @@ let HMP_LAST=0;   /* 上次停在哪一屏（-1 西市、0 中間、1 觀星臺�
 /* ---------- 純計算 ---------- */
 /* 這一頁該用哪個長卷：hk＝07z 寬版代號（有＝不用）、wv＝07w7 變體（空＝classic）、cl＝千秋時光之苑；回傳變體名或 "" */
 function hmpVar(hk,wv,cl){if(!HMP_ON||hk||!cl)return"";const v=wv||"classic";return HMP_PANO[v]&&!HMP_BAD[v]?v:""}
-const hmpSrc=(v,s)=>`data/homemap/home_${v}_pano_${s}.webp?v=${HMP_IMGV}`;
+const hmpSrc=(v,s)=>`${hmDir()}home_${v}_pano_${s}.webp?v=${HMP_IMGV}`;   /* 12/19 首頁畫風：目錄問 07z hmDir（寫實版在 data/homemap-real/） */
 /* x%（中間那屏的 %）在哪一屏 */
 const hmpScr=x=>x<0?-1:x>100?1:0;
 /* 鏡頭跟角色（有一點黏性，站在橋頭附近不會來回晃）：x＝角色腳底 %、cur＝上次算的那一屏 */
