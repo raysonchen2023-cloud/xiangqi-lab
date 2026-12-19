@@ -1881,7 +1881,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261219-0406";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261219-1814";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -6572,6 +6572,7 @@ function Settings(v){
     <!-- 意見回饋 488；672（開發者 11/6）：3D 園子棋盤、對手形象、棋子樣式不給玩家選，照目前的設定。11/17 iMac I：藏起來（display:none）的這三個設定連同程式整段拿掉，不留玩家走不到的設定 -->
     <div class="thgrid thsw" id="th"></div>    <details class="card" style="padding:10px 12px;margin-top:14px"><summary style="font-weight:700;cursor:pointer" data-i18n="set.more">⚙ 更多設定</summary>   <!-- 意見回饋 576（開發者）：只留「更多設定」，後面的說明拿掉 -->   <!-- 意見回饋 537：不常改的收在這裡 -->
     <div class="sec-t">深淺色</div><div class="opt" id="pt"></div><p class="muted" id="ptN" style="display:none"></p>${typeof sw7SetRow==="function"?sw7SetRow():""}
+    ${typeof hmDir==="function"?'<div class="sec-t">首頁畫風</div><div class="opt" id="hmArtO"></div>':""}   <!-- 12/19 首頁畫風（07z hmDir）：目前／寫實，首頁底部也有一顆小膠囊可以一鍵切換 -->
     <div class="sec-t" data-i18n="set.font">字體</div><div class="opt" id="ftM"></div>
     <div class="sec-t" id="fzT" data-i18n="set.fontSize">字級</div><div class="opt" id="fzM" role="group" aria-labelledby="fzT"></div><p class="muted" id="fzN" style="font-size:12.5px;margin:4px 2px 0">面板、對局文字、小說都跟著放大；棋盤上的棋子不變。</p>${typeof axmFzSysRow==="function"?axmFzSysRow():""}   <!-- 回饋 846（開發者 11/9 選：字級放大）；11/12 無障礙：跟著系統字級 -->
     <div class="sec-t" data-i18n="set.lang">文字</div><div class="opt" id="zhO" data-nocc>${[["tw","繁體中文"],["cn","简体中文"],["en","English"]].map(([k,l])=>`<button data-zh="${k}"${(typeof i18nCur==="function"?i18nCur():((window.XQ_ZH&&XQ_ZH.mode())||"tw"))===k?' class="on"':""}>${l}</button>`).join("")}</div>   <!-- 意見回饋 518：繁簡切換（zh.js） -->
@@ -6682,6 +6683,8 @@ function Settings(v){
     {const fbI=v.querySelector("#focB");if(fbI){fbI.checked=focusOn();fbI.onchange=()=>{store.set("focusBoard",fbI.checked);focusApply();vibrate(5);toast(fbI.checked?"已開啟「專注棋盤模式」，隱藏背景動畫與裝飾。":"已關閉專注棋盤模式")}}}
     const pt=store.get("pageTheme","auto");v.querySelector("#pt").innerHTML=[["auto","跟著手機"],["light","☀ 淺色"],["dark","🌙 深色"]].map(([k,l])=>`<button data-m="${k}" class="${pt===k?"on":""}">${l}</button>`).join("");
     v.querySelectorAll("[data-m]").forEach(x=>x.onclick=()=>{const k=x.dataset.m;store.set("pageTheme",k);if(k==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=k;paint()});
+    {const ao=v.querySelector("#hmArtO");if(ao){const cur=store.get("homeArt","now")==="real"?"real":"now";ao.innerHTML=[["now","目前"],["real","寫實"]].map(([k,l])=>`<button data-hma="${k}" class="${cur===k?"on":""}">${l}</button>`).join("");   /* 12/19 首頁畫風：存 homeArt，下次回首頁就換（07z hmDir） */
+      ao.querySelectorAll("[data-hma]").forEach(x=>x.onclick=()=>{vibrate(5);const k=x.dataset.hma==="real"?"real":"now";store.set("homeArt",k);ao.querySelectorAll("[data-hma]").forEach(y=>y.classList.toggle("on",y===x));toast(k==="real"?"🖼 首頁換成寫實畫風":"🖼 首頁換回目前的畫風")})}}
     /* 意見回饋 611：字體跟著朝代（每個朝代一套書法或刻本字）或跟著手機（手機內建字體） */
     {const fm=store.get("fontMode","era"),fb=v.querySelector("#ftM");if(fb){fb.innerHTML=[["era","跟著朝代"],["sys","跟著手機"]].map(([k,l])=>`<button data-ft="${k}" class="${fm===k?"on":""}">${l}</button>`).join("");
       fb.querySelectorAll("[data-ft]").forEach(x=>x.onclick=()=>{store.set("fontMode",x.dataset.ft);fontModeApply();paint()})}}
@@ -24536,7 +24539,8 @@ const hbYardName=()=>hbFromHome()?(typeof hbIsCl==="function"&&hbIsCl()?"苑中�
 const HB_YARD_G=e=>["qin","han","sanguo","weijin","nanbei","sui","tang"].includes(e)?"_han":["wudai","song","yuan"].includes(e)?"_song":"";
 /* 開發者 11/11 hspx：上一版從首頁進來時回傳 null（不走月洞門），park3d 就掉回預設的「小帥（妹）走路去園子」舊載入動畫。
    改成給一個過場：背景是首頁那張圖（經典世界用時光之苑），標題「橋上石桌」／「苑中石桌」，不走路、只慢慢拉近 */
-function hbHomeGate(){const cl=typeof hbIsCl==="function"&&hbIsCl();return{img:[cl?"data/homemap/home_classic.webp":"data/homemap/home.webp"],icon:"",title:cl?"苑中石桌":"橋上石桌",sub:"坐下來，就在這張石桌下一盤",bg:"#1f2a22"}}
+/* 12/16 #790 審查 A：過場圖帶首頁圖版號 ?v=HM_IMGV（照 07w7-seasons.js），sw.js 的 xqlab-look 用完整網址當鍵，換圖後才不會卡在舊圖；park3d 的過場圖篩選同步放行 ?v= */
+function hbHomeGate(){const cl=typeof hbIsCl==="function"&&hbIsCl();return{img:[hmDir()+(cl?"home_classic.webp":"home.webp")+(typeof HM_IMGV!=="undefined"?"?v="+HM_IMGV:"")],icon:"",title:cl?"苑中石桌":"橋上石桌",sub:"坐下來，就在這張石桌下一盤",bg:"#1f2a22"}}
 function hbYardGate(kind){if((kind==="cpu"||kind==="pvp")&&hbFromHome())return hbHomeGate();const h=hbHubN();let e="";try{e=hbDockEra()}catch(x){}const k=store.get("era","classic"),p=(typeof PW!=="undefined"&&PW[k])||"園子",g=HB_YARD_G(e||k);
   const T={cpu:["移步後園",`客官請移步，${h}後方的${p}風景正好！`],pvp:["移步後園","裡頭太擠，咱們去後頭寬敞處切磋！"],net:["移步後園",`棋友到了，雙方移步${h}後院石台`]}[kind]||["移步後園",""];
   let n="battle";try{n=hbImg("battle","battle")}catch(x){}
@@ -24703,6 +24707,7 @@ function cyCss(){if(document.getElementById("cyCss"))return;const s=document.cre
 .cy img{width:100%;display:block}.cy.ln{opacity:.7}.cy.ln img{filter:drop-shadow(0 0 3px rgba(240,200,110,.95)) drop-shadow(0 0 9px rgba(240,200,110,.55))}
 .cy-l.nt .cy img{filter:invert(1) brightness(.9)}.cy-l.nt .cy.ln img{filter:invert(1) brightness(.95) drop-shadow(0 0 4px rgba(240,200,110,.9))}
 @keyframes cyF{0%,100%{margin-top:0}50%{margin-top:-.6%}}@media (prefers-reduced-motion:reduce){.cy{animation:none}}`;document.head.append(s)}
+/* 12/19 首頁畫風：朝代殘影（cyPage）寫實模式刻意關閉，開發者 12/19 選單決定（「入夜色調照開，其他先關」），座標照水墨圖；正則只認 data/homemap/，不認 data/homemap-real/（07z hmDir），測試 test-home-art-toggle-1219.js 釘住 */
 function cyPage(src){return/homemap\/home_classic/.test(src)?"home":/hubmap\/battle_classic/.test(src)?"battle":/hubmap\/learn_classic/.test(src)?"learn":/libmap\/lib_classic/.test(src)?"lib":""}
 function cyMount(P,img){const src=img.getAttribute("src")||"",pg=cyPage(src),nt=/_night/.test(src);let L=P.querySelector(":scope>.cy-l");
   /* W107-L：iPad 橫向專用橫式圖（07sw）照條目 fx.cy 擺；條目沒給的頁（對戰）橫式圖上先不放 */
@@ -24729,7 +24734,18 @@ if(CY_ON&&typeof MutationObserver==="function"){let q=0;new MutationObserver(()=
    接 07w 走路（座標表 SHW_HOMEMAP）、07x 兩指縮放。圖片網址帶 HM_IMGV（data/homemap 在不跟版本走的快取裡，換圖要改這個數字）。
    開關 HOME_MAP_ON（false＝照舊卡片首頁）；樣式在 hmCss */
 const HOME_MAP_ON=true;   /* 開發者 11/8 說打開 */
-const HM_IMGV="2215";   /* 圖的版本：同檔名換圖時改掉，手機才會重抓 */
+const HM_IMGV="26121601";   /* 圖的版本：同檔名換圖時改掉，手機才會重抓 */
+/* 12/19 首頁畫風（開發者要首頁圖「目前／寫實」一鍵切換，預設目前）：寫實版 232 張跟 data/homemap/ 檔名一模一樣，放在 CDN 的 data/homemap-real/。
+   所有組首頁圖網址的地方（本檔、07hmp 長卷、07w7 換季轉場、07y 石桌過場、07gc 小工具節氣圖）都問這裡，不准再寫死路徑（測試 test-home-art-toggle-1219.js）；
+   store homeArt＝"real" 才換，沒設、別的值、讀不到一律原路徑。設定頁「首頁畫風」、首頁底部小膠囊（hmArtBtn）改的都是這個鍵 */
+function hmDir(){try{return store.get("homeArt","now")==="real"?"data/homemap-real/":"data/homemap/"}catch(e){return"data/homemap/"}}
+/* 現在是哪一種畫風（"real"／"now"）；切換＝存起來、toast 一句（設定頁 05-settings 也用同樣兩句，英文在 07i18n） */
+const hmArtCur=()=>hmDir()==="data/homemap-real/"?"real":"now";
+function hmArtSet(k){k=k==="real"?"real":"now";store.set("homeArt",k);try{toast(k==="real"?"🖼 首頁換成寫實畫風":"🖼 首頁換回目前的畫風")}catch(e){}return k}
+/* 首頁底部那一條上面的小膠囊（跟「📲 加到主畫面」同一列、同一種樣子）：顯示「要切去的那一種」，按一下切換、重跑路由重畫首頁（不整頁重新載入） */
+function hmArtBtn(){const cur=hmArtCur(),b=document.createElement("button");b.type="button";b.className="hm-inst hm-art";b.id="hmArt";
+  b.textContent=cur==="real"?"🖼 目前":"🖼 寫實";b.setAttribute("aria-label",cur==="real"?"首頁畫風：換回目前":"首頁畫風：換成寫實");
+  b.onclick=e=>{e.stopPropagation();vibrate(5);hmArtSet(cur==="real"?"now":"real");try{if(typeof route==="function")route()}catch(err){}};return b}
 /* 入口：[標籤 id（也是 07w 的入口代號）, 標籤左%, 上%, 大字]（量 768×1376 的 home_v5，標籤放在東西上方） */
 /* 開發者 11/9「把首頁的學習和對戰用不同朝代的詞彙來表示」：照星槎停靠的朝代換說法（學習頁、對戰頁頂欄標題也用這個）；還沒登船、在雲河＝學習、對戰。
    學：秦學室（睡虎地秦簡）、漢與三國太學、魏晉國子學（西晉咸寧二年）、南北朝國學、隋國子寺、唐五代國子監、宋以後書院；
@@ -24770,7 +24786,7 @@ const SHW_HOMEMAP={el:40,h:[.05,60,.0008],look0:[50,99],
    換寬版時入口標籤、主張紙條、走路節點都換成寬版那一組（各自以母圖量的 %）；版面由 07fl xflHmw 用 cover 填滿，不再放大裁切、模糊延伸。
    轉向、改視窗大小：07fl 包的 r07Wide 每次先問 hmwSync，比例跨過門檻就原地換圖、換座標、重掛走路角色，圖載好再重排一次。
    純計算 hmwKind／hmwSpots／hmwSrc 不碰 DOM，自動測試 xiangqi-lab/tools/test-home-wide.js 用 vm 跑 */
-const HMW_ON=true,HMW_IMGV="0910";   /* 寬版圖的版本：同檔名換圖時改掉，手機才會重抓 */
+const HMW_ON=true,HMW_IMGV="26121601";   /* 寬版圖的版本：同檔名換圖時改掉，手機才會重抓 */
 const HMW_PORT=[0.6,0.89],HMW_LAND=1.3,HMW_LMIN=600;   /* 回饋 889：直版上限 0.85 → 0.89（HMW_LAND 已不用，留著給舊說明對照） */
 /* 意見回饋 889（iPhone 主畫面 App 669×869，可用寬÷可用高約 0.87）：原本 0.85～1.3 這段「接近正方形」哪一種寬版都不用，退回原圖縮到等高置中＝中間一窄條、兩側模糊。
    改成：① 0.6～0.89 直版 p34（直版上下最多裁 16%＝安全區 t 6%＋b 10%，0.75÷0.84≈0.89 以下 cover 剛好蓋滿）；
@@ -24801,7 +24817,7 @@ const HMW={p34:{f:"home_p34",w:1536,h:2048,S:HM_SPOTS_P34,sl:1.4,safe:{l:.06,r:.
    經典世界的 sw7HomeWx() 一定回傳 classic_<季>[_night]，在這 8 個裡面就換橫版；直版（p34）沒有經典世界的圖，照舊用直式變體。
    圖跟 home_l1610 一樣不在公開倉庫，照發布流程上 CDN；HMW_CL_CDN＝false 時正式玩家照舊，只有開發用開關（localStorage xqScwDev=1，跟 07sw 同一個）才用；上 CDN 的同一個 PR 改成 true */
 let HMW_CL_CDN=true;
-const HMW_CL=new Set(["classic_spring","classic_spring_night","classic_summer","classic_summer_night","classic_autumn","classic_autumn_night","classic_winter","classic_winter_night"]),HMW_CL_IMGV="1128";
+const HMW_CL=new Set(["classic_spring","classic_spring_night","classic_summer","classic_summer_night","classic_autumn","classic_autumn_night","classic_winter","classic_winter_night"]),HMW_CL_IMGV="26121601";
 const HMW_CL_FIX={classic_autumn_night:{hmLearn:[.35,-1.4]}};
 function hmwClOn(){if(HMW_CL_CDN)return true;try{return localStorage.getItem("xqScwDev")==="1"}catch(e){return false}}
 function hmwWv(){try{return typeof sw7HomeWx==="function"?sw7HomeWx()||"":""}catch(e){return""}}
@@ -24821,7 +24837,7 @@ function hmwKind(W,av,vw,vh){if(!HMW_ON||!(W>0&&av>=120))return"";const r=W/av;
   if(r>HMW_SQ&&Math.min(vw,vh)>=HMW_LMIN)return HMW_BAD.l1610?"":"l1610";return""}   /* 回饋 889：1.04～1.3 也用橫版（原本 HMW_LAND＝1.3 起） */
 /* 現在這頁該用原圖（沒有變體）才有寬版：經典世界、季節／晨昏／夜景／雨雪圖都不換 */
 function hmwBase(){try{return!(typeof sw7HomeWx==="function"&&sw7HomeWx())||!!hmwClWv()}catch(e){return true}}   /* 11/28：經典世界有橫版的變體也算 */   /* 開發者 11/15「首頁天氣的問題」→ 選「用四季長卷拼成寬版」：首頁有季節／夜景／雨雪變體（07w7 sw7HomeWx 有回傳）就用那張變體＋三屏長卷鋪滿 iPad，跟學習、對戰同一季；沒有變體才用寬版原圖。以下是 11/13 舊說明：開發者 11/13 選「iPad 先一律用寬版原圖」：寬版只有原圖（白天、預設世界）一張；原本經典世界、節氣天氣（季節、雨雪）時退回直式變體圖，iPad 上幾乎看不到寬版。改成 iPad／摺疊機寬版一律優先（暫時沒有季節、日夜變化），手機照舊 */
-const hmwSrc=k=>{const cw=k==="l1610"?hmwClWv():"";if(cw)return`data/homemap/home_${cw}_l1610.webp?v=${HMW_CL_IMGV}`;return HMW[k]?`data/homemap/${HMW[k].f}.webp?v=${HMW_IMGV}`:`data/homemap/home.webp?v=${HM_IMGV}`};
+const hmwSrc=k=>{const cw=k==="l1610"?hmwClWv():"";if(cw)return`${hmDir()}home_${cw}_l1610.webp?v=${HMW_CL_IMGV}`;return HMW[k]?`${hmDir()}${HMW[k].f}.webp?v=${HMW_IMGV}`:`${hmDir()}home.webp?v=${HM_IMGV}`};
 /* 入口座標表（含大字）：寬版用寬版那組座標，大字照 HM_SPOTS；經典世界橫版照 HMW_CL_FIX 微調（%） */
 function hmwSpotsW(k){const F=k==="l1610"&&HMW_CL_FIX[hmwClWv()]||{};
   return HMW[k].S.map(([id,x,y])=>{const d=F[id]||[0,0];return[id,+(x+d[0]).toFixed(2),+(y+d[1]).toFixed(2),(HM_SPOTS.find(s=>s[0]===id)||[])[3]]})}
@@ -24893,12 +24909,14 @@ function hmGoBar(P,nw){const bar=document.createElement("div");bar.className="hm
   let R=nw?Object.assign({},HM_FIRST):{go:"#/cpu",t:"♟ 快速對局",s:"不用選・不算段位",fresh:{human:"r",lx:3,ranked:false}};   /* 11/11 方案 1：沒有下到一半的棋＝一律開一盤不算分的新局（原本會打開預設的晉級賽） */
   const set=r=>{R=r;b.innerHTML=`<span>${esc(r.t)}</span><small>${esc(r.s||"")}</small>`;b.setAttribute("aria-label",r.t+(r.s?"："+r.s:""))};set(R);
   const row=document.createElement("div");row.className="hm-pills";const ap=P.querySelector("#hmApp");if(ap)row.append(ap);const ib=P.querySelector("#hmInst");if(ib)row.append(ib);
+  let ab=null;try{ab=hmArtBtn()}catch(e){}if(ab)row.append(ab);   /* 12/19 首頁畫風切換鈕：每個人都有，排在這一列最後；一列放不下就換行（.hm-pills flex-wrap） */
   /* 開發者 11/11「把意見回饋放在明顯的首頁地方，讓玩家一眼看出可以回報問題」：大按鈕正上方固定一顆「💬 回報問題」（原本只在設定頁裡） */
   const fb=document.createElement("button");fb.type="button";fb.className="hm-inst hm-fb";fb.id="hmFb";fb.textContent="💬 回報問題";fb.setAttribute("aria-label","回報問題");fb.onclick=e=>{e.stopPropagation();vibrate(5);if(typeof feedbackSheet==="function")feedbackSheet();else location.hash="#/settings"};
   /* 開發者 11/15（截圖：回報問題夾在「更多玩法」和快速對局中間）「把回報問題移到快速對戰下面」「回報問題的按鈕也用快速對戰／更多玩法的 UI 風格」：
      回報問題排在大按鈕下面，外形跟上面兩顆同一家（一樣寬、一樣的圓角方塊、粗邊、大字；樣式 .hm-go-bar .hm-fb），用深底金字當第三顆，44 高、本身就夠點，不用再撐透明點選範圍；
      「加到主畫面」照舊是小膠囊、在大按鈕上面（沒有它的時候上面那列不放，免得多一段空隙） */
   if(ib)bar.append(row);bar.append(b);bar.append(fb);P.append(bar);
+  if(!ib&&ab){if(ap)ap.remove();bar.insertBefore(row,b)}   /* 12/19：沒有「加到主畫面」（原生 App、已加到主畫面）時這一列原本不放；有畫風切換鈕就照樣放在快速對局上面，「下載 App」照舊不出（原本這時候它跟著這一列不見） */
   /* ChatGPT 改善單 T01（開發者 11/11 核准）安全接續：按鈕一開始是「快下一盤」（fresh＝開新局），問完 /play/state 才知道有沒有下到一半的棋要改成「▶ 接著下」。
      這中間就按下去，/play/new 會把桌上那盤沒下完的挑戰電腦換掉（晉級賽還會算輸）——所以先等那一問（RD，最多 1.5 秒）再照最新的 R 走 */
   let RD=Promise.resolve();
@@ -24942,12 +24960,12 @@ function homeMap(v){const home=v.querySelector(".home");if(!home||v.querySelecto
   /* 11/13 寬版圖：先放一個空框量可用寬高，照比例挑圖（hmwPick），只載要用的那一張 */
   let hk="";try{if(HMW_ON&&hmwBase()){const t=document.createElement("div");t.className="shp-page cq home-page";v.insertBefore(t,home);hk=hmwPick(hmwMeasure(v,t));t.remove()}}catch(e){hk=""}
   const wv=typeof sw7HomeWx==="function"&&!hk?sw7HomeWx():"";   /* 11/14：季節／夜景變體先算好（三屏長卷要照這張挑左右兩屏） */
-  d.innerHTML=`<div class="shp-page cq home-page" data-hmw="${hk}"${hk?` style="--hmSlT:${HMW[hk].sl}%"`:""}><img src="${hk?hmwSrc(hk):`data/homemap/${typeof hbIsCl==="function"&&hbIsCl()?"home_classic":"home"}.webp?v=${HM_IMGV}`}" alt="${typeof hbIsCl==="function"&&hbIsCl()?"千秋時光之苑":"楚河渡口棋鎮"}"><div class="hm-fx" aria-hidden="true"></div>${hmFocusOrder(hmwSpots(hk)).map(([id,x,y])=>`<button class="shp-spot" id="${id}" style="left:${x}%;top:${y}%" aria-label="${esc(id==="hmQuick"?HM_PVP_AL:hmAl(lab(id)))}"><b>${esc(lab(id))}</b></button>`).join("")}${app?'<button class="hm-inst" id="hmApp" aria-label="下載 App">📲 下載 App</button>':""}${inst?'<button class="hm-inst" id="hmInst" aria-label="加到主畫面">📲 加到主畫面</button>':""}</div>`;
+  d.innerHTML=`<div class="shp-page cq home-page" data-hmw="${hk}"${hk?` style="--hmSlT:${HMW[hk].sl}%"`:""}><img src="${hk?hmwSrc(hk):`${hmDir()}${typeof hbIsCl==="function"&&hbIsCl()?"home_classic":"home"}.webp?v=${HM_IMGV}`}" alt="${typeof hbIsCl==="function"&&hbIsCl()?"千秋時光之苑":"楚河渡口棋鎮"}"><div class="hm-fx" aria-hidden="true"></div>${hmFocusOrder(hmwSpots(hk)).map(([id,x,y])=>`<button class="shp-spot" id="${id}" style="left:${x}%;top:${y}%" aria-label="${esc(id==="hmQuick"?HM_PVP_AL:hmAl(lab(id)))}"><b>${esc(lab(id))}</b></button>`).join("")}${app?'<button class="hm-inst" id="hmApp" aria-label="下載 App">📲 下載 App</button>':""}${inst?'<button class="hm-inst" id="hmInst" aria-label="加到主畫面">📲 加到主畫面</button>':""}</div>`;
   const cw=hk==="l1610"?hmwClWv():"";   /* 11/28：經典世界用橫版＝記住是哪個變體；退回原圖時退回這個變體的直式圖 */
-  const P=d.firstElementChild;v.insertBefore(P,home);home.classList.add("hb-hidden");P._hmSrc0=cw?`data/homemap/home_${cw}.webp?v=${HM_IMGV}`:hk?`data/homemap/${typeof hbIsCl==="function"&&hbIsCl()?"home_classic":"home"}.webp?v=${HM_IMGV}`:P.querySelector(":scope>img").getAttribute("src");if(cw)P._hmWv=cw;
+  const P=d.firstElementChild;v.insertBefore(P,home);home.classList.add("hb-hidden");P._hmSrc0=cw?`${hmDir()}home_${cw}.webp?v=${HM_IMGV}`:hk?`${hmDir()}${typeof hbIsCl==="function"&&hbIsCl()?"home_classic":"home"}.webp?v=${HM_IMGV}`:P.querySelector(":scope>img").getAttribute("src");if(cw)P._hmWv=cw;
   if(hk){const im1=P.querySelector(":scope>img");im1.onerror=()=>hmwFail(P)}   /* 寬版載不到＝先等 00-util 的 CDN 補抓，CDN 也失敗才退回原圖（W109） */if(typeof hbCss==="function")hbCss();else home.style.display="none";
   try{if(typeof hmpInit==="function")hmpInit(P,hk,wv)}catch(e){}   /* 11/14 三屏長卷（07hmp-pano.js）：千秋時光之苑、原圖、這個變體有長卷＝左右各接一屏 */
-  {const im0=P.querySelector(":scope>img");if(wv&&im0){const pre=new Image();pre.onload=()=>{if(!im0.isConnected)return;P._hmSrc0=pre.src;try{if(typeof sw7SeaTurn==="function"&&sw7SeaTurn(P,im0,pre.src))return}catch(e){}im0.src=pre.src};pre.src="data/homemap/home_"+wv+".webp?v="+HM_IMGV}}
+  {const im0=P.querySelector(":scope>img");if(wv&&im0){const pre=new Image();pre.onload=()=>{if(!im0.isConnected)return;P._hmSrc0=pre.src;try{if(typeof sw7SeaTurn==="function"&&sw7SeaTurn(P,im0,pre.src))return}catch(e){}im0.src=pre.src};pre.src=hmDir()+"home_"+wv+".webp?v="+HM_IMGV}}
   if(cw){const tm=setInterval(()=>{if(!P.isConnected){clearInterval(tm);return}try{hmWvRefresh(P)}catch(e){}},60000)}   /* 11/28：經典世界橫版也每分鐘問一次（跨入夜換下一張橫版，hmWvRefreshCl） */
   if(!hk){P._hmWv=wv;const tm=setInterval(()=>{if(!P.isConnected){clearInterval(tm);return}try{hmWvRefresh(P)}catch(e){}},60000)}   /* 11/17 第 28 輪 N28-1：首頁開著跨過入夜／天亮也換圖（hmWvRefresh） */   /* 回饋 811：下雪、下雨天換積雪版 home_snow／雨景版 home_rain（07w7-seasons.js 判斷；先載好再換，載不到留原圖） */
   const GO={hmShip:"#/adventure",hmBattle:"#/hub/battle",hmLearn:"#/hub/learn"};
@@ -25025,12 +25043,12 @@ html[data-hicon] .shp-spot.hot::before,html[data-hicon] .shp-hs.hot::before{left
    載不到就留原來那張。換好之後 07w7 重畫一次（月夜層只在沒換到夜景圖時才蓋，換到了就拿掉）。天亮、換季、晨昏同樣處理。寬版（07z hmw，沒有變體時才用）不在這裡換 */
 /* 11/28：經典世界橫版開著跨過入夜／天亮：先載好下一張橫版，再原地換圖和入口（秋夜的山門位置不同）；載不到就留著現在這張 */
 function hmWvRefreshCl(P){const wv=hmwClWv();if(!wv||wv===P._hmWv)return false;const s=hmwSrc("l1610"),im=new Image();P._hmWvBusy=true;
-  im.onload=()=>{P._hmWvBusy=false;if(!P.isConnected||P.dataset.hmw!=="l1610")return;P._hmWv=wv;P._hmSrc0=`data/homemap/home_${wv}.webp?v=${HM_IMGV}`;hmwSet(P,"l1610");   /* 退回直式時退回新的這個變體（iMac Claude 2 驗 #256：原本退回開頁時那張白天圖） */try{if(typeof sw7Tick==="function")sw7Tick()}catch(e){}};
+  im.onload=()=>{P._hmWvBusy=false;if(!P.isConnected||P.dataset.hmw!=="l1610")return;P._hmWv=wv;P._hmSrc0=`${hmDir()}home_${wv}.webp?v=${HM_IMGV}`;hmwSet(P,"l1610");   /* 退回直式時退回新的這個變體（iMac Claude 2 驗 #256：原本退回開頁時那張白天圖） */try{if(typeof sw7Tick==="function")sw7Tick()}catch(e){}};
   im.onerror=()=>{P._hmWvBusy=false};im.src=s;return true}
 function hmWvRefresh(P){if(P&&P.isConnected&&!P._hmWvBusy&&P.dataset.hmw==="l1610"&&HMW_CL.has(P._hmWv||""))return hmWvRefreshCl(P);
   if(!P||!P.isConnected||P.dataset.hmw||P._hmWvBusy)return false;const wv=typeof sw7HomeWx==="function"?sw7HomeWx():"";if(!wv||wv===P._hmWv)return false;
   const im0=P.querySelector(":scope>img");if(!im0)return false;let cl=false;try{cl=typeof hbIsCl==="function"&&hbIsCl()}catch(e){}
-  const pv=typeof hmpVar==="function"?hmpVar("",wv,cl):"",srcs=["data/homemap/home_"+wv+".webp?v="+HM_IMGV].concat(pv&&typeof hmpSrc==="function"?[hmpSrc(pv,"l"),hmpSrc(pv,"r")]:[]);
+  const pv=typeof hmpVar==="function"?hmpVar("",wv,cl):"",srcs=[hmDir()+"home_"+wv+".webp?v="+HM_IMGV].concat(pv&&typeof hmpSrc==="function"?[hmpSrc(pv,"l"),hmpSrc(pv,"r")]:[]);
   P._hmWvBusy=true;let left=srcs.length,fail=false;const done=()=>{if(--left)return;P._hmWvBusy=false;if(fail||!P.isConnected)return;
     im0.src=srcs[0];P._hmSrc0=srcs[0];P._hmWv=wv;P._hmpWv=wv;try{if(typeof hmpSet==="function")hmpSet(P,P.dataset.hmw||"")}catch(e){}try{if(typeof sw7Tick==="function")sw7Tick()}catch(e){}};
   for(const s of srcs){const im=new Image();im.onload=done;im.onerror=()=>{fail=true;done()};im.src=s}return true}
@@ -26949,7 +26967,7 @@ function xsdPage(v){setTop("🀄 暗棋","#/ximarket/tea");try{setTabs(true,"#/"
    左右邊的「‹」「›」放在雲弈閣、今日推薦兩個標籤中間的高度；中間那屏有箭頭標籤時，同方向的按鈕旁白不重複念（aria-hidden、不進 Tab），手指照樣點得到。
    手機橫放（07t3 側欄模式）外框只露出圖那一欄；桌面置中（r07-fit）左右兩屏露在兩旁（寬螢幕多看到一點）。iPad 寬版圖（p34／l1610）不開長卷，照舊。
    純計算 hmpVar／hmpSrc／hmpScr／hmpFollow／hmpSnap／hmpWalk 不碰 DOM，測試 xiangqi-lab/tools/test-home-pano.js 用 vm 跑 */
-const HMP_ON=true,HMP_IMGV="1114";   /* 圖的版本：同檔名換圖時改掉，手機才會重抓 */
+const HMP_ON=true,HMP_IMGV="26121601";   /* 圖的版本：同檔名換圖時改掉，手機才會重抓 */
 /* 有長卷的首頁變體（07w7 sw7HomeWx 的回傳；沒有回傳＝classic）。tools/homemap_pano.py 最後會印出該有哪些 */
 const HMP_PANO={classic:1,classic_spring:1,classic_spring_night:1,classic_summer:1,classic_summer_night:1,classic_autumn:1,classic_autumn_night:1,classic_winter:1,classic_winter_night:1};   /* 11/14 九張到齊；新增變體先跑 tools/homemap_pano.py 再加進來，沒加的變體照舊單張 */
 const HMP_MS=750;   /* 鏡頭滑一屏的時間（毫秒） */
@@ -26968,7 +26986,7 @@ let HMP_LAST=0;   /* 上次停在哪一屏（-1 西市、0 中間、1 觀星臺�
 /* ---------- 純計算 ---------- */
 /* 這一頁該用哪個長卷：hk＝07z 寬版代號（有＝不用）、wv＝07w7 變體（空＝classic）、cl＝千秋時光之苑；回傳變體名或 "" */
 function hmpVar(hk,wv,cl){if(!HMP_ON||hk||!cl)return"";const v=wv||"classic";return HMP_PANO[v]&&!HMP_BAD[v]?v:""}
-const hmpSrc=(v,s)=>`data/homemap/home_${v}_pano_${s}.webp?v=${HMP_IMGV}`;
+const hmpSrc=(v,s)=>`${hmDir()}home_${v}_pano_${s}.webp?v=${HMP_IMGV}`;   /* 12/19 首頁畫風：目錄問 07z hmDir（寫實版在 data/homemap-real/） */
 /* x%（中間那屏的 %）在哪一屏 */
 const hmpScr=x=>x<0?-1:x>100?1:0;
 /* 鏡頭跟角色（有一點黏性，站在橋頭附近不會來回晃）：x＝角色腳底 %、cur＝上次算的那一屏 */
@@ -28146,9 +28164,10 @@ const SM_SPOTS=[
    SM_EP［入口］＝要搬的區塊：sec:選擇器＝那一格所在的整段（往上含標題 .sec-t、往下到下一個標題前）；head:＝只要標題＋那一格；el:＝只要那一格；title:文字＝標題正好是這幾個字的那一段；btn:＝單獨一顆按鈕。
    沒有列在這裡的入口照舊：菱花鏡＝看 3D 立繪、信插／手札＝意見回饋頁、文牒／書箱＝07s4 的換手機面板。整卷畫軸（四個分頁全部設定）留著，入口改成頂欄的「📜 全部設定」。 */
 let SM_CUR_EP="";   /* 目前（最後）打開的是哪個器物的面板（I P3-11：重畫後照原樣再開） */
-const SM_EP={smFan:["sec:#era"],smWin:["sec:#pt"],smBoard:["el:#pv","sec:#th","el:#hiCon","sec:#mv","sec:#rsO","sec:#blitzSw"],smBrush:["head:#ftM","sec:#fzM","head:#zhO"],
+const SM_EP={smFan:["sec:#era"],smWin:["sec:#pt","sec:#hmArtO"],smBoard:["el:#pv","sec:#th","el:#hiCon","sec:#mv","sec:#rsO","sec:#blitzSw"],smBrush:["head:#ftM","sec:#fzM","head:#zhO"],
   smKnife:["sec:.bpc","el:#chdForm"],smRobe:["sec:#meFig","sec:#dglSw","sec:#botT","sec:#epSw"],smTag:["title:官階"],
   smInc:["sec:#snd3"],smQin:["sec:#snd2"],smBell:["sec:#snd"],smLock:["sec:#axmSw","btn:#sh","btn:#a2h","sec:#fmSet","title:隱私","btn:#aLic","title:進階"]};   /* 11/12：♿ 無障礙（螢幕報讀與鍵盤模式、高對比、測試與證據，11b-a11y.js axmSetRows）原本在設定房間沒有入口，放在小鎖匣最上面；棋規（#rsO 千秋休閒規則／臺灣棋規原型）也沒有入口，放進「試看棋盤」最後面 */   /* 11/9：小鎖匣加家長與護眼（843，07m5）；線上大廳的名字與封鎖名單（841／842，07x4）接在「我的角色」卡後面，跟著衣帽架一起出現 */
+/* 12/19 首頁畫風（05-settings #hmArtO，目前／寫實）跟深淺色一起放在支摘窗「🪟 淺色／深色」 */
 /* 11/17 iMac I P1-1（「⚙ 更多設定」整區在 iOS 沒有入口）：逐項對過——深淺色＝支摘窗、字體／字級／文字＝筆筒、棋規＋電腦下棋節奏整段（快棋、預走、左手、純淨畫面、擂主台詞、震動、高對比、色弱、專注棋盤）＋走棋顯示＝炕桌「♟ 試看棋盤」；
    對手形象（#ol）、棋子樣式（#ps）兩段本來就 display:none、沒有內容。I P1-4：「📜 關於與開源授權」（#aLic）放進小鎖匣「🔒 隱私・家長」，驛路文牒的「隱私說明」裡也有一顆（07x4 xqPrivSum）。
    test-imac-i1757.js 掃 05-settings 設定頁每一個控制項，都要在某個器物的面板裡 */
@@ -39777,6 +39796,7 @@ const SCI_REG=[
    t:"現在翻的是我的對局，所以左下角換成一本手抄冊。手寫的書才用紅色的格線，叫「朱絲欄」；自己下的棋就像親手抄下的對局紀錄，所以書頁的格線也變成紅色。"}],
   no:[[[150,398],[614,398],[646,992],[120,992]],[241,268,64]]}},
 /* 🏞 首頁「楚河渡口棋鎮」（park/homemap/考究說明.md）。下雪、下雨換 home_snow／home_rain（構圖對齊、位移 0），共用座標。入口：星槎和木棧道、牌坊、山門、告示牌、石桌是入口本體（no）；橋面廣場、碼頭步道是角色的路，不登記 */
+/* 12/19 首頁畫風：點圖物件卡、小故事（本條目與下面「粉牆黛瓦」的 on）寫實模式刻意關閉，開發者 12/19 選單決定（「入夜色調照開，其他先關」），座標照水墨圖；正則只認 data/homemap/，不認 data/homemap-real/（07z hmDir），測試 test-home-art-toggle-1219.js 釘住 */
 {re:/data\/homemap\/home[_.]/,D:{k:"hm2",nm:"楚河渡口棋鎮",off:P=>!!(P&&P.dataset&&P.dataset.hmw),it:[   /* 11/13 iPad 寬版首頁圖（07z data-hmw）構圖不同，下面的外框座標對不上：點圖不跳卡（讀螢幕那排按鈕照舊） */   /* 11/9：四季、晨昏、各朝首頁也認（構圖對齊）；只屬於宋原圖的物件用 on 濾掉 */
   {n:"舢板",s:[[[438,1160],[470,1152],[560,1180],[640,1222],[662,1262],[612,1272],[540,1250],[462,1215]],[[398,1240],[430,1238],[520,1262],[590,1300],[592,1342],[540,1346],[440,1300],[405,1268]],[[598,1240],[620,1236],[652,1290],[636,1300]]],
    get t(){return sciHm("boat","河面上這兩艘小船叫舢板：船頭方方平平，中間一個拱形的竹篷可以遮雨，船尾有一支長長的櫓，左右搖動就能讓船前進。")}},
@@ -39795,6 +39815,7 @@ const SCI_REG=[
    get t(){return sciHm("mtn","畫面最上方這一片遠山，用淡淡的石青、石綠一層層暈開，山腳藏在雲霧裡。")}},
   {n:"楚河",nh:1,s:[[[318,222],[380,214],[450,220],[520,226],[535,255],[515,288],[288,290],[300,255]],[[275,535],[370,535],[370,665],[258,665],[265,600]],[[500,535],[548,535],[560,600],[555,665],[500,665]],[[300,1000],[295,950],[330,915],[400,900],[470,915],[505,950],[520,1000],[600,1005],[600,1130],[615,1250],[690,1300],[690,1376],[235,1376],[235,1040],[250,1005]]],
    get t(){return sciHm("river","橋下這條河，棋鎮的人叫它「楚河」：左岸像棋盤上的黑方，右岸像紅方，石橋就架在兩邊交會的地方。")}},
+  /* 12/19 首頁畫風：粉牆黛瓦小故事寫實模式刻意關閉，開發者 12/19 選單決定（「入夜色調照開，其他先關」），座標照水墨圖；正則只認 data/homemap/，不認 data/homemap-real/（07z hmDir），測試 test-home-art-toggle-1219.js 釘住 */
   {n:"粉牆黛瓦",on:P=>/data\/homemap\/home(_(snow|rain|spring|summer|autumn|winter))?(_(dawn|dusk))?\.webp/.test((P.querySelector(":scope>img")||{}).src||""),s:[[[0,250],[140,245],[255,262],[262,372],[215,385],[205,400],[60,395],[0,420]]],   /* 講的是宋原圖的徽州民居，各朝首頁不登記 */
    t:"左岸是一片白牆黑瓦的房子{{ming:，牆頭一層層高起來、蓋著黑瓦，是徽州、江南民居的樣子。左岸通往的對戰茶樓是明代徽州的茶樓，右岸的書院則是}}{{<ming:；右岸的書院是}}宋代的樣子，兩岸隔著一條楚河。"}],
   no:[[[285,295],[530,290],[530,530],[285,530]],[[370,500],[500,500],[500,680],[370,680]],[[55,375],[215,375],[215,565],[55,565]],[[560,380],[768,380],[768,615],[560,615]],[[28,645],[152,645],[152,762],[28,762]],[[338,712],[456,712],[456,812],[338,812]]]}},
@@ -40572,6 +40593,7 @@ const SPM_ERAS = ["qin","han","sanguo","weijin","nanbei","sui","tang","wudai","s
 let SPM_P = null;
 const spmData = () => SPM_P || (SPM_P = fetch("data/poems/poems.json").then(r => r.ok ? r.json() : null).catch(() => { SPM_P = null; return null; }));
 /* 看圖網址判朝代：回傳 classic / 某朝 / "song"（原圖）；不是首頁夜景就回 null */
+/* 12/19 首頁畫風：夜景詩句（spmEra）寫實模式刻意關閉，開發者 12/19 選單決定（「入夜色調照開，其他先關」），座標照水墨圖；正則只認 data/homemap/，不認 data/homemap-real/（07z hmDir），測試 test-home-art-toggle-1219.js 釘住 */
 function spmEra(src) {
   src = String(src || "");
   if (!/\/homemap\/home[\w]*_night\.webp/.test(src)) return null;
@@ -40580,6 +40602,7 @@ function spmEra(src) {
   return m[1] || "song";
 }
 /* 登記：哪張圖、哪個物件、熱區形狀（圓 [x,y,r] 或多邊形）。座標原圖 768×1376 像素 */
+/* 12/19 首頁畫風：首頁夜景詩句熱區（下面第一條）寫實模式刻意關閉，開發者 12/19 選單決定（「入夜色調照開，其他先關」），座標照水墨圖；正則只認 data/homemap/，不認 data/homemap-real/（07z hmDir），測試 test-home-art-toggle-1219.js 釘住 */
 const POEM_REG = [
   { re: /\/homemap\/home[\w]*_night\.webp/, img: ".shp-page.cq>img", items: [
     { obj: "moon", shape: [208, 66, 62] }
@@ -40854,6 +40877,7 @@ function sw7Css(){if(document.getElementById("sw7Css"))return;const s=document.c
 const SW7_PAGES=[
   {k:"home",re:/data\/homemap\/home\.webp/,m:"out",rg:"s",fg:[[[300,60],[400,20],[520,0],[768,0],[768,387],[720,387],[700,200],[640,153],[560,140],[467,127],[387,107]]],tr:[[[80,960],[149,935],[229,949],[261,1009],[249,1089],[200,1109],[109,1120],[69,1060]],[[527,940],[600,915],[689,935],[709,1000],[689,1085],[600,1095],[540,1060]],[[693,1260],[768,1240],[768,1376],[693,1376]],[[261,261],[300,257],[305,309],[265,312]]]},
   {k:"homeAlt",re:/data\/homemap\/home_(snow|rain|spring|summer|autumn|winter|[a-z]+_(spring|summer|autumn|winter))/,m:"out",rg:"s"},
+  {k:"homeReal",re:/data\/homemap-real\/home/,m:"out",rg:"s"},   /* 12/19 首頁畫風「寫實」（07z hmDir）：構圖跟水墨版不是逐像素對齊，前景（fg）、落葉樹（tr）的多邊形不套，只照樣下雨下雪 */
   {k:"today",re:/data\/todaymap\/today_day/,m:"out",rg:"s",tr:[[[0,120],[60,109],[140,149],[149,249],[120,329],[0,340]],[[215,149],[289,125],[360,160],[365,249],[220,255]],[[400,160],[469,128],[549,149],[549,245],[400,249]]]},
   {k:"todayN",re:/data\/todaymap\//,m:"out",rg:"s"},
   {k:"learn",re:/data\/hubmap\/learn/,m:"semi",rg:"s",sky:[[[0,0],[768,0],[768,300],[560,300],[480,331],[300,320],[180,331],[0,291]],[[131,720],[627,720],[660,800],[651,1000],[560,963],[380,949],[213,965],[140,1000],[115,800]]]},
@@ -40899,7 +40923,7 @@ function sw7Page(src){if(/_l1610\.webp/.test(src||"")&&typeof scwSw7==="function
 function sw7TermFor(P,o){return P&&P.dataset&&P.dataset.sw7Term||sw7Term()}   /* ⑥ 四時風物匣點了某一季＝這一頁 data-sw7-term 暫時覆寫，離開這頁就沒了 */
 /* 11/10 開發者「同一個朝代某個場景下雨，其他場景也要統一下雨」：棋鎮各頁（首頁、書院、茶坊、天井…）原本固定算南方 "s"，渡口、驛站照那一朝自己的地區算，停在唐、五代時會一邊下一邊晴；
    停靠某一朝時，棋鎮各頁改用那一朝渡口的地區，同一天同一時段的雨雪就一致（沒停靠照舊 "s"） */
-const SW7_TOWN=/^(home|homeAlt|today|todayN|learn|battle|lobby|canju|terms|redo|theme|shipMap|shipDeck)$/;   /* 回饋 858（開發者 11/10）「兩邊場景的天氣不同」：星槎航線圖、甲板也跟著停靠那一朝渡口的天氣（停在船艙＝雲河自己的天氣） */
+const SW7_TOWN=/^(home|homeAlt|homeReal|today|todayN|learn|battle|lobby|canju|terms|redo|theme|shipMap|shipDeck)$/;   /* 回饋 858（開發者 11/10）「兩邊場景的天氣不同」：星槎航線圖、甲板也跟著停靠那一朝渡口的天氣（停在船艙＝雲河自己的天氣） */
 function sw7Rg(o){if(!o||!o.rg)return"";if(o.rg==="cl"){const h=SW7_PAGES.find(x=>x.k==="home");if(h&&h!==o)return sw7Rg(h)}   /* 11/16 開發者（船艙截圖）「這邊的天氣錯了，要跟首頁對齊天氣」：雲河自己的地方（船艙渡口、船艙驛站、航線圖、甲板，rg "cl"）一律跟首頁同一個地區，同一時間同一種天氣 */
 if(!SW7_TOWN.test(o.k||""))return o.rg;let e="";try{e=typeof hbDockEra==="function"?hbDockEra():""}catch(x){}const q=e&&SW7_PAGES.find(x=>x.k==="port_"+e);return q&&q.rg||o.rg}
 function sw7WxFor(P,o){if(!o||o.m==="in"||!o.rg||o.fix)return null;return sw7Precip(sw7TermFor(P,o),sw7Rg(o))}
@@ -40950,7 +40974,7 @@ function sw7SeaCss(){if(document.getElementById("sw7SeaCss"))return;const s=docu
 function sw7SeaTurn(P,im0,newSrc){const sea=sw7SeaNow();if(!sea)return false;let prev=store.get("hmSea",null);
   if(!prev){const old=(()=>{try{return typeof sw7Born==="function"&&sw7Born()>0}catch(e){return false}})();if(!old){store.set("hmSea",sea);return false}prev="spring"}
   if(prev===sea)return false;store.set("hmSea",sea);sw7SeaCss();
-  const era=sw7HomeEra(),oldSrc=prev==="spring"&&!era?im0.src:"data/homemap/home_"+(era?era+"_":"")+prev+".webp?v="+(typeof HM_IMGV!=="undefined"?HM_IMGV:"");
+  const era=sw7HomeEra(),oldSrc=prev==="spring"&&!era?im0.src:hmDir()+"home_"+(era?era+"_":"")+prev+".webp?v="+(typeof HM_IMGV!=="undefined"?HM_IMGV:"");
   const ov=document.createElement("img");ov.className="sw7-turn";ov.alt="";ov.setAttribute("aria-hidden","true");let started=false;
   const go=()=>{if(started)return;started=true;if(!P.isConnected)return;P.insertBefore(ov,im0.nextSibling);im0.src=newSrc;sw7SeaWait(P,()=>sw7SeaPlay(P,ov,sea))};
   ov.onload=go;ov.onerror=()=>{ov.src=im0.src};setTimeout(go,1500);ov.src=oldSrc;return true}
@@ -41146,7 +41170,8 @@ function sw7Leaf(R,o,src){const t=sw7TermFor(R.P,o),par=o&&o.tr&&o.tr.length&&(s
 /* 照現在的設定、節氣、天氣、時辰把這一頁的疊層排好；沒變就只更新晨昏色的濃淡 */
 /* 11/9 開發者截圖：圖還沒下載完（剛換版要重抓）時，月夜層會把空白頁塗成一片藍；圖載好才蓋，載好再補畫一次 */
 function sw7ImgOk(R){const im=R.img;if(im.complete&&im.naturalWidth>0)return true;if(!R.wl){R.wl=1;im.addEventListener("load",()=>{R.wl=0;R.sig="";try{sw7Fill(R)}catch(e){}},{once:true})}return false}
-function sw7Fill(R){const P=R.P,box=R.box,on=sw7On()&&!(sw7Page(R.img.getAttribute("src")||"")||{}).fix,img=R.img,src=img.getAttribute("src")||"",o=sw7Page(src),hn=o&&/^(home|homeAlt|learn|battle|lobby)$/.test(o.k)&&!/_(dawn|dusk|night)\./.test(src)&&sw7ImgOk(R)?sw7HomeNightA(null,SW7_HSEA[sw7TermFor(P,o)]||""):0,night=/night/i.test(src)||P.classList.contains("td-night")||hn>0,
+/* 12/19 首頁畫風「寫實」（homeReal，07z hmDir）：入夜色調（hn：sw7-night＋月亮）照開，開發者 12/19 選單決定「入夜色調照開，其他先關」 */
+function sw7Fill(R){const P=R.P,box=R.box,on=sw7On()&&!(sw7Page(R.img.getAttribute("src")||"")||{}).fix,img=R.img,src=img.getAttribute("src")||"",o=sw7Page(src),hn=o&&/^(home|homeAlt|homeReal|learn|battle|lobby)$/.test(o.k)&&!/_(dawn|dusk|night)\./.test(src)&&sw7ImgOk(R)?sw7HomeNightA(null,SW7_HSEA[sw7TermFor(P,o)]||""):0,night=/night/i.test(src)||P.classList.contains("td-night")||hn>0,
     td=P.classList.contains("td-page"),ov=P.dataset.sw7Term||"",out=on&&o&&o.m!=="in",term=sw7TermFor(P,o),rm=sw7RM(),
     pw=out?(ov?(term==="冬至"?{t:"snow",a:.8}:null):sw7WxFor(P,o)):null,A0=out&&!pw?SW7_AMB[term]||null:null,tone=ov?sw7SeaOf(term):"";
   let k=pw?pw.t:A0?A0[0]:"";if(td&&!pw&&sw7TdHas(term))k="";
@@ -49056,6 +49081,8 @@ Object.assign(I18N_EN,{"接著下原本那盤":"Continue that game","放棄，�
   [/^這次選的是「([易中難])」，還借了將。$/,m=>"This time you picked "+D[m[1]]+", with a borrowed ally."])}
 /* 12/18（#815 預驗）：關卡規定最後一將用某子、用錯子將死的結算視窗（08b） */
 Object.assign(I18N_EN,{"這一步沒過":"This step isn't cleared","最後一將用錯了子，這一步不算過。":"The final check used the wrong piece, so this step doesn't count."});
+Object.assign(I18N_EN,{"首頁畫風":"Home art style","目前":"Current","寫實":"Realistic","首頁畫風：換回目前":"Home art style: switch back to current","首頁畫風：換成寫實":"Home art style: switch to realistic",   /* 12/19 首頁畫風（07z hmDir／hmArtBtn、05-settings 首頁畫風那一列） */
+  "首頁換成寫實畫風":"Home screen now uses the realistic art","首頁換回目前的畫風":"Home screen back to the current art"});
 /* 12/18 W346（PA080）：石桌往事下滿步數過關的吐司（survive 那句原本也沒有英文，順手補） */
 I18N_PAT.push([/^🎉 撐過 (\d+) 步了！回到關卡繼續$/,m=>"🎉 You held out for "+m[1]+" moves! Back to the level"],[/^🤝 下滿 (\d+) 步，算和棋過關！回到關卡繼續$/,m=>"🤝 "+m[1]+" moves played: it counts as a draw and you pass! Back to the level"]);
 /* #I18N-PURE-END */
@@ -53424,7 +53451,7 @@ function gcnFmChanged(){try{const p=gcnDqFix();if(p&&typeof p.then==="function")
 /* ---------- ③ 今日茶單小工具 ---------- */
 function gcnTermImg(t){const sea=(typeof SW7_HSEA!=="undefined"&&SW7_HSEA&&SW7_HSEA[t])||"spring";let pre="";
   try{if(typeof hbIsCl==="function"&&hbIsCl())pre="classic_";else if(typeof sw7HomeEra==="function")pre=sw7HomeEra()?sw7HomeEra()+"_":""}catch(e){pre=""}
-  return"data/homemap/home_"+pre+sea+".webp"}
+  return hmDir()+"home_"+pre+sea+".webp"}   /* 12/19 首頁畫風：小工具的節氣圖跟首頁同一種畫風（07z hmDir） */
 async function gcnWidgetData(){const term=(()=>{try{return typeof tdTerm==="function"?tdTerm(new Date()):""}catch(e){return""}})();
   const o={v:1,day:"",lang:gcnCn()?"cn":gcnLang(),termZh:gcnOut(term),termEn:GCN_TERM_EN[term]||term,items:[],doneN:0,streak:0};
   try{o.day=typeof cjDay==="function"?cjDay():""}catch(e){}
