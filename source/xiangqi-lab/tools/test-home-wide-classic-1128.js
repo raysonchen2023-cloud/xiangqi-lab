@@ -15,7 +15,7 @@ const ALL8 = SEAS.flatMap(s => ["classic_" + s, "classic_" + s + "_night"]);
 function load({ wv = "", dev = false, cdn } = {}) {   /* cdn：true 強制打開、false 強制關掉、沒帶＝照原始碼（11/28 #267 起預設打開） */
   const imgs = [], sets = [];
   const ctx = {
-    sw7HomeWx: () => ctx._wv, _wv: wv,
+    sw7HomeWx: () => ctx._wv, _wv: wv, hmDir: () => "data/homemap/",   /* 12/19 首頁畫風：目錄問 07z hmDir（SEG 切不到它，這裡固定「目前」） */
     localStorage: { getItem: k => (k === "xqScwDev" && dev ? "1" : null) },
     HM_IMGV: "hm", HM_SPOTS: [["hmShip", 0, 0, "星槎"], ["hmBattle", 0, 0, "對戰"], ["hmLearn", 0, 0, "學習"], ["hmRec", 0, 0, "紀錄"], ["hmQuick", 0, 0, "同桌"]],
     SHW_HOMEMAP: {}, SHW_PG0: {},
@@ -119,7 +119,7 @@ test("橫版開著跨過入夜：先載好下一張橫版才換（hmwSet），�
 test("homeMap、hmWvRefresh 接上了：退回原圖時退回這個變體的直式圖；有經典橫版也掛每分鐘換圖；hmWvRefresh 先問經典橫版", () => {
   const H = Z.slice(Z.indexOf("function homeMap("), Z.indexOf("function homeMap(") + 6000);
   assert.match(H, /const cw=hk==="l1610"\?hmwClWv\(\):"";/);
-  assert.match(H, /P\._hmSrc0=cw\?`data\/homemap\/home_\$\{cw\}\.webp\?v=\$\{HM_IMGV\}`:hk\?/);
+  assert.match(H, /P\._hmSrc0=cw\?`\$\{hmDir\(\)\}home_\$\{cw\}\.webp\?v=\$\{HM_IMGV\}`:hk\?/);   /* 12/19 首頁畫風：目錄改問 hmDir() */
   assert.match(H, /if\(cw\)P\._hmWv=cw;/);
   assert.match(H, /if\(cw\)\{const tm=setInterval\(\(\)=>\{if\(!P\.isConnected\)\{clearInterval\(tm\);return\}try\{hmWvRefresh\(P\)\}catch\(e\)\{\}\},60000\)\}/);
   assert.match(Z, /function hmWvRefresh\(P\)\{if\(P&&P\.isConnected&&!P\._hmWvBusy&&P\.dataset\.hmw==="l1610"&&HMW_CL\.has\(P\._hmWv\|\|""\)\)return hmWvRefreshCl\(P\);/);

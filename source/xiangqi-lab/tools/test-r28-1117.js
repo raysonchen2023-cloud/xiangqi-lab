@@ -109,7 +109,7 @@ function hmSim(o) {
   class FakeImg { set src(v) { this._s = v; q.push(() => (o.bad && o.bad.some(b => v.includes(b)) ? this.onerror && this.onerror() : this.onload && this.onload())) } get src() { return this._s } }
   const im0 = { src: "data/homemap/home_classic_winter.webp?v=1" }, calls = [];
   const P = { isConnected: true, dataset: { hmw: o.hmw || "" }, _hmWv: o.cur, querySelector: () => im0 };
-  const ctx = { Image: FakeImg, HM_IMGV: 1, HMP_IMGV: 1, sw7HomeWx: () => o.now, hbIsCl: () => true, hmpVar: (hk, wv, cl) => (o.pano && cl ? wv : ""), hmpSrc: (v, s) => `data/homemap/home_${v}_pano_${s}.webp?v=1`,
+  const ctx = { Image: FakeImg, HM_IMGV: 1, HMP_IMGV: 1, hmDir: () => "data/homemap/", sw7HomeWx: () => o.now, hbIsCl: () => true, hmpVar: (hk, wv, cl) => (o.pano && cl ? wv : ""), hmpSrc: (v, s) => `data/homemap/home_${v}_pano_${s}.webp?v=1`,
     hmpSet: () => calls.push("hmpSet"), sw7Tick: () => calls.push("sw7Tick") };
   vm.createContext(ctx); vm.runInContext(Z.slice(Z.indexOf("function hmWvRefresh(P){")) + ";this.f=hmWvRefresh", ctx);
   const r = ctx.f(P); return { r, P, im0, calls, flush: () => { while (q.length) q.shift()() } };

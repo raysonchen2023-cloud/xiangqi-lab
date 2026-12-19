@@ -8,6 +8,7 @@
 const assert=require("node:assert/strict"),test=require("node:test"),fs=require("fs"),path=require("path"),vm=require("vm");
 const ROOT=path.join(__dirname,"..","..");
 const SRC=fs.readFileSync(path.join(ROOT,"xiangqi-db/m/07gc-native.js"),"utf8");
+const HMDIR=(fs.readFileSync(path.join(ROOT,"xiangqi-db/m/07z-homemap.js"),"utf8").match(/^function hmDir\(\)\{.*$/m)||[""])[0];   /* 12/19 首頁畫風：節氣圖目錄問 07z hmDir（用原文那一行，讀下面假 store 的 homeArt） */
 
 /* 假的執行環境：o.native＝原生 App；o.auth＝Game Center 已登入；o.ls＝存檔（不含 m_ 前綴，值是物件） */
 function mk(o){o=o||{};
@@ -46,6 +47,7 @@ function mk(o){o=o||{};
     sealBook:function(){o.opened=(o.opened|0)+1}})}
   ctx.window=ctx;vm.createContext(ctx);
   vm.runInContext('const store={get(k,d){const v=__ls.get("m_"+k);return v==null?d:JSON.parse(v)},set(k,v){__ls.set("m_"+k,JSON.stringify(v))}};var __set0=store.set;',ctx);
+  vm.runInContext(HMDIR,ctx);
   vm.runInContext(SRC.replace("GCN_LB_ON=false","GCN_LB_ON=true"),ctx,{filename:"07gc-native.js"});   /* 排行榜流程照樣測；預設關（開發者 11/17）另一項驗 */
   const env={ctx,calls,lis,win,timers,state,LS,appended,
     run:s=>vm.runInContext(s,ctx),
