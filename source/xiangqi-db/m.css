@@ -1782,3 +1782,142 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
 @container xq3db (width < 400px){
   .rule-note:not([open])+.pk3d-back button{margin-top:32px}
 }
+
+/* UI-1213 共用介面。沿用各朝配色；不在棋盤或場景上另鋪遮罩。 */
+#topbar .ib:where(:not(#back)){border-radius:12px}
+.tabbar button.on{
+  color:var(--ink);
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--accent) 12%,transparent),transparent);
+  box-shadow:inset 0 3px var(--accent)
+}
+:where(.chips,.opt) button.on{text-decoration:underline;text-underline-offset:3px}
+:where(.sheet,.modal) :is(input:not([type]),input[type=text],input[type=search],textarea,select):focus,
+:where(.card,.pad) :is(input:not([type]),input[type=text],input[type=search],textarea,select):focus{
+  outline:2px solid var(--accent);outline-offset:2px
+}
+html :is(button,a[href],summary,[role=button]):focus-visible{
+  outline:2px solid var(--ink);outline-offset:2px;
+  box-shadow:0 0 0 2px var(--card),0 0 0 5px var(--card)
+}
+.tabbar button:focus-visible,#topbar button:focus-visible{outline-offset:-3px;outline-color:currentColor}
+.btn:disabled,.opt button:disabled,.chips button:disabled{cursor:not-allowed;filter:grayscale(.8)}
+.sheet.show,.modal .box{box-shadow:0 12px 36px #160c0633}
+.modal.res:not(.ovk)>.box{max-height:calc(100dvh - 48px - var(--safeT) - var(--safeB));overflow-y:auto;overscroll-behavior:contain}
+@media (hover:hover) and (pointer:fine){
+  :is(.tile,.btn,.chips button,.opt button,.topbar .ib):enabled:hover{outline:2px solid currentColor;outline-offset:-3px}
+}
+@media (prefers-reduced-motion:reduce){
+  .sheet,.tile,.shp-page .hm-slogan,.hm-go-bar button{transition:none}
+  .tile:active{transform:none}
+}
+
+/* 實景路標的底色固定，避免淺色水面及紙張透過金色字。 */
+.shp-page:where(.home-page,.set-page,.lib-page,.tm-page,.cr-page,.hub-page) .shp-spot:not(.hot,.ok,.on,.off,:disabled,:active){
+  background-color:rgba(37,26,18,.90);
+  box-shadow:0 2px 5px #24150652,inset 0 0 0 1px #f8dda61c
+}
+.shp-page:where(.home-page,.set-page,.lib-page,.tm-page,.cr-page,.hub-page) .shp-spot:not(.hot,.ok,.on,.off) b{color:#fff0c5}
+.home-page .hm-go-bar .hm-go{
+  background:linear-gradient(180deg,#ac3824,#812413);
+  border-color:#ffda88;box-shadow:0 3px 10px #341b1266,inset 0 1px #fff3
+}
+.home-page .hm-go-bar .hm-go small{color:#ffefc6;text-wrap:balance;white-space:normal;overflow:visible}
+.home-page .hm-go-bar .hm-fb{background:#302419ed;color:#f8e9d0;border-color:#d4bb8d}
+.home-page #hmApp{background:#184b3c;color:#fff8de;border-color:#e6cb87}
+.home-page #hmInst{background:#34281fed;color:#fff0ce;border-color:#dbbe86}
+.home-page .hm-slogan{max-width:calc(100% - 20px);white-space:normal;text-wrap:balance;text-align:center}
+html[lang=en] .home-page .hm-slogan{font-size:14px;letter-spacing:0;padding:4px 8px;width:max-content}
+@media(max-width:360px){
+  .home-page .hm-pills{gap:6px}
+  .home-page .hm-pills .hm-inst{padding-inline:9px}
+  .home-page .hm-go-bar .hm-go{padding-inline:12px;font-size:17px}
+  html[lang=en] .home-page .shp-spot{padding-inline:6px;max-width:49%}
+  html[lang=en] .home-page .shp-spot b{font-size:12px;letter-spacing:0}
+}
+@media(max-height:620px) and (orientation:portrait){
+  .home-page .hm-go-bar{gap:6px;bottom:calc(8px + var(--safeB))}
+  .home-page .hm-slogan{display:none}
+}
+
+/* 首頁把時辰和帳號隔欄，時鐘不再用標題寬度推算位置。保留離線牌自己的安全區。 */
+@media(max-width:480px){
+  #topbar.clk-on:not(.clk-nt):has(>#meChip){
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0 4px
+  }
+  html #topbar.clk-on:not(.clk-nt):has(>#meChip) #title{
+    grid-area:1/1;display:block;align-self:center;padding:0 0 0 6px!important;
+    font-size:17px!important;white-space:nowrap!important;line-height:1.25;letter-spacing:.02em
+  }
+  #topbar.clk-on:has(>#meChip) #acctChip{grid-area:1/2;justify-self:end;margin:0;font-size:13px;width:auto;min-height:36px;padding-inline:10px;background:transparent}
+  #topbar.clk-on:has(>#meChip) #acctChip::before{content:none}
+  #topbar.clk-on:has(>#meChip) #topRight{grid-area:1/3}
+  #topbar.clk-on:has(>#meChip) #meChip{grid-area:2/2/3/4;justify-self:end;margin:0;gap:3px;padding-right:6px}
+  #topbar.clk-on:has(>#meChip) .clk-box{
+    grid-area:2/1;position:static;max-width:none!important;gap:5px;align-items:center;padding-left:4px
+  }
+  #topbar.clk-on:has(>#meChip) :is(.clk-dial,.clk-dial svg){width:44px;height:44px}
+  #topbar.clk-on:has(>#meChip) .clk-sm{font-size:12px;letter-spacing:0}
+  #topbar.clk-on:has(>#meChip) .clk-sm .clk-sl>b{font-size:13px}
+  html[lang=en] #topbar:not(.clk-on) #title:not(:has(button,select,[role=tablist])){
+    display:block;white-space:nowrap;letter-spacing:0
+  }
+  html[lang=en] #topbar:not(.clk-on) #back:not([hidden]),
+  html #topbar #back[data-h^="#/daily"]:not([hidden]){
+    display:flex;justify-content:center;align-items:center;flex:none;width:44px;min-width:44px;
+    padding:0;font-size:0
+  }
+  html[lang=en] #topbar:not(.clk-on) #back b,
+  html #topbar #back[data-h^="#/daily"] b{font-size:28px;line-height:1}
+  html #topbar #back[data-h^="#/daily"] + #title{white-space:nowrap;font-size:15px;letter-spacing:0}
+  html[lang=en] #topbar:has(#back[data-h^="#/xiaohan"]){flex-wrap:wrap;row-gap:0}
+  html[lang=en] #topbar #back[data-h^="#/xiaohan"] + #title{
+    order:1;flex:none;width:100%;text-align:center;padding:0;font-size:clamp(13px,4vw,16px)
+  }
+  html[lang=en] #topbar:has(#back[data-h^="#/xiaohan"]) #topRight{margin-left:auto}
+}
+/* 首次進入時的喚聲提示會蓋住棋題或說明標題。 */
+body:has(#back:is([data-h^="#/daily"],[data-h^="#/xiaohan"]),.home-page,.camp-page) #sndPill{display:none}
+
+/* 兩顆長按鈕依內文寬度決定換列；旗子英文字沿用原有翻譯。 */
+.bk-mbt button.btn{flex:1 0 auto;max-width:100%;text-wrap:balance}
+.camp-page.shp-page .shp-spot.cp-flag:not(.lock){width:max-content;min-width:20px;min-height:20px;padding:2px 4px;background:#f9e6b8;border:1px solid #865832;border-radius:5px}
+.camp-page .cp-flag:not(.lock) b{font-size:12px}
+@media(max-width:480px){
+  /* 設定等無頁名模式的時鐘，放進排版流，讓返回和首頁圖示保有各自的空間。 */
+  #topbar.clk-on.clk-nt:not(:has(#offChip)){
+    flex-wrap:wrap;row-gap:0
+  }
+  #topbar.clk-on.clk-nt:not(:has(#offChip)) #title{
+    position:absolute;width:1px;height:1px;clip-path:inset(50%);padding:0!important
+  }
+  #topbar.clk-on.clk-nt:not(:has(#offChip)) .clk-box{
+    position:static;flex:1 0 148px;max-width:none!important;gap:4px;align-items:center
+  }
+  #topbar.clk-on.clk-nt:not(:has(#offChip)) #topRight{order:2;margin-left:auto}
+  #topbar.clk-on.clk-nt:not(:has(#offChip)) :is(.clk-dial,.clk-dial svg){width:44px;height:44px}
+  .home-page .hm-slogan{width:max-content;letter-spacing:.06em}
+  .bk-mbt button.btn{font-size:14px}
+  html[lang=en] .bk-mbt button.btn{flex-basis:100%}
+  html[lang=en] #hwMore{padding-inline:4px;font-size:13px}
+  html[lang=en] .set-page .shp-spot,html[lang=en] .tm-page .shp-spot.tm-tag{padding-inline:5px}
+  html[lang=en] .set-page .shp-spot b,html[lang=en] .tm-page .shp-spot.tm-tag b{font-size:12px;letter-spacing:0}
+  html[lang=en] .cr-page .shp-spot:not(.ex-spot){width:max-content;padding-inline:5px}
+  html[lang=en] .cr-page .shp-spot:not(.ex-spot) b{font-size:12px;letter-spacing:0}
+  html[lang=en] .cr-page #crRank{max-width:68%}
+  html[lang=en] .shp-page .shp-spot.ex-spot{width:max-content;max-width:calc(100% - 16px);padding-inline:7px}
+  html[lang=en] .shp-page .shp-spot.ex-spot b{font-size:12px}
+}
+@media(max-width:360px){
+  html[lang=en] #poArena{width:max-content;max-width:78%}
+  html[lang=en] #poArena b{font-size:12px}
+  html[lang=en] #topbar:has(#topRight>button:nth-child(4)) #title:not(:has(button,select))>img{display:none}
+  html[lang=en] #topbar:has(#topRight>button:nth-child(4)) #topRight{gap:0}
+  .lib-page :is(#lbRead,#lbMine){padding-inline:5px}
+  .lib-page :is(#lbRead,#lbMine) b{font-size:12px}
+}
+html[lang=en] .cp2-page .shp-spot.ex-spot{width:max-content;max-width:calc(100% - 16px)}
+
+/* 書房直向小螢幕：左下保留給返回，換手機在右下，兩顆都保留原本的點擊高度。 */
+@media(max-width:390px) and (orientation:portrait){
+  html[lang=en] .set-page:not(.scw-l) #smPack{left:72%!important;max-width:52%;width:max-content}
+}
