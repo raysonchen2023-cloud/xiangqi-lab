@@ -309,6 +309,10 @@ test("指令列參數：比較基準不管有沒有 --manifest 都照給的算",
   const cli = src.slice(src.indexOf("if (require.main !== module) return;"));
   assert.match(cli, /=\s*parseArgs\(process\.argv\.slice\(2\)\)/);
   assert.doesNotMatch(cli, /indexOf\("--manifest"\)/);
+  /* #827 審查建議（iMac Claude 2）：CLI 呼叫了 parseArgs 卻不用它的 base 時，上面的正則照樣過。實跑：不給 --manifest、比較基準給不存在的 ref，要回 2 並印出那個 ref（不用連網，讀 diff 就失敗） */
+  const r = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "guard-release-pr.cjs"), "nope-ref-827"], { cwd: path.join(__dirname, "..", ".."), encoding: "utf8" });
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stdout, /讀不到跟 nope-ref-827 的差異/);
 });
 
 /* 主審第一輪 1、2（iMac Claude 2）：上面 J 的測試都用 mkCtx 注入結果，真的 makeCtx、core-gen 沒被測到（coreBad 改成一律 []、catch 改回 [] 測試照樣全過）。
