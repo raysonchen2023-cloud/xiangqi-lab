@@ -139,11 +139,20 @@ function dailyMismatch(root, tool, read) {
   } catch (e) { return ["重產失敗：" + e.message] }
 }
 
-module.exports = { dailyMismatch, PRODUCTS, judgeOne, judge, staleRoot, coreStale, preloadStale, parseNameStatus, preloadMismatch, runReleaseGuard };
+/* 指令列參數：第一個不是 --manifest 也不是它後面那個值的參數當比較基準。
+   P3（W507 審查時發現）：原本寫 i !== mi + 1，沒給 --manifest 時 mi＝-1、mi+1＝0，第一個參數（比較基準）永遠被跳過，
+   node guard-release-pr.cjs HEAD~1 實際比的是 origin/main */
+function parseArgs(args) {
+  const mi = args.indexOf("--manifest");
+  const man = mi >= 0 ? args[mi + 1] || null : null;
+  const base = args.find((x, i) => !x.startsWith("--") && !(mi >= 0 && i === mi + 1)) || "origin/main";
+  return { base, man };
+}
+
+module.exports = { parseArgs, dailyMismatch, PRODUCTS, judgeOne, judge, staleRoot, coreStale, preloadStale, parseNameStatus, preloadMismatch, runReleaseGuard };
 if (require.main !== module) return;
 
-const args = process.argv.slice(2), mi = args.indexOf("--manifest");
-const MAN = mi >= 0 ? args[mi + 1] : null, base = args.find((x, i) => !x.startsWith("--") && i !== mi + 1) || "origin/main";
+const { base, man: MAN } = parseArgs(process.argv.slice(2));
 const git = (...a) => execFileSync("git", ["-c", "core.quotePath=false", ...a], { encoding: "utf8", maxBuffer: 64e6 });
 const getManifest = async () => {
   if (MAN) return JSON.parse(fs.readFileSync(MAN, "utf8")).files;
