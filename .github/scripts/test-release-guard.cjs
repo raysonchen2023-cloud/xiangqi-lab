@@ -366,3 +366,73 @@ test("J 端到端（W507 主審第一輪）：小倉庫實跑 guard-release-pr.c
     r = guard(); assert.notEqual(r.status, 0, "exit(0) 不能讓守門過：\n" + r.stdout); assert.match(r.stdout, /重產失敗/);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
 });
+
+/* dailyBad 端到端（#820 審查時 iMac Claude 2 提的，記在 P3 雜項；12/20 補）：上面 I 的測試都用 mkCtx 注入 dailyBad 的結果，
+   真的 makeCtx 那一行、dailyMismatch 讀 release.json 算日期、daily-pages.js 重產比對都沒被測到（dailyBad 改成一律 []、catch 改回 [] 測試照樣全過）。
+   這裡做一個小 git 倉庫，實跑守門指令：改一個字、多一頁還沒到的題、刪一頁、改 sitemap 都要回 1；整組重產回 0；重產失敗、daily-pages.js 載入失敗要回非 0 */
+test("I 端到端（dailyBad）：小倉庫實跑 guard-release-pr.cjs，每日殘局網頁改字、多頁、刪頁、重產、重產失敗的結束代碼", () => {
+  const { execFileSync, spawnSync } = require("child_process"), os = require("os");
+  const repo = path.join(__dirname, "..", ".."), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "guard-i-"));
+  const git = (...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...a], { cwd: tmp, encoding: "utf8" });
+  const put = (rel, txt) => { fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true }); fs.writeFileSync(path.join(tmp, rel), txt) };
+  const cp = (rel) => put(rel, fs.readFileSync(path.join(repo, rel)));
+  const guard = () => spawnSync(process.execPath, [".github/scripts/guard-release-pr.cjs", "origin/main", "--manifest", "man.json"], { cwd: tmp, encoding: "utf8" });
+  const DP = require(path.join(repo, "source/xiangqi-lab/tools/daily-pages.js"));
+  const bank = JSON.parse(fs.readFileSync(path.join(repo, "data/canju/canju-set.json"), "utf8")), roster = JSON.parse(fs.readFileSync(path.join(repo, "data/daily-roster.json"), "utf8"));
+  /* 版號那一天取名冊裡第 3 個出題日，下一個出題日當「還沒到的題」；不綁死今天的日期，名冊往後延也照樣能跑 */
+  const day = roster.days[2][0], next = roster.days[3][0], ver = day.replace(/-/g, "") + "-1200";
+  const pages = DP.build(bank, roster, day), later = DP.build(bank, roster, next);
+  const one = `daily/${day}.html`, first = `daily/${roster.days[0][0]}.html`;
+  assert.ok(pages.has(one) && pages.has(first) && !pages.has(`daily/${next}.html`) && later.has(`daily/${next}.html`), "名冊前 4 天要能產出頁面");
+  const writeAll = () => { for (const [f, s] of pages) put(f, s) };
+  try {
+    for (const f of [".github/scripts/guard-release-pr.cjs", ".github/scripts/core-gen.cjs", "source/xiangqi-lab/tools/build-site.js", "source/xiangqi-referee.js",
+      "source/xiangqi-lab/tools/daily-pages.js", "source/xiangqi-lab/tools/verify-daily.js", "data/canju/canju-set.json", "data/daily-roster.json"]) cp(f);
+    put("source/xiangqi-lab/src/.keep", "");
+    put("man.json", JSON.stringify({ files: {} })); put("data/preload.json", JSON.stringify({ items: [] })); put("index.html", "v1");
+    put("core.js", CG.childGenerate(tmp));   /* J 要過，才看得出結束代碼是 I 給的 */
+    put("release.json", JSON.stringify({ version: ver }));
+    writeAll();
+    git("init", "-q"); git("add", "-A"); git("commit", "-qm", "base"); git("update-ref", "refs/remotes/origin/main", "HEAD");
+    const back = () => { git("reset", "-q", "--hard", "refs/remotes/origin/main") }, esc = (x) => x.replace(/[.]/g, "\\.");
+    /* ⓪ 對照組：整組正確、這支 PR 只改 index.html → 0 */
+    put("index.html", "v2"); git("commit", "-qam", "rel");
+    let r = guard(); assert.equal(r.status, 0, "整組正確、沒改到每日殘局要過：\n" + r.stdout + r.stderr);
+    back();
+    /* ① 改一頁的一個字 → 1，原因要是 I 給的 */
+    put(one, pages.get(one).replace("</h1>", "！</h1>")); git("commit", "-qam", "edit");
+    r = guard(); assert.equal(r.status, 1, "改一個字要擋：\n" + r.stdout + r.stderr);
+    assert.match(r.stdout, new RegExp("✘ M " + esc(one) + ".*每日殘局網頁跟重產的不一樣（不一樣 " + esc(one)));
+    /* ② 把 ① 當基準（那一頁是錯的），這支 PR 照 daily-pages.js 重產回去 → 0，而且 I 真的判了這一頁（✔ M） */
+    git("update-ref", "refs/remotes/origin/main", "HEAD"); writeAll(); git("commit", "-qam", "regen");
+    r = guard(); assert.equal(r.status, 0, "重產後要過：\n" + r.stdout + r.stderr);
+    assert.match(r.stdout, new RegExp("✔ M " + esc(one) + ".*整組每日殘局網頁跟 daily-pages\\.js 重產的一樣"));
+    git("reset", "-q", "--hard", "HEAD~2"); git("update-ref", "refs/remotes/origin/main", "HEAD");
+    /* ③ 多放一頁還沒到的題（版號那一天之後）→ 1 */
+    put(`daily/${next}.html`, later.get(`daily/${next}.html`)); git("add", "-A"); git("commit", "-qm", "future");
+    r = guard(); assert.equal(r.status, 1, "放還沒到的題要擋：\n" + r.stdout); assert.match(r.stdout, new RegExp("多出 daily/" + next));
+    back();
+    /* ④ 刪掉一頁 → 1 */
+    fs.rmSync(path.join(tmp, first)); git("commit", "-qam", "rm");
+    r = guard(); assert.equal(r.status, 1, "刪頁要擋：\n" + r.stdout); assert.match(r.stdout, /每日殘局網頁不能刪/);
+    back();
+    /* ⑤ 改 sitemap.xml → 1 */
+    put("sitemap.xml", pages.get("sitemap.xml").replace("</urlset>", "<url><loc>https://example.com/</loc></url>\n</urlset>")); git("commit", "-qam", "sm");
+    r = guard(); assert.equal(r.status, 1, "改 sitemap 要擋：\n" + r.stdout); assert.match(r.stdout, /不一樣 sitemap\.xml/);
+    back();
+    /* ⑥ release.json 版號讀不出日期，又改到一頁 → 1，不能當成一樣 */
+    put("release.json", JSON.stringify({ version: "nope" })); put(one, pages.get(one) + "\n"); git("commit", "-qam", "badver");
+    r = guard(); assert.notEqual(r.status, 0, "版號讀不出日期不能過：\n" + r.stdout); assert.match(r.stdout, /release\.json 的版號讀不出日期/);
+    back();
+    /* ⑦ 重產失敗（名冊記的題面雜湊跟題庫不同）：在基準就壞掉，PR 改一頁 → 非 0，原因寫重產失敗 */
+    const r2 = JSON.parse(JSON.stringify(roster)); r2.days[0][4] = "0000000000000000"; put("data/daily-roster.json", JSON.stringify(r2));
+    git("commit", "-qam", "badroster"); git("update-ref", "refs/remotes/origin/main", "HEAD");
+    put(one, pages.get(one) + "\n"); git("commit", "-qam", "edit3");
+    r = guard(); assert.notEqual(r.status, 0, "重產失敗不能過：\n" + r.stdout); assert.match(r.stdout, /重產失敗：.*雜湊/);
+    git("reset", "-q", "--hard", "HEAD~2"); git("update-ref", "refs/remotes/origin/main", "HEAD");
+    /* ⑧ daily-pages.js 載入就丟錯：在基準就壞掉，PR 改一頁 → 非 0，原因寫載入失敗 */
+    put("source/xiangqi-lab/tools/daily-pages.js", 'throw new Error("壞掉的 daily-pages");\n'); git("commit", "-qam", "baddp"); git("update-ref", "refs/remotes/origin/main", "HEAD");
+    put(one, pages.get(one) + "\n"); git("commit", "-qam", "edit4");
+    r = guard(); assert.notEqual(r.status, 0, "daily-pages.js 載入失敗不能過：\n" + r.stdout); assert.match(r.stdout, /daily-pages\.js 載入失敗：壞掉的 daily-pages/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+});
