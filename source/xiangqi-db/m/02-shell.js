@@ -170,7 +170,7 @@ function route(){
   if(p[0]==="hw"&&typeof Homework==="function")return screen=Homework(v,p[1]||"",p[2]);   /* 評比第 3 輪 P17 教練作業：#/hw 出作業、#/hw/<編碼> 作業清單與成績、#/hw/<編碼>/<第幾題>（m/10d-coach.js） */
   if(p[0]==="daily"&&typeof DailyPage==="function"){try{return screen=DailyPage(v,p[1]||"",p[2]||"")}catch(e){if(e instanceof ReferenceError&&!route.tdz){route.tdz=1;setTimeout(()=>{route.tdz=0;route()},0);return}throw e}}   /* 11/13 第 15 輪證據包抓到：冷開分享連結 #/daily/<日期> 時，11-watch.js 檔尾第一次 route() 比 07dq 的 const DQ 早跑（還沒初始化就丟 ReferenceError，整個 App 停在載入失敗）；遇到就等整支程式跑完再排一次 */   /* 評比第 13 輪 F1 每日同題：#/daily 今天、#/daily/<日期>、#/daily/<日期>/play（m/07dq-daily.js） */
   if(p[0]==="canju"&&p[1]==="dq"&&!route.tdzDQ){try{void DQ.EPOCH}catch(e){if(e instanceof ReferenceError){route.tdzDQ=1;setTimeout(()=>route(),0);return}throw e}}   /* W323（12/03 Windows Claude 1 預驗 #410 抓到，P1）：全新分頁冷開每日同題解題網址 #/canju/dq/<日期>/<題號> 時，第一次 route() 比 07dq-daily.js 的 const DQ 早跑（CanjuPlay→dqXM→dqBad 讀 DQ.EPOCH 丟 ReferenceError，整個 App 停在載入失敗）；先摸一下 DQ，還沒初始化就等整支程式跑完再排一次（比照 #/daily、#/coop）。只重排一次（tdzDQ 不清），第二次照常走下一行，真的沒有 DQ 照樣丟錯 */
-  if(p[0]==="canju")return screen=p[1]?CanjuPlay(v,decodeURIComponent(p.slice(1).join("/"))):CanjuDaily(v);   /* 一盞茶殘局：今日茶單／解題 */
+  if(p[0]==="canju")return screen=p[1]?CanjuPlay(v,routeSeg(p.slice(1).join("/"))):CanjuDaily(v);   /* 一盞茶殘局：今日茶單／解題 */
   if(p[0]==="xiaohan"&&typeof XiaohanPage==="function")return screen=XiaohanPage(v);   /* 意見回饋 658（D）：九九消寒圖（07e-garden2.js） */
   if(p[0]==="legend")return screen=LegendScene(v,routeSeg(p[1]||""));
   if(p[0]==="journey"&&p[1]==="play")return screen=CpuGame(v,false,"journey");   /* 意見回饋 413：石桌往事（雲河棋路、驛站、園子、守關）的對局頁 */
