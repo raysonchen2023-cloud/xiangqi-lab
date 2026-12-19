@@ -311,6 +311,7 @@ function Settings(v){
     <!-- 意見回饋 488；672（開發者 11/6）：3D 園子棋盤、對手形象、棋子樣式不給玩家選，照目前的設定。11/17 iMac I：藏起來（display:none）的這三個設定連同程式整段拿掉，不留玩家走不到的設定 -->
     <div class="thgrid thsw" id="th"></div>    <details class="card" style="padding:10px 12px;margin-top:14px"><summary style="font-weight:700;cursor:pointer" data-i18n="set.more">⚙ 更多設定</summary>   <!-- 意見回饋 576（開發者）：只留「更多設定」，後面的說明拿掉 -->   <!-- 意見回饋 537：不常改的收在這裡 -->
     <div class="sec-t">深淺色</div><div class="opt" id="pt"></div><p class="muted" id="ptN" style="display:none"></p>${typeof sw7SetRow==="function"?sw7SetRow():""}
+    ${typeof hmDir==="function"?'<div class="sec-t">首頁畫風</div><div class="opt" id="hmArtO"></div>':""}   <!-- 12/19 首頁畫風（07z hmDir）：目前／寫實，首頁底部也有一顆小膠囊可以一鍵切換 -->
     <div class="sec-t" data-i18n="set.font">字體</div><div class="opt" id="ftM"></div>
     <div class="sec-t" id="fzT" data-i18n="set.fontSize">字級</div><div class="opt" id="fzM" role="group" aria-labelledby="fzT"></div><p class="muted" id="fzN" style="font-size:12.5px;margin:4px 2px 0">面板、對局文字、小說都跟著放大；棋盤上的棋子不變。</p>${typeof axmFzSysRow==="function"?axmFzSysRow():""}   <!-- 回饋 846（開發者 11/9 選：字級放大）；11/12 無障礙：跟著系統字級 -->
     <div class="sec-t" data-i18n="set.lang">文字</div><div class="opt" id="zhO" data-nocc>${[["tw","繁體中文"],["cn","简体中文"],["en","English"]].map(([k,l])=>`<button data-zh="${k}"${(typeof i18nCur==="function"?i18nCur():((window.XQ_ZH&&XQ_ZH.mode())||"tw"))===k?' class="on"':""}>${l}</button>`).join("")}</div>   <!-- 意見回饋 518：繁簡切換（zh.js） -->
@@ -421,6 +422,8 @@ function Settings(v){
     {const fbI=v.querySelector("#focB");if(fbI){fbI.checked=focusOn();fbI.onchange=()=>{store.set("focusBoard",fbI.checked);focusApply();vibrate(5);toast(fbI.checked?"已開啟「專注棋盤模式」，隱藏背景動畫與裝飾。":"已關閉專注棋盤模式")}}}
     const pt=store.get("pageTheme","auto");v.querySelector("#pt").innerHTML=[["auto","跟著手機"],["light","☀ 淺色"],["dark","🌙 深色"]].map(([k,l])=>`<button data-m="${k}" class="${pt===k?"on":""}">${l}</button>`).join("");
     v.querySelectorAll("[data-m]").forEach(x=>x.onclick=()=>{const k=x.dataset.m;store.set("pageTheme",k);if(k==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=k;paint()});
+    {const ao=v.querySelector("#hmArtO");if(ao){const cur=store.get("homeArt","now")==="real"?"real":"now";ao.innerHTML=[["now","目前"],["real","寫實"]].map(([k,l])=>`<button data-hma="${k}" class="${cur===k?"on":""}">${l}</button>`).join("");   /* 12/19 首頁畫風：存 homeArt，下次回首頁就換（07z hmDir） */
+      ao.querySelectorAll("[data-hma]").forEach(x=>x.onclick=()=>{vibrate(5);const k=x.dataset.hma==="real"?"real":"now";store.set("homeArt",k);ao.querySelectorAll("[data-hma]").forEach(y=>y.classList.toggle("on",y===x));toast(k==="real"?"🖼 首頁換成寫實畫風":"🖼 首頁換回目前的畫風")})}}
     /* 意見回饋 611：字體跟著朝代（每個朝代一套書法或刻本字）或跟著手機（手機內建字體） */
     {const fm=store.get("fontMode","era"),fb=v.querySelector("#ftM");if(fb){fb.innerHTML=[["era","跟著朝代"],["sys","跟著手機"]].map(([k,l])=>`<button data-ft="${k}" class="${fm===k?"on":""}">${l}</button>`).join("");
       fb.querySelectorAll("[data-ft]").forEach(x=>x.onclick=()=>{store.set("fontMode",x.dataset.ft);fontModeApply();paint()})}}
