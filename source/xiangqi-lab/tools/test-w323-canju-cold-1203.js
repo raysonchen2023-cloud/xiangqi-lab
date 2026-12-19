@@ -8,7 +8,10 @@ const M = path.join(__dirname, "..", "..", "xiangqi-db", "m"), rd = f => fs.read
 const strip = l => l.replace(/\/\*[\s\S]*\*\/\s*$/, "");
 const LINES = () => rd(path.join(M, "02-shell.js")).split("\n").filter(l => /^\s*if\(p\[0\]==="canju"/.test(l)).map(strip).join("\n");
 const J = x => JSON.stringify(x);
+/* 12/20 PA099 收尾：canju 那一行改用 routeSeg（解不開的 % 編碼回原字），一起切出 02-shell.js 真的 routeSeg */
+const SEG = () => rd(path.join(M, "02-shell.js")).split("\n").find(l => l.startsWith("function routeSeg(x)"));
 const prog = (p, tail) => `var T=[],opened=[],screen=null,ROUTED=0;function setTimeout(f){T.push(f)}
+${SEG()}
 function route(){ROUTED++;const v={},p=${J(p)};
 ${LINES()}
 }
@@ -21,7 +24,7 @@ test("02-shell.js 的 canju 路由有兩行：先摸 DQ 接住還沒初始化的
   const L = LINES().split("\n");
   assert.equal(L.length, 2);
   assert.match(L[0], /p\[1\]==="dq"/); assert.match(L[0], /DQ\.EPOCH/); assert.match(L[0], /ReferenceError/);
-  assert.match(L[1], /return screen=p\[1\]\?CanjuPlay\(v,decodeURIComponent\(p\.slice\(1\)\.join\("\/"\)\)\):CanjuDaily\(v\);/);
+  assert.match(L[1], /return screen=p\[1\]\?CanjuPlay\(v,routeSeg\(p\.slice\(1\)\.join\("\/"\)\)\):CanjuDaily\(v\);/);
 });
 
 test("冷開 #/canju/dq/<日期>/<題號>：DQ 還沒初始化時不丟錯、不開頁，排一次重跑；整支程式跑完後重跑就開得起來", () => {

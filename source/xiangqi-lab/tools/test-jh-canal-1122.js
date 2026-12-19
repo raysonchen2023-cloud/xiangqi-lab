@@ -136,7 +136,7 @@ test("〔原始碼〕掛接：存檔鍵跟旅程走；殘局頁與長卷只包�
   assert.match(SAVE, /^JOURNEY_KEYS\.push\("m_jhCanal"\);/m);
   assert.ok(SAVE.indexOf('JOURNEY_KEYS.push("m_jhCanal")') < SAVE.indexOf("const JK=new Set(JOURNEY_KEYS)"));
   assert.match(JH, /cjXMode\.jhCanal=1/); assert.match(JH, /Jianghu\.jhCanal=1/);
-  assert.match(rd("xiangqi-db/m/02-shell.js"), /if\(p\[0\]==="canju"\)return screen=p\[1\]\?CanjuPlay\(v,decodeURIComponent\(p\.slice\(1\)\.join\("\/"\)\)\)/);
+  assert.match(rd("xiangqi-db/m/02-shell.js"), /if\(p\[0\]==="canju"\)return screen=p\[1\]\?CanjuPlay\(v,routeSeg\(p\.slice\(1\)\.join\("\/"\)\)\)/);
   assert.match(rd("xiangqi-db/m/07c-canju.js"), /typeof cjXMode==="function"\?cjXMode\(id\):null/, "殘局頁照舊從 cjXMode 拿外掛模式");
 });
 
