@@ -170,7 +170,8 @@ function xhMini(i,season){const b=Math.floor(i/9),M=xhMei(season);return`<svg vi
 /* 消寒圖頁 #/xiaohan */
 function XiaohanPage(v){const bk=(()=>{const h=store.get("xhBack","");return typeof h==="string"&&/^#\//.test(h)&&!/^#\/(canju|xiaohan)/.test(h)?h:"#/"})();
   setTop("❄ 九九消寒圖",bk);if(typeof setTabs==="function")setTabs(false);v.className="view";
-  const HX=`<div class="card xh-hist"><b>📜 九九消寒圖</b><p>民間從冬至那天開始「數九」：每九天是一個「九」，數完九個九、八十一天，天氣就暖和了。明朝劉侗、于奕正寫的《帝京景物略》記載北京人的習俗：「日冬至，畫素梅一枝，為瓣八十有一，日染一瓣。」——冬至那天畫一枝白梅，一共八十一片花瓣，每天染紅一片；花瓣染完，九九也過完，春天就來了。</p><p class="muted" style="font-size:13px;margin:0">這裡把它換成一天一題殘局：解開，就染一瓣。題目從淺到深，都經過 Pikafish 驗證。</p></div>`;
+  /* 12/20 全站文字盤查（一畫面 80 字內）：典故整段收進折疊，跟下面「怎麼玩」一樣預設收起 */
+  const HX=`<details class="card xh-hist"><summary><b>📜 九九消寒圖的由來</b></summary><p>民間從冬至那天開始「數九」：每九天是一個「九」，數完九個九、八十一天，天氣就暖和了。明朝劉侗、于奕正寫的《帝京景物略》記載北京人的習俗：「日冬至，畫素梅一枝，為瓣八十有一，日染一瓣。」——冬至那天畫一枝白梅，一共八十一片花瓣，每天染紅一片；花瓣染完，九九也過完，春天就來了。</p><p class="muted" style="font-size:13px;margin:0">這裡把它換成一天一題殘局：解開，就染一瓣。題目從淺到深，都經過 Pikafish 驗證。</p></details>`;
   const HOW=`<details class="card"><summary><b>怎麼玩</b></summary><p class="muted" style="line-height:1.7;margin:6px 0 0">冬至那天起，每天開放一瓣（第幾天就是第幾瓣）。點那一瓣、或按「解今天這一瓣」，不看答案解開，花瓣就染紅。<br>漏掉的日子可以補做，一天最多補 ${XH_MAKE} 瓣；九九過了也能慢慢補。<br>每開滿一朵（9 瓣）修為 +10，81 瓣都染完得到稱號「九九消寒」，修為 +30。這些題不算今日茶單。</p></details>`;
   const draw=()=>{if(!v.isConnected)return;const N=xhNow(),st=xhStateFn(N),M=xhMei(N.season),cnt=Object.keys(M).length,mk=xhMake(),mkLeft=Math.max(0,XH_MAKE-mk.n);
     const opens=[];for(let i=0;i<81;i++)if(st(i)==="open")opens.push(i);const t=N.active?N.day-1:-1;

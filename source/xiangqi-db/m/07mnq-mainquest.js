@@ -325,7 +325,7 @@ function mnqListen(x){const rel=x.dataset.m;if(MNQ_AU&&MNQ_AU.rel===rel&&!MNQ_AU
   mnfBlob(rel).then(u=>{if(!u||MNQ_AU.a!==a)return;a.src=u;a.play().catch(()=>{})});a.onended=()=>mnfBgmBack();document.querySelectorAll(".mnq-mu").forEach(y=>{y.firstChild.textContent=y===x?"⏸ ":"▶ "})}
 /* ---------- 接進現有系統：千秋大百科一類、稱號 ---------- */
 try{if(typeof CODEX!=="undefined"&&Array.isArray(CODEX)&&!CODEX.some(c=>c.id==="mnq"))CODEX.push({id:"mnq",g:"story",ic:"⛵",nm:"星槎遠征札記",
-  say:MNQ_PANEL_ON?"主線「星槎遠征令」的札記：收下七星授印禮就有第一頁，每到一個新朝代多一頁，還有那一朝的配樂收藏。":"星槎的札記：收下七星授印禮就有第一頁，每到一個新朝代多一頁。配樂收藏在設定 → 聲音。",
+  say:MNQ_PANEL_ON?"主線「星槎遠征令」的札記：收下七星授印禮就有第一頁，每到一個新朝代多一頁，還有那一朝的配樂收藏。":"星槎的札記：收下七星授印禮就有第一頁，每到一個新朝代多一頁。配樂收藏在設定 → 聲音。",sh:"每到一個新朝代多一頁札記。",
   v:()=>{const S=mnqSt();return{x:S.page.length,y:13,u:"頁",s:MNQ_PANEL_ON?`航線亮燈 ${Object.keys(S.lamp).length}／13・配樂 ${S.music.length} 首`:`配樂 ${S.music.length} 首`}},go:()=>MNQ_PANEL_ON?mnqPanel():mnqNotes()})}catch(e){}   /* 11/15 遠征令拿掉：不再寫「航線亮燈 n／13」，點了開札記清單 */
 if(typeof cxTitles==="function"){const f1=cxTitles;cxTitles=function(){const L=f1.apply(this,arguments);try{const T=mnqSt().title;L.push({t:"雲河新使",how:"選好角色，收下七星授印禮",got:!!T.xin,g:"etc"},{t:"初勝",how:"第一次跟電腦下贏，收下破局錦囊",got:!!T.chu,g:"etc"})}catch(e){}return L}}
 if(typeof window!=="undefined"&&typeof window.XQ_TITLE==="function"){const f2=window.XQ_TITLE;window.XQ_TITLE=()=>{let r="";try{r=f2()}catch(e){}if(r)return r;try{const T=mnqSt().title;return T.chu?"初勝":T.xin?"雲河新使":""}catch(e){return""}}}

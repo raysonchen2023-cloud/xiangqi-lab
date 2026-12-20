@@ -696,6 +696,7 @@ const CLASSIFIED = new Set([
   "test-salon-river-1220.js",   /* 12/20 寫實棋席的楚河漢界沿用平面各朝代字圖（RIVER_IMG）、字形（riverGlyphs），經典照原字樣：vm 跑 06-cpu.js parkRiver、park3d.js XQRealSalon.board（假畫布記座標）與 salonRiver、drawLocalBoard、翻面重畫；平面河界與目前畫風 drawBoard0 比 main 雜湊，附改壞驗證（行為 3、原始碼 2） */
   "test-op-cap-skip-1220.js",   /* 12/20 P3：第二段電影頂端說明字（.fm-cap／分頁版 .bx-cap）矮螢幕疊到右上略過鈕：從 07bh CSS 讀略過鈕底與說明字最小 top，568／640／667 高都要讓開（行為 2） */
   "test-classic-river-flip-1220.js",   /* 12/20 #842 驗收：經典站「跟著朝代」的 SVG 棋盤也走寫實棋盤（河界照平面翻面）：取 park3d drawLocalBoard 判斷實跑，自選風格、其他圖照舊（行為 2） */
+  "test-textaudit-1220.js",   /* 12/20 全站文字盤查（一畫面 80 字內）：vm 跑 07i-codex cxCard 與 07i18n 純函式區，大百科短句、新句英文、典故棋理收折疊（行為 3；改壞 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);

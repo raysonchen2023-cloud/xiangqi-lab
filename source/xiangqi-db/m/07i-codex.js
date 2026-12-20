@@ -101,23 +101,23 @@ function cxTitleSheet(){const L=cxTitles(),n=L.filter(x=>x.got).length,top=cxTry
     <div class="sec-t">🏮 千秋印</div><div class="items" style="padding:0">${L.filter(x=>x.g==="seal").map(row).join("")}</div>
     <div class="sec-t">🏆 千秋盃、棋罐與其他</div><div class="items" style="padding:0">${L.filter(x=>x.g!=="seal").map(row).join("")}</div>
     <p class="muted" style="font-size:12.5px;margin:8px 2px 0">🏆 千秋盃：參加了 ${cxN(G)} 屆（每週六下午的 16 強擂台賽，打進十六強以上就有獎）　<a href="#/cup">看千秋盃 ›</a></p>`})}
-/* 類別清單：ic 圖示、nm 名稱、g 分組、say 一句白話、v()＝{x 已收, y 總數（算不出就不給）, s 補充}、go 點了去哪、lv＝等級類（不算進總完成度） */
+/* 類別清單：ic 圖示、nm 名稱、g 分組、say 一句白話（給小幫手等完整說明用）、sh 卡片上那一行（12/20 全站文字盤查：一畫面 80 字內，卡片只放短句）、v()＝{x 已收, y 總數（算不出就不給）, s 補充}、go 點了去哪、lv＝等級類（不算進總完成度） */
 const CODEX=[
-  {id:"xp",g:"grow",ic:"🀄",nm:"修為",lv:1,say:"下棋、解題、過關都會加修為；等級越高，每天送的提示棋越多。",v:()=>{const I=xpInfo();return{x:I.L,y:100,s:`Lv ${I.L}・${I.title}`,u:"級"}},go:()=>xpSheet()},
-  {id:"rank",g:"grow",ic:"🏛",nm:"官階",lv:1,say:"挑戰電腦的積分越高，官階越高（九品升到一品）；官名跟著朝代換。",v:()=>{const R=rankInfo();return{x:10-R.g,y:9,s:R.name,u:"階"}},go:()=>rankSheet()},
-  {id:"items",g:"item",ic:"💡",nm:"寶物",say:"提示棋、悔棋符在對局時按「🎒 寶物」就能用；將令拿去驛站的點將台換東西；預習卷附在石桌往事的關卡裡。每盤棋下完都有機會掉。",v:()=>{const H=hintInfo();return{s:`💡 提示棋 ${H.left+(H.bonus||0)}・↶ 悔棋符 ${undoLeft()}・🪙 將令 ${cxTry(()=>lingN(),0)}・📜 預習卷 ${cxTry(()=>cxN(prevOwn()),0)}`}},go:()=>cxItems()},
-  {id:"seal",g:"seal",ic:"🏮",nm:"千秋印",say:"每一朝一方千秋印，四邊是四道關：📘 棋理、🏯 擂台、⚔ 古戰場、🧭 輿圖。過一道亮一邊，四邊都亮鑄成金印。以前的擂台印、戰役印、路引、《千秋棋話》頁數都在這裡。",v:()=>({x:sealLitN(),y:SEAL_SIDE_TOTAL(),u:"邊",s:`金印 ${sealGoldN()}／13 方`}),go:()=>sealBook()},
-  {id:"relic",g:"book",ic:"🏺",nm:"朝代珍品",say:"13 個朝代的文物，每朝 10 件，分普通、稀有、傳說三級。在園子、渡口、驛站到處點點看會撿到；一盞茶連續 7 天、古戰場集滿一卷也會送。每件藏著一局殘局，不看答案解開就打上紅色「已解」。",v:async()=>{const R=await relicsData(),M=relicsMine(),Z=relicSolved(),CJ=Object.values(R).flat().filter(x=>x.cj);return{x:Object.keys(R).reduce((a,e)=>a+(M[e]||[]).filter(id=>(R[e]||[]).some(z=>z.id===id)).length,0),y:Object.values(R).reduce((a,x)=>a+x.length,0),u:"件",s:CJ.length?`藏局解開 ${CJ.filter(x=>Z[x.id]).length}／${CJ.length} 局`:""}},go:()=>{location.hash="#/me/relics"}},
-  {id:"boards",g:"book",ic:"🎁",nm:"棋盤",say:"驛站的秘境棋友送的：跟他下到賽後評等 S 就送一張；稀有的拓本能拿去石桌換獎勵。",v:()=>({x:bag().boards.length,u:"張"}),go:()=>cxMe("b")},
-  {id:"records",g:"book",ic:"📜",nm:"棋譜",say:"驛站、茶杯底下、漂流瓶偶爾撿到的實戰棋譜；可以一步一步讀、寫心得。",v:()=>({x:bag().records.length,u:"份"}),go:()=>cxMe("r")},
-  {id:"secrets",g:"book",ic:"🤝",nm:"秘境棋友",say:"藏在各朝代園子某個角落的歷史人物；找到他以後去驛站跟他下棋。",v:()=>({x:cxN(jSecrets()),y:SECRETS.length,u:"位"}),go:()=>cxMe("s")},
-  {id:"bond",g:"book",ic:"🌸",nm:"園子棋友",say:"園子裡的女棋手：常跟她下棋、幫她的委託就加羈絆，到第 3 級她會寄信到驛站。",v:()=>{const M=npcBonds(),W=NPC_W();return{x:W.filter(n=>M[n.id]&&M[n.id].m).length,y:W.length,u:"位"}},go:()=>npcBondBook()},
-  {id:"hist",g:"book",ic:"📜",nm:"棋史卡",say:"在石桌往事的園子裡點石桌，收到那一朝的棋史卡；13 張都解開 1 題古法殘局，得到「棋史通」。",v:()=>({x:histSeenN(),y:13,u:"張",s:`古法殘局解開 ${histDoneN()}／13 朝`}),go:()=>histBook()},
-  {id:"title",g:"seal",ic:"🏅",nm:"稱號",say:"千秋印亮滿、千秋盃名次、棋罐、將令、棋史卡、消寒圖集滿都有稱號；大廳裡別人看得到。",v:()=>{const L=cxTitles().filter(x=>x.got),cp=cxN(cxTry(()=>cupGot(),{}));return{x:L.length,u:"個",s:(L.length?L.slice(0,3).map(x=>x.t).join("、")+(L.length>3?"…":""):"")+(cp?`${L.length?"・":""}千秋盃 ${cp} 屆`:"")}},go:()=>cxTitleSheet()},
-  {id:"legend",g:"story",ic:"🪨",nm:"石桌往事・第一集",say:"說書人講的雲河鎮故事；雲河棋路每過一關，就解開下一回。每關收兵、馬、車放進棋罐（兩集共 216 子），集到門檻換寶物和稱號。",v:()=>{const S=jStars(),J=jStages(),jn=cxTry(()=>jarN(),0),jt=cxTry(()=>jarTitle(),"");return{x:J.filter(z=>S[z.id]).length,y:J.length,u:"關",s:`🫙 棋罐 ${jn}／${cxTry(()=>JAR_MAX,216)} 子${jt?"・"+jt:""}`}},go:()=>{location.hash="#/shelf/1"}},
-  {id:"book2",g:"story",ic:"📜",nm:"紙譜新局・第二集",say:"第一集的關都過了才打開，故事接到明朝隆慶年間。",v:()=>{const S=jStars(),J=jStages2();return{x:J.filter(z=>S[z.id]).length,y:J.length,u:"關",s:book1Done()?"":"🔒 第一集都過了才打開"}},go:()=>{location.hash="#/shelf/2"}},
-  {id:"novel",g:"story",ic:"🌌",nm:"《雲河七星》章節",say:"雲河七星的長篇故事，每一站一章，最後還有一章終章；在星槎每站或船艙書架都能讀。",v:()=>({x:cxN(store.get("shipRead",{})),y:cxN(YUNHE_PICS),u:"章"}),go:()=>{SHIP_RD_BACK="#/codex";location.hash="#/ship/read"}},
-  {id:"xh",g:"story",ic:"❄",nm:"九九消寒圖",say:"冬至起 81 天，每天解一題染一瓣梅花；81 瓣都染完得到「九九消寒」。",v:()=>{const N=xhNow();if(N.pre)return{x:0,s:`冬至還有 ${N.cd} 天才開始`,u:"瓣"};return{x:cxN(xhMei(N.season)),y:81,u:"瓣"}},go:()=>xhOpen()}];
+  {id:"xp",g:"grow",ic:"🀄",nm:"修為",lv:1,say:"下棋、解題、過關都會加修為；等級越高，每天送的提示棋越多。",sh:"下棋、解題、過關都會加修為。",v:()=>{const I=xpInfo();return{x:I.L,y:100,s:`Lv ${I.L}・${I.title}`,u:"級"}},go:()=>xpSheet()},
+  {id:"rank",g:"grow",ic:"🏛",nm:"官階",lv:1,say:"挑戰電腦的積分越高，官階越高（九品升到一品）；官名跟著朝代換。",sh:"挑戰電腦的積分越高，官階越高。",v:()=>{const R=rankInfo();return{x:10-R.g,y:9,s:R.name,u:"階"}},go:()=>rankSheet()},
+  {id:"items",g:"item",ic:"💡",nm:"寶物",say:"提示棋、悔棋符在對局時按「🎒 寶物」就能用；將令拿去驛站的點將台換東西；預習卷附在石桌往事的關卡裡。每盤棋下完都有機會掉。",sh:"對局時按「🎒 寶物」就能用。",v:()=>{const H=hintInfo();return{s:`💡 提示棋 ${H.left+(H.bonus||0)}・↶ 悔棋符 ${undoLeft()}・🪙 將令 ${cxTry(()=>lingN(),0)}・📜 預習卷 ${cxTry(()=>cxN(prevOwn()),0)}`}},go:()=>cxItems()},
+  {id:"seal",g:"seal",ic:"🏮",nm:"千秋印",say:"每一朝一方千秋印，四邊是四道關：📘 棋理、🏯 擂台、⚔ 古戰場、🧭 輿圖。過一道亮一邊，四邊都亮鑄成金印。以前的擂台印、戰役印、路引、《千秋棋話》頁數都在這裡。",sh:"四道關各亮一邊，亮滿鑄成金印。",v:()=>({x:sealLitN(),y:SEAL_SIDE_TOTAL(),u:"邊",s:`金印 ${sealGoldN()}／13 方`}),go:()=>sealBook()},
+  {id:"relic",g:"book",ic:"🏺",nm:"朝代珍品",say:"13 個朝代的文物，每朝 10 件，分普通、稀有、傳說三級。在園子、渡口、驛站到處點點看會撿到；一盞茶連續 7 天、古戰場集滿一卷也會送。每件藏著一局殘局，不看答案解開就打上紅色「已解」。",sh:"13 朝文物，每件藏一局殘局。",v:async()=>{const R=await relicsData(),M=relicsMine(),Z=relicSolved(),CJ=Object.values(R).flat().filter(x=>x.cj);return{x:Object.keys(R).reduce((a,e)=>a+(M[e]||[]).filter(id=>(R[e]||[]).some(z=>z.id===id)).length,0),y:Object.values(R).reduce((a,x)=>a+x.length,0),u:"件",s:CJ.length?`藏局解開 ${CJ.filter(x=>Z[x.id]).length}／${CJ.length} 局`:""}},go:()=>{location.hash="#/me/relics"}},
+  {id:"boards",g:"book",ic:"🎁",nm:"棋盤",say:"驛站的秘境棋友送的：跟他下到賽後評等 S 就送一張；稀有的拓本能拿去石桌換獎勵。",sh:"跟驛站秘境棋友下到 S 評等就送。",v:()=>({x:bag().boards.length,u:"張"}),go:()=>cxMe("b")},
+  {id:"records",g:"book",ic:"📜",nm:"棋譜",say:"驛站、茶杯底下、漂流瓶偶爾撿到的實戰棋譜；可以一步一步讀、寫心得。",sh:"驛站、茶杯底下偶爾撿到的實戰棋譜。",v:()=>({x:bag().records.length,u:"份"}),go:()=>cxMe("r")},
+  {id:"secrets",g:"book",ic:"🤝",nm:"秘境棋友",say:"藏在各朝代園子某個角落的歷史人物；找到他以後去驛站跟他下棋。",sh:"藏在各朝園子裡的歷史人物。",v:()=>({x:cxN(jSecrets()),y:SECRETS.length,u:"位"}),go:()=>cxMe("s")},
+  {id:"bond",g:"book",ic:"🌸",nm:"園子棋友",say:"園子裡的女棋手：常跟她下棋、幫她的委託就加羈絆，到第 3 級她會寄信到驛站。",sh:"常跟園子裡的女棋手下棋，羈絆會加深。",v:()=>{const M=npcBonds(),W=NPC_W();return{x:W.filter(n=>M[n.id]&&M[n.id].m).length,y:W.length,u:"位"}},go:()=>npcBondBook()},
+  {id:"hist",g:"book",ic:"📜",nm:"棋史卡",say:"在石桌往事的園子裡點石桌，收到那一朝的棋史卡；13 張都解開 1 題古法殘局，得到「棋史通」。",sh:"在園子點石桌，收那一朝的棋史卡。",v:()=>({x:histSeenN(),y:13,u:"張",s:`古法殘局解開 ${histDoneN()}／13 朝`}),go:()=>histBook()},
+  {id:"title",g:"seal",ic:"🏅",nm:"稱號",say:"千秋印亮滿、千秋盃名次、棋罐、將令、棋史卡、消寒圖集滿都有稱號；大廳裡別人看得到。",sh:"集滿各種收藏就有稱號。",v:()=>{const L=cxTitles().filter(x=>x.got),cp=cxN(cxTry(()=>cupGot(),{}));return{x:L.length,u:"個",s:(L.length?L.slice(0,3).map(x=>x.t).join("、")+(L.length>3?"…":""):"")+(cp?`${L.length?"・":""}千秋盃 ${cp} 屆`:"")}},go:()=>cxTitleSheet()},
+  {id:"legend",g:"story",ic:"🪨",nm:"石桌往事・第一集",say:"說書人講的雲河鎮故事；雲河棋路每過一關，就解開下一回。每關收兵、馬、車放進棋罐（兩集共 216 子），集到門檻換寶物和稱號。",sh:"雲河棋路每過一關，解開下一回。",v:()=>{const S=jStars(),J=jStages(),jn=cxTry(()=>jarN(),0),jt=cxTry(()=>jarTitle(),"");return{x:J.filter(z=>S[z.id]).length,y:J.length,u:"關",s:`🫙 棋罐 ${jn}／${cxTry(()=>JAR_MAX,216)} 子${jt?"・"+jt:""}`}},go:()=>{location.hash="#/shelf/1"}},
+  {id:"book2",g:"story",ic:"📜",nm:"紙譜新局・第二集",say:"第一集的關都過了才打開，故事接到明朝隆慶年間。",sh:"第一集都過關才打開。",v:()=>{const S=jStars(),J=jStages2();return{x:J.filter(z=>S[z.id]).length,y:J.length,u:"關",s:book1Done()?"":"🔒 第一集都過了才打開"}},go:()=>{location.hash="#/shelf/2"}},
+  {id:"novel",g:"story",ic:"🌌",nm:"《雲河七星》章節",say:"雲河七星的長篇故事，每一站一章，最後還有一章終章；在星槎每站或船艙書架都能讀。",sh:"星槎每站一章的長篇故事。",v:()=>({x:cxN(store.get("shipRead",{})),y:cxN(YUNHE_PICS),u:"章"}),go:()=>{SHIP_RD_BACK="#/codex";location.hash="#/ship/read"}},
+  {id:"xh",g:"story",ic:"❄",nm:"九九消寒圖",say:"冬至起 81 天，每天解一題染一瓣梅花；81 瓣都染完得到「九九消寒」。",sh:"冬至起每天解一題，染一瓣梅花。",v:()=>{const N=xhNow();if(N.pre)return{x:0,s:`冬至還有 ${N.cd} 天才開始`,u:"瓣"};return{x:cxN(xhMei(N.season)),y:81,u:"瓣"}},go:()=>xhOpen()}];
 /* 算每一類的 X／Y（哪一類出錯就略過，不擋整頁） */
 async function codexData(){const out=[];for(const c of CODEX){let r=null;try{r=await c.v()}catch(e){r=null}if(r)out.push({...c,...r})}return out}
 const cxPct=L=>{const T=L.filter(c=>!c.lv&&c.y>0);if(!T.length)return{p:0,n:0};return{p:Math.round(T.reduce((a,c)=>a+Math.min(1,(c.x||0)/c.y),0)/T.length*100),n:T.length}};
@@ -132,15 +132,15 @@ function cxCss(){if(document.getElementById("cxCss"))return;const s=document.cre
 .cx-me{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.cx-me .cx-ic{width:46px;height:46px}`;document.head.append(s)}
 function cxCard(c){const has=c.y>0,f=has&&c.x>=c.y,pc=has?Math.round(Math.min(1,c.x/c.y)*100):0;
   return`<button class="cx-c${f?" full":""}" data-cx="${c.id}"><span class="cx-ic">${c.ic}</span><span class="cx-b"><span class="cx-h"><b>${esc(c.nm)}</b><span>${c.lv?esc(c.s||""):has?`已收 ${c.x}／${c.y}${c.u?" "+c.u:""}`:c.x!=null?`已收 ${c.x}${c.u?" "+c.u:""}`:""}</span></span>
-    ${has?`<span class="st-bar"><i style="width:${pc}%"></i></span>`:""}${!c.lv&&c.s?`<div class="cx-s">${esc(c.s)}</div>`:""}<div class="cx-say muted">${esc(c.say)}</div></span><span class="muted" style="align-self:center">›</span></button>`}
+    ${has?`<span class="st-bar"><i style="width:${pc}%"></i></span>`:""}${!c.lv&&c.s?`<div class="cx-s">${esc(c.s)}</div>`:""}<div class="cx-say muted">${esc(c.sh||c.say)}</div></span><span class="muted" style="align-self:center">›</span></button>`}
 function Codex(v){setTop("📚 千秋大百科","#/me");if(typeof setTabs==="function")setTabs(false);v.className="view";cxCss();
   if(/^#\/codex\/seal/.test(location.hash||"")&&typeof sealBook==="function")setTimeout(()=>{if(v.isConnected)sealBook()},350);   /* #/codex/seal：直接翻開千秋印譜（小幫手、舊的集章簿說明用） */
   v.innerHTML=`<div class="pad" style="padding-bottom:28px"><div class="card muted" style="text-align:center;padding:24px 12px">正在翻收藏冊…</div></div>`;
   codexData().then(L=>{if(!v.isConnected)return;const P=cxPct(L),full=L.filter(c=>!c.lv&&c.y>0&&c.x>=c.y).length;
     v.innerHTML=`<div class="pad" style="padding-bottom:28px"><div class="card cx-top"><span class="cx-ring" style="--p:${P.p}" role="img" aria-label="總完成度 ${P.p}%"><b>${P.p}%</b></span><div><b style="font-size:18px;font-family:var(--serif)">總完成度</b>
-      <div class="muted" style="font-size:13px;line-height:1.6">有總數的 ${P.n} 類收集，各類完成比例的平均${full?`・已經集滿 ${full} 類`:""}。<br>修為、官階是等級，不算進去；寶物、棋盤、棋譜這些沒有上限的只寫已收。</div></div></div>
+      <div class="muted" style="font-size:13px;line-height:1.6">${P.n} 類收集的平均${full?`・已集滿 ${full} 類`:""}</div></div></div>
       ${CODEX_GRP.map(([g,t])=>{const G=L.filter(c=>c.g===g);return G.length?`<div class="sec-t">${t}</div><div class="cx-grid">${G.map(cxCard).join("")}</div>`:""}).join("")}
-      <p class="muted" style="font-size:12.5px;line-height:1.7;margin-top:12px">點一張卡，直接打開那個收藏冊或去拿的地方。</p></div>`;
+      <p class="muted" style="font-size:12.5px;line-height:1.7;margin-top:12px">點卡片去那個收藏冊。</p></div>`;
     /* hspx 開發者 11/13「把再看一次開箱的功能拿掉」：百科底下的「🎁 再看一次開箱」按鈕（11/8 加的重播開箱）拿掉；撿到新珍品時的開箱動畫照舊 */
     v.querySelectorAll("[data-cx]").forEach(b=>b.onclick=()=>{const c=CODEX.find(z=>z.id===b.dataset.cx);if(!c)return;if(typeof vibrate==="function")vibrate(5);try{c.go()}catch(e){toast("這一類暫時打不開")}})}).catch(e=>{if(v.isConnected)v.innerHTML=`<div class="pad"><div class="card muted">${esc(e.message||"載入失敗")}</div></div>`});return{}}
 /* 我的角色頁底下的小卡（07-legend.js Me） */
