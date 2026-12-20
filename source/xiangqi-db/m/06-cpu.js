@@ -281,7 +281,18 @@ function parkLook0(){const k=store.get("era","classic"),e=curEra(),tk=store.get(
   // 字形晚到（第一次切到這個朝代）：拿上一次的參數重畫公園棋盤，棋子字面才會換成朝代字形（之前這裡什麼都沒做，要等走下一步才換）
   if(GLY_ERAS.has(k)&&!GLY[k])needGly(k,()=>{try{const a=PARK&&PARK.last;if(a&&GLY[k]&&store.get("era","classic")===k){a.ex.look=parkLook();PARK.v.draw(a.board,a.o,a.ex)}}catch(e){}});
   const hi=!!store.get("hiCon",false)||(typeof axmHct==="function"&&!!axmHct()),cb=!!store.get("cbMode",false),hc=hi||cb,cnT=typeof zhCnPc==="function"&&zhCnPc(),ps=!!pk&&PSET.has(pk)&&!hc&&!cnT,pb=psetBoard(imgK);   /* 11/12 無障礙：高對比主題的園子棋盤也用高對比棋子；11/13 第 12 輪：色弱模式也用（黑子黑底白字），cb 另外讓 3D 的上一步改朱橘、電腦建議改藍色虛線框（park3d.js PKCB） */return{k,hc,hi,cb,pset:ps?`data/pset/${pk}/`:null,img:pb?`data/pset/${imgK}/board.webp`:bk?`data/boards/${BOARD_IMG_FILE[bk]||bk}.webp`:null,rect:pb?psetRect(imgK):bk?BOARD_IMG[bk]:null,grid:T&&T.grid||"#3A1D0A",
-    pieces:PS==="3d"&&pk&&PIECE_INK[pk]?{r:`data/pieces/${pk}-r.webp`,b:`data/pieces/${pk}-b.webp`}:null,ink:pk&&PIECE_INK[pk]||null,gly:cnT?null:GLY[k]||null,bold:GLY_BOLD[k]||0}}   /* W94b：簡體模式不用整顆圖的棋子和繁體字形，3D 改畫文字（畫布 fillText 由 zh.js 轉簡體） */
+    pieces:PS==="3d"&&pk&&PIECE_INK[pk]?{r:`data/pieces/${pk}-r.webp`,b:`data/pieces/${pk}-b.webp`}:null,ink:pk&&PIECE_INK[pk]||null,gly:cnT?null:GLY[k]||null,bold:GLY_BOLD[k]||0,riverOf:typeof parkRiver==="function"?parkRiver:null}}   /* W94b：簡體模式不用整顆圖的棋子和繁體字形，3D 改畫文字（畫布 fillText 由 zh.js 轉簡體） */
+/* 12/20 開發者「平面棋盤保留原版，3D寫實風的楚河漢界也要沿用原本各朝代的專屬字體和紋飾」：寫實棋席（park3d.js XQRealSalon.board）的河界跟平面棋盤（01-board.js boardBG 第 8 段）同一套。
+   k＝棋席的朝代（park3d 的 EK）、flip＝翻面。有朝代字圖（RIVER_IMG）照平面貼在河界那一格（xMidYMid slice）；沒有字圖、有朝代字形（隋、五代、元）用 riverGlyphs（只出 <path>，沒有 <text>，做成圖片不會碰到字型引號的坑）；
+   兩樣都沒有＝經典，回 {grid,flip}，由 park3d 照平面原字樣寫。圖只包河界那一格（平面座標 40～520 × 280～340）。平面棋盤本身不動 */
+const PK_RIVER={};
+function parkRiver(k,flip){const tk=store.get("boardTheme","wood3d"),eR=ERAS.find(x=>x.k===k&&x.c)||null,
+    T=JSON.parse(cssVarOut(JSON.stringify(tk==="auto"&&eR?eR.b:boardTheme(tk)))),G=T.grid||"#3A1D0A",rimg=eR&&RIVER_IMG[RIVER_IMG_OF[eR.k]];
+  flip=!!flip;if(!rimg&&!(eR&&RIVER_ERA[eR.k]))return{k:"classic",grid:G,flip};
+  const ck=[eR.k,flip,tk,G].join("|");if(PK_RIVER[ck])return PK_RIVER[ck];
+  const arr=Array.isArray(T.bg),dark=arr?lum(T.bg[0])<.42:false,D=tk==="auto"?ERA_DECO[eR.k]:null;
+  const body=rimg?`<image href="${rimg}" x="41.5" y="281.5" width="477" height="57" preserveAspectRatio="xMidYMid slice"/>`:riverGlyphs(eR.k,G,flip,dark,(D&&D.gs)||(dark?"inlay":"carve"),D&&D.cap);
+  return PK_RIVER[ck]={k:eR.k,flip,kind:rimg?"img":"glyphs",src:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 280 480 60" width="1920" height="240">${body}</svg>`)}}
 /* 意見回饋 334：錯棋重練一律用棋盤模式（PARK_OFF），不改玩家原本的公園設定 */
 let PARK=null,PARK_LOADING=null,PARK_OFF=false,PARK_J=null,PARK_LK=false;   /* PARK_LK：這盤是朝代擂台，專注棋盤模式也留在園子 3D */
 /* 進園子時「開局」特效等過場（入口圖＋名言）收掉才播；公園還沒建好就先等，最多 12 秒 */
