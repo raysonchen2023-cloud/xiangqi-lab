@@ -1,8 +1,8 @@
 {
- "version": "20261220-1541",
- "checkedAt": "2026-12-20T07:42:01.446Z",
- "html": "ebbdf2fc160d",
- "sw": "e3fdf22ad9a9",
+ "version": "20261220-1654",
+ "checkedAt": "2026-12-20T08:55:11.284Z",
+ "html": "1e6bc073ae38",
+ "sw": "5920d6969735",
  "scripts": 6,
  "modules": {
   "07ar-artreal.js": "f84dcd6af866",
@@ -19,7 +19,7 @@
   "05b-save.js": "20566807fb05",
   "05c-health.js": "a1bcf3e541ac",
   "05d-telemetry.js": "98d12b742868",
-  "06-cpu.js": "c1e06a2df9a7",
+  "06-cpu.js": "84f0afa9faec",
   "06c-cup.js": "0cc722b9bc94",
   "07-legend.js": "cdfe3a78c6ec",
   "07pty-party.js": "3aab1bf85a8d",
@@ -208,7 +208,7 @@
   {
    "module": "05-settings.js",
    "lines": 1,
-   "sourceModified": "2026-12-20T07:41:48.592Z",
+   "sourceModified": "2026-12-20T08:54:46.415Z",
    "why": "發布版的下載大小表 XQ_SIZES 由建置填入實際數字（build-site.js、fill-sizes.js）；原始碼裡是佔位 /*__SIZES__*/null"
   }
  ]
