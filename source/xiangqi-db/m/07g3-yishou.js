@@ -92,6 +92,7 @@ function ysCss(){if(typeof document==="undefined"||document.getElementById("ysCs
   ".ys-rep{margin-top:10px;line-height:1.7}.ys-rep ol{margin:4px 0 0;padding-left:1.4em}.ys-rep .ok{color:#3E9A47;font-weight:700}"+
   ".ys-foot{font-size:13px;line-height:1.6;margin-top:12px}"+
   ".ys3d{position:relative;overflow:hidden;border-radius:10px;background:radial-gradient(ellipse at 50% 88%,rgba(206,157,91,.28),transparent 72%)}.ys3d canvas{display:block;width:100%;height:100%;touch-action:manipulation}"+
+  "body:has(.ys-c3p)>.xqbot{display:none!important}"+
   ".ys3d-msg{position:absolute;left:8px;right:8px;top:50%;transform:translateY(-50%);text-align:center;font-size:13px;line-height:1.5;color:var(--muted,#8a7a66);text-wrap:balance;pointer-events:none}.ys3d.ok .ys3d-msg{display:none}.ys-c3{height:170px;margin:8px 0}.ys-c3p{position:absolute;inset:0}";document.head.appendChild(s)}
 
 /* 文字：中、英 */
@@ -230,5 +231,9 @@ function ysPlay(v,i,set){const en=ysEn(),tx=ysTx(en),{T}=tx,C=window.XQCore,res=
   if(c3){let n=0;const mount=()=>{if(!v.isConnected)return;const acts=v.querySelector("#acts"),sp=acts&&acts.previousElementSibling;
       if(!sp||sp.id||sp.className||!v.querySelector("#bbox")){if(++n<120)requestAnimationFrame(mount);return}if(sp.querySelector(".ys3d"))return;
       const grid=getComputedStyle(v).display==="grid";sp.style.position="relative";sp.style.minHeight="0";if(grid)sp.style.height="clamp(120px,34vh,230px)";
-      if(!grid&&sp.clientHeight<YS_C3H)return;const h=document.createElement("div");h.className="ys-c3p";sp.append(h);c3.c=ysC3Stage(h,en)};requestAnimationFrame(mount)}}
+      /* 12/20 驗收：直式的說明字（#note）晚一點才排好，空白會從 87px 縮到 21px——不只量一次，改成一直盯著：夠高才放、縮到不夠就收掉並釋放，再長高再放 */
+      const put=()=>{if(!v.isConnected){try{ro&&ro.disconnect()}catch(e){}return}const ok=grid||sp.clientHeight>=YS_C3H;
+        if(ok&&!c3.c){const h=document.createElement("div");h.className="ys-c3p";sp.append(h);c3.c=ysC3Stage(h,en)}
+        else if(!ok&&c3.c){c3.c.end();c3.c=null;sp.querySelectorAll(".ys-c3p").forEach(e=>e.remove())}};
+      let ro=null;if(typeof ResizeObserver==="function"){ro=new ResizeObserver(()=>put());ro.observe(sp)}setTimeout(put,600)};requestAnimationFrame(mount)}}
 /* ---------- 一手千秋到這裡 ---------- */
