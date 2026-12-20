@@ -16,13 +16,14 @@ test("三國清單的一手千秋入口看得見（沒有 display:none、aria-hi
   assert.match(h, /href="#\/battle\/yishou\/0"/);
   assert.doesNotMatch(h, /display:none/);
   assert.doesNotMatch(h, /aria-hidden/);
+  assert.match(h, /text-decoration:none;font-weight:800/, "入口照 12/13 首版樣式：不帶底線、粗體");
   assert.match(h, /一手千秋（長坂 → 赤壁 → 定軍山）/);
   assert.equal(entry(BT, "han"), "");
 });
 test("改壞驗證：入口又被藏起來（加回 display:none、aria-hidden），就抓得到", () => {
-  const a = '<a class="bt2-li bt2-ys" href="#/battle/yishou/0">';
+  const a = 'style="text-decoration:none;font-weight:800"';
   assert.equal(BT.split(a).length, 2, "改壞點要剛好出現一次");
-  const h = entry(BT.replace(a, '<a class="bt2-li bt2-ys" href="#/battle/yishou/0" style="display:none" aria-hidden="true">'), "sanguo");
+  const h = entry(BT.replace(a, 'style="display:none" aria-hidden="true"'), "sanguo");
   assert.match(h, /display:none/);
   assert.throws(() => assert.doesNotMatch(h, /display:none/));
 });
