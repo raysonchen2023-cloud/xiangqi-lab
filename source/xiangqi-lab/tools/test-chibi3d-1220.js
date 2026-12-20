@@ -5,7 +5,7 @@
    ② 舞台出錯不能擋棋：假舞台每個動作都丟錯，三手殺照樣走完、出「繼續」、回報哪一翼。
    ③ 舞台還沒載好（c3.c＝null）時事件不播也不出錯。
    ④ 靜態：預設關（只有 sessionStorage ysC3d＝"1" 才開，不寫 localStorage、不進存檔）；開關只在赤壁、WebGL 與 WebAssembly 都有時出現；
-      模型路徑 data/chibi3d/{zhouyu,lusu}.glb、用遊戲現有的 GLTFLoader（不另帶解碼器程式）；舞台不在頁面上就釋放（host.isConnected）、減少動態不播動作、載入失敗換成小字（fail）。
+      模型路徑 data/chibi3d/{zhouyu,lusu}-meshopt.glb（Astra 交件的 meshopt 壓縮版，12/21 換回）、用遊戲現有的 GLTFLoader 加 meshopt 解碼器（setMeshoptDecoder，等 ready）；舞台不在頁面上就釋放（host.isConnected）、減少動態不播動作、載入失敗換成小字（fail）。
    ⑤ 改壞驗證：拿掉 07-legend 的 onSel、onOk 掛鉤，或把 ysC3Wire 的發令順序對調，① 都要抓到。
    用法 node source/run-tests.js test-chibi3d-1220.js */
 "use strict";
@@ -72,16 +72,19 @@ test("④ 靜態：預設關、只在赤壁、模型與解碼器位置、預存�
   const c3 = cut(YSRC, "const YS_C3H=", "\nfunction YishouGo(");
   assert.match(c3, /const ysC3On=\(\)=>\{try\{return sessionStorage\.getItem\("ysC3d"\)==="1"\}/, "只有 sessionStorage ysC3d＝1 才開");
   assert.doesNotMatch(YSRC, /localStorage/, "07g3 不寫 localStorage（試玩不進存檔）");
-  assert.match(c3, /YS_C3=\{z:"data\/chibi3d\/zhouyu\.glb",l:"data\/chibi3d\/lusu\.glb"\}/);
+  assert.match(c3, /YS_C3=\{z:"data\/chibi3d\/zhouyu-meshopt\.glb",l:"data\/chibi3d\/lusu-meshopt\.glb"\}/, "換回 Astra 交件的壓縮版（新檔名，避開舊快取）");
   assert.match(YSRC, /const c3ok=i===1&&ysC3Ok\(\),c3on=c3ok&&ysC3On\(\);/, "開關只在赤壁（i===1）、而且有 WebGL");
   assert.match(c3, /getContext\("webgl2"\)\|\|c\.getContext\("webgl"\)/);
+  assert.match(c3, /typeof WebAssembly!=="object"\)return false/, "解碼器要 WebAssembly，沒有就不出開關");
   assert.match(YSRC, /const c3=i===1&&ysC3Ok\(\)&&ysC3On\(\)\?\{c:null\}:null;/, "開打後也只在赤壁、開關開著才掛");
   assert.match(c3, /if\(!host\.isConnected\)return end\(\)/, "舞台離開頁面就釋放");
   assert.match(c3, /S\.r\.dispose\(\)/); assert.match(c3, /S\.P\[k\]\.dispose\(\)/);
   assert.match(c3, /prefers-reduced-motion: reduce/); assert.match(c3, /if\(!S\.ok\|\|S\.dead\|\|RM\)return/, "減少動態不播動作");
   assert.match(c3, /\}\)\(\)\.catch\(fail\);/, "載入任何一步失敗都走 fail（換成小字，棋照 2D）");
-  assert.match(c3, /const G=await import\(u\("GLTFLoader\.mjs"\)\);return\{GLTFLoader:G\.GLTFLoader\}/, "用遊戲現有的 GLTFLoader");
-  assert.doesNotMatch(c3, /meshopt|setMeshoptDecoder/i, "模型已解成一般 GLB，不載解碼器（網站根目錄沒有這支程式）");
+  assert.match(c3, /import\(u\("GLTFLoader\.mjs"\)\),import\(u\("meshopt_decoder\.mjs"\)\)\]\);await D\.MeshoptDecoder\.ready;/, "用遊戲現有的 GLTFLoader，加 meshopt 解碼器、等 WebAssembly 準備好");
+  assert.match(c3, /const ld=new K\.GLTFLoader\(\);ld\.setMeshoptDecoder\(K\.MeshoptDecoder\);const g=await ld\.parseAsync\(buf,""\)/, "每顆角色棋的載入器都設解碼器");
+  assert.ok(fs.existsSync(path.join(__dirname, "..", "src", "meshopt_decoder.mjs")), "解碼器原始碼在 source/xiangqi-lab/src/（發布時複製到網站根目錄）");
+  assert.ok(fs.existsSync(path.join(__dirname, "..", "src", "LICENSE-meshoptimizer.txt")), "授權全文跟解碼器一起發布");
 });
 
 test("⑤ 改壞驗證：拿掉兩個掛鉤、對調發令順序，① 都要抓到", async () => {
