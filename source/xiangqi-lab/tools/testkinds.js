@@ -692,6 +692,7 @@ const CLASSIFIED = new Set([
   "test-home-real-fallback-1220.js",   /* 12/20（P3）寫實首頁圖載不到時只退那一張回同名原圖：vm 跑 00-util 圖片錯誤監聽、xqCdnRel 與 07z 寫實退回段、hmwFail 原文，先等 CDN、CDN 也失敗才換原圖並記住，原圖不插手、不動 homeArt（行為 4；改壞 1） */
   "test-art-real-642-1220.js",   /* 12/20 寫實開關擴到學習、對戰、大廳、渡口場景（642 張）：vm 跑 07ar 全文、07z hmDir／hmArtCur、00-util CDN 補抓監聽與 07x2 LM_IMG、07y hbCupSrc／hbGate、07sw scwKey／scwSrc、07f shpPage／shpPxHtml 原文，預設網址不變、寫實有的換 -real 沒有的不換、載不到先等 CDN 再退原圖並記住；靜態掃 m/*.js、src/*.js 組四個資料夾網址都經過 artReal（行為 4、原始碼 1；改壞 5） */
   "test-era-real-op2-1220.js",   /* 12/20 寫實開關接十二朝環景、五式遮篷、黑洞與《七星歸槎》第二段：vm 跑 park3d 的 pkRealSet～loadImg（假 Image）與 07bh 全文（假 DOM），目前畫風網址、畫布、遮篷與第二段原版不變、寫實讀 -real 與 story0-real、缺圖退原圖、第一段兩種畫風相同、bhxAfter 接續各分支；附九項改壞驗證（行為） */
+  "test-salon13-real-1220.js",   /* 12/20 寫實開關接 Astra 十三棋席（經典站＋十二朝 3D 棋桌、棋盤及周邊，data/park3d-real/）：vm 跑 park3d.js 的 XQRealSalon 全段（假 Three、假載圖）與 useSalon、drawLocalBoard 判斷；目前畫風不建、寫實 13 站各讀 12 張、缺圖退原、排除巨盤／室內／橋上／星空／高對比／色弱／自選棋盤，附改壞驗證（行為 4、原始碼 1） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
