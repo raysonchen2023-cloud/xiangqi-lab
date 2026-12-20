@@ -1881,7 +1881,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261220-1213";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261220-1323";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -13300,6 +13300,18 @@ const BHX_PG={
   p4:{img:"data/story0/s0_4.webp",imgN:"data/story0/s0_4n.webp",meteor:true,big:["七個孩子，來自七段歲月。","他們還沒相認。","本命棋子，已先在星河發亮。"],narr:"人未醒，棋先知名。"},
   p6:{img:"data/story0/s0_6.webp",big:[]},p10:{img:"data/story0/s0_10.webp",big:[]},p11:{img:"data/story0/s0_11.webp",big:[]},p12:{img:"data/story0/s0_12.webp",big:[]},p15:{img:"data/story0/s0_15.webp",big:[]},p16:{img:"data/story0/s0_16.webp",big:[]},p7:{img:"data/story0/s0_7.webp",big:[]},p8:{img:"data/story0/s0_8.webp",big:[]},p9:{img:"data/story0/s0_9.webp",big:[]},   /* hspx 11/12 開發者「透過 Gemini 繪製場景補足開頭的電影故事」：補圖①星雨入凡 ②河畔初枰 ③星盤傾側 ④茶香引路 */
   p5:{img:"data/story0/s0_5.webp",big:["星河也有深不見底的彎。","那裡，有一盤下了萬年的棋。","一步一步，像從未停過。"],narr:"黑非惡，只是深。"}};
+/* 12/20 寫實第二段（開發者「寫實用新版，預設目前保留原畫及原動畫，第一段不變」）：首頁畫風開關（07z hmArtCur，store homeArt）＝寫實時，
+   第二段（OP_FILM2R／減少動態的分頁版）的七張圖改讀 data/story0-real/ 同檔名（圖放 CDN）；目前畫風、第一段一律照舊讀 data/story0/，原圖不覆蓋。
+   ・BHX_RSET：有寫實版的七張（s0_14 青石與界石、15 落水、16 石桌、3b 星槎七碗茶、9 茶氣成路、4n 七處歲月未點亮、4 星雨點亮）。
+   ・bhxRBg(u,real)：CSS 背景用。real 時回「url(寫實),url(原圖)」兩層（照 07ar artRealBg：背景圖沒有 error 事件，寫實載不到就露出底下同名原圖）；
+     預載（bhxPreReal）載不到的記在 BHX_RBAD，之後只給原圖一層。real 為假時原樣回 url(原圖)。
+   ・bhxArtReal()：typeof 防呆（別的測試只抽單一函式出來跑時沒有 hmArtCur＝目前）。 */
+const BHX_RSET=new Set(["s0_14","s0_15","s0_16","s0_3b","s0_9","s0_4n","s0_4"]),BHX_RBAD={},BHX_RPRE={};
+function bhxArtReal(){try{return typeof hmArtCur==="function"&&hmArtCur()==="real"}catch(e){return false}}
+function bhxRU(u){const m=typeof u==="string"&&/^data\/story0\/([\w-]+)\.webp$/.exec(u);return m&&BHX_RSET.has(m[1])&&!BHX_RBAD[u]?"data/story0-real/"+m[1]+".webp":u}
+function bhxRBg(u,real){const r=real?bhxRU(u):u;return r===u?`url(${u})`:`url(${r}),url(${u})`}
+const bhxRN=css=>(String(css).match(/url\(/g)||[]).length;   /* 幾層背景（背景大小要跟層數對齊） */
+function bhxPreReal(){try{for(const k in BHX_PG){const P=BHX_PG[k];for(const u of[P.img,P.imgN]){const r=bhxRU(u);if(!u||r===u||BHX_RPRE[u])continue;const im=new Image();im.decoding="async";im.onerror=()=>{BHX_RBAD[u]=1};im.src=r;BHX_RPRE[u]=im}}}catch(e){}}
 const BHX_TXT={title:"天裂星盤沉雲河，黑洞殘局啟千秋",rain:"七星如雨，各歸其時。",start:"來者，請在星盤上落子。",open:"落子無悔，星局初開。",good:["齊轍","俥有路了，直取星心！"],win:"星盤暫合。循著茶香，去尋你們的青石吧。",
   wrong:"這一步……星盤上，早已落過千萬遍。",hint1:"先看黑將面前，那顆擋住俥路的黑士。",hint2:"請走：俥五進一，直接吃掉黑將面前的黑士。"};
 const BHX_FD={title:"雲河偏航・星樞未醒",desc:["雲河航線短暫偏入黑洞星盤；此局不計積分，也不扣分。","星樞尚未完全甦醒，棋力會比你目前的實力低一階。"],win:"千萬年來，星盤未曾有過此等變數……你是誰？",back:"星槎已回航線；往後起航，仍可能再次偏入黑洞。"};
@@ -13333,6 +13345,9 @@ function bhxCss(){if(document.getElementById("bhxCss"))return;const s=document.c
 /* 意見回饋 882～883（iPad 主畫面 App 820x1148「底部有一條白底、上半部好像被截掉」）：電影圖是 9:16 直幅，iPad 用 cover 鋪滿會裁掉兩成高度、再加鏡頭推移就切到船桅和上排圓圈；
    比 0.62 寬的螢幕把鏡頭舞台框成 0.62 寬高比置中、左右淡進底色（手機不受影響）。底部那條是 02-shell gapfix 塗的紙色，電影播放時改塗電影底色 */
 @media (min-aspect-ratio:31/50){#bhxPg .fm-st{left:50%;right:auto;width:62vh;width:62dvh;margin-left:-31vh;margin-left:-31dvh;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}}
+/* 12/20 寫實第二段《七星歸槎》（Astra ASTRA-OP2）：只有寫實畫風播第二段時 #bhxPg 才有 jade-return，目前畫風不受影響 */
+#bhxPg.jade-return .fm-tx{position:absolute;bottom:calc(14% + env(safe-area-inset-bottom,0px));width:100%;pointer-events:none}#bhxPg.jade-return .fm-tx>*{text-shadow:0 2px 5px #031114,0 0 12px #061013}#bhxPg.jade-return.tea-close .fm-tx{bottom:37%}#bhxPg.jade-return.tea-close .fm-tx>*{text-shadow:0 1px 3px #050e16,0 1px 8px #080e15,0 2px 14px black}#bhxPg.jade-return .fm-st{background:#071219}#bhxPg.jade-return.bx-rain .fm-tx{opacity:0;transition:opacity .7s}#bhxPg.jade-return::before{background:linear-gradient(#01091144,transparent 38%,#020d1340 56%,#01080e91 88%,#020a1255)}
+@media(max-height:490px){#bhxPg.jade-return .fm-tx{bottom:7%}#bhxPg.jade-return .fm-tx .bx-l{font-size:16px;line-height:1.3}}
 html:has(#bhxPg),html:has(#bhxPg) body{background:#05060d}
 #bhxPg .fm-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #bhxPg .fm-tx{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center}
@@ -13361,11 +13376,12 @@ function bhxBoardSvg(){let s="";const L=(x1,y1,x2,y2,d)=>`<line x1="${x1}" y1="$
   for(const r of[2,7])for(const c of[1,7])mk(c*10,r*10);for(const r of[3,6])for(const c of[0,2,4,6,8])mk(c*10,r*10);
   return`<svg class="bx-bd" viewBox="-1 -1 82 92" aria-hidden="true">${s}${m}</svg>`}
 /* 分鏡播放：每頁大字一句一句淡入；點一下＝先全部顯示，再點＝下一頁；右上「略過」直接結束。圖還沒畫好（404）就退回黑洞遠景 */
-function bhxPages(keys,done,first){bhxCss();let i=0,tm=[],MT=null;const o=document.createElement("div");o.id="bhxPg";o.setAttribute("role","dialog");o.setAttribute("aria-label","第〇章");document.body.append(o);try{if(typeof preFilmHide==="function")preFilmHide()}catch(e){}   /* 11/18 N33-3：已經蓋著的「研墨鋪紙…」馬上藏起來，不擋字幕和「略過」 */
+function bhxPages(keys,done,first,real){real=!!real;if(real)bhxPreReal();bhxCss();let i=0,tm=[],MT=null;const o=document.createElement("div");o.id="bhxPg";if(real)o.dataset.bxReal="1";o.setAttribute("role","dialog");o.setAttribute("aria-label","第〇章");document.body.append(o);try{if(typeof preFilmHide==="function")preFilmHide()}catch(e){}   /* 11/18 N33-3：已經蓋著的「研墨鋪紙…」馬上藏起來，不擋字幕和「略過」 */
   const clr=()=>{tm.forEach(clearTimeout);tm=[]};let fin=false;
   const end=()=>{if(fin)return;fin=true;clr();if(MT)MT.stop();o.classList.remove("on");setTimeout(()=>o.remove(),600);if(done)setTimeout(done,350)};
   const show=()=>{clr();if(MT){MT.stop();MT=null}const P=BHX_PG[keys[i]];if(!P)return end();
-    o.style.backgroundImage=`url(${P.imgN||P.img}),url(data/park/bh_far2.webp)`;o.classList.toggle("bd",!!P.board);
+    if(real){const L=bhxRBg(P.imgN||P.img,true);o.style.backgroundImage=`${L},url(data/park/bh_far2.webp)`;o.style.backgroundSize=P===BHX_PG.p4?Array(bhxRN(L)).fill("contain").concat("cover").join(","):"cover"}   /* 寫實：新版星圖以 contain 定位 */
+    else o.style.backgroundImage=`url(${P.imgN||P.img}),url(data/park/bh_far2.webp)`;o.classList.toggle("bd",!!P.board);
     o.innerHTML=`${P.board?bhxBoardSvg():""}${P.meteor?`<div class="bx-cap">${esc(BHX_TXT.rain)}</div>`:""}${first&&i===0?`<div class="bx-t">第〇章　${esc(BHX_TXT.title)}</div>`:""}${P.big.map(t=>`<div class="bx-l">${esc(t)}</div>`).join("")}${P.narr?`<div class="bx-n">說書人：${esc(P.narr)}</div>`:""}<button class="bx-k" type="button">略過</button>`;
     {const B=o.querySelector(".bx-bd");if(B){const W=o.clientWidth||innerWidth,H=o.clientHeight||innerHeight,k=Math.max(W/768,H/1376),ry=(BHX_DUST.p1&&BHX_DUST.p1.band)||715;B.style.top=((H-1376*k)/2+ry*k)+"px"}}   /* 12/16 #793：分頁版跟電影版共用新圖星河高度（BHX_DUST.p1.band＝715），原本寫死舊圖的 819 */
     o.querySelector(".bx-k").onclick=e=>{e.stopPropagation();vibrate(5);end()};
@@ -13373,8 +13389,8 @@ function bhxPages(keys,done,first){bhxCss();let i=0,tm=[],MT=null;const o=docume
     {const n=Math.max(...P.big.map(t=>[...t].length)),w=(o.clientWidth||innerWidth)-48;o.style.setProperty("--bxfs",Math.max(14,Math.min(28,Math.floor(w/(n*1.1))))+"px")}
     const lines=()=>{const T0=P.board?1.6:P.meteor?.2:.3;[...o.querySelectorAll(".bx-l,.bx-n")].forEach((x,j)=>tm.push(setTimeout(()=>x.classList.add("on"),(T0+j*.9)*1000)))};
     if(P.meteor){const cap=o.querySelector(".bx-cap");tm.push(setTimeout(()=>cap&&cap.classList.add("on"),700));
-      if(bhxFresh())MT=bhxMeteor(o,()=>{if(cap)cap.classList.add("on");bhxPick(o,cap,k=>{MT=bhxMeteor(o,()=>{if(cap)cap.textContent=BHX_TXT.rain;lines()},{mode:"catch",key:k})})},{mode:"all"});   /* hspx 11/12：還沒選角＝七顆都落下，點一顆星選角 */
-      else MT=bhxMeteor(o,()=>{if(cap)cap.classList.add("on");lines()})}else lines()};
+      if(bhxFresh())MT=bhxMeteor(o,()=>{if(cap)cap.classList.add("on");bhxPick(o,cap,k=>{MT=bhxMeteor(o,()=>{if(cap)cap.textContent=BHX_TXT.rain;lines()},{mode:"catch",key:k,real})})},{mode:"all",real});   /* hspx 11/12：還沒選角＝七顆都落下，點一顆星選角 */
+      else MT=bhxMeteor(o,()=>{if(cap)cap.classList.add("on");lines()},{real})}else lines()};
   o.onclick=()=>{if(MT&&!MT.done){MT.skip();return}if(o.dataset.pick==="1")return;const L=[...o.querySelectorAll(".bx-l:not(.on),.bx-n:not(.on)")];if(L.length){clr();L.forEach(x=>x.classList.add("on"));return}vibrate(5);i++;show()};
   show();requestAnimationFrame(()=>requestAnimationFrame(()=>o.classList.add("on")))}
 /* 第 4 頁「七星未醒」的流星（hspx 開發者 11/12「七星降落做個動畫，像流星般落入不同朝代」＋補充「不同朝代指的是各自主場」；
@@ -13391,13 +13407,13 @@ const BHX_SPOT={x_swordboy:[183,203],x_spiritgirl:[604,286],x_martialgirl:[157,5
    改成等最後一顆落地（bhxStarLand）才淡入（0.6 秒）；減少動態（星不飛，1.2 秒內直接亮）照 1.2 秒。電影、分頁版、補播、重看開場都經過 bhxMeteor → 這裡 */
 const BHX_MET={d0:.8,dk:.13,fl:1.5};
 function bhxStarLand(n,rm){return rm?1.2:BHX_MET.d0+Math.max(0,(n|0)-1)*BHX_MET.dk+BHX_MET.fl}
-function bhxStarRev(o){try{const P=BHX_PG.p4;if(!P||!P.imgN)return;const st=o.querySelector(".fm-st"),bg=st&&st.querySelector(".fm-bg"),cur=String((bg||o).style.backgroundImage||"");if(!cur.includes(P.imgN))return;
+function bhxStarRev(o,real){try{real=!!real||!!(o.dataset&&o.dataset.bxReal==="1");if(real&&o.querySelector(".bx-rev"))return;   /* 寫實（#bhxPg 帶 data-bx-real）：已經疊過點亮圖（七顆落下那一次），接住那一段不再疊一次 */const P=BHX_PG.p4;if(!P||!P.imgN)return;const st=o.querySelector(".fm-st"),bg=st&&st.querySelector(".fm-bg"),cur=String((bg||o).style.backgroundImage||"");if(!cur.includes(P.imgN))return;
   let rm=false;try{rm=matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){}const at=bhxStarLand(Object.keys(BHX_SPOT).length,rm);
-  const d=document.createElement("div");d.className=bg?"fm-bg fm-ly bx-rev":"bx-rev";d.style.cssText=(bg?"":"position:absolute;inset:0;z-index:-1;background-position:center;background-size:cover;background-repeat:no-repeat;")+"pointer-events:none;opacity:0;transition:opacity .6s ease;background-image:url("+P.img+")";
-  if(bg)bg.after(d);else o.prepend(d);setTimeout(()=>{d.style.opacity="1"},Math.round(at*1000)+50)}catch(e){}}
-function bhxMeteor(o,onDone,opt){opt=opt||{};bhxStarRev(o);const ALL=opt.mode==="all",CATCH=opt.mode==="catch";const cv=document.createElement("canvas");cv.className="bx-mt";o.prepend(cv);
+  const d=document.createElement("div");d.className=bg?"fm-bg fm-ly bx-rev":"bx-rev";d.style.cssText=(bg?"":"position:absolute;inset:0;z-index:-1;background-position:center;background-size:cover;background-repeat:no-repeat;")+"pointer-events:none;opacity:0;transition:opacity .6s ease;background-image:"+(real?bhxRBg(P.img,true):"url("+P.img+")");
+  if(real)d.style.backgroundSize="contain";if(bg)bg.after(d);else o.prepend(d);setTimeout(()=>{d.style.opacity="1"},Math.round(at*1000)+50)}catch(e){}}
+function bhxMeteor(o,onDone,opt){opt=opt||{};bhxStarRev(o);const RL=!!opt.real||!!(o.dataset&&o.dataset.bxReal==="1"),ALL=opt.mode==="all",CATCH=opt.mode==="catch";const cv=document.createElement("canvas");cv.className="bx-mt";o.prepend(cv);
   const W=o.clientWidth||innerWidth,H=o.clientHeight||innerHeight,dpr=bhxDpr(W,H,bhxLowDevice());cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);const g=cv.getContext("2d");g.scale(dpr,dpr);
-  const s=Math.max(W/768,H/1376),ox=(W-768*s)/2,oy=(H-1376*s)/2,P=([x,y])=>[ox+x*s,oy+y*s],me=ALL?null:opt.key||(typeof myChar==="function"&&myChar())||"x_swordboy";   /* all＝還沒選角：七顆都落下；catch＝選好了：只演茶香接住那一顆 */
+  const s=RL?Math.min((o.querySelector(".fm-st")?.clientWidth||W)/768,H/1376):Math.max(W/768,H/1376),ox=(W-768*s)/2,oy=(H-1376*s)/2,P=([x,y])=>[ox+x*s,oy+y*s],me=ALL?null:opt.key||(typeof myChar==="function"&&myChar())||"x_swordboy";   /* all＝還沒選角：七顆都落下；catch＝選好了：只演茶香接住那一顆 */
   const src=P([384,30]),SH=[W/2,H*.88],lerp=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u],ez=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
   const bz=(a,c,b,u)=>[(1-u)*(1-u)*a[0]+2*(1-u)*u*c[0]+u*u*b[0],(1-u)*(1-u)*a[1]+2*(1-u)*u*c[1]+u*u*b[1]];
   const L=Object.keys(BHX_SPOT).map((k,i)=>{const t=P(BHX_SPOT[k]),mine=k===me,c=[(src[0]+t[0])/2+(t[0]<W/2?-1:1)*W*.2,(src[1]+t[1])/2-H*.06];return{k,t,c,mine,d:BHX_MET.d0+i*BHX_MET.dk,tr:[],hv:mine?(CATCH?t:bz(src,c,t,.8)):null}});
@@ -13407,12 +13423,13 @@ function bhxMeteor(o,onDone,opt){opt=opt||{};bhxStarRev(o);const ALL=opt.mode===
   const glow=(x,y,r,rgb,a)=>{if(a<=0)return;const gr=g.createRadialGradient(x,y,0,x,y,r*4);gr.addColorStop(0,`rgba(255,255,255,${a})`);gr.addColorStop(.22,`rgba(${rgb},${a*.9})`);gr.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=gr;g.beginPath();g.arc(x,y,r*4,0,6.2832);g.fill()};
   const boat=(a,lit)=>{if(a<=0)return;const [x,y]=SH,k=Math.min(W,H*.6)/420;g.save();g.globalAlpha=a;g.translate(x,y);g.scale(k,k);
     g.fillStyle="#8a5a34";g.strokeStyle="#E8C77A";g.lineWidth=1.6;g.beginPath();g.moveTo(-70,-6);g.quadraticCurveTo(0,26,74,-10);g.lineTo(60,-14);g.quadraticCurveTo(0,8,-60,-12);g.closePath();g.fill();g.stroke();
-    g.beginPath();g.moveTo(6,-12);g.lineTo(10,-78);g.stroke();g.fillStyle="rgba(240,226,196,.85)";g.beginPath();g.moveTo(10,-74);g.quadraticCurveTo(40,-52,12,-26);g.closePath();g.fill();
+    g.beginPath();g.moveTo(6,-12);g.lineTo(10,-78);g.stroke();g.fillStyle=RL?"rgba(189,58,33,.94)":"rgba(240,226,196,.85)";g.beginPath();g.moveTo(10,-74);g.quadraticCurveTo(40,-52,12,-26);g.closePath();g.fill();
+    if(RL){g.lineWidth=.9;g.strokeStyle="#ffd795";for(let j=0;j<5;j++){const yy=-66+j*8;g.beginPath();g.moveTo(10,yy);g.lineTo(17+6*Math.sin(j*.7),yy+1);g.stroke()}}   /* 寫實：紅帆船接引 */
     glow(66,-24,3,"255,90,60",.95);if(lit>0)glow(0,-14,22,"255,214,120",lit);g.restore()};
   let rm=false;try{rm=matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){}
   const D=rm?1.2:ALL?3.4:6.2,R={done:false,stop(){cancelAnimationFrame(raf);R.done=true},skip(){t0=performance.now()-D*1000}};let t0=performance.now()-(CATCH&&!rm?3400:0),raf=0,called=false;
   const draw=now=>{const u=rm?D:Math.min(D,(now-t0)/1000),fa=rm?Math.min(1,(now-t0)/1000/D):1;g.clearRect(0,0,W,H);
-    if(!rm&&u<1.6)glow(src[0],src[1],10+8*Math.sin(Math.min(1,u/1.6)*Math.PI),"200,220,255",Math.sin(Math.min(1,u/1.6)*Math.PI));
+    if(!rm&&!(RL&&CATCH)&&u<1.6)glow(src[0],src[1],10+8*Math.sin(Math.min(1,u/1.6)*Math.PI),"200,220,255",Math.sin(Math.min(1,u/1.6)*Math.PI));
     for(const m of L){const fl=BHX_MET.fl;let p=null,land=-1;   /* 11/18 第 33 輪 N33-2（P1）：原本預設 0，星還沒出發（u<m.d）時 land>=0 就成立，七個落點一開始就先畫了紅點；改成「還沒落地」＝-1，真的落地（u≥m.d+fl）才畫 */
       if(m.mine){if(u>=m.d&&u<4.7){const e=ez(Math.min(1,(u-m.d)/fl))*.8;p=CATCH?[m.hv[0],m.hv[1]-Math.sin(Math.min(1,(u-3.4)/1.3)*Math.PI/2)*H*.02]:bz(src,m.c,m.t,e)}else if(u>=4.7&&u<5.7)p=tea(1-ez((u-4.7)/1));else if(u>=5.7)p=null}
       else if(u>=m.d){const e=Math.min(1,(u-m.d)/fl);p=bz(src,m.c,m.t,ez(e));land=u-m.d-fl}
@@ -13596,6 +13613,7 @@ function bhxGuard(st,f,t){if(!st||st.journey!==BHX_ID||st.result)return null;
 /* 序局下完（bhGameEnd、bhResultModal 轉過來）：星樞一句 → 第 2～4 頁 → 新旅程接原本的序幕；舊玩家回首頁 */
 function bhxEnd(){store.set("bhXuDone",Date.now())}
 function bhxAfter(){bhxEnd();try{if(!(MODAL_HOLD>Date.now()))bhxUnlock();else setTimeout(bhxUnlock,Math.max(0,MODAL_HOLD-Date.now())+60)}catch(e){}if(!(MODAL_HOLD>Date.now()))opVol(.25,1.2);   /* 新絕殺動畫在播：音量由 bhMateSnd 處理 */   /* 將死：第 2 首淡下來 */
+  try{if(bhxArtReal())bhxPreReal()}catch(e){}   /* 寫實：按「循著茶香」前先下載第二段新圖 */
   modal(`<div class="em">✨</div><h2>星盤暫合</h2><p class="pl-say">✦ 星樞：「${esc(BHX_TXT.win)}」</p>`,[["循著茶香",()=>{const old=+store.get("bhXuOld",0)===1;store.set("bhXuOld",0);{const p3=store.get("bhxP3",null);if(p3){store.set("park3d",p3.v==null?null:!!p3.v);store.set("bhxP3",null)}}   /* 11/16 P0：序局把 3D 打開，離開時還原（新手預設平面，11/12 決定） */if(!old&&(store.get("bhxFresh",0)||!journey())&&!store.get("bhxPick",null))store.set("bhxPick","x_swordboy");   /* 11/16 P0：略過序章電影（或減少動態）也要建新旅程——bhxPick 原本只在電影流星裡才記 */
     if(old){bhxBack(false);opStop(2);location.hash="#/";toast("序章看完了，旅程照你原本的進度繼續");return}   /* 11/17 晚開發者選單「補播只播電影和黑洞對戰」：舊玩家模式（07stq 補播、只看序章）不播第 2 段電影、不接第 3 首，直接回首頁；新的旅程照舊往下播 */
     opPlay(3,{fade:.8});   /* 第 3 首〈七星歸槎〉：按「循著茶香」那一下開始 */
@@ -13603,7 +13621,8 @@ function bhxAfter(){bhxEnd();try{if(!(MODAL_HOLD>Date.now()))bhxUnlock();else se
     bhxBack(true);   /* hspx 開發者 11/12「黑洞絕殺後會先跳到一個不該出現的頁面」：換頁前先蓋上黑洞底幕，星槎頁不會在電影淡入前閃出來；電影播完才拿掉 */
     location.hash=old?"#/":"#/adventure";   /* hspx 更正（11/12）：打完第一場黑洞對戰，降落在經典星槎上（星槎頁、停靠經典站） */
     let rm=false;try{rm=matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){}
-    setTimeout(()=>(rm?bhxPages:(K,d)=>bhxFilm(OP_FILM2,d))(["p2","p3","p4"],()=>{const rl=!old&&!!store.get("bhxPick",null)&&!!store.get("bhxFresh",0)&&!!journey()&&typeof journeyStart==="function";if(!rl)bhxBack(false);   /* 11/12 開發者實機錄影：已有旅程的人開新旅程，選角後 journeyStart 會重開 App；底幕留著直接重開，不閃出舊主場 */
+    const artR=typeof bhxArtReal==="function"&&bhxArtReal();   /* 12/20：首頁畫風＝寫實才播新版第二段（OP_FILM2R、分頁版讀 story0-real）；目前＝原本的 OP_FILM2、story0 */
+    setTimeout(()=>(rm?(artR?(K,d)=>bhxPages(K,d,false,true):bhxPages):(K,d)=>artR?bhxFilm(OP_FILM2R,d):bhxFilm(OP_FILM2,d))(["p2","p3","p4"],()=>{const rl=!old&&!!store.get("bhxPick",null)&&!!store.get("bhxFresh",0)&&!!journey()&&typeof journeyStart==="function";if(!rl)bhxBack(false);   /* 11/12 開發者實機錄影：已有旅程的人開新旅程，選角後 journeyStart 會重開 App；底幕留著直接重開，不閃出舊主場 */
       if(old){opStop(2);toast("序章看完了，旅程照你原本的進度繼續");return}
       const pk=store.get("bhxPick",null);if(pk&&(store.get("bhxFresh",0)||!journey())&&typeof journeyStart==="function"){const nm=typeof myName==="function"&&myName()?null:(typeof defaultName==="function"?defaultName():null);opVol(0,.9);setTimeout(()=>journeyStart(store.get("bhxSlot",1)||1,pk,nm,2).catch(e=>{try{bhxBack(false);toast("開始失敗："+(e&&e.message||e))}catch(x){}}),900);return}   /* 11/16 OpenAI 審查：重開 App 前序章音樂先淡出 0.9 秒，不硬斷 */   /* hspx 開發者 11/12「選完角色後不用再出現難度和確認出發那一頁，太冗餘」：直接建旅程（難度預設「入局」、名字用預設，之後都能改）→ bhxLandNew 降落星槎 */
       opStop(2);   /* 在流星裡選好角色的新玩家：接選難度、取名（05b 開頭畫面），確定後 bhxLandNew 降落星槎 */
@@ -13725,6 +13744,8 @@ const OP_FILM2={n:3,end:60,shots:[
   {at:12.5,img:"p15",ly:[[12.6,"p16",2.2],[17.0,"p3",2.0]],kb:[[1.0,50,52],[1.22,44,60]],fx:"steam",say:[[12.8,"青石後來成桌。"],[14.6,"桌上仍有星河。"],[19.0,"河邊少了界石。"],[20.6,"七碗茶正等候。"]]},
   {at:23,img:"p9",kb:[[1.25,50,70],[1.0,50,35]],fx:"steam",say:[[23.2,"茶氣飄出船外。"],[24.5,"在河上織小路。"],[25.8,"七點紅光在前。"]],nar:[26.2,"茶未入口，緣已同船。"]},
   {at:30,img:"p4",fx:"dark",say:[[30.0,"七段歲月在岸。"],[31.8,"七個孩子將醒。"],[33.6,"本命棋子先亮。"]],meteor:36}]};
+/* 12/20 寫實第二段：分鏡、字卡、時間跟 OP_FILM2 共用（同一個 shots），real＝讀 data/story0-real/ 新圖＋Astra 的光效；bhxAfter 照 hmArtCur 選 */
+const OP_FILM2R=Object.assign({},OP_FILM2,{real:true});
 /* hspx 開發者 11/12「想製作從沒有裂縫到破洞的動畫」「要有漸漸裂掉變成棋桌的過程畫面」：
    第 1 首天裂鏡頭＝完整青瓷天（p10，天幕被頂起）→ 10.4 秒裂紋從中心爆開（p11，縫裡透光）→ 12.4 秒「天裂了」崩成破洞（p12）→ 17.6 秒淡到天河全景（p1）；
    第 3 首開頭＝圓青石與界石從破洞墜落（p2）→ 落進雲河（p15），冰裂紋依圓板透視一條條長成棋盤線（9 直 10 橫、楚河漢界、九宮），河帶通到缺口（界石的位置）
@@ -13748,14 +13769,67 @@ function bhxGrowSvg(st){const B=BHX_BD3,ex=[Math.cos(B.th),Math.sin(B.th)],ey=[-
   st.append(svg);return{svg,L}}
 function bhxGrowTick(R,t){const B=BHX_BD3;for(const o of R.L){const k=Math.max(0,Math.min(1,(t-o.s)/o.d));o.el.setAttribute("stroke-dashoffset",(1-k).toFixed(3));o.el.style.opacity=(o.keep?1:Math.max(0,Math.min(1,1-(t-B.f0)/(B.f1-B.f0)))).toFixed(2)}
   R.svg.style.opacity=Math.max(0,Math.min(1,1-(t-B.f1)/1.0)).toFixed(2)}   /* 線沉回石裡只留河，再淡到星槎 */
+/* 12/20 寫實第二段（Astra OP_FILM2 補丁原樣，只在 F.real 時呼叫）：星屑沿青石運動，落水後拋物水滴與金色漣漪，茶氣分叉後歸一 */
+function bhxJadeLight(g,t,at,low){
+ if(t<0||t>=30)return;
+ const P=(x,y)=>at([x,y]),a=P(384,0),b=P(384,1376),s=(b[1]-a[1])/1376;
+ const tau=6.2831853,unit=n=>Math.max(0,Math.min(1,n)),u=t-9.4,fall=unit((t-7.35)/2.05);
+ g.save();g.globalCompositeOperation='lighter';
+ function halo(x,y,r,alpha,c='255,212,121'){
+  let q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba('+c+','+alpha+')');q.addColorStop(.35,'rgba('+c+','+(alpha*.32)+')');q.addColorStop(1,'rgba('+c+',0)');g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r)
+ }
+ if(t<10.65){
+   const [x,y]=P(388,458+fall*fall*260);
+   halo(x,y,s*(55+Math.sin(t*2)*17),.12+.16*fall);
+   for(let n=0;n<(low?30:62);n++){
+    const z=Math.sin(2.4*n+t*.66),r=(n*37.37+t*25*(1.08+.42*z))%430,angle=n*2.4+t*.4;
+    let [px,py]=P(384+Math.cos(angle)*(16+r*.36),340+r*.94);
+    g.fillStyle='rgba(255,224,147,'+((.26+.19*z)*Math.sin(r/430*Math.PI)*unit(10.65-t))+')';g.beginPath();g.arc(px,py,(1.4+z)*s,0,tau);g.fill()
+   }
+ }
+ if(u>=0&&u<5){
+  const [x,y]=P(385,748);
+  halo(x,y,s*(60+u*140),.54*unit(1-u/.85),'174,239,225');
+  for(let i=0;i<4;i++){
+   const v=u-i*.31;if(v<0||v>3.1)continue;
+   const R=s*(110+142*Math.sqrt(v+.02));g.lineWidth=s*(2.9-.67*v);g.strokeStyle='rgba(239,223,166,'+(.55*(1-v/3.1))+')';
+   g.beginPath();g.ellipse(x,y,R,R*.32,-.06,0,tau);g.stroke()
+  }
+  for(let i=0;i<(low?34:75);i++){
+   const v=u-(i%5)*.045;if(v<0)continue;
+   const h=(i*37%59)/59,vy=98+h*270,d=vy*v-315*v*v;if(d<0)continue;
+   const a=i*2.4,r=187+v*(57+i%86),z=1+Math.cos(a)*.25,[x1,y1]=P(385+Math.sin(a)*r,754+Math.cos(a)*r*.29-d);
+   g.fillStyle='rgba(220,252,245,'+(.78*unit(d/35))+')';g.beginPath();g.ellipse(x1,y1,1.45*s*z,3.7*s*z,-Math.sin(a)*.4,0,tau);g.fill()
+  }
+ }
+ if(t>18.3){
+  const onDeck=t<23,fade=unit((t-18.3)*1.2)*unit((30-t)*1.6);
+  const positions=onDeck?[[240,858],[266,862],[292,875],[318,886],[236,881],[263,897],[292,909]]:[[279,995],[346,995],[413,995],[486,995],[323,1034],[392,1034],[464,1034]];
+  for(let [i,pos] of positions.entries()){
+    const pulse=.7+.3*Math.sin(t*2+i*.72),[x,y]=P(...pos);
+    halo(x,y,(onDeck?24:38)*s,fade*.32*pulse);
+    for(let j=0;j<(low?1:2);j++){
+     g.beginPath();g.moveTo(x,y);
+     for(let n=1;n<=25;n++){
+       const f=n/25,r=f*(onDeck?87:265),p=t*1.46+j+i*.94;
+       const [tx,ty]=P(pos[0]+Math.sin(p-f*7)*r*.105+(onDeck?10:380-pos[0])*f*.58,pos[1]-r*(.82+.14*Math.cos(p)));
+       g.lineTo(tx,ty)
+     }
+     g.lineWidth=s*(j===0?2.3:5);g.strokeStyle='rgba(237,243,217,'+(pulse*.18*fade/(j+1))+')';g.stroke()
+    }
+  }
+ }
+ g.restore()
+}
 const opImgXY={p1:[389,350],p5:[378,321],p2:[388,700],p3:[300,880],p6:[384,40],p7:[384,657],p8:[612,728],p9:[380,1020]};   /* 各張圖粒子的源頭（圖上像素，768×1376）：天裂口、黑洞心、青石、茶碗 */
-function bhxFilm(F,done){bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){}
-  const o=document.createElement("div");o.id="bhxPg";o.className="fm on";o.setAttribute("role","dialog");o.setAttribute("aria-label","第〇章");document.body.append(o);try{if(typeof preFilmHide==="function")preFilmHide()}catch(e){}   /* 11/18 N33-3：已經蓋著的「研墨鋪紙…」馬上藏起來，不擋字幕和「略過」 */
+const opImgXYR=Object.assign({},opImgXY,{p3:[270,878],p9:[382,1007]});   /* 寫實第二段新圖的茶碗位置（Astra） */
+function bhxFilm(F,done){const R=!!(F&&F.real);if(R)bhxPreReal();bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){}
+  const o=document.createElement("div");o.id="bhxPg";o.className="fm on";if(R){o.classList.add("jade-return");o.dataset.bxReal="1"}o.setAttribute("role","dialog");o.setAttribute("aria-label","第〇章");document.body.append(o);try{if(typeof preFilmHide==="function")preFilmHide()}catch(e){}   /* 11/18 N33-3：已經蓋著的「研墨鋪紙…」馬上藏起來，不擋字幕和「略過」 */
   o.innerHTML=`<div class="fm-st"><div class="fm-bg"></div></div><canvas class="fm-fx"></canvas><div class="fm-cap"></div><div class="fm-tx"></div><button class="bx-k" type="button">略過</button><button class="fm-nx" type="button" aria-label="下一個鏡頭">▶</button>`;
   try{if(BHX_PG.p4&&BHX_PG.p4.imgN)(new Image).src=BHX_PG.p4.imgN}catch(e){}   /* 11/13：七星那一幕的無紅光底圖先載好 */
   const st=o.querySelector(".fm-st"),bg=o.querySelector(".fm-bg"),cv=o.querySelector(".fm-fx"),tx=o.querySelector(".fm-tx"),capE=o.querySelector(".fm-cap"),g=cv.getContext("2d");
   const low=bhxLowDevice();let dpr=1;bhxPreImg();
-  let W=0,H=0,artW=0;const fit=()=>{W=o.clientWidth||innerWidth;H=o.clientHeight||innerHeight;artW=F===OP_FILM1?(st.clientWidth||W):W;if(F===OP_FILM1&&st.querySelector(".bx-bd"))placeBoard();dpr=bhxDpr(W,H,low);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0);
+  let W=0,H=0,artW=0;const fit=()=>{W=o.clientWidth||innerWidth;H=o.clientHeight||innerHeight;artW=F===OP_FILM1||R?(st.clientWidth||W):W;if(F===OP_FILM1&&st.querySelector(".bx-bd"))placeBoard();dpr=bhxDpr(W,H,low);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0);
     const n=Math.max(15,...F.shots.flatMap(S=>(S.say||[]).map(([,t])=>[...t].length)));o.style.setProperty("--bxfs",Math.max(14,Math.min(28,Math.floor((W-48)/(n*1.1))))+"px")};fit();addEventListener("resize",fit);
   const P=[],add=(x,y,vx,vy,life,r,col)=>{if(P.length<(low?90:260))P.push({x,y,vx,vy,l:0,m:life,r,col})};
   let si=-1,S=null,kbNow=[1,50,50],fin=false,raf=0,mt=null,fired={};
@@ -13791,8 +13865,9 @@ function bhxFilm(F,done){bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduc
   const cover=([ix,iy])=>{const s=Math.max(artW/768,H/1376);return[(W-768*s)/2+ix*s,(H-1376*s)/2+iy*s]},onScr=pt=>{const[s,fx,fy]=kbNow,ox=(W-artW)/2+artW*fx/100,oy=H*fy/100;return[ox+(pt[0]-ox)*s,oy+(pt[1]-oy)*s]};
   function placeBoard(){const B=st.querySelector(".bx-bd"),cs=Math.max(artW/768,H/1376);if(!B||!S)return;B.style.top=cover([0,S.bp?S.bp[0]:819])[1]+"px";if(S.bp)B.style.width=Math.min(S.bp[1]*cs,.94*artW/Math.max(1,...S.kb.map(k=>k[0])))+"px"}
   const setShot=i=>{si=i;S=F.shots[i];fired={};P.length=0;DU.length=0;dEm.acc=0;dEm.burst=false;const PG=S.img&&BHX_PG[S.img];
-    bg.style.backgroundImage=PG?`url(${PG.imgN||PG.img}),url(data/park/bh_far2.webp)`:"none";st.querySelectorAll(".bx-bd,.fm-ly,.fm-gr").forEach(e=>e.remove());
-    LY=(S.ly||[]).map(([lt,k,fd,md])=>{const d=document.createElement("div");d.className="fm-bg fm-ly";const pg=BHX_PG[k];d.style.backgroundImage=pg?`url(${pg.img})`:"none";d.style.opacity="0";st.append(d);return{t:lt,k,fd:Math.max(.05,fd||1),md,d}});GR=S.grow?bhxGrowSvg(st):null;   /* 同一個鏡頭裡的後續圖：交叉淡入，或 "r"＝從裂口中心往外揭開 */
+    if(R){const L=PG?bhxRBg(PG.imgN||PG.img,true):"";bg.style.backgroundImage=PG?`${L},url(data/park/bh_far2.webp)`:"none";o.classList.toggle("tea-close",PG===BHX_PG.p9);bg.style.backgroundSize=PG===BHX_PG.p4?Array(bhxRN(L)).fill("contain").concat("cover").join(","):"cover"}   /* 寫實：新圖、茶碗特寫字幕位置、星圖 contain */
+    else bg.style.backgroundImage=PG?`url(${PG.imgN||PG.img}),url(data/park/bh_far2.webp)`:"none";st.querySelectorAll(".bx-bd,.fm-ly,.fm-gr").forEach(e=>e.remove());
+    LY=(S.ly||[]).map(([lt,k,fd,md])=>{const d=document.createElement("div");d.className="fm-bg fm-ly";const pg=BHX_PG[k];d.style.backgroundImage=pg?(R?bhxRBg(pg.img,true):`url(${pg.img})`):"none";d.style.opacity="0";st.append(d);return{t:lt,k,fd:Math.max(.05,fd||1),md,d}});GR=S.grow?bhxGrowSvg(st):null;   /* 同一個鏡頭裡的後續圖：交叉淡入，或 "r"＝從裂口中心往外揭開 */
    /* 河界對準圖上橫流的星河（圖上 y≈715），不同手機長寬比都對得上 */
     tx.innerHTML=(S.say||[]).map(([,t])=>`<div class="bx-l">${esc(t)}</div>`).join("")+(S.nar?`<div class="bx-n">說書人：${esc(S.nar[1])}</div>`:"");
     o.classList.toggle("bd",S.board!=null)};
@@ -13822,17 +13897,17 @@ function bhxFilm(F,done){bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduc
     (S.say||[]).forEach(([ts],j)=>{const L=tx.querySelectorAll(".bx-l")[j];if(L&&t>=ts)L.classList.add("on")});
     if(S.nar&&t>=S.nar[0]){const N=tx.querySelector(".bx-n");if(N)N.classList.add("on")}
     if(S.title!=null){if(t>=S.title&&!fired.tt){fired.tt=1;capE.textContent="第〇章　"+BHX_TXT.title;capE.classList.add("on")}}else if(S.meteor==null)capE.classList.remove("on");
-    if(S.meteor!=null&&t>=S.meteor&&!fired.met){fired.met=1;tx.querySelectorAll(".bx-l").forEach(x=>x.classList.add("on"));bhxFilmMeteor(o,capE,()=>finish())}
+    if(S.meteor!=null&&t>=S.meteor&&!fired.met){fired.met=1;tx.querySelectorAll(".bx-l").forEach(x=>x.classList.add("on"));bhxFilmMeteor(o,capE,()=>finish(),R)}
     /* 粒子 */
-    g.clearRect(0,0,W,H);const sk=opImgXY[topK]?topK:S.img,src=sk&&opImgXY[sk]?onScr(cover(opImgXY[sk])):[W/2,H*.2];   /* 粒子源頭跟著目前最上層的圖走（疊層鏡頭） */
+    g.clearRect(0,0,W,H);const XY=R?opImgXYR:opImgXY,sk=XY[topK]?topK:S.img,src=sk&&XY[sk]?onScr(cover(XY[sk])):[W/2,H*.2];   /* 粒子源頭跟著目前最上層的圖走（疊層鏡頭） */
     if(!rm){if(S.fx==="tear")tearEmit(t,dt,topK);if(S.fx==="dark"&&Math.random()<.5)add(Math.random()*W,Math.random()*H,0,0,60+Math.random()*80,.6+Math.random()*1.2,"220,230,255");
       if(S.fx==="crack"&&t>=S.crack){if(!fired.cf){fired.cf=1;for(let k=0;k<90;k++){const an=Math.random()*6.283,v=1+Math.random()*5;add(src[0],src[1],Math.cos(an)*v,Math.sin(an)*v,30+Math.random()*50,1+Math.random()*2.4,"255,240,200")}}for(let k=0;k<3;k++)add(src[0]+(Math.random()-.5)*20,src[1],(Math.random()-.5)*1.2,1.5+Math.random()*3,60+Math.random()*60,.8+Math.random()*1.6,"200,225,255")}
       if(S.fx==="stars"&&Math.random()<.6)add(src[0]+(Math.random()-.5)*W*.6,src[1]-H*.3+Math.random()*H*.1,(Math.random()-.5)*.3,.4+Math.random()*.8,120,.6+Math.random()*1.4,"200,225,255");
       if(S.fx==="fall")for(let k=0;k<2;k++)add(src[0]+(Math.random()-.5)*W*.3,src[1]+(Math.random()-.5)*20,(Math.random()-.5)*.8,1+Math.random()*2.5,90+Math.random()*60,.6+Math.random()*1.5,"200,225,255");
       if(S.fx==="river"){const ry=onScr(cover([0,S.rvy||810]))[1];for(let k=0;k<2;k++)add(-5,ry+(Math.random()-.5)*H*.05,1+Math.random()*2.2,(Math.random()-.5)*.2,W/1.5,.6+Math.random()*1.4,"200,225,255")}
       if(S.fx==="whirl")for(let k=0;k<3;k++){const an=Math.random()*6.283,R=Math.max(W,H)*.6;add(src[0]+Math.cos(an)*R,src[1]+Math.sin(an)*R*.6,0,0,120,.8+Math.random()*1.6,Math.random()<.5?"180,140,255":"200,225,255")}
-      if(S.fx==="stone"&&S.splash!=null&&t>=S.splash&&!fired.sp){fired.sp=1;const w=onScr(cover([380,800]));opSfx("meteor",true);for(let k=0;k<70;k++){const an=-Math.PI*Math.random(),v=1+Math.random()*4;add(w[0],w[1],Math.cos(an)*v,Math.sin(an)*v,40+Math.random()*40,1+Math.random()*2,"200,225,255")}}
-      if(S.fx==="steam"&&opImgXY[topK]&&Math.random()<.4)add(src[0]+(Math.random()-.5)*40,src[1],(Math.random()-.5)*.3,-.4-Math.random()*.6,90,2+Math.random()*3,"240,240,240")}
+      if(S.fx==="stone"&&S.splash!=null&&t>=S.splash&&!fired.sp){fired.sp=1;const w=onScr(cover(R?[385,748]:[380,800]));opSfx("meteor",true);for(let k=0;k<70;k++){const an=-Math.PI*Math.random(),v=1+Math.random()*4;add(w[0],w[1],Math.cos(an)*v,Math.sin(an)*v,40+Math.random()*40,1+Math.random()*2,"200,225,255")}}
+      if(!R&&S.fx==="steam"&&opImgXY[topK]&&Math.random()<.4)add(src[0]+(Math.random()-.5)*40,src[1],(Math.random()-.5)*.3,-.4-Math.random()*.6,90,2+Math.random()*3,"240,240,240")}
     g.globalCompositeOperation="lighter";if(GR)bhxGrowTick(GR,t);
     if(S.fx==="tear"){const ct=t-S.crack;if(ct>=0&&ct<.18){g.fillStyle=`rgba(255,250,235,${(1-ct/.18)*.45})`;g.fillRect(0,0,W,H)}const D=BHX_DUST[topK];if(D&&D.c){let a=0;if(topK==="p11")a=.3+.2*Math.sin(t*9);else if(ct>=0&&topK==="p12")a=Math.max(0,.85*(1-ct/1.4));   /* 裂紋時縫裡一明一暗地透光；崩開時一圈光散掉（閃白 0.18 秒，ChatGPT 142） */
       if(a>0){const c=onScr(cover(D.c)),R=(D.rad?D.rad[0]:170)*Math.max(artW/768,H/1376)*kbNow[0]*1.3,gr=g.createRadialGradient(c[0],c[1],0,c[0],c[1],R);gr.addColorStop(0,`rgba(255,248,226,${a})`);gr.addColorStop(.5,`rgba(220,230,255,${a*.35})`);gr.addColorStop(1,"rgba(220,230,255,0)");g.fillStyle=gr;g.fillRect(c[0]-R,c[1]-R,2*R,2*R)}}}
@@ -13843,13 +13918,14 @@ function bhxFilm(F,done){bhxCss();let rm=false;try{rm=matchMedia("(prefers-reduc
       q.x+=q.vx;q.y+=q.vy;if(S.fx==="fall"||S.fx==="crack")q.vy+=.01;const al=Math.max(0,1-q.l/q.m);if(al<=0||q.x<-20||q.x>W+20||q.y>H+20){P.splice(j,1);continue}
       g.fillStyle=`rgba(${q.col},${al*.9})`;g.beginPath();g.arc(q.x,q.y,q.r,0,6.2832);g.fill()}
     if(DU.length)tearDraw(t,dt,topK);
+    if(R&&!rm)bhxJadeLight(g,t,pt=>onScr(cover(pt)),low);   /* 寫實第二段：程式畫的水滴、漣漪、茶氣 */
     g.globalCompositeOperation="source-over";raf=requestAnimationFrame(frame)};
   setShot(0);raf=requestAnimationFrame(frame);return{finish}}
 /* 電影第 2 段的七星流星：還沒選角＝七顆落下 → 選星（音樂在 36～44 秒小聲循環）→ 選定跳到 45 秒（七音上行）茶香接住；已有角色＝原本那段完整流星 */
-function bhxFilmMeteor(o,cap,done){const stg=o.querySelector(".fm-st"),lift=()=>{const m=o.querySelector(".bx-mt");if(m&&stg)stg.after(m)};const after=()=>{if(cap){cap.textContent=BHX_TXT.rain;cap.classList.add("on")}setTimeout(done,3500)};
-  if(bhxFresh()){bhxMeteor(o,()=>{OP.loop=[36,44];opVol(.45,1.2);bhxPick(o,cap,k=>{OP.loop=null;OP.vol=1;opSoftSeek(45);setTimeout(()=>opVol(1,.8),80);bhxMeteor(o,()=>{OP.loop=[60,84];after()},{mode:"catch",key:k})})},{mode:"all"});lift();
+function bhxFilmMeteor(o,cap,done,real){real=!!real;if(real)o.classList.add("bx-rain");const stg=o.querySelector(".fm-st"),lift=()=>{const m=o.querySelector(".bx-mt");if(m&&stg)stg.after(m)};const after=()=>{if(cap){cap.textContent=BHX_TXT.rain;cap.classList.add("on")}setTimeout(done,3500)};
+  if(bhxFresh()){bhxMeteor(o,()=>{OP.loop=[36,44];opVol(.45,1.2);bhxPick(o,cap,k=>{OP.loop=null;OP.vol=1;opSoftSeek(45);setTimeout(()=>opVol(1,.8),80);if(real)o.querySelector(".bx-mt")?.remove();bhxMeteor(o,()=>{OP.loop=[60,84];after()},{mode:"catch",key:k,real});if(real)lift()})},{mode:"all",real});lift();
     let n=0;const iv=setInterval(()=>{if(++n>7){clearInterval(iv);return}opSfx("meteor")},420);return}
-  bhxMeteor(o,after);lift();let n=0;const iv=setInterval(()=>{if(++n>7){clearInterval(iv);return}opSfx("meteor",n===7)},420)}
+  bhxMeteor(o,after,{real});lift();let n=0;const iv=setInterval(()=>{if(++n>7){clearInterval(iv);return}opSfx("meteor",n===7)},420)}
 /* 開新旅程一律從開頭來（開發者 11/12「點選新的旅程不會從開頭開始，請修正」）：記下要存哪一格、標記「這一趟開頭要選角」（bhxFresh），選好的那顆星才帶進新旅程 */
 function bhxFresh(){try{return !!store.get("bhxFresh",0)||!(typeof myChar==="function"&&myChar())}catch(e){return true}}
 function bhxNewJourney(slot){if(typeof journey==="function"&&journey()){try{for(const k of["xq_play","xq_play2","xq_playPrev"])localStorage.removeItem(k)}catch(e){}}   /* hspx 開發者 11/12「覆蓋舊角色開新旅程，到黑洞對戰前跳出舊角色下到一半的那盤、問要放棄還是繼續」：對局不在存檔清單裡，舊旅程的電腦對局、石桌往事那盤會跟到新角色。已有旅程的人開新旅程時先清掉（local.js ensureP 看到資料沒了就丟掉記憶體裡的舊局、開空局，不走中途離開算輸）；第一次選角不清（11/11：試玩的那盤跟著第一位角色走） */
