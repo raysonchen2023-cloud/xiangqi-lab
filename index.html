@@ -1881,7 +1881,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261220-1831";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261220-1939";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -11749,7 +11749,8 @@ function xhMini(i,season){const b=Math.floor(i/9),M=xhMei(season);return`<svg vi
 /* 消寒圖頁 #/xiaohan */
 function XiaohanPage(v){const bk=(()=>{const h=store.get("xhBack","");return typeof h==="string"&&/^#\//.test(h)&&!/^#\/(canju|xiaohan)/.test(h)?h:"#/"})();
   setTop("❄ 九九消寒圖",bk);if(typeof setTabs==="function")setTabs(false);v.className="view";
-  const HX=`<div class="card xh-hist"><b>📜 九九消寒圖</b><p>民間從冬至那天開始「數九」：每九天是一個「九」，數完九個九、八十一天，天氣就暖和了。明朝劉侗、于奕正寫的《帝京景物略》記載北京人的習俗：「日冬至，畫素梅一枝，為瓣八十有一，日染一瓣。」——冬至那天畫一枝白梅，一共八十一片花瓣，每天染紅一片；花瓣染完，九九也過完，春天就來了。</p><p class="muted" style="font-size:13px;margin:0">這裡把它換成一天一題殘局：解開，就染一瓣。題目從淺到深，都經過 Pikafish 驗證。</p></div>`;
+  /* 12/20 全站文字盤查（一畫面 80 字內）：典故整段收進折疊，跟下面「怎麼玩」一樣預設收起 */
+  const HX=`<details class="card xh-hist"><summary><b>📜 九九消寒圖的由來</b></summary><p>民間從冬至那天開始「數九」：每九天是一個「九」，數完九個九、八十一天，天氣就暖和了。明朝劉侗、于奕正寫的《帝京景物略》記載北京人的習俗：「日冬至，畫素梅一枝，為瓣八十有一，日染一瓣。」——冬至那天畫一枝白梅，一共八十一片花瓣，每天染紅一片；花瓣染完，九九也過完，春天就來了。</p><p class="muted" style="font-size:13px;margin:0">這裡把它換成一天一題殘局：解開，就染一瓣。題目從淺到深，都經過 Pikafish 驗證。</p></details>`;
   const HOW=`<details class="card"><summary><b>怎麼玩</b></summary><p class="muted" style="line-height:1.7;margin:6px 0 0">冬至那天起，每天開放一瓣（第幾天就是第幾瓣）。點那一瓣、或按「解今天這一瓣」，不看答案解開，花瓣就染紅。<br>漏掉的日子可以補做，一天最多補 ${XH_MAKE} 瓣；九九過了也能慢慢補。<br>每開滿一朵（9 瓣）修為 +10，81 瓣都染完得到稱號「九九消寒」，修為 +30。這些題不算今日茶單。</p></details>`;
   const draw=()=>{if(!v.isConnected)return;const N=xhNow(),st=xhStateFn(N),M=xhMei(N.season),cnt=Object.keys(M).length,mk=xhMake(),mkLeft=Math.max(0,XH_MAKE-mk.n);
     const opens=[];for(let i=0;i<81;i++)if(st(i)==="open")opens.push(i);const t=N.active?N.day-1:-1;
@@ -19678,23 +19679,23 @@ function cxTitleSheet(){const L=cxTitles(),n=L.filter(x=>x.got).length,top=cxTry
     <div class="sec-t">🏮 千秋印</div><div class="items" style="padding:0">${L.filter(x=>x.g==="seal").map(row).join("")}</div>
     <div class="sec-t">🏆 千秋盃、棋罐與其他</div><div class="items" style="padding:0">${L.filter(x=>x.g!=="seal").map(row).join("")}</div>
     <p class="muted" style="font-size:12.5px;margin:8px 2px 0">🏆 千秋盃：參加了 ${cxN(G)} 屆（每週六下午的 16 強擂台賽，打進十六強以上就有獎）　<a href="#/cup">看千秋盃 ›</a></p>`})}
-/* 類別清單：ic 圖示、nm 名稱、g 分組、say 一句白話、v()＝{x 已收, y 總數（算不出就不給）, s 補充}、go 點了去哪、lv＝等級類（不算進總完成度） */
+/* 類別清單：ic 圖示、nm 名稱、g 分組、say 一句白話（給小幫手等完整說明用）、sh 卡片上那一行（12/20 全站文字盤查：一畫面 80 字內，卡片只放短句）、v()＝{x 已收, y 總數（算不出就不給）, s 補充}、go 點了去哪、lv＝等級類（不算進總完成度） */
 const CODEX=[
-  {id:"xp",g:"grow",ic:"🀄",nm:"修為",lv:1,say:"下棋、解題、過關都會加修為；等級越高，每天送的提示棋越多。",v:()=>{const I=xpInfo();return{x:I.L,y:100,s:`Lv ${I.L}・${I.title}`,u:"級"}},go:()=>xpSheet()},
-  {id:"rank",g:"grow",ic:"🏛",nm:"官階",lv:1,say:"挑戰電腦的積分越高，官階越高（九品升到一品）；官名跟著朝代換。",v:()=>{const R=rankInfo();return{x:10-R.g,y:9,s:R.name,u:"階"}},go:()=>rankSheet()},
-  {id:"items",g:"item",ic:"💡",nm:"寶物",say:"提示棋、悔棋符在對局時按「🎒 寶物」就能用；將令拿去驛站的點將台換東西；預習卷附在石桌往事的關卡裡。每盤棋下完都有機會掉。",v:()=>{const H=hintInfo();return{s:`💡 提示棋 ${H.left+(H.bonus||0)}・↶ 悔棋符 ${undoLeft()}・🪙 將令 ${cxTry(()=>lingN(),0)}・📜 預習卷 ${cxTry(()=>cxN(prevOwn()),0)}`}},go:()=>cxItems()},
-  {id:"seal",g:"seal",ic:"🏮",nm:"千秋印",say:"每一朝一方千秋印，四邊是四道關：📘 棋理、🏯 擂台、⚔ 古戰場、🧭 輿圖。過一道亮一邊，四邊都亮鑄成金印。以前的擂台印、戰役印、路引、《千秋棋話》頁數都在這裡。",v:()=>({x:sealLitN(),y:SEAL_SIDE_TOTAL(),u:"邊",s:`金印 ${sealGoldN()}／13 方`}),go:()=>sealBook()},
-  {id:"relic",g:"book",ic:"🏺",nm:"朝代珍品",say:"13 個朝代的文物，每朝 10 件，分普通、稀有、傳說三級。在園子、渡口、驛站到處點點看會撿到；一盞茶連續 7 天、古戰場集滿一卷也會送。每件藏著一局殘局，不看答案解開就打上紅色「已解」。",v:async()=>{const R=await relicsData(),M=relicsMine(),Z=relicSolved(),CJ=Object.values(R).flat().filter(x=>x.cj);return{x:Object.keys(R).reduce((a,e)=>a+(M[e]||[]).filter(id=>(R[e]||[]).some(z=>z.id===id)).length,0),y:Object.values(R).reduce((a,x)=>a+x.length,0),u:"件",s:CJ.length?`藏局解開 ${CJ.filter(x=>Z[x.id]).length}／${CJ.length} 局`:""}},go:()=>{location.hash="#/me/relics"}},
-  {id:"boards",g:"book",ic:"🎁",nm:"棋盤",say:"驛站的秘境棋友送的：跟他下到賽後評等 S 就送一張；稀有的拓本能拿去石桌換獎勵。",v:()=>({x:bag().boards.length,u:"張"}),go:()=>cxMe("b")},
-  {id:"records",g:"book",ic:"📜",nm:"棋譜",say:"驛站、茶杯底下、漂流瓶偶爾撿到的實戰棋譜；可以一步一步讀、寫心得。",v:()=>({x:bag().records.length,u:"份"}),go:()=>cxMe("r")},
-  {id:"secrets",g:"book",ic:"🤝",nm:"秘境棋友",say:"藏在各朝代園子某個角落的歷史人物；找到他以後去驛站跟他下棋。",v:()=>({x:cxN(jSecrets()),y:SECRETS.length,u:"位"}),go:()=>cxMe("s")},
-  {id:"bond",g:"book",ic:"🌸",nm:"園子棋友",say:"園子裡的女棋手：常跟她下棋、幫她的委託就加羈絆，到第 3 級她會寄信到驛站。",v:()=>{const M=npcBonds(),W=NPC_W();return{x:W.filter(n=>M[n.id]&&M[n.id].m).length,y:W.length,u:"位"}},go:()=>npcBondBook()},
-  {id:"hist",g:"book",ic:"📜",nm:"棋史卡",say:"在石桌往事的園子裡點石桌，收到那一朝的棋史卡；13 張都解開 1 題古法殘局，得到「棋史通」。",v:()=>({x:histSeenN(),y:13,u:"張",s:`古法殘局解開 ${histDoneN()}／13 朝`}),go:()=>histBook()},
-  {id:"title",g:"seal",ic:"🏅",nm:"稱號",say:"千秋印亮滿、千秋盃名次、棋罐、將令、棋史卡、消寒圖集滿都有稱號；大廳裡別人看得到。",v:()=>{const L=cxTitles().filter(x=>x.got),cp=cxN(cxTry(()=>cupGot(),{}));return{x:L.length,u:"個",s:(L.length?L.slice(0,3).map(x=>x.t).join("、")+(L.length>3?"…":""):"")+(cp?`${L.length?"・":""}千秋盃 ${cp} 屆`:"")}},go:()=>cxTitleSheet()},
-  {id:"legend",g:"story",ic:"🪨",nm:"石桌往事・第一集",say:"說書人講的雲河鎮故事；雲河棋路每過一關，就解開下一回。每關收兵、馬、車放進棋罐（兩集共 216 子），集到門檻換寶物和稱號。",v:()=>{const S=jStars(),J=jStages(),jn=cxTry(()=>jarN(),0),jt=cxTry(()=>jarTitle(),"");return{x:J.filter(z=>S[z.id]).length,y:J.length,u:"關",s:`🫙 棋罐 ${jn}／${cxTry(()=>JAR_MAX,216)} 子${jt?"・"+jt:""}`}},go:()=>{location.hash="#/shelf/1"}},
-  {id:"book2",g:"story",ic:"📜",nm:"紙譜新局・第二集",say:"第一集的關都過了才打開，故事接到明朝隆慶年間。",v:()=>{const S=jStars(),J=jStages2();return{x:J.filter(z=>S[z.id]).length,y:J.length,u:"關",s:book1Done()?"":"🔒 第一集都過了才打開"}},go:()=>{location.hash="#/shelf/2"}},
-  {id:"novel",g:"story",ic:"🌌",nm:"《雲河七星》章節",say:"雲河七星的長篇故事，每一站一章，最後還有一章終章；在星槎每站或船艙書架都能讀。",v:()=>({x:cxN(store.get("shipRead",{})),y:cxN(YUNHE_PICS),u:"章"}),go:()=>{SHIP_RD_BACK="#/codex";location.hash="#/ship/read"}},
-  {id:"xh",g:"story",ic:"❄",nm:"九九消寒圖",say:"冬至起 81 天，每天解一題染一瓣梅花；81 瓣都染完得到「九九消寒」。",v:()=>{const N=xhNow();if(N.pre)return{x:0,s:`冬至還有 ${N.cd} 天才開始`,u:"瓣"};return{x:cxN(xhMei(N.season)),y:81,u:"瓣"}},go:()=>xhOpen()}];
+  {id:"xp",g:"grow",ic:"🀄",nm:"修為",lv:1,say:"下棋、解題、過關都會加修為；等級越高，每天送的提示棋越多。",sh:"下棋、解題、過關都會加修為。",v:()=>{const I=xpInfo();return{x:I.L,y:100,s:`Lv ${I.L}・${I.title}`,u:"級"}},go:()=>xpSheet()},
+  {id:"rank",g:"grow",ic:"🏛",nm:"官階",lv:1,say:"挑戰電腦的積分越高，官階越高（九品升到一品）；官名跟著朝代換。",sh:"挑戰電腦的積分越高，官階越高。",v:()=>{const R=rankInfo();return{x:10-R.g,y:9,s:R.name,u:"階"}},go:()=>rankSheet()},
+  {id:"items",g:"item",ic:"💡",nm:"寶物",say:"提示棋、悔棋符在對局時按「🎒 寶物」就能用；將令拿去驛站的點將台換東西；預習卷附在石桌往事的關卡裡。每盤棋下完都有機會掉。",sh:"對局時按「🎒 寶物」就能用。",v:()=>{const H=hintInfo();return{s:`💡 提示棋 ${H.left+(H.bonus||0)}・↶ 悔棋符 ${undoLeft()}・🪙 將令 ${cxTry(()=>lingN(),0)}・📜 預習卷 ${cxTry(()=>cxN(prevOwn()),0)}`}},go:()=>cxItems()},
+  {id:"seal",g:"seal",ic:"🏮",nm:"千秋印",say:"每一朝一方千秋印，四邊是四道關：📘 棋理、🏯 擂台、⚔ 古戰場、🧭 輿圖。過一道亮一邊，四邊都亮鑄成金印。以前的擂台印、戰役印、路引、《千秋棋話》頁數都在這裡。",sh:"四道關各亮一邊，亮滿鑄成金印。",v:()=>({x:sealLitN(),y:SEAL_SIDE_TOTAL(),u:"邊",s:`金印 ${sealGoldN()}／13 方`}),go:()=>sealBook()},
+  {id:"relic",g:"book",ic:"🏺",nm:"朝代珍品",say:"13 個朝代的文物，每朝 10 件，分普通、稀有、傳說三級。在園子、渡口、驛站到處點點看會撿到；一盞茶連續 7 天、古戰場集滿一卷也會送。每件藏著一局殘局，不看答案解開就打上紅色「已解」。",sh:"13 朝文物，每件藏一局殘局。",v:async()=>{const R=await relicsData(),M=relicsMine(),Z=relicSolved(),CJ=Object.values(R).flat().filter(x=>x.cj);return{x:Object.keys(R).reduce((a,e)=>a+(M[e]||[]).filter(id=>(R[e]||[]).some(z=>z.id===id)).length,0),y:Object.values(R).reduce((a,x)=>a+x.length,0),u:"件",s:CJ.length?`藏局解開 ${CJ.filter(x=>Z[x.id]).length}／${CJ.length} 局`:""}},go:()=>{location.hash="#/me/relics"}},
+  {id:"boards",g:"book",ic:"🎁",nm:"棋盤",say:"驛站的秘境棋友送的：跟他下到賽後評等 S 就送一張；稀有的拓本能拿去石桌換獎勵。",sh:"跟驛站秘境棋友下到 S 評等就送。",v:()=>({x:bag().boards.length,u:"張"}),go:()=>cxMe("b")},
+  {id:"records",g:"book",ic:"📜",nm:"棋譜",say:"驛站、茶杯底下、漂流瓶偶爾撿到的實戰棋譜；可以一步一步讀、寫心得。",sh:"驛站、茶杯底下偶爾撿到的實戰棋譜。",v:()=>({x:bag().records.length,u:"份"}),go:()=>cxMe("r")},
+  {id:"secrets",g:"book",ic:"🤝",nm:"秘境棋友",say:"藏在各朝代園子某個角落的歷史人物；找到他以後去驛站跟他下棋。",sh:"藏在各朝園子裡的歷史人物。",v:()=>({x:cxN(jSecrets()),y:SECRETS.length,u:"位"}),go:()=>cxMe("s")},
+  {id:"bond",g:"book",ic:"🌸",nm:"園子棋友",say:"園子裡的女棋手：常跟她下棋、幫她的委託就加羈絆，到第 3 級她會寄信到驛站。",sh:"常跟園子裡的女棋手下棋，羈絆會加深。",v:()=>{const M=npcBonds(),W=NPC_W();return{x:W.filter(n=>M[n.id]&&M[n.id].m).length,y:W.length,u:"位"}},go:()=>npcBondBook()},
+  {id:"hist",g:"book",ic:"📜",nm:"棋史卡",say:"在石桌往事的園子裡點石桌，收到那一朝的棋史卡；13 張都解開 1 題古法殘局，得到「棋史通」。",sh:"在園子點石桌，收那一朝的棋史卡。",v:()=>({x:histSeenN(),y:13,u:"張",s:`古法殘局解開 ${histDoneN()}／13 朝`}),go:()=>histBook()},
+  {id:"title",g:"seal",ic:"🏅",nm:"稱號",say:"千秋印亮滿、千秋盃名次、棋罐、將令、棋史卡、消寒圖集滿都有稱號；大廳裡別人看得到。",sh:"集滿各種收藏就有稱號。",v:()=>{const L=cxTitles().filter(x=>x.got),cp=cxN(cxTry(()=>cupGot(),{}));return{x:L.length,u:"個",s:(L.length?L.slice(0,3).map(x=>x.t).join("、")+(L.length>3?"…":""):"")+(cp?`${L.length?"・":""}千秋盃 ${cp} 屆`:"")}},go:()=>cxTitleSheet()},
+  {id:"legend",g:"story",ic:"🪨",nm:"石桌往事・第一集",say:"說書人講的雲河鎮故事；雲河棋路每過一關，就解開下一回。每關收兵、馬、車放進棋罐（兩集共 216 子），集到門檻換寶物和稱號。",sh:"雲河棋路每過一關，解開下一回。",v:()=>{const S=jStars(),J=jStages(),jn=cxTry(()=>jarN(),0),jt=cxTry(()=>jarTitle(),"");return{x:J.filter(z=>S[z.id]).length,y:J.length,u:"關",s:`🫙 棋罐 ${jn}／${cxTry(()=>JAR_MAX,216)} 子${jt?"・"+jt:""}`}},go:()=>{location.hash="#/shelf/1"}},
+  {id:"book2",g:"story",ic:"📜",nm:"紙譜新局・第二集",say:"第一集的關都過了才打開，故事接到明朝隆慶年間。",sh:"第一集都過關才打開。",v:()=>{const S=jStars(),J=jStages2();return{x:J.filter(z=>S[z.id]).length,y:J.length,u:"關",s:book1Done()?"":"🔒 第一集都過了才打開"}},go:()=>{location.hash="#/shelf/2"}},
+  {id:"novel",g:"story",ic:"🌌",nm:"《雲河七星》章節",say:"雲河七星的長篇故事，每一站一章，最後還有一章終章；在星槎每站或船艙書架都能讀。",sh:"星槎每站一章的長篇故事。",v:()=>({x:cxN(store.get("shipRead",{})),y:cxN(YUNHE_PICS),u:"章"}),go:()=>{SHIP_RD_BACK="#/codex";location.hash="#/ship/read"}},
+  {id:"xh",g:"story",ic:"❄",nm:"九九消寒圖",say:"冬至起 81 天，每天解一題染一瓣梅花；81 瓣都染完得到「九九消寒」。",sh:"冬至起每天解一題，染一瓣梅花。",v:()=>{const N=xhNow();if(N.pre)return{x:0,s:`冬至還有 ${N.cd} 天才開始`,u:"瓣"};return{x:cxN(xhMei(N.season)),y:81,u:"瓣"}},go:()=>xhOpen()}];
 /* 算每一類的 X／Y（哪一類出錯就略過，不擋整頁） */
 async function codexData(){const out=[];for(const c of CODEX){let r=null;try{r=await c.v()}catch(e){r=null}if(r)out.push({...c,...r})}return out}
 const cxPct=L=>{const T=L.filter(c=>!c.lv&&c.y>0);if(!T.length)return{p:0,n:0};return{p:Math.round(T.reduce((a,c)=>a+Math.min(1,(c.x||0)/c.y),0)/T.length*100),n:T.length}};
@@ -19709,15 +19710,15 @@ function cxCss(){if(document.getElementById("cxCss"))return;const s=document.cre
 .cx-me{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.cx-me .cx-ic{width:46px;height:46px}`;document.head.append(s)}
 function cxCard(c){const has=c.y>0,f=has&&c.x>=c.y,pc=has?Math.round(Math.min(1,c.x/c.y)*100):0;
   return`<button class="cx-c${f?" full":""}" data-cx="${c.id}"><span class="cx-ic">${c.ic}</span><span class="cx-b"><span class="cx-h"><b>${esc(c.nm)}</b><span>${c.lv?esc(c.s||""):has?`已收 ${c.x}／${c.y}${c.u?" "+c.u:""}`:c.x!=null?`已收 ${c.x}${c.u?" "+c.u:""}`:""}</span></span>
-    ${has?`<span class="st-bar"><i style="width:${pc}%"></i></span>`:""}${!c.lv&&c.s?`<div class="cx-s">${esc(c.s)}</div>`:""}<div class="cx-say muted">${esc(c.say)}</div></span><span class="muted" style="align-self:center">›</span></button>`}
+    ${has?`<span class="st-bar"><i style="width:${pc}%"></i></span>`:""}${!c.lv&&c.s?`<div class="cx-s">${esc(c.s)}</div>`:""}<div class="cx-say muted">${esc(c.sh||c.say)}</div></span><span class="muted" style="align-self:center">›</span></button>`}
 function Codex(v){setTop("📚 千秋大百科","#/me");if(typeof setTabs==="function")setTabs(false);v.className="view";cxCss();
   if(/^#\/codex\/seal/.test(location.hash||"")&&typeof sealBook==="function")setTimeout(()=>{if(v.isConnected)sealBook()},350);   /* #/codex/seal：直接翻開千秋印譜（小幫手、舊的集章簿說明用） */
   v.innerHTML=`<div class="pad" style="padding-bottom:28px"><div class="card muted" style="text-align:center;padding:24px 12px">正在翻收藏冊…</div></div>`;
   codexData().then(L=>{if(!v.isConnected)return;const P=cxPct(L),full=L.filter(c=>!c.lv&&c.y>0&&c.x>=c.y).length;
     v.innerHTML=`<div class="pad" style="padding-bottom:28px"><div class="card cx-top"><span class="cx-ring" style="--p:${P.p}" role="img" aria-label="總完成度 ${P.p}%"><b>${P.p}%</b></span><div><b style="font-size:18px;font-family:var(--serif)">總完成度</b>
-      <div class="muted" style="font-size:13px;line-height:1.6">有總數的 ${P.n} 類收集，各類完成比例的平均${full?`・已經集滿 ${full} 類`:""}。<br>修為、官階是等級，不算進去；寶物、棋盤、棋譜這些沒有上限的只寫已收。</div></div></div>
+      <div class="muted" style="font-size:13px;line-height:1.6">${P.n} 類收集的平均${full?`・已集滿 ${full} 類`:""}</div></div></div>
       ${CODEX_GRP.map(([g,t])=>{const G=L.filter(c=>c.g===g);return G.length?`<div class="sec-t">${t}</div><div class="cx-grid">${G.map(cxCard).join("")}</div>`:""}).join("")}
-      <p class="muted" style="font-size:12.5px;line-height:1.7;margin-top:12px">點一張卡，直接打開那個收藏冊或去拿的地方。</p></div>`;
+      <p class="muted" style="font-size:12.5px;line-height:1.7;margin-top:12px">點卡片去那個收藏冊。</p></div>`;
     /* hspx 開發者 11/13「把再看一次開箱的功能拿掉」：百科底下的「🎁 再看一次開箱」按鈕（11/8 加的重播開箱）拿掉；撿到新珍品時的開箱動畫照舊 */
     v.querySelectorAll("[data-cx]").forEach(b=>b.onclick=()=>{const c=CODEX.find(z=>z.id===b.dataset.cx);if(!c)return;if(typeof vibrate==="function")vibrate(5);try{c.go()}catch(e){toast("這一類暫時打不開")}})}).catch(e=>{if(v.isConnected)v.innerHTML=`<div class="pad"><div class="card muted">${esc(e.message||"載入失敗")}</div></div>`});return{}}
 /* 我的角色頁底下的小卡（07-legend.js Me） */
@@ -31334,6 +31335,7 @@ body:has(.lsn-note) .xqbot{visibility:hidden}
 .lsn .lsn-where{color:var(--muted);font-size:14px}
 .lsn .lsn-k{font-weight:900;color:var(--accent);margin-top:10px}
 .lsn .lsn-plan{margin-top:10px;line-height:1.7}
+.lsn .lsn-steps{color:var(--muted);font-size:14px}.lsn .lsn-more summary{cursor:pointer;color:var(--accent);font-weight:700;margin-top:6px}
 .lsn .lsn-plan ol{margin:6px 0 0;padding-left:1.4em}
 .lsn .btn{text-align:center}
 .lsn-free{text-align:center;color:var(--muted);font-size:13px;margin:10px 0}
@@ -31375,9 +31377,9 @@ function LsnPage(v,k){const L=LSN_SET[k],Ls=typeof SHIP_LESSON!=="undefined"&&SH
   const C=window.XQCore,T=(typeof SHIP_STOP!=="undefined"&&SHIP_STOP[k])||{},nm=typeof shipShort==="function"?shipShort(k):k,BK=lsnBack("#/ship/lesson"),H0=location.hash,here=()=>v.isConnected&&location.hash===H0,q=s=>v.querySelector(s);
   setTop("🧩 棋理體驗・"+nm+"站",BK);setTabs(false);
   const st={tok:0,fast:false};let R=null,D=null,P2=null;const reset=()=>{R={q1:{n:0,at:0,ans:false,th:0,thAt:0},q2:{n:0,at:0,ans:false,id:""}}};reset();
+  /* 12/20 全站文字盤查（一畫面 80 字內）：棋理三行收進「棋理說明」折疊，「三步走完」清單縮成一行，地點只寫地名 */
   function intro(){st.tok++;v.className="view";v.innerHTML=`<div class="pad lsn">
-    <div class="card lsn-card"><p class="lsn-where">📍 ${esc(T.place||nm)}${T.meet?"・遇見"+esc(T.meet):""}</p><h2>${esc(Ls.t)}</h2>${(Ls.x||[]).map(x=>`<p>${esc(x)}</p>`).join("")}${Ls.k?`<p class="lsn-k">口訣：${esc(Ls.k)}</p>`:""}</div>
-    <div class="card lsn-plan"><b>三步走完</b><ol><li>先看懂：對方下一步會從哪裡殺你</li><li>換你走一步解圍</li><li>換一盤棋，不給提示再試一次</li></ol></div>
+    <div class="card lsn-card"><p class="lsn-where">📍 ${esc(T.place||nm)}</p><h2>${esc(Ls.t)}</h2>${Ls.k?`<p class="lsn-k">口訣：${esc(Ls.k)}</p>`:""}<p class="lsn-steps">看懂殺法 → 走一步解圍 → 不看提示再試</p>${(Ls.x||[]).length?`<details class="lsn-more"><summary>棋理說明</summary>${Ls.x.map(x=>`<p>${esc(x)}</p>`).join("")}</details>`:""}</div>
     <button class="btn" id="lsGo">開始 ›</button><p class="lsn-free">這是練習：不記進度、不加修為。</p></div>`;
     const g=q("#lsGo");g.onclick=()=>{try{vibrate(5)}catch(e){}g.disabled=true;g.textContent="載入中…";
       cjData().then(d=>{if(!here())return;D=d;const P=D.byId[L.q1];if(!P)throw new Error("找不到題目（題庫可能更新了）");puzzle(P,"q1")}).catch(e=>{if(!here())return;g.disabled=false;g.textContent="開始 ›";toast(e.message)})}}
@@ -31945,9 +31947,9 @@ function oscOverview(v){oscCss();setTop(oscL("🏯 開局棋路","🏯 Opening P
       return`<div class="card osc-sc">${oscSym(s.id)}<div class="tx"><b>${esc(s.nm)}</b><span class="osc-op">${esc(s.op)}</span><p>${esc(s.say)}</p>${oscWhoNames(s0.who).length?`<div class="osc-who">${oscL("代表棋友：","Known players: ")}${esc(oscWhoNames(s0.who).join(oscL("、",", ")))}</div>`:""}
         <div>${s.tag.map(t=>`<span class="osc-tag">${esc(oscT("想"+t))}</span>`).join("")}${rc?`<span class="osc-tag osc-rec">${oscL(`${mn}推薦`,`${mn} recommends`)}</span>`:""}</div>
         ${on&&me?`<div class="osc-row"><button class="btn${mine?"":" ghost"}" data-sid="${s.id}">${mine?oscL(`繼續${mn}的修行`,`Continue ${mn}'s training`):oscL(`${mn}加入並練習`,`${mn} joins and practices`)}</button></div>`:on?"":`<p class="osc-sub">${oscL("準備中：課程備妥後才開放入派。","Coming soon: you can join once the lessons are ready.")}</p>`}</div></div>`};
-    v.innerHTML=`<div class="pad osc"><p class="osc-sub">${oscL("門派用真實的開局命名。已加入隊伍的七星可以各自拜師、各自練；一般對局不受影響，不用先入派。","Schools are named after real openings. Each of the Seven Stars in your party can join a school and train on their own. Normal games aren't affected, and you don't need to join first.")}</p>
+    v.innerHTML=`<div class="pad osc"><p class="osc-sub">${oscL("挑一派讓隊友拜師練習，一般對局不受影響。","Pick a school for a party member to train in. Normal games aren't affected.")}</p>
       <div class="osc-f" role="group" aria-label="${oscL("找法","Filter")}">${["","主動","穩健","多變"].map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===tag}">${t?esc(oscT("想"+t)):oscL("全部","All")}</button>`).join("")}</div>
-      ${me?`<p class="osc-sub">${oscL(`修行角色：<b>${mn}</b>（首頁隨行的那位；要換人，從🌟 雲河七星卡冊點那位的「門派」）`,`Training: <b>${mn}</b> (your current companion on the home screen; to switch, open 🌟 Cloud River Seven Stars and tap that character's "School")`)}</p>`:`<p class="osc-sub">${oscL("開始旅程、有了隊伍以後才能入派。","Start a journey and form a party before joining a school.")}</p>`}
+      ${me?`<p class="osc-sub">${oscL(`修行：<b>${mn}</b>（換人到 🌟 七星卡冊）`,`Training: <b>${mn}</b> (switch in 🌟 Seven Stars)`)}</p>`:`<p class="osc-sub">${oscL("開始旅程、有了隊伍以後才能入派。","Start a journey and form a party before joining a school.")}</p>`}
       ${open.map(card).join("")}${soon.length?`<div class="osc-st">${oscL("準備中","Coming soon")}</div>`+soon.map(card).join(""):""}
       <p class="osc-free">${oscL("門派、棋友的分配是遊戲創作；不代表強弱，也不宣稱歷史人物擅長這套開局。","Schools and their players are game fiction. They don't rank strength or claim that historical figures favored these openings.")}</p></div>`;
     v.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tag=b.dataset.t;draw()});
@@ -32124,7 +32126,7 @@ function oscMasters(v){oscCss();setTop(oscL("🏯 十派掌門","🏯 Ten School
 function zmHomeHTML(c,sid,done){const m=OSC.MST.find(x=>x.sid===sid);if(!m)return"";return`<div class="osc-st">${oscL("十派掌門","Ten School Masters")}</div>${zmCardHTML(m,zmGet(),c,true,done)}<button class="btn ghost" id="oscZmAll">${oscL("也挑戰其他九派的掌門 ›","Challenge the other nine masters too ›")}</button>`}
 /* 千秋大百科（07i-codex.js 的 CODEX）加一類：大百科的字照全站翻譯器翻（字典有這幾句） */
 try{if(typeof CODEX!=="undefined"&&Array.isArray(CODEX)&&!CODEX.some(x=>x.id==="zm"))CODEX.push({id:"zm",g:"book",ic:"🏯",nm:"十派掌門",
-  say:"雲河棋會十派各有一位掌門。任何一位已加入隊伍的七星都能挑戰；每位掌門第一次被你贏，修為 +30（順風時更多）。",v:()=>{const x=OSC.zmBeaten(zmGet()).length;return{x,y:OSC.MST.length,u:oscL("位","masters"),s:oscL(`贏過 ${x} 位掌門`,`Beat ${x} masters`)}},go:()=>{location.hash="#/school/masters"}})}catch(e){}
+  say:"雲河棋會十派各有一位掌門。任何一位已加入隊伍的七星都能挑戰；每位掌門第一次被你贏，修為 +30（順風時更多）。",sh:"十派掌門，贏過一位修為 +30。",v:()=>{const x=OSC.zmBeaten(zmGet()).length;return{x,y:OSC.MST.length,u:oscL("位","masters"),s:oscL(`贏過 ${x} 位掌門`,`Beat ${x} masters`)}},go:()=>{location.hash="#/school/masters"}})}catch(e){}
 /* ================= 🗺 十州棋館：門派江湖長卷（開發者 11/18；前綴 jh）=================
    開發者原話：「請gemini規劃十個文案，要如何把門派畫出來在首頁或是其他地方，讓遊戲更具有rpg象棋江湖闖蕩感」→ 合併案「雲河棋會」→
    「總共有10個門派，我希望散落在一張大地圖的不同州，大地圖的入口從首頁走到遠山那邊」「門派用城牆感覺好怪，我希望像是那種武當少林峨眉所在地那種場景」
@@ -32596,13 +32598,12 @@ function jhSheet(sid){if(typeof sheet!=="function"||typeof OSC==="undefined")ret
     if(q("#jhLearn"))q("#jhLearn").onclick=()=>{try{closeSheet()}catch(e){}if(act===sid){location.hash="#/school/"+c;return}if(typeof oscJoinAsk==="function")setTimeout(()=>oscJoinAsk(c,sid,()=>{location.hash="#/school/"+c}),80)};
     if(q("#jhZm"))q("#jhZm").onclick=()=>{try{closeSheet()}catch(e){}if(typeof zmStart==="function")zmStart(m,c)};
     q("#jhAll").onclick=()=>{try{closeSheet()}catch(e){}location.hash="#/school"}})}
-/* ---------- 第一次進來的歡迎文字（整個帳號只播一次，store jhIntro；點按鈕或背景收起） ---------- */
+/* ---------- 第一次進來的歡迎文字（12/20 全站文字盤查：兩段合成一句，一畫面 80 字內；整個帳號只播一次，store jhIntro；點按鈕或背景收起） ---------- */
 function jhIntro(force){let seen=0;try{seen=store.get("jhIntro",0)}catch(e){}if(seen&&!force)return;if(document.getElementById("jhIntro"))return;jhCss();
   const c=jhLook(),nm=c?jhNm(c):"";const d=document.createElement("div");d.id="jhIntro";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-labelledby","jhIntroT");
   d.innerHTML=`<div class="cd"><small>${esc(jhL("初入江湖","INTO THE JIANGHU"))}</small><h2 id="jhIntroT">${esc(jhL("歡迎來到江淮十州","Welcome to the Ten Prefectures"))}</h2>
-    <p>${esc(jhL("萬曆年間，淮水、運河與長江，把江淮十州串成一條棋路。","In the Wanli years, the Huai River, the Grand Canal and the Yangtze linked ten prefectures into one road of chess."))}</p>
-    <p>${esc(jhL("雲河棋會的十個門派各據一方山水、開館授棋；每一派有自己的棋路，也有一位等你登門挑戰的掌門。","The ten schools of the Cloud River Chess Club each hold their own hills and waters. Every school has its own way of playing, and a master waiting for your challenge."))}</p>
-    <p>${esc(nm?jhL("點路面移動，連點門派牌子可快速進入。","Tap a path to move, or tap a gate twice to enter quickly."):jhL("點一座山門，看看那一派的掌門和棋路。","Tap a gate to meet that school's master."))}</p>
+    <p>${esc(jhL("萬曆年間，江淮十州有十個門派開館授棋，每派都有掌門等你挑戰。","In the Wanli years, ten schools teach chess across the ten prefectures. Each has a master waiting for you."))}</p>
+    <p>${esc(nm?jhL("點路面移動，連點門派牌子進入。","Tap a path to move; tap a gate twice to enter."):jhL("點一座山門，看看那一派的掌門和棋路。","Tap a gate to meet that school's master."))}</p>
     <button class="btn" id="jhIntroGo">${esc(jhL("開始遊歷","Start the journey"))}</button></div>`;
   document.body.append(d);setTimeout(()=>d.classList.add("on"),40);
   const close=()=>{try{store.set("jhIntro",1)}catch(e){}d.classList.remove("on");setTimeout(()=>d.remove(),500)};
@@ -48512,7 +48513,30 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "闖那一關時，按畫面上方的「📜 預習卷」就能打開來看。看預習卷不會扣分，那一關照樣能收齊兵馬車。":"When you play that stage, tap \"📜 Preview scrolls\" at the top of the screen to open it. Reading it costs no points, and you can still collect the Soldier, Horse and Chariot for that stage.",
   "你掀起茶杯，杯底壓著一張摺得整整齊齊的紙，打開一看——是一份棋譜。":"You lift the teacup. Under it lies a neatly folded paper. You open it: it's a game record.",
   "放在「🎒 棋童資料 → 📜 棋譜」。":"Kept in 🎒 Player profile → 📜 Records.",
-  "放在「🎒 棋童資料 → 📜 棋譜」，讀完按返回會回到石桌往事。":"Kept in 🎒 Player profile → 📜 Records. When you finish reading, tap Back to return to Stone Table Tales."
+  "放在「🎒 棋童資料 → 📜 棋譜」，讀完按返回會回到石桌往事。":"Kept in 🎒 Player profile → 📜 Records. When you finish reading, tap Back to return to Stone Table Tales.",
+  /* 12/20 全站文字盤查（一畫面 80 字內）：大百科卡片短句、消寒圖典故折疊、棋理體驗三步一行 */
+  "下棋、解題、過關都會加修為。":"Games, puzzles and stages all add XP.",
+  "挑戰電腦的積分越高，官階越高。":"Higher computer-challenge points mean a higher rank.",
+  "對局時按「🎒 寶物」就能用。":"Use them in a game with \"🎒 Items\".",
+  "四道關各亮一邊，亮滿鑄成金印。":"Each of four gates lights a side; light all four for a gold seal.",
+  "13 朝文物，每件藏一局殘局。":"Relics from 13 dynasties, each hiding an endgame.",
+  "跟驛站秘境棋友下到 S 評等就送。":"Earn an S grade against a hidden player at the inn.",
+  "驛站、茶杯底下偶爾撿到的實戰棋譜。":"Real game records found at the inn or under teacups.",
+  "藏在各朝園子裡的歷史人物。":"Historical figures hidden in each dynasty's garden.",
+  "常跟園子裡的女棋手下棋，羈絆會加深。":"Play the garden's woman player often to grow your bond.",
+  "在園子點石桌，收那一朝的棋史卡。":"Tap the stone table in a garden for that dynasty's history card.",
+  "集滿各種收藏就有稱號。":"Complete collections to earn titles.",
+  "雲河棋路每過一關，解開下一回。":"Each Cloud River stage unlocks the next chapter.",
+  "第一集都過關才打開。":"Opens after you clear Book 1.",
+  "星槎每站一章的長篇故事。":"A long story, one chapter per Star Raft stop.",
+  "冬至起每天解一題，染一瓣梅花。":"From the winter solstice, solve one puzzle a day to color a petal.",
+  "每到一個新朝代多一頁札記。":"A new page for each new dynasty.",
+  "十派掌門，贏過一位修為 +30。":"Ten school masters; +30 XP for each one you beat.",
+  "點卡片去那個收藏冊。":"Tap a card to open that collection.",
+  "📜 九九消寒圖的由來":"📜 Origin of the Nine-Nines Plum",
+  "九九消寒圖的由來":"Origin of the Nine-Nines Plum",
+  "看懂殺法 → 走一步解圍 → 不看提示再試":"Spot the threat → make one saving move → try again without hints",
+  "棋理說明":"About this principle"
 };
 /* 第 15 輪 X3「鍵值化」：核心流程（對局頁工具列與狀態列、認輸／悔棋確認、結果視窗、挑戰電腦開新局、設定頁標題、底欄）不靠整句比對，
    模組裡寫 i18nT("鍵","中文")（中文時原樣回傳）或在元素上標 data-i18n="鍵"（英文模式換掉那個元素自己的最後一段字；data-i18n-n 是 {n} 的值）。
@@ -48550,6 +48574,8 @@ const I18N_AGUARD=[];   /* 11/17 第 20 輪 D N4：剩下的四個（回星槎�
 const I18N_XSD_PC={帥:"General",將:"General",仕:"Advisor",士:"Advisor",相:"Elephant",象:"Elephant",俥:"Chariot",車:"Chariot",傌:"Horse",馬:"Horse",炮:"Cannon",包:"Cannon",兵:"Soldier",卒:"Soldier"};   /* 暗棋動態句的棋子名（字典裡的棋子名是 WXF 記譜字母，不適合整句） */
 const i18nXsdPc=(c,p)=>(c?(c==="紅"?"Red ":"Black "):"")+(I18N_XSD_PC[p]||p);
 const I18N_PAT=[
+  /* 12/20 全站文字盤查：大百科頂部「N 類收集的平均・已集滿 M 類」（07i-codex.js） */
+  [/^(\d+) 類收集的平均(?:・已集滿 (\d+) 類)?$/,m=>"Average of "+m[1]+" collections"+(m[2]?" · "+m[2]+" complete":"")],
   /* 12/11 文字盤查 C-4：星門圍城選關卡片讀螢幕標籤的第一段「易 5 星淵初探（單線守口・強敵關：急援——…）」（07sg2-siege2.js sg2CardHTML；i18nParts 依「，」切段後逐段翻）；
      關名、主題、強敵屬性分開翻，有一段翻不出就整段留中文 */
   [/^([易中難]) (\d+) (.+?)（(.*)）$/,(m,T)=>{const a=T(m[1]+" "+m[2]),b=T(m[3]);if(a==null||b==null)return null;let th="";
@@ -53372,7 +53398,7 @@ function mnqListen(x){const rel=x.dataset.m;if(MNQ_AU&&MNQ_AU.rel===rel&&!MNQ_AU
   mnfBlob(rel).then(u=>{if(!u||MNQ_AU.a!==a)return;a.src=u;a.play().catch(()=>{})});a.onended=()=>mnfBgmBack();document.querySelectorAll(".mnq-mu").forEach(y=>{y.firstChild.textContent=y===x?"⏸ ":"▶ "})}
 /* ---------- 接進現有系統：千秋大百科一類、稱號 ---------- */
 try{if(typeof CODEX!=="undefined"&&Array.isArray(CODEX)&&!CODEX.some(c=>c.id==="mnq"))CODEX.push({id:"mnq",g:"story",ic:"⛵",nm:"星槎遠征札記",
-  say:MNQ_PANEL_ON?"主線「星槎遠征令」的札記：收下七星授印禮就有第一頁，每到一個新朝代多一頁，還有那一朝的配樂收藏。":"星槎的札記：收下七星授印禮就有第一頁，每到一個新朝代多一頁。配樂收藏在設定 → 聲音。",
+  say:MNQ_PANEL_ON?"主線「星槎遠征令」的札記：收下七星授印禮就有第一頁，每到一個新朝代多一頁，還有那一朝的配樂收藏。":"星槎的札記：收下七星授印禮就有第一頁，每到一個新朝代多一頁。配樂收藏在設定 → 聲音。",sh:"每到一個新朝代多一頁札記。",
   v:()=>{const S=mnqSt();return{x:S.page.length,y:13,u:"頁",s:MNQ_PANEL_ON?`航線亮燈 ${Object.keys(S.lamp).length}／13・配樂 ${S.music.length} 首`:`配樂 ${S.music.length} 首`}},go:()=>MNQ_PANEL_ON?mnqPanel():mnqNotes()})}catch(e){}   /* 11/15 遠征令拿掉：不再寫「航線亮燈 n／13」，點了開札記清單 */
 if(typeof cxTitles==="function"){const f1=cxTitles;cxTitles=function(){const L=f1.apply(this,arguments);try{const T=mnqSt().title;L.push({t:"雲河新使",how:"選好角色，收下七星授印禮",got:!!T.xin,g:"etc"},{t:"初勝",how:"第一次跟電腦下贏，收下破局錦囊",got:!!T.chu,g:"etc"})}catch(e){}return L}}
 if(typeof window!=="undefined"&&typeof window.XQ_TITLE==="function"){const f2=window.XQ_TITLE;window.XQ_TITLE=()=>{let r="";try{r=f2()}catch(e){}if(r)return r;try{const T=mnqSt().title;return T.chu?"初勝":T.xin?"雲河新使":""}catch(e){return""}}}
