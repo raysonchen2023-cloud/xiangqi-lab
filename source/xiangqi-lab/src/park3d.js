@@ -1,3 +1,392 @@
+/* ASTRA-SALON-13 • 獨立棋席。只在寫實庭園建立，所有長度以棋盤格距為單位。 */
+(function(W){
+'use strict';
+const designs={"classic":[0,"stone","slab","drum","hex",6574148,11572834,15330541,16732450,0.72,0.45],"qin":[7.9,"post","panel","square","dou",2627352,9987897,5452839,16758595,0.31,0.46],"han":[0,"waist","screen","drum","dish",6888976,14394197,4465188,16760661,0.28,0.5],"sanguo":[0,"trestle","camp","fold","fire",4797481,6906972,7164225,16153890,0.66,0.46],"weijin":[0,"cane","cane","cane","paper",6701351,12161870,11320996,16772564,0.57,0.54],"nanbei":[0,"lotus","panel","lotus","stone",6575940,13151353,12900020,16768138,0.81,0.49],"sui":[7.8,"post","rail","square","hex",5711894,11372629,16052189,16759644,0.45,0.48],"tang":[0,"waist","screen","drum","silk",7347731,14988892,16113066,16737060,0.28,0.55],"wudai":[7.7,"slim","screen","drum","paper",2826524,11314841,1840404,16771780,0.4,0.51],"song":[7.7,"slim","rail","drum","tower",5321761,10138536,11719893,16773076,0.54,0.56],"yuan":[0,"china","screen","drum","silk",3154204,3495814,15724520,16773078,0.21,0.47],"ming":[7.9,"post","rail","drum","tower",7879708,6762518,15855075,16736050,0.38,0.5],"qing":[0,"waist","throne","drum","double",3740956,14792801,14544365,16731182,0.28,0.46]};
+const PI=Math.PI,TWO=2*PI;
+function board(g,w,h,image){
+  const u=w/10.4;
+  g.save();g.drawImage(image,0,0,w,h);
+  g.translate(1.2*u,1.2*u);g.scale(u,u);
+  g.lineCap='round';g.lineJoin='round';
+  const line=(x,y,a,b)=>{g.moveTo(x,y);g.lineTo(a,b)};
+  // 9 路 10 線，正中留河。細亮邊模擬陰刻。
+  for(let pass=0;pass<2;pass++){
+    g.save();if(!pass)g.translate(.009,.014);
+    g.strokeStyle=pass?'#351806':'rgba(255,246,200,.68)';
+    g.lineWidth=.055;g.strokeRect(-.16,-.16,8.32,9.32);
+    g.lineWidth=.042;g.beginPath();
+    for(let r=0;r<10;r++)line(0,r,8,r);
+    for(let c=0;c<=8;c++)if(c===0||c===8)line(c,0,c,9);else{line(c,0,c,4);line(c,5,c,9)}
+    for(let r of [0,7]){line(3,r,5,r+2);line(5,r,3,r+2)}
+    g.stroke();g.beginPath();g.lineWidth=.036;
+    for(let r of [2,3,6,7])for(let c of r===2||r===7?[1,7]:[0,2,4,6,8])for(let a of [-1,1])for(let b of [-1,1]){
+      if(c+a<0||c+a>8)continue;
+      let x=c+.084*a,y=r+.084*b;g.moveTo(x+a*.173,y);g.lineTo(x,y);g.lineTo(x,y+b*.173)
+    }
+    g.stroke();g.restore()
+  }
+  g.scale(.01,.01);g.font='bold 61px "Kaiti TC","STKaiti","Songti TC","Noto Serif TC",serif';
+  g.textAlign='center';g.textBaseline='middle';g.fillStyle='#3f1c0c';
+  for(let [ch,x] of [['楚',120],['河',257],['漢',543],['界',680]])g.fillText(ch,x,454);
+  g.restore()
+}
+function create({T,Kit,sc,era,load,FL=-6.6,SY=-2.7,BZ=-12.6,TR=21,infos=[],bills=[],fades=[],onBoard}){
+  const [half,base,back,seat,light,frame,metal,ceramic,amber,rough,rim]=designs[era];
+  const root=new T.Group();root.name='real-salon-'+era;sc.add(root);
+  let disposed=false,boardImage=null,blink=[],images={},texs=[],used=new Set();
+  const prefix='data/park3d-real/'+era+'/';
+  const mat=(color,roughness=.55,metalness=0,extra={})=>{
+    let m=new T.MeshStandardMaterial({color,roughness,metalness,...extra});used.add(m);return m
+  };
+  function surface(name,color,r,grain=0,repeat=1){
+    let m=mat(color,r);(images[name]??=[]).push(im=>{
+      let t=new T.Texture(im);texs.push(t);t.name=era+'/'+name;
+      if(T.SRGBColorSpace)t.colorSpace=T.SRGBColorSpace;else t.encoding=T.sRGBEncoding;
+      t.anisotropy=4;
+      if(repeat!==1){t.wrapS=T.MirroredRepeatWrapping;t.repeat.x=repeat}
+      t.needsUpdate=true;m.map=t;m.color.setHex(0xffffff);
+      if(grain){m.bumpMap=t;m.bumpScale=grain}
+      m.needsUpdate=true
+    });return m
+  }
+  const top=surface('table',frame,rough,.018),wood=surface('wood',frame,.43,.013),
+    silk=surface('silk',0x634533,.84,.024,2),glaze=surface('glaze',ceramic,.3,.008),
+    stone=surface('stone',0x998f7d,.86,.04),band=surface('glaze',ceramic,.42,.018,8),
+    edge=mat(metal,.32,.44),clay=mat(ceramic,.23),tea=mat(({song:0xece5c4,wudai:0xdfd6b5,tang:0x818633,yuan:0xd0ae84,ming:0x858939,qing:0x963116})[era]||0x74330c,.15),
+    screen=surface('screen',frame,.49,.009),stool=surface('seat',frame,.44,.012),
+    lamp=surface('lamp',amber,.52),cupM=surface('cup',ceramic,.28,.006),foam=mat(0xfff7d8,.6),
+    lightM=mat(amber,.45,0,{emissive:amber,emissiveIntensity:.56});
+  // 微曲液面反光。使用視向與法線，環境光不依賴外加 HDR。
+  tea.onBeforeCompile=s=>{
+    s.fragmentShader=s.fragmentShader.replace('#include <output_fragment>',[
+      'vec3 teaRay = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);',
+      'float teaSky = smoothstep(-0.2,0.92,teaRay.y);',
+      'float teaShine = pow(max(0.,dot(teaRay,normalize(vec3(-.39,.49,-.79)))),24.0);',
+      'float teaBand = smoothstep(.31,.44,teaRay.y)*(1.0-smoothstep(.44,.59,teaRay.y));',
+      'float teaFresh = 1.0-clamp(dot(normal,normalize(vViewPosition)),0.,1.);',
+      'outgoingLight=outgoingLight*(.55+.40*teaSky)+vec3(.82,.90,1.)*(.006*teaSky+.023*teaBand+.056*teaShine+.071*teaFresh*teaFresh);',
+      '#include <output_fragment>'
+    ].join('\n'))
+  };
+  lamp.emissive.setHex(amber);lamp.emissiveIntensity=.21;
+  const stony=base==='stone'||base==='lotus',body=stony?stone:base==='china'?glaze:wood;
+  const K=new Kit(),flat=[-PI/2,0,0];
+  const add=(m,g,x,y,z,rot)=>K.add(g,m,[x,y,z],rot);
+  const box=(m,x,y,z,w,h,d,rot)=>add(m,new T.BoxGeometry(w,h,d),x,y,z,rot);
+  const cyl=(m,x,y,z,r,h,r2=r,n=24,open=false)=>add(m,new T.CylinderGeometry(r,r2,h,n,1,open),x,y,z);
+  const ring=(m,x,y,z,r,wire,n=32)=>add(m,new T.TorusGeometry(r,wire,6,n),x,y,z,flat);
+  const lathe=(m,x,y,z,p,n=36)=>add(m,new T.LatheGeometry(p.map(a=>new T.Vector2(...a)),n),x,y,z);
+  const ball=(m,x,y,z,rx,ry,rz,rot)=>add(m,new T.SphereGeometry(1,12,8).scale(rx,ry,rz),x,y,z,rot);
+  function pipe(m,a,b,r,n=10){
+    let p=new T.Vector3(...a),q=new T.Vector3(...b),v=q.clone().sub(p),d=v.length();
+    let g=new T.CylinderGeometry(r,r,d,n);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()));add(m,g,...p.lerp(q,.5).toArray())
+  }
+  function arc(m,ps,r){
+    add(m,new T.TubeGeometry(new T.CatmullRomCurve3(ps.map(p=>new T.Vector3(...p))),22,r,8,false),0,0,0)
+  }
+  function group(key){
+    const o=new T.Group();o.name=key;K.build(o);o.children.forEach(m=>{m.userData.pkSalon=true;if(key!=='curb'&&key!=='frame'){m.userData.info=key;infos.push(m)}});root.add(o);K.at()
+  }
+  const gradients={};
+  function glow(x,y,z,rx,rz,opacity,lit=false){
+    let t=gradients[+lit];
+    if(!t){let c=document.createElement('canvas');c.width=c.height=96;let g=c.getContext('2d'),r=g.createRadialGradient(48,48,0,48,48,48);
+      r.addColorStop(0,'white');r.addColorStop(.48,lit?'rgba(255,255,255,.23)':'rgba(255,255,255,.68)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,96,96);
+      t=gradients[+lit]=new T.CanvasTexture(c);texs.push(t)
+    }
+    const cfg={transparent:true,map:t,depthWrite:false,opacity,toneMapped:false};
+    let o=lit?new T.Sprite(new T.SpriteMaterial({...cfg,color:amber,blending:T.AdditiveBlending})):new T.Mesh(new T.PlaneGeometry(2*rx,2*rz),new T.MeshBasicMaterial({...cfg,color:0x180f0c,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+    if(lit){o.scale.set(rx,rz,1);blink.push([o,opacity])}else o.rotation.x=-PI/2;
+    o.position.set(x,y,z);o.userData.pkSalon=true;root.add(o)
+  }
+  const pair=[-1,1];
+  // 緊貼棋盤四邊的接觸陰影，無需打開即時陰影。
+  const ao=new T.BufferGeometry(),ps=[],cs=[];
+  for(let i=0;i<4;i++){
+    let a=[[-1,-1],[-1,1],[1,1],[1,-1]],v=(j,d)=>{
+      let [x,z]=a[Math.floor(j)%4],[nx,nz]=a[(Math.floor(j)+1)%4],f=j%1;
+      let X=(x+(nx-x)*f)*(5.5+d),Z=(z+(nz-z)*f)*(6+d),k=half?1:Math.min(1,8.18/Math.hypot(X,Z));
+      ps.push(X*k,.009,Z*k);cs.push(1,1,1,d?0:.57)
+    };
+    for(let j=0;j<16;j++){const l=i+j/16,r=i+(j+1)/16;v(l,0);v(l,.33);v(r,0);v(r,0);v(l,.33);v(r,.33)}
+  }
+  ao.setAttribute('position',new T.Float32BufferAttribute(ps,3));ao.setAttribute('color',new T.Float32BufferAttribute(cs,4));
+  const under=new T.Mesh(ao,new T.MeshBasicMaterial({color:0x201208,transparent:true,depthWrite:false,vertexColors:true,side:T.DoubleSide}));
+  under.userData.pkSalon=true;root.add(under);
+  // 整張桌面按方、圓分別貼合。桌下零件全部落到平台的 FL。
+  if(half){
+    let h=half,s=base==='slim'?.62:.82,l=h-.93;
+    add(top,new T.PlaneGeometry(h*2,h*2),0,0,0,flat);
+    box(wood,0,-s/2-.004,0,h*2,s,h*2);
+    box(edge,0,-s+.03,0,h*2+.032,.052,h*2+.032);
+    box(wood,0,-s-.18,0,2*h-.48,.32,2*h-.48);
+    for(let a of pair){
+      for(let i=0;i<2;i++){
+        K.at(0,0,0,i*PI/2);
+        box(wood,0,-s-.61,a*l,2*l,.76,.31);
+        box(edge,0,-s-.95,a*l,2*l,.068,.36);
+        box(wood,0,FL+1.29,a*l,2*l,.26,.29);
+        for(let b of pair)box(wood,b*(l-1.14),-s-1.15,a*l,2,.32,.33,[0,0,b*.6]);
+      }
+      K.at();
+      for(let b of pair){
+        let w=base==='slim'?.61:era==='qin'?1.08:.85;
+        box(wood,a*l,(FL-s)/2,b*l,w,-FL-s,w);
+        box(edge,a*l,FL+.27,b*l,w+.06,.53,w+.06);
+        box(edge,a*l,-s-.45,b*l,w+.06,.097,w+.06);
+        glow(a*l,FL+.034,b*l,1.35,1.35,.55)
+      }
+    }
+  }else{
+    add(top,new T.CircleGeometry(8.2,96),0,0,0,flat);
+    cyl(stony?stone:wood,0,-.46,0,8.2,.92,8.17,96,true);
+    add(body,new T.CircleGeometry(8.17,72),0,-.92,0,[PI/2,0,0]);
+    for(let y of [-.08,-.82])ring(stony?stone:edge,0,y,0,8.17,.069,80);
+    if(base==='cane'||base==='trestle'){
+      for(let i=0;i<(base==='cane'?8:4);i++){
+        K.at(0,0,0,(i+.5)*TWO/(base==='cane'?8:4));
+        if(base==='cane'){
+          for(let j of pair){cyl(wood,j*.27,(FL-.9)/2,5.95,.265,-FL-.9);for(let y of [-1.18,-2,-4.7,FL+.34])ring(edge,j*.27,y,5.95,.26,.035,12)}
+        }else{
+          box(wood,0,(FL-.9)/2,5.72,1.21,-FL-.9,1.34);
+          box(edge,0,FL+.48,5.72,1.26,.77,1.39);
+          pipe(wood,[0,-1,1.9],[0,FL+1,5.68],.36,6)
+        }
+      }
+      K.at();ring(wood,0,-1,0,6,.3,48);ring(base==='cane'?wood:edge,0,FL+1.22,0,5.95,.21,48);
+      if(base==='trestle')for(let i=0;i<32;i++){let t=i*PI/16;ball(edge,8.18*Math.sin(t),-.44,8.18*Math.cos(t),.125,.125,.125)}
+    }else{
+      const drum=base==='china',r=stony?4.6:drum?4.1:3.15;
+      lathe(body,0,0,0,drum?[[3.6,FL],[3.8,FL+.4],[4.56,FL+1.2],[5.11,-3.64],[4.9,-2.38],[4.25,-1.49],[4.22,-.9]]:
+        [[r,FL],[r,FL+.5],[r*.88,FL+.75],[r*.82,FL+1],[r*.55,FL+1.48],[r*.5,-3],[r*.64,-2.74],[r*.85,-2.52],[4.7,-2.14],[6.8,-1.7],[7.86,-1.4],[7.86,-.9]],56);
+      for(let [y,d] of [[FL+.46,drum?3.83:r],[-1.42,drum?4.23:7.82]])ring(stony?stone:edge,0,y,0,d,.114,56);
+      if(base!=='stone')cyl(band,0,-1.22,0,7.92,.54,7.92,72,true);
+      if(base==='lotus')for(let i=0;i<20;i++){let t=i*PI/10;ball(stone,4.65*Math.sin(t),-2.1,4.65*Math.cos(t),.68,.35,1.5,[.17,t,0,'YXZ'])}
+    }
+  }
+  glow(0,FL+.022,0,10.7,10.7,.49);group('table');
+  // 盤框側面雙層細線腳，避開原棋盤面與投影座標。
+  for(let y of [.104,.467])box(edge,0,y,0,10.934,.029,11.934);
+  group('frame');
+  // 席面和靠背。榻後緣留出原來的對弈者、棋局標註和鏡頭通道。
+  const chair=back==='horseshoe'||back==='throne',u=chair?3.39:back==='camp'?4.76:6.36,bz=BZ-.24,H=back==='throne'?5.91:back==='panel'?4.63:back==='slab'?2.96:3.65;
+  const supports=era==='nanbei'?stone:wood;
+  for(let a of pair){
+    for(let b of pair){
+      const x=a*(u-.56),z=bz+1.63*b;
+      if(back==='camp')pipe(wood,[x,FL,z],[x,SY-.2,bz-b*1.63],.26,8);
+      else{
+        box(supports,x,(FL+SY)/2,z,.55,SY-FL,.55);
+        box(edge,x,FL+.21,z,.58,.36,.58)
+      }
+      glow(x,FL+.025,z,.91,.94,.56)
+    }
+    if(back!=='camp'){
+      box(supports,a*(u-.56),SY+H*.5-.16,bz-1.97,.47,H+.66,.48);
+      if(back!=='slab'){
+        box(supports,a*(u-.56),SY+.79,bz+1.39,.35,1.86,.35);
+        box(supports,a*(u-.56),SY+1.68,bz-.16,.55,.33,3.81);
+        box(edge,a*(u-.56),SY+1.46,bz+1.39,.4,.16,.4)
+      }
+    }
+  }
+  box(supports,0,SY-.58,bz,2*u,.62,4.36);
+  if(era==='tang')for(let a of pair){
+    cylAtBolster(a)
+  }
+  function cylAtBolster(a){
+    let x=a*(u-1.39);
+    add(stool,new T.CylinderGeometry(.63,.63,3.29,28),x,SY+.63,bz,[PI/2,0,0]);
+    for(let j of pair)add(edge,new T.TorusGeometry(.63,.053,6,28),x,SY+.63,bz+j*1.54)
+  }
+  box(edge,0,SY-.34,bz,2*u+.06,.077,4.4);
+  box(era==='nanbei'?screen:silk,0,SY-.13,bz+.1,2*u-.84,.26,3.64);
+  for(let a of pair)pipe(edge,[-u+.41,SY-.115,bz+.1+a*1.81],[u-.41,SY-.115,bz+.1+a*1.81],.036);
+  if(back==='horseshoe'){
+    arc(wood,[[-u+.56,SY+1.7,bz+.94],[-u+.48,SY+H,bz-1.94],[0,SY+H+.33,bz-2.12],[u-.48,SY+H,bz-1.94],[u-.56,SY+1.7,bz+.94]],.24);
+    box(wood,0,SY+H*.5,bz-1.96,1.74,H+.43,.36);
+    box(silk,0,SY+H*.54,bz-1.77,1.31,H-.42,.082)
+  }else if(back!=='camp'){
+    box(supports,0,SY+H,bz-1.97,2*u+.28,.48,.6);
+    if(back==='rail'||back==='cane'||back==='slab'){
+      for(let j=-5;j<=5;j++){
+        if(back==='cane')cyl(wood,j*(u-1.34)/5,SY+H*.5,bz-1.97,.142,H,.142,8);
+        else box(wood,j*(u-1.34)/5,SY+H*.5,bz-1.97,back==='slab'?.79:.35,H,.3)
+      }
+      box(wood,0,SY+.46,bz-1.97,2*u-.8,.44,.56)
+    }else{
+      box(supports,0,SY+H*.5,bz-1.94,2*u-1.29,H,.27);
+      box(screen,0,SY+H*.52,bz-1.76,2*u-1.97,H-.73,.15);
+      for(let a of pair)box(edge,0,SY+H*.52+a*(H-.73)/2,bz-1.68,2*u-1.91,.079,.061);
+      if(back==='throne')for(let j=-1;j<=1;j++)ball(edge,j*2.1,SY+H+.22,bz-1.97,.41,.32,.26)
+    }
+  }else pipe(wood,[-u+.56,FL+.74,bz],[u-.56,FL+.74,bz],.23);
+  glow(0,FL+.033,bz,u*1.33,3.82,.47);group('bench');
+  for(let a of pair){
+    let x=a*14.5,z=-a*1.5,h=SY-FL;
+    K.at(x,FL,z,a*.24);
+    if(seat==='fold'){
+      for(let b of pair){
+        for(let j of pair)pipe(wood,[b*(1.58+j*.13),0,j*1.83],[b*(1.58+j*.13),h-.14,-j*1.83],.19);
+        ball(edge,b*1.84,h/2,0,.118,.233,.233);
+        pipe(wood,[-1.98,h-.14,1.83*b],[1.98,h-.14,1.83*b],.23)
+      }
+      box(stool,0,h-.15,0,3.11,.164,3.64)
+    }else if(seat==='square'){
+      box(wood,0,h-.34,0,4.15,.44,4.15);
+      box(edge,0,h-.56,0,4.18,.06,4.18);
+      box(stool,0,h-.11,0,3.76,.22,3.76);
+      for(let b of pair){
+        box(wood,0,1.12,1.5*b,3.17,.23,.23);
+        box(wood,b*1.5,1.12,0,.23,.23,3.17);
+        for(let c of pair){box(wood,c*1.5,(h-.43)/2,1.5*b,.46,h-.43,.46);box(edge,c*1.5,.14,1.5*b,.51,.28,.51)}
+      }
+    }else{
+      const m=stool;
+      lathe(m,0,0,0,[[1.78,0],[1.88,.22],[1.69,.44],[1.84,.8],[2.1,h*.49],[1.94,h-.97],[1.71,h-.63],[1.84,h-.37],[1.88,h-.15]],32);
+      cyl(m,0,h-.176,0,1.91,.26);
+      cyl(stool,0,h-.055,0,1.74,.11);
+      for(let yy of [.29,h-.36])ring(stony?stone:edge,0,yy,0,1.86,.086);
+      if(seat==='cane'||seat==='lotus')for(let j=0;j<14;j++){
+        let t=j*PI/7;ball(m,1.92*Math.sin(t),h*.47,1.92*Math.cos(t),seat==='lotus'?.4:.17,h*.37,.23,[0,t,0])
+      }
+    }
+    glow(x,FL+.029,z,3.45,3.45,.53)
+  }
+  group('stool');
+  // 兩只茶盞。圈足、碟、外釉、內釉及茶湯為分離的立體曲面。
+  for(let [x,z] of [[0,-6.85],[.4,7]]){
+    K.at(x,0,z);
+    const qin=era==='qin',ear=qin||era==='han',high=era==='yuan',covered=era==='classic'||era==='qing';
+    let w=ear?.405:rim,f=w*.49,h=ear?.486:high?.979:w>.49?.675:.797;
+    let m=clay;
+    if(!ear){
+      lathe(clay,0,0,0,[[0,.006],[.35,.006],[.39,.028],[.52,.045],[.681,.123],[.688,.158],[.64,.164],[.51,.094],[.3,.071],[0,.071]],48);
+      ring(edge,0,.154,0,.679,.011,48);ring(cupM,0,.107,0,.54,.015)
+    }
+    if(ear){
+      let bowl=(ma,ps)=>add(ma,new T.LatheGeometry(ps.map(p=>new T.Vector2(...p)),44).scale(1.52,1,.91),0,0,0);
+      bowl(cupM,[[0,0],[.214,0],[.24,.052],[.33,.16],[w,.45],[w,h],[w-.043,h],[w-.066,.37],[.245,.12],[0,.1]]);
+      bowl(edge,[[w+.001,h-.046],[w+.001,h],[w-.046,h]]);
+      bowl(tea,[[0,.36],[.354,.36],[.354,.375],[0,.375]]);
+      for(let dir of pair){ball(cupM,0,.421,dir*.394,.36,.049,.146);ball(edge,0,.465,dir*.408,.27,.013,.078)}
+    }else{
+      let foot=high?.476:0;
+      if(high)lathe(cupM,0,0,0,[[.27,.07],[.29,.112],[.157,.19],[.14,.44],[.201,.537],[.269,.59]]);
+      lathe(m,0,foot,0,[[0,.073],[f,.073],[f,.15],[f+.036,.2],[w*.83,.29],[w*.965,h-foot-.141],[w,h-foot],[w-.042,h-foot],[w-.06,h-foot-.14],[w*.72,.327],[f,.24],[0,.24]],48);
+      lathe(cupM,0,foot,0,[[w*.837,.291],[w*.972,h-foot-.141],[w*.986,h-foot-.061]],48);
+      ring(edge,0,h-.001,0,w-.019,.022,48);ring(edge,0,foot+.162,0,f+.016,.012);
+      const radius=w-.052;lathe(tea,0,h,0,[[radius,-.137],[radius,-.088],[radius-.022,-.096],[radius*.77,-.099],[radius*.37,-.098],[0,-.096]],48);
+      ring(tea,0,h-.096,0,radius-.007,.009,48);
+      if(covered){
+        const lift=-.009;
+        lathe(cupM,0,h+lift,0,[[w-.032,0],[w-.044,.038],[w*.64,.124],[.14,.166],[.062,.177],[0,.177]],44);
+        cyl(clay,0,h+lift+.21,0,.128,.106,.073);ring(cupM,0,h+lift+.261,0,.121,.016);
+      }
+      if(era==='song'||era==='wudai')for(let j=0;j<22;j++){
+        let a=j*2.4,d=radius*(.2+.68*Math.sqrt(j/38));ball(foam,Math.sin(a)*d,h-.095,Math.cos(a)*d,.033,.012,.033)
+      }
+    }
+    glow(x,.013,z,.97,.97,.49)
+  }
+  group('cup');
+  // 燈具配不同的燈架、燈罩、燈盤與火光。
+  for(let a of pair){
+    const x=a*8.1,z=-17.5;K.at(x,FL,z);
+    let flame=light==='fire',dish=light==='dou'||light==='dish',pagoda=light==='stone',hung=light==='hex'||light==='silk'||light==='paper';
+    let m=flame?lamp:pagoda?stone:dish?lamp:wood;
+    let y=flame?6.08:dish?7:pagoda?6.7:hung?9.32:7.82,px=hung?a*2.02:0;
+    cyl(stone,px,.34,0,.7,.68,.92,8);cyl(m,px,.86,0,.428,.42,.62,8);
+    if(flame){
+      for(let j=0;j<3;j++){
+        let q=j*TWO/3;pipe(edge,[1.53*Math.cos(q),0,1.53*Math.sin(q)],[.82*Math.cos(q),y-.74,.82*Math.sin(q)],.125)
+      }
+      ring(edge,0,1.12,0,1.4,.094)
+    }else{
+      let end=hung?y+2.89:dish?y-.83:y-1.37;
+      cyl(m,px,(end+.86)/2,0,pagoda?.44:.172,end-.86,pagoda?.61:.29,10);
+      for(let yy of [1.38,end-.22])cyl(edge,px,yy,0,pagoda?.61:.295,.15,pagoda?.68:.34,10);
+      if(hung){
+        box(wood,px/2,y+2.6,0,3.18,.24,.31);
+        pipe(wood,[px,y+1.33,0],[px*.43,y+2.58,0],.111);
+        pipe(edge,[0,y+2.53,0],[0,y+1.3,0],.043);
+        ball(edge,px,end+.16,0,.242,.28,.242)
+      }
+    }
+    if(flame||dish){
+      let r=flame?1.75:1.19;
+      lathe(m,0,y,0,[[0,-1.17],[r*.42,-1.02],[r*.89,-.48],[r,-.14],[r,.01],[r-.17,.01],[r-.35,-.23],[0,-.34]]);
+      ring(edge,0,y,0,r,.082);cyl(lightM,0,y-.12,0,r-.17,.062,r-.17);
+      if(light==='dish'){
+        arc(edge,[[1.04,y-.67,0],[1.36,y+.83,0],[1,y+1.71,0],[.03,y+1.82,0]],.153);
+        cyl(edge,0,y+1.85,0,.49,.37,1.06)
+      }
+      for(let j=0;j<(flame?7:1);j++){
+        let t=j*.898,d=j?.84:0;let H=j?.74+.48*Math.sin(t*5)**2:1.52;
+        let g=new T.LatheGeometry([[0,0],[.23,.07],[.295,H*.26],[.2,H*.57],[.084,H*.8],[.004,H]].map(a=>new T.Vector2(...a)),12);
+        let v=g.attributes.position;
+        for(let i=0;i<v.count;i++){let k=v.getY(i)/H;v.setX(i,v.getX(i)+Math.sin(5*k+t)*k*.16)}
+        g.computeVertexNormals();add(lightM,g,d*Math.sin(t),y-.096,d*Math.cos(t))
+      }
+    }else{
+      let round=light==='silk',n=round?12:light==='double'||light==='hex'||era==='ming'?6:era==='wudai'?4:8,r=round?1.31:1.03,emb=pagoda?stone:edge;
+      if(round)ball(lamp,0,y,0,r,1.49,r);
+      else cyl(lamp,0,y,0,r,2.47,r,n);
+      for(let j=0;j<n;j++){
+        let t=TWO*j/n,s=Math.sin(t),c=Math.cos(t);
+        if(round)arc(emb,[-1.25,-.79,0,.79,1.25].map(d=>[s*(r+.026)*Math.sqrt(1-(d/1.51)**2),y+d,c*(r+.026)*Math.sqrt(1-(d/1.51)**2)]),.036);
+        else cyl(m,r*s,y,r*c,pagoda?.124:.059,2.59,pagoda?.124:.059,8)
+      }
+      for(let b of pair){
+        let w=round?.83:1.22;cyl(m,0,y+b*1.27,0,w,.19,w,n);
+        cyl(emb,0,y+b*1.36,0,w+.056,.088,w+.056,n);
+        cyl(glaze,0,y+b*1.49,0,w*.71,.24,w*.71,n)
+      }
+      if(light==='double'){
+        cyl(lamp,0,y+2.14,0,.83,1.14,.83,6);
+        for(let j=0;j<6;j++){
+          let t=j*PI/3; cyl(wood,.83*Math.sin(t),y+2.16,.83*Math.cos(t),.047,1.17,.047,7);
+          cyl(mat(0x961c16),1.14*Math.sin(t),y-1.98,1.14*Math.cos(t),.045,1.19,.105,8)
+        }
+        cyl(edge,0,y+2.72,0,1.08,.13,1.08,6);cyl(wood,0,y+3,0,.41,.47,1.31,6);
+        ball(edge,0,y+3.41,0,.24,.35,.24)
+      }else if(!hung){cyl(m,0,y+1.76,0,.4,.68,1.72,n);ball(emb,0,y+2.26,0,.28,.41,.28)}
+      else{cyl(edge,0,y-1.8,0,.16,.37,.17,12);cyl(mat(0x912512),0,y-2.42,0,.09,.93,.21,12)}
+    }
+    glow(x,FL+y+.22,z+1.28,4.88,4.88,.26,true);glow(x+px,FL+.035,z,1.7,1.7,.55)
+  }
+  group('lantern');
+  // 平台保留矮石砌收邊，不加高欄。與原平台半徑對齊。
+  const lip=surface('stone',0x908578,.78,.03,28);lip.side=T.DoubleSide;
+  cyl(lip,0,FL+.22,0,TR-.15,.45,TR-.15,96,true);
+  ring(lip,0,FL+.42,0,TR-.3,.22,128);group('curb');
+  function tree(key,im,x,z,h,flip){
+    const w=h*im.naturalWidth/im.naturalHeight,t=new T.Texture(im);texs.push(t);t.name=era+'/'+key;
+    if(T.SRGBColorSpace)t.colorSpace=T.SRGBColorSpace;else t.encoding=T.sRGBEncoding;t.needsUpdate=true;
+    const m=new T.Mesh(new T.PlaneGeometry(w,h).translate(0,h/2,0),new T.MeshBasicMaterial({map:t,transparent:true,alphaTest:.055,side:T.DoubleSide,toneMapped:false}));
+    m.position.set(x,FL,z);if(flip)m.scale.x=-1;m.rotation.order='YXZ';
+    m.userData={pkSalon:true,info:key,img:im};root.add(m);infos.push(m);bills.push({m,y:FL,tilt:.12});fades.push(m);glow(x,FL+.028,z,w*.33,w*.2,.37)
+  }
+  images.tree1=[im=>{tree('tree1',im,17.8,-8.2,era==='tang'?6.5:14.5,false);tree('tree1',im,-18.2,3.4,era==='tang'?6.3:12.5,true)}];
+  images.tree2=[im=>tree('tree2',im,-14.8,-13.2,era==='classic'?15.5:17,false)];
+  images.board=[im=>{boardImage=im;if(onBoard)onBoard()}];
+  for(const [name,fns] of Object.entries(images)){
+    const done=im=>{if(!disposed&&im&&im.naturalWidth)for(let fn of fns)fn(im)};
+    load(prefix+name+'.webp',done,()=>{if(!disposed&&name.startsWith('tree'))load('data/park3d/'+era+'/'+(era==='classic'?'tree1':name)+'.webp',done)})
+  }
+  return {root,frame,wood,glaze,clay,get boardImage(){return boardImage},
+    tick(s){for(let [o,p] of blink)o.material.opacity=p*(1+.05*Math.sin(6*s)+.036*Math.sin(13*s))},
+    dispose(){
+      if(disposed)return;disposed=true;boardImage=null;
+      const rm=new Set();root.traverse(o=>{rm.add(o);if(o.isMesh)o.geometry.dispose();if(o.material)used.add(o.material)});
+      for(let a of [bills,fades,infos])for(let i=a.length-1;i>=0;i--)if(rm.has(a[i].m||a[i]))a.splice(i,1);
+      root.removeFromParent();used.forEach(m=>m.dispose());texs.forEach(t=>t.dispose());blink.length=texs.length=0;used.clear()
+    }}
+}
+W.XQRealSalon={create,board,designs};
+})(window);
+
+
 /* 象棋千秋 · 五式遮篷 ｜ Three r149 ｜ XQRealCanopy.create({T,sc,cam,FL,era})
    （12/20 Astra ASTRA-ERA-REAL-60-BH4，只在首頁畫風 homeArt＝寫實時建）座標用 park3d 的世界單位；天氣欄位跟原本 CANO 的介面相容（tick、want、wet、snow）。 */
 (function(global){
@@ -367,7 +756,7 @@ global.XQRealCanopy={create,groups};
     if(!/[?&]fresh=/.test(src))im.addEventListener("error",()=>{try{const u=new URL(src,location.href).href;if(window.caches)caches.keys().then(ks=>ks.forEach(k=>caches.open(k).then(c=>c.delete(u)))).catch(()=>{})}catch(e){}
       const retry=n=>setTimeout(()=>{const r=new Image();r.decoding="async";inflight.add(r);const off2=()=>inflight.delete(r);r.addEventListener("load",()=>{off2();imgCache[src]=r;cb&&cb()},{once:true});r.addEventListener("error",()=>{off2();if(n<2)retry(n+1)},{once:true});r.src=src+(src.includes("?")?"&":"?")+"fresh="+Date.now()},[1200,4000,10000][n]);retry(0)},{once:true});   /* 11/13：網路一時抓不到（環景整張空白）就再試，最多 3 次：1.2、4、10 秒後 */
     return null};
-  const boardTex=onReady=>{const t=MOB?cv(1040,1140,(g,w,h)=>drawBoard(g,w,h,onReady)):cv(1560,1710,(g,w,h)=>drawBoard(g,w,h,onReady));return t};
+  const boardTex=(onReady,paint=drawBoard)=>{const t=MOB?cv(1040,1140,(g,w,h)=>paint(g,w,h,onReady)):cv(1560,1710,(g,w,h)=>paint(g,w,h,onReady));return t};
   /* hspx（開發者 11/12「把黑洞的楚河漢界改畫成宇宙感的味道，請 Gemini 發揮」）：巨盤模式（黑洞星盤，create 設 BRIVER）河界換成 Gemini 畫的星河長條 data/park/bh_river.webp，
      「楚河」「漢界」用程式寫發光金字（Gemini 不寫字，免得寫錯） */
   let BRIVER=null;
@@ -1141,9 +1530,10 @@ global.XQRealCanopy={create,groups};
         lamp(sx){const px=sx*2.3,Y=-4.0;cy(redl,px,(GY+Y+4.0)/2,0,.34,Y+4.0-GY,10);ct(zt,px,GY+.7,0,.7,1.0,1.4,8);sp(gd,px,Y+4.3,0,.42);beam(gd,[px,Y+3.5,0],[-sx*.2,Y+3.3,0],.2,0,8);tor(gd,px*.55,Y+2.9,0,.55,.1,PI*1.5,[0,0,sx>0?0:PI],12);cy(gd,0,Y+2.8,0,.05,1.0,4);
           K.add(new T.CylinderGeometry(1.18,1.18,2.4,6,1,true),glass,[0,Y,0]);for(let i=0;i<6;i++){const a=i/6*TAU,c=Math.sin(a),s=Math.cos(a);bx(zt,c*1.2,Y,s*1.2,.16,2.6,.16,[0,a,0]);beam(gd,[c*1.35,Y+1.5,s*1.35],[c*2.25,Y+2.1,s*2.25],.11,0,6);sp(gd,c*2.32,Y+2.15,s*2.32,.2);sp(gd,c*2.32,Y+1.85,s*2.32,.14);cy(tas,c*2.32,Y+.55,s*2.32,.08,2.5,4)}
           ct(gd,0,Y+1.4,0,1.45,1.35,.25,6);ct(zt,0,Y+1.95,0,.75,1.3,.85,6);sp(gd,0,Y+2.55,0,.3);ct(gd,0,Y-1.4,0,1.35,1.45,.22,6);ct(zt,0,Y-1.75,0,.95,1.3,.5,6);ct(gd,0,Y-2.2,0,.4,.85,.5,6);sp(gd,0,Y-2.55,0,.25);cy(tas,0,Y-3.6,0,.32,1.9,8);glow(0,Y,0,5,.45)}}};
-    const f=(F[EK]||F.classic)();
+    const salon=X.salon,f=salon||(F[EK]||F.classic)();
     let F3D=false;   /* 意見回饋 559：已經做了 3D 長椅、石凳（地面抬高的朝代），就不要再疊手繪的長椅、鼓凳圖，兩個擠在同一個位置看起來像破圖 */
     const PP=PROP_IMG[EK],STOOLS=[[-14.5,1.5],[14.5,-1.5]],LAMPS=[-1,1].map(sx=>[sx,sx*8.1,-17.5]),DT=-9.35;   // DT＝手繪長榻的台座頂面高度
+    if(salon){if(EK==="classic")paint();return salon}
     if(X.bridge)F.classic().table();else f.table();
     /* 室內（車輪戰棋館）：桌子照這一朝（車輪戰指定明朝＝木方桌），兩張木凳；不放長榻、燈、手繪道具 */
     if(X.indoor){F3D=true;if(!X.sky)for(const[x,z]of STOOLS){K.at(x,0,z);OX=x;OZ=z;f.stool()}}   /* 11/17 iMac K P3-8（開發者選「星空場景不放凳子」）：今日異象、自由擺陣、十三星系（星空環景 X.sky）不放兩張凳子——俯視時像左右兩個白色空圓 */   /* 11/11：橋上用圓石桌（首頁橋上畫的是圓石桌），不用這一朝花園的木桌 */
@@ -1161,7 +1551,7 @@ global.XQRealCanopy={create,groups};
     // ---- 手繪道具立牌：一張去背圖貼在平面上，轉向座位（鏡頭只在座位上轉頭，不會走動，所以永遠看到正面）；
     // tilt＝往後仰多少（0＝直立、1＝整張正對鏡頭），下緣貼地／貼桌；不投影（平的，影子會穿幫），腳下改放一團柔和的接觸陰影
     function paint(){const base="data/park3d/"+EK+"/",CAMP=new T.Vector3(0,16,9.2),GY=X.FL!=null?X.FL:X.GY,BS=X.FL!=null?Math.max(.4,(SY-X.FL)/(SY-DT)):1;   /* BS＝地面抬高後凳子、長榻跟著縮小的比例（坐的高度不變） */   /* 道具都站在（抬高後的）地面上 */
-      const use=(n,fn)=>{const src=base+n+".webp",go=()=>{const im=imgCache[src];if(im&&im.naturalWidth)fn(im)};if(loadImg(src,go))go()};
+      const use=(n,fn)=>{if(salon&&n!=="ghost")return;const src=base+n+".webp",go=()=>{const im=imgCache[src];if(im&&im.naturalWidth)fn(im)};if(loadImg(src,go))go()};
       const TXC=new Map(),texOf=(im,own)=>{if(!own&&TXC.has(im))return TXC.get(im);const t=srgb(new T.Texture(im));t.anisotropy=ANI;t.needsUpdate=true;if(!own)TXC.set(im,t);return t};
       const card=(im,o)=>{const h=o.h||o.w*im.naturalHeight/im.naturalWidth,w=o.w||o.h*im.naturalWidth/im.naturalHeight,ax=o.ax==null?.5:o.ax,ay=o.ay||0;
         const geo=new T.PlaneGeometry(w,h);geo.translate(w*(.5-ax),h*(.5-ay),0);
@@ -1251,7 +1641,7 @@ global.XQRealCanopy={create,groups};
            改法跟茶杯（意見回饋 456、479）一樣換成立體的：程式畫青瓷三足小香爐，三隻腳踩在桌面（y=0），底下一圈接觸陰影，從哪個角度看都平放在桌上。
            位置再往桌緣挪到 (6.8,-3)：爐身外緣離棋盤木框外緣 5.56 約 0.7，離桌心約 7.9，還在桌緣 8.2 裡面。白煙照舊，改從香頭往上飄 */
         {const x=6.8,z=-3,R=.46,LG=.1,S=1.3,g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(S);g.name="censer3d";root.add(g);   /* S：整組放大（爐身直徑約 1.2、連香約 1.2 高，跟茶杯差不多大） */
-          const cel=new T.MeshStandardMaterial({color:0x8FB8A2,roughness:.35,metalness:0,side:T.DoubleSide}),ash=new T.MeshStandardMaterial({color:0x6E6A63,roughness:.95}),stk=new T.MeshStandardMaterial({color:0x8A3B2A,roughness:.8});
+          const cel=X.salon?X.salon.glaze:new T.MeshStandardMaterial({color:0x8FB8A2,roughness:.35,metalness:0,side:T.DoubleSide}),ash=new T.MeshStandardMaterial({color:0x6E6A63,roughness:.95}),stk=new T.MeshStandardMaterial({color:0x8A3B2A,roughness:.8});
           const prof=[[0,0],[R*.62,0],[R*.86,.07],[R,.2],[R*.96,.32],[R*.82,.4],[R*.84,.44],[R*.9,.46]].map(([a,b])=>new T.Vector2(a,b+LG));
           g.add(new T.Mesh(new T.LatheGeometry(prof,40),cel));
           const lip=new T.Mesh(new T.TorusGeometry(R*.9,.025,8,40),cel);lip.rotation.x=-PI/2;lip.position.y=LG+.46;g.add(lip);
@@ -1260,7 +1650,7 @@ global.XQRealCanopy={create,groups};
           for(const s of[-1,1]){const e=new T.Mesh(new T.TorusGeometry(.08,.022,6,16),cel);e.position.set(s*R*.98,LG+.38,0);e.rotation.y=PI/2;g.add(e)}
           const sk=new T.Mesh(new T.CylinderGeometry(.012,.012,.36,6),stk);sk.position.y=LG+.58;g.add(sk);
           const tip=new T.Mesh(new T.SphereGeometry(.022,8,6),new T.MeshBasicMaterial({color:0xFF7A3A,toneMapped:false}));tip.position.y=LG+.76;g.add(tip);
-          g.traverse(o=>{if(o.isMesh&&o!==tip){o.castShadow=true;o.receiveShadow=true}});
+          g.traverse(o=>{if(X.salon)o.userData.pkSalon=true;if(o.isMesh&&o!==tip){o.castShadow=true;o.receiveShadow=true}});
           blob(x,.02,z,R*1.25*S,R*1.25*S,.32,0);
           const top=(LG+.78)*S,st=radial("rgba(255,255,255,.85)","rgba(255,255,255,.35)");for(let i=0;i<4;i++){const s=new T.Sprite(new T.SpriteMaterial({map:st,transparent:true,opacity:0,depthWrite:false,toneMapped:false,fog:false}));root.add(s);if(X.bills)X.bills.push({m:s,y:0,tilt:0,smk:[x,top,z,i/4]})}}}
       // 茶杯：從斜上方看的手繪茶碗，立牌整張正對鏡頭、下緣貼著杯托前緣（Pikafish 一杯、我一杯，位置跟原本一樣）
@@ -1702,10 +2092,14 @@ global.XQRealCanopy={create,groups};
         /* 意見回饋 517：拉遠看地圖時，地圖上的地名點得到（data/eramap/labels.json 的位置，介紹在 App 的 places.json） */
         fetch("data/eramap/labels.json").then(r=>r.ok?r.json():null).then(L=>{if(L&&Array.isArray(L[EK]))MAPL=L[EK]}).catch(()=>{});eraOverlay(map)};
       if(!opt.indoor&&loadImg(ms,mp))setTimeout(mp,0)}   /* hspx（開發者 11/12）：室內拉遠不浮出朝代大地圖，木地板一直在 */
+    /* 12/20 Astra ASTRA-SALON-13 十三棋席：只有首頁畫風＝寫實（realPark）才建，貼圖讀 data/park3d-real/<朝>/ 的 12 張。
+       黑洞巨盤、室內、橋上、星空／黑洞環景、沒有這一朝設計的，一律照原本 buildFurn；預設「目前」時 salon＝null，下面每一處都走原本那條路。
+       缺圖：家具材質留實色、棋盤照原本 drawBoard、樹退 data/park3d/<朝>/ 原圖（見 XQRealSalon.create 結尾的 load） */
+    const useSalon=!!(realPark&&!GIANT&&!opt.indoor&&!opt.bridge&&!parkSkyBg(opt.bg)&&window.XQRealSalon?.designs[EK]);
     {/* 意見回饋 406：平台邊的石欄杆跟著地面抬高後幾乎跟桌面一樣高，降成約 20 公分的矮欄；421：矮欄＋36 根望柱從桌邊看過去還是一整圈牆（像一座高石台的邊、又剛好擋在山水前面），
        改成貼地的一圈石砌收邊（約 7 公分），只留平台的邊線，不擋遠景 */
       /* hspx（開發者 11/12）：室內是一整片木地板，不放石砌收邊 */
-      if(!opt.indoor){const curb=new T.Mesh(new T.CylinderGeometry(TR-.15,TR-.15,.45,96,1,true),stone2);curb.material.side=T.DoubleSide;curb.position.y=FL+.22;sc.add(curb);
+      if(!opt.indoor&&!useSalon){const curb=new T.Mesh(new T.CylinderGeometry(TR-.15,TR-.15,.45,96,1,true),stone2);curb.material.side=T.DoubleSide;curb.position.y=FL+.22;sc.add(curb);
       const lip=new T.Mesh(new T.TorusGeometry(TR-.3,.22,5,128),stone);lip.rotation.x=PI/2;lip.position.y=FL+.42;sc.add(lip)}}
     // 朝代家具（桌、長椅、凳子、燈）：見 buildFurn；桌面頂面 y=0，長椅座面高度 SY
     /* 意見回饋 406：椅面抬高到桌面下約 30 公分（真實的桌椅落差），人坐著露出比較多身體，桌子看起來才矮 */
@@ -1713,10 +2107,24 @@ global.XQRealCanopy={create,groups};
     const infos=[];   // 意見回饋 240：點得到、會跳說明的物件
     const bills=[];   // 意見回饋 375：鏡頭可以繞著桌子轉，貼圖（道具、座椅）每一格都轉向鏡頭
     const fades=[];   /* 意見回饋 421：轉頭時剛好擋在畫面正中間、桌子後面的樹，淡成水墨的薄影，讓遠景透出來 */
-    const furn=buildFurn(EK,E,{sc,M,GY,FL,TR,SY,BZ,BL,stone,stone2,iron,infos,bills,fades,bridge:!!opt.bridge,indoor:!!opt.indoor,giant:!!opt.giant,sky:parkSkyBg(opt.bg)});
+    // ASTRA-SALON-13：材質隨本局釋放。載入中保留棋盤與實色家具。
+    let salon=null,updateBoard=null;
+    if(useSalon){
+      const load=(src,ok,err)=>{const im=new Image();im.decoding="async";im.onload=()=>ok(im);im.onerror=()=>err&&err();im.src=src};
+      salon=window.XQRealSalon.create({T,Kit,sc,era:EK,FL,SY,BZ,TR,infos,bills,fades,load,onBoard:()=>updateBoard?.()})
+    }
+    const furn=buildFurn(EK,E,{sc,M,GY,FL,TR,SY,BZ,BL,stone,stone2,iron,infos,bills,fades,salon,bridge:!!opt.bridge,indoor:!!opt.indoor,giant:!!opt.giant,sky:parkSkyBg(opt.bg)});
     // 木棋盤嵌在桌上：深色實木框，和灰色石桌對比清楚
-    const wood=M(furn.frame,{roughness:.55}),GWB=[mesh(new T.BoxGeometry(BW+.5,.6,BH+.5),wood,[0,.24,0]),mesh(new T.BoxGeometry(BW+.62,.08,BH+.62),wood,[0,-.0,0])];   // 厚木棋盤＋底座線腳（意見回饋 215）
-    const btex=boardTex(()=>{try{btex.image.getContext("2d").clearRect(0,0,1,1);drawBoard(btex.image.getContext("2d"),btex.image.width,btex.image.height,null);btex.needsUpdate=true}catch(e){}});const bplane=new T.Mesh(new T.PlaneGeometry(BW,BH),new T.MeshStandardMaterial({map:btex,roughness:.6}));bplane.rotation.x=-PI/2;bplane.position.y=TOP-.02+.03;bplane.receiveShadow=true;sc.add(bplane);
+    const wood=salon?salon.wood:M(furn.frame,{roughness:.55}),GWB=[mesh(new T.BoxGeometry(BW+.5,.6,BH+.5),wood,[0,.24,0]),mesh(new T.BoxGeometry(BW+.62,.08,BH+.62),wood,[0,-.0,0])];   // 厚木棋盤＋底座線腳（意見回饋 215）
+    const drawLocalBoard=(g,w,h,ready)=>{
+      if(salon?.boardImage&&!LOOK?.hc&&!LOOK?.hi&&!LOOK?.cb){
+        let theme;try{theme=JSON.parse(localStorage.getItem("m_boardTheme"))}catch(e){}
+        if((!theme||theme==="auto"||theme==="wood3d")&&(!LOOK?.img||/^data\/(boards|pset)\//.test(LOOK.img))){window.XQRealSalon.board(g,w,h,salon.boardImage);return}
+      }
+      drawBoard(g,w,h,ready)
+    };
+    updateBoard=()=>{if(!updateBoard)return;const c=btex.image;drawLocalBoard(c.getContext("2d"),c.width,c.height,null);btex.needsUpdate=true};
+    const btex=boardTex(updateBoard,drawLocalBoard);const bplane=new T.Mesh(new T.PlaneGeometry(BW,BH),new T.MeshStandardMaterial({map:btex,roughness:.6}));bplane.rotation.x=-PI/2;bplane.position.y=TOP-.02+.03;bplane.receiveShadow=true;sc.add(bplane);
     /* 棋盤底下的鏡像（說明在 gntMirror）：MG＝照 y＝.25（MY）上下鏡像的群組；BU＝盤底那面星盤（UV 左右反過來，從底下看字是正的） */
     let MG=null,BU=null,BFR=null,BGL=null,BRV=null;if(GIANT){MG=new T.Group();MG.scale.y=-1;MG.position.y=2*.25;MG.userData.giant=1;const ug=bplane.geometry.clone(),uv=ug.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
       BU=new T.Mesh(ug,bplane.material);BU.rotation.x=-PI/2;BU.position.y=bplane.position.y;MG.add(BU);sc.add(MG);
@@ -1745,7 +2153,7 @@ global.XQRealCanopy={create,groups};
     const teaCup=(x,z)=>{const cup=new T.Group();cup.position.set(x,0,z);sc.add(cup);const por=M(0xF4F1EA,{roughness:.25}),blue=M(0x2D5DA8,{roughness:.3});const a=new T.Mesh(new T.CylinderGeometry(.75,.75,.08,32),por);a.position.y=.04;cup.add(a);
       const b=new T.Mesh(new T.CylinderGeometry(.5,.36,.7,32,1,true),por);b.position.y=.43;b.material.side=T.DoubleSide;cup.add(b);const band=new T.Mesh(new T.CylinderGeometry(.505,.47,.12,32,1,true),blue);band.position.y=.6;cup.add(band);
       const tea=new T.Mesh(new T.CircleGeometry(.47,32),M(0x9C6B1E,{roughness:.1}));tea.rotation.x=-PI/2;tea.position.y=.66;cup.add(tea);cup.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.info="cup";infos.push(o)}});return cup};   /* 意見回饋 348：3D 茶杯也點得到 */
-    teaCup(0,-6.85);teaCup(.4,7.0);   // 意見回饋 219：Pikafish 的茶在它面前正中間、我的茶在我面前正中間
+    if(!salon){teaCup(0,-6.85);teaCup(.4,7.0)}   // 意見回饋 219：Pikafish 的茶在它面前正中間、我的茶在我面前正中間
     // 平台上的樹（依朝代：松、柳、竹）：水墨畫的看板（兩種筆法輪流），放在兩側，轉頭時當前景框；不投影（畫是平的，影子會穿幫）
     if(!PROP_IMG[EK]&&!opt.bridge&&!opt.indoor&&!GIANT){const seat=new T.Vector3(0,16,9.2),barkM=M(0xffffff,{map:barkTex(E,E.tree),roughness:.95}),folM=new T.MeshBasicMaterial({map:foliageTex(E,E.tree,EK.length*131+7),transparent:true,alphaTest:.02,depthWrite:false,side:T.DoubleSide,toneMapped:false});
       // 位置（意見回饋 233）：放在平台邊、斜後方，當轉頭時畫面的框，不再一棵大樹擋住整個側面
@@ -1785,7 +2193,7 @@ global.XQRealCanopy={create,groups};
       o.customProgramCacheKey=()=>"xqCard";o.needsUpdate=true}
     function ptRun(){if(!el.isConnected)return;const on=ptOn(),K=window.XQTOON_KIT;PT.u.value=on?1:0;PT.on=on;const ms=[];
       for(const r of PT.roots)r.traverse(m=>{if(m.isMesh&&!(K&&K.isHull(m)))ms.push(m)});
-      for(const m of ms){if(m.userData.pkCloth)continue;if(!PT.M0.has(m))PT.M0.set(m,m.material);const o=PT.M0.get(m);if(!o||Array.isArray(o)||m===bplane||o===wood||FARHIDE.includes(m))continue;
+      for(const m of ms){if(m.userData.pkCloth||m.userData.pkSalon)continue;if(!PT.M0.has(m))PT.M0.set(m,m.material);const o=PT.M0.get(m);if(!o||Array.isArray(o)||m===bplane||o===wood||FARHIDE.includes(m))continue;
         if(m===pave||(m.parent===sc&&m.geometry&&m.geometry.type==="LatheGeometry")){ptGround(o);continue}   /* 石板地、外圍山坡 */
         if(o.isMeshBasicMaterial){if(o.map&&o.alphaTest>0&&o.depthWrite!==false)ptCard(o);continue}
         if(!o.isMeshStandardMaterial||o.transparent||PT.st.get(m)===on)continue;PT.st.set(m,on);
@@ -2411,7 +2819,7 @@ global.XQRealCanopy={create,groups};
     function sync(board){Object.values(pieces).forEach(g=>GIANT?gntDrop(g):sc.remove(g));pieces={};board.forEach((p,i)=>{if(p){const g=makePiece(p);at(g,i);pieces[i]=g}});layoutCaptured(board)}
     // 朝代造型換了（或圖剛載入）：重畫棋盤、清掉棋子貼圖、整盤重排
     let lookKey="";const refreshLook=()=>{for(const k in faceCache){freeTex(faceCache[k]);delete faceCache[k]}for(const k in faceMat){try{faceMat[k].dispose()}catch(e){}delete faceMat[k]}for(const k in bodyMat){try{bodyMat[k].dispose()}catch(e){}delete bodyMat[k]}
-      try{const c=btex.image.getContext("2d");drawBoard(c,btex.image.width,btex.image.height,null);btex.needsUpdate=true}catch(e){}if(prevB)sync(prevB);try{simPClr()}catch(e){}};   /* 第 13 輪 X6：車輪戰別桌小棋子跟著換棋面 */
+      try{const c=btex.image.getContext("2d");drawLocalBoard(c,btex.image.width,btex.image.height,null);btex.needsUpdate=true}catch(e){}if(prevB)sync(prevB);try{simPClr()}catch(e){}};   /* 第 13 輪 X6：車輪戰別桌小棋子跟著換棋面 */
     // Noto Serif TC 網路字型晚到：載入後重畫字面（不然會先用系統字型，字又細又糊）
     try{document.fonts&&document.fonts.load(`900 64px ${SERIF}`,"帥仕相傌俥炮兵將士象馬車砲卒").then(()=>{if(!stopped)refreshLook()})}catch(e){}
     /* ---------- 開發者 11/12「車輪戰 3D 場景對手 3 個就要擺出 3 個，5／10 也照過場動畫的位置擺上 3D 場景；下完一盤或切到要下的對手，我們的角色會自動坐在該盤位置」----------
@@ -3140,7 +3548,7 @@ global.XQRealCanopy={create,groups};
        這段期間畫面還是舊的 3D、標籤和觸控卻照新框算，標籤與落點圓點比 3D 棋子低一格，點下去走錯格。框（el 的父層）一變，就把 roomN 撥到下一格就輪到檢查、喚醒繪製 */
     const roBox=typeof ResizeObserver==="function"&&el.parentElement?new ResizeObserver(()=>{if(stopped)return;roomN=59;pwPoke(400)}):null;try{if(roBox)roBox.observe(el.parentElement)}catch(e){}
     const onRs=()=>{if(el.style.display!=="none")fit()};window.addEventListener("resize",onRs);
-    function destroy(){if(stopped)return;stopped=true;try{if(!shown)document.documentElement.classList.remove("pk-veil")}catch(e){}try{if(CANO&&CANO.dispose)CANO.dispose()}catch(e){}CANO=null;document.removeEventListener("visibilitychange",onVis);PF.live=false;try{if(WX)WX.dispose()}catch(e){}WX=null;window.removeEventListener("resize",onRs);try{if(roBox)roBox.disconnect()}catch(e){}
+    function destroy(){if(stopped)return;stopped=true;try{if(!shown)document.documentElement.classList.remove("pk-veil")}catch(e){}updateBoard=null;if(salon){salon.dispose();salon=null}try{if(CANO&&CANO.dispose)CANO.dispose()}catch(e){}CANO=null;document.removeEventListener("visibilitychange",onVis);PF.live=false;try{if(WX)WX.dispose()}catch(e){}WX=null;window.removeEventListener("resize",onRs);try{if(roBox)roBox.disconnect()}catch(e){}
       try{sc.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){if(m&&m.map)freeTex(m.map);m&&m.dispose&&m.dispose()}if(o.geometry)o.geometry.dispose()});for(const k in faceCache){freeTex(faceCache[k]);delete faceCache[k]}}catch(e){}
       try{rd.dispose();rd.forceContextLoss()}catch(e){}el.remove();opt.onDestroy&&opt.onDestroy()}
     // 意見回饋 244：切回平面棋盤時只藏起來、暫停繪製（不拆掉 3D 場景），再切回公園就直接顯示，不用重新載入
