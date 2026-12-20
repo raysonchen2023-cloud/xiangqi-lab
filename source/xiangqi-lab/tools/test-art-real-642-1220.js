@@ -247,3 +247,32 @@ test("改壞驗證：拿掉一處 artReal、拿掉清單一筆、拿掉錯誤監
   const k0 = env("real", AR0, KEY + ";this.k=scwKey('data/hubmap-real/learn.webp?v=1')").k, k1 = env("real", AR0, KEYbad + ";this.k=scwKey('data/hubmap-real/learn.webp?v=1')").k;
   assert.equal(k0, "hubmap/learn"); assert.notEqual(k1, k0, "改壞⑤要被抓到");
 });
+
+/* 12/20 iMac Claude 1 預驗發現：渡口上色 07p pcSet 的退圖鏈（全彩 _f → 上色 _c → 原圖）同源第一次 404 就跳下一張，
+   不等 00-util 去 CDN 補抓；寫實圖只放 CDN，結果三張寫實都被跳過、AR_BAD 記錯，渡口永遠是原圖。修法跟 07z hmwFail 同一招：
+   src 已經指到 XQ_CDN、cdnTry 剛設好，先等 CDN 那一次，CDN 也失敗才換下一張。 */
+const P0 = M("07p-portcolor.js");
+function pcRun(src07p) {
+  const fn = line(src07p, /^function pcSet\(img,src,orig\)\{.*(\n  .*)?$/m, "07p pcSet");
+  const img = { dataset: {}, closest: () => null, onerror: null, src: "" };
+  const ctx = { XQ_CDN: "https://cdn.example/", pcIfx() {}, img };
+  vm.runInNewContext(fn + "\npcSet(img,['data/shipmap-real/port_tang_f.webp','data/shipmap-real/port_tang_c.webp'],'data/shipmap/port_tang.webp');", ctx);
+  const seen = [img.src];
+  /* 模擬：同源 404 → 00-util 擷取監聽先改去 CDN（設 cdnTry），接著輪到元素自己的 onerror */
+  const fail = () => { if (!img.dataset.cdnTry && !img.src.startsWith(ctx.XQ_CDN)) { img.dataset.cdnTry = "1"; img.src = ctx.XQ_CDN + img.src } if (img.onerror) img.onerror(); seen.push(img.src) };
+  fail();
+  return { img, seen, fail };
+}
+test("渡口上色退圖鏈：同源載不到先等 00-util 的 CDN 補抓，不馬上跳下一張；CDN 也失敗才換下一張", () => {
+  const r = pcRun(P0);
+  assert.equal(r.seen[1], "https://cdn.example/data/shipmap-real/port_tang_f.webp", "第一次錯誤後應該停在 CDN 的全彩寫實圖");
+  r.fail();   /* CDN 那次也失敗 */
+  assert.equal(r.img.src, "data/shipmap-real/port_tang_c.webp", "CDN 也失敗才換上色那張");
+  assert.equal(r.img.dataset.cdnTry, undefined, "換下一張要清掉 cdnTry，00-util 才會再去 CDN 補抓");
+});
+test("改壞驗證：pcSet 拿掉「先等 CDN」那一段，第一次錯誤就跳下一張，抓得到", () => {
+  const a = 'if(img.dataset&&img.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&img._pcCdn!==u){img._pcCdn=u;return}';
+  assert.equal(P0.split(a).length, 2, "改壞點要剛好出現一次");
+  const r = pcRun(P0.replace(a, ""));
+  assert.notEqual(r.seen[1], "https://cdn.example/data/shipmap-real/port_tang_f.webp");
+});
