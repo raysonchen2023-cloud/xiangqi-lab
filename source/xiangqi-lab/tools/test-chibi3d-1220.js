@@ -83,8 +83,10 @@ test("④ 靜態：預設關、只在赤壁、模型與解碼器位置、預存�
   assert.match(c3, /\}\)\(\)\.catch\(fail\);/, "載入任何一步失敗都走 fail（換成小字，棋照 2D）");
   assert.match(c3, /import\(u\("GLTFLoader\.mjs"\)\),import\(u\("meshopt_decoder\.mjs"\)\)\]\);await D\.MeshoptDecoder\.ready;/, "用遊戲現有的 GLTFLoader，加 meshopt 解碼器、等 WebAssembly 準備好");
   assert.match(c3, /const ld=new K\.GLTFLoader\(\);ld\.setMeshoptDecoder\(K\.MeshoptDecoder\);const g=await ld\.parseAsync\(buf,""\)/, "每顆角色棋的載入器都設解碼器");
-  assert.ok(fs.existsSync(path.join(__dirname, "..", "src", "meshopt_decoder.mjs")), "解碼器原始碼在 source/xiangqi-lab/src/（發布時複製到網站根目錄）");
-  assert.ok(fs.existsSync(path.join(__dirname, "..", "src", "LICENSE-meshoptimizer.txt")), "授權全文跟解碼器一起發布");
+  /* 解碼器要是 meshoptimizer 0.24.0 官方 js/meshopt_decoder.module.js 原檔（只改檔名）、授權全文是上游 LICENSE.md：SHA-256 跟 Astra 交件的 SHA256SUMS、npm meshoptimizer@0.24.0 一樣 */
+  const sha256 = (f) => require("crypto").createHash("sha256").update(fs.readFileSync(path.join(__dirname, "..", "src", f))).digest("hex");
+  assert.equal(sha256("meshopt_decoder.mjs"), "d7ecda608bd766b28abd3009dc740eeae3f4f72414b2eab460bb3c890815d5dd", "解碼器原始碼在 source/xiangqi-lab/src/（發布時複製到網站根目錄），內容逐位元同上游原檔");
+  assert.equal(sha256("LICENSE-meshoptimizer.txt"), "e4a26033e3551fb2722888949fbb41e77aee628e8e8f04dcffeee301aa7e5634", "授權全文跟解碼器一起發布，內容逐位元同上游");
 });
 
 test("⑤ 改壞驗證：拿掉兩個掛鉤、對調發令順序，① 都要抓到", async () => {
