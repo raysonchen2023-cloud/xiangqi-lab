@@ -37,7 +37,7 @@ AI 生成素材（Gemini、OpenAI 圖片，Lyria 音樂，Tripo 3D 模型，AI �
 
 ### meshoptimizer 解碼器（赤壁 3D 軍議的壓縮模型）
 
-- 來源：[zeux/meshoptimizer](https://github.com/zeux/meshoptimizer) 0.24 官方 `js/meshopt_decoder.module.js`（App 裡的檔名是 meshopt_decoder.mjs）
+- 來源：[zeux/meshoptimizer](https://github.com/zeux/meshoptimizer) 0.24 官方 js/meshopt_decoder.module.js（App 裡的檔名是 meshopt_decoder.mjs）
 - 授權：MIT（檔頭寫著「Copyright (C) 2016-2025, by Arseny Kapoulkine」）
 - 怎麼用：原檔照用，只改檔名；周瑜、魯肅 3D 角色棋用 EXT_meshopt_compression 壓縮，載入時由它解開
 - 能不能散布：可以，要保留版權聲明和 MIT 全文

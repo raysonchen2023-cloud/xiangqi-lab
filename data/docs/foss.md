@@ -82,7 +82,7 @@ APK 用的是公開倉庫裡**已經組好的網站成品**，不是從原始碼
 | 元件 | 版本 | 授權 | App 裡的檔案 | 授權全文 | 備註 |
 |---|---|---|---|---|---|
 | three.js | r149 | MIT | `three.min.js`、`GLTFLoader.mjs`、`BufferGeometryUtils.mjs` | `licenses/three.js-MIT.txt` | 兩個 `.mjs` 的檔頭註明改了 import 的來源（改用 App 已載入的 `window.THREE`），有沒有其他改動這次沒有逐行跟上游比對；credits.md 寫「原檔照用」不夠精確 |
-| meshoptimizer 解碼器 | 0.24 | MIT | `meshopt_decoder.mjs` | `LICENSE-meshoptimizer.txt` | 官方 `js/meshopt_decoder.module.js` 原檔，只改檔名（12/21 起，赤壁 3D 軍議解開壓縮模型用；需要 WebAssembly） |
+| meshoptimizer 解碼器 | 0.24 | MIT | `meshopt_decoder.mjs` | `LICENSE-meshoptimizer.txt` | 官方 js/meshopt_decoder.module.js 原檔，只改檔名（12/21 起，赤壁 3D 軍議解開壓縮模型用；需要 WebAssembly） |
 | jsQR | 1.4.0 | Apache-2.0 | `jsQR.min.js` | `licenses/jsQR-Apache-2.0.txt` | jsDelivr 壓縮版，原樣 |
 | QRCode.js（davidshimjs） | master（SHA-1 2d06c1f823f3…） | MIT | `qrcode.min.js` | `licenses/qrcodejs-MIT.txt` | 跟上游逐位元相同 |
 | opencc-js | **沒記錄** | MIT | `opencc-cn2t.js`、`opencc-t2cn.js` | `LICENSE-opencc-js.txt` | 缺：版本號 |
