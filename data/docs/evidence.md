@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261219-1814）
+# 驗證紀錄（版本 20261220-0921）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-50475469027-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-19 18:19:42（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 6001 項＝**通過 5860**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1433 個檔，樹雜湊 SHA-256 `0cd70f1892855aa0f83884bf37bcc75ba4e57b35f98bdf8acc738cbae525d035`），對應的發布版：`20261219-1814`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-50564787726-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-20 09:25:57（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 6008 項＝**通過 5867**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1434 個檔，樹雜湊 SHA-256 `5c099a33257dff01c6c69231997a6f528033e281f2e842bcf993765b37c5ab68`），對應的發布版：`20261220-0921`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,7 +158,7 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 4274 項（通過 4267、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 行為 | 4281 項（通過 4274、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
 | 混合 | 185 項（通過 183、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
 | 原始碼比對 | 488 項（通過 482、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
@@ -268,7 +268,7 @@
 ### E05 失著說出分析線支持的具體後果
 
 - 從哪一版：2300
-- 自動測試：53 項（行為 46、混合 1、原始碼比對 3、待分類 3）
+- 自動測試：54 項（行為 47、混合 1、原始碼比對 3、待分類 3）
   - ✔ 〔行為〕原生 App、有隔離但沒有 SharedArrayBuffer 也算太舊；引擎的 load／search／prefetch 都直接回那句話（不再叫人關掉重開、不抓引擎檔）
   - ✔ 〔行為〕讀取輪分段跑（#74 Android 12 第三次重跑：一次 evaluate 超過 cdp.js 的 30 秒）：背景開跑、短呼叫取回；做完回結果、逾時回 error＋做到一半的；每個檔記時間
   - ✔ 〔待分類〕監聽在捕獲階段（error 不冒泡，SVG <image> 的錯誤也要抓得到）
@@ -310,6 +310,7 @@
   - ✔ 〔行為〕對局紀錄清單：pend＝我方還有幾步沒評（對方的步不算）；舊存檔沒有 rr 照常讀
   - ✔ 〔行為〕/db/grades：後來評好的補進存檔（帶 rr）；f、t 對不上的不補、已經有評等的不動；補完清單的 pend 跟著少
   - ✔ 〔行為〕改壞驗證：route 改回 map(decodeURIComponent)，截斷的網址就丟 URIError
+  - ✔ 〔行為〕canju 路由（12/20 收尾）：題號那段第一次解成 % 開頭的殘段，第二次解碼不丟 URIError、照原字交給 CanjuPlay；改回 decodeURIComponent 就丟
   - ✔ 〔行為〕審查 #155：開頁時就是橫式圖（scwPre），圖載不到要退回原圖；onerror 沒接到、scwSync 看到載完沒寬也一樣退回
   - ✔ 〔混合〕開頁就是寬版（07z Home 開頁那條路）：onerror 也走 hmwFail，一樣先等 CDN
   - ✔ 〔行為〕b：fetch 本身斷線（TypeError）→ 丟出帶 net 的錯；收件處回錯誤內容 → 不帶 net
@@ -1048,6 +1049,7 @@
 | test-inst-stq-1117.js | — | 0 | 0 | 0 | 5 | 5／5 |
 | test-ios-capsync-1118.js | — | 0 | 0 | 0 | 2 | 2／2 |
 | test-ios-native-1116.js | — | 0 | 0 | 0 | 6 | 6／6 |
+| test-ios-sim-testroom-1220.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-ipad-3d-landscape-1127.js | — | 7 | 0 | 0 |  | 7／7 |
 | test-ipad-fill.js | — | 12 | 0 | 1 |  | 13／13 |
 | test-ipad-scene-review-1126.js | — | 5 | 0 | 0 |  | 5／5 |
@@ -1293,7 +1295,7 @@
 | test-review-e-1117.js | — | 0 | 0 | 0 | 19 | 15／19（略過 4） |
 | test-review-kidmode-1209.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-roster-bottom-strip-1205.js | — | 6 | 0 | 0 |  | 6／6 |
-| test-route-trunc-1217.js | — | 2 | 0 | 1 |  | 3／3 |
+| test-route-trunc-1217.js | — | 3 | 0 | 1 |  | 4／4 |
 | test-rpn-name-report-1213.js | — | 8 | 0 | 0 |  | 8／8 |
 | test-rule-handshake.js | 線上對局棋規版本握手 | 6 | 0 | 0 |  | 6／6 |
 | test-ruleset-cases.js | — | 61 | 0 | 1 |  | 62／62 |
@@ -3932,6 +3934,15 @@
 - ✔ 〔待分類〕N4 updCheck：App 裡說明由 App Store 更新
 - ✔ 〔待分類〕N5 wipeAllData：一併取消每日提醒
 - ✔ 〔待分類〕App 首頁不顯示「📲 加到主畫面」（11/16 iMac 實機）：isStandalone() 認得原生 App 的 UA，首頁兩處改用它
+
+### test-ios-sim-testroom-1220.js
+
+- ✔ 〔行為〕iOS 模擬器版 App（帶 XQSim/1）沒設 xq_netRoot：只進測試房
+- ✔ 〔行為〕iOS 實機 App（不帶 XQSim）照舊進正式大廳：玩家不受影響
+- ✔ 〔行為〕已設 xq_netRoot（測試房）時不被改：驗包的人自己選的房照用
+- ✔ 〔行為〕既有行為不變：Android 模擬器進測試房、github.io 一般瀏覽器進正式大廳
+- ✔ 〔行為〕XQSim/1 只在模擬器版加：兩份 XQBridgeViewController.swift 都包在 #if targetEnvironment(simulator) 裡
+- ✔ 〔行為〕改壞驗證：正則拿掉 XQSim，模擬器情境就會回到正式大廳
 
 ### test-ipad-3d-landscape-1127.js
 
@@ -6787,6 +6798,7 @@
 - ✔ 〔行為〕截在 % 編碼中間的分享網址：route 算路徑不丟例外，解不開的那段照原字
 - ✔ 〔原始碼〕route() 裡、OuyuPage 的 id 不再有裸的 decodeURIComponent（第二次解碼遇到 % 也會丟）
 - ✔ 〔行為〕改壞驗證：route 改回 map(decodeURIComponent)，截斷的網址就丟 URIError
+- ✔ 〔行為〕canju 路由（12/20 收尾）：題號那段第一次解成 % 開頭的殘段，第二次解碼不丟 URIError、照原字交給 CanjuPlay；改回 decodeURIComponent 就丟
 
 ### test-rpn-name-report-1213.js
 
