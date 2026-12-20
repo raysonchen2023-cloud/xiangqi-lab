@@ -1,6 +1,6 @@
 {
- "commit": "b5745e3fed5a9a4de4d2ca57461016d18636a98d",
- "siteVersion": "20261219-0406",
+ "commit": "8fd6aca8b82019981f5505d7eabce2e14b9e9c59",
+ "siteVersion": "20261221-0453",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -26,6 +26,10 @@
    35149,
    "31a3d460bb3c"
   ],
+  "LICENSE-meshoptimizer.txt": [
+   1079,
+   "a690a3b89360"
+  ],
   "LICENSE-opencc-js.txt": [
    1080,
    "bf2e2d850b25"
@@ -35,8 +39,8 @@
    "ac154548cb19"
   ],
   "NOTICE.md": [
-   6165,
-   "adefe4184e47"
+   6382,
+   "bc4d5608b62a"
   ],
   "README.md": [
    3352,
@@ -232,7 +236,7 @@
   ],
   "data/big-books.json": [
    313,
-   "2df53a5e986c"
+   "5f2edd3251f7"
   ],
   "data/books.json": [
    1528,
@@ -399,16 +403,16 @@
    "4d1291ae133b"
   ],
   "data/docs/credits.md": [
-   22687,
-   "453eefb12675"
+   23462,
+   "9ecf40fcb1a2"
   ],
   "data/docs/daily.md": [
    21152,
    "24e97bedea37"
   ],
   "data/docs/evidence.md": [
-   1028095,
-   "460b7e37112d"
+   1038366,
+   "f1ea0491a89a"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -451,8 +455,8 @@
    "e0a31554c1d5"
   ],
   "data/docs/foss.md": [
-   44008,
-   "ce31224bb66f"
+   44375,
+   "59b0b2b9484b"
   ],
   "data/docs/funnel.md": [
    7070,
@@ -499,12 +503,12 @@
    "459c1e023895"
   ],
   "data/docs/rules.md": [
-   46713,
-   "82f0dbaa0aa3"
+   46861,
+   "f2e45981df5b"
   ],
   "data/docs/screens.md": [
-   12794,
-   "f67e815dd57a"
+   14616,
+   "f0f00a8b2d05"
   ],
   "data/docs/sound.md": [
    15929,
@@ -1360,7 +1364,7 @@
   ],
   "data/preload.json": [
    206867,
-   "8ddc41fd6083"
+   "353e14a873f9"
   ],
   "data/pset/eras.json": [
    111,
@@ -2155,8 +2159,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   9041593,
-   "4efbfb147982"
+   9091300,
+   "08da1dad4df8"
   ],
   "jsQR.min.js": [
    130594,
@@ -2222,9 +2226,13 @@
    35724,
    "4c61afaf0fbf"
   ],
+  "meshopt_decoder.mjs": [
+   29604,
+   "4a32b8d7764a"
+  ],
   "net.js": [
-   189032,
-   "28245d9e846a"
+   189486,
+   "0373518c3cff"
   ],
   "opencc-cn2t.js": [
    1060190,
@@ -2235,8 +2243,8 @@
    "af08a4669afd"
   ],
   "park3d.js": [
-   494847,
-   "84019db01eec"
+   535601,
+   "58a9cb141be0"
   ],
   "pikafish-src/build-pinned.sh": [
    4148,
@@ -2779,16 +2787,16 @@
    "2d06c1f823f3"
   ],
   "release.json": [
-   8418,
-   "8517fa1f3cac"
+   8455,
+   "9c5dc6ba797a"
   ],
   "sitemap.xml": [
    3019,
    "7514e5f0974e"
   ],
   "sw.js": [
-   17978,
-   "eba93b67dd7f"
+   18161,
+   "6935de95ccf5"
   ],
   "three-shim.mjs": [
    2170,
@@ -5632,7 +5640,7 @@
   ],
   "data/gmgames.json": [
    33668932,
-   "6cdeef31b557"
+   "c49e762514e0"
   ],
   "data/gmmap/gm_day_classic.webp": [
    134228,
@@ -19836,15 +19844,15 @@
   ],
   "data/tour-1956-2010.json": [
    21765744,
-   "f630d825599f"
+   "e04e20890879"
   ],
   "data/tour-2011-2014.json": [
    25596413,
-   "0bb70900914b"
+   "f6bc7f19367f"
   ],
   "data/tour-2015-2019.json": [
    24821916,
-   "e2c31398a357"
+   "80a3328f7fee"
   ],
   "data/treasure/board_broken.webp": [
    42880,
@@ -20726,9 +20734,4429 @@
    118602,
    "b84f99ac1421"
   ],
+  "data/homemap-real/home.webp": [
+   372502,
+   "e15b8903dbd2"
+  ],
+  "data/homemap-real/home_autumn.webp": [
+   447438,
+   "497c6eddc2d0"
+  ],
+  "data/homemap-real/home_autumn_dawn.webp": [
+   365636,
+   "a7f2fc630142"
+  ],
+  "data/homemap-real/home_autumn_dusk.webp": [
+   379454,
+   "a32f7cc6632f"
+  ],
+  "data/homemap-real/home_autumn_night.webp": [
+   376186,
+   "770a55c05dc3"
+  ],
+  "data/homemap-real/home_classic.webp": [
+   272092,
+   "9dcaf539b276"
+  ],
+  "data/homemap-real/home_classic_autumn.webp": [
+   279266,
+   "fe85a51c1ab6"
+  ],
+  "data/homemap-real/home_classic_autumn_l1610.webp": [
+   898470,
+   "cdd45efa7828"
+  ],
+  "data/homemap-real/home_classic_autumn_night.webp": [
+   278870,
+   "d46842f25309"
+  ],
+  "data/homemap-real/home_classic_autumn_night_l1610.webp": [
+   950764,
+   "8afec4748fac"
+  ],
+  "data/homemap-real/home_classic_autumn_night_pano_l.webp": [
+   289750,
+   "1d162733ff34"
+  ],
+  "data/homemap-real/home_classic_autumn_night_pano_r.webp": [
+   300206,
+   "09f3d14d0be6"
+  ],
+  "data/homemap-real/home_classic_autumn_pano_l.webp": [
+   296312,
+   "93010ec8b3b6"
+  ],
+  "data/homemap-real/home_classic_autumn_pano_r.webp": [
+   310050,
+   "5034104529a2"
+  ],
+  "data/homemap-real/home_classic_pano_l.webp": [
+   289450,
+   "1083d40b877c"
+  ],
+  "data/homemap-real/home_classic_pano_r.webp": [
+   290584,
+   "4a4edfecae7b"
+  ],
+  "data/homemap-real/home_classic_spring.webp": [
+   284132,
+   "f42f11ef6b10"
+  ],
+  "data/homemap-real/home_classic_spring_l1610.webp": [
+   908934,
+   "39124b17e84a"
+  ],
+  "data/homemap-real/home_classic_spring_night.webp": [
+   310102,
+   "4e86e2320979"
+  ],
+  "data/homemap-real/home_classic_spring_night_l1610.webp": [
+   953960,
+   "afa3aefba6bb"
+  ],
+  "data/homemap-real/home_classic_spring_night_pano_l.webp": [
+   329078,
+   "6d8a30905885"
+  ],
+  "data/homemap-real/home_classic_spring_night_pano_r.webp": [
+   346792,
+   "0f03c760fa2e"
+  ],
+  "data/homemap-real/home_classic_spring_pano_l.webp": [
+   314718,
+   "bb07564bc678"
+  ],
+  "data/homemap-real/home_classic_spring_pano_r.webp": [
+   330212,
+   "ae4ef0d99623"
+  ],
+  "data/homemap-real/home_classic_summer.webp": [
+   304288,
+   "c265fd18f564"
+  ],
+  "data/homemap-real/home_classic_summer_l1610.webp": [
+   1042568,
+   "968d8b4f462a"
+  ],
+  "data/homemap-real/home_classic_summer_night.webp": [
+   272688,
+   "45e4ea35895e"
+  ],
+  "data/homemap-real/home_classic_summer_night_l1610.webp": [
+   936190,
+   "17368e9f7714"
+  ],
+  "data/homemap-real/home_classic_summer_night_pano_l.webp": [
+   304002,
+   "8363991ed380"
+  ],
+  "data/homemap-real/home_classic_summer_night_pano_r.webp": [
+   294356,
+   "e194741a9a2e"
+  ],
+  "data/homemap-real/home_classic_summer_pano_l.webp": [
+   344912,
+   "1c99acd8bb2e"
+  ],
+  "data/homemap-real/home_classic_summer_pano_r.webp": [
+   341530,
+   "9527f83f4788"
+  ],
+  "data/homemap-real/home_classic_winter.webp": [
+   241246,
+   "bcb5360d6769"
+  ],
+  "data/homemap-real/home_classic_winter_l1610.webp": [
+   813906,
+   "48db55bc1c0c"
+  ],
+  "data/homemap-real/home_classic_winter_night.webp": [
+   278572,
+   "c16ea2bdceb1"
+  ],
+  "data/homemap-real/home_classic_winter_night_l1610.webp": [
+   850284,
+   "6c788e15e50c"
+  ],
+  "data/homemap-real/home_classic_winter_night_pano_l.webp": [
+   301906,
+   "d5897077c76b"
+  ],
+  "data/homemap-real/home_classic_winter_night_pano_r.webp": [
+   299632,
+   "020a5b8bb45f"
+  ],
+  "data/homemap-real/home_classic_winter_pano_l.webp": [
+   268330,
+   "2773df1fe7cb"
+  ],
+  "data/homemap-real/home_classic_winter_pano_r.webp": [
+   264490,
+   "6e2765b6779f"
+  ],
+  "data/homemap-real/home_han_autumn.webp": [
+   444272,
+   "03c527463625"
+  ],
+  "data/homemap-real/home_han_autumn_dawn.webp": [
+   346806,
+   "8abddc7ec005"
+  ],
+  "data/homemap-real/home_han_autumn_dusk.webp": [
+   373150,
+   "2c87b553db3d"
+  ],
+  "data/homemap-real/home_han_autumn_night.webp": [
+   348954,
+   "fec20db39719"
+  ],
+  "data/homemap-real/home_han_spring.webp": [
+   402826,
+   "0c0db52d640a"
+  ],
+  "data/homemap-real/home_han_spring_dawn.webp": [
+   330164,
+   "eeca8903afe6"
+  ],
+  "data/homemap-real/home_han_spring_dusk.webp": [
+   366292,
+   "83f18fcb7d94"
+  ],
+  "data/homemap-real/home_han_spring_night.webp": [
+   348710,
+   "7ddadf79b9cf"
+  ],
+  "data/homemap-real/home_han_summer.webp": [
+   384256,
+   "a6549b1cef71"
+  ],
+  "data/homemap-real/home_han_summer_dawn.webp": [
+   341346,
+   "37f29967be3a"
+  ],
+  "data/homemap-real/home_han_summer_dusk.webp": [
+   328064,
+   "86edaa7381a6"
+  ],
+  "data/homemap-real/home_han_summer_night.webp": [
+   328974,
+   "5ba93ea2a8b1"
+  ],
+  "data/homemap-real/home_han_winter.webp": [
+   393580,
+   "f95a14e50f2e"
+  ],
+  "data/homemap-real/home_han_winter_dawn.webp": [
+   329526,
+   "7e773af9dc4b"
+  ],
+  "data/homemap-real/home_han_winter_dusk.webp": [
+   330072,
+   "6e7013510a30"
+  ],
+  "data/homemap-real/home_han_winter_night.webp": [
+   339256,
+   "43309858b609"
+  ],
+  "data/homemap-real/home_l1610.webp": [
+   887794,
+   "2e0ce79e4157"
+  ],
+  "data/homemap-real/home_ming_autumn.webp": [
+   423466,
+   "d4a62fdef9cd"
+  ],
+  "data/homemap-real/home_ming_autumn_dawn.webp": [
+   355660,
+   "9a248d631b48"
+  ],
+  "data/homemap-real/home_ming_autumn_dusk.webp": [
+   375552,
+   "88a04c037ddd"
+  ],
+  "data/homemap-real/home_ming_autumn_night.webp": [
+   342640,
+   "ae030c77edb6"
+  ],
+  "data/homemap-real/home_ming_spring.webp": [
+   407782,
+   "76220c7365d1"
+  ],
+  "data/homemap-real/home_ming_spring_dawn.webp": [
+   345104,
+   "3c1270166f92"
+  ],
+  "data/homemap-real/home_ming_spring_dusk.webp": [
+   361676,
+   "2b14d96c7813"
+  ],
+  "data/homemap-real/home_ming_spring_night.webp": [
+   332028,
+   "e137c4544fe3"
+  ],
+  "data/homemap-real/home_ming_summer.webp": [
+   395806,
+   "9034dcbb056f"
+  ],
+  "data/homemap-real/home_ming_summer_dawn.webp": [
+   336304,
+   "29aef86bf0f3"
+  ],
+  "data/homemap-real/home_ming_summer_dusk.webp": [
+   333932,
+   "7636383cd5fa"
+  ],
+  "data/homemap-real/home_ming_summer_night.webp": [
+   345596,
+   "ed2859e16b81"
+  ],
+  "data/homemap-real/home_ming_winter.webp": [
+   419902,
+   "4bb483355c3c"
+  ],
+  "data/homemap-real/home_ming_winter_dawn.webp": [
+   342114,
+   "6a8a6ac56588"
+  ],
+  "data/homemap-real/home_ming_winter_dusk.webp": [
+   367348,
+   "5f316450b1f2"
+  ],
+  "data/homemap-real/home_ming_winter_night.webp": [
+   349792,
+   "45b75bc03d36"
+  ],
+  "data/homemap-real/home_nanbei_autumn.webp": [
+   407510,
+   "dc67992031f5"
+  ],
+  "data/homemap-real/home_nanbei_autumn_dawn.webp": [
+   367284,
+   "e4852d2aa3db"
+  ],
+  "data/homemap-real/home_nanbei_autumn_dusk.webp": [
+   353914,
+   "0e6f653db310"
+  ],
+  "data/homemap-real/home_nanbei_autumn_night.webp": [
+   359070,
+   "d585fcb32e17"
+  ],
+  "data/homemap-real/home_nanbei_spring.webp": [
+   426908,
+   "986f05ed97b3"
+  ],
+  "data/homemap-real/home_nanbei_spring_dawn.webp": [
+   344384,
+   "90a9f85705bc"
+  ],
+  "data/homemap-real/home_nanbei_spring_dusk.webp": [
+   345734,
+   "c6b74bb9e6f1"
+  ],
+  "data/homemap-real/home_nanbei_spring_night.webp": [
+   319794,
+   "266127cdbb3a"
+  ],
+  "data/homemap-real/home_nanbei_summer.webp": [
+   387678,
+   "e3e6b6e5af7f"
+  ],
+  "data/homemap-real/home_nanbei_summer_dawn.webp": [
+   331836,
+   "4abd2560e47d"
+  ],
+  "data/homemap-real/home_nanbei_summer_dusk.webp": [
+   336896,
+   "8d70528a213a"
+  ],
+  "data/homemap-real/home_nanbei_summer_night.webp": [
+   346948,
+   "176135b4b0cf"
+  ],
+  "data/homemap-real/home_nanbei_winter.webp": [
+   390570,
+   "0778a752011b"
+  ],
+  "data/homemap-real/home_nanbei_winter_dawn.webp": [
+   361214,
+   "c5d9f3aa239c"
+  ],
+  "data/homemap-real/home_nanbei_winter_dusk.webp": [
+   331314,
+   "8bd0c8d3d4d0"
+  ],
+  "data/homemap-real/home_nanbei_winter_night.webp": [
+   347518,
+   "d2e1b6efc46b"
+  ],
+  "data/homemap-real/home_p34.webp": [
+   705246,
+   "b6d1e2348910"
+  ],
+  "data/homemap-real/home_qin_autumn.webp": [
+   418320,
+   "cc6700a814df"
+  ],
+  "data/homemap-real/home_qin_autumn_dawn.webp": [
+   344002,
+   "dd22c440811f"
+  ],
+  "data/homemap-real/home_qin_autumn_dusk.webp": [
+   359838,
+   "63bca01be20e"
+  ],
+  "data/homemap-real/home_qin_autumn_night.webp": [
+   346154,
+   "6810ed8dc134"
+  ],
+  "data/homemap-real/home_qin_spring.webp": [
+   397910,
+   "d8c97ae1c2cf"
+  ],
+  "data/homemap-real/home_qin_spring_dawn.webp": [
+   350452,
+   "8190b43a73fc"
+  ],
+  "data/homemap-real/home_qin_spring_dusk.webp": [
+   343230,
+   "711e67330a79"
+  ],
+  "data/homemap-real/home_qin_spring_night.webp": [
+   333042,
+   "4850de94de65"
+  ],
+  "data/homemap-real/home_qin_summer.webp": [
+   372574,
+   "3ff41d0e4da8"
+  ],
+  "data/homemap-real/home_qin_summer_dawn.webp": [
+   324800,
+   "ea2c953f3cd1"
+  ],
+  "data/homemap-real/home_qin_summer_dusk.webp": [
+   331558,
+   "09fe43098caf"
+  ],
+  "data/homemap-real/home_qin_summer_night.webp": [
+   316036,
+   "af9539ff3dea"
+  ],
+  "data/homemap-real/home_qin_winter.webp": [
+   371236,
+   "d0887bbed097"
+  ],
+  "data/homemap-real/home_qin_winter_dawn.webp": [
+   316250,
+   "a2bd62fe7374"
+  ],
+  "data/homemap-real/home_qin_winter_dusk.webp": [
+   353394,
+   "54a799a9a937"
+  ],
+  "data/homemap-real/home_qin_winter_night.webp": [
+   352108,
+   "dbc4b6e8d764"
+  ],
+  "data/homemap-real/home_qing_autumn.webp": [
+   437178,
+   "d149b92cc0a3"
+  ],
+  "data/homemap-real/home_qing_autumn_dawn.webp": [
+   375164,
+   "1e89676dde61"
+  ],
+  "data/homemap-real/home_qing_autumn_dusk.webp": [
+   369690,
+   "588df88e8b5c"
+  ],
+  "data/homemap-real/home_qing_autumn_night.webp": [
+   376056,
+   "7fe5394149c2"
+  ],
+  "data/homemap-real/home_qing_spring.webp": [
+   408628,
+   "b8acfe14b1b2"
+  ],
+  "data/homemap-real/home_qing_spring_dawn.webp": [
+   362970,
+   "9432907f0843"
+  ],
+  "data/homemap-real/home_qing_spring_dusk.webp": [
+   343514,
+   "67e606c85a4a"
+  ],
+  "data/homemap-real/home_qing_spring_night.webp": [
+   347644,
+   "d3971c0c8d27"
+  ],
+  "data/homemap-real/home_qing_summer.webp": [
+   397394,
+   "2b9b7e6166a2"
+  ],
+  "data/homemap-real/home_qing_summer_dawn.webp": [
+   343352,
+   "b83153f6e9d4"
+  ],
+  "data/homemap-real/home_qing_summer_dusk.webp": [
+   350460,
+   "4db4a8d2d28d"
+  ],
+  "data/homemap-real/home_qing_summer_night.webp": [
+   346158,
+   "e00a961d1aa5"
+  ],
+  "data/homemap-real/home_qing_winter.webp": [
+   419574,
+   "1e168d0ba621"
+  ],
+  "data/homemap-real/home_qing_winter_dawn.webp": [
+   344002,
+   "4dfd6d56b168"
+  ],
+  "data/homemap-real/home_qing_winter_dusk.webp": [
+   346188,
+   "f9b61c5b19df"
+  ],
+  "data/homemap-real/home_qing_winter_night.webp": [
+   383096,
+   "34d25ca68356"
+  ],
+  "data/homemap-real/home_rain.webp": [
+   385300,
+   "69d315089ce8"
+  ],
+  "data/homemap-real/home_sanguo_autumn.webp": [
+   417702,
+   "86099210d475"
+  ],
+  "data/homemap-real/home_sanguo_autumn_dawn.webp": [
+   327082,
+   "4255795f2933"
+  ],
+  "data/homemap-real/home_sanguo_autumn_dusk.webp": [
+   347942,
+   "167fe4af987f"
+  ],
+  "data/homemap-real/home_sanguo_autumn_night.webp": [
+   328038,
+   "4bd0cf59a582"
+  ],
+  "data/homemap-real/home_sanguo_spring.webp": [
+   408276,
+   "d370814e6c5b"
+  ],
+  "data/homemap-real/home_sanguo_spring_dawn.webp": [
+   331948,
+   "2d21b9a70aec"
+  ],
+  "data/homemap-real/home_sanguo_spring_dusk.webp": [
+   346712,
+   "0280d2ad32c0"
+  ],
+  "data/homemap-real/home_sanguo_spring_night.webp": [
+   342468,
+   "d4955094fe57"
+  ],
+  "data/homemap-real/home_sanguo_summer.webp": [
+   366078,
+   "c1c9e6ed33ef"
+  ],
+  "data/homemap-real/home_sanguo_summer_dawn.webp": [
+   325484,
+   "e03e1f8d12a4"
+  ],
+  "data/homemap-real/home_sanguo_summer_dusk.webp": [
+   343500,
+   "5cea821e821f"
+  ],
+  "data/homemap-real/home_sanguo_summer_night.webp": [
+   339118,
+   "dcf530039985"
+  ],
+  "data/homemap-real/home_sanguo_winter.webp": [
+   399914,
+   "428fbe91d51d"
+  ],
+  "data/homemap-real/home_sanguo_winter_dawn.webp": [
+   304040,
+   "c8e38715e4d7"
+  ],
+  "data/homemap-real/home_sanguo_winter_dusk.webp": [
+   331932,
+   "ec20c3423625"
+  ],
+  "data/homemap-real/home_sanguo_winter_night.webp": [
+   334844,
+   "6d1aac4160cc"
+  ],
+  "data/homemap-real/home_snow.webp": [
+   388938,
+   "bc5e9e13eb34"
+  ],
+  "data/homemap-real/home_spring.webp": [
+   428196,
+   "743c11fd86ef"
+  ],
+  "data/homemap-real/home_spring_dawn.webp": [
+   327368,
+   "e341fb13ed43"
+  ],
+  "data/homemap-real/home_spring_dusk.webp": [
+   367400,
+   "7e25492ea700"
+  ],
+  "data/homemap-real/home_spring_night.webp": [
+   366490,
+   "50c5848a80f1"
+  ],
+  "data/homemap-real/home_sui_autumn.webp": [
+   410624,
+   "ffcdf59fb30d"
+  ],
+  "data/homemap-real/home_sui_autumn_dawn.webp": [
+   345632,
+   "5809efa9ab47"
+  ],
+  "data/homemap-real/home_sui_autumn_dusk.webp": [
+   361838,
+   "934fd4900135"
+  ],
+  "data/homemap-real/home_sui_autumn_night.webp": [
+   352230,
+   "00fab87d4fba"
+  ],
+  "data/homemap-real/home_sui_spring.webp": [
+   409454,
+   "13b856bad49b"
+  ],
+  "data/homemap-real/home_sui_spring_dawn.webp": [
+   343834,
+   "94ef401fe2b2"
+  ],
+  "data/homemap-real/home_sui_spring_dusk.webp": [
+   350766,
+   "59b600a8b140"
+  ],
+  "data/homemap-real/home_sui_spring_night.webp": [
+   343992,
+   "95b2da4ebbbf"
+  ],
+  "data/homemap-real/home_sui_summer.webp": [
+   385268,
+   "583954f68e34"
+  ],
+  "data/homemap-real/home_sui_summer_dawn.webp": [
+   336850,
+   "5fe11d68aa4e"
+  ],
+  "data/homemap-real/home_sui_summer_dusk.webp": [
+   335680,
+   "31ae1cc787a4"
+  ],
+  "data/homemap-real/home_sui_summer_night.webp": [
+   349788,
+   "812c67177408"
+  ],
+  "data/homemap-real/home_sui_winter.webp": [
+   402524,
+   "34a2d751ec3c"
+  ],
+  "data/homemap-real/home_sui_winter_dawn.webp": [
+   333712,
+   "8ca5e64e7bd3"
+  ],
+  "data/homemap-real/home_sui_winter_dusk.webp": [
+   322554,
+   "8ee27810442c"
+  ],
+  "data/homemap-real/home_sui_winter_night.webp": [
+   377118,
+   "050ac5f292e6"
+  ],
+  "data/homemap-real/home_summer.webp": [
+   395316,
+   "24ece84dba50"
+  ],
+  "data/homemap-real/home_summer_dawn.webp": [
+   325046,
+   "b4179109b1a8"
+  ],
+  "data/homemap-real/home_summer_dusk.webp": [
+   339578,
+   "5a8156a71758"
+  ],
+  "data/homemap-real/home_summer_night.webp": [
+   346662,
+   "9348a354d2ed"
+  ],
+  "data/homemap-real/home_tang_autumn.webp": [
+   443574,
+   "941ea520f4ef"
+  ],
+  "data/homemap-real/home_tang_autumn_dawn.webp": [
+   367298,
+   "8026c8465f15"
+  ],
+  "data/homemap-real/home_tang_autumn_dusk.webp": [
+   381540,
+   "efea3d3c88cd"
+  ],
+  "data/homemap-real/home_tang_autumn_night.webp": [
+   361950,
+   "07594f469598"
+  ],
+  "data/homemap-real/home_tang_spring.webp": [
+   435034,
+   "4e0a18ba0e71"
+  ],
+  "data/homemap-real/home_tang_spring_dawn.webp": [
+   340038,
+   "9acec2181d88"
+  ],
+  "data/homemap-real/home_tang_spring_dusk.webp": [
+   370174,
+   "22a262e561f9"
+  ],
+  "data/homemap-real/home_tang_spring_night.webp": [
+   340796,
+   "ddde1f26a821"
+  ],
+  "data/homemap-real/home_tang_summer.webp": [
+   401818,
+   "0b161d010b3c"
+  ],
+  "data/homemap-real/home_tang_summer_dawn.webp": [
+   341434,
+   "e390d520a096"
+  ],
+  "data/homemap-real/home_tang_summer_dusk.webp": [
+   344428,
+   "10a140e6de29"
+  ],
+  "data/homemap-real/home_tang_summer_night.webp": [
+   264314,
+   "351c8f9b9cfa"
+  ],
+  "data/homemap-real/home_tang_winter.webp": [
+   406034,
+   "45b05b6d6975"
+  ],
+  "data/homemap-real/home_tang_winter_dawn.webp": [
+   331162,
+   "e7f2c151876b"
+  ],
+  "data/homemap-real/home_tang_winter_dusk.webp": [
+   354524,
+   "a625a7690564"
+  ],
+  "data/homemap-real/home_tang_winter_night.webp": [
+   333298,
+   "a3eed3090694"
+  ],
+  "data/homemap-real/home_weijin_autumn.webp": [
+   425804,
+   "02b268db8ad3"
+  ],
+  "data/homemap-real/home_weijin_autumn_dawn.webp": [
+   390178,
+   "fa93135b6bf3"
+  ],
+  "data/homemap-real/home_weijin_autumn_dusk.webp": [
+   390296,
+   "0136d0794641"
+  ],
+  "data/homemap-real/home_weijin_autumn_night.webp": [
+   375652,
+   "058c0543f003"
+  ],
+  "data/homemap-real/home_weijin_spring.webp": [
+   407796,
+   "cee5c5baba30"
+  ],
+  "data/homemap-real/home_weijin_spring_dawn.webp": [
+   337086,
+   "7becf099a046"
+  ],
+  "data/homemap-real/home_weijin_spring_dusk.webp": [
+   356968,
+   "95a44a4d5093"
+  ],
+  "data/homemap-real/home_weijin_spring_night.webp": [
+   345132,
+   "b9ceedfc751b"
+  ],
+  "data/homemap-real/home_weijin_summer.webp": [
+   393842,
+   "07afa528b22e"
+  ],
+  "data/homemap-real/home_weijin_summer_dawn.webp": [
+   347980,
+   "fc75b88fb8f6"
+  ],
+  "data/homemap-real/home_weijin_summer_dusk.webp": [
+   341546,
+   "e15356417f84"
+  ],
+  "data/homemap-real/home_weijin_summer_night.webp": [
+   348936,
+   "e62d5145dd7a"
+  ],
+  "data/homemap-real/home_weijin_winter.webp": [
+   409100,
+   "5cfce652ad1e"
+  ],
+  "data/homemap-real/home_weijin_winter_dawn.webp": [
+   364046,
+   "2bdd19ab877b"
+  ],
+  "data/homemap-real/home_weijin_winter_dusk.webp": [
+   360360,
+   "14d0d2845648"
+  ],
+  "data/homemap-real/home_weijin_winter_night.webp": [
+   345440,
+   "919f6d4e6aa1"
+  ],
+  "data/homemap-real/home_winter.webp": [
+   395228,
+   "504d5660cbc4"
+  ],
+  "data/homemap-real/home_winter_dawn.webp": [
+   338188,
+   "9e6986b42385"
+  ],
+  "data/homemap-real/home_winter_dusk.webp": [
+   340772,
+   "4e02a84a3fa8"
+  ],
+  "data/homemap-real/home_winter_night.webp": [
+   359188,
+   "982c92e306f5"
+  ],
+  "data/homemap-real/home_wudai_autumn.webp": [
+   412848,
+   "d151a8366108"
+  ],
+  "data/homemap-real/home_wudai_autumn_dawn.webp": [
+   350184,
+   "aaaee54c33e0"
+  ],
+  "data/homemap-real/home_wudai_autumn_dusk.webp": [
+   357930,
+   "fc2fb7d4cf9c"
+  ],
+  "data/homemap-real/home_wudai_autumn_night.webp": [
+   376330,
+   "c0acf11d1fd8"
+  ],
+  "data/homemap-real/home_wudai_spring.webp": [
+   407562,
+   "cc440b14d790"
+  ],
+  "data/homemap-real/home_wudai_spring_dawn.webp": [
+   342232,
+   "283ac0843fc1"
+  ],
+  "data/homemap-real/home_wudai_spring_dusk.webp": [
+   337980,
+   "dc56c4593987"
+  ],
+  "data/homemap-real/home_wudai_spring_night.webp": [
+   319378,
+   "ba9a3b9118ec"
+  ],
+  "data/homemap-real/home_wudai_summer.webp": [
+   379048,
+   "9a1a6666f458"
+  ],
+  "data/homemap-real/home_wudai_summer_dawn.webp": [
+   327036,
+   "ff6d2f560108"
+  ],
+  "data/homemap-real/home_wudai_summer_dusk.webp": [
+   339706,
+   "0bdc9a022da7"
+  ],
+  "data/homemap-real/home_wudai_summer_night.webp": [
+   339416,
+   "d8a574de43ac"
+  ],
+  "data/homemap-real/home_wudai_winter.webp": [
+   383800,
+   "592307835e23"
+  ],
+  "data/homemap-real/home_wudai_winter_dawn.webp": [
+   302058,
+   "96cecc71b117"
+  ],
+  "data/homemap-real/home_wudai_winter_dusk.webp": [
+   332448,
+   "68c606130e38"
+  ],
+  "data/homemap-real/home_wudai_winter_night.webp": [
+   346538,
+   "ce44992aac2b"
+  ],
+  "data/homemap-real/home_yuan_autumn.webp": [
+   417724,
+   "0387b10b6353"
+  ],
+  "data/homemap-real/home_yuan_autumn_dawn.webp": [
+   362142,
+   "f6eb33f23469"
+  ],
+  "data/homemap-real/home_yuan_autumn_dusk.webp": [
+   358018,
+   "b3a206f9e436"
+  ],
+  "data/homemap-real/home_yuan_autumn_night.webp": [
+   361280,
+   "5ee8cf375654"
+  ],
+  "data/homemap-real/home_yuan_spring.webp": [
+   400940,
+   "3e8b08ccce44"
+  ],
+  "data/homemap-real/home_yuan_spring_dawn.webp": [
+   358622,
+   "22874dbb6be3"
+  ],
+  "data/homemap-real/home_yuan_spring_dusk.webp": [
+   336036,
+   "11521f2da838"
+  ],
+  "data/homemap-real/home_yuan_spring_night.webp": [
+   331752,
+   "d12d8aa2b4e6"
+  ],
+  "data/homemap-real/home_yuan_summer.webp": [
+   384252,
+   "20a45ec32028"
+  ],
+  "data/homemap-real/home_yuan_summer_dawn.webp": [
+   327010,
+   "7a4a867bc03b"
+  ],
+  "data/homemap-real/home_yuan_summer_dusk.webp": [
+   348788,
+   "01230bdd7e35"
+  ],
+  "data/homemap-real/home_yuan_summer_night.webp": [
+   336116,
+   "b0f5932b796d"
+  ],
+  "data/homemap-real/home_yuan_winter.webp": [
+   363768,
+   "74a5f6666f58"
+  ],
+  "data/homemap-real/home_yuan_winter_dawn.webp": [
+   339592,
+   "03d780e6e395"
+  ],
+  "data/homemap-real/home_yuan_winter_dusk.webp": [
+   334664,
+   "ba7051b6d576"
+  ],
+  "data/homemap-real/home_yuan_winter_night.webp": [
+   369054,
+   "e35fdab9e292"
+  ],
+  "data/hubmap-real/battle.webp": [
+   298604,
+   "1c6f52232fd3"
+  ],
+  "data/hubmap-real/battle_autumn.webp": [
+   311494,
+   "a12e59d5b692"
+  ],
+  "data/hubmap-real/battle_autumn_l1610.webp": [
+   718470,
+   "73d6619297a0"
+  ],
+  "data/hubmap-real/battle_autumn_night.webp": [
+   255794,
+   "6a3a7dc8e0e8"
+  ],
+  "data/hubmap-real/battle_autumn_night_l1610.webp": [
+   473338,
+   "0889ea6ced85"
+  ],
+  "data/hubmap-real/battle_classic.webp": [
+   381036,
+   "a92d1c9c1a3d"
+  ],
+  "data/hubmap-real/battle_classic_autumn.webp": [
+   407340,
+   "032a8239c177"
+  ],
+  "data/hubmap-real/battle_classic_autumn_l1610.webp": [
+   842144,
+   "bc700d66a960"
+  ],
+  "data/hubmap-real/battle_classic_autumn_night.webp": [
+   358322,
+   "a3f2d2dc97f7"
+  ],
+  "data/hubmap-real/battle_classic_autumn_night_l1610.webp": [
+   807952,
+   "4d408aff22cd"
+  ],
+  "data/hubmap-real/battle_classic_l1610.webp": [
+   784510,
+   "85126a9d18e5"
+  ],
+  "data/hubmap-real/battle_classic_night.webp": [
+   351742,
+   "71e4b2c522fb"
+  ],
+  "data/hubmap-real/battle_classic_night_l1610.webp": [
+   723366,
+   "5e3b4901dbee"
+  ],
+  "data/hubmap-real/battle_classic_spring.webp": [
+   342438,
+   "2957ddcd4069"
+  ],
+  "data/hubmap-real/battle_classic_spring_l1610.webp": [
+   749322,
+   "5fa17163e5fb"
+  ],
+  "data/hubmap-real/battle_classic_spring_night.webp": [
+   336198,
+   "3e15c43d9f26"
+  ],
+  "data/hubmap-real/battle_classic_spring_night_l1610.webp": [
+   711172,
+   "47724ad31deb"
+  ],
+  "data/hubmap-real/battle_classic_summer.webp": [
+   384156,
+   "429468b7b99e"
+  ],
+  "data/hubmap-real/battle_classic_summer_night.webp": [
+   329510,
+   "d0af5f6edb13"
+  ],
+  "data/hubmap-real/battle_classic_winter.webp": [
+   352092,
+   "6cec29136702"
+  ],
+  "data/hubmap-real/battle_classic_winter_l1610.webp": [
+   667460,
+   "1bb270c0fd63"
+  ],
+  "data/hubmap-real/battle_classic_winter_night.webp": [
+   347080,
+   "e22061563ab3"
+  ],
+  "data/hubmap-real/battle_classic_winter_night_l1610.webp": [
+   678446,
+   "3cbb920b4dde"
+  ],
+  "data/hubmap-real/battle_curtain.webp": [
+   259704,
+   "ebc49875a466"
+  ],
+  "data/hubmap-real/battle_curtain_han.webp": [
+   241074,
+   "ad6c3fb8e855"
+  ],
+  "data/hubmap-real/battle_curtain_han_l1610.webp": [
+   459412,
+   "0f7cafa50e86"
+  ],
+  "data/hubmap-real/battle_curtain_l1610.webp": [
+   578688,
+   "046998259f6b"
+  ],
+  "data/hubmap-real/battle_curtain_nanbei.webp": [
+   228384,
+   "f33fd97e9025"
+  ],
+  "data/hubmap-real/battle_curtain_nanbei_l1610.webp": [
+   602282,
+   "e13c87b8a165"
+  ],
+  "data/hubmap-real/battle_curtain_qin.webp": [
+   246948,
+   "d10fa311c01f"
+  ],
+  "data/hubmap-real/battle_curtain_qin_l1610.webp": [
+   516044,
+   "3f35a4d387ca"
+  ],
+  "data/hubmap-real/battle_curtain_qing.webp": [
+   267578,
+   "5a0fca783da6"
+  ],
+  "data/hubmap-real/battle_curtain_qing_l1610.webp": [
+   609176,
+   "397a9f51ba6b"
+  ],
+  "data/hubmap-real/battle_curtain_sanguo.webp": [
+   242184,
+   "a0213de8fae4"
+  ],
+  "data/hubmap-real/battle_curtain_sanguo_l1610.webp": [
+   538712,
+   "0ecf2ed8a0ff"
+  ],
+  "data/hubmap-real/battle_curtain_song.webp": [
+   248854,
+   "fd7e02056431"
+  ],
+  "data/hubmap-real/battle_curtain_song_l1610.webp": [
+   567342,
+   "b90094b95b81"
+  ],
+  "data/hubmap-real/battle_curtain_sui.webp": [
+   236316,
+   "ca2c1f995768"
+  ],
+  "data/hubmap-real/battle_curtain_sui_l1610.webp": [
+   607076,
+   "2e54d0f0e542"
+  ],
+  "data/hubmap-real/battle_curtain_tang.webp": [
+   270218,
+   "9de62a603d89"
+  ],
+  "data/hubmap-real/battle_curtain_tang_l1610.webp": [
+   570532,
+   "4771af2957cc"
+  ],
+  "data/hubmap-real/battle_curtain_weijin.webp": [
+   246110,
+   "9bee22cb1d71"
+  ],
+  "data/hubmap-real/battle_curtain_weijin_l1610.webp": [
+   532018,
+   "054ab086b4be"
+  ],
+  "data/hubmap-real/battle_curtain_wudai.webp": [
+   230486,
+   "c6d18c61fcd0"
+  ],
+  "data/hubmap-real/battle_curtain_wudai_l1610.webp": [
+   604366,
+   "eacccff9fda5"
+  ],
+  "data/hubmap-real/battle_curtain_yuan.webp": [
+   251126,
+   "b29dcf6a2b39"
+  ],
+  "data/hubmap-real/battle_curtain_yuan_l1610.webp": [
+   511310,
+   "f74fb1f4546c"
+  ],
+  "data/hubmap-real/battle_han.webp": [
+   268366,
+   "375628d96e9e"
+  ],
+  "data/hubmap-real/battle_han_autumn.webp": [
+   264506,
+   "52f0f592fc65"
+  ],
+  "data/hubmap-real/battle_han_autumn_l1610.webp": [
+   636966,
+   "aea0084bb32b"
+  ],
+  "data/hubmap-real/battle_han_autumn_night.webp": [
+   230842,
+   "3eb8be3a1771"
+  ],
+  "data/hubmap-real/battle_han_autumn_night_l1610.webp": [
+   523608,
+   "636b5fe64098"
+  ],
+  "data/hubmap-real/battle_han_l1610.webp": [
+   585480,
+   "63a319163ba9"
+  ],
+  "data/hubmap-real/battle_han_night.webp": [
+   211514,
+   "5911f880aed7"
+  ],
+  "data/hubmap-real/battle_han_night_l1610.webp": [
+   484684,
+   "31b0efd01630"
+  ],
+  "data/hubmap-real/battle_han_spring.webp": [
+   271542,
+   "d00622c55a81"
+  ],
+  "data/hubmap-real/battle_han_spring_l1610.webp": [
+   607896,
+   "c2d98cb6c249"
+  ],
+  "data/hubmap-real/battle_han_spring_night.webp": [
+   233232,
+   "c65d5a22b7d0"
+  ],
+  "data/hubmap-real/battle_han_spring_night_l1610.webp": [
+   430626,
+   "5e3d67450557"
+  ],
+  "data/hubmap-real/battle_han_summer.webp": [
+   270294,
+   "ca574448074f"
+  ],
+  "data/hubmap-real/battle_han_summer_night.webp": [
+   209358,
+   "a7f2791411b3"
+  ],
+  "data/hubmap-real/battle_han_winter.webp": [
+   257262,
+   "45e31c0232a2"
+  ],
+  "data/hubmap-real/battle_han_winter_l1610.webp": [
+   536292,
+   "bcbab9424426"
+  ],
+  "data/hubmap-real/battle_han_winter_night.webp": [
+   247682,
+   "c22ed8bbe157"
+  ],
+  "data/hubmap-real/battle_han_winter_night_l1610.webp": [
+   553822,
+   "0c379c7b604c"
+  ],
+  "data/hubmap-real/battle_l1610.webp": [
+   648714,
+   "0e94eba5132a"
+  ],
+  "data/hubmap-real/battle_nanbei.webp": [
+   256982,
+   "741263f21dea"
+  ],
+  "data/hubmap-real/battle_nanbei_autumn.webp": [
+   311980,
+   "018e6688c862"
+  ],
+  "data/hubmap-real/battle_nanbei_autumn_l1610.webp": [
+   744830,
+   "d0912edc3515"
+  ],
+  "data/hubmap-real/battle_nanbei_autumn_night.webp": [
+   242146,
+   "918351bb51d4"
+  ],
+  "data/hubmap-real/battle_nanbei_autumn_night_l1610.webp": [
+   642812,
+   "a4eff6524a36"
+  ],
+  "data/hubmap-real/battle_nanbei_l1610.webp": [
+   723646,
+   "e3d187d3b7a7"
+  ],
+  "data/hubmap-real/battle_nanbei_night.webp": [
+   228630,
+   "9a882347db10"
+  ],
+  "data/hubmap-real/battle_nanbei_night_l1610.webp": [
+   566222,
+   "a989080e46db"
+  ],
+  "data/hubmap-real/battle_nanbei_spring.webp": [
+   277042,
+   "cbd159e61133"
+  ],
+  "data/hubmap-real/battle_nanbei_spring_l1610.webp": [
+   690520,
+   "99c0d585b595"
+  ],
+  "data/hubmap-real/battle_nanbei_spring_night.webp": [
+   230220,
+   "9c0b5ea97273"
+  ],
+  "data/hubmap-real/battle_nanbei_spring_night_l1610.webp": [
+   544012,
+   "0c51eb3f73c5"
+  ],
+  "data/hubmap-real/battle_nanbei_summer.webp": [
+   272912,
+   "35bbd013567e"
+  ],
+  "data/hubmap-real/battle_nanbei_summer_night.webp": [
+   200758,
+   "d7a37151e13e"
+  ],
+  "data/hubmap-real/battle_nanbei_winter.webp": [
+   255020,
+   "3f9e970fb6e6"
+  ],
+  "data/hubmap-real/battle_nanbei_winter_l1610.webp": [
+   667744,
+   "ecc948d634d8"
+  ],
+  "data/hubmap-real/battle_nanbei_winter_night.webp": [
+   226728,
+   "c51024730a44"
+  ],
+  "data/hubmap-real/battle_nanbei_winter_night_l1610.webp": [
+   593738,
+   "655d511c992b"
+  ],
+  "data/hubmap-real/battle_night.webp": [
+   248114,
+   "7f0ba5b1bac3"
+  ],
+  "data/hubmap-real/battle_night_l1610.webp": [
+   542056,
+   "e5ddd41fae83"
+  ],
+  "data/hubmap-real/battle_qin.webp": [
+   288330,
+   "291e3c1bd3c8"
+  ],
+  "data/hubmap-real/battle_qin_autumn.webp": [
+   298044,
+   "a2c3256a95e8"
+  ],
+  "data/hubmap-real/battle_qin_autumn_l1610.webp": [
+   674456,
+   "c4abb6869cb1"
+  ],
+  "data/hubmap-real/battle_qin_autumn_night.webp": [
+   246766,
+   "c7f2148a2276"
+  ],
+  "data/hubmap-real/battle_qin_autumn_night_l1610.webp": [
+   524388,
+   "10d7bc9c8c79"
+  ],
+  "data/hubmap-real/battle_qin_l1610.webp": [
+   636596,
+   "16f8ae5fb3dc"
+  ],
+  "data/hubmap-real/battle_qin_night.webp": [
+   216668,
+   "7ada35f07f4c"
+  ],
+  "data/hubmap-real/battle_qin_night_l1610.webp": [
+   499174,
+   "d7614dbe4e56"
+  ],
+  "data/hubmap-real/battle_qin_spring.webp": [
+   286474,
+   "1898dc0b4df0"
+  ],
+  "data/hubmap-real/battle_qin_spring_l1610.webp": [
+   607796,
+   "9ab752ee80c5"
+  ],
+  "data/hubmap-real/battle_qin_spring_night.webp": [
+   232210,
+   "20460625a74e"
+  ],
+  "data/hubmap-real/battle_qin_spring_night_l1610.webp": [
+   496452,
+   "869438842925"
+  ],
+  "data/hubmap-real/battle_qin_summer.webp": [
+   280382,
+   "2940c12ff987"
+  ],
+  "data/hubmap-real/battle_qin_summer_night.webp": [
+   212378,
+   "4fe53d6efe74"
+  ],
+  "data/hubmap-real/battle_qin_winter.webp": [
+   260092,
+   "d1657116372c"
+  ],
+  "data/hubmap-real/battle_qin_winter_l1610.webp": [
+   570328,
+   "f84c8dbdc040"
+  ],
+  "data/hubmap-real/battle_qin_winter_night.webp": [
+   256648,
+   "5996ff4ecd72"
+  ],
+  "data/hubmap-real/battle_qin_winter_night_l1610.webp": [
+   530394,
+   "b29aed7dba19"
+  ],
+  "data/hubmap-real/battle_qing.webp": [
+   299272,
+   "7d8ccbc21a2d"
+  ],
+  "data/hubmap-real/battle_qing_autumn.webp": [
+   321154,
+   "9979d5c3f30d"
+  ],
+  "data/hubmap-real/battle_qing_autumn_l1610.webp": [
+   729526,
+   "04288e28b641"
+  ],
+  "data/hubmap-real/battle_qing_autumn_night.webp": [
+   254974,
+   "795d670bf58d"
+  ],
+  "data/hubmap-real/battle_qing_autumn_night_l1610.webp": [
+   641794,
+   "ee9d74ce9be1"
+  ],
+  "data/hubmap-real/battle_qing_l1610.webp": [
+   694170,
+   "0d9f33914614"
+  ],
+  "data/hubmap-real/battle_qing_night.webp": [
+   248206,
+   "7206fe108c5b"
+  ],
+  "data/hubmap-real/battle_qing_night_l1610.webp": [
+   540696,
+   "3b6b00378de2"
+  ],
+  "data/hubmap-real/battle_qing_spring.webp": [
+   297532,
+   "1d9b318598e5"
+  ],
+  "data/hubmap-real/battle_qing_spring_l1610.webp": [
+   688922,
+   "d0c644a8db85"
+  ],
+  "data/hubmap-real/battle_qing_spring_night.webp": [
+   238628,
+   "76f102b03b64"
+  ],
+  "data/hubmap-real/battle_qing_spring_night_l1610.webp": [
+   558086,
+   "b1081f83fc6e"
+  ],
+  "data/hubmap-real/battle_qing_summer.webp": [
+   298174,
+   "fa916e9280de"
+  ],
+  "data/hubmap-real/battle_qing_summer_night.webp": [
+   228616,
+   "476f6643dd68"
+  ],
+  "data/hubmap-real/battle_qing_winter.webp": [
+   283850,
+   "091967f3ccce"
+  ],
+  "data/hubmap-real/battle_qing_winter_l1610.webp": [
+   690632,
+   "27bf65be7029"
+  ],
+  "data/hubmap-real/battle_qing_winter_night.webp": [
+   260080,
+   "233a3045aade"
+  ],
+  "data/hubmap-real/battle_qing_winter_night_l1610.webp": [
+   635674,
+   "2aba7108ac6c"
+  ],
+  "data/hubmap-real/battle_red.webp": [
+   261166,
+   "1e1d0d067a44"
+  ],
+  "data/hubmap-real/battle_red_han.webp": [
+   244598,
+   "8701913f8850"
+  ],
+  "data/hubmap-real/battle_red_han_l1610.webp": [
+   504878,
+   "a95202ac9904"
+  ],
+  "data/hubmap-real/battle_red_l1610.webp": [
+   584916,
+   "1974c6e7e1c2"
+  ],
+  "data/hubmap-real/battle_red_nanbei.webp": [
+   230356,
+   "911e378dccab"
+  ],
+  "data/hubmap-real/battle_red_nanbei_l1610.webp": [
+   601278,
+   "2498abf61596"
+  ],
+  "data/hubmap-real/battle_red_qin.webp": [
+   246854,
+   "c78547a38eb3"
+  ],
+  "data/hubmap-real/battle_red_qin_l1610.webp": [
+   542674,
+   "5ec666969c75"
+  ],
+  "data/hubmap-real/battle_red_qing.webp": [
+   274986,
+   "78b06e365880"
+  ],
+  "data/hubmap-real/battle_red_qing_l1610.webp": [
+   598696,
+   "0808485f14f9"
+  ],
+  "data/hubmap-real/battle_red_sanguo.webp": [
+   235918,
+   "e01c65a79837"
+  ],
+  "data/hubmap-real/battle_red_sanguo_l1610.webp": [
+   554748,
+   "e36cef9a1bbf"
+  ],
+  "data/hubmap-real/battle_red_song.webp": [
+   254822,
+   "ae362d87838c"
+  ],
+  "data/hubmap-real/battle_red_song_l1610.webp": [
+   556892,
+   "83c5c8c0ab69"
+  ],
+  "data/hubmap-real/battle_red_sui.webp": [
+   240632,
+   "85e18ce21288"
+  ],
+  "data/hubmap-real/battle_red_sui_l1610.webp": [
+   647992,
+   "7e58aa95f386"
+  ],
+  "data/hubmap-real/battle_red_tang.webp": [
+   256032,
+   "ef1465ce125f"
+  ],
+  "data/hubmap-real/battle_red_tang_l1610.webp": [
+   561594,
+   "f97d3df9fe1a"
+  ],
+  "data/hubmap-real/battle_red_weijin.webp": [
+   255998,
+   "5764426d98f7"
+  ],
+  "data/hubmap-real/battle_red_weijin_l1610.webp": [
+   545650,
+   "ede7996a6628"
+  ],
+  "data/hubmap-real/battle_red_wudai.webp": [
+   243840,
+   "905bc6575ea2"
+  ],
+  "data/hubmap-real/battle_red_wudai_l1610.webp": [
+   613076,
+   "4668616c3dc8"
+  ],
+  "data/hubmap-real/battle_red_yuan.webp": [
+   251552,
+   "d1f000e2d649"
+  ],
+  "data/hubmap-real/battle_red_yuan_l1610.webp": [
+   522224,
+   "74895a1fae5e"
+  ],
+  "data/hubmap-real/battle_sanguo.webp": [
+   266808,
+   "74d349306c7e"
+  ],
+  "data/hubmap-real/battle_sanguo_autumn.webp": [
+   271792,
+   "319068bd2d0a"
+  ],
+  "data/hubmap-real/battle_sanguo_autumn_l1610.webp": [
+   689494,
+   "f37744323788"
+  ],
+  "data/hubmap-real/battle_sanguo_autumn_night.webp": [
+   236166,
+   "6961ad1e99d8"
+  ],
+  "data/hubmap-real/battle_sanguo_autumn_night_l1610.webp": [
+   545308,
+   "78924219fb5c"
+  ],
+  "data/hubmap-real/battle_sanguo_l1610.webp": [
+   660392,
+   "74425b6a807d"
+  ],
+  "data/hubmap-real/battle_sanguo_night.webp": [
+   217796,
+   "a32c94f7e2a4"
+  ],
+  "data/hubmap-real/battle_sanguo_night_l1610.webp": [
+   478530,
+   "7f37ce37a71e"
+  ],
+  "data/hubmap-real/battle_sanguo_spring.webp": [
+   267128,
+   "edb974215041"
+  ],
+  "data/hubmap-real/battle_sanguo_spring_l1610.webp": [
+   674928,
+   "cd092783a978"
+  ],
+  "data/hubmap-real/battle_sanguo_spring_night.webp": [
+   223652,
+   "11c25b517f90"
+  ],
+  "data/hubmap-real/battle_sanguo_spring_night_l1610.webp": [
+   522658,
+   "9c39c0c8dc43"
+  ],
+  "data/hubmap-real/battle_sanguo_summer.webp": [
+   270158,
+   "431c1368ad80"
+  ],
+  "data/hubmap-real/battle_sanguo_summer_night.webp": [
+   198952,
+   "8e5fe6d56a73"
+  ],
+  "data/hubmap-real/battle_sanguo_winter.webp": [
+   249694,
+   "c463ee54e5e8"
+  ],
+  "data/hubmap-real/battle_sanguo_winter_l1610.webp": [
+   587220,
+   "0fedc23070ac"
+  ],
+  "data/hubmap-real/battle_sanguo_winter_night.webp": [
+   240458,
+   "eac3db8bee0c"
+  ],
+  "data/hubmap-real/battle_sanguo_winter_night_l1610.webp": [
+   578044,
+   "770bbdb0eb4a"
+  ],
+  "data/hubmap-real/battle_song.webp": [
+   277336,
+   "16b30b1cabdf"
+  ],
+  "data/hubmap-real/battle_song_autumn.webp": [
+   306106,
+   "fc3d248aadfd"
+  ],
+  "data/hubmap-real/battle_song_autumn_l1610.webp": [
+   737770,
+   "2daf7b1bc81a"
+  ],
+  "data/hubmap-real/battle_song_autumn_night.webp": [
+   248622,
+   "af3c0351afea"
+  ],
+  "data/hubmap-real/battle_song_autumn_night_l1610.webp": [
+   602768,
+   "f920d92157df"
+  ],
+  "data/hubmap-real/battle_song_l1610.webp": [
+   658802,
+   "3518d61f5e78"
+  ],
+  "data/hubmap-real/battle_song_night.webp": [
+   223998,
+   "d33b74691d5c"
+  ],
+  "data/hubmap-real/battle_song_night_l1610.webp": [
+   548478,
+   "0bf7ca6948a4"
+  ],
+  "data/hubmap-real/battle_song_spring.webp": [
+   289580,
+   "4bdba4163d02"
+  ],
+  "data/hubmap-real/battle_song_spring_l1610.webp": [
+   698924,
+   "20dd48384602"
+  ],
+  "data/hubmap-real/battle_song_spring_night.webp": [
+   248642,
+   "63cabba899ab"
+  ],
+  "data/hubmap-real/battle_song_spring_night_l1610.webp": [
+   524586,
+   "572c6bdece5e"
+  ],
+  "data/hubmap-real/battle_song_summer.webp": [
+   285158,
+   "80529f16771c"
+  ],
+  "data/hubmap-real/battle_song_summer_night.webp": [
+   216804,
+   "0da561716ba8"
+  ],
+  "data/hubmap-real/battle_song_winter.webp": [
+   270372,
+   "90aab83300ae"
+  ],
+  "data/hubmap-real/battle_song_winter_l1610.webp": [
+   647714,
+   "2b44b92d880e"
+  ],
+  "data/hubmap-real/battle_song_winter_night.webp": [
+   250136,
+   "3d36f44403d0"
+  ],
+  "data/hubmap-real/battle_song_winter_night_l1610.webp": [
+   571016,
+   "f7d70d95d5f3"
+  ],
+  "data/hubmap-real/battle_spring.webp": [
+   286298,
+   "8bf20806bbf0"
+  ],
+  "data/hubmap-real/battle_spring_l1610.webp": [
+   692982,
+   "1852df9d4b04"
+  ],
+  "data/hubmap-real/battle_spring_night.webp": [
+   237802,
+   "418d12a69c34"
+  ],
+  "data/hubmap-real/battle_spring_night_l1610.webp": [
+   577670,
+   "f34efb256f58"
+  ],
+  "data/hubmap-real/battle_sui.webp": [
+   260552,
+   "12d65ed3b9d7"
+  ],
+  "data/hubmap-real/battle_sui_autumn.webp": [
+   306654,
+   "005db5b49005"
+  ],
+  "data/hubmap-real/battle_sui_autumn_l1610.webp": [
+   761148,
+   "70674729113b"
+  ],
+  "data/hubmap-real/battle_sui_autumn_night.webp": [
+   245164,
+   "c2e9dbe6fb6d"
+  ],
+  "data/hubmap-real/battle_sui_autumn_night_l1610.webp": [
+   644320,
+   "7e1974db2f93"
+  ],
+  "data/hubmap-real/battle_sui_l1610.webp": [
+   706092,
+   "39bb3f51035c"
+  ],
+  "data/hubmap-real/battle_sui_night.webp": [
+   236380,
+   "4c7b72ca6283"
+  ],
+  "data/hubmap-real/battle_sui_night_l1610.webp": [
+   537478,
+   "587a1312c452"
+  ],
+  "data/hubmap-real/battle_sui_spring.webp": [
+   283652,
+   "44b9e28a3faf"
+  ],
+  "data/hubmap-real/battle_sui_spring_l1610.webp": [
+   690456,
+   "725b1819ff6a"
+  ],
+  "data/hubmap-real/battle_sui_spring_night.webp": [
+   233454,
+   "5e46c3ccaafb"
+  ],
+  "data/hubmap-real/battle_sui_spring_night_l1610.webp": [
+   599518,
+   "b86f3d048bdf"
+  ],
+  "data/hubmap-real/battle_sui_summer.webp": [
+   274004,
+   "ced17b6b67c7"
+  ],
+  "data/hubmap-real/battle_sui_summer_night.webp": [
+   226792,
+   "e6eab31a93ff"
+  ],
+  "data/hubmap-real/battle_sui_winter.webp": [
+   255494,
+   "7cced19257a6"
+  ],
+  "data/hubmap-real/battle_sui_winter_l1610.webp": [
+   647850,
+   "69f93158fa2d"
+  ],
+  "data/hubmap-real/battle_sui_winter_night.webp": [
+   245804,
+   "633afc593116"
+  ],
+  "data/hubmap-real/battle_sui_winter_night_l1610.webp": [
+   598312,
+   "b3f89ab9f830"
+  ],
+  "data/hubmap-real/battle_summer.webp": [
+   288856,
+   "3cf988f42969"
+  ],
+  "data/hubmap-real/battle_summer_night.webp": [
+   223308,
+   "a88b37524c09"
+  ],
+  "data/hubmap-real/battle_tang.webp": [
+   289692,
+   "24388529ff10"
+  ],
+  "data/hubmap-real/battle_tang_autumn.webp": [
+   314548,
+   "d8719c89c527"
+  ],
+  "data/hubmap-real/battle_tang_autumn_l1610.webp": [
+   706478,
+   "077c1b531423"
+  ],
+  "data/hubmap-real/battle_tang_autumn_night.webp": [
+   253570,
+   "d1755ccbd898"
+  ],
+  "data/hubmap-real/battle_tang_autumn_night_l1610.webp": [
+   578922,
+   "e9879aa93b45"
+  ],
+  "data/hubmap-real/battle_tang_l1610.webp": [
+   663338,
+   "6eb3499982ec"
+  ],
+  "data/hubmap-real/battle_tang_night.webp": [
+   236412,
+   "4daa1934e107"
+  ],
+  "data/hubmap-real/battle_tang_night_l1610.webp": [
+   555040,
+   "ba8d0855c9d2"
+  ],
+  "data/hubmap-real/battle_tang_spring.webp": [
+   288000,
+   "b7ebbb9a4dbd"
+  ],
+  "data/hubmap-real/battle_tang_spring_l1610.webp": [
+   693904,
+   "7fbbf3779ccb"
+  ],
+  "data/hubmap-real/battle_tang_spring_night.webp": [
+   240004,
+   "12013a8c70d6"
+  ],
+  "data/hubmap-real/battle_tang_spring_night_l1610.webp": [
+   594346,
+   "cfe8bff6dbbc"
+  ],
+  "data/hubmap-real/battle_tang_summer.webp": [
+   300804,
+   "bce2904f210d"
+  ],
+  "data/hubmap-real/battle_tang_summer_night.webp": [
+   222884,
+   "796bf32576c6"
+  ],
+  "data/hubmap-real/battle_tang_winter.webp": [
+   262172,
+   "8f12b6e93f0f"
+  ],
+  "data/hubmap-real/battle_tang_winter_l1610.webp": [
+   631696,
+   "65ce52971af3"
+  ],
+  "data/hubmap-real/battle_tang_winter_night.webp": [
+   255738,
+   "cbc989066860"
+  ],
+  "data/hubmap-real/battle_tang_winter_night_l1610.webp": [
+   590390,
+   "7a88d44c40e2"
+  ],
+  "data/hubmap-real/battle_weijin.webp": [
+   281218,
+   "c656cf93ad15"
+  ],
+  "data/hubmap-real/battle_weijin_autumn.webp": [
+   320048,
+   "d73f8247e5dc"
+  ],
+  "data/hubmap-real/battle_weijin_autumn_l1610.webp": [
+   728768,
+   "e659b290142f"
+  ],
+  "data/hubmap-real/battle_weijin_autumn_night.webp": [
+   243924,
+   "7b13cf531070"
+  ],
+  "data/hubmap-real/battle_weijin_autumn_night_l1610.webp": [
+   612800,
+   "3a56c0c57d8e"
+  ],
+  "data/hubmap-real/battle_weijin_l1610.webp": [
+   620474,
+   "b1eee141b3d4"
+  ],
+  "data/hubmap-real/battle_weijin_night.webp": [
+   240588,
+   "db84fb81bae2"
+  ],
+  "data/hubmap-real/battle_weijin_night_l1610.webp": [
+   544676,
+   "f592526df74a"
+  ],
+  "data/hubmap-real/battle_weijin_spring.webp": [
+   299506,
+   "889f8d7be264"
+  ],
+  "data/hubmap-real/battle_weijin_spring_l1610.webp": [
+   627664,
+   "2fc9e01494d4"
+  ],
+  "data/hubmap-real/battle_weijin_spring_night.webp": [
+   240094,
+   "8408bd49a71f"
+  ],
+  "data/hubmap-real/battle_weijin_spring_night_l1610.webp": [
+   541430,
+   "81bc3a16a70d"
+  ],
+  "data/hubmap-real/battle_weijin_summer.webp": [
+   296280,
+   "dfed4a280e0d"
+  ],
+  "data/hubmap-real/battle_weijin_summer_night.webp": [
+   226296,
+   "ccce88910084"
+  ],
+  "data/hubmap-real/battle_weijin_winter.webp": [
+   271532,
+   "380726f9f383"
+  ],
+  "data/hubmap-real/battle_weijin_winter_l1610.webp": [
+   576292,
+   "98735f1b80de"
+  ],
+  "data/hubmap-real/battle_weijin_winter_night.webp": [
+   256164,
+   "904213c3f082"
+  ],
+  "data/hubmap-real/battle_weijin_winter_night_l1610.webp": [
+   586480,
+   "528f2fc83564"
+  ],
+  "data/hubmap-real/battle_winter.webp": [
+   278306,
+   "9fb6fc6f22cb"
+  ],
+  "data/hubmap-real/battle_winter_l1610.webp": [
+   639112,
+   "2b9a06e2fe99"
+  ],
+  "data/hubmap-real/battle_winter_night.webp": [
+   263894,
+   "132cd71fd70c"
+  ],
+  "data/hubmap-real/battle_winter_night_l1610.webp": [
+   582182,
+   "2819f5c5c947"
+  ],
+  "data/hubmap-real/battle_wudai.webp": [
+   266424,
+   "919db6889829"
+  ],
+  "data/hubmap-real/battle_wudai_autumn.webp": [
+   298802,
+   "14535db69e04"
+  ],
+  "data/hubmap-real/battle_wudai_autumn_l1610.webp": [
+   700058,
+   "c83cc22569b6"
+  ],
+  "data/hubmap-real/battle_wudai_autumn_night.webp": [
+   224364,
+   "cd17adf29ec9"
+  ],
+  "data/hubmap-real/battle_wudai_autumn_night_l1610.webp": [
+   556748,
+   "28e63b6b581c"
+  ],
+  "data/hubmap-real/battle_wudai_l1610.webp": [
+   699080,
+   "644397b458aa"
+  ],
+  "data/hubmap-real/battle_wudai_night.webp": [
+   230628,
+   "6093e376afe7"
+  ],
+  "data/hubmap-real/battle_wudai_night_l1610.webp": [
+   500508,
+   "41308078bda0"
+  ],
+  "data/hubmap-real/battle_wudai_spring.webp": [
+   287124,
+   "3ddce11fe5dd"
+  ],
+  "data/hubmap-real/battle_wudai_spring_l1610.webp": [
+   687102,
+   "6952f24c84a1"
+  ],
+  "data/hubmap-real/battle_wudai_spring_night.webp": [
+   239964,
+   "c5b23d64d51f"
+  ],
+  "data/hubmap-real/battle_wudai_spring_night_l1610.webp": [
+   567710,
+   "8edc4ae201ad"
+  ],
+  "data/hubmap-real/battle_wudai_summer.webp": [
+   276212,
+   "40a6a2df9b3f"
+  ],
+  "data/hubmap-real/battle_wudai_summer_night.webp": [
+   217652,
+   "6f36f6e1c998"
+  ],
+  "data/hubmap-real/battle_wudai_winter.webp": [
+   250326,
+   "77d171b42ec8"
+  ],
+  "data/hubmap-real/battle_wudai_winter_l1610.webp": [
+   652640,
+   "629474fea767"
+  ],
+  "data/hubmap-real/battle_wudai_winter_night.webp": [
+   249818,
+   "72c6d5166aae"
+  ],
+  "data/hubmap-real/battle_wudai_winter_night_l1610.webp": [
+   588422,
+   "5068d188baaf"
+  ],
+  "data/hubmap-real/battle_yuan.webp": [
+   280030,
+   "ca9003258014"
+  ],
+  "data/hubmap-real/battle_yuan_autumn.webp": [
+   311010,
+   "a43b5a2a0d8d"
+  ],
+  "data/hubmap-real/battle_yuan_autumn_l1610.webp": [
+   672570,
+   "2944b07c2495"
+  ],
+  "data/hubmap-real/battle_yuan_autumn_night.webp": [
+   260836,
+   "150f803fa41e"
+  ],
+  "data/hubmap-real/battle_yuan_autumn_night_l1610.webp": [
+   567984,
+   "1c7877d0200b"
+  ],
+  "data/hubmap-real/battle_yuan_l1610.webp": [
+   609744,
+   "655b557efdfe"
+  ],
+  "data/hubmap-real/battle_yuan_night.webp": [
+   232972,
+   "26b98dd74b04"
+  ],
+  "data/hubmap-real/battle_yuan_night_l1610.webp": [
+   509348,
+   "4b4729b643cf"
+  ],
+  "data/hubmap-real/battle_yuan_spring.webp": [
+   279722,
+   "f1d6b170abe2"
+  ],
+  "data/hubmap-real/battle_yuan_spring_l1610.webp": [
+   619388,
+   "d19c5a2e8a06"
+  ],
+  "data/hubmap-real/battle_yuan_spring_night.webp": [
+   249864,
+   "b34bafa9161d"
+  ],
+  "data/hubmap-real/battle_yuan_spring_night_l1610.webp": [
+   529498,
+   "60d81fb31b5c"
+  ],
+  "data/hubmap-real/battle_yuan_summer.webp": [
+   290002,
+   "7f534b7ba826"
+  ],
+  "data/hubmap-real/battle_yuan_summer_night.webp": [
+   208220,
+   "dc806b81edac"
+  ],
+  "data/hubmap-real/battle_yuan_winter.webp": [
+   266776,
+   "8f1ba20c9f47"
+  ],
+  "data/hubmap-real/battle_yuan_winter_l1610.webp": [
+   586408,
+   "879f61af037e"
+  ],
+  "data/hubmap-real/battle_yuan_winter_night.webp": [
+   271988,
+   "f19f4a1165a1"
+  ],
+  "data/hubmap-real/battle_yuan_winter_night_l1610.webp": [
+   585780,
+   "149c11be7e77"
+  ],
+  "data/hubmap-real/learn.webp": [
+   288804,
+   "c08b34b7fb69"
+  ],
+  "data/hubmap-real/learn_autumn.webp": [
+   315050,
+   "114409602231"
+  ],
+  "data/hubmap-real/learn_autumn_l1610.webp": [
+   716536,
+   "900065ec9e76"
+  ],
+  "data/hubmap-real/learn_autumn_night.webp": [
+   285668,
+   "14f1586c3a18"
+  ],
+  "data/hubmap-real/learn_autumn_night_l1610.webp": [
+   649094,
+   "3ecab1bde732"
+  ],
+  "data/hubmap-real/learn_classic.webp": [
+   343840,
+   "6feb370727d0"
+  ],
+  "data/hubmap-real/learn_classic_autumn.webp": [
+   377952,
+   "fcda57779461"
+  ],
+  "data/hubmap-real/learn_classic_autumn_l1610.webp": [
+   818868,
+   "35c0371f19fc"
+  ],
+  "data/hubmap-real/learn_classic_autumn_night.webp": [
+   380926,
+   "e274a9b09b85"
+  ],
+  "data/hubmap-real/learn_classic_autumn_night_l1610.webp": [
+   873202,
+   "b4cde08ffcf6"
+  ],
+  "data/hubmap-real/learn_classic_l1610.webp": [
+   772966,
+   "935547bc948a"
+  ],
+  "data/hubmap-real/learn_classic_night.webp": [
+   339568,
+   "23ed27d4f8b4"
+  ],
+  "data/hubmap-real/learn_classic_night_l1610.webp": [
+   735070,
+   "26df99e67aec"
+  ],
+  "data/hubmap-real/learn_classic_spring.webp": [
+   334656,
+   "504c38096176"
+  ],
+  "data/hubmap-real/learn_classic_spring_l1610.webp": [
+   702680,
+   "d6455c02ae46"
+  ],
+  "data/hubmap-real/learn_classic_spring_night.webp": [
+   347820,
+   "970e7e70c8ff"
+  ],
+  "data/hubmap-real/learn_classic_spring_night_l1610.webp": [
+   767712,
+   "d919fc35be8b"
+  ],
+  "data/hubmap-real/learn_classic_summer.webp": [
+   354360,
+   "d24749bb94f6"
+  ],
+  "data/hubmap-real/learn_classic_summer_night.webp": [
+   342972,
+   "9d82703778fd"
+  ],
+  "data/hubmap-real/learn_classic_winter.webp": [
+   331604,
+   "65a87c3ca694"
+  ],
+  "data/hubmap-real/learn_classic_winter_l1610.webp": [
+   759936,
+   "aa8a03ea08a3"
+  ],
+  "data/hubmap-real/learn_classic_winter_night.webp": [
+   347176,
+   "1476f3d794d5"
+  ],
+  "data/hubmap-real/learn_classic_winter_night_l1610.webp": [
+   782974,
+   "f79dd5181f2e"
+  ],
+  "data/hubmap-real/learn_han.webp": [
+   278934,
+   "66f3d779ca52"
+  ],
+  "data/hubmap-real/learn_han_autumn.webp": [
+   285430,
+   "ca9127db9933"
+  ],
+  "data/hubmap-real/learn_han_autumn_l1610.webp": [
+   676804,
+   "48154400c8fe"
+  ],
+  "data/hubmap-real/learn_han_autumn_night.webp": [
+   234656,
+   "d69db751a7f2"
+  ],
+  "data/hubmap-real/learn_han_autumn_night_l1610.webp": [
+   583904,
+   "119a5782af4a"
+  ],
+  "data/hubmap-real/learn_han_l1610.webp": [
+   608728,
+   "6c2cf533dab4"
+  ],
+  "data/hubmap-real/learn_han_night.webp": [
+   230236,
+   "eed891d2e461"
+  ],
+  "data/hubmap-real/learn_han_night_l1610.webp": [
+   506472,
+   "8b5ebf0b2d63"
+  ],
+  "data/hubmap-real/learn_han_spring.webp": [
+   274112,
+   "55b1f3fc3040"
+  ],
+  "data/hubmap-real/learn_han_spring_l1610.webp": [
+   607934,
+   "d1bd37ca7ddc"
+  ],
+  "data/hubmap-real/learn_han_spring_night.webp": [
+   222078,
+   "904179275925"
+  ],
+  "data/hubmap-real/learn_han_spring_night_l1610.webp": [
+   501134,
+   "7fc1bb319a73"
+  ],
+  "data/hubmap-real/learn_han_summer.webp": [
+   285962,
+   "292aa88089cc"
+  ],
+  "data/hubmap-real/learn_han_summer_night.webp": [
+   191712,
+   "a1eab59429fe"
+  ],
+  "data/hubmap-real/learn_han_winter.webp": [
+   237162,
+   "01ee07d7ac37"
+  ],
+  "data/hubmap-real/learn_han_winter_l1610.webp": [
+   578688,
+   "fa68942ac255"
+  ],
+  "data/hubmap-real/learn_han_winter_night.webp": [
+   222834,
+   "4b9ad7881f52"
+  ],
+  "data/hubmap-real/learn_han_winter_night_l1610.webp": [
+   565772,
+   "91c53efb3bfe"
+  ],
+  "data/hubmap-real/learn_l1610.webp": [
+   666904,
+   "402d15655a0d"
+  ],
+  "data/hubmap-real/learn_ming.webp": [
+   298808,
+   "9f05433b6748"
+  ],
+  "data/hubmap-real/learn_ming_autumn.webp": [
+   303662,
+   "38c2c8506d0d"
+  ],
+  "data/hubmap-real/learn_ming_autumn_l1610.webp": [
+   735628,
+   "971d8c337215"
+  ],
+  "data/hubmap-real/learn_ming_autumn_night.webp": [
+   275724,
+   "2feeaf36e767"
+  ],
+  "data/hubmap-real/learn_ming_autumn_night_l1610.webp": [
+   563364,
+   "df70372b70e2"
+  ],
+  "data/hubmap-real/learn_ming_l1610.webp": [
+   659914,
+   "35c56e30802c"
+  ],
+  "data/hubmap-real/learn_ming_night.webp": [
+   254564,
+   "8db887ffb5b1"
+  ],
+  "data/hubmap-real/learn_ming_night_l1610.webp": [
+   554742,
+   "6dbb93409f34"
+  ],
+  "data/hubmap-real/learn_ming_spring.webp": [
+   291278,
+   "de87ae377e0a"
+  ],
+  "data/hubmap-real/learn_ming_spring_l1610.webp": [
+   638554,
+   "34a62c922ad7"
+  ],
+  "data/hubmap-real/learn_ming_spring_night.webp": [
+   243928,
+   "5977e8d8b327"
+  ],
+  "data/hubmap-real/learn_ming_spring_night_l1610.webp": [
+   528688,
+   "6935a3cb84e1"
+  ],
+  "data/hubmap-real/learn_ming_summer.webp": [
+   309386,
+   "a4f8970be32c"
+  ],
+  "data/hubmap-real/learn_ming_summer_night.webp": [
+   211824,
+   "5a31ad08ff76"
+  ],
+  "data/hubmap-real/learn_ming_winter.webp": [
+   276252,
+   "952aba91595d"
+  ],
+  "data/hubmap-real/learn_ming_winter_l1610.webp": [
+   617760,
+   "24ccb51cbc88"
+  ],
+  "data/hubmap-real/learn_ming_winter_night.webp": [
+   261154,
+   "efaaceed15e4"
+  ],
+  "data/hubmap-real/learn_ming_winter_night_l1610.webp": [
+   537834,
+   "3c42c81d7628"
+  ],
+  "data/hubmap-real/learn_nanbei.webp": [
+   276436,
+   "8a9fbebd7346"
+  ],
+  "data/hubmap-real/learn_nanbei_autumn.webp": [
+   309278,
+   "b2896d764d5a"
+  ],
+  "data/hubmap-real/learn_nanbei_autumn_l1610.webp": [
+   736834,
+   "1480941cbba8"
+  ],
+  "data/hubmap-real/learn_nanbei_autumn_night.webp": [
+   272606,
+   "cfe0d859dc94"
+  ],
+  "data/hubmap-real/learn_nanbei_autumn_night_l1610.webp": [
+   547072,
+   "1b1d8ce4725b"
+  ],
+  "data/hubmap-real/learn_nanbei_l1610.webp": [
+   665392,
+   "22e067db134b"
+  ],
+  "data/hubmap-real/learn_nanbei_night.webp": [
+   223070,
+   "bf07ba9d28b8"
+  ],
+  "data/hubmap-real/learn_nanbei_night_l1610.webp": [
+   525706,
+   "f58adf3fbe52"
+  ],
+  "data/hubmap-real/learn_nanbei_spring.webp": [
+   269012,
+   "d6ca9fd6ff4d"
+  ],
+  "data/hubmap-real/learn_nanbei_spring_l1610.webp": [
+   654402,
+   "4f10798844f6"
+  ],
+  "data/hubmap-real/learn_nanbei_spring_night.webp": [
+   240480,
+   "9b77bcc915d2"
+  ],
+  "data/hubmap-real/learn_nanbei_spring_night_l1610.webp": [
+   563186,
+   "7c7552ebc0fd"
+  ],
+  "data/hubmap-real/learn_nanbei_summer.webp": [
+   299450,
+   "971cfc18f60d"
+  ],
+  "data/hubmap-real/learn_nanbei_summer_night.webp": [
+   210022,
+   "77f45666ad88"
+  ],
+  "data/hubmap-real/learn_nanbei_winter.webp": [
+   258240,
+   "138ea57b7fb1"
+  ],
+  "data/hubmap-real/learn_nanbei_winter_l1610.webp": [
+   573150,
+   "d12daaf8898e"
+  ],
+  "data/hubmap-real/learn_nanbei_winter_night.webp": [
+   246974,
+   "bc21e5fdccc1"
+  ],
+  "data/hubmap-real/learn_nanbei_winter_night_l1610.webp": [
+   588524,
+   "437c65e532e5"
+  ],
+  "data/hubmap-real/learn_night.webp": [
+   250106,
+   "92fc21d24c3a"
+  ],
+  "data/hubmap-real/learn_night_l1610.webp": [
+   522062,
+   "92b2a6df35bd"
+  ],
+  "data/hubmap-real/learn_qin.webp": [
+   269752,
+   "4cd2a8153e88"
+  ],
+  "data/hubmap-real/learn_qin_autumn.webp": [
+   296628,
+   "3ea735840c29"
+  ],
+  "data/hubmap-real/learn_qin_autumn_l1610.webp": [
+   696688,
+   "405dae541206"
+  ],
+  "data/hubmap-real/learn_qin_autumn_night.webp": [
+   233112,
+   "a051e3a2d9a3"
+  ],
+  "data/hubmap-real/learn_qin_autumn_night_l1610.webp": [
+   614812,
+   "a469b07e85db"
+  ],
+  "data/hubmap-real/learn_qin_l1610.webp": [
+   682002,
+   "c72773c06e76"
+  ],
+  "data/hubmap-real/learn_qin_night.webp": [
+   218610,
+   "b2b34c10977d"
+  ],
+  "data/hubmap-real/learn_qin_night_l1610.webp": [
+   558830,
+   "e6a66bd3cc9a"
+  ],
+  "data/hubmap-real/learn_qin_spring.webp": [
+   275554,
+   "5fa5c5bd6b22"
+  ],
+  "data/hubmap-real/learn_qin_spring_l1610.webp": [
+   612672,
+   "a90c11eaeeb8"
+  ],
+  "data/hubmap-real/learn_qin_spring_night.webp": [
+   225692,
+   "2630242d9c6a"
+  ],
+  "data/hubmap-real/learn_qin_spring_night_l1610.webp": [
+   553278,
+   "922fc508e04c"
+  ],
+  "data/hubmap-real/learn_qin_summer.webp": [
+   290602,
+   "858c83a98a74"
+  ],
+  "data/hubmap-real/learn_qin_summer_night.webp": [
+   198256,
+   "8ba7f0c6c450"
+  ],
+  "data/hubmap-real/learn_qin_winter.webp": [
+   266580,
+   "90333fc12cda"
+  ],
+  "data/hubmap-real/learn_qin_winter_l1610.webp": [
+   624246,
+   "a3ff7436f388"
+  ],
+  "data/hubmap-real/learn_qin_winter_night.webp": [
+   249234,
+   "dd8164c39e80"
+  ],
+  "data/hubmap-real/learn_qin_winter_night_l1610.webp": [
+   600540,
+   "349f35585f14"
+  ],
+  "data/hubmap-real/learn_qing.webp": [
+   268918,
+   "8939548d538f"
+  ],
+  "data/hubmap-real/learn_qing_autumn.webp": [
+   300876,
+   "36d80f802455"
+  ],
+  "data/hubmap-real/learn_qing_autumn_l1610.webp": [
+   677210,
+   "ab6bc23670e7"
+  ],
+  "data/hubmap-real/learn_qing_autumn_night.webp": [
+   255466,
+   "bb4579c22d48"
+  ],
+  "data/hubmap-real/learn_qing_autumn_night_l1610.webp": [
+   618866,
+   "1c47f2478dc2"
+  ],
+  "data/hubmap-real/learn_qing_l1610.webp": [
+   668098,
+   "eaa3cc52abb8"
+  ],
+  "data/hubmap-real/learn_qing_night.webp": [
+   229030,
+   "3e350dd588b8"
+  ],
+  "data/hubmap-real/learn_qing_night_l1610.webp": [
+   550974,
+   "7cbe40e18036"
+  ],
+  "data/hubmap-real/learn_qing_spring.webp": [
+   281306,
+   "cf21be72adb6"
+  ],
+  "data/hubmap-real/learn_qing_spring_l1610.webp": [
+   695710,
+   "93f96bf7daa9"
+  ],
+  "data/hubmap-real/learn_qing_spring_night.webp": [
+   228088,
+   "be9dd1a4b430"
+  ],
+  "data/hubmap-real/learn_qing_spring_night_l1610.webp": [
+   579038,
+   "f8281bf417c1"
+  ],
+  "data/hubmap-real/learn_qing_summer.webp": [
+   267684,
+   "1ade4f155c34"
+  ],
+  "data/hubmap-real/learn_qing_summer_night.webp": [
+   201772,
+   "5c7495318dfb"
+  ],
+  "data/hubmap-real/learn_qing_winter.webp": [
+   246074,
+   "7d53deb1a75e"
+  ],
+  "data/hubmap-real/learn_qing_winter_l1610.webp": [
+   571302,
+   "ae7c2f47d66b"
+  ],
+  "data/hubmap-real/learn_qing_winter_night.webp": [
+   249514,
+   "40223e9f9aa7"
+  ],
+  "data/hubmap-real/learn_qing_winter_night_l1610.webp": [
+   537712,
+   "c41b9fc3eaaf"
+  ],
+  "data/hubmap-real/learn_sanguo.webp": [
+   275490,
+   "6f18031c6b31"
+  ],
+  "data/hubmap-real/learn_sanguo_autumn.webp": [
+   307566,
+   "ebfadc286520"
+  ],
+  "data/hubmap-real/learn_sanguo_autumn_l1610.webp": [
+   698264,
+   "ee2e64bc64fc"
+  ],
+  "data/hubmap-real/learn_sanguo_autumn_night.webp": [
+   249406,
+   "52acf87e48fc"
+  ],
+  "data/hubmap-real/learn_sanguo_autumn_night_l1610.webp": [
+   548994,
+   "26a90e1d0edd"
+  ],
+  "data/hubmap-real/learn_sanguo_l1610.webp": [
+   663040,
+   "6e29d7610d65"
+  ],
+  "data/hubmap-real/learn_sanguo_night.webp": [
+   235200,
+   "6bee2befece1"
+  ],
+  "data/hubmap-real/learn_sanguo_night_l1610.webp": [
+   470534,
+   "02b294b1f7d4"
+  ],
+  "data/hubmap-real/learn_sanguo_spring.webp": [
+   265842,
+   "ed60185e4747"
+  ],
+  "data/hubmap-real/learn_sanguo_spring_l1610.webp": [
+   652314,
+   "846d9b3937ef"
+  ],
+  "data/hubmap-real/learn_sanguo_spring_night.webp": [
+   239044,
+   "c850ecc8a62e"
+  ],
+  "data/hubmap-real/learn_sanguo_spring_night_l1610.webp": [
+   517046,
+   "88926bf73117"
+  ],
+  "data/hubmap-real/learn_sanguo_summer.webp": [
+   279602,
+   "8c1750eefe93"
+  ],
+  "data/hubmap-real/learn_sanguo_summer_night.webp": [
+   191900,
+   "92069c2291c5"
+  ],
+  "data/hubmap-real/learn_sanguo_winter.webp": [
+   247420,
+   "0415b2b7dc93"
+  ],
+  "data/hubmap-real/learn_sanguo_winter_l1610.webp": [
+   597488,
+   "3809b9d5272e"
+  ],
+  "data/hubmap-real/learn_sanguo_winter_night.webp": [
+   251710,
+   "1de9fce2ad3f"
+  ],
+  "data/hubmap-real/learn_sanguo_winter_night_l1610.webp": [
+   548442,
+   "464734ce57fd"
+  ],
+  "data/hubmap-real/learn_spring.webp": [
+   285334,
+   "b706616d1643"
+  ],
+  "data/hubmap-real/learn_spring_l1610.webp": [
+   673472,
+   "900c98e805f2"
+  ],
+  "data/hubmap-real/learn_spring_night.webp": [
+   239188,
+   "f488cd5cbb6f"
+  ],
+  "data/hubmap-real/learn_spring_night_l1610.webp": [
+   539838,
+   "fe890c61c401"
+  ],
+  "data/hubmap-real/learn_sui.webp": [
+   262206,
+   "cd3476b42377"
+  ],
+  "data/hubmap-real/learn_sui_autumn.webp": [
+   297772,
+   "9aa09059d119"
+  ],
+  "data/hubmap-real/learn_sui_autumn_l1610.webp": [
+   711336,
+   "f90bf6bff31d"
+  ],
+  "data/hubmap-real/learn_sui_autumn_night.webp": [
+   256034,
+   "a598e3b93562"
+  ],
+  "data/hubmap-real/learn_sui_autumn_night_l1610.webp": [
+   607886,
+   "f9bc1640600e"
+  ],
+  "data/hubmap-real/learn_sui_l1610.webp": [
+   669344,
+   "a4d22f0ec733"
+  ],
+  "data/hubmap-real/learn_sui_night.webp": [
+   233748,
+   "1f56fb3a1248"
+  ],
+  "data/hubmap-real/learn_sui_night_l1610.webp": [
+   522708,
+   "77f85ee0f2d6"
+  ],
+  "data/hubmap-real/learn_sui_spring.webp": [
+   269012,
+   "31903bf2a697"
+  ],
+  "data/hubmap-real/learn_sui_spring_l1610.webp": [
+   664052,
+   "4281faf24ccd"
+  ],
+  "data/hubmap-real/learn_sui_spring_night.webp": [
+   214230,
+   "41c4ce40c88d"
+  ],
+  "data/hubmap-real/learn_sui_spring_night_l1610.webp": [
+   566520,
+   "59b35e715676"
+  ],
+  "data/hubmap-real/learn_sui_summer.webp": [
+   272468,
+   "4391a6bf92a6"
+  ],
+  "data/hubmap-real/learn_sui_summer_night.webp": [
+   205950,
+   "476043f3f178"
+  ],
+  "data/hubmap-real/learn_sui_winter.webp": [
+   258796,
+   "92437c428a98"
+  ],
+  "data/hubmap-real/learn_sui_winter_l1610.webp": [
+   581278,
+   "cef2523d5486"
+  ],
+  "data/hubmap-real/learn_sui_winter_night.webp": [
+   236960,
+   "9529b38792e5"
+  ],
+  "data/hubmap-real/learn_sui_winter_night_l1610.webp": [
+   599384,
+   "11f33485beac"
+  ],
+  "data/hubmap-real/learn_summer.webp": [
+   284846,
+   "a7753bbb4693"
+  ],
+  "data/hubmap-real/learn_summer_night.webp": [
+   190122,
+   "ff22caaf7b4e"
+  ],
+  "data/hubmap-real/learn_tang.webp": [
+   240736,
+   "d189229908d0"
+  ],
+  "data/hubmap-real/learn_tang_autumn.webp": [
+   267216,
+   "ace874b7aacd"
+  ],
+  "data/hubmap-real/learn_tang_autumn_l1610.webp": [
+   684308,
+   "4bd23ba48b63"
+  ],
+  "data/hubmap-real/learn_tang_autumn_night.webp": [
+   271800,
+   "27c895228a6d"
+  ],
+  "data/hubmap-real/learn_tang_autumn_night_l1610.webp": [
+   615530,
+   "fe7f7c33094c"
+  ],
+  "data/hubmap-real/learn_tang_l1610.webp": [
+   662316,
+   "9735724beca3"
+  ],
+  "data/hubmap-real/learn_tang_night.webp": [
+   224716,
+   "81137b968cee"
+  ],
+  "data/hubmap-real/learn_tang_night_l1610.webp": [
+   544314,
+   "ef45184b522c"
+  ],
+  "data/hubmap-real/learn_tang_spring.webp": [
+   251004,
+   "27bb9adb791e"
+  ],
+  "data/hubmap-real/learn_tang_spring_l1610.webp": [
+   644304,
+   "b6c01882f1d0"
+  ],
+  "data/hubmap-real/learn_tang_spring_night.webp": [
+   216126,
+   "a94c3348beb8"
+  ],
+  "data/hubmap-real/learn_tang_spring_night_l1610.webp": [
+   561516,
+   "f2f91e34a277"
+  ],
+  "data/hubmap-real/learn_tang_summer.webp": [
+   239460,
+   "9868200d0278"
+  ],
+  "data/hubmap-real/learn_tang_summer_night.webp": [
+   191482,
+   "fed1873daeb6"
+  ],
+  "data/hubmap-real/learn_tang_winter.webp": [
+   226810,
+   "c91324423a02"
+  ],
+  "data/hubmap-real/learn_tang_winter_l1610.webp": [
+   597078,
+   "c60191c48496"
+  ],
+  "data/hubmap-real/learn_tang_winter_night.webp": [
+   229110,
+   "e9256e02b596"
+  ],
+  "data/hubmap-real/learn_tang_winter_night_l1610.webp": [
+   559578,
+   "33a0d1328cd6"
+  ],
+  "data/hubmap-real/learn_weijin.webp": [
+   278354,
+   "3e3efdae1ca2"
+  ],
+  "data/hubmap-real/learn_weijin_autumn.webp": [
+   316300,
+   "ef7898634804"
+  ],
+  "data/hubmap-real/learn_weijin_autumn_l1610.webp": [
+   755698,
+   "3c7bec3342b7"
+  ],
+  "data/hubmap-real/learn_weijin_autumn_night.webp": [
+   267914,
+   "c80ce8230235"
+  ],
+  "data/hubmap-real/learn_weijin_autumn_night_l1610.webp": [
+   597364,
+   "e9436b984019"
+  ],
+  "data/hubmap-real/learn_weijin_l1610.webp": [
+   627008,
+   "834bed3d2125"
+  ],
+  "data/hubmap-real/learn_weijin_night.webp": [
+   225070,
+   "0d7032019e39"
+  ],
+  "data/hubmap-real/learn_weijin_night_l1610.webp": [
+   516652,
+   "629927009aaa"
+  ],
+  "data/hubmap-real/learn_weijin_spring.webp": [
+   285164,
+   "611d7e9c530f"
+  ],
+  "data/hubmap-real/learn_weijin_spring_l1610.webp": [
+   678338,
+   "815482544028"
+  ],
+  "data/hubmap-real/learn_weijin_spring_night.webp": [
+   237550,
+   "9dbb95f47057"
+  ],
+  "data/hubmap-real/learn_weijin_spring_night_l1610.webp": [
+   590862,
+   "0c4dc3a409a5"
+  ],
+  "data/hubmap-real/learn_weijin_summer.webp": [
+   285010,
+   "0d85302aa62b"
+  ],
+  "data/hubmap-real/learn_weijin_summer_night.webp": [
+   197232,
+   "5eea6afb5e94"
+  ],
+  "data/hubmap-real/learn_weijin_winter.webp": [
+   258030,
+   "7fabe9ce8ad5"
+  ],
+  "data/hubmap-real/learn_weijin_winter_l1610.webp": [
+   623352,
+   "060ef126c203"
+  ],
+  "data/hubmap-real/learn_weijin_winter_night.webp": [
+   237706,
+   "1251715da319"
+  ],
+  "data/hubmap-real/learn_weijin_winter_night_l1610.webp": [
+   577762,
+   "34f9b6602282"
+  ],
+  "data/hubmap-real/learn_winter.webp": [
+   257902,
+   "9e14d797a755"
+  ],
+  "data/hubmap-real/learn_winter_l1610.webp": [
+   652076,
+   "06fde34b93b7"
+  ],
+  "data/hubmap-real/learn_winter_night.webp": [
+   248662,
+   "f4789e7ed5d2"
+  ],
+  "data/hubmap-real/learn_winter_night_l1610.webp": [
+   596762,
+   "4afe3597b737"
+  ],
+  "data/hubmap-real/learn_wudai.webp": [
+   264216,
+   "18178927f19e"
+  ],
+  "data/hubmap-real/learn_wudai_autumn.webp": [
+   296194,
+   "ce328a73cf21"
+  ],
+  "data/hubmap-real/learn_wudai_autumn_l1610.webp": [
+   672700,
+   "812679ef8097"
+  ],
+  "data/hubmap-real/learn_wudai_autumn_night.webp": [
+   245250,
+   "ca4a22828b01"
+  ],
+  "data/hubmap-real/learn_wudai_autumn_night_l1610.webp": [
+   605690,
+   "f30e01e40de6"
+  ],
+  "data/hubmap-real/learn_wudai_l1610.webp": [
+   677162,
+   "ae972b4aaf00"
+  ],
+  "data/hubmap-real/learn_wudai_night.webp": [
+   228990,
+   "4efadd85efeb"
+  ],
+  "data/hubmap-real/learn_wudai_night_l1610.webp": [
+   548282,
+   "651737a7d12a"
+  ],
+  "data/hubmap-real/learn_wudai_spring.webp": [
+   278488,
+   "6c3659115eaf"
+  ],
+  "data/hubmap-real/learn_wudai_spring_l1610.webp": [
+   670246,
+   "60696a48b4f6"
+  ],
+  "data/hubmap-real/learn_wudai_spring_night.webp": [
+   236382,
+   "99a6ff49d2d6"
+  ],
+  "data/hubmap-real/learn_wudai_spring_night_l1610.webp": [
+   582974,
+   "5eb8f800928e"
+  ],
+  "data/hubmap-real/learn_wudai_summer.webp": [
+   297100,
+   "edd35ed9e2f0"
+  ],
+  "data/hubmap-real/learn_wudai_summer_night.webp": [
+   213706,
+   "59dff00c6aa4"
+  ],
+  "data/hubmap-real/learn_wudai_winter.webp": [
+   253694,
+   "b366b7fc8f74"
+  ],
+  "data/hubmap-real/learn_wudai_winter_l1610.webp": [
+   616724,
+   "7c14b73dc0cd"
+  ],
+  "data/hubmap-real/learn_wudai_winter_night.webp": [
+   241402,
+   "41bc8ca4e315"
+  ],
+  "data/hubmap-real/learn_wudai_winter_night_l1610.webp": [
+   563308,
+   "eeba9c40e543"
+  ],
+  "data/hubmap-real/learn_yuan.webp": [
+   275528,
+   "fe001e2185eb"
+  ],
+  "data/hubmap-real/learn_yuan_autumn.webp": [
+   310152,
+   "8e609cb7d72d"
+  ],
+  "data/hubmap-real/learn_yuan_autumn_l1610.webp": [
+   705182,
+   "e79c9adec714"
+  ],
+  "data/hubmap-real/learn_yuan_autumn_night.webp": [
+   266304,
+   "ad83161fe11d"
+  ],
+  "data/hubmap-real/learn_yuan_autumn_night_l1610.webp": [
+   593466,
+   "c837549c739e"
+  ],
+  "data/hubmap-real/learn_yuan_l1610.webp": [
+   655566,
+   "007a54e1b243"
+  ],
+  "data/hubmap-real/learn_yuan_night.webp": [
+   238590,
+   "d85aea7dd362"
+  ],
+  "data/hubmap-real/learn_yuan_night_l1610.webp": [
+   531750,
+   "6fe4bfadbd0a"
+  ],
+  "data/hubmap-real/learn_yuan_spring.webp": [
+   287236,
+   "56c35b21215c"
+  ],
+  "data/hubmap-real/learn_yuan_spring_l1610.webp": [
+   667232,
+   "d8438112ba59"
+  ],
+  "data/hubmap-real/learn_yuan_spring_night.webp": [
+   223874,
+   "025b4df42bc5"
+  ],
+  "data/hubmap-real/learn_yuan_spring_night_l1610.webp": [
+   563372,
+   "d6870feb09e9"
+  ],
+  "data/hubmap-real/learn_yuan_summer.webp": [
+   281318,
+   "6f41bfee758d"
+  ],
+  "data/hubmap-real/learn_yuan_summer_night.webp": [
+   196958,
+   "fa3b3b4af020"
+  ],
+  "data/hubmap-real/learn_yuan_winter.webp": [
+   268334,
+   "3ca4ae067ef7"
+  ],
+  "data/hubmap-real/learn_yuan_winter_l1610.webp": [
+   598908,
+   "0c21879363ab"
+  ],
+  "data/hubmap-real/learn_yuan_winter_night.webp": [
+   259440,
+   "bad14b191766"
+  ],
+  "data/hubmap-real/learn_yuan_winter_night_l1610.webp": [
+   565852,
+   "d635da908ddc"
+  ],
+  "data/lobbymap-real/lobby.webp": [
+   229492,
+   "3fbf56c4c314"
+  ],
+  "data/lobbymap-real/lobby_classic.webp": [
+   315986,
+   "2ee6f2f039bc"
+  ],
+  "data/lobbymap-real/lobby_classic_l1610.webp": [
+   703944,
+   "3aaea794f9d6"
+  ],
+  "data/lobbymap-real/lobby_classic_night.webp": [
+   258110,
+   "8493e7095e4d"
+  ],
+  "data/lobbymap-real/lobby_classic_night_l1610.webp": [
+   557424,
+   "48d4f56eb385"
+  ],
+  "data/lobbymap-real/lobby_han.webp": [
+   187224,
+   "bf9231839374"
+  ],
+  "data/lobbymap-real/lobby_han_l1610.webp": [
+   489164,
+   "693a7fa3c4aa"
+  ],
+  "data/lobbymap-real/lobby_han_night.webp": [
+   143048,
+   "7f7de5c7a888"
+  ],
+  "data/lobbymap-real/lobby_han_night_l1610.webp": [
+   378440,
+   "c85e4d35784f"
+  ],
+  "data/lobbymap-real/lobby_l1610.webp": [
+   492066,
+   "176ca67aa0c2"
+  ],
+  "data/lobbymap-real/lobby_nanbei.webp": [
+   209036,
+   "41771969121c"
+  ],
+  "data/lobbymap-real/lobby_nanbei_l1610.webp": [
+   472614,
+   "20dbcba9a714"
+  ],
+  "data/lobbymap-real/lobby_nanbei_night.webp": [
+   156502,
+   "9b6407dedde4"
+  ],
+  "data/lobbymap-real/lobby_nanbei_night_l1610.webp": [
+   393942,
+   "3fc07e8f9854"
+  ],
+  "data/lobbymap-real/lobby_night.webp": [
+   192228,
+   "f3e713fcb804"
+  ],
+  "data/lobbymap-real/lobby_night_l1610.webp": [
+   373516,
+   "0e49abc534d3"
+  ],
+  "data/lobbymap-real/lobby_qin.webp": [
+   203442,
+   "fce300911917"
+  ],
+  "data/lobbymap-real/lobby_qin_l1610.webp": [
+   439988,
+   "63a21e220e70"
+  ],
+  "data/lobbymap-real/lobby_qin_night.webp": [
+   201958,
+   "f7609c44be43"
+  ],
+  "data/lobbymap-real/lobby_qin_night_l1610.webp": [
+   386096,
+   "ffde4bd2c0df"
+  ],
+  "data/lobbymap-real/lobby_qing.webp": [
+   220684,
+   "5557069dc64e"
+  ],
+  "data/lobbymap-real/lobby_qing_l1610.webp": [
+   463452,
+   "a6fd838caf4b"
+  ],
+  "data/lobbymap-real/lobby_qing_night.webp": [
+   152660,
+   "1ca715c1b67f"
+  ],
+  "data/lobbymap-real/lobby_qing_night_l1610.webp": [
+   307790,
+   "86ceedae4a06"
+  ],
+  "data/lobbymap-real/lobby_sanguo.webp": [
+   219876,
+   "a477cb66bf03"
+  ],
+  "data/lobbymap-real/lobby_sanguo_l1610.webp": [
+   436244,
+   "5d2189c452ee"
+  ],
+  "data/lobbymap-real/lobby_sanguo_night.webp": [
+   186098,
+   "37e26e1bf201"
+  ],
+  "data/lobbymap-real/lobby_sanguo_night_l1610.webp": [
+   325610,
+   "e5415f9a7e1e"
+  ],
+  "data/lobbymap-real/lobby_song.webp": [
+   219476,
+   "025fa83bd221"
+  ],
+  "data/lobbymap-real/lobby_song_l1610.webp": [
+   426076,
+   "01de739b4553"
+  ],
+  "data/lobbymap-real/lobby_song_night.webp": [
+   157856,
+   "5c386952490b"
+  ],
+  "data/lobbymap-real/lobby_song_night_l1610.webp": [
+   286714,
+   "2af4b4211ca9"
+  ],
+  "data/lobbymap-real/lobby_sui.webp": [
+   205472,
+   "b26b85a8c29c"
+  ],
+  "data/lobbymap-real/lobby_sui_l1610.webp": [
+   472146,
+   "500b21835675"
+  ],
+  "data/lobbymap-real/lobby_sui_night.webp": [
+   142290,
+   "05fa7aa49fac"
+  ],
+  "data/lobbymap-real/lobby_sui_night_l1610.webp": [
+   327790,
+   "3c9a0bc4c965"
+  ],
+  "data/lobbymap-real/lobby_tang.webp": [
+   217708,
+   "5aa2c7eb8b66"
+  ],
+  "data/lobbymap-real/lobby_tang_l1610.webp": [
+   467038,
+   "5023f84923fe"
+  ],
+  "data/lobbymap-real/lobby_tang_night.webp": [
+   165828,
+   "2a5b003d9b33"
+  ],
+  "data/lobbymap-real/lobby_tang_night_l1610.webp": [
+   348532,
+   "2d9cf1832ac0"
+  ],
+  "data/lobbymap-real/lobby_weijin.webp": [
+   213260,
+   "9784bf4a43e5"
+  ],
+  "data/lobbymap-real/lobby_weijin_l1610.webp": [
+   393712,
+   "1889e8f0c9a4"
+  ],
+  "data/lobbymap-real/lobby_weijin_night.webp": [
+   154238,
+   "60b4356ef4af"
+  ],
+  "data/lobbymap-real/lobby_weijin_night_l1610.webp": [
+   292166,
+   "6a7b18519c76"
+  ],
+  "data/lobbymap-real/lobby_wudai.webp": [
+   212842,
+   "810193b04ce1"
+  ],
+  "data/lobbymap-real/lobby_wudai_l1610.webp": [
+   459444,
+   "f30b90f1b3c7"
+  ],
+  "data/lobbymap-real/lobby_wudai_night.webp": [
+   166646,
+   "04d61d1828aa"
+  ],
+  "data/lobbymap-real/lobby_wudai_night_l1610.webp": [
+   375904,
+   "77b3983cb0b8"
+  ],
+  "data/lobbymap-real/lobby_yuan.webp": [
+   212828,
+   "22d6d0018a55"
+  ],
+  "data/lobbymap-real/lobby_yuan_l1610.webp": [
+   484794,
+   "094c3283cb6f"
+  ],
+  "data/lobbymap-real/lobby_yuan_night.webp": [
+   177470,
+   "0815e5cd41be"
+  ],
+  "data/lobbymap-real/lobby_yuan_night_l1610.webp": [
+   392934,
+   "bb67b7d207ae"
+  ],
+  "data/shipmap-real/page_bag.webp": [
+   164134,
+   "8db9b61c6cbb"
+  ],
+  "data/shipmap-real/page_bag_l1610.webp": [
+   370682,
+   "5e4dbb137a3f"
+  ],
+  "data/shipmap-real/page_canju.webp": [
+   168554,
+   "77bc84609006"
+  ],
+  "data/shipmap-real/page_canju_l1610.webp": [
+   313306,
+   "777802cc91f9"
+  ],
+  "data/shipmap-real/page_lesson.webp": [
+   134332,
+   "7ebbef5c6946"
+  ],
+  "data/shipmap-real/page_lesson_l1610.webp": [
+   313182,
+   "088a60723286"
+  ],
+  "data/shipmap-real/page_sail.webp": [
+   145412,
+   "4f65b337dc51"
+  ],
+  "data/shipmap-real/page_sail_l1610.webp": [
+   309670,
+   "8bfc06e5d3f5"
+  ],
+  "data/shipmap-real/page_shelf.webp": [
+   148356,
+   "4057d22a3383"
+  ],
+  "data/shipmap-real/page_shelf_l1610.webp": [
+   271992,
+   "3d072ba9f3ed"
+  ],
+  "data/shipmap-real/port_classic.webp": [
+   254600,
+   "d97cbe8757eb"
+  ],
+  "data/shipmap-real/port_classic_c.webp": [
+   303758,
+   "a65ff67b36df"
+  ],
+  "data/shipmap-real/port_classic_f.webp": [
+   310744,
+   "42083a8ed3ea"
+  ],
+  "data/shipmap-real/port_classic_f_l1610.webp": [
+   492648,
+   "431b3dc61335"
+  ],
+  "data/shipmap-real/port_han.webp": [
+   227574,
+   "731ee422746e"
+  ],
+  "data/shipmap-real/port_han_c.webp": [
+   245914,
+   "0b9b687b4869"
+  ],
+  "data/shipmap-real/port_han_f.webp": [
+   260816,
+   "e9c72aa5992f"
+  ],
+  "data/shipmap-real/port_han_f_l1610.webp": [
+   512340,
+   "047cd864229a"
+  ],
+  "data/shipmap-real/port_ming.webp": [
+   212590,
+   "873f98c5b43c"
+  ],
+  "data/shipmap-real/port_ming_c.webp": [
+   258508,
+   "5a20e70a7c75"
+  ],
+  "data/shipmap-real/port_ming_f.webp": [
+   245180,
+   "15e729169936"
+  ],
+  "data/shipmap-real/port_ming_f_l1610.webp": [
+   497644,
+   "7922c65c4322"
+  ],
+  "data/shipmap-real/port_nanbei.webp": [
+   220738,
+   "7d8240addd74"
+  ],
+  "data/shipmap-real/port_nanbei_c.webp": [
+   238222,
+   "0d37bc546717"
+  ],
+  "data/shipmap-real/port_nanbei_f.webp": [
+   239870,
+   "ba6d9a9b60fa"
+  ],
+  "data/shipmap-real/port_nanbei_f_l1610.webp": [
+   409938,
+   "18247d551104"
+  ],
+  "data/shipmap-real/port_qin.webp": [
+   211008,
+   "d22d4568e6e0"
+  ],
+  "data/shipmap-real/port_qin_c.webp": [
+   224640,
+   "6a9a37003af4"
+  ],
+  "data/shipmap-real/port_qin_f.webp": [
+   216630,
+   "893aa8d97623"
+  ],
+  "data/shipmap-real/port_qin_f_l1610.webp": [
+   467154,
+   "f46b5d4e1870"
+  ],
+  "data/shipmap-real/port_qing.webp": [
+   221764,
+   "a7d83111a3ea"
+  ],
+  "data/shipmap-real/port_qing_c.webp": [
+   235420,
+   "b7aa273b430c"
+  ],
+  "data/shipmap-real/port_qing_f.webp": [
+   260670,
+   "b334aa71a2df"
+  ],
+  "data/shipmap-real/port_qing_f_l1610.webp": [
+   507024,
+   "a2c45f6252d4"
+  ],
+  "data/shipmap-real/port_sanguo.webp": [
+   195132,
+   "3bdab06415e3"
+  ],
+  "data/shipmap-real/port_sanguo_c.webp": [
+   239154,
+   "4e1db8ae320d"
+  ],
+  "data/shipmap-real/port_sanguo_f.webp": [
+   238636,
+   "09c377c8e9ba"
+  ],
+  "data/shipmap-real/port_sanguo_f_l1610.webp": [
+   459338,
+   "2f18cc7aa57b"
+  ],
+  "data/shipmap-real/port_song.webp": [
+   201546,
+   "701e06936f9f"
+  ],
+  "data/shipmap-real/port_song_c.webp": [
+   207000,
+   "196cc2e8febc"
+  ],
+  "data/shipmap-real/port_song_f.webp": [
+   209102,
+   "8ff38af261e2"
+  ],
+  "data/shipmap-real/port_song_f_l1610.webp": [
+   489102,
+   "d58c9c3589ab"
+  ],
+  "data/shipmap-real/port_sui.webp": [
+   234752,
+   "1ec285834315"
+  ],
+  "data/shipmap-real/port_sui_c.webp": [
+   246282,
+   "a1f9888a8349"
+  ],
+  "data/shipmap-real/port_sui_f.webp": [
+   255090,
+   "0402fdc6fd3a"
+  ],
+  "data/shipmap-real/port_sui_f_l1610.webp": [
+   496482,
+   "ad9e1108fcee"
+  ],
+  "data/shipmap-real/port_tang.webp": [
+   215374,
+   "57a7e931fd81"
+  ],
+  "data/shipmap-real/port_tang_c.webp": [
+   239940,
+   "6db56a77cd81"
+  ],
+  "data/shipmap-real/port_tang_f.webp": [
+   236438,
+   "e5f0bb43da76"
+  ],
+  "data/shipmap-real/port_tang_f_l1610.webp": [
+   503348,
+   "4781a2bb4994"
+  ],
+  "data/shipmap-real/port_weijin.webp": [
+   222204,
+   "920b7607e8ab"
+  ],
+  "data/shipmap-real/port_weijin_c.webp": [
+   251618,
+   "455dcacb1881"
+  ],
+  "data/shipmap-real/port_weijin_f.webp": [
+   242112,
+   "1ba506bed41d"
+  ],
+  "data/shipmap-real/port_weijin_f_l1610.webp": [
+   473566,
+   "324c91a3917a"
+  ],
+  "data/shipmap-real/port_wudai.webp": [
+   191252,
+   "a69570b8e6af"
+  ],
+  "data/shipmap-real/port_wudai_c.webp": [
+   217178,
+   "9fa44baf1947"
+  ],
+  "data/shipmap-real/port_wudai_f.webp": [
+   210228,
+   "e98fc8fd75b9"
+  ],
+  "data/shipmap-real/port_wudai_f_l1610.webp": [
+   437294,
+   "4c4982e4f2b5"
+  ],
+  "data/shipmap-real/port_yuan.webp": [
+   170966,
+   "1a7bbdf8f920"
+  ],
+  "data/shipmap-real/port_yuan_c.webp": [
+   212152,
+   "576790feedf2"
+  ],
+  "data/shipmap-real/port_yuan_f.webp": [
+   222396,
+   "e52a25d8f452"
+  ],
+  "data/shipmap-real/port_yuan_f_l1610.webp": [
+   425550,
+   "34b4127a1158"
+  ],
+  "data/shipmap-real/ship_map.webp": [
+   218768,
+   "e76bb7b3bc58"
+  ],
+  "data/shipmap-real/ship_map_l1610.webp": [
+   299860,
+   "ac60df87d72b"
+  ],
+  "data/levels-real/b2bg_dike_night.webp": [
+   115368,
+   "c7a6eee7890d"
+  ],
+  "data/levels-real/b2bg_flood_board.webp": [
+   99404,
+   "b83937150cae"
+  ],
+  "data/levels-real/b2bg_hill_chongyang.webp": [
+   157480,
+   "43b0d4a60bc8"
+  ],
+  "data/levels-real/b2bg_horse_market.webp": [
+   246518,
+   "fbd4a52edb6a"
+  ],
+  "data/levels-real/b2bg_huqiu_moon.webp": [
+   87246,
+   "575d3a15d521"
+  ],
+  "data/levels-real/b2bg_salt_ring.webp": [
+   150506,
+   "156987e0efa9"
+  ],
+  "data/levels-real/lv01_bg_dark.webp": [
+   105864,
+   "6396cb8c16fb"
+  ],
+  "data/levels-real/lv03_bg_cellar.webp": [
+   112904,
+   "b0e1006a598d"
+  ],
+  "data/levels-real/lv11_bg_rain.webp": [
+   144330,
+   "21e9c1787308"
+  ],
+  "data/levels-real/lv12_bg_final.webp": [
+   96820,
+   "ac193b1effc6"
+  ],
+  "data/eramap-real/han.webp": [
+   1224278,
+   "0da1e183c0c3"
+  ],
+  "data/eramap-real/han_m.webp": [
+   430818,
+   "c8b9ab805c66"
+  ],
+  "data/eramap-real/ming.webp": [
+   1157262,
+   "9e381e4d1ee2"
+  ],
+  "data/eramap-real/ming_m.webp": [
+   399614,
+   "2497d956fce4"
+  ],
+  "data/eramap-real/nanbei.webp": [
+   1216468,
+   "e8db7c7adbb0"
+  ],
+  "data/eramap-real/nanbei_m.webp": [
+   417528,
+   "1288b724729c"
+  ],
+  "data/eramap-real/qin.webp": [
+   1210406,
+   "18c3f6ab34fb"
+  ],
+  "data/eramap-real/qin_m.webp": [
+   416106,
+   "973121e48f35"
+  ],
+  "data/eramap-real/qing.webp": [
+   1247672,
+   "3265aa6fb8bc"
+  ],
+  "data/eramap-real/qing_m.webp": [
+   427762,
+   "36686ad2feff"
+  ],
+  "data/eramap-real/sanguo.webp": [
+   1049012,
+   "ed5002a6b112"
+  ],
+  "data/eramap-real/sanguo_m.webp": [
+   380510,
+   "de8794ac23af"
+  ],
+  "data/eramap-real/song.webp": [
+   1174854,
+   "117d0f84e9cd"
+  ],
+  "data/eramap-real/song_m.webp": [
+   407824,
+   "c9da2cd00645"
+  ],
+  "data/eramap-real/sui.webp": [
+   1154300,
+   "a927cc265799"
+  ],
+  "data/eramap-real/sui_m.webp": [
+   396794,
+   "1e3686f95fdc"
+  ],
+  "data/eramap-real/tang.webp": [
+   1184112,
+   "0bfecc51c9ea"
+  ],
+  "data/eramap-real/tang_m.webp": [
+   413512,
+   "693f972acbb1"
+  ],
+  "data/eramap-real/weijin.webp": [
+   1162654,
+   "037206bcfe38"
+  ],
+  "data/eramap-real/weijin_m.webp": [
+   402112,
+   "6a56bf3590ec"
+  ],
+  "data/eramap-real/wudai.webp": [
+   1215058,
+   "9c9f086a37bf"
+  ],
+  "data/eramap-real/wudai_m.webp": [
+   415012,
+   "ebdd3de1987c"
+  ],
+  "data/eramap-real/yuan.webp": [
+   1244806,
+   "8a636ff529cf"
+  ],
+  "data/eramap-real/yuan_m.webp": [
+   433744,
+   "86b178c72843"
+  ],
+  "data/pano-real/han_ground.webp": [
+   591218,
+   "4e24bab13d1b"
+  ],
+  "data/pano-real/han_sky.webp": [
+   97642,
+   "7ef25c43de8b"
+  ],
+  "data/pano-real/ming_ground.webp": [
+   170182,
+   "772d4b9c45a0"
+  ],
+  "data/pano-real/ming_sky.webp": [
+   129942,
+   "7939c073effd"
+  ],
+  "data/pano-real/nanbei_ground.webp": [
+   523968,
+   "6c33befd3176"
+  ],
+  "data/pano-real/nanbei_sky.webp": [
+   79350,
+   "20f6895ea219"
+  ],
+  "data/pano-real/qin_ground.webp": [
+   582904,
+   "b2bdd38fc0bc"
+  ],
+  "data/pano-real/qin_sky.webp": [
+   65738,
+   "9858d6f18b46"
+  ],
+  "data/pano-real/qing_ground.webp": [
+   575878,
+   "02013422f551"
+  ],
+  "data/pano-real/qing_sky.webp": [
+   75802,
+   "cc3193269545"
+  ],
+  "data/pano-real/sanguo_ground.webp": [
+   488004,
+   "1088c637edc5"
+  ],
+  "data/pano-real/sanguo_sky.webp": [
+   128716,
+   "fefbe69a5523"
+  ],
+  "data/pano-real/song_ground.webp": [
+   517026,
+   "0a8bb6a7b5a7"
+  ],
+  "data/pano-real/song_sky.webp": [
+   86338,
+   "8cbdf2875b45"
+  ],
+  "data/pano-real/sui_ground.webp": [
+   526436,
+   "27ad8ecc59cb"
+  ],
+  "data/pano-real/sui_sky.webp": [
+   74474,
+   "332dd1e9a394"
+  ],
+  "data/pano-real/tang_ground.webp": [
+   544182,
+   "037dce511779"
+  ],
+  "data/pano-real/tang_sky.webp": [
+   98544,
+   "eeb1b9534dd6"
+  ],
+  "data/pano-real/weijin_ground.webp": [
+   594082,
+   "2bea6636ab74"
+  ],
+  "data/pano-real/weijin_sky.webp": [
+   63286,
+   "52586121a55a"
+  ],
+  "data/pano-real/wudai_ground.webp": [
+   610130,
+   "feac5dced6ef"
+  ],
+  "data/pano-real/wudai_sky.webp": [
+   97100,
+   "c6f89b1d83df"
+  ],
+  "data/pano-real/yuan_ground.webp": [
+   567470,
+   "fe43d4408446"
+  ],
+  "data/pano-real/yuan_sky.webp": [
+   90976,
+   "71c329eef8d3"
+  ],
+  "data/park-real/bh_far2.webp": [
+   290834,
+   "1c9d87e3b440"
+  ],
+  "data/park-real/bh_layer2.webp": [
+   54042,
+   "22d8bea9dbf5"
+  ],
+  "data/park-real/bh_layer3b.webp": [
+   14920,
+   "a13b06bb8f86"
+  ],
+  "data/park-real/blackhole_360.webp": [
+   325874,
+   "932d2a5bb2c2"
+  ],
+  "data/park-real/han_360.webp": [
+   885838,
+   "611d09ec34b3"
+  ],
+  "data/park-real/ming_360.webp": [
+   771142,
+   "859a00f3efd4"
+  ],
+  "data/park-real/nanbei_360.webp": [
+   977874,
+   "9a2fa5284cc1"
+  ],
+  "data/park-real/qin_360.webp": [
+   843056,
+   "8b2bab85d82e"
+  ],
+  "data/park-real/qing_360.webp": [
+   898118,
+   "9ca2e6c1763d"
+  ],
+  "data/park-real/sanguo_360.webp": [
+   974430,
+   "2b8e13b514a8"
+  ],
+  "data/park-real/song_360.webp": [
+   923230,
+   "80da5a15eee9"
+  ],
+  "data/park-real/sui_360.webp": [
+   885960,
+   "21b9fb9f6f79"
+  ],
+  "data/park-real/tang_360.webp": [
+   756698,
+   "b85dd7ae3e48"
+  ],
+  "data/park-real/weijin_360.webp": [
+   945842,
+   "0750ff2d5eb9"
+  ],
+  "data/park-real/wudai_360.webp": [
+   915654,
+   "95a681cca664"
+  ],
+  "data/park-real/yuan_360.webp": [
+   900340,
+   "e8b62870fc65"
+  ],
+  "data/story0-real/s0_14.webp": [
+   304912,
+   "ffef74614e2e"
+  ],
+  "data/story0-real/s0_15.webp": [
+   322086,
+   "e405291b2e4d"
+  ],
+  "data/story0-real/s0_16.webp": [
+   319794,
+   "60e6b17731ba"
+  ],
+  "data/story0-real/s0_3b.webp": [
+   412148,
+   "508ac300b98f"
+  ],
+  "data/story0-real/s0_4.webp": [
+   1286956,
+   "86fc51442798"
+  ],
+  "data/story0-real/s0_4n.webp": [
+   333556,
+   "84c29ad87c6c"
+  ],
+  "data/story0-real/s0_9.webp": [
+   355524,
+   "f6f4afa85903"
+  ],
+  "data/park3d-real/classic/board.webp": [
+   150480,
+   "ba2b18a7f22e"
+  ],
+  "data/park3d-real/classic/cup.webp": [
+   36958,
+   "15096d94bbc8"
+  ],
+  "data/park3d-real/classic/glaze.webp": [
+   29918,
+   "eb0dd1ff82c1"
+  ],
+  "data/park3d-real/classic/lamp.webp": [
+   24480,
+   "6fdb22205551"
+  ],
+  "data/park3d-real/classic/screen.webp": [
+   45060,
+   "d6fbed794fe4"
+  ],
+  "data/park3d-real/classic/seat.webp": [
+   58596,
+   "9b9dc46d37c9"
+  ],
+  "data/park3d-real/classic/silk.webp": [
+   70594,
+   "426961929c93"
+  ],
+  "data/park3d-real/classic/stone.webp": [
+   41676,
+   "1c122857cb86"
+  ],
+  "data/park3d-real/classic/table.webp": [
+   318156,
+   "60abe57e987c"
+  ],
+  "data/park3d-real/classic/tree1.webp": [
+   194982,
+   "14349f82c03f"
+  ],
+  "data/park3d-real/classic/tree2.webp": [
+   251384,
+   "c74efb0b57d4"
+  ],
+  "data/park3d-real/classic/wood.webp": [
+   38606,
+   "f3ad47934fa3"
+  ],
+  "data/park3d-real/han/board.webp": [
+   131036,
+   "c33b63be302a"
+  ],
+  "data/park3d-real/han/cup.webp": [
+   39822,
+   "102899da6f03"
+  ],
+  "data/park3d-real/han/glaze.webp": [
+   49356,
+   "0e5bcecb13dc"
+  ],
+  "data/park3d-real/han/lamp.webp": [
+   45082,
+   "245a89955a15"
+  ],
+  "data/park3d-real/han/screen.webp": [
+   46734,
+   "aafbcced6a51"
+  ],
+  "data/park3d-real/han/seat.webp": [
+   47258,
+   "80818df49a1d"
+  ],
+  "data/park3d-real/han/silk.webp": [
+   66868,
+   "0cb42eddb3d3"
+  ],
+  "data/park3d-real/han/stone.webp": [
+   39388,
+   "72442085bf78"
+  ],
+  "data/park3d-real/han/table.webp": [
+   271842,
+   "e7a0ed33c3c9"
+  ],
+  "data/park3d-real/han/tree1.webp": [
+   259044,
+   "966f41f0b3c7"
+  ],
+  "data/park3d-real/han/tree2.webp": [
+   214882,
+   "52b47ee6ba43"
+  ],
+  "data/park3d-real/han/wood.webp": [
+   27708,
+   "e0deabab1655"
+  ],
+  "data/park3d-real/ming/board.webp": [
+   70446,
+   "73440f684f40"
+  ],
+  "data/park3d-real/ming/cup.webp": [
+   42598,
+   "0d939db8d80c"
+  ],
+  "data/park3d-real/ming/glaze.webp": [
+   13854,
+   "c5a7bb9c86cc"
+  ],
+  "data/park3d-real/ming/lamp.webp": [
+   33368,
+   "63458017ac01"
+  ],
+  "data/park3d-real/ming/screen.webp": [
+   38152,
+   "1eaae0957372"
+  ],
+  "data/park3d-real/ming/seat.webp": [
+   41572,
+   "2ec6ba095871"
+  ],
+  "data/park3d-real/ming/silk.webp": [
+   60254,
+   "49095e86cf71"
+  ],
+  "data/park3d-real/ming/stone.webp": [
+   40314,
+   "f3076554a2a0"
+  ],
+  "data/park3d-real/ming/table.webp": [
+   363496,
+   "d8596eb36d05"
+  ],
+  "data/park3d-real/ming/tree1.webp": [
+   234580,
+   "72be29328afd"
+  ],
+  "data/park3d-real/ming/tree2.webp": [
+   305626,
+   "720248a80cf8"
+  ],
+  "data/park3d-real/ming/wood.webp": [
+   46148,
+   "67274b1d9508"
+  ],
+  "data/park3d-real/nanbei/board.webp": [
+   61402,
+   "6c93f8306fb5"
+  ],
+  "data/park3d-real/nanbei/cup.webp": [
+   23172,
+   "3e3f5f8e183e"
+  ],
+  "data/park3d-real/nanbei/glaze.webp": [
+   37652,
+   "65728469c9e3"
+  ],
+  "data/park3d-real/nanbei/lamp.webp": [
+   36866,
+   "38569220ebaa"
+  ],
+  "data/park3d-real/nanbei/screen.webp": [
+   44184,
+   "596b4631936b"
+  ],
+  "data/park3d-real/nanbei/seat.webp": [
+   42546,
+   "b9f37e54197b"
+  ],
+  "data/park3d-real/nanbei/silk.webp": [
+   79978,
+   "68431fe92fea"
+  ],
+  "data/park3d-real/nanbei/stone.webp": [
+   39760,
+   "ffc69f708162"
+  ],
+  "data/park3d-real/nanbei/table.webp": [
+   271016,
+   "34cb1ecbce47"
+  ],
+  "data/park3d-real/nanbei/tree1.webp": [
+   257306,
+   "b7c534bc202b"
+  ],
+  "data/park3d-real/nanbei/tree2.webp": [
+   202528,
+   "9a9a77399af1"
+  ],
+  "data/park3d-real/nanbei/wood.webp": [
+   46626,
+   "733ed377111a"
+  ],
+  "data/park3d-real/qin/board.webp": [
+   127430,
+   "65d6f5bd3955"
+  ],
+  "data/park3d-real/qin/cup.webp": [
+   55676,
+   "8974f3fd4195"
+  ],
+  "data/park3d-real/qin/glaze.webp": [
+   51382,
+   "da9d3cffca17"
+  ],
+  "data/park3d-real/qin/lamp.webp": [
+   43378,
+   "0f209fe3d422"
+  ],
+  "data/park3d-real/qin/screen.webp": [
+   37932,
+   "55da9098856c"
+  ],
+  "data/park3d-real/qin/seat.webp": [
+   34660,
+   "20db48d4b58a"
+  ],
+  "data/park3d-real/qin/silk.webp": [
+   60198,
+   "77a6e5acd013"
+  ],
+  "data/park3d-real/qin/stone.webp": [
+   40978,
+   "f46c8323847a"
+  ],
+  "data/park3d-real/qin/table.webp": [
+   222170,
+   "c45e6febdeba"
+  ],
+  "data/park3d-real/qin/tree1.webp": [
+   217004,
+   "45368027ece6"
+  ],
+  "data/park3d-real/qin/tree2.webp": [
+   283502,
+   "0e5e146a643b"
+  ],
+  "data/park3d-real/qin/wood.webp": [
+   18016,
+   "5688a3caca06"
+  ],
+  "data/park3d-real/qing/board.webp": [
+   88662,
+   "d0ee89ce6fea"
+  ],
+  "data/park3d-real/qing/cup.webp": [
+   36334,
+   "ce913915792c"
+  ],
+  "data/park3d-real/qing/glaze.webp": [
+   64118,
+   "6a80e71e813c"
+  ],
+  "data/park3d-real/qing/lamp.webp": [
+   68068,
+   "35b560e12b42"
+  ],
+  "data/park3d-real/qing/screen.webp": [
+   71108,
+   "2c78a3253ce6"
+  ],
+  "data/park3d-real/qing/seat.webp": [
+   65576,
+   "89e472f1b57e"
+  ],
+  "data/park3d-real/qing/silk.webp": [
+   75948,
+   "217d4073222c"
+  ],
+  "data/park3d-real/qing/stone.webp": [
+   41756,
+   "165564c9e3fb"
+  ],
+  "data/park3d-real/qing/table.webp": [
+   224744,
+   "946a60599cbc"
+  ],
+  "data/park3d-real/qing/tree1.webp": [
+   283534,
+   "a12a557c0012"
+  ],
+  "data/park3d-real/qing/tree2.webp": [
+   328270,
+   "c5a10f9fa070"
+  ],
+  "data/park3d-real/qing/wood.webp": [
+   31754,
+   "c48a8279c336"
+  ],
+  "data/park3d-real/sanguo/board.webp": [
+   116700,
+   "5f5c97169c92"
+  ],
+  "data/park3d-real/sanguo/cup.webp": [
+   44814,
+   "6ab198c4e670"
+  ],
+  "data/park3d-real/sanguo/glaze.webp": [
+   39480,
+   "2a125e68d9f2"
+  ],
+  "data/park3d-real/sanguo/lamp.webp": [
+   27150,
+   "a1fb7ef31b07"
+  ],
+  "data/park3d-real/sanguo/screen.webp": [
+   34712,
+   "5eca6977925b"
+  ],
+  "data/park3d-real/sanguo/seat.webp": [
+   32076,
+   "c402101d62a9"
+  ],
+  "data/park3d-real/sanguo/silk.webp": [
+   54136,
+   "8691c3c4801c"
+  ],
+  "data/park3d-real/sanguo/stone.webp": [
+   41794,
+   "591f78f3c328"
+  ],
+  "data/park3d-real/sanguo/table.webp": [
+   299090,
+   "78e8e1f601f4"
+  ],
+  "data/park3d-real/sanguo/tree1.webp": [
+   216850,
+   "13692709978a"
+  ],
+  "data/park3d-real/sanguo/tree2.webp": [
+   198646,
+   "9f31dfcddae9"
+  ],
+  "data/park3d-real/sanguo/wood.webp": [
+   35078,
+   "6fdce5133be8"
+  ],
+  "data/park3d-real/song/board.webp": [
+   81120,
+   "cfdd87e5aa16"
+  ],
+  "data/park3d-real/song/cup.webp": [
+   14386,
+   "c4408900ecc9"
+  ],
+  "data/park3d-real/song/glaze.webp": [
+   11688,
+   "dfa59fc89933"
+  ],
+  "data/park3d-real/song/lamp.webp": [
+   38880,
+   "be22060557a9"
+  ],
+  "data/park3d-real/song/screen.webp": [
+   33256,
+   "cd7b037fe166"
+  ],
+  "data/park3d-real/song/seat.webp": [
+   14654,
+   "526fe223126b"
+  ],
+  "data/park3d-real/song/silk.webp": [
+   52574,
+   "ee45af13ac2b"
+  ],
+  "data/park3d-real/song/stone.webp": [
+   34898,
+   "649d89425c7e"
+  ],
+  "data/park3d-real/song/table.webp": [
+   256752,
+   "1d47a7b7d00b"
+  ],
+  "data/park3d-real/song/tree1.webp": [
+   256428,
+   "92b1d61b2b5a"
+  ],
+  "data/park3d-real/song/tree2.webp": [
+   392928,
+   "94af06fa7ed5"
+  ],
+  "data/park3d-real/song/wood.webp": [
+   39824,
+   "99b7674f8e9d"
+  ],
+  "data/park3d-real/sui/board.webp": [
+   104788,
+   "f05f53cfb1f9"
+  ],
+  "data/park3d-real/sui/cup.webp": [
+   6768,
+   "93da07ebc397"
+  ],
+  "data/park3d-real/sui/glaze.webp": [
+   53870,
+   "9b22e32f62f8"
+  ],
+  "data/park3d-real/sui/lamp.webp": [
+   35936,
+   "3bee882d155c"
+  ],
+  "data/park3d-real/sui/screen.webp": [
+   6104,
+   "ecbfac398cbe"
+  ],
+  "data/park3d-real/sui/seat.webp": [
+   6528,
+   "e7e295b68b71"
+  ],
+  "data/park3d-real/sui/silk.webp": [
+   78090,
+   "62b232d3adca"
+  ],
+  "data/park3d-real/sui/stone.webp": [
+   41278,
+   "af54e54693d4"
+  ],
+  "data/park3d-real/sui/table.webp": [
+   295000,
+   "083fe0a78607"
+  ],
+  "data/park3d-real/sui/tree1.webp": [
+   340414,
+   "22607c925b0b"
+  ],
+  "data/park3d-real/sui/tree2.webp": [
+   298832,
+   "a06bf13094d7"
+  ],
+  "data/park3d-real/sui/wood.webp": [
+   33394,
+   "24a42a1394f0"
+  ],
+  "data/park3d-real/tang/board.webp": [
+   80332,
+   "ec48ba8927c5"
+  ],
+  "data/park3d-real/tang/cup.webp": [
+   29558,
+   "8de9da03a63a"
+  ],
+  "data/park3d-real/tang/glaze.webp": [
+   44928,
+   "dbbec1090392"
+  ],
+  "data/park3d-real/tang/lamp.webp": [
+   54156,
+   "8a3ca4a712ba"
+  ],
+  "data/park3d-real/tang/screen.webp": [
+   49136,
+   "a4e86300f100"
+  ],
+  "data/park3d-real/tang/seat.webp": [
+   24508,
+   "4280026607c9"
+  ],
+  "data/park3d-real/tang/silk.webp": [
+   70222,
+   "b01cb8cb0a49"
+  ],
+  "data/park3d-real/tang/stone.webp": [
+   40438,
+   "a79de279fd2b"
+  ],
+  "data/park3d-real/tang/table.webp": [
+   281402,
+   "f2dd8c77f261"
+  ],
+  "data/park3d-real/tang/tree1.webp": [
+   251266,
+   "4c657ba34ed6"
+  ],
+  "data/park3d-real/tang/tree2.webp": [
+   192088,
+   "4523c260ddad"
+  ],
+  "data/park3d-real/tang/wood.webp": [
+   27264,
+   "1be0f59840a3"
+  ],
+  "data/park3d-real/weijin/board.webp": [
+   85364,
+   "fdd22b959b37"
+  ],
+  "data/park3d-real/weijin/cup.webp": [
+   18732,
+   "fbf973850255"
+  ],
+  "data/park3d-real/weijin/glaze.webp": [
+   28806,
+   "bef640aa905e"
+  ],
+  "data/park3d-real/weijin/lamp.webp": [
+   24072,
+   "15569a2cb14c"
+  ],
+  "data/park3d-real/weijin/screen.webp": [
+   24494,
+   "9bfb6a496295"
+  ],
+  "data/park3d-real/weijin/seat.webp": [
+   43006,
+   "0eff312f39e4"
+  ],
+  "data/park3d-real/weijin/silk.webp": [
+   53268,
+   "deae03bd09b6"
+  ],
+  "data/park3d-real/weijin/stone.webp": [
+   41894,
+   "900a993683c5"
+  ],
+  "data/park3d-real/weijin/table.webp": [
+   216016,
+   "35aaf7ac148a"
+  ],
+  "data/park3d-real/weijin/tree1.webp": [
+   318772,
+   "613117dfc0d2"
+  ],
+  "data/park3d-real/weijin/tree2.webp": [
+   348700,
+   "20eaadebfed0"
+  ],
+  "data/park3d-real/weijin/wood.webp": [
+   33100,
+   "789e501c1a58"
+  ],
+  "data/park3d-real/wudai/board.webp": [
+   68572,
+   "5a77ed235ced"
+  ],
+  "data/park3d-real/wudai/cup.webp": [
+   26592,
+   "341996de681e"
+  ],
+  "data/park3d-real/wudai/glaze.webp": [
+   13080,
+   "6471d71728d7"
+  ],
+  "data/park3d-real/wudai/lamp.webp": [
+   15828,
+   "95efe6241608"
+  ],
+  "data/park3d-real/wudai/screen.webp": [
+   30268,
+   "a852638dbb7f"
+  ],
+  "data/park3d-real/wudai/seat.webp": [
+   27456,
+   "de8b513bea26"
+  ],
+  "data/park3d-real/wudai/silk.webp": [
+   55630,
+   "e5cc5d7633fa"
+  ],
+  "data/park3d-real/wudai/stone.webp": [
+   38220,
+   "bd54275b1866"
+  ],
+  "data/park3d-real/wudai/table.webp": [
+   222674,
+   "23febd94973d"
+  ],
+  "data/park3d-real/wudai/tree1.webp": [
+   208446,
+   "c0601722f400"
+  ],
+  "data/park3d-real/wudai/tree2.webp": [
+   253612,
+   "e91c11d94f1e"
+  ],
+  "data/park3d-real/wudai/wood.webp": [
+   21332,
+   "e37f5747beeb"
+  ],
+  "data/park3d-real/yuan/board.webp": [
+   83172,
+   "e1382080702b"
+  ],
+  "data/park3d-real/yuan/cup.webp": [
+   36340,
+   "145268c0d5b0"
+  ],
+  "data/park3d-real/yuan/glaze.webp": [
+   47128,
+   "49258faab966"
+  ],
+  "data/park3d-real/yuan/lamp.webp": [
+   43374,
+   "4000581fee4e"
+  ],
+  "data/park3d-real/yuan/screen.webp": [
+   60342,
+   "a6d00b9026c3"
+  ],
+  "data/park3d-real/yuan/seat.webp": [
+   40514,
+   "b92f08e3d63b"
+  ],
+  "data/park3d-real/yuan/silk.webp": [
+   68010,
+   "115fd15eb17f"
+  ],
+  "data/park3d-real/yuan/stone.webp": [
+   41946,
+   "1fdf8471d7ef"
+  ],
+  "data/park3d-real/yuan/table.webp": [
+   221558,
+   "b9e8e28bdacb"
+  ],
+  "data/park3d-real/yuan/tree1.webp": [
+   297636,
+   "7730b7c3630f"
+  ],
+  "data/park3d-real/yuan/tree2.webp": [
+   358104,
+   "8c7fc1ff6435"
+  ],
+  "data/park3d-real/yuan/wood.webp": [
+   30714,
+   "99245cbfd360"
+  ],
+  "data/chibi3d/zhouyu.glb": [
+   2036428,
+   "469e0681acc7"
+  ],
+  "data/chibi3d/lusu.glb": [
+   2059708,
+   "de1538a890b7"
+  ],
+  "data/chibi3d/zhouyu-meshopt.glb": [
+   1252292,
+   "c5c4206488d9"
+  ],
+  "data/chibi3d/lusu-meshopt.glb": [
+   1311020,
+   "00f0ab21e2a9"
+  ],
   "native-build.json": [
-   4201,
-   "12eeb82c6d5d"
+   4546,
+   "8f190ebb7d42"
   ]
  }
 }
