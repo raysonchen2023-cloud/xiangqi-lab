@@ -12,6 +12,15 @@ const GOOD={"index.html":"<html><script>fetch('https://api.open-meteo.com/v1')</
   "engine/pikafish.wasm":"x","engine/pikafish.js":"var PikafishModule","LICENSE-Pikafish-GPL3.txt":"GPL","pikafish-src/uci.cpp":"//","pikafish-src/build-wsl.sh":"#!",
   "net.js":"const H=\"d23f1132.ala.asia-southeast1.emqxsl.com\";","data/fonts/xq-iansui.woff2":"x","licenses/font-Iansui-OFL.txt":"OFL"};
 const clean=d=>fs.rmSync(d,{recursive:true,force:true});
+/* 登記表的檔都要在網站根目錄；唯一例外是「待發布」（ASTRA-CHIBI-3D-2，12/21）：功能 PR 只能改 source/（guard-release-files），
+   新的第三方檔只能先放 source/xiangqi-lab/src/，下一次發布由 build-site.js 整包複製到根目錄（發布 PR 守門 B 項核對逐字相同）。
+   所以根目錄還沒有的登記檔，只准是 src 裡的同名檔（不在子資料夾），而且同一個元件的授權全文要已經在根目錄或 src 等著一起發布。
+   回傳不合格的說明；空陣列＝都合格。發布後根目錄就有，回到「檔案都在」 */
+function pendingBad(A,src){const bad=[],has=f=>!f.includes("/")&&fs.existsSync(path.join(src,f));
+  for(const c of A.comps){if(!c.absent.length)continue;
+    for(const f of c.absent)if(!has(f))bad.push(c.name+" 的 "+f+" 不在網站根目錄，也不是 src 裡等發布的檔");
+    for(const f of c.lic)if(!fs.existsSync(path.join(A.site,f))&&!has(f))bad.push(c.name+" 等發布，授權全文 "+f+" 不在根目錄也不在 src")}
+  return bad}
 
 test("授權全文齊全、沒有追蹤：沒有問題；只出現的元件才檢查",()=>{
   const d=fake(GOOD);try{const A=FA.audit(d);assert.deepEqual(A.problems,[]);
@@ -44,10 +53,22 @@ test("報告：Markdown 表格、App 本身沒有授權檔要照實寫",()=>{
 test("真的 site/：第三方授權全文和 Pikafish 對應原始碼都在、沒有追蹤 SDK、沒有沒登記的第三方檔",()=>{
   const A=FA.audit(path.join(LAB,"site"));
   assert.deepEqual(A.problems,[]);assert.equal(A.trackers.length,0);
-  for(const c of A.comps)assert.equal(c.present.length,c.files.length,c.name+" 的檔案都在");
+  assert.deepEqual(pendingBad(A,path.join(LAB,"src")),[]);
   assert.ok(A.hosts.every(h=>h.kind!=="unknown"),"外部網址都分類過："+A.hosts.filter(h=>h.kind==="unknown").map(h=>h.host).join("、"));
   /* 11/13 起程式改 GPL-3.0-or-later、公開倉庫根目錄放 LICENSE：本機 site/ 工作區還沒有就是空的，有了就一定是 LICENSE 那份 */
   assert.ok(A.appLicense.length===0||A.appLicense.some(f=>/(^|[\\/])LICENSE$/i.test(String(f.file||f))),"App 的授權檔是根目錄的 LICENSE："+JSON.stringify(A.appLicense))});
+test("待發布的登記檔：根目錄沒有、src 有同名檔＋授權全文才放行；src 也沒有、放在子資料夾、缺授權全文都擋",()=>{
+  const site=fake(GOOD),src=fake({"three.min.js":"x"});
+  try{const A=FA.audit(site);
+    assert.deepEqual(pendingBad(A,src).filter(b=>/^three\.js/.test(b)),["three.js 的 GLTFLoader.mjs 不在網站根目錄，也不是 src 裡等發布的檔","three.js 的 BufferGeometryUtils.mjs 不在網站根目錄，也不是 src 裡等發布的檔"],"src 沒有就擋");
+    fs.writeFileSync(path.join(src,"GLTFLoader.mjs"),"x");fs.writeFileSync(path.join(src,"BufferGeometryUtils.mjs"),"x");
+    assert.equal(pendingBad(A,src).filter(b=>/^three\.js/.test(b)).length,0,"src 有同名檔、授權全文在根目錄：放行");
+    const noLic=fake(Object.fromEntries(Object.entries(GOOD).filter(([f])=>f!=="licenses/three.js-MIT.txt"&&f!=="three.min.js")));
+    try{const C=FA.audit(noLic);assert.ok(pendingBad(C,src).some(b=>b==="three.js 等發布，授權全文 licenses/three.js-MIT.txt 不在根目錄也不在 src"),"缺授權全文要擋");
+      fs.mkdirSync(path.join(src,"engine"));fs.writeFileSync(path.join(src,"engine","pikafish.wasm"),"x");
+      const D=FA.audit(fake(Object.fromEntries(Object.entries(GOOD).filter(([f])=>f!=="engine/pikafish.wasm"))));
+      assert.ok(pendingBad(D,src).includes("Pikafish 引擎（WebAssembly） 的 engine/pikafish.wasm 不在網站根目錄，也不是 src 裡等發布的檔"),"子資料夾的檔不算 src 等發布（build-site 只複製 src 第一層）");
+      clean(D.site)}finally{clean(noLic)}}finally{clean(site);clean(src)}});
 test("〔原始碼〕foss.md 兩份逐字相同、LF；寫明目前不符合 F-Droid 的「從原始碼建置」",()=>{
   const a=fs.readFileSync(path.join(DB,"art/docs/foss.md"),"utf8");assert.equal(fs.readFileSync(path.join(LAB,"site/data/docs/foss.md"),"utf8"),a);
   assert.ok(!a.includes("\r"));assert.match(a,/不符合/);assert.match(a,/從原始碼建置/);assert.match(a,/foss-audit\.js/)});
