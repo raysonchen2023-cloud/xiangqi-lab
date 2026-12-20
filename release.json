@@ -1,8 +1,8 @@
 {
- "version": "20261220-1831",
- "checkedAt": "2026-12-20T10:32:00.916Z",
- "html": "b3179d672532",
- "sw": "d5f9d98a4ca5",
+ "version": "20261220-1939",
+ "checkedAt": "2026-12-20T11:40:25.536Z",
+ "html": "af38d3786d96",
+ "sw": "f6c8ded24ae7",
  "scripts": 6,
  "modules": {
   "07ar-artreal.js": "f84dcd6af866",
@@ -26,7 +26,7 @@
   "07pjc-joincut.js": "7054e7efeccb",
   "07c-canju.js": "ee40ec3106cf",
   "07d-garden.js": "d6d4afbf7c92",
-  "07e-garden2.js": "89b79ef307d4",
+  "07e-garden2.js": "63109c84073a",
   "07f-ship.js": "8cf8889cd1c7",
   "07o-shipmore.js": "14ee22e52dd4",
   "07bh-blackhole.js": "81a2828155e9",
@@ -46,7 +46,7 @@
   "07g3-yishou.js": "b244090278e8",
   "07gnt-night.js": "12f48131c750",
   "07h-qqev.js": "b2aef6e77b8c",
-  "07i-codex.js": "e5a63e2d6188",
+  "07i-codex.js": "36f36f25e3e9",
   "07i2-seal.js": "86d08c28abe8",
   "07j-visit.js": "c972cad9b1e5",
   "07k-inkfx.js": "ec5b097c6e4d",
@@ -101,11 +101,11 @@
   "07z4-studymap.js": "59b1c6aa8875",
   "07z5-cpuroom.js": "756825fa5678",
   "07z6-sitemap.js": "a12444d4e987",
-  "07z7-lesson.js": "a4db41bb37a5",
+  "07z7-lesson.js": "cdec1226ec7a",
   "07z8-grablab.js": "97182be22c4c",
   "07z8b-guopu.js": "a7458b063d8d",
-  "07z9-school.js": "11084ed0c488",
-  "07z9b-jianghu.js": "37ac72d64db1",
+  "07z9-school.js": "ea300f9d003e",
+  "07z9b-jianghu.js": "6939a76d57fc",
   "07z9n-jhgate.js": "6580ea27cfe2",
   "07z9n-formation.js": "3531dd6aac31",
   "07z9o-mentor.js": "22d54a9af7ae",
@@ -192,7 +192,7 @@
   "07lh-lefty.js": "a1e6ad13d30d",
   "07pm-premove.js": "72f63574b807",
   "07dq-daily.js": "cb8135fef27c",
-  "07i18n.js": "1b9032eeeeae",
+  "07i18n.js": "053953e24c8d",
   "07rv-review.js": "04710e78f694",
   "07i18nb-bot.js": "fac55c36afcb",
   "07sp-spotfit.js": "f7f205a79901",
@@ -200,7 +200,7 @@
   "07mnf-mainfilm.js": "00ac580e0468",
   "07mnv-mainvn.js": "348063327d1e",
   "07stq-starter.js": "de2bd8de3058",
-  "07mnq-mainquest.js": "938db0a32a00",
+  "07mnq-mainquest.js": "2d852db66811",
   "07grw-growth.js": "e89b02643c9b",
   "07gc-native.js": "477343904db5"
  },
@@ -208,7 +208,7 @@
   {
    "module": "05-settings.js",
    "lines": 1,
-   "sourceModified": "2026-12-20T10:31:44.788Z",
+   "sourceModified": "2026-12-20T11:39:57.870Z",
    "why": "發布版的下載大小表 XQ_SIZES 由建置填入實際數字（build-site.js、fill-sizes.js）；原始碼裡是佔位 /*__SIZES__*/null"
   }
  ]
