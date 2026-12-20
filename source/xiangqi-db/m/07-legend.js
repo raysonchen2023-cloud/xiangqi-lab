@@ -1274,7 +1274,7 @@ function jLevel(v,s,src){prevData();const BKP=jChapterHref(s);setTop((src&&src.i
      R.si＝這一步做到哪裡（{k 第幾步,t 步驟種類,…}，猜著法／記盤／殘局題／收集／看盤問答做到第幾題、殘局題走到第幾手、接香到第幾段和盤面），關掉 App 再打開回到同一題、同一個局面，已經記的失誤不會因為重做再記一次 */
   const save=()=>{jRunSet(R,RK);if(RK!=="jRunE"&&typeof rsPg==="function")try{if(R.done)rsPgClear("lv",s.id);else rsPg("lv",RK,s.id,H0,s.name,R.k,N)}catch(e){}};
   const siGet=t=>R.si&&R.si.k===R.k&&R.si.t===t?R.si:null,siSet=o=>{R.si={k:R.k,...o};save()};
-  /* 12/17 W346（#800 預驗）：只有一段的關（一手千秋試玩、攔路棋客等）頂欄寫「第 1／1 步」沒有意思，又跟棋盤下面的「第 1 段・你走（3／8 步）」打架；只有一段就不寫步數 */
+  /* 12/17 W346（#800 預驗）：只有一段的關（一手千秋試玩、攔路棋客等）頂欄寫「第 1／1 步」沒有意思，又跟棋盤下面的「第 1 段・你走（3／8 步）」打架；只有一段就不寫步數。注意：這條對所有 G.steps 只有一段的關都生效（不只上面舉的兩種，jLevel 開的單段關卡頂欄都不會有「第 x／y 步」），要恢復某一種的步數，改這裡的條件，不要改 N */
   const stepTx=()=>N>1?`第 ${Math.min(R.k+1,N)}／${N} 步・`:"";
   const hdr=()=>`<div class="lvh"><b>${esc(G.name||s.lvName)}</b><span>${stepTx()}失誤 ${R.miss}${R.hint?"・用過提示":""}</span>${src&&!/~v$/.test(s.id)?"":prevBtn(s)}</div>`;
   const stop=()=>{if(inc){inc.stop();inc=null}onTap=null};
