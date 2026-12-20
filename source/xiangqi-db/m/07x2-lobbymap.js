@@ -12,7 +12,7 @@
    開關 LOBBY_MAP_ON（false＝照舊清單）；樣式在 lmCss */
 const LOBBY_MAP_ON=true;   /* 開發者 11/8 說打開 */
 const LM_IMGV="2215";   /* 11/10 經典世界（還沒登船或停在經典）用觀星閣的天井 lobby_classic；明朝照舊用 lobby（明清徽州茶樓），構圖相同、座標共用 */
-const LM_IMG=n=>`data/lobbymap/${n}.webp?v=${LM_IMGV}`;
+const LM_IMG=n=>{const u=`data/lobbymap/${n}.webp?v=${LM_IMGV}`;return typeof artReal==="function"?artReal(u):u};   /* 12/20：寫實開關（07ar）有寫實版就用 data/lobbymap-real/ */
 /* 開發者 11/9：照星槎停靠的朝代換圖（story/朝代場景計畫.md；考究說明 park/lobbymap/考究說明_各朝大廳_1109.md）。構圖、入口、棋桌、燈、走路節點的座標都不變。
    有停靠才算（判斷跟 07y hbDockEra() 一樣）；沒停靠、明朝用原圖和原素材。各朝檔名一律帶朝代（同一組時代的內容一樣），preload-list.js 的 ERA_RE 才分得到各朝：
      底圖 lobby_<朝>（11 朝）；棋桌 table_empty_<朝>／table_game_<朝>（清用原圖）；茶客 fig_sit／fig_lean／fig_fan_<朝>（11 朝）；

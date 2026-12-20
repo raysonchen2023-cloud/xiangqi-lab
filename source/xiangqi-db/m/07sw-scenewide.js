@@ -159,10 +159,10 @@ for(const e of "qin han sanguo weijin nanbei sui tang wudai yuan ming qing".spli
   fx:Object.assign({},B.fx,{pole:[[1958,525],[2253,584]],pgW:2.1,pond:"polygon(13% 39%,87% 34%,87% 51%,13% 51%)",ink:[50,44],seasonDy:10})})}
 const SCW_BAD={};   /* 這次開 App 載不到的橫式圖（鍵＝原圖鍵），退回原圖不再試 */
 /* 圖網址 → 鍵（data/ 之後、不含 .webp 和 ?v=） */
-const scwKey=src=>{const m=/(?:^|\/)data\/([^?#]+?)\.webp(?:[?#]|$)/.exec(src||"");return m?m[1]:""};
+const scwKey=src=>{const m=/(?:^|\/)data\/([^?#]+?)\.webp(?:[?#]|$)/.exec(typeof artRealKey==="function"?artRealKey(src||""):src||"");return m?m[1]:""};   /* 12/20：寫實圖（07ar，data/hubmap-real/ 等）照原圖的鍵 */
 const scwDev=()=>{try{return localStorage.getItem("xqScwDev")==="1"}catch(e){return false}};
 function scwEntry(key){scwVarInit();const e=SCW_ON&&key&&Object.prototype.hasOwnProperty.call(SCW,key)?SCW[key]:null;return e&&((e.ready&&SCW_CDN)||scwDev())&&!SCW_BAD[key]?e:null}
-const scwSrc=e=>"data/"+e.f+".webp?v="+SCW_IMGV;
+const scwSrc=e=>{const u="data/"+e.f+".webp?v="+SCW_IMGV;return typeof artReal==="function"?artReal(u):u};   /* 12/20：寫實開關（07ar）有寫實橫式圖就用 */
 /* 純計算：W 可用寬、av 可用高、vw #view 寬、vh 畫面高 → "l1610"／""（原圖） */
 function scwKind(W,av,vw,vh){if(!SCW_ON||!(W>0&&av>=120))return"";return W/av>SCW_SQ&&Math.min(vw,vh)>=SCW_LMIN?"l1610":""}
 /* 量 #view 的可用寬高（圖框還沒放進去時 top＝0：各頁都把圖框插在 #view 最上面） */
@@ -209,7 +209,7 @@ const scwRelay=P=>()=>{if(!P.isConnected)return;try{if(typeof ttFill==="function
 /* 原地換圖（k＝"l1610"／""）、換座標、各頁疊圖、走路角色 */
 function scwSet(P,k){const o=P&&P._scw,im=P&&P.querySelector(":scope>img");if(!o||!im)return;const e=k?scwEntry(o.key):null;if(!e)k="";
   P.dataset.scw=k;P.classList.toggle("scw-l",!!k);
-  const src=k?scwSrc(e):o.src0;
+  const src=k?scwSrc(e):typeof artReal==="function"?artReal(o.src0):o.src0;   /* 12/20：換回直圖也照現在的畫風（載不到過的寫實圖 07ar 回原圖） */
   if(im.getAttribute("src")!==src){im.onerror=k?()=>scwFail(P):(o.err0||null);if(im.dataset)delete im.dataset.cdnTry;im._scwCdn="";   /* 換網址就清掉 00-util 的 cdnTry，新網址載不到時它才會再去 CDN 補抓 */   /* 換回原圖時還原頁面原本的 onerror（審查 #155 第 4 項） */
     im.addEventListener("load",scwRelay(P),{once:true});
     im.src=src}

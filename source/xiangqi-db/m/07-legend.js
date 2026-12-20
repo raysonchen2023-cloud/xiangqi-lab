@@ -74,7 +74,7 @@ function BookChapter(v,b,n,tab){b=b===2?2:1;n=Math.max(1,+n|0);const game=tab===
     const nav=`<div class="row bk-nav">${n>1?'<button class="btn ghost" id="cpP" style="flex:1">‹ 上一回</button>':""}${n<N?`<button class="btn${nextOk?"":" ghost"}" id="cpN" style="flex:1"${nextOk?"":" disabled"}>下一回 ›</button>`:""}</div>
       ${n<N&&!nextOk?`<p class="muted bk-navt">過了這一回的棋，就能讀第${CNUM(n+1)}回。</p>`:""}${b===1&&n===N&&book1Done()?'<button class="btn ghost" id="cpB2" style="width:100%;margin-top:8px">📜 第二集《紙譜新局》已經上架 ›</button>':""}`;
     let html;
-    if(!game){const cg=b===1?(LEG_CG[n]||[]):(c.cg||[]),img=f=>`<img class="bk-cg" src="data/levels/${f}.webp" alt="" loading="lazy" onerror="this.remove()">`;
+    if(!game){const cg=b===1?(LEG_CG[n]||[]):(c.cg||[]),img=f=>{const u=`data/levels/${f}.webp`;return`<img class="bk-cg" src="${typeof artReal==="function"?artReal(u):u}" alt="" loading="lazy" onerror="this.remove()">`};   /* 12/20：寫實開關（07ar） */
       const ps=String(c.body||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
       const klN=Array.isArray(c.kl)&&c.kl.length,klY=klOn();
       html=`<div class="pad shp-rd bk-ch${klN&&!klY?" kl-off":""}">${tabs}<h2 class="shp-rh">${esc(c.title)}</h2><p class="muted shp-rs">${provChip(c.tags?c:{tags:D.tags||["fiction"]})}《${b===1?"石桌往事":"紙譜新局"}》${b===2&&(c.year||c.place)?"・"+esc([c.year,c.place].filter(Boolean).join("・")):""}</p>${klN?`<div class="shp-klbar"><button class="lk shp-klsw" id="klTg" aria-pressed="${klY}" title="重點句用朱紅粗體標出來">${klTxt(klY)}</button></div>`:""}
@@ -156,7 +156,7 @@ function Adventure(v){const bk=store.get("legBook",1)===2&&(book1Done()||(typeof
     const row=k=>{const o=openK(k)||(bk===1&&LEGEND_PREVIEW&&(typeof DEVUNLOCK==="function"&&DEVUNLOCK()));return`<button class="bk-row${k===cur&&!done?" cur":""}" data-k="${k}"${o?"":" disabled"}><span class="bk-no">${typeof i18nLang==="function"&&i18nLang()==="en"?k:CNUM(k)}</span><span class="bk-tt">${o?esc(title(k)):"尚未開啟"}${k===cur&&!done?" 🔖":""}${o?"":`<small>🔒 ${bk===2&&!b1?"第一集 36 關都過了才會打開":"先過第"+CNUM(k-1)+"回的棋"}</small>`}</span>${zi(k)}</button>`};
     const toc=groups.map(g=>{const got=g.ks.reduce((a,k)=>a+zn(k),0);return`<div class="bk-g"><div class="bk-gh"><b>${esc(g.n)}</b><span>${got}／${g.ks.length*3} 子</span></div>${g.gate?`<p class="bk-gate">${esc(g.gate)}</p>`:""}${g.ks.map(row).join("")}</div>`}).join("");
     const ppl=(D.people||[]).length;   /* 第二集有 people.json 之後，附錄也出現人物與年表 */
-    v.innerHTML=`<div class="bk-page"><div class="bk-cover bk${bk}"><div class="bk-fb" style="background-image:url(${M.fb})"></div><img src="data/shipmap/book${bk}_cover.webp" alt="" onerror="this.remove()"><i class="bk-star s1"></i><i class="bk-star s2"></i><i class="bk-star s3"></i>
+    v.innerHTML=`<div class="bk-page"><div class="bk-cover bk${bk}"><div class="bk-fb" style="background-image:${typeof artRealBg==="function"?artRealBg(M.fb):`url(${M.fb})`}"></div><img src="${(u=>typeof artReal==="function"?artReal(u):u)(`data/shipmap/book${bk}_cover.webp`)}" alt="" onerror="this.remove()"><i class="bk-star s1"></i><i class="bk-star s2"></i><i class="bk-star s3"></i>
       <div class="bk-title"><b>${esc(M.t)}</b><small>${esc(M.sub)}</small></div></div>${mark}
       <div class="pad bk-toc"><div id="bkRes"></div>
         <p class="bk-one">${esc(M.one)}・收子 ${tot}／${J.length*3}</p>

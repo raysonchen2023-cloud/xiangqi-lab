@@ -41,7 +41,7 @@ function qqFly(){if(document.querySelector(".travel,.walkc,.qqg-fly"))return;
   let rm=false;try{rm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}if(rm){location.hash=QQG_PARK;return}
   qqgCss();const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1),rnd=qqgRnd(Date.now()),E=typeof ARENA_ORDER!=="undefined"?ARENA_ORDER:["classic"];
   const ov=document.createElement("div");ov.className="qqg-fly";
-  ov.innerHTML=`<canvas></canvas><div class="qqg-mist"></div><img class="qqg-sh" src="${QQG_SHIP}" alt="">${E.map(k=>`<img class="qqg-st gl" src="data/stones/${k}.webp" alt="">`).join("")}${E.map(()=>`<i class="qqg-fl"></i>`).join("")}<button class="tskip">跳過 ›</button>`;
+  ov.innerHTML=`<canvas></canvas><div class="qqg-mist"></div><img class="qqg-sh" src="${typeof artReal==="function"?artReal(QQG_SHIP):QQG_SHIP}" alt="">${E.map(k=>`<img class="qqg-st gl" src="data/stones/${k}.webp" alt="">`).join("")}${E.map(()=>`<i class="qqg-fl"></i>`).join("")}<button class="tskip">跳過 ›</button>`;
   document.body.append(ov);const cv=ov.querySelector("canvas");cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
   const n=E.length,P=E.map((k,i)=>[W*(.5+.27*Math.sin(i*.62+.4)),H*(.88-i*(.77/Math.max(1,n-1)))]);
   const S={ov,cv,ctx:cv.getContext("2d"),W,H,dpr,E,P,C:[W/2,H*.46],R0:Math.hypot(W,H)*1.02,ink:qqgShape(rnd,.2),er:qqgShape(rnd,.16),
