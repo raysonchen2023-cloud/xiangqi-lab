@@ -183,3 +183,20 @@ test("改壞驗證：拿掉寫實判斷、拿掉退圖、拿掉排除，對應�
     assert.throws(() => { try { f(bad) } catch (e) { msg = e.message; throw e } }, assert.AssertionError, "改壞後應該紅：" + n);
     console.log("改壞「" + n + "」→ 紅：" + msg.split("\n")[0].slice(0, 80)) }
 });
+
+/* 12/20 驗收代理發現：XQRealSalon 回傳的 tick（燈火微閃）原本沒人呼叫。繪製迴圈要在 furn.tick 旁邊呼叫 salon.tick；
+   目前畫風 salon＝null 不呼叫。改壞驗證：把呼叫拿掉要紅 */
+function checkTick(src) {
+  const i = src.indexOf("furn.tick(s);");
+  assert.ok(i > 0, "繪製迴圈找不到 furn.tick(s)");
+  const near = src.slice(i, i + 120);
+  assert.match(near, /if\(salon\)try\{salon\.tick\(s\)\}/, "繪製迴圈沒有呼叫 salon.tick(s)（寫實棋席燈火不會閃）");
+  assert.match(src, /tick\(s\)\{for\(let \[o,p\] of blink\)/, "XQRealSalon 沒有 tick(s) 燈火微閃");
+}
+test("(e) 寫實棋席的燈火微閃：繪製迴圈每幀呼叫 salon.tick(s)，目前畫風 salon＝null 不呼叫", () => checkTick(P3));
+test("改壞驗證：拿掉 salon.tick 呼叫要紅", () => {
+  const bad = P3.split("if(salon)try{salon.tick(s)}").join("");
+  assert.ok(bad !== P3, "改壞點找不到");
+  let red = false; try { checkTick(bad) } catch (e) { red = true; console.log("改壞「拿掉 salon.tick 呼叫」→ 紅：" + e.message.split("\n")[0].slice(0, 60)) }
+  assert.ok(red, "拿掉 salon.tick 呼叫後檢查沒紅");
+});
