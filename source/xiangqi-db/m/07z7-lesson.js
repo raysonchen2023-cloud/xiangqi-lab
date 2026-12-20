@@ -98,6 +98,7 @@ body:has(.lsn-note) .xqbot{visibility:hidden}
 .lsn .lsn-where{color:var(--muted);font-size:14px}
 .lsn .lsn-k{font-weight:900;color:var(--accent);margin-top:10px}
 .lsn .lsn-plan{margin-top:10px;line-height:1.7}
+.lsn .lsn-steps{color:var(--muted);font-size:14px}.lsn .lsn-more summary{cursor:pointer;color:var(--accent);font-weight:700;margin-top:6px}
 .lsn .lsn-plan ol{margin:6px 0 0;padding-left:1.4em}
 .lsn .btn{text-align:center}
 .lsn-free{text-align:center;color:var(--muted);font-size:13px;margin:10px 0}
@@ -139,9 +140,9 @@ function LsnPage(v,k){const L=LSN_SET[k],Ls=typeof SHIP_LESSON!=="undefined"&&SH
   const C=window.XQCore,T=(typeof SHIP_STOP!=="undefined"&&SHIP_STOP[k])||{},nm=typeof shipShort==="function"?shipShort(k):k,BK=lsnBack("#/ship/lesson"),H0=location.hash,here=()=>v.isConnected&&location.hash===H0,q=s=>v.querySelector(s);
   setTop("🧩 棋理體驗・"+nm+"站",BK);setTabs(false);
   const st={tok:0,fast:false};let R=null,D=null,P2=null;const reset=()=>{R={q1:{n:0,at:0,ans:false,th:0,thAt:0},q2:{n:0,at:0,ans:false,id:""}}};reset();
+  /* 12/20 全站文字盤查（一畫面 80 字內）：棋理三行收進「棋理說明」折疊，「三步走完」清單縮成一行，地點只寫地名 */
   function intro(){st.tok++;v.className="view";v.innerHTML=`<div class="pad lsn">
-    <div class="card lsn-card"><p class="lsn-where">📍 ${esc(T.place||nm)}${T.meet?"・遇見"+esc(T.meet):""}</p><h2>${esc(Ls.t)}</h2>${(Ls.x||[]).map(x=>`<p>${esc(x)}</p>`).join("")}${Ls.k?`<p class="lsn-k">口訣：${esc(Ls.k)}</p>`:""}</div>
-    <div class="card lsn-plan"><b>三步走完</b><ol><li>先看懂：對方下一步會從哪裡殺你</li><li>換你走一步解圍</li><li>換一盤棋，不給提示再試一次</li></ol></div>
+    <div class="card lsn-card"><p class="lsn-where">📍 ${esc(T.place||nm)}</p><h2>${esc(Ls.t)}</h2>${Ls.k?`<p class="lsn-k">口訣：${esc(Ls.k)}</p>`:""}<p class="lsn-steps">看懂殺法 → 走一步解圍 → 不看提示再試</p>${(Ls.x||[]).length?`<details class="lsn-more"><summary>棋理說明</summary>${Ls.x.map(x=>`<p>${esc(x)}</p>`).join("")}</details>`:""}</div>
     <button class="btn" id="lsGo">開始 ›</button><p class="lsn-free">這是練習：不記進度、不加修為。</p></div>`;
     const g=q("#lsGo");g.onclick=()=>{try{vibrate(5)}catch(e){}g.disabled=true;g.textContent="載入中…";
       cjData().then(d=>{if(!here())return;D=d;const P=D.byId[L.q1];if(!P)throw new Error("找不到題目（題庫可能更新了）");puzzle(P,"q1")}).catch(e=>{if(!here())return;g.disabled=false;g.textContent="開始 ›";toast(e.message)})}}

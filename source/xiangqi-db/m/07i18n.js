@@ -1147,7 +1147,30 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "闖那一關時，按畫面上方的「📜 預習卷」就能打開來看。看預習卷不會扣分，那一關照樣能收齊兵馬車。":"When you play that stage, tap \"📜 Preview scrolls\" at the top of the screen to open it. Reading it costs no points, and you can still collect the Soldier, Horse and Chariot for that stage.",
   "你掀起茶杯，杯底壓著一張摺得整整齊齊的紙，打開一看——是一份棋譜。":"You lift the teacup. Under it lies a neatly folded paper. You open it: it's a game record.",
   "放在「🎒 棋童資料 → 📜 棋譜」。":"Kept in 🎒 Player profile → 📜 Records.",
-  "放在「🎒 棋童資料 → 📜 棋譜」，讀完按返回會回到石桌往事。":"Kept in 🎒 Player profile → 📜 Records. When you finish reading, tap Back to return to Stone Table Tales."
+  "放在「🎒 棋童資料 → 📜 棋譜」，讀完按返回會回到石桌往事。":"Kept in 🎒 Player profile → 📜 Records. When you finish reading, tap Back to return to Stone Table Tales.",
+  /* 12/20 全站文字盤查（一畫面 80 字內）：大百科卡片短句、消寒圖典故折疊、棋理體驗三步一行 */
+  "下棋、解題、過關都會加修為。":"Games, puzzles and stages all add XP.",
+  "挑戰電腦的積分越高，官階越高。":"Higher computer-challenge points mean a higher rank.",
+  "對局時按「🎒 寶物」就能用。":"Use them in a game with \"🎒 Items\".",
+  "四道關各亮一邊，亮滿鑄成金印。":"Each of four gates lights a side; light all four for a gold seal.",
+  "13 朝文物，每件藏一局殘局。":"Relics from 13 dynasties, each hiding an endgame.",
+  "跟驛站秘境棋友下到 S 評等就送。":"Earn an S grade against a hidden player at the inn.",
+  "驛站、茶杯底下偶爾撿到的實戰棋譜。":"Real game records found at the inn or under teacups.",
+  "藏在各朝園子裡的歷史人物。":"Historical figures hidden in each dynasty's garden.",
+  "常跟園子裡的女棋手下棋，羈絆會加深。":"Play the garden's woman player often to grow your bond.",
+  "在園子點石桌，收那一朝的棋史卡。":"Tap the stone table in a garden for that dynasty's history card.",
+  "集滿各種收藏就有稱號。":"Complete collections to earn titles.",
+  "雲河棋路每過一關，解開下一回。":"Each Cloud River stage unlocks the next chapter.",
+  "第一集都過關才打開。":"Opens after you clear Book 1.",
+  "星槎每站一章的長篇故事。":"A long story, one chapter per Star Raft stop.",
+  "冬至起每天解一題，染一瓣梅花。":"From the winter solstice, solve one puzzle a day to color a petal.",
+  "每到一個新朝代多一頁札記。":"A new page for each new dynasty.",
+  "十派掌門，贏過一位修為 +30。":"Ten school masters; +30 XP for each one you beat.",
+  "點卡片去那個收藏冊。":"Tap a card to open that collection.",
+  "📜 九九消寒圖的由來":"📜 Origin of the Nine-Nines Plum",
+  "九九消寒圖的由來":"Origin of the Nine-Nines Plum",
+  "看懂殺法 → 走一步解圍 → 不看提示再試":"Spot the threat → make one saving move → try again without hints",
+  "棋理說明":"About this principle"
 };
 /* 第 15 輪 X3「鍵值化」：核心流程（對局頁工具列與狀態列、認輸／悔棋確認、結果視窗、挑戰電腦開新局、設定頁標題、底欄）不靠整句比對，
    模組裡寫 i18nT("鍵","中文")（中文時原樣回傳）或在元素上標 data-i18n="鍵"（英文模式換掉那個元素自己的最後一段字；data-i18n-n 是 {n} 的值）。
@@ -1185,6 +1208,8 @@ const I18N_AGUARD=[];   /* 11/17 第 20 輪 D N4：剩下的四個（回星槎�
 const I18N_XSD_PC={帥:"General",將:"General",仕:"Advisor",士:"Advisor",相:"Elephant",象:"Elephant",俥:"Chariot",車:"Chariot",傌:"Horse",馬:"Horse",炮:"Cannon",包:"Cannon",兵:"Soldier",卒:"Soldier"};   /* 暗棋動態句的棋子名（字典裡的棋子名是 WXF 記譜字母，不適合整句） */
 const i18nXsdPc=(c,p)=>(c?(c==="紅"?"Red ":"Black "):"")+(I18N_XSD_PC[p]||p);
 const I18N_PAT=[
+  /* 12/20 全站文字盤查：大百科頂部「N 類收集的平均・已集滿 M 類」（07i-codex.js） */
+  [/^(\d+) 類收集的平均(?:・已集滿 (\d+) 類)?$/,m=>"Average of "+m[1]+" collections"+(m[2]?" · "+m[2]+" complete":"")],
   /* 12/11 文字盤查 C-4：星門圍城選關卡片讀螢幕標籤的第一段「易 5 星淵初探（單線守口・強敵關：急援——…）」（07sg2-siege2.js sg2CardHTML；i18nParts 依「，」切段後逐段翻）；
      關名、主題、強敵屬性分開翻，有一段翻不出就整段留中文 */
   [/^([易中難]) (\d+) (.+?)（(.*)）$/,(m,T)=>{const a=T(m[1]+" "+m[2]),b=T(m[3]);if(a==null||b==null)return null;let th="";
