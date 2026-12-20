@@ -1,6 +1,6 @@
 # 素材與授權
 
-最後核對：2026 年 12 月 16 日（第九項棋譜資料補「今局新篇」64 局的來源：解說影片轉錄、各局附影片連結，對照 `data/jinju.json` 的書目說明與各局出處）；前一次：2026 年 12 月 11 日（語音報棋補上另一種手機的文字轉語音（網頁版才顯示）；網站與服務補帳號登入與雲端存檔用的 Cloudflare Workers、R2 和 Apple、Google 登入）；前一次：2026 年 12 月 3 日（Pikafish 團隊回信同意，引擎權重一段改成已回覆，W316）；前一次：2026 年 12 月 2 日（棋譜資料：三本古譜的評註拿掉，W290）；前一次：2026 年 12 月 1 日（補崇寧通寶真品照片的標示；一盞茶殘局 621 題寫明來源，W160）；前一次：2026 年 11 月 26 日（背景音樂一段改寫：來源分 API 與 Gemini App、散布改成待確認）；前一次：2026 年 11 月 18 日；授權段 11 月 13 日定稿（程式 GPL-3.0-or-later、素材 CC BY-NC-SA 4.0）。
+最後核對：2026 年 12 月 21 日（一、程式庫補 meshoptimizer 解碼器：赤壁 3D 軍議載入壓縮模型用）；前一次：2026 年 12 月 16 日（第九項棋譜資料補「今局新篇」64 局的來源：解說影片轉錄、各局附影片連結，對照 `data/jinju.json` 的書目說明與各局出處）；前一次：2026 年 12 月 11 日（語音報棋補上另一種手機的文字轉語音（網頁版才顯示）；網站與服務補帳號登入與雲端存檔用的 Cloudflare Workers、R2 和 Apple、Google 登入）；前一次：2026 年 12 月 3 日（Pikafish 團隊回信同意，引擎權重一段改成已回覆，W316）；前一次：2026 年 12 月 2 日（棋譜資料：三本古譜的評註拿掉，W290）；前一次：2026 年 12 月 1 日（補崇寧通寶真品照片的標示；一盞茶殘局 621 題寫明來源，W160）；前一次：2026 年 11 月 26 日（背景音樂一段改寫：來源分 API 與 Gemini App、散布改成待確認）；前一次：2026 年 11 月 18 日；授權段 11 月 13 日定稿（程式 GPL-3.0-or-later、素材 CC BY-NC-SA 4.0）。
 
 《象棋千秋》是推廣中國象棋的免費、非商業學習計畫：不收費、沒有內購、沒有廣告。
 
@@ -34,6 +34,14 @@ AI 生成素材（Gemini、OpenAI 圖片，Lyria 音樂，Tripo 3D 模型，AI �
 - 怎麼用：原檔照用，沒有修改
 - 能不能散布：可以，要保留版權聲明和 MIT 全文
 - 狀態：**已確認**；MIT 全文：[three.js-MIT.txt](https://raysonchen2023-cloud.github.io/xiangqi-lab/licenses/three.js-MIT.txt)
+
+### meshoptimizer 解碼器（赤壁 3D 軍議的壓縮模型）
+
+- 來源：[zeux/meshoptimizer](https://github.com/zeux/meshoptimizer) 0.24 官方 js/meshopt_decoder.module.js（App 裡的檔名是 meshopt_decoder.mjs）
+- 授權：MIT（檔頭寫著「Copyright (C) 2016-2025, by Arseny Kapoulkine」）
+- 怎麼用：原檔照用，只改檔名；周瑜、魯肅 3D 角色棋用 EXT_meshopt_compression 壓縮，載入時由它解開
+- 能不能散布：可以，要保留版權聲明和 MIT 全文
+- 狀態：**已確認**；MIT 全文：[LICENSE-meshoptimizer.txt](https://raysonchen2023-cloud.github.io/xiangqi-lab/LICENSE-meshoptimizer.txt)
 
 ### opencc-js（繁簡轉換）
 

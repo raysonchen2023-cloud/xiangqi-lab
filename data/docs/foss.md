@@ -1,10 +1,10 @@
 # 開源建置與授權
 
-<!--web-only-->最後核對：2026 年 12 月 11 日（「F-Droid 收錄條件」第 1 項與對照表的 Android 現況改成已在 Google Play 正式上架；其他各節沒有重新核對）。前一次：2026 年 12 月 3 日（〈Pikafish〉權重一段補團隊 12/03 回信，W316；其他各節沒有重新核對）。前一次：2026 年 11 月 27 日（改「F-Droid 收錄條件」第 1 項與對照表的 Android 現況：Google Play 封閉測試中、F-Droid 還沒試建；其他各節重新核對，內容沒變）。上一次：2026 年 11 月 14 日（第 11 輪 X7 寫成，第 13 輪 F2 補「可建置證據」和缺口分類；11 月 13 日開發者決定公開原始碼、改授權後更新；第 14 輪 F3 補 Android 路線圖和可重現驗證包；第 17 輪補〈這一頁對應哪一版〉的同版閘門、Android 公開建置鏈、「APK 可重建」和「整站可重建」的分別，11 月 14 日第一次照同版閘門對 `20261114-1209` 發布，同日對 `20261114-1407` 再發一次（紅藍隊攻擊重現工具隨新版連線程式公開）；給 F-Droid 和其他自由軟體平台的審查參考）。這一頁是整理，不是法律意見。<!--/web-only-->
+<!--web-only-->最後核對：2026 年 12 月 21 日（〈第三方元件與授權〉表補 meshoptimizer 解碼器；其他各節沒有重新核對）。前一次：2026 年 12 月 11 日（「F-Droid 收錄條件」第 1 項與對照表的 Android 現況改成已在 Google Play 正式上架；其他各節沒有重新核對）。前一次：2026 年 12 月 3 日（〈Pikafish〉權重一段補團隊 12/03 回信，W316；其他各節沒有重新核對）。前一次：2026 年 11 月 27 日（改「F-Droid 收錄條件」第 1 項與對照表的 Android 現況：Google Play 封閉測試中、F-Droid 還沒試建；其他各節重新核對，內容沒變）。上一次：2026 年 11 月 14 日（第 11 輪 X7 寫成，第 13 輪 F2 補「可建置證據」和缺口分類；11 月 13 日開發者決定公開原始碼、改授權後更新；第 14 輪 F3 補 Android 路線圖和可重現驗證包；第 17 輪補〈這一頁對應哪一版〉的同版閘門、Android 公開建置鏈、「APK 可重建」和「整站可重建」的分別，11 月 14 日第一次照同版閘門對 `20261114-1209` 發布，同日對 `20261114-1407` 再發一次（紅藍隊攻擊重現工具隨新版連線程式公開）；給 F-Droid 和其他自由軟體平台的審查參考）。這一頁是整理，不是法律意見。<!--/web-only-->
 
 ## 這一頁對應哪一版（發布前自動核對）
 
-**這一頁和 `source/` 對應的發布版：`20261220-2124`**
+**這一頁和 `source/` 對應的發布版：`20261221-0453`**
 
 （每次發布時用 `release-sync-check.js --stamp <版本> foss.md` 改成那一版；跟發布版不一致就不准發布，見下面。）
 
@@ -82,6 +82,7 @@ APK 用的是公開倉庫裡**已經組好的網站成品**，不是從原始碼
 | 元件 | 版本 | 授權 | App 裡的檔案 | 授權全文 | 備註 |
 |---|---|---|---|---|---|
 | three.js | r149 | MIT | `three.min.js`、`GLTFLoader.mjs`、`BufferGeometryUtils.mjs` | `licenses/three.js-MIT.txt` | 兩個 `.mjs` 的檔頭註明改了 import 的來源（改用 App 已載入的 `window.THREE`），有沒有其他改動這次沒有逐行跟上游比對；credits.md 寫「原檔照用」不夠精確 |
+| meshoptimizer 解碼器 | 0.24 | MIT | `meshopt_decoder.mjs` | `LICENSE-meshoptimizer.txt` | 官方 js/meshopt_decoder.module.js 原檔，只改檔名（12/21 起，赤壁 3D 軍議解開壓縮模型用；需要 WebAssembly） |
 | jsQR | 1.4.0 | Apache-2.0 | `jsQR.min.js` | `licenses/jsQR-Apache-2.0.txt` | jsDelivr 壓縮版，原樣 |
 | QRCode.js（davidshimjs） | master（SHA-1 2d06c1f823f3…） | MIT | `qrcode.min.js` | `licenses/qrcodejs-MIT.txt` | 跟上游逐位元相同 |
 | opencc-js | **沒記錄** | MIT | `opencc-cn2t.js`、`opencc-t2cn.js` | `LICENSE-opencc-js.txt` | 缺：版本號 |
