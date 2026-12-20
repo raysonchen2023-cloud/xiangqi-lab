@@ -3,7 +3,7 @@
 'use strict';
 const designs={"classic":[0,"stone","slab","drum","hex",6574148,11572834,15330541,16732450,0.72,0.45],"qin":[7.9,"post","panel","square","dou",2627352,9987897,5452839,16758595,0.31,0.46],"han":[0,"waist","screen","drum","dish",6888976,14394197,4465188,16760661,0.28,0.5],"sanguo":[0,"trestle","camp","fold","fire",4797481,6906972,7164225,16153890,0.66,0.46],"weijin":[0,"cane","cane","cane","paper",6701351,12161870,11320996,16772564,0.57,0.54],"nanbei":[0,"lotus","panel","lotus","stone",6575940,13151353,12900020,16768138,0.81,0.49],"sui":[7.8,"post","rail","square","hex",5711894,11372629,16052189,16759644,0.45,0.48],"tang":[0,"waist","screen","drum","silk",7347731,14988892,16113066,16737060,0.28,0.55],"wudai":[7.7,"slim","screen","drum","paper",2826524,11314841,1840404,16771780,0.4,0.51],"song":[7.7,"slim","rail","drum","tower",5321761,10138536,11719893,16773076,0.54,0.56],"yuan":[0,"china","screen","drum","silk",3154204,3495814,15724520,16773078,0.21,0.47],"ming":[7.9,"post","rail","drum","tower",7879708,6762518,15855075,16736050,0.38,0.5],"qing":[0,"waist","throne","drum","double",3740956,14792801,14544365,16731182,0.28,0.46]};
 const PI=Math.PI,TWO=2*PI;
-function board(g,w,h,image){
+function board(g,w,h,image,river){
   const u=w/10.4;
   g.save();g.drawImage(image,0,0,w,h);
   g.translate(1.2*u,1.2*u);g.scale(u,u);
@@ -25,9 +25,15 @@ function board(g,w,h,image){
     }
     g.stroke();g.restore()
   }
-  g.scale(.01,.01);g.font='bold 61px "Kaiti TC","STKaiti","Songti TC","Noto Serif TC",serif';
-  g.textAlign='center';g.textBaseline='middle';g.fillStyle='#3f1c0c';
-  for(let [ch,x] of [['楚',120],['河',257],['漢',543],['界',680]])g.fillText(ch,x,454);
+  // 楚河漢界跟平面棋盤同一套（06-cpu.js parkRiver）：平面座標 x 40～520、y 280～340（格距 60）＝這裡的 0～800、400～500（格距 100）。
+  // 有朝代字圖（RIVER_IMG）或朝代字形（riverGlyphs）＝river.src，整格貼上；還沒載好先留白，載好由 park3d 的 salonRiver 呼叫 updateBoard 重畫。
+  // 經典（或沒拿到 river）＝平面的原字樣：serif 900、28/60 格、「楚 河」「漢 界」照 flip 對調，基線在 py(4.5)+10
+  g.scale(.01,.01);
+  if(river&&river.src){if(river.im&&river.im.naturalWidth)g.drawImage(river.im,0,400,800,100)}
+  else{
+    g.font='900 46.67px "Noto Serif TC","Songti TC","SimSun",serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=river&&river.grid||'#3f1c0c';
+    const f=!!(river&&river.flip);g.fillText(f?'漢 界':'楚 河',200,466.67);g.fillText(f?'楚 河':'漢 界',600,466.67)
+  }
   g.restore()
 }
 function create({T,Kit,sc,era,load,FL=-6.6,SY=-2.7,BZ=-12.6,TR=21,infos=[],bills=[],fades=[],onBoard}){
@@ -2109,6 +2115,10 @@ global.XQRealCanopy={create,groups};
     const fades=[];   /* 意見回饋 421：轉頭時剛好擋在畫面正中間、桌子後面的樹，淡成水墨的薄影，讓遠景透出來 */
     // ASTRA-SALON-13：材質隨本局釋放。載入中保留棋盤與實色家具。
     let salon=null,updateBoard=null;
+    let RFLIP=false;const RIVIM={};
+    /* 12/20 寫實棋席的楚河漢界沿用平面棋盤的朝代字圖、字形（06-cpu.js parkLook0 的 riverOf＝parkRiver）；圖載好重畫棋盤，翻面（RFLIP）照平面規則 */
+    const salonRiver=()=>{let r=null;try{r=LOOK&&typeof LOOK.riverOf==="function"?LOOK.riverOf(EK,RFLIP):null}catch(e){}if(!r||!r.src)return r;
+      let im=RIVIM[r.src];if(!im){im=RIVIM[r.src]=new Image();im.decoding="async";im.onload=()=>updateBoard?.();im.src=r.src}return{...r,im}};
     if(useSalon){
       const load=(src,ok,err)=>{const im=new Image();im.decoding="async";im.onload=()=>ok(im);im.onerror=()=>err&&err();im.src=src};
       salon=window.XQRealSalon.create({T,Kit,sc,era:EK,FL,SY,BZ,TR,infos,bills,fades,load,onBoard:()=>updateBoard?.()})
@@ -2119,7 +2129,7 @@ global.XQRealCanopy={create,groups};
     const drawLocalBoard=(g,w,h,ready)=>{
       if(salon?.boardImage&&!LOOK?.hc&&!LOOK?.hi&&!LOOK?.cb){
         let theme;try{theme=JSON.parse(localStorage.getItem("m_boardTheme"))}catch(e){}
-        if((!theme||theme==="auto"||theme==="wood3d")&&(!LOOK?.img||/^data\/(boards|pset)\//.test(LOOK.img))){window.XQRealSalon.board(g,w,h,salon.boardImage);return}
+        if((!theme||theme==="auto"||theme==="wood3d")&&(!LOOK?.img||/^data\/(boards|pset)\//.test(LOOK.img))){window.XQRealSalon.board(g,w,h,salon.boardImage,salonRiver());return}
       }
       drawBoard(g,w,h,ready)
     };
@@ -2991,7 +3001,7 @@ global.XQRealCanopy={create,groups};
       {const lk=JSON.stringify(ex.look?[ex.look.k,ex.look.img,!!ex.look.gly,ex.look.pset,ex.look.pieces&&ex.look.pieces.r,ex.look.grid,!!ex.look.hc,!!ex.look.cb]:null);   /* 11/13：高對比／色弱模式切換也要重畫棋面（PKCB） */if(lk!==lookKey){lookKey=lk;LOOK=ex.look||null;
         if(LOOK){let n=0;const L0=[LOOK.img,LOOK.pieces&&LOOK.pieces.r,LOOK.pieces&&LOOK.pieces.b,...(LOOK.pset?PSRC(LOOK.pset):[])],done=()=>{if(++n>=L0.length&&LOOK===ex.look)refreshLook()};L0.forEach(src=>{if(!src||loadImg(src,done))done()})}
         refreshLook()}}
-      if(nf!==flip){flip=nf;prevB=null}try{fm3Sync(o.form)}catch(e){}   /* W166 第 4 期：3D 陣法連線（fm3Sync） */if(GIANT)try{gntPad(o);gsUI();unUI();teleUI();storySet(ex.bhStars);gntHorseLock(o.sel!=null?o.sel:-1,board)}catch(e){}if(ex.bkey!==undefined)bkeySwap(ex.bkey);   /* 11/15 車輪戰 3D：換了一盤就直接擺好（bkeySwap） */   /* 搖桿：翻盤更新後才算方向；棋距拉桿 */
+      if(nf!==flip){flip=nf;prevB=null}try{fm3Sync(o.form)}catch(e){}if(salon&&RFLIP!==flip){RFLIP=flip;updateBoard?.()}   /* W166 第 4 期：3D 陣法連線（fm3Sync） */if(GIANT)try{gntPad(o);gsUI();unUI();teleUI();storySet(ex.bhStars);gntHorseLock(o.sel!=null?o.sel:-1,board)}catch(e){}if(ex.bkey!==undefined)bkeySwap(ex.bkey);   /* 11/15 車輪戰 3D：換了一盤就直接擺好（bkeySwap） */   /* 搖桿：翻盤更新後才算方向；棋距拉桿 */
       const L=o.last&&o.last.f!=null&&o.last.t!=null?o.last:null,lk=L?L.f+"-"+L.t:"";
       const moved=prevB&&L&&lk!==prevLast&&board[L.t]&&board[L.t]===prevB[L.f]&&!board[L.f]&&pieces[L.f]&&board.filter(Boolean).length>=prevB.filter(Boolean).length-1;
       if(moved){const g=pieces[L.f],cap=pieces[L.t];delete pieces[L.f];pieces[L.t]=g;const[x0,z0]=pos(L.f),[x1,z1]=pos(L.t);

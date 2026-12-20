@@ -81,7 +81,8 @@ function drawOf(src, { salon, LOOK, theme }) {
   const log = [];
   const c = vm.createContext({ salon, LOOK, JSON,
     localStorage: { getItem: k => k === "m_boardTheme" ? (theme == null ? null : JSON.stringify(theme)) : null },
-    drawBoard: () => log.push("drawBoard"), window: { XQRealSalon: { board: (g, w, h, im) => log.push("salon:" + (im && im.src)) } } });
+    drawBoard: () => log.push("drawBoard"), salonRiver: () => null,   /* 12/20 河界（test-salon-river-1220.js 驗）：這裡只看用不用寫實素底 */
+    window: { XQRealSalon: { board: (g, w, h, im) => log.push("salon:" + (im && im.src)) } } });
   vm.runInContext(src.slice(a, b + "\n    };".length) + "\ndrawLocalBoard({},10,10,null)", c);
   return log;
 }
