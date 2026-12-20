@@ -694,6 +694,7 @@ const CLASSIFIED = new Set([
   "test-era-real-op2-1220.js",   /* 12/20 寫實開關接十二朝環景、五式遮篷、黑洞與《七星歸槎》第二段：vm 跑 park3d 的 pkRealSet～loadImg（假 Image）與 07bh 全文（假 DOM），目前畫風網址、畫布、遮篷與第二段原版不變、寫實讀 -real 與 story0-real、缺圖退原圖、第一段兩種畫風相同、bhxAfter 接續各分支；附九項改壞驗證（行為） */
   "test-salon13-real-1220.js",   /* 12/20 寫實開關接 Astra 十三棋席（經典站＋十二朝 3D 棋桌、棋盤及周邊，data/park3d-real/）：vm 跑 park3d.js 的 XQRealSalon 全段（假 Three、假載圖）與 useSalon、drawLocalBoard 判斷；目前畫風不建、寫實 13 站各讀 12 張、缺圖退原、排除巨盤／室內／橋上／星空／高對比／色弱／自選棋盤，附改壞驗證（行為 4、原始碼 1） */
   "test-salon-river-1220.js",   /* 12/20 寫實棋席的楚河漢界沿用平面各朝代字圖（RIVER_IMG）、字形（riverGlyphs），經典照原字樣：vm 跑 06-cpu.js parkRiver、park3d.js XQRealSalon.board（假畫布記座標）與 salonRiver、drawLocalBoard、翻面重畫；平面河界與目前畫風 drawBoard0 比 main 雜湊，附改壞驗證（行為 3、原始碼 2） */
+  "test-op-cap-skip-1220.js",   /* 12/20 P3：第二段電影頂端說明字（.fm-cap／分頁版 .bx-cap）矮螢幕疊到右上略過鈕：從 07bh CSS 讀略過鈕底與說明字最小 top，568／640／667 高都要讓開（行為 2） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
