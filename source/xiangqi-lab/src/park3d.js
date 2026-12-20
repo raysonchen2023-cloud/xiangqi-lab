@@ -2129,7 +2129,9 @@ global.XQRealCanopy={create,groups};
     const drawLocalBoard=(g,w,h,ready)=>{
       if(salon?.boardImage&&!LOOK?.hc&&!LOOK?.hi&&!LOOK?.cb){
         let theme;try{theme=JSON.parse(localStorage.getItem("m_boardTheme"))}catch(e){}
-        if((!theme||theme==="auto"||theme==="wood3d")&&(!LOOK?.img||/^data\/(boards|pset)\//.test(LOOK.img))){window.XQRealSalon.board(g,w,h,salon.boardImage,salonRiver());return}
+        /* 12/20 #842 驗收：經典站選「跟著朝代」時，LOOK.img 是 06-cpu parkLook 用棋盤風格畫的 SVG（data:image/svg+xml），原本不收，掉回舊棋盤、河界固定寫四字不翻面。
+           這種 SVG 是同一個棋盤風格（auto／wood3d）產生的，一起放行；其他 data: 圖片、網址照舊走原本棋盤 */
+        if((!theme||theme==="auto"||theme==="wood3d")&&(!LOOK?.img||/^data\/(boards|pset)\//.test(LOOK.img)||/^data:image\/svg\+xml/.test(LOOK.img))){window.XQRealSalon.board(g,w,h,salon.boardImage,salonRiver());return}
       }
       drawBoard(g,w,h,ready)
     };
