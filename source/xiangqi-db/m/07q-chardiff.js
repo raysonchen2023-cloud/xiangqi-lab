@@ -200,7 +200,7 @@ function chdChalOk(c,R){const B=(CHD_BM[c]||{}).pc,n=p=>R.mine.filter(x=>x.p===p
   if(B==="K")return R.own.some(m=>m.p==="K");if(B==="A")return n("A")>=2;if(B==="P")return R.mine.some(x=>x.p==="P"&&x.r<=4);return false}
 const chdSeal=e=>((chdSt().seal||{})[e])||null;
 function chdChalHTML(era){if(!CHD8_ON)return"";const c=chdMe();if(!c||!CHD_CHAL[c])return"";const on=!!((chdSt().chal||{})[era]),sh=chdSeal(era);chdCss();
-  return`<label class="chd-chal"><input type="checkbox" id="chdChal"${on?" checked":""}><span><b>⭐ 本命挑戰：${esc(CHD_CHAL[c])}</b><small>勾著打擂台，贏了又做到，這一朝千秋印的擂台那一邊多一顆 ⭐ 本命星${sh?"（已經有了）":""}。擂主不會變強，擂台那一邊照樣會亮。</small></span></label>`}
+  return`<label class="chd-chal"><input type="checkbox" id="chdChal"${on?" checked":""}><span><b>⭐ 本命挑戰：${esc(CHD_CHAL[c])}</b><small>勾選後贏且做到，多一顆 ⭐${sh?"（已經有了）":""}。</small></span></label>`}
 function chdChalSet(b,era){const x=b&&b.querySelector("#chdChal");if(!x)return;chdSet(S=>{S.chal=S.chal||{};if(x.checked)S.chal[era]=1;else delete S.chal[era]})}
 const chdSealCls=e=>CHD8_ON&&chdSeal(e)?" chd-shine":"";
 function chdChalEnd(st,c,R){if(!CHD8_ON||!st.arena||!((chdSt().chal||{})[st.arena]))return;const win=!!st.result&&st.result.w===st.human,ok=win&&chdChalOk(c,R),e=st.arena;

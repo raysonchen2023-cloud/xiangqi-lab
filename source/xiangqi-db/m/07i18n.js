@@ -1014,7 +1014,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "每一回後面都有一盤棋。讀完一回、過了那一盤，就能讀下一回。收到的子放進棋罐，可以換提示棋、悔棋符、稱號。車＝失誤不超過 1 次、又沒用提示棋。後面幾卷有等級門檻，等級不夠就下船到驛站找人下棋，或回前面的回多收幾顆子。":"Every chapter ends with a game. Read a chapter and win its game to unlock the next. Pieces you earn go into your jar and can be traded for hint tokens, undo charms and titles. Chariot = at most 1 mistake and no hint tokens. Later scrolls have level requirements; if your level is too low, go ashore and play at the inn, or replay earlier chapters to earn more pieces.",
   "出成題目":"Make it a puzzle","你執贏的那一方":"you play the winning side","有記日期":"have a date",
   "星槎上的長篇故事：齊轍落進雲河，搭著星槎一站一站往前；六顆星散落在各個朝代，他每到一站幫人解開難處，同伴才一個一個上船，七人一起把石桌上的千秋殘局補齊。全書十四章，每章裡有一局棋，可以先解、也可以先往下讀。":"A long story aboard the Star Raft: Qi Zhe falls into the Cloud River and travels stop by stop on the Star Raft. Six stars are scattered across the dynasties; at each stop he helps someone through a hard time, companions join him one by one, and the seven of them complete the Qianqiu endgame on the stone table. Fourteen chapters, each with a game you can solve first or read past.",
-  "每件珍品都藏著一局殘局：點開珍品按「現在解」。不看答案解開，會打上紅色「已解」；一個朝代 10 件全解開，朝代名變成金色。":"Every treasure hides an endgame: open a treasure and tap \"Solve now\". Solve it without the answer and it gets a red \"Solved\" stamp; solve all 10 from a dynasty and its name turns gold.",
+  "每件珍品藏一局殘局，點開按「現在解」。":"Each treasure hides an endgame: open it and tap \"Solve now\".","外框顏色＝稀有度：":"Frame color = rarity:",   /* 12/21 文字盤查第二批：珍品冊頂部 91→約 30 字 */
   "稀":"Rare","傳":"Legend",
   "石桌在星槎的青石園裡。先到航線上點「船艙」那一站，再過來。":"The stone table is in the Bluestone Garden aboard the Star Raft. Tap the Cabin stop on the route first, then come back.",
   /* 12/07 英文漏翻盤查第二輪（彈窗、選單、對局中；iOS 模擬器在測試房逐頁點按鈕收字） */
@@ -1404,7 +1404,7 @@ const I18N_PAT=[
   [/^(秦|漢|三國|魏晉|南北朝|隋|唐|五代|宋|元|明|清|船艙)殘局$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" endgames"}],
   [/^(.+?)擂主$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" arena champion"}],
   [/^打贏擂主，(.+?)印的「擂台」那一邊就會亮起來（千秋印譜）。$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Beat the champion and the Arena side of the "+r+" seal lights up (Qianqiu Seals)."}],
-  [/^勾著打擂台，贏了又做到，這一朝千秋印的擂台那一邊多一顆 ⭐ 本命星。擂主不會變強，擂台那一邊照樣會亮。$/,()=>"Tick it before the arena match: win and meet it, and this dynasty's seal gets a ⭐ birth star on its Arena side. The champion doesn't get stronger, and the Arena side still lights up."],
+  [/^勾選後贏且做到，多一顆 ⭐(（已經有了）)?。$/,m=>"Tick it, then win and meet it: +1 ⭐"+(m[1]?" (already earned)":"")+"."],   /* 12/21 文字盤查第二批；原本那句帶「（已經有了）」時英文對不上 */
   [/^跟(.+?)的家鄉、身世有關的 7 件珍品；集齊解鎖一張插畫。$/,(m,T)=>{const r=T(m[1]);return "7 treasures tied to "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)+"'s home and past; collect all to unlock an illustration."}],
   [/^七件都找到了，點開看(.+?)的插畫。$/,(m,T)=>{const r=T(m[1]);return "All seven found. Tap to see "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)+"'s illustration."}],
   [/^石桌上的紅子：(\d+)／7$/,m=>"Red pieces on the stone table: "+m[1]+"/7"],
