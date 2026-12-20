@@ -21,7 +21,8 @@ function pcCss(){if(PC.css)return;PC.css=true;const s=document.createElement("st
 @keyframes pcIn{from{opacity:0}to{opacity:1}}`;document.head.append(s)}
 function pcIfx(){try{if(typeof ifxData!=="function"||!(typeof ifxOn==="function"&&ifxOn()))return Promise.resolve();
   return ifxData().then(M=>{if(M)for(const e of PORTC_ERAS){const a=M["shipmap/port_"+e];if(a)for(const x of["_c","_f"])if(!M["shipmap/port_"+e+x])M["shipmap/port_"+e+x]=a}}).catch(()=>{})}catch(e){return Promise.resolve()}}
-function pcSet(img,src,orig){{const F=img.closest&&img.closest(".shp-page");if(F&&F.dataset.scw)return}   /* W107-L：上色過場播到一半轉成橫式圖，不要把圖換回直的（審查 #165 建議） */const L=[].concat(src);let i=0;img.onerror=()=>{i++;if(i<L.length)img.src=L[i];else{img.onerror=null;img.src=orig}};pcIfx();img.src=L[0]}
+function pcSet(img,src,orig){{const F=img.closest&&img.closest(".shp-page");if(F&&F.dataset.scw)return}   /* W107-L：上色過場播到一半轉成橫式圖，不要把圖換回直的（審查 #165 建議） */const L=[].concat(src);let i=0;img.onerror=()=>{const u=String(img.src||"");if(img.dataset&&img.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&img._pcCdn!==u){img._pcCdn=u;return}   /* 12/20：同源載不到時 00-util 剛改去 CDN 補抓（寫實圖只放 CDN），先等那一次，CDN 也失敗才換下一張（跟 07z hmwFail 同一招） */
+  i++;if(img.dataset)delete img.dataset.cdnTry;img._pcCdn="";if(i<L.length)img.src=L[i];else{img.onerror=null;img.src=orig}};pcIfx();if(img.dataset)delete img.dataset.cdnTry;img._pcCdn="";img.src=L[0]}
 function portColor(v,k){if(!PORTC_ON||!PORTC_ERAS.includes(k))return;const P=v&&v.querySelector(".shp-page.cq"),img=P&&P.querySelector(":scope>img");if(!img)return;
   if(P.dataset.scw)return;   /* W107-L：iPad 橫向用全彩橫式圖（07f portScw），不跑下船上色過場；轉回直向時 07sw 換回全彩直圖 */
   /* 12/20：寫實開關（07ar artReal）有寫實版就用 */
