@@ -348,7 +348,7 @@ function portEdge(P){if(!P||!P.isConnected)return;const V=P.parentNode;if(!V||!V
   const G=[...P.querySelectorAll(":scope>.ph4,:scope>.ph4-hit,:scope>.ph4-say")];G.forEach(e=>e.style.translate="");const host=P.querySelector(":scope>.ph4");
   if(on&&host){const cv=host.querySelector&&host.querySelector("canvas"),d=dx((cv||host).getBoundingClientRect());if(d)G.forEach(e=>e.style.translate=Math.round(d)+"px 0")}}
 function portScw(v,k){const P=v&&v.querySelector(".shp-page.cq"),img=P&&P.querySelector(":scope>img");if(!img||typeof scwPre!=="function")return;
-  const full=typeof PORTF_ON!=="undefined"&&PORTF_ON&&typeof PORTF_ERAS!=="undefined"&&PORTF_ERAS.includes(k),src0="data/shipmap/port_"+k+(full?"_f":"")+".webp",pre=scwPre(v,src0);
+  const full=typeof PORTF_ON!=="undefined"&&PORTF_ON&&typeof PORTF_ERAS!=="undefined"&&PORTF_ERAS.includes(k),src0="data/shipmap/port_"+k+(full?"_f":"")+".webp",pre=scwPre(v,src0);   /* 12/20 寫實開關（07ar）：底圖在 shpPage 已經套 artReal；橫式圖 scwSrc、換回直圖 07sw scwSet 也套，這裡的 src0 只當鍵和原圖網址 */
   if(pre.k){img.src=pre.src;P.dataset.scw=pre.k;P.classList.add("scw-l")}
   if(!document.getElementById("portScwCss")){const st=document.createElement("style");st.id="portScwCss";st.textContent=".shp-page.scw-l .pw-gl,.shp-page.scw-l .pfx-gl,.shp-page.scw-l .shp-gldev{display:none!important}.shp-page.scw-l>.shp-cap{padding-left:calc(16px + var(--pcL,0px))}";document.head.append(st)}
   /* 4:3 iPad 橫向：07fl 把橫式圖往左推（style.marginLeft 負值）裁掉左邊，標題條照裁掉的寬度往內縮；不改 07fl（工單範圍，審查 #165 第七輪） */
@@ -421,7 +421,7 @@ const pzVB=wide=>wide?[2560,1600]:[768,1376];
 /* 換圖：底圖、svg 的 viewBox 和比例、星光位置、已擺上的棋子（pzSvg.last）都換成 k 那一套；橫式圖載不到退回直圖（記 SCW_BAD，這次開 App 不再試） */
 function pzSet(v,k){const pg=v&&v.querySelector("#pzPage");if(!pg)return;const img=pg.querySelector(":scope>img"),svg=pg.querySelector("#pzSvg"),wide=!!k;
   pzUse(wide);pg.dataset.scw=k||"";pg.classList.toggle("scw-l",wide);const[W,H]=pzVB(wide);
-  const src=wide&&typeof scwSrc==="function"?scwSrc(SCW[PZ_KEY]):PZ_SRC0;if(img&&img.getAttribute("src")!==src){img.onerror=wide?()=>pzFail(v,img):null;if(img.dataset)delete img.dataset.cdnTry;img._scwCdn="";img.src=src}   /* 換網址就清掉 00-util 的 cdnTry，新網址載不到時它才會再去 CDN 補抓（直圖 page_canju 只在 CDN） */
+  const src=wide&&typeof scwSrc==="function"?scwSrc(SCW[PZ_KEY]):typeof artReal==="function"?artReal(PZ_SRC0):PZ_SRC0;if(img&&img.getAttribute("src")!==src){img.onerror=wide?()=>pzFail(v,img):null;if(img.dataset)delete img.dataset.cdnTry;img._scwCdn="";img.src=src}   /* 換網址就清掉 00-util 的 cdnTry，新網址載不到時它才會再去 CDN 補抓（直圖 page_canju 只在 CDN） */
   if(svg){svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.style.aspectRatio=W+"/"+H;if(svg.innerHTML&&pzSvg.last!=null)svg.innerHTML=pzSvg(pzSvg.last)}
   pg.querySelectorAll("#pzSpots .shp-spot").forEach(b=>{const p=SHIP_PZ_SPOT[+b.dataset.i];if(p&&typeof scwPut==="function")scwPut(b,p)})}   /* 走 07sw scwPut：清掉 00-util xqTop0 記的舊 top（不然轉回直向 top 又被放回橫式的值） */
 /* 橫式圖載不到（照 07sw scwFail，審查 #168 第二輪）：00-util 的擷取監聽先把 src 改成 XQ_CDN、設 cdnTry，同一次事件才輪到這裡——這時候還在等 CDN 那次，不能退回（會蓋掉補抓）；
@@ -431,7 +431,7 @@ function pzFail(v,im){const u=String(im.getAttribute("src")||im.src||"");
   if(typeof SCW_BAD!=="undefined")SCW_BAD[PZ_KEY]=1;pzSet(v,"")}
 /* 開頁就是橫式圖：掛上載不到退回 */
 function pzMountErr(v,pre){const im=v.querySelector("#pzPage>img");if(pre.k&&im)im.onerror=()=>pzFail(v,im)}
-function pzScw(v){const pre=typeof scwPre==="function"?scwPre(v,PZ_SRC0):{src:PZ_SRC0,k:""};pzUse(!!pre.k);
+function pzScw(v){const s0=typeof artReal==="function"?artReal(PZ_SRC0):PZ_SRC0,pre=typeof scwPre==="function"?scwPre(v,s0):{src:s0,k:""};   /* 12/20：寫實開關（07ar） */pzUse(!!pre.k);
   let t=0;const rs=()=>{clearTimeout(t);t=setTimeout(()=>{const pg=v.querySelector("#pzPage");if(!v.isConnected||!pg){removeEventListener("resize",rs);return}
     const k=typeof scwPick==="function"?scwPick(v,null,PZ_KEY):"";if(k!==(pg.dataset.scw||""))pzSet(v,k)},150)};
   if(v._pzRs)removeEventListener("resize",v._pzRs);v._pzRs=rs;addEventListener("resize",rs);return pre}   /* 重開這頁先拿掉上一次的監聽，不累積 */
@@ -471,13 +471,13 @@ function shpBoardFz(o){const fz=typeof document!=="undefined"&&document.document
   const w=Math.min(96,W*58/45),c=L+W/2;return{left:Math.max(2,Math.min(98-w,c-w/2)).toFixed(2)+"%",width:w.toFixed(2)+"%",top:(T+H/2).toFixed(2)+"%",height:""}}
 /* 掛上 07sw：開頁照 scwPre 選圖；說明卡、木牌的位置照條目（橫式圖時寫在 style，換回原圖清掉交回 CSS；字級在 m.css .shp-page.scw-l 縮） */
 function shpScw(v,pg){const P=v&&v.querySelector(".shp-page.cq"),img=P&&P.querySelector(":scope>img");if(!img||typeof scwPre!=="function"||!SHP_L1610[pg])return;
-  const src0="data/shipmap/"+pg+".webp",pre=scwPre(v,src0);if(pre.k){img.src=pre.src;P.dataset.scw=pre.k;P.classList.add("scw-l")}
+  const u0="data/shipmap/"+pg+".webp",src0=typeof artReal==="function"?artReal(u0):u0,pre=scwPre(v,src0);   /* 12/20：寫實開關（07ar） */if(pre.k){img.src=pre.src;P.dataset.scw=pre.k;P.classList.add("scw-l")}
   const place=()=>{const e=typeof scwCur==="function"?scwCur(P):null,X=e&&e.fx,put=(el,o)=>{if(!el)return;for(const k of["left","right","top","width","height","maxHeight"])el.style[k]=o&&o[k]!=null?o[k]:""};
     put(P.querySelector(".shs-card"),X&&X.card);put(P.querySelector(".shl-board"),X&&X.board&&shpBoardFz(X.board))};
   if(typeof scwMount==="function")scwMount(P,{key:scwKey(src0),src0,ids:Object.keys(SHP_L1610[pg].S),apply:place});place()}
 /* 意見回饋 709（開發者 11/6）：星槎其他入口也各開一頁滿版水墨圖（圖 768×1376，規格 tools/art_shippages.json），圖上的金色入口位置用百分比，照圖量的。
    右下角有固定的小助手圖示，入口不放那裡。shpPage(圖, 標題, 小字, 入口[[id,左%,上%,大字,小字,class]], 疊在圖上的 HTML) */
-function shpPage(img,cap,sub,spots,over){return`<div class="shp-page cq"><img src="data/shipmap/${img}.webp" alt="">${over||""}<div class="shp-cap"><b>${cap}</b><small>${sub}</small></div>${spots.map(([id,x,y,b,sm,cl])=>`<button class="shp-spot${cl?" "+cl:""}" id="${id}" style="left:${x}%;top:${y}%"><b>${b}</b>${sm?`<small>${sm}</small>`:""}</button>`).join("")}</div>`}
+function shpPage(img,cap,sub,spots,over){const u=`data/shipmap/${img}.webp`;return`<div class="shp-page cq"><img src="${typeof artReal==="function"?artReal(u):u}" alt="">${over||""}<div class="shp-cap"><b>${cap}</b><small>${sub}</small></div>${spots.map(([id,x,y,b,sm,cl])=>`<button class="shp-spot${cl?" "+cl:""}" id="${id}" style="left:${x}%;top:${y}%"><b>${b}</b>${sm?`<small>${sm}</small>`:""}</button>`).join("")}</div>`}
 const shpOn=(v,q,fn)=>{const e=v.querySelector(q);if(e)e.onclick=()=>{vibrate(5);fn()}};
 /* 入口按鈕靠圖邊時往裡推，不超出圖（字長短不一，例如擂主名字） */
 /* #255（11/27 iPad 13 吋橫向星槎書架）：07fl 把橫式圖往左推裁掉左邊時，標題條（.shp-cap）的「船艙書架」被切掉一半。照渡口（portScw，審查 #165 第七輪）的 --pcL 同一招套到星槎船上每一頁：
@@ -586,8 +586,9 @@ const SHP_PX=[["star",1.25],["mote",1.1]],SHP_PXM=12,SHP_SHIPD=.3,SPX={el:null,l
    prefers-reduced-motion 時 shpPxHtml 不輸出，完全不動；離開這頁迴圈自己停並釋放 WebGL */
 const SHP_MOTE=[[78,12,0],[95,32,2.6],[67,7,5.1],[98,50,1.3],[54,21,3.9],[91,68,6.2]];
 function shpPxHtml(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return"";
+  if(typeof artRealHas==="function"&&artRealHas("data/shipmap/ship_map.webp"))return"";   /* 12/20：寫實底圖（07ar）時不疊立體版——立體圖層是原圖切的，疊上去會蓋掉寫實圖，照舊單張圖 */
   const dots=SHP_MOTE.map(([x,y,d])=>`<i class="px-mo" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join("");
-  return`<div class="shp-px" aria-hidden="true"><canvas class="px-gl"></canvas><div class="px-fl"><img class="px-L px-star" data-k="star" src="data/shipmap/layers/sm_star.webp" alt="" draggable="false"></div><div class="px-D" data-k="mote">${dots}</div></div>`}
+  return`<div class="shp-px" aria-hidden="true"><canvas class="px-gl"></canvas><div class="px-fl"><img class="px-L px-star" data-k="star" src="${typeof artReal==="function"?artReal("data/shipmap/layers/sm_star.webp"):"data/shipmap/layers/sm_star.webp"}" alt="" draggable="false"></div><div class="px-D" data-k="mote">${dots}</div></div>`}
 function shpPxApply(){const t=d=>`translate3d(${(d*SHP_PXM*SPX.cx).toFixed(2)}px,${(d*SHP_PXM*SPX.cy).toFixed(2)}px,0)`;for(const[i,d]of SPX.ls)i.style.transform=t(d)}
 function shpPxRun(){}   /* 動畫迴圈在 shpPx 裡一直跑（每格讀 SPX.tx／ty），這裡不用另外啟動 */
 const SHP_VS="attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5)*vec2(896.,1200.);gl_Position=vec4(a,0.,1.);}";
@@ -637,7 +638,7 @@ function shpGl(cv,im){if(!shpGlOn())return null;const gl=cv.getContext("webgl",{
   const U={};["par","roll","bob","rot","t"].forEach(n=>U[n]=gl.getUniformLocation(pg,n));return{gl,U}}
 function shpPx(M){const box=M&&M.querySelector(".shp-px");if(!box)return;const cv=box.querySelector(".px-gl"),I=M.querySelector(".shp-in"),hl=M.querySelector(".shp-hl");
   shpGlDev(M);if(!shpGlOn()){box.remove();return}
-  const ld=s=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src="data/shipmap/"+s+"?v="+SHP_IMGV});
+  const ld=s=>new Promise((ok,no)=>{const i=new Image(),u="data/shipmap/"+s+"?v="+SHP_IMGV;i.onload=()=>ok(i);i.onerror=no;i.src=typeof artReal==="function"?artReal(u):u});
   Promise.all(["layers/sm2_bg.webp","layers/sm2_ship.webp","layers/sm2_depth.png","layers/sm_mist_ink.webp","layers/sm_mist_fog.webp","ship_map.webp"].map(ld)).then(im=>{if(!M.isConnected)return;const G=shpGl(cv,im.slice(0,5));if(!G)throw 0;
     SPX.el=M;SPX.hl=hl;SPX.ls=[...box.querySelectorAll("[data-k]")].map(i=>[i,SHP_PX.find(p=>p[0]===i.dataset.k)[1]]);SPX.cx=SPX.cy=SPX.tx=SPX.ty=0;
     const{gl,U}=G,t0=performance.now();let W=0,H=0,bw=0,bh=0,first=true;const meas=()=>{W=I.clientWidth;H=I.clientHeight};meas();
@@ -744,12 +745,12 @@ function shpMapFit(v){requestAnimationFrame(()=>{const M=v.querySelector&&v.quer
 function Voyage(v){setTop("⛵ 雲河星槎","#/");setTabs(true,"#/");v.className="view";if(typeof bhDockLate==="function")bhDockLate();   /* 11/16：偏航打完沒按回航、從左上角回來，補跑到站（07bh） */
   const paint=()=>{const ap=shipAppr(),D=shipDocked(),k=shipHere(),T=SHIP_STOP[k],O=ap?SHIP_ROUTE:shipOrder(),I=xpInfo(),nx=ap?null:shipNextStop();
     if(v._shpL===undefined)v._shpL=shpLKind(null);const LE=v._shpL&&typeof scwEntry==="function"?scwEntry(SHP_LKEY):null;if(!LE)v._shpL="";   /* #255 iPad 橫向用橫式圖 */
-    v.innerHTML=`<div class="pad shp">
+    v.innerHTML=(typeof artRealHtml==="function"?artRealHtml:String)(`<div class="pad shp">
       <div class="shp-map full${LE?" shp-l":""}"${LE?' data-shp-l="l1610"':""}><div class="shp-in"${LE?' data-scw="l1610"':""}><img class="shp-base" src="${LE?scwSrc(LE):"data/shipmap/ship_map.webp?v="+SHP_IMGV}" alt="雲河星槎">${LE?"":shpPxHtml()}<div class="px-sw px-hw"><div class="shp-hl"><button class="shp-hs" data-hs="parks" style="left:13%;top:37%">🪨 千秋石枰</button><button class="shp-hs" data-hs="lesson" style="left:80%;top:17%">📘 棋話一頁</button><button class="shp-hs${shipLearned(k)?"":" hot"}" data-hs="pz" style="left:50%;top:43%${typeof shipMoreGold==="function"?shipMoreGold(k):""}">♟ 千秋殘局${shipLearned(k)?(typeof shipMoreHs==="function"?shipMoreHs(k):" ✓"):""}</button><button class="shp-hs" data-hs="shelf" style="left:22%;top:53%">📚 書架</button><button class="shp-hs" data-hs="read" style="left:33%;top:73%">📖 讀這一章</button><button class="shp-hs" data-hs="bag" style="left:52%;top:79%">🎒 行囊</button><button class="shp-hs${shipLearned(k)&&nx?" hot":""}" data-hs="sail" style="left:17%;top:85%">⛵ 起航</button><button class="shp-hs" data-hs="port" style="left:80%;top:73%">⚓ 下船</button></div></div></div><div class="hc shp-cap"><b>⛵ ${esc(shipShort(k))}・${esc(T.place)}</b><small>🀄 Lv ${I.L}・《千秋棋話》${shipPages()}／13 頁・停靠 ${D.length}／13・🎚 ${esc(diffOf().n)}</small></div></div>
       ${ap?`<div class="card shp-ap"><b>📜 你是說書人的學徒</b><p class="muted">十三站都能去，各站的主場角色不會跟你說話。想用雲河七星的眼睛走一趟？開新的旅程會存到另一格，這段旅程不會被蓋掉。</p><button class="btn" id="spNew" style="width:100%">⚔ 開新的旅程</button></div>`:""}
       <div class="shp-route-x" hidden>${O.map((e,i)=>{const dk=D.includes(e),on=e===k,ok=shipLearned(e),isN=e===nx;return`<button class="shp-st${dk?" dk":" lk"}${on?" on":""}${ok?" ok":""}${isN?" nx":""}" data-st="${e}"><i>${dk?esc((ARENA[e]||{}).seal||"棋"):isN?"⛵":"🔒"}</i><span>${i+1}・${esc(shipShort(e))}</span></button>`}).join("")}</div>
       ${mainDoneHTML()}<div id="spRes"></div>
-    </div>`;
+    </div>`);   /* 12/20：整段經過寫實開關（07ar artRealHtml）：甲板底圖 ship_map 有寫實版就換（橫式圖 scwSrc 本身已套） */
     const on=(q,fn)=>{const e=v.querySelector(q);if(e)e.onclick=()=>{vibrate(5);fn()}};
     /* 開發者 11/13 晚：星槎圖上不再放「🌌 幻譜星門」（07gx gxShipHs）和「🌌 星淵」（07gxt gxtShipHs）熱點，黑洞與十三星系統一從時光之苑的觀星臺進；兩個函式留著、這裡不呼叫 */
     /* 意見回饋 709：圖上的入口各開一頁滿版水墨圖（#/ship/lesson、pz、shelf、bag、sail）；下船、千秋石枰、讀這一章直接去 */
@@ -840,7 +841,7 @@ const YUNHE_PICS={classic:[[3,"ch01_1","齊轍跌進渭水，星槎上伸下一�
 /* W299（12/04 開發者 iPhone 截圖「這不是最新的齊角，請立刻修正到更新版本」）：14 張插圖裡的齊轍是舊造型，12/02 iMac Claude 1 照現行造型重畫，12/04 上 CDN；同檔名，帶 1204 手機才會重抓 */
 const YUNHE_PICV={ch01_2:"1130",ch02_2:"1130",ch06_3:"1130",ch05_1:"1110",ch04_1:"1204",
   ch01_1:"1204",ch01_3:"1204",ch02_1:"1204",ch02_3:"1204",ch03_1:"1204",ch03_2:"1204",ch03_3:"1204",ch05_2:"1204",ch05_3:"1204",ch06_1:"1204",ch06_2:"1204",ch07_3:"1204",ch14_1:"1204",ch14_2:"1204"};
-function yunhePics(k,n0,n){const L=YUNHE_PICS[k]||[],P={};L.forEach(([a,f,cap])=>{const j=Math.min(n-1,Math.max(0,Math.round(a*n/Math.max(1,n0))));P[j]=(P[j]||"")+`<figure class="shp-fig"><img src="data/shipmap/novel/${f}.webp${YUNHE_PICV[f]?"?v="+YUNHE_PICV[f]:""}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`});return P}
+function yunhePics(k,n0,n){const L=YUNHE_PICS[k]||[],P={};L.forEach(([a,f,cap])=>{const j=Math.min(n-1,Math.max(0,Math.round(a*n/Math.max(1,n0))));P[j]=(P[j]||"")+`<figure class="shp-fig"><img src="${(u=>typeof artReal==="function"?artReal(u):u)(`data/shipmap/novel/${f}.webp${YUNHE_PICV[f]?"?v="+YUNHE_PICV[f]:""}`)}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`});return P}
 function ShipRead(v,k,at){setTabs(false);v.className="view";v.innerHTML='<div class="pad muted">正文載入中…</div>';setTop("📖 雲河七星",k?SHIP_RD_BACK||"#/ship/read":"#/adventure");
   Promise.all([yunheData(),yunhePov(),k?rdAidQ():null,k?yunheKL():null,k?yunheAL():null]).then(([N,PV,RA,KL,AL])=>{if(!v.isConnected)return;   /* RA＝閱讀輔助（07-legend.js：百字精華、名詞小辭典），載不到是 null */const R=store.get("shipRead",{})||{},kz=c=>Math.round(c.paras.join("").length/100)/10,M=yunheMine(PV),org=yunheOrig(),me=M?WX_CHARS[myChar()]:null,meN=me?(me.nk||me.n):"";
     const sw=M?`<button class="lk shp-povsw" id="rdOrig">${org?`👤 換回${esc(meN)}的視角`:"📜 看原本的版本"}</button>`:"";

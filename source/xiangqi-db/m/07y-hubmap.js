@@ -47,8 +47,9 @@ function hbHomeGate(){const cl=typeof hbIsCl==="function"&&hbIsCl();return{img:[
 function hbYardGate(kind){if((kind==="cpu"||kind==="pvp")&&hbFromHome())return hbHomeGate();const h=hbHubN();let e="";try{e=hbDockEra()}catch(x){}const k=store.get("era","classic"),p=(typeof PW!=="undefined"&&PW[k])||"園子",g=HB_YARD_G(e||k);
   const T={cpu:["移步後園",`客官請移步，${h}後方的${p}風景正好！`],pvp:["移步後園","裡頭太擠，咱們去後頭寬敞處切磋！"],net:["移步後園",`棋友到了，雙方移步${h}後院石台`]}[kind]||["移步後園",""];
   let n="battle";try{n=hbImg("battle","battle")}catch(x){}
-  return{img:["data/parkgate/yard"+g+".webp","data/parkgate/yard.webp","data/hubmap/"+n+".webp"],icon:"🚪",title:T[0],sub:T[1],bg:"#1f2a22",walk:3800,qk:(e||k)}}   /* hspx 11/10：過場也像以前一樣抽一句那一朝跟象棋有關的詩詞（06-cpu parkQuote） */   /* 開發者「過場太快、沒有味道」：停 3.8 秒、慢慢走進門洞（park3d 的 G.walk） */
-function hbGate(icon,title,sub){let n="battle",h="";try{n=hbImg("battle","battle")}catch(e){}try{h=typeof xqHubName==="function"?xqHubName("battle").replace(/^\S+\s/,""):""}catch(e){}return{img:["data/hubmap/"+n+".webp","data/hubmap/battle.webp"],icon,title,sub:(h?h+"・":"")+sub,bg:"#1f2a22"}}
+  const L0=["data/parkgate/yard"+g+".webp","data/parkgate/yard.webp","data/hubmap/"+n+".webp"];return{img:typeof artRealList==="function"?artRealList(L0):L0,icon:"🚪",title:T[0],sub:T[1],bg:"#1f2a22",walk:3800,qk:(e||k)}}   /* hspx 11/10：過場也像以前一樣抽一句那一朝跟象棋有關的詩詞（06-cpu parkQuote） */   /* 開發者「過場太快、沒有味道」：停 3.8 秒、慢慢走進門洞（park3d 的 G.walk） */
+/* 12/20：過場圖清單經過寫實開關（07ar artRealList）：有寫實版就排在原圖前面，載不到 park3d 接著試原圖 */
+function hbGate(icon,title,sub){let n="battle",h="";try{n=hbImg("battle","battle")}catch(e){}try{h=typeof xqHubName==="function"?xqHubName("battle").replace(/^\S+\s/,""):""}catch(e){}const L0=["data/hubmap/"+n+".webp","data/hubmap/battle.webp"];return{img:typeof artRealList==="function"?artRealList(L0):L0,icon,title,sub:(h?h+"・":"")+sub,bg:"#1f2a22"}}
 /* 入口：[標籤 id（也是 07w 的入口代號）, 卡片的選擇器, 標籤左%, 上%]（量 768×1376 的定稿圖，標籤放在東西上方，角色站在東西前面） */
 const HUB_DEF={
   /* 11/10 開發者：我的戰績、一盞茶殘局的標籤往下挪（戰績貼到牆上紅榜、一盞茶貼到茶几上方） */
@@ -165,7 +166,7 @@ function hbFxBattle(P,img){let ph="";try{const S=window.XQNet&&XQNet.cup&&XQNet.
   if(P._hbAlt==="battle_curtain")fx.insertAdjacentHTML("beforeend",HUB_LAMP.battle.map(()=>`<i class="hb-lamp on hb-cl"></i>`).join(""));
   if(ph==="done")fx.insertAdjacentHTML("beforeend",HB_FW.map(([x,y,d])=>`<i class="hb-fw" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join(""));hbFwPlace(P);hbCupPlace(P)}
 /* 千秋盃狀態圖網址：橫式圖時用 _l1610（版本跟 07sw 一樣），否則原本的直圖 */
-const hbCupSrc=(P,alt)=>{const k=hbImg(alt,"battle");return P.dataset.scw?"data/hubmap/"+k+"_l1610.webp?v="+SCW_IMGV:"data/hubmap/"+k+".webp?v="+HB_IMGV};
+const hbCupSrc=(P,alt)=>{const k=hbImg(alt,"battle"),u=P.dataset.scw?"data/hubmap/"+k+"_l1610.webp?v="+SCW_IMGV:"data/hubmap/"+k+".webp?v="+HB_IMGV;return typeof artReal==="function"?artReal(u):u};   /* 12/20：寫實開關（07ar） */
 /* 換圖前先載好，載不到就留底圖；載好時橫直已經又切換（要的網址變了）就不換 */
 function hbCupSwap(P){const img=P.querySelector(":scope>img"),alt=P._hbAlt;if(!img||!alt)return;const want=hbCupSrc(P,alt);if(img.getAttribute("src")===want)return;
   const im=new Image();im.onload=()=>{if(img.isConnected&&hbCupSrc(P,alt)===want)img.src=want};im.src=want}
@@ -180,7 +181,7 @@ function hbFwPlace(P){const e=typeof scwCur==="function"?scwCur(P):null,F=e&&e.f
 function hubMap(v,hub){const D=HUB_DEF[hub],home=v.querySelector(".home");if(!D||!home||v.querySelector(".hub-page"))return;hbCss();
   const fresh=!store.get("campSeen",false)&&!Object.keys(campStars()).length&&!Object.keys(store.get("record",{})).length&&!(typeof tsmProgNow==="function"&&tsmProgNow().any);
   const CL=hbIsCl()&&HUB_CL_SPOTS[hub],sp=D.spots.map(([id,sel,x,y])=>{const c=hbCard(v,sel);if(CL&&CL[id])[x,y]=CL[id];return c?{id,c,x,y}:null}).filter(Boolean);
-  const d=document.createElement("div"),src=`data/hubmap/${hbImg(D.img,hub)}.webp?v=${HB_IMGV}`,pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};   /* W107-L：iPad 橫向有專用橫式圖（07sw SCW）就一開始載那張 */
+  const d=document.createElement("div"),src0=`data/hubmap/${hbImg(D.img,hub)}.webp?v=${HB_IMGV}`,src=typeof artReal==="function"?artReal(src0):src0,pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};   /* W107-L：iPad 橫向有專用橫式圖（07sw SCW）就一開始載那張 */
   d.innerHTML=`<div class="shp-page cq hub-page${pre.k?" scw-l":""}"${pre.k?` data-scw="${pre.k}"`:""}><img src="${pre.src}" alt="${esc(D.cap)}" onerror="this.onerror=null;this.src=this.src.replace('_night.','.')"><div class="hb-fx" aria-hidden="true"></div>${sp.map(o=>`<button class="shp-spot${hbHot(o.c)||hbFirstHot(o.id,fresh)?" hot":""}" id="${o.id}" style="left:${o.x}%;top:${o.y}%"><b>${esc(hbEraWord(hbTitle(o.c)))}</b></button>`).join("")}</div>`;
   const P=d.firstElementChild;v.insertBefore(P,home);home.classList.add("hb-hidden");
   for(const o of sp){const b=P.querySelector("#"+o.id);if(!b)continue;b.onclick=()=>o.c.click();

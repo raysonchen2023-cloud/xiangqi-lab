@@ -69,13 +69,14 @@ function pwdSoil(img,d){try{const c=document.createElement("canvas");c.width=192
 /* W107-L：轉回直向時 07f 只重掛風本身（portWindCore），不再叫外面包了 5 層的 portWind（07q 旅伴小卡、07w 走路、07w4 主人、07x 放大、07w5 偶遇），免得旅伴小卡一直多一張（審查 #165 第七輪） */
 function portWind(v,k){return portWindCore(v,k)}
 function portWindCore(v,k){const C=PWD[k],P=v&&v.querySelector(".shp-page.cq"),img=P&&P.querySelector(":scope>img");if(!C||!img)return;
+  {const s=img.getAttribute("src")||"";if(typeof artRealKey==="function"&&artRealKey(s)!==s)return}   /* 12/20：底圖是寫實版（07ar）不跑風吹煙塵（照水墨圖量的範圍），照 12/19 首頁寫實的決定 */
   if(P.dataset.scw)return;   /* W107-L：風的範圍是照直圖量的，iPad 橫式圖先不掛（轉成橫式時 CSS 藏起來） */
   pwdDev(P);if(!pwdOn()||matchMedia("(prefers-reduced-motion: reduce)").matches||typeof pfxGl!=="function")return;
   let n=0;const wait=()=>{if(!P.isConnected)return;const ok=!P.classList.contains("pc-run")&&!document.querySelector(".walkc")&&img.complete&&img.naturalWidth;if(!ok&&n++<80){setTimeout(wait,150);return}if(ok)pwdRun(P,img,C,k)};wait()}
 function pwdRun(P,img,C,k){if(img.naturalWidth!==768||img.naturalHeight!==1376)return;
   const cv=document.createElement("canvas");cv.className="pw-gl";cv.setAttribute("aria-hidden","true");cv.style.cssText="position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none";img.after(cv);
   let undo=()=>{};const fail=()=>{cv.remove();img.style.visibility="";undo()};
-  const ld=s=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src="data/shipmap/layers/"+s});
+  const ld=s=>new Promise((ok,no)=>{const i=new Image(),u="data/shipmap/layers/"+s;i.onload=()=>ok(i);i.onerror=no;i.src=typeof artReal==="function"?artReal(u):u});
   Promise.all(["sm_mist_ink.webp","sm_mist_fog.webp"].map(ld)).then(im=>{if(!P.isConnected||!cv.isConnected||P.dataset.scw)return;if(im.some(m=>m.naturalWidth!==512||m.naturalHeight!==512))throw 0;
     const G=pfxGl(cv,PFX_VS,PWD_FS,[["I",img],["Mi",im[0],1,1],["Mf",im[1],1,1]]);if(!G)throw 0;
     const{gl,u}=G,U={t:u("t"),k:u("k"),DM:u("DM"),DB:u("DB"),DS:u("DS"),DC:u("DC")},px=(x,y)=>[x*7.68,y*13.76];

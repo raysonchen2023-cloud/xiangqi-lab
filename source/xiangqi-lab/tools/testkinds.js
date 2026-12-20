@@ -690,6 +690,7 @@ const CLASSIFIED = new Set([
   "test-home-art-toggle-1219.js",   /* 12/19 首頁畫風「目前／寫實」一鍵切換：vm 跑 07z hmDir／hmwSrc／hmArtBtn、07hmp hmpSrc、07y hbHomeGate、07gc gcnTermImg、05-settings 首頁畫風事件、07i18n 新字串；靜態掃 m/*.js、src/*.js 不准寫死首頁圖目錄；審查 B1 寫實入夜色調照開（07w7 sw7Fill）、朝代殘影／物件卡／夜景詩句刻意關閉，B2 sw.js 外觀快取收 homemap-real（行為 8、混合 3、原始碼 2；改壞 6 處＋hmDir＋設定頁＋sw7Fill＋sw.js＋cyPage） */
   "test-ios-sim-testroom-1220.js",   /* 12/20 iOS 模擬器版 App（UA 帶 XQSim/1）沒設 xq_netRoot 只進測試房：從 net.js 抽出強制測試房那一句在 vm 實跑，模擬器進測試房、實機和一般瀏覽器照舊、已設的房不被改；改壞（拿掉 XQSim）要回到正式大廳 */
   "test-home-real-fallback-1220.js",   /* 12/20（P3）寫實首頁圖載不到時只退那一張回同名原圖：vm 跑 00-util 圖片錯誤監聽、xqCdnRel 與 07z 寫實退回段、hmwFail 原文，先等 CDN、CDN 也失敗才換原圖並記住，原圖不插手、不動 homeArt（行為 4；改壞 1） */
+  "test-art-real-642-1220.js",   /* 12/20 寫實開關擴到學習、對戰、大廳、渡口場景（642 張）：vm 跑 07ar 全文、07z hmDir／hmArtCur、00-util CDN 補抓監聽與 07x2 LM_IMG、07y hbCupSrc／hbGate、07sw scwKey／scwSrc、07f shpPage／shpPxHtml 原文，預設網址不變、寫實有的換 -real 沒有的不換、載不到先等 CDN 再退原圖並記住；靜態掃 m/*.js、src/*.js 組四個資料夾網址都經過 artReal（行為 4、原始碼 1；改壞 5） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
