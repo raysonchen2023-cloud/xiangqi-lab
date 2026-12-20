@@ -61,7 +61,10 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms || 30));
 /* 玩家走一步（這裡挑的都是玩家先走的盤） */
 async function myMove(E) {
   const s = await E.S.api("/play/state"); assert.equal(s.turn, s.human, "輪到玩家");
-  const [f, t] = C.legal(s.board, s.turn)[0]; await E.S.api("/play/move", { f, t }); await tick(20);
+  const [f, t] = C.legal(s.board, s.turn)[0]; await E.S.api("/play/move", { f, t });
+  /* 12/21 改：原本只等 20ms，CI 忙時電腦那一步會在之後才到，記下的步數少一步（#851 第二輪 test-bty-resume-1216c 2!==1）。
+     改成等到輪回玩家；這一盤電腦不會自己回（例如星圖），就等滿 1 秒讓排著的回應都落地 */
+  for (let i = 0; i < 50; i++) { await tick(20); const q = await E.S.api("/play/state"); if (q.turn === q.human && q.moves.length >= s.moves.length + 2) return }
 }
 /* 這一盤贏了：照對局頁的結算呼叫 zmGameEnd（結果改成玩家贏） */
 async function winNow(E) { const s = await E.S.api("/play/state"); s.result = { w: s.human, why: "將死" }; return E.X.zmGameEnd(s, E.store.get("jPending", null)) }
