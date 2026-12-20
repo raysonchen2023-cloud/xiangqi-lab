@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261220-0921）
+# 驗證紀錄（版本 20261220-1213）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-50564787726-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-20 09:25:57（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 6008 項＝**通過 5867**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1434 個檔，樹雜湊 SHA-256 `5c099a33257dff01c6c69231997a6f528033e281f2e842bcf993765b37c5ab68`），對應的發布版：`20261220-0921`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-50579793065-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-20 12:16:00（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 6020 項＝**通過 5879**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1438 個檔，樹雜湊 SHA-256 `5033727a1831952db64080a9f732c72f4de6f76a2e986a5dbe4ef14171d61cfc`），對應的發布版：`20261220-1213`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,7 +158,7 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 4281 項（通過 4274、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 行為 | 4293 項（通過 4286、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
 | 混合 | 185 項（通過 183、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
 | 原始碼比對 | 488 項（通過 482、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
@@ -268,8 +268,9 @@
 ### E05 失著說出分析線支持的具體後果
 
 - 從哪一版：2300
-- 自動測試：54 項（行為 47、混合 1、原始碼比對 3、待分類 3）
+- 自動測試：55 項（行為 48、混合 1、原始碼比對 3、待分類 3）
   - ✔ 〔行為〕原生 App、有隔離但沒有 SharedArrayBuffer 也算太舊；引擎的 load／search／prefetch 都直接回那句話（不再叫人關掉重開、不抓引擎檔）
+  - ✔ 〔行為〕(c) 寫實圖載不到：先讓 00-util 去 CDN 補抓，CDN 也失敗才換回原圖（補回 ?v=）、記住不再試，頁面自己的 onerror 不會當成原圖壞了
   - ✔ 〔行為〕讀取輪分段跑（#74 Android 12 第三次重跑：一次 evaluate 超過 cdp.js 的 30 秒）：背景開跑、短呼叫取回；做完回結果、逾時回 error＋做到一半的；每個檔記時間
   - ✔ 〔待分類〕監聽在捕獲階段（error 不冒泡，SVG <image> 的錯誤也要抓得到）
   - ✔ 〔行為〕Android 只給 Google Play，帶 UTM referrer
@@ -877,6 +878,7 @@
 | test-app-assets-check-1122.js | — | 8 | 0 | 1 |  | 9／9 |
 | test-arena-again-1216.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-arena-cpulevel-1216.js | — | 2 | 0 | 0 |  | 2／2 |
+| test-art-real-642-1220.js | — | 8 | 0 | 0 |  | 8／8 |
 | test-asian-rules.js | 棋規（長將、長捉、閒著、循環待核、限著、困斃） | 30 | 0 | 0 |  | 30／30 |
 | test-askbot-city.js | — | 3 | 1 | 1 |  | 5／5 |
 | test-battle-adv-pick-1213.js | — | 6 | 0 | 0 |  | 6／6 |
@@ -1028,6 +1030,7 @@
 | test-home-gate-imgv-1216.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-home-order.js | — | 5 | 0 | 1 |  | 6／6 |
 | test-home-pano.js | — | 0 | 0 | 0 | 12 | 11／12（略過 1） |
+| test-home-real-fallback-1220.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-home-rec-sway-1203.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-home-wide-classic-1128.js | — | 9 | 0 | 0 |  | 9／9 |
 | test-homeclamp.js | — | 3 | 0 | 0 |  | 3／3 |
@@ -1947,6 +1950,17 @@
 
 - ✔ 〔行為〕打一盤擂台（青石園第 16 級、唐朝擂主）：練功房選的第 3 級不變，雅間卷軸預設照舊第 3 級
 - ✔ 〔行為〕對照：練功房自己選第 9 級的一盤照舊記成 cpuLevel 9；晉級賽不記
+
+### test-art-real-642-1220.js
+
+- ✔ 〔行為〕寫實清單：642 張、四個資料夾的張數對、內容雜湊對（少一筆、多一筆都會紅）
+- ✔ 〔行為〕(a) 預設（沒存、存 now）網址一律不變；(b) 存 real：有寫實版的換到 -real、沒有的不換，?v= 照留
+- ✔ 〔行為〕各頁組網址的函式：07x2 LM_IMG、07y hbCupSrc／hbGate、07sw scwSrc／scwKey、07f shpPage／shpPxHtml
+- ✔ 〔行為〕(c) 寫實圖載不到：先讓 00-util 去 CDN 補抓，CDN 也失敗才換回原圖（補回 ?v=）、記住不再試，頁面自己的 onerror 不會當成原圖壞了
+- ✔ 〔行為〕(d)〔原始碼〕m/*.js、src/*.js 組 data/hubmap、lobbymap、shipmap、levels 網址的地方都經過 artReal（漏掉的列出來）
+- ✔ 〔行為〕改壞驗證：拿掉一處 artReal、拿掉清單一筆、拿掉錯誤監聽的擋下、scwKey 不認寫實，都要被抓到
+- ✔ 〔行為〕渡口上色退圖鏈：同源載不到先等 00-util 的 CDN 補抓，不馬上跳下一張；CDN 也失敗才換下一張
+- ✔ 〔行為〕改壞驗證：pcSet 拿掉「先等 CDN」那一段，第一次錯誤就跳下一張，抓得到
 
 ### test-asian-rules.js
 
@@ -3641,6 +3655,13 @@
 - ✔ 〔待分類〕〔原始碼〕11/15 開發者「西市和觀星臺交界處的背景顏色深淺不一致」：效果層蓋滿三屏時，兩側不再疊第二份飄雲與霧，飄雲維持每一屏重複一次
 - ✔ 〔待分類〕W132 鏡頭位移：手機直放、側欄模式照舊移一整屏；寬螢幕置中只移到那一屏外緣貼齊外框，不露出外面的空白
 - ✔ 〔待分類〕〔原始碼〕W132 鏡頭位移都走 hmpShift（hmpPlace、hmpCam 不再寫死 -i*w）
+
+### test-home-real-fallback-1220.js
+
+- ✔ 〔行為〕寫實圖載不到：先等 CDN 補抓，CDN 也失敗才退回同名原圖，並記住這一張
+- ✔ 〔行為〕記住之後：同一張直接用原圖，其他寫實圖照舊、原圖網址不動
+- ✔ 〔行為〕原圖、別的圖載不到：07z 不插手（照舊交給 00-util）
+- ✔ 〔行為〕hmwFail：剛退回原圖的那次錯誤不把寬版記成壞的；之後真的壞了照舊記
 
 ### test-home-rec-sway-1203.js
 
@@ -9782,8 +9803,8 @@
 
 ### test-yishou-hidden-1216.js
 
-- ✔ 〔行為〕三國清單的一手千秋入口藏起來（display:none、aria-hidden），網址不變；其他朝代沒有入口
-- ✔ 〔行為〕改壞驗證：入口改回看得見的樣式，就抓得到
+- ✔ 〔行為〕三國清單的一手千秋入口看得見（沒有 display:none、aria-hidden），網址不變；其他朝代沒有入口
+- ✔ 〔行為〕改壞驗證：入口又被藏起來（加回 display:none、aria-hidden），就抓得到
 
 ### test-yishou-trial-1213.js
 
