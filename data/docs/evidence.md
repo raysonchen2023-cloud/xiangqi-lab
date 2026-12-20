@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261220-1654）
+# 驗證紀錄（版本 20261220-1831）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-50604527139-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-20 16:57:13（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 6037 項＝**通過 5896**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1441 個檔，樹雜湊 SHA-256 `c1ab95843afd10e20ffa92193d2d9d0f2414814571f03b1d158ebc7a474b2869`），對應的發布版：`20261220-1654`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-50613881971-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-20 18:33:40（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 6042 項＝**通過 5901**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1443 個檔，樹雜湊 SHA-256 `ceb9a8b47e8e13286d242d61176b85465c97110edaa7605bd072412ad7f329cc`），對應的發布版：`20261220-1831`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,7 +158,7 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 4310 項（通過 4303、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 行為 | 4315 項（通過 4308、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
 | 混合 | 185 項（通過 183、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
 | 原始碼比對 | 488 項（通過 482、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
@@ -621,7 +621,7 @@
 ### E19 續局與分頁衝突：Web Locks 讓會改盤面的動作排隊、版本號防覆蓋、換盤備份可救回、存檔壞掉改讀上一份、看得到的對局保存紀錄
 
 - 從哪一版：2400（下一版）
-- 自動測試：57 項（行為 29、混合 3、原始碼比對 4、待分類 21）
+- 自動測試：58 項（行為 30、混合 3、原始碼比對 4、待分類 21）
   - ✔ 〔行為〕優勢判勝：+600 要連兩次；+590／+610 交錯不算；null 跳過不打斷
   - ✔ 〔行為〕改壞驗證：「連兩次」改成一次就算，+590／+610 交錯那一項要抓到
   - ✔ 〔待分類〕〔原始碼〕接線：設定頁角色分頁呼叫 dglSetRow；觀星臺 gxtSky 開 dglXiuSheet；包一層 setTop 放兩條；角色卡寫到星圖；新字有英文
@@ -641,6 +641,7 @@
   - ✔ 〔行為〕第 15 輪新頁面的固定字翻得出英文：05 設定頁四個分頁（含開關底下的說明小字）
   - ✔ 〔行為〕鍵值化：data-i18n 的元素原文改字也換得對（設定分頁、標題、結果視窗、開新局選單、線上結果帶名字），切回繁中一字不差，繁中模式不動
   - ✔ 〔原始碼〕mateFx 記下開始時是哪一盤；逐格消融、hide、減少動態三處換盤都還原、不藏
+  - ✔ 〔行為〕改壞驗證：電影版、分頁版說明字 top 各自改回 8vh 都要紅
   - ✔ 〔原始碼〕只開一個瀏覽器、開之前先等別的無頭瀏覽器、每個分頁設測試房、finally 一定關、有失敗結束碼 1、檔名不是 test- 開頭
   - ✔ 〔待分類〕〔原始碼〕對局頁傳 ex.start；桌邊排法、巨盤星軌都用 CAPBASE；換盤（gid／開局不同）就重算
   - ✔ 〔行為〕九關都在序章（第一個分頁）、關名 A1～C3、擺法合法；主線第 1～12 關沒動
@@ -930,6 +931,7 @@
 | test-check-flags-stale-1128.js | — | 0 | 0 | 3 |  | 3／3 |
 | test-check-flags-stale2-1203.js | — | 3 | 0 | 1 |  | 4／4 |
 | test-cj-park-run-1216b.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-classic-river-flip-1220.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-classify-lt-1216b.js | — | 4 | 0 | 1 |  | 5／5 |
 | test-clock-pv.js | 棋鐘邊界（+1／0／−1 ms）、悔棋加秒、重開；引擎缺 PV 保持未評 | 43 | 0 | 0 |  | 43／43 |
 | test-colorblind.js | — | 10 | 0 | 4 |  | 14／14 |
@@ -1190,6 +1192,7 @@
 | test-noscore.js | — | 0 | 0 | 0 | 14 | 10／14（略過 4） |
 | test-notation-samefile-1212.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-omen-engpos-1213.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-op-cap-skip-1220.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-opening-order-1117.js | — | 0 | 0 | 0 | 21 | 21／21 |
 | test-osc-bad-help-1218.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-osc-en-1118.js | — | 0 | 0 | 0 | 1 | 0／1（略過 1） |
@@ -2527,6 +2530,11 @@
 - ✔ 〔行為〕今日茶單：一口走錯 2 次，去開一盞（只是打開）再回來，還是 2 次；一盞解完以後再回一口也還在
 - ✔ 〔行為〕隔天（過了 4 點換日）收著的進度不帶過去；星槎等其他玩法照舊一題一格
 - ✔ 〔行為〕收著的最多 6 題，不會越存越大
+
+### test-classic-river-flip-1220.js
+
+- ✔ 〔行為〕寫實棋席：經典站「跟著朝代」的 SVG 棋盤也走寫實棋盤（河界才會照平面翻面），自選與其他圖照舊
+- ✔ 〔行為〕改壞驗證：拿掉放行 SVG 那段要紅
 
 ### test-classify-lt-1216b.js
 
@@ -5469,6 +5477,12 @@
 - ✔ 〔行為〕PA069：起始局面子數超額、吃回正常後，送給 Pikafish 的局面不能有超額子數，而且電腦有走
 - ✔ 〔行為〕PA069：一般開局（沒有起始局面）照舊送走過的步
 - ✔ 〔行為〕改壞驗證：engPos 換回修正前那一行，送出的局面帶超額子數
+
+### test-op-cap-skip-1220.js
+
+- ✔ 〔行為〕第二段電影頂端說明字讓開右上「略過」：矮螢幕 568／640／667 高都在略過鈕底下
+- ✔ 〔行為〕中文說明字原樣（不換行、字距 .2em）、英文覆寫照舊
+- ✔ 〔行為〕改壞驗證：電影版、分頁版說明字 top 各自改回 8vh 都要紅
 
 ### test-opening-order-1117.js
 
