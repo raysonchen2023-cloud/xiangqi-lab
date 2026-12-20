@@ -1,3 +1,175 @@
+/* 象棋千秋 · 五式遮篷 ｜ Three r149 ｜ XQRealCanopy.create({T,sc,cam,FL,era})
+   （12/20 Astra ASTRA-ERA-REAL-60-BH4，只在首頁畫風 homeArt＝寫實時建）座標用 park3d 的世界單位；天氣欄位跟原本 CANO 的介面相容（tick、want、wet、snow）。 */
+(function(global){
+'use strict';
+const groups={qin:1,han:1,sanguo:1,weijin:1,nanbei:1,sui:2,tang:2,wudai:3,song:3,yuan:4,ming:5,qing:5};
+const styles=[null,
+ ['覆斗帷幄',0x673f25,0x503932,0x8e2b20,0x843122,0xc48f42,.43],
+ ['青羅涼棚',0xab3522,0x246369,0x9d3022,0x407b7d,0xe7b95d,.47],
+ ['竹架麻棚',0xa28a47,0xdbc599,0x745836,0xcaba96,0xc89547,.32],
+ ['藍緣氈帳',0x6c452c,0xe5d6b8,0x204572,0xc7b698,0xd5a760,.49],
+ ['油布捲棚',0x663422,0xb17133,0x6b2920,0x9e5d34,0xdaa04c,.46]];
+function create({T,sc,cam,FL=0,era,indoor=false,cutaway=true,shadows=false}){
+ const kind=groups[era];if(!kind||indoor)return null;
+ const [name,wood,roof,edge,curtain,gold,r]=styles[kind];
+ const X=12.5,Z=18.5,W=13.7,D=19.7,H=17.5,pi=Math.PI,tau=pi*2,cos=Math.cos,sin=Math.sin;
+ const v=(...p)=>new T.Vector3(...p),root=new T.Group();root.position.y=FL;root.name='canopy';
+ const sub=(par,n)=>{const g=new T.Group();g.name=n;par.add(g);return g};
+ let seed=2243+kind;const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ const textures=[],mats=[],draws=new Map();
+ function map(type){
+  const s=256,c=document.createElement('canvas');c.width=c.height=s;const ctx=c.getContext('2d'),im=ctx.createImageData(s,s);
+  for(let j=0;j<s;j++)for(let i=0;i<s;i++){
+   const u=i/s*tau,t=j/s*tau,a=4*(j*s+i),grain=i+1.4*sin(2*t+sin(4*u))+.45*sin(6*t+u*2);
+   const q=type==='wood'?211+13*sin(grain*tau/16)+8*sin(grain*tau/4)+17*cos(4*u+sin(t))+24*rnd():
+    type==='felt'?213+28*rnd()+6*cos(5*t+sin(4*u))+10*sin(3*u+sin(3*t)):
+    type==='hemp'?198+15*sin(64*u)+14*cos(64*t)+9*cos(32*u)*sin(32*t)+21*rnd()+12*cos(4*t+sin(5*u))+9*sin(12*u+cos(3*t)):
+    213+13*sin(5*u+cos(t))+11*sin(7*t+sin(u))+32*rnd();
+   im.data[a]=q;im.data[a+1]=q;im.data[a+2]=q;im.data[a+3]=255
+  }ctx.putImageData(im,0,0);
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=2;textures.push(t);return t
+ }
+ const grain=map('wood'),cloth=map(kind===4?'felt':'hemp'),grain2=map('rock');
+ function mat(color,texture,rough=.77,met=.01){
+  const m=new T.MeshStandardMaterial({color,map:texture||null,bumpMap:texture||null,bumpScale:texture===grain?.045:.022,side:T.DoubleSide,metalness:met,roughness:rough});
+  mats.push(m);return m
+ }
+ const post=mat(wood,grain,kind===2?.4:.66),trim=mat(edge,cloth),brass=mat(gold,null,.38,.4),shade=mat(0x482419,grain),feet=mat(kind===3?0x72654d:0x726a5d,grain2),rm=mat(roof,cloth,kind===5?.54:.91),cm=mat(curtain,cloth),tassel=mat(kind===2?0xef9f28:gold,cloth),piping=mat(kind===3?0x967447:kind===4?0x285286:gold,null,.58,.13);
+ // 朝棋盤那一面透過布料的漫射光。
+ rm.emissive.setHex(roof);rm.emissiveMap=cloth;rm.emissiveIntensity=.34;
+ const crown=sub(root,'canopy-roof'),sides=[],posts=[],CUR=[];
+ function add(par,m,g,center,rot){
+  if(rot)g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(rot));
+  if(center)g.translate(...center);
+  if(!draws.has(par))draws.set(par,new Map());const batch=draws.get(par);if(!batch.has(m))batch.set(m,[]);batch.get(m).push(g);
+ }
+ function bake(){
+  for(const [par,group] of draws)for(const [m,parts] of group){
+   let p=[],n=[],uv=[],idx=[];
+   for(let g of parts){
+    let a=g.attributes,off=p.length/3;
+    for(let i=0;i<a.position.count;i++){p.push(a.position.getX(i),a.position.getY(i),a.position.getZ(i));n.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));uv.push(a.uv.getX(i),a.uv.getY(i))}
+    if(g.index)for(const j of g.index.array)idx.push(j+off);else for(let i=0;i<a.position.count;i++)idx.push(i+off);
+    g.dispose()
+   }
+   const g=new T.BufferGeometry();for(let [k,a,w] of [['position',p,3],['normal',n,3],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,w));g.setIndex(idx);
+   const o=new T.Mesh(g,m);o.castShadow=shadows;o.receiveShadow=true;o.userData.noToon=true;par.add(o)
+  }draws.clear()
+ }
+ const up=v(0,1,0);
+ function rod(par,m,a,b,w,r2=w,steps=10){
+  const u=v(...a),d=v(...b).sub(u),len=d.length();if(len<.0001)return;
+  const g=new T.CylinderGeometry(r2,w,len,steps,1,false);
+  const uv=g.attributes.uv;for(let j=0;j<uv.count;j++)uv.setY(j,uv.getY(j)*Math.max(.2,len/6));
+  let c=u.addScaledVector(d,.5);add(par,m,g,c.toArray(),new T.Quaternion().setFromUnitVectors(up,d.normalize()))
+ }
+ function box(par,m,p,d){add(par,m,new T.BoxGeometry(...d),p)}
+ function wall(par,m,a,b,h){rod(par,m,a,b,h,h,8)}
+ function clothGrid(par,m,w,h,fn,ru,rv){
+  const g=new T.BufferGeometry(),ps=[],tex=[],indices=[];
+  for(let j=0;j<=h;j++)for(let i=0;i<=w;i++){
+   let u=i/w,t=j/h;ps.push(...fn(u,t));tex.push(u*ru,t*rv);
+   if(i<w&&j<h){let n=j*(w+1)+i;indices.push(n,n+1,n+w+1,n+1,n+w+2,n+w+1)}
+  }
+  g.setAttribute('position',new T.Float32BufferAttribute(ps,3));g.setAttribute('uv',new T.Float32BufferAttribute(tex,2));g.setIndex(indices);g.computeVertexNormals();add(par,m,g)
+ }
+ function line(par,m,func,n,r){
+  const pts=Array.from({length:n+1},(_,j)=>func(j/n));
+  const curve=new T.CatmullRomCurve3(pts.map(p=>v(...p)));
+  add(par,m,new T.TubeGeometry(curve,n,r,5,false))
+ }
+ // 圓角方形氈頂蓋到四根柱子；簷口幾何共用同一條邊界。
+ const top=(x,z)=>{
+  const a=Math.abs(x/W),b=Math.abs(z/D),p=Math.min(1,Math.max(a,b)),c=Math.min(1,a);
+  let y=kind===1?3.62-3.62*Math.max(0,p-.49)/.51:kind===2?7.3*(1-p)**1.46+.58*(a*b)**3:
+        kind===3?4.78*(1-c)-.19*cos(z/D*pi*.5)*(1-c):kind===4?4.45*Math.sqrt(Math.max(0,1-p*p*.98))-.62:
+        5.38*Math.sqrt(Math.max(0,1-c*c*.98))-.755;
+  let ribs=kind<3?(a>b?z/D:x/W):z/D;
+  return H+.43+y+.048*sin(12*pi*ribs)*sin(pi*p)
+ };
+ const roofPt=(u,t)=>{let x=W*(u*2-1),z=D*(t*2-1);return [x,top(x,z),z]};
+ clothGrid(crown,rm,48,48,roofPt,5,7);
+ function roofRib(x,z,u,w,r,m=piping){
+  line(crown,m,t=>{const a=x+(u-x)*t,b=z+(w-z)*t;return [a,top(a,b)+.024,b]},20,r)
+ }
+ if(kind===3||kind===5){
+  roofRib(0,-D,0,D,.16,post);
+  for(let n=-3;n<=3;n++)roofRib(-W,D*n/3,W,D*n/3,.062);
+  for(let s of [-1,1])roofRib(s*W,-D,s*W,D,.11,post);
+ }else{
+  for(let sx of [-1,1])for(let sz of [-1,1])roofRib(0,0,W*sx,D*sz,.095);
+  for(let s of [-1,1]){
+   roofRib(0,0,W*s,0,.063);roofRib(0,0,0,D*s,.063);
+   if(kind===1){roofRib(-W*.49,s*D*.49,W*.49,s*D*.49,.087);roofRib(s*W*.49,-D*.49,s*W*.49,D*.49,.087)}
+  }
+ }
+ if(kind===2||kind===4){
+  const y=top(0,0);
+  for(let [h,h2,r1,r2,m] of kind===2?[[0,.22,1.09,.86,brass],[.22,.84,.43,.22,brass],[.84,1.14,.27,.14,brass],[1.14,1.52,.14,.016,brass]]:[[0,.19,2.26,2.18,piping],[.19,.36,2,1.92,shade],[.36,.48,1.9,1.8,piping]])rod(crown,m,[0,y+h,0],[0,y+h2,0],r1,r2,24)
+ }
+ for(let sx of [-1,1])for(let sz of [-1,1]){
+   const x=sx*X,z=sz*Z,g=sub(root,'post'+sx+'_'+sz);posts.push({g,sx,sz});
+   const stack=(a,b,R,R2,m)=>{if(kind===5&&m===post)box(g,m,[x,(a+b)/2,z],[R*2,b-a,R*2]);else rod(g,m,[x,a,z],[x,b,z],R,R2,14)};
+   stack(.58,H+.12,r*1.07,r,post);stack(0,.31,r*1.95,r*1.95,feet);stack(.31,.68,r*1.88,r*1.36,feet);stack(.68,.86,r*1.36,r*1.18,feet);
+   for(let y of [.88,1.06,H-1.38,H-.34])stack(y,y+.16,r*1.18,r*1.18,kind===3?shade:brass);
+   if(kind===3)for(let h=2;h<16;h+=1.83)stack(h,h+.115,r*1.16,r*1.08,post);
+   for(let [dx,dz] of [[-sx,0],[0,-sz]]){
+    rod(g,post,[x,H-2.76,z],[x+dx*3.37,H,z+dz*3.37],.19,.18);
+    if(kind!==3)rod(g,brass,[x,H-1.8,z],[x+dx*2.1,H,z+dz*2.1],.08)
+   }
+   if(kind===2||kind===5)for(let j=0;j<3;j++)box(g,j===1?brass:post,[x,H-1.1+.34*j,z],[1+j*.64,.33,1+j*.64]);
+   if(kind===2){
+    let a=sx*W,b=sz*D;
+    rod(g,brass,[a,H-1.6,b],[a,H+.76,b],.061);
+    rod(g,brass,[a,H-1.65,b],[a,H-1.21,b],.22,.14);
+    for(let p=0;p<9;p++)rod(g,tassel,[a+.25*cos(tau*p/9),H-3.56+.15*rnd(),b+.25*sin(tau*p/9)],[a,H-1.6,b],.09,.05,5)
+   }
+ }
+ for(let side of ['x','z'])for(let sign of [-1,1]){
+  const g=sub(root,'canopy-'+side+sign),front=side==='z',half=front?X:Z,extent=front?W:D,axis=front?Z:X,eave=front?D:W;
+  const pt=(t,h,d)=>front?[t,h,d*sign]:[d*sign,h,t];sides.push({g,side,sign,axis});
+  rod(g,post,pt(-half-.7,H,axis),pt(half+.7,H,axis),.33,.33,12);
+  rod(g,shade,pt(-extent,H+.19,eave),pt(extent,H+.19,eave),.137);
+  const f=(u,t)=>{let x=(u*2-1)*extent,[a,_,b]=pt(x,0,eave),h=top(a,b);return pt(x,h+(H-.9-.22*sin(pi*u*(front?7:10))**2-h)*t,eave+.055*cos(u*tau*20)*t)};
+  clothGrid(g,trim,80,4,f,6,1);
+  for(let y of [.14,.82,.95])line(g,piping,u=>f(u,y),72,y===.82?.048:.033);
+  if(kind!==3)for(let i=0,n=front?14:20;i<n;i++){
+   const u=(i+.5)/n;const pos=f(u,.54);pos[front?2:0]+=sign*.056;
+   const bead=new T.OctahedronGeometry(.18);bead.scale(1,1.32,1);add(g,brass,bead,pos)
+  }
+  if(!front||sign===-1){
+   const panel=sub(g,'cloth');panel.position.y=H-.94;
+   clothGrid(panel,cm,48,8,(u,t)=>pt((u*2-1)*half,t*(-8.4+.1*cos(30*pi*u)),axis+.04+.14*sin(24*pi*u)+.085*sin(t*pi)),5,2);
+   const roll=sub(g,'roll');rod(roll,cm,pt(-half,H-1.31,axis),pt(half,H-1.31,axis),.36,.36,13);
+   for(let s of [-.84,-.35,.35,.84])rod(roll,shade,pt(s*half-.085,H-1.31,axis),pt(s*half+.085,H-1.31,axis),.392);
+   CUR.push({m:panel,roll})
+  }
+ }
+ bake();
+ const RF=crown.children,old=new Map();
+ root.traverse(o=>{if(o.isMesh){o.frustumCulled=true;old.set(o.material,o.material.color.clone());o.castShadow=shadows;o.receiveShadow=true}});
+ for(let o of RF){let m=o.material.clone();old.set(m,m.color.clone());mats.push(m);o.material=m;o.material.transparent=true;o.material.depthWrite=false;o.renderOrder=2}
+ for(let p of CUR){p.m.scale.y=.04}cm.transparent=true;cm.opacity=.9;
+ sc.add(root);
+ const state={root,name,kind,x:X*.9,z:Z*.9,y:H+FL,rm:RF.find(o=>o.material.map===cloth).material,cm,RF,CUR,wet:0,snow:0,want:0,down:0,cutaway,
+ tick(dt,cy=cam.position.y){
+  const above=this.cutaway&&cy>FL+H+1.5,op=above?0:.995;
+  crown.visible=!above;
+  this.down=Math.max(0,Math.min(1,this.down+(this.want?2.4:-1.2)*dt));
+  for(let e of sides)e.g.visible=!this.cutaway||e.sign*cam.position[e.side]<e.axis;
+  for(let {g,sx,sz} of posts)g.visible=!this.cutaway||sx*cam.position.x<X&&sz*cam.position.z<Z;
+  for(let c of CUR){c.m.scale.y=.04+.96*this.down;c.m.visible=this.down>.05;c.roll.visible=this.down<.15}
+  cm.opacity=above?.55:.92;
+  for(let o of RF){let m=o.material;o.castShadow=shadows&&!above;m.opacity+=(op-m.opacity)*Math.min(1,dt*8);m.color.copy(old.get(m)).multiplyScalar(1-.26*this.wet).lerp(white,this.snow*.89);m.roughness=.86-.52*this.wet}
+ },dispose(){
+  root.removeFromParent();root.traverse(o=>o.geometry?.dispose());for(let m of mats)m.dispose();for(let t of textures)t.dispose()
+ }};
+ const white=new T.Color(0xffffff);state.tick(1);return state
+}
+global.XQRealCanopy={create,groups};
+})(window);
+
+
 // 公園 3D 棋盤（意見回饋 212）：第一人稱坐在公園石桌前下棋，小帥坐在對面的長椅上當對手
 // - 場景：天空漸層、遠山、草地與石板地、大樹、路燈、石桌石凳、桌上的茶杯；午後暖光＋柔和陰影＋淡霧
 // - 棋盤：木製棋盤嵌在石桌上，棋子是有厚度、圓角的木棋，字刻在上面；被吃掉的棋子排在桌邊
@@ -164,11 +336,32 @@
   // ---------- 貼圖 ----------
   // 棋盤：較深的蜂蜜色木紋＋深褐粗線，在灰色石桌上一眼就看得出來；貼圖解析度提高，iPhone 上線條不糊
   // 朝代造型（意見回饋 216）：App 傳來目前朝代的棋盤底圖、格線色、棋子底圖、字色、字形；跟平面棋盤同一套
+  /* 12/20 寫實環景（Astra ASTRA-ERA-REAL-60-BH4）：跟首頁 hmArtCur 同一個設定（localStorage m_homeArt 的 JSON＝"real"），建場景時讀一次；
+     只換 pkRealSet 登記過的 64 張（data/eramap、pano、park → 同檔名的 -real 資料夾），寫實圖載不到退同名原圖、pkFailed 記住這次不再試。預設「目前」時網址完全不動 */
+  const pkRealSet=new Set(["data/eramap/han.webp","data/eramap/han_m.webp","data/eramap/ming.webp","data/eramap/ming_m.webp","data/eramap/nanbei.webp","data/eramap/nanbei_m.webp","data/eramap/qin.webp","data/eramap/qin_m.webp","data/eramap/qing.webp","data/eramap/qing_m.webp","data/eramap/sanguo.webp","data/eramap/sanguo_m.webp","data/eramap/song.webp","data/eramap/song_m.webp","data/eramap/sui.webp","data/eramap/sui_m.webp","data/eramap/tang.webp","data/eramap/tang_m.webp","data/eramap/weijin.webp","data/eramap/weijin_m.webp","data/eramap/wudai.webp","data/eramap/wudai_m.webp","data/eramap/yuan.webp","data/eramap/yuan_m.webp","data/pano/han_ground.webp","data/pano/han_sky.webp","data/pano/ming_ground.webp","data/pano/ming_sky.webp","data/pano/nanbei_ground.webp","data/pano/nanbei_sky.webp","data/pano/qin_ground.webp","data/pano/qin_sky.webp","data/pano/qing_ground.webp","data/pano/qing_sky.webp","data/pano/sanguo_ground.webp","data/pano/sanguo_sky.webp","data/pano/song_ground.webp","data/pano/song_sky.webp","data/pano/sui_ground.webp","data/pano/sui_sky.webp","data/pano/tang_ground.webp","data/pano/tang_sky.webp","data/pano/weijin_ground.webp","data/pano/weijin_sky.webp","data/pano/wudai_ground.webp","data/pano/wudai_sky.webp","data/pano/yuan_ground.webp","data/pano/yuan_sky.webp","data/park/bh_far2.webp","data/park/bh_layer2.webp","data/park/bh_layer3b.webp","data/park/blackhole_360.webp","data/park/han_360.webp","data/park/ming_360.webp","data/park/nanbei_360.webp","data/park/qin_360.webp","data/park/qing_360.webp","data/park/sanguo_360.webp","data/park/song_360.webp","data/park/sui_360.webp","data/park/tang_360.webp","data/park/weijin_360.webp","data/park/wudai_360.webp","data/park/yuan_360.webp"]),pkFailed=new Set();
+  function pkUseReal(){try{return JSON.parse(localStorage.getItem("m_homeArt"))==="real"}catch(e){return false}}
+  function pkRoute(src,real){
+    if(typeof src!=="string")return src;
+    const k=src.split(/[?#]/)[0].replace("-real/","/");
+    if(!pkRealSet.has(k))return src;
+    return (real&&!pkFailed.has(k)?k.replace(/^(data[/][^/]+)/,"$1-real"):k)+src.slice(src.split(/[?#]/)[0].length)
+  }
   let LOOK=null;const imgCache={};
   // inflight＝還在下載的圖片（意見回饋 249：全部載好才顯示公園，不先閃一下舊款的程式畫面）
   const inflight=new Set();
   const loadImg=(src,cb)=>{if(!src)return null;const c=imgCache[src];if(c){if(c.complete&&c.naturalWidth)return c;c.addEventListener("load",()=>cb&&cb(),{once:true});return null}
     const im=new Image();im.decoding="async";inflight.add(im);const off=()=>inflight.delete(im);im.addEventListener("load",off,{once:true});im.addEventListener("error",off,{once:true});
+    const plain=pkRoute(src,false);
+    if(plain!==src){
+      imgCache[src]=im;
+      im.addEventListener("load",()=>cb&&cb(),{once:true});
+      im.addEventListener("error",()=>{
+        pkFailed.add(plain.split(/[?#]/)[0]);
+        const back=()=>{const base=imgCache[plain];if(!base||!base.naturalWidth)return;imgCache[src]=base;im.dispatchEvent(new Event("load"))};
+        if(loadImg(plain,back))back()
+      },{once:true});
+      im.src=src;return null
+    }
     im.src=src;imgCache[src]=im;im.addEventListener("load",()=>cb&&cb(),{once:true});
     /* 意見回饋 486、487（宋朝環景一直是黑的，重開也一樣）：手機快取裡那張圖壞了，解碼失敗——把壞的快取刪掉、繞過快取重抓一次（下次開會重新存一份好的） */
     if(!/[?&]fresh=/.test(src))im.addEventListener("error",()=>{try{const u=new URL(src,location.href).href;if(window.caches)caches.keys().then(ks=>ks.forEach(k=>caches.open(k).then(c=>c.delete(u)))).catch(()=>{})}catch(e){}
@@ -434,7 +627,7 @@
   // 新做法的整圈長圖（pano）：整張圖原樣繞圓柱一圈（不切段、不鏡像、不拉伸），左右兩端本來就接得起來；
   // 圖寬＝貼圖寬（360 度），圖高照原圖比例；圖的上方、下方用圖最上一列、最下一列的顏色往外延伸，再漸變成整列的平均色（天空球、霧也換成這個色）
   const PANO=MOB?{W:2048,H:512,mt:32}:{W:4096,H:1024,mt:64};   // 貼圖大小、圖上方留給天空的像素
-  const panoGeo=(cfg,iw,ih)=>{const ppu=PANO.W/(TAU*PAN.r),Hc=PANO.H/ppu,dhW=PANO.W*ih/iw/ppu,   // ppu＝每單位幾像素（水平、垂直一樣，圖不變形）
+  const panoGeo=(cfg,iw,ih)=>{const ppu=PANO.W/(TAU*PAN.r),Hc=(cfg.texH||PANO.H)/ppu,dhW=PANO.W*ih/iw/ppu,   // ppu＝每單位幾像素（水平、垂直一樣，圖不變形）
     top=16+PAN.r*Math.tan((cfg.hor==null?-38:cfg.hor)*PI/180)+(cfg.hz==null?.58:cfg.hz)*dhW;   // 16＝鏡頭高度；地平線放在指定的仰角
     return{Hc,cy:top+PANO.mt/ppu-Hc/2}};
   function drawPano(g,W,H,im,cfg){const iw=im.naturalWidth,ih=im.naturalHeight,dh=Math.round(W*ih/iw),y0=PANO.mt,y1=y0+dh,x0=Math.round((cfg.rot||0)/360*W);
@@ -1273,22 +1466,26 @@
     const fill=new T.DirectionalLight(0xC8DCFF,.28);fill.position.set(20,12,-18);sc.add(fill);
     // 天空球（含下半部的雲海色）＋水墨長卷
     const sky=new T.Mesh(new T.SphereGeometry(400,32,16),new T.MeshBasicMaterial({map:skyTex(E),side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}));sky.renderOrder=-2;sc.add(sky);FARHIDE.push(sky);   /* 意見回饋 517／525：拉遠功能把天空改成半透明後，天空排到長卷後面畫、整片蓋住長卷（城、蒙古包都看不到）；天空固定最先畫 */
-    const BI=opt.bg?{src:opt.bg,pano:true,hz:.58,hor:opt.indoor?-10.2:opt.giant?3:PANO_HOR,rot:0}:BG_IMG[EK],FULL=!!BI;   /* 意見回饋 362：石桌往事的關卡在那一站的地點環景裡下（渡口、聽濤樓茶館、雲河棋會、決賽、石桌） */   // FULL：有朝代長卷，背景是完整一圈，可以整個轉身看
+    const realPark=pkUseReal(),artSrc=u=>pkRoute(u,realPark);
+    const origBI=opt.bg?{src:opt.bg,pano:true,hz:.58,hor:opt.indoor?-10.2:opt.giant?3:PANO_HOR,rot:0}:BG_IMG[EK],BI=origBI?{...origBI,src:artSrc(origBI.src)}:origBI,FULL=!!BI;   /* 意見回饋 362：石桌往事的關卡在那一站的地點環景裡下（渡口、聽濤樓茶館、雲河棋會、決賽、石桌） */   // FULL：有朝代長卷，背景是完整一圈，可以整個轉身看
     {const pt=panTex(Object.assign({},E,{userBg:FULL}),EK.length*977+13);pt.wrapS=T.RepeatWrapping;pt.repeat.x=-1;   // 從圓柱內側看，貼圖要左右翻回來
       const arc=FULL?TAU:PAN.arc,pan=new T.Mesh(new T.CylinderGeometry(PAN.r,PAN.r,PAN.yt-PAN.yb,FULL?128:64,1,true,PI-arc/2,arc),new T.MeshBasicMaterial({map:pt,side:T.BackSide,transparent:true,fog:false,depthWrite:false,toneMapped:false}));
       pan.position.y=(PAN.yt+PAN.yb)/2;pan.renderOrder=-1;sc.add(pan);FARHIDE.push(pan);PANM=pan;
       /* 開發者 11/12「請 Gemini 繪製第二層黑洞環景，疊加原本的環境圖，讓空間感更神秘」：bh_layer2.webp 純黑底只有發光的星流，
          貼在比原環景近一點的圓柱（半徑 150）、相加混色（黑＝透明）、繞一圈貼兩次，慢慢轉（gntTick 旁），前後兩層產生景深 */
       /* 開發者 11/12「疊加兩層後，再繪製第三層環景增加遠近空間感，遠／中／近／超大棋盤」：遠＝原黑洞環景（半徑 170）、中＝bh_layer2（150，慢轉）、近＝bh_layer3（95，大顆失焦星塵，轉得快一點），越近轉越快＝視差 */
-      if(opt.giant)for(const[src,r,hh,y,op,spd,ro]of[["data/park/bh_layer2.webp",150,200,10,.6,.012,-.4],["data/park/bh_layer3b.webp",115,150,8,.5,.016,-.3]]){
+      if(opt.giant)for(const[src,r,hh,y,op,spd,ro]of[[artSrc("data/park/bh_layer2.webp"),150,200,10,.6,.012,-.4],[artSrc("data/park/bh_layer3b.webp"),115,150,8,.5,.016,-.3]]){
         const L2=new T.Mesh(new T.CylinderGeometry(r,r,hh,96,1,true),new T.MeshBasicMaterial({transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.BackSide,fog:false,toneMapped:false}));
         L2.position.y=y;L2.renderOrder=ro;L2.userData.giant=1;L2.userData.spd=spd;sc.add(L2);LAYER2.push(L2);
         const put2=()=>{const im=imgCache[src];if(!im||!im.naturalWidth||!el.isConnected)return;const t=srgb(new T.Texture(im));t.wrapS=T.RepeatWrapping;t.repeat.x=-2;try{t.anisotropy=rd.capabilities.getMaxAnisotropy()}catch(e){}t.needsUpdate=true;L2.material.map=t;L2.material.opacity=op;L2.userData.op=op;L2.material.needsUpdate=true;pwPoke(400)};if(loadImg(src,put2))setTimeout(put2,0)}
       if(opt.giant)try{pt.anisotropy=rd.capabilities.getMaxAnisotropy();deepSky()}catch(e){}
       if(BI){const put=()=>{const im=imgCache[BI.src];if(!im||!im.naturalWidth||!el.isConnected)return;try{let pc;
           if(BI.pano){// 整圈長圖：圓柱的高度、位置照圖的比例重做（圖不變形），貼圖換成 4096×1024
+            if(GIANT&&BI.src.split(/[?#]/)[0]==="data/park-real/bh_far2.webp"&&im.src.includes("park-real/")){
+              BI.texH=PANO.W/2;BI.hz=.50;BI.rot=-12
+            }
             const pg=panoGeo(BI,im.naturalWidth,im.naturalHeight);pan.geometry.dispose();pan.geometry=new T.CylinderGeometry(PAN.r,PAN.r,pg.Hc,128,1,true,0,TAU);pan.position.y=pg.cy;if(opt.indoor){const k=IN_R/PAN.r;pan.scale.set(k*SIMRF,k,k*SIMRF);pan.position.y=16+(pg.cy-16)*k}
-            const c=pt.image;if(c.width!==PANO.W||c.height!==PANO.H){c.width=PANO.W;c.height=PANO.H;pt.dispose()}pc=drawPano(c.getContext("2d"),c.width,c.height,im,BI);PANDH=Math.round(c.width*im.naturalHeight/im.naturalWidth);PANROT=BI.rot||0;
+            const c=pt.image,th=BI.texH||PANO.H;if(c.width!==PANO.W||c.height!==th){c.width=PANO.W;c.height=th;pt.dispose()}pc=drawPano(c.getContext("2d"),c.width,c.height,im,BI);PANDH=Math.round(c.width*im.naturalHeight/im.naturalWidth);PANROT=BI.rot||0;
             /* 意見回饋 525：長卷上每個地標的位置和名字（data/pano/spots.json），點到哪裡就說是哪裡 */
             if(!opt.bg)fetch("data/pano/spots.json").then(r=>r.ok?r.json():null).then(J=>{if(J&&Array.isArray(J[EK]))PSPOTS=J[EK]}).catch(()=>{})}
           else pc=drawUserPan(pt.image.getContext("2d"),pt.image.width,pt.image.height,im,BI);pt.needsUpdate=true;
@@ -1307,8 +1504,8 @@
     const SIMFL=[];   /* 車輪戰多桌：棋館地板（中間圓盤＋外圈）要跟著別桌一起移動、放大（simSync） */
     const pave=new T.Mesh(new T.CircleGeometry(TR,64),M(0xffffff,{map:paveTex(),roughness:.95}));pave.rotation.x=-PI/2;pave.position.y=FL;pave.receiveShadow=true;sc.add(pave);SIMFL.push(pave);
     /* 意見回饋 359：朝代的地面（data/pano/<朝代>_ground.webp，Gemini 畫的俯視地面）鋪在石板平台上；頭頂加一個天頂圓（_sky.webp，魚眼天空、邊緣淡出），鏡頭壓低往上看也是畫的天空 */
-    {const gs=typeof opt.ground==="string"&&/^data\/[\w\/.-]+\.webp$/.test(opt.ground)?opt.ground:"data/pano/"+EK+"_ground.webp",   /* 11/11：opt.ground＝指定地面（首頁橋上石桌＝橋面條石） */gp=()=>{const im=imgCache[gs];if(!im||!im.naturalWidth||!el.isConnected)return;const t=srgb(new T.Texture(im));t.anisotropy=ANI;t.needsUpdate=true;pave.material.map=t;pave.material.needsUpdate=true};if(loadImg(gs,gp))setTimeout(gp,0);
-      const ss="data/pano/"+EK+"_sky.webp",sp=()=>{const im=imgCache[ss];if(!im||!im.naturalWidth||!el.isConnected)return;const TM=1.3,   /* 意見回饋 421：長卷抬高後，天頂圓淡出的那圈收到長卷上緣以上（原本 1.75 會蓋到山頭） */R0=PAN.r-6,g=new T.SphereGeometry(R0,64,24,0,TAU,0,TM),P=g.attributes.position,U=g.attributes.uv;
+    {const gs=artSrc(typeof opt.ground==="string"&&/^data\/[\w\/.-]+\.webp$/.test(opt.ground)?opt.ground:"data/pano/"+EK+"_ground.webp"),   /* 11/11：opt.ground＝指定地面（首頁橋上石桌＝橋面條石） */gp=()=>{const im=imgCache[gs];if(!im||!im.naturalWidth||!el.isConnected)return;const t=srgb(new T.Texture(im));t.anisotropy=ANI;t.needsUpdate=true;pave.material.map=t;pave.material.needsUpdate=true};if(loadImg(gs,gp))setTimeout(gp,0);
+      const ss=artSrc("data/pano/"+EK+"_sky.webp"),sp=()=>{const im=imgCache[ss];if(!im||!im.naturalWidth||!el.isConnected)return;const TM=1.3,   /* 意見回饋 421：長卷抬高後，天頂圓淡出的那圈收到長卷上緣以上（原本 1.75 會蓋到山頭） */R0=PAN.r-6,g=new T.SphereGeometry(R0,64,24,0,TAU,0,TM),P=g.attributes.position,U=g.attributes.uv;
         for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),th=Math.acos(clamp(y/R0,-1,1)),ph=Math.atan2(z,x),k=th/TM*.5;U.setXY(i,.5+k*Math.cos(ph),.5+k*Math.sin(ph))}U.needsUpdate=true;
         const t=srgb(new T.Texture(im));t.needsUpdate=true;const cap=new T.Mesh(g,new T.MeshBasicMaterial({map:t,side:T.BackSide,transparent:true,depthWrite:false,fog:false,toneMapped:false}));cap.renderOrder=-.5;sc.add(cap);FARHIDE.push(cap)};if(!opt.indoor&&loadImg(ss,sp))setTimeout(sp,0)}
     mesh(new T.CylinderGeometry(TR,TR*.9,26+FL-GY,48,1,true),stone2,[0,FL-(26+FL-GY)/2,0],{noCast:1});
@@ -1319,14 +1516,18 @@
       /* hspx（開發者 11/12「車輪戰地面要符合茶肆二樓的地板」「茶肆二樓地板是平的，3D 也要看到是平的；花園不用，是要做出高山的感覺」）：室內外圈改成水平地板一路鋪到牆邊，環景縮成半徑 IN_R 的房間、以鏡頭高度 16 為中心縮放，hor −10.2 度讓畫上的牆腳剛好落在地板邊（公園是 −24 度、半徑 170、往下看的高山感）；室內不放天頂圓；這圈不鋪草，改鋪跟中間同一張木地板，貼圖照平面座標（每 42 單位一張，跟中間圓盤接齊），一路接到環景畫的地板 */
       if(opt.indoor&&typeof opt.ground==="string"&&/^data\/[\w\/.-]+\.webp$/.test(opt.ground)){const U=hg.attributes.uv,P=hg.attributes.position;for(let i=0;i<P.count;i++)U.setXY(i,P.getX(i)/(2*TR)+.5,-P.getZ(i)/(2*TR)+.5);U.needsUpdate=true;
         {const N=hg.attributes.normal;for(let i=0;i<N.count;i++)N.setXYZ(i,0,N.getY(i)<0?-1:1,0);N.needsUpdate=true}   /* 受光跟中間的平地一樣（斜坡的法線朝外會比較暗，交界看得出一圈亮帶） */
-        const gs2=opt.ground,hp=()=>{const im=imgCache[gs2];if(!im||!im.naturalWidth||!el.isConnected)return;const t=srgb(new T.Texture(im));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;t.needsUpdate=true;hill.material.map=t;hill.material.color.set(0xffffff);hill.material.needsUpdate=true};if(loadImg(gs2,hp))setTimeout(hp,0)}
+        const gs2=artSrc(opt.ground),hp=()=>{const im=imgCache[gs2];if(!im||!im.naturalWidth||!el.isConnected)return;const t=srgb(new T.Texture(im));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=ANI;t.needsUpdate=true;hill.material.map=t;hill.material.color.set(0xffffff);hill.material.needsUpdate=true};if(loadImg(gs2,hp))setTimeout(hp,0)}
       /* 11/10 開發者「對戰的位置上頭搭一個朝代的遮篷，即使不下雨也會用；下雨時雨照樣下，但篷子下面淋不到」（Gemini 59 號，開發者選：程式畫＋水墨描邊、下雨布幔垂下、五組一次做完）
          五組：秦～南北朝 帷幄（原木柱、平頂黑褐幄、朱紅垂邊）；隋唐 涼棚（朱漆柱、青布四角攢尖、金流蘇；顧問：「華蓋」是帝王傘蓋，不用這個名）；五代宋＋棋鎮 竹竿布棚（竹竿、米白麻布人字頂）；
          元 氈帳（粗木柱、灰白氈微圓頂、藍邊）；明清 捲棚（方木柱、黃褐油布捲棚頂）。柱子用一般材質（後面的水墨處理會加墨線），篷頂、布幔另描一圈墨線。
          篷頂在鏡頭上方以外（預設斜上方、俯視）都淡成半透明，棋盤和對手一定看得清楚；平視（鏡頭低於簷口）才是實的。
          晴天：左右和後面的布幔捲成一捆綁在簷下；下雨：開場約一秒後繩子一鬆「唰」地垂下一半（前面朝鏡頭那一面不放，免得擋棋盤）。CANO 給雨雪用：篷子底下不下 */
       /* 11/12 開發者「在茶肆內車輪戰就不需要篷子了，也不應該下雨下雪」：室內（opt.indoor）不搭遮篷、不下雨雪 */
-      if(!opt.indoor)try{const G=["qin","han","sanguo","weijin","nanbei"].includes(EK)?1:["sui","tang"].includes(EK)?2:EK==="yuan"?4:["ming","qing"].includes(EK)?5:3;
+      if(realPark&&!GIANT&&!opt.indoor&&!opt.bridge)try{
+        CANO=window.XQRealCanopy.create({T,sc,cam,FL,era:EK,shadows:!PW.on});
+        if(CANO)CANO.root.traverse(o=>{o.userData.pkCloth=true})
+      }catch(e){console.warn("canopy",e)}
+      if(!CANO&&!opt.indoor&&!(realPark&&GIANT))try{const G=["qin","han","sanguo","weijin","nanbei"].includes(EK)?1:["sui","tang"].includes(EK)?2:EK==="yuan"?4:["ming","qing"].includes(EK)?5:3;
         const PX=12.5,PZ=18.5,EY=FL+17.5,CG=new T.Group();CG.name="canopy";
         const C={1:{post:"#4a3324",roof:"#3a2c27",trim:"#7a2418",cloth:"#6e2a20",postR:.42,sq:0},2:{post:"#a63a24",roof:"#2f5c66",trim:"#c9a43a",cloth:"#3c6a72",postR:.45,sq:0},
           3:{post:"#b9a46c",roof:"#d6cdb4",trim:"#9a8a66",cloth:"#cfc5aa",postR:.3,sq:0},4:{post:"#6a4a30",roof:"#e3ddcf",trim:"#2f4f7a",cloth:"#d8d1c1",postR:.55,sq:0},5:{post:"#4a2e1c",roof:"#a8803e",trim:"#6a4a22",cloth:"#b08b4a",postR:.45,sq:1}}[G];
@@ -1492,7 +1693,7 @@
           if(!RTP){RTP=document.createElement("div");RTP.style.cssText="position:absolute;left:8px;bottom:8px;z-index:3;display:none;max-width:calc(100% - 70px);font:700 12.5px/1.45 system-ui,sans-serif;color:#3a2a1c;background:rgba(255,246,214,.92);border:1px solid #C8961E;border-radius:10px;padding:5px 9px;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.2)";el.append(RTP)}
           RTP.textContent=R.tip||""};
         RTF()})};
-      const ms="data/eramap/"+EK+(MOB?"_m":"")+".webp",mp=()=>{const im=imgCache[ms];if(!im||!im.naturalWidth||!el.isConnected)return;
+      const ms=artSrc("data/eramap/"+EK+(MOB?"_m":"")+".webp"),mp=()=>{const im=imgCache[ms];if(!im||!im.naturalWidth||!el.isConnected)return;
         const t=srgb(new T.Texture(im));t.anisotropy=4;t.needsUpdate=true;
         const map=new T.Mesh(new T.CircleGeometry(ERAMAP_R,96),new T.MeshStandardMaterial({map:t,transparent:true,roughness:1,metalness:0,depthWrite:false}));
         map.rotation.x=-PI/2;map.position.y=FL-.08;map.receiveShadow=true;map.renderOrder=-.2;sc.add(map);
@@ -1584,7 +1785,7 @@
       o.customProgramCacheKey=()=>"xqCard";o.needsUpdate=true}
     function ptRun(){if(!el.isConnected)return;const on=ptOn(),K=window.XQTOON_KIT;PT.u.value=on?1:0;PT.on=on;const ms=[];
       for(const r of PT.roots)r.traverse(m=>{if(m.isMesh&&!(K&&K.isHull(m)))ms.push(m)});
-      for(const m of ms){if(!PT.M0.has(m))PT.M0.set(m,m.material);const o=PT.M0.get(m);if(!o||Array.isArray(o)||m===bplane||o===wood||FARHIDE.includes(m))continue;
+      for(const m of ms){if(m.userData.pkCloth)continue;if(!PT.M0.has(m))PT.M0.set(m,m.material);const o=PT.M0.get(m);if(!o||Array.isArray(o)||m===bplane||o===wood||FARHIDE.includes(m))continue;
         if(m===pave||(m.parent===sc&&m.geometry&&m.geometry.type==="LatheGeometry")){ptGround(o);continue}   /* 石板地、外圍山坡 */
         if(o.isMeshBasicMaterial){if(o.map&&o.alphaTest>0&&o.depthWrite!==false)ptCard(o);continue}
         if(!o.isMeshStandardMaterial||o.transparent||PT.st.get(m)===on)continue;PT.st.set(m,on);
@@ -2939,7 +3140,7 @@
        這段期間畫面還是舊的 3D、標籤和觸控卻照新框算，標籤與落點圓點比 3D 棋子低一格，點下去走錯格。框（el 的父層）一變，就把 roomN 撥到下一格就輪到檢查、喚醒繪製 */
     const roBox=typeof ResizeObserver==="function"&&el.parentElement?new ResizeObserver(()=>{if(stopped)return;roomN=59;pwPoke(400)}):null;try{if(roBox)roBox.observe(el.parentElement)}catch(e){}
     const onRs=()=>{if(el.style.display!=="none")fit()};window.addEventListener("resize",onRs);
-    function destroy(){if(stopped)return;stopped=true;try{if(!shown)document.documentElement.classList.remove("pk-veil")}catch(e){}document.removeEventListener("visibilitychange",onVis);PF.live=false;try{if(WX)WX.dispose()}catch(e){}WX=null;window.removeEventListener("resize",onRs);try{if(roBox)roBox.disconnect()}catch(e){}
+    function destroy(){if(stopped)return;stopped=true;try{if(!shown)document.documentElement.classList.remove("pk-veil")}catch(e){}try{if(CANO&&CANO.dispose)CANO.dispose()}catch(e){}CANO=null;document.removeEventListener("visibilitychange",onVis);PF.live=false;try{if(WX)WX.dispose()}catch(e){}WX=null;window.removeEventListener("resize",onRs);try{if(roBox)roBox.disconnect()}catch(e){}
       try{sc.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){if(m&&m.map)freeTex(m.map);m&&m.dispose&&m.dispose()}if(o.geometry)o.geometry.dispose()});for(const k in faceCache){freeTex(faceCache[k]);delete faceCache[k]}}catch(e){}
       try{rd.dispose();rd.forceContextLoss()}catch(e){}el.remove();opt.onDestroy&&opt.onDestroy()}
     // 意見回饋 244：切回平面棋盤時只藏起來、暫停繪製（不拆掉 3D 場景），再切回公園就直接顯示，不用重新載入
