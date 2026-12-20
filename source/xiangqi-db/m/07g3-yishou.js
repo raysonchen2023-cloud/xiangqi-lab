@@ -90,7 +90,9 @@ function ysCss(){if(typeof document==="undefined"||document.getElementById("ysCs
   ".ys-ctl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.ys-ctl .btn,.ys-ctl select{flex:1 1 auto;width:auto;white-space:nowrap;min-height:44px;max-width:100%}"+
   ".ys-lv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0}.ys-lv b{flex:none;white-space:nowrap}.ys-lv select{flex:1 1 9em;min-width:0;min-height:44px}.ys-lv span{flex:1 1 100%;min-width:0;font-size:13px;color:var(--muted,#8a7a66);text-wrap:balance}"+
   ".ys-rep{margin-top:10px;line-height:1.7}.ys-rep ol{margin:4px 0 0;padding-left:1.4em}.ys-rep .ok{color:#3E9A47;font-weight:700}"+
-  ".ys-foot{font-size:13px;line-height:1.6;margin-top:12px}";document.head.appendChild(s)}
+  ".ys-foot{font-size:13px;line-height:1.6;margin-top:12px}"+
+  ".ys3d{position:relative;overflow:hidden;border-radius:10px;background:radial-gradient(ellipse at 50% 88%,rgba(206,157,91,.28),transparent 72%)}.ys3d canvas{display:block;width:100%;height:100%;touch-action:manipulation}"+
+  ".ys3d-msg{position:absolute;left:8px;right:8px;top:50%;transform:translateY(-50%);text-align:center;font-size:13px;line-height:1.5;color:var(--muted,#8a7a66);text-wrap:balance;pointer-events:none}.ys3d.ok .ys3d-msg{display:none}.ys-c3{height:170px;margin:8px 0}.ys-c3p{position:absolute;inset:0}";document.head.appendChild(s)}
 
 /* 文字：中、英 */
 function ysTx(en){const T=(z,e)=>en?e:z,H=h=>h===0?T("左半盤","left half"):T("右半盤","right half"),W=w=>w===0?T("左翼（摺北）","left wing (north fold)"):T("右翼（摺南）","right wing (south fold)");
@@ -134,37 +136,99 @@ function ysReport(en){const{T,H,W}=ysTx(en),lvN=l=>T(YS_LV[l][0],YS_LV[l][1]);
   if(YS.log.length){const two=new Set(YS.log.map(x=>x.c+"-"+x.w)).size>1;h+=`<p class="muted" style="font-size:13px;margin:6px 0 0">${two?T("雙線戰報：","Two-road report: "):T("走完的路：","Roads finished: ")}${YS.log.map(x=>T(`${H(x.c)}→${W(x.w)}`,`${H(x.c)} → ${W(x.w)}`)).join(T("；","; "))}${two?"":T("。改寫長坂俥停的位置，可以走另一條路。"," Change where the chariot stands at Changban to take the other road.")}</p>`}
   return h+"</div>"}
 
+/* ---------- 赤壁 3D 軍議（12/20 ASTRA-CHIBI-3D-2，開發者「周瑜、魯肅的3D歷史角色棋現在就開始整合」） ----------
+   玩家在赤壁那一關按「🎭 3D 軍議」才載入（預設關；選擇跟試玩紀錄一樣只記在這個分頁 sessionStorage ysC3d，不寫進存檔）。周瑜、魯肅兩顆角色棋放在棋盤外的小舞台，不疊在棋盤上、不擋落子，棋局判定照舊。
+   動作：點人物＝select（應召）；開打後點起炮＝周瑜應召、點起馬＝魯肅應召；走對第一手（炮架中路）＝周瑜 command、第二手（馬躍進）＝魯肅 command；殺完＝兩人 salute；其餘 idle。
+   模型 data/chibi3d/{zhouyu,lusu}.glb（放 CDN）：Astra 行動版（meshopt 壓縮、WebP 貼圖，各約 1.3 MB）解成一般 GLB（各約 2 MB），用遊戲現有的 GLTFLoader 就能載，不另帶解碼器程式（倉庫守門：網站根目錄不能從功能 PR 加第三方程式檔）；頂點、骨架、四組動作跟交件版相同。
+   WebGL、模型、WebP 貼圖任一不行 → 舞台換成一行小字，棋局照 2D 走；舞台離開頁面（換頁、重來、下一關）就停迴圈、釋放模型（幾何、材質、貼圖）和 renderer。
+   減少動態＝靜態站姿、不播動作。造型與動作是遊戲演繹。 */
+const YS_C3H=80;   /* 直式剩下不到這個高度（px）就不放舞台（小手機棋盤優先） */
+const YS_C3={z:"data/chibi3d/zhouyu.glb",l:"data/chibi3d/lusu.glb"};
+const ysC3On=()=>{try{return sessionStorage.getItem("ysC3d")==="1"}catch(e){return false}};
+function ysC3Set(on){try{if(on)sessionStorage.setItem("ysC3d","1");else sessionStorage.removeItem("ysC3d")}catch(e){}}
+function ysC3Ok(){try{if(typeof document==="undefined")return false;const c=document.createElement("canvas");return!!(c.getContext("webgl2")||c.getContext("webgl"))}catch(e){return false}}
+const ysC3Rm=()=>{try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}};
+let YS_C3M=null;
+/* three.min.js、GLTFLoader：跟其他 3D 頁同一套載法（OFF＝正式站單檔版，檔案在網站根目錄） */
+function ysC3Mods(){return YS_C3M||(YS_C3M=(async()=>{const off=typeof OFF!=="undefined"&&OFF,u=f=>new URL(off?f:"/m/"+f,location.href).href;
+  await loadScript(off?"three.min.js":"/m/three.min.js");if(!window.THREE)throw new Error("three");
+  const G=await import(u("GLTFLoader.mjs"));return{GLTFLoader:G.GLTFLoader}})().catch(e=>{YS_C3M=null;throw e}))}
+/* 一顆角色棋（照 Astra 交件的 piece.mjs：每次一份獨立的動作狀態；dispose 只釋放這顆自己載的資源） */
+async function ysC3Piece(T,K,buf){const g=await new K.GLTFLoader().parseAsync(buf,"");const root=g.scene,mx=new T.AnimationMixer(root),A=new Map((g.animations||[]).map(c=>[c.name,mx.clipAction(c)]));
+  const play=k=>{const a=A.get(k);if(!a)return false;mx.stopAllAction();const id=k==="idle";a.setLoop(id?T.LoopRepeat:T.LoopOnce,id?Infinity:1);a.clampWhenFinished=!id;a.reset().play();mx.update(0);return true};
+  const fin=()=>play("idle");mx.addEventListener("finished",fin);
+  const dispose=()=>{mx.removeEventListener("finished",fin);mx.stopAllAction();mx.uncacheRoot(root);root.removeFromParent();const used=new Set(),bm=new Set();
+    root.traverse(o=>{if(!o.isMesh)return;used.add(o.geometry);if(o.skeleton)used.add(o.skeleton);for(const m of[o.material].flat()){if(!m)continue;used.add(m);for(const x of Object.values(m))if(x&&x.isTexture){used.add(x);if(x.image&&x.image.close)bm.add(x.image)}}});
+    for(const x of used)try{x.dispose&&x.dispose()}catch(e){}for(const b of bm)try{b.close()}catch(e){}};
+  play("idle");return{root,play,clips:[...A.keys()],tick:s=>{if(Number.isFinite(s)&&s>=0)mx.update(s)},dispose}}
+/* 赤壁棋局事件 → 舞台動作（c3.c＝舞台；還沒載好就不播）：點起馬＝魯肅應召、點起其他子＝周瑜應召；第 1 手對（炮）＝周瑜發令、第 2 手對（馬）＝魯肅發令；殺完＝兩人致意 */
+function ysC3Wire(G,c3){const sg=G.steps[0].segs[0],pk=sg.pick;sg.onSel=(sq,pc)=>{if(c3.c)c3.c.ev(pc==="N"?"l":"z","select")};
+  sg.onOk=j=>{if(c3.c&&(j===0||j===2))c3.c.ev(j===0?"z":"l","command")};sg.pick=line=>{if(pk)pk(line);if(c3.c)c3.c.ev("b","salute")};return sg}
+/* 舞台：host 是空的區塊（大小由外面決定）；回傳 {ev(誰,動作), end()}。誰＝z 周瑜、l 魯肅、b 兩人 */
+function ysC3Stage(host,en){const T=(z,e)=>en?e:z,RM=ysC3Rm();host.classList.add("ys3d");host.innerHTML="";
+  const cv=document.createElement("canvas"),msg=document.createElement("div");msg.className="ys3d-msg";msg.textContent=T("3D 軍議載入中…","Loading the 3D council…");
+  cv.setAttribute("role","img");cv.setAttribute("aria-label",T("周瑜、魯肅 3D 角色棋","Zhou Yu and Lu Su, 3D character pieces"));host.append(cv,msg);
+  const S={dead:false,ok:false,P:{},r:null,raf:0,last:0,w:0,h:0,dirty:true,ro:null,tm:0,n:0,e:0};let scene=null,cam=null;
+  const end=()=>{if(S.dead)return;S.dead=true;cancelAnimationFrame(S.raf);clearInterval(S.tm);try{S.ro&&S.ro.disconnect()}catch(e){}
+    for(const k in S.P)try{S.P[k].dispose()}catch(e){}S.P={};if(S.r){try{S.r.renderLists&&S.r.renderLists.dispose();S.r.dispose();S.r.forceContextLoss&&S.r.forceContextLoss()}catch(e){}S.r=null}scene=null;cam=null};
+  const fail=why=>{if(S.dead)return;end();host.classList.add("off");msg.textContent=T("3D 軍議載入不到，棋局照 2D 繼續。","The 3D council could not load; the game continues in 2D.");try{console.warn("ys3d:",why&&why.message||why)}catch(e){}};
+  const fit=()=>{const w=host.clientWidth|0,h=host.clientHeight|0;if(!S.r||w<2||h<2||(w===S.w&&h===S.h))return;S.w=w;S.h=h;S.r.setSize(w,h,false);cam.aspect=w/h;
+    const tn=Math.tan(cam.fov*Math.PI/360),dh=2.2/2/tn,dw=2.5/2/(tn*cam.aspect);cam.position.set(0,1.18,Math.max(dh,dw)+.4);cam.lookAt(0,1.02,0);cam.updateProjectionMatrix();S.dirty=true};
+  const draw=()=>{if(S.r&&scene){fit();S.r.render(scene,cam);S.n++;S.dirty=false}};
+  const loop=t=>{if(S.dead)return;if(!host.isConnected)return end();S.raf=requestAnimationFrame(loop);if(document.hidden){S.last=0;return}
+    const dt=S.last?Math.min(.1,(t-S.last)/1000):0;S.last=t;if(!RM){for(const k in S.P)S.P[k].tick(dt);S.dirty=true}if(S.dirty)draw()};
+  (async()=>{if(!ysC3Ok())throw new Error("webgl/wasm");const K=await ysC3Mods();if(S.dead)return;const TH=window.THREE;
+    const bufs=await Promise.all([YS_C3.z,YS_C3.l].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+" "+r.status);return r.arrayBuffer()})));if(S.dead)return;
+    const[pz,pl]=await Promise.all(bufs.map(b=>ysC3Piece(TH,K,b)));if(S.dead){pz.dispose();pl.dispose();return}S.P={z:pz,l:pl};
+    const r=new TH.WebGLRenderer({canvas:cv,alpha:true,antialias:true,powerPreference:"low-power"});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.outputEncoding=TH.sRGBEncoding;r.setClearColor(0,0);S.r=r;
+    scene=new TH.Scene();cam=new TH.PerspectiveCamera(30,1,.1,50);scene.add(new TH.HemisphereLight(0xfff3df,0x3a2c24,1.15));const dl=new TH.DirectionalLight(0xffffff,1.25);dl.position.set(2.5,4,5);scene.add(dl);
+    pz.root.position.set(-.62,0,0);pz.root.rotation.y=.28;pl.root.position.set(.62,0,0);pl.root.rotation.y=-.28;scene.add(pz.root,pl.root);
+    S.ok=true;host.classList.add("ok");msg.textContent="";
+    cv.addEventListener("pointerup",e=>{const b=cv.getBoundingClientRect();api.ev(e.clientX-b.left<b.width/2?"z":"l","select")});
+    if(typeof ResizeObserver==="function"){S.ro=new ResizeObserver(()=>{S.dirty=true;if(RM)draw()});S.ro.observe(host)}
+    if(RM){draw();S.tm=setInterval(()=>{if(!host.isConnected)end()},1000)}else S.raf=requestAnimationFrame(loop)})().catch(fail);
+  const api={ev(who,k){if(!S.ok||S.dead||RM)return;const ok=(who==="b"?["z","l"]:[who]).map(w=>S.P[w]&&S.P[w].play(k)?w:"").join("");if(ok)host.dataset.c3ev=ok+":"+k+":"+(++S.e)},end,get S(){return S},get info(){return S.r?{geo:S.r.info.memory.geometries,tex:S.r.info.memory.textures,frames:S.n}:null}};
+  return api}
+
 function YishouGo(v,i){ysCss();ysLoad();const en=ysEn(),tx=ysTx(en),{T}=tx;
   i=Math.max(0,Math.min(2,+i|0));YS.st=i;ysSave();
   try{setTop(T("🎲 一手千秋・試玩","🎲 One Move, A Thousand Autumns (trial)"),"^#/battle");setTabs(false)}catch(e){}
   try{if(typeof jRunSet==="function")jRunSet(null,"jRunE")}catch(e){}   /* 上一盤沒打完的棋局進度不留（試玩關掉＝沒發生） */
-  v.className="view";const C=window.XQCore,set=ysSetup(i,YS.cross,YS.wing,YS.level),B=(label,act,o)=>`<button class="btn${o&&o.ghost?" ghost":""}" data-a="${act}"${o&&o.off?" disabled":""}>${label}</button>`;
+  v.className="view";const c3ok=i===1&&ysC3Ok(),c3on=c3ok&&ysC3On();const C=window.XQCore,set=ysSetup(i,YS.cross,YS.wing,YS.level),B=(label,act,o)=>`<button class="btn${o&&o.ghost?" ghost":""}" data-a="${act}"${o&&o.off?" disabled":""}>${label}</button>`;
   const carry=i===0?"":i===1?(set.carry==null?T("預設局面（還沒打長坂）","Default position (Changban not played yet)"):(YS.ctr?T(`承接長坂：俥換掉前停在${tx.H(set.carry)}`,`Carried from Changban: chariot traded on the ${tx.H(set.carry)}`):T(`承接長坂：俥停在${tx.H(set.carry)}`,`Carried from Changban: chariot on the ${tx.H(set.carry)}`)))
     :(set.carry==null?T("預設局面（還沒打赤壁）","Default position (Red Cliffs not played yet)"):T(`承接赤壁：走了${tx.W(set.carry)}`,`Carried from Red Cliffs: ${tx.W(set.carry)}`));
   const lvSel=i===1?"":`<div class="ys-lv"><b>${T("難度","Difficulty")}</b><select class="btn ghost" data-a="lv" aria-label="${T("難度","Difficulty")}">`+YS_LV.map((z,k)=>`<option value="${k}"${k===YS.level?" selected":""}>${T(z[0],z[1])}</option>`).join("")+`</select><span>${T(`電腦 ${set.ai} 級、${set.n} 步`,`Computer level ${set.ai}, ${set.n} moves`)}</span></div>`;
   v.innerHTML=`<div class="pad ys"><div class="ys-nav">${tx.nav.map((z,k)=>B(z,"go"+k,{ghost:k!==i})).join("")}</div>
     <div class="ys-main"><div><div class="ys-bd" id="ysBd"></div><p class="ys-cap">${ysDemoCap(i,en)}</p></div>
-    <div class="ys-side card"><div class="ys-sub">${tx.sub[i]}</div><h2>${tx.title[i]}</h2>${carry?`<div class="ys-sub">${carry}</div>`:""}<div class="ys-task" role="note">${ysTask(i,en,set)}</div>${lvSel}
-    <div class="ys-ctl">${B(T("開始這一關 ›","Start this battle ›"),"play")}${B(T("重播示範","Replay demo"),"demo",{ghost:1})}</div>${YS.cross!=null||YS.wing!=null||YS.dj||YS.log.length?ysReport(en):""}</div></div>
+    <div class="ys-side card"><div class="ys-sub">${tx.sub[i]}</div><h2>${tx.title[i]}</h2>${carry?`<div class="ys-sub">${carry}</div>`:""}<div class="ys-task" role="note">${ysTask(i,en,set)}</div>${c3on?`<div class="ys-c3" id="ysC3"></div>`:""}${lvSel}
+    <div class="ys-ctl">${B(T("開始這一關 ›","Start this battle ›"),"play")}${B(T("重播示範","Replay demo"),"demo",{ghost:1})}${c3ok?B(c3on?T("🎭 3D 軍議：開","🎭 3D council: on"):T("🎭 3D 軍議：關","🎭 3D council: off"),"c3",{ghost:1}):""}</div>${YS.cross!=null||YS.wing!=null||YS.dj||YS.log.length?ysReport(en):""}</div></div>
     <p class="muted ys-foot">${T("古戰場機制試玩：不計分、不影響戰役進度；紀錄只留在這個分頁，關掉就清空。三戰串場是遊戲演繹。","Battlefield mechanic trial: no score, no effect on campaign progress. Records stay in this tab only and clear when it closes. Linking the three battles is a game invention.")}
     <br><a href="#/battle">${T("‹ 回古戰場","‹ Back to battlefields")}</a></p></div>`;
   /* 示範一步：先框出要盯的子，再畫箭頭，最後落子；可以重播 */
-  let tm=[];const bd=typeof Board==="function"?Board():null,host=v.querySelector("#ysBd");
+  let tm=[];const bd=typeof Board==="function"?Board():null,host=v.querySelector("#ysBd"),c3=c3on&&v.querySelector("#ysC3")?ysC3Stage(v.querySelector("#ysC3"),en):null;
   const demo=()=>{tm.forEach(clearTimeout);tm=[];if(!bd||!host)return;const b=C.parseFen(set.fen),f=C.parseSq(set.demo.slice(0,2)),t=C.parseSq(set.demo.slice(2,4)),hint=set.mark?[C.parseSq(set.mark)]:[];
-    bd.draw(b,{hint});tm.push(setTimeout(()=>{if(v.isConnected)bd.draw(b,{hint,sel:f,targets:[t],last:{f,t},arrow:true,forceArrow:true})},700),setTimeout(()=>{if(v.isConnected)bd.draw(C.make(b,f,t),{last:{f,t}})},1900))};
+    bd.draw(b,{hint});tm.push(setTimeout(()=>{if(v.isConnected)bd.draw(b,{hint,sel:f,targets:[t],last:{f,t},arrow:true,forceArrow:true})},700),setTimeout(()=>{if(v.isConnected)bd.draw(C.make(b,f,t),{last:{f,t}});if(c3)c3.ev("z","command")},1900))};   /* 赤壁示範是炮架中路＝周瑜發令 */
   if(bd&&host){host.append(bd.svg);demo()}
   v.querySelectorAll("[data-a]").forEach(b=>{const a=b.dataset.a;if(a==="lv"){b.onchange=()=>{YS.level=ysLv(+b.value);ysSave();YishouGo(v,i)};return}
     b.onclick=()=>{try{vibrate(5)}catch(e){}if(/^go\d$/.test(a)){const n=+a[2];if(location.hash!=="#/battle/yishou/"+n)location.hash="#/battle/yishou/"+n;else YishouGo(v,n);return}
-      if(a==="demo")return demo();if(a==="play"){tm.forEach(clearTimeout);ysPlay(v,i,set)}}});
+      if(a==="demo")return demo();if(a==="c3"){ysC3Set(!c3on);return YishouGo(v,i)}if(a==="play"){tm.forEach(clearTimeout);ysPlay(v,i,set)}}});
   return{}}
 /* 開打：照 qqBlockGo 臨時組一個 relay 關卡丟給 jLevel（jRunE、intro 已看過） */
 function ysPlay(v,i,set){const en=ysEn(),tx=ysTx(en),{T}=tx,C=window.XQCore,res={},G=ysGame(i,set,en,C,res),id="ys:"+i+":"+(set.carry==null?"d":set.carry)+":"+YS.level;
   jRunSet({id,k:0,miss:0,hint:false,intro:1},"jRunE");
+  /* 赤壁 3D 軍議：棋局事件接到舞台（掛鉤出錯不影響走棋；舞台還沒載好時事件不補播） */
+  const c3=i===1&&ysC3Ok()&&ysC3On()?{c:null}:null;
+  if(c3)ysC3Wire(G,c3);
   const nx=i===0?[T("前往赤壁 ›","On to Red Cliffs ›"),()=>{location.hash="#/battle/yishou/1"}]:i===1?[T("循著這一翼登定軍山 ›","On to Mount Dingjun ›"),()=>{location.hash="#/battle/yishou/2"}]:[T("看三戰戰報 ›","See the three-battle report ›"),()=>YishouGo(v,2)];
   jLevel(v,{id,name:tx.title[i]},{G,rk:"jRunE",icon:"🎲",back:"^#/battle",title:T("一手千秋・試玩","One Move, A Thousand Autumns (trial)"),solo:true,
     done:stars=>{if(i===0)ysDone(0,{side:res.W.S.side,tr:res.W.S.tr});else if(i===1)ysDone(1,{wing:res.wing});else ysDone(2,{n:res.W.S.n,why:res.W.S.why});return stars},
     line:()=>i===0?(YS.ctr?T(`俥換掉前停在${tx.H(YS.cross)}，赤壁擺${YS.cross?"乙":"甲"}陣`,`Chariot traded on the ${tx.H(YS.cross)}: Red Cliffs formation ${YS.cross?"B":"A"}`):T(`俥停在${tx.H(YS.cross)}，赤壁擺${YS.cross?"乙":"甲"}陣`,`Chariot on the ${tx.H(YS.cross)}: Red Cliffs formation ${YS.cross?"B":"A"}`)):i===1?T(`走了${tx.W(YS.wing)}`,`You took the ${tx.W(YS.wing)}`):(YS.dj&&YS.dj.m?T(`第 ${YS.dj.n} 步將死夏侯淵`,`Checkmated Xiahou Yuan on move ${YS.dj.n}`):T(`第 ${YS.dj?YS.dj.n:"?"} 步取下夏侯淵的車`,`Took Xiahou Yuan's chariot on move ${YS.dj?YS.dj.n:"?"}`)),
     next:nx,
     onFail:(msg,run)=>{v.className="view";v.innerHTML=`<div class="pad"><div class="card" style="text-align:center;line-height:1.8"><div style="font-size:40px">💪</div><p>${esc(msg)}</p><button class="btn" id="ysR" style="width:100%">${T("再試這一關","Try this battle again")}</button><button class="btn ghost" id="ysB" style="width:100%;margin-top:6px">${T("回這一關的說明","Back to the briefing")}</button></div></div>`;
-      v.querySelector("#ysR").onclick=run;v.querySelector("#ysB").onclick=()=>YishouGo(v,i)}})}
+      v.querySelector("#ysR").onclick=run;v.querySelector("#ysB").onclick=()=>YishouGo(v,i)}});
+  /* 舞台放在棋盤頁「動作鈕上面那塊空白」（boardPage 的 flex:1 空格）：直式只用剩下的高度、不壓縮棋盤；橫式（棋盤在左欄）給固定高度。重來、下一關換頁時舞台自己釋放 */
+  if(c3){let n=0;const mount=()=>{if(!v.isConnected)return;const acts=v.querySelector("#acts"),sp=acts&&acts.previousElementSibling;
+      if(!sp||sp.id||sp.className||!v.querySelector("#bbox")){if(++n<120)requestAnimationFrame(mount);return}if(sp.querySelector(".ys3d"))return;
+      const grid=getComputedStyle(v).display==="grid";sp.style.position="relative";sp.style.minHeight="0";if(grid)sp.style.height="clamp(120px,34vh,230px)";
+      if(!grid&&sp.clientHeight<YS_C3H)return;const h=document.createElement("div");h.className="ys-c3p";sp.append(h);c3.c=ysC3Stage(h,en)};requestAnimationFrame(mount)}}
 /* ---------- 一手千秋到這裡 ---------- */
