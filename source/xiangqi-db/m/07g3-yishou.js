@@ -140,22 +140,23 @@ function ysReport(en){const{T,H,W}=ysTx(en),lvN=l=>T(YS_LV[l][0],YS_LV[l][1]);
 /* ---------- 赤壁 3D 軍議（12/20 ASTRA-CHIBI-3D-2，開發者「周瑜、魯肅的3D歷史角色棋現在就開始整合」） ----------
    玩家在赤壁那一關按「🎭 3D 軍議」才載入（預設關；選擇跟試玩紀錄一樣只記在這個分頁 sessionStorage ysC3d，不寫進存檔）。周瑜、魯肅兩顆角色棋放在棋盤外的小舞台，不疊在棋盤上、不擋落子，棋局判定照舊。
    動作：點人物＝select（應召）；開打後點起炮＝周瑜應召、點起馬＝魯肅應召；走對第一手（炮架中路）＝周瑜 command、第二手（馬躍進）＝魯肅 command；殺完＝兩人 salute；其餘 idle。
-   模型 data/chibi3d/{zhouyu,lusu}.glb（放 CDN）：Astra 行動版（meshopt 壓縮、WebP 貼圖，各約 1.3 MB）解成一般 GLB（各約 2 MB），用遊戲現有的 GLTFLoader 就能載，不另帶解碼器程式（倉庫守門：網站根目錄不能從功能 PR 加第三方程式檔）；頂點、骨架、四組動作跟交件版相同。
-   WebGL、模型、WebP 貼圖任一不行 → 舞台換成一行小字，棋局照 2D 走；舞台離開頁面（換頁、重來、下一關）就停迴圈、釋放模型（幾何、材質、貼圖）和 renderer。
+   模型 data/chibi3d/{zhouyu,lusu}-meshopt.glb（放 CDN）：Astra 交件的行動版原檔（meshopt 壓縮、WebP 貼圖，各約 1.3 MB，在每件 1.5 MB 預算內）。
+   12/21 起換回壓縮版（12/20 上線時先用解成一般 GLB 的 {zhouyu,lusu}.glb，各約 2 MB）：用遊戲現有的 GLTFLoader 加 meshoptimizer 0.24 官方解碼器 meshopt_decoder.mjs（MIT，網站根目錄，原始碼在 source/xiangqi-lab/src/）。
+   WebGL、WebAssembly（解碼器要用）、模型、WebP 貼圖任一不行 → 舞台換成一行小字，棋局照 2D 走；舞台離開頁面（換頁、重來、下一關）就停迴圈、釋放模型（幾何、材質、貼圖）和 renderer。
    減少動態＝靜態站姿、不播動作。造型與動作是遊戲演繹。 */
 const YS_C3H=80;   /* 直式剩下不到這個高度（px）就不放舞台（小手機棋盤優先） */
-const YS_C3={z:"data/chibi3d/zhouyu.glb",l:"data/chibi3d/lusu.glb"};
+const YS_C3={z:"data/chibi3d/zhouyu-meshopt.glb",l:"data/chibi3d/lusu-meshopt.glb"};
 const ysC3On=()=>{try{return sessionStorage.getItem("ysC3d")==="1"}catch(e){return false}};
 function ysC3Set(on){try{if(on)sessionStorage.setItem("ysC3d","1");else sessionStorage.removeItem("ysC3d")}catch(e){}}
-function ysC3Ok(){try{if(typeof document==="undefined")return false;const c=document.createElement("canvas");return!!(c.getContext("webgl2")||c.getContext("webgl"))}catch(e){return false}}
+function ysC3Ok(){try{if(typeof document==="undefined"||typeof WebAssembly!=="object")return false;const c=document.createElement("canvas");return!!(c.getContext("webgl2")||c.getContext("webgl"))}catch(e){return false}}
 const ysC3Rm=()=>{try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}};
 let YS_C3M=null;
-/* three.min.js、GLTFLoader：跟其他 3D 頁同一套載法（OFF＝正式站單檔版，檔案在網站根目錄） */
+/* three.min.js、GLTFLoader、meshopt 解碼器：跟其他 3D 頁同一套載法（OFF＝正式站單檔版，檔案在網站根目錄）；解碼器的 WebAssembly 準備好（ready）才算載好，失敗就整個重來、舞台走 fail */
 function ysC3Mods(){return YS_C3M||(YS_C3M=(async()=>{const off=typeof OFF!=="undefined"&&OFF,u=f=>new URL(off?f:"/m/"+f,location.href).href;
   await loadScript(off?"three.min.js":"/m/three.min.js");if(!window.THREE)throw new Error("three");
-  const G=await import(u("GLTFLoader.mjs"));return{GLTFLoader:G.GLTFLoader}})().catch(e=>{YS_C3M=null;throw e}))}
+  const[G,D]=await Promise.all([import(u("GLTFLoader.mjs")),import(u("meshopt_decoder.mjs"))]);await D.MeshoptDecoder.ready;return{GLTFLoader:G.GLTFLoader,MeshoptDecoder:D.MeshoptDecoder}})().catch(e=>{YS_C3M=null;throw e}))}
 /* 一顆角色棋（照 Astra 交件的 piece.mjs：每次一份獨立的動作狀態；dispose 只釋放這顆自己載的資源） */
-async function ysC3Piece(T,K,buf){const g=await new K.GLTFLoader().parseAsync(buf,"");const root=g.scene,mx=new T.AnimationMixer(root),A=new Map((g.animations||[]).map(c=>[c.name,mx.clipAction(c)]));
+async function ysC3Piece(T,K,buf){const ld=new K.GLTFLoader();ld.setMeshoptDecoder(K.MeshoptDecoder);const g=await ld.parseAsync(buf,"");const root=g.scene,mx=new T.AnimationMixer(root),A=new Map((g.animations||[]).map(c=>[c.name,mx.clipAction(c)]));
   const play=k=>{const a=A.get(k);if(!a)return false;mx.stopAllAction();const id=k==="idle";a.setLoop(id?T.LoopRepeat:T.LoopOnce,id?Infinity:1);a.clampWhenFinished=!id;a.reset().play();mx.update(0);return true};
   const fin=()=>play("idle");mx.addEventListener("finished",fin);
   const dispose=()=>{mx.removeEventListener("finished",fin);mx.stopAllAction();mx.uncacheRoot(root);root.removeFromParent();const used=new Set(),bm=new Set();

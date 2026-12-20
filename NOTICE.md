@@ -12,6 +12,7 @@
 |---|---|---|---|---|
 | three.js（Three.js Authors） | r149 | MIT | `three.min.js`、`GLTFLoader.mjs`、`BufferGeometryUtils.mjs`（兩個 `.mjs` 改了 import 來源） | `licenses/three.js-MIT.txt` |
 | jsQR（cozmo） | 1.4.0 | Apache-2.0 | `jsQR.min.js` | `licenses/jsQR-Apache-2.0.txt` |
+| meshoptimizer 解碼器（Arseny Kapoulkine） | 0.24 | MIT | `meshopt_decoder.mjs`（官方 `js/meshopt_decoder.module.js` 原檔，只改檔名；赤壁 3D 軍議解壓模型用） | `LICENSE-meshoptimizer.txt` |
 | QRCode.js（davidshimjs） | master | MIT | `qrcode.min.js` | `licenses/qrcodejs-MIT.txt` |
 | opencc-js（nk2028） | 未記錄 | MIT | `opencc-cn2t.js`、`opencc-t2cn.js` | `LICENSE-opencc-js.txt` |
 | OpenCC 轉換字典（Carbo Kuo (BYVoid) and contributors，opencc-js 內含） | 同上 | Apache-2.0 | 同上 | `licenses/OpenCC-dictionary-Apache-2.0.txt` |

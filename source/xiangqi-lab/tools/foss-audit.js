@@ -16,6 +16,7 @@ const fs = require("fs"), path = require("path"), crypto = require("crypto");
 /* 第三方元件登記表（來源：site/licenses/README.md、data/docs/credits.md；版本、授權照那兩份） */
 const KNOWN = [
   { name: "three.js", ver: "r149", license: "MIT", files: ["three.min.js", "GLTFLoader.mjs", "BufferGeometryUtils.mjs"], lic: ["licenses/three.js-MIT.txt"], note: "GLTFLoader.mjs、BufferGeometryUtils.mjs 只改了 import 那幾行（改用 App 已載入的 window.THREE）" },
+  { name: "meshoptimizer 解碼器", ver: "0.24", license: "MIT", files: ["meshopt_decoder.mjs"], lic: ["LICENSE-meshoptimizer.txt"], note: "官方 js/meshopt_decoder.module.js 原檔只改檔名（.mjs，避免被當一般程式編譯）；赤壁 3D 軍議載入 EXT_meshopt_compression 壓縮模型用（ASTRA-CHIBI-3D-2，12/21）" },
   { name: "jsQR", ver: "1.4.0", license: "Apache-2.0", files: ["jsQR.min.js"], lic: ["licenses/jsQR-Apache-2.0.txt"] },
   { name: "QRCode.js（davidshimjs）", ver: "master（SHA-1 2d06c1f823f3…）", license: "MIT", files: ["qrcode.min.js"], lic: ["licenses/qrcodejs-MIT.txt"] },
   { name: "opencc-js（含 OpenCC 字典）", ver: "未記錄", license: "MIT＋Apache-2.0（字典）", files: ["opencc-cn2t.js", "opencc-t2cn.js"], lic: ["LICENSE-opencc-js.txt", "licenses/OpenCC-dictionary-Apache-2.0.txt"] },
