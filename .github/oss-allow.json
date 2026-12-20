@@ -21,6 +21,8 @@
   { "rule": "email", "file": "engine/pikafish.nnue", "sha256": "080996404e8b3edccb6c47ecee328b7e4778de7144721f4379314a829e03a3a8", "reason": "誤判：Pikafish 神經網路權重（二進位）裡剛好湊成信箱格式的位元組" },
   { "rule": "email", "file": "engine/pikafish.nnue", "sha256": "958ebd2e4a30a438b3ca14a0c774c860a87d097643df2e9b7c3e6aea0fdc63b8", "reason": "誤判：Pikafish 神經網路權重（二進位）裡剛好湊成信箱格式的位元組" },
   { "rule": "email", "file": "pikafish-src/full/upstream/Pikafish-2026-09-06/src/external/decompress/huf_decompress_amd64.S", "sha256": "9324e72ad1d7b596645c9ac713020fc8d697f5c1c7c059c69c944d4f1898ebc0", "reason": "Pikafish 上游附的 zstd 原始碼裡的第三方作者信箱（GPL 對應原始碼，照原樣公開）" },
+  { "rule": "email", "file": "source/xiangqi-lab/src/meshopt_decoder.mjs", "sha256": "1659d475a85a7019ed234e3c421011416fe62667108ac5b975a8faceba3554ff", "reason": "meshoptimizer 0.24 官方解碼器原檔第 2 行版權宣告裡的第三方作者信箱（MIT 原檔照原樣公開，跟上游一致；ASTRA-CHIBI-3D-2 赤壁 3D 軍議）" },
+  { "rule": "email", "file": "meshopt_decoder.mjs", "sha256": "1659d475a85a7019ed234e3c421011416fe62667108ac5b975a8faceba3554ff", "reason": "meshoptimizer 0.24 官方解碼器原檔第 2 行版權宣告裡的第三方作者信箱（MIT 原檔照原樣公開，跟上游一致；ASTRA-CHIBI-3D-2 赤壁 3D 軍議）；發布時 build-site.js 從 source/xiangqi-lab/src/ 複製到網站根目錄的同一份" },
   { "rule": "email", "file": "privacy.html", "sha256": "b6d12a2f7826fc1b5056f2db328003f996e531c7faa8080f887cc22efeb8b32e", "reason": "隱私權政策上的客服聯絡信箱，上架資料本來就公開" },
   { "rule": "email", "file": "source/xiangqi-lab/src/privacy.html", "sha256": "b6d12a2f7826fc1b5056f2db328003f996e531c7faa8080f887cc22efeb8b32e", "reason": "隱私權政策上的客服聯絡信箱，上架資料本來就公開（#78 加進 main 的原始碼那份）" },
   { "rule": "email", "file": "source/xiangqi-android/fdroid/com.raysonchen.xiangqiqianqiu.yml", "sha256": "b6d12a2f7826fc1b5056f2db328003f996e531c7faa8080f887cc22efeb8b32e", "reason": "F-Droid 上架資料的作者聯絡信箱，本來就公開" },
