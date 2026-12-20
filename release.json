@@ -1,8 +1,8 @@
 {
- "version": "20261220-1323",
- "checkedAt": "2026-12-20T05:23:42.473Z",
- "html": "471a0ed0d3a0",
- "sw": "407ef580c3a6",
+ "version": "20261220-1541",
+ "checkedAt": "2026-12-20T07:42:01.446Z",
+ "html": "ebbdf2fc160d",
+ "sw": "e3fdf22ad9a9",
  "scripts": 6,
  "modules": {
   "07ar-artreal.js": "f84dcd6af866",
@@ -208,7 +208,7 @@
   {
    "module": "05-settings.js",
    "lines": 1,
-   "sourceModified": "2026-12-20T05:23:23.096Z",
+   "sourceModified": "2026-12-20T07:41:48.592Z",
    "why": "發布版的下載大小表 XQ_SIZES 由建置填入實際數字（build-site.js、fill-sizes.js）；原始碼裡是佔位 /*__SIZES__*/null"
   }
  ]
