@@ -19,6 +19,21 @@ function hmDir(){try{return store.get("homeArt","now")==="real"?"data/homemap-re
 /* 現在是哪一種畫風（"real"／"now"）；切換＝存起來、toast 一句（設定頁 05-settings 也用同樣兩句，英文在 07i18n） */
 const hmArtCur=()=>hmDir()==="data/homemap-real/"?"real":"now";
 function hmArtSet(k){k=k==="real"?"real":"now";store.set("homeArt",k);try{toast(k==="real"?"🖼 首頁換成寫實畫風":"🖼 首頁換回目前的畫風")}catch(e){}return k}
+/* 12/20 審查發現（P3）：寫實圖某一張載不到（404、斷線）時首頁那一塊空白。改成只退那一張回「目前」畫風的同名原圖，不改 homeArt 設定；
+   同一張失敗過就記在 HM_REAL_BAD，這次開 App 期間直接用原圖、不再試寫實那張。
+   順序：00-util 的擷取監聽先把同源網址改到 XQ_CDN（cdnTry）→ 這裡先等 CDN 那次；CDN 也失敗（或網址本來就不走 CDN 補抓）才退回。
+   退回時標 _hmRealSwap，同一次事件接著輪到的 hmwFail 看到就不把寬版記成壞的（測試 test-home-real-fallback-1220.js） */
+const HM_REAL_BAD={};
+const hmRealFile=u=>{const m=String(u||"").match(/data\/homemap-real\/([^?#]+)(\?[^#]*)?/);return m?{f:m[1],q:m[2]||""}:null};
+/* 網址是寫實圖、而且那一張這次開 App 載不到過＝換成同名原圖；其他照原樣 */
+const hmRealNow=r=>("data/homemap-real/"+r.f+(r.q||(typeof HM_IMGV!=="undefined"?"?v="+HM_IMGV:""))).replace("homemap-real/","homemap/");   /* 同名原圖（相對路徑，原生包裡有的直接讀本機）；00-util 換 CDN 時丟掉了 ?v=，補回 HM_IMGV */
+function hmRealFix(u){const r=hmRealFile(u);return r&&HM_REAL_BAD[r.f]?hmRealNow(r):u}
+/* 圖片載入錯誤（掛在 window 的擷取監聽，排在 00-util 那一支後面）：寫實圖→等 CDN 補抓，CDN 也失敗就記壞、換原圖；回傳 true＝換了 */
+function hmRealOnErr(t){if(!t||t.tagName!=="IMG")return false;const u=String(t.getAttribute("src")||t.src||""),r=hmRealFile(u);if(!r)return false;
+  if(!HM_REAL_BAD[r.f]&&t.dataset&&t.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&t._hmRealCdn!==u){t._hmRealCdn=u;return false}
+  HM_REAL_BAD[r.f]=1;t._hmRealSwap=1;t._hmRealCdn="";if(t.dataset)delete t.dataset.cdnTry;t.src=hmRealNow(r);return true}
+/* 晚一拍才掛（setTimeout 0）：一定排在 00-util 那支後面；首頁圖要插進畫面後才會載、才會出錯，晚一拍來得及 */
+if(typeof setTimeout==="function"&&typeof addEventListener==="function")setTimeout(()=>addEventListener("error",e=>{try{hmRealOnErr(e.target)}catch(err){}},true),0);
 /* 首頁底部那一條上面的小膠囊（跟「📲 加到主畫面」同一列、同一種樣子）：顯示「要切去的那一種」，按一下切換、重跑路由重畫首頁（不整頁重新載入） */
 function hmArtBtn(){const cur=hmArtCur(),b=document.createElement("button");b.type="button";b.className="hm-inst hm-art";b.id="hmArt";
   b.textContent=cur==="real"?"🖼 目前":"🖼 寫實";b.setAttribute("aria-label",cur==="real"?"首頁畫風：換回目前":"首頁畫風：換成寫實");
@@ -105,6 +120,7 @@ const HMW_BAD={};   /* 這次開 App 載不到的寬版（退回原圖，不再�
    同一次事件接著輪到這裡的 onerror。以前這裡馬上退回原圖，就把 CDN 補抓蓋掉了。現在（跟 PR #155 場景頁 07sw 的做法一樣）：src 已經指向 XQ_CDN、cdnTry 剛設好時
    記住正在等的網址、先不退回；CDN 那次也失敗（同一個網址再錯一次）才記 HMW_BAD、退回原圖 */
 function hmwFail(P){let kk=P&&P.dataset.hmw;if(!kk||!HMW[kk])return;const im=P.querySelector(":scope>img"),u=im?String(im.getAttribute("src")||im.src||""):"";
+  if(im&&im._hmRealSwap){im._hmRealSwap=0;return}   /* 12/20：寫實圖載不到、剛換成同名原圖（hmRealOnErr），不算寬版壞掉 */
   if(im&&im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&im._hmwCdn!==u){im._hmwCdn=u;return}
   if(kk==="l1610"&&HMW_CL.has(P._hmWv||""))kk="cl";   /* 11/28：經典世界的橫版載不到只關經典那 8 張，不連累原圖的 home_l1610 */
   HMW_BAD[kk]=1;hmwSet(P,"")}
@@ -128,7 +144,8 @@ const hmwPick=m=>{if(!hmwBase())return"";const k=hmwKind(m.W,m.av,m.vw,m.vh);ret
 function hmwSet(P,k){const im=P.querySelector(":scope>img");if(!im)return;P.dataset.hmw=k;
   for(const[id,x,y]of hmwSpots(k)){const b=P.querySelector("#"+id);if(!b)continue;b.style.left=x+"%";b.style.top=y+"%";delete b.dataset.ttL;b.style.marginLeft=""}   /* ttL 是 07t3 記的原位，換座標要清掉，不然會被還原回舊位置 */
   if(HMW[k])P.style.setProperty("--hmSlT",HMW[k].sl+"%");else P.style.removeProperty("--hmSlT");
-  const src=!k&&P._hmSrc0?P._hmSrc0:hmwSrc(k);if(im.getAttribute("src")!==src){   /* 11/14：換回原圖＝換回這一頁原本那張（千秋時光之苑、季節／夜景變體），不是一律 home.webp（三屏長卷左右兩屏是照那張挑的） */
+  const s0=!k&&P._hmSrc0?P._hmSrc0:hmwSrc(k),src=typeof hmRealFix==="function"?hmRealFix(s0):s0;   /* 12/20：載不到過的寫實圖直接用原圖（typeof：別的測試只抽 hmwSet 出來跑） */
+  if(im.getAttribute("src")!==src){   /* 11/14：換回原圖＝換回這一頁原本那張（千秋時光之苑、季節／夜景變體），不是一律 home.webp（三屏長卷左右兩屏是照那張挑的） */
     im.onerror=()=>hmwFail(P);if(im.dataset)delete im.dataset.cdnTry;im._hmwCdn="";   /* 換網址就清掉 00-util 的 cdnTry，新網址載不到時它才會再去 CDN 補抓 */
     im.addEventListener("load",()=>{if(!P.isConnected)return;try{if(typeof ttFill==="function")ttFill()}catch(e){}try{if(typeof spfSoon==="function")spfSoon(0)}catch(e){}},{once:true});
     im.src=src}
@@ -237,7 +254,7 @@ function homeMap(v){const home=v.querySelector(".home");if(!home||v.querySelecto
   /* 11/13 寬版圖：先放一個空框量可用寬高，照比例挑圖（hmwPick），只載要用的那一張 */
   let hk="";try{if(HMW_ON&&hmwBase()){const t=document.createElement("div");t.className="shp-page cq home-page";v.insertBefore(t,home);hk=hmwPick(hmwMeasure(v,t));t.remove()}}catch(e){hk=""}
   const wv=typeof sw7HomeWx==="function"&&!hk?sw7HomeWx():"";   /* 11/14：季節／夜景變體先算好（三屏長卷要照這張挑左右兩屏） */
-  d.innerHTML=`<div class="shp-page cq home-page" data-hmw="${hk}"${hk?` style="--hmSlT:${HMW[hk].sl}%"`:""}><img src="${hk?hmwSrc(hk):`${hmDir()}${typeof hbIsCl==="function"&&hbIsCl()?"home_classic":"home"}.webp?v=${HM_IMGV}`}" alt="${typeof hbIsCl==="function"&&hbIsCl()?"千秋時光之苑":"楚河渡口棋鎮"}"><div class="hm-fx" aria-hidden="true"></div>${hmFocusOrder(hmwSpots(hk)).map(([id,x,y])=>`<button class="shp-spot" id="${id}" style="left:${x}%;top:${y}%" aria-label="${esc(id==="hmQuick"?HM_PVP_AL:hmAl(lab(id)))}"><b>${esc(lab(id))}</b></button>`).join("")}${app?'<button class="hm-inst" id="hmApp" aria-label="下載 App">📲 下載 App</button>':""}${inst?'<button class="hm-inst" id="hmInst" aria-label="加到主畫面">📲 加到主畫面</button>':""}</div>`;
+  d.innerHTML=`<div class="shp-page cq home-page" data-hmw="${hk}"${hk?` style="--hmSlT:${HMW[hk].sl}%"`:""}><img src="${hmRealFix(hk?hmwSrc(hk):`${hmDir()}${typeof hbIsCl==="function"&&hbIsCl()?"home_classic":"home"}.webp?v=${HM_IMGV}`)}" alt="${typeof hbIsCl==="function"&&hbIsCl()?"千秋時光之苑":"楚河渡口棋鎮"}"><div class="hm-fx" aria-hidden="true"></div>${hmFocusOrder(hmwSpots(hk)).map(([id,x,y])=>`<button class="shp-spot" id="${id}" style="left:${x}%;top:${y}%" aria-label="${esc(id==="hmQuick"?HM_PVP_AL:hmAl(lab(id)))}"><b>${esc(lab(id))}</b></button>`).join("")}${app?'<button class="hm-inst" id="hmApp" aria-label="下載 App">📲 下載 App</button>':""}${inst?'<button class="hm-inst" id="hmInst" aria-label="加到主畫面">📲 加到主畫面</button>':""}</div>`;
   const cw=hk==="l1610"?hmwClWv():"";   /* 11/28：經典世界用橫版＝記住是哪個變體；退回原圖時退回這個變體的直式圖 */
   const P=d.firstElementChild;v.insertBefore(P,home);home.classList.add("hb-hidden");P._hmSrc0=cw?`${hmDir()}home_${cw}.webp?v=${HM_IMGV}`:hk?`${hmDir()}${typeof hbIsCl==="function"&&hbIsCl()?"home_classic":"home"}.webp?v=${HM_IMGV}`:P.querySelector(":scope>img").getAttribute("src");if(cw)P._hmWv=cw;
   if(hk){const im1=P.querySelector(":scope>img");im1.onerror=()=>hmwFail(P)}   /* 寬版載不到＝先等 00-util 的 CDN 補抓，CDN 也失敗才退回原圖（W109） */if(typeof hbCss==="function")hbCss();else home.style.display="none";
@@ -319,7 +336,7 @@ html[data-hicon] .shp-spot.hot::before,html[data-hicon] .shp-hs.hot::before{left
    首頁每分鐘問一次 07w7 sw7HomeWx()（季節、晨昏、夜景、雨雪變體），跟開頁時挑的不一樣就換：先把新的中間那張、長卷左右兩屏（07hmp，有的話）都載好再一起換，不閃白；
    載不到就留原來那張。換好之後 07w7 重畫一次（月夜層只在沒換到夜景圖時才蓋，換到了就拿掉）。天亮、換季、晨昏同樣處理。寬版（07z hmw，沒有變體時才用）不在這裡換 */
 /* 11/28：經典世界橫版開著跨過入夜／天亮：先載好下一張橫版，再原地換圖和入口（秋夜的山門位置不同）；載不到就留著現在這張 */
-function hmWvRefreshCl(P){const wv=hmwClWv();if(!wv||wv===P._hmWv)return false;const s=hmwSrc("l1610"),im=new Image();P._hmWvBusy=true;
+function hmWvRefreshCl(P){const wv=hmwClWv();if(!wv||wv===P._hmWv)return false;const s0=hmwSrc("l1610"),s=typeof hmRealFix==="function"?hmRealFix(s0):s0,im=new Image();P._hmWvBusy=true;
   im.onload=()=>{P._hmWvBusy=false;if(!P.isConnected||P.dataset.hmw!=="l1610")return;P._hmWv=wv;P._hmSrc0=`${hmDir()}home_${wv}.webp?v=${HM_IMGV}`;hmwSet(P,"l1610");   /* 退回直式時退回新的這個變體（iMac Claude 2 驗 #256：原本退回開頁時那張白天圖） */try{if(typeof sw7Tick==="function")sw7Tick()}catch(e){}};
   im.onerror=()=>{P._hmWvBusy=false};im.src=s;return true}
 function hmWvRefresh(P){if(P&&P.isConnected&&!P._hmWvBusy&&P.dataset.hmw==="l1610"&&HMW_CL.has(P._hmWv||""))return hmWvRefreshCl(P);
