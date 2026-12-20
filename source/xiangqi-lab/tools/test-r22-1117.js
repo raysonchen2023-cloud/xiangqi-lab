@@ -38,7 +38,7 @@ test("S5／S6／R22-3：合作殘譜說明、殘篇閣說明、目標視窗的�
   const Q = M("07q2-coop.js");
   const run = (lang, expr) => vm.runInNewContext(expr, { i18nLang: () => lang });
   const desc = Q.match(/<div class="muted" style="font-size:13px;margin-bottom:4px">\$\{(\(typeof i18nLang[^}]+)\}<\/div>/)[1];
-  assert.equal(run("en", desc), "On one phone, one person plays Red and one plays Black, taking turns. It's not about winning: work <b>together</b> to reach the goal in the manual.");
+  assert.equal(run("en", desc), "One phone, two players, take turns. Work <b>together</b> to reach the goal.");   /* 12/21 文字盤查第二批：英文說明縮短 */
   assert.equal(run("zh", desc), "同一支手機：紅方一個人、黑方一個人輪流走。不是比輸贏，要<b>一起</b>達成棋譜上的目標。");
   const lob = Q.match(/<b>🧩 合力補全殘篇<\/b><p style="margin:6px 0 0;line-height:1\.6">\$\{(\(typeof i18nLang[^}]+)\}<\/p>/)[1], en = run("en", lob);
   assert.ok(!CJK.test(en) && en.includes("The <b>Reader</b> sees") && en.includes("The <b>Player</b> moves") && en.includes("within 3 moves</b>. Unscored"), en);
@@ -51,7 +51,7 @@ test("S5／R22-3：殘篇閣 AI 按鈕、7 題開場泡泡有英文；R22-5 擂�
   const C = i18nKit(true), Q = M("07q2-coop.js");
   allT(C, [...Q.matchAll(/intro:"([^"]+)"/g)].map(m => m[1]));
   allT(C, ["跟小帥 AI 一起玩（小帥看譜、我下棋）", "🤖 跟小帥 AI 一起玩（小帥看譜、我下棋）", "跟小帥 AI 一起玩", "挑戰擂主", "⚔ 挑戰擂主"]);
-  assert.equal(C.i18nText("打贏擂主，船艙印的「擂台」那一邊就會亮起來（千秋印譜）。"), "Beat the champion to light up the Arena side of your Cabin seal in the Qianqiu seal album.");
+  assert.equal(C.i18nText("贏了點亮船艙印的擂台邊。"), "Win to light up the Arena side of the Cabin seal.");   /* 12/21 文字盤查第二批：句子縮短 */
   assert.equal(C.i18nText("船艙印"), "Cabin seal", "跟其他地方一樣叫 Cabin seal");
   assert.ok(M("06-cpu.js").includes('<button class="btn" id="arGo" style="flex:2">⚔ 挑戰擂主</button>'));
 });

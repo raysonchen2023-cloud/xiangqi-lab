@@ -288,7 +288,7 @@ function cpdList(v,who){setTabs(false);setTop("🤝 合作殘譜","#/hub/battle"
   const L=[P0].concat(AL.filter(x=>x!==P0));
   v.innerHTML=`<div class="cpd-pad">
     <div class="cpd-hero"><img src="data/xs/prev_${esc(k)}.webp" alt="" onerror="this.remove()"><div class="bub"><b>${esc(coopNk(k))}撿到半張棋譜</b>${esc(P0.say.intro)}</div></div>
-    <div class="muted" style="font-size:13px;margin-bottom:4px">${(typeof i18nLang==="function"&&i18nLang()==="en")?"On one phone, one person plays Red and one plays Black, taking turns. It's not about winning: work <b>together</b> to reach the goal in the manual.":"同一支手機：紅方一個人、黑方一個人輪流走。不是比輸贏，要<b>一起</b>達成棋譜上的目標。"}</div>   <!-- 11/17 第 22 輪 S6／R22-3：英文整段寫（原本 work／together／to 黏在一起） -->
+    <div class="muted" style="font-size:13px;margin-bottom:4px">${(typeof i18nLang==="function"&&i18nLang()==="en")?"One phone, two players, take turns. Work <b>together</b> to reach the goal.":"同一支手機：紅方一個人、黑方一個人輪流走。不是比輸贏，要<b>一起</b>達成棋譜上的目標。"}</div>   <!-- 11/17 第 22 輪 S6／R22-3：英文整段寫（原本 work／together／to 黏在一起） -->
     <div class="cpd-modes"><button data-m="two" class="${mode==="two"?"on":""}">👥 兩個人一起<br><small style="font-weight:400">一人紅、一人黑</small></button><button data-m="solo" class="${mode==="solo"?"on":""}">🙂 一人分飾兩角<br><small style="font-weight:400">紅黑都自己走</small></button></div>
     ${L.map(x=>{const d=done[x.id],pc=coopPcOf(x.who);return`<button class="card cpd-item${x===P0&&who?" on":""}" data-id="${x.id}"><span class="pc">${esc(pc||"棋")}</span><span class="tx"><b>${esc(x.t)}</b>　<span class="muted" style="font-size:12.5px">${esc(coopNk(x.who))}的棋譜</span><small>${esc(x.gt)}・最少 ${x.min} 步</small></span><span class="st">${d?"⭐".repeat(d.s):"☆"}</span></button>`}).join("")}
   </div>`;

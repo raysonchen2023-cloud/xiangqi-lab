@@ -27,7 +27,7 @@ const CASES = [
   ["朋友出的題", "Friend's puzzle"], ["去局面還原頁", "Go to Set up position"], ["出題：走一遍正解", null],
   ["🧩 朋友出的題・紅先 3 步殺", "🧩 Friend's puzzle · Red to move, mate in 3"],
   ["長安西市・遇見賣西域寶刀的胡商", null],
-  ["秦朝擂主", "Qin dynasty arena champion"], ["打贏擂主，秦朝印的「擂台」那一邊就會亮起來（千秋印譜）。", null],
+  ["秦朝擂主", "Qin dynasty arena champion"], ["贏了點亮秦朝印的擂台邊。", null],
   ["同一盤棋：你可以先吃掉對方一顆子，也可以先處理對方的威脅。", null],
   ["例如 LINE ID，方便回覆你", "For example, a LINE ID so we can reply"],
   ["⛵ 秦・第 1 天 · Daxue", null],

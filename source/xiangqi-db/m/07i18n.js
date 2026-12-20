@@ -1403,7 +1403,7 @@ const I18N_PAT=[
   [/^(.+?)殘局・(\d+)／(\d+) 題$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" endgames · "+m[2]+"/"+m[3]}],
   [/^(秦|漢|三國|魏晉|南北朝|隋|唐|五代|宋|元|明|清|船艙)殘局$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" endgames"}],
   [/^(.+?)擂主$/,(m,T)=>{const r=T(m[1]);return r==null?null:r+" arena champion"}],
-  [/^打贏擂主，(.+?)印的「擂台」那一邊就會亮起來（千秋印譜）。$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Beat the champion and the Arena side of the "+r+" seal lights up (Qianqiu Seals)."}],
+  [/^贏了點亮(.+?)印的擂台邊。$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Win to light up the Arena side of the "+r+" seal."}],   /* 12/21 文字盤查第二批：擂主卡蓋章說明 22→11 字 */
   [/^勾選後贏且做到，多一顆 ⭐(（已經有了）)?。$/,m=>"Tick it, then win and meet it: +1 ⭐"+(m[1]?" (already earned)":"")+"."],   /* 12/21 文字盤查第二批；原本那句帶「（已經有了）」時英文對不上 */
   [/^跟(.+?)的家鄉、身世有關的 7 件珍品；集齊解鎖一張插畫。$/,(m,T)=>{const r=T(m[1]);return "7 treasures tied to "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)+"'s home and past; collect all to unlock an illustration."}],
   [/^七件都找到了，點開看(.+?)的插畫。$/,(m,T)=>{const r=T(m[1]);return "All seven found. Tap to see "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)+"'s illustration."}],
