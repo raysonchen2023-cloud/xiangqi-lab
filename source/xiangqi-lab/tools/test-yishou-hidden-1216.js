@@ -1,5 +1,6 @@
 // 12/16 開發者看了一手千秋說「玩法莫名其妙」，選單選「先藏入口，改成象棋玩法」：三國戰役清單上的試玩入口先藏起來，網址照舊能開。
-// 驗法：vm 跑 07g-battle.js 入口那一句的原文，確認產生的入口連結 display:none、aria-hidden，網址 #/battle/yishou/0 不變；附改壞驗證。
+// 12/20 W505：#800 改成真的下象棋後，開發者選單選「我自己驗完就開入口」：入口打開，這支改成驗「看得見、網址不變、只有三國有」。
+// 驗法：vm 跑 07g-battle.js 入口那一句的原文，確認產生的入口連結沒有 display:none、aria-hidden，網址 #/battle/yishou/0 不變；附改壞驗證。
 // 用法：node source/run-tests.js test-yishou-hidden-1216.js
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
@@ -10,16 +11,18 @@ function entry(src, k) {
   assert.ok(a > 0 && b > a, "找不到試玩入口那一句");
   return vm.runInNewContext(src.slice(a, b + 4), { k, YishouGo() {}, btgEn: () => false });
 }
-test("三國清單的一手千秋入口藏起來（display:none、aria-hidden），網址不變；其他朝代沒有入口", () => {
+test("三國清單的一手千秋入口看得見（沒有 display:none、aria-hidden），網址不變；其他朝代沒有入口", () => {
   const h = entry(BT, "sanguo");
   assert.match(h, /href="#\/battle\/yishou\/0"/);
-  assert.match(h, /style="display:none"/);
-  assert.match(h, /aria-hidden="true"/);
+  assert.doesNotMatch(h, /display:none/);
+  assert.doesNotMatch(h, /aria-hidden/);
+  assert.match(h, /一手千秋（長坂 → 赤壁 → 定軍山）/);
   assert.equal(entry(BT, "han"), "");
 });
-test("改壞驗證：入口改回看得見的樣式，就抓得到", () => {
-  const a = 'style="display:none" aria-hidden="true"';
+test("改壞驗證：入口又被藏起來（加回 display:none、aria-hidden），就抓得到", () => {
+  const a = '<a class="bt2-li bt2-ys" href="#/battle/yishou/0">';
   assert.equal(BT.split(a).length, 2, "改壞點要剛好出現一次");
-  const h = entry(BT.replace(a, 'style="text-decoration:none;font-weight:800"'), "sanguo");
-  assert.doesNotMatch(h, /display:none/);
+  const h = entry(BT.replace(a, '<a class="bt2-li bt2-ys" href="#/battle/yishou/0" style="display:none" aria-hidden="true">'), "sanguo");
+  assert.match(h, /display:none/);
+  assert.throws(() => assert.doesNotMatch(h, /display:none/));
 });
