@@ -34,8 +34,10 @@ function hmRealOnErr(t){if(!t||t.tagName!=="IMG")return false;const u=String(t.g
   HM_REAL_BAD[r.f]=1;t._hmRealSwap=1;t._hmRealCdn="";if(t.dataset)delete t.dataset.cdnTry;t.src=hmRealNow(r);return true}
 /* 晚一拍才掛（setTimeout 0）：一定排在 00-util 那支後面；首頁圖要插進畫面後才會載、才會出錯，晚一拍來得及 */
 if(typeof setTimeout==="function"&&typeof addEventListener==="function")setTimeout(()=>addEventListener("error",e=>{try{hmRealOnErr(e.target)}catch(err){}},true),0);
-/* 首頁底部那一條上面的小膠囊（跟「📲 加到主畫面」同一列、同一種樣子）：顯示「要切去的那一種」，按一下切換、重跑路由重畫首頁（不整頁重新載入） */
-function hmArtBtn(){const cur=hmArtCur(),b=document.createElement("button");b.type="button";b.className="hm-inst hm-art";b.id="hmArt";
+/* 首頁畫風切換鈕：顯示「要切去的那一種」，按一下切換、重跑路由重畫首頁（不整頁重新載入）。
+   12/21 開發者（iOS 1.8 實機截圖圈起底部小膠囊，選單選「寫實放雲旁邊，雲保留」）：從底部「更多玩法」和「快速對局」中間搬到頂欄，
+   放在帳號鈕（☁，07m6 acctChip，12/09 5.1.1(v) 退件後加的，不動）左邊；樣子跟帳號鈕同一種，窄螢幕只剩圓形圖示（hmArtTop、#hmArt 樣式） */
+function hmArtBtn(){const cur=hmArtCur(),b=document.createElement("button");b.type="button";b.className="hm-art";b.id="hmArt";
   b.textContent=cur==="real"?"🖼 目前":"🖼 寫實";b.setAttribute("aria-label",cur==="real"?"首頁畫風：換回目前":"首頁畫風：換成寫實");
   b.onclick=e=>{e.stopPropagation();vibrate(5);hmArtSet(cur==="real"?"now":"real");try{if(typeof route==="function")route()}catch(err){}};return b}
 /* 入口：[標籤 id（也是 07w 的入口代號）, 標籤左%, 上%, 大字]（量 768×1376 的 home_v5，標籤放在東西上方） */
@@ -170,7 +172,7 @@ function hmCss(){if(document.getElementById("hmCss"))return;const s=document.cre
 .hm-go-bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
 .shw-iso>.hm-go-bar{z-index:160}   /* 11/17 iPhone 模擬器測試：走路角色站在「📖 第一章」上，角色身上的透明按鈕（07w .shw-me，z 150）蓋住它，點了跳「問問題／聽棋語」。有走路角色時（07w shwMount 給 P 加 shw-iso）底部那條墊到角色按鈕上面；入口標籤（z 200）、角色泡泡與小選單（210、211）照舊在它上面 */
 .hm-go-bar>*{pointer-events:auto}.hm-go-bar .hm-inst{position:relative;left:auto;bottom:auto;transform:none}.hm-slogan{position:absolute;left:50%;top:1.4%;transform:translateX(-50%);z-index:5;padding:6px 18px;border-radius:6px;border:1px solid rgba(90,58,26,.35);background:rgba(246,238,220,.92);box-shadow:0 2px 10px rgba(0,0,0,.18);color:#3b2a1a;font:900 17px/1.3 var(--serif,serif);letter-spacing:.18em;white-space:nowrap;pointer-events:none;transition:opacity .8s}.hm-slogan.out{opacity:0}
-.hm-pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.hm-pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#hmArt{flex:none;border:1.5px solid currentColor;border-radius:999px;background:rgba(0,0,0,.18);color:inherit;font-size:0;padding:0;width:36px;min-height:36px;margin-right:2px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}#hmArt::before{content:"🖼";font-size:17px;line-height:1}#hmArtCol{display:contents}@media (max-width:440px){#hmArt{width:32px;min-height:32px;margin-right:1px}#hmArtCol>#acctChip{width:32px;min-height:32px;margin-right:1px}#hmArt::before{font-size:15px}}@media (max-width:400px){#hmArtCol{display:inline-flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:2px;margin-right:4px}#hmArtCol>#hmArt,#hmArtCol>#acctChip{width:28px;height:28px;min-height:28px;margin:0}#hmArt::before{font-size:13px}#hmArtCol>#acctChip::before{font-size:14px}}
 .hm-go-bar .hm-fb{display:flex;align-items:center;justify-content:center;gap:6px;min-width:220px;max-width:100%;min-height:44px;padding:8px 22px;border:2px solid #f2c94c;border-radius:var(--btn-r,10px);background:rgba(20,16,12,.72);color:#ffe08a;font:900 17px/1.2 var(--serif,serif);letter-spacing:.06em;box-shadow:0 4px 14px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent}
 .hm-go-bar .hm-fb::before{content:none}.hm-go-bar .hm-fb:active{transform:translateY(1px);filter:brightness(.95)}
 .hm-go-bar .hm-go{background:color-mix(in srgb,var(--btn-main,#A8321F) 78%,transparent)}.hm-go-bar .mnq-next{background:linear-gradient(rgba(248,240,220,.8),rgba(230,211,166,.8))}   /* 開發者 11/15「回報問題／快速對戰／更多玩法都用有透明度」：三顆的底都帶透明度，底下的首頁圖透得出來（快速對局原本的底色在 m.css、更多玩法在 07mnq，這裡蓋過去；不認得 color-mix 的舊瀏覽器照舊不透明） */
@@ -203,14 +205,12 @@ function hmGoBar(P,nw){const bar=document.createElement("div");bar.className="hm
   let R=nw?Object.assign({},HM_FIRST):{go:"#/cpu",t:"♟ 快速對局",s:"不用選・不算段位",fresh:{human:"r",lx:3,ranked:false}};   /* 11/11 方案 1：沒有下到一半的棋＝一律開一盤不算分的新局（原本會打開預設的晉級賽） */
   const set=r=>{R=r;b.innerHTML=`<span>${esc(r.t)}</span><small>${esc(r.s||"")}</small>`;b.setAttribute("aria-label",r.t+(r.s?"："+r.s:""))};set(R);
   const row=document.createElement("div");row.className="hm-pills";const ap=P.querySelector("#hmApp");if(ap)row.append(ap);const ib=P.querySelector("#hmInst");if(ib)row.append(ib);
-  let ab=null;try{ab=hmArtBtn()}catch(e){}if(ab)row.append(ab);   /* 12/19 首頁畫風切換鈕：每個人都有，排在這一列最後；一列放不下就換行（.hm-pills flex-wrap） */
   /* 開發者 11/11「把意見回饋放在明顯的首頁地方，讓玩家一眼看出可以回報問題」：大按鈕正上方固定一顆「💬 回報問題」（原本只在設定頁裡） */
   const fb=document.createElement("button");fb.type="button";fb.className="hm-inst hm-fb";fb.id="hmFb";fb.textContent="💬 回報問題";fb.setAttribute("aria-label","回報問題");fb.onclick=e=>{e.stopPropagation();vibrate(5);if(typeof feedbackSheet==="function")feedbackSheet();else location.hash="#/settings"};
   /* 開發者 11/15（截圖：回報問題夾在「更多玩法」和快速對局中間）「把回報問題移到快速對戰下面」「回報問題的按鈕也用快速對戰／更多玩法的 UI 風格」：
      回報問題排在大按鈕下面，外形跟上面兩顆同一家（一樣寬、一樣的圓角方塊、粗邊、大字；樣式 .hm-go-bar .hm-fb），用深底金字當第三顆，44 高、本身就夠點，不用再撐透明點選範圍；
      「加到主畫面」照舊是小膠囊、在大按鈕上面（沒有它的時候上面那列不放，免得多一段空隙） */
   if(ib)bar.append(row);bar.append(b);bar.append(fb);P.append(bar);
-  if(!ib&&ab){if(ap)ap.remove();bar.insertBefore(row,b)}   /* 12/19：沒有「加到主畫面」（原生 App、已加到主畫面）時這一列原本不放；有畫風切換鈕就照樣放在快速對局上面，「下載 App」照舊不出（原本這時候它跟著這一列不見） */
   /* ChatGPT 改善單 T01（開發者 11/11 核准）安全接續：按鈕一開始是「快下一盤」（fresh＝開新局），問完 /play/state 才知道有沒有下到一半的棋要改成「▶ 接著下」。
      這中間就按下去，/play/new 會把桌上那盤沒下完的挑戰電腦換掉（晉級賽還會算輸）——所以先等那一問（RD，最多 1.5 秒）再照最新的 R 走 */
   let RD=Promise.resolve();
@@ -274,7 +274,17 @@ function homeMap(v){const home=v.querySelector(".home");if(!home||v.querySelecto
   try{hmTail(P)}catch(e){}
   try{if(typeof zmPage==="function")zmPage(v,typeof hmpZoomOpt==="function"?hmpZoomOpt(P):null)}catch(e){}   /* 11/14：三屏長卷時放大後可以拖到左右兩屏 */
   document.body.classList.add("hm-on");const t=(typeof bgpEvery==="function"?bgpEvery:setInterval)(()=>{if(!P.isConnected){(typeof bgpStop==="function"?bgpStop:clearInterval)(t);if(!document.querySelector(".home-page"))document.body.classList.remove("hm-on")}},800)}
-if(typeof Home==="function"){const f0=Home;Home=function(v,hub){const r=f0.apply(this,arguments);try{if(HOME_MAP_ON&&!hub)homeMap(v)}catch(e){}return r}}
+/* 12/21：頂欄放畫風切換鈕（只在首頁）。鈕跟帳號鈕（☁）包在同一個 #hmArtCol：寬螢幕 display:contents＝照常並排、畫風在左；
+   400 寬以下上下疊成一欄（開發者選單選「窄螢幕寫實疊在雲上方」：中文 360、375 寬多一顆鈕會把標題擠到換行、英文 320 寬疊到時辰鐘）。
+   帳號鈕由 07m6 acctChip 建（tr.before），比這裡早或晚都有：hmArtAdopt 把它收進來；離開首頁把它放回原位再拿掉這一欄。每次重畫首頁換新一顆（字樣跟著目前畫風） */
+function hmArtHome(){let h="";try{h=location.hash||""}catch(e){}return h===""||h==="#"||h==="#/"}
+function hmArtAdopt(){try{const col=document.getElementById("hmArtCol"),ac=document.getElementById("acctChip");if(col&&ac&&ac.parentNode!==col&&ac.parentNode===col.parentNode)col.append(ac)}catch(e){}}
+function hmArtTop(){try{let col=document.getElementById("hmArtCol");const old=document.getElementById("hmArt");
+  if(!hmArtHome()){if(old)old.remove();if(col){const ac=document.getElementById("acctChip");if(ac&&ac.parentNode===col)col.before(ac);col.remove()}return}
+  const tr=document.getElementById("topRight");if(!tr||!tr.parentNode)return;if(!col){col=document.createElement("span");col.id="hmArtCol";tr.before(col)}
+  const b=hmArtBtn();if(old)old.remove();col.prepend(b);hmArtAdopt();setTimeout(hmArtAdopt,60);setTimeout(hmArtAdopt,400)}catch(e){}}
+if(typeof window!=="undefined"&&window.addEventListener)addEventListener("hashchange",()=>setTimeout(hmArtTop,70));
+if(typeof Home==="function"){const f0=Home;Home=function(v,hub){const r=f0.apply(this,arguments);try{if(HOME_MAP_ON&&!hub)homeMap(v)}catch(e){}try{if(!hub)hmArtTop()}catch(e){}return r}}
 /* 開發者 11/11 選 ChatGPT UI 報告 UI-03：所有場景標籤（首頁、學習、對戰、設定、渡口…的 .shp-spot）上下各多 9px、左右各多 4px 的透明點選範圍，
    看起來一樣大，手指點偏一點也點得到（設定頁的小標籤原本只有約 24px 高）；::after 已經拿去做呼吸光，這裡用 ::before */
 /* v5 改善單 R07（有效命中區）：上面那條「上下 9px、左右 4px」量出來不夠——::before 是從框線內緣往外擴，設定頁 23.6px 高的小標籤實際只有約 38.6px 高，也沒有管相鄰標籤的點選範圍會不會疊到。改成：
