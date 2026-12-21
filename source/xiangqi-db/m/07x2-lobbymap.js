@@ -202,7 +202,7 @@ function lobbyMap(v){const lb=v.querySelector("#lb");if(!lb||v.querySelector(".l
   const d=document.createElement("div");
   const lmNt=typeof sw7NightNow==="function"&&sw7NightNow();   /* 11/10 日落後換夜景圖 lobby_<朝>_night；棋桌、茶客小圖跟著調暗（.nt），燈照樣亮 */
   const src=LM_IMG((typeof hbIsCl==="function"&&hbIsCl()?"lobby_classic":lmN("lobby",lmEra()))+(lmNt?"_night":"")),pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};   /* W107-L：iPad 橫向有專用橫式圖（07sw SCW）就一開始載那張 */
-  d.innerHTML=`<div class="shp-page cq lobby-page${lmNt?" nt":""}${pre.k?" scw-l":""}"${pre.k?` data-scw="${pre.k}"`:""}><img src="${pre.src}" alt="千燈天井" onerror="this.onerror=null;this.src=this.src.replace('_night.','.');this.parentNode.classList.remove('nt')"><div class="lm-l"></div>${LM_INK_LAMP?LM_LAMP_SVG:""}${LM_SPOTS.map(([id,x,y,t])=>`<button class="shp-spot" id="${id}" style="left:${x}%;top:${y}%"><b>${esc(t)}</b></button>`).join("")}</div>`;
+  d.innerHTML=`<div class="shp-page cq lobby-page${lmNt?" nt":""}${pre.k?" scw-l":""}"${pre.k?` data-scw="${pre.k}"`:""}><img src="${pre.src}" alt="千燈天井" onerror="if(xqImgCdnWait(this))return;this.onerror=null;this.src=this.src.replace('_night.','.');this.parentNode.classList.remove('nt')"><div class="lm-l"></div>${LM_INK_LAMP?LM_LAMP_SVG:""}${LM_SPOTS.map(([id,x,y,t])=>`<button class="shp-spot" id="${id}" style="left:${x}%;top:${y}%"><b>${esc(t)}</b></button>`).join("")}</div>`;
   const P=d.firstElementChild;v.insertBefore(P,lb);
   /* 名冊抽屜：原本的清單整個搬進來（還在 v 裡面，paint() 照樣找得到 #lb） */
   const dw=document.createElement("div");dw.className="lm-dw";dw.innerHTML='<div class="lm-dw-h">📜 名冊<button type="button" aria-label="關上名冊">✕</button></div><div class="lm-dw-b"></div>';

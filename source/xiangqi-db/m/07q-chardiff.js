@@ -12,7 +12,7 @@ const chdMe=()=>{try{return typeof myChar==="function"?myChar():""}catch(e){retu
 const chdT=c=>(typeof CHD_TXT!=="undefined"&&CHD_TXT[c])||null;
 const chdNk=c=>{const C=(typeof WX_CHARS!=="undefined"&&WX_CHARS[c])||null;return C?(C.nk||C.n):""};
 const chdOne=(a,seed)=>!a||!a.length?"":a[Math.floor((seed==null?Math.random():cjRand(seed)())*a.length)%a.length];
-const chdFace=c=>`<img src="data/xs/prev_${c}.webp" alt="" class="chd-face" onerror="this.remove()">`;
+const chdFace=c=>`<img src="data/xs/prev_${c}.webp" alt="" class="chd-face" onerror="if(xqImgCdnWait(this))return;this.remove()">`;
 function chdCss(){if(typeof document==="undefined"||document.getElementById("chdCss"))return;const s=document.createElement("style");s.id="chdCss";s.textContent=`
 .chd-say{display:flex;gap:10px;align-items:center;margin:8px 0;padding:8px 10px;border-radius:12px;background:rgba(200,150,46,.10);border:1px solid rgba(200,150,46,.45);line-height:1.6;font-size:15px}
 .chd-say .chd-face{flex:none;width:44px;height:58px;object-fit:cover;object-position:top;border-radius:8px;background:var(--bg)}
@@ -94,7 +94,7 @@ const CHD_ROOT={
   x_shuai:[["wudai","wudai_longwei","歙硯出自婺源龍尾山，明朝時就在徽州府"],["wudai","wudai_liting","李廷珪在歙州造墨，徽墨從這裡開始"],["ming","ming_zisha","院子裡泡茶的紫砂壺"],["ming","ming_chair","明式圈椅：他在院子裡讀書時坐的就是這種"],["ming","ming_xuande","當鋪櫃上最常見、也最難辨真假的寶貝"],["ming","ming_dadian","關在院子裡，書就是他的窗"],["ming","ming_crown","他上船那年正是萬曆十年，這頂金冠出自萬曆皇帝的定陵"]],
   x_shi:[["ming","ming_langxian","戚繼光的兵拿狼筅擋在前面——跟他一樣是擋刀的"],["sui","sui_armor","胸前兩塊護鏡的明光鎧，護人先護心"],["ming","ming_jigang","母雞護著小雞——他從小就是這樣護著方庭"],["ming","ming_baochuan","他其實很想去遠方看看"],["ming","ming_yongle","跟著寶船漂洋過海的錢"],["classic","classic_abacus","當鋪掌櫃的兒子，算盤聲從小聽到大"],["ming","ming_cloisonne","當鋪櫃上收過的明朝器物"]],
   x_bing:[["qing","qing_qianlong","跑一趟腿賺幾文乾隆通寶"],["sui","sui_canalboat","揚州就在大運河邊，漕船天天從碼頭經過"],["classic","classic_xiangqi","她懷裡那塊破布，繡著半個「卒」字"],["qing","qing_snuff","揚州城裡替人送的小貨"],["qing","qing_dingdai","乾隆南巡那年，揚州滿街都是戴頂戴的官"],["qing","qing_ruyi","南巡時人們獻上的吉祥物"],["qing","qing_clock","大戶人家會自己報時的西洋鐘"]]};
-const chdRootImg=c=>`<img src="data/chdroot/${c}.webp" alt="" onerror="this.onerror=null;this.src='data/xs/prev_${c}.webp';this.classList.add('fb')">`;
+const chdRootImg=c=>`<img src="data/chdroot/${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.onerror=null;this.src='data/xs/prev_${c}.webp';this.classList.add('fb')">`;
 function chdRootHTML(R,mine){if(!CHD9_ON)return"";const c=chdMe(),L=CHD_ROOT[c];if(!L)return"";chdCss();const has=([e,id])=>(mine[e]||[]).includes(id),n=L.filter(has).length,full=n>=L.length,C=WX_CHARS[c];
   if(full&&!(chdSt().root||{})[c])chdSet(S=>{(S.root=S.root||{})[c]=Date.now()});
   return`<button class="chd-root${full?" full":""}" id="chdRoot"><span class="chd-rh"><b>🌿 ${esc(C.n)}的尋根</b><span>${n}／${L.length}${full?"・插畫已解鎖":""}</span></span>
@@ -285,9 +285,9 @@ const chdEndSpot=()=>CHD_END_ON?[["ssEnd",24,64,"🏁 破關卡",(chdMe()?chdNk(
 function chdEndBind(v){if(!CHD_END_ON||!v)return;const b=v.querySelector("#ssEnd");if(b)b.onclick=()=>{try{vibrate(8)}catch(e){}chdEndShow()};if(!chdSt().end)setTimeout(()=>{if(v.isConnected)chdEndShow()},700)}
 function chdEndShow(){if(!CHD_END_ON||document.querySelector(".chd-end"))return;chdCss();const c=chdMe(),E=CHD_END[c]||CHD_END[""],to=E.to,T=to&&WX_CHARS[to];if(!chdSt().end)chdSet(S=>{S.end=Date.now()});
   const d=document.createElement("div");d.className="chd-end";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","破關："+E.t);
-  d.innerHTML=`<div class="chd-ec"><div class="chd-eh">${c?`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()">`:""}<div><small>🏁 雲河星槎・十三站走完了</small><b>${esc(E.t)}</b></div></div>
+  d.innerHTML=`<div class="chd-ec"><div class="chd-eh">${c?`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`:""}<div><small>🏁 雲河星槎・十三站走完了</small><b>${esc(E.t)}</b></div></div>
     <p class="chd-ex">${esc(E.x)}</p>
-    <div class="chd-ei">${T?`<img class="chd-sil" src="data/xs/prev_${to}.webp" alt="${esc(T.n)}" onerror="this.remove()">`:""}<p>${esc(E.inv)}</p></div>
+    <div class="chd-ei">${T?`<img class="chd-sil" src="data/xs/prev_${to}.webp" alt="${esc(T.n)}" onerror="if(xqImgCdnWait(this))return;this.remove()">`:""}<p>${esc(E.inv)}</p></div>
     <div class="chd-eb">${CHD_E1_ON?`<button class="btn" id="chdE1">${esc(E.b1)}</button>`:""}<button class="btn${CHD_E1_ON?" ghost":""}" id="chdE2">${esc(E.b2)}</button></div></div>`;
   document.body.append(d);const close=()=>{d.classList.add("out");setTimeout(()=>d.remove(),220)};
   d.addEventListener("click",e=>{if(e.target===d)close()});d.querySelector("#chdE2").onclick=()=>{try{vibrate(5)}catch(e){}close()};

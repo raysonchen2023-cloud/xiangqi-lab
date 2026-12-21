@@ -111,7 +111,7 @@ function hqBuild(v,root){const dk=hqDark(),pn=document.createElement("div");pn.c
   /* W228：直式／橫式切換（開頁時、iPad 轉向、分割畫面拉寬拉窄都走這裡）。直式照開頁時 innerHTML 的同一組字串擺回去 */
   const bg=pn.querySelector(".hq-bg"),lb=pn.querySelector(".hq-lb"),sl=pn.querySelector(".hq-sl"),hb=pn.querySelector("#hqBox"),G0={W:768,H:1376,DOC:HQ_DOC,Q:HQ_Q,CEN:HQ_CEN,BOX:HQ_BOX,BW:34,BH:20};
   pn._mode=m=>{pn._m=m;const G=m?HQ_L:G0,pc=(x,y)=>`left:${(x/(G.W/100)).toFixed(2)}%;top:${(y/(G.H/100)).toFixed(2)}%`,bx=r=>`left:${(r[0]/(G.W/100)).toFixed(2)}%;top:${(r[1]/(G.H/100)).toFixed(2)}%;width:${((r[2]-r[0])/(G.W/100)).toFixed(2)}%;height:${((r[3]-r[1])/(G.H/100)).toFixed(2)}%`;
-    bg.onerror=m?()=>{if(pn._m){HQ_LBAD=true;pn._fit()}}:null;bg.src=m?hqLSrc(dk):xqClImg(`data/passmap/${dk?"pass_night":"pass_day"}.webp?v=${HQ_IMGV}`);
+    bg.onerror=m?()=>{if(typeof xqImgCdnWait=="function"&&xqImgCdnWait(bg))return;if(pn._m){HQ_LBAD=true;pn._fit()}}:null;bg.src=m?hqLSrc(dk):xqClImg(`data/passmap/${dk?"pass_night":"pass_day"}.webp?v=${HQ_IMGV}`);
     doc.style.cssText=bx(G.DOC);ink.style.cssText=pc(G.CEN[0],G.CEN[1])+(G.INK?`;height:${G.INK[1]}%;width:${G.INK[0]}%`:";height:7.5%");q.style.cssText=bx(G.Q);
     lb.style.cssText=pc((G.Q[0]+G.Q[2])/2,G.Q[3]+8);sl.style.cssText=pc(G.BOX[0]-30,G.BOX[1]+10)+(G.SLW?`;width:${G.SLW}%`:"");hb.style.cssText=pc(G.BOX[0],G.BOX[1])+`;width:${G.BW}%;height:${G.BH}%`;
     if(pn.dataset.shw){walk(false);walk(true)}};

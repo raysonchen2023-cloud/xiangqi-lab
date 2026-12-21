@@ -287,7 +287,7 @@ function cpdList(v,who){setTabs(false);setTop("🤝 合作殘譜","#/hub/battle"
   const AL=COOP_DESK.filter(x=>cpdJoined(x.who)),k0=typeof ptyLook==="function"?ptyLook():"x_swordboy",k=who&&cpdJoined(who)?who:cpdJoined(k0)?k0:"x_swordboy",P0=AL.find(x=>x.who===k)||AL[0]||COOP_DESK[0],done=store.get("coopDesk",{})||{},mode=store.get("coopMode","two");   /* 沒指定（或指定的人還沒加入）＝首頁小人（ptyLook），原本寫死花兒 */
   const L=[P0].concat(AL.filter(x=>x!==P0));
   v.innerHTML=`<div class="cpd-pad">
-    <div class="cpd-hero"><img src="data/xs/prev_${esc(k)}.webp" alt="" onerror="this.remove()"><div class="bub"><b>${esc(coopNk(k))}撿到半張棋譜</b>${esc(P0.say.intro)}</div></div>
+    <div class="cpd-hero"><img src="data/xs/prev_${esc(k)}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div class="bub"><b>${esc(coopNk(k))}撿到半張棋譜</b>${esc(P0.say.intro)}</div></div>
     <div class="muted" style="font-size:13px;margin-bottom:4px">${(typeof i18nLang==="function"&&i18nLang()==="en")?"One phone, two players, take turns. Work <b>together</b> to reach the goal.":"同一支手機：紅方一個人、黑方一個人輪流走。不是比輸贏，要<b>一起</b>達成棋譜上的目標。"}</div>   <!-- 11/17 第 22 輪 S6／R22-3：英文整段寫（原本 work／together／to 黏在一起） -->
     <div class="cpd-modes"><button data-m="two" class="${mode==="two"?"on":""}">👥 兩個人一起<br><small style="font-weight:400">一人紅、一人黑</small></button><button data-m="solo" class="${mode==="solo"?"on":""}">🙂 一人分飾兩角<br><small style="font-weight:400">紅黑都自己走</small></button></div>
     ${L.map(x=>{const d=done[x.id],pc=coopPcOf(x.who);return`<button class="card cpd-item${x===P0&&who?" on":""}" data-id="${x.id}"><span class="pc">${esc(pc||"棋")}</span><span class="tx"><b>${esc(x.t)}</b>　<span class="muted" style="font-size:12.5px">${esc(coopNk(x.who))}的棋譜</span><small>${esc(x.gt)}・最少 ${x.min} 步</small></span><span class="st">${d?"⭐".repeat(d.s):"☆"}</span></button>`}).join("")}
@@ -330,7 +330,7 @@ function cpdPlay(v,id){const P=COOP_DESK.find(x=>x.id===id);if(!P||!COOP_R||!cpd
     if(why)setTimeout(()=>{if(!alive||over)return;modal(`<h2 style="font-size:19px">差一點！</h2><p>${esc(why)}。悔一步再試試，或從頭來。</p>`,[["↶ 悔一步",()=>{moves.pop();draw()}],["↺ 重來",()=>{moves=[];draw()},true]])},500)}
   function win(){const n=moves.length,s=n<=P.min?3:n<=P.min+2?2:1,D=store.get("coopDesk",{})||{},o=D[P.id];
     if(!o||s>o.s||n<o.n){D[P.id]={s:Math.max(s,o?o.s:0),n:Math.min(n,o?o.n:99),at:Date.now()};store.set("coopDesk",D)}
-    setTimeout(()=>{if(!alive)return;modal(`<div style="text-align:center"><img src="data/xs/prev_${esc(P.who)}.webp" alt="" style="height:110px" onerror="this.remove()"><h2 style="font-size:20px;margin:6px 0">${"⭐".repeat(s)}</h2>
+    setTimeout(()=>{if(!alive)return;modal(`<div style="text-align:center"><img src="data/xs/prev_${esc(P.who)}.webp" alt="" style="height:110px" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2 style="font-size:20px;margin:6px 0">${"⭐".repeat(s)}</h2>
       <p style="font-size:16px"><b>${esc(coopNk(P.who))}：</b>「${esc(P.say.win)}」</p><p class="muted">${mode==="solo"?"一人分飾兩角也做到了！":"你們兩個合作完成！"}用了 ${n} 步（最少 ${P.min} 步）</p><p class="muted" style="font-size:13px">💡 ${esc(P.say.tip)}</p></div>`,
       [["下一題",()=>{const AL=COOP_DESK.filter(x=>x===P||cpdJoined(x.who)),i=AL.indexOf(P),nx=AL[(i+1)%AL.length];location.hash="#/coop/d/"+nx.id}],["再玩一次",()=>{moves=[];over=false;draw()},true],["回棋譜清單",()=>upTo("#/coop"),true]])},700)}
   function hint(){if(over)return;const b=board(),sol=R.solOf(P);

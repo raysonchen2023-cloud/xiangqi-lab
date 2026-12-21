@@ -106,7 +106,7 @@ function bhtlPaint(st,s){let b=document.getElementById("bhtlBox");const X=BHTL_T
   if(s==="t3g")L=[K.g||X.t3[1]];else if(s==="w1"||s==="w2")L=X.wt;else L=X[s]||[];
   if(s==="t0"||s==="t1b"||s==="t2b")bt=`<div class="bl-bt"><button type="button" class="bl-btn" data-bl="next">繼續</button></div>`;
   const kid=(typeof bhtdKid==="function"&&bhtdKid()&&X.kid[s])||"";
-  b.innerHTML=`<div class="bl-hd"><img src="data/xs/prev_${G.k}.webp" alt="" onerror="this.remove()"><b>${esc(G.n)}</b><button type="button" class="bl-skip" data-bl="skip">跳過練習</button></div>${L.map(t=>`<p>${esc(t)}</p>`).join("")}${kid?`<p class="bl-kid">💡 ${esc(kid)}</p>`:""}${bt}`}
+  b.innerHTML=`<div class="bl-hd"><img src="data/xs/prev_${G.k}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><b>${esc(G.n)}</b><button type="button" class="bl-skip" data-bl="skip">跳過練習</button></div>${L.map(t=>`<p>${esc(t)}</p>`).join("")}${kid?`<p class="bl-kid">💡 ${esc(kid)}</p>`:""}${bt}`}
 function bhtlBoxClick(e){const x=e.target.closest("[data-bl]"),st=BHTL_ST;if(!x||!st)return;const a=x.dataset.bl,s=bhtlStep(st);try{vibrate(5)}catch(z){}
   if(a==="skip")return bhtlSkip();
   if(a==="next"&&(s==="t0"||s==="t1b"||s==="t2b")){bhtlMark(st,s);BHTL_K="";return}

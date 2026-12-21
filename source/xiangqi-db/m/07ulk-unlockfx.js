@@ -44,7 +44,7 @@ function ulkPlay(k,after){const p=ULK_PLACES.find(x=>x.k===k);if(!p)return;ULK_B
   const end=()=>{if(gone)return;gone=true;clearTimeout(t);o.classList.remove("on");setTimeout(()=>{o.remove();ULK_BUSY=false;try{if(after)after()}catch(e){}},500)};
   o.onclick=()=>{try{vibrate(5)}catch(e){}end()};
   const go=()=>{requestAnimationFrame(()=>o.classList.add("on"));t=setTimeout(end,ULK_MS+500)};const im=o.querySelector("img");
-  if(im.complete)go();else{im.onload=go;im.onerror=()=>{im.remove();go()};setTimeout(()=>{if(!o.classList.contains("on"))go()},1500)}}
+  if(im.complete)go();else{im.onload=go;im.onerror=()=>{if(xqImgCdnWait(im))return;im.remove();go()};setTimeout(()=>{if(!o.classList.contains("on"))go()},1500)}}
 /* 回到首頁時看一次（換頁時、每隔幾秒）；兩個都開了就一個接一個 */
 function ulkCheck(){if(!ULK_ON||!ulkCan())return;const k=ulkPick(ulkState());if(k)ulkPlay(k,()=>setTimeout(ulkCheck,600))}
 if(ULK_ON&&typeof window!=="undefined"&&typeof document!=="undefined"){addEventListener("hashchange",()=>setTimeout(ulkCheck,900));setInterval(ulkCheck,4000);setTimeout(ulkCheck,2500)}

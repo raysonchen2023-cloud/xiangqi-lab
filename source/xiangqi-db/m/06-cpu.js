@@ -47,7 +47,7 @@ const remoteLook=L=>!L||!L.sx?L:L.sx==="f"?{...L,npc:"me",cus:"me:girl"}:{...L,c
 const PIKA_DIR=()=>"data/pika2/";   /* 意見回饋 418：開發者說「Pikafish＝冷面國手」，挑戰電腦的 Pikafish 一律是冷面國手，不再有切換 */
 let PIKA_META=null,PIKA_META_DIR=null;function loadPikaMeta(){const dir=PIKA_DIR();return fetch(dir+"pika.json").then(r=>r.json()).then(j=>{PIKA_META=j;PIKA_META_DIR=dir;try{const a=typeof PARK!=="undefined"&&PARK&&PARK.last;
   if(a&&a.ex.opp&&a.ex.opp.thin&&!a.ex.opp.sprite){a.ex.opp=PIKA_LOOK(a.ex.opp.p==="帥"?"r":"b");PARK.v.draw(a.board,a.o,a.ex)}}catch(e){}}).catch(()=>{})}loadPikaMeta();
-const TIMG=(src,emo)=>`<img class="ti" src="${src}" alt="" onerror="this.replaceWith(document.createTextNode('${emo}'))">`;
+const TIMG=(src,emo)=>`<img class="ti" src="${src}" alt="" onerror="if(xqImgCdnWait(this))return;this.replaceWith(document.createTextNode('${emo}'))">`;
 /* 擂台的對手換成那位擂主的圖（Gemini 畫的 idle／think／move／win／lose；開心＝贏、難過＝輸、驚訝＝思考） */
 let CHAMP_META=null;fetch("data/champ/champ.json").then(r=>r.ok?r.json():null).then(j=>{CHAMP_META=j}).catch(()=>{});
 /* 意見回饋 362：石桌往事的故事角色當對手（data/journey/char_<角色>_<姿勢>.webp，跟擂主同尺寸，所以共用 CHAMP_META） */
@@ -226,7 +226,7 @@ function parkNpcOf(st){if(!st||st.journey!=="park"||st.arena)return null;const r
   let h=0;for(const c of String(st.id||""))h=(h*31+c.charCodeAt(0))>>>0;return PARK_NPC[h%PARK_NPC.length]}
 const NPC_FTOP={"amah":5.5,"niao":17.7,"tiaoshui":10.1,"w01_tang_lady":18.1,"w02_song_tea":3.4,"w03_yuan_rider":18.5,"w04_ming_scholar":13.1,"w05_qing_gege":7.6,"w09_qin_player":30.7,"w10_general":5.1,"w11_yuan_falconer":10.5,"w13_yuan_singer":37.1,"w16_ming_poet":6.7,"w17_ming_pipa":5.1,"w19_ming_teahouse":8.4,"w20_ming_guard":3.8};/* 意見回饋 809：人物畫得低的圖，頭像往上對齊頭頂 */
 const npcAx=n=>{const zh=`看${n.name}的 3D 人物`;try{if(typeof i18nLang==="function"&&i18nLang()==="en")return i18nText(zh)||"View the 3D figure"}catch(e){}return zh};   /* 11/18 英文：頭像在翻譯器的跳過名單裡（裡面的棋子字不翻），連 aria-label 也不會被翻 → 英文模式直接給譯好的 */
-const npcHTML=(side,n,sub)=>`<div class="av ${side} npc" role="button" tabindex="0" data-axk aria-label="${esc(npcAx(n))}">${esc(npcPc(n,side))}<img src="${n.img||`data/npc/${n.id}.webp`}"${!n.img&&NPC_FTOP[n.id]?` style="top:-${NPC_FTOP[n.id]}%"`:""} alt="" onerror="this.remove()"></div><div class="nm"><b>${esc(n.name)}</b><span>${esc(sub||"")}</span></div>`;
+const npcHTML=(side,n,sub)=>`<div class="av ${side} npc" role="button" tabindex="0" data-axk aria-label="${esc(npcAx(n))}">${esc(npcPc(n,side))}<img src="${n.img||`data/npc/${n.id}.webp`}"${!n.img&&NPC_FTOP[n.id]?` style="top:-${NPC_FTOP[n.id]}%"`:""} alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"></div><div class="nm"><b>${esc(n.name)}</b><span>${esc(sub||"")}</span></div>`;
 let NPC_HI=null;   /* 已經打過招呼的那盤園子（同一個 3D 園子裡再下一盤時，新的對手開口打招呼） */
 const PIKA_LOOK=side=>({cus:"k:"+(/pika2/.test(String(PIKA_META_DIR||""))?"pika2":"pika"),p:side==="r"?"帥":"將",e:store.get("era","classic"),g:1,thin:true,wl:true,flat:!!PIKA_META,sprite:PIKA_META?PIKA_META_DIR:null,spriteMeta:PIKA_META});
 /* 驛站旅人、秘境棋友：data/actors/<id>.webp（一張立繪，六種表情共用）；3D 人物檢視時用帽子顏色配的立體小人 */

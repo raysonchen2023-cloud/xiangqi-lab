@@ -22,7 +22,7 @@ const BH_FACE={齊轍:"x_swordboy",田飛燕:"x_spiritgirl",雷借花:"x_martial
 /* 11/16 開發者「所有意外事件只有已加入的夥伴角色才能觸發該角的特殊事件」：BH_TXT（偏航、領先落後、結果窗）寫死某位說，那位還沒加入就換人說——首頁小人（ptyLook），再不然齊轍；星樞等不是七星的不換 */
 function bhWho(who){const c=BH_FACE[who];if(!c||typeof ptyHas!=="function"||ptyHas(c))return who;let k="";try{k=typeof ptyLook==="function"?ptyLook():""}catch(e){}
   if(k&&k!==c&&ptyHas(k)&&typeof WX_CHARS!=="undefined"&&WX_CHARS[k]&&BH_FACE[WX_CHARS[k].n])return WX_CHARS[k].n;return"齊轍"}
-const bhSay=([w0,t],who=bhWho(w0))=>`<p class="pl-say">${BH_FACE[who]?`<img src="data/xs/prev_${BH_FACE[who]}.webp" alt="" onerror="this.remove()" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">`:""}${esc(who)}：「${esc(t)}」</p>`;
+const bhSay=([w0,t],who=bhWho(w0))=>`<p class="pl-say">${BH_FACE[who]?`<img src="data/xs/prev_${BH_FACE[who]}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">`:""}${esc(who)}：「${esc(t)}」</p>`;
 function bhForced(){try{return localStorage.getItem("xq_bhForce")==="1"}catch(e){return false}}
 /* 星槎起航（shipSailGo、shipGoTo）播完千秋穿梭時叫：沒偏航就照原流程 next() */
 /* 11/16 開發者選單「第一次起航必定偏航」：觀星臺還沒開（07gxt gxtOpen）、也還沒用過這一次＝這一趟起航必定偏航；用過就記 bhDrift1（不管接不接、贏不贏，之後照 10%） */
@@ -472,7 +472,7 @@ function bhxMeteor(o,onDone,opt){opt=opt||{};bhxStarRev(o);const RL=!!opt.real||
   raf=requestAnimationFrame(draw);return R}
 /* 入口：選角確認後，角色頭像被墨色星渦捲進去（1.7 秒；減少動態＝0.5 秒） */
 /* 11/18 第 34 輪 N34-1（P3）：星渦（#bhxVx z 9001）在第 1 段電影開頭還在淡出（約 0.45 秒），蓋在電影的「略過」上面、按了沒反應 → 星渦純看的，不攔點擊（CSS pointer-events:none） */
-function bhxVortex(c,done){bhxCss();const o=document.createElement("div");o.id="bhxVx";o.setAttribute("aria-hidden","true");o.innerHTML=`<img src="${c?"data/xs/prev_"+c+".webp":bhxSeven()}" alt="" onerror="this.remove()">`;document.body.append(o);
+function bhxVortex(c,done){bhxCss();const o=document.createElement("div");o.id="bhxVx";o.setAttribute("aria-hidden","true");o.innerHTML=`<img src="${c?"data/xs/prev_"+c+".webp":bhxSeven()}" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`;document.body.append(o);
   let rm=false;try{rm=matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){}
   setTimeout(()=>{o.style.transition="opacity .4s";o.style.opacity="0";setTimeout(()=>o.remove(),450);if(done)done()},rm?500:1300)}
 /* 開發者 11/12「開頭會跳到首頁才接到黑洞對戰」：從星渦到黑洞對局頁出現之間，墊一層黑洞底（z 8990，在分鏡 9000、對話框 10000 底下），首頁不會露出來 */
@@ -669,7 +669,7 @@ function bhxPickChoose(o,cap,cb){o.dataset.pick="1";if(cap){cap.textContent="哪
     b.setAttribute("aria-label",`${C.pc}・${C.n}，${typeof eraLabel==="function"?eraLabel(CHAR_ERA[k]):""}`);b.innerHTML=`<span>${esc(C.pc)}・${esc(C.n)}</span>`;
     b.onclick=e=>{e.stopPropagation();vibrate(8);const el=typeof eraLabel==="function"?eraLabel(CHAR_ERA[k]):"";
       /* hspx 開發者 11/12「點星星選角後，會出現 3D 角色讓玩家知道模樣」：小卡上方是 3D 舞台（跟「我的角色」頁同一顆 Tripo 模型、慢慢轉、可拖曳），載好之前先放立繪 */
-      const m=modal(`<div class="bx-fig" style="position:relative;width:min(58vw,240px);aspect-ratio:3/4;margin:0 auto 8px;border-radius:14px;overflow:hidden;touch-action:none;background:radial-gradient(circle at 50% 38%,#3a2a5c,#0b0a1a)"><img src="data/xs/prev_${k}.webp" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;transition:opacity .45s"></div><h2>${esc(C.pc)}・${esc(C.n)}</h2><p class="muted">${esc(C.s||el)}</p><p class="pl-say">「${esc(C.say||"")}」</p><p class="muted" style="font-size:13px">選定之後，這段旅程就用他的眼睛走下去。</p>`,
+      const m=modal(`<div class="bx-fig" style="position:relative;width:min(58vw,240px);aspect-ratio:3/4;margin:0 auto 8px;border-radius:14px;overflow:hidden;touch-action:none;background:radial-gradient(circle at 50% 38%,#3a2a5c,#0b0a1a)"><img src="data/xs/prev_${k}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;transition:opacity .45s"></div><h2>${esc(C.pc)}・${esc(C.n)}</h2><p class="muted">${esc(C.s||el)}</p><p class="pl-say">「${esc(C.say||"")}」</p><p class="muted" style="font-size:13px">選定之後，這段旅程就用他的眼睛走下去。</p>`,
         [["✦ 就是這顆星",()=>{store.set("bhxPick",k);box.remove();o.dataset.pick="";cb(k)}],["再看看",null,true]],"prolog");
       bhxFig(m,k)};box.append(b)}}
 /* 選星小卡的 3D 角色：TRIPO 表還沒載好就等一下；沒有 3D 模型或載不到就留著立繪 */
@@ -974,9 +974,9 @@ function bhxQuestTick(){try{const J=journey();if(!J||!store.get("bhxLand",null))
 function bhxQuest(hm,D){const c=typeof myChar==="function"?myChar():null,C=c&&WX_CHARS[c],nk=C?(C.nk||C.n):"我",el=eraLabel(hm);
   /* 11/17 測試員 D Y1 開場路線續：降落後的「任務：回到家鄉」英文介面整張是中文組字 → 英文介面直接給英文（名字、朝代名查字典） */
   if(typeof i18nLang==="function"&&i18nLang()==="en"){const T=s=>{try{return(typeof i18nText==="function"&&i18nText(String(s)))||String(s)}catch(e){return String(s)}},E=T(el);
-    return modal(`<div class="em">📜</div><h2>Quest: return to ${esc(E)}</h2>${C?`<p class="pl-say"><img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">${esc(T(C.n))}: “The Star Raft can take us back to ${esc(E)}. There's a game waiting for me on the stone table there.”</p>`:""}<p class="muted" style="font-size:13px">In the garden of your home dynasty you'll find ${esc(T(nk))}'s home game and Qianqiu endgames. Set sail on the Star Raft to get there.</p>`,
+    return modal(`<div class="em">📜</div><h2>Quest: return to ${esc(E)}</h2>${C?`<p class="pl-say"><img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">${esc(T(C.n))}: “The Star Raft can take us back to ${esc(E)}. There's a game waiting for me on the stone table there.”</p>`:""}<p class="muted" style="font-size:13px">In the garden of your home dynasty you'll find ${esc(T(nk))}'s home game and Qianqiu endgames. Set sail on the Star Raft to get there.</p>`,
       [["⛵ Set sail for "+E,()=>{location.hash="#/adventure";setTimeout(()=>{try{shipGoTo(hm)}catch(e){}},700)}],["Later",null,true]],"prolog")}
-  modal(`<div class="em">📜</div><h2>任務：回到${esc(el)}</h2>${C?`<p class="pl-say"><img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">${esc(C.n)}：「星槎可以載我們回${esc(el)}。那裡的石桌，還有一盤等我的棋。」</p>`:""}<p class="muted" style="font-size:13px">家鄉朝代的園子裡，有${esc(nk)}的主場棋局和千秋殘局。搭星槎起航就能過去。</p>`,
+  modal(`<div class="em">📜</div><h2>任務：回到${esc(el)}</h2>${C?`<p class="pl-say"><img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">${esc(C.n)}：「星槎可以載我們回${esc(el)}。那裡的石桌，還有一盤等我的棋。」</p>`:""}<p class="muted" style="font-size:13px">家鄉朝代的園子裡，有${esc(nk)}的主場棋局和千秋殘局。搭星槎起航就能過去。</p>`,
     [["⛵ 起航前往"+el,()=>{location.hash="#/adventure";setTimeout(()=>{try{shipGoTo(hm)}catch(e){}},700)}],["之後再去",null,true]],"prolog")}
 if(typeof window!=="undefined"&&typeof document!=="undefined"&&!navigator.webdriver)(typeof bgpEvery==="function"?bgpEvery:setInterval)(bhxQuestTick,15000);
 if(typeof window!=="undefined"&&typeof document!=="undefined"&&!navigator.webdriver){let n=0;const tk=()=>{n++;let ok=false;try{ok=bhxOldAsk()}catch(e){}if(!ok&&n<40&&!store.get("bhXuAsk",null)&&bhxNeed())setTimeout(tk,3000)};setTimeout(tk,5000)}
