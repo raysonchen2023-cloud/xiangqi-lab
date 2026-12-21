@@ -1881,7 +1881,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261221-1123";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261221-1927";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -1959,6 +1959,13 @@ if(typeof document!=="undefined"&&document.documentElement){const f=()=>{try{doc
 const xqCdnRel=u=>{try{const x=new URL(u,location.href);if(x.origin!==location.origin)return"";const b=location.pathname.replace(/[^/]*$/,""),p=x.pathname.startsWith(b)?decodeURI(x.pathname.slice(b.length)):"";return(xqNat()?/^data\//:/^(data|engine)\//).test(p)?p:""}catch(e){return""}};
 /* 11/17 iMac 模擬器 P0：第一次造訪 service worker 還沒接管時，棋盤的棋子、底圖是 SVG <image>（tagName 小寫 image），以前不在名單裡，全部變成「?」；SVG 的換 href */
 addEventListener("error",e=>{const t=e.target;if(!t||!t.tagName||(t.dataset&&t.dataset.cdnTry))return;const svg=String(t.tagName).toLowerCase()==="image";if(!svg&&!/^(IMG|AUDIO|SOURCE|VIDEO)$/.test(t.tagName))return;const r=xqCdnRel(svg?(t.getAttribute("href")||t.getAttribute("xlink:href")||""):(t.currentSrc||t.src||""));if(!r)return;t.dataset.cdnTry="1";if(svg)t.setAttribute("href",XQ_CDN+r);else t.src=XQ_CDN+r},true);
+/* 12/21 P3（onerror 吃掉 CDN 補抓）：上面那支擷取監聽把 src 改成 XQ_CDN、設 cdnTry 之後，同一個錯誤事件接著才輪到元素自己的 onerror。
+   onerror 裡直接拿掉、藏起來、換別張圖，就把剛開始的 CDN 補抓蓋掉了（沒有 service worker、圖只在 CDN 時整張不見）。
+   xqImgCdnWait(im)：這次錯誤＝00-util 剛改去 CDN（cdnTry 已設、src 指向 XQ_CDN、這個網址還沒等過）就記下網址、回 true，onerror 先 return 等 CDN 那次；
+   CDN 也載不到（同一個網址再錯一次）、或根本不會補抓（不是同源 data/、engine/，blob:、data: 網址）回 false，照原本的備援走。
+   寫法：onerror="if(xqImgCdnWait(this))return;this.remove()"；im.onerror=()=>{if(xqImgCdnWait(im))return;…}（照 07z hmwFail、07f pzFail、07z9p） */
+function xqImgCdnWait(im){try{if(!im||!im.dataset||!im.dataset.cdnTry||typeof XQ_CDN!=="string")return false;const u=String((im.getAttribute&&(im.getAttribute("src")||im.getAttribute("href")))||im.src||"");
+  if(u.indexOf(XQ_CDN)!==0||im._xqCdnWait===u)return false;im._xqCdnWait=u;return true}catch(e){return false}}
 {const f0=window.fetch;if(f0)window.fetch=function(i,o){return f0.apply(this,arguments).then(res=>{if(res&&res.status===404){const r=xqCdnRel(typeof i==="string"?i:i&&i.url||"");if(r)return f0.call(window,XQ_CDN+r,{mode:"cors",credentials:"omit"}).then(x=>x.ok?x:res,()=>res)}return res})}}
 /* 評比第 17、18 輪第 5 項（開發者 11/14 選）：App 切到背景（document.hidden、pagehide）時，App 自己能停的計時器、動畫、預載都停下來，回前景再接著。
    bgpHid()＝現在在背景；bgpOn(fn)＝切背景／回前景時叫 fn(在背景?)，回傳取消函式；bgpEvery(fn,ms)＝背景會自動停的 setInterval（回前景重新起算，不補背景期間的拍子），bgpStop(id) 停掉。
@@ -3898,13 +3905,13 @@ const ICO_GO={"#/cpu":"cpu","#/lobby":"online","#/stats":"stats","#/openings":"o
 const ICO_GAP={e_cheer:"classic han song sui",e_link:"han qin qing song sui wudai",e_mic:"qing",e_next:"classic wudai",e_phone:"han nanbei qing tang wudai"},ICO_ALT=["classic","ming","qin","tang","yuan","sanguo","weijin"];
 function icoAt(n,e){const g=ICO_GAP[n];if(!g)return e;const no=g.split(" ");if(!no.includes(e))return e;return ICO_ALT.find(x=>!no.includes(x))||e}
 const icoSrc=n=>`data/icons/${icoAt(n,store.get("era","classic"))}/${n}.webp`;
-function icoImg(el,n){const em=el.textContent;const im=document.createElement("img");im.className="eic";im.alt="";im.dataset.ico=n;im.onerror=()=>{const c=+(im.dataset.c||0),A=["classic","ming","qin","tang","yuan"];if(c<A.length){im.dataset.c=c+1;im.src="data/icons/"+A[c]+"/"+n+".webp";return}const sp=document.createElement("span");sp.className="noico";sp.textContent=em;im.replaceWith(sp)};im.src=icoSrc(n);el.textContent="";el.append(im)}   /* 552：這個朝代缺圖就先用經典那套 */
+function icoImg(el,n){const em=el.textContent;const im=document.createElement("img");im.className="eic";im.alt="";im.dataset.ico=n;im.onerror=()=>{if(xqImgCdnWait(im))return;const c=+(im.dataset.c||0),A=["classic","ming","qin","tang","yuan"];if(c<A.length){im.dataset.c=c+1;im.src="data/icons/"+A[c]+"/"+n+".webp";return}const sp=document.createElement("span");sp.className="noico";sp.textContent=em;im.replaceWith(sp)};im.src=icoSrc(n);el.textContent="";el.append(im)}   /* 552：這個朝代缺圖就先用經典那套 */
 /* 意見回饋 433、435、466：首頁三張大卡、設定的分頁、棋童資料的圓鈕也換成朝代圖示（第二張總表，tools/gen_round2.py --icons2） */
 const ICO_HUB={"#/cpu":"cpu","#/db":"db","#/hub/battle":"h_battle","#/adventure":"h_adventure","#/hub/learn":"h_learn"};
 /* W152（11/26 Windows Claude 2 實走 #201 時發現，正式站就有）：onerror 原本用正規式 /\/classic\//，在模板字串裡 \/ 會被當成跳脫、輸出成 //classic//，
    後半段變成註解、整段 onerror 語法錯誤（進十州棋館時主控台兩次 Unexpected end of input），圖示載不到時的備援（改抓經典版、再換表情文字）完全不會跑。
    改用 includes，不用反斜線。test-icon-onerror-1126.js 把組出來的 onerror 拿去 new Function 並實際跑一次 */
-const ETIMG=(n,old,emo)=>`<img class="ti eic" data-ico="${n}" src="${icoSrc(n)}" alt="" onerror="if(!this.dataset.c&&!this.src.includes('/classic/')){this.dataset.c=1;this.src='data/icons/classic/${n}.webp'}else if(this.dataset.f||!'${old||""}'){this.replaceWith(document.createTextNode('${emo}'))}else{this.dataset.f=1;this.classList.remove('eic');this.src='${old||""}'}">`;
+const ETIMG=(n,old,emo)=>`<img class="ti eic" data-ico="${n}" src="${icoSrc(n)}" alt="" onerror="if(typeof xqImgCdnWait=='function'&&xqImgCdnWait(this))return;if(!this.dataset.c&&!this.src.includes('/classic/')){this.dataset.c=1;this.src='data/icons/classic/${n}.webp'}else if(this.dataset.f||!'${old||""}'){this.replaceWith(document.createTextNode('${emo}'))}else{this.dataset.f=1;this.classList.remove('eic');this.src='${old||""}'}">`;
 function iconize(){document.querySelectorAll("[data-go] > .ic,[data-go] > .dic").forEach(x=>{if(x.querySelector("img"))return;const n=ICO_GO[x.parentElement.dataset.go];if(n)icoImg(x,n)});
   document.querySelectorAll(".hubc > .hi").forEach(x=>{if(x.querySelector("img"))return;const n=ICO_HUB[x.parentElement.dataset.go];if(n)icoImg(x,n)});
   document.querySelectorAll("#sgTabs .tic").forEach(x=>{if(x.querySelector("img"))return;icoImg(x,x.dataset.ic)});
@@ -3927,7 +3934,7 @@ function emoWalk(root){if(!root)return;const skip="textarea,input,select,option,
   while(tw.nextNode())L.push(tw.currentNode);
   for(const n of L){const t=n.nodeValue,fr=document.createDocumentFragment();let i=0,m;EMO_RE.lastIndex=0;
     while((m=EMO_RE.exec(t))){if(m.index>i)fr.append(t.slice(i,m.index));const k=EMO_ALL[m[1]],im=document.createElement("img");im.className="eic emi";im.alt=m[0];im.dataset.ico=k;
-      im.onerror=()=>{const n=+(im.dataset.c||0),A=["classic","ming","qin","tang","yuan"];if(n<A.length){im.dataset.c=n+1;im.src="data/icons/"+A[n]+"/"+k+".webp";return}const sp=document.createElement("span");sp.className="noico";sp.textContent=im.alt;im.replaceWith(sp)};   /* 意見回饋 664：當朝代沒畫這個圖示就依序借別朝的；都沒有才放回文字，包在 .noico 裡不再重換（之前換回文字又被換成圖、再失敗，一直閃問號） */im.src=icoSrc(k);fr.append(im);i=m.index+m[0].length}
+      im.onerror=()=>{if(xqImgCdnWait(im))return;const n=+(im.dataset.c||0),A=["classic","ming","qin","tang","yuan"];if(n<A.length){im.dataset.c=n+1;im.src="data/icons/"+A[n]+"/"+k+".webp";return}const sp=document.createElement("span");sp.className="noico";sp.textContent=im.alt;im.replaceWith(sp)};   /* 意見回饋 664：當朝代沒畫這個圖示就依序借別朝的；都沒有才放回文字，包在 .noico 裡不再重換（之前換回文字又被換成圖、再失敗，一直閃問號） */im.src=icoSrc(k);fr.append(im);i=m.index+m[0].length}
     if(i<t.length)fr.append(t.slice(i));if(n.parentNode)n.parentNode.replaceChild(fr,n)}}
 function icoTitle(t){const m=String(t).match(/^(\S+)\s+([\s\S]*)$/),k=m&&EMO_ICO[m[1].replace(/\uFE0F/g,"")];return k?ETIMG(k,"",m[1])+" "+esc(m[2]):esc(t)}
 /* 11/11 模擬玩家問題 3（返回鍵去錯地方／標籤過期）：根因＝setTop 只換返回鍵的 onclick、不換字，別支程式寫上去的「走回雅間」「回首頁」一路留到下一頁（唐站、題目頁、星槎、分析頁）；
@@ -4404,7 +4411,7 @@ function Lobby(v){setTop("線上大廳",false,[["📤",shareSheet,"分享給朋�
           const tc=(l.find(p=>p.tc)||{}).tc;
           return `<div class="card" style="margin-bottom:8px${watching?";border:2px solid var(--accent2)":""}"><div class="gc-l1">${l.map(pn).join('<span class="gc-vs">對</span>')}${l.length<2?'<span class="gc-vs">對 （暫時不在大廳）</span>':""}</div>
             <div class="gc-l2"><span class="muted" style="min-width:0">${tc?`⏱ 每方 ${+tc} 分・`:""}${w.length?`<button class="gc-w" data-ws="${esc(g)}">👀 ${w.length} 人在看 ›</button>`:"還沒有人在看"}</span><button class="pill" data-w="${esc(g)}" style="flex:none">👀 ${watching?"回去看":"觀看"}</button></div></div>`};
-        const VS=lobbyVisitors(),vis=VS.length?`<div class="sec-t">🪨 路過的石桌往事人物</div>${VS.map(k=>`<button class="card row" data-jc="${k}" style="width:100%;gap:10px;margin-bottom:8px;font:inherit;color:inherit;text-align:left;cursor:pointer"><img src="data/journey/char_${k}_idle.webp" alt="" style="width:46px;height:62px;object-fit:contain;flex:none" onerror="this.remove()"><span style="flex:1;min-width:0"><b>${esc(JCHAR[k].name)}</b><br><span class="muted" style="font-size:12.5px">「${esc(JCHAR[k].hi)}」</span></span><span class="muted">›</span></button>`).join("")}`:"";
+        const VS=lobbyVisitors(),vis=VS.length?`<div class="sec-t">🪨 路過的石桌往事人物</div>${VS.map(k=>`<button class="card row" data-jc="${k}" style="width:100%;gap:10px;margin-bottom:8px;font:inherit;color:inherit;text-align:left;cursor:pointer"><img src="data/journey/char_${k}_idle.webp" alt="" style="width:46px;height:62px;object-fit:contain;flex:none" onerror="if(xqImgCdnWait(this))return;this.remove()"><span style="flex:1;min-width:0"><b>${esc(JCHAR[k].name)}</b><br><span class="muted" style="font-size:12.5px">「${esc(JCHAR[k].hi)}」</span></span><span class="muted">›</span></button>`).join("")}`:"";
         /* 開發者決定（Gemini 遊戲化審閱）：熟面孔——對戰過的棋友（本機的線上戰績記著 ID 和名字），在線上時亮起來、點一下就能邀請 */
         const FH=(()=>{let h=[];try{h=(XQNet.rating().hist||[])}catch(e){}const seen=new Set(),out=[];for(const x of h){if(!x.oid||seen.has(x.oid)||x.oid===XQNet.me().id||(XQNet.blocked&&XQNet.blocked(x.oid)))continue;seen.add(x.oid);out.push(x);if(out.length>=12)break}return out})();   /* 回饋 841（開發者 11/9 選：大廳檢舉封鎖）：封鎖的人不列進熟面孔 */
         const fam=FH.length?`<div class="sec-t">${ETIMG("o_familiar","","👥")} 熟面孔（${FH.filter(x=>ps.some(p=>p.id===x.oid)).length}／${FH.length} 在線上）</div><div class="famg">${FH.map(x=>{const on=ps.find(p=>p.id===x.oid),busy=on&&on.st==="playing";return`<${on?`span data-p="${esc(on.id)}"`:"span"} class="famc${on?" on":""}"><b>${on?"🟢":"⚪"} ${esc(on?lbnShow(on):lbnShow(x.oid,x.opp))}${devBotTag(x.oid)}</b><small>${on?(busy?"對戰中":on.st==="watching"?"觀戰中":"在線上・點一下邀請"):"上次 "+(x.res==="w"?"你贏":x.res==="l"?"你輸":"和棋")+"・"+new Date(x.at).toLocaleDateString()}</small></${"span"}>`}).join("")}</div>`:"";
@@ -6641,7 +6648,7 @@ function Settings(v){
       <div class="sec-t" data-i18n="set.sndAmb">${ETIMG("arena","","🥁")} 氛圍</div><div class="card sgc" id="snd3"></div></div>
     <div data-pane="bot">
     <div class="sec-t" style="margin-top:4px" data-i18n="set.myChar">我的角色</div><div class="card row" style="gap:10px;align-items:center;margin-bottom:6px">   <!-- 意見回饋 506：精簡成一張小卡；522：跟官階、棋子、顯示放在同一個「角色」分頁 -->
-      <img id="meFig" role="button" aria-label="看我的 3D 角色" src="${meImg()}" ${meImgTag(myStyle(),mySex())} alt="" style="width:46px;height:58px;object-fit:contain;flex:none;cursor:pointer" onerror="this.remove()">
+      <img id="meFig" role="button" aria-label="看我的 3D 角色" src="${meImg()}" ${meImgTag(myStyle(),mySex())} alt="" style="width:46px;height:58px;object-fit:contain;flex:none;cursor:pointer" onerror="if(xqImgCdnWait(this))return;this.remove()">
       <div style="flex:1;min-width:0"><b>${esc(meName())}</b>   <!-- 意見回饋 668：選雲河七星的人也顯示對的名字 -->   <!-- 開發者 11/4：只寫「小帥Q版」或「小帥」，不寫「真實版」 --><br><span class="muted" style="font-size:13px">${esc(myName()||"還沒取名字")}</span></div>
       <button class="pill" id="obAgain">💾 存檔</button>${typeof DIFF!=="undefined"&&journey()?`<button class="pill" id="dfPick">🎚 ${esc(diffOf().n)}</button>`:""}   <!-- 意見回饋 675：航行難度，隨時可換 -->   <!-- 意見回饋 668：角色選定就鎖住，這裡改成存檔與讀檔 --><button class="pill" id="nmLook">改名</button></div>
     <a class="card row" href="#/weekly" style="gap:10px;align-items:center;margin-bottom:6px;color:inherit;text-decoration:none"><span style="font-size:24px">👨‍👩‍👧</span><span style="flex:1;min-width:0"><b>本週學習週報</b><br><span class="muted" style="font-size:13px">最近 7 天學了什麼，可以存成圖片給家長看</span></span><span class="muted">›</span></a>   <!-- 開發者 11/8 核准：家長學習週報（m/04c-weekly.js） -->
@@ -7091,7 +7098,7 @@ body:not(.bh-field) .view.fixed:has(>#bbox):has(>#acts)>#bbox canvas{max-width:1
 body:not(.bh-field) .view.fixed:has(>#bbox):has(>#acts)>.evline{margin:4px 8px}
 body:not(.bh-field) .view.fixed:has(>#bbox):has(>#acts)>.actions{position:sticky;bottom:0;flex-wrap:wrap;background:var(--bg)}}`;document.head.append(s)}catch(e){}})();
 /* 開發者 11/6：選了雲河七星的玩家，對局下方的頭像寫自己的本命子、放自己的角色（原本一律寫帥／將） */
-function playerHTML(side,name,sub,clock){let pc=side==="r"?"帥":"將",im="";try{const c=myChar(),C=c&&WX_CHARS[c];if(C&&name===meName()){const R2B={帥:"將",仕:"士",相:"象",俥:"車",傌:"馬",炮:"砲",兵:"卒"},B2R={};for(const k in R2B)B2R[R2B[k]]=k;pc=side==="r"?(B2R[C.pc]||C.pc):(R2B[C.pc]||C.pc);im=`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()">`}}catch(e){}return`<div class="av ${side}${im?" npc":""}">${esc(pc)}${im}</div><div class="nm"><b>${esc(name)}</b><span>${esc(sub||"")}</span></div>${clock!=null?`<div class="clk">${clock}</div>`:""}`}
+function playerHTML(side,name,sub,clock){let pc=side==="r"?"帥":"將",im="";try{const c=myChar(),C=c&&WX_CHARS[c];if(C&&name===meName()){const R2B={帥:"將",仕:"士",相:"象",俥:"車",傌:"馬",炮:"砲",兵:"卒"},B2R={};for(const k in R2B)B2R[R2B[k]]=k;pc=side==="r"?(B2R[C.pc]||C.pc):(R2B[C.pc]||C.pc);im=`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`}}catch(e){}return`<div class="av ${side}${im?" npc":""}">${esc(pc)}${im}</div><div class="nm"><b>${esc(name)}</b><span>${esc(sub||"")}</span></div>${clock!=null?`<div class="clk">${clock}</div>`:""}`}
 function renderStrip(box,moves,curIdx,onPick){
   const key=moves.map(m=>m.cn+(m.q||"")).join()+"|"+curIdx;if(box.dataset.k===key)return;box.dataset.k=key;box.innerHTML="";
   moves.forEach((m,i)=>{const c=document.createElement("button");c.className="chip "+(m.by||(i%2?"b":"r"))+(i===curIdx?" on":"");
@@ -7498,7 +7505,7 @@ function slotMetaLive(M){M=M||{};const n=curSlot();if(!n||!M[n]||!journey())retu
 /* 11/17 第 18 輪 D P2-4（審查 4.0 點擊區）：存檔頁、開頭畫面選格頁那排按鈕（.sv-a button，m.css 的 min-height:40px）外觀不變，透明的 ::before 上下各撐 2px 到 44 高；換行時兩排間隔 6px，不會疊到 */
 (()=>{try{if(typeof document==="undefined"||!document.head||document.getElementById("svHitCss"))return;const s=document.createElement("style");s.id="svHitCss";s.textContent=".sv-a button{position:relative}.sv-a button::before{content:\"\";position:absolute;left:min(0px,calc((100% - 44px) / 2));right:min(0px,calc((100% - 44px) / 2));top:min(0px,calc((100% - 44px) / 2));bottom:min(0px,calc((100% - 44px) / 2))}";document.head.append(s)}catch(e){}})();
 function slotCardHTML(n,M,cur){if(!M)return`<div class="sv-c empty"><div class="sv-t"><div class="sv-n">第 ${n} 格</div><div class="sv-e">空白存檔</div></div></div>`;
-  return`<div class="sv-c${cur?" cur":""}"><img src="${slotImg(M.c)}" alt="" onerror="this.style.visibility='hidden'"><div class="sv-t"><div class="sv-n">第 ${n} 格${cur?'<span class="sv-cur">使用中</span>':""}</div><b>${esc(M.pc||"")}・${esc(M.nm||"")}</b><small>修為 Lv ${M.lv|0}${M.lt?"・"+esc(M.lt):""}${M.rk?"・"+esc(M.rk):""}${M.df&&DIFF[M.df-1]?"・🎚 "+esc(DIFF[M.df-1].n):""}</small><small>故事 ${M.st|0}／36・遊玩 ${fmtSec(M.sec)}・存檔 ${fmtAt(M.at)}</small></div></div>`}
+  return`<div class="sv-c${cur?" cur":""}"><img src="${slotImg(M.c)}" alt="" onerror="if(xqImgCdnWait(this))return;this.style.visibility='hidden'"><div class="sv-t"><div class="sv-n">第 ${n} 格${cur?'<span class="sv-cur">使用中</span>':""}</div><b>${esc(M.pc||"")}・${esc(M.nm||"")}</b><small>修為 Lv ${M.lv|0}${M.lt?"・"+esc(M.lt):""}${M.rk?"・"+esc(M.rk):""}${M.df&&DIFF[M.df-1]?"・🎚 "+esc(DIFF[M.df-1].n):""}</small><small>故事 ${M.st|0}／36・遊玩 ${fmtSec(M.sec)}・存檔 ${fmtAt(M.at)}</small></div></div>`}
 const obPicks=()=>Object.entries(WX_CHARS).map(([k,c])=>({k,img:"data/xs/prev_"+k+".webp",n:c.n,nk:c.nk||c.n,pc:c.pc||"",s:c.s||"雲河七星",say:c.say||"",bio:c.bio||c.t||""}));   /* 雲河七星（意見回饋 668：開發者 11/6 後三位也就緒，七位都能選；小帥、小帥妹不再列出，舊存檔照用） */
 
 /* ---------- 第一人稱：對局台詞、稱呼、說書框架（意見回饋 668 第一期） ---------- */
@@ -7538,7 +7545,7 @@ function prologue(){const c=myChar();if(!c)return;if(typeof bhxNeed==="function"
   const EN=typeof i18nLang==="function"&&i18nLang()==="en",TT=s=>{try{const t=typeof i18nText==="function"?i18nText(String(s||"")):null;return t||String(s||"")}catch(e){return String(s||"")}};
   const body=EN?`<p class="pl-say">“${esc(TT(C.say))}”</p><p>A star raft called the “Cloud River” pulled up to the shore. The storyteller at the bow struck his clapper: “Come aboard, ${esc(TT(nk))}.” ${esc(TT(nk))} stepped onto the deck and set the first piece on the stone table in the cabin —</p><p>${esc(era==="classic"?"The stone table in the cabin lit up, and the wind carried voices from a thousand years ago.":`The stone table carved with a board lit up — outside the window is the garden of ${TT(eraLabel(era))}.`)}</p>`
     :`<p class="pl-say">「${esc(C.say||"")}」</p><p>一艘叫「雲河」的星槎靠了岸。船頭的說書人一拍醒木：「上船吧，${esc(nk)}。」${esc(nk)}踏上船板，在船艙的石桌上擺下第一顆子——</p><p>${esc(place)}</p>`;
-  modal(`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><h2>${esc(C.pc)}・${esc(C.n)}</h2>${body}`,[["入局",()=>{try{if(typeof BGM!=="undefined"&&BGM.force==="bh_2.mp3")bgmForce(null)}catch(e){}let nx=0;try{nx=+sessionStorage.getItem("xqFwNext")||0;sessionStorage.removeItem("xqFwNext")}catch(e){}
+  modal(`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2>${esc(C.pc)}・${esc(C.n)}</h2>${body}`,[["入局",()=>{try{if(typeof BGM!=="undefined"&&BGM.force==="bh_2.mp3")bgmForce(null)}catch(e){}let nx=0;try{nx=+sessionStorage.getItem("xqFwNext")||0;sessionStorage.removeItem("xqFwNext")}catch(e){}
     /* 開發者 11/11 選 v3 規劃書 B01：第一課選了「下一盤簡單的棋」——看完序幕直接開練功房第 1 級（不算分）；開不了就照舊進首頁 */
     let sq=false;try{sq=typeof stqXuAfter==="function"&&stqXuAfter()}catch(e){}   /* 11/17 晚開場順序（07stq 檔尾）：記「看過開場」；這趟是開頭畫面「新的旅程」來的＝接著開新手練習（0.4 秒後蓋上，練習畢業回首頁） */
     if(!sq&&nx&&Date.now()-nx<9e5){api("/play/new",{human:"r",lx:1,ranked:false}).then(()=>{location.hash="#/cpu"}).catch(()=>{try{route()}catch(e){}});return}
@@ -7931,9 +7938,9 @@ function titlePaint(view,opt){const o=TITLE;if(!o)return;opt=opt||{};const inn=o
   else if(view==="menu"){   /* 11/11 第二輪問題 1：按鈕照 tsmMenu（狀態機）排；沒選角色但手機裡有進度＝主按鈕「▶ 繼續／▶ 接著下」，不逼選角 */
     let BL=tsmMenu({J:!!J,prog:!J&&tsmProgNow().any,slots:Object.keys(M).length,off:!!OFF});const lk=[];let h="";
     try{if(typeof stqXuMenu==="function")BL=stqXuMenu(BL,stqXuMid())}catch(e){}   /* 11/17 晚 iMac I P3：開新旅程走到一半＝主按鈕換成「▶ 繼續」這一趟（xm），寫正在開的那一格，不寫舊旅程那一格 */
-    for(const k of BL){if(k==="xm"){const n=typeof stqXuSlot==="function"?stqXuSlot():1;h+=`<button class="xqt-go" id="tXm"><img src="${slotImg("x_swordboy")}" alt="" onerror="this.style.visibility='hidden'"><span><b>▶ 繼續</b><small>新的旅程・第 ${n} 格</small><small>開場進行中，接著剛才那一段</small></span></button>`}
-      else if(k==="go"){const m=saveMetaNow(),n=curSlot();h+=`<button class="xqt-go" id="tGo"><img src="${slotImg(m.c)}" alt="" onerror="this.style.visibility='hidden'"><span><b>▶ 繼續</b><small><span>${esc(m.pc)}・${esc(m.nm)}</span>　<span>修為 Lv ${m.lv}${m.rk?"・"+esc(m.rk):""}</span></small><small>故事 ${m.st}／36・遊玩 ${fmtSec(m.sec)}${n?`・第 ${n} 格`:""}</small></span></button>`}
-      else if(k==="cont"){const T=tsmContTxt(tsmLatest());h+=`<button class="xqt-go" id="tCont"><img src="${slotImg(myChar()||mySex())}" alt="" onerror="this.style.visibility='hidden'"><span><b>${esc(T.t)}</b><small>${esc(T.s)}</small><small>還沒選角色也能玩；想聽故事時再選</small></span></button>`}
+    for(const k of BL){if(k==="xm"){const n=typeof stqXuSlot==="function"?stqXuSlot():1;h+=`<button class="xqt-go" id="tXm"><img src="${slotImg("x_swordboy")}" alt="" onerror="if(xqImgCdnWait(this))return;this.style.visibility='hidden'"><span><b>▶ 繼續</b><small>新的旅程・第 ${n} 格</small><small>開場進行中，接著剛才那一段</small></span></button>`}
+      else if(k==="go"){const m=saveMetaNow(),n=curSlot();h+=`<button class="xqt-go" id="tGo"><img src="${slotImg(m.c)}" alt="" onerror="if(xqImgCdnWait(this))return;this.style.visibility='hidden'"><span><b>▶ 繼續</b><small><span>${esc(m.pc)}・${esc(m.nm)}</span>　<span>修為 Lv ${m.lv}${m.rk?"・"+esc(m.rk):""}</span></small><small>故事 ${m.st}／36・遊玩 ${fmtSec(m.sec)}${n?`・第 ${n} 格`:""}</small></span></button>`}
+      else if(k==="cont"){const T=tsmContTxt(tsmLatest());h+=`<button class="xqt-go" id="tCont"><img src="${slotImg(myChar()||mySex())}" alt="" onerror="if(xqImgCdnWait(this))return;this.style.visibility='hidden'"><span><b>${esc(T.t)}</b><small>${esc(T.s)}</small><small>還沒選角色也能玩；想聽故事時再選</small></span></button>`}
       else if(k==="new")h+=`<button class="btn ${J?"ghost":"xqt-main"}" id="tNew">⚔ 新的旅程</button>`;
       else if(k==="story")h+=`<button class="btn ghost" id="tNew">🎭 開始故事</button>`;
       else if(k==="later")h+=`<button class="btn ghost" id="tLater">先逛逛，之後再開始故事</button>`;
@@ -8008,7 +8015,7 @@ function fwPaint(box,more){fwCSS();const C=window.XQCore,B0=C.parseFen(more?FW_F
   let sel=-1,busy=false,miss=0,mark=-1,hk=null,done=false;
   /* 11/17 測試員 D 第 29 輪 Y2：英文介面這一頁大多是中文（狀態列、對錯、結果卡、第二題）→ 每句都給英文（L(中,英)）；棋步用 07i18n 的 i18nMove 寫成 WXF＋白話 */
   const EN=typeof i18nLang==="function"&&i18nLang()==="en",L=(z,e)=>EN?e:z,MV=tx=>{if(!EN)return tx;try{const m=typeof i18nMove==="function"&&i18nMove(tx);if(m)return m.wxf+" ("+m.say+")"}catch(e){}return tx};
-  box.innerHTML=`<div class="fw-say"><img src="data/actors/teller.webp" alt="" onerror="this.remove()"><p><b>${L("說書人","Storyteller")}</b>${L("「","“")}${more?L("再來一手：這回紅方有兩顆俥。一顆已經擋住黑將下面那一排，另一顆走哪裡，能把黑將困住？","One more: this time Red has two chariots. One already blocks the row below the black general. Where should the other go to trap the general?"):L("客官，先試一手：紅俥走哪裡，能把黑將困住？","Try a move, friend: where should the red chariot go to trap the black general?")}${L("」","”")}</p></div>
+  box.innerHTML=`<div class="fw-say"><img src="data/actors/teller.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><p><b>${L("說書人","Storyteller")}</b>${L("「","“")}${more?L("再來一手：這回紅方有兩顆俥。一顆已經擋住黑將下面那一排，另一顆走哪裡，能把黑將困住？","One more: this time Red has two chariots. One already blocks the row below the black general. Where should the other go to trap the general?"):L("客官，先試一手：紅俥走哪裡，能把黑將困住？","Try a move, friend: where should the red chariot go to trap the black general?")}${L("」","”")}</p></div>
     <div class="fw-bd" id="fwBd"></div><p class="fw-st" id="fwSt" role="status" aria-live="polite">${L("先點紅色的「俥」，再點它要去的地方。","Tap the red chariot first, then tap where it should go.")}</p><button class="btn ghost fw-sk" id="fwSk" type="button">${more?L("不練了，踏上旅程 ›","Done practicing — set out ›"):L("跳過，我會下棋了 ›","Skip, I know how to play ›")}</button>`;
   const bd=Board(x=>tap(x));box.querySelector("#fwBd").append(bd.svg);
   const st=(t,c)=>{const e=box.querySelector("#fwSt");if(e){e.innerHTML=t;e.className="fw-st"+(c?" "+c:"")}};
@@ -8352,7 +8359,7 @@ const remoteLook=L=>!L||!L.sx?L:L.sx==="f"?{...L,npc:"me",cus:"me:girl"}:{...L,c
 const PIKA_DIR=()=>"data/pika2/";   /* 意見回饋 418：開發者說「Pikafish＝冷面國手」，挑戰電腦的 Pikafish 一律是冷面國手，不再有切換 */
 let PIKA_META=null,PIKA_META_DIR=null;function loadPikaMeta(){const dir=PIKA_DIR();return fetch(dir+"pika.json").then(r=>r.json()).then(j=>{PIKA_META=j;PIKA_META_DIR=dir;try{const a=typeof PARK!=="undefined"&&PARK&&PARK.last;
   if(a&&a.ex.opp&&a.ex.opp.thin&&!a.ex.opp.sprite){a.ex.opp=PIKA_LOOK(a.ex.opp.p==="帥"?"r":"b");PARK.v.draw(a.board,a.o,a.ex)}}catch(e){}}).catch(()=>{})}loadPikaMeta();
-const TIMG=(src,emo)=>`<img class="ti" src="${src}" alt="" onerror="this.replaceWith(document.createTextNode('${emo}'))">`;
+const TIMG=(src,emo)=>`<img class="ti" src="${src}" alt="" onerror="if(xqImgCdnWait(this))return;this.replaceWith(document.createTextNode('${emo}'))">`;
 /* 擂台的對手換成那位擂主的圖（Gemini 畫的 idle／think／move／win／lose；開心＝贏、難過＝輸、驚訝＝思考） */
 let CHAMP_META=null;fetch("data/champ/champ.json").then(r=>r.ok?r.json():null).then(j=>{CHAMP_META=j}).catch(()=>{});
 /* 意見回饋 362：石桌往事的故事角色當對手（data/journey/char_<角色>_<姿勢>.webp，跟擂主同尺寸，所以共用 CHAMP_META） */
@@ -8531,7 +8538,7 @@ function parkNpcOf(st){if(!st||st.journey!=="park"||st.arena)return null;const r
   let h=0;for(const c of String(st.id||""))h=(h*31+c.charCodeAt(0))>>>0;return PARK_NPC[h%PARK_NPC.length]}
 const NPC_FTOP={"amah":5.5,"niao":17.7,"tiaoshui":10.1,"w01_tang_lady":18.1,"w02_song_tea":3.4,"w03_yuan_rider":18.5,"w04_ming_scholar":13.1,"w05_qing_gege":7.6,"w09_qin_player":30.7,"w10_general":5.1,"w11_yuan_falconer":10.5,"w13_yuan_singer":37.1,"w16_ming_poet":6.7,"w17_ming_pipa":5.1,"w19_ming_teahouse":8.4,"w20_ming_guard":3.8};/* 意見回饋 809：人物畫得低的圖，頭像往上對齊頭頂 */
 const npcAx=n=>{const zh=`看${n.name}的 3D 人物`;try{if(typeof i18nLang==="function"&&i18nLang()==="en")return i18nText(zh)||"View the 3D figure"}catch(e){}return zh};   /* 11/18 英文：頭像在翻譯器的跳過名單裡（裡面的棋子字不翻），連 aria-label 也不會被翻 → 英文模式直接給譯好的 */
-const npcHTML=(side,n,sub)=>`<div class="av ${side} npc" role="button" tabindex="0" data-axk aria-label="${esc(npcAx(n))}">${esc(npcPc(n,side))}<img src="${n.img||`data/npc/${n.id}.webp`}"${!n.img&&NPC_FTOP[n.id]?` style="top:-${NPC_FTOP[n.id]}%"`:""} alt="" onerror="this.remove()"></div><div class="nm"><b>${esc(n.name)}</b><span>${esc(sub||"")}</span></div>`;
+const npcHTML=(side,n,sub)=>`<div class="av ${side} npc" role="button" tabindex="0" data-axk aria-label="${esc(npcAx(n))}">${esc(npcPc(n,side))}<img src="${n.img||`data/npc/${n.id}.webp`}"${!n.img&&NPC_FTOP[n.id]?` style="top:-${NPC_FTOP[n.id]}%"`:""} alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"></div><div class="nm"><b>${esc(n.name)}</b><span>${esc(sub||"")}</span></div>`;
 let NPC_HI=null;   /* 已經打過招呼的那盤園子（同一個 3D 園子裡再下一盤時，新的對手開口打招呼） */
 const PIKA_LOOK=side=>({cus:"k:"+(/pika2/.test(String(PIKA_META_DIR||""))?"pika2":"pika"),p:side==="r"?"帥":"將",e:store.get("era","classic"),g:1,thin:true,wl:true,flat:!!PIKA_META,sprite:PIKA_META?PIKA_META_DIR:null,spriteMeta:PIKA_META});
 /* 驛站旅人、秘境棋友：data/actors/<id>.webp（一張立繪，六種表情共用）；3D 人物檢視時用帽子顏色配的立體小人 */
@@ -9084,7 +9091,7 @@ function rdBind(root,A,bk){const L=rdList(A,bk);if(!root||!L.length)return;const
 function rdPopClose(){const d=document.getElementById("rdPop");if(d)d.remove()}
 function rdPop(x){rdPopClose();let im="data/xs/"+(store.get("pSex","m")==="f"?"girl/":"")+"xs_point.webp";try{const c=typeof myChar==="function"&&myChar();if(c)im="data/xs/prev_"+c+".webp"}catch(e){}
   const nm=typeof ASKN==="function"?ASKN():"小帥",d=document.createElement("div");d.id="rdPop";d.className="rd-pop";
-  d.innerHTML=`<div class="rd-pop-c" role="dialog" aria-label="${esc(x.w)}的解釋"><img src="${im}" alt="" onerror="this.onerror=null;this.src='data/xs/xs_idle.webp'"><div class="rd-pop-t"><small>${esc(nm)}說：</small><b>${esc(x.w)}</b><p>${esc(x.d)}</p><span>點任何地方關掉</span></div><button class="rd-pop-x" aria-label="關閉">✕</button></div>`;
+  d.innerHTML=`<div class="rd-pop-c" role="dialog" aria-label="${esc(x.w)}的解釋"><img src="${im}" alt="" onerror="if(xqImgCdnWait(this))return;this.onerror=null;this.src='data/xs/xs_idle.webp'"><div class="rd-pop-t"><small>${esc(nm)}說：</small><b>${esc(x.w)}</b><p>${esc(x.d)}</p><span>點任何地方關掉</span></div><button class="rd-pop-x" aria-label="關閉">✕</button></div>`;
   d.onclick=()=>{vibrate(5);rdPopClose()};document.body.appendChild(d);try{d.querySelector(".rd-pop-x").focus({preventScroll:true})}catch(e){}}
 window.addEventListener("hashchange",rdPopClose);document.addEventListener("keydown",e=>{if(e.key==="Escape")rdPopClose()});
 /* 關卡的「‹」、結果的「回書」都回到那一回的棋局頁籤 */
@@ -9100,7 +9107,7 @@ function BookChapter(v,b,n,tab){b=b===2?2:1;n=Math.max(1,+n|0);const game=tab===
     const nav=`<div class="row bk-nav">${n>1?'<button class="btn ghost" id="cpP" style="flex:1">‹ 上一回</button>':""}${n<N?`<button class="btn${nextOk?"":" ghost"}" id="cpN" style="flex:1"${nextOk?"":" disabled"}>下一回 ›</button>`:""}</div>
       ${n<N&&!nextOk?`<p class="muted bk-navt">過了這一回的棋，就能讀第${CNUM(n+1)}回。</p>`:""}${b===1&&n===N&&book1Done()?'<button class="btn ghost" id="cpB2" style="width:100%;margin-top:8px">📜 第二集《紙譜新局》已經上架 ›</button>':""}`;
     let html;
-    if(!game){const cg=b===1?(LEG_CG[n]||[]):(c.cg||[]),img=f=>{const u=`data/levels/${f}.webp`;return`<img class="bk-cg" src="${typeof artReal==="function"?artReal(u):u}" alt="" loading="lazy" onerror="this.remove()">`};   /* 12/20：寫實開關（07ar） */
+    if(!game){const cg=b===1?(LEG_CG[n]||[]):(c.cg||[]),img=f=>{const u=`data/levels/${f}.webp`;return`<img class="bk-cg" src="${typeof artReal==="function"?artReal(u):u}" alt="" loading="lazy" onerror="if(xqImgCdnWait(this))return;this.remove()">`};   /* 12/20：寫實開關（07ar） */
       const ps=String(c.body||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
       const klN=Array.isArray(c.kl)&&c.kl.length,klY=klOn();
       html=`<div class="pad shp-rd bk-ch${klN&&!klY?" kl-off":""}">${tabs}<h2 class="shp-rh">${esc(c.title)}</h2><p class="muted shp-rs">${provChip(c.tags?c:{tags:D.tags||["fiction"]})}《${b===1?"石桌往事":"紙譜新局"}》${b===2&&(c.year||c.place)?"・"+esc([c.year,c.place].filter(Boolean).join("・")):""}</p>${klN?`<div class="shp-klbar"><button class="lk shp-klsw" id="klTg" aria-pressed="${klY}" title="重點句用朱紅粗體標出來">${klTxt(klY)}</button></div>`:""}
@@ -9134,7 +9141,7 @@ const pplTag=x=>{const n=String(x&&x.note||""),[t,c]=/^📜\s*真假未定/.test
 /* 第二集《紙譜新局》也有人物與年表（story/book2/people.json → park-legend2.json）：bk=2 讀第二集的資料，「回人物列表」也回第二集 */
 async function legendTimeline(keep,bk){bk=bk===2?2:1;const D=await (bk===2?legendData2():legendData());if(!D)return;const P=D.people||[],T=D.timeline||[];
   if(keep)setTimeout(()=>{const s=document.getElementById("sheet");if(!s)return;s.scrollTop=keep[0];const sb=s.querySelector(".sh-b");if(sb)sb.scrollTop=keep[1]},40);
-  sheet("📅 人物與年表",b=>{b.innerHTML=`<div class="sec-t" style="margin-top:0">人物</div>${P.map(x=>{const im=PIMG[x.name];return`<div class="ppl" data-pp="${esc(x.name)}" role="button" tabindex="0" data-axk style="cursor:pointer;${im?"":""}"${im?' style="flex-direction:row;gap:10px;align-items:center"':""}>${im?`<img src="${im}" alt="" onerror="this.remove()" style="flex:none;width:52px;height:70px;object-fit:contain">`:""}<div class="pn" style="flex:1;min-width:0"><b>${esc(x.name)}</b>${pplTag(x)}（${x.born}${x.died?"–"+x.died:""}）${ageOfP(x)?`<span class="muted" style="font-size:12.5px">${esc(ageOfP(x))}</span>`:""}<small>${esc(x.note||"")}</small>${x.verse?`<small style="font-family:var(--serif);font-style:italic;margin-top:2px">${esc(String(x.verse).split(/[。\n]/).filter(Boolean).slice(0,2).join("，"))}</small>`:""}</div></div>`}).join("")}
+  sheet("📅 人物與年表",b=>{b.innerHTML=`<div class="sec-t" style="margin-top:0">人物</div>${P.map(x=>{const im=PIMG[x.name];return`<div class="ppl" data-pp="${esc(x.name)}" role="button" tabindex="0" data-axk style="cursor:pointer;${im?"":""}"${im?' style="flex-direction:row;gap:10px;align-items:center"':""}>${im?`<img src="${im}" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()" style="flex:none;width:52px;height:70px;object-fit:contain">`:""}<div class="pn" style="flex:1;min-width:0"><b>${esc(x.name)}</b>${pplTag(x)}（${x.born}${x.died?"–"+x.died:""}）${ageOfP(x)?`<span class="muted" style="font-size:12.5px">${esc(ageOfP(x))}</span>`:""}<small>${esc(x.note||"")}</small>${x.verse?`<small style="font-family:var(--serif);font-style:italic;margin-top:2px">${esc(String(x.verse).split(/[。\n]/).filter(Boolean).slice(0,2).join("，"))}</small>`:""}</div></div>`}).join("")}
     <div class="sec-t">大事年表</div>${T.map(x=>`<div class="tlr"><div class="ty"><b>${x.y}</b><small>${esc(x.era||"")}</small></div><div class="tt">${x.h?"📜":"🪨"} ${esc(x.t)}</div></div>`).join("")}
     <p class="muted" style="font-size:12px;line-height:1.7;margin-top:8px">${bk===2?"📜 是真實的歷史；🪨 是紙譜新局的故事（虛構）。錢滿川、白映紅、方小醒和雲河鎮都是編的；徐芝、陳學禮、朱晉楨是真有其人，跟他們下棋的事是故事裡編的。":"📜 是真實的歷史；🪨 是石桌往事的故事（虛構）。沈石川、柳寒舟、阿古拉、周文淵和雲河鎮都是編的。"}</p>`;
     b.querySelectorAll("[data-pp]").forEach(x=>x.onclick=()=>{const n=x.dataset.pp,p=P.find(z=>z.name===n),L=PEOPLE_LOOK[n];if(!L&&!PIMG[n])return;vibrate(5);const sh=document.getElementById("sheet"),keep=[sh?sh.scrollTop:0,sh&&sh.querySelector(".sh-b")?sh.querySelector(".sh-b").scrollTop:0];const pid=(m=>m?(m[1]==="npc"?"n:":"p:")+m[2]:/legend\/liu|journey\/char_liu_old/.test(PIMG[n]||"")?"j:liu_old":null)(String(PIMG[n]||"").match(/(people|npc)\/(\w+)\.webp/)),NPC=typeof PARK_NPC!=="undefined"?PARK_NPC.find(z=>z.name===n):null;   /* 意見回饋 719：賣豆花的小販這類園子棋友（data/npc/）也接上 3D 模型 n_<id>，棋子字照園子名單；原本只認 people/，找不到模型就顯示下半身不完整的畫像 */
@@ -9182,7 +9189,7 @@ function Adventure(v){const bk=store.get("legBook",1)===2&&(book1Done()||(typeof
     const row=k=>{const o=openK(k)||(bk===1&&LEGEND_PREVIEW&&(typeof DEVUNLOCK==="function"&&DEVUNLOCK()));return`<button class="bk-row${k===cur&&!done?" cur":""}" data-k="${k}"${o?"":" disabled"}><span class="bk-no">${typeof i18nLang==="function"&&i18nLang()==="en"?k:CNUM(k)}</span><span class="bk-tt">${o?esc(title(k)):"尚未開啟"}${k===cur&&!done?" 🔖":""}${o?"":`<small>🔒 ${bk===2&&!b1?"第一集 36 關都過了才會打開":"先過第"+CNUM(k-1)+"回的棋"}</small>`}</span>${zi(k)}</button>`};
     const toc=groups.map(g=>{const got=g.ks.reduce((a,k)=>a+zn(k),0);return`<div class="bk-g"><div class="bk-gh"><b>${esc(g.n)}</b><span>${got}／${g.ks.length*3} 子</span></div>${g.gate?`<p class="bk-gate">${esc(g.gate)}</p>`:""}${g.ks.map(row).join("")}</div>`}).join("");
     const ppl=(D.people||[]).length;   /* 第二集有 people.json 之後，附錄也出現人物與年表 */
-    v.innerHTML=`<div class="bk-page"><div class="bk-cover bk${bk}"><div class="bk-fb" style="background-image:${typeof artRealBg==="function"?artRealBg(M.fb):`url(${M.fb})`}"></div><img src="${(u=>typeof artReal==="function"?artReal(u):u)(`data/shipmap/book${bk}_cover.webp`)}" alt="" onerror="this.remove()"><i class="bk-star s1"></i><i class="bk-star s2"></i><i class="bk-star s3"></i>
+    v.innerHTML=`<div class="bk-page"><div class="bk-cover bk${bk}"><div class="bk-fb" style="background-image:${typeof artRealBg==="function"?artRealBg(M.fb):`url(${M.fb})`}"></div><img src="${(u=>typeof artReal==="function"?artReal(u):u)(`data/shipmap/book${bk}_cover.webp`)}" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><i class="bk-star s1"></i><i class="bk-star s2"></i><i class="bk-star s3"></i>
       <div class="bk-title"><b>${esc(M.t)}</b><small>${esc(M.sub)}</small></div></div>${mark}
       <div class="pad bk-toc"><div id="bkRes"></div>
         <p class="bk-one">${esc(M.one)}・收子 ${tot}／${J.length*3}</p>
@@ -9223,7 +9230,7 @@ const meImgRefresh=()=>document.querySelectorAll("img[data-meimg]").forEach(y=>{
 function wxBornLine(){const c=typeof WX_CHARS!=="undefined"&&WX_CHARS[myChar()];if(!c||!c.born)return"";const y=(c.born.match(/（([^）]+)）/)||[])[1]||c.born,a=((c.up||"").match(/([一二三四五六七八九十]+歲)$/)||[])[1]||"";return`${c.era}・${y} 年生${a?"・"+a+"上船":""}`}
 function meFigOpen(src){vibrate(5);figView(myLook()||{p:botPc(),e:store.get("era","classic"),g:9},"🙂 "+meName(),`<p class="muted" style="font-size:13.5px;margin:0">${esc(myName()||"還沒取名字")}・園子裡的你、線上對手看到的你都是這個樣子</p>${typeof wxBornLine==="function"?ageLine(wxBornLine()):""}`,[["關閉",()=>closeSheet(),true]],src||meImg())}
 function meChip(){const tb=$("#topbar");if(!tb)return;{const o=document.getElementById("meChip");if(o)o.remove()}const R=rankInfo(),I=xpInfo(),b=document.createElement("button");b.id="meChip";b.type="button";b.setAttribute("aria-label","我的角色");
-  b.innerHTML=`<img src="${meImg()}" ${meImgTag(myStyle(),mySex())} alt="" onerror="this.replaceWith(document.createTextNode('🙂'))"><small>${esc(R.name)}<br>修為 Lv ${I.L}</small>`;b.onclick=()=>{vibrate(5);location.hash="#/me"};tb.append(b)}   /* 意見回饋 570：頭像放到最右上 */
+  b.innerHTML=`<img src="${meImg()}" ${meImgTag(myStyle(),mySex())} alt="" onerror="if(xqImgCdnWait(this))return;this.replaceWith(document.createTextNode('🙂'))"><small>${esc(R.name)}<br>修為 Lv ${I.L}</small>`;b.onclick=()=>{vibrate(5);location.hash="#/me"};tb.append(b)}   /* 意見回饋 570：頭像放到最右上 */
 /* 意見回饋 553：我的角色頁重新設計（兩位 RPG 專家合併）：立繪舞台 → 境界台（官階九層塔、修為八角玉環）→ 六角章 → 什錦花窗收藏格。
    收藏格點了照舊打開原本的清單（借用 Profile 畫好、藏起來的圓鈕）；沒有說明小字，點官印／九層塔看九個品級，點玉環看修為 */
 /* 意見回饋 571：我的角色頁的朝代美術素材（Gemini 畫的，data/me_<朝代>/）；有素材的朝代才套用，其他朝代維持程式畫的版面 */
@@ -9244,7 +9251,7 @@ function Me(v){Profile(v);setTop("🙂 我的角色","#/");setTabs(true,"#/");co
     xp=I.need?Math.round(I.rest*100/I.need):100,nS=Object.keys(Sx).length,nZ=Object.values(relicsMine()).reduce((a,x)=>a+x.length,0),pc=myPc(),red="帥仕相俥傌炮兵".includes(pc),d=document.createElement("div");
   d.className="me2";{const era=store.get("era","classic");if(ME_ART.has(era)){d.classList.add("art");{const dk=ME_DARK[era]||"";if(dk.includes("p"))d.classList.add("pd");if(dk.includes("b"))d.classList.add("bd");if(dk.includes("w"))d.classList.add("wd")}d.style.cssText=ME_ART_FILES.map(f=>`--u-${f.replace(/\..*$/,"")}:url(data/me_${era}/${ME_INK&&/^(stage_bg|wall|win_|view_|pedestal)/.test(f)?f.replace(".webp","_ink.webp"):f})`).join(";")}}
   d.innerHTML=`<section class="me-stage" id="meSt"><div class="me-halo"></div><div class="me-win"></div><div class="me-glow"></div><div class="me-ped"></div>
-      <button class="me-fig" id="meFig2" aria-label="看我的 3D 角色"><img src="${meImg()}" ${meImgTag(myStyle(),mySex())} alt="" onerror="this.remove()"></button>
+      <button class="me-fig" id="meFig2" aria-label="看我的 3D 角色"><img src="${meImg()}" ${meImgTag(myStyle(),mySex())} alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"></button>
       ${wxBornLine()?`<div class="me-name me-cn"><b>${meName()}</b></div><div class="me-born2">${esc(wxBornLine())}</div><button class="me-nick" id="meNm" aria-label="改線上名字">🌐 ${esc(myName()||"取個線上名字")} ✎</button>`:`<button class="me-name" id="meNm" aria-label="改名"><b>${meName()}</b><small>${esc(myName()||"")}</small></button>`}
       ${typeof ptySheet==="function"&&journey()&&myChar()?`<button class="me-act l" id="meOb" aria-label="雲河七星"><em>🌟</em>七星</button>`:`<button class="me-act l" id="meOb"><em>🔒</em>旅程</button>
       <button class="me-act r" id="mePc"><span class="pc ${red?"r":"b"}">${esc(pc)}</span>${myChar()?"本命":"換棋子"}</button>`}</section>   <!-- 11/16 開發者出入口盤查選單「合成一顆雲河七星」：有旅程時「🔒 旅程」「本命」都開雲河七星卡冊，只留一顆「🌟 七星」；還沒有旅程照舊兩顆 -->
@@ -9374,7 +9381,7 @@ const innRlv=x=>{const i=INN.indexOf(x),B=INN_BAND[i]||INN_BAND[0],v=store.get("
 const innXP=r=>15+r*6,innLvN=x=>INN.indexOf(x)+1;
 /* 意見回饋 316：秘境棋友是元末明初的歷史人物（棋藝是故事的想像）；難度照你的等級配，不會太難 */
 /* 意見回饋 540：秘境棋友的圖示用他自己的立繪（data/actors/<id>.webp），沒有才用 emoji */
-const secIc=x=>`<img src="data/actors/${x.id}.webp" alt="" style="width:40px;height:48px;object-fit:contain" onerror="this.replaceWith(document.createTextNode('${x.ic}'))">`;
+const secIc=x=>`<img src="data/actors/${x.id}.webp" alt="" style="width:40px;height:48px;object-fit:contain" onerror="if(xqImgCdnWait(this))return;this.replaceWith(document.createTextNode('${x.ic}'))">`;
 const SECRETS=[{id:"liuji",name:"劉伯溫",who:"元末明初的謀士，幫朱元璋打天下",ic:"🪶",off:1,say:"「運籌帷幄，一盤棋也是。」",found:"{spot}旁邊，一位書生模樣的中年人正在推演什麼。他抬頭一笑：「在下劉基，字伯溫。閒來無事，下一盤？」",gift:"青田石棋盤"},
   {id:"zhangsanfeng",name:"張三丰",who:"傳說中武當山的道人",ic:"☯",off:1,say:"「以柔克剛，棋盤上也是這個道理。」",found:"{spot}後面，一位白鬚道人閉著眼睛打坐，忽然開口：「貧道張三丰，你的棋，有點意思。」",gift:"武當松木棋盤"},
   {id:"shinaian",name:"施耐庵",who:"傳說《水滸傳》的作者",ic:"📖",off:0,say:"「一百零八條好漢，都在這盤棋裡。」",found:"你在{spot}旁邊撿到一疊手稿，一位老先生追過來：「那是我的書稿！……你也下棋？」",gift:"梁山泊竹棋盤"},
@@ -9439,7 +9446,7 @@ async function secretGift(x,gid){const K=store.get("giftGames",{});if(K[gid])ret
    兩次掉落至少隔 2 分鐘，免得一直點就全部拿完；收進「我的角色 → 🏺 珍品」 */
 const relicEra=e=>e==="classic"?"古風":eraLabel(e);let RELICS_P=null;const relicsData=()=>RELICS_P||(RELICS_P=fetch("data/relics/relics.json").then(r=>r.ok?r.json():{}).catch(()=>({})));
 const relicsMine=()=>store.get("relics",{}),RELIC_RK={common:["普通","#8A7A66"],rare:["稀有","#2F6FB5"],legend:["傳說","#C8962E"]};
-const relicImg=(era,id,ic)=>`<img src="data/relics/${era}__${id}.webp" alt="" style="width:100%;height:100%;object-fit:contain" onerror="this.replaceWith(document.createTextNode('${ic||"🏺"}'))">`;
+const relicImg=(era,id,ic)=>`<img src="data/relics/${era}__${id}.webp" alt="" style="width:100%;height:100%;object-fit:contain" onerror="if(xqImgCdnWait(this))return;this.replaceWith(document.createTextNode('${ic||"🏺"}'))">`;
 /* 意見回饋 644（開發者 11/6 選方案 A）：珍品藏局——每件珍品配一局同典故的殘局（relics.json 的 cj 題號、cjName 局名、bridge 典故橋；題目都取自 canju-set.json 已驗證的題）。
    解法沿用一盞茶解題頁 #/canju/z/<珍品 id>，不算進茶單；不看答案解開就記進 store "relicSolved"＝{珍品 id:{at,p}}，珍品冊那一格蓋紅色「已解」小印，一朝 10 件全解開，朝代名變金色 */
 const relicSolved=()=>store.get("relicSolved",{});
@@ -9657,7 +9664,7 @@ async function jResume(box,only){if(!box)return;let st;try{st=await api("/play/s
 /* 意見回饋 711（開發者 11/6）：13 顆石頭都擺出來，還沒停靠的朝代變灰、點了跳提示（不再藏起來，只剩一半不好看） */
 function ParkGate(v){setTop("🪨 千秋石枰","#/adventure");setTabs(false);v.className="view";const cur=typeof shipHere==="function"?shipHere():store.get("era","classic");
   /* 意見回饋 360：石桌上擺著 13 顆朝代石頭（Gemini 畫的，刻著那個朝代書法的字），點一顆就進那個朝代的公園；石頭圖還沒到的先用圓圈 */
-  v.innerHTML=`<div class="pad"><div class="stbl"><p class="stbl-t">擇石一枚，步入彼朝之園</p><p style="text-align:center;font-size:13px;margin:-4px 0 8px;color:#f3ecdd;text-shadow:0 1px 3px rgba(0,0,0,.9)">點一顆石頭，星槎就開往那一朝，直接進那裡的園子・灰色的是星槎還沒停靠過</p><div class="eras">${ARENA_ORDER.map(k=>{const sl=ARENA[k].seal||"";return`<button class="era-c stone${k===cur?" on":""}${eraLocked(k)?" elk":""}" data-e="${k}"><img src="data/stones/${k}.webp" alt="" onerror="this.parentElement.classList.remove('stone');this.remove()"><span${sl.length>1?' class="two"':""}>${esc(sl)}</span><b>${esc(eraLabel(k))}</b></button>`}).join("")}</div></div><div id="pRes"></div></div>`;
+  v.innerHTML=`<div class="pad"><div class="stbl"><p class="stbl-t">擇石一枚，步入彼朝之園</p><p style="text-align:center;font-size:13px;margin:-4px 0 8px;color:#f3ecdd;text-shadow:0 1px 3px rgba(0,0,0,.9)">點一顆石頭，星槎就開往那一朝，直接進那裡的園子・灰色的是星槎還沒停靠過</p><div class="eras">${ARENA_ORDER.map(k=>{const sl=ARENA[k].seal||"";return`<button class="era-c stone${k===cur?" on":""}${eraLocked(k)?" elk":""}" data-e="${k}"><img src="data/stones/${k}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.parentElement.classList.remove('stone');this.remove()"><span${sl.length>1?' class="two"':""}>${esc(sl)}</span><b>${esc(eraLabel(k))}</b></button>`}).join("")}</div></div><div id="pRes"></div></div>`;
   jResume(v.querySelector("#pRes"));
   /* 意見回饋 697（開發者 11/6）：千秋石枰是換朝代——石頭翻轉後播千秋穿梭（只播經過的那幾朝），era 和星槎停靠（shipAt）一起改；點的是現在這一朝就直接進園子。
      園子換掉千秋石枰這一頁（replace），園子的「‹」回渡口 */
@@ -10144,7 +10151,7 @@ function jStepsB2(X){const C=window.XQCore,{v,bd}=X,$=q=>v.querySelector(q);
     const bud=gradBuddy();X.boardPage(st);gradCss();
     const chk=()=>C.inCheck(pos.b,me);
     const banner=()=>{const n=$("#lvT");if(!n)return;const extra=chk()?" · 被將軍了，亮著的子能解圍":moveNo>=maxMv?" · 和棋也能過關了":"";
-      n.innerHTML=`<div class="grad-opp">${bud.img?`<img src="${bud.img}" alt="" style="width:26px;height:32px;object-fit:contain;object-position:top center;flex:none" onerror="this.remove()">`:""}<span><b>${esc(bud.nk)}</b>：讓了雙傌、雙炮和一俥 · 第 ${moveNo}／${maxMv} 回合${extra}</span></div>`};
+      n.innerHTML=`<div class="grad-opp">${bud.img?`<img src="${bud.img}" alt="" style="width:26px;height:32px;object-fit:contain;object-position:top center;flex:none" onerror="if(xqImgCdnWait(this))return;this.remove()">`:""}<span><b>${esc(bud.nk)}</b>：讓了雙傌、雙炮和一俥 · 第 ${moveNo}／${maxMv} 回合${extra}</span></div>`};
     const say=t=>{stat(t);banner()};
     const draw=()=>{const o={flip,last};if(sel>=0){o.sel=sel;o.targets=C.legal(pos.b,me).filter(([f])=>f===sel).map(z=>z[1])}
       if(chk()){o.check=pos.b.indexOf("K");if(sel<0)o.hint=[...new Set(C.legal(pos.b,me).map(([f])=>f))]}bd.draw(pos.b,o)};
@@ -10695,7 +10702,7 @@ const ptyHelpGo=(k,c)=>{const id=PTY.JOIN[c]&&PTY.JOIN[c].help;if(id&&typeof shi
 /* ① 到站：回 true＝已經接手（下船場景），07f 不再出原本的開場白 */
 function ptyArrive(k,done){let P=null;try{P=ptyGet()}catch(e){}if(!P||typeof modal!=="function")return false;const L=PTY.pendingAt(P,k);if(!L.length||!PTY_MEET[k])return false;
   const c=L[0],T=(typeof SHIP_STOP!=="undefined"&&SHIP_STOP[k])||{},at=typeof eraLabel==="function"?eraLabel(k):k;
-  modal(`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><h2>${esc(at)}・${esc(T.place||"")}</h2><p>${esc(PTY_MEET[k])}</p>`,
+  modal(`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2>${esc(at)}・${esc(T.place||"")}</h2><p>${esc(PTY_MEET[k])}</p>`,
     [["去幫"+ptyTa(L),()=>ptyHelpGo(k,c)],["先看看這一站",()=>{if(done)done()},true]],"prolog");return true}
 /* ② 解開那一題 */
 function ptyOnSolve(k,id){let P=null;try{P=ptyGet()}catch(e){}if(!P)return;const L=PTY.pendingAt(P,k).filter(c=>PTY.JOIN[c].help===id);if(!L.length)return;
@@ -10726,7 +10733,7 @@ function ptyJoinCutLater(k,L,n,at){at=at||ptyJoinAt();setTimeout(()=>{if(ptyJoin
 function ptyJoinCardLater(L,n,at){at=at||ptyJoinAt();setTimeout(()=>{if(ptyJoinGone(at))return ptyJoinDefer(null,L,false);if(ptyResOpen()||document.querySelector(".modal"))return n<PTY_JOIN_MAX?ptyJoinCardLater(L,n+1,at):ptyJoinDefer(null,L,false);ptyJoinCard(L)},n?1500:2500)}
 function ptyJoinCard(L){L=ptyJoinLive(L);if(typeof modal!=="function"||!L.length)return;const P=ptyGet();if(!P)return;   /* 12/05：沒真的加入、或加入卡看過的人不出卡 */
   const nm=L.map(ptyNm).join("、"),c=L[0];
-  modal(`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><h2>${esc(nm)}加入了！</h2>${L.map(x=>PTY_SAY[x]?`<p class="pl-say">${esc(ptyNm(x))}：「${esc(PTY_SAY[x])}」</p>`:"").join("")}<p class="muted">${ptyTa(L)}的招式黑洞裡就能帶；在「雲河七星」卡冊可以換隨行的人，也可以分星輝給${ptyTa(L)}。</p>`,
+  modal(`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2>${esc(nm)}加入了！</h2>${L.map(x=>PTY_SAY[x]?`<p class="pl-say">${esc(ptyNm(x))}：「${esc(PTY_SAY[x])}」</p>`:"").join("")}<p class="muted">${ptyTa(L)}的招式黑洞裡就能帶；在「雲河七星」卡冊可以換隨行的人，也可以分星輝給${ptyTa(L)}。</p>`,
     [["設為隨行",()=>{const ok=ptySetLook(c);if(ok)try{toast("🚶 "+ptyNm(c)+"現在跟著你")}catch(e){}ptyJoinTrans(c,{look:ok})}],["好",()=>ptyJoinTrans(c,{look:false}),true]],"prolog");   /* 11/18 開發者：關掉加入卡不再直接跳回星槎，先播小轉場（ptyJoinTrans） */   /* 11/17 iMac 模擬器第 15 項：按了沒有任何提示（要到「我的角色」才看得到換人）→ 換好就說一聲；英文在 07i18n I18N_PAT */
   const P2=ptyGet();for(const x of L)P2.seen[x]=1;ptySave(P2)}
 /* 11/18 開發者「夥伴加入後，畫面直接跳回星槎，太突兀」：加入卡（按「設為隨行」或「好」）關掉以後到回到星槎頁之間的小轉場，不新增圖：
@@ -10756,7 +10763,7 @@ function ptyTrFx(c,look){const a=ptyTrAnchor(look),r=a&&a.getBoundingClientRect?
   const x=r&&r.width?r.left+r.width/2:W/2,y=r&&r.height?r.top+r.height*(look?.3:.45):H*.45,out=[];
   const st=document.createElement("div");st.className="ptr-star";st.textContent="✦";st.style.left=Math.round(x)+"px";st.style.top=Math.round(y)+"px";document.body.append(st);out.push(st);setTimeout(()=>st.remove(),1200);
   const s=PTY_SAY[c];if(s){const b=document.createElement("div");b.className="ptr-say";b.setAttribute("aria-hidden","true");
-    b.innerHTML=`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><span><b>${esc(ptyNm(c))}</b>「${esc(s)}」</span>`;
+    b.innerHTML=`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><span><b>${esc(ptyNm(c))}</b>「${esc(s)}」</span>`;
     b.style.left=Math.round(Math.max(8,Math.min(W-288,x-60)))+"px";b.style.top=Math.round(Math.max(8,y-96))+"px";document.body.append(b);out.push(b);
     setTimeout(()=>b.classList.add("out"),PTY_TR.SAY);setTimeout(()=>b.remove(),PTY_TR.SAY+450);try{axSay(ptyNm(c)+"：「"+s+"」")}catch(e){}}
   return out}
@@ -10776,7 +10783,7 @@ function ptySailBlock(){let P=null;try{P=ptyGet()}catch(e){}if(!P||typeof shipFr
   const c=L[0],id=PTY.JOIN[c].help;if(typeof shipRec==="function"&&shipRec(k,id)){for(const x of L)ptyJoin(x,"ship");return null}   /* 題目先解過了（例如在聽書裡解的）：補加入，不擋 */
   return{k,pty:c,n:L.length}}
 function ptyGateSay(N){if(typeof modal!=="function")return;const nm=N.n>1?PTY.pendingAt(ptyGet(),N.k).map(ptyNm).join("和"):ptyTa(N.pty);
-  modal(`<img src="data/xs/prev_${N.pty}.webp" alt="" onerror="this.remove()"><h2>還有人困在這裡</h2><p>${esc(PTY_MEET[N.k]||"")}</p><p class="muted">先幫${esc(nm)}，星槎再起航。</p>`,[["去幫忙",()=>ptyHelpGo(N.k,N.pty)],["好",null,true]],"prolog")}
+  modal(`<img src="data/xs/prev_${N.pty}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2>還有人困在這裡</h2><p>${esc(PTY_MEET[N.k]||"")}</p><p class="muted">先幫${esc(nm)}，星槎再起航。</p>`,[["去幫忙",()=>ptyHelpGo(N.k,N.pty)],["好",null,true]],"prolog")}
 /* ④ 修為提醒 */
 function ptyHintCheck(){let P=null;try{P=ptyGet()}catch(e){}if(!P)return;const L=PTY.hints(P,ptyL());if(!L.length)return;for(const c of L)P.hint[c]=1;ptySave(P);ptyHintLater(L[0],0)}
 /* 11/17 Windows 測試員 D P2-4：在西市的雲河櫃坊（#/ximarket 上開的卡片）合券拿到修為，說書人「《千秋棋話》亮了一下」就蓋在櫃坊上，第一次點「合券」被擋。
@@ -10787,7 +10794,7 @@ function ptyHintOk(h,busy){return PTY_HINT_AT.includes(String(h==null?"":h))&&!b
 const ptyHintBusy=()=>{try{return!!document.querySelector("#sheet,.sheet-bg,#stmOv,.mnf-ov,.bhx-ov,.dgl-o,#ulkOv,.sw7-slip,#stqPg,#mnfPg,#bhxPg")}catch(e){return false}};
 function ptyHintLater(c,n){setTimeout(()=>{if(!ptyHintOk(location.hash||"",ptyHintBusy()))return ptyHintLater(c,Math.max(1,n));if(document.querySelector(".modal")&&n<20)return ptyHintLater(c,n+1);ptyHintShow(c)},n?2000:4000)}
 function ptyHintShow(c){if(typeof modal!=="function"||ptyHas(c))return;const j=PTY.JOIN[c],at=j&&typeof eraLabel==="function"?eraLabel(j.st):"";
-  modal(`<img src="data/actors/teller.webp" alt="" onerror="this.remove()"><h2>《千秋棋話》亮了一下</h2><p class="pl-say">說書人：「${esc(PTY_HINT[c]||"")}」</p><p class="muted">星槎停靠${esc(at)}，就能找到${PTY.JOIN[c].st==="sanguo"?"他們":"那孩子"}。</p>`,
+  modal(`<img src="data/actors/teller.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2>《千秋棋話》亮了一下</h2><p class="pl-say">說書人：「${esc(PTY_HINT[c]||"")}」</p><p class="muted">星槎停靠${esc(at)}，就能找到${PTY.JOIN[c].st==="sanguo"?"他們":"那孩子"}。</p>`,
     [["去星槎",()=>{location.hash="#/adventure"}],["之後再說",null,true]],"prolog")}
 /* ================= 七星加入過場（開發者 hspx 11/16「當有新角色夥伴加入時，請 gemini 做一個過場動畫」；分鏡 story/七星加入過場分鏡_1116.md）=================
    選單定案：每場 3 張分鏡（遇困 → 解局 → 同行）；場景圖不畫七星，App 疊 Q 版立繪 data/xs/prev_<角色>.webp（去背 300×400）。
@@ -11440,7 +11447,7 @@ function npcAskMaybe(N,st,hb){try{if(!N||!N.era||!NPC_BOND[N.id]||!st||st.journe
   setTimeout(()=>{if(!hb||!hb.isConnected||location.hash!==h0)return;const A2=npcAskDay();if(A2.n>=2||A2.g===st.id)return;A2.n++;A2.g=st.id;store.set("npcAsk",A2);npcAskCard(N,hb)},7000)}catch(e){}}
 /* 小卡：浮在畫面下方，不擋棋盤操作；20 秒沒選就自己收起來 */
 function npcAskCard(N,hb){document.querySelectorAll(".npc-ask").forEach(x=>x.remove());const c=document.createElement("div");c.className="npc-ask";
-  c.innerHTML=`<img src="data/npc/${esc(N.id)}.webp" alt="" onerror="this.remove()"><div class="tx"><b>${esc(N.name)}</b><span>「我卡在一盤棋……你幫我看看？」</span><div class="bt"><button class="btn" data-a="go">幫她看看</button><button class="btn ghost" data-a="no">下次</button></div></div>`;
+  c.innerHTML=`<img src="data/npc/${esc(N.id)}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div class="tx"><b>${esc(N.name)}</b><span>「我卡在一盤棋……你幫我看看？」</span><div class="bt"><button class="btn" data-a="go">幫她看看</button><button class="btn ghost" data-a="no">下次</button></div></div>`;
   document.body.append(c);requestAnimationFrame(()=>c.classList.add("show"));let iv=0,tm=0;
   const bye=()=>{clearInterval(iv);clearTimeout(tm);c.classList.remove("show");setTimeout(()=>c.remove(),300)};
   iv=setInterval(()=>{if(!hb.isConnected)bye()},800);tm=setTimeout(bye,20000);
@@ -11488,11 +11495,11 @@ function npcRkTop(L,M){const cnt=r=>{const A=L.filter(n=>npcRkOf(n)===r);return`
   return`<div class="rd-key npc-key muted"><div class="rd-kt">頭像外框的顏色，代表她有多難遇到：</div>${["common","rare","legend"].map(r=>{const[t,c]=npcRkC(r);return`<span class="rd-k"><i class="rd-tile" style="border-color:${c}">🌸${npcSeal(r)}</i><span><b style="color:${c}">${esc(t)}</b><small>${NPC_RK_HOW[r]}・遇過 ${cnt(r)}</small></span></span>`}).join("")}</div>`}
 /* 羈絆冊：20 位，沒遇過的顯示「？」；回饋 856：頭像框用等級框色，稀有、傳說蓋小印（沒遇過的也露框色和小印，不露名字） */
 function npcBondBook(){const L=NPC_W(),M=npcBonds(),met=L.filter(n=>M[n.id]&&M[n.id].m).length;npcRkCss();
-  sheet(`🌸 園子棋友的羈絆（遇過 ${met}／${L.length}）`,b=>{b.innerHTML=`<p class="muted" style="font-size:13px;margin:0 0 8px">石桌往事的園子裡，女棋手偶爾會請你看一盤棋；幫她解開，羈絆就多一級。她們大多在自己家鄉的朝代出現。<br>她們都是這個遊戲編出來的棋友；身分小卡寫的是她那個朝代的文化背景，不是她本人的史料。「稀有」「傳說」只表示多難遇到。</p>${npcRkTop(L,M)}<div class="gd-grid">${L.map(n=>{const x=M[n.id]||{},r=npcRkOf(n),c=npcRkC(r)[1],rc=r==="common"?"":` rk-${r}`;return x.m?`<button class="gd-nc rk${rc}" style="--rk:${c}" data-w="${n.id}"><img src="data/npc/${n.id}.webp" alt="" onerror="this.remove()">${npcSeal(r)}<b>${esc(n.name)}</b><small>${esc(eraLabel(n.era))}・<span class="gd-h">${bondHearts(x.n||0)}</span></small></button>`:`<div class="gd-nc off${r==="common"?"":" rk"+rc}" style="--rk:${c}"><span class="q">？</span>${npcSeal(r)}<b>尚未相遇</b></div>`}).join("")}</div>`;
+  sheet(`🌸 園子棋友的羈絆（遇過 ${met}／${L.length}）`,b=>{b.innerHTML=`<p class="muted" style="font-size:13px;margin:0 0 8px">石桌往事的園子裡，女棋手偶爾會請你看一盤棋；幫她解開，羈絆就多一級。她們大多在自己家鄉的朝代出現。<br>她們都是這個遊戲編出來的棋友；身分小卡寫的是她那個朝代的文化背景，不是她本人的史料。「稀有」「傳說」只表示多難遇到。</p>${npcRkTop(L,M)}<div class="gd-grid">${L.map(n=>{const x=M[n.id]||{},r=npcRkOf(n),c=npcRkC(r)[1],rc=r==="common"?"":` rk-${r}`;return x.m?`<button class="gd-nc rk${rc}" style="--rk:${c}" data-w="${n.id}"><img src="data/npc/${n.id}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">${npcSeal(r)}<b>${esc(n.name)}</b><small>${esc(eraLabel(n.era))}・<span class="gd-h">${bondHearts(x.n||0)}</span></small></button>`:`<div class="gd-nc off${r==="common"?"":" rk"+rc}" style="--rk:${c}"><span class="q">？</span>${npcSeal(r)}<b>尚未相遇</b></div>`}).join("")}</div>`;
     b.querySelectorAll("[data-w]").forEach(y=>y.onclick=()=>{vibrate(5);const n=PARK_NPC.find(z=>z.id===y.dataset.w);if(n)npcBondSheet(n)})})}
 function npcBondSheet(n){const D=NPC_BOND[n.id],x=bondOf(n.id),age=(typeof AGE!=="undefined"&&AGE["n:"+n.id])||"";
   npcRkCss();const rk=npcRkOf(n),[rkt,rkc]=npcRkC(rk);   /* 回饋 856：頭像框、等級小章 */
-  sheet(`🌸 ${n.name}`,b=>{b.innerHTML=`<div class="gd-who"><img src="data/npc/${n.id}.webp" alt="" onerror="this.remove()" style="box-shadow:0 0 0 2.5px ${rkc}"><div><div>家鄉：<b>${esc(eraLabel(n.era))}</b>${age?`・${esc(age)}`:""}・原創棋友<span class="gd-rk-pill" style="background:${rkc}">${esc(rkt)}</span></div><div>羈絆 <span class="gd-h">${bondHearts(x.n)}</span>（${x.n}／3）</div><div class="muted" style="font-size:13px">「${esc(n.say)}」</div></div></div>
+  sheet(`🌸 ${n.name}`,b=>{b.innerHTML=`<div class="gd-who"><img src="data/npc/${n.id}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()" style="box-shadow:0 0 0 2.5px ${rkc}"><div><div>家鄉：<b>${esc(eraLabel(n.era))}</b>${age?`・${esc(age)}`:""}・原創棋友<span class="gd-rk-pill" style="background:${rkc}">${esc(rkt)}</span></div><div>羈絆 <span class="gd-h">${bondHearts(x.n)}</span>（${x.n}／3）</div><div class="muted" style="font-size:13px">「${esc(n.say)}」</div></div></div>
     ${typeof oscNpcHTML==="function"?oscNpcHTML("npc:"+n.id,n.era):""}
     ${[0,1,2].map(i=>i<x.n?npcIdCard(n,i)+`<p class="gd-line">💬「${esc(D.l[i])}」</p>`:`<div class="gd-id off"><div class="gd-idh"><b>🔒 身分小卡 ${i+1}／3</b><span>羈絆第 ${i+1} 級解開</span></div></div>`).join("")}
     ${x.n>=3?`<button class="btn" id="gdMail" style="width:100%">💌 讀她寄來的信</button>`:""}<button class="btn ghost" id="gdBack" style="width:100%">回羈絆冊</button>`;
@@ -12049,7 +12056,7 @@ function ShipLv(v,k,id,rd){const T=SHIP_STOP[k],Pl=SHIP_PLAN[k]||{},Ls=SHIP_LESS
         if(k==="finale")return["⛵ 回起航頁",()=>goUp("#/ship/sail")];const x=nx();return x?["下一題 ›",()=>{location.hash=shipHref(k,x)}]:shipSailTo(k)?["⛵ 起航去"+shipShort(shipSailTo(k)),()=>goUp("#/ship/sail")]:["回星槎",()=>goUp("#/adventure")]}})}).catch(e=>bad(e&&e.message||"題庫載入失敗"));
   return{}}
 /* 終章過關：石桌補全的收尾卡（第 14 章：青石嵌回缺槽、刻痕的光連成一片） */
-function shipFinaleCard(){try{modal(`<img src="data/actors/teller.webp" alt="" onerror="this.remove()"><h2>🪨 石桌補全了</h2><p style="line-height:1.8">青石嵌回缺槽，河界的刻線依然清楚，刻痕的青玉色光連成一片。《千秋棋話》的書頁翻到了最後。</p><p class="pl-say">說書人：「不是每盤殘局都能贏。可人常把一時的難，當作往後再也沒有路。」</p>`,[["▶ 再看一次七星連珠",()=>setTimeout(()=>qxPlay(shipFinaleCard),250)],["好",null]],"prolog")}catch(e){}}
+function shipFinaleCard(){try{modal(`<img src="data/actors/teller.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2>🪨 石桌補全了</h2><p style="line-height:1.8">青石嵌回缺槽，河界的刻線依然清楚，刻痕的青玉色光連成一片。《千秋棋話》的書頁翻到了最後。</p><p class="pl-say">說書人：「不是每盤殘局都能贏。可人常把一時的難，當作往後再也沒有路。」</p>`,[["▶ 再看一次七星連珠",()=>setTimeout(()=>qxPlay(shipFinaleCard),250)],["好",null]],"prolog")}catch(e){}}
 /* 選做的題解開了：記在 shipGal（不計解題點、不給修為） */
 function shipGalMark(k,id,o){const G=store.get("shipGal",{})||{},first=!G[id];G[id]={at:Date.now(),h:o&&o.hint?1:0};store.set("shipGal",G);return{gal:1,first,h:G[id].h,stale1:shipStale1(id)}}
 /* 第一次解開困斃題：說書人補一句規則 */
@@ -12091,7 +12098,7 @@ function shipDockCover(k,done){const Ls=SHIP_LESSON[k]||{},T=SHIP_STOP[k],c=docu
   c.innerHTML=`<i style="background-image:url(data/inn/${k}_ink.webp),url(data/inn/${k}.webp)"></i><div><span class="es">${esc((ARENA[k]||{}).seal||"⛵")}</span><b>${esc(shipShort(k))}</b><small>⛵ 星槎停靠・${esc(T.place)}</small></div>`;
   document.body.append(c);requestAnimationFrame(()=>c.classList.add("on"));
   const arrive=()=>{if(fin)return;fin=true;c.classList.remove("on");setTimeout(()=>c.remove(),500);if(typeof ptyArrive==="function"&&ptyArrive(k,done))return;   /* 11/15 七星改版：這一站有人要加入，先出下船場景（他還不在船上，不能由他開口） */const W=shipWho(k,Ls.openBy);
-    modal(`<img src="${W.img}" alt="" onerror="this.remove()"><h2>${esc(shipShort(k))}・${esc(T.place)}</h2>${Ls.open?`<p class="pl-say">${esc(W.n)}：「${esc(Ls.open)}」</p>`:""}<p>📘 棋話一頁：<b>${esc(Ls.t||"")}</b></p>`,[["看這一站",()=>{if(done)done()}]],"prolog")};
+    modal(`<img src="${W.img}" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2>${esc(shipShort(k))}・${esc(T.place)}</h2>${Ls.open?`<p class="pl-say">${esc(W.n)}：「${esc(Ls.open)}」</p>`:""}<p>📘 棋話一頁：<b>${esc(Ls.t||"")}</b></p>`,[["看這一站",()=>{if(done)done()}]],"prolog")};
   c.onclick=arrive;setTimeout(arrive,2600)}
 
 /* ---------- 人在哪一朝（意見回饋 697，開發者 11/6）：只有一個答案——換朝代時 era（園子、驛站、擂台、3D 場景用）和 shipAt（星槎停哪一站）一起改 ---------- */
@@ -12179,7 +12186,7 @@ function Port(v){const k=shipHere(),T=SHIP_STOP[k]||SHIP_STOP.classic,Ls=SHIP_LE
   const byT=ap||!Ls.open||!shipByIn(k,lrn&&Ls.done?Ls.doneBy:Ls.openBy),W=byT?shipWho(k,"teller"):shipWho(k,lrn&&Ls.done?Ls.doneBy:Ls.openBy),say=byT?shipQuote():lrn&&Ls.done?Ls.done:Ls.open;   /* 11/16 開發者「所有意外事件只有已加入的夥伴角色才能觸發該角的特殊事件」：渡口主人還沒加入，上方小卡改說書人 */
   const Q=PORT_SPOT[k]||PORT_SPOT._;   /* 意見回饋 709：渡口上方＝那一朝的滿版水墨圖（data/shipmap/port_<朝代>.webp），三扇門是圖上的金色入口 */
   v.innerHTML=shpPage("port_"+k,"⚓ "+esc(portName(k)),(k==="classic"?"雲河星槎":esc(eraLabel(k)))+"・"+esc(T.place),[["poPark",Q[0][0],Q[0][1],"🌳 "+esc(parkName(k)),"路人棋友"],["poInn",Q[1][0],Q[1][1],"🏮 "+esc(innName(k)),"旅人・秘境棋友"],["poArena",Q[2][0],Q[2][1],"🏯 "+esc(A.name||"擂主")+(AS[k]?" ✓":""),"擂台"],...(k==="classic"?[["poPh",47,65,"🀄 千秋石桌","幻影指導局"]]:[["poBattle",Q[2][0],Math.min(90,Q[2][1]+11),"⚔ 古戰場"+((typeof sealSideOn==="function"?sealSideOn(k,"battle"):(store.get("battleTitle",{})||{})[k])?" ✓":""),""]])],   /* 意見回饋 725：擂台旁的「⚔ 古戰場」（07g-battle.js），船艙沒有 */(PORT_SIGHT[k]||[]).map((s,i)=>`<button class="po-sight" data-ps="${i}" style="left:${s[1]}%;top:${s[2]}%">📍 ${esc(s[0])}</button>`).join(""))+`<div class="pad port">
-    <div class="card port-say"><img src="${W.img}" alt="" onerror="this.remove()"><p><b>${esc(W.n)}</b>「${esc(say)}」</p></div>
+    <div class="card port-say"><img src="${W.img}" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><p><b>${esc(W.n)}</b>「${esc(say)}」</p></div>
     <div id="poRes"></div>${typeof sealDraw==="function"?(()=>{const S=sealOf(k);return`<button class="card qs-port" id="poSeal">${sealDraw(k)}<span style="flex:1;min-width:0"><b>🏮 ${esc(sealNm(k))}</b><br><span class="muted" style="font-size:13px">${S.gold?"已鑄成金印":`亮了 ${S.n}／${S.N} 邊：${S.need.map(s=>SEAL_SIDE[s][1]+(S.on[s]?"✔":"・")).join(" ")}`}</span></span><span class="muted">›</span></button>`})():""}
     <button class="btn ghost" id="poShip" style="width:100%;margin-top:12px">⛵ 回星槎</button></div>`;
   const on=(q,fn)=>{const e=v.querySelector(q);if(e)e.onclick=()=>{vibrate(5);fn()}};
@@ -12290,8 +12297,8 @@ function ShipLesson(v){setTop("📘 棋話一頁","#/adventure");setTabs(false);
   const board=`<div class="shl-board"><b>${esc(Ls.t||T.img||"")}${lrn?" ✅":""}</b>${(Ls.x||[]).map(x=>`<p>${esc(x)}</p>`).join("")}${Ls.k?`<p class="shl-k">口訣：${esc(Ls.k)}</p>`:""}</div>`;
   const sp=[["slDemo",27,77,"▶ 看示範棋局","同棋理的古譜殘局"]];if(H)sp.push(["slHist",73,77,"📜 這一朝的棋",H.t]);if(ch)sp.push(["slRead",50,88,"📖 讀這一章","《雲河七星》第"+CNUM(ch)+"章"+((store.get("shipRead",{})||{})[k]?"・讀過了":"")]);
   v.innerHTML=shpPage("page_lesson","📘 棋話一頁・"+esc(shipShort(k)),esc(T.place||"")+(lrn?"・✅ 學會了":""),sp,board)+`<div class="pad shl-more">
-    ${!ap&&Ls.open&&shipByIn(k,Ls.openBy)?`<div class="card port-say"><img src="${Wo.img}" alt="" onerror="this.remove()"><p><b>${esc(Wo.n)}</b>「${esc(Ls.open)}」</p></div>`:""}
-    ${lrn&&!ap&&Ls.done&&shipByIn(k,Ls.doneBy)?`<div class="card port-say"><img src="${Wd.img}" alt="" onerror="this.remove()"><p><b>${esc(Wd.n)}</b>「${esc(Ls.done)}」</p></div>`:""}
+    ${!ap&&Ls.open&&shipByIn(k,Ls.openBy)?`<div class="card port-say"><img src="${Wo.img}" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><p><b>${esc(Wo.n)}</b>「${esc(Ls.open)}」</p></div>`:""}
+    ${lrn&&!ap&&Ls.done&&shipByIn(k,Ls.doneBy)?`<div class="card port-say"><img src="${Wd.img}" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><p><b>${esc(Wd.n)}</b>「${esc(Ls.done)}」</p></div>`:""}
     ${(L=>L?`<div class="card shl-lore"><b>🌌 星槎小知識・${esc(L[0])}</b><p>${esc(L[1])}</p></div>`:"")(SHIP_LORE[Math.max(0,SHIP_ROUTE.indexOf(k))%SHIP_LORE.length])}
     ${SHIP_OLD.has(k)?'<p class="muted shp-old">這一朝還沒有今天的象棋；星槎石桌上的千秋殘局，題目出自明清古譜。</p>':""}
     <p class="muted shp-pzhint">${lrn?"✅ 這站的 3 題千秋殘局都解開了":"千秋殘局 3 題都自己解開，就算學會這一頁棋話"}</p>${typeof shipMoreLesson==="function"?shipMoreLesson(k):""}
@@ -12569,7 +12576,7 @@ function Voyage(v){setTop("⛵ 雲河星槎","#/");setTabs(true,"#/");v.classNam
 
 /* 意見回饋 674（開發者 11/6）：說書人在青石園（船艙）說書——每天第一次進青石園，說書人先拍醒木講一段，可以去書架聽這一回，或先下棋 */
 function tellerTalk(force){try{const day=new Date().toDateString();if(!force&&store.get("tellerDay","")===day)return;store.set("tellerDay",day);const L=legendState(),done=!!L.epi;
-  sheet("🪭 船艙裡的說書人",b=>{b.innerHTML=`<div class="tlr"><img src="data/actors/teller.webp" alt="" onerror="this.remove()"><div><p class="tlr-q">「${esc(shipQuote())}」</p><p class="muted">醒木一拍：${done?"「《石桌往事》講完了，今天換《紙譜新局》。」":`「今天接著講《石桌往事》第${CNUM(L.n)}回。」`}</p></div></div><button class="btn" id="tl1" style="width:100%;margin-top:10px">📖 去書架聽這一回</button><button class="btn ghost" id="tl2" style="width:100%;margin-top:8px">♟ 先下這盤棋</button>`;
+  sheet("🪭 船艙裡的說書人",b=>{b.innerHTML=`<div class="tlr"><img src="data/actors/teller.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div><p class="tlr-q">「${esc(shipQuote())}」</p><p class="muted">醒木一拍：${done?"「《石桌往事》講完了，今天換《紙譜新局》。」":`「今天接著講《石桌往事》第${CNUM(L.n)}回。」`}</p></div></div><button class="btn" id="tl1" style="width:100%;margin-top:10px">📖 去書架聽這一回</button><button class="btn ghost" id="tl2" style="width:100%;margin-top:8px">♟ 先下這盤棋</button>`;
     b.querySelector("#tl1").onclick=()=>{closeSheet();location.hash=done?SHELF(2):"#/shelf/1/"+L.n};   /* 意見回饋 735：直接到那一回 */b.querySelector("#tl2").onclick=()=>closeSheet()})}catch(e){}}
 
 /* 意見回饋 683（開發者 11/6）：棋理卡的「看示範棋局」——用小棋盤一步一步播放同棋理的一題古譜殘局（正解＋對方最頑強的應法），看懂了再去解千秋殘局 */
@@ -12796,7 +12803,7 @@ function qpPlay(k,done){if(!QP_ON||!["classic","qin","han","sanguo","weijin","na
     tm.push(setTimeout(()=>{if(!dead)ov.querySelector(".qp-cap").classList.add("on")},2500));
     tm.push(setTimeout(()=>{if(dead)return;pg.classList.add("fly");pg.style.transform="translate(40vw,-42vh) scale(.12) rotate(12deg)";pg.style.opacity="0";ov.querySelector(".qp-cap").classList.remove("on")},4200));
     tm.push(setTimeout(fin,5300))})}
-function qpCardHTML(k){return`<div class="card qp-card" style="text-align:center"><img src="data/qpage/qp_${k}.webp?v=${QP_IMGV}" alt="" loading="lazy" style="width:min(240px,70%);border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.18)" onerror="this.remove()"><p class="muted" style="margin:6px 0">《千秋棋話》補上的這一頁</p><button class="btn ghost" id="qpReplay" style="width:auto;margin:0 auto">▶ 再看一次補頁</button></div>`}
+function qpCardHTML(k){return`<div class="card qp-card" style="text-align:center"><img src="data/qpage/qp_${k}.webp?v=${QP_IMGV}" alt="" loading="lazy" style="width:min(240px,70%);border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.18)" onerror="if(xqImgCdnWait(this))return;this.remove()"><p class="muted" style="margin:6px 0">《千秋棋話》補上的這一頁</p><button class="btn ghost" id="qpReplay" style="width:auto;margin:0 auto">▶ 再看一次補頁</button></div>`}
 /* ================= ✨ 終章「七星連珠・千秋歸位」（Gemini 68 方案 10，開發者 11/10「終章」）=================
    學會終章 xl-finale 後先播這段，再出原本的結尾卡（shipFinaleCard）。全程式畫，不另外出圖：夜色裡浮出千秋石桌（桌面淡刻棋盤），
    七個空位排成北斗七星（天樞→搖光）；七位旅伴依序出現（立繪 data/xs/prev_x_*.webp＋一句照各自身世寫的話），對應的紅子落進空位，那顆星亮起、金線連成北斗；
@@ -13005,7 +13012,7 @@ const BH_FACE={齊轍:"x_swordboy",田飛燕:"x_spiritgirl",雷借花:"x_martial
 /* 11/16 開發者「所有意外事件只有已加入的夥伴角色才能觸發該角的特殊事件」：BH_TXT（偏航、領先落後、結果窗）寫死某位說，那位還沒加入就換人說——首頁小人（ptyLook），再不然齊轍；星樞等不是七星的不換 */
 function bhWho(who){const c=BH_FACE[who];if(!c||typeof ptyHas!=="function"||ptyHas(c))return who;let k="";try{k=typeof ptyLook==="function"?ptyLook():""}catch(e){}
   if(k&&k!==c&&ptyHas(k)&&typeof WX_CHARS!=="undefined"&&WX_CHARS[k]&&BH_FACE[WX_CHARS[k].n])return WX_CHARS[k].n;return"齊轍"}
-const bhSay=([w0,t],who=bhWho(w0))=>`<p class="pl-say">${BH_FACE[who]?`<img src="data/xs/prev_${BH_FACE[who]}.webp" alt="" onerror="this.remove()" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">`:""}${esc(who)}：「${esc(t)}」</p>`;
+const bhSay=([w0,t],who=bhWho(w0))=>`<p class="pl-say">${BH_FACE[who]?`<img src="data/xs/prev_${BH_FACE[who]}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">`:""}${esc(who)}：「${esc(t)}」</p>`;
 function bhForced(){try{return localStorage.getItem("xq_bhForce")==="1"}catch(e){return false}}
 /* 星槎起航（shipSailGo、shipGoTo）播完千秋穿梭時叫：沒偏航就照原流程 next() */
 /* 11/16 開發者選單「第一次起航必定偏航」：觀星臺還沒開（07gxt gxtOpen）、也還沒用過這一次＝這一趟起航必定偏航；用過就記 bhDrift1（不管接不接、贏不贏，之後照 10%） */
@@ -13455,7 +13462,7 @@ function bhxMeteor(o,onDone,opt){opt=opt||{};bhxStarRev(o);const RL=!!opt.real||
   raf=requestAnimationFrame(draw);return R}
 /* 入口：選角確認後，角色頭像被墨色星渦捲進去（1.7 秒；減少動態＝0.5 秒） */
 /* 11/18 第 34 輪 N34-1（P3）：星渦（#bhxVx z 9001）在第 1 段電影開頭還在淡出（約 0.45 秒），蓋在電影的「略過」上面、按了沒反應 → 星渦純看的，不攔點擊（CSS pointer-events:none） */
-function bhxVortex(c,done){bhxCss();const o=document.createElement("div");o.id="bhxVx";o.setAttribute("aria-hidden","true");o.innerHTML=`<img src="${c?"data/xs/prev_"+c+".webp":bhxSeven()}" alt="" onerror="this.remove()">`;document.body.append(o);
+function bhxVortex(c,done){bhxCss();const o=document.createElement("div");o.id="bhxVx";o.setAttribute("aria-hidden","true");o.innerHTML=`<img src="${c?"data/xs/prev_"+c+".webp":bhxSeven()}" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`;document.body.append(o);
   let rm=false;try{rm=matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){}
   setTimeout(()=>{o.style.transition="opacity .4s";o.style.opacity="0";setTimeout(()=>o.remove(),450);if(done)done()},rm?500:1300)}
 /* 開發者 11/12「開頭會跳到首頁才接到黑洞對戰」：從星渦到黑洞對局頁出現之間，墊一層黑洞底（z 8990，在分鏡 9000、對話框 10000 底下），首頁不會露出來 */
@@ -13652,7 +13659,7 @@ function bhxPickChoose(o,cap,cb){o.dataset.pick="1";if(cap){cap.textContent="哪
     b.setAttribute("aria-label",`${C.pc}・${C.n}，${typeof eraLabel==="function"?eraLabel(CHAR_ERA[k]):""}`);b.innerHTML=`<span>${esc(C.pc)}・${esc(C.n)}</span>`;
     b.onclick=e=>{e.stopPropagation();vibrate(8);const el=typeof eraLabel==="function"?eraLabel(CHAR_ERA[k]):"";
       /* hspx 開發者 11/12「點星星選角後，會出現 3D 角色讓玩家知道模樣」：小卡上方是 3D 舞台（跟「我的角色」頁同一顆 Tripo 模型、慢慢轉、可拖曳），載好之前先放立繪 */
-      const m=modal(`<div class="bx-fig" style="position:relative;width:min(58vw,240px);aspect-ratio:3/4;margin:0 auto 8px;border-radius:14px;overflow:hidden;touch-action:none;background:radial-gradient(circle at 50% 38%,#3a2a5c,#0b0a1a)"><img src="data/xs/prev_${k}.webp" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;transition:opacity .45s"></div><h2>${esc(C.pc)}・${esc(C.n)}</h2><p class="muted">${esc(C.s||el)}</p><p class="pl-say">「${esc(C.say||"")}」</p><p class="muted" style="font-size:13px">選定之後，這段旅程就用他的眼睛走下去。</p>`,
+      const m=modal(`<div class="bx-fig" style="position:relative;width:min(58vw,240px);aspect-ratio:3/4;margin:0 auto 8px;border-radius:14px;overflow:hidden;touch-action:none;background:radial-gradient(circle at 50% 38%,#3a2a5c,#0b0a1a)"><img src="data/xs/prev_${k}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;transition:opacity .45s"></div><h2>${esc(C.pc)}・${esc(C.n)}</h2><p class="muted">${esc(C.s||el)}</p><p class="pl-say">「${esc(C.say||"")}」</p><p class="muted" style="font-size:13px">選定之後，這段旅程就用他的眼睛走下去。</p>`,
         [["✦ 就是這顆星",()=>{store.set("bhxPick",k);box.remove();o.dataset.pick="";cb(k)}],["再看看",null,true]],"prolog");
       bhxFig(m,k)};box.append(b)}}
 /* 選星小卡的 3D 角色：TRIPO 表還沒載好就等一下；沒有 3D 模型或載不到就留著立繪 */
@@ -13957,9 +13964,9 @@ function bhxQuestTick(){try{const J=journey();if(!J||!store.get("bhxLand",null))
 function bhxQuest(hm,D){const c=typeof myChar==="function"?myChar():null,C=c&&WX_CHARS[c],nk=C?(C.nk||C.n):"我",el=eraLabel(hm);
   /* 11/17 測試員 D Y1 開場路線續：降落後的「任務：回到家鄉」英文介面整張是中文組字 → 英文介面直接給英文（名字、朝代名查字典） */
   if(typeof i18nLang==="function"&&i18nLang()==="en"){const T=s=>{try{return(typeof i18nText==="function"&&i18nText(String(s)))||String(s)}catch(e){return String(s)}},E=T(el);
-    return modal(`<div class="em">📜</div><h2>Quest: return to ${esc(E)}</h2>${C?`<p class="pl-say"><img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">${esc(T(C.n))}: “The Star Raft can take us back to ${esc(E)}. There's a game waiting for me on the stone table there.”</p>`:""}<p class="muted" style="font-size:13px">In the garden of your home dynasty you'll find ${esc(T(nk))}'s home game and Qianqiu endgames. Set sail on the Star Raft to get there.</p>`,
+    return modal(`<div class="em">📜</div><h2>Quest: return to ${esc(E)}</h2>${C?`<p class="pl-say"><img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">${esc(T(C.n))}: “The Star Raft can take us back to ${esc(E)}. There's a game waiting for me on the stone table there.”</p>`:""}<p class="muted" style="font-size:13px">In the garden of your home dynasty you'll find ${esc(T(nk))}'s home game and Qianqiu endgames. Set sail on the Star Raft to get there.</p>`,
       [["⛵ Set sail for "+E,()=>{location.hash="#/adventure";setTimeout(()=>{try{shipGoTo(hm)}catch(e){}},700)}],["Later",null,true]],"prolog")}
-  modal(`<div class="em">📜</div><h2>任務：回到${esc(el)}</h2>${C?`<p class="pl-say"><img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">${esc(C.n)}：「星槎可以載我們回${esc(el)}。那裡的石桌，還有一盤等我的棋。」</p>`:""}<p class="muted" style="font-size:13px">家鄉朝代的園子裡，有${esc(nk)}的主場棋局和千秋殘局。搭星槎起航就能過去。</p>`,
+  modal(`<div class="em">📜</div><h2>任務：回到${esc(el)}</h2>${C?`<p class="pl-say"><img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">${esc(C.n)}：「星槎可以載我們回${esc(el)}。那裡的石桌，還有一盤等我的棋。」</p>`:""}<p class="muted" style="font-size:13px">家鄉朝代的園子裡，有${esc(nk)}的主場棋局和千秋殘局。搭星槎起航就能過去。</p>`,
     [["⛵ 起航前往"+el,()=>{location.hash="#/adventure";setTimeout(()=>{try{shipGoTo(hm)}catch(e){}},700)}],["之後再去",null,true]],"prolog")}
 if(typeof window!=="undefined"&&typeof document!=="undefined"&&!navigator.webdriver)(typeof bgpEvery==="function"?bgpEvery:setInterval)(bhxQuestTick,15000);
 if(typeof window!=="undefined"&&typeof document!=="undefined"&&!navigator.webdriver){let n=0;const tk=()=>{n++;let ok=false;try{ok=bhxOldAsk()}catch(e){}if(!ok&&n<40&&!store.get("bhXuAsk",null)&&bhxNeed())setTimeout(tk,3000)};setTimeout(tk,5000)}
@@ -15168,7 +15175,7 @@ function bhtdFrame(){BHTD_RAF=0;const st=BHTD_ST,o=document.getElementById("bhtd
 function bhtdBarXY(id){const e=document.getElementById(id);if(!e)return{x:innerWidth/2,y:innerHeight/2};const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height*.35}}
 function bhtdFloat(t,p,cls,fs,av){if(!p)return;const d=document.createElement("div");d.className="bt-fl "+(cls||"");d.textContent=t;if(av){const i=document.createElement("img");i.className="bt-fl-av";i.src=av;i.alt="";d.prepend(i)}   /* av：11/15 七星改版，誰打的小頭像（07pty ptyAv） */d.style.left=p.x+"px";d.style.top=p.y+"px";if(fs)d.style.fontSize=fs+"px";document.body.append(d);try{const w=d.offsetWidth*1.15/2+8,W=innerWidth;if(w*2<W)d.style.left=Math.max(w,Math.min(W-w,p.x))+"px"}catch(e){}   /* 11/13 實打：a9 的「銅鎖：敢動就定身」被切掉一半 → 靠邊往內收（1.15＝動畫最大放大） */setTimeout(()=>d.remove(),1400)}
 function bhtdFx(kind,sq,o){const p=bhtdXY(sq);if(!p)return;if(document.querySelectorAll(".bt-fx").length>=15)return;   /* 同屏粒子最多 15 顆 */const a=bhtdXY(40),c=bhtdXY(41),cell=a&&c?Math.hypot(c.x-a.x,c.y-a.y):40,d=document.createElement("div");d.className="bt-fx "+kind;const s=cell*({ring:1,rip:1.5,ckf:1.15,ckd:1.15,dot:.22})[kind]||cell*1.8;if(o&&o.dx!=null){d.style.setProperty("--dx",o.dx+"px");d.style.setProperty("--dy",o.dy+"px")}
-  d.style.cssText+=`left:${p.x}px;top:${p.y}px;width:${s}px;height:${s}px`;if(kind==="gold")d.innerHTML=`<img src="data/bhtd/fx/burst.webp" alt="" onerror="this.remove()">`;if(kind==="ink")d.innerHTML=`<img src="data/bhtd/fx/ink_splash.webp" alt="" onerror="this.remove()">`;
+  d.style.cssText+=`left:${p.x}px;top:${p.y}px;width:${s}px;height:${s}px`;if(kind==="gold")d.innerHTML=`<img src="data/bhtd/fx/burst.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`;if(kind==="ink")d.innerHTML=`<img src="data/bhtd/fx/ink_splash.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`;
   document.body.append(d);setTimeout(()=>d.remove(),900)}
 function bhtdEvents(st){const td=st.td,id=st.id;if(BHTD_SEEN[id]==null){BHTD_SEEN[id]=td.seq;return}const s0=BHTD_SEEN[id];if(td.seq<=s0)return;BHTD_SEEN[id]=td.seq;
   td.ev.filter(e=>e.s>s0).forEach((e,i)=>setTimeout(()=>{try{bhtdEv(e,st)}catch(x){}try{if(typeof bhtlTip==="function")bhtlTip(e,st)}catch(x){}},i*160))}   /* bhtlTip：進階機制第一次出現跳一句（07bhtl-tdlearn.js） */
@@ -15213,10 +15220,10 @@ function bhtdPlay(id,tg){const st=BHTD_ST,S=BHTD.SKM[id];if(!st||!S||BHTD_BUSY)r
   try{vibrate([8,30,8])}catch(e){}const LV=bhtdFxLv(),ult=id===bhtdUlt(td),tq=(tg||[]).filter(q=>typeof q==="number");
   if(LV===0){ov.innerHTML=`<div class="bt-flash" style="animation:none">${esc(S.nm)}</div>`;setTimeout(fire,350);return}   /* 關閉／減少動態：跳過草書與角色動作，招名靜態一下就生效 */
   if(LV===1){ov.innerHTML=`<div class="bt-cao" style="animation-duration:.8s"><div class="pp"></div><div class="ink" style="animation-duration:.8s">${S.cao?`<img src="${esc(S.cao)}" alt="${esc(S.nm)}">`:`<span class="tx">${esc(S.nm)}</span>`}</div><div class="who">${esc(td.cn)}・${esc(S.nm)}</div></div>`;
-    const im1=ov.querySelector(".ink img");if(im1)im1.onerror=()=>{im1.replaceWith(Object.assign(document.createElement("span"),{className:"tx",textContent:S.nm}))};
+    const im1=ov.querySelector(".ink img");if(im1)im1.onerror=()=>{if(xqImgCdnWait(im1))return;im1.replaceWith(Object.assign(document.createElement("span"),{className:"tx",textContent:S.nm}))};
     setTimeout(()=>{fire();for(const q of tq)bhtdFx("spark",q)},800);return}   /* 簡化：不拉鏡頭、不播法器，草書 0.8 秒＋目標格光效 */
   if(mode==="full"){ov.innerHTML=`<div class="bt-cao" style="animation-duration:1.2s"><div class="pp"></div><div class="ink" style="animation-duration:1.2s">${S.cao?`<img src="${esc(S.cao)}" alt="${esc(S.nm)}">`:`<span class="tx">${esc(S.nm)}</span>`}</div><div class="who">${esc(td.cn)}・${esc(S.nm)}</div></div>`;
-    const im=ov.querySelector(".ink img");if(im)im.onerror=()=>{im.replaceWith(Object.assign(document.createElement("span"),{className:"tx",textContent:S.nm}))}}
+    const im=ov.querySelector(".ink img");if(im)im.onerror=()=>{if(xqImgCdnWait(im))return;im.replaceWith(Object.assign(document.createElement("span"),{className:"tx",textContent:S.nm}))}}
   const lead=mode==="full"?1.2:.5,   /* 11/14：草書 2.5 秒縮成 1.2 秒 */k=(BHTD.CH[S.ch]||BHTD.CH[td.ch]||{}).pc||"K",sq=st.board.indexOf(k)>=0?st.board.indexOf(k):st.board.indexOf("K");   /* 11/16 取消陣眼子：推向放招那位的本命子 */
   try{const bb=document.getElementById("bbox");if(typeof PARK!=="undefined"&&PARK&&PARK.v&&PARK.host===bb&&PARK.v.itemCast&&PARK.v.el&&PARK.v.el.style.display!=="none")ih=PARK.v.itemCast({sq,K:k,spin:Math.max(.2,lead-.3),act:fire,done:()=>{}})}catch(e){ih=null}
   if(ult&&sq>=0)try{const bb=document.getElementById("bbox");if(typeof PARK!=="undefined"&&PARK&&PARK.v&&PARK.host===bb&&PARK.v.tdPush){PARK.v.tdPush(sq,1100);PARK.v.act(sq,"cheer",1600)}}catch(e){}   /* 放絕招：鏡頭往放招那位的本命子推近 15%、角色歡呼 */
@@ -15439,7 +15446,7 @@ function bhtlPaint(st,s){let b=document.getElementById("bhtlBox");const X=BHTL_T
   if(s==="t3g")L=[K.g||X.t3[1]];else if(s==="w1"||s==="w2")L=X.wt;else L=X[s]||[];
   if(s==="t0"||s==="t1b"||s==="t2b")bt=`<div class="bl-bt"><button type="button" class="bl-btn" data-bl="next">繼續</button></div>`;
   const kid=(typeof bhtdKid==="function"&&bhtdKid()&&X.kid[s])||"";
-  b.innerHTML=`<div class="bl-hd"><img src="data/xs/prev_${G.k}.webp" alt="" onerror="this.remove()"><b>${esc(G.n)}</b><button type="button" class="bl-skip" data-bl="skip">跳過練習</button></div>${L.map(t=>`<p>${esc(t)}</p>`).join("")}${kid?`<p class="bl-kid">💡 ${esc(kid)}</p>`:""}${bt}`}
+  b.innerHTML=`<div class="bl-hd"><img src="data/xs/prev_${G.k}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><b>${esc(G.n)}</b><button type="button" class="bl-skip" data-bl="skip">跳過練習</button></div>${L.map(t=>`<p>${esc(t)}</p>`).join("")}${kid?`<p class="bl-kid">💡 ${esc(kid)}</p>`:""}${bt}`}
 function bhtlBoxClick(e){const x=e.target.closest("[data-bl]"),st=BHTL_ST;if(!x||!st)return;const a=x.dataset.bl,s=bhtlStep(st);try{vibrate(5)}catch(z){}
   if(a==="skip")return bhtlSkip();
   if(a==="next"&&(s==="t0"||s==="t1b"||s==="t2b")){bhtlMark(st,s);BHTL_K="";return}
@@ -17995,7 +18002,7 @@ function sg2TalSheet(back,backL,only){gsvCss();sg2tCss();const H=()=>{const o=sg
     return`<div class="sg2t-sum"><div class="d"><b>${d}</b><small>星塵</small></div><ul><li>全隊共用；每位最多點亮 ${SG2G.TAL_MAX} 個</li><li>五招都學會才能點；關卡外可以免費重置</li></ul></div>`+
       (ms.length?ms.map(m=>{const lit=o[m.ck]||[],need=SG2G.talNeedL(m.ck),ok=m.L>=need;
         const tag=ok?`<span class="sg2t-tag ok">已點亮 ${lit.length}／${SG2G.TAL_MAX}</span>`:`<span class="sg2t-tag">🔒 Lv ${need} 解鎖</span>`;
-        return`<section class="sg2t-c"><div class="sg2t-h"><img src="data/xs/prev_${m.ck}.webp" alt="" onerror="this.remove()"><span class="n"><b>${esc(m.nm)}</b><small>Lv ${m.L}</small></span>${tag}${lit.length?`<button type="button" class="sg2t-r" data-r="${m.ck}">重置</button>`:""}</div>`+
+        return`<section class="sg2t-c"><div class="sg2t-h"><img src="data/xs/prev_${m.ck}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><span class="n"><b>${esc(m.nm)}</b><small>Lv ${m.L}</small></span>${tag}${lit.length?`<button type="button" class="sg2t-r" data-r="${m.ck}">重置</button>`:""}</div>`+
           SG2G.TALC[m.ck].map(t=>{const on=lit.includes(t.id),w=on?"":SG2G.talWhy(o,t.id,d,m.L);
             return`<button type="button" class="sg2t-t${on?" on":w?" off":""}" data-t="${t.id}"${w?` data-w="${esc(w)}"`:""} aria-label="${esc(t.nm+"："+t.d+"，"+(on?"已點亮":w||t.cost+" 星塵"))}"><span class="x"><b>${esc(t.nm)}</b><span>${esc(t.d)}</span></span><span class="p">${on?"★ 已點亮":t.cost+" 星塵"}</span></button>`}).join("")+`</section>`}).join(""):`<p class="muted">還沒有夥伴加入</p>`)+
       `<button type="button" class="btn sg2t-back" data-back="1">${esc(backL||"‹ 返回")}</button>`};
@@ -18587,7 +18594,7 @@ function Battlefield(v){const k=shipHere();setTop(btTopT(k),"^#/port");setTabs(f
     if(BTL_MAP_ON)return battleField2(v,k,{cards,S,tt,modeTxt,ready,RJ,LJ,B});
     v.innerHTML=`<div class="pad bt-page">${battleMapHTML(k,cards,S,RJ,LJ)}<div class="card bt-head"><b>⚔ ${esc(eraLabel(k))}・${cards.length} 場戰役</b><div class="muted">已攻下 ${n}／${cards.length}${tt?"・🏅 "+esc(tt):"・集滿一卷 5 場：千秋印的古戰場那一邊亮起來、稱號「"+esc(shipShort(k))+"・百戰之將」＋一件珍品"}・殘局題每個難度都是同一題；守城、讓子的電腦強度照🎚 ${esc(diffOf().n)}<br>照年代一場一場打：打下一場，路線就延伸到下一場。</div></div>
       ${cards.map((c,i)=>{const s=S[i],o=battleOpen(k,i,S),ok=o&&ready(c,i);return`<button class="card bt-card${s?" done":""}${o?"":" lock"}${c.flag?" flag":""}" data-bi="${i}" id="btc${i}"${ok?"":" disabled"}>
-        <span class="bt-pic" style="background-image:${typeof artRealBg==="function"?artRealBg(`data/shipmap/port_${k}.webp`):`url(data/shipmap/port_${k}.webp)`};background-position:${(i*23)%100}% 40%"><span class="bt-pic-n">${esc(c.name)}</span><img src="data/battles/${esc(c.img||c.id+".webp")}" alt="" loading="lazy" onerror="this.remove()"></span>
+        <span class="bt-pic" style="background-image:${typeof artRealBg==="function"?artRealBg(`data/shipmap/port_${k}.webp`):`url(data/shipmap/port_${k}.webp)`};background-position:${(i*23)%100}% 40%"><span class="bt-pic-n">${esc(c.name)}</span><img src="data/battles/${esc(c.img||c.id+".webp")}" alt="" loading="lazy" onerror="if(xqImgCdnWait(this))return;this.remove()"></span>
         <span class="bt-seal">${s?btgIc(btgG(s)):o?"⚔":"🔒"}</span><span class="tx"><b>${i+1}・${esc(c.name)}${c.flag?'<em class="bt-flag">⭐ 旗艦戰役</em>':""}</b><small>${esc(c.year)}${c.sides?"・"+esc(c.sides):""}${c.prov?`・<em class="bt-prov">${provOf(c)&&provOf(c).kind?"【"+esc(provOf(c).label)+"】":esc(c.prov)}</em>`:""}</small>
         ${c.at?`<small>📍 ${c.approx?"約在":""}${esc(c.at)}</small>`:""}<span class="bt-line">${esc(c.line)}</span><span class="bt-tag">🗡 <span>計謀：</span><span>${esc(c.trick)}</span>　📘 <span>道理：</span><span>${esc(c.lesson)}</span></span>
         <span class="muted bt-q">${o?`${s?btgQ(s):""}${modeTxt(c,i)}`:`🔒 ${esc(battleLockTxt(k,i))}`}</span></span></button>`}).join("")}
@@ -18672,7 +18679,7 @@ function battleField2(v,k,X){btCss();const{cards,S,tt,modeTxt,ready,RJ,LJ,B}=X,N
   const setVol=vo=>{if(vo===vol)return;vol=vo;lastA=0;tabs();fit()};
   const pic=(c,i)=>`style="background-image:${typeof artRealBg==="function"?artRealBg(`data/shipmap/port_${k}.webp`):`url(data/shipmap/port_${k}.webp)`};background-position:${(i*23)%100}% 40%"`;
   const card=i=>{const c=cards[i],s=S[i],o=battleOpen(k,i,S),ok=o&&ready(c,i);
-    return`<div class="bt-pic bt2-pic${o?"":" lock"}" ${pic(c,i)}><span class="bt-pic-n">${esc(c.name)}</span><img src="data/battles/${esc(c.img||c.id+".webp")}" alt="" onerror="this.remove()">${s?`<span class="bt-seal">${btgIc(btgG(s))}</span>`:""}</div>
+    return`<div class="bt-pic bt2-pic${o?"":" lock"}" ${pic(c,i)}><span class="bt-pic-n">${esc(c.name)}</span><img src="data/battles/${esc(c.img||c.id+".webp")}" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">${s?`<span class="bt-seal">${btgIc(btgG(s))}</span>`:""}</div>
       <div class="bt2-tx">${multi?`<small class="bt2-vl">卷${BTL_VN[vOf(i)]||vOf(i)}</small>`:""}<b>${i+1}・${esc(c.name)}${c.flag?'<em class="bt-flag">⭐ 旗艦戰役</em>':""}</b><small>${esc(c.year)}${c.sides?"・"+esc(c.sides):""}${c.prov?`・<em class="bt-prov">${provOf(c)&&provOf(c).kind?"【"+esc(provOf(c).label)+"】":esc(c.prov)}</em>`:""}</small>
       ${c.at?`<small>📍 ${c.approx?"約在":""}${esc(c.at)}</small>`:""}<span class="bt-line">${esc(c.line)}</span>${btHistHtml(c)}<span class="bt-tag">🗡 <span>計謀：</span><span>${esc(c.trick)}</span>　📘 <span>道理：</span><span>${esc(c.lesson)}</span></span>
       <span class="muted bt-q">${o?`${s?btgQ(s,1):""}${modeTxt(c,i)}`:`🔒 ${esc(battleLockTxt(k,i))}${/才會開$/.test(battleLockTxt(k,i))?"":"才開"}`}</span>${o?btgOrdersHTML(btgOrdersOf(c,k,i,B?btg2CfgOf(B,c):null),battleMode(c),btgDoneOf(k,c.id)):""}
@@ -19384,7 +19391,7 @@ function qqRun(c,ev){const C=QQ_CUR={...c,ev,live:true,res:null,watch:null};cons
   return true}
 /* 事件卡：誰（立繪或印）、說什麼、賭注、按鈕 */
 function qqCard(C,o){const ov=C.ov;let c=ov.querySelector(".qqc");if(!c){const w=document.createElement("div");w.className="qqcw";c=document.createElement("div");c.className="qqc";w.append(c);ov.append(w)}
-  c.innerHTML=`<div class="qw">${o.img?`<img src="${o.img}" alt="" onerror="this.outerHTML='<span class=qbg>${esc(o.badge||"🌀")}</span>'">`:`<span class="qbg">${esc(o.badge||"🌀")}</span>`}<div><small>${esc(o.tag||"🌀 雲河怪事・"+shipShort(C.ev.era))}</small><h3>${esc(o.title||"")}</h3>${o.who?`<span class="muted">${esc(o.who)}</span>`:""}</div></div>
+  c.innerHTML=`<div class="qw">${o.img?`<img src="${o.img}" alt="" onerror="if(xqImgCdnWait(this))return;this.outerHTML='<span class=qbg>${esc(o.badge||"🌀")}</span>'">`:`<span class="qbg">${esc(o.badge||"🌀")}</span>`}<div><small>${esc(o.tag||"🌀 雲河怪事・"+shipShort(C.ev.era))}</small><h3>${esc(o.title||"")}</h3>${o.who?`<span class="muted">${esc(o.who)}</span>`:""}</div></div>
     ${(o.say||[]).map(s=>`<p class="qs">${esc(s)}</p>`).join("")}${o.html||""}
     ${o.stakes&&o.stakes.length?`<div class="qst">${o.stakes.map(([k,t])=>`<div><b>${esc(k)}</b>　${esc(t)}</div>`).join("")}</div>`:""}
     ${o.foot?`<p class="muted qf">${esc(o.foot)}</p>`:""}<div class="qb">${(o.btns||[]).map(([l,f,g,dis],i)=>`<button class="btn${g?" ghost":""}" data-qb="${i}"${dis?" disabled":""}>${esc(l)}</button>`).join("")}</div>`;
@@ -19541,7 +19548,7 @@ function QqEv(v){const C=QQ_CUR;
   if(blk){const bk=document.getElementById("back");if(bk)bk.onclick=()=>confirmBox("認輸，這一段算她贏？",()=>qqBlockLoseView(v,C,"你認輸了。"),"認輸")}
   return{}}
 function qqBlockLoseView(v,C,msg){const r=qqBlockLose(C,msg)||C.res.loseRes||{};C.res.loseRes=r;const w=C.res.who;
-  v.className="view";v.innerHTML=`<div class="pad"><div class="card" style="text-align:center;line-height:1.8">${w.img?`<img src="${w.img}" alt="" style="width:96px;height:96px;object-fit:cover;object-position:top;border-radius:50%" onerror="this.remove()">`:`<div style="font-size:40px">⚔</div>`}
+  v.className="view";v.innerHTML=`<div class="pad"><div class="card" style="text-align:center;line-height:1.8">${w.img?`<img src="${w.img}" alt="" style="width:96px;height:96px;object-fit:cover;object-position:top;border-radius:50%" onerror="if(xqImgCdnWait(this))return;this.remove()">`:`<div style="font-size:40px">⚔</div>`}
     <h2 style="margin:4px 0">這一段沒撐住</h2><p class="muted">${esc(String(r.why||msg||"").replace(/這一段重來。?/,""))}</p><p style="text-align:left">${esc(r.tail||"")}</p><p class="muted" style="font-size:13px">${esc(r.got||"")}</p>
     <button class="btn" id="qqGo" style="width:100%">${esc(qqToLbl(C))} ›</button></div></div>`;
   v.querySelector("#qqGo").onclick=()=>qqBack()}
@@ -20136,7 +20143,7 @@ function v7Try(v,where){clearTimeout(V7_T);if(!v7Ok())return;const rn=typeof ROU
     if(!P.back){S.n[c]=(S.n[c]||0)+1;S.day[c]=localDay()}S.last=Date.now();store.set("visit7",S);
     v7Show(v,where,c,line,!!P.back)}catch(e){}},1600)}
 function v7Show(v,where,c,line,back){v7Css();const C=WX_CHARS[c],nm=C.nk||C.n,el=document.createElement("div");el.className="v7"+(where==="port"?" inl":"");el.setAttribute("role","button");el.setAttribute("aria-label",nm+"來串門子");
-  el.innerHTML=`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><div class="v7b"><b>${back?"🎁 ":"🚪 "}${esc(nm)}${back?"回來了":"來串門子"}</b><span>「${esc(line)}」</span><button class="v7x" aria-label="先不聊">✕</button></div>`;
+  el.innerHTML=`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div class="v7b"><b>${back?"🎁 ":"🚪 "}${esc(nm)}${back?"回來了":"來串門子"}</b><span>「${esc(line)}」</span><button class="v7x" aria-label="先不聊">✕</button></div>`;
   const bye=()=>{el.classList.add("out");setTimeout(()=>el.remove(),450)};
   el.querySelector(".v7x").onclick=e=>{e.stopPropagation();vibrate(5);bye()};
   el.onclick=()=>{vibrate(5);el.remove();v7Sheet(c,line,back)};
@@ -20172,7 +20179,7 @@ function v7Sheet(c,line,back){const C=WX_CHARS[c],nm=C.nk||C.n;
     if(q&&qd)t=`<div class="v7t"><p>${esc(v7Desc(q))}　✅ 做到了</p><button class="btn" id="v7Get">🎁 收下謝禮（+${V7_XP} 修為）</button></div>`;
     else if(q)t=`<div class="v7t"><p class="muted">${esc(v7Txt("還在等{你}：",c))}</p><p>${esc(v7Desc(q))}</p><p class="v7q" style="font-size:15px">「${esc(v7Txt(q.wait,c))}」</p><button class="btn" id="v7Go">${v7GoLbl(q)}</button><button class="btn ghost" id="v7Drop">這件先放著（之後還能再接）</button></div>`;
     else if(nx)t=`<div class="v7t"><p class="v7q" style="font-size:15px">「${esc(v7Txt(nx.ask,c))}」</p><p class="muted">${esc(v7Desc(nx))}・完成送 ${V7_XP} 修為</p><button class="btn" id="v7Ok">🤝 好，交給我</button><button class="btn ghost" id="v7No">下次吧</button></div>`;
-    b.innerHTML=`<div class="v7s"><img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><div><p class="v7q">「${esc(msg)}」</p><p class="muted" style="margin:0;font-size:13px">${esc(C.n)}・${esc(C.s||"")}<br>🤝 來過 ${S.n[c]||0} 次・幫過 ${helped} 件事</p></div></div>${t}${t?"":`<button class="btn ghost" id="v7Bye" style="width:100%;margin-top:12px">👋 待會兒見</button>`}`;
+    b.innerHTML=`<div class="v7s"><img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div><p class="v7q">「${esc(msg)}」</p><p class="muted" style="margin:0;font-size:13px">${esc(C.n)}・${esc(C.s||"")}<br>🤝 來過 ${S.n[c]||0} 次・幫過 ${helped} 件事</p></div></div>${t}${t?"":`<button class="btn ghost" id="v7Bye" style="width:100%;margin-top:12px">👋 待會兒見</button>`}`;
     const on=(id,fn)=>{const e=b.querySelector(id);if(e)e.onclick=()=>{vibrate(5);fn()}};
     on("#v7Bye",()=>closeSheet());
     on("#v7Get",()=>{const S2=v7St();if(!S2.q||S2.q.c!==c)return;const id=S2.q.id;S2.done[c+":"+id]=Date.now();S2.q=null;store.set("visit7",S2);addXP(V7_XP,"羈絆",`v7:${c}:${id}`);try{saveNow(true)}catch(e){}paint(v7Txt(q.thx,c))});
@@ -20217,7 +20224,7 @@ function v7HClose(){clearTimeout(V7H_T);const el=V7H_EL;V7H_EL=null;if(!el)retur
 try{if(typeof addEventListener==="function")addEventListener("hashchange",()=>v7HClose())}catch(e){}   /* 換頁就收掉 */
 function v7HSay(c,anchor){const s=v7HLine(c);if(!s)return;const C=WX_CHARS[c]||{},nm=C.nk||C.n||"";v7Css();v7HClose();
   const el=document.createElement("div");el.className="v7 v7h";el.setAttribute("role","button");el.setAttribute("aria-label",nm+"：「"+s+"」");
-  el.innerHTML=`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><div class="v7b"><b>👀 ${esc(nm)}</b><span>「${esc(s)}」</span></div>`;
+  el.innerHTML=`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div class="v7b"><b>👀 ${esc(nm)}</b><span>「${esc(s)}」</span></div>`;
   el.onclick=e=>{e.stopPropagation();vibrate(5);v7HClose()};document.body.append(el);V7H_EL=el;
   let a=null;try{a=anchor&&anchor()}catch(e){}let R=a&&a.getBoundingClientRect?a.getBoundingClientRect():null;if(!R||!R.width){const cv=document.querySelector("canvas");R=cv?cv.getBoundingClientRect():null}
   const H=el.offsetHeight||80;if(R&&R.width){const top=R.top-H-6>=8?R.top-H-6:Math.min(innerHeight-H-8,R.bottom+6);el.style.left=Math.round(Math.max(8,R.left+8))+"px";el.style.top=Math.round(Math.max(8,top))+"px"}
@@ -20494,7 +20501,7 @@ function yzInn(v,k){if(!YZ_ON||!YZ_READY.has(k))return;const S=YZ_SPOT[k],pad=v.
   const d=document.createElement("div");
   /* W107-L：iPad 橫向有專用橫式圖（07sw SCW，條目在上面 YZ_L）就一開始載那張；入口、景點、出口照條目 */
   const src=`data/yizhan/${k}${YZ_IMG}.webp${k==="classic"?"?v="+YZ_CLV:""}`,pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};
-  d.innerHTML=`<div class="shp-page cq yz-page${yzScwTag(pre.k)}><img src="${pre.src}" alt="${esc(innName(k))}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='data/yizhan/${k}_c.webp'}">${road}<div class="shp-cap"><b>🏮 ${esc(innName(k))}</b><small>${sub}</small></div>${sp.map(([id,p,b,sm,cl])=>`<button class="shp-spot${cl?" "+cl:""}" id="${id}" style="left:${p[0]}%;top:${p[1]}%"><b>${b}</b>${sm?`<small>${sm}</small>`:""}</button>`).join("")}${si?`<button class="po-sight" id="yzSight" style="left:${S.sight[0]}%;top:${S.sight[1]}%">📍 ${esc(YZ_SIGHT[k][0])}</button>`:""}</div>`;
+  d.innerHTML=`<div class="shp-page cq yz-page${yzScwTag(pre.k)}><img src="${pre.src}" alt="${esc(innName(k))}" onerror="if(xqImgCdnWait(this))return;if(!this.dataset.fb){this.dataset.fb=1;this.src='data/yizhan/${k}_c.webp'}">${road}<div class="shp-cap"><b>🏮 ${esc(innName(k))}</b><small>${sub}</small></div>${sp.map(([id,p,b,sm,cl])=>`<button class="shp-spot${cl?" "+cl:""}" id="${id}" style="left:${p[0]}%;top:${p[1]}%"><b>${b}</b>${sm?`<small>${sm}</small>`:""}</button>`).join("")}${si?`<button class="po-sight" id="yzSight" style="left:${S.sight[0]}%;top:${S.sight[1]}%">📍 ${esc(YZ_SIGHT[k][0])}</button>`:""}</div>`;
   const pg=d.firstElementChild;v.insertBefore(pg,pad);if(typeof yzColor==="function")yzColor(pg,k);   /* 11/16 進門從水墨暈開成全彩（07p-portcolor.js） */const ab=pad.querySelector(".abn");if(ab)ab.remove();
   if(YZ_NOLIST_ON){pad.classList.add("yz-nolist");if(YZ_MORE_ON)pg.insertAdjacentHTML("beforeend",'<button class="yz-more" id="yzMore" aria-label="其他入口：羈絆、棋史卡冊、輿圖、消寒圖、點將台、走去園子和擂台">☰ 其他</button>')}
   const on=(q,fn)=>{const e=pg.querySelector(q);if(e)e.onclick=()=>{vibrate(5);fn()}};
@@ -20585,7 +20592,7 @@ const igIds=k=>igToday(k),igCount=k=>igToday(k).length;
 function igRlv(g){const B=g.band,v=store.get("innAdj",{})[g.gid];return Math.max(B[0],Math.min(B[1],Number.isInteger(v)?v:B[0]))}
 const igLvN=g=>{const b=g.band[0];return b<1?1:b<3?2:b<6?3:b<10?4:5};
 const igRec=g=>((igData().r||{})[g.gid])||null;
-function igRow(g){const R=igRec(g);return`<button class="item" data-inn="${g.gid}"><span class="lb" style="font-size:24px"><img src="${g.img}" alt="" style="width:40px;height:48px;object-fit:contain" onerror="this.replaceWith(document.createTextNode('${g.ic}'))"></span><span class="tx"><b>${esc(g.name)}</b><span>第 ${igLvN(g)} 級${R&&R.n?`・下過 ${R.n} 盤，贏 ${R.w||0} 盤`:""}</span><span style="font-size:12px;opacity:.75">🧳 ${esc(g.from)}</span></span><span class="muted">›</span></button>`}
+function igRow(g){const R=igRec(g);return`<button class="item" data-inn="${g.gid}"><span class="lb" style="font-size:24px"><img src="${g.img}" alt="" style="width:40px;height:48px;object-fit:contain" onerror="if(xqImgCdnWait(this))return;this.replaceWith(document.createTextNode('${g.ic}'))"></span><span class="tx"><b>${esc(g.name)}</b><span>第 ${igLvN(g)} 級${R&&R.n?`・下過 ${R.n} 盤，贏 ${R.w||0} 盤`:""}</span><span style="font-size:12px;opacity:.75">🧳 ${esc(g.from)}</span></span><span class="muted">›</span></button>`}
 function igRows(k){try{return igToday(k).map(id=>igMake(id,k)).filter(Boolean).map(igRow).join("")}catch(e){return""}}
 /* 對局頁用：驛站的對手（原本的旅人、秘境棋友，或今天路過的客人） */
 function igAct(j){const s=String(j||"");if(!s.startsWith("inn:g."))return null;return igMake(s.slice(4))}
@@ -20594,7 +20601,7 @@ const innLook=(a,side)=>a.look?a.look(side):ACTOR_LOOK(a.id,side);
 function igStart(g){const rl=igRlv(g);store.set("innCur",{id:g.gid,rl});
   jStart("inn:"+g.gid,{human:"r",level:Math.max(1,Math.min(6,1+Math.floor(rl/3))),rlv:rl,journey:"inn:"+g.gid},()=>{const rn=ROUTE_N;location.hash="#/journey/play";setTimeout(()=>{if(jPlayOk(rn,"inn:"+g.gid))toast(`${g.ic} ${g.name}：${g.say}`)},500)})}   /* 11/25 W120：到時還在對局頁、是跟這位旅人這一盤、還沒結束才說（jPlayOk 在 05b-save.js） */
 function igBind(v,k){v.querySelectorAll('[data-inn^="g."]').forEach(b=>b.onclick=()=>{const g=igMake(b.dataset.inn,k);if(!g)return;vibrate(5);const R=igRec(g);
-  sheet(`${g.ic} ${g.name}`,c=>{c.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:6px"><img src="${g.img}" alt="" style="width:64px;height:84px;object-fit:contain;flex:none" onerror="this.remove()"><div><p class="muted" style="margin:0 0 2px;font-size:13px">🧳 ${esc(g.from)}</p><p style="font-size:16px;line-height:1.8;margin:0">${esc(g.why)}</p></div></div>${g.wx?"":`<p class="muted" style="margin:0 0 2px">${esc(innCall(g))}</p>`}<p style="font-size:16px;line-height:1.8;margin:0 0 4px">${esc(g.say)}</p>${ageLine(g.age)}<p class="muted">第 ${igLvN(g)} 級${R&&R.n?`・下過 ${R.n} 盤，贏 ${R.w||0} 盤、輸 ${R.l||0} 盤`:""}・今天路過，明天就不一定在了</p><button class="btn" id="igGo" style="width:100%">⚔ 下一盤</button>`;
+  sheet(`${g.ic} ${g.name}`,c=>{c.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:6px"><img src="${g.img}" alt="" style="width:64px;height:84px;object-fit:contain;flex:none" onerror="if(xqImgCdnWait(this))return;this.remove()"><div><p class="muted" style="margin:0 0 2px;font-size:13px">🧳 ${esc(g.from)}</p><p style="font-size:16px;line-height:1.8;margin:0">${esc(g.why)}</p></div></div>${g.wx?"":`<p class="muted" style="margin:0 0 2px">${esc(innCall(g))}</p>`}<p style="font-size:16px;line-height:1.8;margin:0 0 4px">${esc(g.say)}</p>${ageLine(g.age)}<p class="muted">第 ${igLvN(g)} 級${R&&R.n?`・下過 ${R.n} 盤，贏 ${R.w||0} 盤、輸 ${R.l||0} 盤`:""}・今天路過，明天就不一定在了</p><button class="btn" id="igGo" style="width:100%">⚔ 下一盤</button>`;
     c.querySelector("#igGo").onclick=()=>{closeSheet();igStart(g)}})})}
 /* 再下一盤（jAgain）：同一位客人、調整後的強度 */
 function igAgainArgs(j,dx){if(typeof zmAgainArgs==="function"){const z=zmAgainArgs(j,dx);if(z)return z}   /* 十派掌門再下一盤（07z9-school.js） */const g=igAct(j);if(!g)return null;const rl=igRlv(g);store.set("innCur",{id:g.gid,rl});return{human:"r",level:Math.max(1,Math.min(6,1+Math.floor(rl/3))),rlv:rl,journey:j,dx}}
@@ -21551,7 +21558,7 @@ const chdMe=()=>{try{return typeof myChar==="function"?myChar():""}catch(e){retu
 const chdT=c=>(typeof CHD_TXT!=="undefined"&&CHD_TXT[c])||null;
 const chdNk=c=>{const C=(typeof WX_CHARS!=="undefined"&&WX_CHARS[c])||null;return C?(C.nk||C.n):""};
 const chdOne=(a,seed)=>!a||!a.length?"":a[Math.floor((seed==null?Math.random():cjRand(seed)())*a.length)%a.length];
-const chdFace=c=>`<img src="data/xs/prev_${c}.webp" alt="" class="chd-face" onerror="this.remove()">`;
+const chdFace=c=>`<img src="data/xs/prev_${c}.webp" alt="" class="chd-face" onerror="if(xqImgCdnWait(this))return;this.remove()">`;
 function chdCss(){if(typeof document==="undefined"||document.getElementById("chdCss"))return;const s=document.createElement("style");s.id="chdCss";s.textContent=`
 .chd-say{display:flex;gap:10px;align-items:center;margin:8px 0;padding:8px 10px;border-radius:12px;background:rgba(200,150,46,.10);border:1px solid rgba(200,150,46,.45);line-height:1.6;font-size:15px}
 .chd-say .chd-face{flex:none;width:44px;height:58px;object-fit:cover;object-position:top;border-radius:8px;background:var(--bg)}
@@ -21633,7 +21640,7 @@ const CHD_ROOT={
   x_shuai:[["wudai","wudai_longwei","歙硯出自婺源龍尾山，明朝時就在徽州府"],["wudai","wudai_liting","李廷珪在歙州造墨，徽墨從這裡開始"],["ming","ming_zisha","院子裡泡茶的紫砂壺"],["ming","ming_chair","明式圈椅：他在院子裡讀書時坐的就是這種"],["ming","ming_xuande","當鋪櫃上最常見、也最難辨真假的寶貝"],["ming","ming_dadian","關在院子裡，書就是他的窗"],["ming","ming_crown","他上船那年正是萬曆十年，這頂金冠出自萬曆皇帝的定陵"]],
   x_shi:[["ming","ming_langxian","戚繼光的兵拿狼筅擋在前面——跟他一樣是擋刀的"],["sui","sui_armor","胸前兩塊護鏡的明光鎧，護人先護心"],["ming","ming_jigang","母雞護著小雞——他從小就是這樣護著方庭"],["ming","ming_baochuan","他其實很想去遠方看看"],["ming","ming_yongle","跟著寶船漂洋過海的錢"],["classic","classic_abacus","當鋪掌櫃的兒子，算盤聲從小聽到大"],["ming","ming_cloisonne","當鋪櫃上收過的明朝器物"]],
   x_bing:[["qing","qing_qianlong","跑一趟腿賺幾文乾隆通寶"],["sui","sui_canalboat","揚州就在大運河邊，漕船天天從碼頭經過"],["classic","classic_xiangqi","她懷裡那塊破布，繡著半個「卒」字"],["qing","qing_snuff","揚州城裡替人送的小貨"],["qing","qing_dingdai","乾隆南巡那年，揚州滿街都是戴頂戴的官"],["qing","qing_ruyi","南巡時人們獻上的吉祥物"],["qing","qing_clock","大戶人家會自己報時的西洋鐘"]]};
-const chdRootImg=c=>`<img src="data/chdroot/${c}.webp" alt="" onerror="this.onerror=null;this.src='data/xs/prev_${c}.webp';this.classList.add('fb')">`;
+const chdRootImg=c=>`<img src="data/chdroot/${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.onerror=null;this.src='data/xs/prev_${c}.webp';this.classList.add('fb')">`;
 function chdRootHTML(R,mine){if(!CHD9_ON)return"";const c=chdMe(),L=CHD_ROOT[c];if(!L)return"";chdCss();const has=([e,id])=>(mine[e]||[]).includes(id),n=L.filter(has).length,full=n>=L.length,C=WX_CHARS[c];
   if(full&&!(chdSt().root||{})[c])chdSet(S=>{(S.root=S.root||{})[c]=Date.now()});
   return`<button class="chd-root${full?" full":""}" id="chdRoot"><span class="chd-rh"><b>🌿 ${esc(C.n)}的尋根</b><span>${n}／${L.length}${full?"・插畫已解鎖":""}</span></span>
@@ -21824,9 +21831,9 @@ const chdEndSpot=()=>CHD_END_ON?[["ssEnd",24,64,"🏁 破關卡",(chdMe()?chdNk(
 function chdEndBind(v){if(!CHD_END_ON||!v)return;const b=v.querySelector("#ssEnd");if(b)b.onclick=()=>{try{vibrate(8)}catch(e){}chdEndShow()};if(!chdSt().end)setTimeout(()=>{if(v.isConnected)chdEndShow()},700)}
 function chdEndShow(){if(!CHD_END_ON||document.querySelector(".chd-end"))return;chdCss();const c=chdMe(),E=CHD_END[c]||CHD_END[""],to=E.to,T=to&&WX_CHARS[to];if(!chdSt().end)chdSet(S=>{S.end=Date.now()});
   const d=document.createElement("div");d.className="chd-end";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","破關："+E.t);
-  d.innerHTML=`<div class="chd-ec"><div class="chd-eh">${c?`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()">`:""}<div><small>🏁 雲河星槎・十三站走完了</small><b>${esc(E.t)}</b></div></div>
+  d.innerHTML=`<div class="chd-ec"><div class="chd-eh">${c?`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`:""}<div><small>🏁 雲河星槎・十三站走完了</small><b>${esc(E.t)}</b></div></div>
     <p class="chd-ex">${esc(E.x)}</p>
-    <div class="chd-ei">${T?`<img class="chd-sil" src="data/xs/prev_${to}.webp" alt="${esc(T.n)}" onerror="this.remove()">`:""}<p>${esc(E.inv)}</p></div>
+    <div class="chd-ei">${T?`<img class="chd-sil" src="data/xs/prev_${to}.webp" alt="${esc(T.n)}" onerror="if(xqImgCdnWait(this))return;this.remove()">`:""}<p>${esc(E.inv)}</p></div>
     <div class="chd-eb">${CHD_E1_ON?`<button class="btn" id="chdE1">${esc(E.b1)}</button>`:""}<button class="btn${CHD_E1_ON?" ghost":""}" id="chdE2">${esc(E.b2)}</button></div></div>`;
   document.body.append(d);const close=()=>{d.classList.add("out");setTimeout(()=>d.remove(),220)};
   d.addEventListener("click",e=>{if(e.target===d)close()});d.querySelector("#chdE2").onclick=()=>{try{vibrate(5)}catch(e){}close()};
@@ -22150,12 +22157,12 @@ html.gapfix .ep-ov{padding-top:calc(34px + var(--safeT,env(safe-area-inset-top,0
 @keyframes epShake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @keyframes epSeal{from{transform:rotate(-8deg) scale(2.2);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:.85}}
 @media (prefers-reduced-motion:reduce){.ep-seal,.ep-cards button.no{animation:none}}`;document.head.append(s)}
-const epFace=c=>c==="teller"?`<img src="data/actors/teller.webp" alt="" onerror="this.remove()">`:`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()">`;
+const epFace=c=>c==="teller"?`<img src="data/actors/teller.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`:`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`;
 function epSay(c,line){const nm=c==="teller"?"說書人":epNk(c);return`<div class="ep-say${c==="teller"?" tl":""}">${epFace(c)}<div><b>${esc(nm)}</b>「${esc(epTx(line,c))}」</div></div>`}
 function epTalk(L){return L.map(([c,l])=>epSay(EP_K[c]||c,l)).join("")}
 /* 星槎頁、渡口、首頁上的小卡（借 07j 的 .v7 樣式；點了開 fn） */
 function epBubble(v,where,cs,title,line,fn){if(typeof v7Css==="function")v7Css();epCss();const el=document.createElement("div");el.className="v7 ep"+(where==="port"?" inl":"");el.setAttribute("role","button");el.setAttribute("aria-label",title);
-  el.innerHTML=`<img src="data/xs/prev_${cs[0]}.webp" alt="" onerror="this.remove()">${cs[1]?`<img src="data/xs/prev_${cs[1]}.webp" alt="" style="margin-left:-26px" onerror="this.remove()">`:""}<div class="v7b"><b>${esc(title)}</b><span>「${esc(epTx(line,cs[0]))}」</span><button class="v7x" aria-label="先不理">✕</button></div>`;
+  el.innerHTML=`<img src="data/xs/prev_${cs[0]}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">${cs[1]?`<img src="data/xs/prev_${cs[1]}.webp" alt="" style="margin-left:-26px" onerror="if(xqImgCdnWait(this))return;this.remove()">`:""}<div class="v7b"><b>${esc(title)}</b><span>「${esc(epTx(line,cs[0]))}」</span><button class="v7x" aria-label="先不理">✕</button></div>`;
   const bye=()=>{el.classList.add("out");setTimeout(()=>el.remove(),450)};
   el.querySelector(".v7x").onclick=e=>{e.stopPropagation();vibrate(5);bye()};el.onclick=()=>{vibrate(5);el.remove();fn()};
   if(where==="port"){const a=v.querySelector(".port-say");if(a)a.after(el);else{const p=v.querySelector(".pad")||v;p.prepend(el)}}
@@ -22624,12 +22631,12 @@ function wmPz(title,P,o){o=o||{};const C=window.XQCore;if(!C||!P)return toast("�
     show()})}
 /* 浮在畫面下方的小卡（跟 07d 的委託小卡同一種樣子，不擋棋盤）；btns＝[[字, fn]]，沒有按鈕就 9 秒後自己收起來 */
 function wmCard(N,hb,html,btns){wmCss();document.querySelectorAll(".npc-ask").forEach(x=>x.remove());const c=document.createElement("div");c.className="npc-ask wm-ask";
-  c.innerHTML=`<img src="data/npc/${esc(N.id)}.webp" alt="" onerror="this.remove()"><div class="tx"><b>${esc(N.name)}</b><span>${html}</span>${btns&&btns.length?`<div class="bt">${btns.map((x,i)=>`<button class="btn${i?" ghost":""}" data-i="${i}">${esc(x[0])}</button>`).join("")}</div>`:""}</div>`;
+  c.innerHTML=`<img src="data/npc/${esc(N.id)}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div class="tx"><b>${esc(N.name)}</b><span>${html}</span>${btns&&btns.length?`<div class="bt">${btns.map((x,i)=>`<button class="btn${i?" ghost":""}" data-i="${i}">${esc(x[0])}</button>`).join("")}</div>`:""}</div>`;
   document.body.append(c);requestAnimationFrame(()=>c.classList.add("show"));let iv=0,tm=0;
   const bye=()=>{clearInterval(iv);clearTimeout(tm);c.classList.remove("show");setTimeout(()=>c.remove(),300)};
   iv=setInterval(()=>{if(hb&&!hb.isConnected)bye()},800);tm=setTimeout(bye,btns&&btns.length?25000:9500);
   c.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{vibrate(5);bye();const f=btns[+b.dataset.i][1];if(f)f()});if(!btns||!btns.length)c.onclick=bye;return c}
-const wmWhoHTML=(N,html)=>`<div class="wm-who"><img src="data/npc/${esc(N.id)}.webp" alt="" onerror="this.remove()"><div class="wm-say" style="margin:0">${html}</div></div>`;
+const wmWhoHTML=(N,html)=>`<div class="wm-who"><img src="data/npc/${esc(N.id)}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div class="wm-say" style="margin:0">${html}</div></div>`;
 function wmXP(n,why,key){try{addXP(n,why,key)}catch(e){}try{saveNow(true)}catch(e){}}
 
 /* =================================================================== 5 飛鴿傳譜 =================================================================== */
@@ -24051,7 +24058,7 @@ function bdCss(){if(document.getElementById("bdCss"))return;const s=document.cre
 .bd-ps{color:#7a4a2a;font-size:14.5px}.bd-note{font-size:13.5px;line-height:1.7;text-align:left}
 .bd-rl{display:flex;gap:10px;align-items:center;margin:8px 0;text-align:left}.bd-rl .im{width:64px;height:64px;flex:none;display:flex;align-items:center;justify-content:center;font-size:36px}
 @media (prefers-reduced-motion:reduce){.bd-mark,.bd-fx.hint{animation:none}}`;document.head.append(s)}
-const bdFace=c=>`<img class="bd-face" src="data/xs/prev_${c}.webp" alt="" onerror="this.style.visibility='hidden'">`;
+const bdFace=c=>`<img class="bd-face" src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.style.visibility='hidden'">`;
 const bdSay=(c,line)=>`<div class="bd-say">${bdFace(c)}<p><b>${esc(bdNk(c))}</b>「${esc(bdTx(line,c))}」</p></div>`;
 
 /* ---------- 1 旅伴闖禍 ---------- */
@@ -24076,7 +24083,7 @@ function bdDraw(P,I,S,cls,ms){const ns="http://www.w3.org/2000/svg",g=document.c
 /* 找東西：圖上方一條提示；在 v 上用捕獲先看一眼（比 07w 走路、07w6 物件說明早）——點到要找的東西就攔下來，點別處照常（角色照走、說明照跳） */
 function bdFind(v,k,E){const P=v&&v.querySelector(".shp-page.cq"),I=P&&P.querySelector(":scope>img"),S0=(BD_OBJ[k]||{})[E.o];if(!P||!I||!S0||!P.isConnected){bdGoPz(k);return}
   bdCss();P.querySelectorAll(".bd-ban").forEach(x=>x.remove());const nk=bdNk(E.c);
-  const ban=document.createElement("div");ban.className="bd-ban";ban.setAttribute("role","status");ban.innerHTML=`<img src="data/xs/prev_${E.c}.webp" alt="" onerror="this.remove()"><b>🔎 ${esc(bdTx(E.ask,E.c))}</b><button type="button" data-h>💡 提示</button><button type="button" data-x aria-label="先不找了">✕</button>`;P.append(ban);P.dataset.bdFind="1";
+  const ban=document.createElement("div");ban.className="bd-ban";ban.setAttribute("role","status");ban.innerHTML=`<img src="data/xs/prev_${E.c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><b>🔎 ${esc(bdTx(E.ask,E.c))}</b><button type="button" data-h>💡 提示</button><button type="button" data-x aria-label="先不找了">✕</button>`;P.append(ban);P.dataset.bdFind="1";
   try{P.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}
   let miss=0,done=false;const pt=e=>{const r=I.getBoundingClientRect();if(!r.width||!r.height)return null;return[(e.clientX-r.left)/r.width*768,(e.clientY-r.top)/r.height*1376]};
   const glow=c=>{if(P.isConnected)bdDraw(P,I,S0,c,c==="ok"?1900:2800)};
@@ -24435,7 +24442,7 @@ function oyBackOpen(r){const S=oySt(),B=S.hp.back;if(!B)return;const nm=oyName("
   sheet("🎁 "+nm,b=>{b.innerHTML=`${oySayHTML(OY_WHO.hp.ic,nm,OY_SAY.hp.back,OY_LETTER?oyImg("hp",B.mdl):"")}<button class="btn" id="oyOk" style="width:100%">謝謝！</button>`;
     b.querySelector("#oyOk").onclick=()=>{closeSheet();const S2=oySt();delete S2.hp.back;oySave(S2);
       setTimeout(()=>{if(Math.random()<.5)oyRelic(B.era,(OY_RELIC.hp[B.era]||[""]),nm+"送的");else if(typeof addXP==="function")addXP(10,"偶遇回報","ouyu:hpback:"+B.day)},300)}})}
-const oySayHTML=(ic,nm,t,img)=>`<div class="oy-say">${img?`<img src="${img}" alt="${esc(nm)}" onerror="this.outerHTML='<span class=ic aria-hidden=true>${ic}</span>'">`:`<span class="ic" aria-hidden="true">${ic}</span>`}<p><b>${esc(nm)}</b>「${esc(t)}」</p></div>`;
+const oySayHTML=(ic,nm,t,img)=>`<div class="oy-say">${img?`<img src="${img}" alt="${esc(nm)}" onerror="if(xqImgCdnWait(this))return;this.outerHTML='<span class=ic aria-hidden=true>${ic}</span>'">`:`<span class="ic" aria-hidden="true">${ic}</span>`}<p><b>${esc(nm)}</b>「${esc(t)}」</p></div>`;
 /* 點他：說第一句，選要不要幫 */
 function oyMeet(w,era,place){const S=oySt(),cur=S.cur||{},nm=oyName(w,cur.mdl),W=OY_WHO[w];
   let line="";if(w==="ds")line=(S.ds.n|0)>=1?OY_SAY.ds.again[era]:OY_SAY.ds.in[era];
@@ -24890,7 +24897,7 @@ function hubMap(v,hub){const D=HUB_DEF[hub],home=v.querySelector(".home");if(!D|
   const fresh=!store.get("campSeen",false)&&!Object.keys(campStars()).length&&!Object.keys(store.get("record",{})).length&&!(typeof tsmProgNow==="function"&&tsmProgNow().any);
   const CL=hbIsCl()&&HUB_CL_SPOTS[hub],sp=D.spots.map(([id,sel,x,y])=>{const c=hbCard(v,sel);if(CL&&CL[id])[x,y]=CL[id];return c?{id,c,x,y}:null}).filter(Boolean);
   const d=document.createElement("div"),src0=`data/hubmap/${hbImg(D.img,hub)}.webp?v=${HB_IMGV}`,src=typeof artReal==="function"?artReal(src0):src0,pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};   /* W107-L：iPad 橫向有專用橫式圖（07sw SCW）就一開始載那張 */
-  d.innerHTML=`<div class="shp-page cq hub-page${pre.k?" scw-l":""}"${pre.k?` data-scw="${pre.k}"`:""}><img src="${pre.src}" alt="${esc(D.cap)}" onerror="this.onerror=null;this.src=this.src.replace('_night.','.')"><div class="hb-fx" aria-hidden="true"></div>${sp.map(o=>`<button class="shp-spot${hbHot(o.c)||hbFirstHot(o.id,fresh)?" hot":""}" id="${o.id}" style="left:${o.x}%;top:${o.y}%"><b>${esc(hbEraWord(hbTitle(o.c)))}</b></button>`).join("")}</div>`;
+  d.innerHTML=`<div class="shp-page cq hub-page${pre.k?" scw-l":""}"${pre.k?` data-scw="${pre.k}"`:""}><img src="${pre.src}" alt="${esc(D.cap)}" onerror="if(xqImgCdnWait(this))return;this.onerror=null;this.src=this.src.replace('_night.','.')"><div class="hb-fx" aria-hidden="true"></div>${sp.map(o=>`<button class="shp-spot${hbHot(o.c)||hbFirstHot(o.id,fresh)?" hot":""}" id="${o.id}" style="left:${o.x}%;top:${o.y}%"><b>${esc(hbEraWord(hbTitle(o.c)))}</b></button>`).join("")}</div>`;
   const P=d.firstElementChild;v.insertBefore(P,home);home.classList.add("hb-hidden");
   for(const o of sp){const b=P.querySelector("#"+o.id);if(!b)continue;b.onclick=()=>o.c.click();
     const upd=()=>{if(!b.isConnected){mo.disconnect();return}const h=hbHot(o.c)||hbFirstHot(o.id,fresh);if(b.classList.contains("hot")!==h)b.classList.toggle("hot",h)};
@@ -25479,7 +25486,7 @@ function GxtPage(v){setTop("🔭 觀星臺","#/");setTabs(true,"#/");v.className
     O.map(([id,x,y,t,off])=>`<button type="button" class="shp-spot${off?" lock":""}" id="${id}" style="left:${x}%;top:${y}%" aria-label="${esc(t+(off?"，星軌未通":""))}"><b>${off?"🔒 ":""}${esc(t)}</b></button>`).join("");
   v.append(P);
   const im=P.querySelector(":scope>img");
-  im.onerror=()=>{const kk=P.dataset.gxt||"",dd=P.dataset.day==="1";if(/_winter[._]/.test(im.getAttribute("src")||"")){GXT_BAD[gxtSk(kk,dd)]=1;im.src=gxtSrc(kk,dd);return}   /* 11/17 冬景載不到＝同一張的原圖 */
+  im.onerror=()=>{if(xqImgCdnWait(im))return;const kk=P.dataset.gxt||"",dd=P.dataset.day==="1";if(/_winter[._]/.test(im.getAttribute("src")||"")){GXT_BAD[gxtSk(kk,dd)]=1;im.src=gxtSrc(kk,dd);return}   /* 11/17 冬景載不到＝同一張的原圖 */
     if(dd){GXT_BAD[kk?"w":"p"]=1;P.dataset.day="";im.src=gxtSrc(kk,false)}};   /* 白天圖還沒上架＝夜景 */
   im.addEventListener("load",()=>{if(!P.isConnected)return;try{if(typeof ttFill==="function")ttFill()}catch(e){}try{if(typeof spfSoon==="function")spfSoon(0)}catch(e){}try{if(typeof r07HitSoon==="function")r07HitSoon()}catch(e){}});
   for(const s of GXT_SPOTS){const b=P.querySelector("#"+s[0]);if(!b)continue;b.onclick=e=>{e.stopPropagation();vibrate(5);if(s[6]){toast("🌌 "+GXT_OFF);return}const f=GXT_ACT[s[0]];if(f)f()}}
@@ -25831,7 +25838,7 @@ function dglLocSync(h,fit){if(typeof document==="undefined")return;h=h==null?loc
   const on=!!tb&&DGL_ON&&dglLocOn(h,{off:dglUserOff(),bh:dglBh(h),travel:!!document.querySelector(".travel.qq")});
   if(!on){if(e){e.remove();if(tb)tb.classList.remove("dgl-fit")}return}
   if(!e){dglCss();e=document.createElement("button");e.type="button";e.id="dglLoc";e.className="dgl-loc";let im="",tg="";try{im=meImg();tg=meImgTag(myStyle(),mySex())}catch(x){}
-    e.innerHTML=(im?`<img src="${esc(im)}" ${tg} alt="" onerror="this.remove()">`:"")+`<span class="dgl-bars" aria-hidden="true">${dglBarsHTML}</span>`;e.onclick=()=>{vibrate(5);dglCard()}}
+    e.innerHTML=(im?`<img src="${esc(im)}" ${tg} alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`:"")+`<span class="dgl-bars" aria-hidden="true">${dglBarsHTML}</span>`;e.onclick=()=>{vibrate(5);dglCard()}}
   if(e.parentNode!==tb){tb.append(e);fit=true}if(fit){clearTimeout(DGL.fitT);DGL.fitT=setTimeout(dglFit,80)}
   dglPaint()}
 /* 標題放不下才縮字（等其他模組包的 setTop 把右上角的鈕放好再量）；頂欄變窄，時辰鐘重量一次寬度 */
@@ -26740,7 +26747,7 @@ function xsmPkTake(pk){if(!pk||(pk.k!=="meet"&&pk.k!=="wk"))return null;const S=
 const xsmChip=g=>`<span class="xsm-chip"><span aria-hidden="true">${g[0]}</span> <span>${esc(g[1])}</span> <b>+${g[2]}</b></span>`;
 const xsmCkNm=c=>{try{const C=WX_CHARS[c]||{};return C.nk||C.n||""}catch(e){return""}};
 function xsmPkNm(p){if(p.k==="a6")return(typeof eraLabel==="function"?eraLabel(p.era):p.era)+"渡口的遠征補給";if(p.k==="wk"&&!p.c)return"櫃上的平安帖";return xsmCkNm(p.c)+(p.k==="meet"?"寄來的見面禮":"寄來的平安信")}
-const xsmPkIc=p=>p.k==="a6"?`<span aria-hidden="true">⛵</span>`:!p.c?`<span aria-hidden="true">🏮</span>`:`<img src="data/xs/prev_${p.c}.webp" alt="" onerror="this.remove()">`;
+const xsmPkIc=p=>p.k==="a6"?`<span aria-hidden="true">⛵</span>`:!p.c?`<span aria-hidden="true">🏮</span>`:`<img src="data/xs/prev_${p.c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`;
 function xsmTieCard(c,i,hid){if(hid)return`<button type="button" class="xsm-tie hid" data-i="${i}"><span aria-hidden="true">？</span><b>蓋著的帖</b><em>翻開看看</em></button>`;
   const T=XSM_TIE[c.k];return`<button type="button" class="xsm-tie" data-i="${i}"><span aria-hidden="true">${T[0]}</span><b>${esc(T[1])}</b><em>+${c.n}</em></button>`}
 /* 挑完以後三張都翻開：挑中的亮著，另外兩張淡掉 */
@@ -26783,7 +26790,7 @@ function xsmQj(pk){if(!pk||typeof document==="undefined")return;xsmCss();const o
       if(pk.k==="a6"){close(()=>{try{if(typeof mnqGift==="function")mnqGift("a6",pk.era,()=>xsmGiftSheet())}catch(e){}});return}
       const g=xsmPkTake(pk);if(!g){close(()=>xsmGiftSheet());return}
       const line=xsmLetter(pk.k==="meet"?XSM_MEET_L[pk.c]:xsmWkLine(pk.c,pk.w),pk.c,xsmLook()),who=pk.c?xsmCkNm(pk.c):"掌櫃";
-      o.querySelector(".qj-in").innerHTML=`<h3>${esc(xsmPkNm(pk))}</h3>${pk.c?`<img src="data/xs/prev_${pk.c}.webp" alt="" onerror="this.remove()">`:""}<p class="xsm-say">${esc(who)}：「${esc(line)}」</p><div class="xsm-got">${xsmChip(g)}</div>`+
+      o.querySelector(".qj-in").innerHTML=`<h3>${esc(xsmPkNm(pk))}</h3>${pk.c?`<img src="data/xs/prev_${pk.c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`:""}<p class="xsm-say">${esc(who)}：「${esc(line)}」</p><div class="xsm-got">${xsmChip(g)}</div>`+
         (pk.k==="meet"?`<p class="qj-n">${esc(XSM_TX.meetNote)}</p>`:"")+`<button type="button" data-ok>收下</button>`;
       const ok=o.querySelector("[data-ok]");try{ok.focus({preventScroll:true})}catch(e){}ok.onclick=()=>close(()=>xsmGiftSheet())},rm?60:950)}}
 /* ---------- 11/16 七星來訪：老槐樹下 ---------- */
@@ -26792,7 +26799,7 @@ function xsmVisitSheet(){xsmCss();const c=xsmVisitWho();
   const day=xsmToday(),C=(typeof WX_CHARS!=="undefined"&&WX_CHARS[c])||{},nm=C.nk||C.n||"",line=xsmYou(xsmVisitLine(c,day,xsmDay()),c);xsmVisitMet(c,day);try{xsmMark()}catch(e){}
   sheet("老槐樹下",b=>{const paint=()=>{const S=xsmSt();let task=false;
       try{if(typeof v7St==="function"&&typeof v7QNext==="function"&&typeof v7Sheet==="function"){const V=v7St();task=!!((V.q&&V.q.c===c)||(!V.q&&v7QNext(c,V)))}}catch(e){}
-      b.innerHTML=`<p class="xsm-nar">${esc(xsmYou(XSM_TX.v1))}</p><div class="xsm-v"><img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><p class="xsm-say">${esc(nm)}：「${esc(line)}」</p></div>`+
+      b.innerHTML=`<p class="xsm-nar">${esc(xsmYou(XSM_TX.v1))}</p><div class="xsm-v"><img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><p class="xsm-say">${esc(nm)}：「${esc(line)}」</p></div>`+
         (task?`<button type="button" class="btn" id="xsmVq">🤝 聽${esc(nm)}說說</button>`:S.v.gift===day?`<p class="muted">${esc(XSM_TX.vGot)}</p>`:`<button type="button" class="btn" id="xsmVg">🎁 收下小禮（+${XSM_VISIT_XP} 修為）</button>`)+
         `<button type="button" class="btn ghost" id="xsmVb">👋 待會兒見</button>`;
       const on=(id,fn)=>{const e=b.querySelector(id);if(e)e.onclick=()=>{vibrate(5);fn()}};
@@ -27246,7 +27253,7 @@ function hmpInit(P,hk,wv){if(!P)return;P._hmpWv=wv||"";P.dataset.hmp="";let cl=f
 function hmpWings(P,v){hmpCss();P.dataset.hmp=v;P.classList.add("hmp-on");
   for(const s of["l","r"]){let w=P.querySelector(":scope>.hmp-w."+s);if(!w){w=document.createElement("div");w.className="hmp-w "+s;w.setAttribute("aria-hidden","true");w.innerHTML='<img alt="" draggable="false"><div class="hmp-fx"></div>';
       if(s==="r"){const l=P.querySelector(":scope>.hmp-w.l");if(l)l.after(w);else P.prepend(w)}else P.prepend(w)}   /* 放在最前面：兩屏的圖各多蓋中間那屏靠邊 12.5%（季節長卷接縫的融接），殘影、雨雪、標籤都在它上面 */
-    const wi=w.querySelector("img");wi.onerror=()=>{HMP_BAD[v]=1;try{if(P.isConnected&&typeof hmwSet==="function")hmwSet(P,P.dataset.hmw||"")}catch(e){}};if(wi.getAttribute("src")!==hmpSrc(v,s))wi.src=hmpSrc(v,s)}
+    const wi=w.querySelector("img");wi.onerror=()=>{if(xqImgCdnWait(wi))return;HMP_BAD[v]=1;try{if(P.isConnected&&typeof hmwSet==="function")hmwSet(P,P.dataset.hmw||"")}catch(e){}};if(wi.getAttribute("src")!==hmpSrc(v,s))wi.src=hmpSrc(v,s)}
   hmpFxSync(P)}
 function hmpUnwings(P){P.dataset.hmp="";P.classList.remove("hmp-on");P.querySelectorAll(":scope>.hmp-w").forEach(e=>e.remove());P._hmpI=0;P.style.left=""}
 /* 07z hmwSet（轉向、改視窗大小換寬版／原圖）在重掛走路角色之前呼叫：寬版＝收掉；原圖＝有長卷再打開 */
@@ -27376,7 +27383,7 @@ function ulkPlay(k,after){const p=ULK_PLACES.find(x=>x.k===k);if(!p)return;ULK_B
   const end=()=>{if(gone)return;gone=true;clearTimeout(t);o.classList.remove("on");setTimeout(()=>{o.remove();ULK_BUSY=false;try{if(after)after()}catch(e){}},500)};
   o.onclick=()=>{try{vibrate(5)}catch(e){}end()};
   const go=()=>{requestAnimationFrame(()=>o.classList.add("on"));t=setTimeout(end,ULK_MS+500)};const im=o.querySelector("img");
-  if(im.complete)go();else{im.onload=go;im.onerror=()=>{im.remove();go()};setTimeout(()=>{if(!o.classList.contains("on"))go()},1500)}}
+  if(im.complete)go();else{im.onload=go;im.onerror=()=>{if(xqImgCdnWait(im))return;im.remove();go()};setTimeout(()=>{if(!o.classList.contains("on"))go()},1500)}}
 /* 回到首頁時看一次（換頁時、每隔幾秒）；兩個都開了就一個接一個 */
 function ulkCheck(){if(!ULK_ON||!ulkCan())return;const k=ulkPick(ulkState());if(k)ulkPlay(k,()=>setTimeout(ulkCheck,600))}
 if(ULK_ON&&typeof window!=="undefined"&&typeof document!=="undefined"){addEventListener("hashchange",()=>setTimeout(ulkCheck,900));setInterval(ulkCheck,4000);setTimeout(ulkCheck,2500)}
@@ -27584,7 +27591,7 @@ function lobbyMap(v){const lb=v.querySelector("#lb");if(!lb||v.querySelector(".l
   const d=document.createElement("div");
   const lmNt=typeof sw7NightNow==="function"&&sw7NightNow();   /* 11/10 日落後換夜景圖 lobby_<朝>_night；棋桌、茶客小圖跟著調暗（.nt），燈照樣亮 */
   const src=LM_IMG((typeof hbIsCl==="function"&&hbIsCl()?"lobby_classic":lmN("lobby",lmEra()))+(lmNt?"_night":"")),pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};   /* W107-L：iPad 橫向有專用橫式圖（07sw SCW）就一開始載那張 */
-  d.innerHTML=`<div class="shp-page cq lobby-page${lmNt?" nt":""}${pre.k?" scw-l":""}"${pre.k?` data-scw="${pre.k}"`:""}><img src="${pre.src}" alt="千燈天井" onerror="this.onerror=null;this.src=this.src.replace('_night.','.');this.parentNode.classList.remove('nt')"><div class="lm-l"></div>${LM_INK_LAMP?LM_LAMP_SVG:""}${LM_SPOTS.map(([id,x,y,t])=>`<button class="shp-spot" id="${id}" style="left:${x}%;top:${y}%"><b>${esc(t)}</b></button>`).join("")}</div>`;
+  d.innerHTML=`<div class="shp-page cq lobby-page${lmNt?" nt":""}${pre.k?" scw-l":""}"${pre.k?` data-scw="${pre.k}"`:""}><img src="${pre.src}" alt="千燈天井" onerror="if(xqImgCdnWait(this))return;this.onerror=null;this.src=this.src.replace('_night.','.');this.parentNode.classList.remove('nt')"><div class="lm-l"></div>${LM_INK_LAMP?LM_LAMP_SVG:""}${LM_SPOTS.map(([id,x,y,t])=>`<button class="shp-spot" id="${id}" style="left:${x}%;top:${y}%"><b>${esc(t)}</b></button>`).join("")}</div>`;
   const P=d.firstElementChild;v.insertBefore(P,lb);
   /* 名冊抽屜：原本的清單整個搬進來（還在 v 裡面，paint() 照樣找得到 #lb） */
   const dw=document.createElement("div");dw.className="lm-dw";dw.innerHTML='<div class="lm-dw-h">📜 名冊<button type="button" aria-label="關上名冊">✕</button></div><div class="lm-dw-b"></div>';
@@ -28558,7 +28565,7 @@ function tbDark(){try{const c=getComputedStyle(document.documentElement).getProp
   const m=getComputedStyle(d).color.match(/\d+(\.\d+)?/g)||[0,0,0];d.remove();return(.3*m[0]+.59*m[1]+.11*m[2])>150}catch(e){return false}}
 function tbInk(){const t=document.getElementById("tabbar");if(!t)return;tbCss();t.classList.add("tb-ink");t.classList.toggle("tb-dark",tbDark());
   for(const b of t.children){const ic=b.querySelector(".ic"),k=TB_ICON[b.dataset.go];if(!ic||!k||ic.querySelector("img"))continue;
-    const im=new Image();im.alt="";im.decoding="async";im.onerror=()=>{ic.textContent=ic.dataset.emo||"";ic.style.fontSize="22px"};ic.dataset.emo=ic.textContent;ic.textContent="";ic.append(im);im.src=`data/tabink/${k}.webp?v=${TB_IMGV}`}}
+    const im=new Image();im.alt="";im.decoding="async";im.onerror=()=>{if(xqImgCdnWait(im))return;ic.textContent=ic.dataset.emo||"";ic.style.fontSize="22px"};ic.dataset.emo=ic.textContent;ic.textContent="";ic.append(im);im.src=`data/tabink/${k}.webp?v=${TB_IMGV}`}}
 if(TABBAR_INK_ON&&typeof setTabs==="function"){const f0=setTabs;setTabs=function(){const r=f0.apply(this,arguments);try{tbInk()}catch(e){}return r};
   try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{try{tbInk()}catch(e){}})}catch(e){}}
 /* ================= 🎋 側邊竹籤筒（開發者 11/9 選定導覽做法 A：「把底下的首頁／線上／棋譜／設定整進繪製的圖裡，又要能快速切換、不迷路」）=================
@@ -28636,7 +28643,7 @@ body.tt-on.tt-mode-tube #sndPill{right:calc(60px + env(safe-area-inset-right,0px
 function ttEls(){let t=document.getElementById("ttTube");if(t)return t;ttCss();
   t=document.createElement("button");t.type="button";t.id="ttTube";t.className="tt-tube";t.hidden=true;t.setAttribute("aria-label","籤筒：換地方（首頁、線上、棋譜、設定）");t.setAttribute("aria-expanded","false");
   const sc=document.createElement("div");sc.className="tt-scr";sc.id="ttScr";const fan=document.createElement("div");fan.className="tt-fan";fan.id="ttFan";fan.setAttribute("role","menu");fan.setAttribute("aria-label","換地方");
-  fan.innerHTML=TT_GO.map(([go,t2,ic],i)=>`<button type="button" class="tt-s" role="menuitem" tabindex="-1" data-go="${go}" style="--r:${[-8,-4,0,4][i]}deg;--d:${(3-i)*.04}s"><i class="st"></i><img class="ic" alt="" src="data/tabink/${ic}.webp?v=${typeof TB_IMGV!=="undefined"?TB_IMGV:""}" onerror="this.remove()"><b class="tx">${t2}</b></button>`).join("");
+  fan.innerHTML=TT_GO.map(([go,t2,ic],i)=>`<button type="button" class="tt-s" role="menuitem" tabindex="-1" data-go="${go}" style="--r:${[-8,-4,0,4][i]}deg;--d:${(3-i)*.04}s"><i class="st"></i><img class="ic" alt="" src="data/tabink/${ic}.webp?v=${typeof TB_IMGV!=="undefined"?TB_IMGV:""}" onerror="if(xqImgCdnWait(this))return;this.remove()"><b class="tx">${t2}</b></button>`).join("");
   {const tb=document.getElementById("tabbar"),host=tb&&tb.parentNode||document.body;host.append(sc,fan,t)}   /* 放在 .app 裡（底欄原本的位置）：面板（z 948～949，在 #view 裡）、小卡、對話框都蓋得過它 */
   t.onclick=()=>{if(typeof vibrate==="function")vibrate(5);ttFan(!fan.classList.contains("open"))};sc.onclick=()=>ttFan(false);
   fan.querySelectorAll(".tt-s").forEach(b=>b.onclick=()=>{if(typeof vibrate==="function")vibrate(5);const go=b.dataset.go;ttFan(false,1);if(go==="#/"&&typeof goHome==="function")goHome();else location.hash=go});   /* 直接換頁：面板那一格歷史由 07w 自動退掉（跟開著面板換頁一樣） */
@@ -29279,7 +29286,7 @@ function hqBuild(v,root){const dk=hqDark(),pn=document.createElement("div");pn.c
   /* W228：直式／橫式切換（開頁時、iPad 轉向、分割畫面拉寬拉窄都走這裡）。直式照開頁時 innerHTML 的同一組字串擺回去 */
   const bg=pn.querySelector(".hq-bg"),lb=pn.querySelector(".hq-lb"),sl=pn.querySelector(".hq-sl"),hb=pn.querySelector("#hqBox"),G0={W:768,H:1376,DOC:HQ_DOC,Q:HQ_Q,CEN:HQ_CEN,BOX:HQ_BOX,BW:34,BH:20};
   pn._mode=m=>{pn._m=m;const G=m?HQ_L:G0,pc=(x,y)=>`left:${(x/(G.W/100)).toFixed(2)}%;top:${(y/(G.H/100)).toFixed(2)}%`,bx=r=>`left:${(r[0]/(G.W/100)).toFixed(2)}%;top:${(r[1]/(G.H/100)).toFixed(2)}%;width:${((r[2]-r[0])/(G.W/100)).toFixed(2)}%;height:${((r[3]-r[1])/(G.H/100)).toFixed(2)}%`;
-    bg.onerror=m?()=>{if(pn._m){HQ_LBAD=true;pn._fit()}}:null;bg.src=m?hqLSrc(dk):xqClImg(`data/passmap/${dk?"pass_night":"pass_day"}.webp?v=${HQ_IMGV}`);
+    bg.onerror=m?()=>{if(typeof xqImgCdnWait=="function"&&xqImgCdnWait(bg))return;if(pn._m){HQ_LBAD=true;pn._fit()}}:null;bg.src=m?hqLSrc(dk):xqClImg(`data/passmap/${dk?"pass_night":"pass_day"}.webp?v=${HQ_IMGV}`);
     doc.style.cssText=bx(G.DOC);ink.style.cssText=pc(G.CEN[0],G.CEN[1])+(G.INK?`;height:${G.INK[1]}%;width:${G.INK[0]}%`:";height:7.5%");q.style.cssText=bx(G.Q);
     lb.style.cssText=pc((G.Q[0]+G.Q[2])/2,G.Q[3]+8);sl.style.cssText=pc(G.BOX[0]-30,G.BOX[1]+10)+(G.SLW?`;width:${G.SLW}%`:"");hb.style.cssText=pc(G.BOX[0],G.BOX[1])+`;width:${G.BW}%;height:${G.BH}%`;
     if(pn.dataset.shw){walk(false);walk(true)}};
@@ -31139,7 +31146,7 @@ function CpuRoom(v){setTop("挑戰電腦","#/hub/battle");setTabs(true,"#/hub/ba
   const src=xqClImg(`data/cpuroom/cpuroom_day${g?"_"+g:""}.webp?v=${CR_IMGV}`),pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};if(pre.k){P.dataset.scw=pre.k;P.classList.add("scw-l")}
   const sp=(id,t)=>{const[x,y]=CR_SPOT[id];return`<button type="button" class="shp-spot" id="${id}" style="${crPc(x,y)}"><b>${t}</b></button>`};
   P.innerHTML=`<img src="${pre.src}" alt="茶坊深處的對弈雅間：棋桌、戰帖、棋譜、棋罐、茶爐">
-    <div class="cr-ghost${g==="han"?" han":""} g-${g||"def"}" aria-hidden="true"><img src="${typeof PIKA_DIR==="function"?PIKA_DIR():"data/pika2/"}idle.webp" alt=""><i><b>${crSide()==="b"?"帥":"將"}</b></i><span class="cr-zg">掌</span><img class="cr-zgimg" src="data/zhanggui/seat.webp" alt="" onload="this.parentNode.classList.add('zgimg')" onerror="this.remove()"></div><button type="button" class="cr-name" id="crOpp">👤 幻影棋客</button>
+    <div class="cr-ghost${g==="han"?" han":""} g-${g||"def"}" aria-hidden="true"><img src="${typeof PIKA_DIR==="function"?PIKA_DIR():"data/pika2/"}idle.webp" alt=""><i><b>${crSide()==="b"?"帥":"將"}</b></i><span class="cr-zg">掌</span><img class="cr-zgimg" src="data/zhanggui/seat.webp" alt="" onload="this.parentNode.classList.add('zgimg')" onerror="if(xqImgCdnWait(this))return;this.remove()"></div><button type="button" class="cr-name" id="crOpp">👤 幻影棋客</button>
     ${sp("crRank","🏅 段位")}${sp("crScroll","📜 選難度")}${OFF?sp("crRankT","🥇 晉級賽"):""}${sp("crFree","📚 練功房")}${sp("crBlind","🙈 盲棋")}${sp("crRed","🔴 執紅")}${sp("crBlack","⚫ 執黑")}${sp("crGo",(g==="han"?"🍶 ":"🍵 ")+CR_GO[crMode()])}
     <div class="cr-card" data-bot-avoid></div>`;
   v.append(P);
@@ -32178,7 +32185,7 @@ function zmGameEnd(st,P){const m=zmAct(P&&P.id)&&OSC.mst(P.id);if(!m||!st||!st.r
   let xp=0;try{const cl=store.get("oscClaim",{})||{};xp=OSC.zmReward(cl,m,res,Date.now(),(st.moves||[]).length);store.set("oscClaim",cl)}catch(e){}if(xp&&typeof addXP==="function")try{addXP(xp,oscL("十派掌門","Ten School Masters"),"zm:"+st.id)}catch(e){}
   stillHere(1500,()=>{try{toast(zmSay(m,res==="w"?m.lose:res==="l"?m.win:"這盤和得好，改天再分高下。"))}catch(e){}},()=>{const q=store.get("jPending",null);return!q||q.game===st.id});return true}   /* W120：戰績、修為當下就記，掌門那句話 1.5 秒後、還在原頁、沒開新的一盤才說 */
 function zmCardHTML(m,z,c,mine,big){const S=oscSchE(m.sid),R=c?OSC.zmRec(z,c,m.id):null,rl=OSC.zmRlv(z,m),ms=OSC.mside(m),rk=esc(oscT(OSC.RNK[rl]||"")),cn=c?esc(oscNmE(c)):"";
-  return`<div class="card osc-zm${mine?" osc-zm-mine":""}${big?" osc-zm-big":""}"><img src="${zmImg(m)}" alt="" onerror="this.remove()"><div class="tx">
+  return`<div class="card osc-zm${mine?" osc-zm-mine":""}${big?" osc-zm-big":""}"><img src="${zmImg(m)}" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div class="tx">
     <b>${esc(oscL(m.nm,m.en))}</b><span class="osc-op">${oscL(`${esc(S.nm)}掌門・慣用${esc(S.op)}`,`Master of the ${esc(S.nm)} · plays ${esc(S.op)}`)}</span>${mine?`<span class="osc-tag osc-rec">${oscL("你的掌門","Your master")}</span>`:""}
     <p class="osc-sub">${oscL(`${esc(m.who)}（${m.age} 歲）`,`${esc(oscT(m.who))} (age ${m.age})`)}</p><p>${oscL(`「${esc(m.say)}」`,`"${esc(oscT(m.say))}"`)}</p>
     <p class="osc-sub">${oscL(`掌門執${ms==="r"?"紅、你執黑":"黑、你執紅"}・目前強度 ${rk}${R&&R.n?`・${cn}下過 ${R.n} 盤：勝 ${R.w}・和 ${R.d}・負 ${R.l}`:""}`,`Master plays ${ms==="r"?"Red, you play Black":"Black, you play Red"} · current strength ${rk}${R&&R.n?` · ${cn} played ${R.n}: won ${R.w} · drew ${R.d} · lost ${R.l}`:""}`)}</p>
@@ -32439,7 +32446,7 @@ body.jh-on .xqbot{display:none!important}
 .jh-spot{pointer-events:none}.jh-spot .bn{pointer-events:auto}
 .jh-map.shw-iso>.jh-spot{z-index:200}
 .jh-spot .bn{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:10px;background:rgba(250,244,230,.92);border:2px solid var(--jc,#8a6a3a);box-shadow:0 2px 6px rgba(40,25,10,.25)}
-.jh-spot .bn img{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#efe4cc;border:1.5px solid var(--jc,#8a6a3a)}
+.jh-spot .bn img{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#efe4cc;border:1.5px solid var(--jc,#8a6a3a);transition:opacity .25s}.jh-spot .bn img.ld{opacity:0;background:transparent;border-color:transparent}
 .jh-spot .bn b{font:800 15px/1.1 var(--serif,serif);letter-spacing:.04em;white-space:nowrap}
 .jh-spot .bn .osc-sym{width:18px;height:18px;color:var(--jc,#8a6a3a)}
 .jh-spot .pole{width:3px;height:22px;background:linear-gradient(#6b4a2b,#3b2a1a);border-radius:2px}
@@ -32481,8 +32488,21 @@ body.jh-on .xqbot{display:none!important}
 @media (prefers-reduced-motion:reduce){#jhFade,#jhIntro,#jhIntro .cd,#jhIntro p,.home-page.jh-zoom{transition:opacity .2s!important;transform:none!important}}`;document.head.append(s)}
 /* ---------- 換頁的淡出淡入：先蓋一層宣紙色淡入，再換網址；長卷那頁圖載好後把這層淡出 ---------- */
 function jhFadeEl(){let f=document.getElementById("jhFade");if(!f){jhCss();f=document.createElement("div");f.id="jhFade";f.setAttribute("aria-hidden","true");document.body.append(f)}return f}
+/* 十州棋館灰框（P3，12/21 開發者回報：進十州棋館時幾個灰框停 3～6 秒才出圖）：
+   灰框＝長卷上十面門派牌旗裡的掌門立繪 data/npc/zm_<派>.webp（30px 圓框，底色 #efe4cc＋派色邊框）。這 10 張只在 CDN、不在公開倉庫，
+   preload.json 照倉庫檔案產生所以沒列到，開 App 不會先下載；第一次進長卷才抓，長卷大圖先好、遮罩淡出時立繪還在路上，就剩一圈空框。
+   修法：① 立繪加 ld，載好（onload）才拿掉——載入中不畫底色和邊框、透明，載好淡入；寬高照舊佔位，牌旗寬度不變，fit() 避讓不受影響。
+   ② jhWarm：首頁掛上入口 4 秒後、按入口（jhGo）時先抓這 10 張（每次開 App 只抓一次；省流量模式不先抓），走進來時多半已經在快取裡。
+   自動測試 xiangqi-lab/tools/test-jh-portrait-ld-1221.js */
+let JH_WARM=false;
+/* 立繪 404：00-util 在 window 捕獲階段先把 src 換成 CDN、設 cdnTry，同一個錯誤事件接著跑到這裡；這一次要放過（跟 07z-homemap、07f-ship 同寫法），
+   CDN 那次也失敗才拿掉（以前直接 this.remove()，沒有 service worker 時 CDN 補抓白做、立繪整個不見）。 */
+function jhImgBad(im){try{const u=String(im.getAttribute("src")||"");if(im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&im._jhCdn!==u){im._jhCdn=u;return}}catch(e){}im.remove()}
+function jhPortraits(){try{return typeof OSC==="undefined"?[]:OSC.MST.filter(m=>JH_SITE[m.sid]).map(m=>`data/npc/${m.id}.webp`)}catch(e){return[]}}
+function jhWarm(){if(JH_WARM)return;try{if(navigator.connection&&navigator.connection.saveData)return}catch(e){}const L=jhPortraits();if(!L.length)return;JH_WARM=true;
+  for(const u of L){try{const i=new Image();i.decoding="async";i.src=u}catch(e){}}}
 /* 首頁往遠山放大：放大中心＝「十州棋館」入口那一點（測試員 1821 P3-4：原本是畫面正中央） */
-function jhGo(hash,from){hash=hash||"#/jianghu";jhCss();const f=jhFadeEl();
+function jhGo(hash,from){hash=hash||"#/jianghu";jhCss();jhWarm();const f=jhFadeEl();
   if(from){const b=from.querySelector("#hmJh");if(b){const r=b.getBoundingClientRect(),q=from.getBoundingClientRect();from.style.transformOrigin=`${Math.round(r.left+r.width/2-q.left)}px ${Math.round(r.top+r.height/2-q.top)}px`}from.classList.add("jh-zoom")}
   const rn=ROUTE_N,h0=location.hash;setTimeout(()=>f.classList.add("on"),20);setTimeout(()=>{if(from){from.classList.remove("jh-zoom");from.style.transformOrigin=""}if(ROUTE_N!==rn||location.hash!==h0){f.classList.remove("on");return}location.hash=hash},JH_FADE+40)}   /* 11/25 W120：淡出這段時間玩家已經換了頁（返回鍵、別的按鈕），就不再硬改網址拉回江湖，黑幕收掉 */
 function jhFadeOut(){const f=document.getElementById("jhFade");if(!f)return;f.classList.add("on");setTimeout(()=>f.classList.remove("on"),40)}
@@ -32506,7 +32526,7 @@ function Jianghu(v){jhCss();setTop(jhL("🗺 十州棋館","🗺 Ten Prefectures
   for(const S0 of sch){const sid=S0.id,P=JH_SITE[sid];if(!P)continue;const S=jhSch(sid)||S0,m=typeof OSC!=="undefined"?OSC.MST.find(x=>x.sid===sid):null,wd=wind.includes(sid);
     const b=document.createElement("button");b.type="button";b.className="jh-spot"+(beat.includes(m&&m.id)?" won":"")+(my===sid?" mine":"")+(wd?" wind":"");b.dataset.sid=sid;b.style.cssText=pc(P.f[0],P.f[1])+`;--jc:${jhCol[sid]||"#8a6a3a"}`;
     b.setAttribute("aria-label",S.nm+(m?jhL("，掌門"+m.nm,", master "+m.en):"")+(wd?jhL("，正順風",", fair wind now"):""));
-    b.innerHTML=`<span class="bn">${m?`<img src="data/npc/${m.id}.webp" alt="" onerror="this.remove()">`:""}${typeof oscSym==="function"?oscSym(sid):""}<b>${esc(S.nm)}</b>${wd?`<em class="wd" aria-hidden="true">${esc(jhL("順風","Fair wind"))}</em>`:""}</span><span class="pole" aria-hidden="true"></span>`;
+    b.innerHTML=`<span class="bn">${m?`<img class="ld" src="data/npc/${m.id}.webp" alt="" onload="this.classList.remove('ld')" onerror="jhImgBad(this)">`:""}${typeof oscSym==="function"?oscSym(sid):""}<b>${esc(S.nm)}</b>${wd?`<em class="wd" aria-hidden="true">${esc(jhL("順風","Fair wind"))}</em>`:""}</span><span class="pole" aria-hidden="true"></span>`;
     b.onclick=()=>{if(c&&!map.querySelector(".shw.on"))walkFlat(sid,()=>jhSheet(sid));
       else jhSheet(sid)};map.append(b)}
   const me=document.createElement("img");me.className="jh-me";me.alt="";me.src=c?`data/xs/prev_${c}.webp`:"";if(!c)me.style.display="none";me.onerror=()=>{me.style.display="none"};map.append(me);
@@ -32690,7 +32710,8 @@ function jhHomeSpot(v){if(!JH_ON)return;const P=v.querySelector(".home-page");if
   b.onclick=e=>{e.stopPropagation();try{vibrate(5)}catch(e2){}jhGo("#/jianghu",P)};
   let ref=null;try{const ord=hmFocusOrder((typeof hmwSpots==="function"?hmwSpots(k):[]).concat([["hmJh",c[0],c[1]]])).map(s=>s[0]),i=ord.indexOf("hmJh");for(let j=i+1;j<ord.length&&!ref;j++)ref=P.querySelector(":scope>#"+ord[j])}catch(e){}
   if(!ref){const sp=P.querySelectorAll(":scope>.shp-spot");ref=sp.length?sp[0]:P.querySelector(":scope>.hm-go-bar")}
-  P.insertBefore(b,ref||null);try{if(typeof hmClamp==="function")hmClamp(P)}catch(e){}}
+  P.insertBefore(b,ref||null);try{if(typeof hmClamp==="function")hmClamp(P)}catch(e){}
+  setTimeout(jhWarm,4000)}
 if(typeof Home==="function"){const f0=Home;Home=function(v,hub){const r=f0.apply(this,arguments);try{if(!hub)jhHomeSpot(v)}catch(e){}return r}}
 if(typeof hmwSet==="function"){const f1=hmwSet;hmwSet=function(P){const r=f1.apply(this,arguments);try{jhHomePos(P)}catch(e){}return r}}
 /* ---------- 開局棋路總覽、十派掌門頁頂上一顆按鈕（包一層 OscPage，不改 07z9） ---------- */
@@ -33575,7 +33596,7 @@ function mntCard(el,q,mv){if(!el||!el.parentNode)return;let c=el.parentNode.quer
   if(!c){c=document.createElement("div");c.className="mnt-card";c.setAttribute("data-bot-avoid","");el.parentNode.insertBefore(c,el)}   /* W298：小帥（bot3d）照禁區避開講解卡，iPad 橫向不再蓋到泡泡右端 */
   const en=mntIsEn(),nm=en?S.who.en:S.who.nm,role=S.who.k==="zm"?(en?"Your master":"掌門")+(S.who.tt?"・"+S.who.tt:""):(en?"Your companion":"夥伴");
   c.style.cssText="display:flex;gap:10px;align-items:flex-start;margin:6px 0 8px;padding:8px 10px;border:1px solid var(--line,#d9cdb4);border-radius:12px;background:var(--card,#fffaf0)";
-  c.innerHTML=`<img src="${esc(S.who.img)}" alt="" style="width:52px;height:52px;flex:none;border-radius:50%;object-fit:cover;object-position:top;background:#eee" onerror="this.remove()">`+
+  c.innerHTML=`<img src="${esc(S.who.img)}" alt="" style="width:52px;height:52px;flex:none;border-radius:50%;object-fit:cover;object-position:top;background:#eee" onerror="if(xqImgCdnWait(this))return;this.remove()">`+
     `<div style="min-width:0"><b style="font-size:14px">${esc(nm)}</b><span class="muted" style="font-size:12px;margin-left:6px">${esc(role)}</span>`+
     `<div style="font-size:15px;line-height:1.5;margin-top:2px">${esc(S.text)}</div></div>`}
 /* ===== W48-S3 仕角炮門「當鋪算兌子」（開發者 11/22 選單：193 第一批之一；規格照 story/gemini_app/193_八派門內玩法細化_1122_Gemini回覆.md 第 8 節＋_Claude審稿.md） =====
@@ -42681,7 +42702,7 @@ function SimulPage(v){
         ${old?'<p style="color:#C8102E;font-size:13.5px;margin:0 0 8px">上一場還沒下完：重開的話，走過棋的桌子算輸。</p>':""}
         <button class="btn" id="smGo" style="width:100%">開始繞場</button>`;
         b.querySelectorAll("[data-n]").forEach(x=>x.onclick=()=>{n=+x.dataset.n;vibrate(5);draw()});
-        b.querySelector("#smM").onclick=()=>{lx=Math.max(1,lx-1);draw()};{const wy=b.querySelector("#smWhy");if(wy)wy.onclick=()=>{vibrate(5);modal(`<img src="data/zhanggui/idle.webp" alt="" onerror="this.remove()"><h2>笑面掌櫃</h2><p class="pl-say">「規矩嘛——上二樓的，都得卸下棋子身，免得十盤棋氣撞在一塊。至於他們原本是誰……客官下完再問吧。」</p>`,[["知道了",null]],"prolog")}}   /* 開發者 11/12 選「表面規矩、底下殘譜」（story/114）：棋客為何不是棋子身——表面是茶肆二樓的規矩，底下是黑洞循環留下的人形殘譜（不說破） */b.querySelector("#smP").onclick=()=>{lx=Math.min(18,lx+1);draw()};
+        b.querySelector("#smM").onclick=()=>{lx=Math.max(1,lx-1);draw()};{const wy=b.querySelector("#smWhy");if(wy)wy.onclick=()=>{vibrate(5);modal(`<img src="data/zhanggui/idle.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2>笑面掌櫃</h2><p class="pl-say">「規矩嘛——上二樓的，都得卸下棋子身，免得十盤棋氣撞在一塊。至於他們原本是誰……客官下完再問吧。」</p>`,[["知道了",null]],"prolog")}}   /* 開發者 11/12 選「表面規矩、底下殘譜」（story/114）：棋客為何不是棋子身——表面是茶肆二樓的規矩，底下是黑洞循環留下的人形殘譜（不說破） */b.querySelector("#smP").onclick=()=>{lx=Math.min(18,lx+1);draw()};
         b.querySelector("#smGo").onclick=()=>{store.set("simN",n);store.set("simLx",lx);closeSheet();cur=0;sel=-1;shownDone=null;post("/simul/new",{n,lx}).then(()=>{if(!live)return;   /* 11/25 W120：開新的一場要等伺服器回來，這段時間離開了車輪戰頁（live 變 false，同 172、213 行）就不播開場、不冒字 */if(S&&!S.none&&!S.done)simIntro(S,()=>flash("茶已溫，棋已擺好。請入席，走第一步"));else flash("茶已溫，棋已擺好。請入席，走第一步")})}};draw()})}
   function summary(){const D=S.done,n=S.n,B=(S.best||{})[n],r=D.pts/n,em=D.w===n?"🏆":r>=.6?"😄":r>=.4?"🤝":"🧐",
       h=D.w===n?`${n===10?"十":n===5?"五":"三"}桌皆破！`:r>=.6?"今日戰果漂亮！":r>=.4?"有來有往！":"這一輪很硬！",
@@ -45760,7 +45781,7 @@ function cpdList(v,who){setTabs(false);setTop("🤝 合作殘譜","#/hub/battle"
   const AL=COOP_DESK.filter(x=>cpdJoined(x.who)),k0=typeof ptyLook==="function"?ptyLook():"x_swordboy",k=who&&cpdJoined(who)?who:cpdJoined(k0)?k0:"x_swordboy",P0=AL.find(x=>x.who===k)||AL[0]||COOP_DESK[0],done=store.get("coopDesk",{})||{},mode=store.get("coopMode","two");   /* 沒指定（或指定的人還沒加入）＝首頁小人（ptyLook），原本寫死花兒 */
   const L=[P0].concat(AL.filter(x=>x!==P0));
   v.innerHTML=`<div class="cpd-pad">
-    <div class="cpd-hero"><img src="data/xs/prev_${esc(k)}.webp" alt="" onerror="this.remove()"><div class="bub"><b>${esc(coopNk(k))}撿到半張棋譜</b>${esc(P0.say.intro)}</div></div>
+    <div class="cpd-hero"><img src="data/xs/prev_${esc(k)}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div class="bub"><b>${esc(coopNk(k))}撿到半張棋譜</b>${esc(P0.say.intro)}</div></div>
     <div class="muted" style="font-size:13px;margin-bottom:4px">${(typeof i18nLang==="function"&&i18nLang()==="en")?"One phone, two players, take turns. Work <b>together</b> to reach the goal.":"同一支手機：紅方一個人、黑方一個人輪流走。不是比輸贏，要<b>一起</b>達成棋譜上的目標。"}</div>   <!-- 11/17 第 22 輪 S6／R22-3：英文整段寫（原本 work／together／to 黏在一起） -->
     <div class="cpd-modes"><button data-m="two" class="${mode==="two"?"on":""}">👥 兩個人一起<br><small style="font-weight:400">一人紅、一人黑</small></button><button data-m="solo" class="${mode==="solo"?"on":""}">🙂 一人分飾兩角<br><small style="font-weight:400">紅黑都自己走</small></button></div>
     ${L.map(x=>{const d=done[x.id],pc=coopPcOf(x.who);return`<button class="card cpd-item${x===P0&&who?" on":""}" data-id="${x.id}"><span class="pc">${esc(pc||"棋")}</span><span class="tx"><b>${esc(x.t)}</b>　<span class="muted" style="font-size:12.5px">${esc(coopNk(x.who))}的棋譜</span><small>${esc(x.gt)}・最少 ${x.min} 步</small></span><span class="st">${d?"⭐".repeat(d.s):"☆"}</span></button>`}).join("")}
@@ -45803,7 +45824,7 @@ function cpdPlay(v,id){const P=COOP_DESK.find(x=>x.id===id);if(!P||!COOP_R||!cpd
     if(why)setTimeout(()=>{if(!alive||over)return;modal(`<h2 style="font-size:19px">差一點！</h2><p>${esc(why)}。悔一步再試試，或從頭來。</p>`,[["↶ 悔一步",()=>{moves.pop();draw()}],["↺ 重來",()=>{moves=[];draw()},true]])},500)}
   function win(){const n=moves.length,s=n<=P.min?3:n<=P.min+2?2:1,D=store.get("coopDesk",{})||{},o=D[P.id];
     if(!o||s>o.s||n<o.n){D[P.id]={s:Math.max(s,o?o.s:0),n:Math.min(n,o?o.n:99),at:Date.now()};store.set("coopDesk",D)}
-    setTimeout(()=>{if(!alive)return;modal(`<div style="text-align:center"><img src="data/xs/prev_${esc(P.who)}.webp" alt="" style="height:110px" onerror="this.remove()"><h2 style="font-size:20px;margin:6px 0">${"⭐".repeat(s)}</h2>
+    setTimeout(()=>{if(!alive)return;modal(`<div style="text-align:center"><img src="data/xs/prev_${esc(P.who)}.webp" alt="" style="height:110px" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2 style="font-size:20px;margin:6px 0">${"⭐".repeat(s)}</h2>
       <p style="font-size:16px"><b>${esc(coopNk(P.who))}：</b>「${esc(P.say.win)}」</p><p class="muted">${mode==="solo"?"一人分飾兩角也做到了！":"你們兩個合作完成！"}用了 ${n} 步（最少 ${P.min} 步）</p><p class="muted" style="font-size:13px">💡 ${esc(P.say.tip)}</p></div>`,
       [["下一題",()=>{const AL=COOP_DESK.filter(x=>x===P||cpdJoined(x.who)),i=AL.indexOf(P),nx=AL[(i+1)%AL.length];location.hash="#/coop/d/"+nx.id}],["再玩一次",()=>{moves=[];over=false;draw()},true],["回棋譜清單",()=>upTo("#/coop"),true]])},700)}
   function hint(){if(over)return;const b=board(),sol=R.solOf(P);
