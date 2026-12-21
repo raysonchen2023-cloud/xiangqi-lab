@@ -1,6 +1,6 @@
 {
  "ref": "origin/main",
- "madeAt": "2026-12-21T11:27:08.000Z",
+ "madeAt": "2026-12-21T16:08:59.000Z",
  "files": {
   "xiangqi-db/m/00-util.js": "local=live",
   "xiangqi-db/m/01-board.js": "local=live",
@@ -617,8 +617,8 @@
   "test-osc-school-1118.js": "指令排除：要讀十派課程 opening-school/*.json（只放 CDN 與倉庫 data/，公開副本 source/ 沒有）",
   "test-zm-masters-1118.js": "指令排除：要讀掌門立繪 npc/zm_*.webp 與棋友開局表（只在開發者電腦與 CDN）"
  },
- "version": "20261221-1927",
- "indexSha1": "42579c29f683",
+ "version": "20261222-0008",
+ "indexSha1": "179d950d3ee3",
  "toLF": [],
  "scrubbed": [
   "xiangqi-lab/tools/qa/colorblind-scan.js（1 處）",
@@ -646,5 +646,5 @@
    }
   ]
  },
- "baseCommit": "b219897a5f7ade897d253a7c8675f81739d24452"
+ "baseCommit": "525018804870fd8a901b4d030786bc5d32a391f4"
 }
