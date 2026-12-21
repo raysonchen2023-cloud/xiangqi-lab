@@ -1,6 +1,6 @@
 {
- "commit": "19f91ae26acd9ba2f81ebd418bf8f5bb82c7016c",
- "siteVersion": "20261221-1123",
+ "commit": "dde050ee53db3d305c71d2917d88eb283936c0e9",
+ "siteVersion": "20261222-0008",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -411,8 +411,8 @@
    "24e97bedea37"
   ],
   "data/docs/evidence.md": [
-   1039208,
-   "7a20ac69e520"
+   1042184,
+   "4ad23d0887d0"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -456,7 +456,7 @@
   ],
   "data/docs/foss.md": [
    44375,
-   "f11d5f76eb3b"
+   "00a3f61665a1"
   ],
   "data/docs/funnel.md": [
    7070,
@@ -507,8 +507,8 @@
    "f2e45981df5b"
   ],
   "data/docs/screens.md": [
-   14616,
-   "f0f00a8b2d05"
+   14718,
+   "c6d3c600bed6"
   ],
   "data/docs/sound.md": [
    15929,
@@ -2159,8 +2159,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   9090598,
-   "09f2ddac376d"
+   9102657,
+   "8c393095ddb2"
   ],
   "jsQR.min.js": [
    130594,
@@ -2171,8 +2171,8 @@
    "2207644eab79"
   ],
   "licenses/README.md": [
-   2693,
-   "ab91925ac552"
+   2859,
+   "2e6640884f19"
   ],
   "licenses/font-CactusSerif-license.md": [
    9291,
@@ -2788,7 +2788,7 @@
   ],
   "release.json": [
    8455,
-   "00f7c6a1b268"
+   "0d6394a2970e"
   ],
   "sitemap.xml": [
    3019,
@@ -2796,7 +2796,7 @@
   ],
   "sw.js": [
    18161,
-   "06fcd097b083"
+   "8ac9b1706637"
   ],
   "three-shim.mjs": [
    2170,
@@ -25156,7 +25156,7 @@
   ],
   "native-build.json": [
    4546,
-   "20c09562f03e"
+   "aeb5edbc76aa"
   ]
  }
 }
