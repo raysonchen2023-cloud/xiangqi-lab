@@ -148,10 +148,10 @@ function artBtn(art) {
 }
 test("首頁小膠囊：預設顯示「🖼 寫實」，按了存 real、toast、重畫首頁；之後顯示「🖼 目前」，再按切回", () => {
   const t = artBtn();
-  const b1 = t.mk(); assert.equal(b1.textContent, "🖼 寫實"); assert.equal(b1.id, "hmArt"); assert.equal(b1.className, "hm-art", "12/21 搬到頂欄：不再是底部小膠囊 hm-inst"); assert.equal(b1.attrs["aria-label"], "首頁畫風：換成寫實");
+  const b1 = t.mk(); assert.equal(b1.textContent, "🖼 寫實"); assert.equal(b1.id, "hmArt"); assert.equal(b1.className, "hm-art", "12/21 搬到頂欄：不再是底部小膠囊 hm-inst"); assert.equal(b1.attrs["aria-label"], "首頁畫風：換成寫實"); assert.equal(b1.attrs["data-to"], "real", "窄螢幕圖示照狀態換（🖼／🖌）");
   let stopped = 0; b1.onclick({ stopPropagation: () => stopped++ });
   assert.equal(t.art(), "real"); assert.deepEqual(t.toasts, ["🖼 首頁換成寫實畫風"]); assert.equal(t.routes.length, 1, "重跑路由（不整頁重新載入）"); assert.equal(stopped, 1);
-  const b2 = t.mk(); assert.equal(b2.textContent, "🖼 目前"); assert.equal(b2.attrs["aria-label"], "首頁畫風：換回目前");
+  const b2 = t.mk(); assert.equal(b2.textContent, "🖼 目前"); assert.equal(b2.attrs["data-to"], "now"); assert.equal(b2.attrs["aria-label"], "首頁畫風：換回目前");
   b2.onclick({ stopPropagation() {} }); assert.equal(t.art(), "now"); assert.equal(t.toasts[1], "🖼 首頁換回目前的畫風"); assert.equal(t.mk().textContent, "🖼 寫實");
 });
 test("〔原始碼〕12/21 切換鈕搬到頂欄：底部那一列不再放它；首頁才放、跟帳號鈕（☁）包在同一欄、畫風在前；帳號鈕照舊；400 寬以下上下疊", () => {
@@ -159,6 +159,8 @@ test("〔原始碼〕12/21 切換鈕搬到頂欄：底部那一列不再放它�
   assert.ok(!G.includes("hmArtBtn"), "底部那一列不再放畫風切換鈕");
   assert.ok(Z0.includes("try{if(!hub)hmArtTop()}catch(e){}"), "每次重畫首頁換新一顆");
   assert.ok(Z0.includes("#hmArtCol{display:contents}"), "寬螢幕：照常並排");
+  assert.ok(Z0.includes('#hmArt[data-to=now]::before{content:"🖌"}'), "窄螢幕兩種狀態圖示不同");
+  assert.ok(/@media \(min-width:500px\)\{#hmArt\{font-size:12\.5px;font-weight:800;line-height:1;padding:7px 10px;width:auto/.test(Z0), "500 寬以上顯示字樣");
   assert.ok(/@media \(max-width:400px\)\{#hmArtCol\{display:inline-flex;flex:none;flex-direction:column/.test(Z0), "400 寬以下上下疊");
   const A = fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db", "m", "07m6-acct.js"), "utf8");
   assert.ok(A.includes('c.id="acctChip"') && A.includes("tr.before(c)"), "帳號鈕（12/09 5.1.1(v)）不動");
