@@ -289,6 +289,9 @@ function jhFadeEl(){let f=document.getElementById("jhFade");if(!f){jhCss();f=doc
    ② jhWarm：首頁掛上入口 4 秒後、按入口（jhGo）時先抓這 10 張（每次開 App 只抓一次；省流量模式不先抓），走進來時多半已經在快取裡。
    自動測試 xiangqi-lab/tools/test-jh-portrait-ld-1221.js */
 let JH_WARM=false;
+/* 立繪 404：00-util 在 window 捕獲階段先把 src 換成 CDN、設 cdnTry，同一個錯誤事件接著跑到這裡；這一次要放過（跟 07z-homemap、07f-ship 同寫法），
+   CDN 那次也失敗才拿掉（以前直接 this.remove()，沒有 service worker 時 CDN 補抓白做、立繪整個不見）。 */
+function jhImgBad(im){try{const u=String(im.getAttribute("src")||"");if(im.dataset&&im.dataset.cdnTry&&typeof XQ_CDN==="string"&&u.indexOf(XQ_CDN)===0&&im._jhCdn!==u){im._jhCdn=u;return}}catch(e){}im.remove()}
 function jhPortraits(){try{return typeof OSC==="undefined"?[]:OSC.MST.filter(m=>JH_SITE[m.sid]).map(m=>`data/npc/${m.id}.webp`)}catch(e){return[]}}
 function jhWarm(){if(JH_WARM)return;try{if(navigator.connection&&navigator.connection.saveData)return}catch(e){}const L=jhPortraits();if(!L.length)return;JH_WARM=true;
   for(const u of L){try{const i=new Image();i.decoding="async";i.src=u}catch(e){}}}
@@ -317,7 +320,7 @@ function Jianghu(v){jhCss();setTop(jhL("🗺 十州棋館","🗺 Ten Prefectures
   for(const S0 of sch){const sid=S0.id,P=JH_SITE[sid];if(!P)continue;const S=jhSch(sid)||S0,m=typeof OSC!=="undefined"?OSC.MST.find(x=>x.sid===sid):null,wd=wind.includes(sid);
     const b=document.createElement("button");b.type="button";b.className="jh-spot"+(beat.includes(m&&m.id)?" won":"")+(my===sid?" mine":"")+(wd?" wind":"");b.dataset.sid=sid;b.style.cssText=pc(P.f[0],P.f[1])+`;--jc:${jhCol[sid]||"#8a6a3a"}`;
     b.setAttribute("aria-label",S.nm+(m?jhL("，掌門"+m.nm,", master "+m.en):"")+(wd?jhL("，正順風",", fair wind now"):""));
-    b.innerHTML=`<span class="bn">${m?`<img class="ld" src="data/npc/${m.id}.webp" alt="" onload="this.classList.remove('ld')" onerror="this.remove()">`:""}${typeof oscSym==="function"?oscSym(sid):""}<b>${esc(S.nm)}</b>${wd?`<em class="wd" aria-hidden="true">${esc(jhL("順風","Fair wind"))}</em>`:""}</span><span class="pole" aria-hidden="true"></span>`;
+    b.innerHTML=`<span class="bn">${m?`<img class="ld" src="data/npc/${m.id}.webp" alt="" onload="this.classList.remove('ld')" onerror="jhImgBad(this)">`:""}${typeof oscSym==="function"?oscSym(sid):""}<b>${esc(S.nm)}</b>${wd?`<em class="wd" aria-hidden="true">${esc(jhL("順風","Fair wind"))}</em>`:""}</span><span class="pole" aria-hidden="true"></span>`;
     b.onclick=()=>{if(c&&!map.querySelector(".shw.on"))walkFlat(sid,()=>jhSheet(sid));
       else jhSheet(sid)};map.append(b)}
   const me=document.createElement("img");me.className="jh-me";me.alt="";me.src=c?`data/xs/prev_${c}.webp`:"";if(!c)me.style.display="none";me.onerror=()=>{me.style.display="none"};map.append(me);

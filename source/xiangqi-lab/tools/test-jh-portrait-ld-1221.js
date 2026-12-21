@@ -48,7 +48,7 @@ test("〔混合〕按入口（jhGo）和首頁掛上入口後都會叫 jhWarm", 
   assert.ok(a >= 0 && b > a && LINES.slice(a, b).join("\n").includes("setTimeout(jhWarm,4000)"), "首頁入口掛上後 4 秒先抓");
 });
 
-test("牌旗立繪：先帶 ld，onload 拿掉 ld；onerror 照舊拿掉圖", () => {
+test("牌旗立繪：先帶 ld，onload 拿掉 ld；onerror 交給 jhImgBad", () => {
   const line = LINES.find(l => l.includes('b.innerHTML=`<span class="bn">${m?`<img'));
   assert.ok(line, "Jianghu 牌旗那一行");
   const tpl = line.match(/\$\{m\?`(<img[^`]*>)`:""\}/);
@@ -61,7 +61,22 @@ test("牌旗立繪：先帶 ld，onload 拿掉 ld；onerror 照舊拿掉圖", ()
   assert.ok(!on[1].includes("\\"), "onload 不能有反斜線");
   const cls = new Set(["ld"]), img = { classList: { remove: k => cls.delete(k) }, removed: false, remove() { this.removed = true } };
   new Function(on[1]).call(img); assert.ok(!cls.has("ld"), "載好就拿掉 ld");
-  new Function(er[1]).call(img); assert.ok(img.removed, "載不到照舊拿掉");
+  const run = (im, xq) => { const c = warmCtx(); c.XQ_CDN = xq; c.im = im; vm.runInContext(`(function(){${er[1]}}).call(im)`, c) };
+  const cdn = { dataset: { cdnTry: "1" }, removed: false, getAttribute: () => "https://cdn.example/data/npc/zm_central.webp", remove() { this.removed = true } };
+  run(cdn, "https://cdn.example/"); assert.equal(cdn.removed, false, "牌旗的 onerror 不能在 CDN 補抓剛開始時就拿掉圖");
+  const plain = { dataset: {}, removed: false, getAttribute: () => "data/npc/zm_central.webp", remove() { this.removed = true } };
+  run(plain, "https://cdn.example/"); assert.ok(plain.removed, "沒有 CDN 補抓時，載不到照舊拿掉");
+});
+
+test("立繪 404：00-util 剛把 src 換成 CDN（cdnTry）那一次放過，CDN 也失敗才拿掉", () => {
+  const CDN = "https://cdn.example/";
+  const mk = src => ({ dataset: { cdnTry: "1" }, removed: false, getAttribute: () => src, remove() { this.removed = true } });
+  const c = warmCtx(); c.XQ_CDN = CDN;
+  const im = mk(CDN + "data/npc/zm_central.webp"); c.im = im;
+  vm.runInContext("jhImgBad(im)", c); assert.equal(im.removed, false, "同一個錯誤事件裡 CDN 補抓剛開始，不能拿掉");
+  vm.runInContext("jhImgBad(im)", c); assert.equal(im.removed, true, "CDN 那次也 404 才拿掉");
+  const same = mk("data/npc/zm_central.webp"); c.im = same;
+  vm.runInContext("jhImgBad(im)", c); assert.equal(same.removed, true, "src 不是 CDN（補抓沒發生）就直接拿掉");
 });
 
 test("〔原始碼〕.ld 時透明、沒有底色和邊框，載好淡入；寬高規則不動（牌旗寬度不變，fit 避讓不受影響）", () => {
