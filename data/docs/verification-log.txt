@@ -1,10 +1,10 @@
 《象棋千秋》可重現驗證紀錄（verify-all.js）
 ========================================
-執行時間：2026-12-21T00:03:56.615Z（UTC）＝ 2026-12-21 08:03:56（臺灣時間）
-執行編號：gh-50698252123-1
-Node.js：v24.24.0；作業系統：linux 7.0.0-1021-aws x64
+執行時間：2026-12-21T00:23:00.100Z（UTC）＝ 2026-12-21 08:23:00（臺灣時間）
+執行編號：gh-50700400429-1
+Node.js：v24.24.0；作業系統：linux 7.0.0-1024-azure x64
 倉庫資料夾：<倉庫資料夾>
-倉庫 commit：492d6882b73a5a3f6e19e09a0fcf941834d820ad
+倉庫 commit：a1463af2d29ade50c9ea1ba7e924ac5a7f0b4abc
 release.json：版本 20261221-0801、html 9802776486bf、sw 4576807694e9
 verify-all.js SHA-256：813a89337d3dda861e4ea5fdd209e5534a7206c0f7c32ab93e3853ba8f3798e6
 
@@ -17,7 +17,7 @@ verify-all.js SHA-256：813a89337d3dda861e4ea5fdd209e5534a7206c0f7c32ab93e3853ba
   engine/pikafish.wasm  7fb6fc805a36ced6a55626a9513b7dda821b0bbb5e830fa17f120f1550a9a331  (d568cded4f5b)
   engine/pikafish.js  dd5498bfb76381598d453a612d74e5e1955835452324c4d0b962a64fb44438f7  (77eca54d3204)
   engine/pikafish.nnue  7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e  (3a043e259a72)
-source/ 資料夾：1448 個檔，樹雜湊 SHA-256 7a67f0117a2aa51f469fde65b35b54dda7fa61d8ea47db3afa090fea67d5709b
+source/ 資料夾：1448 個檔，樹雜湊 SHA-256 f239853b5fce9837cbfe7987969cd7849782ef1c294b8af432ed11e4b58909f5
 Pikafish 建置紀錄：<倉庫資料夾>/pikafish-src/build-record.json  SHA-256 489173747f8de4abec4f9dda704538fecb24af4c02f294e57b8f7ead857ad738
 （樹雜湊＝每個檔「相對路徑＋NUL＋SHA-256＋換行」照路徑排序後再算 SHA-256）
 
@@ -65,7 +65,7 @@ Pikafish 建置紀錄：<倉庫資料夾>/pikafish-src/build-record.json  SHA-25
   
   ✔ 全部符合（△ 是照實列出的缺口，不算失敗）
 ----------------------------------------
-第 4 步 run-tests：通過（結束代碼 0，502.1 秒）
+第 4 步 run-tests：通過（結束代碼 0，480.3 秒）
 指令（在倉庫資料夾執行）：node source/run-tests.js
 工具 SHA-256：6184c5cae9f566e4c12ccb7daf8ca3e89b8b0ec28f7d0a0f87a1bb47223e9fda
 輸出：
