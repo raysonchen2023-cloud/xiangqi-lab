@@ -240,7 +240,7 @@ body.jh-on .xqbot{display:none!important}
 .jh-spot{pointer-events:none}.jh-spot .bn{pointer-events:auto}
 .jh-map.shw-iso>.jh-spot{z-index:200}
 .jh-spot .bn{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:10px;background:rgba(250,244,230,.92);border:2px solid var(--jc,#8a6a3a);box-shadow:0 2px 6px rgba(40,25,10,.25)}
-.jh-spot .bn img{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#efe4cc;border:1.5px solid var(--jc,#8a6a3a)}
+.jh-spot .bn img{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#efe4cc;border:1.5px solid var(--jc,#8a6a3a);transition:opacity .25s}.jh-spot .bn img.ld{opacity:0;background:transparent;border-color:transparent}
 .jh-spot .bn b{font:800 15px/1.1 var(--serif,serif);letter-spacing:.04em;white-space:nowrap}
 .jh-spot .bn .osc-sym{width:18px;height:18px;color:var(--jc,#8a6a3a)}
 .jh-spot .pole{width:3px;height:22px;background:linear-gradient(#6b4a2b,#3b2a1a);border-radius:2px}
@@ -282,8 +282,18 @@ body.jh-on .xqbot{display:none!important}
 @media (prefers-reduced-motion:reduce){#jhFade,#jhIntro,#jhIntro .cd,#jhIntro p,.home-page.jh-zoom{transition:opacity .2s!important;transform:none!important}}`;document.head.append(s)}
 /* ---------- 換頁的淡出淡入：先蓋一層宣紙色淡入，再換網址；長卷那頁圖載好後把這層淡出 ---------- */
 function jhFadeEl(){let f=document.getElementById("jhFade");if(!f){jhCss();f=document.createElement("div");f.id="jhFade";f.setAttribute("aria-hidden","true");document.body.append(f)}return f}
+/* 十州棋館灰框（P3，12/21 開發者回報：進十州棋館時幾個灰框停 3～6 秒才出圖）：
+   灰框＝長卷上十面門派牌旗裡的掌門立繪 data/npc/zm_<派>.webp（30px 圓框，底色 #efe4cc＋派色邊框）。這 10 張只在 CDN、不在公開倉庫，
+   preload.json 照倉庫檔案產生所以沒列到，開 App 不會先下載；第一次進長卷才抓，長卷大圖先好、遮罩淡出時立繪還在路上，就剩一圈空框。
+   修法：① 立繪加 ld，載好（onload）才拿掉——載入中不畫底色和邊框、透明，載好淡入；寬高照舊佔位，牌旗寬度不變，fit() 避讓不受影響。
+   ② jhWarm：首頁掛上入口 4 秒後、按入口（jhGo）時先抓這 10 張（每次開 App 只抓一次；省流量模式不先抓），走進來時多半已經在快取裡。
+   自動測試 xiangqi-lab/tools/test-jh-portrait-ld-1221.js */
+let JH_WARM=false;
+function jhPortraits(){try{return typeof OSC==="undefined"?[]:OSC.MST.filter(m=>JH_SITE[m.sid]).map(m=>`data/npc/${m.id}.webp`)}catch(e){return[]}}
+function jhWarm(){if(JH_WARM)return;try{if(navigator.connection&&navigator.connection.saveData)return}catch(e){}const L=jhPortraits();if(!L.length)return;JH_WARM=true;
+  for(const u of L){try{const i=new Image();i.decoding="async";i.src=u}catch(e){}}}
 /* 首頁往遠山放大：放大中心＝「十州棋館」入口那一點（測試員 1821 P3-4：原本是畫面正中央） */
-function jhGo(hash,from){hash=hash||"#/jianghu";jhCss();const f=jhFadeEl();
+function jhGo(hash,from){hash=hash||"#/jianghu";jhCss();jhWarm();const f=jhFadeEl();
   if(from){const b=from.querySelector("#hmJh");if(b){const r=b.getBoundingClientRect(),q=from.getBoundingClientRect();from.style.transformOrigin=`${Math.round(r.left+r.width/2-q.left)}px ${Math.round(r.top+r.height/2-q.top)}px`}from.classList.add("jh-zoom")}
   const rn=ROUTE_N,h0=location.hash;setTimeout(()=>f.classList.add("on"),20);setTimeout(()=>{if(from){from.classList.remove("jh-zoom");from.style.transformOrigin=""}if(ROUTE_N!==rn||location.hash!==h0){f.classList.remove("on");return}location.hash=hash},JH_FADE+40)}   /* 11/25 W120：淡出這段時間玩家已經換了頁（返回鍵、別的按鈕），就不再硬改網址拉回江湖，黑幕收掉 */
 function jhFadeOut(){const f=document.getElementById("jhFade");if(!f)return;f.classList.add("on");setTimeout(()=>f.classList.remove("on"),40)}
@@ -307,7 +317,7 @@ function Jianghu(v){jhCss();setTop(jhL("🗺 十州棋館","🗺 Ten Prefectures
   for(const S0 of sch){const sid=S0.id,P=JH_SITE[sid];if(!P)continue;const S=jhSch(sid)||S0,m=typeof OSC!=="undefined"?OSC.MST.find(x=>x.sid===sid):null,wd=wind.includes(sid);
     const b=document.createElement("button");b.type="button";b.className="jh-spot"+(beat.includes(m&&m.id)?" won":"")+(my===sid?" mine":"")+(wd?" wind":"");b.dataset.sid=sid;b.style.cssText=pc(P.f[0],P.f[1])+`;--jc:${jhCol[sid]||"#8a6a3a"}`;
     b.setAttribute("aria-label",S.nm+(m?jhL("，掌門"+m.nm,", master "+m.en):"")+(wd?jhL("，正順風",", fair wind now"):""));
-    b.innerHTML=`<span class="bn">${m?`<img src="data/npc/${m.id}.webp" alt="" onerror="this.remove()">`:""}${typeof oscSym==="function"?oscSym(sid):""}<b>${esc(S.nm)}</b>${wd?`<em class="wd" aria-hidden="true">${esc(jhL("順風","Fair wind"))}</em>`:""}</span><span class="pole" aria-hidden="true"></span>`;
+    b.innerHTML=`<span class="bn">${m?`<img class="ld" src="data/npc/${m.id}.webp" alt="" onload="this.classList.remove('ld')" onerror="this.remove()">`:""}${typeof oscSym==="function"?oscSym(sid):""}<b>${esc(S.nm)}</b>${wd?`<em class="wd" aria-hidden="true">${esc(jhL("順風","Fair wind"))}</em>`:""}</span><span class="pole" aria-hidden="true"></span>`;
     b.onclick=()=>{if(c&&!map.querySelector(".shw.on"))walkFlat(sid,()=>jhSheet(sid));
       else jhSheet(sid)};map.append(b)}
   const me=document.createElement("img");me.className="jh-me";me.alt="";me.src=c?`data/xs/prev_${c}.webp`:"";if(!c)me.style.display="none";me.onerror=()=>{me.style.display="none"};map.append(me);
@@ -491,7 +501,8 @@ function jhHomeSpot(v){if(!JH_ON)return;const P=v.querySelector(".home-page");if
   b.onclick=e=>{e.stopPropagation();try{vibrate(5)}catch(e2){}jhGo("#/jianghu",P)};
   let ref=null;try{const ord=hmFocusOrder((typeof hmwSpots==="function"?hmwSpots(k):[]).concat([["hmJh",c[0],c[1]]])).map(s=>s[0]),i=ord.indexOf("hmJh");for(let j=i+1;j<ord.length&&!ref;j++)ref=P.querySelector(":scope>#"+ord[j])}catch(e){}
   if(!ref){const sp=P.querySelectorAll(":scope>.shp-spot");ref=sp.length?sp[0]:P.querySelector(":scope>.hm-go-bar")}
-  P.insertBefore(b,ref||null);try{if(typeof hmClamp==="function")hmClamp(P)}catch(e){}}
+  P.insertBefore(b,ref||null);try{if(typeof hmClamp==="function")hmClamp(P)}catch(e){}
+  setTimeout(jhWarm,4000)}
 if(typeof Home==="function"){const f0=Home;Home=function(v,hub){const r=f0.apply(this,arguments);try{if(!hub)jhHomeSpot(v)}catch(e){}return r}}
 if(typeof hmwSet==="function"){const f1=hmwSet;hmwSet=function(P){const r=f1.apply(this,arguments);try{jhHomePos(P)}catch(e){}return r}}
 /* ---------- 開局棋路總覽、十派掌門頁頂上一顆按鈕（包一層 OscPage，不改 07z9） ---------- */
