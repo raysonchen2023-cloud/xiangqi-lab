@@ -146,7 +146,10 @@ function clkPaint(){const b=CLK.el;if(!b)return;const N=new Date(),h=clkHr(N),i=
   b.setAttribute("aria-label",ship?"雲河無歲月：在星槎上，時辰不走。點了看船齡":`現在是${CLK_ZHI[i]}時（${k[0]}，${clkHH(i)[0]} 點到 ${clkHH(i)[1]} 點）${tm?"，節氣"+tm:""}。點了看船齡和十二時辰`)}
 /* 每次換頁（包一層 setTop）：判斷這一頁要不要星晷、在不在船上。框一直留在頂欄；剛出現時先保持上一頁（陸地／船上）的樣子，下兩格再換成這一頁的樣子＝淡入淡出 */
 function clkMode(m){const on=m==="ship";CLK.box.classList.toggle("ship",on);CLK.el.classList.toggle("ship",on)}
-function clkPlace(){const tb=document.getElementById("topbar"),h=document.getElementById("title"),x=CLK.box;if(!tb||!h||!x)return;const L=h.offsetLeft+6;x.style.left=L+"px";x.style.maxWidth=Math.max(160,h.offsetLeft+h.offsetWidth-L)+"px";clkFitH()}
+/* 12/22（#872 第三輪審查）：小字框最少 160 寬，標題窄時會蓋到右邊的鈕（帳號鈕 ☁、畫風鈕 🖼；英文 320、375、466 點不到、字疊在鈕下）。
+   最少寬度改成不超過右邊第一顆鈕的左緣（display:contents 的欄看它裡面的鈕）；放不下就照 clkFitH 換行、頂欄變高 */
+function clkRoom(tb,h,x){let R=1e9;try{const T=tb.getBoundingClientRect().left,hl=h.getBoundingClientRect().left,see=e=>{if(e===h||e===x||e.contains(x))return;const r=e.getBoundingClientRect();if(!r.width){for(const k of e.children)see(k);return}if(r.left>hl&&getComputedStyle(e).position!=="absolute")R=Math.min(R,r.left-T)};for(const e of tb.children)see(e)}catch(e){}return R}
+function clkPlace(){const tb=document.getElementById("topbar"),h=document.getElementById("title"),x=CLK.box;if(!tb||!h||!x)return;const L=h.offsetLeft+6;x.style.left=L+"px";x.style.maxWidth=Math.max(Math.min(160,clkRoom(tb,h,x)-L-4),h.offsetLeft+h.offsetWidth-L)+"px";clkFitH()}
 /* 12/14 開發者「頂欄重疊現在修」：#title 底下固定留 36px 給鐘的小字（時辰 18＋船程一行 15）。船程放不下一行時（例：首頁星晷框 182 寬、小字格 118、「⛵ 秦・第 1 天・大雪」要 121）會照 12/10 的設計換兩行，
    小字變 44px 高、往上長，「寅時」疊到「象棋千秋」、船程也像被擠折。改成量小字實際的高度：超過 36px 就用行內樣式把 #title 底下的留白加到放得下（頂欄跟著變高一點），放得下一行或不在有鐘的頁時拿掉，照舊 36px。
    英文 ≤360 那條（07i18n padding-bottom:60px!important）照舊優先。從學室回首頁時 clkPlace 用的是真正的標題寬度，所以那時才換兩行；剛開 App 的第一次常常量到較寬的框，一行放得下，看不出來 */

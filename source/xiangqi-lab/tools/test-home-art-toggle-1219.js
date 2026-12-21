@@ -228,6 +228,23 @@ test("hmArtFit：照 CSS 放得下就不動；有字會截標題就只剩圖示�
   assert.equal(fit({ base: { h: 83, ov: true }, "": { h: 83, ov: true }, "hm-ic": ok, "hm-st": ok }), "", "main 本來就截、就換行：不比 main 差就不動");
 });
 
+/* 12/22 第三輪審查：星晷小字框最少 160 寬會蓋到右邊的鈕（英文 320、375、466 點不到畫風鈕、帳號鈕）。clkRoom 量右邊第一顆鈕的左緣 */
+test("07w8 clkRoom／clkPlace：小字框不蓋到右邊的鈕（display:contents 的欄看裡面的鈕）；右邊沒東西照舊最少 160", () => {
+  const W8 = M("07w8-shichen.js");
+  const a = W8.indexOf("function clkRoom("), b = W8.indexOf("\nfunction clkFitH(", a); assert.ok(a > 0 && b > a, "找不到 clkRoom／clkPlace");
+  const el = (left, width, kids, pos) => ({ kids: kids || [], get children() { return this.kids }, contains: (y) => false, getBoundingClientRect: () => ({ left, width }), pos: pos || "static" });
+  const run = (right) => {
+    const h = el(6, 60), x = el(12, 160, [], "absolute"); h.offsetLeft = 6; h.offsetWidth = 60; x.style = {};
+    const tb = el(0, 400, [h, ...right, x]);
+    const c = env({}, { CLK: { box: x }, clkFitH() {}, getComputedStyle: e => ({ position: e.pos }), document: { getElementById: id => ({ topbar: tb, title: h })[id] } });
+    vm.runInContext(W8.slice(a, b) + "\nclkPlace()", c); return x.style.maxWidth;
+  };
+  assert.equal(run([]), "160px", "右邊沒鈕：照舊 160");
+  assert.equal(run([el(110, 36)]), "94px", "畫風鈕在 110：小字框從 12 到 106（留 4px，不蓋）");
+  assert.equal(run([el(0, 0, [el(108, 28), el(108, 28)]), el(200, 44)]), "92px", "display:contents／上下疊的欄：看裡面的鈕");
+  assert.equal(run([el(300, 44)]), "160px", "鈕夠遠：照舊 160");
+});
+
 /* ---------- 設定頁、英文 ---------- */
 test("〔混合〕設定頁「首頁畫風」一列（目前／寫實），設定房間放在支摘窗；按鈕事件存 homeArt、更新 .on、toast", () => {
   assert.ok(SET0.includes(`<div class="sec-t">首頁畫風</div><div class="opt" id="hmArtO"></div>`));
