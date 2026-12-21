@@ -46,7 +46,8 @@
 
 | versionCode | versionName | 種類 | 網頁基底 | 原生原始碼 | 對應程度 |
 |---|---|---|---|---|---|
-| 26120802 | 20261208-2113 | 全離線（Google Play 正式版） | `9b5ece7` | `variants/offline-26120901` | 候選（P0 閘門通過、送審前打 `android-26120802` 標籤）；AAB SHA-256 `de8958de2a2733f2…` |
+| 26122102 | 20261221-1123 | 全離線（Google Play 正式版） | `19f91ae` | `variants/offline-26122102`（在 `android-26122102` 標籤說明的提交 `eb6628d`） | 12/21 13:41 送 Play 正式軌審查（iMac 建包，P0 閘門通過；26122101 因 3D 黑半邊沒送、由這版取代）；AAB SHA-256 `c0b4532d7110ca3d…` |
+| 26120802 | 20261208-2113 | 全離線（Google Play 正式版） | `9b5ece7` | `variants/offline-26120901` | ✅ 已推出（12/21 用 Play API 讀到它是正式軌現行版，之後由 26122102 取代）；AAB SHA-256 `de8958de2a2733f2…` |
 | 26120801 | 20261208-0520 | 全離線（Google Play 正式版） | `3cbcad2` | `variants/offline-26120901`（在 `android-26120801` 標籤的提交 `7da65e5`） | ✅ 12/08 送審、當天推出；AAB SHA-256 `51ec23f20115113d…` |
 | 26120701 | 20261207-0127 | 全離線（Google Play 正式版） | `53027fb` | `variants/offline-26120901`（在 `android-26120701` 標籤的提交 `183a15e`） | ✅ 12/07 送審、當天推出；AAB SHA-256 `a3845553bc855ffa…` |
 | 26120302 | 20261203-1526-offline | 全離線（Google Play 正式版） | `62f414d` | `variants/offline-26120302` | ✅ 完整：建包用的變體檔跟 main 逐位元相同；AAB SHA-256 `852403cc8a5766a3…`；12/07 補 `android-26120302` 標籤 |
