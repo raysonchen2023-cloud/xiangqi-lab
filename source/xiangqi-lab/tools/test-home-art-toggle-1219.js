@@ -148,17 +148,50 @@ function artBtn(art) {
 }
 test("首頁小膠囊：預設顯示「🖼 寫實」，按了存 real、toast、重畫首頁；之後顯示「🖼 目前」，再按切回", () => {
   const t = artBtn();
-  const b1 = t.mk(); assert.equal(b1.textContent, "🖼 寫實"); assert.equal(b1.id, "hmArt"); assert.match(b1.className, /\bhm-inst\b/); assert.equal(b1.attrs["aria-label"], "首頁畫風：換成寫實");
+  const b1 = t.mk(); assert.equal(b1.textContent, "🖼 寫實"); assert.equal(b1.id, "hmArt"); assert.equal(b1.className, "hm-art", "12/21 搬到頂欄：不再是底部小膠囊 hm-inst"); assert.equal(b1.attrs["aria-label"], "首頁畫風：換成寫實");
   let stopped = 0; b1.onclick({ stopPropagation: () => stopped++ });
   assert.equal(t.art(), "real"); assert.deepEqual(t.toasts, ["🖼 首頁換成寫實畫風"]); assert.equal(t.routes.length, 1, "重跑路由（不整頁重新載入）"); assert.equal(stopped, 1);
   const b2 = t.mk(); assert.equal(b2.textContent, "🖼 目前"); assert.equal(b2.attrs["aria-label"], "首頁畫風：換回目前");
   b2.onclick({ stopPropagation() {} }); assert.equal(t.art(), "now"); assert.equal(t.toasts[1], "🖼 首頁換回目前的畫風"); assert.equal(t.mk().textContent, "🖼 寫實");
 });
-test("〔原始碼〕小膠囊放進底部那一條：有「加到主畫面」時同一列；沒有時照樣放在快速對局上面、下載 App 照舊不出", () => {
+test("〔原始碼〕12/21 切換鈕搬到頂欄：底部那一列不再放它；首頁才放、跟帳號鈕（☁）包在同一欄、畫風在前；帳號鈕照舊；400 寬以下上下疊", () => {
   const G = Z0.slice(Z0.indexOf("function hmGoBar("), Z0.indexOf("\n/* 完全沒下過棋"));
-  assert.ok(G.includes("let ab=null;try{ab=hmArtBtn()}catch(e){}if(ab)row.append(ab);"));
-  assert.ok(G.includes("if(!ib&&ab){if(ap)ap.remove();bar.insertBefore(row,b)}"));
-  assert.ok(Z0.includes(".hm-pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}"), "一列放不下會換行");
+  assert.ok(!G.includes("hmArtBtn"), "底部那一列不再放畫風切換鈕");
+  assert.ok(Z0.includes("try{if(!hub)hmArtTop()}catch(e){}"), "每次重畫首頁換新一顆");
+  assert.ok(Z0.includes("#hmArtCol{display:contents}"), "寬螢幕：照常並排");
+  assert.ok(/@media \(max-width:400px\)\{#hmArtCol\{display:inline-flex;flex:none;flex-direction:column/.test(Z0), "400 寬以下上下疊");
+  const A = fs.readFileSync(path.join(__dirname, "..", "..", "xiangqi-db", "m", "07m6-acct.js"), "utf8");
+  assert.ok(A.includes('c.id="acctChip"') && A.includes("tr.before(c)"), "帳號鈕（12/09 5.1.1(v)）不動");
+});
+/* 頂欄放置：假 DOM（有子層）跑 hmArtTop／hmArtAdopt，看順序、只在首頁、換新不重複、帳號鈕早來晚來都收進同一欄、離開首頁放回原位 */
+function topbar(hash, withAcct) {
+  const all = new Set();
+  const node = (id, tag) => { const e = { id, tag: tag || "button", attrs: {}, kids: [], parentNode: null, setAttribute(k, v) { this.attrs[k] = String(v) },
+    _out() { if (this.parentNode) { const k = this.parentNode.kids; k.splice(k.indexOf(this), 1); this.parentNode = null } },
+    before(x) { x._out(); const k = this.parentNode.kids; k.splice(k.indexOf(this), 0, x); x.parentNode = this.parentNode; all.add(x) },
+    append(x) { x._out(); this.kids.push(x); x.parentNode = this; all.add(x) },
+    prepend(x) { x._out(); this.kids.unshift(x); x.parentNode = this; all.add(x) },
+    remove() { this._out(); all.delete(this); for (const c of this.kids) all.delete(c) } }; return e };
+  const bar = node("topbar", "div"); const tr = node("topRight", "span"); bar.append(tr);
+  const acct = () => { const a = node("acctChip"); tr.before(a); return a };
+  if (withAcct) acct();
+  const loc = { hash }, timers = [];
+  const c = env({}, { location: loc, vibrate() {}, toast() {}, route() {}, setTimeout: (f) => timers.push(f),
+    document: { createElement: (t) => node("", t), getElementById: id => [...all, tr].find(k => k.id === id && (k === tr || k.parentNode)) || null } });
+  const a = Z0.indexOf("const hmArtCur="), b = Z0.indexOf("\nfunction hmGoBar(", a);
+  const t0 = Z0.indexOf("function hmArtHome("), t1 = Z0.indexOf("\nif(typeof window", t0);
+  assert.ok(a >= 0 && b > a && t0 > 0 && t1 > t0, "找不到 hmArtBtn／hmArtTop");
+  vm.runInContext(HMDIR(Z0) + "\n" + Z0.slice(a, b) + "\n" + Z0.slice(t0, t1) + "\nthis.top=hmArtTop", c);
+  const flat = (n) => n.kids.map(k => k.kids.length || k.tag === "span" && k.id === "hmArtCol" ? k.id + "[" + flat(k) + "]" : k.id).join(",");
+  return { loc, top: c.top, acct, run: () => { while (timers.length) timers.shift()() }, ids: () => flat(bar) };
+}
+test("頂欄：畫風鈕跟帳號鈕同一欄、畫風在前；帳號鈕晚來也收進來；重畫不重複；別的頁不放；離開首頁帳號鈕放回原位", () => {
+  const t = topbar("#/", true); t.top(); t.run(); assert.equal(t.ids(), "hmArtCol[hmArt,acctChip],topRight");
+  t.top(); t.run(); assert.equal(t.ids(), "hmArtCol[hmArt,acctChip],topRight", "重畫首頁換新一顆、不重複");
+  const u = topbar("", false); u.top(); assert.equal(u.ids(), "hmArtCol[hmArt],topRight");
+  u.acct(); u.run(); assert.equal(u.ids(), "hmArtCol[hmArt,acctChip],topRight", "帳號鈕晚來（07m6 tr.before）也收進同一欄");
+  u.loc.hash = "#/settings"; u.top(); assert.equal(u.ids(), "acctChip,topRight", "離開首頁：拿掉畫風鈕和這一欄，帳號鈕放回原位（之後由 07m6 自己拿掉）");
+  const v = topbar("#/cpu", true); v.top(); v.run(); assert.equal(v.ids(), "acctChip,topRight", "別的頁不放");
 });
 
 /* ---------- 設定頁、英文 ---------- */
