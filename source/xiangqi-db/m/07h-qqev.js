@@ -119,7 +119,7 @@ function qqRun(c,ev){const C=QQ_CUR={...c,ev,live:true,res:null,watch:null};cons
   return true}
 /* 事件卡：誰（立繪或印）、說什麼、賭注、按鈕 */
 function qqCard(C,o){const ov=C.ov;let c=ov.querySelector(".qqc");if(!c){const w=document.createElement("div");w.className="qqcw";c=document.createElement("div");c.className="qqc";w.append(c);ov.append(w)}
-  c.innerHTML=`<div class="qw">${o.img?`<img src="${o.img}" alt="" onerror="this.outerHTML='<span class=qbg>${esc(o.badge||"🌀")}</span>'">`:`<span class="qbg">${esc(o.badge||"🌀")}</span>`}<div><small>${esc(o.tag||"🌀 雲河怪事・"+shipShort(C.ev.era))}</small><h3>${esc(o.title||"")}</h3>${o.who?`<span class="muted">${esc(o.who)}</span>`:""}</div></div>
+  c.innerHTML=`<div class="qw">${o.img?`<img src="${o.img}" alt="" onerror="if(xqImgCdnWait(this))return;this.outerHTML='<span class=qbg>${esc(o.badge||"🌀")}</span>'">`:`<span class="qbg">${esc(o.badge||"🌀")}</span>`}<div><small>${esc(o.tag||"🌀 雲河怪事・"+shipShort(C.ev.era))}</small><h3>${esc(o.title||"")}</h3>${o.who?`<span class="muted">${esc(o.who)}</span>`:""}</div></div>
     ${(o.say||[]).map(s=>`<p class="qs">${esc(s)}</p>`).join("")}${o.html||""}
     ${o.stakes&&o.stakes.length?`<div class="qst">${o.stakes.map(([k,t])=>`<div><b>${esc(k)}</b>　${esc(t)}</div>`).join("")}</div>`:""}
     ${o.foot?`<p class="muted qf">${esc(o.foot)}</p>`:""}<div class="qb">${(o.btns||[]).map(([l,f,g,dis],i)=>`<button class="btn${g?" ghost":""}" data-qb="${i}"${dis?" disabled":""}>${esc(l)}</button>`).join("")}</div>`;
@@ -276,7 +276,7 @@ function QqEv(v){const C=QQ_CUR;
   if(blk){const bk=document.getElementById("back");if(bk)bk.onclick=()=>confirmBox("認輸，這一段算她贏？",()=>qqBlockLoseView(v,C,"你認輸了。"),"認輸")}
   return{}}
 function qqBlockLoseView(v,C,msg){const r=qqBlockLose(C,msg)||C.res.loseRes||{};C.res.loseRes=r;const w=C.res.who;
-  v.className="view";v.innerHTML=`<div class="pad"><div class="card" style="text-align:center;line-height:1.8">${w.img?`<img src="${w.img}" alt="" style="width:96px;height:96px;object-fit:cover;object-position:top;border-radius:50%" onerror="this.remove()">`:`<div style="font-size:40px">⚔</div>`}
+  v.className="view";v.innerHTML=`<div class="pad"><div class="card" style="text-align:center;line-height:1.8">${w.img?`<img src="${w.img}" alt="" style="width:96px;height:96px;object-fit:cover;object-position:top;border-radius:50%" onerror="if(xqImgCdnWait(this))return;this.remove()">`:`<div style="font-size:40px">⚔</div>`}
     <h2 style="margin:4px 0">這一段沒撐住</h2><p class="muted">${esc(String(r.why||msg||"").replace(/這一段重來。?/,""))}</p><p style="text-align:left">${esc(r.tail||"")}</p><p class="muted" style="font-size:13px">${esc(r.got||"")}</p>
     <button class="btn" id="qqGo" style="width:100%">${esc(qqToLbl(C))} ›</button></div></div>`;
   v.querySelector("#qqGo").onclick=()=>qqBack()}

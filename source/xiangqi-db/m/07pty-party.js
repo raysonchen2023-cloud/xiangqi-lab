@@ -219,7 +219,7 @@ const ptyHelpGo=(k,c)=>{const id=PTY.JOIN[c]&&PTY.JOIN[c].help;if(id&&typeof shi
 /* ① 到站：回 true＝已經接手（下船場景），07f 不再出原本的開場白 */
 function ptyArrive(k,done){let P=null;try{P=ptyGet()}catch(e){}if(!P||typeof modal!=="function")return false;const L=PTY.pendingAt(P,k);if(!L.length||!PTY_MEET[k])return false;
   const c=L[0],T=(typeof SHIP_STOP!=="undefined"&&SHIP_STOP[k])||{},at=typeof eraLabel==="function"?eraLabel(k):k;
-  modal(`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><h2>${esc(at)}・${esc(T.place||"")}</h2><p>${esc(PTY_MEET[k])}</p>`,
+  modal(`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2>${esc(at)}・${esc(T.place||"")}</h2><p>${esc(PTY_MEET[k])}</p>`,
     [["去幫"+ptyTa(L),()=>ptyHelpGo(k,c)],["先看看這一站",()=>{if(done)done()},true]],"prolog");return true}
 /* ② 解開那一題 */
 function ptyOnSolve(k,id){let P=null;try{P=ptyGet()}catch(e){}if(!P)return;const L=PTY.pendingAt(P,k).filter(c=>PTY.JOIN[c].help===id);if(!L.length)return;
@@ -250,7 +250,7 @@ function ptyJoinCutLater(k,L,n,at){at=at||ptyJoinAt();setTimeout(()=>{if(ptyJoin
 function ptyJoinCardLater(L,n,at){at=at||ptyJoinAt();setTimeout(()=>{if(ptyJoinGone(at))return ptyJoinDefer(null,L,false);if(ptyResOpen()||document.querySelector(".modal"))return n<PTY_JOIN_MAX?ptyJoinCardLater(L,n+1,at):ptyJoinDefer(null,L,false);ptyJoinCard(L)},n?1500:2500)}
 function ptyJoinCard(L){L=ptyJoinLive(L);if(typeof modal!=="function"||!L.length)return;const P=ptyGet();if(!P)return;   /* 12/05：沒真的加入、或加入卡看過的人不出卡 */
   const nm=L.map(ptyNm).join("、"),c=L[0];
-  modal(`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><h2>${esc(nm)}加入了！</h2>${L.map(x=>PTY_SAY[x]?`<p class="pl-say">${esc(ptyNm(x))}：「${esc(PTY_SAY[x])}」</p>`:"").join("")}<p class="muted">${ptyTa(L)}的招式黑洞裡就能帶；在「雲河七星」卡冊可以換隨行的人，也可以分星輝給${ptyTa(L)}。</p>`,
+  modal(`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2>${esc(nm)}加入了！</h2>${L.map(x=>PTY_SAY[x]?`<p class="pl-say">${esc(ptyNm(x))}：「${esc(PTY_SAY[x])}」</p>`:"").join("")}<p class="muted">${ptyTa(L)}的招式黑洞裡就能帶；在「雲河七星」卡冊可以換隨行的人，也可以分星輝給${ptyTa(L)}。</p>`,
     [["設為隨行",()=>{const ok=ptySetLook(c);if(ok)try{toast("🚶 "+ptyNm(c)+"現在跟著你")}catch(e){}ptyJoinTrans(c,{look:ok})}],["好",()=>ptyJoinTrans(c,{look:false}),true]],"prolog");   /* 11/18 開發者：關掉加入卡不再直接跳回星槎，先播小轉場（ptyJoinTrans） */   /* 11/17 iMac 模擬器第 15 項：按了沒有任何提示（要到「我的角色」才看得到換人）→ 換好就說一聲；英文在 07i18n I18N_PAT */
   const P2=ptyGet();for(const x of L)P2.seen[x]=1;ptySave(P2)}
 /* 11/18 開發者「夥伴加入後，畫面直接跳回星槎，太突兀」：加入卡（按「設為隨行」或「好」）關掉以後到回到星槎頁之間的小轉場，不新增圖：
@@ -280,7 +280,7 @@ function ptyTrFx(c,look){const a=ptyTrAnchor(look),r=a&&a.getBoundingClientRect?
   const x=r&&r.width?r.left+r.width/2:W/2,y=r&&r.height?r.top+r.height*(look?.3:.45):H*.45,out=[];
   const st=document.createElement("div");st.className="ptr-star";st.textContent="✦";st.style.left=Math.round(x)+"px";st.style.top=Math.round(y)+"px";document.body.append(st);out.push(st);setTimeout(()=>st.remove(),1200);
   const s=PTY_SAY[c];if(s){const b=document.createElement("div");b.className="ptr-say";b.setAttribute("aria-hidden","true");
-    b.innerHTML=`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><span><b>${esc(ptyNm(c))}</b>「${esc(s)}」</span>`;
+    b.innerHTML=`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><span><b>${esc(ptyNm(c))}</b>「${esc(s)}」</span>`;
     b.style.left=Math.round(Math.max(8,Math.min(W-288,x-60)))+"px";b.style.top=Math.round(Math.max(8,y-96))+"px";document.body.append(b);out.push(b);
     setTimeout(()=>b.classList.add("out"),PTY_TR.SAY);setTimeout(()=>b.remove(),PTY_TR.SAY+450);try{axSay(ptyNm(c)+"：「"+s+"」")}catch(e){}}
   return out}
@@ -300,7 +300,7 @@ function ptySailBlock(){let P=null;try{P=ptyGet()}catch(e){}if(!P||typeof shipFr
   const c=L[0],id=PTY.JOIN[c].help;if(typeof shipRec==="function"&&shipRec(k,id)){for(const x of L)ptyJoin(x,"ship");return null}   /* 題目先解過了（例如在聽書裡解的）：補加入，不擋 */
   return{k,pty:c,n:L.length}}
 function ptyGateSay(N){if(typeof modal!=="function")return;const nm=N.n>1?PTY.pendingAt(ptyGet(),N.k).map(ptyNm).join("和"):ptyTa(N.pty);
-  modal(`<img src="data/xs/prev_${N.pty}.webp" alt="" onerror="this.remove()"><h2>還有人困在這裡</h2><p>${esc(PTY_MEET[N.k]||"")}</p><p class="muted">先幫${esc(nm)}，星槎再起航。</p>`,[["去幫忙",()=>ptyHelpGo(N.k,N.pty)],["好",null,true]],"prolog")}
+  modal(`<img src="data/xs/prev_${N.pty}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2>還有人困在這裡</h2><p>${esc(PTY_MEET[N.k]||"")}</p><p class="muted">先幫${esc(nm)}，星槎再起航。</p>`,[["去幫忙",()=>ptyHelpGo(N.k,N.pty)],["好",null,true]],"prolog")}
 /* ④ 修為提醒 */
 function ptyHintCheck(){let P=null;try{P=ptyGet()}catch(e){}if(!P)return;const L=PTY.hints(P,ptyL());if(!L.length)return;for(const c of L)P.hint[c]=1;ptySave(P);ptyHintLater(L[0],0)}
 /* 11/17 Windows 測試員 D P2-4：在西市的雲河櫃坊（#/ximarket 上開的卡片）合券拿到修為，說書人「《千秋棋話》亮了一下」就蓋在櫃坊上，第一次點「合券」被擋。
@@ -311,5 +311,5 @@ function ptyHintOk(h,busy){return PTY_HINT_AT.includes(String(h==null?"":h))&&!b
 const ptyHintBusy=()=>{try{return!!document.querySelector("#sheet,.sheet-bg,#stmOv,.mnf-ov,.bhx-ov,.dgl-o,#ulkOv,.sw7-slip,#stqPg,#mnfPg,#bhxPg")}catch(e){return false}};
 function ptyHintLater(c,n){setTimeout(()=>{if(!ptyHintOk(location.hash||"",ptyHintBusy()))return ptyHintLater(c,Math.max(1,n));if(document.querySelector(".modal")&&n<20)return ptyHintLater(c,n+1);ptyHintShow(c)},n?2000:4000)}
 function ptyHintShow(c){if(typeof modal!=="function"||ptyHas(c))return;const j=PTY.JOIN[c],at=j&&typeof eraLabel==="function"?eraLabel(j.st):"";
-  modal(`<img src="data/actors/teller.webp" alt="" onerror="this.remove()"><h2>《千秋棋話》亮了一下</h2><p class="pl-say">說書人：「${esc(PTY_HINT[c]||"")}」</p><p class="muted">星槎停靠${esc(at)}，就能找到${PTY.JOIN[c].st==="sanguo"?"他們":"那孩子"}。</p>`,
+  modal(`<img src="data/actors/teller.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><h2>《千秋棋話》亮了一下</h2><p class="pl-say">說書人：「${esc(PTY_HINT[c]||"")}」</p><p class="muted">星槎停靠${esc(at)}，就能找到${PTY.JOIN[c].st==="sanguo"?"他們":"那孩子"}。</p>`,
     [["去星槎",()=>{location.hash="#/adventure"}],["之後再說",null,true]],"prolog")}

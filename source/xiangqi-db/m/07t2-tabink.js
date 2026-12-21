@@ -28,6 +28,6 @@ function tbDark(){try{const c=getComputedStyle(document.documentElement).getProp
   const m=getComputedStyle(d).color.match(/\d+(\.\d+)?/g)||[0,0,0];d.remove();return(.3*m[0]+.59*m[1]+.11*m[2])>150}catch(e){return false}}
 function tbInk(){const t=document.getElementById("tabbar");if(!t)return;tbCss();t.classList.add("tb-ink");t.classList.toggle("tb-dark",tbDark());
   for(const b of t.children){const ic=b.querySelector(".ic"),k=TB_ICON[b.dataset.go];if(!ic||!k||ic.querySelector("img"))continue;
-    const im=new Image();im.alt="";im.decoding="async";im.onerror=()=>{ic.textContent=ic.dataset.emo||"";ic.style.fontSize="22px"};ic.dataset.emo=ic.textContent;ic.textContent="";ic.append(im);im.src=`data/tabink/${k}.webp?v=${TB_IMGV}`}}
+    const im=new Image();im.alt="";im.decoding="async";im.onerror=()=>{if(xqImgCdnWait(im))return;ic.textContent=ic.dataset.emo||"";ic.style.fontSize="22px"};ic.dataset.emo=ic.textContent;ic.textContent="";ic.append(im);im.src=`data/tabink/${k}.webp?v=${TB_IMGV}`}}
 if(TABBAR_INK_ON&&typeof setTabs==="function"){const f0=setTabs;setTabs=function(){const r=f0.apply(this,arguments);try{tbInk()}catch(e){}return r};
   try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{try{tbInk()}catch(e){}})}catch(e){}}

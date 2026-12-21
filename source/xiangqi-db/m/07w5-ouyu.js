@@ -223,7 +223,7 @@ function oyBackOpen(r){const S=oySt(),B=S.hp.back;if(!B)return;const nm=oyName("
   sheet("🎁 "+nm,b=>{b.innerHTML=`${oySayHTML(OY_WHO.hp.ic,nm,OY_SAY.hp.back,OY_LETTER?oyImg("hp",B.mdl):"")}<button class="btn" id="oyOk" style="width:100%">謝謝！</button>`;
     b.querySelector("#oyOk").onclick=()=>{closeSheet();const S2=oySt();delete S2.hp.back;oySave(S2);
       setTimeout(()=>{if(Math.random()<.5)oyRelic(B.era,(OY_RELIC.hp[B.era]||[""]),nm+"送的");else if(typeof addXP==="function")addXP(10,"偶遇回報","ouyu:hpback:"+B.day)},300)}})}
-const oySayHTML=(ic,nm,t,img)=>`<div class="oy-say">${img?`<img src="${img}" alt="${esc(nm)}" onerror="this.outerHTML='<span class=ic aria-hidden=true>${ic}</span>'">`:`<span class="ic" aria-hidden="true">${ic}</span>`}<p><b>${esc(nm)}</b>「${esc(t)}」</p></div>`;
+const oySayHTML=(ic,nm,t,img)=>`<div class="oy-say">${img?`<img src="${img}" alt="${esc(nm)}" onerror="if(xqImgCdnWait(this))return;this.outerHTML='<span class=ic aria-hidden=true>${ic}</span>'">`:`<span class="ic" aria-hidden="true">${ic}</span>`}<p><b>${esc(nm)}</b>「${esc(t)}」</p></div>`;
 /* 點他：說第一句，選要不要幫 */
 function oyMeet(w,era,place){const S=oySt(),cur=S.cur||{},nm=oyName(w,cur.mdl),W=OY_WHO[w];
   let line="";if(w==="ds")line=(S.ds.n|0)>=1?OY_SAY.ds.again[era]:OY_SAY.ds.in[era];

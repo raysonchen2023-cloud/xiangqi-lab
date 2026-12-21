@@ -66,7 +66,7 @@ function hmpInit(P,hk,wv){if(!P)return;P._hmpWv=wv||"";P.dataset.hmp="";let cl=f
 function hmpWings(P,v){hmpCss();P.dataset.hmp=v;P.classList.add("hmp-on");
   for(const s of["l","r"]){let w=P.querySelector(":scope>.hmp-w."+s);if(!w){w=document.createElement("div");w.className="hmp-w "+s;w.setAttribute("aria-hidden","true");w.innerHTML='<img alt="" draggable="false"><div class="hmp-fx"></div>';
       if(s==="r"){const l=P.querySelector(":scope>.hmp-w.l");if(l)l.after(w);else P.prepend(w)}else P.prepend(w)}   /* 放在最前面：兩屏的圖各多蓋中間那屏靠邊 12.5%（季節長卷接縫的融接），殘影、雨雪、標籤都在它上面 */
-    const wi=w.querySelector("img");wi.onerror=()=>{HMP_BAD[v]=1;try{if(P.isConnected&&typeof hmwSet==="function")hmwSet(P,P.dataset.hmw||"")}catch(e){}};if(wi.getAttribute("src")!==hmpSrc(v,s))wi.src=hmpSrc(v,s)}
+    const wi=w.querySelector("img");wi.onerror=()=>{if(xqImgCdnWait(wi))return;HMP_BAD[v]=1;try{if(P.isConnected&&typeof hmwSet==="function")hmwSet(P,P.dataset.hmw||"")}catch(e){}};if(wi.getAttribute("src")!==hmpSrc(v,s))wi.src=hmpSrc(v,s)}
   hmpFxSync(P)}
 function hmpUnwings(P){P.dataset.hmp="";P.classList.remove("hmp-on");P.querySelectorAll(":scope>.hmp-w").forEach(e=>e.remove());P._hmpI=0;P.style.left=""}
 /* 07z hmwSet（轉向、改視窗大小換寬版／原圖）在重掛走路角色之前呼叫：寬版＝收掉；原圖＝有長卷再打開 */
