@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261221-1123）
+# 驗證紀錄（版本 20261221-1927）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-50720866925-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-21 11:24:43（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 6060 項＝**通過 5919**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1449 個檔，樹雜湊 SHA-256 `b10c9351f2a5e327bddf7db4ca4e725aa0081d68e665f1e4ca827dcaba1b520e`），對應的發布版：`20261221-1123`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-50790546405-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-21 19:28:32（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 6075 項＝**通過 5934**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1458 個檔，樹雜湊 SHA-256 `2bf36eba16892929a3fee86f5974ae18228c952b34d6e2987ec53d1364b87e77`），對應的發布版：`20261221-1927`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,9 +158,9 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 4333 項（通過 4326、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
-| 混合 | 185 項（通過 183、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
-| 原始碼比對 | 488 項（通過 482、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
+| 行為 | 4342 項（通過 4335、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 混合 | 186 項（通過 184、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
+| 原始碼比對 | 493 項（通過 487、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
 
 - 測試名稱開頭有〔原始碼〕〔混合〕就是那一類；沒有標籤的是行為類（下面的索引另外標〔行為〕）。
@@ -268,7 +268,7 @@
 ### E05 失著說出分析線支持的具體後果
 
 - 從哪一版：2300
-- 自動測試：55 項（行為 48、混合 1、原始碼比對 3、待分類 3）
+- 自動測試：60 項（行為 50、混合 1、原始碼比對 6、待分類 3）
   - ✔ 〔行為〕原生 App、有隔離但沒有 SharedArrayBuffer 也算太舊；引擎的 load／search／prefetch 都直接回那句話（不再叫人關掉重開、不抓引擎檔）
   - ✔ 〔行為〕(c) 寫實圖載不到：先讓 00-util 去 CDN 補抓，CDN 也失敗才換回原圖（補回 ?v=）、記住不再試，頁面自己的 onerror 不會當成原圖壞了
   - ✔ 〔行為〕讀取輪分段跑（#74 Android 12 第三次重跑：一次 evaluate 超過 cdp.js 的 30 秒）：背景開跑、短呼叫取回；做完回結果、逾時回 error＋做到一半的；每個檔記時間
@@ -281,8 +281,13 @@
   - ✔ 〔原始碼〕挑戰電腦落子、提示都用 engPos；畫面訊息不放 e.message，細節留在 P.engErr
   - ✔ 〔行為〕ETIMG 組出來的 onerror 編譯得過（不是語法錯誤）
   - ✔ 〔行為〕所有 m/*.js 的 onerror 都沒有反斜線（寫在字串裡會被當成跳脫吃掉）
+  - ✔ 〔行為〕牌旗立繪：先帶 ld，onload 拿掉 ld；onerror 交給 jhImgBad
   - ✔ 〔行為〕第 4 項：t 臨界值（Cornish–Fisher）跟精確值對照——df 9 以上差 < 0.005、df 4 差 < 0.08；df 無限大＝常態值；Bonferroni 的常態值 3 組 2.394／2.128、6 組 2.638／2.394
   - ✔ 〔原始碼〕P2：HAC、重抽、區塊重抽只在離線模擬裡；App 的 skillPick 仍然是配對估計＋Bonferroni＋t（這一輪沒有換）
+  - ✔ 〔行為〕同源 data/ 的圖載不到：00-util 改去 CDN 時 onerror 先不拿掉，CDN 也失敗才拿掉（07d-garden 真的 onerror）
+  - ✔ 〔原始碼〕m/*.js 每個 onerror 屬性都先過 xqImgCdnWait（07z9b 由 #866 修、07z9p 自己處理）
+  - ✔ 〔原始碼〕掛在畫面上的九處 .onerror＝ 都先過 xqImgCdnWait
+  - ✔ 〔原始碼〕改壞驗證：某處 onerror 改回 this.remove()、某處 JS 拿掉判斷，掃描要抓得到
   - ✔ 〔行為〕鏡像河界層 BRV：仰角 40° 以上不畫（全局俯視不重影）、20° 以下照舊 .95（低角度看倒影時還在），中間漸變；只在 gntMirror 每幀調
   - ✔ 〔原始碼〕09b 四個掛勾＋pmvArrive＋線上將死動畫問 blzSkip；送出走 post("/pvp/move")；net.js、07hs-netsig.js 沒有被動到預走
   - ﹣ 略過 〔待分類〕W2：一般步的評語（gradeNote、⚠ 後果、建議走法、實際走的箭頭）英文時一行一行翻；評等說明泡泡（tmxPlainEn）英文（略過原因：沒有 xiangqi-db/i18n-en.json（只放 CDN））
@@ -1104,6 +1109,7 @@
 | test-jh-palace3-1126.js | — | 7 | 0 | 1 |  | 8／8 |
 | test-jh-pawn2-1126.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-jh-pawn3-1126.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-jh-portrait-ld-1221.js | — | 4 | 1 | 1 |  | 6／6 |
 | test-jh-qima-1122.js | — | 5 | 0 | 1 |  | 6／6 |
 | test-jh-same-1126.js | — | 10 | 0 | 1 |  | 11／11 |
 | test-jh-same2-1126.js | — | 7 | 0 | 1 |  | 8／8 |
@@ -1193,6 +1199,7 @@
 | test-noscore.js | — | 0 | 0 | 0 | 14 | 10／14（略過 4） |
 | test-notation-samefile-1212.js | — | 6 | 0 | 0 |  | 6／6 |
 | test-omen-engpos-1213.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-onerror-cdn-1221.js | — | 5 | 0 | 4 |  | 9／9 |
 | test-op-cap-skip-1220.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-opening-order-1117.js | — | 0 | 0 | 0 | 21 | 21／21 |
 | test-osc-bad-help-1218.js | — | 2 | 0 | 0 |  | 2／2 |
@@ -4503,6 +4510,15 @@
 - ✔ 〔行為〕仙人指路第三層：修為 +60、存檔鍵分層、碑刻標「遊戲整理」
 - ✔ 〔行為〕改壞驗證：水不沖、自動走會踩流水、只剩兩隻兵，檢查都要抓得到
 
+### test-jh-portrait-ld-1221.js
+
+- ✔ 〔行為〕jhWarm 先抓長卷上有駐地的掌門立繪，同一次開 App 只抓一次
+- ✔ 〔行為〕省流量模式不先抓；OSC 還沒載好（沒有名單）也不會壞，之後還能再抓
+- ✔ 〔混合〕按入口（jhGo）和首頁掛上入口後都會叫 jhWarm
+- ✔ 〔行為〕牌旗立繪：先帶 ld，onload 拿掉 ld；onerror 交給 jhImgBad
+- ✔ 〔行為〕立繪 404：00-util 剛把 src 換成 CDN（cdnTry）那一次放過，CDN 也失敗才拿掉
+- ✔ 〔原始碼〕.ld 時透明、沒有底色和邊框，載好淡入；寬高規則不動（牌旗寬度不變，fit 避讓不受影響）
+
 ### test-jh-qima-1122.js
 
 - ✔ 〔行為〕傌照真的走法：蹩馬腿走不過去；不吃子
@@ -5490,6 +5506,18 @@
 - ✔ 〔行為〕PA069：起始局面子數超額、吃回正常後，送給 Pikafish 的局面不能有超額子數，而且電腦有走
 - ✔ 〔行為〕PA069：一般開局（沒有起始局面）照舊送走過的步
 - ✔ 〔行為〕改壞驗證：engPos 換回修正前那一行，送出的局面帶超額子數
+
+### test-onerror-cdn-1221.js
+
+- ✔ 〔行為〕同源 data/ 的圖載不到：00-util 改去 CDN 時 onerror 先不拿掉，CDN 也失敗才拿掉（07d-garden 真的 onerror）
+- ✔ 〔行為〕不會補抓的網址（blob:、別的網域、非 data/ 路徑）：照原本的備援馬上走
+- ✔ 〔行為〕藏起來、換表情文字、退回別張圖的寫法也先等 CDN（05b-save、06-cpu、07y 夜景退日景）
+- ✔ 〔行為〕同一張 img 換了網址（07ar 寫實退原圖會清 cdnTry、換 src）：新網址的 CDN 補抓也照樣先等
+- ✔ 〔原始碼〕m/*.js 每個 onerror 屬性都先過 xqImgCdnWait（07z9b 由 #866 修、07z9p 自己處理）
+- ✔ 〔原始碼〕掛在畫面上的九處 .onerror＝ 都先過 xqImgCdnWait
+- ✔ 〔原始碼〕xqImgCdnWait 只在 00-util.js 定義一次（不跟別的模組同名互蓋）
+- ✔ 〔行為〕改壞驗證：xqImgCdnWait 一律回 false（等於沒修）→ 第一次就被拿掉，要抓得到
+- ✔ 〔原始碼〕改壞驗證：某處 onerror 改回 this.remove()、某處 JS 拿掉判斷，掃描要抓得到
 
 ### test-op-cap-skip-1220.js
 
