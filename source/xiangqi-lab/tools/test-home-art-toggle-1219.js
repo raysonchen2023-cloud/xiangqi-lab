@@ -350,3 +350,109 @@ test("〔混合〕改壞驗證（B1、B2）：sw7Fill 不認 homeReal、sw.js �
   console.log("改壞 07y cyPage：改成認寫實 → 寫實網址回 " + JSON.stringify(cyb("data/homemap-real/home_classic.webp")));
   assert.notEqual(cyb("data/homemap-real/home_classic.webp"), "", "改壞後會啟用＝上面那項會紅");
 });
+
+/* ---------- 12/22 iOS 建置 25 驗收：英文 iPhone 402 寬疊成一欄時，星晷小字被縮到 96 寬、往上壓到標題 ---------- */
+test("〔原始碼〕疊成一欄時這一欄和 #topRight 都靠上；07z 包住 07w8 的 clkFitH（先放寬小字框、再量、再把小字移到鈕下面）", () => {
+  assert.ok(Z0.includes("#hmArtCol.hm-st{display:inline-flex;flex:none;flex-direction:column;align-self:flex-start;"), "這一欄靠上，頂欄變高時不往下移");
+  assert.ok(Z0.includes("#hmArtCol.hm-st~#topRight,#hmArtCol.hm-up,#hmArtCol.hm-up>#hmArt,#hmArtCol.hm-up>#acctChip,#hmArtCol.hm-up~#topRight{align-self:flex-start}"), "#topRight 也靠上（不然置中會跟著往下移，又疊到小字）；並排加 hm-up 時兩顆鈕和 #topRight 靠上");
+  assert.ok(/if\(typeof clkFitH==="function"\)\{const f0=clkFitH;clkFitH=function\(\)\{/.test(Z0), "要包住 07w8 的 clkFitH（clkPlace 用全域名字叫它）");
+  assert.ok(M("07w8-shichen.js").includes("x.style.maxWidth=Math.max(160,h.offsetLeft+h.offsetWidth-L)+\"px\";clkFitH()}"), "07w8 clkPlace 最後叫 clkFitH（包裝才接得到）");
+});
+/* 假頂欄：小字一行一個矩形；鈕的位置、#topRight 右緣、標題的 padding／max-height 都可以設 */
+function clr({ st = true, on = true, mw = "160px", trRight = 227, lines, btns, trBtns = [], pb = 36, mh = "76px", upBy = 0 }, Z = Z0) {
+  const R = (l, t, r, b) => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t });
+  const h = { style: { paddingBottom: "", maxHeight: "", removeProperty(k) { this[k === "max-height" ? "maxHeight" : "paddingBottom"] = "" }, setProperty(k, v, pr) { assert.equal(pr, "important", k + " 要寫 important（英文 ≤360 留白是 !important）"); this[k === "max-height" ? "maxHeight" : "paddingBottom"] = v } } };
+  const nodes = lines.map(l => ({ data: l.t, rects: l.r.map(x => R(...x)) }));
+  const sm = {}, bx = { offsetLeft: 12, style: { maxWidth: mw }, getClientRects: () => [1], querySelector: () => sm };
+  const tb = { classList: { contains: k => k === "clk-on" && on }, getBoundingClientRect: () => R(0, 0, 402, 145), querySelector: () => bx };
+  const cls = new Set(st ? ["hm-st", "hm-up"] : ["hm-up"]);   /* hm-up 故意先放：前置步驟要拿掉 */
+  const up = () => (cls.has("hm-up") && !cls.has("hm-st") ? upBy : 0);
+  const col = { classList: { contains: k => cls.has(k), add: k => cls.add(k), remove: k => cls.delete(k) }, children: btns.map(b => ({ getClientRects: () => [1], getBoundingClientRect: () => R(b[0], b[1] - up(), b[2], b[3] - up()) })) };
+  const tr = { getBoundingClientRect: () => R(183, 80, trRight, 124), querySelectorAll: () => trBtns.map(b => ({ getClientRects: () => [1], getBoundingClientRect: () => R(...b) })) };
+  const c = env({}, {
+    document: {
+      getElementById: id => ({ hmArtCol: col, topbar: tb, title: h, topRight: tr })[id] || null,
+      createTreeWalker: () => { let i = 0; return { nextNode: () => nodes[i++] || null } },
+      createRange: () => { let n; return { selectNodeContents: x => (n = x), getClientRects: () => n.rects } }
+    },
+    getComputedStyle: () => ({ paddingBottom: (parseFloat(h.style.paddingBottom) || pb) + "px", maxHeight: h.style.maxHeight || mh })
+  });
+  const t0 = Z.indexOf("function hmClkClear("), t1 = Z.indexOf("\nfunction hmArtTop(", t0); assert.ok(t0 > 0 && t1 > t0, "找不到 hmClkClear");
+  const order = [];
+  c.clkFitH = function () { order.push("07w8:" + bx.style.maxWidth + (cls.has("hm-up") ? "+up" : "")); h.style.paddingBottom = "" };
+  vm.runInContext(Z.slice(t0, t1) + "\nclkFitH()", c);
+  return { mw: bx.style.maxWidth, pb: h.style.paddingBottom, mh: h.style.maxHeight, order, last: c.hmClkClear.last, up: cls.has("hm-up") };
+}
+test("hmClkClear：疊成一欄時小字框放寬到 #topRight 右緣，小字哪一行疊到鈕就把標題底下留白和 max-height 一起加到移到鈕下面", () => {
+  /* 英文 402（建置 25 驗收實量）：鈕 147～175、64～122；「✶ Timeless on the Cloud」那行 110～126 疊到 ☁ */
+  const ship = { t: "✶ Timeless on the Cloud River", r: [[76, 110, 221, 126], [76, 124, 106, 140]] }, land = { t: "1–3 am", r: [[76, 109, 123, 126]] };
+  let o = clr({ lines: [land, ship], btns: [[147, 64, 175, 92], [147, 94, 175, 122]] });
+  assert.deepEqual(o.order, ["07w8:215px"], "先放寬（402 寬：#topRight 右緣 227 − 框左 12 ＝ 215）再交給 07w8 量高度");
+  assert.equal(o.pb, "50px", "留白 36 ＋ (122＋2−110＝14)");
+  assert.equal(o.mh, "90px", "英文 ≤480 的 max-height 76 也要加 14，不然留白加不上去（建置 25 就是這樣往上壓到標題）");
+  /* 沒疊到：小字整行都在鈕的左邊或下面 → 不動 */
+  o = clr({ lines: [land, { t: "⛵ Day 1 · Dongzhi", r: [[76, 124, 192, 140]] }], btns: [[147, 64, 175, 92], [147, 94, 175, 122]] });
+  assert.equal(o.pb, "", "沒疊到：不加留白"); assert.equal(o.mh, "", "沒疊到：不改 max-height");
+  /* #topRight 的鈕也算（建置 25 實量：卷軸鈕 183～227、80～124） */
+  o = clr({ lines: [ship], btns: [[147, 64, 175, 92]], trBtns: [[183, 80, 227, 124]] });
+  assert.equal(o.pb, "52px", "#topRight 的鈕疊到也要移：124＋2−110＝16");
+  /* 最多 28px */
+  o = clr({ lines: [{ t: "x", r: [[150, 60, 170, 76]] }], btns: [[147, 64, 175, 122]] });
+  assert.equal(o.pb, "64px", "最多加 28px（36＋28）");
+  /* 框本來就比較寬：不縮 */
+  o = clr({ mw: "300px", lines: [land], btns: [[147, 64, 175, 92]] });
+  assert.deepEqual(o.order, ["07w8:300px"], "框本來比 #topRight 右緣寬：不縮");
+});
+test("hmClkClear：並排（英文 440、中文 320）疊到鈕 → 先加 hm-up 讓鈕靠上再量；靠上就讓開了就不加留白，還疊才加；前置步驟先拿掉上次的 hm-up", () => {
+  const ship = { t: "✶ Timeless", r: [[76, 110, 221, 126]] }, btns = [[147, 94, 175, 122]];
+  let o = clr({ st: false, lines: [ship], btns, upBy: 20 });
+  assert.deepEqual(o.order, ["07w8:215px"], "並排也放寬；前置步驟拿掉上次的 hm-up（交給 07w8 時沒有 +up）");
+  assert.ok(o.up, "疊到 → 加 hm-up"); assert.equal(o.pb, "", "靠上之後鈕底 102，小字 110 開始：讓開了，不加留白");
+  o = clr({ st: false, lines: [ship], btns, upBy: 4 });
+  assert.ok(o.up); assert.equal(o.pb, "46px", "靠上只移 4：還疊（118＋2−110＝10）→ 36＋10");
+  o = clr({ st: false, lines: [{ t: "1–3 am", r: [[76, 109, 123, 126]] }], btns, upBy: 20 });
+  assert.ok(!o.up, "沒疊到：不加 hm-up（照 main 置中）"); assert.equal(o.pb, "", "沒疊到：不加留白");
+});
+test("hmClkClear：星晷沒開、首頁沒有畫風鈕（別的頁），都跟 main 一樣不動", () => {
+  const ship = { t: "✶", r: [[76, 110, 221, 126]] }, btns = [[147, 94, 175, 122]];
+  const o = clr({ on: false, lines: [ship], btns });
+  assert.deepEqual(o.order, ["07w8:160px"], "星晷沒開：小字框不放寬");
+  assert.ok(!o.up, "星晷沒開：上次的 hm-up 也要拿掉"); assert.equal(o.pb, ""); assert.equal(o.mh, "");
+  const c = env({}, { document: { getElementById: () => null } });
+  const t0 = Z0.indexOf("function hmClkClear("), t1 = Z0.indexOf("\nfunction hmArtTop(", t0);
+  let called = 0; c.clkFitH = () => called++;
+  vm.runInContext(Z0.slice(t0, t1) + "\nclkFitH();clkFitH()", c);
+  assert.equal(called, 2, "別的頁：照樣交給 07w8，不丟錯");
+});
+/* 改壞驗證用的實跑：CSS 兩組靠上都要在；疊成一欄時船上那行疊到 #topRight 的卷軸鈕 → 放寬到 215、留白 36＋16、max-height 76＋16；
+   並排時疊到 ☁ → 加 hm-up，靠上只移 4 還疊 → 留白 36＋10 */
+function clrCheck(Z) {
+  assert.ok(Z.includes("#hmArtCol.hm-st{display:inline-flex;flex:none;flex-direction:column;align-self:flex-start;"), "這一欄靠上");
+  assert.ok(Z.includes("#hmArtCol.hm-st~#topRight,#hmArtCol.hm-up,#hmArtCol.hm-up>#hmArt,#hmArtCol.hm-up>#acctChip,#hmArtCol.hm-up~#topRight{align-self:flex-start}"), "#topRight、hm-up 靠上");
+  const ship = { t: "✶", r: [[76, 110, 221, 126]] };
+  let o = clr({ lines: [ship], btns: [[147, 64, 175, 92]], trBtns: [[183, 80, 227, 124]] }, Z);
+  assert.equal(o.mw, "215px", "放寬"); assert.equal(o.pb, "52px", "留白"); assert.equal(o.mh, "92px", "max-height");
+  o = clr({ st: false, lines: [ship], btns: [[147, 94, 175, 122]], upBy: 4 }, Z);
+  assert.ok(o.up, "並排疊到要加 hm-up"); assert.equal(o.pb, "46px", "並排靠上後還疊：加 10");
+  o = clr({ on: false, lines: [ship], btns: [[147, 94, 175, 122]] }, Z);
+  assert.ok(!o.up, "星晷關了：上次的 hm-up 要拿掉");
+}
+test("〔混合〕改壞驗證：不放寬、不加 max-height、#topRight 的鈕不算、兩種靠上拿掉，都抓得到（原樣是對照組，要過）", () => {
+  clrCheck(Z0);
+  const bad = [
+    ["不放寬", Z0.replace("if(w>(parseFloat(bx.style.maxWidth)||0))bx.style.maxWidth=w+\"px\"", "void w")],
+    ["不加 max-height", Z0.replace("if(mh>0)h.style.setProperty(\"max-height\",(mh+dy)+\"px\",\"important\")", "void mh")],
+    ["留白沒寫 important", Z0.replace("h.style.setProperty(\"padding-bottom\",(pb+dy)+\"px\",\"important\")", "h.style.setProperty(\"padding-bottom\",(pb+dy)+\"px\")")],
+    ["#topRight 的鈕不算", Z0.replace("...(tr?tr.querySelectorAll(\"button,.ib,[role=button]\"):[])", "")],
+    ["這一欄不靠上", Z0.replace("flex-direction:column;align-self:flex-start;", "flex-direction:column;")],
+    ["#topRight 不靠上", Z0.replace("#hmArtCol.hm-st~#topRight,#hmArtCol.hm-up", "#hmArtCol.hm-up")],
+    ["並排不加 hm-up", Z0.replace("if(dy>0&&!col.classList.contains(\"hm-st\")){col.classList.add(\"hm-up\");dy=need()}", "")],
+    ["星晷關了不拿掉 hm-up", Z0.replace("if(pre&&col)col.classList.remove(\"hm-up\");", "")],
+    ["hm-up 的 CSS 拿掉", Z0.replace(",#hmArtCol.hm-up>#hmArt,#hmArtCol.hm-up>#acctChip,#hmArtCol.hm-up~#topRight{align-self:flex-start}", "{align-self:flex-start}")],
+    ["不包 clkFitH", Z0.replace("if(typeof clkFitH===\"function\"){const f0=clkFitH;clkFitH=function(){", "if(0){const f0=clkFitH;clkFitH=function(){")]
+  ];
+  for (const [k, Z] of bad) {
+    assert.notEqual(Z, Z0, k + "：改壞沒套上");
+    assert.throws(() => clrCheck(Z), undefined, k + "：沒抓到");
+  }
+});
