@@ -310,7 +310,7 @@ function dglLocSync(h,fit){if(typeof document==="undefined")return;h=h==null?loc
   const on=!!tb&&DGL_ON&&dglLocOn(h,{off:dglUserOff(),bh:dglBh(h),travel:!!document.querySelector(".travel.qq")});
   if(!on){if(e){e.remove();if(tb)tb.classList.remove("dgl-fit")}return}
   if(!e){dglCss();e=document.createElement("button");e.type="button";e.id="dglLoc";e.className="dgl-loc";let im="",tg="";try{im=meImg();tg=meImgTag(myStyle(),mySex())}catch(x){}
-    e.innerHTML=(im?`<img src="${esc(im)}" ${tg} alt="" onerror="this.remove()">`:"")+`<span class="dgl-bars" aria-hidden="true">${dglBarsHTML}</span>`;e.onclick=()=>{vibrate(5);dglCard()}}
+    e.innerHTML=(im?`<img src="${esc(im)}" ${tg} alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`:"")+`<span class="dgl-bars" aria-hidden="true">${dglBarsHTML}</span>`;e.onclick=()=>{vibrate(5);dglCard()}}
   if(e.parentNode!==tb){tb.append(e);fit=true}if(fit){clearTimeout(DGL.fitT);DGL.fitT=setTimeout(dglFit,80)}
   dglPaint()}
 /* 標題放不下才縮字（等其他模組包的 setTop 把右上角的鈕放好再量）；頂欄變窄，時辰鐘重量一次寬度 */

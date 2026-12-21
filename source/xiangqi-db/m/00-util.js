@@ -20,6 +20,13 @@ if(typeof document!=="undefined"&&document.documentElement){const f=()=>{try{doc
 const xqCdnRel=u=>{try{const x=new URL(u,location.href);if(x.origin!==location.origin)return"";const b=location.pathname.replace(/[^/]*$/,""),p=x.pathname.startsWith(b)?decodeURI(x.pathname.slice(b.length)):"";return(xqNat()?/^data\//:/^(data|engine)\//).test(p)?p:""}catch(e){return""}};
 /* 11/17 iMac 模擬器 P0：第一次造訪 service worker 還沒接管時，棋盤的棋子、底圖是 SVG <image>（tagName 小寫 image），以前不在名單裡，全部變成「?」；SVG 的換 href */
 addEventListener("error",e=>{const t=e.target;if(!t||!t.tagName||(t.dataset&&t.dataset.cdnTry))return;const svg=String(t.tagName).toLowerCase()==="image";if(!svg&&!/^(IMG|AUDIO|SOURCE|VIDEO)$/.test(t.tagName))return;const r=xqCdnRel(svg?(t.getAttribute("href")||t.getAttribute("xlink:href")||""):(t.currentSrc||t.src||""));if(!r)return;t.dataset.cdnTry="1";if(svg)t.setAttribute("href",XQ_CDN+r);else t.src=XQ_CDN+r},true);
+/* 12/21 P3（onerror 吃掉 CDN 補抓）：上面那支擷取監聽把 src 改成 XQ_CDN、設 cdnTry 之後，同一個錯誤事件接著才輪到元素自己的 onerror。
+   onerror 裡直接拿掉、藏起來、換別張圖，就把剛開始的 CDN 補抓蓋掉了（沒有 service worker、圖只在 CDN 時整張不見）。
+   xqImgCdnWait(im)：這次錯誤＝00-util 剛改去 CDN（cdnTry 已設、src 指向 XQ_CDN、這個網址還沒等過）就記下網址、回 true，onerror 先 return 等 CDN 那次；
+   CDN 也載不到（同一個網址再錯一次）、或根本不會補抓（不是同源 data/、engine/，blob:、data: 網址）回 false，照原本的備援走。
+   寫法：onerror="if(xqImgCdnWait(this))return;this.remove()"；im.onerror=()=>{if(xqImgCdnWait(im))return;…}（照 07z hmwFail、07f pzFail、07z9p） */
+function xqImgCdnWait(im){try{if(!im||!im.dataset||!im.dataset.cdnTry||typeof XQ_CDN!=="string")return false;const u=String((im.getAttribute&&(im.getAttribute("src")||im.getAttribute("href")))||im.src||"");
+  if(u.indexOf(XQ_CDN)!==0||im._xqCdnWait===u)return false;im._xqCdnWait=u;return true}catch(e){return false}}
 {const f0=window.fetch;if(f0)window.fetch=function(i,o){return f0.apply(this,arguments).then(res=>{if(res&&res.status===404){const r=xqCdnRel(typeof i==="string"?i:i&&i.url||"");if(r)return f0.call(window,XQ_CDN+r,{mode:"cors",credentials:"omit"}).then(x=>x.ok?x:res,()=>res)}return res})}}
 /* 評比第 17、18 輪第 5 項（開發者 11/14 選）：App 切到背景（document.hidden、pagehide）時，App 自己能停的計時器、動畫、預載都停下來，回前景再接著。
    bgpHid()＝現在在背景；bgpOn(fn)＝切背景／回前景時叫 fn(在背景?)，回傳取消函式；bgpEvery(fn,ms)＝背景會自動停的 setInterval（回前景重新起算，不補背景期間的拍子），bgpStop(id) 停掉。

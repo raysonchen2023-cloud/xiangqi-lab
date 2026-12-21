@@ -821,7 +821,7 @@ function sg2TalSheet(back,backL,only){gsvCss();sg2tCss();const H=()=>{const o=sg
     return`<div class="sg2t-sum"><div class="d"><b>${d}</b><small>星塵</small></div><ul><li>全隊共用；每位最多點亮 ${SG2G.TAL_MAX} 個</li><li>五招都學會才能點；關卡外可以免費重置</li></ul></div>`+
       (ms.length?ms.map(m=>{const lit=o[m.ck]||[],need=SG2G.talNeedL(m.ck),ok=m.L>=need;
         const tag=ok?`<span class="sg2t-tag ok">已點亮 ${lit.length}／${SG2G.TAL_MAX}</span>`:`<span class="sg2t-tag">🔒 Lv ${need} 解鎖</span>`;
-        return`<section class="sg2t-c"><div class="sg2t-h"><img src="data/xs/prev_${m.ck}.webp" alt="" onerror="this.remove()"><span class="n"><b>${esc(m.nm)}</b><small>Lv ${m.L}</small></span>${tag}${lit.length?`<button type="button" class="sg2t-r" data-r="${m.ck}">重置</button>`:""}</div>`+
+        return`<section class="sg2t-c"><div class="sg2t-h"><img src="data/xs/prev_${m.ck}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><span class="n"><b>${esc(m.nm)}</b><small>Lv ${m.L}</small></span>${tag}${lit.length?`<button type="button" class="sg2t-r" data-r="${m.ck}">重置</button>`:""}</div>`+
           SG2G.TALC[m.ck].map(t=>{const on=lit.includes(t.id),w=on?"":SG2G.talWhy(o,t.id,d,m.L);
             return`<button type="button" class="sg2t-t${on?" on":w?" off":""}" data-t="${t.id}"${w?` data-w="${esc(w)}"`:""} aria-label="${esc(t.nm+"："+t.d+"，"+(on?"已點亮":w||t.cost+" 星塵"))}"><span class="x"><b>${esc(t.nm)}</b><span>${esc(t.d)}</span></span><span class="p">${on?"★ 已點亮":t.cost+" 星塵"}</span></button>`}).join("")+`</section>`}).join(""):`<p class="muted">還沒有夥伴加入</p>`)+
       `<button type="button" class="btn sg2t-back" data-back="1">${esc(backL||"‹ 返回")}</button>`};

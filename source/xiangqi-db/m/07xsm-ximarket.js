@@ -421,7 +421,7 @@ function xsmPkTake(pk){if(!pk||(pk.k!=="meet"&&pk.k!=="wk"))return null;const S=
 const xsmChip=g=>`<span class="xsm-chip"><span aria-hidden="true">${g[0]}</span> <span>${esc(g[1])}</span> <b>+${g[2]}</b></span>`;
 const xsmCkNm=c=>{try{const C=WX_CHARS[c]||{};return C.nk||C.n||""}catch(e){return""}};
 function xsmPkNm(p){if(p.k==="a6")return(typeof eraLabel==="function"?eraLabel(p.era):p.era)+"渡口的遠征補給";if(p.k==="wk"&&!p.c)return"櫃上的平安帖";return xsmCkNm(p.c)+(p.k==="meet"?"寄來的見面禮":"寄來的平安信")}
-const xsmPkIc=p=>p.k==="a6"?`<span aria-hidden="true">⛵</span>`:!p.c?`<span aria-hidden="true">🏮</span>`:`<img src="data/xs/prev_${p.c}.webp" alt="" onerror="this.remove()">`;
+const xsmPkIc=p=>p.k==="a6"?`<span aria-hidden="true">⛵</span>`:!p.c?`<span aria-hidden="true">🏮</span>`:`<img src="data/xs/prev_${p.c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`;
 function xsmTieCard(c,i,hid){if(hid)return`<button type="button" class="xsm-tie hid" data-i="${i}"><span aria-hidden="true">？</span><b>蓋著的帖</b><em>翻開看看</em></button>`;
   const T=XSM_TIE[c.k];return`<button type="button" class="xsm-tie" data-i="${i}"><span aria-hidden="true">${T[0]}</span><b>${esc(T[1])}</b><em>+${c.n}</em></button>`}
 /* 挑完以後三張都翻開：挑中的亮著，另外兩張淡掉 */
@@ -464,7 +464,7 @@ function xsmQj(pk){if(!pk||typeof document==="undefined")return;xsmCss();const o
       if(pk.k==="a6"){close(()=>{try{if(typeof mnqGift==="function")mnqGift("a6",pk.era,()=>xsmGiftSheet())}catch(e){}});return}
       const g=xsmPkTake(pk);if(!g){close(()=>xsmGiftSheet());return}
       const line=xsmLetter(pk.k==="meet"?XSM_MEET_L[pk.c]:xsmWkLine(pk.c,pk.w),pk.c,xsmLook()),who=pk.c?xsmCkNm(pk.c):"掌櫃";
-      o.querySelector(".qj-in").innerHTML=`<h3>${esc(xsmPkNm(pk))}</h3>${pk.c?`<img src="data/xs/prev_${pk.c}.webp" alt="" onerror="this.remove()">`:""}<p class="xsm-say">${esc(who)}：「${esc(line)}」</p><div class="xsm-got">${xsmChip(g)}</div>`+
+      o.querySelector(".qj-in").innerHTML=`<h3>${esc(xsmPkNm(pk))}</h3>${pk.c?`<img src="data/xs/prev_${pk.c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`:""}<p class="xsm-say">${esc(who)}：「${esc(line)}」</p><div class="xsm-got">${xsmChip(g)}</div>`+
         (pk.k==="meet"?`<p class="qj-n">${esc(XSM_TX.meetNote)}</p>`:"")+`<button type="button" data-ok>收下</button>`;
       const ok=o.querySelector("[data-ok]");try{ok.focus({preventScroll:true})}catch(e){}ok.onclick=()=>close(()=>xsmGiftSheet())},rm?60:950)}}
 /* ---------- 11/16 七星來訪：老槐樹下 ---------- */
@@ -473,7 +473,7 @@ function xsmVisitSheet(){xsmCss();const c=xsmVisitWho();
   const day=xsmToday(),C=(typeof WX_CHARS!=="undefined"&&WX_CHARS[c])||{},nm=C.nk||C.n||"",line=xsmYou(xsmVisitLine(c,day,xsmDay()),c);xsmVisitMet(c,day);try{xsmMark()}catch(e){}
   sheet("老槐樹下",b=>{const paint=()=>{const S=xsmSt();let task=false;
       try{if(typeof v7St==="function"&&typeof v7QNext==="function"&&typeof v7Sheet==="function"){const V=v7St();task=!!((V.q&&V.q.c===c)||(!V.q&&v7QNext(c,V)))}}catch(e){}
-      b.innerHTML=`<p class="xsm-nar">${esc(xsmYou(XSM_TX.v1))}</p><div class="xsm-v"><img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><p class="xsm-say">${esc(nm)}：「${esc(line)}」</p></div>`+
+      b.innerHTML=`<p class="xsm-nar">${esc(xsmYou(XSM_TX.v1))}</p><div class="xsm-v"><img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><p class="xsm-say">${esc(nm)}：「${esc(line)}」</p></div>`+
         (task?`<button type="button" class="btn" id="xsmVq">🤝 聽${esc(nm)}說說</button>`:S.v.gift===day?`<p class="muted">${esc(XSM_TX.vGot)}</p>`:`<button type="button" class="btn" id="xsmVg">🎁 收下小禮（+${XSM_VISIT_XP} 修為）</button>`)+
         `<button type="button" class="btn ghost" id="xsmVb">👋 待會兒見</button>`;
       const on=(id,fn)=>{const e=b.querySelector(id);if(e)e.onclick=()=>{vibrate(5);fn()}};

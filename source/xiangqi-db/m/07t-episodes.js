@@ -70,12 +70,12 @@ html.gapfix .ep-ov{padding-top:calc(34px + var(--safeT,env(safe-area-inset-top,0
 @keyframes epShake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @keyframes epSeal{from{transform:rotate(-8deg) scale(2.2);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:.85}}
 @media (prefers-reduced-motion:reduce){.ep-seal,.ep-cards button.no{animation:none}}`;document.head.append(s)}
-const epFace=c=>c==="teller"?`<img src="data/actors/teller.webp" alt="" onerror="this.remove()">`:`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()">`;
+const epFace=c=>c==="teller"?`<img src="data/actors/teller.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`:`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">`;
 function epSay(c,line){const nm=c==="teller"?"說書人":epNk(c);return`<div class="ep-say${c==="teller"?" tl":""}">${epFace(c)}<div><b>${esc(nm)}</b>「${esc(epTx(line,c))}」</div></div>`}
 function epTalk(L){return L.map(([c,l])=>epSay(EP_K[c]||c,l)).join("")}
 /* 星槎頁、渡口、首頁上的小卡（借 07j 的 .v7 樣式；點了開 fn） */
 function epBubble(v,where,cs,title,line,fn){if(typeof v7Css==="function")v7Css();epCss();const el=document.createElement("div");el.className="v7 ep"+(where==="port"?" inl":"");el.setAttribute("role","button");el.setAttribute("aria-label",title);
-  el.innerHTML=`<img src="data/xs/prev_${cs[0]}.webp" alt="" onerror="this.remove()">${cs[1]?`<img src="data/xs/prev_${cs[1]}.webp" alt="" style="margin-left:-26px" onerror="this.remove()">`:""}<div class="v7b"><b>${esc(title)}</b><span>「${esc(epTx(line,cs[0]))}」</span><button class="v7x" aria-label="先不理">✕</button></div>`;
+  el.innerHTML=`<img src="data/xs/prev_${cs[0]}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()">${cs[1]?`<img src="data/xs/prev_${cs[1]}.webp" alt="" style="margin-left:-26px" onerror="if(xqImgCdnWait(this))return;this.remove()">`:""}<div class="v7b"><b>${esc(title)}</b><span>「${esc(epTx(line,cs[0]))}」</span><button class="v7x" aria-label="先不理">✕</button></div>`;
   const bye=()=>{el.classList.add("out");setTimeout(()=>el.remove(),450)};
   el.querySelector(".v7x").onclick=e=>{e.stopPropagation();vibrate(5);bye()};el.onclick=()=>{vibrate(5);el.remove();fn()};
   if(where==="port"){const a=v.querySelector(".port-say");if(a)a.after(el);else{const p=v.querySelector(".pad")||v;p.prepend(el)}}

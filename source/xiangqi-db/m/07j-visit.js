@@ -160,7 +160,7 @@ function v7Try(v,where){clearTimeout(V7_T);if(!v7Ok())return;const rn=typeof ROU
     if(!P.back){S.n[c]=(S.n[c]||0)+1;S.day[c]=localDay()}S.last=Date.now();store.set("visit7",S);
     v7Show(v,where,c,line,!!P.back)}catch(e){}},1600)}
 function v7Show(v,where,c,line,back){v7Css();const C=WX_CHARS[c],nm=C.nk||C.n,el=document.createElement("div");el.className="v7"+(where==="port"?" inl":"");el.setAttribute("role","button");el.setAttribute("aria-label",nm+"來串門子");
-  el.innerHTML=`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><div class="v7b"><b>${back?"🎁 ":"🚪 "}${esc(nm)}${back?"回來了":"來串門子"}</b><span>「${esc(line)}」</span><button class="v7x" aria-label="先不聊">✕</button></div>`;
+  el.innerHTML=`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div class="v7b"><b>${back?"🎁 ":"🚪 "}${esc(nm)}${back?"回來了":"來串門子"}</b><span>「${esc(line)}」</span><button class="v7x" aria-label="先不聊">✕</button></div>`;
   const bye=()=>{el.classList.add("out");setTimeout(()=>el.remove(),450)};
   el.querySelector(".v7x").onclick=e=>{e.stopPropagation();vibrate(5);bye()};
   el.onclick=()=>{vibrate(5);el.remove();v7Sheet(c,line,back)};
@@ -196,7 +196,7 @@ function v7Sheet(c,line,back){const C=WX_CHARS[c],nm=C.nk||C.n;
     if(q&&qd)t=`<div class="v7t"><p>${esc(v7Desc(q))}　✅ 做到了</p><button class="btn" id="v7Get">🎁 收下謝禮（+${V7_XP} 修為）</button></div>`;
     else if(q)t=`<div class="v7t"><p class="muted">${esc(v7Txt("還在等{你}：",c))}</p><p>${esc(v7Desc(q))}</p><p class="v7q" style="font-size:15px">「${esc(v7Txt(q.wait,c))}」</p><button class="btn" id="v7Go">${v7GoLbl(q)}</button><button class="btn ghost" id="v7Drop">這件先放著（之後還能再接）</button></div>`;
     else if(nx)t=`<div class="v7t"><p class="v7q" style="font-size:15px">「${esc(v7Txt(nx.ask,c))}」</p><p class="muted">${esc(v7Desc(nx))}・完成送 ${V7_XP} 修為</p><button class="btn" id="v7Ok">🤝 好，交給我</button><button class="btn ghost" id="v7No">下次吧</button></div>`;
-    b.innerHTML=`<div class="v7s"><img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><div><p class="v7q">「${esc(msg)}」</p><p class="muted" style="margin:0;font-size:13px">${esc(C.n)}・${esc(C.s||"")}<br>🤝 來過 ${S.n[c]||0} 次・幫過 ${helped} 件事</p></div></div>${t}${t?"":`<button class="btn ghost" id="v7Bye" style="width:100%;margin-top:12px">👋 待會兒見</button>`}`;
+    b.innerHTML=`<div class="v7s"><img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div><p class="v7q">「${esc(msg)}」</p><p class="muted" style="margin:0;font-size:13px">${esc(C.n)}・${esc(C.s||"")}<br>🤝 來過 ${S.n[c]||0} 次・幫過 ${helped} 件事</p></div></div>${t}${t?"":`<button class="btn ghost" id="v7Bye" style="width:100%;margin-top:12px">👋 待會兒見</button>`}`;
     const on=(id,fn)=>{const e=b.querySelector(id);if(e)e.onclick=()=>{vibrate(5);fn()}};
     on("#v7Bye",()=>closeSheet());
     on("#v7Get",()=>{const S2=v7St();if(!S2.q||S2.q.c!==c)return;const id=S2.q.id;S2.done[c+":"+id]=Date.now();S2.q=null;store.set("visit7",S2);addXP(V7_XP,"羈絆",`v7:${c}:${id}`);try{saveNow(true)}catch(e){}paint(v7Txt(q.thx,c))});
@@ -241,7 +241,7 @@ function v7HClose(){clearTimeout(V7H_T);const el=V7H_EL;V7H_EL=null;if(!el)retur
 try{if(typeof addEventListener==="function")addEventListener("hashchange",()=>v7HClose())}catch(e){}   /* 換頁就收掉 */
 function v7HSay(c,anchor){const s=v7HLine(c);if(!s)return;const C=WX_CHARS[c]||{},nm=C.nk||C.n||"";v7Css();v7HClose();
   const el=document.createElement("div");el.className="v7 v7h";el.setAttribute("role","button");el.setAttribute("aria-label",nm+"：「"+s+"」");
-  el.innerHTML=`<img src="data/xs/prev_${c}.webp" alt="" onerror="this.remove()"><div class="v7b"><b>👀 ${esc(nm)}</b><span>「${esc(s)}」</span></div>`;
+  el.innerHTML=`<img src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div class="v7b"><b>👀 ${esc(nm)}</b><span>「${esc(s)}」</span></div>`;
   el.onclick=e=>{e.stopPropagation();vibrate(5);v7HClose()};document.body.append(el);V7H_EL=el;
   let a=null;try{a=anchor&&anchor()}catch(e){}let R=a&&a.getBoundingClientRect?a.getBoundingClientRect():null;if(!R||!R.width){const cv=document.querySelector("canvas");R=cv?cv.getBoundingClientRect():null}
   const H=el.offsetHeight||80;if(R&&R.width){const top=R.top-H-6>=8?R.top-H-6:Math.min(innerHeight-H-8,R.bottom+6);el.style.left=Math.round(Math.max(8,R.left+8))+"px";el.style.top=Math.round(Math.max(8,top))+"px"}

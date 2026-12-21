@@ -196,7 +196,7 @@ function GxtPage(v){setTop("🔭 觀星臺","#/");setTabs(true,"#/");v.className
     O.map(([id,x,y,t,off])=>`<button type="button" class="shp-spot${off?" lock":""}" id="${id}" style="left:${x}%;top:${y}%" aria-label="${esc(t+(off?"，星軌未通":""))}"><b>${off?"🔒 ":""}${esc(t)}</b></button>`).join("");
   v.append(P);
   const im=P.querySelector(":scope>img");
-  im.onerror=()=>{const kk=P.dataset.gxt||"",dd=P.dataset.day==="1";if(/_winter[._]/.test(im.getAttribute("src")||"")){GXT_BAD[gxtSk(kk,dd)]=1;im.src=gxtSrc(kk,dd);return}   /* 11/17 冬景載不到＝同一張的原圖 */
+  im.onerror=()=>{if(xqImgCdnWait(im))return;const kk=P.dataset.gxt||"",dd=P.dataset.day==="1";if(/_winter[._]/.test(im.getAttribute("src")||"")){GXT_BAD[gxtSk(kk,dd)]=1;im.src=gxtSrc(kk,dd);return}   /* 11/17 冬景載不到＝同一張的原圖 */
     if(dd){GXT_BAD[kk?"w":"p"]=1;P.dataset.day="";im.src=gxtSrc(kk,false)}};   /* 白天圖還沒上架＝夜景 */
   im.addEventListener("load",()=>{if(!P.isConnected)return;try{if(typeof ttFill==="function")ttFill()}catch(e){}try{if(typeof spfSoon==="function")spfSoon(0)}catch(e){}try{if(typeof r07HitSoon==="function")r07HitSoon()}catch(e){}});
   for(const s of GXT_SPOTS){const b=P.querySelector("#"+s[0]);if(!b)continue;b.onclick=e=>{e.stopPropagation();vibrate(5);if(s[6]){toast("🌌 "+GXT_OFF);return}const f=GXT_ACT[s[0]];if(f)f()}}

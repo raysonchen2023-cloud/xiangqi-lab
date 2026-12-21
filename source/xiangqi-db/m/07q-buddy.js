@@ -162,7 +162,7 @@ function bdCss(){if(document.getElementById("bdCss"))return;const s=document.cre
 .bd-ps{color:#7a4a2a;font-size:14.5px}.bd-note{font-size:13.5px;line-height:1.7;text-align:left}
 .bd-rl{display:flex;gap:10px;align-items:center;margin:8px 0;text-align:left}.bd-rl .im{width:64px;height:64px;flex:none;display:flex;align-items:center;justify-content:center;font-size:36px}
 @media (prefers-reduced-motion:reduce){.bd-mark,.bd-fx.hint{animation:none}}`;document.head.append(s)}
-const bdFace=c=>`<img class="bd-face" src="data/xs/prev_${c}.webp" alt="" onerror="this.style.visibility='hidden'">`;
+const bdFace=c=>`<img class="bd-face" src="data/xs/prev_${c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.style.visibility='hidden'">`;
 const bdSay=(c,line)=>`<div class="bd-say">${bdFace(c)}<p><b>${esc(bdNk(c))}</b>「${esc(bdTx(line,c))}」</p></div>`;
 
 /* ---------- 1 旅伴闖禍 ---------- */
@@ -187,7 +187,7 @@ function bdDraw(P,I,S,cls,ms){const ns="http://www.w3.org/2000/svg",g=document.c
 /* 找東西：圖上方一條提示；在 v 上用捕獲先看一眼（比 07w 走路、07w6 物件說明早）——點到要找的東西就攔下來，點別處照常（角色照走、說明照跳） */
 function bdFind(v,k,E){const P=v&&v.querySelector(".shp-page.cq"),I=P&&P.querySelector(":scope>img"),S0=(BD_OBJ[k]||{})[E.o];if(!P||!I||!S0||!P.isConnected){bdGoPz(k);return}
   bdCss();P.querySelectorAll(".bd-ban").forEach(x=>x.remove());const nk=bdNk(E.c);
-  const ban=document.createElement("div");ban.className="bd-ban";ban.setAttribute("role","status");ban.innerHTML=`<img src="data/xs/prev_${E.c}.webp" alt="" onerror="this.remove()"><b>🔎 ${esc(bdTx(E.ask,E.c))}</b><button type="button" data-h>💡 提示</button><button type="button" data-x aria-label="先不找了">✕</button>`;P.append(ban);P.dataset.bdFind="1";
+  const ban=document.createElement("div");ban.className="bd-ban";ban.setAttribute("role","status");ban.innerHTML=`<img src="data/xs/prev_${E.c}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><b>🔎 ${esc(bdTx(E.ask,E.c))}</b><button type="button" data-h>💡 提示</button><button type="button" data-x aria-label="先不找了">✕</button>`;P.append(ban);P.dataset.bdFind="1";
   try{P.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}
   let miss=0,done=false;const pt=e=>{const r=I.getBoundingClientRect();if(!r.width||!r.height)return null;return[(e.clientX-r.left)/r.width*768,(e.clientY-r.top)/r.height*1376]};
   const glow=c=>{if(P.isConnected)bdDraw(P,I,S0,c,c==="ok"?1900:2800)};

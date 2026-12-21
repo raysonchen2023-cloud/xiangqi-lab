@@ -93,12 +93,12 @@ function wmPz(title,P,o){o=o||{};const C=window.XQCore;if(!C||!P)return toast("�
     show()})}
 /* 浮在畫面下方的小卡（跟 07d 的委託小卡同一種樣子，不擋棋盤）；btns＝[[字, fn]]，沒有按鈕就 9 秒後自己收起來 */
 function wmCard(N,hb,html,btns){wmCss();document.querySelectorAll(".npc-ask").forEach(x=>x.remove());const c=document.createElement("div");c.className="npc-ask wm-ask";
-  c.innerHTML=`<img src="data/npc/${esc(N.id)}.webp" alt="" onerror="this.remove()"><div class="tx"><b>${esc(N.name)}</b><span>${html}</span>${btns&&btns.length?`<div class="bt">${btns.map((x,i)=>`<button class="btn${i?" ghost":""}" data-i="${i}">${esc(x[0])}</button>`).join("")}</div>`:""}</div>`;
+  c.innerHTML=`<img src="data/npc/${esc(N.id)}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div class="tx"><b>${esc(N.name)}</b><span>${html}</span>${btns&&btns.length?`<div class="bt">${btns.map((x,i)=>`<button class="btn${i?" ghost":""}" data-i="${i}">${esc(x[0])}</button>`).join("")}</div>`:""}</div>`;
   document.body.append(c);requestAnimationFrame(()=>c.classList.add("show"));let iv=0,tm=0;
   const bye=()=>{clearInterval(iv);clearTimeout(tm);c.classList.remove("show");setTimeout(()=>c.remove(),300)};
   iv=setInterval(()=>{if(hb&&!hb.isConnected)bye()},800);tm=setTimeout(bye,btns&&btns.length?25000:9500);
   c.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{vibrate(5);bye();const f=btns[+b.dataset.i][1];if(f)f()});if(!btns||!btns.length)c.onclick=bye;return c}
-const wmWhoHTML=(N,html)=>`<div class="wm-who"><img src="data/npc/${esc(N.id)}.webp" alt="" onerror="this.remove()"><div class="wm-say" style="margin:0">${html}</div></div>`;
+const wmWhoHTML=(N,html)=>`<div class="wm-who"><img src="data/npc/${esc(N.id)}.webp" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()"><div class="wm-say" style="margin:0">${html}</div></div>`;
 function wmXP(n,why,key){try{addXP(n,why,key)}catch(e){}try{saveNow(true)}catch(e){}}
 
 /* =================================================================== 5 飛鴿傳譜 =================================================================== */

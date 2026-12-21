@@ -80,6 +80,6 @@ function mntCard(el,q,mv){if(!el||!el.parentNode)return;let c=el.parentNode.quer
   if(!c){c=document.createElement("div");c.className="mnt-card";c.setAttribute("data-bot-avoid","");el.parentNode.insertBefore(c,el)}   /* W298：小帥（bot3d）照禁區避開講解卡，iPad 橫向不再蓋到泡泡右端 */
   const en=mntIsEn(),nm=en?S.who.en:S.who.nm,role=S.who.k==="zm"?(en?"Your master":"掌門")+(S.who.tt?"・"+S.who.tt:""):(en?"Your companion":"夥伴");
   c.style.cssText="display:flex;gap:10px;align-items:flex-start;margin:6px 0 8px;padding:8px 10px;border:1px solid var(--line,#d9cdb4);border-radius:12px;background:var(--card,#fffaf0)";
-  c.innerHTML=`<img src="${esc(S.who.img)}" alt="" style="width:52px;height:52px;flex:none;border-radius:50%;object-fit:cover;object-position:top;background:#eee" onerror="this.remove()">`+
+  c.innerHTML=`<img src="${esc(S.who.img)}" alt="" style="width:52px;height:52px;flex:none;border-radius:50%;object-fit:cover;object-position:top;background:#eee" onerror="if(xqImgCdnWait(this))return;this.remove()">`+
     `<div style="min-width:0"><b style="font-size:14px">${esc(nm)}</b><span class="muted" style="font-size:12px;margin-left:6px">${esc(role)}</span>`+
     `<div style="font-size:15px;line-height:1.5;margin-top:2px">${esc(S.text)}</div></div>`}
