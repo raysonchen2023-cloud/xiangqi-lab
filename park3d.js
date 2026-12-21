@@ -724,9 +724,13 @@ global.XQRealCanopy={create,groups};
   /* 11/18 第 35 輪 N33-1：黑洞巨盤建場景（create）的那個長任務裡，程式畫的貼圖（木紋、石紋、雜點…）約 100ms。巨盤 create 期間（CVQ 不是 null）先只建畫布和貼圖，
      畫的動作排隊（create 最後分段畫，每段 30ms 讓出主執行緒；淡入前等畫完）；在畫之前有人要用這張畫布（getContext）就先把它畫好，順序不會亂 */
   let CVQ=null;
+  /* 12/21 Android 正式候選 0453 破圖（模擬器 xq_api36、WebView 133）：程式畫的貼圖（棋盤、棋面）用 GPU 加速畫布時，上傳成 WebGL 貼圖要在 GPU 裡複製，
+     偶爾只複製到一個三角形，另一半變黑褐色（棋盤沿對角線黑一半、車／將／砲棋面黑半邊；首頁切寫實不重載後開局最常見，再傳一次就好）。
+     這種畫布第一次取 2d 時加 willReadFrequently（C2D），改用 CPU 畫布，上傳走一般像素路徑，不經 GPU 複製；畫的內容不變 */
+  const C2D={willReadFrequently:true};
   function cv(w,h,f){const c=document.createElement("canvas");c.width=w;c.height=h;const t=srgb(new T.CanvasTexture(c));t.anisotropy=ANI;
-    if(CVQ){let dn=false;const gc=HTMLCanvasElement.prototype.getContext,job=()=>{if(dn)return;dn=true;try{delete c.getContext}catch(e){}f(gc.call(c,"2d"),w,h);t.needsUpdate=true};c.getContext=function(){job();return gc.apply(c,arguments)};CVQ.push(job)}
-    else f(c.getContext("2d"),w,h);return t}
+    if(CVQ){let dn=false;const gc=HTMLCanvasElement.prototype.getContext,job=()=>{if(dn)return;dn=true;try{delete c.getContext}catch(e){}f(gc.call(c,"2d",C2D),w,h);t.needsUpdate=true};c.getContext=function(){job();return gc.apply(c,arguments)};CVQ.push(job)}
+    else f(c.getContext("2d",C2D),w,h);return t}
   const noise=(g,w,h,n,a,b)=>{for(let i=0;i<n;i++){g.fillStyle=`rgba(${a},${Math.random()*b})`;const s=1+Math.random()*3;g.fillRect(Math.random()*w,Math.random()*h,s,s)}};
   // ---------- 貼圖 ----------
   // 棋盤：較深的蜂蜜色木紋＋深褐粗線，在灰色石桌上一眼就看得出來；貼圖解析度提高，iPhone 上線條不糊
