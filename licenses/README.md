@@ -9,7 +9,6 @@
 | QRCode.js（davidshimjs） | `qrcode.min.js` | MIT | [qrcodejs-MIT.txt](qrcodejs-MIT.txt) |
 | opencc-js | `opencc-cn2t.js`、`opencc-t2cn.js` | MIT | [../LICENSE-opencc-js.txt](../LICENSE-opencc-js.txt) |
 | OpenCC 轉換字典（opencc-js 內含，Copyright Carbo Kuo (BYVoid) and contributors） | 同上 | Apache-2.0 | [OpenCC-dictionary-Apache-2.0.txt](OpenCC-dictionary-Apache-2.0.txt) |
-| meshoptimizer 解碼器 0.24 | `meshopt_decoder.mjs`（赤壁 3D 軍議解壓縮模型用） | MIT | [../LICENSE-meshoptimizer.txt](../LICENSE-meshoptimizer.txt) |
 | Pikafish 引擎 | `engine/pikafish.wasm`、`pikafish.js` | GPL-3.0 | [../LICENSE-Pikafish-GPL3.txt](../LICENSE-Pikafish-GPL3.txt) |
 | Pikafish 神經網路權重 | `engine/pikafish.nnue` | Pikafish NNUE 授權 | [../NNUE-License.md](../NNUE-License.md) |
 | 芫荽 Iansui | `xq-*.woff2`（子集） | SIL OFL 1.1 | [font-Iansui-OFL.txt](font-Iansui-OFL.txt) |
