@@ -700,6 +700,7 @@ const CLASSIFIED = new Set([
   "test-textaudit-1220.js",   /* 12/20 全站文字盤查（一畫面 80 字內）：vm 跑 07i-codex cxCard 與 07i18n 純函式區，大百科短句、新句英文、典故棋理收折疊（行為 3；改壞 1） */
   "test-textaudit2-1221.js",   /* 12/21 全站文字盤查第二批：vm 跑 07v rdBookTop、07q chdChalHTML 與 07i18n 純函式區，珍品冊頂部與圖例、本命挑戰小字（含已經有了的英文）（行為） */
   "test-real-board-switch-1221.js",   /* 12/21 0453 模擬器 P0 破圖（3D 棋盤、棋面沿對角線黑一半）：vm 跑 park3d.js 的 C2D＋cv() 原文，一般、黑洞巨盤分段畫兩條路徑第一次取 2d 都帶 willReadFrequently:true，棋盤、棋面、木紋都走 cv（行為） */
+  "test-jh-portrait-ld-1221.js",   /* 12/21 P3 十州棋館灰框：vm 跑 07z9b jhPortraits／jhWarm 原文（假 Image），組出牌旗立繪 HTML、onload／onerror 用假 img 實跑（行為 4、混合 1、原始碼 1；立繪 404 先讓 CDN 補抓） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */
 const PENDING = new Set([]);
