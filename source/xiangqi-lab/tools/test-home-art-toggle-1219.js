@@ -202,6 +202,7 @@ test("〔原始碼〕頂欄接線：離開首頁靠 hashchange 清掉；500 寬�
   assert.ok(Z0.includes('#hmArt::before,#hmArt[data-to=now]::before{content:none}'), "500 寬以上有字：不能再疊一個圖示");
   assert.ok(Z0.includes('#hmArtCol.hm-ic>#hmArt{font-size:0;padding:0;width:36px;min-height:36px}#hmArtCol.hm-ic>#hmArt::before{content:"🖼";font-size:17px}#hmArtCol.hm-ic>#hmArt[data-to=now]::before{content:"🖌"}'), "hm-ic：只剩圖示");
   assert.ok(/#hmArtCol\.hm-st\{display:inline-flex;flex:none;flex-direction:column/.test(Z0), "hm-st：上下疊");
+  assert.ok(Z0.includes("#hmArtCol>#hmArt,#hmArtCol>#acctChip{position:relative;z-index:2}"), "鈕疊在星晷小字框（z-index 1）上面，一定點得到");
   assert.ok(Z0.includes('#hmArtCol.hm-st>#acctChip::before{content:"☁";font-size:14px;line-height:1}'), "hm-st：帳號鈕也縮成圖示");
 });
 /* hmArtFit 實跑：假頂欄，高度、標題截不截照收合方式算；先藏畫風鈕量 main 的樣子，挑第一個不比 main 差的 */
@@ -209,8 +210,11 @@ function fit(table) {
   const cls = new Set(), b = { style: { display: "" } }, h1 = {};
   const mode = () => (b.style.display === "none" ? "base" : cls.has("hm-st") ? "hm-st" : cls.has("hm-ic") ? "hm-ic" : "");
   Object.defineProperty(h1, "scrollWidth", { get: () => table[mode()].ov ? 200 : 100 }); h1.clientWidth = 100;
-  const tb = { getBoundingClientRect: () => ({ height: table[mode()].h }), querySelector: () => h1 };
-  const col = { classList: { add: k => cls.add(k), remove: (...k) => k.forEach(x => cls.delete(x)) } };
+  const R = (l, r) => ({ left: l, right: r, top: 0, bottom: 40, width: r - l });
+  const bx = { getClientRects: () => [1], getBoundingClientRect: () => R(0, 100) }, sm = { closest: () => bx, getBoundingClientRect: () => R(0, 100) };
+  const kid = { style: {}, getBoundingClientRect: () => (table[mode()].ol ? R(60, 90) : R(200, 230)) };   /* ol：這一欄的鈕跟星晷小字重疊 */
+  const tb = { getBoundingClientRect: () => ({ height: table[mode()].h }), querySelector: q => (q === "h1" ? h1 : sm) };
+  const col = { children: [kid], classList: { add: k => cls.add(k), remove: (...k) => k.forEach(x => cls.delete(x)) } };
   const c = env({}, { document: { getElementById: id => ({ hmArtCol: col, hmArt: b, topbar: tb })[id] || null } });
   const t0 = Z0.indexOf("function hmArtFit("), t1 = Z0.indexOf("\nfunction hmArtTop(", t0); assert.ok(t0 > 0 && t1 > t0, "找不到 hmArtFit");
   let placed = 0; c.clkPlace = () => placed++;
@@ -219,30 +223,19 @@ function fit(table) {
   assert.equal(b.style.display, "", "量完畫風鈕要放回來");
   return [...cls].join(",");
 }
-test("hmArtFit：照 CSS 放得下就不動；有字會截標題就只剩圖示；圖示還會擠到換行就上下疊；都不行也疊", () => {
+test("hmArtFit：照 CSS 放得下就不動；有字會截標題就只剩圖示；圖示還會擠到換行或被星晷小字蓋就上下疊；都不行挑最好的", () => {
   const ok = { h: 63, ov: false };
   assert.equal(fit({ base: ok, "": ok, "hm-ic": ok, "hm-st": ok }), "", "放得下：不收合");
   assert.equal(fit({ base: ok, "": { h: 63, ov: true }, "hm-ic": ok, "hm-st": ok }), "hm-ic", "英文 500～594：有字會截標題 → 只剩圖示");
   assert.equal(fit({ base: ok, "": { h: 83, ov: false }, "hm-ic": { h: 83, ov: false }, "hm-st": { h: 65, ov: false } }), "hm-st", "英文 440：圖示也會擠到換行 → 上下疊（多 2px 可以）");
-  assert.equal(fit({ base: ok, "": { h: 83, ov: true }, "hm-ic": { h: 83, ov: true }, "hm-st": { h: 90, ov: true } }), "hm-st", "都不行：留在上下疊");
+  assert.equal(fit({ base: ok, "": { h: 83, ov: true }, "hm-ic": { h: 83, ov: true }, "hm-st": { h: 90, ov: true } }), "", "都不行：挑重疊最少、標題沒截、最矮的（這裡三種一樣截，挑最矮）");
   assert.equal(fit({ base: { h: 83, ov: true }, "": { h: 83, ov: true }, "hm-ic": ok, "hm-st": ok }), "", "main 本來就截、就換行：不比 main 差就不動");
-});
-
-/* 12/22 第三輪審查：星晷小字框最少 160 寬會蓋到右邊的鈕（英文 320、375、466 點不到畫風鈕、帳號鈕）。clkRoom 量右邊第一顆鈕的左緣 */
-test("07w8 clkRoom／clkPlace：小字框不蓋到右邊的鈕（display:contents 的欄看裡面的鈕）；右邊沒東西照舊最少 160", () => {
-  const W8 = M("07w8-shichen.js");
-  const a = W8.indexOf("function clkRoom("), b = W8.indexOf("\nfunction clkFitH(", a); assert.ok(a > 0 && b > a, "找不到 clkRoom／clkPlace");
-  const el = (left, width, kids, pos) => ({ kids: kids || [], get children() { return this.kids }, contains: (y) => false, getBoundingClientRect: () => ({ left, width }), pos: pos || "static" });
-  const run = (right) => {
-    const h = el(6, 60), x = el(12, 160, [], "absolute"); h.offsetLeft = 6; h.offsetWidth = 60; x.style = {};
-    const tb = el(0, 400, [h, ...right, x]);
-    const c = env({}, { CLK: { box: x }, clkFitH() {}, getComputedStyle: e => ({ position: e.pos }), document: { getElementById: id => ({ topbar: tb, title: h })[id] } });
-    vm.runInContext(W8.slice(a, b) + "\nclkPlace()", c); return x.style.maxWidth;
-  };
-  assert.equal(run([]), "160px", "右邊沒鈕：照舊 160");
-  assert.equal(run([el(110, 36)]), "94px", "畫風鈕在 110：小字框從 12 到 106（留 4px，不蓋）");
-  assert.equal(run([el(0, 0, [el(108, 28), el(108, 28)]), el(200, 44)]), "92px", "display:contents／上下疊的欄：看裡面的鈕");
-  assert.equal(run([el(300, 44)]), "160px", "鈕夠遠：照舊 160");
+  /* 12/22 第三、四輪審查：星晷小字框會蓋到鈕 */
+  assert.equal(fit({ base: ok, "": { h: 63, ov: false, ol: 1 }, "hm-ic": { h: 63, ov: false, ol: 1 }, "hm-st": { h: 65, ov: false } }), "hm-st", "英文 466：並排會被小字蓋 → 上下疊");
+  assert.equal(fit({ base: ok, "": { h: 63, ov: false, ol: 1 }, "hm-ic": { h: 63, ov: false }, "hm-st": ok }), "hm-ic", "只剩圖示就不蓋 → 用圖示");
+  assert.equal(fit({ base: { h: 63, ov: false, ol: 1 }, "": { h: 63, ov: false, ol: 1 }, "hm-ic": ok, "hm-st": ok }), "", "main 帳號鈕本來就被蓋：不比 main 差就不動");
+  assert.equal(fit({ base: ok, "": { h: 63, ov: false, ol: 1 }, "hm-ic": { h: 70, ov: false, ol: 1 }, "hm-st": { h: 90, ov: false, ol: 1 } }), "", "都會被蓋：挑重疊最少、再來最矮的");
+  assert.equal(fit({ base: ok, "": { h: 63, ov: false, ol: 1 }, "hm-ic": { h: 70, ov: false, ol: 1 }, "hm-st": { h: 90, ov: false } }), "hm-st", "都不合格時，重疊少的優先於矮的");
 });
 
 /* ---------- 設定頁、英文 ---------- */
