@@ -109,7 +109,7 @@ test("W304 預覽站：頁面每次問網路（no-store），不拿快取裡的 
   assert.deepEqual(i.opened, ["xqlab-app-20261202-0000"], "開一個同名空快取，首頁版號（appVer）讀得到");
 });
 
-test("W304 正式站行為不變：github.io 上 data/ 照舊先問 CDN；拿掉 W304 段落後跟修正前的根目錄 sw.js 逐字相同（版號除外）", async () => {
+test("W304 正式站行為不變：github.io 上 data/ 照舊先問 CDN；根目錄 sw.js 整份等於 src 或整份等於發布前那一份（版號除外）", async t => {
   const prodRoute = u => u.startsWith(CDN) ? { status: 200, body: "CDN " + u } : { status: 200, body: "GH " + u };
   const e = swEnv(PROD, prodRoute, SWV);
   const r = await e.get("data/kaiju.json");
@@ -122,13 +122,53 @@ test("W304 正式站行為不變：github.io 上 data/ 照舊先問 CDN；拿掉
   /* 12/19 首頁畫風「寫實」：外觀快取多收 homemap-real（一行說明＋正則多一個資料夾，逐字），發布前根目錄還沒有，兩邊都拿掉再比 */
   const HMR = "    // 12/19 首頁畫風「寫實」：data/homemap-real/（跟 data/homemap/ 同檔名，07z hmDir）也進這個快取，切過去看過一次之後改版不用重抓\n";
   assert.equal(SWV.split(HMR).length, 2, "src/sw.js 的寫實圖說明要剛好是這一行"); assert.equal(SWV.split("|homemap|homemap-real|").length, 2, "外觀快取正則的 homemap-real 要剛好一處");
+  /* 12/23 W521（一個檔 CDN 失敗不再拖累全部檔）改到很多處，不再逐段換回去比：src 整份、根目錄發布前那一份各釘一個 sha256（版號先換成同一個）。
+     根目錄只准兩種：整份跟 src 一樣（已發布），或整份是發布前那一份；新舊寫法混用、少一段都紅。
+     之後改 src/sw.js：SRC_SHA 換成新的；上次改的已經發布、根目錄跟著變了，ROOT_BEFORE 也換成現在根目錄的（只有根目錄是發布 PR 放上去的才換，不是拿來讓紅燈變綠）。
+     雜湊怎麼算：換行先統一成 LF（rd）、版號先換成同一個（noVer），再算整份的 sha256；直接對檔案跑 shasum 會不一樣，照紅燈訊息印的實際值填 */
+  const SRC_SHA = "aa83d8bae8d3e1f8afda6a77722ff1d817dea8cc37771f27059e35c0e062ab96", ROOT_BEFORE = "9e00e21324103b57f0cceca4cd8911c3ed620667fabbdd4fcaa9d7b58bb52278";
+  const sha = x => require("crypto").createHash("sha256").update(x).digest("hex");
   const strip = s => s.replace(HMR, "").replace("|homemap|homemap-real|", "|homemap|").replace(DAILY, "").replace(/\/\* W304（12\/2）[\s\S]*?const PREVIEW=[^;]+;\n/, "").replace("!PREVIEW&&", "")
     .replace(/if\(PREVIEW\)\{e\.waitUntil[^\n]*?return\}[^\n]*?\*\/ ?/, "").replace(/\n  if\(PREVIEW\)\{e\.respondWith\(pvGet[^\n]*/, "").replace(/\/\* W304：預覽站的抓法[\s\S]*?status:503,headers:\{"content-type":"text\/plain; charset=utf-8"\}\}\)\}\n/, "");
   const before = strip(SWV);
   for (const k of ["PREVIEW", "pvGet"]) assert.ok(!before.includes(k), "拿掉 W304 段落後還剩 " + k);
-  /* 對照倉庫根目錄的 sw.js（main 上是修正前那份；發布後是這份蓋版號）：兩邊都拿掉 W304 段落、版號換成同一個，要逐字相同 */
+  /* 對照倉庫根目錄的 sw.js（發布前是舊的那一份；發布後是 src 蓋版號） */
   assert.ok(ROOT, "找不到倉庫根目錄（run-tests 的 xiangqi-lab/site 或公開倉庫根目錄）");
-  assert.equal(strip(noVer(rd(path.join(ROOT, "sw.js")))), before, "正式站那條路徑跟修正前不一樣");
+  const R = noVer(rd(path.join(ROOT, "sw.js")));
+  /* 整套判斷：root、src 兩份全文，加兩個釘住的雜湊；say 收改壞驗證的說明 */
+  const judge = (R, SWV, SRC_SHA, ROOT_BEFORE, say = () => {}) => {
+    assert.equal(sha(SWV), SRC_SHA, "src/sw.js 改過了：看過差異再把 SRC_SHA 換成 " + sha(SWV));
+    const rootOk = x => x === SWV || sha(x) === ROOT_BEFORE;
+    assert.ok(rootOk(R), `根目錄 sw.js 既不是 src 這一份、也不是 ROOT_BEFORE 那一份。根目錄實際雜湊 ${sha(R)}（LF、版號統一後算）。根目錄是發布 PR 放上去的上一版、之後 src 又改過，才把 ROOT_BEFORE 換成這個值；不是的話就是新舊混用或被改過，要修根目錄`);
+    /* 改壞驗證：根目錄新舊混用、少一段，都要判不合格 */
+    const T0 = "ac.abort(),10000);", T1 = "ac.abort(),q.ms||10000);", mix = [
+      R.includes(T1) ? ["根目錄已是新寫法，逾時換回舊寫法", R, T1, T0] : ["發布前的根目錄混進新的逾時寫法（q 沒定義）", R, T0, T1],
+      ["cdnRaw 少參數 q", SWV, "async function cdnRaw(rel,mode,sig,q){", "async function cdnRaw(rel,mode,sig){"],
+      ["cdnFail 整段刪掉", SWV, SWV.match(/function cdnFail\(q,e,raw\)[^\n]*\n/)[0], ""],
+      ["5xx 改回全站停 2 分鐘", SWV, "if(r.status>=500)cdnFail(q);", "if(r.status>=500)cdnDown=Date.now()+120000;"],
+      ["重問段換回舊寫法", SWV, SWV.match(/if\(!st\)\{const g=await gh\(\);[^\n]*\n  try/)[0], "if(!st)return gh();try"],
+      ["發布後少了每日殘局放行", SWV, DAILY, ""],
+    ];
+    for (const [nm, x, a, b] of mix) {
+      assert.equal(x.split(a).length, 2, nm + "：要剛好改到一處"); const bad = x.replace(a, () => b); assert.notEqual(bad, x);
+      assert.equal(rootOk(bad), false, nm + "：根目錄混用卻沒抓到"); say(`改壞根目錄「${nm}」：「${a.trim().slice(0, 90)}」→「${b}」，判不合格`);
+    }
+  };
+  judge(R, SWV, SRC_SHA, ROOT_BEFORE, m => t.diagnostic(m));
+  /* 走一遍下一輪：發布 → src 再改一字 → 只換 SRC_SHA → 兩個都換 → 再發布。該紅的紅，換完要綠 */
+  const NEXT = SWV.replace("120000", "120001"), v1 = sha(SWV), v2 = sha(NEXT), MIXED = SWV.replace("120000", "120002"); assert.equal(new Set([SWV, NEXT, MIXED]).size, 3);
+  const steps = [
+    ["發布：根目錄＝src，兩個值都不動", SWV, SWV, v1, ROOT_BEFORE, null],
+    ["src 再改一字，還沒換值", SWV, NEXT, v1, ROOT_BEFORE, /把 SRC_SHA 換成 [0-9a-f]{64}/],
+    ["只換 SRC_SHA", SWV, NEXT, v2, ROOT_BEFORE, /根目錄實際雜湊 [0-9a-f]{64}/],
+    ["兩個都換", SWV, NEXT, v2, v1, null],
+    ["兩個都換，但根目錄被改過", MIXED, NEXT, v2, v1, /根目錄實際雜湊/],
+    ["再發布一次，兩個值不動", NEXT, NEXT, v2, v1, null],
+  ];
+  for (const [nm, root, src, a, b, red] of steps) {
+    if (!red) judge(root, src, a, b); else assert.throws(() => judge(root, src, a, b), e => { assert.match(e.message, red, nm); return true }, nm + "：要紅");
+    t.diagnostic(`下一輪「${nm}」：${red ? "紅" : "綠"}`);
+  }
 });
 
 /* ---------- preview-build.js：src 的 sw.js 蓋版號放到根目錄 ---------- */
