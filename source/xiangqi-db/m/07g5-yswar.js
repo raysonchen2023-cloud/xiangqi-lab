@@ -114,6 +114,8 @@ const YW=(()=>{
     act(S,a){if(S.end||S.ap<1||!mod(S).acts(S).some(z=>same(z,a)))return{accepted:false,before:S,after:S,ev:[]};const Z=cp(S),ev=[];mod(S).apply(Z,a,ev);Z.ap--;if(Z.end)ev.push({t:"end",r:Z.end,why:Z.why});return{accepted:true,before:S,after:Z,ev}},
     end(S){if(S.end)return{accepted:false,before:S,after:S,ev:[]};const Z=cp(S),ev=[{t:"foe"}];mod(Z).foe(Z,ev);if(!Z.end&&Z.turn>=Z.N){Z.end="lose";Z.why="time"}if(!Z.end){Z.turn++;Z.ap=2+(Z.bonus?1:0);Z.bonus=0;mod(Z).plan(Z);ev.push({t:"plan"})}else ev.push({t:"end",r:Z.end,why:Z.why});return{accepted:true,before:S,after:Z,ev}},
     grade:S=>mod(S).grade(S),windOk:S=>!mod(S).windOk||mod(S).windOk(S),stage:S=>S.end?2:mod(S).stage(S),out:S=>mod(S).out(S),
-    linkSet:(S,ax)=>CB.linkSet(S,ax),un,shp,ter,any,cp}
+    linkSet:(S,ax)=>S.b==="chibi"?CB.linkSet(S,ax):[],un,shp,ter,any,cp,moves,ray,lined,at,dry,ci,uid,bid,walk,
+    /* 「識風」：假設現在就結束回合，再下一手敵軍會做什麼（赤壁南線帶到定軍山的本事） */
+    peek(S){if(S.end)return[];const Z=this.end(S).after;return Z.end?[]:mod(Z).threats(Z)}}
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=YW;
