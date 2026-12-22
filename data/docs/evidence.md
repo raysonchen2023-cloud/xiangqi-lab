@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261222-0733）
+# 驗證紀錄（版本 20261222-1115）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-50926312263-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-22 07:34:49（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 6084 項＝**通過 5943**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1458 個檔，樹雜湊 SHA-256 `aadf41b90c8eb7338ede33050437d521f521215b1d4a6401579289c849455854`），對應的發布版：`20261222-0733`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-50961104515-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-22 11:14:14（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 6095 項＝**通過 5954**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1461 個檔，樹雜湊 SHA-256 `c437526e5c93690d47f01db0b163e4db8abd7c60bd58c4280be1deb78e3aee2a`），對應的發布版：`20261222-1115`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,9 +158,9 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 4348 項（通過 4341、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
-| 混合 | 187 項（通過 185、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
-| 原始碼比對 | 495 項（通過 489、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
+| 行為 | 4357 項（通過 4350、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 混合 | 188 項（通過 186、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
+| 原始碼比對 | 496 項（通過 490、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
 
 - 測試名稱開頭有〔原始碼〕〔混合〕就是那一類；沒有標籤的是行為類（下面的索引另外標〔行為〕）。
@@ -723,7 +723,7 @@
 ### E21 無障礙：螢幕報讀與鍵盤模式、高對比主題（對比 ≥7:1）、字級最大 2 倍與跟著系統字級、靜態稽核
 
 - 從哪一版：0100（下一版）
-- 自動測試：65 項（行為 33、混合 5、原始碼比對 9、待分類 18）
+- 自動測試：66 項（行為 34、混合 5、原始碼比對 9、待分類 18）
   - ✔ 〔行為〕axsPan：翻轉棋盤（執黑）左右對調；路數跟 11b axmPos 念的一樣（一路在右）
   - ✔ 〔行為〕axsLoadStep：超過 0.8 秒才念「載入中…」，好了念「載入完成」；很快就好不念；標籤跟著工作
   - ✔ 〔原始碼〕空間導覽：XQDOC 有 tour；a11y-tour.md 兩邊一樣、寫到首頁、茶肆、大廳、棋譜庫、園子和園子地點清單；不含會被當成載入提示的字
@@ -746,6 +746,7 @@
   - ✔ 〔行為〕〔行為〕邊夠深、字夠亮、邊夠粗（對比至少 0.6；邊寬不小於字高的 15%）
   - ✔ 〔行為〕主張紙條（圖最上方）排在入口前面，旁白先念它
   - ✔ 〔待分類〕〔原始碼〕11/14 開發者：長卷開著時中間橋頭「← 西市」「觀星臺 →」藏起來（太佔版面），只靠兩側 ‹ › 指引；藏起來時兩側箭頭不再當成重複、旁白照念
+  - ✔ 〔行為〕m.html 收進來，排在 07z（hmArtTop）和 07z6（地圖鈕）後面；高對比時頂欄是黑字
   - ✔ 〔原始碼〕新手課下棋頁加 camp-lv；說明 17px、講解 16px，跟著 App 字級放大
   - ﹣ 略過 〔待分類〕第 12 批 古戰場：直式 375×812、390×844，橫式 812×375、844×390，中英文——標籤（地名＋戰役名）不重疊、戰役點完整在看得到的範圍（不在頁名條／卷分頁、清單鈕底下）、清單鈕在畫面內、字級跟直式差不多（略過原因：沒有 xiangqi-db/i18n-en.json 英文外掛字典（只放 CDN，公開副本沒有））
   - ✔ 〔行為〕每步念法：你走／電腦走、吃子、將軍、將死、輪到你；看棋譜用 Red／Black；格子念法
@@ -916,6 +917,7 @@
 | test-blitz.js | — | 14 | 1 | 3 |  | 18／18 |
 | test-board-tap-snap-1211.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-book-illegal-cut-1217.js | — | 3 | 0 | 1 |  | 4／4 |
+| test-bot-bubble-1222.js | — | 7 | 0 | 1 |  | 8／8 |
 | test-bty-resume-1216c.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-camp-win-alt-1211.js | — | 2 | 1 | 1 |  | 4／4 |
 | test-canju-count-1128.js | — | 7 | 0 | 0 |  | 7／7 |
@@ -1042,6 +1044,7 @@
 | test-home-pano.js | — | 0 | 0 | 0 | 12 | 11／12（略過 1） |
 | test-home-real-fallback-1220.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-home-rec-sway-1203.js | — | 4 | 0 | 0 |  | 4／4 |
+| test-home-top-1222.js | — | 2 | 1 | 0 |  | 3／3 |
 | test-home-wide-classic-1128.js | — | 9 | 0 | 0 |  | 9／9 |
 | test-homeclamp.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-human-ai.js | — | 11 | 0 | 2 |  | 13／13 |
@@ -2368,6 +2371,17 @@
 - ✔ 〔行為〕cutBad 之後：6 盤每條線都只剩合規則的步，停下來的地方有「資料錯誤」註解
 - ✔ 〔行為〕沒有錯的棋譜不動：步數、註解都跟原本一樣；同一盤切兩次結果一樣
 - ✔ 〔原始碼〕dbItem 讀棋譜庫回傳 cutBad(fullItem(it))
+
+### test-bot-bubble-1222.js
+
+- ✔ 〔行為〕320 寬英文書齋牆：每個站位、每段捲動，看得到的泡泡都不蓋字牌；讓不開就先收起來
+- ✔ 〔行為〕別的模組叫 BOT.say 而泡泡沒地方放：改用 toast，話不會不見；有地方放就照舊冒泡泡
+- ✔ 〔行為〕說明文字不算標題、按鈕：滿版文字的頁面，泡泡照舊出現
+- ✔ 〔行為〕有棋盤、有對話框時照舊：不因為蓋到按鈕就收起來
+- ✔ 〔行為〕捲動：泡泡馬上收起來，捲動中一次都不量版面；停下 0.18 秒後只重掃一次、讓得開才再出現
+- ✔ 〔行為〕散步的路上不踩字牌：要穿過字牌才到得了的地方不去
+- ✔ 〔原始碼〕書齋字牌帶 data-hs、bot3d 的 KO_C 認得；stop() 有拿掉捲動監聽
+- ✔ 〔行為〕改壞驗證：每一種改壞都確認套上，上面的檢查會抓到
 
 ### test-bty-resume-1216c.js
 
@@ -3718,6 +3732,12 @@
 - ✔ 〔行為〕首頁：之前被推過的 left 會還原，並馬上請 hmClamp 重算（不留一幀在外面）
 - ✔ 〔行為〕其他頁（沒有 data-hmc）：ttSpotIn 照舊把貼邊標籤用 left 推回畫面內
 - ✔ 〔行為〕改壞驗證：拿掉首頁保護，兩支輪流跑又會來回跳；原版當對照組要固定
+
+### test-home-top-1222.js
+
+- ✔ 〔行為〕首頁頂欄：一行字、標題縮字、離線牌、選單開關、進出首頁
+- ✔ 〔行為〕m.html 收進來，排在 07z（hmArtTop）和 07z6（地圖鈕）後面；高對比時頂欄是黑字
+- ✔ 〔混合〕改壞驗證：每種改壞都要抓到（原樣是對照組）
 
 ### test-home-wide-classic-1128.js
 
