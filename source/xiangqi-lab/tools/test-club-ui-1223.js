@@ -6,7 +6,7 @@
 const { assert, test, fs, path, vm, phone, world, startGame, move, NET_SRC, ROOT } = require("./net-harness.js");
 const { webcrypto } = require("node:crypto");
 const M = path.join(__dirname, "..", "..", "xiangqi-db", "m"), rd = f => fs.readFileSync(path.join(M, f), "utf8"), SRC = rd("07clb-club.js");
-const CID = "AAAAAAAAA1", ME = "MEMBERSELF01", BOB = "MEMBERBOB001", PK = "K".repeat(87), SECRET = "zz9secret9code";
+const CID = "AAAAAAAAA1", ME = "MEMBERSELF01", BOB = "MEMBERBOB001", PK = "K".repeat(87), LOSTID = "nosuchgame77";
 const META = { rules: 1, names: [{ code: "zhulin", zh: "竹林棋社", en: "Bamboo Grove Club" }], seals: [{ code: "yun", zh: "雲", en: "Cloud" }], aliases: [{ code: "qike", zh: "棋客", en: "Player" }], notes: [{ code: "none", zh: "推薦這一盤", en: "A good one" }], books: ["juzhongmi"], official: { zh: "千秋雅集", en: "Qianqiu Gathering" } };
 const CLUB = { cid: CID, no: 1028, kind: "player", name: "zhulin", seal: "yun", state: "ok", count: 2 };
 const ROOM = (o = {}) => ({ club: CLUB, role: "member", mid: ME, members: [{ mid: ME, alias: "qike", n: 1, at: 1 }, { mid: BOB, alias: "qike", n: 77, at: 1, owner: true }], posts: [], live: [], ...o });
@@ -71,15 +71,15 @@ const SC = {
     assert.ok(![...W.store.values()].some(v => JSON.stringify(v || "").includes(BOB)), "名單不能存進手機");
   },
   async codes(src) {   /* 找不到的代號：整列不畫，也不出現在任何地方 */
-    const posts = [["juzhongmi", "jzm-1", "PIDPIDPID001"], ["juzhongmi", SECRET, "PIDPIDPID002"], ["gmgames", SECRET, "PIDPIDPID003"], ["badbook" + SECRET, "x", "PIDPIDPID004"], ["juzhongmi", "<img src=x>", "PIDPIDPID005"]].map(x => ({ pid: x[2], mid: BOB, book: x[0], game: x[1], note: "nope" + SECRET, at: 1 }));
-    const W = app(src); const ok = W.api; W.api = p => p.startsWith("c/" + CID) ? [200, ROOM({ posts, live: [{ ...LIVE, gid: SECRET, until: 9e15 }, { ...LIVE, mid: '"><b>' + SECRET, until: 9e15 }] })] : ok(p);
-    await W.club(); await W.settle(); assert.match(W.root.innerHTML, /橘中秘・棄馬十三著/); assert.ok(!W.root.innerHTML.includes(SECRET), "代號不能進畫面、標題或屬性"); assert.ok(!W.root.innerHTML.includes("img src"));
+    const posts = [["juzhongmi", "jzm-1", "PIDPIDPID001"], ["juzhongmi", LOSTID, "PIDPIDPID002"], ["gmgames", LOSTID, "PIDPIDPID003"], ["badbook" + LOSTID, "x", "PIDPIDPID004"], ["juzhongmi", "<img src=x>", "PIDPIDPID005"]].map(x => ({ pid: x[2], mid: BOB, book: x[0], game: x[1], note: "nope" + LOSTID, at: 1 }));
+    const W = app(src); const ok = W.api; W.api = p => p.startsWith("c/" + CID) ? [200, ROOM({ posts, live: [{ ...LIVE, gid: LOSTID, until: 9e15 }, { ...LIVE, mid: '"><b>' + LOSTID, until: 9e15 }] })] : ok(p);
+    await W.club(); await W.settle(); assert.match(W.root.innerHTML, /橘中秘・棄馬十三著/); assert.ok(!W.root.innerHTML.includes(LOSTID), "代號不能進畫面、標題或屬性"); assert.ok(!W.root.innerHTML.includes("img src"));
     assert.equal(W.root.innerHTML.split('data-cl="post:').length - 1, 2, "找得到的一盤＋大師對局一盤");
-    W.run("CLB_ACT.post('PIDPIDPID003',CLB.page,null)"); await W.settle(); assert.equal(W.toasts.length, 1); assert.ok(!W.toasts[0].includes(SECRET), "錯誤訊息也不能帶代號"); assert.ok(!W.ctx.location.hash.includes(SECRET)); assert.ok(!W.root.innerHTML.includes("PIDPIDPID003"));
+    W.run("CLB_ACT.post('PIDPIDPID003',CLB.page,null)"); await W.settle(); assert.equal(W.toasts.length, 1); assert.ok(!W.toasts[0].includes(LOSTID), "錯誤訊息也不能帶代號"); assert.ok(!W.ctx.location.hash.includes(LOSTID)); assert.ok(!W.root.innerHTML.includes("PIDPIDPID003"));
     /* 顯示過、再按觀戰時對局已經找不到：提示和畫面也不能帶對局代號 */
-    const V = app(src, { seen: l => ({ gid: l.gid, rid: l.rid, seat: l.seat, n: 3 }) }); const vk = V.api; V.api = p => p.startsWith("c/" + CID) ? [200, ROOM({ live: [{ ...LIVE, gid: SECRET, rid: "r" + SECRET, until: 9e15 }] })] : vk(p); await V.club(); assert.match(V.root.innerHTML, /在下/); assert.ok(!V.root.innerHTML.includes(SECRET));
-    V.seen = null; V.run(`CLB_ACT.watch("${BOB}",CLB.page,null)`); await V.settle(); assert.equal(V.toasts.length, 1); assert.ok(!V.toasts[0].includes(SECRET)); assert.ok(!V.root.innerHTML.includes(SECRET) && !/在下/.test(V.root.innerHTML)); assert.deepEqual(V.watched, []); assert.ok(!V.ctx.location.hash.includes(SECRET));
-    assert.ok(!W.run(`clbErr({st:400,j:{error:"${SECRET}"}})`).includes(SECRET));
+    const V = app(src, { seen: l => ({ gid: l.gid, rid: l.rid, seat: l.seat, n: 3 }) }); const vk = V.api; V.api = p => p.startsWith("c/" + CID) ? [200, ROOM({ live: [{ ...LIVE, gid: LOSTID, rid: "r" + LOSTID, until: 9e15 }] })] : vk(p); await V.club(); assert.match(V.root.innerHTML, /在下/); assert.ok(!V.root.innerHTML.includes(LOSTID));
+    V.seen = null; V.run(`CLB_ACT.watch("${BOB}",CLB.page,null)`); await V.settle(); assert.equal(V.toasts.length, 1); assert.ok(!V.toasts[0].includes(LOSTID)); assert.ok(!V.root.innerHTML.includes(LOSTID) && !/在下/.test(V.root.innerHTML)); assert.deepEqual(V.watched, []); assert.ok(!V.ctx.location.hash.includes(LOSTID));
+    assert.ok(!W.run(`clbErr({st:400,j:{error:"${LOSTID}"}})`).includes(LOSTID));
   },
   async poll(src) {   /* 只在看得見時更新、60 秒以上加隨機錯開、失敗拉長、離開就停 */
     const W = app(src); await W.club(); const gap = () => { const t = W.poll(); assert.equal(t.length, 1, "只能排一個"); return t[0] }, step = async () => { const t = gap(); W.timers = W.timers.filter(x => x !== t); W.now = t.at; W.run("CLB.page.touch=Date.now()"); t.f(); await W.settle(); return gap().ms };
