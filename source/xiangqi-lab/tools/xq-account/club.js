@@ -166,10 +166,10 @@ async function sigOk(pk, msg, sig) {
 /* 對局代號只收 net.js 真的會產生的樣子（2026-10-30 第一版到現在都沒變過）：
    gid＝Math.random().toString(36).slice(2,10)＋Date.now().toString(36)。rid＝開局時間 2026-12-23T03-00-00。
    千秋盃 gid＝"cup"＋12 位 16 進位＋時間：裁判台程式不在這個倉庫，這是 git 歷史裡 2026-11-13 那一版的寫法，開盃賽前要用真的 gid 試一次。
-   兩個都帶時間，要落在 30 天前到 2 天後（對手的手機時鐘會不準）。
+   兩個都帶時間，要落在 7 天前到 1 天後（對手的手機時鐘會不準）。
    驗不了的空間：一般對局前面 0～8 個亂數字、千秋盃 12 位 16 進位，再加上時間那 8 字的後 5、6 個字（範圍內任何一毫秒都合法）。
    所以代號裡還是藏得下一小段字；前端不可以把 gid、rid 顯示出來，只拿來找對局 */
-const near = (x, t) => x > t - 30 * DAY && x < t + 2 * DAY;
+const near = (x, t) => x > t - 7 * DAY && x < t + DAY;
 export function okGame(gid, rid, t) {
   const g = typeof gid === "string" && /^(?:cup[0-9a-f]{12}|[a-z0-9]{0,8})([a-z0-9]{8})$/.exec(gid);
   const r = typeof rid === "string" && /^(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)$/.exec(rid);
@@ -201,7 +201,7 @@ export async function clubRoute(req, env, path, kit) {
   const table = m ? ROUTES_C : ROUTES;
   if (!Object.prototype.hasOwnProperty.call(table, key)) return no(404, "not_found");
   if (!Object.prototype.hasOwnProperty.call(table[key], method)) return no(405, "method_not_allowed");
-  if (key === "meta") return json(req, env, 200, { rules: RULES, limits: LIMITS, official: OFFICIAL, names: NAMES, seals: SEALS, aliases: ALIASES, notes: NOTES, reasons: REASONS, books: BOOKS }, { "Cache-Control": "public, max-age=3600" });
+  if (key === "meta") return json(req, env, 200, { rules: RULES, limits: LIMITS, official: OFFICIAL, names: NAMES, seals: SEALS, aliases: ALIASES, notes: NOTES, reasons: REASONS, books: BOOKS }, { "Cache-Control": "public, max-age=300" });
 
   const a = await auth(req, env);
   if (!a) return no(401, "unauthorized");
