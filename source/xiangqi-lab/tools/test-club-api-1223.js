@@ -212,9 +212,9 @@ const SC = {
   },
   async text(L) {   /* 代號夾帶自由文字 */
     const W = await world(L), a = await W.user("amy"), cid = await W.club(a), mid = is(await W.c(a, "GET", "c/" + cid), 200).mid, ph = phone(), P = (book, game) => W.c(a, "POST", `c/${cid}/post`, { book, game }), V = o => W.c(a, "PUT", `c/${cid}/live`, liveBody(ph, W, cid, mid, o));
-    for (const [k, g] of [["meihuapu", "LINE_0912345678_add-me"], ["meihuapu", "0912345678"], ["meihuapu", "mh0912345678"], ["meihuapu", "sq001"], ["canju", "zx001_addme"], ["gmgames", "gm0912345678"], ["gmgames", "gm1"], ["brilliant", "bx-t0912-34567-88"], ["constructor", "a"]]) is(await P(k, g), 400, "bad_request", k + "/" + g);
+    for (const [k, g] of [["meihuapu", "LINE_1357924680_add-me"], ["meihuapu", "1357924680"], ["meihuapu", "mh1357924680"], ["meihuapu", "sq001"], ["canju", "zx001_addme"], ["gmgames", "gm1357924680"], ["gmgames", "gm1"], ["brilliant", "bx-t0912-34567-88"], ["constructor", "a"]]) is(await P(k, g), 400, "bad_request", k + "/" + g);
     is(await P("gmgames", "gm31531"), 200);
-    for (const o of [{ gid: "LINE-0912345678" }, { gid: "line0912345678ab" }, { gid: "addme12309123456" }, { gid: "0912345678" }, { gid: "cup0912345678abc" }, { gid: GID.toUpperCase() }, { gid: GID + "x" }, { rid: "add.me:now" }, { rid: "0912-34-56T78-90-12" }, { rid: "2026-10-01T03-00-00" }, { rid: "R1" }]) is(await V(o), 400, "bad_request", JSON.stringify(o));
+    for (const o of [{ gid: "LINE-1357924680" }, { gid: "line1357924680ab" }, { gid: "addme12309123456" }, { gid: "1357924680" }, { gid: "cup1357924680abc" }, { gid: GID.toUpperCase() }, { gid: GID + "x" }, { rid: "add.me:now" }, { rid: "0912-34-56T78-90-12" }, { rid: "2026-10-01T03-00-00" }, { rid: "R1" }]) is(await V(o), 400, "bad_request", JSON.stringify(o));
     for (const o of [{}, { gid: "cup0123456789ab" + T0.toString(36) }, { gid: newGid(T0, "") }]) is(await V(o), 200, null, JSON.stringify(o));
   },
   async types(L) {   /* 代號要是字串 */
