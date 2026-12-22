@@ -34,7 +34,7 @@ body:has(.y3) .xqbot,body:has(.y3) .fbbtn,body:has(.y3) #sndPill,body:has(.y3) .
 @media(max-height:700px){.y3-hd .g{display:none}}
 /* 手機橫放：左邊棋盤、右邊標題和按鈕 */
 @media(max-height:520px) and (orientation:landscape){.y3{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(260px,42%)}.y3-st{grid-row:1/3}.y3-hd{grid-column:2}.y3-pn{grid-column:2;overflow:auto;border-top:0;padding-top:6px}.y3-bt{gap:5px}.y3-bt button,.y3.night .y3-bt button[data-a^=k]{flex:1 1 30%;min-height:40px;padding:3px 4px;font-size:14px;letter-spacing:0}.y3.night .y3-bt button svg{display:none}.y3 .y3-say{min-height:0;font-size:13px}}
-.y3-ov .y3-bt{position:sticky;bottom:0;background:#1a2c35;padding:8px 0;box-shadow:0 14px 0 #1a2c35}.night .y3-ov .y3-bt{box-shadow:0 14px 0 #0c1d29}
+.y3-ov .y3-bt .lose{flex:1 1 100%;margin:0;font-size:13px;font-weight:700;color:#ffcf8a}.y3-ov .y3-bt{position:sticky;bottom:0;background:#1a2c35;padding:8px 0;box-shadow:0 14px 0 #1a2c35}.night .y3-ov .y3-bt{box-shadow:0 14px 0 #0c1d29}
 /* Scoped to Red Cliffs. */
 .y3.night{--rice:#fae8bd;--silk:#d0ad73;--line:#98744088;--song:"Songti TC","Noto Serif TC","Times New Roman",serif;isolation:isolate;color:var(--rice);background:#07131b}
 .night .y3-hd,.night .y3-pn{position:relative;background:radial-gradient(ellipse at 50% -85%,#264053 0%,transparent 74%),linear-gradient(145deg,#112533,#06121e 70%);box-shadow:0 3px 12px #0009;border-bottom:1px solid var(--line);padding:9px 14px 6px;z-index:1}
@@ -1032,7 +1032,7 @@ function y3Stage(host,lbHost,S0,opt){const TH=window.THREE,en=opt.en,tx=y3Tx(en)
       pj.project(cam);e.style.display="";
       const w=e.offsetWidth/2,h=e.offsetHeight/2,X=(pj.x+1)*view.w/2,Y=(1-pj.y)*view.h/2;
       const cap=(x,m,d)=>Math.max(m+2,Math.min(d-m-2,x));
-      const options=lo?[[0,h],[w+22,-h-8],[-w-22,-h-8],[w+22,h],[-w-22,h],[0,h+23]]:[[0,-h],[0,-h-22],[w+12,-h],[-w-12,-h],[0,h+22],[w+12,h],[-w-12,h],[0,-h-44],[w+12,-h-24],[-w-12,-h-24]];
+      const options=lo?[[0,h],[w+22,-h-8],[-w-22,-h-8],[w+22,h],[-w-22,h],[0,h+23],[w+16,-h-26],[-w-16,-h-26],[w+22,h+20],[-w-22,h+20]]:[[0,-h],[0,-h-22],[w+12,-h],[-w-12,-h],[0,h+22],[w+12,h],[-w-12,h],[0,-h-44],[w+12,-h-24],[-w-12,-h-24]];
       let best,score=Infinity;
       for(const [i,[dx,dy]] of options.entries()){
         const a={x:cap(X+dx,w,view.w),y:cap(Y+dy,h,view.h),w,h};
