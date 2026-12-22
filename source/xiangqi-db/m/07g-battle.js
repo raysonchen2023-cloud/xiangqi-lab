@@ -553,7 +553,7 @@ function battleField2(v,k,X){btCss();const{cards,S,tt,modeTxt,ready,RJ,LJ,B}=X,N
   setTimeout(fit,350);
   return{}}
 /* ---------- 守城、讓子的入口 #/battle/<朝代>/<第幾張> ---------- */
-function BattleGo(v,k,i){i=+i|0;if(k==="yishou"&&typeof YishouGo==="function")return YishouGo(v,i);   /* 一手千秋・三戰試玩（07g3-yishou.js） */setTop("⚔ 古戰場","^#/battle");setTabs(false);v.className="view";
+function BattleGo(v,k,i){i=+i|0;if(k==="yishou"&&typeof YishouGo==="function")return YishouGo(v,i);if(k==="ys3d"&&typeof YsWarGo==="function")return YsWarGo(v,i);   /* 一手千秋・三戰試玩（07g3-yishou.js） */setTop("⚔ 古戰場","^#/battle");setTabs(false);v.className="view";
   const bad=m=>{v.className="view";v.innerHTML=`<div class="pad"><div class="card muted">${esc(m)}<br><a href="#/battle">回古戰場</a></div></div>`};
   if(eraLocked(k)){bad(eraLockMsg(k));return{}}
   v.innerHTML='<div class="pad muted">載入中…</div>';
