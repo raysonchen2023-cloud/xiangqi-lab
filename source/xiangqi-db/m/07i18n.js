@@ -2260,8 +2260,8 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   "@media (max-width:480px){html[lang=en] #title .eic{margin-top:-.3em;margin-bottom:-.3em}}",
   /* 12/23：古戰場清單的標題「Northern and Southern dynasties · 26 battles」在 320 寬一行放不下 */
   "@media (max-width:374px){html[lang=en] .bt2-lh b{font-size:13px;letter-spacing:-.2px}}",
-  /* 12/23：關卡頁頂欄右邊有三顆鈕，320 寬「East Gate Breakout, Bianliang」排成三行、第三行被藏掉 → 字小一點，兩行放得下 */
-  "@media (max-width:374px){html[lang=en] body:has(.lvh) #title{font-size:12.5px!important;letter-spacing:-.2px}}",
+  /* 12/23：關卡頁頂欄右邊有三顆鈕，320 寬「East Gate Breakout, Bianliang」排成三行、第三行被藏掉 → 320 寬的英文標題字小一點，兩行放得下 */
+  "@media (max-width:374px){html[lang=en] #title{font-size:calc(13px * min(var(--fz,1),1.3));letter-spacing:0}}",
   "@media (max-width:480px){html[lang=en] #topbar #title:has(.cpu-seg){display:block;max-height:none;overflow:visible!important}}",
   /* 11/17 第 27 輪 X3（測試員 D）：#/lobby、#/db、#/settings 這種「標題不顯示、只留時辰鐘」的頁（07w8 clk-nt，標題字是透明的），英文兩行規則照樣把看不見的標題撐成兩行、頂欄 83px，上面空一塊 → 這種頁標題只排一行（頂欄跟中文一樣 63px） */
   "html[lang=en] #topbar.clk-nt #title{white-space:nowrap!important;-webkit-line-clamp:1;max-height:56px}",
