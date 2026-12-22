@@ -1,7 +1,7 @@
-// YS-3D-1222 一手千秋・3D 戰棋（赤壁）：規則核心 07g5-yswar.js 真的跑，不看畫面。
+// YS-3D-1222 一手千秋・3D 戰棋（長坂、赤壁、定軍山）：規則核心 07g5-yswar.js、07g5b-yswar2.js 真的跑，不看畫面。
 // 五級 × 兩條路 × 三種承接（沒打長坂／先護左渡／先救右路）都要有解；上一級的打法搬到下一級不能照樣贏；非法操作、撤回、戰報、東風節奏、蹩腳獎勵。
 const test = require("node:test"), assert = require("node:assert/strict"), path = require("path"), fs = require("fs");
-const M = path.join(__dirname, "../../xiangqi-db/m"), YW = require(path.join(M, "07g5-yswar.js"));
+const M = path.join(__dirname, "../../xiangqi-db/m"), YW = require(path.join(M, "07g5b-yswar2.js"));   /* 這一檔會先載 07g5，再加長坂、定軍山 */
 // 走法寫法：zy18＝周瑜到 (1,8)；L123＝連舟（直列、往下、3 格）；F1＝摺第 1 道岸；S31＝火箭打 (3,1)；W＝東風；E＝結束回合。前面的數字是第幾回合贏
 const R = {
   "0-shot": "4 L033 F1 E L123 zy18 E hg17 L112 E S31",
@@ -76,6 +76,51 @@ test("長坂的結果接到赤壁：護左渡＝北船近一格，救右路＝�
 
 test("什麼都不做會輸，而且輸在說得出來的原因", () => { for (let l = 0; l < 5; l++) { let S = YW.init("chibi", l); for (let t = 0; t < 12 && !S.end; t++) S = YW.end(S).after; assert.equal(S.end, "lose"); assert.ok(["boats", "time", "hero"].includes(S.why)) } });
 
-test("接線：m.html 三個檔都有引入，網址 #/battle/ys3d/N 走得到；規則檔不用亂數和時間", () => {
-  const h = fs.readFileSync(path.join(M, "../m.html"), "utf8"); for (const f of ["07g5-yswar", "07g6-yswar3d", "07g7-yswarui"]) assert.ok(h.includes("m/" + f + ".js"), f);
+test("接線：m.html 五個檔都有引入，網址 #/battle/ys3d/N 走得到；規則檔不用亂數和時間", () => {
+  const h = fs.readFileSync(path.join(M, "../m.html"), "utf8"); for (const f of ["07g5-yswar", "07g5b-yswar2", "07g6b-yswartx", "07g6-yswar3d", "07g7-yswarui"]) assert.ok(h.includes("m/" + f + ".js"), f);
   assert.match(fs.readFileSync(path.join(M, "07g-battle.js"), "utf8"), /"ys3d"/); assert.doesNotMatch(fs.readFileSync(path.join(M, "07g5-yswar.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""), /Math\.random|Date\.|performance/) });
+
+/* ── 長坂、定軍山 ── 走法寫法：棋子代號＋到哪一格；roar 喝、dash 衝、cut 斷橋、bow 定軍箭、fold 摺、lure 疑兵；E＝結束回合 */
+const R2 = {
+  "changban0vil": "6 zhf15 zhf05 E zhy75 roar0 E dash720 zhy53 E zhy65 zhy46 E zhf45 zhy58 E zhf48 cut",
+  "changban0dou": "6 zhy62 zhy81 E zhf15 zhy73 E zhy65 roar0 E zhy46 zhy58 E zhf45 zhf46 E zhf48 cut",
+  "changban1vil": "6 roar0 zhf15 E zhy75 dash720 E zhy84 zhy65 E zhf45 zhy46 E zhy58 zhf48 E cut",
+  "changban1dou": "4 zhy75 dash720 E zhy84 zhy65 E zhy46 zhy38 E zhf48 cut",
+  "changban2vil": "6 zhf15 zhy62 E zhy81 zhy73 E zhy54 roar0 E zhf45 zhy46 E zhy58 zhf48 E cut",
+  "changban2dou": "6 zhf15 zhy62 E zhy81 dash842 E zhy65 zhy46 E zhf25 zhy58 E zhf24 zhf44 zhf46 E zhf48 cut",
+  "changban3vil": "6 zhf15 zhy62 E zhf14 dash642 zhy72 E zhf15 zhy51 dash542 E zhf45 zhy46 E zhy58 zhf48 E cut",
+  "changban3dou": "5 zhf15 zhy73 E dash533 zhy72 E dash742 zhy86 E zhf45 zhy78 E zhf48 cut",
+  "changban4vil": "6 zhf15 zhy62 E zhy81 zhy73 zhy65 E zhf25 roar0 E zhf45 zhy46 E zhy58 zhf48 E cut",
+  "changban4dou": "5 zhf15 zhy62 E zhy81 zhy73 zhy65 E zhf35 zhy46 zhy58 E zhf45 zhf46 E zhf48 cut",
+  "dingjun0high": "3 hz43 bow42 E bow41 fold1 E hz46 bow42",
+  "dingjun0lure": "3 hz44 bow42 E bow41 fold1 E hz46 bow43",
+  "dingjun1high": "3 hz43 bow42 E bow41 fold1 E hz46 bow42",
+  "dingjun1lure": "6 hz45 fz46 E hz05 lure E fz27 bow45 E hz15 fz48 E bow25 hz17 E bow47",
+  "dingjun2high": "4 hz08 hz01 E fz46 fz25 E fold0 bow41 E bow41",
+  "dingjun2lure": "6 fz46 lure E fz58 bow45 E bow47 hz18 E hz17 fz46 E fz27 E fz15 bow47",
+  "dingjun3high": "6 hz43 fz46 E lure bow42 E bow42 hz03 E hz01 hz11 E hz01 bow21 E hz11 bow41",
+  "dingjun3lure": "6 hz43 bow42 E bow41 hz03 E hz43 bow41 E hz13 hz11 E fz66 fz47 E hz13 lure bow43",
+  "dingjun4high": "4 hz08 hz01 E hz11 fz46 E fz25 fold0 bow41 E bow21",
+  "dingjun4lure": "7 fz46 lure E fz58 bow45 E bow47 hz18 E hz17 fz46 E fz65 fz57 E fz45 bow37 E bow47",
+};
+const NM = { mv: a => a.u + a.x + a.y, roar: a => "roar" + a.d, dash: a => "dash" + a.x + a.y + a.d, cut: () => "cut", bow: a => "bow" + a.x + a.y, fold: a => "fold" + a.i, lure: () => "lure", ally: a => "ally" + a.x + a.y };
+function replay2(b, l, line, carry) { let S = YW.init(b, l, carry || null);
+  for (const z of line.split(" ").slice(1)) { let r; if (z === "E") r = YW.end(S); else { const a = YW.acts(S).find(q => NM[q.k](q) === z); if (!a) return { S, bad: z }; r = YW.act(S, a) } if (!r.accepted) return { S, bad: z }; S = r.after }
+  return { S } }
+
+test("長坂、定軍山五級 × 兩條路：20 條都贏，回合數對，戰報記的路線就是走的那條", () => {
+  const ks = Object.keys(R2); assert.equal(ks.length, 20);
+  for (const k of ks) { const [, b, l, g] = /^([a-z]+)(\d)([a-z]+)$/.exec(k), { S, bad } = replay2(b, +l, R2[k]); assert.equal(bad, undefined, k + " 走不動：" + bad); assert.equal(S.end, "win", k); assert.equal(S.turn, +R2[k].split(" ")[0], k); assert.ok(S.turn <= S.N, k);
+    if (b === "dingjun") assert.equal(YW.out(S).route, g, k) } });
+
+test("長坂、定軍山：入局以上，上一級的打法不能照搬到下一級", () => {
+  for (const k of Object.keys(R2)) { const [, b, l, g] = /^([a-z]+)(\d)([a-z]+)$/.exec(k); if (l === "0") continue; for (let m = +l + 1; m < 5; m++) { const { S, bad } = replay2(b, m, R2[k]); assert.ok(bad || S.end !== "win", `${b} ${l}→${m} ${g} 照搬也贏`) } } });
+
+test("赤壁的結果接到定軍山：黃蓋還在＝有援手，南船撞掉＝識風；沒打過兩樣都沒有，五級照樣有解", () => {
+  for (const [c, ally, sight] of [[null, 0, 0], [{ hg: true, sb: "kept" }, 1, 0], [{ hg: false, sb: "used" }, 0, 1]]) for (let l = 0; l < 5; l++) { const S = YW.init("dingjun", l, c); assert.equal(S.ally, ally); assert.equal(S.sight, sight);
+    for (const g of ["high", "lure"]) assert.equal(replay2("dingjun", l, R2["dingjun" + l + g], c).S.end, "win", `${l} ${g} ${JSON.stringify(c)}`) }
+  const a = YW.out(replay(1, null, R["1-shot"]).S), b = YW.out(replay(1, null, R["1-ram"]).S); assert.equal(YW.init("dingjun", 1, a).ally, 1, "北線打完接得到援手"); assert.equal(YW.init("dingjun", 1, b).sight, 1, "南線打完接得到識風") });
+
+test("長坂、定軍山：放著不管會輸；一手只扣一手、舊狀態不被改", () => {
+  for (const b of ["changban", "dingjun"]) for (let l = 0; l < 5; l++) { let S = YW.init(b, l); const J = JSON.stringify(S); for (const a of YW.acts(S)) { const r = YW.act(S, a); assert.ok(r.accepted); assert.equal(r.after.ap, S.ap - 1) } assert.equal(JSON.stringify(S), J);
+    for (let t = 0; t < 14 && !S.end; t++) S = YW.end(S).after; assert.equal(S.end, "lose", b + l); assert.ok(S.why, b + l) } });
