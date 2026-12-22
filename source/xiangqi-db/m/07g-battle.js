@@ -479,6 +479,7 @@ function btCss(){if(typeof document==="undefined"||document.getElementById("btCs
 function btFix(M,W){const sv=M&&M.querySelector&&M.querySelector("svg");if(!sv||typeof sv.getBoundingClientRect!=="function")return 0;const vb=sv.viewBox&&sv.viewBox.baseVal,R=sv.getBoundingClientRect();if(!vb||!vb.width||!R.width)return 0;
   const sc=Math.max(R.width/vb.width,R.height/vb.height),box=e=>{const q=e.getBoundingClientRect();return[q.left,q.top,q.right,q.bottom]},hit=(a,b)=>a[0]<b[2]-1&&a[2]>b[0]+1&&a[1]<b[3]-1&&a[3]>b[1]+1;
   const UI=W&&W.querySelectorAll?[...W.querySelectorAll(".bt2-bar,.bt2-vt button,.bt2-btn")].filter(e=>!e.hidden&&e.getClientRects().length).map(box):[];let n=0;
+  const off=t=>!!(t.closest&&t.closest(".ov"));   /* 抽屜打開時先藏起來的（pan）不用排 */
   const shrink=t=>{const k=.85;t.setAttribute("font-size",String(+(+t.getAttribute("font-size")*k).toFixed(2)));for(const z of t.querySelectorAll("tspan")){const dy=+z.getAttribute("dy");if(dy)z.setAttribute("dy",String(+(dy*k).toFixed(2)))}};
   const away=(b,o)=>{const up=o[1]-b[3]-2,dn=o[3]-b[1]+2;return Math.abs(up)<=Math.abs(dn)&&b[1]+up>=R.top?up:dn};
   for(let pass=0;pass<2;pass++){
@@ -486,16 +487,16 @@ function btFix(M,W){const sv=M&&M.querySelector&&M.querySelector("svg");if(!sv||
       return L.length?[Math.min(...L.map(b=>b[0])),Math.min(...L.map(b=>b[1])),Math.max(...L.map(b=>b[2])),Math.max(...L.map(b=>b[3]))]:null}).filter(Boolean);
     const DN=[],DL=[];let moved=0;
     /* 戰役名：只讓戰役點、按鈕、分頁、前面的戰役名；挪動最多 2.5 個字高（不然看不出配哪個點），超過就縮字 */
-    for(const t of sv.querySelectorAll("text.bt-mn")){let b=box(t);const bad=MK.concat(UI,DN).find(o=>hit(b,o));
+    for(const t of sv.querySelectorAll("text.bt-mn")){if(off(t))continue;let b=box(t);const bad=MK.concat(UI,DN).find(o=>hit(b,o));
       if(bad){moved++;n++;const d=away(b,bad),fp=+t.getAttribute("font-size")*sc;if(pass===0&&Math.abs(d)<=fp*2.5)t.setAttribute("y",String(+(+t.getAttribute("y")+d/sc).toFixed(2)));else shrink(t);b=box(t)}
       DN.push(b)}
     /* 地名：讓所有東西（戰役點、按鈕、分頁、戰役名、前面的地名）；挪一次還壓到就不畫 */
-    for(const t of sv.querySelectorAll("text.bt-ml")){if(t.getAttribute("visibility")==="hidden")continue;let b=box(t);const obs=MK.concat(UI,DN,DL),bad=obs.find(o=>hit(b,o));
+    for(const t of sv.querySelectorAll("text.bt-ml")){if(t.getAttribute("visibility")==="hidden"||off(t))continue;let b=box(t);const obs=MK.concat(UI,DN,DL),bad=obs.find(o=>hit(b,o));
       if(bad){moved++;n++;t.setAttribute("y",String(+(+t.getAttribute("y")+away(b,bad)/sc).toFixed(2)));b=box(t);if(obs.some(o=>hit(b,o))){t.setAttribute("visibility","hidden");continue}}
       DL.push(b)}
     if(!moved)break}
   return n}
-function btFixSoon(M,W){const go=()=>{try{if(M.isConnected)btFix(M,W)}catch(e){}};try{const fr=typeof document!=="undefined"&&document.fonts&&document.fonts.ready;Promise.resolve(fr||0).then(()=>setTimeout(()=>requestAnimationFrame(go),400))}catch(e){go()}}
+function btFixSoon(M,W){const go=()=>{try{if(M.isConnected){btFix(M,W);if(M.btPan)M.btPan()}}catch(e){}};try{const fr=typeof document!=="undefined"&&document.fonts&&document.fonts.ready;Promise.resolve(fr||0).then(()=>setTimeout(()=>requestAnimationFrame(go),400))}catch(e){go()}}
 /* W204（外部審核第 18 項；開發者 12/02 選單「每張卡都顯示出處」）：卡片的史實與出處。有「📜 史實」的照舊收在可展開的段落裡（出處跟在史實後面）；
    沒有史實段落、只有出處的卡，在一句話說明下面多一行小字「出處：…」。旗艦戰役（flag）的出處在打過之後，卡片下方「📜 歷史上其實是這樣」那段顯示（flag.src），這裡不重複 */
 function btHistHtml(c){if(!c||c.flag)return"";if(c.hist)return`<details class="bt2-hist"><summary>📜 史實</summary><p>${esc(c.hist)}</p>${c.histSrc?`<p class="muted">出處：${esc(c.histSrc)}</p>`:""}</details>`;return c.histSrc?`<small class="muted bt2-src" style="display:block">出處：${esc(c.histSrc)}</small>`:""}
@@ -507,19 +508,34 @@ function battleField2(v,k,X){btCss();const{cards,S,tt,modeTxt,ready,RJ,LJ,B}=X,N
     <button class="bt2-btn bt2-info" id="bt2I" aria-label="圖例和玩法說明">ⓘ</button><button class="bt2-btn bt2-lst" id="bt2L">☰ 戰役清單</button>
     <div class="bt2-sh" id="bt2S" hidden><div class="bt2-hd" id="bt2H" role="button" tabindex="0" data-axk aria-label="拉開或收起"><i></i></div><div class="bt2-bd" id="bt2B"></div></div></div>`;
   const W=v.querySelector("#bt2"),M=W.querySelector("#bt2M"),Sh=W.querySelector("#bt2S"),Bd=W.querySelector("#bt2B");let sel=-1,lastA=0,lastW=0,fitN=0,off=0;
+  if(btgEn()){const h=W.querySelector(".bt2-bar h2"),t=btEn("⚔ "+eraLabel(k)+"古戰場");if(h&&t)h.textContent=t}   /* 英文先寫好：fit() 要量標題寬度，不能等換字 */
   const wide=btWide;
   const mark=()=>M.querySelectorAll("[data-mk]").forEach(g=>g.classList.toggle("sel",+g.dataset.mk===sel));
-  const pan=()=>{const sv=M.querySelector("svg");if(!sv)return;const g=sel>=0&&M.querySelector(`[data-mk="${sel}"]`);
+  /* 12/23（發布候選版實看，320 英文）：頁名條的標題折成兩行、變高，卷分頁固定在 62px 就蓋住「Conquered 3/26」；
+     標題不折（放不下先縮字，最小 12px；還放不下就不寫，頂欄本來就有這一朝的短名），卷分頁排在頁名條實際的下緣底下 */
+  const bar=()=>{const B0=W.querySelector(".bt2-bar"),h=B0&&B0.querySelector("h2"),T=W.querySelector("#bt2V");if(!h)return;const over=()=>h.offsetWidth>B0.clientWidth-24;h.style.fontSize=h.style.display="";
+    for(let z=14;z>=12&&over();z--)h.style.fontSize=z+"px";if(over())h.style.display="none";if(T)T.style.top=Math.max(62,B0.offsetTop+B0.offsetHeight+2)+"px"};
+  /* 頁名條、卷分頁、ⓘ 目前的框；卷分頁只算露在捲動框裡的 */
+  const uiBox=()=>{const T=W.querySelector("#bt2V"),q=T&&T.getBoundingClientRect(),O=[];for(const e of W.querySelectorAll(".bt2-bar,.bt2-info,.bt2-vt button")){const b=e.getBoundingClientRect();if(!b.height)continue;const c=q&&e.parentNode===T?[Math.max(b.left,q.left),b.top,Math.min(b.right,q.right),b.bottom]:[b.left,b.top,b.right,b.bottom];if(c[2]>c[0])O.push(c)}return O};
+  /* 抽屜打開時地圖會往上推：選中的點（連戰役名）放在卷分頁下緣和抽屜上緣中間，不再推到分頁底下；
+     別的點、地名推上去以後會壓在頁名條、分頁底下的先藏起來，抽屜收起就回來 */
+  const pan=()=>{const sv=M.querySelector("svg");if(!sv)return;sv.querySelectorAll(".ov").forEach(e=>e.classList.remove("ov"));const g=sel>=0&&M.querySelector(`[data-mk="${sel}"]`);
     if(!g||wide()||Sh.hidden||Sh.classList.contains("full")){off=0;sv.style.transform="";return}
-    const mr=M.getBoundingClientRect(),vb=sv.viewBox.baseVal,tm=/translate\(([-\d.]+) ([-\d.]+)\)/.exec(g.getAttribute("transform")||"");if(!tm||!vb||!vb.height)return;const sc=Math.max(mr.width/vb.width,mr.height/vb.height),y=mr.top+(mr.height-vb.height*sc)/2+(+tm[2]-vb.y)*sc,wr=W.getBoundingClientRect(),top=wr.bottom-wr.height*.6,want=mr.top+(top-mr.top)*.5;
-    off=y>top-40?Math.round(y-want):0;sv.style.transform=off?`translateY(${-off}px)`:""};
+    const mr=M.getBoundingClientRect(),wr=W.getBoundingClientRect(),top=wr.bottom-wr.height*.6,UI=uiBox(),tb=Math.max(mr.top,...UI.map(u=>u[3]));if(!mr.height)return;
+    const bx=L=>{const sr=sv.getBoundingClientRect(),R=L.map(e=>e.getBoundingClientRect()).filter(q=>q.width>0);return R.length?[Math.min(...R.map(q=>q.left)),Math.min(...R.map(q=>q.top))-sr.top+mr.top,Math.max(...R.map(q=>q.right)),Math.max(...R.map(q=>q.bottom))-sr.top+mr.top]:null};   /* 還在滑動的動畫裡也量得準：先換成沒有位移時的位置 */
+    const shp=q=>[...q.children].filter(e=>!(e.classList.contains("bt-hit")||e.classList.contains("bt-ld")||e.classList.contains("bt-selr")||e.classList.contains("bt-mn")));
+    const all=bx([...g.children].filter(e=>!e.classList.contains("bt-hit"))),dot=bx([...shp(g),...g.querySelectorAll(".bt-selr")]),b=all&&all[3]-all[1]<=top-tb?all:dot;if(!b)return;
+    off=b[1]<tb+2||b[3]>top-8?Math.max(0,Math.round((b[1]+b[3])/2-(tb+top)/2)):0;sv.style.transform=off?`translateY(${-off}px)`:"";if(!off)return;
+    const hid=q=>q&&(q[1]-off<mr.top||UI.some(u=>q[0]<u[2]&&q[2]>u[0]&&q[1]-off<u[3]&&q[3]-off>u[1]));
+    for(const z of sv.querySelectorAll("g.bt-mk")){if(z!==g&&hid(bx(shp(z))))z.classList.add("ov");else for(const t of z.querySelectorAll(".bt-mn,.bt-ld"))if(hid(bx([t])))z.querySelectorAll(".bt-mn,.bt-ld").forEach(e=>e.classList.add("ov"))}
+    for(const t of sv.querySelectorAll("text.bt-ml"))if(hid(bx([t])))t.classList.add("ov")};
   const fit=()=>{if(!W.isConnected){if(BTL_FIT===fit)BTL_FIT=null;return}const r=W.getBoundingClientRect(),vh=(window.visualViewport&&visualViewport.height)||innerHeight;W.style.height=Math.max(200,Math.round(vh-r.top-(wide()?12:0)))+"px";   /* 11/17 測試員 D 第 12 輪：原本最少 360px，橫式手機（812×375、844×390）超出畫面、不能捲，底部的戰役點和「☰ 戰役清單」被切掉 → 照畫面剩下的高度 */
     const mr=M.getBoundingClientRect();if(mr.width<60||mr.height<60){if(fitN++<40)setTimeout(fit,80);return}fitN=0;   /* 11/17 測試員 B 第 10 輪 N10-1：第一次進來容器還沒撐開（量到約 10px），先不排、晚一點再量 */
-    const A=mr.width/Math.max(1,mr.height);if(Math.abs(A-lastA)<.01&&Math.abs(mr.width-lastW)<2&&M.firstChild)return;lastA=A;lastW=mr.width;off=0;
+    bar();const A=mr.width/Math.max(1,mr.height);if(Math.abs(A-lastA)<.01&&Math.abs(mr.width-lastW)<2&&M.firstChild)return;lastA=A;lastW=mr.width;off=0;
     const tb=Math.max(0,...[W.querySelector(".bt2-bar"),W.querySelector("#bt2V")].filter(Boolean).map(e=>{const q=e.getBoundingClientRect();return q.height?q.bottom-mr.top:0}))+6;   /* 頁名條、卷分頁蓋住地圖上緣多高（英文換行時會變高） */
     const idx=multi&&vol>0?cards.map((c,j)=>j).filter(j=>vOf(j)===vol):null;
     M.innerHTML=battleMapHTML(k,idx?idx.map(j=>cards[j]):cards,S,RJ,LJ,{A,bare:1,px:mr.width,land:wide()||innerWidth>innerHeight,top:tb,bot:(e=>{if(!e)return 0;const q=e.getBoundingClientRect();return q.height&&getComputedStyle(e).display!=="none"?Math.max(0,mr.bottom-q.top)+6:0})(W.querySelector("#bt2L")),k:mr.width<600?1.3:1.1,idx,sk:idx&&vol>1?k+"/"+vol:k,dots:multi&&vol===0});
-    M.querySelectorAll("[data-mk]").forEach(g=>g.addEventListener("click",e=>{e.stopPropagation();vibrate(5);show(+g.dataset.mk)}));mark();pan();btFixSoon(M,W)};
+    M.querySelectorAll("[data-mk]").forEach(g=>g.addEventListener("click",e=>{e.stopPropagation();vibrate(5);show(+g.dataset.mk)}));mark();pan();btFixSoon(M,W)};M.btPan=pan;
   const tabs=()=>{const T=W.querySelector("#bt2V");if(!T)return;T.innerHTML=VS.map(vo=>{const f=vFirst(vo),o=battleOpen(k,f,S),a=battleVolSeals(k,vo,S),z=cards.filter(c=>(c.vol||1)===vo).length;
       return`<button class="bt2-vb${vo===vol?" on":""}${o?"":" lock"}" data-vo="${vo}" role="tab" aria-selected="${vo===vol}">${o?"":"🔒"}${battleVolNm(k,vo)}<small>${a}/${z}</small></button>`}).join("")+`<button class="bt2-vb${vol===0?" on":""}" data-vo="0" role="tab" aria-selected="${vol===0}">全部</button>`;
     T.querySelectorAll("[data-vo]").forEach(b=>b.onclick=e=>{e.stopPropagation();vibrate(5);setVol(+b.dataset.vo);if(!Sh.hidden&&sel>=0&&vol>0&&vOf(sel)!==vol)close()})};
@@ -531,9 +547,9 @@ function battleField2(v,k,X){btCss();const{cards,S,tt,modeTxt,ready,RJ,LJ,B}=X,N
       ${c.at?`<small>📍 ${c.approx?"約在":""}${esc(c.at)}</small>`:""}<span class="bt-line">${esc(c.line)}</span>${btHistHtml(c)}<span class="bt-tag">🗡 <span>計謀：</span><span>${esc(c.trick)}</span>　📘 <span>道理：</span><span>${esc(c.lesson)}</span></span>
       <span class="muted bt-q">${o?`${s?btgQ(s,1):""}${modeTxt(c,i)}`:`🔒 ${esc(battleLockTxt(k,i))}${/才會開$/.test(battleLockTxt(k,i))?"":"才開"}`}</span>${o?btgOrdersHTML(btgOrdersOf(c,k,i,B?btg2CfgOf(B,c):null),battleMode(c),btgDoneOf(k,c.id)):""}
       ${s&&c.flag?`<details class="bt2-hist"><summary>📜 歷史上其實是這樣</summary><p>${esc(c.flag.hist)}</p>${c.flag.src?`<p class="muted">出處：${esc(c.flag.src)}</p>`:""}</details>`:""}</div>
-      <div class="bt2-nav"><button class="btn ghost" data-go="${i-1}"${i<1?" disabled":""}>‹ 上一場</button><button class="btn" id="bt2Go"${ok?"":" disabled"}>${!o?"🔒 還沒開":!ok?"題目準備中":c.flag?(s?"⭐ 再打一次":"⭐ 聽軍師獻策"):s?"⚔ 再打一次":"⚔ 開戰"}</button><button class="btn ghost" data-go="${i+1}"${i>=N-1?" disabled":""}>下一場 ›</button></div>`};
+      <div class="bt2-nav"><button class="btn ghost" data-go="${i-1}"${i<1?" disabled":""}>${btgEn()?"‹ Prev":"‹ 上一場"}</button><button class="btn" id="bt2Go"${ok?"":" disabled"}>${!o?(btgEn()?"🔒 Locked":"🔒 還沒開"):!ok?"題目準備中":c.flag?(s?"⭐ 再打一次":"⭐ 聽軍師獻策"):s?"⚔ 再打一次":"⚔ 開戰"}</button><button class="btn ghost" data-go="${i+1}"${i>=N-1?" disabled":""}>${btgEn()?"Next ›":"下一場 ›"}</button></div>`};
   const open=full=>{Sh.hidden=false;Sh.classList.toggle("full",!!full);Sh.style.transform="";W.classList.add("sh");Bd.scrollTop=0;requestAnimationFrame(()=>{if(wide())fit();pan()})};
-  const close=()=>{if(wide())return list();Sh.hidden=true;W.classList.remove("sh");sel=-1;mark();pan();try{sessionStorage.removeItem("btAt")}catch(e){}};
+  const close=()=>{if(wide())return list();Sh.hidden=true;W.classList.remove("sh");sel=-1;mark();pan();btFixSoon(M,W);try{sessionStorage.removeItem("btAt")}catch(e){}};
   function show(i,keep){if(!cards[i])return;const wasFull=keep&&!Sh.hidden&&Sh.classList.contains("full");if(multi&&vOf(i)!==vol){vol=vOf(i);lastA=0;tabs();fit()}sel=i;battleAtSet(k,i);Bd.innerHTML=card(i);mark();open(wasFull);
     Bd.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{vibrate(5);show(+b.dataset.go,1)});
     const go=Bd.querySelector("#bt2Go");if(go)go.onclick=()=>{vibrate(5);battleAtSet(k,i);location.hash=battleHref(k,i,cards[i])}}
