@@ -10,8 +10,8 @@ function y3Load(){try{const o=JSON.parse(sessionStorage.getItem(Y3K)||"null");if
 function y3Save(){try{sessionStorage.setItem(Y3K,JSON.stringify(Y3))}catch(e){}}
 function y3Css(){if(document.getElementById("y3css"))return;const s=document.createElement("style");s.id="y3css";s.textContent=`
 .view.y3v{padding:0;max-width:none}
-body:has(.y3) .xqbot,body:has(.y3) .fbbtn{display:none!important}
-.y3{position:relative;display:flex;flex-direction:column;height:calc(100dvh - var(--y3top,56px));min-height:420px;background:#0d1a22;color:#f3e9d6;overflow:hidden;user-select:none;-webkit-user-select:none}
+body:has(.y3) .xqbot,body:has(.y3) .fbbtn,body:has(.y3) #sndPill,body:has(.y3) .toast{display:none!important}
+.y3{position:relative;display:flex;flex-direction:column;height:calc(100dvh - var(--y3top,56px));background:#0d1a22;color:#f3e9d6;overflow:hidden;user-select:none;-webkit-user-select:none}
 .y3-st{position:relative;flex:1 1 0;min-height:0;overflow:hidden;touch-action:none}
 .y3-st canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .y3-lb{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -29,7 +29,12 @@ body:has(.y3) .xqbot,body:has(.y3) .fbbtn{display:none!important}
 .y3-ov h3{margin:0 0 6px;color:#ffdf9b;font-size:19px;line-height:1.35}.y3-ov p{margin:0 0 9px;font-size:14px;line-height:1.6}.y3-ov ol{margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.6}.y3-ov .mut{color:#b9b09b;font-size:12.5px}
 .y3-lv{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.y3-lv button{flex:1 1 auto;min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid #56636a;background:#22363f;color:#f3e9d6;font:inherit;font-size:13px;white-space:nowrap}.y3-lv button.on{background:#8d3424;border-color:#e0a35e}
 .y3-rt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.y3-rt div{border:1px solid #56636a;border-radius:11px;padding:8px 10px;font-size:13px;line-height:1.5}.y3-rt b{display:block;color:#ffdf9b}
-@media(min-width:900px) and (orientation:landscape){.y3{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 300px}.y3-hd{grid-column:1/3}.y3-hd .g{flex:1 1 0}.y3-pn{border-top:0;border-left:1px solid #3c4b50;overflow:auto}.y3-bt button{flex:1 1 44%}}
+@media(min-width:900px) and (orientation:landscape){.y3{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 300px}.y3-hd{grid-column:1/3}.y3-pn{border-top:0;border-left:1px solid #3c4b50;overflow:auto}.y3-bt button{flex:1 1 44%}.y3-bt small{white-space:normal;text-wrap:balance}}
+@media(max-width:599px),(max-height:520px){.y3-bt .ds{display:none}}
+@media(max-height:700px){.y3-hd .g{display:none}}
+/* 手機橫放：左邊棋盤、右邊標題和按鈕 */
+@media(max-height:520px) and (orientation:landscape){.y3{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(260px,38%)}.y3-st{grid-row:1/3}.y3-hd{grid-column:2}.y3-pn{grid-column:2;overflow:auto;border-top:0}}
+.y3-ov .y3-bt{position:sticky;bottom:0;background:#1a2c35;padding:8px 0;box-shadow:0 14px 0 #1a2c35}.night .y3-ov .y3-bt{box-shadow:0 14px 0 #0c1d29}
 /* Scoped to Red Cliffs. */
 .y3.night{--rice:#fae8bd;--silk:#d0ad73;--line:#98744088;--song:"Songti TC","Noto Serif TC","Times New Roman",serif;isolation:isolate;color:var(--rice);background:#07131b}
 .night .y3-hd,.night .y3-pn{position:relative;background:radial-gradient(ellipse at 50% -85%,#264053 0%,transparent 74%),linear-gradient(145deg,#112533,#06121e 70%);box-shadow:0 3px 12px #0009;border-bottom:1px solid var(--line);padding:9px 14px 6px;z-index:1}
@@ -46,12 +51,13 @@ body:has(.y3) .xqbot,body:has(.y3) .fbbtn{display:none!important}
 .night .y3-lb span.hit{background:linear-gradient(#822b1d,#45110b);border-color:#ff966a;color:#fff3ce}
 .night .y3-lb span.ok{background:#13483f;border-color:#96c4ac}
 .night .y3-lb span[data-unit="c3"]{border-color:#efc579;color:#ffe3a1;background:#111721}
-.night .y3-lb span em{font:8px/1 system-ui;letter-spacing:.08em;color:#ffd695;vertical-align:1px}
+.night .y3-lb span em{font:10px/1 system-ui;letter-spacing:.08em;color:#ffd695;vertical-align:1px}
 .night .y3-pn{border-top:1px solid var(--silk);box-shadow:0 -2px 13px #0007;padding:9px 12px calc(10px + env(safe-area-inset-bottom))}
 .night .y3-say{font-size:14px;line-height:1.46;min-height:2.85em;color:#f2e2c4;margin:0 2px 8px}
 .night .y3-say .w{color:#ff9974}
 .night .y3-bt button,.night .y3-lv button{min-height:44px;position:relative;border-radius:4px;border:1px solid #8d774e;background:linear-gradient(172deg,#253946,#0e1d29);box-shadow:inset 0 0 0 2px #091a262b,0 2px 4px #0004;color:#ffe8bc;font-size:14px}
-.night .y3-bt button[data-a^=k]{flex:1 1 41%;min-height:56px;background:linear-gradient(115deg,#253f50,#132531);font:700 17px/1.2 var(--song);letter-spacing:.09em;border-color:#c7a269;color:#ffdea2}
+.night .y3-ov .y3-bt{background:#0c1d29}
+.night .y3-bt button[data-a^=k]{flex:1 1 28%;min-height:52px;background:linear-gradient(115deg,#253f50,#132531);font:700 17px/1.2 var(--song);letter-spacing:.09em;border-color:#c7a269;color:#ffdea2}
 .night .y3-bt button[data-a=kfold]{background:linear-gradient(115deg,#1d4547,#102d32)}
 .night .y3-bt button[data-a=kshot],.night .y3-bt button[data-a=kwind]{background:linear-gradient(115deg,#84301e,#481a16)}
 .night .y3-bt button small{color:#ebdfcd;line-height:1.4;letter-spacing:0;font:12px/1.4 system-ui;margin-top:2px}
@@ -96,16 +102,16 @@ body:has(.y3) .xqbot,body:has(.y3) .fbbtn{display:none!important}
 `;document.head.append(s)}
 /* 文字（中、英） */
 function y3Tx(en){const T=(z,e)=>en?e:z;return{T,
-  nm:{zy:T("周瑜","Zhou Yu"),ls:T("魯肅","Lu Su"),hg:T("黃蓋","Huang Gai"),nb:T("北船","North boat"),sb:T("南船","South boat"),o1:T("樓船","Tower ship"),o2:T("走舸","Skiff"),g1:T("哨船","Guard ship"),k1:T("快船","Raider"),k2:T("快船","Raider"),e1:T("箭樓","Arrow tower"),e2:T("投石","Catapult"),zhf:T("張飛","Zhang Fei"),zhy:T("趙雲","Zhao Yun"),vil:T("百姓","Villagers"),dou:T("阿斗","A Dou"),hz:T("黃忠","Huang Zhong"),fz:T("法正","Fa Zheng"),xhy:T("夏侯淵","Xiahou Yuan"),c1:T("騎兵","Rider"),c2:T("騎兵","Rider"),c3:T("騎兵","Rider"),c4:T("騎兵","Rider"),c5:T("騎兵","Rider"),s1:T("鹿角","Stakes"),s2:T("鹿角","Stakes"),s3:T("鹿角","Stakes"),s4:T("鹿角","Stakes")},
+  nm:{zy:T("周瑜","Zhou Yu"),ls:T("魯肅","Lu Su"),hg:T("黃蓋","Huang Gai"),nb:T("北船","North boat"),sb:T("南船","South boat"),o1:T("樓船","Tower ship"),o2:T("走舸","Skiff"),g1:T("哨船","Guard ship"),k1:T("快船","Raider"),k2:T("快船","Raider"),e1:T("箭樓","Tower"),e2:T("投石","Catapult"),zhf:T("張飛","Zhang Fei"),zhy:T("趙雲","Zhao Yun"),vil:T("百姓","Villagers"),dou:T("阿斗","A Dou"),hz:T("黃忠","Huang Zhong"),fz:T("法正","Fa Zheng"),xhy:T("夏侯淵","Xiahou Yuan"),c1:T("騎兵","Rider"),c2:T("騎兵","Rider"),c3:T("騎兵","Rider"),c4:T("騎兵","Rider"),c5:T("騎兵","Rider"),s1:T("鹿角","Stakes"),s2:T("鹿角","Stakes"),s3:T("鹿角","Stakes"),s4:T("鹿角","Stakes")},
   sk:{link:[T("連舟","Link ships"),T("同一直線的船一起動","Move all ships in line")],fold:[T("摺岸","Fold the bank"),T("把水道摺成高岸","Turn channel into bank")],shot:[T("火箭","Fire arrow"),T("隔一個炮架射","Shoot over one mount")],roar:[T("斷喝","War cry"),T("把一直線的敵人喝退兩格","Push a line of enemies back 2")],dash:[T("龍膽","Dragon dash"),T("衝過一個敵人、落在他身後","Charge past one enemy")],cut:[T("斷橋","Break the bridge"),T("守住南岸，贏下這一戰","Hold the south bank and win")],bow:[T("定軍箭","Long shot"),T("射直線第一個，高地更遠更重","Hit the first in line; high ground hits harder")],ridge:[T("起嶺","Raise a ridge"),T("把平地變成高地","Turn flat ground into high ground")],lure:[T("疑兵","Decoy"),T("引夏侯淵走近兩格","Draw Xiahou Yuan 2 steps closer")],ally:[T("黃蓋遠射","Huang Gai's shot"),T("隔一個子打，只有一次","Over one piece, once only")],wind:[T("合技・東風","Combo: East wind"),T("火再燒一輪","Fire spreads again")]},
   lv:YS_LV.map(l=>en?l[1]:l[0])}}
-const Y3T={chibi:tx=>{const T=tx.T;return{name:T("赤壁・三令同舟","Red Cliffs: three orders, one fleet"),goal:T("燒掉曹軍旗艦（掛黑旗那艘）。北船、南船同時挨打，先救哪邊，後面的打法就不一樣。","Burn Cao's flagship (black banner). Both boats are under fire: which one you save first decides how you can win."),
-    how:[T("點周瑜或魯肅，亮起的點就是走得到的地方：周瑜走直線（車），魯肅走日字（馬，會蹩腳）。","Tap Zhou Yu or Lu Su. Lit points are reachable: Zhou Yu moves straight like a chariot, Lu Su like a horse (it can be blocked)."),T("紅線是敵軍下一手。箭樓打第一個，投石要隔一個炮架，快船會被蹩腳。移開、擋住、抽掉炮架都行。","Red lines show the enemy's next shots. Arrows hit the first ship; the catapult needs one mount in between; the raider moves like a horse and can be blocked."),T("連舟：點「連舟」後，按住發亮的船往江面拖，或直接點藍圈落點；放開先看結果，按「放招」才開船。","Link ships: tap Link ships, then drag a glowing ship across the river or tap a blue ring. You see the result first; ships sail only after Confirm."),T("每回合兩手，用完按「結束回合」。招式會先給你看結果，按「放招」才算。","You get two actions a turn, then press End turn. A skill shows its result first; it only counts after you confirm.")],
-    a:[T("先救北船","Save the north boat first"),T("黃蓋上陣：火箭像炮，隔一個炮架直接點燃連環船。","Huang Gai joins: his fire arrow shoots over one mount to light the chained fleet.")],b:[T("先救南船","Save the south boat first"),T("得到火油船：把它送進航道，撞上連環船，火順東風燒過去。","You gain the oil boat: sail it into the chained fleet and the wind carries the fire.")],
+const Y3T={chibi:tx=>{const T=tx.T;return{name:T("赤壁・三令同舟","Red Cliffs"),goal:T("燒掉曹軍旗艦（掛黑旗那艘）。北船、南船同時挨打，先救哪邊，後面的打法就不一樣。","Burn Cao's flagship (black banner). Both boats are under fire: which one you save first decides how you can win."),
+    how:[T("點周瑜或魯肅，亮起的點就是走得到的地方：周瑜走直線（車），魯肅走日字（馬，會蹩腳）。","Tap Zhou Yu or Lu Su. Lit points are reachable: Zhou Yu moves straight like a chariot, Lu Su like a horse (it can be blocked)."),T("紅線是敵軍下一手。箭樓打第一個，投石要隔一個炮架，快船會被蹩腳。移開、擋住、抽掉炮架都行。","Red lines show the enemy's next shots. Arrows hit the first ship; the catapult needs one mount in between; the raider moves like a horse and can be blocked."),T("連舟：點「連舟」後，按住發亮的船往江面拖，或直接點藍圈落點；放開先看結果，按「放招」才開船。","Link ships: tap Link ships, then drag a glowing ship across the river or tap a blue ring. You see the result first; ships sail only after Confirm."),T("每回合兩手，用完按「結束回合」。招式會先給你看結果，按「放招」才算。名牌上的菱形是還能挨幾下；人在船上時，看的是那艘船。","You get two actions a turn, then press End turn. A skill shows its result first; it only counts after you confirm. Diamonds on a label show how many hits are left; aboard a ship, they count for the ship.")],
+    a:[T("先救北船","North boat"),T("黃蓋上陣：火箭像炮，隔一個炮架直接點燃連環船。","Huang Gai joins: his fire arrow shoots over one mount to light the chained fleet.")],b:[T("先救南船","South boat"),T("得到火油船：把它送進航道，撞上連環船，火順東風燒過去。","You gain the oil boat: sail it into the chained fleet and the wind carries the fire.")],
     saved:{nb:T("北船靠岸，黃蓋脫險。","The north boat is ashore. Huang Gai is safe."),sb:T("南船靠岸，火油保住了。","The south boat is ashore. The oil is safe.")},
-    win:{shot:T("黃蓋的火箭越過炮架，落在連環船上。","Huang Gai's arrow clears the mount and lands in the chained fleet."),ram:T("火油船撞進船陣，東風把火送到旗艦。","The oil boat rams the line, and the east wind carries the fire to the flagship.")},
+    win:{wind:T("周瑜和魯肅合力放起東風。","Zhou Yu and Lu Su raised the east wind together."),shot:T("黃蓋的火箭越過炮架，落在連環船上。","Huang Gai's arrow clears the mount and lands in the chained fleet."),ram:T("火油船撞進船陣，東風把火送到旗艦。","The oil boat rams the line, and the east wind carries the fire to the flagship.")},
     lose:{hero:T("主將落水。","A commander went into the river."),boats:T("北船、南船都沉了，火攻沒有人接應。","Both boats are lost; nobody is left to bring the fire."),time:T("天亮了，東風停了。","Dawn breaks and the east wind dies.")},
-    side:o=>o.first==="sb"?1:0,sg:[T("救援","Rescue"),T("調陣","Set up"),T("決勝","Decide")],lvn:y3Lv(T),hint:S=>y3Hint(S,T),
+    side:o=>o.first==="sb"?1:0,star:T("三顆星：打贏、北船靠岸平安、南船靠岸救回，各一顆。","Three stars: win, bring the north boat safely ashore, and bring the south boat ashore."),sg:[T("救援","Rescue"),T("調陣","Set up"),T("決勝","Decide")],lvn:y3Lv(T),hint:S=>y3Hint(S,T),
     tally:(o,S)=>{const z={saved:"靠岸脫險",river:"還在江上",lost:"沉了",used:o.sbSaved?"救回後撞進敵陣":"直接撞進敵陣"},e={saved:"safe ashore",river:"still on the river",lost:"sunk",used:o.sbSaved?"saved, then rammed the enemy line":"rammed the enemy line"};return T(`北船${z[o.nb]}，南船${z[o.sb]}，用了 ${S.turn} 回合。`,`North boat: ${e[o.nb]}. South boat: ${e[o.sb]}. ${S.turn} turns.`)},
     next:o=>[o.hg?T("黃蓋平安：定軍山可以請他遠射一次。","Huang Gai is safe: he can fire one long shot at Mount Dingjun."):"",o.sb==="used"?T("火油在江上用完了，但你學會「識風」：定軍山看得到敵軍再下一手。","The oil was spent on the river, but you learned to read the wind: at Mount Dingjun you see one enemy move further ahead."):""].filter(Boolean).join(" ")||T("沒有帶走援軍，定軍山照基本打法也有解。","No reinforcements gained. Mount Dingjun can still be won with the basic tools."),
     carry:c=>c.side===1?T("趙雲先帶出阿斗，援軍快一步，魯肅多一次摺岸。","Zhao Yun brought A Dou out first: Lu Su gains one extra fold."):T("張飛先護住百姓過河，船夫來幫忙，北船離岸近一格。","Zhang Fei saved the villagers first: boatmen bring the north boat one step closer."),
@@ -114,11 +120,11 @@ const Y3T={chibi:tx=>{const T=tx.T;return{name:T("赤壁・三令同舟","Red Cl
 /* 五級各教一件事；三段（救援→調陣→決勝）各給一句提示。聽書級每一步都說，其他級換段時才說 */
 const y3Lv=T=>[T("一步一步帶你走，只有箭樓。","Step by step. Only the arrow tower fires."),T("兩艘船同時挨打，先救一邊。","Both boats are under fire. Pick one to save first."),T("敵軍快船走馬步：擋住馬腳它就撲空，你下回合多一手。","The raider moves like a horse. Block its leg: it misses and you gain an extra action."),T("江心有潮，每回合把那一列的船帶走一格，炮架要先算。","A tide shifts one row of ships each turn. Plan your mount ahead."),T("旗艦蒙著濕牛皮，要靠東風合技才燒得起來；東風只在第 3、6、9 回合起。","Wet hides cover the flagship: only the East wind combo burns it, and the wind rises only on turns 3, 6 and 9.")];
 const y3Hint=(S,T)=>{const g=YW.stage(S),nb=S.B.find(b=>b.id==="nb"),sb=S.B.find(b=>b.id==="sb"),h=S.U.find(u=>u.id==="hg"&&u.hp>0),fire=S.B.some(b=>b.fire&&b.s==="b");
-  if(g===0)return T("救援：用連舟把船划到北船或南船旁邊，就能接上。","Rescue: sail a ship next to the north or south boat to pick it up.");
+  if(g===0)return T("救援：讓周瑜的船跟北船或南船站成同一直行，用連舟把它往南拉回岸邊。同一組的船會一起動，先看預覽。","Rescue: put Zhou Yu's ship in the same column as the north or south boat, then use Link ships to pull it south to the bank. The whole group moves, so check the preview.");
   if(fire)return S.wet?T("決勝：讓周瑜和魯肅站在同一直線、中間沒有人，等東風起（第 3、6、9 回合）就放。火要先燒到旗艦東邊那艘。","Decide: put Zhou Yu and Lu Su on one clear line and call the East wind on turn 3, 6 or 9. The ship east of the flagship must be burning first."):T("決勝：火會順著東風往西燒，撐住就能燒到旗艦；放東風更快。","Decide: the fire spreads west by itself. Hold on, or call the East wind to speed it up.");
   if(g===2)return T("決勝：黃蓋隔著一個炮架，可以放火箭了。","Decide: Huang Gai has his mount. Fire the arrow.");
   if(h&&!h.wait&&!S.fired)return S.saved.nb?T("調陣：黃蓋跟連環船同一直行，中間剛好留一艘船或一個人。中洲擋住就請魯肅摺下去。","Set up: put Huang Gai in line with the chained ships, with exactly one piece between. Lower the middle bar if it blocks him."):T("調陣：先把北船帶回南岸，黃蓋才安全。也可以直接找炮架。","Set up: bring the north boat back to the south bank, or look for a mount right away.");
-  if(sb&&!sb.wait)return T("調陣：把南船帶到往右第 7 行，那裡北邊就是連環船；排成直列再往北推。","Set up: move the south boat to the 7th column. The chained ships are straight north; line up and push.");
+  if(sb&&!sb.wait)return T("調陣：把南船帶到連環船的正南方，排成同一直行再往北推。","Set up: bring the south boat straight south of the chained ships, line up in one column and push north.");
   return T("火油船不在了，改找另一艘船。","The oil boat is gone. Turn to the other boat.")};
 
 /* ===== 3D 場景 ===== */
@@ -1006,13 +1012,13 @@ function y3Stage(host,lbHost,S0,opt){const TH=window.THREE,en=opt.en,tx=y3Tx(en)
   el.addEventListener("wheel",e=>{e.preventDefault();view.zoom=Math.max(1,Math.min(2.2,view.zoom*(e.deltaY<0?1.08:.93)));fit()},{passive:false});
   /* 標籤（DOM，字才清楚）：投影到畫面 */
   /* 名牌不准互相壓住（AGENTS.md 版面規則）：先算每塊要放哪，再由上往下讓開；武將名牌在腳下，後面還有武將時挪到旁邊，不遮他的頭 */
-    const nightLabels=()=>{
+    const labels=()=>{
     const used=[],bodies=[];
-    for(const id of ['zy','ls']){
-      const g=O.get(id);if(!P[id]||!g?.visible)continue;
+    for(const [id,tall] of [...Object.keys(P).filter(k=>cur.U.some(z=>z.id===k&&z.hp>0)).map(k=>[k,1.7]),['hg',.7],...cur.B.filter(b=>b.fire).map(b=>[b.id,1.2])]){
+      const g=O.get(id);if(!g?.visible)continue;
       pj.copy(g.position).project(cam);
       const x=(pj.x+1)*view.w/2,y=(1-pj.y)*view.h/2;
-      pj.copy(g.position);pj.y+=1.9;pj.project(cam);
+      pj.copy(g.position);pj.y+=tall;pj.project(cam);
       const top=(1-pj.y)*view.h/2;
       bodies.push({x,y:(top+y)/2,w:Math.max(12,(y-top)*.3),h:(y-top)/2+3});
     }
@@ -1020,12 +1026,12 @@ function y3Stage(host,lbHost,S0,opt){const TH=window.THREE,en=opt.en,tx=y3Tx(en)
     for(const[id,e] of LB){
       const g=O.get(id);
       if(!g||!g.visible||e._off){e.style.display="none";continue}
-      const lo=!!P[id];pj.copy(g.position);
+      const lo=!!P[id]||!!g.userData.low;pj.copy(g.position);
       if(lo)pj.z+=.52;else pj.y+=(id==="e1"?1.52:id==="e2"?1.34:e._y||1.14);
       pj.project(cam);e.style.display="";
       const w=e.offsetWidth/2,h=e.offsetHeight/2,X=(pj.x+1)*view.w/2,Y=(1-pj.y)*view.h/2;
       const cap=(x,m,d)=>Math.max(m+2,Math.min(d-m-2,x));
-      const options=lo?[[0,h],[w+22,-h-8],[-w-22,-h-8],[w+22,h],[-w-22,h],[0,h+23]]:[[0,-h],[0,-h-22],[w+12,-h],[-w-12,-h],[0,h+22]];
+      const options=lo?[[0,h],[w+22,-h-8],[-w-22,-h-8],[w+22,h],[-w-22,h],[0,h+23]]:[[0,-h],[0,-h-22],[w+12,-h],[-w-12,-h],[0,h+22],[w+12,h],[-w-12,h],[0,-h-44],[w+12,-h-24],[-w-12,-h-24]];
       let best,score=Infinity;
       for(const [i,[dx,dy]] of options.entries()){
         const a={x:cap(X+dx,w,view.w),y:cap(Y+dy,h,view.h),w,h};
@@ -1037,10 +1043,6 @@ function y3Stage(host,lbHost,S0,opt){const TH=window.THREE,en=opt.en,tx=y3Tx(en)
     }
   };
 
-  const labels=()=>{if(night)return nightLabels();const L=[];for(const[id,e]of LB){const g=O.get(id);if(!g||!g.visible||e._off){e.style.display="none";continue}const lo=!!P[id]||!!g.userData.low;pj.copy(g.position);let sd=0;if(lo){for(const[k,o]of O){if(!P[k]&&!o.userData.low)continue;const q=o.position,z=q.z-g.position.z;if(k!==id&&o.visible&&Math.abs(q.x-g.position.x)<.9&&z>.1&&z<2.2)sd=1}if(sd){pj.x+=.55;pj.y+=.55}else pj.z+=.5}else pj.y+=e._y||g.userData.fy||.95;pj.project(cam);e.style.display="";const w=e.offsetWidth||40,h=e.offsetHeight||20,x=(pj.x+1)/2*view.w+(sd?w/2:0),y=(1-pj.y)/2*view.h;L.push({e,lo,w,h,x:Math.max(w/2+2,Math.min(view.w-w/2-2,x)),y:Math.max(2,lo?y:y-h)})}
-    for(let n=0;n<4;n++){let hit=0;for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++){const p=L[a],q=L[b],ox=(p.w+q.w)/2+3-Math.abs(p.x-q.x),oy=(p.h+q.h)/2+2-Math.abs(p.y+p.h/2-q.y-q.h/2);if(ox<=0||oy<=0)continue;hit=1;
-      if(ox<=oy*1.6){const s=p.x<=q.x?1:-1;p.x-=s*ox/2;q.x+=s*ox/2;for(const z of[p,q]){const d=Math.max(z.w/2+2,Math.min(view.w-z.w/2-2,z.x))-z.x;if(d){p.x+=d;q.x+=d}}}else{const u=p.lo===q.lo?(p.y<=q.y?p:q):p.lo?q:p,l=u===p?q:p;if(l.lo&&!u.lo)l.y+=oy;else u.y=Math.max(2,u.y-oy)}}if(!hit)break}
-    for(const z of L)z.e.style.transform=`translate(${z.x.toFixed(1)}px,${z.y.toFixed(1)}px) translate(-50%,0)`};
   let raf=0,last=0,dead=false,frames=0;const FT=[];
   const loop=t=>{if(dead)return;if(!host.isConnected){end();return}raf=requestAnimationFrame(loop);if(document.hidden){last=0;return}const dt=last?Math.min(.1,(t-last)/1000):0;if(last){FT.push(t-last);if(FT.length>240)FT.shift()}last=t;
     const T0=tw;tw=[];for(const a of T0){a.t+=dt/a.d;const q=skipAll?1:Math.min(1,a.t);a.f(q);if(q<1)tw.push(a);else a.ok()}

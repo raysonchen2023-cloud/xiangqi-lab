@@ -84,24 +84,24 @@ test("接線：m.html 五個檔都有引入，網址 #/battle/ys3d/N 走得到�
 const R2 = {
   "changban0vil": "6 zhf15 zhf05 E zhy75 roar0 E dash720 zhy53 E zhy65 zhy46 E zhf45 zhy58 E zhf48 cut",
   "changban0dou": "6 zhy62 zhy81 E zhf15 zhy73 E zhy65 roar0 E zhy46 zhy58 E zhf45 zhf46 E zhf48 cut",
-  "changban1vil": "6 roar0 zhf15 E zhy75 dash720 E zhy84 zhy65 E zhf45 zhy46 E zhy58 zhf48 E cut",
-  "changban1dou": "4 zhy75 dash720 E zhy84 zhy65 E zhy46 zhy38 E zhf48 cut",
-  "changban2vil": "6 zhf15 zhy62 E zhy81 zhy73 E zhy54 roar0 E zhf45 zhy46 E zhy58 zhf48 E cut",
-  "changban2dou": "6 zhf15 zhy62 E zhy81 dash842 E zhy65 zhy46 E zhf25 zhy58 E zhf24 zhf44 zhf46 E zhf48 cut",
-  "changban3vil": "6 zhf15 zhy62 E zhf14 dash642 zhy72 E zhf15 zhy51 dash542 E zhf45 zhy46 E zhy58 zhf48 E cut",
-  "changban3dou": "5 zhf15 zhy73 E dash533 zhy72 E dash742 zhy86 E zhf45 zhy78 E zhf48 cut",
-  "changban4vil": "6 zhf15 zhy62 E zhy81 zhy73 zhy65 E zhf25 roar0 E zhf45 zhy46 E zhy58 zhf48 E cut",
-  "changban4dou": "5 zhf15 zhy62 E zhy81 zhy73 zhy65 E zhf35 zhy46 zhy58 E zhf45 zhf46 E zhf48 cut",
-  "dingjun0high": "3 hz43 bow42 E bow41 fold1 E hz46 bow42",
-  "dingjun0lure": "3 hz44 bow42 E bow41 fold1 E hz46 bow43",
-  "dingjun1high": "3 hz43 bow42 E bow41 fold1 E hz46 bow42",
-  "dingjun1lure": "6 hz45 fz46 E hz05 lure E fz27 bow45 E hz15 fz48 E bow25 hz17 E bow47",
-  "dingjun2high": "4 hz08 hz01 E fz46 fz25 E fold0 bow41 E bow41",
-  "dingjun2lure": "6 fz46 lure E fz58 bow45 E bow47 hz18 E hz17 fz46 E fz27 E fz15 bow47",
-  "dingjun3high": "6 hz43 fz46 E lure bow42 E bow42 hz03 E hz01 hz11 E hz01 bow21 E hz11 bow41",
-  "dingjun3lure": "6 hz43 bow42 E bow41 hz03 E hz43 bow41 E hz13 hz11 E fz66 fz47 E hz13 lure bow43",
-  "dingjun4high": "4 hz08 hz01 E hz11 fz46 E fz25 fold0 bow41 E bow21",
-  "dingjun4lure": "7 fz46 lure E fz58 bow45 E bow47 hz18 E hz17 fz46 E fz65 fz57 E fz45 bow37 E bow47",
+  "changban1vil": "6 roar0 zhf15 E zhy75 dash720 E zhy53 zhy34 E zhf45 zhy46 E zhy58 zhf48 E cut",
+  "changban1dou": "6 zhy75 dash720 E zhf15 zhy84 E zhf13 zhy65 E zhy46 zhy58 E zhf15 zhf45 E zhf48 cut",
+  "changban2vil": "8 zhf15 zhy62 E zhy81 dash842 E zhf25 zhy65 E roar1 dash453 E dash472 zhy68 E zhf45 zhf48 E E cut",
+  "changban2dou": "7 zhf15 zhy62 E zhy81 dash842 E zhy65 zhy46 E zhf13 zhy58 E roar2 zhf43 E zhf48 E cut",
+  "changban3vil": "6 zhf15 zhy62 E zhf14 dash642 zhy72 E zhf54 zhy84 zhy65 E zhf84 zhf88 zhy86 E zhf48 zhy78 E cut",
+  "changban3dou": "6 zhf15 zhy73 E dash533 zhy72 E dash742 zhy86 E zhf45 zhy78 E roar3 zhf48 E cut",
+  "changban4vil": "6 zhf15 zhy62 E zhy81 zhy73 zhy65 E zhf25 roar0 zhf23 E zhf43 zhy46 E zhy58 zhf48 E cut",
+  "changban4dou": "6 zhf15 zhy62 E zhy81 zhy73 zhy65 E zhf35 zhy46 zhy58 E zhf45 roar3 E zhf48 E cut",
+  "dingjun0high": "4 hz08 hz01 E fz46 fz25 E fold0 bow41 E bow41",
+  "dingjun0lure": "4 hz45 fz46 E lure bow43 E bow44 hz05 E bow45",
+  "dingjun1high": "4 hz08 hz01 E fz46 fz25 E fold0 bow41 E bow41",
+  "dingjun1lure": "4 hz45 fz46 E lure bow43 E bow44 hz05 E bow45",
+  "dingjun2lure": "4 hz43 hz23 E lure bow53 hz24 E hz54 bow53 E lure bow53",
+  "dingjun2high": "4 hz43 hz23 E lure bow53 hz26 E hz56 bow53 E fold1 bow52",
+  "dingjun3lure": "4 hz44 fz46 E lure bow43 E bow43 hz04 E hz05 bow45",
+  "dingjun3high": "5 hz08 fz37 E hz01 fz25 E bow21 fold0 E fz44 bow41 E bow41",
+  "dingjun4lure": "6 hz08 hz02 E fz46 bow01 E hz01 fz27 fold0 E fz15 bow41 E fz34 fz46 E lure hz41 bow43",
+  "dingjun4high": "6 hz08 hz02 E fz46 bow01 E hz01 fz25 fold0 E fz44 bow41 E fz63 fz51 E bow41",
 };
 const NM = { mv: a => a.u + a.x + a.y, roar: a => "roar" + a.d, dash: a => "dash" + a.x + a.y + a.d, cut: () => "cut", bow: a => "bow" + a.x + a.y, fold: a => "fold" + a.i, lure: () => "lure", ally: a => "ally" + a.x + a.y };
 function replay2(b, l, line, carry) { let S = YW.init(b, l, carry || null);
@@ -115,6 +115,11 @@ test("長坂、定軍山五級 × 兩條路：20 條都贏，回合數對，戰�
 
 test("長坂、定軍山：入局以上，上一級的打法不能照搬到下一級", () => {
   for (const k of Object.keys(R2)) { const [, b, l, g] = /^([a-z]+)(\d)([a-z]+)$/.exec(k); if (l === "0") continue; for (let m = +l + 1; m < 5; m++) { const { S, bad } = replay2(b, m, R2[k]); assert.ok(bad || S.end !== "win", `${b} ${l}→${m} ${g} 照搬也贏`) } } });
+
+test("定軍山：平地的箭射不進營寨，上了高地才行；長坂入局起追兵壓在北橋頭就斷不了橋", () => {
+  const S = YW.init("dingjun", 0), h = S.U.find(u => u.id === "hz"), can = Z => YW.acts(Z).some(a => a.k === "bow" && a.x === 4 && a.y === 1); h.x = 1; h.y = 1; assert.equal(can(S), false, "平地"); S.T[1 * 9 + 1] = "^"; assert.equal(can(S), true, "高地");
+  for (const l of [0, 1, 2]) { const Z = YW.init("changban", l), P = i => Z.U.find(u => u.id === i); Object.assign(P("zhf"), { x: 4, y: 8 }); Object.assign(P("zhy"), { x: 3, y: 8 }); Z.saved.vil = 1; Z.U = Z.U.filter(u => u.s === "r" && !u.npc); const cut = () => YW.acts(Z).some(a => a.k === "cut");
+    assert.equal(cut(), true, "沒人壓著"); Z.U.push({ id: "c9", s: "b", mv: "cav", x: 4, y: 4, hp: 1 }); assert.equal(cut(), l === 0, "第 " + l + " 級，騎兵在 (4,4)") } });
 
 test("赤壁的結果接到定軍山：黃蓋還在＝有援手，南船撞掉＝識風；沒打過兩樣都沒有，五級照樣有解", () => {
   for (const [c, ally, sight] of [[null, 0, 0], [{ hg: true, sb: "kept" }, 1, 0], [{ hg: false, sb: "used" }, 0, 1]]) for (let l = 0; l < 5; l++) { const S = YW.init("dingjun", l, c); assert.equal(S.ally, ally); assert.equal(S.sight, sight);

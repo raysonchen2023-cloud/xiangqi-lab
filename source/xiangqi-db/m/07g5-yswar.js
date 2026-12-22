@@ -29,7 +29,7 @@ const YW=(()=>{
     folds:[{n:"北灘",e:"North bar",c:[[0,2],[1,2],[2,2]],on:0},{n:"中洲",e:"Mid bar",c:[[3,3],[4,3],[5,3]],on:1},{n:"東灘",e:"East bar",c:[[6,3],[7,3],[8,3]],on:0}],
     /* 五級差在「要懂什麼」，不是只砍回合：0 聽書＝一步步帶（只有箭樓）；1 入局＝兩船同時挨打，救哪邊先（加投石、哨船）；2 破陣＝快船走馬步，用蹩腳擋住它，下一回合多一手；
        3 國手＝江心有潮，每回合把那一列的船帶一格，炮架和落點都要先算；4 千秋＝旗艦蒙濕牛皮，光點火燒不動，而且東風只在第 3、6、9 回合起，要算好什麼時候點火、什麼時候放「東風」 */
-    lv:[{n:10,hp:3,fold:4,g:1},{n:8,hp:2,fold:3,g:1,cat:1},{n:8,hp:2,fold:3,g:1,cat:1,k:[[1,5]]},{n:8,hp:2,fold:3,g:1,cat:1,tide:[6,1]},{n:9,hp:2,fold:3,g:1,cat:1,wet:1,gust:3}],
+    lv:[{n:10,hp:3,fold:4,g:1},{n:8,hp:3,fold:3,g:1,cat:1},{n:8,hp:2,fold:3,g:1,cat:1,k:[[1,5]]},{n:8,hp:2,fold:3,g:1,cat:1,tide:[6,1]},{n:9,hp:2,fold:3,g:1,cat:1,wet:1,gust:3}],
     init(l,carry,ov){const L={...this.lv[l],...(ov||{})},T=this.map.join("").split(""),F=cp(this.folds);const S={b:"chibi",l,W:9,H:10,T,F,turn:1,N:L.n,ap:2,end:null,why:"",wind:0,combo:1,foldN:L.fold,wet:L.wet?1:0,gust:L.gust||0,tide:L.tide?{y:L.tide[0],d:L.tide[1]}:null,link:1,fired:0,saved:{},lost:{},used:[],route:"",first:"",carry:carry||null,U:[],B:[],I:[]};
       for(const f of F)if(f.on)for(const[x,y]of f.c)T[y*9+x]="=";
       const c=carry&&carry.side; /* 長坂：0＝先護左渡（百姓）→ 北船離岸近一格；1＝先救右路（阿斗）→ 魯肅多一次摺岸 */
