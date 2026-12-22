@@ -295,10 +295,10 @@ function btg2Pov(v,side,me){if(v==null)return null;const s=(side||"r")===(me||"r
 /* ---------- 第 2 期：設定、裁判、對局（資料 B.advs、B.rears 跟發布走；沒有就回 null，卡片照「設定準備中」不能點）---------- */
 /* 優勢判勝：B.advs[c.play.ap]＝{fen,turn,src,tags,say?,ai?}；步數照難度（卡片 play.n 可以蓋過） */
 function battleAdvCfg(B,c){const A=c&&c.play&&(B.advs||{})[c.play.ap];if(!A||!A.fen)return null;const d=diffNow();return{...A,turn:A.turn||"r",n:(c.play.n|0)||btg2Pick(BTG2_CFG.adv.n,d),ai:btg2Pick(A.ai||[3,4,5,6,7],d),depth:BTG2_CFG.adv.depth}}
-/* 殿後：B.rears[c.play.rp]＝{fen,turn:"b",guard:"e3"（護送子所在格）,gname?（「糧車」）,goal?:"e9"（突圍目標格）,ai?,say?} */
+/* 殿後：B.rears[c.play.rp]＝{fen,turn:"b",guard:"e3"（護送子所在格）,gname?（「糧車」）,goal?:"e9"（突圍目標格）,ns?（各難度步數，沒寫照 BTG2_CFG.rear.n）,ai?,say?} */
 function battleRearCfg(B,c){const R=c&&c.play&&(B.rears||{})[c.play.rp];if(!R||!R.fen||!R.guard)return null;const d=diffNow(),C=window.XQCore;let guard=-1,goal=-1;
   try{guard=C.parseSq(R.guard);if(R.goal)goal=C.parseSq(R.goal)}catch(e){return null}if(!(guard>=0))return null;
-  return{...R,turn:R.turn||"b",n:(c.play.n|0)||btg2Pick(BTG2_CFG.rear.n,d),ai:btg2Pick(R.ai||BTG2_CFG.rear.ai,d),guard,goal,gname:R.gname||"糧車",depth:BTG2_CFG.rear.depth}}
+  return{...R,turn:R.turn||"b",n:(c.play.n|0)||btg2Pick(R.ns||BTG2_CFG.rear.n,d),ai:btg2Pick(R.ai||BTG2_CFG.rear.ai,d),guard,goal,gname:R.gname||"糧車",depth:BTG2_CFG.rear.depth}}
 /* 卡片用：三種電腦對弈玩法的設定（守城、優勢判勝、殿後） */
 function btg2CfgOf(B,c){const m=battleMode(c);return m==="hold"?battleHoldCfg(B,c):m==="adv"?battleAdvCfg(B,c):m==="rear"?battleRearCfg(B,c):null}
 /* 裁判：固定深度評一次，換成玩家視角；4 秒內評不出來或沒有主線＝這次跳過（null） */
@@ -341,7 +341,7 @@ function btg2Bar(v,x,S){if(!v||!v.isConnected||!x)return;btg2Css();let el=v.quer
   const en=btgEn(),t=cp>=600?(en?"We have the upper hand":"我軍大占上風"):cp>=150?(en?"We have a slight edge":"我軍稍好"):cp>-150?(en?"Evenly matched":"兩軍相持"):cp>-600?(en?"The enemy has a slight edge":"敵軍稍好"):(en?"The enemy has the upper hand":"敵軍大占上風");
   el.querySelector("span").textContent=(en?"Battle state: ":"戰況：")+t}
 function btg2Css(){if(typeof document==="undefined"||document.getElementById("btg2Css"))return;const s=document.createElement("style");s.id="btg2Css";
-  s.textContent=".btg2-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 2px}.btg2-bar>i{flex:1 1 120px;min-width:0;height:8px;border-radius:4px;background:rgba(160,60,40,.35);overflow:hidden}.btg2-bar>i>b{display:block;height:100%;background:#2f6f3a;transition:width .6s}.btg2-bar>span{flex:none;font-size:12.5px;white-space:nowrap}";
+  s.textContent=".btg2-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 14px}.btg2-bar>i{flex:1 1 120px;min-width:0;height:8px;border-radius:4px;background:rgba(160,60,40,.35);overflow:hidden}.btg2-bar>i>b{display:block;height:100%;background:#2f6f3a;transition:width .6s}.btg2-bar>span{flex:none;font-size:12.5px;white-space:nowrap}";
   (document.head||document.body||document.documentElement).appendChild(s)}
 /* ---------- 第 2 期到這裡 ---------- */
 /* ---------- 朝代戰役地圖（SVG；座標都是地圖圖上的百分比，跟 park3d 的疆域、地名同一套）---------- */
