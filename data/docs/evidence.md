@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261222-1115）
+# 驗證紀錄（版本 20261222-1850）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-50961104515-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-22 11:14:14（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 6095 項＝**通過 5954**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1461 個檔，樹雜湊 SHA-256 `c437526e5c93690d47f01db0b163e4db8abd7c60bd58c4280be1deb78e3aee2a`），對應的發布版：`20261222-1115`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-51037264579-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-22 18:44:32（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 6105 項＝**通過 5964**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1464 個檔，樹雜湊 SHA-256 `c0f255b76fe3f59da64e9bf15c3b99ab4730888c4886f477dfd4ceafa39755a0`），對應的發布版：`20261222-1850`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,9 +158,9 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 4357 項（通過 4350、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
-| 混合 | 188 項（通過 186、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
-| 原始碼比對 | 496 項（通過 490、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
+| 行為 | 4365 項（通過 4358、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 混合 | 189 項（通過 187、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
+| 原始碼比對 | 497 項（通過 491、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
 
 - 測試名稱開頭有〔原始碼〕〔混合〕就是那一類；沒有標籤的是行為類（下面的索引另外標〔行為〕）。
@@ -397,7 +397,7 @@
 ### E10 評等字與局面句分清楚、兵數一致、錯過白吃說原因
 
 - 從哪一版：2345
-- 自動測試：8 項（行為 7、待分類 1）
+- 自動測試：9 項（行為 8、待分類 1）
   - ✔ 〔行為〕r06 紅 傌二進三【失著】：一致性
   - ✔ 〔行為〕不會平白送車：車走到沒人捉、卻會被白吃的格子，新手 <1%、業1 幾乎 0
   - ﹣ 略過 〔行為〕必改 4：calibrate-grades.js 只用最新 MXS 版本的盤（v1、v2 的新總分算法不同，不混算）（略過原因：沒有 calibrate-grades.js（校正工具只在開發者電腦，公開副本沒有））
@@ -406,6 +406,7 @@
   - ✔ 〔行為〕/db/grades：後來評好的補進存檔（帶 rr）；f、t 對不上的不補、已經有評等的不動；補完清單的 pend 跟著少
   - ✔ 〔行為〕貪心吃子的下法：能吃就吃基礎值最大的；沒子可吃就不白送子
   - ✔ 〔行為〕P0-UPD：不是模擬器時走 fail() → save()，upgrade.json 的 device 有 android、androidRelease、avdName（四種情況）
+  - ✔ 〔行為〕業1→業2→業3：漏看、貪吃逐級變少但還會犯，一步殺逐級看得更清楚，不會平白送車
 - 截圖：[05_關鍵步頁_從這步重下_白話.png](evidence/05_%E9%97%9C%E9%8D%B5%E6%AD%A5%E9%A0%81_%E5%BE%9E%E9%80%99%E6%AD%A5%E9%87%8D%E4%B8%8B_%E7%99%BD%E8%A9%B1.png)
 - 怎麼操作：看任一盤的檢討頁關鍵步說明。
 - 預期結果：「這步比建議的○少了約 N 個兵的價值（失著）；不過走完整盤還是紅方稍好…」，同一步各處兵數一致。
@@ -850,12 +851,13 @@
 ### E24 低段電腦擬人：新手～業1 的失誤像人類新手（漏看、貪吃、只看一步），幾乎不平白送車；分級有感
 
 - 從哪一版：下一版
-- 自動測試：5 項（行為 5）
+- 自動測試：6 項（行為 6）
   - ✔ 〔行為〕見子就吃：有白吃的大子，新手 ≥60%、業1 ≥90% 會吃
   - ✔ 〔行為〕不會平白送車：車走到沒人捉、卻會被白吃的格子，新手 <1%、業1 幾乎 0
   - ✔ 〔行為〕漏看你的威脅：車被捉著，新手常常沒看到（≥8%，而且是送車率的 5 倍以上）、等級越高越少
   - ✔ 〔行為〕貪吃被反吃：吃有人守的卒，新手常吃（≥20%），業1 少一半以上
   - ✔ 〔行為〕不看比分：同一個局面，雙方子力差多少（引擎分數整體平移 ±800，沒碰到 ±2500 夾值）選的著法都一樣——不會因為你快輸了就突然下出好棋
+  - ✔ 〔行為〕業1→業2→業3：漏看、貪吃逐級變少但還會犯，一步殺逐級看得更清楚，不會平白送車
 - 截圖：（無）
 - 怎麼操作：挑戰電腦選「新手」或「入門1」，故意拿車去捉它的馬、或放一顆有人守的兵給它吃；看說明 /data/docs/ai-levels.md。本機可跑 node --test xiangqi-lab/tools/test-human-ai.js、node xiangqi-lab/tools/human-ai-match.js 重現數據。
 - 預期結果：它常常沒看到你捉它的子、愛吃有人守的兵；但很少把車走到沒人捉卻會被白吃的格子；等級越高越少犯。
@@ -1040,6 +1042,7 @@
 | test-home-bar-1115.js | — | 0 | 0 | 3 |  | 3／3 |
 | test-home-c1-tap-1117.js | — | 0 | 0 | 0 | 2 | 2／2 |
 | test-home-gate-imgv-1216.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-home-menu-back-1222.js | — | 5 | 1 | 1 |  | 7／7 |
 | test-home-order.js | — | 5 | 0 | 1 |  | 6／6 |
 | test-home-pano.js | — | 0 | 0 | 0 | 12 | 11／12（略過 1） |
 | test-home-real-fallback-1220.js | — | 4 | 0 | 0 |  | 4／4 |
@@ -1584,6 +1587,7 @@
 | test-w368-home-rec-bounty-1209.js | — | 8 | 0 | 0 |  | 8／8 |
 | test-w504-cdn-gate-1216.js | — | 4 | 0 | 0 |  | 4／4 |
 | test-w51-qqev-words-1128.js | — | 2 | 0 | 2 |  | 4／4 |
+| test-w515-levels-1222.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w54-widget-privacy-1129.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w55-voice-deny-1130.js | — | 3 | 0 | 0 |  | 3／3 |
 | test-w63-duo-safe-1202.js | — | 2 | 0 | 0 |  | 2／2 |
@@ -3695,6 +3699,16 @@
 - ✔ 〔行為〕park3d 篩選：其他字元照舊擋掉
 - ✔ 〔行為〕改壞驗證：過場圖拿掉版號、或 park3d 篩選退回舊版，都抓得到
 
+### test-home-menu-back-1222.js
+
+- ✔ 〔行為〕選單開著按返回鍵：先收選單，再按一次才退出
+- ✔ 〔行為〕地圖開著按返回鍵：先收地圖，再按一次才退出；✕ 收起不留多的一筆
+- ✔ 〔行為〕點選單外面、按 Esc：只收選單，底下的東西不會被點到
+- ✔ 〔行為〕選單裡的畫風、帳號鈕照常；換頁後按一次返回就回首頁
+- ✔ 〔行為〕別的頁開地圖不登記（迷宮、名冊自己管上一頁）
+- ✔ 〔原始碼〕墊層樣式；真的 stmOpen 有登記返回鍵
+- ✔ 〔混合〕改壞驗證：每種改壞都要抓到（原樣是對照組）
+
 ### test-home-order.js
 
 - ✔ 〔行為〕首頁入口照「由上到下、同一列由左到右」：雲河星槎 → 對戰（觀星閣）→ 學習（藏譜石窟）→ 今日推薦 → 同桌對弈
@@ -3760,7 +3774,7 @@
 ### test-human-ai.js
 
 - ✔ 〔原始碼〕HUMANPICK 區塊是純函式：BEGIN／END 各一個、不碰存檔／畫面／引擎；亂數只用傳進來的 rnd（沒傳才退回 Math.random）
-- ✔ 〔行為〕分級：新手～業1（RLV 0～4）擬人，業2 以上、每步想幾秒的、笑面掌櫃都照舊
+- ✔ 〔行為〕分級：低段（舊版新手～業1、W515 起新手～業3）擬人，再上去、每步想幾秒的、笑面掌櫃都照舊
 - ✔ 〔行為〕規則：威脅淨虧（白吃＝整顆、吃了吃得回來＝扣掉；兵過河 2）
 - ✔ 〔行為〕同一個種子同一個結果（測試入口可注入亂數）
 - ✔ 〔行為〕見子就吃：有白吃的大子，新手 ≥60%、業1 ≥90% 會吃
@@ -9492,6 +9506,12 @@
 - ✔ 〔原始碼〕新的「借」說法都在 07h-qqev.js，而且內建字典都有英文
 - ✔ 〔行為〕兩個新句型實際跑得出英文（T 翻得出才翻、翻不出回 null）
 - ✔ 〔行為〕改壞驗證：把「押走」放回去，檢查要抓得到
+
+### test-w515-levels-1222.js
+
+- ✔ 〔行為〕業4 以上的深度、候選數、失誤幅度寫死；業5 起跟重配前一樣
+- ✔ 〔行為〕業1→業2→業3：漏看、貪吃逐級變少但還會犯，一步殺逐級看得更清楚，不會平白送車
+- ✔ 〔行為〕改壞驗證：每一種都套得上、都抓得到
 
 ### test-w54-widget-privacy-1129.js
 
