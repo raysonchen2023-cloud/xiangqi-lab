@@ -8,7 +8,7 @@ const rd = p => fs.readFileSync(path.join(ROOT, p), "utf8");
 const SUP = rd("xiangqi-lab/src/support.html"), ACCT = rd("xiangqi-db/m/07m6-acct.js"), DICT = rd("xiangqi-db/m/07i18n.js"), SAFE = rd("xiangqi-db/m/07x4-lobbysafe.js");
 
 /* 12/22（W514）首頁頂欄改版：帳號鈕收進右上角「選單」（07z6b-hometop.js）。收進 m.html 的那一版，支援頁必須寫新路徑、不能留舊的；還沒收進來的版本照舊必須寫「手機只有圖示」 */
-const MENU = rd("xiangqi-db/m.html").includes("//#include m/07z6b-hometop.js");
+const MENU = /^\/\/#include m\/07z6b-hometop\.js$/m.test(rd("xiangqi-db/m.html"));
 const HINT = MENU ? { zh: "按右上角的「選單」（扇子圖示），再按「☁ 帳號」", en: 'tap "Menu" (the fan icon) at the top right, then "☁ Account"' } : { zh: "手機上只顯示 ☁ 圖示", en: "on phones, only the ☁ icon is shown" };
 const STALE = MENU ? /手機上只顯示 ☁ 圖示|only the ☁ icon is shown/ : /按右上角的「選單」|tap "Menu"/;
 /* 支援頁提到的按鈕：中文要在帳號程式裡，英文要是字典裡那個中文鍵的翻譯 */
