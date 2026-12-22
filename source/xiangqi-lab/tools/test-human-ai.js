@@ -14,6 +14,9 @@ const HP_SRC=cut(LOCAL,"/* HUMANPICK:BEGIN */","/* HUMANPICK:END */","local.js �
 const HP=new Function("C",HP_SRC+"\nreturn HUMANPICK(C);")(C);
 const RLV=new Function("return "+LOCAL.match(/const RLV=(\[[\s\S]*?\]);/)[1])();
 const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+/* 12/22 W515 難度重配：業2、業3 也改成擬人選步、業1～業3 少算一步。兩版的數字都寫死，看 RLV 最後一個 hm 是哪一版就照那一版逐項比對；不是這兩版之一就紅 */
+const VER={4:{hm:[0,1,2,3,4],depth:[1,1,2,2,3],mpv:[40,36,32,28,24],next:{depth:4,mpv:6}},6:{hm:[0,1,2,3,4,5,6],depth:[1,1,2,2,2,3,4],mpv:[40,36,32,28,24,22,20],next:{depth:6,mpv:4}}};
+const TOPHM=Math.max(...RLV.filter(x=>Number.isInteger(x.hm)).map(x=>x.hm)),V=VER[TOPHM],NH=V?V.hm.length:0;
 const LOW=RLV[0],MID=RLV[2],AM1=RLV[4];   /* 新手、入門2、業1 */
 
 /* 假引擎：每個合法著法一條；v＝吃到的子力×130 − 走完淨虧×130（吃了會被吃回的、走到被白吃的格子，都照規則算），再加一點固定的小差異 */
@@ -38,16 +41,18 @@ test("〔原始碼〕HUMANPICK 區塊是純函式：BEGIN／END 各一個、不�
   assert.doesNotMatch(HP_SRC.replace(/\/\*[\s\S]*?\*\//g,""),/\bP\.(board|moves|turn|id|human|level)\b|\b(ls|localStorage|XQEngine|fetch|window|document)\s*[.(\[]|(?<!rnd\|\|)Math\.random/,"區塊裡不能碰存檔、引擎、畫面、Math.random");
   assert.ok(LOCAL.indexOf("/* HUMANPICK:END */")<LOCAL.indexOf("/* STYLEPICK:BEGIN */"),"跟笑面掌櫃的區塊分開、不重疊")});
 
-test("分級：新手～業1（RLV 0～4）擬人，業2 以上、每步想幾秒的、笑面掌櫃都照舊",()=>{
-  for(let i=0;i<RLV.length;i++)assert.equal(HP.on(RLV[i]),i<5,"RLV "+i);
+test("分級：低段（舊版新手～業1、W515 起新手～業3）擬人，再上去、每步想幾秒的、笑面掌櫃都照舊",()=>{
+  assert.ok(V,"沒登記的低段配方：最高 hm "+TOPHM);assert.equal(HP.PROF.length,NH,"擬人參數檔數");
+  for(let i=0;i<RLV.length;i++)assert.equal(HP.on(RLV[i]),i<NH,"RLV "+i);
   assert.equal(HP.on({movetime:6000}),false);assert.equal(HP.on(null),false);
-  assert.deepEqual(RLV.slice(0,5).map(x=>x.hm),[0,1,2,3,4]);
-  assert.deepEqual(RLV.slice(0,5).map(x=>x.depth),[1,1,2,2,3],"看幾步照舊：新手、入門1 只看一步");
-  assert.deepEqual(RLV.slice(0,5).map(HP.mpvOf),[40,36,32,28,24]);assert.equal(HP.mpvOf(RLV[5]),6);assert.equal(HP.mpvOf({movetime:300}),1);
+  assert.deepEqual(RLV.slice(0,NH).map(x=>x.hm),V.hm);
+  assert.deepEqual(RLV.slice(0,NH).map(x=>x.depth),V.depth,"看幾步：新手、入門1 只看一步");
+  assert.deepEqual(RLV.slice(0,NH).map(HP.mpvOf),V.mpv);assert.equal(RLV[NH].depth,V.next.depth);assert.equal(HP.mpvOf(RLV[NH]),V.next.mpv);assert.equal(HP.mpvOf({movetime:300}),1);
   /* 參數單調：等級越高越會注意、越不貪、越不亂 */
   const P=HP.PROF;for(let i=1;i<P.length;i++)for(const k of["old","maj","min","disc","recap","see","mate","mated"]){assert.ok(P[i][k]>=P[i-1][k],k+" 第 "+i+" 級")}
   for(let i=1;i<P.length;i++){assert.ok(P[i].greed<P[i-1].greed);assert.ok(P[i].T<P[i-1].T)}
-  for(const p of P)assert.ok(p.maj>=0.97&&p.maj>p.old+0.1,p.name+"：自己走過去的大子比較會注意（送大子遠少於漏看）")});
+  for(const p of P.slice(0,5))assert.ok(p.maj>=0.97&&p.maj>p.old+0.1,p.name+"：自己走過去的大子比較會注意（送大子遠少於漏看）");
+  for(const p of P)assert.ok(p.maj>=0.97&&(1-p.maj)*4.1<=1-p.old,p.name+"：送大子的機率最多是漏看的 1/4（業2 以上漏看本來就少，差值不到 0.1，改看倍率）")});
 
 test("規則：威脅淨虧（白吃＝整顆、吃了吃得回來＝扣掉；兵過河 2）",()=>{
   const b=C.parseFen(HANG);assert.deepEqual(HP.threats(b,"r"),{});
@@ -56,7 +61,7 @@ test("規則：威脅淨虧（白吃＝整顆、吃了吃得回來＝扣掉；�
   assert.equal(HP.val("P",C.parseSq("a5")),2);assert.equal(HP.val("P",C.parseSq("a3")),1);assert.equal(HP.val("p",C.parseSq("a4")),2)});
 
 test("同一個種子同一個結果（測試入口可注入亂數）",()=>{
-  const{b,r}=fakeLines(C.START,"r");for(const lv of RLV.slice(0,5)){const a=[1,2,3,4,5].map(s=>HP.pick(r,lv,b,"r",rng(s)).mv),c=[1,2,3,4,5].map(s=>HP.pick(r,lv,b,"r",rng(s)).mv);assert.deepEqual(a,c)}});
+  const{b,r}=fakeLines(C.START,"r");for(const lv of RLV.slice(0,NH)){const a=[1,2,3,4,5].map(s=>HP.pick(r,lv,b,"r",rng(s)).mv),c=[1,2,3,4,5].map(s=>HP.pick(r,lv,b,"r",rng(s)).mv);assert.deepEqual(a,c)}});
 
 test("見子就吃：有白吃的大子，新手 ≥60%、業1 ≥90% 會吃",()=>{
   const lo=freq(FREE,LOW,600)["a0a5"]||0,hi=freq(FREE,AM1,600)["a0a5"]||0;
@@ -88,7 +93,7 @@ test("不看比分：同一個局面，雙方子力差多少（引擎分數整�
 
 test("候選太少／沒有 hm：照引擎第一步；回傳的著法一定在候選裡",()=>{
   const{b,r}=fakeLines(C.START,"r");assert.equal(HP.pick({best:"h2e2",lines:[r.lines[0]]},LOW,b,"r",rng(1)).mv,r.lines[0].mv);
-  assert.equal(HP.pick(r,RLV[6],b,"r",rng(1)).why,"single");
+  assert.equal(HP.pick(r,RLV[NH],b,"r",rng(1)).why,"single");
   for(let s=1;s<=50;s++)assert.ok(r.lines.some(x=>x.mv===HP.pick(r,LOW,b,"r",rng(s)).mv))});
 
 test("速度：開局 44 條候選，選一步 < 60 毫秒（手機上每步本來就至少等 1 秒）",()=>{
@@ -102,5 +107,5 @@ test("〔原始碼〕接線：挑戰電腦、車輪戰用 HP（笑面掌櫃優�
   assert.match(LOCAL,/zl\.nodes\?\{nodes:zl\.nodes\}:lv\.movetime/,"掌櫃真功夫（開發者 11/12）：固定節點數，跟訓練循環一樣");
   assert.match(LOCAL,/const ZG_X_NODES=553,zgLv=\(G,lv\)=>G&&G\.zgx\?\{nodes:ZG_X_NODES\}:lv;/,"訓練循環第 10 輪正式輪校準的 553 節點");
   assert.match(LOCAL,/hp\?HP\.pick\(r,lv,t\.board,t\.turn,Math\.random\)\.mv:pickMove\(r,lv\)/,"車輪戰");
-  assert.match(LOCAL,/HP\.on\(x\)\?HP\.DESC\[x\.hm\]/);assert.equal(HP.DESC.length,5);
+  assert.match(LOCAL,/HP\.on\(x\)\?HP\.DESC\[x\.hm\]/);assert.equal(HP.DESC.length,NH);assert.equal(new Set(HP.DESC).size,NH,"每一級的說明不能一樣");
   assert.ok(LOCAL.indexOf("const HP=HUMANPICK(C);")<LOCAL.indexOf("const LVDESC="),"HP 要在難度表之前建好")});
