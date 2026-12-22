@@ -109,7 +109,7 @@ test("W304 預覽站：頁面每次問網路（no-store），不拿快取裡的 
   assert.deepEqual(i.opened, ["xqlab-app-20261202-0000"], "開一個同名空快取，首頁版號（appVer）讀得到");
 });
 
-test("W304 正式站行為不變：github.io 上 data/ 照舊先問 CDN；拿掉 W304 段落後跟修正前的根目錄 sw.js 逐字相同（版號除外）", async () => {
+test("W304 正式站行為不變：github.io 上 data/ 照舊先問 CDN；根目錄 sw.js 整份等於 src 或整份等於發布前那一份（版號除外）", async t => {
   const prodRoute = u => u.startsWith(CDN) ? { status: 200, body: "CDN " + u } : { status: 200, body: "GH " + u };
   const e = swEnv(PROD, prodRoute, SWV);
   const r = await e.get("data/kaiju.json");
@@ -122,46 +122,34 @@ test("W304 正式站行為不變：github.io 上 data/ 照舊先問 CDN；拿掉
   /* 12/19 首頁畫風「寫實」：外觀快取多收 homemap-real（一行說明＋正則多一個資料夾，逐字），發布前根目錄還沒有，兩邊都拿掉再比 */
   const HMR = "    // 12/19 首頁畫風「寫實」：data/homemap-real/（跟 data/homemap/ 同檔名，07z hmDir）也進這個快取，切過去看過一次之後改版不用重抓\n";
   assert.equal(SWV.split(HMR).length, 2, "src/sw.js 的寫實圖說明要剛好是這一行"); assert.equal(SWV.split("|homemap|homemap-real|").length, 2, "外觀快取正則的 homemap-real 要剛好一處");
-  /* 12/23 W521（一個檔 CDN 失敗不再拖累全部檔）：改到 CDN 失敗處理，發布前根目錄還是舊的，兩邊都逐字換回改之前的寫法再比。新增的兩段用 sha256 釘住，多改一個字就換不掉、照樣紅。行為由 test-w521-sw-cdndown-1223.js 驗 */
-  const W521_CUT = [[/\/\* 12\/23 W521（場景底圖整張空白）[\s\S]*?\nfunction cdnFail\(q\)[^\n]*\n/, "0812b33d129c6cbc"], [/\/\* 12\/23 W521：GitHub 也沒有[^\n]*\n/, "cc92d9baa80d1f78"]];
-  const W521 = [
-    ["FP=null;const cdnBad=new Map();", "FP=null;"],
-    ["const cdnAble=(rel,req)=>!PREVIEW&&", "const useCdn=(rel,req)=>!PREVIEW&&"],
-    ["&&!(req&&req.headers.has(\"range\"));\nconst useCdn=(rel,req)=>cdnAble(rel,req)&&Date.now()>cdnDown&&Date.now()>(cdnBad.get(rel)||0);", "&&Date.now()>cdnDown&&!(req&&req.headers.has(\"range\"));"],
-    ["網路錯、逾時或 5xx 就記 cdnFail(q)（q.rel＝整檔的路徑、q.ms＝逾時）。", "網路錯或 5xx 之後 2 分鐘都直接走 GitHub。"],
-    ["async function cdnRaw(rel,mode,sig,q){", "async function cdnRaw(rel,mode,sig){"],
-    ["ac.abort(),q.ms||10000);", "ac.abort(),10000);"],
-    ["if(r.status>=500)cdnFail(q);", "if(r.status>=500)cdnDown=Date.now()+120000;"],
-    ["if(!(sig&&sig.aborted))cdnFail(q);return null}}\n/* 切塊", "if(!(sig&&sig.aborted))cdnDown=Date.now()+120000;return null}}\n/* 切塊"],
-    ["中途斷掉時回應會出錯，這個檔接下來 2 分鐘先走 GitHub */", "中途斷掉時回應會出錯，接下來 2 分鐘改走 GitHub */"],
-    ["async function cdnParts(rel,mode,sig,want,q){", "async function cdnParts(rel,mode,sig,want){"],
-    ["cdnRaw(rel+\".parts.json\",mode,sig,q)", "cdnRaw(rel+\".parts.json\",mode,sig)"],
-    ["cdnRaw(dir+P.parts[0].f,mode,sig,q)", "cdnRaw(dir+P.parts[0].f,mode,sig)"],
-    ["（回應出錯，這個檔接下來 2 分鐘先走 GitHub）；畫面自己取消的不算 CDN 失敗 */", "（回應出錯，接下來 2 分鐘改走 GitHub） */"],
-    ["cdnRaw(dir+P.parts[i].f,mode,sig,q)", "cdnRaw(dir+P.parts[i].f,mode,sig)"],
-    ["if(!(sig&&sig.aborted))cdnFail(q);ctl.error(err)", "cdnDown=Date.now()+120000;ctl.error(err)"],
-    ["async function cdnGet(rel,url,mode,sig,onStale,q={rel}){", "async function cdnGet(rel,url,mode,sig,onStale){"],
-    ["const p=await cdnParts(rel,mode,sig,want,q)", "const p=await cdnParts(rel,mode,sig,want)"],
-    ["const r=await cdnRaw(rel,mode,sig,q)", "const r=await cdnRaw(rel,mode,sig)"],
-    ["(await cdnParts(rel,mode,sig,want,q))", "(await cdnParts(rel,mode,sig,want))"],
-    ["catch(e){if(!(sig&&sig.aborted))cdnFail(q);return null}}\n/* 先試", "catch(e){return null}}\n/* 先試"],
-    ["const sig=req&&req.signal,q={rel,bad:cdnAble(rel,req)},ask=()=>cdnGet(rel,url,mode,sig,o=>{st=o},q);if(useCdn(rel,req)){q.bad=false;const r=await ask();", "if(useCdn(rel,req)){const r=await cdnGet(rel,url,mode,req&&req.signal,o=>{st=o});"],
-    ["if(!st){const g=await gh();if(!q.bad||!g||g.ok||(sig&&sig.aborted)||!(await cdnAlive()))return g;q.ms=5000;return(await ask())||st||g}\n  try", "if(!st)return gh();try"],
-    [".json$/.test(url.pathname)){if(cdnAble(rel,req))", ".json$/.test(url.pathname)){if(useCdn(rel,req))"],
-    ["has(\"pre\")){if(cdnAble(rel,req))", "has(\"pre\")){if(useCdn(rel,req))"],
-    ["const res=await viaCdn(req,rel,url,\"no-cache\",()=>fetch(req.url,{cache:\"no-cache\"}));if(res.ok)await c.put(req.url,res.clone());return isolate(res)}\n    // 外觀圖", "const res=await fetch(req.url,{cache:\"no-cache\"});if(res.ok)await c.put(req.url,res.clone());return isolate(res)}\n    // 外觀圖"],
-  ];
-  const sha = x => require("crypto").createHash("sha256").update(x).digest("hex").slice(0, 16);
-  for (const [re, h] of W521_CUT) assert.equal(sha((SWV.match(re) || [""])[0]), h, "src/sw.js 的 W521 新增段被改過：" + re);
-  for (const [n] of W521) assert.equal(SWV.split(n).length, 2, "src/sw.js 的 W521 改動要剛好一處：" + n);
-  const un521 = s => W521.reduce((x, [n, o]) => x.replace(n, () => o), W521_CUT.reduce((x, [re, h]) => x.replace(re, m => sha(m) === h ? "" : m), s));
-  const strip = s => un521(s).replace(HMR, "").replace("|homemap|homemap-real|", "|homemap|").replace(DAILY, "").replace(/\/\* W304（12\/2）[\s\S]*?const PREVIEW=[^;]+;\n/, "").replace("!PREVIEW&&", "")
+  /* 12/23 W521（一個檔 CDN 失敗不再拖累全部檔）改到很多處，不再逐段換回去比：src 整份、根目錄發布前那一份各釘一個 sha256（版號先換成同一個）。
+     根目錄只准兩種：整份跟 src 一樣（已發布），或整份是發布前那一份；新舊寫法混用、少一段都紅。
+     之後改 src/sw.js：SRC_SHA 換成新的；根目錄發布過了，ROOT_BEFORE 換成那時根目錄的 */
+  const SRC_SHA = "aa83d8bae8d3e1f8afda6a77722ff1d817dea8cc37771f27059e35c0e062ab96", ROOT_BEFORE = "9e00e21324103b57f0cceca4cd8911c3ed620667fabbdd4fcaa9d7b58bb52278";
+  const sha = x => require("crypto").createHash("sha256").update(x).digest("hex");
+  assert.equal(sha(SWV), SRC_SHA, "src/sw.js 改過了：看過差異再換 SRC_SHA");
+  const rootOk = x => x === SWV || sha(x) === ROOT_BEFORE;
+  const strip = s => s.replace(HMR, "").replace("|homemap|homemap-real|", "|homemap|").replace(DAILY, "").replace(/\/\* W304（12\/2）[\s\S]*?const PREVIEW=[^;]+;\n/, "").replace("!PREVIEW&&", "")
     .replace(/if\(PREVIEW\)\{e\.waitUntil[^\n]*?return\}[^\n]*?\*\/ ?/, "").replace(/\n  if\(PREVIEW\)\{e\.respondWith\(pvGet[^\n]*/, "").replace(/\/\* W304：預覽站的抓法[\s\S]*?status:503,headers:\{"content-type":"text\/plain; charset=utf-8"\}\}\)\}\n/, "");
   const before = strip(SWV);
   for (const k of ["PREVIEW", "pvGet"]) assert.ok(!before.includes(k), "拿掉 W304 段落後還剩 " + k);
-  /* 對照倉庫根目錄的 sw.js（main 上是修正前那份；發布後是這份蓋版號）：兩邊都拿掉 W304 段落、版號換成同一個，要逐字相同 */
+  /* 對照倉庫根目錄的 sw.js（發布前是舊的那一份；發布後是 src 蓋版號） */
   assert.ok(ROOT, "找不到倉庫根目錄（run-tests 的 xiangqi-lab/site 或公開倉庫根目錄）");
-  assert.equal(strip(noVer(rd(path.join(ROOT, "sw.js")))), before, "正式站那條路徑跟修正前不一樣");
+  const R = noVer(rd(path.join(ROOT, "sw.js")));
+  assert.ok(rootOk(R), "根目錄 sw.js 既不是 src 這一份、也不是發布前那一份（新舊混用或被改過）");
+  /* 改壞驗證：根目錄新舊混用、少一段，都要判不合格 */
+  const T0 = "ac.abort(),10000);", T1 = "ac.abort(),q.ms||10000);", mix = [
+    R === SWV ? ["已發布的根目錄，逾時換回舊寫法", R, T1, T0] : ["發布前的根目錄混進新的逾時寫法（q 沒定義）", R, T0, T1],
+    ["cdnRaw 少參數 q", SWV, "async function cdnRaw(rel,mode,sig,q){", "async function cdnRaw(rel,mode,sig){"],
+    ["cdnFail 整段刪掉", SWV, SWV.match(/function cdnFail\(q,e,raw\)[^\n]*\n/)[0], ""],
+    ["5xx 改回全站停 2 分鐘", SWV, "if(r.status>=500)cdnFail(q);", "if(r.status>=500)cdnDown=Date.now()+120000;"],
+    ["重問段換回舊寫法", SWV, SWV.match(/if\(!st\)\{const g=await gh\(\);[^\n]*\n  try/)[0], "if(!st)return gh();try"],
+    ["發布後少了每日殘局放行", SWV, DAILY, ""],
+  ];
+  for (const [nm, x, a, b] of mix) {
+    assert.equal(x.split(a).length, 2, nm + "：要剛好改到一處"); const bad = x.replace(a, () => b); assert.notEqual(bad, x);
+    assert.equal(rootOk(bad), false, nm + "：根目錄混用卻沒抓到"); t.diagnostic(`改壞根目錄「${nm}」：「${a.trim().slice(0, 90)}」→「${b}」，判不合格`);
+  }
 });
 
 /* ---------- preview-build.js：src 的 sw.js 蓋版號放到根目錄 ---------- */

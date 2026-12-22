@@ -14,7 +14,7 @@ const APP_FILES=["./","index.html","core.js","engine.js","local.js","varengine.j
    超過 20 MB 的檔在 CDN 上切成幾塊（tools/cdn-deploy.js）：讀 <檔名>.parts.json，照順序把各塊接成一個回應，Content-Type、Content-Length 照整檔。 */
 const CDN_ON=true,CDN="https://xiangqi-cdn.pages.dev/";
 const BASE=new URL("./",self.location.href).pathname,GH_ONLY=/^data\/(banlist|preload|big-books)\.json$/,SPLIT=/^(data\/(gmgames|tour-[\d-]+)\.json|engine\/pikafish\.nnue)$/;
-let cdnDown=0,FP=null;const cdnBad=new Map();
+let cdnDown=0,FP=null;const cdnBad=new Map(),cdnSlow=new Map();
 const relOf=u=>u.pathname.startsWith(BASE)?u.pathname.slice(BASE.length):"";
 /* Range（分段）請求照舊走 GitHub */
 /* W304（12/2）：PR 預覽站（Cloudflare Pages 專案 xiangqi-pr-preview，網域 <分支或部署代號>.xiangqi-pr-preview.pages.dev）上，
@@ -23,7 +23,7 @@ const relOf=u=>u.pathname.startsWith(BASE)?u.pathname.slice(BASE.length):"";
    不預先存快取、不讀快取；跨來源隔離標頭照舊加（電腦棋手要多執行緒）。只看網域，正式站（github.io）、App 內建頁面完全不受影響 */
 const PREVIEW=/(^|\.)xiangqi-pr-preview\.pages\.dev$/.test(self.location.hostname);
 const cdnAble=(rel,req)=>!PREVIEW&&CDN_ON&&/^(data|engine)\//.test(rel)&&!GH_ONLY.test(rel)&&!(req&&req.headers.has("range"));
-const useCdn=(rel,req)=>cdnAble(rel,req)&&Date.now()>cdnDown&&Date.now()>(cdnBad.get(rel)||0);
+const useCdn=(rel,req)=>cdnAble(rel,req)&&!cdnPing&&Date.now()>cdnDown&&Date.now()>(cdnBad.get(rel)||0);
 const hex=async b=>[...new Uint8Array(await crypto.subtle.digest("SHA-1",b))].map(x=>x.toString(16).padStart(2,"0")).join("");
 /* 內容指紋（檔案路徑 → sha1 前 8 碼）：讀這一版快取裡的 preload.json、big-books.json（都在 GitHub 上） */
 function fpLoad(){return FP||(FP=(async()=>{const m=new Map();try{const c=await caches.open(APP_CACHE);
@@ -32,27 +32,32 @@ function fpLoad(){return FP||(FP=(async()=>{const m=new Map();try{const c=await 
     const B=await get("data/big-books.json");if(Array.isArray(B))for(const g of B)if(g.h)m.set("data/"+g.key+".json",g.h)}catch(e){FP=null}return m})())}
 /* 12/23 W521（場景底圖整張空白）：以前任何一個檔網路錯、逾時或 5xx 一次，cdnDown 就讓「所有」檔 2 分鐘不問 CDN；大圖只放 CDN，這 2 分鐘 GitHub 一定 404，CSS 背景圖也不會自己重抓。改成分兩層：
    cdnBad＝這一個檔 2 分鐘內先問 GitHub（別的檔照舊問 CDN）；cdnDown＝整個 CDN 不通，要另外探測過才算：抓失敗時用 HEAD 問一個小檔（4 秒；馬上失敗的隔 0.7 秒再問一次），有回應（不是 5xx）就是 CDN 還活著。
-   同時只有一個探測在跑，大家等同一個結果；探測失敗後一小段時間（馬上失敗 1 秒、逾時 10 秒）直接當不通、不再探，所以 CDN 真的全掛時不會每張圖都等滿逾時 */
+   同時只有一個探測在跑，大家等同一個結果；探測失敗後一小段時間（馬上失敗 1 秒、逾時 10 秒）直接當不通、不再探，所以 CDN 真的全掛時不會每張圖都等滿逾時。
+   探測還沒有結果時，新的請求先問 GitHub（useCdn 看 cdnPing），GitHub 也沒有才等探測結果，不去陪著等滿逾時。
+   cdnSlow＝1 分鐘內逾時的檔（中間只要有一個檔整個收完就清空）：滿 3 個不同的檔，小檔有回應也不算數，還要真的 GET 其中一個檔、4 秒內拿到內容才算活著 */
 let cdnPing=null,cdnPingAt=0;
 function cdnAlive(){if(cdnPing)return cdnPing;if(Date.now()<cdnPingAt)return Promise.resolve(false);
-  const one=async()=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),4000);try{return(await fetch(CDN+"data/books.json",{method:"HEAD",mode:"cors",credentials:"omit",cache:"no-store",signal:ac.signal})).status<500}catch(e){return ac.signal.aborted?null:false}finally{clearTimeout(t)}};
+  const one=async f=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),4000);try{const r=await fetch(CDN+(f||"data/books.json"),{method:f?"GET":"HEAD",mode:"cors",credentials:"omit",cache:"no-store",signal:ac.signal});if(f&&r.body)await r.body.getReader().read();return r.status<500}catch(e){return ac.signal.aborted?null:false}finally{clearTimeout(t);ac.abort()}};
+  const slow=()=>{for(const[k,v]of cdnSlow)if(Date.now()-v[1]>60000)cdnSlow.delete(k);return cdnSlow.size>=3?[...cdnSlow.values()].pop()[0]:null};
   return cdnPing=(async()=>{let ok=await one();if(ok===false){await new Promise(f=>setTimeout(f,700));ok=await one()}
+    const f=ok&&slow();if(f){ok=await one(f);if(ok)cdnSlow.clear()}
     if(ok)cdnDown=0;else{cdnDown=Date.now()+120000;cdnPingAt=Date.now()+(ok===null?10000:1000)}cdnPing=null;return!!ok})()}
-function cdnFail(q){q.bad=true;cdnBad.set(q.rel,Date.now()+120000);cdnAlive()}
+/* 記一次失敗：q.rel＝整檔的路徑、e＝錯誤（AbortError＝我們自己的逾時）、raw＝實際去要的路徑（切塊時是某一塊） */
+function cdnFail(q,e,raw){q.bad=true;cdnBad.set(q.rel,Date.now()+120000);if(e&&e.name==="AbortError"){cdnSlow.delete(q.rel);cdnSlow.set(q.rel,[raw||q.rel,Date.now()])}cdnAlive()}
 /* 跟 CDN 要一個檔：10 秒內沒有回應就放棄（之後傳到一半卡住，由呼叫的地方用 r.xqAbort() 中斷）；網路錯、逾時或 5xx 就記 cdnFail(q)（q.rel＝整檔的路徑、q.ms＝逾時）。回傳 Response（可能是 404）或 null */
 async function cdnRaw(rel,mode,sig,q){if(sig&&sig.aborted)return null;const ac=new AbortController(),t=setTimeout(()=>ac.abort(),q.ms||10000);if(sig)sig.addEventListener("abort",()=>ac.abort(),{once:true});
   try{const r=await fetch(CDN+rel,{mode:"cors",credentials:"omit",cache:mode==="no-store"||mode==="reload"?mode:"no-cache",signal:ac.signal});clearTimeout(t);r.xqAbort=()=>ac.abort();if(r.status>=500)cdnFail(q);return r}
-  catch(e){clearTimeout(t);if(!(sig&&sig.aborted))cdnFail(q);return null}}
+  catch(e){clearTimeout(t);if(!(sig&&sig.aborted))cdnFail(q,e,rel);return null}}
 /* 切塊的大檔：先拿到第一塊才回應（拿不到就退回 GitHub）；中途斷掉時回應會出錯，這個檔接下來 2 分鐘先走 GitHub */
 async function cdnParts(rel,mode,sig,want,q){const m=await cdnRaw(rel+".parts.json",mode,sig,q);if(!m)return null;if(m.status===404)return undefined;if(!m.ok)return null;
   let P;try{P=await m.json()}catch(e){return null}if(!P||!Array.isArray(P.parts)||!P.parts.length||(want&&String(P.sha1).slice(0,want.length)!==want))return null;
   const dir=rel.slice(0,rel.lastIndexOf("/")+1),first=await cdnRaw(dir+P.parts[0].f,mode,sig,q);if(!first||!first.ok||!first.body)return null;
-  let i=0,pg=0,cur=first,rd=first.body.getReader();
-  /* 某一塊 30 秒都沒有新資料就中斷（回應出錯，這個檔接下來 2 分鐘先走 GitHub）；畫面自己取消的不算 CDN 失敗 */
-  const body=new ReadableStream({async pull(ctl){try{for(;;){const st=setTimeout(()=>cur.xqAbort(),30000);let x;try{x=await rd.read()}finally{clearTimeout(st)}const{done,value}=x;if(!done){pg+=value.byteLength;ctl.enqueue(value);return}
-        if(pg!==P.parts[i].size)throw new Error("CDN 塊大小不對 "+P.parts[i].f);if(++i>=P.parts.length){ctl.close();return}
-        const r=await cdnRaw(dir+P.parts[i].f,mode,sig,q);if(!r||!r.ok||!r.body)throw new Error("CDN 抓不到 "+P.parts[i].f);cur=r;rd=r.body.getReader();pg=0}}
-      catch(err){if(!(sig&&sig.aborted))cdnFail(q);ctl.error(err)}},cancel(){try{rd.cancel()}catch(err){}}});
+  let i=0,pg=0,off=false,cur=first,rd=first.body.getReader();
+  /* 某一塊 30 秒都沒有新資料就中斷（回應出錯，這個檔接下來 2 分鐘先走 GitHub）；畫面自己取消的（請求的 signal，或讀到一半不要了＝cancel）不算 CDN 失敗 */
+  const body=new ReadableStream({async pull(ctl){try{for(;;){const st=setTimeout(()=>cur.xqAbort(),30000);let x;try{x=await rd.read()}finally{clearTimeout(st)}if(off)return;const{done,value}=x;if(!done){pg+=value.byteLength;ctl.enqueue(value);return}
+        if(pg!==P.parts[i].size)throw new Error("CDN 塊大小不對 "+P.parts[i].f);if(++i>=P.parts.length){cdnSlow.clear();ctl.close();return}
+        const r=await cdnRaw(dir+P.parts[i].f,mode,sig,q);if(off){if(r)r.xqAbort();return}if(!r||!r.ok||!r.body)throw new Error("CDN 抓不到 "+P.parts[i].f);cur=r;rd=r.body.getReader();pg=0}}
+      catch(err){if(!off&&!(sig&&sig.aborted))cdnFail(q,err,dir+P.parts[Math.min(i,P.parts.length-1)].f);ctl.error(err)}},cancel(){off=true;try{rd.cancel()}catch(err){}}});
   const ty=/json/.test(P.type)?"application/json; charset=utf-8":P.type||"application/octet-stream";
   return new Response(body,{status:200,headers:{"content-type":ty,"content-length":String(P.size),"x-xq-cdn":"parts"}})}
 /* 收完整個回應；30 秒都沒有新資料就中斷（傳到一半卡住時改抓 GitHub） */
@@ -64,9 +69,9 @@ async function cdnGet(rel,url,mode,sig,onStale,q={rel}){try{const fr=url&&url.se
     const r=await cdnRaw(rel,mode,sig,q);if(!r)return null;
     if(r.status===404&&!SPLIT.test(rel))return(await cdnParts(rel,mode,sig,want,q))||null;
     if(!r.ok)return null;
-    const buf=await readAll(r);if(want&&(await hex(buf)).slice(0,want.length)!==want){if(onStale){const h0=new Headers(r.headers);h0.delete("content-encoding");h0.set("content-length",String(buf.byteLength));h0.set("x-xq-cdn","stale");onStale(new Response(buf,{status:200,statusText:"OK",headers:h0}))}return null}
+    const buf=await readAll(r);cdnSlow.clear();if(want&&(await hex(buf)).slice(0,want.length)!==want){if(onStale){const h0=new Headers(r.headers);h0.delete("content-encoding");h0.set("content-length",String(buf.byteLength));h0.set("x-xq-cdn","stale");onStale(new Response(buf,{status:200,statusText:"OK",headers:h0}))}return null}
     const h=new Headers(r.headers);h.delete("content-encoding");h.set("content-length",String(buf.byteLength));h.set("x-xq-cdn","1");
-    return new Response(buf,{status:200,statusText:"OK",headers:h})}catch(e){if(!(sig&&sig.aborted))cdnFail(q);return null}}
+    return new Response(buf,{status:200,statusText:"OK",headers:h})}catch(e){if(!(sig&&sig.aborted))cdnFail(q,e);return null}}
 /* 先試 CDN，不行就照原本的方式（gh）抓 */
 /* 11/13 開發者截圖「青石園環景壞了」：preload.json 指紋過期（換了圖忘了更新）時，CDN 的檔被丟掉、改走 GitHub，但大圖只放 CDN，GitHub 拿不到就整張空白。
    改成：指紋不符時先把 CDN 那份留著；GitHub 拿得到就照舊用 GitHub 的（小檔用 git 更新的做法不變），GitHub 也拿不到才改用 CDN 那份 */

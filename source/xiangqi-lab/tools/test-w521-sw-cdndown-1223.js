@@ -9,7 +9,7 @@ const CDN = "https://xiangqi-cdn.pages.dev/", SITE = "https://raysonchen2023-clo
 const A = "data/canjumap/a.webp", B = "data/canjumap/b.webp", ICON = "data/icons/qin/x.webp";
 const only = rel => /^data\/(canjumap|tour-|gmgames)/.test(rel) ? 404 : 200;   /* 場景底圖等大檔 GitHub 上沒有，其他檔有 */
 
-/* cdn(rel, 這個檔第幾次, 現在毫秒)、gh(rel)：回狀態碼；0＝馬上斷線，"hang"＝不回應，"cut"＝傳到一半斷，物件＝回這個 JSON。時鐘是虛擬的，沒事做就跳到下一個計時器 */
+/* cdn(rel, 這個檔第幾次, 現在毫秒)、gh(rel)：回狀態碼；0＝馬上斷線，"hang"＝不回應，"cut"＝傳到一半斷，"stall"＝傳一點就卡住，物件＝回這個 JSON。時鐘是虛擬的，沒事做就跳到下一個計時器 */
 function env(src, cdn, gh = only) {
   const H = {}, hits = [], stores = new Map(), nth = {}, timers = new Map(); let now = 1e12, id = 0; const t0 = now;
   const key = r => typeof r === "string" ? new URL(r, SITE).href : r.url;
@@ -17,11 +17,12 @@ function env(src, cdn, gh = only) {
   const caches = { open: async n => { if (!stores.has(n)) stores.set(n, store()); return stores.get(n) }, keys: async () => [...stores.keys()], delete: async n => stores.delete(n) };
   const fetch = async (r, o = {}) => {
     const u = new URL(key(r)), c = u.href.startsWith(CDN), rel = c ? u.href.slice(CDN.length) : u.pathname.replace("/xiangqi-lab/", ""), m = o.method || "GET", sig = o.signal || (typeof r === "string" ? null : r.signal);
-    const k = (c ? "CDN " : "GH ") + (m === "HEAD" ? "HEAD " : "") + rel, n = nth[k] = (nth[k] || 0) + 1, st = c ? cdn(rel, n, now - t0) : gh(rel);
+    const k = (c ? "CDN " : "GH ") + (m === "HEAD" ? "HEAD " : "") + rel, n = nth[k] = (nth[k] || 0) + 1, st = c ? cdn(rel, n, now - t0, m) : gh(rel);
     if (!/preload|big-books/.test(rel)) hits.push(k);
     if (st === 0) throw new TypeError("Failed to fetch");
     if (st === "hang") return new Promise((_, no) => sig.addEventListener("abort", () => no(new DOMException("aborted", "AbortError")), { once: true }));
     if (st === "cut") return new Response(new ReadableStream({ start(x) { x.enqueue(new Uint8Array(3)) }, pull(x) { x.error(new TypeError("cut")) } }), { status: 200 });
+    if (st === "stall") return new Response(new ReadableStream({ start(x) { x.enqueue(new Uint8Array(3)); sig.addEventListener("abort", () => { try { x.error(new DOMException("aborted", "AbortError")) } catch (e) {} }) } }), { status: 200 });
     if (typeof st === "object") return new Response(JSON.stringify(st), { status: 200 });
     return new Response(m === "HEAD" ? null : st === 200 ? (c ? "cdn" : "gh") : "x", { status: st, headers: { "content-type": "image/webp" } });
   };
@@ -39,6 +40,16 @@ function env(src, cdn, gh = only) {
   const pass = async ms => { const to = now + ms; for (;;) { await idle(); const nx = [...timers].filter(x => x[1][0] <= to).sort((a, b) => a[1][0] - b[1][0])[0]; if (!nx) break; timers.delete(nx[0]); now = Math.max(now, nx[1][0]); nx[1][1]() } now = to };
   const install = () => { let p; H.install({ waitUntil: x => { p = x } }); return settle(p) };
   return { get, raw, read, settle, pass, install, hits, stores, t: () => now - t0, cdnHits: () => hits.filter(x => x.startsWith("CDN ") && !x.startsWith("CDN HEAD ")), pings: () => hits.filter(x => x.startsWith("CDN HEAD ")).length };
+}
+/* 等的時間（虛擬毫秒）：批＝8 張只放 CDN 的圖同時要；接著＝再一張接一張 8 張；GitHub＝之後 5 個 GitHub 有的檔；空窗＝探測進行中才來的請求 */
+const P8 = (n, k = 8) => [...Array(k).keys()].map(i => `data/canjumap/${n}${i}.webp`);
+async function waits(src) {
+  const o = {}, E = env(src, (rel, n, ms, m) => m === "HEAD" ? 200 : "hang"); let t;
+  await E.settle(Promise.all(P8("h").map(r => E.read(E.raw(r))))); o.批 = E.t(); t = E.t();
+  for (const r of P8("i")) await E.get(r); o.接著 = E.t() - t; t = E.t(); for (let i = 0; i < 5; i++) await E.get(`data/icons/qin/${i}.webp`); o.GitHub = E.t() - t;
+  const S = env(src, (rel, n, ms, m) => m === "HEAD" ? 200 : "hang"); for (const r of P8("s", 10)) await S.get(r); o.從頭一張接一張10張 = S.t();
+  const G = async rel => { const F = env(src, () => "hang"), p = F.raw(A); p.catch(() => {}); await F.pass(10500); const a = F.t(); await F.get(rel); return F.t() - a };   /* 第一張 10 秒逾時、探測跑了 0.5 秒 */
+  o.空窗_GitHub有 = await G(ICON); o.空窗_只放CDN = await G(B); return o;
 }
 const saved = (E, rel) => [...E.stores.values()].some(s => s.m.has(SITE + rel));
 
@@ -136,18 +147,44 @@ test("照舊：分段請求、停權名單不碰 CDN；安裝時 CDN 全掛也�
   const F = env(SW, () => "hang", () => 200); await F.install(); assert.deepEqual([...F.stores.keys()], ["xqlab-app-" + SW.match(/const VERSION="([^"]+)"/)[1]]); assert.ok(saved(F, "core.js") && saved(F, "data/kaiju.json")); assert.ok(F.t() <= 10000, "安裝：" + F.t());
 });
 
+const stuck = async src => {
+  const w = await waits(src); assert.ok(w.批 <= 15000, "小檔有回應、其他檔全卡住：同一批最多等一次逾時加一次 5 秒的補問或探測，實際 " + w.批);
+  assert.ok(w.接著 <= 4000, "判定不通之後不能每張都等，實際 " + w.接著); assert.equal(w.GitHub, 0, "GitHub 有的檔不等");
+  assert.ok(w.從頭一張接一張10張 <= 50000, "一張接一張：最多三張各等 15 秒，再加一次探測，實際 " + w.從頭一張接一張10張);
+  const E = env(src, (rel, n, ms, m) => m === "HEAD" || ms > 20000 ? 200 : "hang"); await E.settle(Promise.all(P8("h").map(r => E.read(E.raw(r))))); await E.pass(20000);
+  assert.equal(await E.get(A), "cdn", "恢復後 GET 得到內容就解除"); E.hits.length = 0; assert.equal(await E.get(B), "cdn"); assert.deepEqual(E.hits, ["CDN " + B]);
+};
+test("探測的小檔有回應、其他檔全部卡住：三個不同的檔逾時就當 CDN 不通，恢復後真的拿得到檔才解除", async t => { t.diagnostic("等待毫秒 " + JSON.stringify(await waits(SW))); await stuck(SW) });
+const gap = async src => { const w = await waits(src); assert.equal(w.空窗_GitHub有, 0, "探測中來的請求，GitHub 有就馬上拿到"); assert.ok(w.空窗_只放CDN <= 3500, "GitHub 也沒有的只等探測結束，實際 " + w.空窗_只放CDN) };
+test("探測還沒結果的空窗：新請求先走 GitHub，不等滿逾時", () => gap(SW));
+const few = async src => {   /* 三個檔逾時但中間有別的檔收完：不算 CDN 不通 */
+  const E = env(src, rel => /bad/.test(rel) ? "hang" : 200, () => 200);
+  for (const i of [0, 1, 2, 3]) { await E.get(`data/icons/qin/bad${i}.webp`); assert.equal(await E.get(`data/icons/qin/ok${i}.webp`), "cdn", "別的檔拿得到就不能整個停掉") }
+};
+test("幾個檔逾時、別的檔照樣收得完：不當成 CDN 不通", () => few(SW));
+const cancel = async src => {
+  const P = { parts: [{ f: "n1", size: 3 }, { f: "n2", size: 9 }], size: 12 }, N = "engine/pikafish.nnue", E = env(src, rel => /parts\.json$/.test(rel) ? P : /n1$/.test(rel) ? "stall" : 200, () => 200);
+  const rd = (await E.settle(E.raw(N))).body.getReader(); assert.equal((await rd.read()).value.byteLength, 3); await rd.cancel(); await E.pass(40000);
+  assert.equal(E.pings(), 0, "讀到一半自己不要了，不算 CDN 失敗"); E.hits.length = 0; await E.settle(E.raw(N)); assert.ok(E.hits[0].startsWith("CDN "), "這個檔也不能被記 2 分鐘：" + E.hits[0]);
+};
+test("切塊的大檔讀到一半取消：不算 CDN 失敗，這個檔也不被記", () => cancel(SW));
+
 test("改壞驗證：各改壞一處，上面的檢查要抓得到", async t => {
   const cases = [
     ["一個檔失敗就當整個 CDN 不通（舊做法）", "q.bad=true;cdnBad.set(", "q.bad=true;cdnDown=Date.now()+120000;cdnPingAt=cdnDown;cdnBad.set(", one(503)],
     ["GitHub 也沒有時不再問 CDN", "if(!q.bad||!g||g.ok||", "if(true||!g||g.ok||", one(0)],
-    ["傳到一半斷掉不算失敗", "catch(e){if(!(sig&&sig.aborted))cdnFail(q);return null}}\n/* 先試", "catch(e){return null}}\n/* 先試", one("cut")],
+    ["傳到一半斷掉不算失敗", "catch(e){if(!(sig&&sig.aborted))cdnFail(q,e);return null}}\n/* 先試", "catch(e){return null}}\n/* 先試", one("cut")],
     ["不記是哪個檔壞的", "&&Date.now()>(cdnBad.get(rel)||0)", "", sticky],
-    ["切塊中途壞掉不記", "if(!(sig&&sig.aborted))cdnFail(q);ctl.error(err)", "ctl.error(err)", parts],
+    ["切塊中途壞掉不記", "if(!off&&!(sig&&sig.aborted))cdnFail(q,err,", "if(0)cdnFail(q,err,", parts],
     ["探測失敗也當成活著", "return!!ok})()", "return true})()", dead],
     ["探測失敗後不停一下", "cdnPingAt=Date.now()+(ok===null?10000:1000)", "cdnPingAt=0", dead],
     ["探測到恢復卻不解除", "if(ok)cdnDown=0;else{", "if(!ok){", back],
     ["預先下載在 CDN 不通時不接手", 'has("pre")){if(cdnAble(rel,req))', 'has("pre")){if(useCdn(rel,req))', side],
-    ["畫面取消也算失敗", "catch(e){clearTimeout(t);if(!(sig&&sig.aborted))cdnFail(q)", "catch(e){clearTimeout(t);cdnFail(q)", abort],
+    ["畫面取消也算失敗", "catch(e){clearTimeout(t);if(!(sig&&sig.aborted))cdnFail(q,e,rel)", "catch(e){clearTimeout(t);cdnFail(q,e,rel)", abort],
+    ["小檔有回應就算活著（不看有幾個檔逾時）", "const f=ok&&slow();", "const f=null;", stuck],
+    ["探測中新請求照樣問 CDN", "&&!cdnPing&&", "&&", gap],
+    ["有檔收完也不清逾時紀錄", "const buf=await readAll(r);cdnSlow.clear();", "const buf=await readAll(r);", few],
+    ["讀到一半取消也算失敗", "cancel(){off=true;", "cancel(){", cancel],
   ];
   for (const [nm, a, b, chk] of cases) {
     assert.equal(SW.split(a).length, 2, nm + "：要剛好改到一處"); const bad = SW.replace(a, () => b); assert.notEqual(bad, SW);
