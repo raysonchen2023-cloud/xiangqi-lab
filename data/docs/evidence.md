@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261222-0008）
+# 驗證紀錄（版本 20261222-0733）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-50842649572-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-22 00:11:00（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 6078 項＝**通過 5937**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1458 個檔，樹雜湊 SHA-256 `ea0da333f162138ef90244bcc7ebca7323e4c8d2dc970f38fef5da144c38ff23`），對應的發布版：`20261222-0008`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-50926312263-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-22 07:34:49（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 6084 項＝**通過 5943**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1458 個檔，樹雜湊 SHA-256 `aadf41b90c8eb7338ede33050437d521f521215b1d4a6401579289c849455854`），對應的發布版：`20261222-0733`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,9 +158,9 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 4344 項（通過 4337、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
-| 混合 | 186 項（通過 184、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
-| 原始碼比對 | 494 項（通過 488、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
+| 行為 | 4348 項（通過 4341、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 混合 | 187 項（通過 185、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
+| 原始碼比對 | 495 項（通過 489、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
 
 - 測試名稱開頭有〔原始碼〕〔混合〕就是那一類；沒有標籤的是行為類（下面的索引另外標〔行為〕）。
@@ -1034,7 +1034,7 @@
 | test-health-funnel.js | — | 11 | 0 | 1 |  | 12／12 |
 | test-health.js | — | 10 | 0 | 1 |  | 11／11 |
 | test-hint-fail-refund-1217.js | — | 6 | 0 | 0 |  | 6／6 |
-| test-home-art-toggle-1219.js | — | 10 | 3 | 3 |  | 16／16 |
+| test-home-art-toggle-1219.js | — | 14 | 4 | 4 |  | 22／22 |
 | test-home-bar-1115.js | — | 0 | 0 | 3 |  | 3／3 |
 | test-home-c1-tap-1117.js | — | 0 | 0 | 0 | 2 | 2／2 |
 | test-home-gate-imgv-1216.js | — | 3 | 0 | 0 |  | 3／3 |
@@ -3657,6 +3657,12 @@
 - ✔ 〔行為〕寫實模式刻意關閉（開發者 12/19 選單）：朝代殘影 cyPage、點圖物件卡與粉牆黛瓦小故事（07w6b）、夜景詩句（07w6c）不認 homemap-real；水墨照舊（對照組）
 - ✔ 〔行為〕sw.js 外觀快取（xqlab-look）收 homemap-real：寫實圖跟水墨圖一樣不跟版本走；不相干的資料夾照舊不收
 - ✔ 〔混合〕改壞驗證（B1、B2）：sw7Fill 不認 homeReal、sw.js 拿掉 homemap-real、該關的 cyPage 改成會認寫實，都抓得到
+- ✔ 〔原始碼〕疊成一欄時這一欄和 #topRight 都靠上；07z 包住 07w8 的 clkFitH（先放寬小字框、再量、再把小字移到鈕下面）
+- ✔ 〔行為〕hmClkClear：疊成一欄時小字框放寬到 #topRight 右緣，小字哪一行疊到鈕就把標題底下留白和 max-height 一起加到移到鈕下面
+- ✔ 〔行為〕hmClkClear：並排（英文 440、中文 320）疊到鈕 → 先加 hm-up 讓鈕靠上再量；靠上就讓開了就不加留白，還疊才加；前置步驟先拿掉上次的 hm-up
+- ✔ 〔行為〕hmClkClear：星晷沒開、首頁沒有畫風鈕（別的頁），都跟 main 一樣不動
+- ✔ 〔行為〕hmClkClear：換到別頁（這一欄 70ms 後才拿掉）不放寬、不量；連叫兩次 clkFitH 留白不疊加；#topRight 疊在星晷框上面點得到（審查 #876）
+- ✔ 〔混合〕改壞驗證：不放寬、不加 max-height、#topRight 的鈕不算、兩種靠上拿掉，都抓得到（原樣是對照組，要過）
 
 ### test-home-bar-1115.js
 
