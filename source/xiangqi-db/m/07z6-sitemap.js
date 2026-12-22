@@ -76,7 +76,11 @@ function stmBtn(){if(!SITEMAP_ON)return;const tr=document.getElementById("topRig
   const b=document.createElement("button");b.type="button";b.className="ib stm-btn";b.setAttribute("aria-label","地圖：打開全站地圖");b.title="地圖";b.innerHTML="<b aria-hidden=\"true\">🗺</b>";   /* 開發者 11/11：拿掉「找地方」三個字，只留地圖圖示 */
   b.onclick=()=>{try{vibrate(5)}catch(e){}stmOpen()};tr.append(b)}
 if(SITEMAP_ON&&typeof setTop==="function"){const stmTop0=setTop;setTop=function(){const r=stmTop0.apply(this,arguments);try{stmBtn()}catch(e){}return r}}
-let stmLast=null;
+let stmLast=null,STM_UN=null;
+/* 12/22 W516：首頁開著地圖或「選單」時按返回鍵，直接退出 App（沒有登記上一頁紀錄，NAV_D＝0）→ 用跟其他面板同一套 xqPanelNav 登記一筆，返回鍵先收起。
+   xqHomeNav(收起的函式)：只在首頁登記（別的頁的迷宮、名冊湊近看自己也管上一頁，不去疊）；回傳「用按鈕收起時要叫的函式」。
+   收起後緊接著換頁（地圖點入口、選單點帳號）不能馬上退，不然會把新的一頁退掉：晚一步再叫，那時最上面已經是新的一頁，xqPanelNav 就不退；留下的那一筆，退回來時會自動再退一格 */
+function xqHomeNav(close){if(typeof xqPanelNav!=="function"||typeof hmArtHome!=="function"||!hmArtHome())return null;const f=xqPanelNav(close);return()=>setTimeout(f,0)}
 /* 11/17 iMac 測試員 G P3-10：地圖頁是米色底，原生 App 的狀態列是白字（capacitor.config StatusBar style DARK）看不清 → 打開地圖時狀態列改深色字（LIGHT），關掉換回白字；網頁版沒有這個外掛，不動 */
 /* 11/17 iMac I P2：開頭畫面、淺色主題的頁面、高對比主題也一樣是淺底白字 → xqBarAuto：量畫面最上緣（狀態列底下）實際的底色，亮就深色字、暗就白字；
    換頁、開關面板（body 底下的節點、class 變了）、回到前景、每 2 秒各量一次，跟上次一樣就不再叫外掛。網頁版沒有這個外掛，不動 */
@@ -94,7 +98,7 @@ try{let t=0;const soon=d=>{clearTimeout(t);t=setTimeout(xqBarAuto,d||250)};addEv
   new MutationObserver(()=>soon()).observe(document.documentElement,{attributes:true,attributeFilter:["class","data-theme","data-hct","data-hicon","style"]});
   addEventListener("load",()=>{try{new MutationObserver(()=>soon()).observe(document.body,{childList:true,attributes:true,attributeFilter:["class"]})}catch(e){}soon(600)});setInterval(xqBarAuto,2000)}catch(e){}
 function stmBar(light){XQB_LAST=!!light;try{const N=window.XQNative,P=N&&typeof N.plug==="function"&&(typeof N.has!=="function"||N.has("StatusBar"))?N.plug("StatusBar"):null;if(P&&typeof P.setStyle==="function")Promise.resolve(P.setStyle({style:light?"LIGHT":"DARK"})).catch(()=>{})}catch(e){}}
-function stmClose(){const o=document.getElementById("stmOv");if(!o)return;stmBar(false);o.classList.remove("on");removeEventListener("hashchange",stmClose);document.removeEventListener("keydown",stmKey,true);setTimeout(()=>o.remove(),200);if(stmLast&&stmLast.isConnected)try{stmLast.focus()}catch(e){}stmLast=null}
+function stmClose(){const o=document.getElementById("stmOv");if(!o)return;stmBar(false);if(STM_UN){const f=STM_UN;STM_UN=null;f()}o.classList.remove("on");removeEventListener("hashchange",stmClose);document.removeEventListener("keydown",stmKey,true);setTimeout(()=>o.remove(),200);if(stmLast&&stmLast.isConnected)try{stmLast.focus()}catch(e){}stmLast=null}
 function stmKey(e){const o=document.getElementById("stmOv");if(!o)return;if(e.key==="Escape"){e.preventDefault();stmClose();return}
   if(e.key==="Tab"){const f=[...o.querySelectorAll("button,input")].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;const a=f[0],z=f[f.length-1];
     if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}}
@@ -120,7 +124,7 @@ function stmOpen(){if(document.getElementById("stmOv"))return;stmCss();stmLast=d
     <div id="stmSub"></div>
     <button class="all" id="stmAll" aria-expanded="false">≡ 顯示全部入口清單</button>
     <div class="list" id="stmL" hidden>${STM_AREAS.map(A=>`<section data-a="${A[0]}"><h3>${A[1]} ${esc(A[2])}</h3><ul>${A[4].map(e=>`<li data-k="${esc((e[0]+" "+stmNm(e)+" "+e[2]+" "+A[2]).toLowerCase())}">${entry(e)}</li>`).join("")}</ul></section>`).join("")}<p class="none" id="stmNone" hidden>找不到這個入口，換個字試試看。</p></div></div>`;
-  document.body.append(o);requestAnimationFrame(()=>o.classList.add("on"));stmBar(true);
+  document.body.append(o);STM_UN=xqHomeNav(()=>{STM_UN=null;stmClose()});requestAnimationFrame(()=>o.classList.add("on"));stmBar(true);
   const G=o.querySelector("#stmG"),L=o.querySelector("#stmL"),Q=o.querySelector("#stmQ"),AL=o.querySelector("#stmAll");
   const bind=root=>root.querySelectorAll(".go[data-r]").forEach(b=>b.onclick=()=>{try{vibrate(5)}catch(e){}stmGo(b.dataset.n,b.dataset.r)});
   /* 底圖載得到＝點圖上的地方；載不到（離線、CDN 慢）＝退回色塊卡片。點了在圖下方展開那一區的入口（再點一次收起） */
