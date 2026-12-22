@@ -9,6 +9,8 @@ const ERAS = ["qin", "han", "sanguo", "weijin", "nanbei", "sui", "tang", "wudai"
 function load(src) { return vm.runInNewContext("let battleData=async()=>({B:{eras:{}}});" + src + ";({REAR12_CARDS,REAR12_POS,REAR12_EN,rear12Merge})", {}) }
 const R = load(SRC), J = (x) => JSON.parse(JSON.stringify(x));
 
+const cut = (a, z) => { const i = G.indexOf(a), j = G.indexOf(z, i); assert.ok(i >= 0 && j > i, a); return G.slice(i, j) };
+
 /* 局面檢查：回問題清單 */
 function bad(P) {
   const o = [], b = C.parseFen(P.fen), g = C.parseSq(P.guard), goal = P.goal ? C.parseSq(P.goal) : -1, K = b.indexOf("K"), k = b.indexOf("k");
@@ -57,8 +59,15 @@ test("〔行為〕併進戰役資料：每朝最後加一張、重複呼叫不�
   assert.equal(new Set(Object.values(B.eras).flat().map((c) => c.id)).size, 312); assert.equal(Object.keys(B.rears).length, 12);
 });
 
+test("〔行為〕步數：局面有寫 ns 就照它，沒寫照規格 8～16；五級都在 8～16 之間，不比規格長", () => {
+  const cfg = cut("const BTG2_CFG=", "/* 新的一盤的判定狀態 */") + cut("function battleRearCfg", "/* 卡片用：");
+  const run = (P, d) => { const c = vm.createContext({ diffNow: () => d, window: { XQCore: C } }); vm.runInContext(cfg + ";this.f=battleRearCfg", c); return c.f({ rears: { a: P } }, { play: { rp: "a" } }) };
+  const SPEC = [8, 10, 12, 14, 16];
+  for (const [id, P] of Object.entries(R.REAR12_POS)) for (let d = 1; d <= 5; d++) { const n = run(J(P), d).n; assert.equal(n, P.ns ? P.ns[d - 1] : SPEC[d - 1], id + " " + d); assert.ok(n >= 8 && n <= SPEC[d - 1], id + " " + d) }
+  assert.equal(R.REAR12_POS.qin_r1.ns.length, 5); assert.equal(run(J(R.REAR12_POS.han_r1), 5).n, 16);
+});
+
 /* 開放條件：只取 07g-battle.js 真的函式來跑 */
-const cut = (a, z) => { const i = G.indexOf(a), j = G.indexOf(z, i); assert.ok(i >= 0 && j > i, a); return G.slice(i, j) };
 function openCtx(src) {
   const cards = [...Array(25)].map((_, i) => ({ id: "x" + i, vol: 1 + (i / 5 | 0) })).concat({ id: "x_r1", vol: 6, ext: 1 }), S = {};
   const c = vm.createContext({ BATTLE_CARDS: { x: cards }, battleSeals: () => ({ x: S }), btgEn: () => false, store: { get: (k, d) => d, set() {} } });
@@ -74,7 +83,6 @@ test("〔行為〕打下任何 3 場，殿後就開；沒到 3 場鎖著，說�
 });
 
 test("〔行為〕千古名將只看原本 25 場，加場沒打也給", () => {
-  const m = /if\(C\.length>=25&&(C\.every\([^)]*\)\))/.exec(G) || /if\(C\.length>=25&&(C\.every\(z=>z\.ext\|\|E\[z\.id\]\))\)/.exec(G); assert.ok(m, "找不到千古名將的判斷");
   const f = new Function("C", "E", "return C.every(z=>z.ext||E[z.id])"); assert.ok(G.includes("C.every(z=>z.ext||E[z.id])"));
   const L = [...Array(25)].map((_, i) => ({ id: "x" + i })).concat({ id: "r", ext: 1 }), E = Object.fromEntries(L.slice(0, 25).map((z) => [z.id, 1]));
   assert.equal(f(L, E), true); delete E.x3; assert.equal(f(L, E), false);

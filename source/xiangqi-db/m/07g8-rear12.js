@@ -16,15 +16,15 @@ const REAR12_CARDS={
   "ming":{"id":"ming_r1","name":"白溝河脫困","year":"1400 年","sides":"燕（朱棣） 對 建文朝廷（李景隆）","line":"燕王朱棣被追到河堤，舉鞭假裝招呼後面的人，李景隆怕有埋伏不敢上前","trick":"佯招後騎，疑兵脫身","lesson":"險境裡，先讓對手猶豫一步","img":"ming_14.webp","vol":6,"ext":1,"ll":[115.95,39.1],"xy":[65.2,37.2],"at":"河北雄縣、容城一帶（白溝河）","approx":1,"play":{"t":"rear","rp":"ming_r1"},"histSrc":"《明史．成祖本紀一》、《明史．朱高煦傳》"},
   "qing":{"id":"qing_r1","name":"黑水營破壘突圍","year":"1759 年","sides":"清（兆惠） 對 霍集占軍","line":"被圍三個月，望見援軍的火光，兆惠帶餘軍破壘而出，會合後退回阿克蘇，折了好幾員大將","trick":"內外相應，破壘而出","lesson":"等到援軍接應，再全力突圍","img":"qing_23.webp","vol":6,"ext":1,"ll":[77.25,38.4],"xy":[8.9,43],"at":"新疆莎車一帶（葉爾羌河畔）","approx":1,"play":{"t":"rear","rp":"qing_r1"},"histSrc":"《清史稿．兆惠傳》"}};
 const REAR12_POS={
-  "qin_r1":{"fen":"2bk2b2/4a4/5a3/r8/9/n2NP4/pc6p/B7n/3RA4/3A1KB2","turn":"b","guard":"d1","gname":"田家車隊","say":"城破了，燕軍追在後面：護住田家車隊，別讓車隊被截下來"},
+  "qin_r1":{"fen":"2bk2b2/4a4/5a3/r8/9/n2NP4/pc6p/B7n/3RA4/3A1KB2","turn":"b","guard":"d1","ns":[8,10,12,12,12],"gname":"田家車隊","say":"城破了，燕軍追在後面：護住田家車隊，別讓車隊被截下來"},
   "han_r1":{"fen":"4k1b2/4ac3/r8/n1n6/9/7p1/P1N1P4/B2A3pp/9/2BAKR3","turn":"b","guard":"c3","goal":"i8","gname":"劉邦","say":"匈奴解開了一角：護著劉邦走出去，不要慌、不要散"},
   "sanguo_r1":{"fen":"r2ak4/4a4/b3b4/1N3n2r/p8/4p4/2PpP4/4R3C/4A4/2BK1AB2","turn":"b","guard":"b6","goal":"h0","gname":"丞相靈車","say":"丞相走了，消息不能外傳：把靈車送進斜谷"},
   "weijin_r1":{"fen":"2b2ab2/r3k3r/5a3/4p1n2/2p6/1NP3P2/P2N5/C8/4A4/2B1KAB2","turn":"b","guard":"a2","gname":"中軍","say":"糧食吃完、船也燒了：帶著中軍往回走，慕容垂正等著你鬆懈"},
-  "nanbei_r1":{"fen":"2ba1a3/5k3/n7b/2p2r3/9/1n3p3/p1P1P1P1P/B7B/4KC1N1/3A1A3","turn":"b","guard":"e3","gname":"老弱輜重","say":"只剩一點米：照樣慢慢走，讓魏軍以為你什麼都不缺"},
-  "sui_r1":{"fen":"4kab2/4a4/b8/5n3/p3r4/4P3p/3N2n1P/3ABAN2/9/2B1K4","turn":"b","guard":"d3","gname":"達奚長儒","say":"被衝散就再聚起來：護住達奚長儒，一步一步往前走"},
-  "tang_r1":{"fen":"3k2b2/4a3r/5a1rn/9/pn7/2P3p2/8P/B1R6/4K4/2BA1AC2","turn":"b","guard":"g0","gname":"輜重隊","say":"洛陽守不住：輜重先走，你帶騎兵殿後，火把舉高、慢慢走"},
-  "wudai_r1":{"fen":"3a5/4ak2N/6r2/n2n5/pr2p1b2/2P5P/N8/B3R4/9/2B1KA3","turn":"b","guard":"i8","goal":"h1","gname":"晉王","say":"三百騎衝進重圍：接到晉王，馬上往回走"},
-  "song_r1":{"fen":"2ba2b2/4k4/5a3/1n2p1p2/5r2N/2r6/P1P4Rn/8B/4A4/4KAB2","turn":"b","guard":"a3","goal":"a7","gname":"糧車","say":"契丹騎兵盯上糧隊了：把糧車送到威虜軍"},
+  "nanbei_r1":{"fen":"2ba1a3/5k3/n7b/2p2r3/9/1n3p3/p1P1P1P1P/B7B/4KC1N1/3A1A3","turn":"b","guard":"e3","ns":[8,10,12,14,12],"gname":"老弱輜重","say":"只剩一點米：照樣慢慢走，讓魏軍以為你什麼都不缺"},
+  "sui_r1":{"fen":"4kab2/4a4/b8/5n3/p3r4/4P3p/3N2n1P/3ABAN2/9/2B1K4","turn":"b","guard":"d3","ns":[8,10,12,14,10],"gname":"達奚長儒","say":"被衝散就再聚起來：護住達奚長儒，一步一步往前走"},
+  "tang_r1":{"fen":"3k2b2/4a3r/5a1rn/9/pn7/2P3p2/8P/B1R6/4K4/2BA1AC2","turn":"b","guard":"g0","ns":[8,10,12,12,16],"gname":"輜重隊","say":"洛陽守不住：輜重先走，你帶騎兵殿後，火把舉高、慢慢走"},
+  "wudai_r1":{"fen":"3a5/4ak2N/6r2/n2n5/pr2p1b2/2P5P/N8/B3R4/9/2B1KA3","turn":"b","guard":"i8","goal":"h1","ns":[8,10,12,12,16],"gname":"晉王","say":"三百騎衝進重圍：接到晉王，馬上往回走"},
+  "song_r1":{"fen":"2ba2b2/4k4/5a3/1n2p1p2/5r2N/2r6/P1P4Rn/8B/4A4/4KAB2","turn":"b","guard":"a3","goal":"a7","ns":[8,10,12,12,10],"gname":"糧車","say":"契丹騎兵盯上糧隊了：把糧車送到威虜軍"},
   "yuan_r1":{"fen":"3ak1b2/9/b2a5/r8/r5p2/P2p3c1/C1N1Pp3/9/4A4/2C1KAB2","turn":"b","guard":"c3","goal":"i3","gname":"小明王","say":"元軍進城了：護著小明王，從東門衝出去"},
   "ming_r1":{"fen":"2bakab2/1c2r4/9/9/p3pn2p/P1P6/c4R3/B2A5/4AN3/4K1B2","turn":"b","guard":"f3","gname":"燕王","say":"追兵已經到河堤下：護住燕王，撐到援軍趕來"},
   "qing_r1":{"fen":"2bak4/4a4/b2n3r1/4p1c2/9/1pP2R3/pn4P2/8C/4A4/2BA1KB2","turn":"b","guard":"g3","goal":"i7","gname":"傷兵隊","say":"遠處有火光，援軍到了：帶著傷兵衝出去會合"}};
