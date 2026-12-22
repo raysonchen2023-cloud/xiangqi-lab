@@ -1542,6 +1542,7 @@ html[data-axm] :focus-visible,html[data-hct] :focus-visible{outline:3px solid #F
 html[data-axm] .ax-sq [data-k]:focus-visible,html[data-hct] .ax-sq [data-k]:focus-visible{outline:none!important;box-shadow:none!important}
 html[data-hct]{--bg:#FFFFFF!important;--card:#FFFFFF!important;--ink:#000000!important;--muted:#1F1F1F!important;--line:#000000!important;--accent:#8A1C00!important;--accent2:#00563B!important;--red:#A30000!important;--blk:#000000!important;--warn:#6B4000!important;--info:#003A80!important;--bar:#000000!important;--barink:#FFFFFF!important;--btn-main:#8A1C00!important;--hl:#0040C044!important;--trim:#000000!important;--motif-bar:none!important;--motif-bg:none!important;--paper-bar:#FFFFFF!important;--paper-tex:none!important;color-scheme:light!important}
 html[data-hct] body{background:#FFFFFF;color:#000000}
+html[data-hct] .topbar{--barink:#000000!important;color:#000000}   /* 12/22：秦、五代的頂欄字色取 --barink（高對比時是白），底色又是白 → 頁名看不到；一律黑字 */
 html[data-hct] .muted{color:#1F1F1F!important}
 html[data-hct] a{color:#003A80;text-decoration:underline}
 html[data-hct] .card,html[data-hct] .modal .box,html[data-hct] .sheet{box-shadow:inset 0 0 0 2px #000000}
