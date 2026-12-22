@@ -509,7 +509,7 @@ function Viewer(v,c,id){
       `<p class="muted">${esc(bookName)}</p>`,
       it.lessons?`<div class="sec-t" style="margin-left:0">賽後心得</div>${["r","b"].map(s=>(it.lessons[s]||[]).map(x=>`<div class="lesson">${s==="r"?"🔴":"⚫"} ${esc(x)}</div>`).join("")).join("")}`:""].join("")+'<div id="vwTh"></div>'
       +(typeof posRGo==="function"?`<div class="sec-t" style="margin-left:0">目前這一步的局面${(()=>{try{return"・輪到"+PLAYER[curPos().side]+"走"}catch(e){return""}})()}</div><div class="opt" style="margin:4px 0 0"><button id="vwPlay">🤖 從這一步和電腦下</button><button id="vwFen">📋 複製 FEN</button><button id="vwEd">♟ 改這個局面</button></div><p class="muted" style="font-size:12px;margin:4px 0 0">和電腦下是練習，不算戰績、不影響段位。</p>`:"");
-    if(typeof cjThFor==="function")cjThFor(c,id,b.querySelector("#vwTh"));
+    if(typeof cjThFor==="function")cjThFor(c,id,b.querySelector("#vwTh"));if(typeof clbRecBtn==="function")clbRecBtn(b,c,id);   /* W520 棋社：「推薦給棋社」 */
     /* 評比第 4 輪 P01.3／P17.2：從檢討頁目前這一步（含自己改走的變化）接到局面還原：和電腦下、複製 FEN、改局面（m/10d-coach.js） */
     if(typeof posRGo==="function"){const P=curPos();b.querySelector("#vwPlay").onclick=()=>{closeSheet();posRGo(P.board,P.side,"play")};
       b.querySelector("#vwFen").onclick=()=>pgnOut(fenC(P.board,P.side),"FEN","txt","copy");b.querySelector("#vwEd").onclick=()=>{closeSheet();posRGo(P.board,P.side,"edit")}}})}   /* 評比第 3 輪 P17.1：古譜這一局若是一盞茶殘局題，列出戰術主題（07c-canju.js） */

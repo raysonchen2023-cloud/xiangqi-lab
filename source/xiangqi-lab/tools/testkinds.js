@@ -63,6 +63,7 @@ const CLASSIFIED = new Set([
   "test-classic-sky.js",   /* 11/13 開發者 iPhone 經典世界：環景毛筆擦掉、Gemini 水墨雲（載不到退回 canvas）、俯視圖七星全標名、經典不放大筆架立牌（行為 9、原始碼 3） */
   "test-clock-pv.js",
   "test-club-api-1223.js",   /* 12/23 W520 棋社第一階段後端（帳號 Worker 的 /v1/club/*，預設關）：node 內建 sqlite 真跑 D1 建表與每句 SQL；開關關著與 D1 壞掉時登入、存檔、刪帳號照舊；非社員讀名單、社員踢人、過期或撤銷的邀請碼、冒充別人掛盤、搶超過 30 人、刪帳殘留、兒童模式；改壞驗證 15 種（行為 22） */
+  "test-club-ui-1223.js",   /* 12/23 W520 棋社第二階段前端：vm 跑真的 m/07clb-club.js，net.js 走假 MQTT；拿自己的金鑰掛別人的盤不顯示、兒童模式零請求、meta 404 沒有入口且只問一次、被移除清名單、認不得的代號不進畫面、背景停輪詢、503 不影響登入；每一項都改壞驗過會紅 */
   "test-coach.js",
   "test-colorblind.js",   /* 11/12 第 11 輪 F3 色弱模式（m/07cb-colorblind.js；掃描 tools/qa/colorblind-scan.js） */
   "test-coop-goal-cap-1211.js",   /* 12/11 P3 點對卻被判錯：合作殘譜目標視窗，要吃子的兩題不再說「不是互相吃」（切出 goalBox 對 7 題中英各跑；行為 2） */

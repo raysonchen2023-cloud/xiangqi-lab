@@ -326,7 +326,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "關閉":"Close","取消":"Cancel","確定":"OK","繼續":"Continue","結束":"End","下一步":"Next","上一步":"Previous","自動播放":"Autoplay","分享給朋友":"Share with friends",
   "開啟螢幕報讀與鍵盤模式":"Turn on screen reader & keyboard mode","螢幕報讀與鍵盤模式：開著（按一下關掉）":"Screen reader & keyboard mode: on (tap to turn off)",   /* 0540 驗收：英文讀屏第一個碰到的按鈕 */
   "回報問題":"Report a problem","意見回饋":"Feedback","我的角色":"My character","加到主畫面":"Add to Home Screen","線上大廳":"Online lobby","走回雅間":"Back to the private room",
-  "雅間":"Private room","星槎":"Star Raft","⛵ 星槎回航":"⛵ Back to the Star Raft","正在進入星渦…":"Entering the star vortex…","渡口":"Ferry","主題訓練":"Theme training","訓練營":"Boot camp","千秋盃":"Qianqiu Cup","車輪戰":"Simul","棋理體驗":"Lessons",
+  "雅間":"Private room","星槎":"Star Raft","⛵ 星槎回航":"⛵ Back to the Star Raft","正在進入星渦…":"Entering the star vortex…","渡口":"Ferry","主題訓練":"Theme training","訓練營":"Boot camp","千秋盃":"Qianqiu Cup","棋社":"Chess Clubs","車輪戰":"Simul","棋理體驗":"Lessons",
   "小實驗":"Lab","今日推薦":"Today's picks","百科":"Codex","週報":"Weekly report","信房":"Mailroom","棋譜庫":"Game library","🔇 點任意處喚醒聲音":"🔇 Tap anywhere to enable sound",
   /* 首頁滿版圖、學習／對戰入口（名字跟著朝代換，英文統一成一個叫法） */
   "雲河星槎":"Star Raft","對戰":"Play","學習":"Learn","同桌對弈":"Pass and play","同桌對弈：兩人共用這台裝置":"Pass and play: two players share this device","快速對局":"Quick game",
