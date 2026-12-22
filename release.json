@@ -1,8 +1,8 @@
 {
- "version": "20261222-0733",
- "checkedAt": "2026-12-21T23:33:37.238Z",
- "html": "293465122038",
- "sw": "158aa383fd26",
+ "version": "20261222-1115",
+ "checkedAt": "2026-12-22T03:12:48.317Z",
+ "html": "1c3b47c909bf",
+ "sw": "60449d7ce260",
  "scripts": 6,
  "modules": {
   "07ar-artreal.js": "f84dcd6af866",
@@ -101,6 +101,7 @@
   "07z4-studymap.js": "59b1c6aa8875",
   "07z5-cpuroom.js": "7bcb4d84993f",
   "07z6-sitemap.js": "a12444d4e987",
+  "07z6b-hometop.js": "fa459444d47e",
   "07z7-lesson.js": "cdec1226ec7a",
   "07z8-grablab.js": "97182be22c4c",
   "07z8b-guopu.js": "a7458b063d8d",
@@ -202,13 +203,13 @@
   "07stq-starter.js": "de2bd8de3058",
   "07mnq-mainquest.js": "2d852db66811",
   "07grw-growth.js": "e89b02643c9b",
-  "07gc-native.js": "477343904db5"
+  "07gc-native.js": "041ba468d3c5"
  },
  "differsFromSource": [
   {
    "module": "05-settings.js",
    "lines": 1,
-   "sourceModified": "2026-12-21T23:33:35.111Z",
+   "sourceModified": "2026-12-22T02:48:03.893Z",
    "why": "發布版的下載大小表 XQ_SIZES 由建置填入實際數字（build-site.js、fill-sizes.js）；原始碼裡是佔位 /*__SIZES__*/null"
   }
  ]
