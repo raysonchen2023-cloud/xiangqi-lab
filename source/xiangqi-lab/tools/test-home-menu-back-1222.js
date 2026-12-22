@@ -9,7 +9,9 @@ const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.o
 const SRC = { top: M("07z6b-hometop.js"), map: M("07z6-sitemap.js"), ship: M("07w-shipwalk.js"), util: M("00-util.js") };
 const JAVA = rd("xiangqi-android", "android", "app", "src", "main", "java", "com", "raysonchen", "xiangqiqianqiu", "XQBackHandler.java");
 const BACK = [...cut(JAVA, "static final String BACK_JS = ", ";\n").matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(x => JSON.parse('"' + x[1] + '"')).join("");
-const tick = () => new Promise(r => setTimeout(r, 15));
+/* 等到這一頁排的計時器（假瀏覽紀錄、收起動畫）都跑完，不是固定等幾毫秒：CI 忙的時候 15 毫秒不夠，#894 因此紅過一次 */
+const PEND = new Set(), later = (f, ms) => { const t = setTimeout(() => { PEND.delete(t); f() }, ms); PEND.add(t); return t }, unlater = t => { PEND.delete(t); clearTimeout(t) };
+const tick = async () => { const end = Date.now() + 8000; do await new Promise(r => setTimeout(r, 2)); while (PEND.size && Date.now() < end) };
 
 function page(S = SRC, hash = "#/") {
   const E = {}, W = {}, D = { click: [], keydown: [] };
@@ -20,10 +22,10 @@ function page(S = SRC, hash = "#/") {
   for (const id of ["topbar", "title", "hmArtCol", "hmArt", "acctChip", "meChip", "spot"]) E[id] = el(id);
   for (const id of ["title", "hmArtCol", "meChip"]) E[id].up = E.topbar; E.hmArt.up = E.acctChip.up = E.hmArtCol;
   const H = [{ s: { d: 0 }, h: hash }]; let at = 0;
-  const loc = { get hash() { return H[at].h }, set hash(h) { H.length = ++at; H.push({ s: null, h }); setTimeout(() => fire("hashchange"), 1) }, get href() { return "https://x/" + H[at].h } };
+  const loc = { get hash() { return H[at].h }, set hash(h) { H.length = ++at; H.push({ s: null, h }); later(() => fire("hashchange"), 1) }, get href() { return "https://x/" + H[at].h } };
   const fire = (k, e) => (W[k] || []).slice().forEach(f => f(e || {}));
-  const go = n => setTimeout(() => { const a = at; at = Math.max(0, Math.min(H.length - 1, at + n)); if (a === at) return; fire("popstate"); if (H[a].h !== H[at].h) fire("hashchange") }, 4);
-  const c = vm.createContext({ console, setTimeout, clearTimeout, innerWidth: 390, location: loc, NAV_D: 0, NAV_HOME: false, navKey: h => h.slice(1), navReplace() {}, $: () => null, closeSheet() {}, stmBar() {}, stmKey() {}, vibrate() {}, STM_N: 0,
+  const go = n => later(() => { const a = at; at = Math.max(0, Math.min(H.length - 1, at + n)); if (a === at) return; fire("popstate"); if (H[a].h !== H[at].h) fire("hashchange") }, 4);
+  const c = vm.createContext({ console, setTimeout: later, clearTimeout: unlater, innerWidth: 390, location: loc, NAV_D: 0, NAV_HOME: false, navKey: h => h.slice(1), navReplace() {}, $: () => null, closeSheet() {}, stmBar() {}, stmKey() {}, vibrate() {}, STM_N: 0,
     history: { get length() { return H.length + 1 }, get state() { return H[at].s }, pushState(s) { H.length = ++at; H.push({ s, h: H[at - 1].h }) }, replaceState(s) { H[at].s = s }, back: () => go(-1), forward: () => go(1) },
     addEventListener: (k, f) => (W[k] = W[k] || []).push(f), removeEventListener: (k, f) => { W[k] = (W[k] || []).filter(x => x !== f) },
     document: { head: { append() {} }, getElementById: id => E[id] || null, createElement: () => el(""), createTextNode: () => ({}), createRange: () => ({ selectNodeContents() {}, getBoundingClientRect: () => ({ width: 1 }) }), addEventListener: (k, f) => D[k].push(f), removeEventListener() {} },
@@ -46,7 +48,7 @@ async function backMenu(S) {
   assert.equal(await p.back(), "exit", "選單收起後再按：照原本退出");
 }
 async function backMap(S) {
-  const p = page(S); p.run("stmOpen()"); assert.equal(await p.back(), "back", "地圖開著：返回鍵不退出"); await new Promise(r => setTimeout(r, 220));
+  const p = page(S); p.run("stmOpen()"); assert.equal(await p.back(), "back", "地圖開著：返回鍵不退出"); await tick();
   assert.ok(!p.E.stmOv && p.at() === 0, "返回鍵收起地圖"); assert.equal(await p.back(), "exit");
   p.run("stmOpen();stmClose()"); await tick(); assert.ok(p.at() === 0 && p.c.NAV_D === 0, "用 ✕ 收起：登記的那一筆也退掉");
 }
