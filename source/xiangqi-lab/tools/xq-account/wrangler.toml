@@ -9,7 +9,18 @@ workers_dev = true
 binding = "SAVES"
 bucket_name = "xq-saves"
 
+# W520 棋社（預設關）：開發者授權後才建 D1、填 database_id、把下面兩段的 # 拿掉重新部署；步驟見 club.js 檔頭和 migrations/
+# [[d1_databases]]
+# binding = "CLUB_DB"
+# database_name = "xq-club"
+# database_id = "（wrangler d1 create xq-club 印出來的 id）"
+# migrations_dir = "migrations"
+# [triggers]
+# crons = ["17 * * * *"]
+
 [vars]
+# W520 棋社開關："1"＝開，其他一律關（/v1/club/* 回 404，跟沒有這個功能一樣）
+CLUB_ON = "0"
 # Apple：id_token 的 aud 可能是 App 的 bundle id（iPhone 原生）或 Services ID（Android、網頁）
 APPLE_AUDS = "com.raysonchen.xiangqiqianqiu,com.raysonchen.xiangqiqianqiu.signin"
 APPLE_BUNDLE_ID = "com.raysonchen.xiangqiqianqiu"

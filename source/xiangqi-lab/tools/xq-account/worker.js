@@ -9,6 +9,7 @@
 //   wrangler secret put APPLE_KEY_ID
 //   wrangler deploy
 // 測試：node --test source/xiangqi-lab/tools/test-xq-account-1204.js
+import { clubRoute, clubForget, clubPurge, clubSweep } from "./club.js";   /* W520 棋社（預設關，CLUB_ON="1" 才有） */
 const enc = new TextEncoder();
 const MAX_BODY = 2 * 1024 * 1024;          /* PUT /v1/save 整個請求上限 2 MB，超過回 413 */
 const MAX_SMALL = 16 * 1024;               /* 登入等小請求上限 */
@@ -132,7 +133,7 @@ async function auth(req, env) {
   if (!s || typeof s.u !== "string" || !/^[0-9a-f]{64}$/.test(s.u) || typeof s.e !== "number" || s.e <= now(env)) return null;
   const acct = await getJson(env, "a/" + s.u + ".json");
   if (!acct || typeof acct.gen !== "string" || s.g !== acct.gen) return null;   /* 刪過帳號再登入會換新的 gen：舊 token 不能再用 */
-  return { uid: s.u, acct };
+  return { uid: s.u, acct, iat: s.i };
 }
 
 /* ---------- R2 ---------- */
@@ -233,8 +234,10 @@ async function putSave(req, env, a) {
 
 async function deleteAccount(req, env, a) {
   if (limited("del:" + a.uid, 5, env)) return err(req, env, 429, "rate_limited");
+  const club = env.CLUB_DB ? await clubForget(env, a, now(env)) : null;   /* W520：先留待辦，下面清棋社資料失敗時由每小時的 scheduled 補做；沒綁 D1 就完全照舊 */
   const revoked = await appleRevoke(env, a.acct);   /* 不是 Apple 帳號或沒換到 refresh token 時是 null */
   await env.SAVES.delete(["s/" + a.uid + ".json", "a/" + a.uid + ".json"]);
+  if (club) await clubPurge(env, club, now(env));   /* 不丟錯、最多等 4 秒，回應內容不變 */
   return json(req, env, 200, { deleted: true, revoked });
 }
 
@@ -257,6 +260,8 @@ async function formCallback(req, env, provider) {
   return new Response(null, { status: 303, headers: { Location: to + "#" + frag, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
 }
 
+const configured = env => !(!env.SAVES || !env.SESSION_SECRET || String(env.SESSION_SECRET).length < 32 || !env.UID_PEPPER || String(env.UID_PEPPER).length < 32);
+const KIT = { json, err, auth, readJson, limited, now };
 export async function handle(req, env) {
   const u = new URL(req.url), path = u.pathname, method = req.method;
   if (method === "OPTIONS") {
@@ -265,10 +270,11 @@ export async function handle(req, env) {
     return new Response(null, { status: 204, headers: { ...c, "Access-Control-Allow-Methods": "GET, PUT, POST, DELETE", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "600" } });
   }
   if (path === "/" && method === "GET") return json(req, env, 200, { ok: true, api: "v1" });
+  if (env.CLUB_ON === "1" && path.startsWith("/v1/club/")) return configured(env) ? clubRoute(req, env, path, KIT) : err(req, env, 503, "not_configured");
   const routes = { "/v1/login": ["POST"], "/v1/save": ["GET", "PUT"], "/v1/account": ["DELETE"], "/v1/apple/callback": ["POST"], "/v1/google/callback": ["POST"] };
   if (!routes[path]) return err(req, env, 404, "not_found");
   if (!routes[path].includes(method)) return err(req, env, 405, "method_not_allowed");
-  if (!env.SAVES || !env.SESSION_SECRET || String(env.SESSION_SECRET).length < 32 || !env.UID_PEPPER || String(env.UID_PEPPER).length < 32) return err(req, env, 503, "not_configured");
+  if (!configured(env)) return err(req, env, 503, "not_configured");
   if (path === "/v1/login") return login(req, env);
   if (path === "/v1/apple/callback") return formCallback(req, env, "apple");
   if (path === "/v1/google/callback") return formCallback(req, env, "google");
@@ -283,6 +289,7 @@ export default {
     try { return await handle(req, env); }
     catch { return new Response(JSON.stringify({ error: "server" }), { status: 500, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...cors(req, env) } }); }
   },
+  async scheduled(ev, env) { await clubSweep(env, now(env)); },   /* W520：沒綁 D1 就什麼都不做 */
 };
 
 /* 只給測試用：清快取與頻率計數 */
