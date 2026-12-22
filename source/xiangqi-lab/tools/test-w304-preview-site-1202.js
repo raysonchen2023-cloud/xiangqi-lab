@@ -122,7 +122,40 @@ test("W304 正式站行為不變：github.io 上 data/ 照舊先問 CDN；拿掉
   /* 12/19 首頁畫風「寫實」：外觀快取多收 homemap-real（一行說明＋正則多一個資料夾，逐字），發布前根目錄還沒有，兩邊都拿掉再比 */
   const HMR = "    // 12/19 首頁畫風「寫實」：data/homemap-real/（跟 data/homemap/ 同檔名，07z hmDir）也進這個快取，切過去看過一次之後改版不用重抓\n";
   assert.equal(SWV.split(HMR).length, 2, "src/sw.js 的寫實圖說明要剛好是這一行"); assert.equal(SWV.split("|homemap|homemap-real|").length, 2, "外觀快取正則的 homemap-real 要剛好一處");
-  const strip = s => s.replace(HMR, "").replace("|homemap|homemap-real|", "|homemap|").replace(DAILY, "").replace(/\/\* W304（12\/2）[\s\S]*?const PREVIEW=[^;]+;\n/, "").replace("!PREVIEW&&", "")
+  /* 12/23 W521（一個檔 CDN 失敗不再拖累全部檔）：改到 CDN 失敗處理，發布前根目錄還是舊的，兩邊都逐字換回改之前的寫法再比。新增的兩段用 sha256 釘住，多改一個字就換不掉、照樣紅。行為由 test-w521-sw-cdndown-1223.js 驗 */
+  const W521_CUT = [[/\/\* 12\/23 W521（場景底圖整張空白）[\s\S]*?\nfunction cdnFail\(q\)[^\n]*\n/, "0812b33d129c6cbc"], [/\/\* 12\/23 W521：GitHub 也沒有[^\n]*\n/, "cc92d9baa80d1f78"]];
+  const W521 = [
+    ["FP=null;const cdnBad=new Map();", "FP=null;"],
+    ["const cdnAble=(rel,req)=>!PREVIEW&&", "const useCdn=(rel,req)=>!PREVIEW&&"],
+    ["&&!(req&&req.headers.has(\"range\"));\nconst useCdn=(rel,req)=>cdnAble(rel,req)&&Date.now()>cdnDown&&Date.now()>(cdnBad.get(rel)||0);", "&&Date.now()>cdnDown&&!(req&&req.headers.has(\"range\"));"],
+    ["網路錯、逾時或 5xx 就記 cdnFail(q)（q.rel＝整檔的路徑、q.ms＝逾時）。", "網路錯或 5xx 之後 2 分鐘都直接走 GitHub。"],
+    ["async function cdnRaw(rel,mode,sig,q){", "async function cdnRaw(rel,mode,sig){"],
+    ["ac.abort(),q.ms||10000);", "ac.abort(),10000);"],
+    ["if(r.status>=500)cdnFail(q);", "if(r.status>=500)cdnDown=Date.now()+120000;"],
+    ["if(!(sig&&sig.aborted))cdnFail(q);return null}}\n/* 切塊", "if(!(sig&&sig.aborted))cdnDown=Date.now()+120000;return null}}\n/* 切塊"],
+    ["中途斷掉時回應會出錯，這個檔接下來 2 分鐘先走 GitHub */", "中途斷掉時回應會出錯，接下來 2 分鐘改走 GitHub */"],
+    ["async function cdnParts(rel,mode,sig,want,q){", "async function cdnParts(rel,mode,sig,want){"],
+    ["cdnRaw(rel+\".parts.json\",mode,sig,q)", "cdnRaw(rel+\".parts.json\",mode,sig)"],
+    ["cdnRaw(dir+P.parts[0].f,mode,sig,q)", "cdnRaw(dir+P.parts[0].f,mode,sig)"],
+    ["（回應出錯，這個檔接下來 2 分鐘先走 GitHub）；畫面自己取消的不算 CDN 失敗 */", "（回應出錯，接下來 2 分鐘改走 GitHub） */"],
+    ["cdnRaw(dir+P.parts[i].f,mode,sig,q)", "cdnRaw(dir+P.parts[i].f,mode,sig)"],
+    ["if(!(sig&&sig.aborted))cdnFail(q);ctl.error(err)", "cdnDown=Date.now()+120000;ctl.error(err)"],
+    ["async function cdnGet(rel,url,mode,sig,onStale,q={rel}){", "async function cdnGet(rel,url,mode,sig,onStale){"],
+    ["const p=await cdnParts(rel,mode,sig,want,q)", "const p=await cdnParts(rel,mode,sig,want)"],
+    ["const r=await cdnRaw(rel,mode,sig,q)", "const r=await cdnRaw(rel,mode,sig)"],
+    ["(await cdnParts(rel,mode,sig,want,q))", "(await cdnParts(rel,mode,sig,want))"],
+    ["catch(e){if(!(sig&&sig.aborted))cdnFail(q);return null}}\n/* 先試", "catch(e){return null}}\n/* 先試"],
+    ["const sig=req&&req.signal,q={rel,bad:cdnAble(rel,req)},ask=()=>cdnGet(rel,url,mode,sig,o=>{st=o},q);if(useCdn(rel,req)){q.bad=false;const r=await ask();", "if(useCdn(rel,req)){const r=await cdnGet(rel,url,mode,req&&req.signal,o=>{st=o});"],
+    ["if(!st){const g=await gh();if(!q.bad||!g||g.ok||(sig&&sig.aborted)||!(await cdnAlive()))return g;q.ms=5000;return(await ask())||st||g}\n  try", "if(!st)return gh();try"],
+    [".json$/.test(url.pathname)){if(cdnAble(rel,req))", ".json$/.test(url.pathname)){if(useCdn(rel,req))"],
+    ["has(\"pre\")){if(cdnAble(rel,req))", "has(\"pre\")){if(useCdn(rel,req))"],
+    ["const res=await viaCdn(req,rel,url,\"no-cache\",()=>fetch(req.url,{cache:\"no-cache\"}));if(res.ok)await c.put(req.url,res.clone());return isolate(res)}\n    // 外觀圖", "const res=await fetch(req.url,{cache:\"no-cache\"});if(res.ok)await c.put(req.url,res.clone());return isolate(res)}\n    // 外觀圖"],
+  ];
+  const sha = x => require("crypto").createHash("sha256").update(x).digest("hex").slice(0, 16);
+  for (const [re, h] of W521_CUT) assert.equal(sha((SWV.match(re) || [""])[0]), h, "src/sw.js 的 W521 新增段被改過：" + re);
+  for (const [n] of W521) assert.equal(SWV.split(n).length, 2, "src/sw.js 的 W521 改動要剛好一處：" + n);
+  const un521 = s => W521.reduce((x, [n, o]) => x.replace(n, () => o), W521_CUT.reduce((x, [re, h]) => x.replace(re, m => sha(m) === h ? "" : m), s));
+  const strip = s => un521(s).replace(HMR, "").replace("|homemap|homemap-real|", "|homemap|").replace(DAILY, "").replace(/\/\* W304（12\/2）[\s\S]*?const PREVIEW=[^;]+;\n/, "").replace("!PREVIEW&&", "")
     .replace(/if\(PREVIEW\)\{e\.waitUntil[^\n]*?return\}[^\n]*?\*\/ ?/, "").replace(/\n  if\(PREVIEW\)\{e\.respondWith\(pvGet[^\n]*/, "").replace(/\/\* W304：預覽站的抓法[\s\S]*?status:503,headers:\{"content-type":"text\/plain; charset=utf-8"\}\}\)\}\n/, "");
   const before = strip(SWV);
   for (const k of ["PREVIEW", "pvGet"]) assert.ok(!before.includes(k), "拿掉 W304 段落後還剩 " + k);
