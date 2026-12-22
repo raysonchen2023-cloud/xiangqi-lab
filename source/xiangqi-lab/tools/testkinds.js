@@ -62,7 +62,7 @@ const CLASSIFIED = new Set([
   "test-check-flags-stale2-1203.js",   /* 12/3 W289 check-flags ④：staleJudge 實跑（沒套上＝不成立、App 沒存 xqFlags＝不通過、沒沿用＝不通過）＋原始碼鎖讀不到兩段流程；改壞驗證 5 種 */
   "test-classic-sky.js",   /* 11/13 開發者 iPhone 經典世界：環景毛筆擦掉、Gemini 水墨雲（載不到退回 canvas）、俯視圖七星全標名、經典不放大筆架立牌（行為 9、原始碼 3） */
   "test-clock-pv.js",
-  "test-club-api-1223.js",   /* 12/23 W520 棋社第一階段後端（帳號 Worker 的 /v1/club/*，預設關）：node 內建 sqlite 真跑 D1 建表與每句 SQL；開關關著與 D1 壞掉時登入、存檔、刪帳號照舊；非社員讀名單、社員踢人、過期或撤銷的邀請碼、冒充別人掛盤、搶超過 30 人、刪帳殘留、兒童模式；改壞驗證 15 種（行為 22） */
+  "test-club-api-1223.js",   /* 12/23 W520 棋社第一階段後端（帳號 Worker 的 /v1/club/*，預設關）：node 內建 sqlite 真跑 D1 建表與每句 SQL；開關關著與 D1 壞掉時登入、存檔、刪帳號照舊；非社員讀名單、社員踢人、過期或撤銷的邀請碼、冒充別人掛盤、搶超過 30 人、刪帳殘留、兒童鎖、代號夾帶文字、停權、檢舉搶刪帳、排程壞一筆、重複動作不寫；改壞驗證 32 種（行為 35） */
   "test-club-ui-1223.js",   /* 12/23 W520 棋社第二階段前端：vm 跑真的 m/07clb-club.js，net.js 走假 MQTT；拿自己的金鑰掛別人的盤不顯示、兒童模式零請求、meta 404 沒有入口且只問一次、被移除清名單、認不得的代號不進畫面、背景停輪詢、503 不影響登入；每一項都改壞驗過會紅 */
   "test-coach.js",
   "test-colorblind.js",   /* 11/12 第 11 輪 F3 色弱模式（m/07cb-colorblind.js；掃描 tools/qa/colorblind-scan.js） */
@@ -693,6 +693,7 @@ const CLASSIFIED = new Set([
   "test-home-art-toggle-1219.js",   /* 12/19 首頁畫風「目前／寫實」一鍵切換：vm 跑 07z hmDir／hmwSrc／hmArtBtn、07hmp hmpSrc、07y hbHomeGate、07gc gcnTermImg、05-settings 首頁畫風事件、07i18n 新字串；靜態掃 m/*.js、src/*.js 不准寫死首頁圖目錄；審查 B1 寫實入夜色調照開（07w7 sw7Fill）、朝代殘影／物件卡／夜景詩句刻意關閉，B2 sw.js 外觀快取收 homemap-real（行為 8、混合 3、原始碼 2；改壞 6 處＋hmDir＋設定頁＋sw7Fill＋sw.js＋cyPage） */
   "test-home-top-1222.js",   /* 12/22 首頁頂欄方案 A：vm 跑 07z6b hmaTexts／hmaPick／hmaFit／hmaSync；靜態查樣式與 m.html 順序；改壞驗證 */
   "test-home-menu-back-1222.js",   /* 12/22 W516 首頁選單、地圖的返回鍵：vm 跑 07z6b 全文、07z6 xqHomeNav／stmClose、07w xqPanelNav、00-util popstate 與 Android BACK_JS，配假的瀏覽紀錄；點外面只收選單、Esc、選單內兩顆鈕（行為 5、混合 1、原始碼 1；改壞 10） */
+  "test-w521-cdn-img-retry-1223.js",   /* 12/23 W521 場景底圖破圖：vm 實跑 00-util 補抓段（<img>、SVG <image> 退回 CDN 帶 crossorigin、CDN 也失敗隔 3～60 秒再要、換圖不動它、原生 App 照舊）；行為 7（含改壞 4 處） */
   "test-w515-levels-1222.js",   /* 12/22 W515 難度重配：RLV 業4 以上寫死；業1～業3 擬人選步用假引擎驗漏看、貪吃、一步殺、送車逐級變好（行為 3，其中改壞 6） */
   "test-ios-sim-testroom-1220.js",   /* 12/20 iOS 模擬器版 App（UA 帶 XQSim/1）沒設 xq_netRoot 只進測試房：從 net.js 抽出強制測試房那一句在 vm 實跑，模擬器進測試房、實機和一般瀏覽器照舊、已設的房不被改；改壞（拿掉 XQSim）要回到正式大廳 */
   "test-home-real-fallback-1220.js",   /* 12/20（P3）寫實首頁圖載不到時只退那一張回同名原圖：vm 跑 00-util 圖片錯誤監聽、xqCdnRel 與 07z 寫實退回段、hmwFail 原文，先等 CDN、CDN 也失敗才換原圖並記住，原圖不插手、不動 homeArt（行為 4；改壞 1） */
