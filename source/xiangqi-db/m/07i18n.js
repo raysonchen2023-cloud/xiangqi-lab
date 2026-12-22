@@ -1899,8 +1899,8 @@ Object.assign(I18N_EN,{"接著下原本那盤":"Continue that game","放棄，�
   [/^這次選的是「([易中難])」，還借了將。$/,m=>"This time you picked "+D[m[1]]+", with a borrowed ally."])}
 /* 12/18（#815 預驗）：關卡規定最後一將用某子、用錯子將死的結算視窗（08b） */
 Object.assign(I18N_EN,{"這一步沒過":"This step isn't cleared","最後一將用錯了子，這一步不算過。":"The final check used the wrong piece, so this step doesn't count."});
-Object.assign(I18N_EN,{"首頁畫風":"Home art style","目前":"Current","寫實":"Realistic","首頁畫風：換回目前":"Home art style: switch back to current","首頁畫風：換成寫實":"Home art style: switch to realistic",   /* 12/19 首頁畫風（07z hmDir／hmArtBtn、05-settings 首頁畫風那一列） */
-  "首頁換成寫實畫風":"Home screen now uses the realistic art","首頁換回目前的畫風":"Home screen back to the current art"});
+Object.assign(I18N_EN,{"首頁畫風":"Home art style","目前":"Current","寫實":"Realistic","水墨":"Ink","首頁畫風：換回水墨":"Home art style: switch back to ink painting","首頁畫風：換成寫實":"Home art style: switch to realistic",   /* 12/19 首頁畫風（07z hmDir／hmArtBtn、05-settings 首頁畫風那一列） */
+  "首頁換成寫實畫風":"Home screen now uses the realistic art","首頁換回水墨畫風":"Home screen back to the ink-painting art"});
 /* 12/18 W346（PA080）：石桌往事下滿步數過關的吐司（survive 那句原本也沒有英文，順手補） */
 I18N_PAT.push([/^🎉 撐過 (\d+) 步了！回到關卡繼續$/,m=>"🎉 You held out for "+m[1]+" moves! Back to the level"],[/^🤝 下滿 (\d+) 步，算和棋過關！回到關卡繼續$/,m=>"🤝 "+m[1]+" moves played: it counts as a draw and you pass! Back to the level"]);
 /* #I18N-PURE-END */

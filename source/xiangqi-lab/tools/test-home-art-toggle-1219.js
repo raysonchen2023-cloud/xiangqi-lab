@@ -151,8 +151,8 @@ test("首頁小膠囊：預設顯示「🖼 寫實」，按了存 real、toast�
   const b1 = t.mk(); assert.equal(b1.textContent, "🖼 寫實"); assert.equal(b1.id, "hmArt"); assert.equal(b1.className, "hm-art", "12/21 搬到頂欄：不再是底部小膠囊 hm-inst"); assert.equal(b1.attrs["aria-label"], "首頁畫風：換成寫實"); assert.equal(b1.attrs["data-to"], "real", "窄螢幕圖示照狀態換（🖼／🖌）");
   let stopped = 0; b1.onclick({ stopPropagation: () => stopped++ });
   assert.equal(t.art(), "real"); assert.deepEqual(t.toasts, ["🖼 首頁換成寫實畫風"]); assert.equal(t.routes.length, 1, "重跑路由（不整頁重新載入）"); assert.equal(stopped, 1);
-  const b2 = t.mk(); assert.equal(b2.textContent, "🖼 目前"); assert.equal(b2.attrs["data-to"], "now"); assert.equal(b2.attrs["aria-label"], "首頁畫風：換回目前");
-  b2.onclick({ stopPropagation() {} }); assert.equal(t.art(), "now"); assert.equal(t.toasts[1], "🖼 首頁換回目前的畫風"); assert.equal(t.mk().textContent, "🖼 寫實");
+  const b2 = t.mk(); assert.equal(b2.textContent, "🖼 水墨"); assert.equal(b2.attrs["data-to"], "now"); assert.equal(b2.attrs["aria-label"], "首頁畫風：換回水墨");
+  b2.onclick({ stopPropagation() {} }); assert.equal(t.art(), "now"); assert.equal(t.toasts[1], "🖼 首頁換回水墨畫風"); assert.equal(t.mk().textContent, "🖼 寫實");
 });
 test("〔原始碼〕12/21 切換鈕搬到頂欄：底部那一列不再放它；首頁才放、跟帳號鈕（☁）包在同一欄、畫風在前；帳號鈕照舊；400 寬以下上下疊", () => {
   const G = Z0.slice(Z0.indexOf("function hmGoBar("), Z0.indexOf("\n/* 完全沒下過棋"));
@@ -250,14 +250,14 @@ test("〔混合〕設定頁「首頁畫風」一列（目前／寫實），設�
   const ao = { set innerHTML(h) { btns.length = 0; for (const m of h.matchAll(/<button data-hma="(\w+)" class="(on)?">([^<]+)<\/button>/g)) btns.push({ dataset: { hma: m[1] }, on: !!m[2], txt: m[3], classList: { toggle(k, v) { this.o.on = !!v } } }); btns.forEach(x => (x.classList.o = x)) }, querySelectorAll: () => btns };
   const c = env({}, { v: { querySelector: s => (s === "#hmArtO" ? ao : null) }, vibrate() {}, toast: t => toasts.push(t) });
   vm.runInContext(SET0.slice(a, b), c);
-  assert.deepEqual(btns.map(x => [x.dataset.hma, x.txt, x.on]), [["now", "目前", true], ["real", "寫實", false]], "預設「目前」亮");
+  assert.deepEqual(btns.map(x => [x.dataset.hma, x.txt, x.on]), [["now", "水墨", true], ["real", "寫實", false]], "預設「目前」亮");
   btns[1].onclick(); assert.equal(c.__ls.get("m_homeArt"), '"real"'); assert.deepEqual(btns.map(x => x.on), [false, true]); assert.equal(toasts[0], "🖼 首頁換成寫實畫風");
-  btns[0].onclick(); assert.equal(c.__ls.get("m_homeArt"), '"now"'); assert.deepEqual(btns.map(x => x.on), [true, false]); assert.equal(toasts[1], "🖼 首頁換回目前的畫風");
+  btns[0].onclick(); assert.equal(c.__ls.get("m_homeArt"), '"now"'); assert.deepEqual(btns.map(x => x.on), [true, false]); assert.equal(toasts[1], "🖼 首頁換回水墨畫風");
 });
 test("英文字典：首頁畫風、目前、寫實、小膠囊讀螢幕名稱、兩句 toast 都有英文", () => {
   const L = line(I18N0, /^Object\.assign\(I18N_EN,\{"首頁畫風":[\s\S]*?\}\);$/m, "07i18n 首頁畫風那一段");
   const c = vm.createContext({ I18N_EN: {} }); vm.runInContext(L, c);
-  for (const k of ["首頁畫風", "目前", "寫實", "首頁畫風：換回目前", "首頁畫風：換成寫實", "首頁換成寫實畫風", "首頁換回目前的畫風"]) {
+  for (const k of ["首頁畫風", "水墨", "寫實", "首頁畫風：換回水墨", "首頁畫風：換成寫實", "首頁換成寫實畫風", "首頁換回水墨畫風"]) {
     assert.equal(typeof c.I18N_EN[k], "string", "缺 " + k); assert.ok(c.I18N_EN[k].length && !/[一-鿿]/.test(c.I18N_EN[k]), k + " 要是英文");
   }
 });
