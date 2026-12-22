@@ -615,29 +615,42 @@
     const bVis=()=>{try{return box.checkVisibility?box.checkVisibility({visibilityProperty:true}):getComputedStyle(box).visibility!=="hidden"}catch(_){return true}};
     const koScan=()=>{const vw=innerWidth,vh=innerHeight,A=vw*vh,o=[];let q=false;
       const add=(sel,k)=>{let L;try{L=document.querySelectorAll(sel)}catch(_){return}for(const e of L){if(e.closest(".xqbot"))continue;const r=e.getBoundingClientRect();if(r.width<2||r.height<2||r.right<=0||r.bottom<=0||r.left>=vw||r.top>=vh)continue;
-        const l=Math.max(0,r.left),t=Math.max(0,r.top),R=Math.min(vw,r.right),B=Math.min(vh,r.bottom);if(k==="c"&&(R-l)*(B-t)>A*.6)continue;if(!koVis(e))continue;o.push([l-4,t-4,R+4,B+4]);if(k!=="c")q=true}};   /* 可點的東西超過畫面 6 成（整頁的點擊層）不算禁區，不然永遠沒地方站 */
+        const l=Math.max(0,r.left),t=Math.max(0,r.top),R=Math.min(vw,r.right),B=Math.min(vh,r.bottom);if(k==="c"&&(R-l)*(B-t)>A*.6)continue;if(!koVis(e))continue;o.push([l-4,t-4,R+4,B+4,k==="c"?1:0]);if(k!=="c")q=true}};   /* 可點的東西超過畫面 6 成（整頁的點擊層）不算禁區，不然永遠沒地方站 */
       add(KO_B,"b");add(KO_T,"t");add(KO_C,"c");KO=o;quietTxt=q};
     const koCost=(l,t,r,b)=>{let c=0;for(const q of KO){const ix=Math.min(r,q[2])-Math.max(l,q[0]),iy=Math.min(b,q[3])-Math.max(t,q[1]);if(ix>0&&iy>0)c+=ix*iy}return c};
+    /* 12/22 版面規則「疊在畫面上的浮動提示，碰到標題或按鈕就讓開或藏起來」：這塊長方形有沒有碰到標題、字牌、按鈕（KO_C，第 5 格＝1）；說明文字和棋盤不算 */
+    const koHard=(l,t,r,b)=>{for(const q of KO)if(q[4]&&Math.min(r,q[2])>Math.max(l,q[0])&&Math.min(b,q[3])>Math.max(t,q[1]))return 1;return 0};
     const bodyCost=(bx,by,w,h)=>koCost(bx+w*.19,by+h*.08,bx+w*.81,by+h*.98);   /* 小人身體大約佔框的中間 62%、上面留 8% */
     // 泡泡不超出畫面左右（小帥站在邊邊時往內移）；小帥會走動，所以泡泡顯示期間每幾格重新算
     /* 11/11 問題 2：泡泡依序試 頭上、頭上偏左／偏右、身體左邊、右邊、腳下，挑第一個不蓋到禁區的；都蓋到就挑蓋得最少的（c＝重疊面積） */
-    let bubDx=0,bubDy=0,fitN=0;
-    const bubPlace=()=>{const bw=bub.offsetWidth,bh=bub.offsetHeight,vw=innerWidth,vh=innerHeight;if(!bw||!bh)return{dx:0,dy:0,c:0};let best=null;
-      for(const[d0,dy]of[[0,0],[-bw/3,0],[bw/3,0],[-(W*.32+bw/2),bh+H*.25],[W*.32+bw/2,bh+H*.25],[0,bh+H+8]]){const L=Math.max(6,Math.min(vw-6-bw,x+W/2+d0-bw/2)),T=y-4-bh+dy;if(T<4||T+bh>vh-4)continue;
-        const c=koCost(L,T,L+bw,T+bh),dx=L+bw/2-(x+W/2);if(!best||c<best.c)best={dx,dy,c};if(!c)break}
-      return best||{dx:0,dy:0,c:1e9}};
-    const fitBub=()=>{try{const p=bubPlace();if(Math.abs(p.dx-bubDx)>.5||Math.abs(p.dy-bubDy)>.5){bubDx=p.dx;bubDy=p.dy;bub.style.transform=`translate(calc(-50% + ${Math.round(p.dx)}px),calc(-100% + ${Math.round(p.dy)}px))`}return p}catch(e){return{c:0}}};
+    let bubDx=0,bubDy=0,fitN=0,scrT=0,scrAt=0;
+    /* 12/22（#784 預驗：320 寬英文書齋牆，泡泡蓋住「千秋印譜」「園子棋友」字牌，捲到哪裡蓋到哪裡）：原本每個位置都會蓋到東西時照樣挑蓋得最少的放。
+       改成：先挑不碰標題、字牌、按鈕的（h＝0），多試身體左右不同高度、腳下偏左右；每個位置都會碰到就先收起來（visibility；opacity 留給 07i18n 藏沒翻到的中文），讓得開時再出現。
+       有棋盤、有對話框、升官慶祝時照舊（小人固定在角落，蓋到的是棋盤或被對話框壓暗的頁面） */
+    const bubFree=()=>boardMode||sheetMode||!!celeb;
+    const bubPlace=()=>{const bw=bub.offsetWidth,bh=bub.offsetHeight,vw=innerWidth,vh=innerHeight;if(!bw||!bh)return{dx:0,dy:0,c:0,h:0};const free=bubFree(),sd=W*.32+bw/2;let best=null;
+      for(const[d0,dy]of[[0,0],[-bw/3,0],[bw/3,0],[-(W*.32+bw/2),bh+H*.25],[W*.32+bw/2,bh+H*.25],[0,bh+H+8],...(free?[]:[[-sd,bh+H*.6],[sd,bh+H*.6],[-sd,bh-H*.1],[sd,bh-H*.1],[-bw/3,bh+H+8],[bw/3,bh+H+8]])]){const L=Math.max(6,Math.min(vw-6-bw,x+W/2+d0-bw/2)),T=y-4-bh+dy;if(T<4||T+bh>vh-4)continue;
+        const c=koCost(L,T,L+bw,T+bh),dx=L+bw/2-(x+W/2),h=free||!c?0:koHard(L,T,L+bw,T+bh);if(!best||h<best.h||h===best.h&&c<best.c)best={dx,dy,c,h};if(!c)break}
+      return best||{dx:0,dy:0,c:1e9,h:free?0:1}};
+    const fitBub=()=>{try{const p=bubPlace();bub.style.visibility=p.h||scrT?"hidden":"";if(Math.abs(p.dx-bubDx)>.5||Math.abs(p.dy-bubDy)>.5){bubDx=p.dx;bubDy=p.dy;bub.style.transform=`translate(calc(-50% + ${Math.round(p.dx)}px),calc(-100% + ${Math.round(p.dy)}px))`}return p}catch(e){return{c:0,h:0}}};
+    /* 捲動時不量版面：泡泡先收起來，停下 0.18 秒後才重掃一次禁區、小帥讓位、泡泡重放（不用等每 0.5 秒那一輪） */
+    const scrEnd=()=>{const w=scrAt+180-performance.now();if(w>10){scrT=setTimeout(scrEnd,w);return}scrT=0;if(stopped)return;if(!bubFree())dodgeTick();if(bubT>0)fitBub()};
+    const onScr=()=>{scrAt=performance.now();if(scrT||bubFree())return;scrT=setTimeout(scrEnd,180);if(bubT>0)bub.style.visibility="hidden"};window.addEventListener("scroll",onScr,{capture:true,passive:true});
     /* auto：1＝自己冒的話（閒聊、冷知識、將軍／吃子反應）——畫面上有說明文字、棋盤，或泡泡放哪都會蓋到東西，就不冒；2＝勝負、第一次打招呼——只看泡泡放不放得下。
-       ext＝別的模組叫 BOT.say（提示、問答、提醒）：一定要讓玩家看到；小帥正暫時藏起來時改用 toast。回傳有沒有真的說出來 */
+       ext＝別的模組叫 BOT.say（提示、問答、提醒）：一定要讓玩家看到；小帥正暫時藏起來、或泡泡放哪都會蓋到標題、字牌、按鈕時改用 toast。回傳有沒有真的說出來 */
     const say=(s,d,lbl,auto,ext)=>{s=String(s).replace(/小帥/g,BNAME()).replace("身體是一顆帥","身體是一顆"+BP());const vis=bVis();
       if(auto){if(!vis)koScan();if(auto===1&&(boardMode||quietTxt))return false;if(vis&&hid)return false}
-      if(vis&&hid&&ext){try{if(typeof toast==="function")toast(s)}catch(e){}if(!lbl)try{window.dispatchEvent(new CustomEvent("xq-bot-said",{detail:s}))}catch(e){}return true}
+      const byToast=()=>{try{if(typeof toast==="function")toast(s)}catch(e){}if(!lbl)try{window.dispatchEvent(new CustomEvent("xq-bot-said",{detail:s}))}catch(e){}return true};
+      if(vis&&hid&&ext)return byToast();if(vis&&ext&&!bubFree())koScan();
       const old=bub.textContent;bub.textContent=s;const p=vis?fitBub():{c:0};if(auto&&p.c>0){bub.textContent=old;if(bubT>0)fitBub();return false}
+      if(ext&&p.h){bub.textContent=old;if(bubT>0)fitBub();return byToast()}
       bub.style.opacity=1;bubT=d||2;talk=Math.min(1.2,.25+s.length*.08);if(!lbl)try{window.dispatchEvent(new CustomEvent("xq-bot-said",{detail:s}))}catch(e){}return true};   /* 回饋 804：動作本身的小標（♪ 舞名、嗨！之類）只在小帥自己的泡泡閃一下，不送出 xq-bot-said（走路角色的泡泡、問答記錄只收真正的話：提示、棋語、冷知識） */
     const doAct=(a,auto)=>{if(typeof a==="string")a=ACTS[a];if(!a)return;act=a;actT=0;tx=x;ty=y;dodge=false;const lbl=!(Object.getOwnPropertyDescriptor(a,"say")||{}).get,w=auto===1&&(boardMode||quietTxt||hid)?null:a.say;   /* 不會冒泡泡時先不抽台詞，冷知識不會白白用掉 */if(w)say(w,w.length>26?Math.min(10,w.length*.17+.8):Math.max(1.8,Math.min(6,w.length*.16+.6,a.d+3)),lbl,auto)};
     // 抽牌：300 種組合＋招牌動作洗牌後輪流出，不會一直重複
     const randAct=()=>{if(!deck.length){deck=[...COMBO.keys(),...SIGNATURE];for(let i=deck.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}}const k=deck.pop();return typeof k==="number"?comboAct(k):ACTS[k]};
-    const wander=()=>{if(parked||boardMode||sheetMode||hid)return;const L=spots(W,H);if(!L.length)return;const f=L[Math.random()*L.length|0];tx=f[0];ty=f[1]};   /* 11/11 問題 2：散步只挑不蓋到禁區的地方 */
+    /* 12/22：慢步走過去的路上（每 24px 看一次）也不踩到標題、字牌、按鈕；抽 12 個地方都要穿過去就先不走 */
+    const pathFree=f=>{const n=Math.ceil(Math.hypot(f[0]-x,f[1]-y)/24);for(let i=1;i<n;i++){const px=x+(f[0]-x)*i/n,py=y+(f[1]-y)*i/n;if(koHard(px+W*.19,py+H*.08,px+W*.81,py+H*.98))return false}return true};
+    const wander=()=>{if(parked||boardMode||sheetMode||hid)return;const L=spots(W,H);for(let i=0;i<12&&L.length;i++){const f=L.splice(Math.random()*L.length|0,1)[0];if(pathFree(f)){tx=f[0];ty=f[1];return}}};   /* 11/11 問題 2：散步只挑不蓋到禁區的地方 */
     /* 不蓋到禁區的站位（框左上角）：整個畫面每隔 1/3 個小人掃一遍 */
     const spots=(w,h)=>{const vw=innerWidth,vh=innerHeight,x1=Math.max(0,vw-w),y0=20,y1=Math.max(y0,vh-h),sx=Math.max(12,w/3),sy=Math.max(12,h/3),P=[];
       for(let yy=y1;yy>=y0;yy-=sy)for(let xx=x1;xx>=0;xx-=sx)if(!bodyCost(xx,yy,w,h))P.push([xx,yy]);for(const p of[[0,y1],[x1,y0],[0,y0]])if(!bodyCost(p[0],p[1],w,h))P.push(p);return P};
@@ -783,7 +796,7 @@
     const setScale=v=>{SC=Math.min(2,Math.max(.6,+v||1));store.set("botSize",SC);applySize();XS.cur=""};
     const onResize=()=>{const b=bounds();x=Math.min(x,b.x1);y=Math.min(y,b.y1);tx=Math.min(tx,b.x1);ty=Math.min(ty,b.y1)};window.addEventListener("resize",onResize);
     return{act:k=>doAct(typeof k==="number"?comboAct(k):k),say:(s,d,o)=>say(s,d,false,o&&o.auto?1:0,true),setScale,   /* 11/11 問題 2：BOT.say(字, 秒, {auto:1})＝這句是對局中的閒話，有說明文字或棋盤時就不冒 */rebuild,count:COMBO.length,lines:LINES.length,
-      stop(){stopped=true;window.removeEventListener("pointerdown",pDown,true);window.removeEventListener("pointermove",pMove,true);window.removeEventListener("pointerup",pUp,true);window.removeEventListener("pointercancel",pUp,true);(window.bgpStop||clearInterval)(eraT);(window.bgpStop||clearInterval)(boardT);document.removeEventListener("visibilitychange",onVis);window.removeEventListener("xq-look",onLook);window.removeEventListener("xq-call",onCall);window.removeEventListener("xq-result",onResult);window.removeEventListener("resize",onResize);window.removeEventListener("hashchange",onHash);try{rd.dispose()}catch(e){}box.remove()}}}
+      stop(){stopped=true;window.removeEventListener("pointerdown",pDown,true);window.removeEventListener("pointermove",pMove,true);window.removeEventListener("pointerup",pUp,true);window.removeEventListener("pointercancel",pUp,true);(window.bgpStop||clearInterval)(eraT);(window.bgpStop||clearInterval)(boardT);document.removeEventListener("visibilitychange",onVis);window.removeEventListener("xq-look",onLook);window.removeEventListener("xq-call",onCall);window.removeEventListener("xq-result",onResult);window.removeEventListener("resize",onResize);window.removeEventListener("hashchange",onHash);window.removeEventListener("scroll",onScr,true);clearTimeout(scrT);try{rd.dispose()}catch(e){}box.remove()}}}
   // 瘦長版（公園 3D 棋盤的 Pikafish）：身體窄、高，手腳往內收，戴圓眼鏡
   function thinify(B,noGlass){const tz=B.torso;tz.children.forEach(o=>{if(o===B.head||B.arms.includes(o))return;o.scale.x*=.6;o.scale.y*=1.18;o.position.y*=1.18});
     B.arms.forEach(a=>{a.position.x*=.62;a.scale.set(.85,1.1,.85)});B.legs.forEach(l=>{l.position.x*=.7;l.scale.set(.8,1.25,.8)});B.head.scale.set(.88,1.02,.9);B.head.position.y+=.08;tz.position.y+=.1;
