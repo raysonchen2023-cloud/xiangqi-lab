@@ -28,6 +28,8 @@ ${T}>#hmMenu{grid-area:1/5/3/6}.hma-fan{display:block;width:32px;height:32px}
 ${T}>#offChip{grid-area:2/2;justify-self:end;align-self:start;position:relative;z-index:2;left:auto;top:auto;transform:none;margin:0 8px 0 0;height:20px;min-height:0!important;padding:0 6px!important;font-size:12px!important;line-height:18px;white-space:nowrap}${T}>#offChip::before{display:none!important}${T}>#offChip::after{content:"";position:absolute;left:0;top:-14px;width:100%;height:44px;transform:none}
 ${T}.hma-oi>#offChip{font-size:0!important}${T}.hma-oi>#offChip::before{display:inline!important;content:"📴";font-size:14px;line-height:18px}
 ${T}>#hmArtCol{display:none}
+#hmaScr{position:fixed;inset:0;z-index:8000;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+${T}.hma-open{z-index:8001;pointer-events:none}${T}.hma-open>*{pointer-events:none!important}${T}.hma-open>#hmMenu,${T}.hma-open>#hmArtCol{pointer-events:auto!important}
 ${T}.hma-open>#hmArtCol{display:flex;flex-direction:row;gap:8px;position:absolute;z-index:60;top:calc(100% + 6px);right:max(8px,env(safe-area-inset-right,0px));margin:0;padding:10px;border:1px solid #dab174;border-radius:10px;background:linear-gradient(130deg,#37281e,#1a1411);color:#ffe6ad;box-shadow:0 8px 26px rgba(17,13,10,.55)}
 ${T}.hma-open>#hmArtCol>#hmArt,${T}.hma-open>#hmArtCol>#acctChip{display:inline-flex!important;align-items:center;justify-content:center;width:auto;min-width:118px;min-height:50px;margin:0;padding:0 14px;border:1px solid #9e7946;border-radius:7px;background:#473426;color:inherit;font:800 15px/1.2 var(--serif,serif);white-space:nowrap}
 ${T}.hma-open>#hmArtCol>#hmArt::before,${T}.hma-open>#hmArtCol>#acctChip::before{content:none!important}`;document.head.append(s)}
@@ -49,20 +51,25 @@ function hmaFit(){const tb=hmaTb();if(!tb||!tb.classList.contains("hm-a"))return
   const off=document.getElementById("offChip"),room=()=>W-(off&&off.parentNode===tb?off.getBoundingClientRect().width+8:0),put=x=>{const b=document.createElement("b");b.textContent=x[0];l.replaceChildren(b,document.createTextNode(x[1]?(hmaEn()?" · ":"・")+x[1]:""))};
   tb.classList.remove("hma-oi");const L=hmaTexts();if(off){put(L[L.length-1]);l.style.fontSize="";if(w(l)>room())tb.classList.add("hma-oi")}   /* 連只剩時辰都放不下（英文 320 離線）：離線牌只留圖示 */
   const R=room();put(hmaPick(L,R,x=>{put(x);l.style.fontSize="";let n=w(l);if(n>R){l.style.setProperty("font-size","12px","important");n=w(l)}return n}))}catch(e){}}
-function hmaShut(){const tb=hmaTb(),m=document.getElementById("hmMenu");if(tb)tb.classList.remove("hma-open");if(m)m.setAttribute("aria-expanded","false")}
+/* 12/22 W516：選單開著時底下墊一層看不見的 #hmaScr（在首頁所有東西上面、頂欄下面；頂欄其他鈕這時點不到），點外面那一下整個落在它身上，只收選單；返回鍵用 07z6 xqHomeNav 登記，先收選單 */
+let HMA_UN=null;
+function hmaShut(){const tb=hmaTb(),m=document.getElementById("hmMenu"),s=document.getElementById("hmaScr");if(tb)tb.classList.remove("hma-open");if(m)m.setAttribute("aria-expanded","false");if(s)s.remove();if(HMA_UN){const f=HMA_UN;HMA_UN=null;f()}}
+function hmaOpened(tb){if(!document.getElementById("hmaScr")){const s=document.createElement("div");s.id="hmaScr";s.setAttribute("aria-hidden","true");s.onclick=hmaShut;tb.after(s)}
+  if(!HMA_UN&&typeof xqHomeNav==="function")HMA_UN=xqHomeNav(()=>{HMA_UN=null;hmaShut()})}
 /* 進首頁：掛上；離開首頁：全部拿掉，交還給原本的樣式 */
 function hmaSync(){if(!HMA_ON||typeof document==="undefined")return;const tb=hmaTb();if(!tb)return;
-  if(!hmArtHome()||!document.getElementById("hmArtCol")){if(!tb.classList.contains("hm-a"))return;tb.classList.remove("hm-a","hm-nc","hma-open","hma-oi");for(const k of["hmLine","hmMenu"]){const e=document.getElementById(k);if(e)e.remove()}
+  if(!hmArtHome()||!document.getElementById("hmArtCol")){if(!tb.classList.contains("hm-a"))return;hmaShut();tb.classList.remove("hm-a","hm-nc","hma-open","hma-oi");for(const k of["hmLine","hmMenu"]){const e=document.getElementById(k);if(e)e.remove()}
     const t=document.getElementById("title");if(t)t.style.removeProperty("font-size");try{if(typeof clkPlace==="function")clkPlace()}catch(e){}return}
   hmaCss();const col=document.getElementById("hmArtCol");col.classList.remove("hm-ic","hm-st","hm-up");const a=document.getElementById("hmArt");if(a)a.style.display="";
   {const t=document.getElementById("title");t.style.removeProperty("padding-bottom");t.style.removeProperty("max-height")}
   if(!document.getElementById("hmLine")){const l=document.createElement("span");l.id="hmLine";l.setAttribute("aria-hidden","true");l.onclick=()=>{if(typeof sw7AgeCard==="function")sw7AgeCard()};document.getElementById("title").after(l)}
   let m=document.getElementById("hmMenu");if(!m){m=document.createElement("button");m.type="button";m.id="hmMenu";m.setAttribute("aria-expanded","false");m.setAttribute("aria-controls","hmArtCol");
-    m.innerHTML=HMA_FAN+"<span></span>";m.onclick=e=>{e.stopPropagation();try{vibrate(5)}catch(x){}const o=!tb.classList.contains("hma-open");tb.classList.toggle("hma-open",o);m.setAttribute("aria-expanded",String(o))};col.before(m)}
+    m.innerHTML=HMA_FAN+"<span></span>";m.onclick=e=>{e.stopPropagation();try{vibrate(5)}catch(x){}const o=!tb.classList.contains("hma-open");tb.classList.toggle("hma-open",o);m.setAttribute("aria-expanded",String(o));if(o)hmaOpened(tb);else hmaShut()};col.before(m)}
   {const EN=hmaEn();m.lastChild.textContent=EN?"Menu":"選單";m.setAttribute("aria-label",EN?"Menu: art style, account and cloud save":"選單：首頁畫風、帳號與雲端存檔")}
   tb.classList.add("hm-a");hmaFit()}
 if(HMA_ON&&typeof document!=="undefined"&&document.addEventListener){
-  document.addEventListener("click",e=>{const tb=hmaTb();if(tb&&tb.classList.contains("hma-open")&&!(e.target&&e.target.closest&&e.target.closest("#hmMenu")))hmaShut()},true);
+  /* 選單裡的鈕：收選單、照常做那顆鈕的事；其他地方（鍵盤按到底下的鈕也算）：只收選單，這一下不往下傳 */
+  document.addEventListener("click",e=>{const tb=hmaTb(),t=e.target;if(!tb||!tb.classList.contains("hma-open")||(t&&t.closest&&t.closest("#hmMenu")))return;if(!(t&&t.closest&&t.closest("#hmArtCol"))){e.stopPropagation();e.preventDefault()}hmaShut()},true);
   document.addEventListener("keydown",e=>{const tb=hmaTb();if(e.key==="Escape"&&tb&&tb.classList.contains("hma-open")){hmaShut();const m=document.getElementById("hmMenu");if(m)m.focus()}})}
 /* 首頁有新排法時，07z 原本「量三種擺法」的 hmArtFit 不用再跑（別的頁本來就沒有 #hmArtCol） */
 if(HMA_ON&&typeof hmArtFit==="function"){const f0=hmArtFit;hmArtFit=function(){if(typeof document!=="undefined"&&hmArtHome()&&document.getElementById("hmArtCol")){hmaSync();return}return f0.apply(this,arguments)}}
