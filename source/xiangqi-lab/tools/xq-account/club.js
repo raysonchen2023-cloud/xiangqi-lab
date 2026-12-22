@@ -1,6 +1,6 @@
 // W520 棋社第一階段：後端 API（/v1/club/*）。跟帳號 Worker 同一支，資料放 D1（綁定 CLUB_DB，資料表在 migrations/0001_club.sql）。
 // 預設關：wrangler.toml 的 CLUB_ON 不是 "1" 時，/v1/club/* 跟沒有這個功能一樣回 404，也不碰 D1。
-// 部署（每一步都要開發者授權）：① wrangler d1 create xq-club ② wrangler.toml 拿掉 d1_databases、triggers 兩段（要的話加 ratelimits）的 #、填 database_id，CLUB_ON 先留 "0"
+// 部署（每一步都要開發者授權）：① wrangler d1 create xq-club ② wrangler.toml 拿掉 d1_databases、triggers、ratelimits 三段的 #、填 database_id，CLUB_ON 先留 "0"
 //   ③ wrangler d1 migrations apply xq-club --remote ④ wrangler deploy，確認登入、存檔、刪帳號照常 ⑤ 前端和隱私文件都好了才改 CLUB_ON="1" 再部署。
 //   關掉只改 CLUB_ON，D1 綁定要留著：刪帳號才會繼續清棋社資料。
 // 規則（開發者 12/23 選「輕量常設棋社」「邀請碼＋官方新手社」）：每社 30 人、每人建 1 社、最多加入 3 社（官方新手社不算）、沒有任何自由輸入文字、
@@ -164,8 +164,11 @@ async function sigOk(pk, msg, sig) {
 }
 
 /* 對局代號只收 net.js 真的會產生的樣子（2026-10-30 第一版到現在都沒變過）：
-   gid＝Math.random().toString(36).slice(2,10)＋Date.now().toString(36)；千秋盃＝"cup"＋12 位 16 進位＋時間。rid＝開局時間 2026-12-23T03-00-00。
-   兩個都帶時間，要落在 30 天前到 2 天後（手機時鐘會不準）。前面那 0～8 個亂數字沒辦法再驗，是唯一剩下的空間 */
+   gid＝Math.random().toString(36).slice(2,10)＋Date.now().toString(36)。rid＝開局時間 2026-12-23T03-00-00。
+   千秋盃 gid＝"cup"＋12 位 16 進位＋時間：裁判台程式不在這個倉庫，這是 git 歷史裡 2026-11-13 那一版的寫法，開盃賽前要用真的 gid 試一次。
+   兩個都帶時間，要落在 30 天前到 2 天後（對手的手機時鐘會不準）。
+   驗不了的空間：一般對局前面 0～8 個亂數字、千秋盃 12 位 16 進位，再加上時間那 8 字的後 5、6 個字（範圍內任何一毫秒都合法）。
+   所以代號裡還是藏得下一小段字；前端不可以把 gid、rid 顯示出來，只拿來找對局 */
 const near = (x, t) => x > t - 30 * DAY && x < t + 2 * DAY;
 export function okGame(gid, rid, t) {
   const g = typeof gid === "string" && /^(?:cup[0-9a-f]{12}|[a-z0-9]{0,8})([a-z0-9]{8})$/.exec(gid);
@@ -203,9 +206,11 @@ export async function clubRoute(req, env, path, kit) {
   const a = await auth(req, env);
   if (!a) return no(401, "unauthorized");
   const me = await acctKey(env, a.uid, a.acct.gen);
-  if (limited("club:" + me, 60, env) || (method !== "GET" && limited("clubw:" + me, 20, env))) return no(429, "rate_limited");
-  if (env.CLUB_RL) { let r = null; try { r = await env.CLUB_RL.limit({ key: me }); } catch { r = null; } if (r && r.success === false) return no(429, "rate_limited"); }   /* Cloudflare 的次數限制（同一地點共用計數）；沒綁或壞掉就只靠上面那道 */
+  if (limited("club:" + me, 60, env)) return no(429, "rate_limited");
   const spec = table[key][method], write = method !== "GET";
+  /* 每分鐘：全部 60 次；寫入 20 次，退出、拿下掛盤、檢舉、封鎖、移除（spec.safe）另外算 30 次，不會被別的寫入擠掉 */
+  if (write && (spec.safe ? limited("clubs:" + me, 30, env) : limited("clubw:" + me, 20, env))) return no(429, "rate_limited");
+  if (env.CLUB_RL) { let r = null; try { r = await env.CLUB_RL.limit({ key: me }); } catch { r = null; } if (r && r.success === false) return no(429, "rate_limited"); }   /* Cloudflare 的次數限制（同一地點共用計數）；沒綁或壞掉就只靠上面那道 */
   let b = {};
   if (spec.body) {
     const r = await readJson(req, 4096);
@@ -219,11 +224,11 @@ export async function clubRoute(req, env, path, kit) {
     if (!spec.open) {
       if (!person || (!person.kid && person.rules !== RULES)) return no(403, "rules_required", { rules: RULES });
       if (person.kid) return no(403, "kid_mode");
-      if (write && person.w >= LIMITS.writesPerDay) return no(429, "daily_limit");
+      if (write && !spec.safe && person.w >= LIMITS.writesPerDay) return no(429, "daily_limit");
     }
     const x = { env, DB, q, me, person, t, b, cid, ok, no, seen: new URL(req.url).searchParams.get("v"), same: false, fresh: typeof a.iat === "number" && !!person && a.iat > person.kid_at && t - a.iat <= FRESH_MS };
     const res = await spec.run(x);
-    if (write && res.status === 200 && !x.same) await q(BUMP, me, "w", t, t - DAY).first();   /* 真的改到東西才記一次：一個帳號一天最多改 200 次，灌不爆大家共用的寫入額度 */
+    if (write && !spec.safe && res.status === 200 && !x.same) await q(BUMP, me, "w", t, t - DAY).first();   /* 真的改到東西才記一次：一個帳號一天最多改 200 次，灌不爆大家共用的寫入額度。safe 的不算也不擋：它們要先有算次數的動作（加入、掛盤、解除封鎖）才做得了下一次，檢舉另有每天 10 件 */
     return res;
   } catch { return no(503, "club_down"); }   /* D1 沒建表、斷線、額度用完：棋社暫停，登入、存檔、刪帳號不受影響 */
 }
@@ -413,8 +418,8 @@ async function kick(x) {
 }
 async function offer(x) {
   if (x.b.mid === null) {
-    const [c] = await x.DB.batch([x.q(`SELECT 1 AS y FROM club c WHERE ${OWNED}`, x.me, x.cid), x.q(`DELETE FROM club_offer WHERE cid IN (SELECT c.cid FROM club c WHERE ${OWNED})`, x.me, x.cid)]);
-    return rows(c)[0] ? x.ok({ offer: null }) : why(x);
+    const [c, d] = await x.DB.batch([x.q(`SELECT 1 AS y FROM club c WHERE ${OWNED}`, x.me, x.cid), x.q(`DELETE FROM club_offer WHERE cid IN (SELECT c.cid FROM club c WHERE ${OWNED}) RETURNING cid`, x.me, x.cid)]);
+    return !rows(c)[0] ? why(x) : rows(d)[0] ? x.ok({ offer: null }) : same(x, { offer: null });   /* 本來就沒有移交：不算次數 */
   }
   if (!str(MID, x.b.mid)) return x.no(400, "bad_request");
   const exp = x.t + LIMITS.offerDays * DAY;
@@ -449,11 +454,11 @@ async function leave(x) {
   const LAST = `WHERE ${SHUT} AND c.heads=1 AND EXISTS(SELECT 1 FROM club_member m WHERE m.cid=?2 AND m.acct=?1)`;
   const [, , gone, r] = await x.DB.batch([
     x.q(COOL("cool") + LAST + " AND c.owner=?1" + COOL2, x.me, x.cid, x.t),
-    x.q(COOL("off") + `WHERE c.cid=?2 AND c.kind='official' AND ${PERSON} AND EXISTS(SELECT 1 FROM club_member m WHERE m.cid=?2 AND m.acct=?1)` + COOL2, x.me, x.cid, x.t),
+    x.q(COOL("off") + `WHERE c.cid=?2 AND c.kind='official' AND c.state='ok' AND ${PERSON} AND EXISTS(SELECT 1 FROM club_member m WHERE m.cid=?2 AND m.acct=?1)` + COOL2, x.me, x.cid, x.t),
     x.q(`DELETE FROM club AS c ${LAST} RETURNING cid`, x.me, x.cid),
     x.q(`DELETE FROM club_member WHERE cid=?2 AND acct=?1 AND ${PERSON} AND NOT EXISTS(SELECT 1 FROM club WHERE cid=?2 AND owner=?1) RETURNING mid`, x.me, x.cid),
   ]);
-  if (rows(gone)[0]) return x.ok({ left: true, dissolved: true });
+  if (rows(gone)[0]) return x.ok({ left: true, dissolved: true });   /* 官方社被停權時退出不寫冷卻（上面的 state），馬上可以進另一間 */
   if (rows(r)[0]) return x.ok({ left: true });
   const own = await x.q("SELECT state FROM club WHERE cid=?2 AND owner=?1", x.me, x.cid).first();
   return own ? x.no(409, own.state === "frozen" ? "club_frozen" : "owner_must_transfer") : x.no(403, "not_member");
@@ -554,7 +559,7 @@ async function unblock(x) {
   return r ? x.ok({ unblocked: true }) : same(x, { unblocked: true });
 }
 
-/* open＝還沒同意規範、兒童模式鎖著也能打；其他一律先擋 */
+/* open＝還沒同意規範、兒童模式鎖著也能打；其他一律先擋。safe＝保護自己和棋社的動作，不受每日次數限制 */
 const ROUTES = {
   meta: { GET: {} },
   me: { GET: { run: getMe, open: true }, PUT: { run: putMe, open: true, body: true } },
@@ -562,23 +567,23 @@ const ROUTES = {
   official: { POST: { run: joinOfficial, body: true } },
   peek: { POST: { run: peek, body: true } },
   join: { POST: { run: join, body: true } },
-  report: { POST: { run: report, body: true } },
+  report: { POST: { run: report, body: true, safe: true } },
   blocks: { GET: { run: blocks } },
-  block: { POST: { run: block, body: true } },
+  block: { POST: { run: block, body: true, safe: true } },
   unblock: { POST: { run: unblock, body: true } },
 };
 const ROUTES_C = {
   "c/": { GET: { run: detail } },
   "c/invite": { GET: { run: getInvite }, POST: { run: newInvite }, DELETE: { run: delInvite } },
-  "c/kick": { POST: { run: kick, body: true } },
+  "c/kick": { POST: { run: kick, body: true, safe: true } },
   "c/transfer": { POST: { run: offer, body: true } },
   "c/accept": { POST: { run: accept } },
   "c/claim": { POST: { run: claim } },
-  "c/leave": { POST: { run: leave } },
+  "c/leave": { POST: { run: leave, safe: true } },
   "c/dissolve": { POST: { run: dissolve } },
   "c/post": { POST: { run: post, body: true } },
   "c/unpost": { POST: { run: unpost, body: true } },
-  "c/live": { PUT: { run: live, body: true }, DELETE: { run: unlive } },
+  "c/live": { PUT: { run: live, body: true }, DELETE: { run: unlive, safe: true } },
 };
 
 /* ---------- 刪帳號 ----------
