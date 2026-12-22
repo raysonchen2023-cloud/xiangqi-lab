@@ -1,6 +1,6 @@
 {
- "commit": "dde050ee53db3d305c71d2917d88eb283936c0e9",
- "siteVersion": "20261222-0008",
+ "commit": "24d7812e0d11f134e867bdfa6073b0ad8a1673a6",
+ "siteVersion": "20261222-1115",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -51,8 +51,8 @@
    "cbffee10d5ec"
   ],
   "bot3d.js": [
-   147975,
-   "57e50c0ca840"
+   150494,
+   "ef031eb2ad2c"
   ],
   "core.js": [
    37779,
@@ -411,8 +411,8 @@
    "24e97bedea37"
   ],
   "data/docs/evidence.md": [
-   1042184,
-   "4ad23d0887d0"
+   1044653,
+   "2f36b53ab6ef"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -456,7 +456,7 @@
   ],
   "data/docs/foss.md": [
    44375,
-   "00a3f61665a1"
+   "6c5c38129921"
   ],
   "data/docs/funnel.md": [
    7070,
@@ -507,16 +507,16 @@
    "f2e45981df5b"
   ],
   "data/docs/screens.md": [
-   14718,
-   "c6d3c600bed6"
+   14779,
+   "4409a6acf0dd"
   ],
   "data/docs/sound.md": [
    15929,
    "643e931d2ec7"
   ],
   "data/docs/support.md": [
-   3054,
-   "a0d8ce41fdc8"
+   3293,
+   "68131a14b613"
   ],
   "data/docs/threat-model.md": [
    48694,
@@ -2159,8 +2159,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   9102657,
-   "8c393095ddb2"
+   9119701,
+   "8798228a9053"
   ],
   "jsQR.min.js": [
    130594,
@@ -2787,8 +2787,8 @@
    "2d06c1f823f3"
   ],
   "release.json": [
-   8455,
-   "0d6394a2970e"
+   8493,
+   "8dc09a2c4566"
   ],
   "sitemap.xml": [
    3019,
@@ -2796,7 +2796,7 @@
   ],
   "sw.js": [
    18161,
-   "8ac9b1706637"
+   "60449d7ce260"
   ],
   "three-shim.mjs": [
    2170,
@@ -25156,7 +25156,7 @@
   ],
   "native-build.json": [
    4546,
-   "aeb5edbc76aa"
+   "69d208d20166"
   ]
  }
 }
