@@ -9,7 +9,7 @@ workers_dev = true
 binding = "SAVES"
 bucket_name = "xq-saves"
 
-# W520 棋社（預設關）：開發者授權後才建 D1、填 database_id、把下面兩段的 # 拿掉重新部署；步驟見 club.js 檔頭和 migrations/
+# W520 棋社（預設關）：開發者授權後才建 D1、填 database_id、把下面幾段的 # 拿掉重新部署；步驟見 club.js 檔頭和 migrations/
 # [[d1_databases]]
 # binding = "CLUB_DB"
 # database_name = "xq-club"
@@ -17,6 +17,11 @@ bucket_name = "xq-saves"
 # migrations_dir = "migrations"
 # [triggers]
 # crons = ["17 * * * *"]
+# 棋社的次數限制（選用，同一帳號每分鐘 60 次）：沒綁就只靠程式裡每個執行個體各自算的那一道
+# [[ratelimits]]
+# name = "CLUB_RL"
+# namespace_id = "520"
+# simple = { limit = 60, period = 60 }
 
 [vars]
 # W520 棋社開關："1"＝開，其他一律關（/v1/club/* 回 404，跟沒有這個功能一樣）
