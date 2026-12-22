@@ -15,7 +15,7 @@ const LIVE = { mid: BOB, gid: "game1234", rid: "r1", seat: "r", pk: PK };
 /* 一支手機：api(路徑, 方法) 回 [狀態, 本文] 或丟例外 */
 function app(src, o = {}) {
   const W = { reqs: [], toasts: [], timers: [], now: 1e12, kid: false, seen: null, dbItem: null, acct: { session: "S" }, store: new Map(), doc: {}, aborted: 0, watched: [],
-    api: p => p === "meta" ? [200, META] : p === "me" ? [200, { rules: 1, agreed: true, kid: false, clubs: [{ ...CLUB, role: "member", me: { mid: ME, alias: "qike", n: 1 } }], offers: [] }] : p === "c/" + CID ? [200, ROOM({ live: [{ ...LIVE, until: 9e15 }] })] : [404, { error: "not_found" }], ...o };
+    api: p => p === "meta" ? [200, META] : p === "me" ? [200, { rules: 1, agreed: true, kid: false, clubs: [{ ...CLUB, role: "member", me: { mid: ME, alias: "qike", n: 1 } }], offers: [] }] : p.startsWith("c/" + CID) ? [200, ROOM({ live: [{ ...LIVE, until: 9e15 }] })] : [404, { error: "not_found" }], ...o };
   const el = () => { const e = { innerHTML: "", isConnected: true, dataset: {}, style: {}, kids: [], listeners: {}, classList: { add() { } }, append(...a) { e.kids.push(...a) }, prepend(...a) { e.kids.push(...a) }, before(...a) { W.door.push(...a) }, remove() { e.isConnected = false }, addEventListener(t, f) { e.listeners[t] = f }, contains: () => true, querySelector: () => null, querySelectorAll: () => [] }; return e };
   W.door = [];
   const lb = el(), root = el(); W.root = root;
@@ -66,26 +66,57 @@ const SC = {
   },
   async removed(src) {   /* 被移除：名單當場丟掉，畫面換成說明 */
     const W = app(src); await W.club(); assert.match(W.root.innerHTML, /棋客・77/);
-    const ok = W.api; W.api = p => p === "c/" + CID ? [403, { error: "not_member" }] : ok(p); W.now += 2e5; const t = W.poll()[0]; assert.ok(t); W.timers = W.timers.filter(x => x !== t); t.f(); await W.settle();
+    const ok = W.api; W.api = p => p.startsWith("c/" + CID) ? [403, { error: "not_member" }] : ok(p); W.now += 2e5; const t = W.poll()[0]; assert.ok(t); W.timers = W.timers.filter(x => x !== t); t.f(); await W.settle();
     assert.equal(W.run("CLB.c." + CID), undefined, "快取名單要清掉"); assert.ok(!/棋客・77/.test(W.root.innerHTML)); assert.match(W.root.innerHTML, /你已經不在這間棋社/); assert.equal(W.poll().length, 0);
     assert.ok(![...W.store.values()].some(v => JSON.stringify(v || "").includes(BOB)), "名單不能存進手機");
   },
   async codes(src) {   /* 找不到的代號：整列不畫，也不出現在任何地方 */
     const posts = [["juzhongmi", "jzm-1", "PIDPIDPID001"], ["juzhongmi", SECRET, "PIDPIDPID002"], ["gmgames", SECRET, "PIDPIDPID003"], ["badbook" + SECRET, "x", "PIDPIDPID004"], ["juzhongmi", "<img src=x>", "PIDPIDPID005"]].map(x => ({ pid: x[2], mid: BOB, book: x[0], game: x[1], note: "nope" + SECRET, at: 1 }));
-    const W = app(src); const ok = W.api; W.api = p => p === "c/" + CID ? [200, ROOM({ posts, live: [{ ...LIVE, gid: SECRET, until: 9e15 }, { ...LIVE, mid: '"><b>' + SECRET, until: 9e15 }] })] : ok(p);
+    const W = app(src); const ok = W.api; W.api = p => p.startsWith("c/" + CID) ? [200, ROOM({ posts, live: [{ ...LIVE, gid: SECRET, until: 9e15 }, { ...LIVE, mid: '"><b>' + SECRET, until: 9e15 }] })] : ok(p);
     await W.club(); await W.settle(); assert.match(W.root.innerHTML, /橘中秘・棄馬十三著/); assert.ok(!W.root.innerHTML.includes(SECRET), "代號不能進畫面、標題或屬性"); assert.ok(!W.root.innerHTML.includes("img src"));
     assert.equal(W.root.innerHTML.split('data-cl="post:').length - 1, 2, "找得到的一盤＋大師對局一盤");
     W.run("CLB_ACT.post('PIDPIDPID003',CLB.page,null)"); await W.settle(); assert.equal(W.toasts.length, 1); assert.ok(!W.toasts[0].includes(SECRET), "錯誤訊息也不能帶代號"); assert.ok(!W.ctx.location.hash.includes(SECRET)); assert.ok(!W.root.innerHTML.includes("PIDPIDPID003"));
+    /* 顯示過、再按觀戰時對局已經找不到：提示和畫面也不能帶對局代號 */
+    const V = app(src, { seen: l => ({ gid: l.gid, rid: l.rid, seat: l.seat, n: 3 }) }); const vk = V.api; V.api = p => p.startsWith("c/" + CID) ? [200, ROOM({ live: [{ ...LIVE, gid: SECRET, rid: "r" + SECRET, until: 9e15 }] })] : vk(p); await V.club(); assert.match(V.root.innerHTML, /在下/); assert.ok(!V.root.innerHTML.includes(SECRET));
+    V.seen = null; V.run(`CLB_ACT.watch("${BOB}",CLB.page,null)`); await V.settle(); assert.equal(V.toasts.length, 1); assert.ok(!V.toasts[0].includes(SECRET)); assert.ok(!V.root.innerHTML.includes(SECRET) && !/在下/.test(V.root.innerHTML)); assert.deepEqual(V.watched, []); assert.ok(!V.ctx.location.hash.includes(SECRET));
     assert.ok(!W.run(`clbErr({st:400,j:{error:"${SECRET}"}})`).includes(SECRET));
   },
   async poll(src) {   /* 只在看得見時更新、60 秒以上加隨機錯開、失敗拉長、離開就停 */
-    const W = app(src); await W.club(); const gap = () => { const t = W.poll(); assert.equal(t.length, 1, "只能排一個"); return t[0] };
-    assert.ok(gap().ms >= 60000 && gap().ms <= 75000, "" + gap().ms); const g = new Set(Array.from({ length: 20 }, () => W.run("clbGap(0)"))); assert.ok(g.size > 5, "要隨機錯開");
-    const ok = W.api; W.api = p => p === "c/" + CID ? [503, { error: "club_down" }] : ok(p); let last = 0; for (let i = 0; i < 7; i++) { const t = gap(); W.timers = W.timers.filter(x => x !== t); W.now = t.at; t.f(); await W.settle(); const n = gap().ms; assert.ok(i > 3 || n > last * 1.3, "失敗要逐次拉長：" + last + "→" + n); assert.ok(n <= 915000); last = n }
-    assert.ok(last >= 900000); assert.match(W.root.innerHTML, /棋社暫時連不上/); assert.match(W.root.innerHTML, /竹林棋社/, "手上那份還看得到");
+    const W = app(src); await W.club(); const gap = () => { const t = W.poll(); assert.equal(t.length, 1, "只能排一個"); return t[0] }, step = async () => { const t = gap(); W.timers = W.timers.filter(x => x !== t); W.now = t.at; W.run("CLB.page.touch=Date.now()"); t.f(); await W.settle(); return gap().ms };
+    assert.ok(gap().ms >= 60000 && gap().ms <= 75000, "" + gap().ms); const g = new Set(Array.from({ length: 20 }, () => W.run("clbGap(0,0)"))); assert.ok(g.size > 5, "要隨機錯開");
+    const ok = W.api; W.api = p => p.startsWith("c/" + CID) ? null : ok(p); let last = 0; for (let i = 0; i < 6; i++) { const n = await step(); assert.ok(i > 3 || n > last * 1.3, "失敗要逐次拉長：" + last + "→" + n); assert.ok(n <= 915000); last = n }
+    assert.ok(last >= 900000); assert.match(W.root.innerHTML, /竹林棋社/, "手上那份還看得到");
     W.ctx.document.hidden = true; W.doc.visibilitychange(); assert.equal(W.poll().length, 0, "進背景馬上停"); const n = W.reqs.length; W.run("clbPull(CLB.page)"); await W.settle(); assert.equal(W.reqs.length, n);
     W.ctx.document.hidden = false; W.doc.visibilitychange(); await W.settle(); assert.equal(W.reqs.length, n, "切回來還沒到時間，不能馬上又讀"); assert.equal(W.poll().length, 1);
     W.scr.stop(); assert.equal(W.poll().length, 0, "離開頁面就停"); assert.equal(W.doc.visibilitychange, undefined);
+    for (const st of [429, 503]) { const B = app(src); await B.club(); const k = B.api; B.api = p => p.startsWith("c/" + CID) ? [st, { error: st === 429 ? "rate_limited" : "club_down" }] : k(p); const t = B.poll()[0]; B.timers = []; B.now = t.at; t.f(); await B.settle(); assert.ok(B.poll()[0].ms >= 300000, st + " 要等 5 分鐘"); if (st === 503) assert.match(B.root.innerHTML, /棋社暫時連不上/) }
+  },
+  async same(src) {   /* 帶 v；沒變時沿用手上的名單，連續 5 次改 120 秒；碰一下回到 60 秒 */
+    const W = app(src); const ok = W.api; let room = ROOM({ v: "v1&" }); W.api = p => p.startsWith("c/" + CID) ? [200, room] : ok(p); await W.club(); assert.match(W.root.innerHTML, /棋客・77/);
+    const step = async () => { const t = W.poll()[0]; assert.ok(t, "要排著"); W.timers = W.timers.filter(x => x !== t); W.now = t.at; W.run("CLB.page.touch=Date.now()"); t.f(); await W.settle(); return W.poll()[0].ms };
+    room = { club: CLUB, role: "member", mid: ME, v: "v1&", live: [], same: true }; const ms = []; for (let i = 0; i < 6; i++) ms.push(await step());
+    assert.equal(W.reqs[W.reqs.length - 1], "GET c/" + CID + "?v=v1%26", "要帶上次的 v"); assert.match(W.root.innerHTML, /棋客・77/, "沒變就沿用手上的名單"); assert.match(W.root.innerHTML, /2／30 人/);
+    assert.ok(ms.slice(0, 4).every(x => x <= 75000), ms.join()); assert.ok(ms[4] >= 120000 && ms[5] >= 120000, ms.join()); W.doc.pointerdown(); await W.settle(); assert.ok(W.poll()[0].ms <= 75000, "碰了畫面回到 60 秒");
+    room = ROOM({ v: "v2", members: [{ mid: ME, alias: "qike", n: 1, at: 1 }] }); await step(); assert.ok(!/棋客・77/.test(W.root.innerHTML), "有變就換新的");
+  },
+  async idle(src) {   /* 10 分鐘沒碰畫面、自己正在下棋：停；碰了再讀 */
+    const W = app(src); await W.club(); let n = 0; for (; n < 40 && W.poll().length; n++) { const t = W.poll()[0]; W.timers = W.timers.filter(x => x !== t); W.now = t.at; t.f(); await W.settle() }
+    assert.ok(n >= 5 && n <= 11, "10 分鐘左右要停，實際讀了 " + n + " 次"); W.now += 36e5; const k = W.reqs.length; W.doc.pointerdown(); await W.settle(); assert.equal(W.reqs.length, k + 1, "碰了畫面先讀一次"); assert.equal(W.poll().length, 1);
+    const P = app(src); P.ctx.XQNet.playing = () => true; await P.club(); assert.equal(P.poll().length, 0, "正在下棋，不自己更新");
+  },
+  async frozen(src) {   /* 停權：名單馬上清掉，說清楚是停權，不是空的棋社 */
+    const W = app(src); await W.club(); assert.match(W.root.innerHTML, /棋客・77/); const ok = W.api; W.api = p => p.startsWith("c/" + CID) ? [200, { club: { ...CLUB, state: "frozen" }, role: "member", mid: ME, members: [], posts: [], live: [] }] : ok(p);
+    const t = W.poll()[0]; W.timers = []; W.now = t.at; t.f(); await W.settle(); assert.match(W.root.innerHTML, /這間棋社已停權/); assert.ok(!/棋客・77|書架還空著|客簿/.test(W.root.innerHTML)); assert.ok(!W.run("JSON.stringify(CLB.c)").includes(BOB), "快取也不能留名單");
+    const F = app(src); await F.club(); F.api = () => [409, { error: "club_frozen" }]; F.run("clbC(CLB.page,'POST','unpost',{pid:'x'})"); await F.settle(); assert.equal(F.run("CLB.c." + CID), undefined, "動作被擋回停權，名單馬上丟掉");
+  },
+  async lock(src) {   /* 沒開過棋社也鎖得住；鎖只送一次，功能沒開就不送 */
+    const W = app(src); W.run("clbKidLockSend()"); await W.settle(); assert.deepEqual(W.reqs, ["PUT me"]); const O = app(src, { api: () => [404, { error: "not_found" }] }); await O.lobby(); O.run("clbKidLockSend()"); await O.settle(); assert.deepEqual(O.reqs, ["GET meta"]);
+  },
+  async words(src) {   /* 新錯誤說白話；功能剛被關掉就收起入口 */
+    const W = app(src), e = (c, x) => W.run(`clbErr({st:409,j:${JSON.stringify({ error: c, ...x })}})`); assert.match(e("official_cooldown", { until: 1e12 }), /剛離開千秋雅集，.*以後才能再進/); assert.match(e("daily_limit"), /今天改太多次了，明天再來/); assert.match(e("login_again"), /重新登入/);
+    const G = app(src); await G.lobby(); G.api = () => [404, { error: "not_found" }]; await G.open("#/club", []); assert.match(G.root.innerHTML, /棋社還沒開門/); assert.match(G.swept || "", /#clbDoor/); const k = G.door.length; await G.lobby(); assert.equal(G.door.length, k, "關掉以後沒有入口");
+    const C = app(src); await C.club(); assert.match(C.root.innerHTML, /棋客・77/); C.api = () => [404, { error: "not_found" }]; const t = C.poll()[0]; C.timers = []; C.now = t.at; t.f(); await C.settle();
+    assert.match(C.root.innerHTML, /棋社還沒開門/); assert.ok(!/棋客・77/.test(C.root.innerHTML)); assert.equal(C.run("Object.keys(CLB.c).length+(CLB.me?1:0)"), 0, "社頁回 404 也要清快取"); assert.match(C.swept || "", /#clbSpot/); assert.equal(C.poll().length, 0);
   },
   async down(src) {   /* 503：說白話，登入留著 */
     const W = app(src, { api: p => p === "meta" ? [200, META] : [503, { error: "club_down" }] }); await W.club(); assert.match(W.root.innerHTML, /棋社暫時連不上/); assert.ok(W.acct, "登入不能被清掉"); assert.ok(!W.store.has("acct"));
@@ -93,7 +124,7 @@ const SC = {
   }
 };
 
-const names = { wrongKey: "公鑰或驗簽不符的掛盤完全不顯示", kid: "兒童模式：零請求、沒有入口、清名單", metaOff: "meta 404 或連不上：沒有入口、不報錯、每次開 App 只問一次", removed: "被移除：立即清掉快取名單", codes: "找不到的薦譜與掛盤代號不進畫面、不進錯誤訊息", poll: "社頁更新：看得見才讀、錯開、失敗拉長、離開就停", down: "503 顯示「棋社暫時連不上」，不影響登入" };
+const names = { wrongKey: "公鑰或驗簽不符的掛盤完全不顯示", kid: "兒童模式：零請求、沒有入口、清名單", metaOff: "meta 404 或連不上：沒有入口、不報錯、每次開 App 只問一次", removed: "被移除：立即清掉快取名單", codes: "找不到的薦譜與掛盤代號不進畫面、不進錯誤訊息", same: "沒變時沿用手上的名單、連續 5 次改 120 秒", idle: "10 分鐘沒碰、正在下棋就停", frozen: "停權：清名單、說清楚", lock: "家長鎖：沒開過棋社也送、功能沒開不送", words: "新錯誤的白話、功能剛關掉就收入口", poll: "社頁更新：看得見才讀、錯開、失敗拉長、離開就停", down: "503 顯示「棋社暫時連不上」，不影響登入" };
 for (const k in SC) test(names[k], () => SC[k](SRC));
 
 /* 改壞：[情境, 說明, 原文, 換成] */
@@ -106,8 +137,18 @@ const BAD = [
   ["removed", "被移除沒清名單", 'if(m&&r.status===403&&j.error==="not_member")clbDrop(m[1],"removed");', ""],
   ["codes", "找不到就拿代號當局名", "L&&L.find(x=>x.id===p.game)||null", "L&&L.find(x=>x.id===p.game)||{title:p.game}"],
   ["codes", "錯誤訊息帶代號", 'toast(clbT("找不到這份棋譜，看看別的"', 'toast(clbT("找不到這份棋譜 "+p.game'],
-  ["poll", "失敗不拉長", "Math.pow(2,fail|0)", "1"],
+  ["codes", "觀戰失敗的提示帶對局代號", 'toast(clbT("這盤已經收起來了，看看別的"', 'toast(clbT("這盤已經收起來了 "+l.gid'],
+  ["poll", "失敗不拉長", "Math.pow(2,fail)", "1"],
   ["poll", "進背景不停", "if(document.hidden)clbStop(P);else if(", "if(!document.hidden&&"],
+  ["poll", "503、429 不等 5 分鐘", "busy?CLB_BUSY:0", "0"],
+  ["same", "沒變時把名單清空", "else if(j.same===true){d.members=q.d.members;d.posts=q.d.posts}", ""],
+  ["same", "沒變也不放慢", "same>=5?CLB_SLOW:CLB_POLL", "CLB_POLL"],
+  ["idle", "沒人碰也一直更新", "&&Date.now()-P.touch<CLB_IDLE", ""],
+  ["idle", "下棋中也更新", "&&!clbBusyGame()", ""],
+  ["frozen", "停權畫成空的棋社", 'if(o.d.club.state==="frozen")return clbFrozen(P);', ""],
+  ["frozen", "被回停權還留著名單", 'if(m&&r.status===409&&j.error==="club_frozen")delete CLB.c[m[1]];', ""],
+  ["lock", "沒開過棋社就不上鎖", "if(!a||CLB.metaSt===404||clbOff())return;", "if(!a||!CLB.me||clbOff())return;"],
+  ["words", "關掉後入口還在", "CLB.meta=null;CLB.metaSt=404;clbDoorOff()", ""],
   ["down", "503 也當登入失效", "r.status===401){", "r.status>=401){"]
 ];
 test("改壞驗證：每一種改壞，對應的情境都要紅", async () => {
