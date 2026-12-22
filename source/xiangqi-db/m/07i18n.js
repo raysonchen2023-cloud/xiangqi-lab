@@ -1865,6 +1865,7 @@ Object.assign(I18N_EN,{"雲河七星的長篇故事，每一站一章，最後�
    「從這步重下」「▶ 接著下」「回園子」內建字典本來就有，不重複放 */
 Object.assign(I18N_KEY,{"cpu.segFree":"Practice"});
 /* 每日一題做過的那天，按鈕列（07dq-daily.js .cj-row）的「再解一次（不改成績）」：逐段翻成 Solve again (result unchanged) 在 320 寬要 283px、列內只有 270px，折兩行 → 整句給短的 */
+if(typeof REAR12_EN!=="undefined")Object.assign(I18N_EN,REAR12_EN,{"先打下任何 3 場，殿後才會開":"Take any 3 battles to open Rearguard"});   /* 殿後 12 場（07g8-rear12.js） */
 Object.assign(I18N_EN,{"再解一次（不改成績）":"Replay (score kept)"});
 Object.assign(I18N_EN,{"到園子裡下一盤":"A game in the garden",
   "平面棋盤":"2D board","換成平面棋盤：棋子比較大、比較好點":"Switch to the 2D board: bigger pieces, easier to tap"});   /* 3D 園子左下「▦ 平面棋盤」鈕（06-cpu.js .pk2d）；跟外掛字典同一句 */
