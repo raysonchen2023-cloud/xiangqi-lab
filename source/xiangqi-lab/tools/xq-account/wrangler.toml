@@ -17,7 +17,7 @@ bucket_name = "xq-saves"
 # migrations_dir = "migrations"
 # [triggers]
 # crons = ["17 * * * *"]
-# 棋社的次數限制（選用，同一帳號每分鐘 60 次）：沒綁就只靠程式裡每個執行個體各自算的那一道
+# 棋社的次數限制（同一帳號每分鐘 60 次；CLUB_ON 改 "1" 之前一定要綁）：沒綁程式也能跑，但只剩每個執行個體各自算的那一道
 # [[ratelimits]]
 # name = "CLUB_RL"
 # namespace_id = "520"
