@@ -942,14 +942,19 @@ function y3Stage(host,lbHost,S0,opt){const TH=window.THREE,en=opt.en,tx=y3Tx(en)
     else{const k=TK[u.id]||[u.mv==="cav"?"騎":"卒","#22282f"];g.add(token(k[0],k[1]));if(u.mv==="cav"){const pr=[ms(G.box,M.foe,[.2,.24,.5],[0,.42,0]),ms(G.box,M.foe,[.13,.34,.15],[0,.62,.26],[.5,0,0]),ms(G.cone,M.dark,[.12,.36,.12],[0,.72,-.04]),ms(G.cyl,M.wood,[.018,.9,.018],[.17,.72,.05],[.5,0,0])];for(const o of pr){o.userData.prop=1;g.add(o)}}else if(u.mv==="boss")g.add(ms(G.cyl,M.dark,[.025,1.5,.025],[-.3,.75,-.2]),ms(G.pl,M.sailB,[.5,.6,1],[-.04,1.2,-.2]));figAdd(u,g)}return g};
   const O=new Map(),P={};   /* id → {g,kind} ；P＝GLB 角色 */
   const put=(id,g)=>{sc.add(g);O.set(id,g);return g};
-  const LB=new Map(),lbl=(id,html,cls)=>{let e=LB.get(id);if(!e){e=document.createElement("span");lbHost.append(e);LB.set(id,e)}if(e._h!==html){e.dataset.unit=id;e.innerHTML=night?html.replace(/●+/g,w=>"<em>"+("◆".repeat(w.length))+"</em>"):html;e._h=html}if(e._c!==cls){e.className=cls||"";e._c=cls}return e};
+  const LB=new Map(),lbl=(id,html,cls)=>{let e=LB.get(id);if(!e){e=document.createElement("span");lbHost.append(e);LB.set(id,e)}if(id==="hg")e._off=0;if(e._h!==html){e.dataset.unit=id;e.innerHTML=night?html.replace(/●+/g,w=>"<em>"+("◆".repeat(w.length))+"</em>"):html;e._h=html}if(e._c!==cls){e.className=cls||"";e._c=cls}return e};
   /* 盤面對到狀態（每次操作後都呼叫；動畫只是中間過程） */
   let cur=S0;
   /* 還沒有專屬 3D 模型的人物：先用專案裡現成的靜態人物當替身，站在刻名字的棋座上（同一個檔只載一次，騎兵共用） */
   const FIG=new Map(),figOf=u=>FIG_URL[u.id]||(u.mv==="cav"?FIG_URL.cav:null);
   const figAdd=(u,g)=>{const f=figOf(u);if(!f)return;if(u.s==="r"&&u.id!=="dou")g.userData.low=1;else g.userData.fy=f[1]+.3;let q=FIG.get(f[0]);if(!q){q=ysC3Mods().then(async K=>{const b=await fetch(f[0]).then(r=>{if(!r.ok)throw new Error(f[0]+" "+r.status);return r.arrayBuffer()});if(dead)return null;const ld=new K.GLTFLoader();ld.setMeshoptDecoder(K.MeshoptDecoder);const o=(await ld.parseAsync(b,"")).scene;if(dead)return null;o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;keep(m.geometry);for(const t of[m.material].flat()){keep(t);if(t.map)keep(t.map);t.metalness=Math.min(.2,t.metalness||0)}});const bx=new TH.Box3().setFromObject(o),sz=bx.getSize(new TH.Vector3()),c=bx.getCenter(new TH.Vector3());o.position.set(-c.x,-bx.min.y,-c.z);const w=new TH.Group();w.add(o);w.userData.h=sz.y;return w});FIG.set(f[0],q)}
     q.then(w=>{if(!w||dead)return;const c=w.clone(true);c.scale.setScalar(f[1]/w.userData.h);c.rotation.y=f[2]||0;c.position.y=.17;for(const o of g.children.filter(o=>o.userData.prop))o.visible=false;g.add(c);dirty=true}).catch(e=>console.warn("ys3d fig",u.id,e&&e.message))};
-  const place=(id,x,y,S)=>{const g=O.get(id);if(g)g.position.set(wx(x),gy(S,x,y),wz(y))};
+  const place=(id,x,y,S)=>{const g=O.get(id);
+    if(id==="hg"&&P.hg){
+      const tight=S.U.some(t=>t.id!=="hg"&&t.s==="r"&&t.hp>0&&t.x===x&&Math.abs(t.y-y)===1);
+      P.hg.root.position.x=tight?(x<=4?-.245:.245):0;
+      P.hg.root.scale.setScalar(tight?.756:.81);
+    }if(g)g.position.set(wx(x),gy(S,x,y),wz(y))};
   const sync=S=>{cur=S;if(night)night.sync(S);if(boats)boats.reset();const live=new Set();for(const b of S.B){live.add(b.id);let g=O.get(b.id);if(!g)g=put(b.id,ship(b));g.visible=true;g.position.set(wx(b.x),0,wz(b.y));g.rotation.z=0;g.userData.fire.visible=!!b.fire}
     for(const u of S.U){if(u.hp<1)continue;live.add(u.id);let g=O.get(u.id);if(!g){if(P[u.id])g=P[u.id].holder;else if(u.s==="r"){g=token(...(TK[u.id]||[tx.nm[u.id]||"?","#7a2418"]));figAdd(u,g)}else g=foeU(u);put(u.id,g)}g.visible=true;place(u.id,u.x,u.y,S)}
     for(const[k,g]of O)if(!live.has(k))g.visible=false;
@@ -961,7 +966,8 @@ function y3Stage(host,lbHost,S0,opt){const TH=window.THREE,en=opt.en,tx=y3Tx(en)
   const clr=g=>{while(g.children.length)g.remove(g.children[0])};
   const mark=(x,y,k,s,ring)=>{const m=ms(ring?G.ring:G.disc,HM[k],[s,s,1],[wx(x),gy(cur,x,y)+.06,wz(y)],[-Math.PI/2,0,0],0);m.renderOrder=5;hi.add(m);return m};
   const setHi=L=>{clr(hi);for(const h of L)mark(h.x,h.y,h.k,h.s||(h.ring?.46:.17),h.ring);dirty=true};
-  const seg=(a,b,m,w)=>{let dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(night&&L>.68){a=[a[0]+.14*dx/L,a[1]+.14*dz/L];b=[b[0]-.32*dx/L,b[1]-.32*dz/L];L-=.46;w*=.7}if(L<.01)return;const o=ms(G.box,m,[w,.02,L],[(a[0]+b[0])/2,.36,(a[1]+b[1])/2],[0,Math.atan2(dx,dz),0],0);o.renderOrder=4;thr.add(o)};
+  const hgLine=night?keep(HM.bad.clone()):null;if(hgLine)hgLine.depthTest=true;
+  const seg=(a,b,m,w)=>{if(hgLine&&m===HM.bad&&P.hg?.holder.visible&&Math.abs(P.hg.holder.position.x-b[0])<.01&&Math.abs(P.hg.holder.position.z-b[1])<.01)m=hgLine;let dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(night&&L>.68){a=[a[0]+.14*dx/L,a[1]+.14*dz/L];b=[b[0]-.32*dx/L,b[1]-.32*dz/L];L-=.46;w*=.7}if(L<.01)return;const o=ms(G.box,m,[w,.02,L],[(a[0]+b[0])/2,.36,(a[1]+b[1])/2],[0,Math.atan2(dx,dz),0],0);o.renderOrder=4;thr.add(o)};
   const setThr=(L,pk)=>{clr(thr);for(const t of(pk||[]).map(t=>({...t,pk:1})).concat(L)){const m=t.pk?HM.pk:t.hit?HM.bad:HM.off,a=[wx(t.from[0]),wz(t.from[1])],b=[wx(t.to[0]),wz(t.to[1])];if(t.leg){const c=[wx(t.leg[0]),wz(t.leg[1])];seg(a,c,m,.07);seg(c,b,m,.07)}else seg(a,b,m,.08);const q=ms(G.ring,m,[.44,.44,1],[b[0],.37,b[1]],[-Math.PI/2,0,0],0);q.renderOrder=5;thr.add(q);if(t.mount){const z=ms(G.ring,m,[.3,.3,1],[wx(t.mount[0]),.4,wz(t.mount[1])],[-Math.PI/2,0,0],0);z.renderOrder=5;thr.add(z)}}dirty=true};
   const setTide=t=>{clr(tdg);if(t)for(let x=0;x<W;x++)if(cur.T[t.y*W+x]==="~"){const m=ms(G.cone,HM.td,[.1,.34,.1],[wx(x)+.5,.03,wz(t.y)+.32],[0,0,t.d===3?Math.PI/2:-Math.PI/2],0);tdg.add(m)}dirty=true};
   const setGh=(S,Z)=>{clr(gh);if(Z){for(const b of Z.B){const a=S.B.find(q=>q.id===b.id);if(a&&(a.x!==b.x||a.y!==b.y))gh.add(ms(hullG,HM.gh,[1.3,1.05,1],[wx(b.x),.02,wz(b.y)],[0,b.s==="r"?Math.PI:0,0],0))}
@@ -1003,7 +1009,7 @@ function y3Stage(host,lbHost,S0,opt){const TH=window.THREE,en=opt.en,tx=y3Tx(en)
   const pick=(cx,cy,hot,any)=>{const b=r.domElement.getBoundingClientRect(),px=cx-b.left,py=cy-b.top,scr=(x,y,q)=>{pj.set(wx(x),q,wz(y)).project(cam);return[(pj.x+1)/2*b.width,(1-pj.y)/2*b.height]};
     let best=null,bd=1e9;for(const[x,y]of hot||[]){const s=scr(x,y,gy(cur,x,y)),d=Math.hypot(s[0]-px,s[1]-py);if(d<bd){bd=d;best=[x,y]}}
     const cell=Math.abs(scr(1,H-2,0)[0]-scr(0,H-2,0)[0]);if(best&&bd<cell*.42)return best;
-    let ub=null,ud=1e9;if(!any)for(const u of cur.U)if(u.hp>0&&u.s==="r"){const a=scr(u.x,u.y,.1),c=scr(u.x,u.y,P[u.id]?1.85:.3),t=Math.max(0,Math.min(1,(a[1]-py)/Math.max(1,a[1]-c[1]))),d=Math.hypot(px-(a[0]+(c[0]-a[0])*t),py-(a[1]+(c[1]-a[1])*t));if(d<cell*.4&&d<ud){ud=d;ub=[u.x,u.y]}}
+    let ub=null,ud=1e9;if(!any)for(const u of cur.U)if(u.hp>0&&u.s==="r"){const px0=u.x+(u.id==="hg"&&P.hg?P.hg.root.position.x:0),a=scr(px0,u.y,.1),c=scr(px0,u.y,P[u.id]?1.85:.3),t=Math.max(0,Math.min(1,(a[1]-py)/Math.max(1,a[1]-c[1]))),d=Math.hypot(px-(a[0]+(c[0]-a[0])*t),py-(a[1]+(c[1]-a[1])*t));if(d<cell*.4&&d<ud){ud=d;ub=[u.x,u.y]}}
     if(ub)return ub;if(best&&bd<cell*.62)return best;
     let nb=null,nd=1e9;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const s=scr(x,y,gy(cur,x,y)),d=Math.hypot(s[0]-px,s[1]-py);if(d<nd){nd=d;nb=[x,y]}}return any||nd<cell*.75?nb:null};
   const el=r.domElement,PT=new Map();let mv0=0,pin=0,dn=null,drg=false;
@@ -1015,9 +1021,9 @@ function y3Stage(host,lbHost,S0,opt){const TH=window.THREE,en=opt.en,tx=y3Tx(en)
   /* 名牌不准互相壓住（AGENTS.md 版面規則）：先算每塊要放哪，再由上往下讓開；武將名牌在腳下，後面還有武將時挪到旁邊，不遮他的頭 */
     const labels=()=>{
     const used=[],bodies=[];
-    for(const [id,tall] of [...cur.U.filter(z=>z.hp>0&&z.id!=='hg'&&(P[z.id]||O.get(z.id)?.userData.low)).map(z=>[z.id,1.7]),['hg',.7],...cur.B.filter(b=>b.fire).map(b=>[b.id,1.2])]){
+    for(const [id,tall] of [...cur.U.filter(z=>z.hp>0&&z.id!=='hg'&&(P[z.id]||O.get(z.id)?.userData.low)).map(z=>[z.id,1.7]),['hg',P.hg?1.76:.7],...cur.B.filter(b=>b.fire).map(b=>[b.id,1.2])]){
       const g=O.get(id);if(!g?.visible)continue;
-      pj.copy(g.position).project(cam);
+      pj.copy(g.position);if(id==="hg"&&P.hg)pj.x+=P.hg.root.position.x;pj.project(cam);
       const x=(pj.x+1)*view.w/2,y=(1-pj.y)*view.h/2;
       pj.copy(g.position);pj.y+=tall;pj.project(cam);
       const top=(1-pj.y)*view.h/2;
@@ -1027,16 +1033,25 @@ function y3Stage(host,lbHost,S0,opt){const TH=window.THREE,en=opt.en,tx=y3Tx(en)
     for(const[id,e] of LB){
       const g=O.get(id);
       if(!g||!g.visible||e._off){e.style.display="none";continue}
-      const lo=!!P[id]||!!g.userData.low;pj.copy(g.position);
+      const lo=!!P[id]||!!g.userData.low;pj.copy(g.position);if(id==="hg"&&P.hg)pj.x+=P.hg.root.position.x;
       if(lo)pj.z+=.52;else pj.y+=(id==="e1"?1.52:id==="e2"?1.34:e._y||1.14);
       pj.project(cam);e.style.display="";
       const w=e.offsetWidth/2,h=e.offsetHeight/2,X=(pj.x+1)*view.w/2,Y=(1-pj.y)*view.h/2;
       const cap=(x,m,d)=>Math.max(m+2,Math.min(d-m-2,x));
       const options=lo?[[0,h],[w+22,-h-8],[-w-22,-h-8],[w+22,h],[-w-22,h],[0,h+23],[w+16,-h-26],[-w-16,-h-26],[w+22,h+20],[-w-22,h+20]]:[[0,-h],[0,-h-22],[w+12,-h],[-w-12,-h],[0,h+22],[w+12,h],[-w-12,h],[0,-h-44],[w+12,-h-24],[-w-12,-h-24]];
+      const avoid=[];
+      if(id==="hg"&&P.hg){
+        const d=X<view.w*.5?-1:1;
+        options.unshift([d*(w+19),-h-13],[d*(w+19),-h-36],[d*(w+16),h+1]);
+        for(const b of cur.B)if(b.s==="b"){
+          pj.set(wx(b.x),.35,wz(b.y)).project(cam);
+          avoid.push({x:(1+pj.x)*view.w*.5,y:(1-pj.y)*view.h*.5,w:10,h:13});
+        }
+      }
       let best,score=Infinity;
       for(const [i,[dx,dy]] of options.entries()){
         const a={x:cap(X+dx,w,view.w),y:cap(Y+dy,h,view.h),w,h};
-        const cost=i+100*used.filter(b=>touch(a,b)).length+12*bodies.filter(b=>touch(a,b)).length;
+        const cost=i+38*avoid.filter(b=>touch(a,b)).length+100*used.filter(b=>touch(a,b)).length+12*bodies.filter(b=>touch(a,b)).length;
         if(cost<score){score=cost;best=a;if(!score)break}
       }
       /* 太擠時，沒站人的船先不掛名牌，留給武將 */
@@ -1049,13 +1064,13 @@ function y3Stage(host,lbHost,S0,opt){const TH=window.THREE,en=opt.en,tx=y3Tx(en)
   let raf=0,last=0,dead=false,frames=0;const FT=[];
   const loop=t=>{if(dead)return;if(!host.isConnected){end();return}raf=requestAnimationFrame(loop);if(document.hidden){last=0;return}const dt=last?Math.min(.1,(t-last)/1000):0;if(last){FT.push(t-last);if(FT.length>240)FT.shift()}last=t;
     const T0=tw;tw=[];for(const a of T0){a.t+=dt/a.d;const q=skipAll?1:Math.min(1,a.t);a.f(q);if(q<1)tw.push(a);else a.ok()}
-    if(!RM){tk+=dt;wu.t.value=tk;for(const k in P)P[k].tick(dt);for(const g of O.values())if(g.userData.fire&&g.userData.fire.visible)g.userData.fire.children.forEach((c,i)=>{if(c.userData.halo)return;if(night){c.scale.y=1.16+.21*Math.sin(tk*8+i*2.3);c.position.y=.22+c.scale.y*.5;return}const k=c.userData.sm;if(k){const q=(tk*.35+k/3)%1;c.position.set(-.1-q*.5,1.2+q*1.3,-.1);c.scale.setScalar(.2+q*.34);return}c.scale.y=1.05+.3*Math.sin(tk*9+i*1.7)+.2*Math.sin(tk*17+i);c.position.y=.25+c.scale.y/2});dirty=true}
+    if(!RM){tk+=dt;wu.t.value=tk;for(const k in P)if(!P[k].cueActive)P[k].tick(dt);for(const g of O.values())if(g.userData.fire&&g.userData.fire.visible)g.userData.fire.children.forEach((c,i)=>{if(c.userData.halo)return;if(night){c.scale.y=1.16+.21*Math.sin(tk*8+i*2.3);c.position.y=.22+c.scale.y*.5;return}const k=c.userData.sm;if(k){const q=(tk*.35+k/3)%1;c.position.set(-.1-q*.5,1.2+q*1.3,-.1);c.scale.setScalar(.2+q*.34);return}c.scale.y=1.05+.3*Math.sin(tk*9+i*1.7)+.2*Math.sin(tk*17+i);c.position.y=.25+c.scale.y/2});dirty=true}
     if(host.clientWidth!==view.w||host.clientHeight!==view.h)fit();
     if(shake.v>.002&&!RM){const s=shake.v;sc.position.set((Math.random()-.5)*s,(Math.random()-.5)*s,0);shake.v*=.88;if(shake.v<=.002)sc.position.set(0,0,0)}
     if(boats&&(dirty||tw.length))boats.tick(tk,!RM&&opt.fx()&&!skipAll);if(night&&(dirty||tw.length))night.frame(view);if(dirty||tw.length){r.render(sc,cam);labels();frames++;dirty=false}};
   const end=()=>{if(dead)return;dead=true;cancelAnimationFrame(raf);skipAll=true;for(const a of tw)try{a.f(1);a.ok()}catch(e){}tw=[];for(const k in P)try{P[k].dispose()}catch(e){}for(const x of own)try{x.dispose()}catch(e){}try{r.renderLists.dispose();r.dispose();r.forceContextLoss()}catch(e){}r.domElement.remove()};
   /* GLB 武將：載好就換掉棋座；載不到就留著棋座，照樣能玩 */
-  const hero=async(id,url)=>{const K=await ysC3Mods();const b=await fetch(url).then(q=>{if(!q.ok)throw new Error(url+" "+q.status);return q.arrayBuffer()});if(dead)return;const p=await ysC3Piece(TH,K,b);if(dead){p.dispose();return}p.root.scale.setScalar(.92);p.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});const h=new TH.Group();h.add(p.root);p.holder=h;P[id]=p;const old=O.get(id);if(old){sc.remove(old);O.delete(id)}put(id,h);const u=cur.U.find(z=>z.id===id);if(u&&u.hp>0)place(id,u.x,u.y,cur);else h.visible=false;dirty=true};
+  const hero=async(id,url)=>{const K=await ysC3Mods();const b=await fetch(url).then(q=>{if(!q.ok)throw new Error(url+" "+q.status);return q.arrayBuffer()});if(dead)return;const p=await ysC3Piece(TH,K,b);if(dead){p.dispose();return}p.root.scale.setScalar(id==="hg"?.81:.92);p.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});const h=new TH.Group();h.add(p.root);p.holder=h;P[id]=p;const old=O.get(id);if(old){sc.remove(old);O.delete(id)}put(id,h);const u=cur.U.find(z=>z.id===id);if(u&&u.hp>0)place(id,u.x,u.y,cur);else h.visible=false;dirty=true};
   sync(S0);for(const[k,g]of TL)g.userData.t=S0.T[k];fit();raf=requestAnimationFrame(loop);
   return{sync,play,setHi,setThr,setGh,setTide,lbl,LB,pick,hero,end,fit,skip(){skipAll=true},get busy(){return tw.length>0},stats(){const a=FT.slice().sort((x,y)=>x-y);return{frames,med:a[a.length>>1]||0,p95:a[a.length*.95|0]||0,...r.info.memory,calls:r.info.render.calls,tris:r.info.render.triangles}},P,view}}
 /* ===== 赤壁招式演出（Astra 交件 YS-FX-1222，原檔照收） ===== */
@@ -1201,7 +1216,49 @@ function y3ChibiFX({TH,sc,O,P,wx,wz,tween,keep,off}) {
       }
     });
   }
+  // YS-HG-1222. Lock the bow, nock and projectile to one 880 ms timeline.
+  async function hgShot(e,S,p){
+    const from=cell(e.from),target=cell(e.to,.46),delta=target.clone().sub(from);
+    const yaw=p.root.rotation.y,aim=Math.atan2(-delta.z,delta.x)-.12;
+    const side=new V(-delta.z,0,delta.x).normalize();
+    const distance=Math.hypot(delta.x,delta.z),height=Math.min(2.05,.87+.17*distance);
+    const mount=[...S.B,...S.U.filter(u=>u.hp>0)].find(b=>{
+      const x=b.x-e.from[0],z=b.y-e.from[1],dot=x*delta.x+z*delta.z;
+      return x*delta.z===z*delta.x&&dot>0&&dot<distance*distance;
+    });
+    let clock=0,start;
+    const arrow=p.root.getObjectByName('Arrow');
+    const step=u=>{if(u>clock){p.tick(u-clock);clock=u}};
+    p.cueActive=true;p.play('command');
+    try{
+      await animate(880,t=>{
+        const flashAt=.395,fireFrame=.48*1.26;
+        const u=clamp(t/flashAt),q=clamp((t-flashAt)/.47);
+        p.root.rotation.y=yaw+(aim-yaw)*ramp(t,0,.26)*(1-ramp(t,.77,1));
+        step(fireFrame*u);
+        if(mount&&t<.78)halo(cell([mount.x,mount.y],.46),.47,.049*(1-ramp(t,.55,.78)),silk);
+        if(t<flashAt){
+          if(t>.22)halo(arrow.localToWorld(new V(.954,0,0)),.072,.045*ramp(t,.22,flashAt),sun);
+          return;
+        }
+        if(!start)start=arrow.localToWorld(new V(.954,0,0));
+        step(.515*1.26+(.484*1.26)*(t-flashAt)/(1-flashAt));
+        if(q<1){
+          const at=v=>mix(start,target,v).addScaledVector(up,4*height*v*(1-v));
+          const tip=at(q),axis=target.clone().sub(start).addScaledVector(up,4*height*(1-2*q)).normalize();
+          const tail=tip.clone().addScaledVector(axis,-.61);
+          stroke(tail,tip,.038,silk);
+          for(const sign of [-1,1])stroke(tail.clone().addScaledVector(side,.064*sign),mix(tail,tip,.24),.037,red);
+          halo(tip,.095,.064,sun);
+          if(q>0)curve(z=>at(q-Math.min(q,.33)*(1-z)),12,z=>.083*z,ember)
+        }
+        burst(target,(t-.83)*5.88,24,ember,.91)
+      });
+    }finally{p.root.rotation.y=yaw;p.cueActive=false;p.play('idle')}
+  }
+
   function arrow(e,S){
+    if(P.hg&&P.hg.root.getObjectByName("Arrow"))return hgShot(e,S,P.hg);
     const a=cell(e.from,1.03),b=cell(e.to,.46),delta=b.clone().sub(a);
     const height=Math.min(2.25,1.1+.18*Math.hypot(delta.x,delta.z));
     const at=u=>mix(a,b,u).addScaledVector(up,4*height*u*(1-u));
@@ -1283,7 +1340,7 @@ function y3ChibiFX({TH,sc,O,P,wx,wz,tween,keep,off}) {
       if(bank)return fold(a,bank);
     }
     if(e.s==='shot'&&rest.some(x=>x.t==='arrow')){
-      if(P[e.id])P[e.id].play('command');
+      // The projectile owns the GLB draw and release.
       return Promise.resolve();
     }
     return null;
