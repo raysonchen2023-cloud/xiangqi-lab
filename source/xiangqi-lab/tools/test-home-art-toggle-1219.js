@@ -471,3 +471,31 @@ test("〔混合〕改壞驗證：不放寬、不加 max-height、#topRight 的�
     assert.throws(() => clrCheck(Z), undefined, k + "：沒抓到");
   }
 });
+/* ===== 12/22 W513：寬 360 以下首頁頂欄分兩排（標題＋鈕／星晷＋小字＋角色牌） ===== */
+/* 真的跑 hmArtFit、hmClkClear：w＝視窗寬、on＝有沒有星晷、mcH／mcL＝角色牌高度與左緣 */
+function nwRun({ w = 320, on = true, mcH = 40, mcL = 214, hash = "" }, Z = Z0) {
+  const R = (l, t, r, b) => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }), set = a => { const s = new Set(a); return { contains: k => s.has(k), add: k => s.add(k), remove: (...k) => k.forEach(x => s.delete(x)), toggle: (k, v) => (v ? s.add(k) : s.delete(k)), s } };
+  const vars = {}, sm = {}, bx = { offsetLeft: 18, style: { maxWidth: "160px" }, getClientRects: () => [1], querySelector: () => sm };
+  const tb = { classList: set(on ? ["clk-on"] : []), style: { setProperty: (k, v) => (vars[k] = v) }, getBoundingClientRect: () => R(0, 0, w, 90), querySelector: q => (q === ".clk-box" ? bx : null) };
+  const col = { classList: set(["hm-st"]), children: [] }, b = { style: {} }, h = { style: { removeProperty() {}, setProperty() {} } }, mc = { getBoundingClientRect: () => R(mcL, 47, w - 6, 47 + mcH) };
+  const c = env({}, { innerWidth: w, location: { hash }, document: { getElementById: id => ({ hmArtCol: col, hmArt: b, topbar: tb, title: h, meChip: mc, topRight: { getBoundingClientRect: () => R(200, 2, w - 6, 46), querySelectorAll: () => [] } })[id] || null, createTreeWalker: () => ({ nextNode: () => null }) }, getComputedStyle: () => ({}) });
+  const a0 = Z.indexOf("function hmArtHome("), a1 = Z.indexOf("\n", a0), t0 = Z.indexOf("function hmArtFit("), t1 = Z.indexOf("\nfunction hmArtTop(", t0); assert.ok(a0 > 0 && t0 > 0 && t1 > t0);
+  c.clkFitH = () => {}; vm.runInContext(Z.slice(a0, a1) + "\n" + Z.slice(t0, t1) + "\nvar clkPlace=()=>clkFitH();hmArtFit()", c);
+  return { nw: tb.classList.contains("hm-nw"), st: col.classList.contains("hm-st"), mw: bx.style.maxWidth, x: vars["--nwx"] };
+}
+function nwCheck(Z) {
+  let o = nwRun({}, Z); assert.ok(o.nw && !o.st, "320：分兩排，不疊成一欄"); assert.equal(o.mw, "190px", "小字框只到角色牌左邊（214 − 18 − 6）"); assert.equal(o.x, "0px");
+  o = nwRun({ mcH: 49, mcL: 152 }, Z); assert.equal(o.x, "9px", "官階名折三行（49 高）：第二排多留 9"); assert.equal(o.mw, "128px");
+  assert.ok(nwRun({ w: 360 }, Z).nw, "360 也分兩排"); assert.ok(!nwRun({ w: 361 }, Z).nw, "361 起照舊"); assert.ok(!nwRun({ on: false }, Z).nw, "沒有星晷不分");
+  for (const x of ["html body #topbar.hm-nw.clk-on.hm-nw #title{padding-left:6px!important;padding-bottom:calc(66px + var(--nwx,0px))!important;white-space:nowrap!important}", "#topbar.hm-nw #meChip{position:absolute;", "#topbar.hm-nw #hmArtCol{display:inline-flex;flex:none;flex-direction:row;"]) assert.ok(Z.includes(x), "CSS：" + x.slice(0, 40));
+  assert.ok(Z.includes('if(!hmArtHome()){try{document.getElementById("topbar").classList.remove("hm-nw")}catch(e){}'), "離開首頁要拿掉 hm-nw");
+}
+test("W513：寬 360 以下首頁頂欄分兩排，標題一行不折不截；小字框到角色牌左邊；角色牌變高時多留位置；361 起、沒有星晷照舊", () => nwCheck(Z0));
+test("〔混合〕W513 改壞驗證：每種改壞都要抓到（原樣是對照組）", () => {
+  nwCheck(Z0);
+  for (const [n, Z] of [
+    ["門檻改 320", Z0.replace("<=360&&!!tb.classList", "<=319&&!!tb.classList")], ["不看有沒有星晷", Z0.replace('!!tb.classList&&tb.classList.contains("clk-on")', "!!tb.classList")],
+    ["小字框不縮到角色牌左邊", Z0.replace('if(w>0)bx.style.maxWidth=w+"px";tb.style', "tb.style")], ["角色牌變高不多留", Z0.replace('Math.ceil(mc.getBoundingClientRect().height)-40', "0")],
+    ["標題照樣可以折行", Z0.replace("var(--nwx,0px))!important;white-space:nowrap!important}", "var(--nwx,0px))!important}")], ["離開首頁不拿掉", Z0.replace('try{document.getElementById("topbar").classList.remove("hm-nw")}catch(e){}', "")]
+  ]) { assert.notEqual(Z, Z0, n + "：改壞沒套上"); assert.throws(() => nwCheck(Z), undefined, n + "：沒抓到"); }
+});
