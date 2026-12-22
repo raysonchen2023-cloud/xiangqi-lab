@@ -88,10 +88,10 @@ const R2 = {
   "changban1dou": "6 zhy75 dash720 E zhf15 zhy84 E zhf13 zhy65 E zhy46 zhy58 E zhf15 zhf45 E zhf48 cut",
   "changban2vil": "8 zhf15 zhy62 E zhy81 dash842 E zhf25 zhy65 E roar1 dash453 E dash472 zhy68 E zhf45 zhf48 E E cut",
   "changban2dou": "7 zhf15 zhy62 E zhy81 dash842 E zhy65 zhy46 E zhf13 zhy58 E roar2 zhf43 E zhf48 E cut",
-  "changban3vil": "6 zhf15 zhy62 E zhf14 dash642 zhy72 E zhf54 zhy84 zhy65 E zhf84 zhf88 zhy86 E zhf48 zhy78 E cut",
-  "changban3dou": "6 zhf15 zhy73 E dash533 zhy72 E dash742 zhy86 E zhf45 zhy78 E roar3 zhf48 E cut",
-  "changban4vil": "6 zhf15 zhy62 E zhy81 zhy73 zhy65 E zhf25 roar0 zhf23 E zhf43 zhy46 E zhy58 zhf48 E cut",
-  "changban4dou": "6 zhf15 zhy62 E zhy81 zhy73 zhy65 E zhf35 zhy46 zhy58 E zhf45 roar3 E zhf48 E cut",
+  "changban3vil": "6 zhf15 zhy33 E zhf14 dash731 E zhy81 zhy73 zhy54 E roar1 zhf44 zhy46 E zhy58 zhf48 E cut",
+  "changban3dou": "5 zhf15 zhy62 E roar0 zhy81 zhy73 E zhf25 zhy65 zhy86 E zhf45 zhy78 E zhf48 cut",
+  "changban4vil": "6 zhf15 zhy62 E zhf13 zhy81 zhy73 E zhy54 dash343 E zhf43 zhy46 E roar2 zhy58 zhf48 E cut",
+  "changban4dou": "9 zhf15 zhy62 E zhf12 zhy81 zhy62 E zhy54 zhy46 zhy58 E zhf15 zhf45 E zhf48 E zhf47 zhy39 zhf48 E zhf68 roar0 zhf48 E zhf49 roar0 zhf48 E zhy58 cut",
   "dingjun0high": "4 hz08 hz01 E fz46 fz25 E fold0 bow41 E bow41",
   "dingjun0lure": "4 hz45 fz46 E lure bow43 E bow44 hz05 E bow45",
   "dingjun1high": "4 hz08 hz01 E fz46 fz25 E fold0 bow41 E bow41",
@@ -120,6 +120,12 @@ test("定軍山：平地的箭射不進營寨，上了高地才行；長坂入�
   const S = YW.init("dingjun", 0), h = S.U.find(u => u.id === "hz"), can = Z => YW.acts(Z).some(a => a.k === "bow" && a.x === 4 && a.y === 1); h.x = 1; h.y = 1; assert.equal(can(S), false, "平地"); S.T[1 * 9 + 1] = "^"; assert.equal(can(S), true, "高地");
   for (const l of [0, 1, 2]) { const Z = YW.init("changban", l), P = i => Z.U.find(u => u.id === i); Object.assign(P("zhf"), { x: 4, y: 8 }); Object.assign(P("zhy"), { x: 3, y: 8 }); Z.saved.vil = 1; Z.U = Z.U.filter(u => u.s === "r" && !u.npc); const cut = () => YW.acts(Z).some(a => a.k === "cut");
     assert.equal(cut(), true, "沒人壓著"); Z.U.push({ id: "c9", s: "b", mv: "cav", x: 4, y: 4, hp: 1 }); assert.equal(cut(), l === 0, "第 " + l + " 級，騎兵在 (4,4)") } });
+
+test("長坂千秋：只搬人、不放招的 3 回合捷徑走不通；赤壁千秋火燒完會說這一局燒不到旗艦", () => {
+  let S = YW.init("changban", 4); const go = a => { const r = a ? YW.act(S, a) : YW.end(S); S = r.after; return r.accepted }, mv = (u, x, y) => go({ k: "mv", u, x, y });
+  assert.ok(mv("zhy", 6, 2) && mv("zhf", 4, 8) && go() && mv("zhy", 8, 1) && mv("zhy", 7, 3)); mv("zhy", 6, 5); go(); mv("zhy", 4, 6); mv("zhy", 3, 8); go({ k: "cut", u: "zhf" }); assert.notEqual(S.end, "win");
+  const Z = YW.init("chibi", 4), stuck = YW.M.chibi.stuck; assert.equal(stuck(Z), false, "開局"); Z.combo = 0; assert.equal(stuck(Z), true, "濕牛皮、東風放掉");
+  const Q = YW.init("chibi", 1); Q.fired = 1; assert.equal(stuck(Q), false, "火油船還在"); Q.B = Q.B.filter(b => b.id !== "sb"); assert.equal(stuck(Q), true, "火箭、火油都沒了") });
 
 test("赤壁的結果接到定軍山：黃蓋還在＝有援手，南船撞掉＝識風；沒打過兩樣都沒有，五級照樣有解", () => {
   for (const [c, ally, sight] of [[null, 0, 0], [{ hg: true, sb: "kept" }, 1, 0], [{ hg: false, sb: "used" }, 0, 1]]) for (let l = 0; l < 5; l++) { const S = YW.init("dingjun", l, c); assert.equal(S.ally, ally); assert.equal(S.sight, sight);

@@ -33,7 +33,7 @@ body:has(.y3) .xqbot,body:has(.y3) .fbbtn,body:has(.y3) #sndPill,body:has(.y3) .
 @media(max-width:599px),(max-height:520px){.y3-bt .ds{display:none}}
 @media(max-height:700px){.y3-hd .g{display:none}}
 /* 手機橫放：左邊棋盤、右邊標題和按鈕 */
-@media(max-height:520px) and (orientation:landscape){.y3{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(260px,38%)}.y3-st{grid-row:1/3}.y3-hd{grid-column:2}.y3-pn{grid-column:2;overflow:auto;border-top:0}}
+@media(max-height:520px) and (orientation:landscape){.y3{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(260px,42%)}.y3-st{grid-row:1/3}.y3-hd{grid-column:2}.y3-pn{grid-column:2;overflow:auto;border-top:0;padding-top:6px}.y3-bt{gap:5px}.y3-bt button,.y3.night .y3-bt button[data-a^=k]{flex:1 1 30%;min-height:40px;padding:3px 4px;font-size:14px;letter-spacing:0}.y3.night .y3-bt button svg{display:none}.y3 .y3-say{min-height:0;font-size:13px}}
 .y3-ov .y3-bt{position:sticky;bottom:0;background:#1a2c35;padding:8px 0;box-shadow:0 14px 0 #1a2c35}.night .y3-ov .y3-bt{box-shadow:0 14px 0 #0c1d29}
 /* Scoped to Red Cliffs. */
 .y3.night{--rice:#fae8bd;--silk:#d0ad73;--line:#98744088;--song:"Songti TC","Noto Serif TC","Times New Roman",serif;isolation:isolate;color:var(--rice);background:#07131b}
@@ -51,7 +51,7 @@ body:has(.y3) .xqbot,body:has(.y3) .fbbtn,body:has(.y3) #sndPill,body:has(.y3) .
 .night .y3-lb span.hit{background:linear-gradient(#822b1d,#45110b);border-color:#ff966a;color:#fff3ce}
 .night .y3-lb span.ok{background:#13483f;border-color:#96c4ac}
 .night .y3-lb span[data-unit="c3"]{border-color:#efc579;color:#ffe3a1;background:#111721}
-.night .y3-lb span em{font:10px/1 system-ui;letter-spacing:.08em;color:#ffd695;vertical-align:1px}
+.night .y3-lb span em{font:12px/1 system-ui;letter-spacing:.08em;color:#ffd695;vertical-align:1px}
 .night .y3-pn{border-top:1px solid var(--silk);box-shadow:0 -2px 13px #0007;padding:9px 12px calc(10px + env(safe-area-inset-bottom))}
 .night .y3-say{font-size:14px;line-height:1.46;min-height:2.85em;color:#f2e2c4;margin:0 2px 8px}
 .night .y3-say .w{color:#ff9974}
@@ -112,7 +112,7 @@ const Y3T={chibi:tx=>{const T=tx.T;return{name:T("赤壁・三令同舟","Red Cl
     win:{wind:T("周瑜和魯肅合力放起東風。","Zhou Yu and Lu Su raised the east wind together."),shot:T("黃蓋的火箭越過炮架，落在連環船上。","Huang Gai's arrow clears the mount and lands in the chained fleet."),ram:T("火油船撞進船陣，東風把火送到旗艦。","The oil boat rams the line, and the east wind carries the fire to the flagship.")},
     lose:{hero:T("主將落水。","A commander went into the river."),boats:T("北船、南船都沉了，火攻沒有人接應。","Both boats are lost; nobody is left to bring the fire."),time:T("天亮了，東風停了。","Dawn breaks and the east wind dies.")},
     side:o=>o.first==="sb"?1:0,star:T("三顆星：打贏、北船靠岸平安、南船靠岸救回，各一顆。","Three stars: win, bring the north boat safely ashore, and bring the south boat ashore."),sg:[T("救援","Rescue"),T("調陣","Set up"),T("決勝","Decide")],lvn:y3Lv(T),hint:S=>y3Hint(S,T),
-    tally:(o,S)=>{const z={saved:"靠岸脫險",river:"還在江上",lost:"沉了",used:o.sbSaved?"救回後撞進敵陣":"直接撞進敵陣"},e={saved:"safe ashore",river:"still on the river",lost:"sunk",used:o.sbSaved?"saved, then rammed the enemy line":"rammed the enemy line"};return T(`北船${z[o.nb]}，南船${z[o.sb]}，用了 ${S.turn} 回合。`,`North boat: ${e[o.nb]}. South boat: ${e[o.sb]}. ${S.turn} turns.`)},
+    tally:(o,S)=>{const z={saved:"靠岸脫險",river:"還在江上",lost:"沉了",used:o.sbSaved?"救回後撞進敵陣":"直接撞進敵陣"},e={saved:"safe ashore",river:"still on the river",lost:"sunk",used:o.sbSaved?"saved, then rammed the enemy line":"rammed the enemy line"};return T(`北船${z[o.nb]}，南船${z[o.sb]}，用了 ${S.turn} 回合。${o.wind?"東風把火推向旗艦。":""}`,`North boat: ${e[o.nb]}. South boat: ${e[o.sb]}. ${S.turn} turns.${o.wind?" The East wind drove the fire to the flagship.":""}`)},
     next:o=>[o.hg?T("黃蓋平安：定軍山可以請他遠射一次。","Huang Gai is safe: he can fire one long shot at Mount Dingjun."):"",o.sb==="used"?T("火油在江上用完了，但你學會「識風」：定軍山看得到敵軍再下一手。","The oil was spent on the river, but you learned to read the wind: at Mount Dingjun you see one enemy move further ahead."):""].filter(Boolean).join(" ")||T("沒有帶走援軍，定軍山照基本打法也有解。","No reinforcements gained. Mount Dingjun can still be won with the basic tools."),
     carry:c=>c.side===1?T("趙雲先帶出阿斗，援軍快一步，魯肅多一次摺岸。","Zhao Yun brought A Dou out first: Lu Su gains one extra fold."):T("張飛先護住百姓過河，船夫來幫忙，北船離岸近一格。","Zhang Fei saved the villagers first: boatmen bring the north boat one step closer."),
     fact:T("史實：周瑜用黃蓋之計火攻，燒了曹軍連在一起的船（《三國志．周瑜傳》）。北船、南船、摺岸是遊戲演繹。","History: Zhou Yu used Huang Gai's plan and burned Cao Cao's linked ships (Records of the Three Kingdoms). The two boats and folding the bank are invented for this game.")}}};
@@ -120,6 +120,7 @@ const Y3T={chibi:tx=>{const T=tx.T;return{name:T("赤壁・三令同舟","Red Cl
 /* 五級各教一件事；三段（救援→調陣→決勝）各給一句提示。聽書級每一步都說，其他級換段時才說 */
 const y3Lv=T=>[T("一步一步帶你走，只有箭樓。","Step by step. Only the arrow tower fires."),T("兩艘船同時挨打，先救一邊。","Both boats are under fire. Pick one to save first."),T("敵軍快船走馬步：擋住馬腳它就撲空，你下回合多一手。","The raider moves like a horse. Block its leg: it misses and you gain an extra action."),T("江心有潮，每回合把那一列的船帶走一格，炮架要先算。","A tide shifts one row of ships each turn. Plan your mount ahead."),T("旗艦蒙著濕牛皮，要靠東風合技才燒得起來；東風只在第 3、6、9 回合起。","Wet hides cover the flagship: only the East wind combo burns it, and the wind rises only on turns 3, 6 and 9.")];
 const y3Hint=(S,T)=>{const g=YW.stage(S),nb=S.B.find(b=>b.id==="nb"),sb=S.B.find(b=>b.id==="sb"),h=S.U.find(u=>u.id==="hg"&&u.hp>0),fire=S.B.some(b=>b.fire&&b.s==="b");
+  if(YW.M.chibi.stuck(S))return T("這一局已經燒不到旗艦了：火、火箭和火油都用完了，或東風已經放掉。按「撤回」退幾手，換個時機再點火。","The flagship can no longer be burned: the fire, arrow and oil are spent, or the East wind is gone. Tap Undo to step back and time the fire again.");
   if(g===0)return T("救援：讓周瑜的船跟北船或南船站成同一直行，用連舟把它往南拉回岸邊。同一組的船會一起動，先看預覽。","Rescue: put Zhou Yu's ship in the same column as the north or south boat, then use Link ships to pull it south to the bank. The whole group moves, so check the preview.");
   if(fire)return S.wet?T("決勝：讓周瑜和魯肅站在同一直線、中間沒有人，等東風起（第 3、6、9 回合）就放。火要先燒到旗艦東邊那艘。","Decide: put Zhou Yu and Lu Su on one clear line and call the East wind on turn 3, 6 or 9. The ship east of the flagship must be burning first."):T("決勝：火會順著東風往西燒，撐住就能燒到旗艦；放東風更快。","Decide: the fire spreads west by itself. Hold on, or call the East wind to speed it up.");
   if(g===2)return T("決勝：黃蓋隔著一個炮架，可以放火箭了。","Decide: Huang Gai has his mount. Fire the arrow.");
@@ -1014,7 +1015,7 @@ function y3Stage(host,lbHost,S0,opt){const TH=window.THREE,en=opt.en,tx=y3Tx(en)
   /* 名牌不准互相壓住（AGENTS.md 版面規則）：先算每塊要放哪，再由上往下讓開；武將名牌在腳下，後面還有武將時挪到旁邊，不遮他的頭 */
     const labels=()=>{
     const used=[],bodies=[];
-    for(const [id,tall] of [...Object.keys(P).filter(k=>cur.U.some(z=>z.id===k&&z.hp>0)).map(k=>[k,1.7]),['hg',.7],...cur.B.filter(b=>b.fire).map(b=>[b.id,1.2])]){
+    for(const [id,tall] of [...cur.U.filter(z=>z.hp>0&&z.id!=='hg'&&(P[z.id]||O.get(z.id)?.userData.low)).map(z=>[z.id,1.7]),['hg',.7],...cur.B.filter(b=>b.fire).map(b=>[b.id,1.2])]){
       const g=O.get(id);if(!g?.visible)continue;
       pj.copy(g.position).project(cam);
       const x=(pj.x+1)*view.w/2,y=(1-pj.y)*view.h/2;
@@ -1038,6 +1039,8 @@ function y3Stage(host,lbHost,S0,opt){const TH=window.THREE,en=opt.en,tx=y3Tx(en)
         const cost=i+100*used.filter(b=>touch(a,b)).length+12*bodies.filter(b=>touch(a,b)).length;
         if(cost<score){score=cost;best=a;if(!score)break}
       }
+      /* 太擠時，沒站人的船先不掛名牌，留給武將 */
+      if(score>=100&&!lo&&id!=='hg'){e.style.display='none';continue}
       used.push(best);
       e.style.transform='translate('+(best.x-w).toFixed(1)+'px,'+(best.y-h).toFixed(1)+'px)';
     }

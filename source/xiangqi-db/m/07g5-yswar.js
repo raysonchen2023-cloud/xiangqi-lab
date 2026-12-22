@@ -101,7 +101,9 @@ const YW=(()=>{
     stage(S){const A=this.acts(S);if(S.B.some(b=>b.fire&&b.s==="b"))return 2;const nb=bid(S,"nb"),sb=bid(S,"sb"),h=uid(S,"hg");if(!(h&&!h.wait)&&!(sb&&!sb.wait))return 0;if(A.some(a=>a.k==="shot"))return 2;return 1},
     grade(S){return S.end!=="win"?0:1+(bid(S,"nb")&&S.saved.nb?1:0)+(S.saved.sb&&!S.lost.sb?1:0)},
     /* 戰報：只寫真的發生的。火油船撞出去就用掉了（oil＝手上還有火油）；救回過又沉了不算救回 */
-    out(S){return{first:S.first||(S.route==="ram"?"sb":"nb"),route:S.route,used:S.used.slice(),nb:bid(S,"nb")?S.saved.nb?"saved":"river":"lost",sb:S.oilUsed?"used":bid(S,"sb")?S.saved.sb?"saved":"river":"lost",sbSaved:!!S.saved.sb&&!S.lost.sb,hg:!!uid(S,"hg")&&!uid(S,"hg").wait,oil:!!(bid(S,"sb")&&S.saved.sb)}}};
+    out(S){return{first:S.first||(S.route==="ram"?"sb":"nb"),route:S.route,used:S.used.slice(),nb:bid(S,"nb")?S.saved.nb?"saved":"river":"lost",sb:S.oilUsed?"used":bid(S,"sb")?S.saved.sb?"saved":"river":"lost",sbSaved:!!S.saved.sb&&!S.lost.sb,hg:!!uid(S,"hg")&&!uid(S,"hg").wait,oil:!!(bid(S,"sb")&&S.saved.sb),wind:S.combo?0:1}},
+    /* 已經燒不到旗艦：沒有火、火箭和火油船都沒了；或蒙著濕牛皮而東風用掉了 */
+    stuck:S=>!S.end&&(S.wet&&!S.combo||!S.B.some(b=>b.fire&&b.s==="b")&&(!!S.fired||!uid(S,"hg"))&&!bid(S,"sb"))};
 
   const M={chibi:CB};
   const mod=S=>M[S.b];
