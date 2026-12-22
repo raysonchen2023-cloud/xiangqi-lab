@@ -19,7 +19,16 @@ function xqIpCompat(){try{return xqIpCompatOf(navigator.userAgent,navigator.maxT
 if(typeof document!=="undefined"&&document.documentElement){const f=()=>{try{document.documentElement.classList.toggle("xq-ipcompat",xqIpCompat())}catch(e){}};f();addEventListener("resize",f)}
 const xqCdnRel=u=>{try{const x=new URL(u,location.href);if(x.origin!==location.origin)return"";const b=location.pathname.replace(/[^/]*$/,""),p=x.pathname.startsWith(b)?decodeURI(x.pathname.slice(b.length)):"";return(xqNat()?/^data\//:/^(data|engine)\//).test(p)?p:""}catch(e){return""}};
 /* 11/17 iMac 模擬器 P0：第一次造訪 service worker 還沒接管時，棋盤的棋子、底圖是 SVG <image>（tagName 小寫 image），以前不在名單裡，全部變成「?」；SVG 的換 href */
-addEventListener("error",e=>{const t=e.target;if(!t||!t.tagName||(t.dataset&&t.dataset.cdnTry))return;const svg=String(t.tagName).toLowerCase()==="image";if(!svg&&!/^(IMG|AUDIO|SOURCE|VIDEO)$/.test(t.tagName))return;const r=xqCdnRel(svg?(t.getAttribute("href")||t.getAttribute("xlink:href")||""):(t.currentSrc||t.src||""));if(!r)return;t.dataset.cdnTry="1";if(svg)t.setAttribute("href",XQ_CDN+r);else t.src=XQ_CDN+r},true);
+addEventListener("error",e=>{const t=e.target;if(!t||!t.tagName||(t.dataset&&t.dataset.cdnTry))return;const svg=String(t.tagName).toLowerCase()==="image";if(!svg&&!/^(IMG|AUDIO|SOURCE|VIDEO)$/.test(t.tagName))return;const r=xqCdnRel(svg?(t.getAttribute("href")||t.getAttribute("xlink:href")||""):(t.currentSrc||t.src||""));if(!r)return;t.dataset.cdnTry="1";if(!xqNat()){if(svg)t.setAttribute("crossorigin","anonymous");else if(t.tagName==="IMG")t.crossOrigin="anonymous"}if(svg)t.setAttribute("href",XQ_CDN+r);else t.src=XQ_CDN+r},true);
+/* 12/23 W521（正式站場景底圖整張破圖）：網頁版有跨來源隔離（COEP require-corp），CDN 的回應沒有 Cross-Origin-Resource-Policy，
+   直接用 CDN 網址的 <img>、SVG <image> 會被瀏覽器擋掉（ERR_BLOCKED_BY_RESPONSE…ByCoep），上面那支補抓等於白抓；CDN 有給 access-control-allow-origin，帶 crossorigin 就能用。
+   CDN 那次也失敗（網路剛好斷）：<img> 隔 3、10、30、60 秒再要，網路回來圖就自己補上；這段時間圖被拿掉、換別張（src 變了）就不管。
+   只在網頁版：原生 App（xqNat）照舊，不帶 crossorigin、不重試 */
+const XQ_IMG_RETRY=[3000,10000,30000,60000];
+function xqImgRetry(t){if(!t||t.tagName!=="IMG"||!t.dataset||!t.dataset.cdnTry||xqNat())return;const u=String(t.getAttribute("src")||"");if(u.indexOf(XQ_CDN)!==0)return;
+  if(t._xqRt!==u){t._xqRt=u;t._xqRn=0;return}   /* 第一次看到這個 CDN 網址＝上面那支剛換過去，等它的結果 */
+  const w=XQ_IMG_RETRY[t._xqRn++];if(w)setTimeout(()=>{if(t.isConnected&&t.getAttribute("src")===u&&!(t.complete&&t.naturalWidth))t.src=u},w)}
+addEventListener("error",e=>xqImgRetry(e.target),true);
 /* 12/21 P3（onerror 吃掉 CDN 補抓）：上面那支擷取監聽把 src 改成 XQ_CDN、設 cdnTry 之後，同一個錯誤事件接著才輪到元素自己的 onerror。
    onerror 裡直接拿掉、藏起來、換別張圖，就把剛開始的 CDN 補抓蓋掉了（沒有 service worker、圖只在 CDN 時整張不見）。
    xqImgCdnWait(im)：這次錯誤＝00-util 剛改去 CDN（cdnTry 已設、src 指向 XQ_CDN、這個網址還沒等過）就記下網址、回 true，onerror 先 return 等 CDN 那次；
