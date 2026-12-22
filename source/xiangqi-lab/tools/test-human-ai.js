@@ -3,7 +3,7 @@
 //   引擎的 MultiPV 結果用「規則算出來的假引擎」代替：走過去會被白吃大子的著法給 -1100 厘兵，吃子照子力給分，其他著法給固定的小分數；
 //   亂數用固定種子（mulberry32），每次結果一樣。
 // 驗：各等級的行為特徵（最低級見子就吃、會漏看你捉它的子、會貪吃被反吃，但幾乎不會把車平白走到被吃的格子；等級越高越少犯）、
-//     業2 以上和笑面掌櫃不受影響、程式接線（挑戰電腦、車輪戰）、速度。
+//     業4 以上和笑面掌櫃不受影響、程式接線（挑戰電腦、車輪戰）、速度。
 // 用法：node --test xiangqi-lab/tools/test-human-ai.js
 "use strict";
 const assert=require("node:assert/strict"),test=require("node:test"),fs=require("fs"),path=require("path");
@@ -41,7 +41,7 @@ test("〔原始碼〕HUMANPICK 區塊是純函式：BEGIN／END 各一個、不�
   assert.doesNotMatch(HP_SRC.replace(/\/\*[\s\S]*?\*\//g,""),/\bP\.(board|moves|turn|id|human|level)\b|\b(ls|localStorage|XQEngine|fetch|window|document)\s*[.(\[]|(?<!rnd\|\|)Math\.random/,"區塊裡不能碰存檔、引擎、畫面、Math.random");
   assert.ok(LOCAL.indexOf("/* HUMANPICK:END */")<LOCAL.indexOf("/* STYLEPICK:BEGIN */"),"跟笑面掌櫃的區塊分開、不重疊")});
 
-test("分級：低段（舊版新手～業1、W515 起新手～業3）擬人，再上去、每步想幾秒的、笑面掌櫃都照舊",()=>{
+test("分級：低段（新手～業3）擬人，再上去、每步想幾秒的、笑面掌櫃都照舊",()=>{
   assert.ok(V,"沒登記的低段配方：最高 hm "+TOPHM);assert.equal(HP.PROF.length,NH,"擬人參數檔數");
   for(let i=0;i<RLV.length;i++)assert.equal(HP.on(RLV[i]),i<NH,"RLV "+i);
   assert.equal(HP.on({movetime:6000}),false);assert.equal(HP.on(null),false);
