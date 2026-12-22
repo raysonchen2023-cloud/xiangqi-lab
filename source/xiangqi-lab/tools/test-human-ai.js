@@ -14,8 +14,8 @@ const HP_SRC=cut(LOCAL,"/* HUMANPICK:BEGIN */","/* HUMANPICK:END */","local.js �
 const HP=new Function("C",HP_SRC+"\nreturn HUMANPICK(C);")(C);
 const RLV=new Function("return "+LOCAL.match(/const RLV=(\[[\s\S]*?\]);/)[1])();
 const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-/* 12/22 W515 難度重配：業2、業3 也改成擬人選步、業1～業3 少算一步。兩版的數字都寫死，看 RLV 最後一個 hm 是哪一版就照那一版逐項比對；不是這兩版之一就紅 */
-const VER={4:{hm:[0,1,2,3,4],depth:[1,1,2,2,3],mpv:[40,36,32,28,24],next:{depth:4,mpv:6}},6:{hm:[0,1,2,3,4,5,6],depth:[1,1,2,2,2,3,4],mpv:[40,36,32,28,24,22,20],next:{depth:6,mpv:4}}};
+/* 12/22 W515 難度重配：業2、業3 也改成擬人選步、業1～業3 少算一步。數字寫死，RLV 逐項比對；最後一個 hm 不是 6 就紅（重配前那一版已拿掉） */
+const VER={6:{hm:[0,1,2,3,4,5,6],depth:[1,1,2,2,2,3,4],mpv:[40,36,32,28,24,22,20],next:{depth:6,mpv:4}}};
 const TOPHM=Math.max(...RLV.filter(x=>Number.isInteger(x.hm)).map(x=>x.hm)),V=VER[TOPHM],NH=V?V.hm.length:0;
 const LOW=RLV[0],MID=RLV[2],AM1=RLV[4];   /* 新手、入門2、業1 */
 
