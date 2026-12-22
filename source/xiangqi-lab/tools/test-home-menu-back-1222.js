@@ -9,9 +9,10 @@ const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.o
 const SRC = { top: M("07z6b-hometop.js"), map: M("07z6-sitemap.js"), ship: M("07w-shipwalk.js"), util: M("00-util.js") };
 const JAVA = rd("xiangqi-android", "android", "app", "src", "main", "java", "com", "raysonchen", "xiangqiqianqiu", "XQBackHandler.java");
 const BACK = [...cut(JAVA, "static final String BACK_JS = ", ";\n").matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(x => JSON.parse('"' + x[1] + '"')).join("");
-/* 等到這一頁排的計時器（假瀏覽紀錄、收起動畫）都跑完，不是固定等幾毫秒：CI 忙的時候 15 毫秒不夠，#894 因此紅過一次 */
-const PEND = new Set(), later = (f, ms) => { const t = setTimeout(() => { PEND.delete(t); f() }, ms); PEND.add(t); return t }, unlater = t => { PEND.delete(t); clearTimeout(t) };
-const tick = async () => { const end = Date.now() + 8000; do await new Promise(r => setTimeout(r, 2)); while (PEND.size && Date.now() < end) };
+/* 虛擬時鐘：計時器照排定的毫秒數、照順序跑，時間由 tick 推進，不看真的時鐘。CI 再忙也不會誤紅（#894 紅過一次），產品收得太慢照樣會紅 */
+let NOW = 0, TID = 0; const Q = new Map();
+const later = (f, ms) => { Q.set(++TID, { t: NOW + (+ms || 0), f }); return TID }, unlater = t => Q.delete(t);
+const tick = async (ms = 15) => { const end = NOW + ms; for (;;) { await null; const n = [...Q].filter(([, q]) => q.t <= end).sort((a, b) => a[1].t - b[1].t || a[0] - b[0])[0]; if (!n) break; Q.delete(n[0]); NOW = n[1].t; n[1].f() } NOW = end };
 
 function page(S = SRC, hash = "#/") {
   const E = {}, W = {}, D = { click: [], keydown: [] };
@@ -48,7 +49,7 @@ async function backMenu(S) {
   assert.equal(await p.back(), "exit", "選單收起後再按：照原本退出");
 }
 async function backMap(S) {
-  const p = page(S); p.run("stmOpen()"); assert.equal(await p.back(), "back", "地圖開著：返回鍵不退出"); await tick();
+  const p = page(S); p.run("stmOpen()"); assert.equal(await p.back(), "back", "地圖開著：返回鍵不退出"); await tick(220);
   assert.ok(!p.E.stmOv && p.at() === 0, "返回鍵收起地圖"); assert.equal(await p.back(), "exit");
   p.run("stmOpen();stmClose()"); await tick(); assert.ok(p.at() === 0 && p.c.NAV_D === 0, "用 ✕ 收起：登記的那一筆也退掉");
 }
@@ -81,6 +82,7 @@ test("〔混合〕改壞驗證：每種改壞都要抓到（原樣是對照組�
   for (const [n, f, a, b] of [
     ["選單不登記返回鍵", "top", "HMA_UN=xqHomeNav(", "HMA_UN=null;(x=>x)("], ["返回鍵只退不收選單", "top", "HMA_UN=null;hmaShut()})", "HMA_UN=null})"], ["收起不退那一筆", "top", "HMA_UN=null;f()}", "HMA_UN=null}"],
     ["點外面傳到底下", "top", "e.stopPropagation();e.preventDefault()}hmaShut()", "}hmaShut()"], ["沒有墊層", "top", "tb.after(s)", ""], ["選單裡的鈕也被攔", "top", 't.closest("#hmArtCol")', "false"], ["頂欄其他鈕點得到", "top", ".hma-open>*{pointer-events:none!important}", ""],
-    ["地圖返回鍵不收", "map", "STM_UN=null;stmClose()})", "STM_UN=null})"], ["地圖收起不退那一筆", "map", "STM_UN=null;f()}", "STM_UN=null}"], ["馬上退、不等換頁（帳號鈕被退回來）", "map", "return()=>setTimeout(f,0)", "return f"]
+    ["地圖返回鍵不收", "map", "STM_UN=null;stmClose()})", "STM_UN=null})"], ["地圖收起不退那一筆", "map", "STM_UN=null;f()}", "STM_UN=null}"], ["馬上退、不等換頁（帳號鈕被退回來）", "map", "return()=>setTimeout(f,0)", "return f"],
+    ["那一筆晚 0.1 秒才退", "map", "setTimeout(f,0)", "setTimeout(f,100)"], ["按返回後選單晚 1 秒才收", "top", "HMA_UN=null;hmaShut()})", "HMA_UN=null;setTimeout(hmaShut,1000)})"]
   ]) { const s = SRC[f].replace(a, () => b); assert.notEqual(s, SRC[f], n + "：改壞沒套上"); await assert.rejects(() => all({ ...SRC, [f]: s }), undefined, n + "：沒抓到"); }
 });
