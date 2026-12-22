@@ -18,7 +18,7 @@ const HM_IMGV="26121601";   /* 圖的版本：同檔名換圖時改掉，手機�
 function hmDir(){try{return store.get("homeArt","now")==="real"?"data/homemap-real/":"data/homemap/"}catch(e){return"data/homemap/"}}
 /* 現在是哪一種畫風（"real"／"now"）；切換＝存起來、toast 一句（設定頁 05-settings 也用同樣兩句，英文在 07i18n） */
 const hmArtCur=()=>hmDir()==="data/homemap-real/"?"real":"now";
-function hmArtSet(k){k=k==="real"?"real":"now";store.set("homeArt",k);try{toast(k==="real"?"🖼 首頁換成寫實畫風":"🖼 首頁換回目前的畫風")}catch(e){}return k}
+function hmArtSet(k){k=k==="real"?"real":"now";store.set("homeArt",k);try{toast(k==="real"?"🖼 首頁換成寫實畫風":"🖼 首頁換回水墨畫風")}catch(e){}return k}
 /* 12/20 審查發現（P3）：寫實圖某一張載不到（404、斷線）時首頁那一塊空白。改成只退那一張回「目前」畫風的同名原圖，不改 homeArt 設定；
    同一張失敗過就記在 HM_REAL_BAD，這次開 App 期間直接用原圖、不再試寫實那張。
    順序：00-util 的擷取監聽先把同源網址改到 XQ_CDN（cdnTry）→ 這裡先等 CDN 那次；CDN 也失敗（或網址本來就不走 CDN 補抓）才退回。
@@ -39,7 +39,7 @@ if(typeof setTimeout==="function"&&typeof addEventListener==="function")setTimeo
    放在帳號鈕（☁，07m6 acctChip，12/09 5.1.1(v) 退件後加的，不動）左邊。500 寬以上（iPad）跟帳號鈕一樣是有字的膠囊（「🖼 寫實」／「🖼 目前」）；
    窄一點只剩圓形圖示，要切去寫實是 🖼、要切回目前是 🖌（data-to），兩種狀態看得出來（12/21 466 寬英文有字會把角色卡擠出框，所以 500 以上才放字） */
 function hmArtBtn(){const cur=hmArtCur(),b=document.createElement("button");b.type="button";b.className="hm-art";b.id="hmArt";
-  b.textContent=cur==="real"?"🖼 目前":"🖼 寫實";b.setAttribute("data-to",cur==="real"?"now":"real");b.setAttribute("aria-label",cur==="real"?"首頁畫風：換回目前":"首頁畫風：換成寫實");
+  b.textContent=cur==="real"?"🖼 水墨":"🖼 寫實";b.setAttribute("data-to",cur==="real"?"now":"real");b.setAttribute("aria-label",cur==="real"?"首頁畫風：換回水墨":"首頁畫風：換成寫實");
   b.onclick=e=>{e.stopPropagation();vibrate(5);hmArtSet(cur==="real"?"now":"real");try{if(typeof route==="function")route()}catch(err){}};return b}
 /* 入口：[標籤 id（也是 07w 的入口代號）, 標籤左%, 上%, 大字]（量 768×1376 的 home_v5，標籤放在東西上方） */
 /* 開發者 11/9「把首頁的學習和對戰用不同朝代的詞彙來表示」：照星槎停靠的朝代換說法（學習頁、對戰頁頂欄標題也用這個）；還沒登船、在雲河＝學習、對戰。
