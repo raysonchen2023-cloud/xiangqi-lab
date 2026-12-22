@@ -97,7 +97,7 @@ var XQ=(function(){
   const rankIdx=p=>{let i=0;for(let k=0;k<RANKS.length;k++)if((p||0)>=RANKS[k][1])i=k;return i};
   /* HUMANPICK:BEGIN */
   /* 低段電腦擬人選步（評審 P17.3 AI 擬真與分級、P05.4 難度與挫折控制、P20.4 挫折容忍，11/11）：
-     新手～業1（RLV 帶 hm 的五級）不再「margin 內平均亂抽」（會平白把車送給你、也會突然下出好棋），改成模擬人類新手的「看法」。
+     新手～業3（RLV 帶 hm 的七級）不再「margin 內平均亂抽」（會平白把車送給你、也會突然下出好棋），改成模擬人類新手的「看法」。
      說明、參數表、改前改後數據：xiangqi-db/story/98_低段電腦擬人.md；測試：xiangqi-lab/tools/test-human-ai.js；對戰統計：xiangqi-lab/tools/human-ai-match.js
      純函式區塊（只用 C＝XQCore，不碰存檔、畫面、引擎、Math.random），測試與統計工具把 BEGIN～END 切出來跑：
        const HP=HUMANPICK(C)；HP.on(lv)＝這一級用不用擬人；HP.mpvOf(lv)＝要引擎給幾條候選；HP.pick(r,lv,board,side,rnd)→{mv,why,…}（rnd 可注入固定亂數）
@@ -114,8 +114,10 @@ var XQ=(function(){
       {name:"入門1",mpv:36,old:.56,maj:.975,min:.88,disc:.35,recap:.48,see:.78,greed:.40,mate:.70,mated:.60,T:90},
       {name:"入門2",mpv:32,old:.64,maj:.98,min:.90,disc:.47,recap:.60,see:.86,greed:.30,mate:.80,mated:.72,T:75},
       {name:"入門3",mpv:28,old:.78,maj:.99,min:.94,disc:.62,recap:.74,see:.92,greed:.22,mate:.90,mated:.84,T:60},
-      {name:"業1",mpv:24,old:.88,maj:.995,min:.97,disc:.75,recap:.85,see:.96,greed:.15,mate:.96,mated:.92,T:45}];
-    const DESC=["只看一步，常漏看你的威脅、見子就吃","只看一步，會漏看威脅、愛吃子","往後算 2 步，偶爾漏看、有時貪吃","往後算 2 步，偶爾漏看","往後算 3 步，偶有失誤"];
+      {name:"業1",mpv:24,old:.86,maj:.994,min:.965,disc:.71,recap:.85,see:.95,greed:.15,mate:.94,mated:.90,T:48},
+      {name:"業2",mpv:22,old:.91,maj:.996,min:.976,disc:.805,recap:.90,see:.97,greed:.12,mate:.971,mated:.942,T:40},
+      {name:"業3",mpv:20,old:.957,maj:.9986,min:.989,disc:.91,recap:.95,see:.987,greed:.072,mate:.987,mated:.974,T:31}];
+    const DESC=["只看一步，常漏看你的威脅、見子就吃","只看一步，會漏看威脅、愛吃子","往後算 2 步，偶爾漏看、有時貪吃","往後算 2 步，偶爾漏看","往後算 2 步，偶有失誤","往後算 3 步，偶有失誤","往後算 4 步，偶有失誤"];
     const PREF={R:10,C:15,N:15,P:5,B:-15,A:-20,K:-35};
     const up=p=>p.toUpperCase(),rowOf=i=>i/9|0,inb=(r,c)=>r>=0&&r<10&&c>=0&&c<9;
     const D4=[[1,0],[-1,0],[0,1],[0,-1]],DG=[[1,1],[1,-1],[-1,1],[-1,-1]],NJ=[[-2,-1,-1,0],[-2,1,-1,0],[2,-1,1,0],[2,1,1,0],[-1,-2,0,-1],[1,-2,0,-1],[-1,2,0,1],[1,2,0,1]];
@@ -179,8 +181,10 @@ var XQ=(function(){
   const HP=HUMANPICK(C);
   // 每個段位對應的電腦強度：算幾步（depth）、從前幾名著法裡挑（multipv）、可以比最好的差多少分（margin，越大越會失誤）
   //   hm＝低段擬人選步的等級（HUMANPICK 的 PROF；有 hm 就不用 margin 平均亂抽，multipv 改用 HP.mpvOf）；margin 留著給笑面掌櫃（STYLEPICK）當基準
+  /* W515（12/22，玩家反應卡在業2）：業2、業3 也改成擬人選步，業1～業3 少算一步，業4 失誤幅度 90→110。原本業1 起每階一下子差 270～430（引擎互打的等級分），業2 起又幾乎不犯大錯；
+     現在入門3→業4 逐階變陡、不再突然跳。業5 以上一字未動（業6～專2-1 的棋風是照原強度校準的，不能跟著改）。量測：xiangqi-lab/tools/level-ladder.js */
   const RLV=[{depth:1,multipv:10,margin:700,hm:0},{depth:1,multipv:10,margin:500,hm:1},{depth:2,multipv:8,margin:350,hm:2},{depth:2,multipv:8,margin:260,hm:3},
-    {depth:3,multipv:6,margin:200,hm:4},{depth:4,multipv:6,margin:150},{depth:5,multipv:5,margin:120},{depth:6,multipv:4,margin:90},{depth:7,multipv:4,margin:70},
+    {depth:2,multipv:6,margin:200,hm:4},{depth:3,multipv:6,margin:150,hm:5},{depth:4,multipv:5,margin:120,hm:6},{depth:6,multipv:4,margin:110},{depth:7,multipv:4,margin:70},
     {depth:8,multipv:3,margin:50},{depth:9,multipv:3,margin:35},{depth:10,multipv:3,margin:25},{depth:12,multipv:2,margin:15},
     {movetime:300},{movetime:500},{movetime:1200},{movetime:3000}];
   /* 意見回饋 590（開發者：電腦的級數再細分，照 新手／入門×N／業×N／專×N）：挑戰電腦改成 18 級，名字和強度跟積分挑戰的段位一樣，最上面多一級「專3・全力」。
@@ -684,7 +688,7 @@ var XQ=(function(){
       if(P.td&&window.XQ_TD){const TD=window.XQ_TD.engine(P,C),r=await engRace(XQEngine.search(engPos(),{depth:TD.depth,searchmoves:TD.sm},TD.mpv),engTmo()),mv=window.XQ_TD.pick(r,TD,Math.random);   /* 黑洞陣地塔防：星樞推算 N 步＋失誤率；被定身的子不走（敵方沒別步可走時照常走） */
         {const w=1100-(Date.now()-t0);if(w>0)await new Promise(z=>setTimeout(z,w))}if(!P||P.id!==id||P.moves.length!==n||(P.bk|0)!==un||P.result)return;
         const f=parseSq(mv.slice(0,2)),t=parseSq(mv.slice(2,4));if(!legal(P.board,P.turn).some(([a,b])=>a===f&&b===t))throw new Error("引擎給出不合法著法 "+mv);playApply(f,t);playMsg="";engFail=0;return}
-      const hp=!zg&&HP.on(lv),zl=zg?zgLv(P,lv):lv;   /* 低段（新手～業1）擬人選步：見上面 HUMANPICK；zl＝掌櫃這一盤用的設定（真功夫＝固定節點數） */
+      const hp=!zg&&HP.on(lv),zl=zg?zgLv(P,lv):lv;   /* 低段（新手～業3）擬人選步：見上面 HUMANPICK；zl＝掌櫃這一盤用的設定（真功夫＝固定節點數） */
       const sy=!zg&&!hp?kmStyTune(P):null;   /* 幻影棋客棋風（第 10～16 級）：多要幾條候選，照棋風在安全範圍內挑（見 STYLE2） */
       const r=await engRace(XQEngine.search(engPos(),zl.nodes?{nodes:zl.nodes}:lv.movetime?{movetime:lv.movetime}:{depth:lv.depth},Math.max(sy?S2.mpvOf(lv):1,zg?SP.mpvOf(zl):hp?HP.mpvOf(lv):lv.multipv||1)),engTmo());
       let mv=zg?SP.pick(r,zl,P.board,P.turn,Math.random).mv:hp?HP.pick(r,lv,P.board,P.turn,Math.random).mv:pickMove(r,lv);
