@@ -21,7 +21,7 @@
   M.changban={
     map:[".........","..#...#..",".........","...f.....",".........",".........","~~~~b~~~~","~~~~b~~~~",".........","........."],
     /* 五級：0 兩騎追兵；1 三騎、兩邊同時挨打；2 騎兵被蹩腳就多一手，另有援兵第 3 回合到；3 上游有淺灘，追兵會繞過河來；4 橋很牢，要張飛、趙雲並肩合技才斷得了 */
-    lv:[{n:10,v:3,d:3,k:[[2,0,"v"],[6,0,"d"]]},{n:9,v:2,d:2,k:[[0,1,"v"],[7,3,"d"],[4,1,"h"]]},{n:9,v:2,d:2,k:[[0,1,"v"],[7,3,"d"],[3,0,"v"]],leg:1,re:{3:[5,0,"h"]}},{n:9,v:2,d:2,k:[[0,1,"v"],[7,3,"d"],[8,4,"h"]],leg:1,ford:8},{n:10,v:2,d:2,k:[[0,1,"v"],[7,3,"d"],[4,1,"h"]],leg:1,firm:1,re:{4:[2,0,"h"]}}],
+    lv:[{n:10,v:3,d:3,k:[[2,0,"v"],[6,0,"d"]]},{n:9,v:2,d:2,k:[[0,1,"v"],[7,3,"d"],[4,1,"h"]]},{n:9,v:2,d:2,k:[[0,1,"v"],[8,3,"d"],[3,0,"v"]],leg:1,re:{3:[5,0,"h"]}},{n:9,v:2,d:2,k:[[0,1,"v"],[6,3,"d"],[8,4,"h"]],leg:1,ford:8},{n:10,v:2,d:2,k:[[0,2,"v"],[5,2,"d"],[8,2,"d"]],leg:1,firm:1,re:{4:[2,0,"h"]}}],
     init(l,carry,ov){const L={...this.lv[l],...(ov||{})},T=this.map.join("").split("");if(L.ford!=null){T[6*9+L.ford]=".";T[7*9+L.ford]="."}const S=base("changban",l,L,T,[],null);Object.assign(S,{legBonus:L.leg?1:0,firm:L.firm?1:0,re:L.re||null,hold:"",roar:1,dash:1,cut:0,ford:L.ford!=null?1:0});
       S.U.push({id:"zhf",s:"r",mv:"R",x:4,y:5,hp:3},{id:"zhy",s:"r",mv:"N",x:5,y:4,hp:3},{id:"vil",s:"r",npc:1,x:1,y:4,hp:L.v,wait:1},{id:"dou",s:"r",npc:1,x:7,y:1,hp:L.d,wait:1});
       L.k.forEach((k,n)=>S.U.push({id:"c"+(n+1),s:"b",mv:"cav",x:k[0],y:k[1],hp:1,aim:k[2]}));this.plan(S);return S},
@@ -57,9 +57,9 @@
   /* ===== 定軍山 dingjun：黃忠弓箭、法正看地形。上西山居高射下去，或用疑兵把夏侯淵引出鹿角再射 ===== */
   M.dingjun={
     map:["#.......#",".........",".........",".........",".........","^^.....f.","^^^...ff.","^^.......",".........","........."],
-    folds:[{n:"西嶺",e:"West ridge",c:[[0,3],[1,3],[2,3]],on:0},{n:"中嶺",e:"Mid ridge",c:[[3,5],[4,5],[5,5]],on:0},{n:"東嶺",e:"East ridge",c:[[6,4],[7,4],[8,4]],on:0}],
-    /* 五級：0 夏侯淵只有鹿角；1 加一隊騎兵；2 騎兵兩隊、蹩腳多一手；3 北面有箭樓，射正下方第一個；4 夏侯淵披重甲：最後一箭要「反客為主」（同一回合先疑兵、再從高處射） */
-    lv:[{n:10,x:3,fold:2,lure:3,st:[[3,2],[4,2],[5,2]],k:[]},{n:9,x:3,fold:2,lure:2,st:[[3,2],[4,2],[5,2]],k:[[7,2,"h"]]},{n:9,x:3,fold:2,lure:2,st:[[3,2],[4,2],[5,2]],k:[[6,1,"h"],[2,1,"h"]],leg:1},{n:9,x:3,fold:2,lure:2,st:[[3,2],[4,2],[5,2],[2,1]],k:[[7,2,"h"]],bow:[2,0],leg:1},{n:10,x:3,fold:2,lure:2,st:[[3,2],[4,2],[5,2],[6,1]],k:[[7,2,"h"],[1,1,"h"]],leg:1,armor:1}],
+    folds:[{n:"西嶺",e:"West ridge",c:[[0,1],[1,1],[2,1]],on:0},{n:"中嶺",e:"Mid ridge",c:[[3,6],[4,6],[5,6]],on:0},{n:"東嶺",e:"East ridge",c:[[6,3],[7,3],[8,3]],on:0}],
+    /* 五級：0 夏侯淵只有鹿角；1 加一隊騎兵；2 騎兵兩隊、蹩腳多一手；3 北面有箭樓，射正下方第一個；4 夏侯淵披重甲：最後一箭要兩人夾住他（法正也跟他同一直線、中間沒人擋） */
+    lv:[{n:10,x:3,fold:2,lure:3,st:[[3,2],[4,2],[5,2]],k:[]},{n:8,x:3,fold:2,lure:2,st:[[3,2],[4,2],[5,2]],k:[[7,2,"h"]]},{n:8,x:3,fold:2,lure:2,st:[[3,2],[4,2],[5,2],[4,3]],k:[[1,3,"h"],[6,3,"h"]],leg:1},{n:8,x:3,fold:2,lure:2,st:[[3,2],[4,2],[5,2],[2,1]],k:[[5,4,"h"]],bow:[1,0],leg:1},{n:9,x:3,fold:2,lure:2,st:[[3,2],[4,2],[5,2],[6,1]],k:[[2,3,"h"],[5,3,"h"]],leg:1,armor:1}],
     init(l,carry,ov){const L={...this.lv[l],...(ov||{})},T=this.map.join("").split(""),F=cp(this.folds),S=base("dingjun",l,L,T,F,carry);const c=carry||{};Object.assign(S,{legBonus:L.leg?1:0,foldN:L.fold,lureN:L.lure,shot:1,armor:L.armor?1:0,lured:0,ally:c.hg?1:0,sight:!c.hg&&c.sb==="used"?1:0});
       S.U.push({id:"hz",s:"r",mv:"R",x:4,y:8,hp:3},{id:"fz",s:"r",mv:"N",x:5,y:8,hp:3},{id:"xhy",s:"b",mv:"boss",x:4,y:1,hp:L.x});
       L.st.forEach((q,n)=>S.U.push({id:"s"+(n+1),s:"b",mv:"stake",x:q[0],y:q[1],hp:1}));L.k.forEach((k,n)=>S.U.push({id:"c"+(n+1),s:"b",mv:"cav",x:k[0],y:k[1],hp:1,aim:k[2]}));if(L.bow)S.U.push({id:"e1",s:"b",mv:"arrow",x:L.bow[0],y:L.bow[1],hp:1});
@@ -71,20 +71,21 @@
     bossSee(S,i){const b=uid(S,"xhy");if(!b||i.hx==null)return null;const r=ray(S,b.x,b.y,i.d,3,"#")[0];return r&&r.p.s==="r"?r:null},
     threats(S){return S.I.map(i=>{if(i.t==="cav")return cavThreat(S,i);if(i.t==="arrow")return bowThreat(S,i);const b=uid(S,"xhy");if(!b)return null;const h=this.bossSee(S,i);return{id:"xhy",t:"boss",from:[b.x,b.y],to:h?[h.x,h.y]:i.hx!=null?[i.hx,i.hy]:[i.x,i.y],hit:h?h.p.id:null,blocked:!h}}).filter(Boolean)},
     high:S=>{const h=uid(S,"hz");return !!h&&ter(S,h.x,h.y)==="^"},
-    /* 定軍箭：直線第一個敵人；平地 3 格、林子擋箭；高地 6 格、越過林子和鹿角，而且多傷一點 */
-    bows(S){const h=uid(S,"hz"),o=[];if(!h||!S.shot)return o;const up=this.high(S);for(let d=0;d<4;d++){for(let k=1;k<=(up?6:3);k++){const x=h.x+D4[d][0]*k,y=h.y+D4[d][1]*k;if(!at(S,x,y))break;const t=ter(S,x,y);if(t==="#"||!up&&(t==="f"||t==="^"))break;const p=un(S,x,y);if(!p)continue;if(p.s==="r")break;if(up&&p.mv==="stake"&&[...Array(6-k)].some((_,j)=>{const q=un(S,x+D4[d][0]*(j+1),y+D4[d][1]*(j+1));return q&&q.s==="b"&&q.mv!=="stake"}))continue;o.push({x,y,p,d});break}}return o},
+    /* 定軍箭：直線第一個敵人；平地 3 格、林子擋箭；高地 4 格、越過林子和鹿角，而且多傷一點 */
+    bows(S){const h=uid(S,"hz"),o=[];if(!h||!S.shot)return o;const up=this.high(S);for(let d=0;d<4;d++){for(let k=1;k<=(up?4:3);k++){const x=h.x+D4[d][0]*k,y=h.y+D4[d][1]*k;if(!at(S,x,y))break;const t=ter(S,x,y);if(t==="#"||!up&&(t==="f"||t==="^"))break;const p=un(S,x,y);if(!p)continue;if(p.s==="r")break;if(up&&p.mv==="stake"&&[...Array(4-k)].some((_,j)=>{const q=un(S,x+D4[d][0]*(j+1),y+D4[d][1]*(j+1));return q&&q.s==="b"&&q.mv!=="stake"}))continue;o.push({x,y,p,d});break}}return o},
     /* 疑兵：法正跟夏侯淵同一直線（不管隔什麼，山崖除外）→ 他往法正這邊走兩格，被鹿角、人擋住就停 */
     lurePath(S){const f=uid(S,"fz"),b=uid(S,"xhy");if(!f||!b||S.lureN<1||f.x!==b.x&&f.y!==b.y)return null;const dx=Math.sign(f.x-b.x),dy=Math.sign(f.y-b.y),o=[];let x=b.x,y=b.y;for(let k=0;k<2;k++){x+=dx;y+=dy;const p=un(S,x,y);if(p&&p.mv==="stake"){o.push([x,y,p.id]);continue}if(p||!dry(ter(S,x,y)))break;o.push([x,y])}return o.length?o:null},
     canFold(S,i){const l=uid(S,"fz"),f=S.F[i];return !!l&&S.foldN>0&&f.c.some(([x,y])=>x===l.x||y===l.y)&&!f.c.some(([x,y])=>un(S,x,y)&&un(S,x,y).s==="b")},
     allies(S){const h=uid(S,"hz"),o=[];if(!h||!S.ally)return o;for(let d=0;d<4;d++){const r=ray(S,h.x,h.y,d,0,"#");if(r[1]&&r[1].p.s==="b")o.push(r[1])}return o},
     acts(S){const o=mvs(S);for(const t of this.bows(S))o.push({k:"bow",u:"hz",x:t.x,y:t.y});S.F.forEach((f,i)=>{if(this.canFold(S,i))o.push({k:"fold",u:"fz",i})});if(this.lurePath(S))o.push({k:"lure",u:"fz"});for(const t of this.allies(S))o.push({k:"ally",u:"hz",x:t.x,y:t.y});return o},
     apply(S,a,ev){if(a.k==="mv")mvGo(S,a,ev);
-      else if(a.k==="bow"){S.shot=0;const up=this.high(S),h=uid(S,"hz"),t=un(S,a.x,a.y);ev.push({t:"skill",id:"hz",s:"bow"},{t:"arrow",from:[h.x,h.y],to:[a.x,a.y],bow:1});this.hurt(S,t,up?2:1,ev,up?"high":"flank")}
+      else if(a.k==="bow"){S.shot=0;const up=this.high(S),h=uid(S,"hz"),t=un(S,a.x,a.y);ev.push({t:"skill",id:"hz",s:"bow"},{t:"arrow",from:[h.x,h.y],to:[a.x,a.y],bow:1});this.hurt(S,t,up?2:1,ev,"bow")}
       else if(a.k==="ally"){S.ally=0;ev.push({t:"skill",id:"hz",s:"ally"},{t:"arrow",from:[a.x,9],to:[a.x,a.y]});if(!S.used.includes("ally"))S.used.push("ally");this.hurt(S,un(S,a.x,a.y),1,ev,"ally")}
       else if(a.k==="fold"){S.foldN--;const f=S.F[a.i];f.on=f.on?0:1;for(const[x,y]of f.c)S.T[ci(S,x,y)]=f.on?"^":".";ev.push({t:"skill",id:"fz",s:"ridge"},{t:"fold",i:a.i,on:f.on,c:f.c,hill:1})}
       else if(a.k==="lure"){S.lureN--;S.lured=S.turn;const b=uid(S,"xhy"),P=this.lurePath({...S,lureN:1}),p0=[b.x,b.y];ev.push({t:"skill",id:"fz",s:"lure"});for(const[x,y,st]of P){if(st)this.hurt(S,un(S,x,y),1,ev,"lure");b.x=x;b.y=y}ev.push({t:"move",id:"xhy",from:p0,to:[b.x,b.y]});this.plan(S)}},
-    hurt(S,u,n,ev,by){if(u.id==="xhy"&&S.armor&&u.hp-n<=0&&!(by==="high"&&S.lured===S.turn)){n=u.hp-1;ev.push({t:"armor",id:u.id,x:u.x,y:u.y});if(n<1)return}
-      u.hp-=n;ev.push({t:"hurt",id:u.id,x:u.x,y:u.y,hp:u.hp,by});if(u.hp>0)return;u.hp=0;ev.push({t:"down",id:u.id,x:u.x,y:u.y});if(u.id==="xhy"){S.end="win";S.route=by==="high"?"high":by==="ally"?S.lastBy||"flank":"flank";S.first=S.route;S.why=S.route;if(!S.used.includes(S.route))S.used.push(S.route)}else if(u.s==="r"){S.end="lose";S.why="hero"}},
+    pin:S=>lined(S,uid(S,"fz"),uid(S,"xhy"),"#"),
+    hurt(S,u,n,ev,by){const y0=u.y;if(u.id==="xhy"&&S.armor&&u.hp-n<=0&&!this.pin(S)){n=u.hp-1;ev.push({t:"armor",id:u.id,x:u.x,y:u.y});if(n<1)return}
+      u.hp-=n;ev.push({t:"hurt",id:u.id,x:u.x,y:u.y,hp:u.hp,by});if(u.hp>0)return;u.hp=0;ev.push({t:"down",id:u.id,x:u.x,y:u.y});if(u.id==="xhy"){S.end="win";S.route=y0<=2?"high":"lure";S.first=S.route;S.why=S.route;if(!S.used.includes(S.route))S.used.push(S.route)}else if(u.s==="r"){S.end="lose";S.why="hero"}},
     foe(S,ev){for(const i of cp(S.I)){if(S.end)break;if(i.t==="cav"){cavGo(this,S,i,ev);continue}if(i.t==="arrow"){bowGo(this,S,i,ev);continue}
         const b=uid(S,"xhy");if(!b)continue;const h=this.bossSee(S,i);if(h){const x=h.x-D4[i.d][0],y=h.y-D4[i.d][1];if(x!==b.x||y!==b.y)ev.push({t:"move",id:"xhy",from:[b.x,b.y],to:[x,y]});b.x=x;b.y=y;ev.push({t:"strike",id:"xhy",from:[x,y],to:[h.x,h.y]});this.hurt(S,h.p,1,ev,"boss")}else if(i.hx==null&&free(S,i.x,i.y)){ev.push({t:"move",id:"xhy",from:[b.x,b.y],to:[i.x,i.y]});b.x=i.x;b.y=i.y}}
       S.shot=1},
