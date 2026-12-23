@@ -103,8 +103,8 @@ const SC = {
     is(await W.c(a, "POST", `c/${n.cid}/leave`), 200); is(await W.c(a, "POST", "official", {}), 409, "official_cooldown", "對照：正常的社退出還是要等");
   },
   async cup(L) {   /* 千秋盃代號：cup＋剛好 12 位 16 進位＋時間 */
-    const W = await world(L), id = "2026-12-23T03-00-00", h = "0123456789ab", ok = g => W.L.c.okGame(g, id, T0); assert.equal(ok("cup" + h + T0.toString(36)), true);
-    for (const g of ["cup" + h.slice(1) + T0.toString(36), "cup" + h + "0" + T0.toString(36), "cup" + "g".repeat(12) + T0.toString(36), "CUP" + h + T0.toString(36), "cup" + h + (T0 - 31 * DAY).toString(36)]) assert.equal(ok(g), false, g);
+    const W = await world(L), id = "2026-12-23T03-00-00", h = "0123456789ab", ok = g => W.L.c.okGame(g, id, T0); for (const d of [0, -6.9, 0.9]) assert.equal(ok("cup" + h + (T0 + d * DAY).toString(36)), true, d + " 天");
+    for (const g of ["cup" + h.slice(1) + T0.toString(36), "cup" + h + "0" + T0.toString(36), "cup" + "g".repeat(12) + T0.toString(36), "CUP" + h + T0.toString(36), "cup" + h + (T0 - 7.1 * DAY).toString(36), "cup" + h + (T0 + 1.1 * DAY).toString(36)]) assert.equal(ok(g), false, g);
   },
 };
 test("每日 200 次用完：退出、拿下掛盤、檢舉、封鎖、移除照常，另有每分鐘 30 次；空的收回移交不計次", () => SC.safe());
@@ -121,6 +121,7 @@ test("改壞驗證：把每一道檢查各拿掉一個，對應的情境要抓�
     ["官方社停權時退出也冷卻", "c.kind='official' AND c.state='ok' AND ${PERSON} AND EXISTS", "c.kind='official' AND ${PERSON} AND EXISTS", "offFrozen"],
     ["正常退出官方社也不冷卻", 'x.q(COOL("off") +', 'x.q(COOL("off0") +', "offFrozen"],
     ["千秋盃代號不限長度", "cup[0-9a-f]{12}", "cup[0-9a-f]*", "cup"],
+    ["對局代號時間放寬回 30 天", "x > t - 7 * DAY", "x > t - 30 * DAY", "cup"],
   ];
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "club-mut-"));
   try {

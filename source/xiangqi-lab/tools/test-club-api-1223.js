@@ -309,7 +309,7 @@ test("改壞驗證：把每一道檢查各拿掉一個，對應的情境要抓�
     ["R2 待辦寫不進去就不清 D1", "export async function clubPurge(env, p, t) {", "export async function clubPurge(env, p, t) { if (!p.kept) return false;", "forgetR2"],
     ["薦譜代號不照書名限制", "!str(GAME_IDS[b.book], b.game)", "!str(/^[A-Za-z0-9_-]{1,40}$/, b.game)", "text"],
     ["對局代號不核對格式", "if (!okGame(b.gid, b.rid, t) ||", "if (!b.gid || !b.rid ||", "text"],
-    ["對局代號不核對時間", "const near = (x, t) => x > t - 30 * DAY && x < t + 2 * DAY;", "const near = () => true;", "text"],
+    ["對局代號不核對時間", "const near = (x, t) => x > t - 7 * DAY && x < t + DAY;", "const near = () => true;", "text"],
     ["不先判字串（陣列轉成字串也收）", 'const str = (re, v) => typeof v === "string" && re.test(v);', "const str = (re, v) => re.test(v);", "types"],
     ["停權中可以解散", "c.kind='player' AND c.state<>'frozen' AND ${PERSON}`;\nconst COOL", "c.kind='player' AND ${PERSON}`;\nconst COOL", "frozen"],
     ["停權中照樣讀得到內容", 'if (r.state === "frozen") return ok(', 'if (false) return ok(', "frozen"],
@@ -437,7 +437,7 @@ test("版本號：沒變就只回 same＋掛盤、讀得少；加入、薦譜、
 
 test("額度：meta 可以快取；重複動作和猜對邀請碼不寫資料庫；猜錯滿 10 次後只讀不寫；一天最多改 200 次；Cloudflare 次數限制有綁才用、壞了照常", async () => {
   const W = await world(), a = await W.user("amy"), b = await W.user("bob"), cid = await W.club(a), code = await W.invite(a, cid); const bm = is(await W.join(b, code), 200).mid, body = liveBody(phone(), W, cid, bm); is(await W.c(b, "PUT", `c/${cid}/live`, body), 200); is(await W.c(b, "POST", "official", {}), 200); is(await W.c(b, "POST", "block", { cid, mid: is(await W.c(a, "GET", "me"), 200).clubs[0].me.mid }), 200); is(await W.c(b, "POST", "report", { kind: "club", cid, reason: "name" }), 200);
-  const r = await W.L.w.default.fetch(new Request("https://x.example/v1/club/meta"), W.env); assert.equal(r.headers.get("cache-control"), "public, max-age=3600"); const m = await W.L.w.default.fetch(new Request("https://x.example/v1/club/me", { headers: { Authorization: "Bearer " + a.s } }), W.env); assert.equal(m.headers.get("cache-control"), "no-store");
+  const r = await W.L.w.default.fetch(new Request("https://x.example/v1/club/meta"), W.env); assert.equal(r.headers.get("cache-control"), "public, max-age=300"); const m = await W.L.w.default.fetch(new Request("https://x.example/v1/club/me", { headers: { Authorization: "Bearer " + a.s } }), W.env); assert.equal(m.headers.get("cache-control"), "no-store");
   const before = W.db.dump(), am = is(await W.c(a, "GET", "me"), 200).clubs[0].me.mid;
   for (const [m2, p, x] of [["POST", "peek", { code }], ["POST", "join", { code }], ["POST", "official", {}], ["PUT", `c/${cid}/live`, body], ["POST", "block", { cid, mid: am }], ["POST", "report", { kind: "club", cid, reason: "name" }], ["PUT", "me", { kid: false }], ["PUT", "me", { rules: 1, kid: false }], ["POST", "unblock", { bid: "AAAAAAAAAAAA" }]]) { const n = W.db.log.length; is(await W.c(b, m2, p, x), 200, null, p); assert.ok(!W.db.log.slice(n).some(s => /^(INSERT|UPDATE|DELETE)/.test(s) && !(p === "unblock" && s.startsWith("DELETE"))), p + " 不該寫：" + W.db.log.slice(n)); }
   assert.equal(W.db.dump(), before, "重複動作不能改到任何一列");
