@@ -1,6 +1,6 @@
 # 象棋千秋 隱私資料總表（W50）
 
-最後核對：2026 年 12 月 23 日（W520：新增 1-10 棋社，照 `tools/xq-account/club.js`、`migrations/0001、0002`、`m/07clb-club.js` 寫，行號 12/23 對照 main 41bd3b54 重找過；1-9 的「不登入就完全不連」改正；不一致清單補第 17～20 列；第 4 節補棋社和帳號；其他各節沒有重新核對）。上一次：2026 年 12 月 5 日（W261：新增 1-9 帳號登入與雲端存檔，照 `m/07m6-acct.js`、`tools/xq-account/worker.js` 寫；前一次 12 月 4 日：接上 main `3cb5705f` 後重新核對 1-3 補送那段，內容沒變）。12 月 3 日（W335：1-3 補送那段與不一致清單第 16 列照程式改正；1-3 照 W226（#432）改：檢舉、刪除請求改經收件處，多一個存放位置「回條紀錄」；其他各節沒動）。上一次：2026 年 11 月 29 日，對照 main `388cf1f`（W232 合併後）的程式。
+最後核對：2026 年 12 月 23 日（1-9 網頁版登入照 `07m6-acct.js` 改寫：看得到登入鈕時載入 Apple 元件、Google 改成整頁轉過去；其他沒動）。上一次：2026 年 12 月 23 日（W520：新增 1-10 棋社，照 `tools/xq-account/club.js`、`migrations/0001、0002`、`m/07clb-club.js` 寫，行號 12/23 對照 main 41bd3b54 重找過；1-9 的「不登入就完全不連」改正；不一致清單補第 17～20 列；第 4 節補棋社和帳號；其他各節沒有重新核對）。上一次：2026 年 12 月 5 日（W261：新增 1-9 帳號登入與雲端存檔，照 `m/07m6-acct.js`、`tools/xq-account/worker.js` 寫；前一次 12 月 4 日：接上 main `3cb5705f` 後重新核對 1-3 補送那段，內容沒變）。12 月 3 日（W335：1-3 補送那段與不一致清單第 16 列照程式改正；1-3 照 W226（#432）改：檢舉、刪除請求改經收件處，多一個存放位置「回條紀錄」；其他各節沒動）。上一次：2026 年 11 月 29 日，對照 main `388cf1f`（W232 合併後）的程式。
 
 這份是開發用的總表：把 App 對外送出的每一種資料，照程式實際寫的整理成一張表，再拿去對齊三份對外文件：
 
@@ -122,7 +122,7 @@ App 裡放的是公開的低權限帳號，訊息沒有端對端加密；連線�
 
 | 項目 | 送什麼 | 什麼時候 | 預設 | 能不能關 | 其他玩家 | 程式位置 |
 |---|---|---|---|---|---|---|
-| 登入 `POST /v1/login` | Apple 或 Google 的 id_token（伺服器只取 `sub`。Apple 不帶 scope，不申請名字和 email。Google 分平台：Android 只要 `openid`（`XQAuthPlugin.java:84`）；iPhone 這一期沒有 Google 登入（`XQAuthPlugin.swift:9`）；網頁版用 Google Identity Services，Google 交回的 id_token 照它的做法會附上 email 和名字——**Worker 只取 `sub`，email、名字不用、不存**（`worker.js:4`）。privacy.html「帳號與雲端存檔」同樣寫法）、原始 nonce、平台（web／ios／android）；Apple 另帶一次性授權碼 | 玩家按「用 Apple／Google 登入」 | 沒登入 | 不登入就不送 | 看不到 | `07m6-acct.js:99`（grep `/v1/login`）、`worker.js:181` |
+| 登入 `POST /v1/login` | Apple 或 Google 的 id_token（伺服器只取 `sub`。Apple 不帶 scope，不申請名字和 email。Google 分平台：Android 只要 `openid`（`XQAuthPlugin.java:84`）；iPhone 這一期沒有 Google 登入（`XQAuthPlugin.swift:9`）；網頁版只要 `openid`，按了才整頁轉到 Google、不載入 Google 元件（`acctWebGo`）；Apple 的元件在登入鈕看得到時就先載入，還沒按，Apple 就看得到 IP（`acctPrepSeen`）；Google 交回的 id_token 照它的做法會附上 email 和名字——**Worker 只取 `sub`，email、名字不用、不存**（`worker.js:4`）。privacy.html「帳號與雲端存檔」同樣寫法）、原始 nonce、平台（web／ios／android）；Apple 另帶一次性授權碼 | 玩家按「用 Apple／Google 登入」 | 沒登入 | 不登入就不送 | 看不到 | `07m6-acct.js:99`（grep `/v1/login`）、`worker.js:181` |
 | 帳號紀錄 `a/<uid>.json` | uid＝SHA-256(平台商＋`sub`＋伺服器端的 pepper)，看不出原本的帳號；平台商、建立時間、gen；Apple 帳號另存 refresh token（刪帳號時拿去撤銷） | 第一次登入 | — | 刪帳號就清 | 看不到 | `worker.js:2`、`:186` |
 | 雲端存檔 `PUT /v1/save` | **整份存檔**（等於這支手機的 localStorage 存檔，含暱稱、家長設定、裝置代號等）＋摘要（故事第幾回、修為等級）；**沒有另外加密**，靠 HTTPS 和 R2 存放 | 登入後存檔變動時 | 登入才有 | 登出或刪帳號 | 看不到 | `07m6-acct.js:67`、`:49`（grep `acctSum`）、`worker.js:215` |
 | 本機備份 IndexedDB `xqacct` | 被雲端存檔取代前的那份，留在這支手機 7 天可還原；**不送出** | 選「用雲端的」時 | — | 「🗑 刪除這支手機的全部資料」會清（12/05 補進清單） | — | `07m6-acct.js:52-53`、`m/05-settings.js`（grep `xqacct`） |

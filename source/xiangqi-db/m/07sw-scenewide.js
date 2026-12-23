@@ -162,7 +162,7 @@ const SCW_BAD={};   /* 這次開 App 載不到的橫式圖（鍵＝原圖鍵）�
 const scwKey=src=>{const m=/(?:^|\/)data\/([^?#]+?)\.webp(?:[?#]|$)/.exec(typeof artRealKey==="function"?artRealKey(src||""):src||"");return m?m[1]:""};   /* 12/20：寫實圖（07ar，data/hubmap-real/ 等）照原圖的鍵 */
 const scwDev=()=>{try{return localStorage.getItem("xqScwDev")==="1"}catch(e){return false}};
 function scwEntry(key){scwVarInit();const e=SCW_ON&&key&&Object.prototype.hasOwnProperty.call(SCW,key)?SCW[key]:null;return e&&((e.ready&&SCW_CDN)||scwDev())&&!SCW_BAD[key]?e:null}
-const scwSrc=e=>{const u="data/"+e.f+".webp?v="+SCW_IMGV;return typeof artReal==="function"?artReal(u):u};   /* 12/20：寫實開關（07ar）有寫實橫式圖就用 */
+const scwSrc=e=>{const u="data/"+e.f+".webp?v="+(e.v||SCW_IMGV);return typeof artReal==="function"?artReal(u):u};   /* 12/20：寫實開關（07ar）有寫實橫式圖就用。12/23：條目的 v＝只換這一張圖時的版本（同檔名換圖，看過舊圖的瀏覽器才會重抓） */
 /* 純計算：W 可用寬、av 可用高、vw #view 寬、vh 畫面高 → "l1610"／""（原圖） */
 function scwKind(W,av,vw,vh){if(!SCW_ON||!(W>0&&av>=120))return"";return W/av>SCW_SQ&&Math.min(vw,vh)>=SCW_LMIN?"l1610":""}
 /* 量 #view 的可用寬高（圖框還沒放進去時 top＝0：各頁都把圖框插在 #view 最上面） */
