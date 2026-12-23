@@ -34,7 +34,7 @@ section[lang=en]{margin-top:3em}
 
 <section id="zh" lang="zh-Hant">
 <h1>象棋千秋 隱私權政策</h1>
-<p class="mut">最後更新：2026 年 12 月 11 日。適用於 App Store 上的《象棋千秋》App（iPhone 和 iPad）、Google Play 上的 Android App 和網頁版（raysonchen2023-cloud.github.io/xiangqi-lab）。下面寫「App 版」的，iOS 和 Android 都一樣；不一樣的地方會分開寫。</p>
+<p class="mut">最後更新：2026 年 12 月 23 日。適用於 App Store 上的《象棋千秋》App（iPhone 和 iPad）、Google Play 上的 Android App 和網頁版（raysonchen2023-cloud.github.io/xiangqi-lab）。下面寫「App 版」的，iOS 和 Android 都一樣；不一樣的地方會分開寫。</p>
 
 <div class="box">
 <p><b>重點</b></p>
@@ -132,7 +132,7 @@ section[lang=en]{margin-top:3em}
 
 <h3 id="zh-account">帳號與雲端存檔（你選擇登入才有）</h3>
 <ul>
-<li><b>登入是選擇性的</b>：不登入（訪客）照舊全部能玩，進度只在裝置裡。想把進度存到雲端、換手機也接得上，可以在開頭畫面或設定 →「☁ 帳號」用 Apple 或 Google 登入（各平台能用的登入方式不一樣，畫面上有哪一顆就能用哪一種）。</li>
+<li><b>登入是選擇性的</b>：不登入（訪客）照舊能玩，進度只在裝置裡；只有棋社要登入（由伺服器開關控制，還沒開放時看不到，見下面「棋社」）。想把進度存到雲端、換手機也接得上，可以在開頭畫面或設定 →「☁ 帳號」用 Apple 或 Google 登入（各平台能用的登入方式不一樣，畫面上有哪一顆就能用哪一種）。</li>
 <li>登入畫面由 Apple 或 Google 提供，照它們各自的隱私政策處理；網頁版按登入時，會從 Apple 或 Google 載入它們的登入元件。App 只要「認得出是同一個人」的帳號代碼：用 Apple 登入時不申請名字和 email；用 Google 登入時，Google 交回來的登入憑證照 Google 的做法會附上 email 和名字，帳號伺服器只取帳號代碼，其餘不用、不存。</li>
 <li>送到：開發者在 Cloudflare 架的帳號伺服器（Cloudflare Workers），雲端存檔存在開發者的 Cloudflare R2 儲存空間，連線一律 HTTPS。</li>
 <li>帳號紀錄只有：帳號編號（Apple 或 Google 給的帳號代碼，加上只有伺服器知道的祕密值，算 SHA-256 得出；從編號反推不回你的 Apple 或 Google 帳號）、用哪一家登入、建立時間，和一組亂數（刪除帳號後讓舊的登入全部失效用）。用 Apple 登入時，另外存 Apple 給的更新權杖（refresh token），只在你刪除帳號時拿來向 Apple 撤銷這次授權。不存 email、名字、IP 位址。</li>
@@ -141,7 +141,22 @@ section[lang=en]{margin-top:3em}
 <li>登入有效 30 天，過期就變回訪客（裝置裡的進度還在）。「登出」只清掉這台裝置的登入狀態，雲端存檔還在。</li>
 <li>防止濫用：登入時，帳號伺服器用連線的 IP 位址算一分鐘內登入了幾次，只放在伺服器的記憶體裡，不寫進帳號紀錄或存檔。跟任何連線一樣，Cloudflare 看得到你的 IP 位址。</li>
 <li>保留與刪除：帳號紀錄和雲端存檔保留到你刪除帳號為止，很久沒登入也不會自動刪。登入時到設定 →「☁ 帳號」→「刪除帳號」（確認兩次），帳號伺服器馬上刪掉帳號紀錄和雲端存檔，用 Apple 登入的同時向 Apple 撤銷授權；裝置裡的進度保留，之後變回訪客。</li>
-<li>兒童模式開著時，不顯示登入、不連帳號伺服器；之前登入過的帳號保留、暫停同步。</li>
+<li>兒童模式開著時，不顯示登入、不連帳號伺服器；之前登入過的帳號保留、暫停同步。開啟的那一刻可能會送一次「鎖上棋社」，見下面「棋社」。</li>
+</ul>
+
+<h3 id="zh-club">棋社（由伺服器開關控制；開放後要登入才能用）</h3>
+<ul>
+<li>棋社由伺服器的開關控制：還沒開放的時候，App 裡看不到棋社入口，下面這些棋社資料也不會有。只有兩件事照樣會發生：下一條那次詢問，和你刪除帳號時伺服器核對、清理棋社資料（見「怎麼刪除」）。</li>
+<li><b>還沒登入也會送的一次</b>：打開線上大廳或棋社頁時，App 會問帳號伺服器「棋社開了沒」，開著的話順便下載社名、稱號這些固定詞庫。這次詢問不帶帳號、名字、裝置代號；每次開 App 自動問最多一次；問到還沒開，這支手機一天內不再自動問（App 更新後，或你自己打開棋社頁時，會再問）。跟任何連線一樣，Cloudflare 看得到你的 IP 位址。</li>
+<li>送到：同一台帳號伺服器，存在開發者的 Cloudflare D1 資料庫，連線一律 HTTPS。</li>
+<li>伺服器存：棋社專用的帳號編號（由帳號編號再算一次 SHA-256）；同意棋社規範的版本和時間、有沒有被家長鎖上；你在哪幾間棋社、是不是社長、加入時間、系統給的稱號和編號；棋社的社號、社名、社印、建立時間；你推薦了哪一盤內建棋譜和選的評語；你按「給社員看」那一盤的對局代號、對局簽名公開金鑰、執紅或執黑和到期時間；你封鎖的社員；邀請碼的雜湊和到期時間；被請離開後幾號以前不能再進；接任社長的邀請；使用次數和冷卻時間。</li>
+<li>不存名字、email、裝置代號、IP 位址。棋社沒有聊天；除了輸入邀請碼，沒有地方可以打字。</li>
+<li>同一間棋社的人看得到你的稱號和編號、你推薦的棋譜、誰是社長，看不到你的帳號和 email。平常也看不到你在線上大廳的名字。</li>
+<li><b>你按「給社員看」時</b>，社員可以觀戰那一盤，會看到<b>雙方</b>在線上大廳的名字，可能因此知道哪個稱號是你。不想讓人知道，就不要按。下完、離開或再來一局就收起來；App 忽然關掉的話，最多 10 分鐘後失效。</li>
+<li>封鎖：你和對方在每一間共同的棋社都互相看不到推薦和掛著的盤，客簿上還看得到彼此的稱號。對方不會收到通知，但可能從少了內容猜到。</li>
+<li>檢舉：直接送到帳號伺服器。存的是檢舉代號、時間、社號、檢舉的是社員、推薦、掛著的盤或棋社、你選的理由、被檢舉的內容（稱號和編號、社員代號、哪一盤推薦、對局代號或社名），以及你和對方的棋社帳號編號。對方不會知道是誰檢舉的，開發者看得到。</li>
+<li>開發者處理違規時，可以讓棋社停權、請某個人離開、撤掉推薦，或停用某個帳號的棋社（1～365 天，存帳號編號、開始和到期時間）。每次處理都留一筆管理紀錄：時間、處理的人、做了什麼、對象和原本的內容。</li>
+<li>兒童模式開著時，或家長關掉線上大廳時，沒有棋社入口，也不送任何棋社請求。唯一的例外：家長按「儲存」開啟兒童模式的那一刻，如果這台裝置登入了帳號，而且問到過棋社有開放，App 會送一次「替這個帳號鎖上棋社」（只帶登入憑證）。鎖上以後，這個帳號在任何裝置都不能進棋社，直到家長關掉兒童模式、重新登入並按「家長解鎖」。只關線上大廳時不會鎖帳號。</li>
 </ul>
 
 <h3 id="zh-daily">每日同題的分享成績</h3>
@@ -177,6 +192,14 @@ section[lang=en]{margin-top:3em}
 <li>匿名卡關訊號、匿名健康摘要：90 天。匿名對局評分、匿名學習進度：一年。</li>
 <li>換手機的加密存檔：新手機寫好存檔或作廢就刪；30 分鐘失效。</li>
 <li>帳號紀錄和雲端存檔：保留到你刪除帳號為止，刪除帳號時馬上刪。被雲端存檔取代的備份（只在裝置裡）：7 天內可以還原。</li>
+<li>棋社（開放後才有）：
+  <ul>
+  <li>社籍、稱號、封鎖名單、同意規範的時間：到你離開、解除封鎖或刪除帳號為止。離開棋社時，在那一間的推薦和掛著的盤一起刪。棋社資料到解散為止；沒有社長的棋社，30 天內沒有社員接任就解散（停權中的不會自動解散）。</li>
+  <li>推薦 30 天；給社員看的那一盤最多 10 分鐘；邀請碼 7 天有效、過期後再留 7 天；接任社長的邀請 7 天；被請離開的紀錄 30 天；使用次數和冷卻在最後一次記錄後 30 天。</li>
+  <li>檢舉、管理紀錄 180 天；停用紀錄到期為止，最多 365 天；刪除帳號的記號 30 天。</li>
+  <li>到期的資料每天清一次，實際刪掉的時間可能晚一天左右。Cloudflare 的資料庫另有救災用的還原功能，最多回得到 30 天前；剛刪掉的資料在那段時間內，技術上還還原得回來。</li>
+  </ul>
+</li>
 </ul>
 
 <h2 id="zh-not">我們不做的事</h2>
@@ -190,7 +213,8 @@ section[lang=en]{margin-top:3em}
 <ul>
 <li>伺服器上的資料：設定 →「🔒 系統・隱私・家長」→ 隱私「🗑 申請刪除我在伺服器上的資料」，App 會連同請求編號、裝置代號和一組只存在裝置裡的本人證明一起送出，開發者拿它跟玩家登記的驗證碼比對，防止別人冒名刪除；或寫信到下面的信箱（主旨寫「刪除資料」，附上裝置代號；裝置代號在設定房間書案上的驛路文牒「🔒 隱私說明」裡，可以按「📋 複製」）。開發者會在 30 天內刪掉這個裝置代號送過的意見回饋、檢舉、玩家登記，以及線上大廳伺服器上你的戰績摘要和對局棋譜。</li>
 <li>裝置裡的資料：設定裡的「🗑 刪除這支手機的全部資料」（會確認兩次，刪了不能復原），或直接刪掉 App；網頁版也可以在瀏覽器清除這個網站的資料。</li>
-<li>帳號和雲端存檔：登入時到設定 →「☁ 帳號」→「刪除帳號」，確認兩次後，帳號伺服器馬上刪掉帳號紀錄和雲端存檔，用 Apple 登入的同時向 Apple 撤銷授權；登入過期了，先重新登入再刪。「申請刪除我在伺服器上的資料」是用裝置代號對，不包含帳號和雲端存檔，兩邊要各自刪。只刪裝置裡的資料不會刪到雲端存檔。</li>
+<li>帳號和雲端存檔：登入時到設定 →「☁ 帳號」→「刪除帳號」，確認兩次後，帳號伺服器馬上刪掉帳號紀錄和雲端存檔，用 Apple 登入的同時向 Apple 撤銷授權；登入過期了，先重新登入再刪。「申請刪除我在伺服器上的資料」是用裝置代號對，不包含帳號、雲端存檔和棋社，兩邊要各自刪。只刪裝置裡的資料不會刪到雲端存檔和棋社資料。</li>
+<li>棋社（開放後用過才有）：刪除帳號時一起刪掉社籍、稱號、推薦、掛著的盤、封鎖（你封鎖別人的、別人封鎖你的）、同意紀錄、使用次數和停用紀錄。只剩你一個人的棋社會解散；你是社長而且還有別人的，等其他社員接任。檢舉和管理紀錄會拿掉你的棋社帳號編號，管理紀錄連原本的內容也清空；檢舉紀錄還留著稱號、編號、社員代號、推薦代號或對局代號，到 180 天為止。其中的對局代號，在線上大廳的棋譜清掉以前（最多 30 天）還對得到那盤雙方的名字。棋社有人在用的時候，另外留一個棋社帳號編號當「刪過了」的記號，30 天後清掉。刪除當下棋社資料庫連不上時，伺服器會暫存一張待辦（帳號編號、一組亂數、時間），每小時補做，做完就刪。</li>
 <li>請先申請刪除伺服器上的資料，再刪裝置裡的：裝置資料刪掉後裝置代號會換新，就對不到以前送出的資料了。</li>
 <li>匿名資料沒有名字和裝置代號，對不到是誰，所以沒辦法單獨刪，會照上面的期限自動刪除。</li>
 </ul>
@@ -198,8 +222,8 @@ section[lang=en]{margin-top:3em}
 <h2 id="zh-kids">兒童與家長</h2>
 <ul>
 <li>App 不問年齡。新玩家在大廳預設用系統稱號；要改回自己取的名字，要先答對家長確認題。</li>
-<li>家長可以在設定 →「🔒 系統・隱私・家長」→「👪 家長與護眼」整個關掉線上大廳，也可以設每天時間上限和晚上幾點以後不能玩。關掉線上大廳時，玩家登記、匿名統計、健康摘要都不送，修正清單和停權名單也不下載；打開 App 時也不連線上大廳伺服器，所以收不到大廳送的新版通知（App 本身照常更新）；送出意見回饋、檢舉或刪除請求時也不會連上。</li>
-<li>「👧 兒童模式」（開、關都要先答對家長確認題）一次做到：線上大廳、千秋盃、觀戰關閉（同一台裝置兩個人輪流下的同桌對弈照常）；玩家登記、匿名統計、健康摘要都不送，開啟時裝置裡排隊中的也一起丟掉；意見回饋只送孩子寫的文字、App 版本和裝置類型（不附截圖、聯絡方式、裝置代號、名字）；問小帥不查天氣和百科；不顯示帳號登入、不連帳號伺服器（之前登入過的帳號保留、暫停同步）；Game Center 成就不回報；修正清單和停權名單不下載。</li>
+<li>家長可以在設定 →「🔒 系統・隱私・家長」→「👪 家長與護眼」整個關掉線上大廳，也可以設每天時間上限和晚上幾點以後不能玩。關掉線上大廳時，棋社也一起關，玩家登記、匿名統計、健康摘要都不送，修正清單和停權名單也不下載；打開 App 時也不連線上大廳伺服器，所以收不到大廳送的新版通知（App 本身照常更新）；送出意見回饋、檢舉或刪除請求時也不會連上。</li>
+<li>「👧 兒童模式」（開、關都要先答對家長確認題）一次做到：線上大廳、千秋盃、觀戰關閉（同一台裝置兩個人輪流下的同桌對弈照常）；玩家登記、匿名統計、健康摘要都不送，開啟時裝置裡排隊中的也一起丟掉；意見回饋只送孩子寫的文字、App 版本和裝置類型（不附截圖、聯絡方式、裝置代號、名字）；問小帥不查天氣和百科；不顯示帳號登入、不連帳號伺服器（之前登入過的帳號保留、暫停同步）；棋社不開放（開啟的那一刻可能送一次上鎖，見上面「棋社」）；Game Center 成就不回報；修正清單和停權名單不下載。</li>
 <li>功能開關清單在兒童模式照樣下載（公開檔案，不帶任何資料，只用來在某個功能出問題時先把它關掉；見上面「公開資料檔」）。</li>
 </ul>
 
@@ -209,7 +233,7 @@ section[lang=en]{margin-top:3em}
 
 <section id="en" lang="en">
 <h1>Xiangqi Qianqiu Privacy Policy</h1>
-<p class="mut">Last updated: 11 December 2026. Applies to the Xiangqi Qianqiu app on the App Store (iPhone and iPad), the Android app on Google Play and the web version (raysonchen2023-cloud.github.io/xiangqi-lab). "The app" below means both iOS and Android; where they differ, each is described.</p>
+<p class="mut">Last updated: 23 December 2026. Applies to the Xiangqi Qianqiu app on the App Store (iPhone and iPad), the Android app on Google Play and the web version (raysonchen2023-cloud.github.io/xiangqi-lab). "The app" below means both iOS and Android; where they differ, each is described.</p>
 
 <div class="box">
 <p><b>In short</b></p>
@@ -307,7 +331,7 @@ section[lang=en]{margin-top:3em}
 
 <h3 id="en-account">Account and cloud save (only if you choose to sign in)</h3>
 <ul>
-<li><b>Signing in is optional</b>: as a guest you can still play everything, and your progress stays on the device. To keep your progress in the cloud and pick it up on another phone, you can sign in with Apple or Google from the title screen or Settings → "☁ Account" (the sign-in options differ by platform; use whichever buttons appear).</li>
+<li><b>Signing in is optional</b>: as a guest you can still play, and your progress stays on the device. Only Clubs need an account (they are controlled by a switch on the server and can't be seen until they open; see "Clubs" below). To keep your progress in the cloud and pick it up on another phone, you can sign in with Apple or Google from the title screen or Settings → "☁ Account" (the sign-in options differ by platform; use whichever buttons appear).</li>
 <li>The sign-in screen is provided by Apple or Google and handled under their own privacy policies; on the web, tapping sign-in loads their sign-in component from Apple or Google. The app only needs an account identifier that tells it you are the same person: Sign in with Apple asks for no name or email; with Google, the sign-in token Google returns includes your email and name (that is how Google does it), but the account server reads only the account identifier and does not use or keep the rest.</li>
 <li>Sent to: an account server the developer runs on Cloudflare (Cloudflare Workers); cloud saves are stored in the developer's Cloudflare R2 storage. All connections use HTTPS.</li>
 <li>The account record holds only: an account number (a SHA-256 of the identifier Apple or Google gives plus a secret known only to the server, so it can't be traced back to your Apple or Google account), which provider you used, when it was created, and a random value (used to invalidate all old sign-ins after the account is deleted). For Sign in with Apple, the refresh token Apple issues is also kept, and used only to revoke this authorization with Apple when you delete your account. No email, name or IP address is stored.</li>
@@ -316,7 +340,22 @@ section[lang=en]{margin-top:3em}
 <li>A sign-in lasts 30 days; after that you quietly become a guest again (your progress on the device stays). "Sign out" only clears the sign-in on this device; the cloud save remains.</li>
 <li>Abuse prevention: when you sign in, the account server counts sign-ins per minute by connection IP address, in the server's memory only; it is not written to the account record or the save. Like any connection, Cloudflare can see your IP address.</li>
 <li>Retention and deletion: the account record and cloud save are kept until you delete the account; they are not deleted automatically even after a long time without signing in. While signed in, go to Settings → "☁ Account" → "Delete account" (confirmed twice): the account server immediately deletes the account record and cloud save, and for Apple sign-in also revokes the authorization with Apple. Progress on the device stays, and you become a guest.</li>
-<li>With Kids Mode on, sign-in is not shown and the account server is not contacted; an account signed in earlier is kept but syncing is paused.</li>
+<li>With Kids Mode on, sign-in is not shown and the account server is not contacted; an account signed in earlier is kept but syncing is paused. A single "lock Clubs" request may be sent at the moment Kids Mode is turned on; see "Clubs" below.</li>
+</ul>
+
+<h3 id="en-club">Clubs (controlled by a server switch; once open, sign-in required)</h3>
+<ul>
+<li>Clubs are controlled by a switch on the server. While they are not open, the app shows no way into them and none of the club data below exists. Only two things still happen: the request in the next item, and, when you delete your account, the server checking for and clearing any club data (see "How to delete your data").</li>
+<li><b>One request that is sent even without signing in</b>: when you open the online lobby or the Clubs page, the app asks the account server whether Clubs are open and, if so, downloads the fixed word lists (club names, titles and so on). This request carries no account, name or device ID, and is made automatically at most once each time the app is opened. If Clubs are not open yet, the app doesn't ask again automatically on that device for a day (unless the app is updated or you open the Clubs page yourself). As with any connection, Cloudflare can see your IP address.</li>
+<li>Sent to: the same account server, stored in the developer's Cloudflare D1 database. All connections use HTTPS.</li>
+<li>The server stores: an account number used only for Clubs (another SHA-256 of your account number); which version of the club rules you accepted and when, and whether a parent has locked Clubs; which clubs you are in, whether you are the owner, when you joined, and the title and number the system gave you; each club's number, name, seal and creation time; which built-in game you recommended and the comment you picked; for a match you share with "Show my club", the game ID, the game's public signing key, your side and the expiry time; the members you have blocked; a hash of each invite code and its expiry; until when a removed member can't rejoin; an invitation to take over as owner; and usage counts and cooldowns.</li>
+<li>No name, email, device ID or IP address is stored. Clubs have no chat, and apart from entering an invite code there is nowhere to type.</li>
+<li>Members of the same club can see your title and number, the games you recommend and who the owner is. They can't see your account or email, and normally can't see your lobby name.</li>
+<li><b>When you tap "Show my club"</b>, members can watch that match and will see <b>both</b> players' lobby names, so they may learn which title is yours. If you'd rather not, don't tap it. Sharing stops when the game ends, when you leave or when you start another; if the app closes unexpectedly, it expires within 10 minutes.</li>
+<li>Blocking: in every club you share, you and the other person no longer see each other's recommendations or shared games; you can still see each other's titles in the guest book. They are not notified, but may be able to guess from what is missing.</li>
+<li>Reports go straight to the account server. We store a report number, the time, the club number, whether it concerns a member, a recommendation, a shared game or a club, the reason you picked, what was reported (title and number, member ID, which recommendation, game ID or club name), and the club account numbers of you and the other person. They aren't told who reported them; the developer can see it.</li>
+<li>When rules are broken, the developer can suspend a club, remove a member, take down a recommendation, or suspend an account from Clubs for 1 to 365 days (we store the account number, start and end time). Every action leaves an admin record: the time, who acted, what was done, to whom, and the original content.</li>
+<li>With Kids Mode on, or with the online lobby turned off by a parent, there is no way into Clubs and no club request is sent. The only exception: at the moment a parent taps "Save" to turn on Kids Mode, if this device is signed in and has been told that Clubs are open, the app sends one "lock Clubs for this account" request (carrying only the sign-in token). The account then can't use Clubs on any device until a parent turns off Kids Mode, signs in again and taps "Unlock (parent)". Turning off only the online lobby does not lock the account.</li>
 </ul>
 
 <h3 id="en-daily">Sharing Daily Puzzle results</h3>
@@ -352,6 +391,14 @@ section[lang=en]{margin-top:3em}
 <li>Anonymous stuck signals and health summaries: 90 days. Anonymous game evaluations and learning progress: one year.</li>
 <li>Encrypted transfer data: deleted once saved on the new phone or cancelled; expires after 30 minutes.</li>
 <li>Account record and cloud save: kept until you delete the account, and deleted immediately when you do. The backup of a copy replaced by a cloud save (on the device only): can be restored for 7 days.</li>
+<li>Clubs (once open):
+  <ul>
+  <li>Membership, title, block list and when you accepted the rules: until you leave, unblock or delete your account. Leaving a club also deletes your recommendations and shared game there. Club details are kept until the club is closed; a club without an owner is closed if no member takes over within 30 days (suspended clubs are not closed automatically).</li>
+  <li>Recommendations: 30 days. A shared game: at most 10 minutes. Invite codes: valid for 7 days and kept 7 more after expiry. Invitations to become owner: 7 days. Records of removed members: 30 days. Usage counts and cooldowns: 30 days after the last entry.</li>
+  <li>Reports and admin records: 180 days. Account suspensions: until they end, at most 365 days. The marker left by a deleted account: 30 days.</li>
+  <li>Expired data is cleared once a day, so actual deletion may be about a day later. Cloudflare's database also has a disaster-recovery feature that can go back up to 30 days; during that time, recently deleted data could technically be restored.</li>
+  </ul>
+</li>
 </ul>
 
 <h2 id="en-not">What we don't do</h2>
@@ -365,7 +412,8 @@ section[lang=en]{margin-top:3em}
 <ul>
 <li>Data on our servers: Settings → "🔒 System · Privacy · Parents" → Privacy → "🗑 Request deletion of my data on the server", which sends the request number, your device ID and a proof-of-ownership value kept only on the device, which the developer checks against the verification code in your player registration so nobody else can delete your data; or email the address below (subject "Delete data", with your device ID, which is under "🔒 Privacy" on the Courier Pass on the desk in the Settings room; tap "📋 Copy"). Within 30 days the developer deletes the feedback, reports and player registrations sent from that device ID, and your game summaries and game records on the online lobby server.</li>
 <li>Data on the device: "🗑 Delete all data on this phone" in Settings (confirmed twice; can't be undone), or simply delete the app. On the web you can also clear this site's data in your browser.</li>
-<li>Account and cloud save: while signed in, go to Settings → "☁ Account" → "Delete account"; after you confirm twice, the account server immediately deletes the account record and cloud save, and for Apple sign-in also revokes the authorization with Apple. If your sign-in has expired, sign in again first. "Request deletion of my data on the server" matches by device ID and does not cover the account or cloud save, so each must be deleted separately. Deleting only the data on the device does not delete the cloud save.</li>
+<li>Account and cloud save: while signed in, go to Settings → "☁ Account" → "Delete account"; after you confirm twice, the account server immediately deletes the account record and cloud save, and for Apple sign-in also revokes the authorization with Apple. If your sign-in has expired, sign in again first. "Request deletion of my data on the server" matches by device ID and does not cover the account, cloud save or Clubs, so each must be deleted separately. Deleting only the data on the device does not delete the cloud save or club data.</li>
+<li>Clubs (only if they have opened and you used them): deleting your account also deletes your memberships, titles, recommendations, shared game, blocks (yours and those against you), rule acceptance, usage counts and any suspension record. A club with no one else in it is closed; if you own a club with other members, it waits for one of them to take over. Your club account number is removed from reports and admin records, and the original content in those admin records is cleared; a report still keeps the title, number, member ID, recommendation ID or game ID for up to 180 days. Until the lobby's game record is cleared (at most 30 days), a game ID can still be matched to both players' names in that game. While Clubs are in use, one club account number is also kept as a "deleted" marker and cleared after 30 days. If the club database can't be reached at that moment, the server keeps a to-do note (account number, a random value and the time), retries every hour and deletes the note when done.</li>
 <li>Please request server deletion first: after the device data is deleted the device ID changes, and earlier submissions can no longer be matched.</li>
 <li>Anonymous data has no name or device ID and can't be matched to you, so it can't be deleted individually; it is deleted automatically after the periods above.</li>
 </ul>
@@ -373,8 +421,8 @@ section[lang=en]{margin-top:3em}
 <h2 id="en-kids">Children and parents</h2>
 <ul>
 <li>The app doesn't ask for age. New players use a system-given title in the lobby; switching back to a self-chosen name requires answering a parent check question.</li>
-<li>In Settings → "🔒 System · Privacy · Parents" → "👪 Parents and eye breaks", a parent can turn off the online lobby entirely and set a daily time limit and a bedtime. With the lobby off, player registration, anonymous statistics and health summaries are not sent, and the fix list and ban list are not downloaded; the app also doesn't connect to the online lobby server when it opens, so it doesn't receive the lobby's new-version notices (the app itself still updates normally); sending feedback, a report or a deletion request does not connect either.</li>
-<li>"👧 Kids Mode" (turning it on or off requires a parent check question) does all of this at once: the online lobby, Qianqiu Cup and watching games are closed (two players taking turns on one device still works); player registration, anonymous statistics and health summaries are not sent, and anything queued is discarded when it is turned on; feedback sends only the child's text, app version and device type (no screenshots, contact details, device ID or name); Ask Xiao Shuai doesn't look up weather or the encyclopedia; account sign-in is hidden and the account server is not contacted (an account signed in earlier is kept, with syncing paused); Game Center achievements are not reported; the fix list and ban list are not downloaded.</li>
+<li>In Settings → "🔒 System · Privacy · Parents" → "👪 Parents and eye breaks", a parent can turn off the online lobby entirely and set a daily time limit and a bedtime. With the lobby off, Clubs are closed too, player registration, anonymous statistics and health summaries are not sent, and the fix list and ban list are not downloaded; the app also doesn't connect to the online lobby server when it opens, so it doesn't receive the lobby's new-version notices (the app itself still updates normally); sending feedback, a report or a deletion request does not connect either.</li>
+<li>"👧 Kids Mode" (turning it on or off requires a parent check question) does all of this at once: the online lobby, Qianqiu Cup and watching games are closed (two players taking turns on one device still works); player registration, anonymous statistics and health summaries are not sent, and anything queued is discarded when it is turned on; feedback sends only the child's text, app version and device type (no screenshots, contact details, device ID or name); Ask Xiao Shuai doesn't look up weather or the encyclopedia; account sign-in is hidden and the account server is not contacted (an account signed in earlier is kept, with syncing paused); Clubs are closed (one lock request may be sent when it is turned on; see "Clubs" above); Game Center achievements are not reported; the fix list and ban list are not downloaded.</li>
 <li>The feature switch list is still downloaded in Kids Mode (a public file that carries no data; it is only used to turn off a feature that has a problem; see "Public data files" above).</li>
 </ul>
 
