@@ -58,7 +58,7 @@ function create({T,Kit,sc,era,load,FL=-6.6,SY=-2.7,BZ=-12.6,TR=21,infos=[],bills
   const top=surface('table',frame,rough,.018),wood=surface('wood',frame,.43,.013),
     silk=surface('silk',0x634533,.84,.024,2),glaze=surface('glaze',ceramic,.3,.008),
     stone=surface('stone',0x998f7d,.86,.04),band=surface('glaze',ceramic,.42,.018,8),
-    edge=mat(metal,.32,.44),clay=mat(ceramic,.23),tea=mat(({song:0xece5c4,wudai:0xdfd6b5,tang:0x818633,yuan:0xd0ae84,ming:0x858939,qing:0x963116})[era]||0x74330c,.15),
+    edge=mat(metal,.32,.44),clay=mat(ceramic,.23),tea=mat(({song:0xece5c4,wudai:0xdfd6b5,tang:0x818633,yuan:0xd0ae84,ming:0x858939,qing:0x963116})[era]||0x9c6b1e,.15),
     screen=surface('screen',frame,.49,.009),stool=surface('seat',frame,.44,.012),
     lamp=surface('lamp',amber,.52),cupM=surface('cup',ceramic,.28,.006),foam=mat(0xfff7d8,.6),
     lightM=mat(amber,.45,0,{emissive:amber,emissiveIntensity:.56});
@@ -263,14 +263,13 @@ function create({T,Kit,sc,era,load,FL=-6.6,SY=-2.7,BZ=-12.6,TR=21,infos=[],bills
   // 兩只茶盞。圈足、碟、外釉、內釉及茶湯為分離的立體曲面。
   for(let [x,z] of [[0,-6.85],[.4,7]]){
     K.at(x,0,z);
-    /* 12/23（年齡分級「酒」填沒有）：秦、漢原本是兩側有耳的耳杯，看起來像酒器，改成跟別朝一樣的圓碗配托盤；花紋貼圖照舊 */
-    const high=era==='yuan',covered=era==='classic'||era==='qing';
-    let w=rim,f=w*.49,h=high?.979:w>.49?.675:.797;
+    /* 12/23（年齡分級「酒」填沒有）：秦、漢原本是兩側有耳的耳杯，看起來像酒器，元朝是高足杯，都改成跟別朝一樣的圓碗配托盤；花紋貼圖照舊。茶湯原本偏暗紅，像酒，改成茶色 */
+    const covered=era==='classic'||era==='qing';
+    let w=rim,f=w*.49,h=w>.49?.675:.797;
     let m=clay;
     lathe(clay,0,0,0,[[0,.006],[.35,.006],[.39,.028],[.52,.045],[.681,.123],[.688,.158],[.64,.164],[.51,.094],[.3,.071],[0,.071]],48);
     ring(edge,0,.154,0,.679,.011,48);ring(cupM,0,.107,0,.54,.015)
-    let foot=high?.476:0;
-    if(high)lathe(cupM,0,0,0,[[.27,.07],[.29,.112],[.157,.19],[.14,.44],[.201,.537],[.269,.59]]);
+    let foot=0;
     lathe(m,0,foot,0,[[0,.073],[f,.073],[f,.15],[f+.036,.2],[w*.83,.29],[w*.965,h-foot-.141],[w,h-foot],[w-.042,h-foot],[w-.06,h-foot-.14],[w*.72,.327],[f,.24],[0,.24]],48);
     lathe(cupM,0,foot,0,[[w*.837,.291],[w*.972,h-foot-.141],[w*.986,h-foot-.061]],48);
     ring(edge,0,h-.001,0,w-.019,.022,48);ring(edge,0,foot+.162,0,f+.016,.012);
