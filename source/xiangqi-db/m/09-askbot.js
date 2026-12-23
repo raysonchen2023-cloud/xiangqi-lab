@@ -150,7 +150,7 @@ function askGamesFind(G,q){const qs=toS(q).replace(/[？?！!。，,、\s「」�
   if(!pls.length&&!yr&&!grams.length)return null;
   const out=[];for(const it of G.items){if(pls.length&&!pls.every(p=>it.red===p||it.black===p))continue;if(yr&&String(it.year||"")!==yr&&!String(it.date||"").startsWith(yr))continue;
     let sc=pls.length*10+(yr?5:0);
-    if(grams.length){const hay=[it.event,it.title,it.open,it.name,it.part].join("|");let h=0;for(const g of grams)if(hay.includes(g))h++;
+    if(grams.length){const hay=[it.event,it.title,it.open,it.name,it.part,it.kw].join("|");let h=0;for(const g of grams)if(hay.includes(g))h++;
       if(!pls.length&&!yr&&(rest.length<2||!hay.includes(rest)))continue;if((pls.length||yr)&&grams.length>=2&&h===0)sc-=4;sc+=h*3}
     if(sc>0)out.push([sc,it])}
   out.sort((a,b)=>b[0]-a[0]||(+b[1].year||0)-(+a[1].year||0));return{pls,yr,list:out.slice(0,8).map(x=>x[1]),total:out.length}}

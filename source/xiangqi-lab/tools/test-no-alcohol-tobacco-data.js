@@ -1,6 +1,6 @@
 "use strict";
 /* 12/24 W523 資料版：網站 data/ 裡玩家看得到的文字沒有菸、酒、毒品（12/23 web-20261223-2239 已改完）；程式與原生字串由 test-no-alcohol-tobacco.js 查，中英文字表共用 noalc-words.js。
-   賽事冠名（酒業杯等）由程式的 adName 在讀出時拿掉（test-no-alcohol-tobacco.js 有驗），這裡先過同一支再查。大棋譜庫（gmgames、tour-*）是真實賽事、隊名、人名的紀錄，另案決定，仍然跳過。
+   賽事冠名（酒業杯等）由程式的 adName 在讀出時拿掉（test-no-alcohol-tobacco.js 有驗），這裡先過同一支再查。大棋譜庫（gmgames、tour-*）是真實賽事的紀錄，旅館名、人名帶酒字的很多，不逐字掃；菸酒企業隊名由 adTeam 換成地名，test-team-names-1224.js 有驗。
    12/24 殘留：問小帥的 data/qa/qa.json 原本也跳過，結果「三醉岳陽」等 12 個局名留在裡面沒人抓到 → 不再跳過。
    qa.json 和英文字典 i18n-en.json 只放 CDN、不在倉庫，CI 掃不到檔。qa.json 把「最後掃過的那一份」記在 QA_SCANNED，跟程式載的 ?h= 比對：換檔沒重掃就紅。換 qa.json 的步驟：
      1. XQ_CDN_DATA=<新的 data 資料夾> node source/run-tests.js test-no-alcohol-tobacco-data.js（整個資料夾一起掃，字乾淨才會走到比雜湊那一步，紅字會寫出新雜湊）
@@ -25,7 +25,6 @@ const ALLOW = [
   ["qa/qa.json", "酒保安", "棋手本名"], ["qa/qa.json", "金陵人酒店", "旅館名（隊名）"],
   ["qa/qa.json", "泰潤大酒店", "旅館名（賽事名稱）"], ["qa/qa.json", "泰润大酒店", "旅館名（賽事名稱，簡體）"],
   ["qa/qa.json", "格林國際酒店", "旅館名（賽事名稱）"], ["qa/qa.json", "格林国际酒店", "旅館名（賽事名稱，簡體）"],
-  ["qa/qa.json", "黑龍江哈爾濱市名煙總彙", "棋手代表過的真實隊名（只有一筆）；棋譜庫的菸酒隊名怎麼處理另案決定，決定後拿掉這條"],
 ];
 function files(d, out = []) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== "docs") files(f, out) } else if (/\.(json|txt)$/.test(e.name)) out.push(f) } return out }
 function strings(v, out = []) { if (typeof v === "string") out.push(v); else if (v && typeof v === "object") for (const k in v) strings(v[k], out); return out }
@@ -73,7 +72,7 @@ test("〔混合〕改壞驗證：12 個舊局名（繁、簡）、英文酒字�
     for (const ok of ["張掖渡口", "竹香齋初集－第67局", "第 92 局-紅勝", "Game 79", "Winning Line", "Smoke Signal Tower"]) assert.equal(n(ok), 0, "改好的名稱、一般英文要過：" + ok);
     assert.equal(OLD.length, 12); for (const x of OLD.flat()) assert.ok(n(x) >= 4, "沒抓到 " + x);
     for (const x of ["Wine at Yang Pass", "Drunk Three Times at Yueyang", "Eight Drunkards", "Tobacco Ferry", "The Tavern", "🍷 79"]) assert.ok(n(x) >= 4, "沒抓到 " + x);
-    put([["隊", "代表 寶雞菸廠"], ["隊", "代表 宝鸡烟厂"]]); assert.equal(sweep(dir).bad.length, 2, "例外只放哈爾濱那一筆，別的菸廠照抓");
+    put([["隊", "代表 洛陽菸廠"], ["隊", "代表 宝鸡烟厂"]]); assert.equal(sweep(dir).bad.length, 2, "adTeam 對照表以外的菸廠照抓");
     const D = d => { fs.writeFileSync(path.join(dir, DICT), JSON.stringify(d)); put([]); return sweep(dir).bad.length };
     assert.equal(D({ en: { "舊名醉": "Listening to the Sword" }, pat: [["^第(.+)局$", "Game $1", "n"]] }), 0, "鍵是中文原文，不算");
     assert.equal(D({ en: { "甲": "Drunken Sword" }, pat: [["^乙$", "Wine $1", "n"]] }), 2, "英文值、句型替換字都要掃")
