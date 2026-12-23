@@ -120,12 +120,13 @@ test("〔行為〕①外掛字典、內建字典原本就有的英文一個字�
 test("〔行為〕①單數", () => { assert.match(T("用 1 張手稿換一條線索"), /1 manuscript for/); assert.match(T("🔒 卷一先打下 1 場，卷二才會開"), /1 battle in/); assert.equal(T("等 1 場"), "1 battle in all"); assert.equal(T("等 5 場"), "5 battles in all") });
 
 /* 假的頂欄標題：一行放得下 W px，字寬照字級算 */
-function fitTitle(src, len, o) { const st = { fs: o.fs || 16, inl: null }, T = { style: { removeProperty() { st.inl = null }, setProperty(k, v, pr) { assert.equal(pr, "important"); st.inl = parseFloat(v) } }, querySelector: () => o.btn || null }, now = () => st.inl || st.fs;
+function fitTitle(src, len, o) { const st = { fs: o.fs || 16, inl: o.inl || null }, T = { style: { removeProperty() { st.inl = null }, setProperty(k, v, pr) { assert.equal(pr, "important"); st.inl = parseFloat(v) } }, querySelector: () => o.btn || null }, now = () => st.inl || st.fs;
   const doc = { getElementById: id => id === "title" ? T : { classList: { contains: () => false } }, createRange: () => ({ selectNodeContents() {}, getClientRects: () => Array.from({ length: Math.ceil(len * now() * .5 / o.w) }, (_, i) => ({ width: 50, top: i * 20, bottom: i * 20 + 18 })) }) };
   new Function("document", "innerWidth", "getComputedStyle", "i18nLang", cut(src, "function i18nTitleFit(", "function i18nTitleWatch(") + ";i18nTitleFit()")(doc, o.vw || 320, () => ({ fontSize: now() + "px", whiteSpace: "normal" }), () => o.lang || "en"); return now() }
 test("〔行為〕頂欄英文標題：兩行內放得下的維持原本字級，超過兩行才縮、最小 12px；中文、寬螢幕、標題是按鈕的不動", () => {
   assert.equal(fitTitle(I, 13, { w: 116 }), 16); assert.equal(fitTitle(I, 28, { w: 116 }), 16); assert.equal(fitTitle(I, 32, { w: 116 }), 14); assert.equal(fitTitle(I, 90, { w: 116 }), 12);
   assert.equal(fitTitle(I, 32, { w: 116, lang: "zh-Hant" }), 16); assert.equal(fitTitle(I, 32, { w: 116, vw: 768 }), 16); assert.equal(fitTitle(I, 32, { w: 116, btn: {} }), 16);
+  assert.equal(fitTitle(I, 15, { w: 116, inl: 14 }), 14, "首頁自己設的字級不能清掉"); assert.equal(fitTitle(swap(I, "if(T._i18nZ){", "{"), 15, { w: 116, inl: 14 }), 16, "改壞對照：一律清掉就變回大字、壓到右邊的鈕");
   assert.match(cut(I, "function i18nTitleWatch(", "\nfunction "), /T\.parentNode,\{attributes:true,attributeFilter:\["class"\]\}/);
   assert.equal(fitTitle(swap(I, "z>=12&&lines()>2", "z>=12&&z>12"), 13, { w: 116 }), 13, "改壞對照：不看放不放得下就縮");
 });
