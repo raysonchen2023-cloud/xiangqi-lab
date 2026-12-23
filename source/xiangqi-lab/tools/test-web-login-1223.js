@@ -8,7 +8,10 @@
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm"), crypto = require("crypto");
 const M = path.join(__dirname, "..", "..", "xiangqi-db", "m"), rd = f => fs.readFileSync(path.join(M, f), "utf8").replace(/\r\n/g, "\n");
 const SRC = rd("07m6-acct.js"), UTIL = rd("00-util.js"), HOME = "https://raysonchen2023-cloud.github.io/xiangqi-lab/";
-const sha = s => crypto.createHash("sha256").update(s).digest("hex"), tick = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise(r => setImmediate(r)) };
+const sha = s => crypto.createHash("sha256").update(s).digest("hex"), tick = async (n = 12) => { for (let i = 0; i < n; i++) { await new Promise(r => setImmediate(r)); while (HASH.n) await new Promise(r => setImmediate(r)) } };
+/* 雜湊在別的執行緒算，機器忙時會比固定輪數晚回來（12/23 CI 誤判 3 項）：頁面用的 digest 記數，tick 等到算完才往下走 */
+const HASH = { n: 0, slow: 0 }, webcrypto = { getRandomValues: a => crypto.webcrypto.getRandomValues(a), randomUUID: () => crypto.webcrypto.randomUUID(),
+  subtle: { digest: async (...a) => { HASH.n++; try { if (HASH.slow) await new Promise(r => setTimeout(r, HASH.slow)); return await crypto.webcrypto.subtle.digest(...a) } finally { HASH.n-- } } } };
 const CHROME_IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0.0.0 Mobile/15E148 Safari/604.1";
 
 /* o.js＝"ok"（元件載得到）／"fail"／"hang"；o.apple＝signIn 的結果（函式）；o.back＝轉頁回來的那一段；o.ss＝sessionStorage 內容；o.plat／o.plugin＝原生 */
@@ -18,7 +21,7 @@ function page(o = {}, src = SRC) {
   if (o.kid) store.set("fmCfg", { kid: true });
   const url = new URL(o.url || HOME);
   const ctx = vm.createContext({
-    console, URL, URLSearchParams, TextEncoder, TextDecoder, crypto: crypto.webcrypto, store, XF_DROP: [], Date, Promise, Map,
+    console, URL, URLSearchParams, TextEncoder, TextDecoder, crypto: webcrypto, store, XF_DROP: [], Date, Promise, Map,
     navigator: { onLine: o.offline ? false : true, userAgent: o.ua || CHROME_IOS },
     location: { origin: url.origin, pathname: url.pathname, hash: o.hash || "#/", assign: u => P.went.push(u) },
     sessionStorage: { getItem: k => ss.has(k) ? ss.get(k) : null, setItem: (k, v) => ss.set(k, String(v)), removeItem: k => ss.delete(k) },
