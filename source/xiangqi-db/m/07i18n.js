@@ -1720,7 +1720,8 @@ const I18N_LATEQ=/\d|不能丟|的電腦・|最好的一步|第.+回|續[一二�
 function i18nText(s){s=String(s==null?"":s);if(!I18N_CJK.test(s)||(s.length>600&&!Object.prototype.hasOwnProperty.call(I18N_EN,s)))return null;if(I18N_CACHE.has(s))return I18N_CACHE.get(s);
   let r=i18nCore(s.trim(),0,false);if((r==null||I18N_CJK.test(r))&&I18N_EXN)r=i18nCore(s.trim(),0,true);if(r!=null&&I18N_CJK.test(r.replace(I18N_NMRE,"")))r=null;if(r==null){if(typeof i18nBotLook==="function"&&I18N_BOT)r=i18nBotLook(s,x=>i18nText(x))/* 12/10：小帥的閒聊（07i18nb-bot.js）最後才查 */;if(r==null&&!I18N_WAIT&&I18N_LATEQ.test(s)){r=i18nCore(s.trim(),0,2);if(r!=null&&I18N_CJK.test(r.replace(I18N_NMRE,"")))r=null;if(r!=null)r=r.replace(/[]/g,"")}}else r=r.replace(/[]/g,"");if(I18N_CACHE.size>4000)I18N_CACHE.clear();I18N_CACHE.set(s,r);return r}
 /* x＝可以用外掛字典（i18nText 第二輪才開）：內建翻得出的一律照內建，外掛只補翻不出的 */
-function i18nCore(s,depth,x){const r=i18nCore1(s,depth,x);if(r!=null||x!==2||depth>10)return r;if(I18N_LATEX[s])return I18N_LATEX[s];
+function i18nCore(s,depth,x){if(x===2&&I18N_LATEX[s])return I18N_LATEX[s];   /* 補漏輪：整句有現成的先用，不先拆句（「✔ 對，就是這一步」拆開會變成「✔ vs. , …」） */
+  const r=i18nCore1(s,depth,x);if(r!=null||x!==2||depth>10)return r;
   for(const[re,fn]of I18N_LATE){const m=s.match(re);if(m){const y=fn(m,z=>i18nCore(String(z).trim(),depth+1,x));if(y!=null)return y}}return null}
 function i18nCore1(s,depth,x){if(!s)return"";if(!I18N_CJK.test(s))return s;if(depth>10)return null;
   if(Object.prototype.hasOwnProperty.call(I18N_STORY_EN,s))return I18N_STORY_EN[s];
@@ -2272,7 +2273,9 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   /* 11/17 第 26 輪 W1（V5 的退步）：全站 * 是 border-box，頂欄有時辰鐘時 #title 底下留 36px 給鐘的小字（07w8 #topbar.clk-on #title），max-height:2.35em 把這 36px 也算進去 → 標題只剩 40px 高、頂欄壓扁成 52px、鐘被推出畫面上緣、標題疊在時辰字上 → 有鐘時上限改成「兩行 20px＋底下 36px」＝76px（跟 1514 一樣），沒鐘時才用 2.35em */
   "@media (max-width:480px){html[lang=en] #title{overflow-wrap:normal!important;word-break:normal;max-height:2.35em;overflow:hidden!important}html[lang=en] #topbar.clk-on #title{max-height:76px}}",
   /* 12/23：標題前面的小圖示 1.3em 比行高 1.15 還高，把第一行撐高，兩行的標題第二行底下被切掉 5px（古戰場對局、結算）→ 有圖示時高度上限加上圖示多出來的；最多兩行照舊由 line-clamp 管 */
-  "@media (max-width:480px){html[lang=en] #title:has(.eic){max-height:calc(2.35em + 10px)}}",
+  "@media (max-width:480px){html[lang=en] #title:has(.eic){max-height:calc(2.35em + 13px)}}",
+  /* 12/23：行高 1.15 比字矮，g、y、p 的尾巴落在框外被 overflow:hidden 切掉 → 框往下多 3px、外距收回 3px，頂欄高度不變；有時辰鐘的頁底下本來就有留白，不套 */
+  "@media (max-width:480px){html[lang=en] #topbar:not(.clk-on) #title:not(:has(button,select,[role=tablist],.cpu-seg)){padding-bottom:3px;margin-bottom:-3px}html[lang=en] #topbar:not(.clk-on) #title:not(:has(.eic)){max-height:calc(2.35em + 3px)}}",
   "@media (max-width:480px){html[lang=en] #topbar #title:has(.cpu-seg){display:block;max-height:none;overflow:visible!important}}",
   /* 11/17 第 27 輪 X3（測試員 D）：#/lobby、#/db、#/settings 這種「標題不顯示、只留時辰鐘」的頁（07w8 clk-nt，標題字是透明的），英文兩行規則照樣把看不見的標題撐成兩行、頂欄 83px，上面空一塊 → 這種頁標題只排一行（頂欄跟中文一樣 63px） */
   "html[lang=en] #topbar.clk-nt #title{white-space:nowrap!important;-webkit-line-clamp:1;max-height:56px}",
