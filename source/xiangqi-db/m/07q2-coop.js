@@ -359,7 +359,7 @@ window.coopOpenNow=coopOpenNow;
 if(typeof Lobby==="function"){const f0=Lobby;Lobby=function(v){const r=f0.apply(this,arguments);try{cplDoor(v)}catch(e){}return r}}
 function cplDoor(v){if(!cplAllowed())return;coopCSS();const H=location.hash;
   const put=()=>{if(!v.isConnected||location.hash!==H){clearInterval(iv);return}const on=coopOpenNow(),b=v.querySelector(".cpl-door");
-    if(on&&!b){const x=document.createElement("button");x.className="cpl-door";x.textContent="🧩 殘篇閣開門了";x.onclick=()=>{vibrate(8);location.hash="#/coop/lobby"};v.append(x)}else if(!on&&b)b.remove()};
+    if(on&&!b){const x=document.createElement("button");x.className="cpl-door";x.textContent=typeof i18nLang==="function"&&i18nLang()==="en"?"🧩 Fragment Hall open":"🧩 殘篇閣開門了";x.onclick=()=>{vibrate(8);location.hash="#/coop/lobby"};v.append(x)}else if(!on&&b)b.remove()};
   const iv=setInterval(put,5000);put()}
 function cplIo(emit){return{C:XQCore,pz:COOP_LOBBY_PZ,phr:COOP_PHR,me:()=>XQNet.me(),pub:(rel,s,ret)=>XQNet.qPub(rel,s,ret),sub:(rel,fn)=>XQNet.qSub(rel,fn),up:()=>XQNet.qUp(),
   now:()=>Date.now(),setT:(f,ms)=>setTimeout(f,ms),clrT:h=>clearTimeout(h),blocked:id=>{try{return XQNet.blocked(id)}catch(e){return false}},

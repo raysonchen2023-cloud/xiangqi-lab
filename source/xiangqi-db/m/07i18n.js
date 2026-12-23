@@ -560,7 +560,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "要改成一樣才能開局。":"They must match to start.","婉拒":"Decline","接受":"Accept","對手送來不合規則的棋步":"The opponent sent an illegal move","已經擋下來了，你的棋盤沒有被改。這盤改成友誼賽，不計分。如果一直等不到對方，可以先離開這盤。":"It was blocked and your board wasn't changed. This game is now a friendly and won't be rated. If the opponent doesn't come back, you can leave the game.",
   "知道了":"Got it","已擋下":"blocked","這盤改成友誼賽":"this game is now a friendly","贏了":"Won","輸了":"Lost","對方接受了":"Opponent accepted","你執黑，對方先走":"You play Black; the opponent moves first","你執紅先走":"You play Red and move first",
   "對方離開了，繼續幫你找對手":"The opponent left; still looking for an opponent","對方離開了，這盤沒有開始":"The opponent left; the game didn't start","對方已經在下別盤，這盤沒有開始":"The opponent is already in another game; this game didn't start","對方已經撤回邀請，這盤沒有開始":"The opponent withdrew the invitation; the game didn't start","名冊":"Roster","空桌":"Empty table","雲遊棋客":"Wandering Player","空著的燈":"Unlit lantern",
-  "天井清靜":"The courtyard is quiet","敲鑼等棋友":"strike the gong and wait for players","這盤剛下完了":"This game just ended","找對手中":"Finding an opponent","千燈天井":"Courtyard of a Thousand Lanterns","關上名冊":"Close the roster",
+  "南北朝的驛站":"North-South Post Station","天井清靜":"Quiet now","敲鑼等棋友":"strike the gong to wait","這盤剛下完了":"This game just ended","找對手中":"Finding an opponent","千燈天井":"Courtyard of a Thousand Lanterns","關上名冊":"Close the roster",
   "天井":"Courtyard","名帖":"Name cards","門房的迎客案：水牌、客簿、名帖、漆盒":"The doorkeeper's reception desk: notice board, guest book, name cards, lacquer box","茶樓門房的櫃台案：水牌、客簿、名帖、拜匣":"The teahouse doorkeeper's counter: notice board, guest book, name cards, card box",
   "路過的人物":"Passers-by","回天井":"Back to the courtyard","上一頁":"Previous page","下一頁":"Next page","收起客簿":"Close the guest book","熟面孔":"Familiar faces","可以邀請":"Can invite","一盤棋":"A game","目前沒有人在對戰":"No one is playing right now",
   "誰在看":"Who's watching","我":"Me","對局中":"In a game","回到對局":"Back to the game","閒著":"Free","大廳":"Lobby","回大廳":"Back to the lobby",
@@ -1406,6 +1406,7 @@ const I18N_PAT=[
   [/^贏了點亮(.+?)印的擂台邊。$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Win to light up the Arena side of the "+r+" seal."}],   /* 12/21 文字盤查第二批：擂主卡蓋章說明 22→11 字 */
   [/^勾選後贏且做到，多一顆 ⭐(（已經有了）)?。$/,m=>"Tick it, then win and meet it: +1 ⭐"+(m[1]?" (already earned)":"")+"."],   /* 12/21 文字盤查第二批；原本那句帶「（已經有了）」時英文對不上 */
   [/^跟(.+?)的家鄉、身世有關的 7 件珍品；集齊解鎖一張插畫。$/,(m,T)=>{const r=T(m[1]);return "7 treasures tied to "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)+"'s home and past; collect all to unlock an illustration."}],
+  [/^(\d+)\s*[／/]\s*(\d+)\s*・\s*插畫已解鎖$/,m=>m[1]+"/"+m[2]+" · illustration unlocked"],
   [/^七件都找到了，點開看(.+?)的插畫。$/,(m,T)=>{const r=T(m[1]);return "All seven found. Tap to see "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)+"'s illustration."}],
   [/^石桌上的紅子：(\d+)／7$/,m=>"Red pieces on the stone table: "+m[1]+"/7"],
   [/^古譜〈(.+)〉$/,(m,T)=>{const r=T(m[1]);return "Old manual: "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)}],
@@ -2143,7 +2144,7 @@ function i18nSay(t){const s=String(t==null?"":t);if(!I18N_CJK.test(s))return s;c
     if(bx&&b&&(a===b||b.length>=40&&a.startsWith(b))){i18nApply(bx);return sp(bx.innerText)}}catch(e){}return s}
 /* 英文模式開機：html lang、標題、讀螢幕念法、掃全頁、之後的變化 */
 function i18nBoot(){try{document.documentElement.lang=i18nHtmlLang()}catch(e){}
-  if(i18nLang()!=="en"){i18nHintOnce();return}
+  if(i18nLang()!=="en"){i18nHintOnce();try{i18nTitleWatch()}catch(e){}return}   /* 12/24：中文只用「固定一行放不下就縮字」那段（320 寬「主題訓練」被長的返回鍵擠到剩刪節號） */
   try{I18N_T0=document.title;document.title="Xiangqi Qianqiu";const mt=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(mt)mt.content="Xiangqi Qianqiu"}catch(e){}
   try{if(typeof axmMoveLine==="function")axmMoveLine=i18nMoveLine;if(typeof axmCellLabel==="function")axmCellLabel=i18nCellLabel;if(typeof axmPcName==="function")axmPcName=i18nPcName}catch(e){}
   try{if(typeof axSay==="function"){const o=axSay;axSay=function(t){return o.call(this,i18nSay(t))}}}catch(e){}
@@ -2156,8 +2157,13 @@ function i18nBoot(){try{document.documentElement.lang=i18nHtmlLang()}catch(e){}
   try{i18nApply(document.body)}catch(e){}i18nWatch();i18nExtLoad()}
 /* 12/23：窄螢幕英文頂欄標題最多兩行（line-clamp），第三行會被藏掉（320 寬、右邊三顆鈕的「East Gate Breakout, Bianliang」）→ 只有超過兩行的才一次小 1px（最小 12px），放得下的維持原本字級 */
 function i18nTitleFit(){const T=document.getElementById("title"),B=document.getElementById("topbar");if(!T)return;if(T._i18nZ){T._i18nZ=0;T.style.removeProperty("font-size")}if(T._i18nP){T._i18nP=0;T.style.removeProperty("padding-bottom");T.style.removeProperty("margin-bottom")}   /* 只收自己設的；首頁等處自己設的字級不動 */
-  if(i18nLang()!=="en"||innerWidth>480||T.querySelector("button,select,[role=tablist]")||B&&B.classList.contains("clk-nt")||getComputedStyle(T).whiteSpace==="nowrap")return;
+  if(innerWidth>480||T.querySelector("button,select,[role=tablist]")||B&&B.classList.contains("clk-nt"))return;
+  if(getComputedStyle(T).whiteSpace==="nowrap"){   /* 12/24：360 寬以下有星晷的頁標題固定一行，放不下會被刪節號截掉（「North-South Post Station」）→ 縮到放得下，最小 12px */
+    for(let z=Math.ceil(parseFloat(getComputedStyle(T).fontSize))-1;z>=12&&T.scrollWidth>T.clientWidth+1;z--){T._i18nZ=1;T.style.setProperty("font-size",z+"px","important")}return}
+  if(i18nLang()!=="en")return;
   const lines=()=>{const r=document.createRange();r.selectNodeContents(T);const Y=[];for(const q of r.getClientRects()){if(q.width<1)continue;const y=(q.top+q.bottom)/2;if(!Y.some(z=>Math.abs(z-y)<8))Y.push(y)}return Y.length};
+  /* 12/24：有星晷的頁（標題要跟時辰、船程小字擠同一欄），剛好折成兩行的頁名（驛站「Han dynasty Post Station」）先縮小試一行（最小 12px），還是兩行就回原字級，照舊兩行 */
+  if(B&&B.classList.contains("clk-on")&&lines()===2){const f0=Math.ceil(parseFloat(getComputedStyle(T).fontSize));for(let z=f0-1;z>=12&&lines()>1;z--){T._i18nZ=1;T.style.setProperty("font-size",z+"px","important")}if(lines()>1&&T._i18nZ){T._i18nZ=0;T.style.removeProperty("font-size")}}
   for(let z=Math.ceil(parseFloat(getComputedStyle(T).fontSize))-1;z>=12&&lines()>2;z--){T._i18nZ=1;T.style.setProperty("font-size",z+"px","important")}
   if(lines()>2&&B&&!B.classList.contains("clk-on")){T._i18nP=1;for(const k of["padding-bottom","margin-bottom"])T.style.setProperty(k,"0px")}}   /* 縮到 12px 還要三行：第三行由 line-clamp 藏掉，字尾的 3px 留白拿掉，才不會露出第三行的字頂。important：離線標籤那組（07w8 .offt1）的字級帶 !important */
 function i18nTitleWatch(){const T=document.getElementById("title");if(!T||typeof MutationObserver==="undefined")return;let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{i18nTitleFit()}catch(e){}})};
@@ -2310,6 +2316,10 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   "@media (max-width:359px){html[lang=en] .mz-wall:not(.scw-l) #mzJar .mz-lb{transform:translate(-25%,-100%)}html[lang=en] .mz-wall:not(.scw-l) #mzBox .mz-lb{transform:translate(-20%,0)}html[lang=en] .mz-wall:not(.scw-l) #mzHist .mz-lb{transform:translate(-25%,-30%)}html[lang=en] .mz-wall:not(.scw-l) #mzZhen .mz-lb{transform:translate(-50%,-140%)}html[lang=en] .mz-wall:not(.scw-l) #mzCodex .mz-lb{transform:translate(-60%,0)}html[lang=en] .mz-wall:not(.scw-l) #mzLetter .mz-lb{transform:translate(-47%,-100%)}}",
   "html[lang=en] .lvl button span,html[lang=en] .cpu-chip small{font-size:12px;letter-spacing:0;line-height:1.2;overflow-wrap:break-word;text-wrap:balance}",
   "html[lang=en] .clk-sm .clk-sl>span,html[lang=en] .clk-sm .clk-ss{overflow:visible;text-overflow:clip}html[lang=en] .clk-sm .clk-sl>span,html[lang=en] .clk-sm .clk-ss,html[lang=en] #topbar.clk-on .clk-sm .clk-sl>span,html[lang=en] #topbar.clk-on .clk-sm .clk-ss{font-size:12px}",
+  /* 12/24 英文截字、折行（AGENTS.md 版面規則）：① 大廳右下「Fragment Hall open」鈕一行放完（字改短，在 07q2），上面 R25-5 那條可以折行的寫法由這條蓋過
+     ② 珍品冊、羈絆冊的等級小印：中文一個字放在 17px 圓裡，英文 Rare／Legend 超出圓圈被格子切掉 → 英文改成長條小牌、字 12px；冊頂說明的小格子只有 30px，旁邊就寫著等級名稱，英文不再疊一次小牌 */
+  "html[lang=en] .cpl-door{font-size:12.5px;padding:9px 11px;max-width:none;white-space:nowrap;line-height:1.2}",
+  "html[lang=en] .rd-seal{width:auto;min-width:17px;height:16px;padding:0 3px;border-width:1px;border-radius:99px;font:800 12px/1 var(--sans,sans-serif);letter-spacing:-.02em;white-space:nowrap}html[lang=en] .rd-tile>.rd-seal{display:none}",
   "html[lang=en] #stmOv .here b{margin-left:.3em}"].join("\n");
 
 function i18nCss(){try{if(document.getElementById("i18nCss"))return;const s=document.createElement("style");s.id="i18nCss";s.textContent=I18N_CSS;(document.head||document.body).appendChild(s)}catch(e){}}

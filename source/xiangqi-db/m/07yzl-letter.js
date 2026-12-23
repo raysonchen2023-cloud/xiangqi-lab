@@ -122,7 +122,7 @@ let ylPend="";
 function ylInn(v,k){const got=ylArrive(k);
   if(got&&typeof toast==="function")toast(ylL(`📮 收到一封寄自${ylEra(k)}的信，附了一題殘局（點「📮 這一朝的信」打開）`,`📮 A letter from ${ylEra(k)} arrived, with a puzzle attached (tap "📮 Letters")`));
   try{const pad=v&&v.querySelector&&v.querySelector(".pad");if(pad&&!pad.querySelector(".yl-inn")){const d=document.createElement("div");d.className="yl-inn";d.innerHTML=ylSecHTML(k);const gb=pad.querySelector("#gardenBox");if(gb)gb.before(d);else pad.append(d);ylBind(d)}
-    const sp=YL_LETTERS[k]&&ylGot(k)&&!ylDone(k)&&v&&v.querySelector&&v.querySelector("#yzMail small");if(sp&&!sp.dataset.yl){sp.dataset.yl="1";sp.textContent+=ylL("・♟ 附殘局的信","・♟ puzzle letter")}}catch(e){}
+    const sp=YL_LETTERS[k]&&ylGot(k)&&!ylDone(k)&&v&&v.querySelector&&v.querySelector("#yzMail small");if(sp&&!sp.dataset.yl){sp.dataset.yl="1";sp.textContent+=ylL("・♟ 附殘局的信","\u00a0· ♟ puzzle letter")}}catch(e){}
   if(ylPend){const p=ylPend;if(ylGot(p))setTimeout(()=>ylOpen(p),500);else ylPend=""}   /* 讀過才清 ylPend：被掉寶換掉，下次進驛站還會再開 */
   return got}
 /* 信箱小窗（yzMail 是同步畫的）：最上面補一段 */
