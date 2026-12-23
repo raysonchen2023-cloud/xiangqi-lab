@@ -115,7 +115,7 @@ let ASK_KB=null;
 async function askKB(){if(ASK_KB)return ASK_KB;const kb=[];
   for(const[keys,title,text,go,goLabel,drill]of askGuides())kb.push({keys,title,text,tag:"學習指南",go:go&&go.trim()?go:"",goLabel:goLabel&&goLabel.trim()?goLabel:"",drill});
   // 自動產生的上萬筆問答（棋手、交手、開局、賽事、古譜）；第一次問才下載，存在手機裡
-  try{const Q=await fetch("data/qa/qa.json?h=e187375f").then(r=>r.json());const ad=window.XQ_AD_NAME||(s=>s);for(const[k0,w,t0,x0,a0]of Q){const keys=Array.isArray(k0)?k0.map(ad):k0,title=ad(t0),text=ad(x0),act=ad(a0);const it={keys,w,title,text,tag:"棋譜資料庫"};
+  try{const Q=await fetch("data/qa/qa.json?h=c1584bba").then(r=>r.json());const ad=window.XQ_AD_NAME||(s=>s);for(const[k0,w,t0,x0,a0]of Q){const keys=Array.isArray(k0)?k0.map(ad):k0,title=ad(t0),text=ad(x0),act=ad(a0);const it={keys,w,title,text,tag:"棋譜資料庫"};
     if(act.startsWith("g:")){it.go="#/db/"+act.slice(2).split("/").map(encodeURIComponent).join("/");it.goLabel="▶ 看這盤棋"}else if(act.startsWith("p:"))it.player=act.slice(2);else if(act.startsWith("s:"))it.sq=act.slice(2);kb.push(it)}}catch(e){}
   try{const d=await api("/terms/data");for(const t of d.items||[]){const keys=[t.n,...t.n.split(/[（）()、]/).filter(x=>x.length>=2)];
     kb.push({keys,title:t.n,text:t.d,tag:t.k,go:"#/terms/"+encodeURIComponent(t.n),goLabel:t.op?"▶ 在棋盤上示範這個開局":"▶ 在棋盤上看例局"})}}catch(e){}

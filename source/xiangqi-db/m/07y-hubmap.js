@@ -166,7 +166,7 @@ function hbFxBattle(P,img){let ph="";try{const S=window.XQNet&&XQNet.cup&&XQNet.
   if(P._hbAlt==="battle_curtain")fx.insertAdjacentHTML("beforeend",HUB_LAMP.battle.map(()=>`<i class="hb-lamp on hb-cl"></i>`).join(""));
   if(ph==="done")fx.insertAdjacentHTML("beforeend",HB_FW.map(([x,y,d])=>`<i class="hb-fw" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join(""));hbFwPlace(P);hbCupPlace(P)}
 /* 千秋盃狀態圖網址：橫式圖時用 _l1610（版本跟 07sw 一樣），否則原本的直圖 */
-const hbCupSrc=(P,alt)=>{const k=hbImg(alt,"battle"),u=P.dataset.scw?"data/hubmap/"+k+"_l1610.webp?v="+SCW_IMGV:"data/hubmap/"+k+".webp?v="+HB_IMGV+(/_han(_|$)/.test(k)?"b":"");return typeof artReal==="function"?artReal(u):u};   /* 12/20：寫實開關（07ar）。12/23：漢組換過圖（拿掉漆尊、耳杯），網址版本加 a，只有這組重抓；12/24 右桌漆尊也拿掉，a → b */
+const hbCupSrc=(P,alt)=>{const k=hbImg(alt,"battle"),u=P.dataset.scw?"data/hubmap/"+k+"_l1610.webp?v="+SCW_IMGV:"data/hubmap/"+k+".webp?v="+HB_IMGV+(/_han(_|$)/.test(k)?"a":"");return typeof artReal==="function"?artReal(u):u};   /* 12/20：寫實開關（07ar）。12/23：漢組換過圖（拿掉漆尊、耳杯），網址版本加 a，只有這組重抓 */
 /* 換圖前先載好，載不到就留底圖；載好時橫直已經又切換（要的網址變了）就不換 */
 function hbCupSwap(P){const img=P.querySelector(":scope>img"),alt=P._hbAlt;if(!img||!alt)return;const want=hbCupSrc(P,alt);if(img.getAttribute("src")===want)return;
   const im=new Image();im.onload=()=>{if(img.isConnected&&hbCupSrc(P,alt)===want)img.src=want};im.src=want}
@@ -181,7 +181,7 @@ function hbFwPlace(P){const e=typeof scwCur==="function"?scwCur(P):null,F=e&&e.f
 function hubMap(v,hub){const D=HUB_DEF[hub],home=v.querySelector(".home");if(!D||!home||v.querySelector(".hub-page"))return;hbCss();
   const fresh=!store.get("campSeen",false)&&!Object.keys(campStars()).length&&!Object.keys(store.get("record",{})).length&&!(typeof tsmProgNow==="function"&&tsmProgNow().any);
   const CL=hbIsCl()&&HUB_CL_SPOTS[hub],sp=D.spots.map(([id,sel,x,y])=>{const c=hbCard(v,sel);if(CL&&CL[id])[x,y]=CL[id];return c?{id,c,x,y}:null}).filter(Boolean);
-  const d=document.createElement("div"),k0=hbImg(D.img,hub),src0=`data/hubmap/${k0}.webp?v=${HB_IMGV}${/^battle_han(_|$)/.test(k0)?"b":""}`,src=typeof artReal==="function"?artReal(src0):src0,pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};   /* W107-L：iPad 橫向有專用橫式圖（07sw SCW）就一開始載那張 */
+  const d=document.createElement("div"),k0=hbImg(D.img,hub),src0=`data/hubmap/${k0}.webp?v=${HB_IMGV}${/^battle_han(_|$)/.test(k0)?"a":""}`,src=typeof artReal==="function"?artReal(src0):src0,pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};   /* W107-L：iPad 橫向有專用橫式圖（07sw SCW）就一開始載那張 */
   d.innerHTML=`<div class="shp-page cq hub-page${pre.k?" scw-l":""}"${pre.k?` data-scw="${pre.k}"`:""}><img src="${pre.src}" alt="${esc(D.cap)}" onerror="if(xqImgCdnWait(this))return;this.onerror=null;this.src=this.src.replace('_night.','.')"><div class="hb-fx" aria-hidden="true"></div>${sp.map(o=>`<button class="shp-spot${hbHot(o.c)||hbFirstHot(o.id,fresh)?" hot":""}" id="${o.id}" style="left:${o.x}%;top:${o.y}%"><b>${esc(hbEraWord(hbTitle(o.c)))}</b></button>`).join("")}</div>`;
   const P=d.firstElementChild;v.insertBefore(P,home);home.classList.add("hb-hidden");
   for(const o of sp){const b=P.querySelector("#"+o.id);if(!b)continue;b.onclick=()=>o.c.click();
