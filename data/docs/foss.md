@@ -1,10 +1,10 @@
 # 開源建置與授權
 
-<!--web-only-->最後核對：2026 年 12 月 21 日（〈第三方元件與授權〉表補 meshoptimizer 解碼器；其他各節沒有重新核對）。前一次：2026 年 12 月 11 日（「F-Droid 收錄條件」第 1 項與對照表的 Android 現況改成已在 Google Play 正式上架；其他各節沒有重新核對）。前一次：2026 年 12 月 3 日（〈Pikafish〉權重一段補團隊 12/03 回信，W316；其他各節沒有重新核對）。前一次：2026 年 11 月 27 日（改「F-Droid 收錄條件」第 1 項與對照表的 Android 現況：Google Play 封閉測試中、F-Droid 還沒試建；其他各節重新核對，內容沒變）。上一次：2026 年 11 月 14 日（第 11 輪 X7 寫成，第 13 輪 F2 補「可建置證據」和缺口分類；11 月 13 日開發者決定公開原始碼、改授權後更新；第 14 輪 F3 補 Android 路線圖和可重現驗證包；第 17 輪補〈這一頁對應哪一版〉的同版閘門、Android 公開建置鏈、「APK 可重建」和「整站可重建」的分別，11 月 14 日第一次照同版閘門對 `20261114-1209` 發布，同日對 `20261114-1407` 再發一次（紅藍隊攻擊重現工具隨新版連線程式公開）；給 F-Droid 和其他自由軟體平台的審查參考）。這一頁是整理，不是法律意見。<!--/web-only-->
+<!--web-only-->最後核對：2026 年 12 月 23 日（網域表補帳號伺服器、大廳轉送入口和功能開關清單的網域，非自由網路服務一列補 Cloudflare；其他各節沒有重新核對）。上一次：2026 年 12 月 21 日（〈第三方元件與授權〉表補 meshoptimizer 解碼器；其他各節沒有重新核對）。前一次：2026 年 12 月 11 日（「F-Droid 收錄條件」第 1 項與對照表的 Android 現況改成已在 Google Play 正式上架；其他各節沒有重新核對）。前一次：2026 年 12 月 3 日（〈Pikafish〉權重一段補團隊 12/03 回信，W316；其他各節沒有重新核對）。前一次：2026 年 11 月 27 日（改「F-Droid 收錄條件」第 1 項與對照表的 Android 現況：Google Play 封閉測試中、F-Droid 還沒試建；其他各節重新核對，內容沒變）。上一次：2026 年 11 月 14 日（第 11 輪 X7 寫成，第 13 輪 F2 補「可建置證據」和缺口分類；11 月 13 日開發者決定公開原始碼、改授權後更新；第 14 輪 F3 補 Android 路線圖和可重現驗證包；第 17 輪補〈這一頁對應哪一版〉的同版閘門、Android 公開建置鏈、「APK 可重建」和「整站可重建」的分別，11 月 14 日第一次照同版閘門對 `20261114-1209` 發布，同日對 `20261114-1407` 再發一次（紅藍隊攻擊重現工具隨新版連線程式公開）；給 F-Droid 和其他自由軟體平台的審查參考）。這一頁是整理，不是法律意見。<!--/web-only-->
 
 ## 這一頁對應哪一版（發布前自動核對）
 
-**這一頁和 `source/` 對應的發布版：`20261223-0615`**
+**這一頁和 `source/` 對應的發布版：`20261223-1154`**
 
 （每次發布時用 `release-sync-check.js --stamp <版本> foss.md` 改成那一版；跟發布版不一致就不准發布，見下面。）
 
@@ -70,7 +70,7 @@ APK 用的是公開倉庫裡**已經組好的網站成品**，不是從原始碼
 | 第三方元件授權相容、全文齊全 | 程式庫、引擎、字型的授權全文都在 `licenses/` 和根目錄 | **符合** | 版本沒記錄的幾項（opencc-js、字型）補上版本 |
 | GPL 元件提供對應原始碼 | 上游標籤＋改過的 `uci.cpp`＋建置腳本都公開；第 13 輪用 Emscripten 6.0.13 重編，跟發布的 `pikafish.wasm`、`pikafish.js` 逐位元相同 | **大致符合** | 公開的 `build-wsl.sh` 還是裝 latest、釘版本的腳本和建置紀錄還沒放上倉庫；沒有完整原始碼包（見下面〈Pikafish〉） |
 | 非自由素材（NonFreeAssets） | 開發者素材 CC BY-NC-SA 4.0（限非商業）；神經網路權重不得商用；chasoft 棋譜資料庫沒有授權檔 | 會被標「NonFreeAssets」；chasoft 棋譜要先釐清能不能散布 | 見下面〈素材〉 |
-| 非自由網路服務（NonFreeNet） | 線上大廳用 EMQX Cloud；意見回饋用 Google 表單；Google／Gemini 外連按鈕 | 會被標「NonFreeNet」 | 改用自由軟體架的伺服器，或接受這個標記 |
+| 非自由網路服務（NonFreeNet） | 線上大廳用 EMQX Cloud；帳號、雲端存檔和棋社（由伺服器開關控制）用 Cloudflare；意見回饋用 Google 表單；Google／Gemini 外連按鈕 | 會被標「NonFreeNet」 | 改用自由軟體架的伺服器，或接受這個標記 |
 | 追蹤（Tracking） | 匿名卡關訊號、對局評分、學習進度**預設開**（可以關）；第 10 項匿名健康摘要**預設關** | 預設開的三項很可能被標「Tracking」 | 改成預設關，或第一次打開時先問。這是產品決定，本輪不改 |
 | 可重現建置 | 引擎（Pikafish）能逐位元重建；`index.html`、`core.js` 能從 `source/` 重組、跟發布的比對；release.json 的模組指紋外部可以重算；第 14 輪起 `verify-all.js` 一個指令重跑全部核對、留純文字紀錄 | **部分** | 整個網站（資料檔、素材、`preload.json`、版本號）還要開發者電腦上的檔案才能重建一次 |
 
@@ -259,6 +259,9 @@ node source/xiangqi-lab/tools/verify-all.js --out 紀錄.txt
 | 網域 | 是什麼 |
 |---|---|
 | d23f1132.ala.asia-southeast1.emqxsl.com | 線上大廳 MQTT（開發者租用的 EMQX Cloud，新加坡；非自由網路服務） |
+| xq-account.preview-w36.workers.dev | 帳號伺服器：登入、雲端存檔、棋社（開發者的 Cloudflare Worker，存 R2 和 D1；程式在 `source/xiangqi-lab/tools/xq-account/`；非自由網路服務） |
+| xq-lobby-v6.preview-w36.workers.dev | 連不上 EMQX 時的大廳轉送入口（開發者的 Cloudflare Worker） |
+| raw.githubusercontent.com | 功能開關清單（只下載） |
 | broker.emqx.io | 線上大廳的備用伺服器（EMQX 公開免費伺服器） |
 | xiangqi-cdn.pages.dev、raysonchen2023-cloud.github.io | 網站本身和大檔（Cloudflare Pages、GitHub Pages） |
 | script.google.com、docs.google.com | 意見回饋（Google 表單；非自由網路服務） |
