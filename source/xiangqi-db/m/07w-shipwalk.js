@@ -403,13 +403,14 @@ function xqSheetCss(){if(document.getElementById("xqsCss"))return;const s=docume
 @media (prefers-reduced-motion:reduce){.xqs,.xqs.open{transition:none}}`;document.head.append(s)}
 function xqSheet(v,o){xqSheetCss();o=o||{};const sc=document.createElement("div");sc.className="xqs-s";const el=document.createElement("div");el.className="xqs";el.setAttribute("role","dialog");
   el.innerHTML='<div class="xqs-h"><b></b><button type="button" aria-label="收起">✕</button></div><div class="xqs-c"></div><div class="xqs-b"></div>';
-  const c=el.querySelector(".xqs-c");if(o.cap)c.textContent=o.cap;else c.remove();v.append(sc,el);let un=null;const b=el.querySelector(".xqs-b");
+  const c=el.querySelector(".xqs-c");if(o.cap)c.textContent=o.cap;else c.remove();v.append(sc,el);let un=null,rdy=false,wait=null,gk=0,ok=0;const b=el.querySelector(".xqs-b");
   const shut=()=>{el.classList.remove("open");sc.classList.remove("open")};
   const S={el,b,on:()=>el.classList.contains("open"),title(t){el.querySelector(".xqs-h b").textContent=t||"";el.setAttribute("aria-label",t||"")},
     close(){shut();if(un){const f=un;un=null;f()}},
-    go(sel){let n=0;const f=()=>{if(sel==null){b.scrollTop=0;return}const t=typeof sel==="string"?b.querySelector(sel):sel;
-      if(t&&b.contains(t)){b.scrollTop=Math.max(0,b.scrollTop+t.getBoundingClientRect().top-b.getBoundingClientRect().top-6)}else if(++n<25)setTimeout(f,120)};setTimeout(f,40)},
-    open(sel,t){if(t!=null)S.title(t);if(!S.on()){el.classList.add("open");sc.classList.add("open");if(typeof xqPanelNav==="function")un=xqPanelNav(()=>{un=null;shut()})}S.go(sel);xqSheetDup(S)}};
+    /* W526：面板剛打開時不能馬上捲（見 00-util 的 scrollWhenShown），先記著，等面板真的畫出來再捲；同時有兩個要捲的，只留最後一個 */
+    go(sel){let n=0;const k=++gk,f=()=>{if(k!==gk)return;if(sel==null){if(b.scrollTop)b.scrollTop=0;return}const t=typeof sel==="string"?b.querySelector(sel):sel;
+      if(t&&b.contains(t)){b.scrollTop=Math.max(0,b.scrollTop+t.getBoundingClientRect().top-b.getBoundingClientRect().top-6)}else if(++n<25)setTimeout(f,120)};if(rdy)setTimeout(f,40);else wait=f},
+    open(sel,t){if(t!=null)S.title(t);if(!S.on()){el.classList.add("open");sc.classList.add("open");rdy=false;wait=null;{const q=++ok;scrollWhenShown(b,()=>{if(q!==ok||!S.on())return;rdy=true;const f=wait;wait=null;if(f)f()})}if(typeof xqPanelNav==="function")un=xqPanelNav(()=>{un=null;shut()})}S.go(sel);xqSheetDup(S)}};
   el._S=S;S.title(o.t);{let q=0;new MutationObserver(()=>{clearTimeout(q);q=setTimeout(()=>xqSheetDup(S),80)}).observe(b,{childList:true,subtree:true})}el.querySelector(".xqs-h button").onclick=()=>S.close();sc.onclick=()=>S.close();
   /* 11/17 iMac 測試員 H（P1）：「全部錯棋」這種面板在右側有安全區的機型看不到 ✕，點外面、往下滑也關不掉（只能再點一次 21pt 高的「全部」）→
      ① 往下滑關：在標題、或內容已經捲到最上面時往下滑 70px 以上就收起；② 點外面關：面板開著時點面板以外的地方（遮罩被別的圖層蓋住也一樣）就收起 */
