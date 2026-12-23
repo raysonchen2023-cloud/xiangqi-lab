@@ -1,4 +1,8 @@
 // ================= 共用小工具 =================
+/* 12/23 網頁版轉頁登入（07m6-acct.js acctWebGo）：Apple／Google 登入完，帳號伺服器轉回「本站#provider=…&id_token=…&state=…」。
+   後面好幾個模組一載入就把 location.hash 記下來（使用時間、重新載入紀錄、上一頁），所以在這裡最先把憑證收走，網址換回登入前那一頁；真正登入由 07m6 acctBackRun 做 */
+let ACCT_BACK=null;
+try{if(/^#provider=(apple|google)(&|$)/.test(location.hash)){ACCT_BACK=location.hash.slice(1);let h="#/";try{const w=JSON.parse(sessionStorage.getItem("xqAcctWeb")||"null");if(w&&/^#\/[\w/-]*$/.test(w.h||""))h=w.h}catch(e){}history.replaceState(history.state,"",location.pathname+location.search+h)}}catch(e){}
 /* 11/10 開發者「照建議做」：GitHub 只留程式、引擎和首批檔，其餘 data/ 只放 Cloudflare CDN（story/GitHub部署太大_研究_1110.md）。
    有 service worker 時 sw.js 本來就先走 CDN；沒有 service worker 的瀏覽器（例如 LINE 內建瀏覽器、無痕視窗）直接向 GitHub 要檔，拿不到就自動改向 CDN 要一次：
    ①圖片、聲音載入失敗（error 事件，捕獲階段）換成 CDN 網址；②fetch 到 404 再問 CDN。只處理同源的 data/、engine/ 路徑，網址後面的 ?v= 不帶 */
@@ -123,13 +127,24 @@ async function api(u,b){if(window.XQ)return XQ.api(u,b);   // 離線版：由手
   catch(e){throw new Error(e&&e.name==="TimeoutError"?"電腦太久沒回應，再試一次":"連不到電腦，再試一次")}
   const d=await r.json().catch(()=>({error:"伺服器回應有問題"}));if(d&&d.error)throw new Error(d.error);return d}
 let toastT=null;
-function toast(msg){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.append(t)}t.textContent=msg;t.hidden=false;toastFit(t);clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200)}
+function toast(msg){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.append(t)}t.textContent=msg;t.hidden=false;toastFit(t);toastDodge(t);clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200)}
 /* hspx 開發者 11/13「可以一行說完嗎，不要換行，換行機制你定個規矩吧」（截圖：「去搭星槎，找裂痕的另一」／「端。」）。全 App 短訊息的換行規矩：
    ① 放得下就一行；② 放不下先縮字（14px 起，每次 0.5px，最小 12px），盡量還是一行；③ 還是放不下才換行，而且只在標點、空白處斷（word-break:keep-all），
    兩行拉平均（text-wrap:balance），不會剩一兩個字掛在第二行。樣式在 m.css .toast */
 function toastFit(t){try{t.style.whiteSpace="nowrap";t.style.fontSize="";let fs=parseFloat(getComputedStyle(t).fontSize)||14;
   while(t.scrollWidth>t.clientWidth+1&&fs>12){fs-=.5;t.style.fontSize=fs+"px"}
   if(t.scrollWidth>t.clientWidth+1)t.style.whiteSpace="normal"}catch(e){}}
+/* 12/23 開發者 iPhone 截圖：開頭畫面的提示蓋住「訪客遊玩」，設定面板的提示蓋住標題和「兒童模式說明」。開頭畫面、視窗（.modal）、拉出來的面板（.xqs、設定房間 .sm-dw 等，跟 07lh lhPanels 同一份）開著時，
+   先放在 m.css 原本的位置，碰到標題或按鈕就往最近的空處移；整個畫面都沒有空處時，挑蓋到最少的地方。其他畫面照原本的位置，一點都不動 */
+const TOAST_AVOID="button,a[href],input,select,textarea,summary,h1,h2,h3,.sec-t,.xqs-h,.sm-dw-h,.lb-pn-h,.fbp-bw-h,.hq-h,.acc-dz-t,.xqt-logo,[role=button]";
+function toastSpot(top,h,H,obs){const hit=y=>obs.reduce((a,o)=>a+Math.max(0,Math.min(y+h,o.b)-Math.max(y,o.t))*o.w,0);let best=top,bs=hit(top);if(!bs)return top;
+  for(let d=4;d<H;d+=4)for(const y of[top-d,top+d]){if(y<8||y+h>H-8)continue;const s=hit(y);if(s<bs){best=y;bs=s;if(!s)return y}}return best}
+function toastDodge(t){try{t.style.top="";t.style.bottom="";const M=document.querySelectorAll("body>.modal"),R=M.length?M[M.length-1]:document.body.classList.contains("xqt-on")?document.getElementById("xqTitle"):document.querySelector(".xqs.open,.sm-dw.open,.lb-pn.open,.fbp-bw.open,.hq-pn.open");if(!R)return;
+  const r=t.getBoundingClientRect(),H=innerHeight,obs=[];
+  for(const e of R.querySelectorAll(TOAST_AVOID)){const q=e.getBoundingClientRect();let a=q.top,b=q.bottom;if(q.width<1||b-a<1||getComputedStyle(e).visibility==="hidden")continue;
+    for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement)if(p.scrollHeight>p.clientHeight+1&&getComputedStyle(p).overflowY!=="visible"){const z=p.getBoundingClientRect();a=Math.max(a,z.top);b=Math.min(b,z.bottom)}   /* 捲出去看不到的不算 */
+    const w=Math.min(q.right,r.right)-Math.max(q.left,r.left);if(w>0&&b>a&&b>0&&a<H)obs.push({t:a-4,b:b+4,w})}
+  const y=toastSpot(r.top,r.height,H,obs);if(y!==r.top){t.style.bottom="auto";t.style.top=Math.round(y)+"px"}}catch(e){}}
 // 底部彈出選單
 // ================= 殺棋動畫（意見回饋 181）：先演完才跳結果視窗 =================
 // 畫面四周壓暗＋棋盤一震 → 被將死的帥／將爆出紅金衝擊波、裂痕 → 金色大字「絕殺」重重蓋下（困斃時寫「困斃」）＋墨點飛濺 → 朱印「勝／敗」→ 淡出
@@ -336,7 +351,7 @@ addEventListener("popstate",()=>{const s1=history.state||{},d0=NAV_D;if(typeof s
 function modal(html,buttons,cls){if(Date.now()<MODAL_HOLD){const rn=ROUTE_N,go=()=>{const i=MODAL_Q.indexOf(go);if(i<0)return;MODAL_Q.splice(i,1);if(rn===ROUTE_N)modal(html,buttons,cls)};MODAL_Q.push(go);setTimeout(go,MODAL_HOLD-Date.now()+30);return null}
   const m=document.createElement("div");m.className="modal"+(cls?" "+cls:"")+(document.querySelector(".kx,.kx-dim")?" ovk":"");m.innerHTML=`<div class="box">${html}<div class="mb"></div></div>`;
   for(const[label,fn,ghost]of buttons){const b=document.createElement("button");b.className="btn"+(ghost?" ghost":"")+(typeof ghost==="string"?" "+ghost:"");b.textContent=label;b.onclick=()=>{m.remove();try{mdUnsay(m)}catch(e){}fn&&fn()};m.querySelector(".mb").append(b)}   /* 11/17 測試員 D 第 7 輪 P3-3：視窗關掉時，播報區裡這個視窗念過的那一行一起拿掉 */
-  document.body.append(m);m.setAttribute("role","dialog");try{mdTop(m)}catch(e){}try{if(typeof i18nApply==="function"&&/^en/.test(document.documentElement.lang||""))i18nApply(m.querySelector(".box"))}catch(e){}try{mdFit(m)}catch(e){}/* 11/17 N6-6：英文時先把視窗換成英文再念（播報區不留中文） */try{mdSay(m)}catch(e){}return m}   /* 回饋 847（讀螢幕盲棋）：結果視窗（贏了、輸了、和棋）跳出來時讀出來 */
+  document.body.append(m);m.setAttribute("role","dialog");try{mdTop(m)}catch(e){}try{if(typeof i18nApply==="function"&&/^en/.test(document.documentElement.lang||""))i18nApply(m.querySelector(".box"))}catch(e){}try{mdFit(m)}catch(e){}try{const t=$("#toast");if(t&&!t.hidden)toastDodge(t)}catch(e){}/* 12/23 提示還在時開視窗：照視窗重找空處 *//* 11/17 N6-6：英文時先把視窗換成英文再念（播報區不留中文） */try{mdSay(m)}catch(e){}return m}   /* 回饋 847（讀螢幕盲棋）：結果視窗（贏了、輸了、和棋）跳出來時讀出來 */
 /* 12/23 W520（版面規則：標題不折）：320 寬英文「Online lobby safety guide」在視窗標題折成兩行，所有 .modal 的標題都是同一種寫法。
    放不下一行時一次縮 1px，最小 17px（內文 15px，還分得出是標題）；縮到 17px 還是放不下的長標題不縮，照原本字級換行、兩行長短平均。
    放得下的一點都不動；標題自己寫了行內字級、字裡有 <br> 的不管 */
