@@ -1,12 +1,12 @@
 {
- "version": "20261222-1850",
- "checkedAt": "2026-12-22T10:43:24.496Z",
- "html": "0dae0f27c908",
- "sw": "85f2da50b1c6",
+ "version": "20261223-0615",
+ "checkedAt": "2026-12-22T22:11:55.635Z",
+ "html": "3f8654bf584b",
+ "sw": "b87ec43b5d0d",
  "scripts": 6,
  "modules": {
   "07ar-artreal.js": "f84dcd6af866",
-  "00-util.js": "31404c2be7ef",
+  "00-util.js": "862adc1e1c4f",
   "07sw-scenewide.js": "ff1b6a8cffbb",
   "00f-flags.js": "a07a43061bea",
   "01-board.js": "b0051abdd826",
@@ -15,7 +15,7 @@
   "03-home-quiz.js": "95b7a12a2278",
   "04-stats.js": "a8500eef6fe0",
   "04c-weekly.js": "affbeb079d02",
-  "05-settings.js": "ce657b89b3e1",
+  "05-settings.js": "f591b0f7097d",
   "05b-save.js": "e9b888013b51",
   "05c-health.js": "a1bcf3e541ac",
   "05d-telemetry.js": "98d12b742868",
@@ -41,7 +41,8 @@
   "07bhg-elite.js": "e674863df8e9",
   "07dv-devtest.js": "b201f3be6972",
   "07dw-perfhud.js": "a3755bd4af6c",
-  "07g-battle.js": "3a1656408b19",
+  "07g-battle.js": "dce6e15e7834",
+  "07g8-rear12.js": "fb7fbecdac22",
   "07g2-bcst.js": "73f4ca462b33",
   "07g3-yishou.js": "3c0ddef2f10f",
   "07gnt-night.js": "12f48131c750",
@@ -71,7 +72,7 @@
   "07w5-ouyu.js": "128765b211ff",
   "07x-zoom.js": "acb5a8fdd1fa",
   "07y-hubmap.js": "a9b8b750fafc",
-  "07z-homemap.js": "3a6a565ad14d",
+  "07z-homemap.js": "7d924f5489f4",
   "07gxt-guanxing.js": "77fc838f66b8",
   "07dgl-stamina.js": "63adb9ecff83",
   "07gxd-daily.js": "39e733ab3aba",
@@ -193,7 +194,7 @@
   "07lh-lefty.js": "a1e6ad13d30d",
   "07pm-premove.js": "72f63574b807",
   "07dq-daily.js": "cb8135fef27c",
-  "07i18n.js": "9ae5984e26c4",
+  "07i18n.js": "23f1fef3c8ac",
   "07rv-review.js": "04710e78f694",
   "07i18nb-bot.js": "fac55c36afcb",
   "07sp-spotfit.js": "f7f205a79901",
@@ -209,7 +210,7 @@
   {
    "module": "05-settings.js",
    "lines": 1,
-   "sourceModified": "2026-12-22T10:43:22.544Z",
+   "sourceModified": "2026-12-22T22:10:50.236Z",
    "why": "發布版的下載大小表 XQ_SIZES 由建置填入實際數字（build-site.js、fill-sizes.js）；原始碼裡是佔位 /*__SIZES__*/null"
   }
  ]
