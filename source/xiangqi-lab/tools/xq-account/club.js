@@ -1,7 +1,7 @@
 // W520 棋社第一階段：後端 API（/v1/club/*）。跟帳號 Worker 同一支，資料放 D1（綁定 CLUB_DB，資料表在 migrations/）。
 // 預設關：wrangler.toml 的 CLUB_ON 不是 "1" 時，/v1/club/* 跟沒有這個功能一樣回 404，也不碰 D1。
-// 部署（每一步都要開發者授權）：① wrangler d1 create xq-club ② wrangler.toml 拿掉 d1_databases、triggers、ratelimits 三段的 #、填 database_id，CLUB_ON 先留 "0"
-//   ③ wrangler d1 migrations apply xq-club --remote（migrations/ 全部套用，要在部署程式之前）④ wrangler secret put CLUB_ADMIN_KEY（檢舉管理的密鑰）＋wrangler deploy，確認登入、存檔、刪帳號照常 ⑤ 前端和隱私文件都好了才改 CLUB_ON="1" 再部署。
+// 部署現況：12/23 開發者授權建 D1 xq-club（wrangler.toml 已填 database_id）、migrations/ 0001 和 0002 已套用；D1、每小時排程、次數限制都寫在 wrangler.toml，開關 CLUB_ON 還是 "0"。
+//   之後改資料表：先 wrangler d1 migrations apply xq-club --remote 再部署程式。檢舉管理另外要 wrangler secret put CLUB_ADMIN_KEY。前端和隱私文件都好了、開發者點頭，才把 CLUB_ON 改 "1" 部署。退回上一版的做法見 API 契約第 8 節。
 //   關掉只改 CLUB_ON，D1 綁定要留著：刪帳號才會繼續清棋社資料。
 // 規則（開發者 12/23 選「輕量常設棋社」「邀請碼＋官方新手社」）：每社 30 人、每人建 1 社、最多加入 3 社（官方新手社不算）、沒有任何自由輸入文字、
 //   不開聊天、不用 MQTT 保留訊息、兒童模式整個關閉。
@@ -204,8 +204,15 @@ export async function clubRoute(req, env, path, kit) {
   if (!Object.prototype.hasOwnProperty.call(table[key], method)) return no(405, "method_not_allowed");
   if (key === "meta") return json(req, env, 200, { rules: RULES, limits: LIMITS, official: OFFICIAL, names: NAMES, seals: SEALS, aliases: ALIASES, notes: NOTES, reasons: REASONS, books: BOOKS }, { "Cache-Control": "public, max-age=300" });
 
-  const a = await auth(req, env);
+  let a = await auth(req, env);
   if (!a) return no(401, "unauthorized");
+  /* 只有 PUT me 會讓一個帳號在棋社裡從無到有。動手前要先留好「棋社有人在用」的記號，而且記號寫好之後再驗一次帳號還在（為什麼夠用：看檔尾「刪帳號」） */
+  if (key === "me" && method === "PUT" && !(t - (OPEN_SEEN.get(DB) ?? -Infinity) < HALF)) {
+    try { await DB.prepare(OPEN_MARK).bind(t, t - HALF).run(); } catch { return no(503, "club_down"); }
+    a = await auth(req, env);
+    if (!a) return no(401, "unauthorized");
+    OPEN_SEEN.set(DB, t);
+  }
   const me = await acctKey(env, a.uid, a.acct.gen);
   if (limited("club:" + me, 60, env)) return no(429, "rate_limited");
   const spec = table[key][method], write = method !== "GET";
@@ -593,8 +600,18 @@ const ROUTES_C = {
 };
 
 /* ---------- 刪帳號 ----------
+   刪除記號 club_gone 擋的是「刪除前就驗過身分、刪完才寫進來」的 PUT me。棋社沒人在用時不用擋，也就不留：開關關著時刪帳號，D1 不會多東西。
+   不能拿自己這份 CLUB_ON 來判斷：部署換開關時，新舊兩種設定會同時跑一陣子，關著的那份處理刪帳號、開著的那份還有 PUT me 在路上，就會留下沒有主人的資料。
+   改看 D1 裡的記號（club_limit 的 '#'、'open'，PUT me 留的，兩天內算有人在用）。不管怎麼交錯都不會漏：
+     清理時看得到記號 → 寫了 club_gone → 晚到的 PUT me 寫不進去；早到的已經寫好，同一批清理就刪掉了。
+     清理時看不到記號 → 清理比記號早，而帳號在清理前就刪了 → PUT me 留好記號再驗帳號時一定是 401，不會往下寫。
+   其他寫入都要先有 club_person（PERSON），那一列只有 PUT me 寫得出來。記號最久隔 12＋12 小時才更新，清理認 2 天，中間留一整天給還沒跑完的請求。 */
+const HALF = DAY / 2, OPEN_SEEN = new WeakMap();   /* 這個執行個體上次確認記號的時間 */
+const OPEN_MARK = "INSERT INTO club_limit(acct,k,at,n) VALUES('#','open',?1,1) ON CONFLICT(acct,k) DO UPDATE SET at=excluded.at WHERE at<=?2";
+/*
    刪帳號的回應和順序不變；棋社這半另外做，做不成也不擋刪帳號：
    ① 先在 R2 留一張待辦 cd/<acct>.json → ② 照舊刪帳號 → ③ 清 D1（整批一起成功或一起失敗）→ ④ 清好才撕掉待辦。
+   D1 清好就不留待辦。D1 壞掉時查不出這個人有沒有用過棋社，所以一律留，每小時排程清好就撕掉。
    ①失敗照樣做③；③也失敗就再試著補一張待辦，兩邊都一直失敗才算沒清成。
    ③失敗時社員資格其實已經沒用了（帳號紀錄不在、工作階段全失效；重新登入換 gen＝另一個 acct），留下的列由 clubSweep 每小時補清。 */
 const PENDING = "cd/";
@@ -618,7 +635,7 @@ export async function clubPurge(env, p, t) {
 async function purge(DB, me, t) {
   const q = (sql, ...v) => DB.prepare(sql).bind(...v);
   await DB.batch([
-    q("INSERT INTO club_gone(acct,at) VALUES(?1,?2) ON CONFLICT(acct) DO NOTHING", me, t),
+    q("INSERT INTO club_gone(acct,at) SELECT ?1,?2 WHERE EXISTS(SELECT 1 FROM club_limit WHERE acct='#' AND k='open' AND at>?3) ON CONFLICT(acct) DO NOTHING", me, t, t - 2 * DAY),
     /* 只剩他一個人的玩家棋社：解散 */
     q(`DELETE FROM club WHERE kind='player' AND cid IN (SELECT m.cid FROM club_member m WHERE m.acct=?1) AND heads=1`, me),
     /* 他當社長、還有別人的：進入 30 天等社員接任，不硬塞給誰；邀請碼和移交由觸發器作廢 */
