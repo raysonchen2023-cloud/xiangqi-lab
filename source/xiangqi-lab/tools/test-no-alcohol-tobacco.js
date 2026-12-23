@@ -31,7 +31,7 @@ function strip(s) {
   return o
 }
 
-const ZH = /[酒醉酗醺酣醴釀觴觥菸]|酩酊|宿醉|微醺|飲一杯|飲宴|宴飲|痛飲|暢飲|豪飲|壚|君幸酒|(?:抽|吸|戒|香|捲|紙|水|旱|鼻)煙(?!霧|火|花)|煙(?:草|斗|管|袋|槍|癮|酒|葉)|雪茄|檳榔|鴉片|大麻|罌粟|嗎啡|海洛因|毒品|吸毒|嗑藥|迷幻|五石散|寒食散/g;
+const ZH = /耳杯|漆尊|酒器|[酒醉酗醺酣醴釀觴觥菸]|酩酊|宿醉|微醺|飲一杯|飲宴|宴飲|痛飲|暢飲|豪飲|壚|君幸酒|(?:抽|吸|戒|香|捲|紙|水|旱|鼻)煙(?!霧|火|花)|煙(?:草|斗|管|袋|槍|癮|酒|葉)|雪茄|檳榔|鴉片|大麻|罌粟|嗎啡|海洛因|毒品|吸毒|嗑藥|迷幻|五石散|寒食散/g;
 const EN = /\b(?:wines?|winery|beers?|liquors?|alcohol\w*|drunk\w*|booze|brandy|whisk(?:e)?y|sake|tipsy|taverns?|pubs|(?:a|the) pub|brew(?:ery|ed wine)|intoxicat\w*|hangover|tobacco|cigar\w*|smok(?:er|ers|ing)|snuff|opium|cannabis|marijuana|cocaine|heroin|morphine|narcotics?)\b/gi;
 const EMOJI = /[🍶🍷🍺🍻🍸🍹🍾🥂🥃🚬]/gu;
 
