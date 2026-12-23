@@ -686,14 +686,20 @@ async function sameKey(a, b) {
   let d = 0; for (let i = 0; i < 32; i++) d |= x[i] ^ y[i];
   return d === 0;
 }
-/* IPv6 一戶就有一整段位址，取前四節 */
-const ipKey = req => { const ip = req.headers.get("CF-Connecting-IP") || "?"; return ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip; };
+/* 限流用的位址：IPv6 一戶就有一整段，縮寫（::）先展開再取前 64 位元；IPv4 對映位址（::ffff:1.2.3.4，十六進位寫法也算）當成那個 IPv4 */
+export function ipKey(ip) {
+  if (!ip || !ip.includes(":")) return ip || "?";
+  const v4 = /^(.*:)(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(ip), s = v4 ? v4[1] + (v4[2] * 256 + +v4[3]).toString(16) + ":" + (v4[4] * 256 + +v4[5]).toString(16) : ip;
+  const [a, b] = s.split("::").map(x => (x ? x.split(":") : [])), g = (b ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b] : a).map(x => parseInt(x, 16));
+  if (g.length === 8 && g[5] === 0xffff && g.slice(0, 5).every(x => x === 0)) return [g[6] >> 8, g[6] & 255, g[7] >> 8, g[7] & 255].join(".");
+  return g.slice(0, 4).map(x => x.toString(16)).join(":");
+}
 
 /* 回 null＝當作沒有這個端點，交回 worker.js 走原本的路 */
 export async function clubAdmin(req, env, path, kit) {
   const { json, err, readJson, limited, now } = kit, t = now(env), key = env.CLUB_ADMIN_KEY, got = req.headers.get("X-Club-Admin");
   if (typeof key !== "string" || key.length < 32 || !got || !path.startsWith(ADMIN)) return null;
-  const ok = o => json(req, env, 200, o), no = (status, code, more) => err(req, env, status, code, more), ip = ipKey(req);
+  const ok = o => json(req, env, 200, o), no = (status, code, more) => err(req, env, status, code, more), ip = ipKey(req.headers.get("CF-Connecting-IP"));
   if (BAD.size > 5000) for (const [k, v] of BAD) if (t - v.t >= BAD_MS) BAD.delete(k);
   let w = BAD.get(ip);
   if (!w || t - w.t >= BAD_MS) BAD.set(ip, w = { t, n: 0 });

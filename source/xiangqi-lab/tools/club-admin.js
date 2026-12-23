@@ -41,7 +41,14 @@ function base() {
 }
 function secret() {
   let k = process.env.CLUB_ADMIN_KEY;
-  if (!k) try { k = fs.readFileSync(path.join(os.homedir(), ".cloudflare", "club-admin.key"), "utf8"); } catch { throw new Error("找不到密鑰：設環境變數 CLUB_ADMIN_KEY，或放在 ~/.cloudflare/club-admin.key"); }
+  if (!k) {
+    const f = path.join(os.homedir(), ".cloudflare", "club-admin.key"); let fd;
+    try { fd = fs.openSync(f, "r"); } catch { throw new Error("找不到密鑰：設環境變數 CLUB_ADMIN_KEY，或放在 ~/.cloudflare/club-admin.key"); }
+    try {
+      if (process.platform !== "win32" && fs.fstatSync(fd).mode & 0o077) throw new Error("密鑰檔別人也讀得到，先不用它。執行 chmod 600 ~/.cloudflare/club-admin.key 再試");
+      k = fs.readFileSync(fd, "utf8");
+    } finally { fs.closeSync(fd); }
+  }
   k = k.trim(); if (k.length < 32 || !/^[\x21-\x7e]+$/.test(k)) throw new Error("密鑰要至少 32 個英數符號，中間不能有空白");
   return k;
 }
