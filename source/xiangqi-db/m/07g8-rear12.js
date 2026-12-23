@@ -29,7 +29,10 @@ const REAR12_POS={
   "ming_r1":{"fen":"2bakab2/1c2r4/9/9/p3pn2p/P1P6/c4R3/B2A5/4AN3/4K1B2","turn":"b","guard":"f3","gname":"燕王","say":"追兵已經到河堤下：護住燕王，撐到援軍趕來"},
   "qing_r1":{"fen":"2bak4/4a4/b2n3r1/4p1c2/9/1pP2R3/pn4P2/8C/4A4/2BA1KB2","turn":"b","guard":"g3","goal":"i7","gname":"傷兵隊","say":"遠處有火光，援軍到了：帶著傷兵衝出去會合"}};
 function rear12Merge(B){if(!B||!B.eras||B.r12)return B;B.r12=1;B.rears={...REAR12_POS,...(B.rears||{})};for(const k in REAR12_CARDS){const L=B.eras[k],c=REAR12_CARDS[k];if(L&&REAR12_POS[c.id]&&!L.some(x=>x&&x.id===c.id))L.push(c)}return B}
-{const f=battleData;battleData=function(){return f().then(x=>{rear12Merge(x&&x.B);return x})}}
+/* 12/23 菸酒字句：正本 battles2.json 不動，載入後照戰役 id 換這一句（史書原因是主將醉酒，畫面上不寫） */
+const BTL_LINE={"han_16":"衛青出塞六七百里，趁夜包圍右賢王的大營"};
+function battleLineFix(B){if(B&&B.eras)for(const k in B.eras)for(const c of B.eras[k])if(c&&BTL_LINE[c.id])c.line=BTL_LINE[c.id];return B}
+{const f=battleData;battleData=function(){return f().then(x=>{rear12Merge(x&&x.B);battleLineFix(x&&x.B);return x})}}
 const REAR12_EN={
   "山東淄博東北（安平）":"East of Zibo, Shandong (Anping)",
   "約在山東淄博東北（安平）":"Around East of Zibo, Shandong (Anping)",
