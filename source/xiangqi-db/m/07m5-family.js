@@ -69,7 +69,7 @@ function fmSesDone(k,now){now=now||Date.now();const s=fmSesGet(now);if(k==="kid"
 const fmNtKey=now=>fmDayOf((now||Date.now())-FM_WAKE*36e5);
 function fmNtDue(now){now=now||Date.now();const c=fmCfg();if(!c.kid||!c.night)return false;const t=fmMin(c.night),d=new Date(now),n=d.getHours()*60+d.getMinutes();if(t==null||!(n>=t||n<FM_WAKE*60))return false;return store.get("fmNt","")!==fmNtKey(now)}
 const fmNtDone=now=>store.set("fmNt",fmNtKey(now));
-function fmKidGate(h){if(!fmKid())return null;const p=fmP(h),a=p[0]||"";return a==="cup"||a==="join"||(a==="coop"&&p[1]==="lobby")||(a==="watch"&&p[1]!=="ai")?"#/lobby":null}
+function fmKidGate(h){if(!fmKid())return null;const p=fmP(h),a=p[0]||"";return a==="cup"||a==="club"||a==="join"||(a==="coop"&&p[1]==="lobby")||(a==="watch"&&p[1]!=="ai")?"#/lobby":null}
 /* 兒童模式送出意見回饋：玩家登記不送（回 null）；檢舉、刪除請求原樣；其他只留文字、類型、版本、裝置類型 */
 function fmKidRec(r){if(!r||typeof r!=="object")return r;const ty=String(r.type||"");if(/玩家/.test(ty))return null;if(/檢舉|刪除/.test(ty))return r;return Object.assign({},r,{id:"",name:"",rank:"",contact:"",img:"",page:""})}
 function fmKidPurge(){let n=0;try{if(window.XQNet&&XQNet.dropIRT)XQNet.dropIRT(()=>true)}catch(e){}try{if(localStorage.getItem("xq_irtQ"))localStorage.setItem("xq_irtQ","[]")}catch(e){}
@@ -273,7 +273,7 @@ function fmKidEdit(card){const c=fmCfg(),N={kid:c.kid?1:0,ses:c.ses,lim:c.lim,ni
     <div class="fm-btns"><button class="btn" id="fmSave">儲存</button><button class="btn ghost" id="fmNo">取消</button></div></div>`,true);
   ov.querySelectorAll(".opt[data-k]").forEach(g=>g.querySelectorAll("button").forEach(b=>b.onclick=()=>{vibrate(5);const k=g.dataset.k;N[k]=k==="night"?b.dataset.v:+b.dataset.v;g.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))}));
   ov.querySelector("#fmNo").onclick=()=>fmClose(true);
-  ov.querySelector("#fmSave").onclick=()=>{const was=c.kid,on=!!N.kid;store.set("fmCfg",Object.assign({},store.get("fmCfg",null)||{},{kid:on,ses:N.ses,lim:N.lim,night:N.night}));
+  ov.querySelector("#fmSave").onclick=()=>{const was=c.kid,on=!!N.kid;try{if(on&&!was&&typeof clbKidLockSend==="function")clbKidLockSend()}catch(e){}/* W520 棋社：模式生效前替帳號上鎖一次 */store.set("fmCfg",Object.assign({},store.get("fmCfg",null)||{},{kid:on,ses:N.ses,lim:N.lim,night:N.night}));
     let n=0;if(on)n=fmKidPurge();else try{if(window.XQNet&&XQNet.refresh)XQNet.refresh()}catch(e){}fmKidSync();try{if(typeof acctRepaint==="function")acctRepaint()}catch(e){}/* 12/10 大盤查：關掉兒童模式後，設定的帳號段還寫「兒童模式開著」，要重進設定才更新 */store.set("fmEnd","");store.set("fmWarn","");
     try{if(/^#\/lobby/.test(location.hash)&&typeof route==="function")route()}catch(e){}fmClose(true);if(card&&card.isConnected)fmSetFill(card);fmRibbon();
     toast(on?(was?"✅ 兒童模式設定存好了":`👧 兒童模式開啟了${n?`（丟掉 ${n} 筆排隊中的玩家登記）`:""}`):(was?"兒童模式關閉了":"✅ 存好了"))}}

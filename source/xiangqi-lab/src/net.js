@@ -706,7 +706,8 @@ var XQNet=(function(){
     if(seat&&x[seat].pk!==PK)return null;
     for(const k of["red","black"]){const pp=people[x[k].id];if(pp&&sgPk(pp.pk)&&pp.pk!==x[k].pk)return null}
     const r={k:{[x.red.id]:x.red.pk,[x.black.id]:x.black.pk}};if(seat){const o=x[seat==="red"?"black":"red"];Object.assign(r,ksOf(o.id,o.pk))}return r}
-  async function sgVet(x){let B=BIND[x.gid],cand=null;
+  /* dry（W520 棋社 clubSeen）：只驗、不記綁定也不釘選。名單只留最近 30 盤，看社員的盤不能把自己正在下的那盤擠掉 */
+  async function sgVet(x,dry){let B=BIND[x.gid],cand=null;
     if(!B&&(/^cup/.test(String(x.gid))&&x.cup||cupGidKnown(x.gid))){const hs=!!x.cup&&await cupHsOk(x);if(!x.cup||!(hs||cupListed(x))){cupBad("game","千秋盃對局 "+String(x.gid).slice(0,40)+" 不是裁判台開的");return{ok:false,why:"千秋盃對局沒有裁判台簽名"}}const ce=cupEntry(x.gid),zk=!!(ce&&(ce.z.rpk||ce.z.bpk));if(zk&&((ce.z.rpk||null)!==(x.red.pk||null)||(ce.z.bpk||null)!==(x.black.pk||null))){cupBad("game","千秋盃雙方金鑰跟裁判台名單不一樣");return{ok:false,why:"千秋盃雙方金鑰跟裁判台名單不一樣"}}
       cand=Object.assign({cup:true,r:x.red.id,b:x.black.id},cupKeys(x,hs||zk),hs?{sv:+x.cup.sv||0,cw:cupW(x.cup)}:ce?{sv:+ce.z.sv||0,cw:cupW({wk:CUP.wk,m:ce.mk,g:ce.i,tb:ce.z.tb,sv:ce.z.sv})}:{});B=cand}   /* 威脅模型 T9：名單裡有雙方金鑰（rpk、bpk）的，中途才進來也算「裁判台認證」；記下簽名版本 sv 和賽事欄位 cw */   /* 第 9 輪評審：千秋盃對局要裁判台開的（hs 或簽過名的名單裡有），綁住紅黑代號。第 14 輪 F2：順便記雙方公開金鑰（cupKeys，k 頻道簽名用） */
     if(!B){cand=sgBindFrom(x);if(!cand)return{ok:false,why:"金鑰對不上（不是這盤的雙方）"};B=cand}
@@ -715,8 +716,8 @@ var XQNet=(function(){
       if(!cand&&B.ka!=="cert"&&x.hs&&(x.red.id===me().id||x.black.id===me().id)&&await cupHsOk(x)){const u=cupKeys(x,true);if(u.ka==="cert"){bindSet(x.gid,Object.assign({},B,u,{kv:B.kv},B.cw?{}:{sv:+x.cup.sv||0,cw:cupW(x.cup)}));pinCand(x,BIND[x.gid])}}   /* 第 14 輪 F2：中途才進來的，收到裁判台蓋章的狀態就升級成「裁判台認證」 */
       {const Bn=!cand&&BIND[x.gid]||B;if(Bn.cw&&(!x.cup||cupW(x.cup)!==Bn.cw)){cupBad("act","千秋盃賽事、場次、盤號被換掉");return{ok:false,why:"千秋盃賽事、場次、盤號跟裁判台開的不一樣"}}
         const av=await cupActOk(x,Bn);if(!av.ok){cupBad("act",av.why);noteAdd(x,{k:"act"});return{ok:false,why:av.why}}}   /* 威脅模型 T9：玩家動作簽名（cupActOk） */
-      if(cand){bindSet(x.gid,cand);pinCand(x,cand)}return{ok:true,mode:"cup"}}
-    if(B.legacy){if(cand)bindSet(x.gid,cand);return{ok:true,mode:"legacy"}}
+      if(cand&&!dry){bindSet(x.gid,cand);pinCand(x,cand)}return{ok:true,mode:"cup"}}
+    if(B.legacy){if(cand&&!dry)bindSet(x.gid,cand);return{ok:true,mode:"legacy"}}
     if(!(window.crypto&&crypto.subtle))return{ok:false,why:"這個瀏覽器不能驗簽"};
     const e=x.sg;if(!e||typeof e!=="object"||typeof e.k!=="string"||typeof e.h!=="string"||typeof e.r!=="number")return{ok:false,why:"沒有簽名"};
     if(!signedG(x)||!B.k||B.k[x.red.id]!==x.red.pk||B.k[x.black.id]!==x.black.pk)return{ok:false,why:"雙方金鑰跟開局時不一樣"};
@@ -727,7 +728,7 @@ var XQNet=(function(){
       const lp=l.s==="r"?x.red.pk:l.s==="b"?x.black.pk:null;if(!lp||!(await sigOk(lp,relMsg(x,l),l.k)))return{ok:false,why:"轉送簽名不對"}}
     else if(G&&G.gid===x.gid&&G.id===x.id&&x.rev===G.rev+1&&G.sg&&side()&&!flagTie(G,x)&&e.p!==(await sha(hcStr(G))))return await spliceWhy(x,e);   /* 評比第 15 輪 X4 弱網長測：兩邊各自往下走了不同步數的分岔（一邊判超時 rev 30，另一邊落子 rev 30＋判超時 rev 31），對方那支的 rev 剛好多 1，以前被當成拼接、永遠收不到；是 flagTie 認得的競逐就交給 flagRace 裁決（簽名照驗） */
     if(G&&G.gid===x.gid&&G.id===x.id&&x.rev===G.rev&&e.r===x.rev&&e.p&&side()&&gKey(x)!==gKey(G)&&e.p===(await sha(hcStr(G))))Object.defineProperty(x,"_pm",{value:1,configurable:true});
-    if(cand)bindSet(x.gid,cand);pinLate(x,e);return{ok:true,mode:"signed"}}
+    if(cand&&!dry)bindSet(x.gid,cand);if(!dry)pinLate(x,e);return{ok:true,mode:"signed"}}
   async function spliceWhy(x,e){const why="接在別的局面後面（拼接）";try{for(const r of RING){if(r.gid!==x.gid)continue;let y=null;try{y=JSON.parse(r.s)}catch(err){}if(y&&y.id===x.id&&e.p===(await sha(hcStr(y))))return{ok:false,why}}}catch(err){}LKN.fork++;return{ok:false,why,soft:1}}
   function sgSoft(x){if(G&&x.gid===G.gid){sgFix();lkNeed()}}
   /* 威脅模型 T9（紅藍隊 R01，11/13；測試 tools/test-redblue.js）：千秋盃（裁判台開局時寫 cup.sv≥1 的盤）玩家的落子、認輸、提和、同意和、判超時都要簽名。
@@ -1109,6 +1110,22 @@ var XQNet=(function(){
     downFor:()=>cli&&cli.up||!downAt?0:Date.now()-downAt,pendingSend:()=>dirty,
     /* 評審 P22 對局簽名：signState＝這盤 "signed"（雙方簽名）／"legacy"（對方版本較舊，無法驗證，不計積分）／"cup"／"unknown"／null；suspicious＝最近 50 筆被擋下的可疑對局訊息（不跳視窗） */
     signState:()=>sgState(),suspicious:()=>SUS.slice(),
+    /* W520 棋社「給社員看」（12/23）：
+       clubLive(cid,mid)＝用這支手機的對局金鑰簽一句固定格式 xq-club-live1|棋社|社員|gid|對局 id|座位|時間，回 {gid,rid,seat,ts,pk,sig}。
+         只簽這一種句子：棋社、社員代號只收英數字，其他欄位都從自己正在下的這盤拿，不接受外面給的內容；沒在下、下完了、沒有雙方簽名、停權都回 null（兒童模式由 m/07clb-club.js 擋，請求也送不出去）。
+       clubSeen({gid,rid,seat,pk})＝觀看端查驗別人掛的盤：拿伺服器保留的狀態，要是同一盤（gid、id）、還沒結束、那個座位的公鑰就是掛盤的公鑰，而且通過原本的驗簽（signed／cup）；
+         不合就回 null，畫面不顯示。不進入那盤、不送任何訊息、不記綁定。 */
+    async clubLive(cid,mid){if(!/^[A-Za-z0-9]{6,24}$/.test(String(cid||""))||!/^[A-Za-z0-9]{6,24}$/.test(String(mid||""))||selfBan())return null;
+      const kp=await keyP,g=G,s=side();if(!kp||!PK||!g||g.result||(s!=="r"&&s!=="b")||!/^(signed|cup)$/.test(sgState()||""))return null;
+      if((s==="r"?g.red:g.black).pk!==PK||!/^[A-Za-z0-9_-]{6,64}$/.test(g.gid)||!/^[A-Za-z0-9_:.-]{1,40}$/.test(g.id))return null;
+      const ts=Date.now(),gid=g.gid,rid=g.id;return{gid,rid,seat:s,ts,pk:PK,sig:await signS(["xq-club-live1",cid,mid,gid,rid,s,ts].join("|"))}},
+    async clubSeen(o,ms){const gid=String(o&&o.gid||""),rid=String(o&&o.rid||""),seat=o&&o.seat,pk=sgPk(o&&o.pk);
+      if(!/^[A-Za-z0-9_-]{6,64}$/.test(gid)||!rid||(seat!=="r"&&seat!=="b")||!pk||selfBan())return null;
+      const hit=x=>!!(x&&x.gid===gid&&x.id===rid&&!x.result&&x.red&&x.black&&Array.isArray(x.moves)&&(seat==="r"?x.red:x.black).pk===pk),out=x=>({gid,rid,seat,n:x.moves.length});
+      if(cur&&cur.gid===gid)return hit(G)&&/^(signed|cup)$/.test(sgState()||"")?out(G):null;   /* 正在看或正在下的就是這盤：手上這份已經驗過；不能再訂一次，抓完會退訂 */
+      let x=null;try{const s=await this.getRetained(`${ROOT}/g/${gid}/s`,ms||6000);x=s&&JSON.parse(s)}catch(e){}
+      if(!hit(x))return null;let v=null;try{v=await sgVet(x,true)}catch(e){}
+      return v&&v.ok&&(v.mode==="signed"||v.mode==="cup")?out(x):null},
     /* 威脅模型 T11：lateLog＝晚到推翻的紀錄（at、gid、late 毫秒、o 第幾次推翻、keep 有沒有保留勝場）；shadow＝這盤對方的影子鐘（只記錄） */
     lateLog:()=>LATE.map(e=>Object.assign({},e)),noScore:()=>G&&G.ns?Object.assign({},G.ns):null,notes:g=>notesOf(g),shadow:()=>shInfo(),
     /* 評比第 14 輪 F2（PIN 區段）：keyInfo＝這盤對方金鑰的狀態和指紋（連線狀態小卡用）；keyBad＝擋下的可疑邀請／接受計數（sig 簽名不對、conflict 跟上線狀態宣告的不一樣、down 降級） */
