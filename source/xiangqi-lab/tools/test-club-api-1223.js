@@ -86,14 +86,26 @@ const jump = async (W, ms, ...us) => { W.tick(ms); for (const u of us) u.s = (aw
 const acctOf = (W, u) => W.L.c.acctKey(W.env, u.uid, JSON.parse(W.env.SAVES.m.get("a/" + u.uid + ".json").body).gen);
 
 /* ---------- 開關與原功能 ---------- */
-test("開關關著（沒設、0、有綁 D1 也一樣）：/v1/club/* 跟不存在一樣回 404，一句 SQL 都不跑；wrangler.toml 預設關、沒有真的 D1 設定", async () => {
+test("開關關著（沒設、0、有綁 D1 也一樣）：/v1/club/* 跟不存在一樣回 404，一句 SQL 都不跑；wrangler.toml 開關還是關、D1／每小時清理／次數限制都綁好", async () => {
   for (const over of [{ CLUB_ON: undefined }, { CLUB_ON: "0" }, { CLUB_ON: "true" }]) {
     const W = await world(null, over), u = await W.login("a");
     for (const p of ["meta", "me", "c/AAAAAAAAAA"]) assert.deepEqual((await W.c(u, "GET", p)), { status: 404, j: { error: "not_found" } });
     assert.equal(W.db.log.length, 0);
   }
   const toml = rd("wrangler.toml");
-  assert.match(toml, /^CLUB_ON = "0"$/m); assert.ok(!/^\s*\[\[d1_databases\]\]/m.test(toml), "還沒授權建 D1，不能有生效的綁定");
+  /* 12/23 開發者授權「建 D1 並部署，開關先關」：開關要開發者再點頭才能改 "1"；綁定缺一段都不能部署（沒 D1 刪帳號清不到棋社、沒排程過期資料不會刪、沒次數限制只剩各執行個體自己數） */
+  const need = [["開關只有一行、是關的", t => /^CLUB_ON = "0"$/m.test(t) && t.match(/^\s*CLUB_ON\s*=/gm).length === 1],
+    ["D1", t => /^\[\[d1_databases\]\]\nbinding = "CLUB_DB"\ndatabase_name = "xq-club"\ndatabase_id = "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"\nmigrations_dir = "migrations"$/m.test(t)],
+    ["每小時清理", t => /^\[triggers\]\ncrons = \["17 \* \* \* \*"\]$/m.test(t)],
+    ["次數限制", t => /^\[\[ratelimits\]\]\nname = "CLUB_RL"\nnamespace_id = "520"\nsimple = \{ limit = 60, period = 60 \}$/m.test(t)]];
+  for (const [n, ok] of need) assert.ok(ok(toml), "wrangler.toml：" + n);
+  /* 改壞驗證：每種都要被對應那條抓到 */
+  for (const [n, a, b] of [["開關只有一行、是關的", 'CLUB_ON = "0"', 'CLUB_ON = "1"'], ["開關只有一行、是關的", 'CLUB_ON = "0"', 'CLUB_ON = "0"\nCLUB_ON = "1"'],
+    ["D1", "[[d1_databases]]", "# [[d1_databases]]"], ["D1", 'database_id = "', 'database_id = "x'], ["D1", 'binding = "CLUB_DB"', 'binding = "xq_club"'],
+    ["每小時清理", "[triggers]", "# [triggers]"], ["次數限制", "[[ratelimits]]", "# [[ratelimits]]"], ["次數限制", "limit = 60", "limit = 6000"]]) {
+    const bad = toml.replace(a, b); assert.notEqual(bad, toml, "改壞沒套上：" + b);
+    assert.ok(!need.find(x => x[0] === n)[1](bad), "改壞沒抓到：" + b);
+  }
 });
 
 test("D1 沒綁、整個壞掉、卡住不回：登入、存檔、刪帳號照常成功，棋社回 503 club_down", async () => {
