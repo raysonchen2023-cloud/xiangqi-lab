@@ -312,10 +312,14 @@ window.XQ_NAMESAFE={bad:lbnBad,pick:lbnPick};
 /* 兒童在看：07m5 的兒童模式（大廳本來就關著，這裡管棋譜、戰績這些還看得到名字的地方），或自己在大廳選了「稱號」（回饋 842：新玩家預設，App 拿它當「可能是小朋友」） */
 const LBN_KID_T=true;
 function lbnKid(){try{if(typeof fmKid==="function"&&fmKid())return true}catch(e){}try{return LBN_KID_T&&lbsMode()==="t"}catch(e){return false}}
+/* 12/23 年齡分級（酒、菸填「沒有」）：大廳虛擬角色「醉劍書生」由營運程式送出，暫時改不到，先在顯示的時候換成「聽劍書生」。
+   只換一字不差的這一個名字；資料、代號、簽名、配對、封鎖都用原樣，送出端（net.js 的 XQ_NAMESAFE）也不換；自己取的名字在自己畫面上照原樣。
+   營運程式改名以後（tools/fixtures/lobby-bot-names.json 會一起換），這一行、下面 lbnShow 的呼叫和 test-no-alcohol-tobacco.js 的那條例外就可以拿掉 */
+const lbnBotAlias=s=>s==="醉劍書生"?"聽劍書生":s;
 /* 所有顯示別人名字的地方都走這一個：lbnShow(玩家物件) 或 lbnShow(代號, 名字)；回傳純文字，放進 innerHTML 時外面還是要 esc() */
 function lbnShow(a,b){let id=a,nm=b;if(a&&typeof a==="object"){id=a.id;nm=a.name}id=id==null?"":String(id);
   let me=false;try{me=!!id&&id===meInfo().id}catch(e){}
-  try{return lbnPick(id,nm,{me,kid:!me&&lbnKid()})}catch(e){return lbnTitleOf(id,nm)}}
+  try{const r=lbnPick(id,nm,{me,kid:!me&&lbnKid()});return me?r:lbnBotAlias(r)}catch(e){return lbnTitleOf(id,nm)}}
 window.XQ_SHOWNAME=lbnShow;
 /* 殘篇閣（07q2）：名字是搭檔（不是小帥 AI）的才走 lbnShow，自己、小帥照原樣 */
 function lbnPeer(p,nm){return p&&!p.ai&&nm!=null&&nm!==""&&nm===p.name?lbnShow(p.id,nm):nm}
