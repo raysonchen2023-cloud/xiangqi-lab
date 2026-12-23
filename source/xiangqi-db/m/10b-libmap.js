@@ -160,7 +160,7 @@ function lbTours(P,book,i){const big=P._big||[];const one=g=>{LB_LAST.tour=g.key
 /* 特級大師小傳：照 gmbios.json 列出來，點一位＝開特級大師對局、篩選他的對局 */
 function lbBios(book){XQ_BIOS().then(B=>{const L=Object.entries(B||{}).sort((a,b)=>String(a[1].gm||"9999").localeCompare(String(b[1].gm||"9999")));
   sheet(`🖼 特級大師（${L.length} 位）`,b=>{b.innerHTML=`<div class="items" style="padding:0">${L.map(([n,p])=>`<button class="item${n===LB_LAST.bio?" lb-last":""}" data-n="${esc(n)}"${n===LB_LAST.bio?' aria-current="true"':""}><span class="lb">🖼</span><span class="tx"><b>${esc(p.zh||n)}${n===LB_LAST.bio?"　✔":""}</b><span>${esc([p.gm&&p.gm+" 年特級大師",p.from].filter(Boolean).join("・"))}</span></span><span class="muted">›</span></button>`).join("")}</div>`;
-    {const on=b.querySelector(".lb-last");if(on)setTimeout(()=>{try{on.scrollIntoView({block:"center"})}catch(e){}},60)}
+    {const on=b.querySelector(".lb-last");if(on)scrollWhenShown(b,()=>{try{on.scrollIntoView({block:"center"})}catch(e){}})}
     b.querySelectorAll("[data-n]").forEach(x=>x.onclick=()=>{const n=x.dataset.n;LB_LAST.bio=n;closeSheet();libState.player=n;libState.side="";libState.res="";libState.limit=60;
       if(libState.c==="gmgames"){book("gmgames",(B[n]&&B[n].zh)||n);try{const qi=document.querySelector(".lib #q");if(qi)qi.dispatchEvent(new Event("input"))}catch(e){}}else{LB_OPEN={t:(B[n]&&B[n].zh)||n};location.hash="#/db/gmgames"}})})}).catch(()=>toast("讀不到特級大師的資料"))}
 if(typeof Library==="function"){const f0=Library;Library=function(v,c0){const r=f0.apply(this,arguments);try{if(LIBMAP_ON)libMap(v,c0)}catch(e){}return r}}

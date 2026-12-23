@@ -310,6 +310,11 @@ async function wakeSync(){if(wakeBusy)return;wakeBusy=true;try{let need=false;
 function keepAwake(key,pred){if(pred)WAKE[key]={f:pred,seen:false,at:Date.now()};else delete WAKE[key];setTimeout(wakeSync,50)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wakeSync()});
 bgpEvery(()=>{if(wakeLk||Object.keys(WAKE).length)wakeSync()},3000);   /* 評比第 17、18 輪第 5 項：在背景不用每 3 秒檢查（回前景時上面 visibilitychange 會重新要求） */
+/* 剛出現在畫面上的捲動區，過一下再用程式捲（W526，12/24 建置 29 驗收，iPad 橫向：走過幾頁後開帳號面板，內容整片空白，6 次有 4 次）。
+   原因：iPhone、iPad 上每個捲動區是系統的捲動元件，剛出現的頭一兩格才建立；這時就設 scrollTop，系統那邊會漏掉、留在 0，
+   網頁卻以為捲到了，只畫目標附近，玩家看到的最上面就是空的（除錯器讀到系統在 0、網頁在 1152）。
+   做法：出現後至少 320ms，而且真的畫過 4 格，才執行 fn。電腦忙的時候一格很久，所以時間和格數都要到；切到背景時不畫，回來才接著數。 */
+function scrollWhenShown(el,fn){const t0=performance.now();let n=0;const f=()=>{if(!el||!el.isConnected)return;if(++n>=4&&performance.now()-t0>=320)fn();else requestAnimationFrame(f)};requestAnimationFrame(f)}
 function sheet(title,build){
   const re=sheetReNow();   /* 12/05 開發者錄影：門派小遊戲換難度，卡片先收下去再彈上來 → 用 sheetRe 換內容時，新卡片直接放在原位，不再收起、彈出 */
   try{if(!(history.state&&history.state.xqSheet)){const d=NAV_D+1;history.pushState({xqSheet:1,d},"",location.href);NAV_D=d;navMark(d,true,true)}}catch(e){}   /* 意見回饋 607：卡片那一層也登記（goUp 會跳過它） */

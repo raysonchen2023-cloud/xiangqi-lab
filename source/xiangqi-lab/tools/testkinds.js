@@ -720,6 +720,7 @@ const CLASSIFIED = new Set([
   "test-p3-en-battle-1223.js",   /* 12/23 英文進度／結算句型、古戰場地圖卷分頁不蓋進度字與選中標記：真的翻譯函式和真的 bar()、pan() 用假版面跑（行為 8、原始碼 1、改壞 1） */
   "test-bot-bubble-1222.js",   /* 12/22 P3 小帥泡泡不蓋標題、字牌、按鈕：切出 bot3d.js 的 koScan～say 實跑，用 320 寬英文書齋牆實量座標逐站位、逐段捲動量，讓不開就收起、BOT.say 改用 toast、捲動中不量版面、有棋盤或對話框照舊、散步路線不穿過字牌（行為 6、原始碼 1；改壞 6） */
   "test-oldwv-seg-1224.js",   /* 12/24 挑戰電腦分頁鈕：舊 WebView 不認得 color-mix 時選中的分頁字色不等於底色、375 寬返回鈕字長時不折行（行為 2、原始碼 2；含改壞 3 處） */
+  "test-panel-scroll-1224.js",   /* 12/24 iPad 橫向帳號面板空白（W526）：面板剛出現時設的捲動系統會漏掉，用假的系統捲動元件跑真的 xqSheet（行為 3、原始碼 1；含改壞 5 種） */
   "test-jh-portrait-ld-1221.js",   /* 12/21 P3 十州棋館灰框：vm 跑 07z9b jhPortraits／jhWarm 原文（假 Image），組出牌旗立繪 HTML、onload／onerror 用假 img 實跑（行為 4、混合 1、原始碼 1；立繪 404 先讓 CDN 補抓） */
 ]);
 /* 還沒逐項分類的檔（統計列為「待分類」）；新測試檔先放這裡，分好類再移到 CLASSIFIED */

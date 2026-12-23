@@ -509,7 +509,7 @@ function mnvPlay(era,opt){opt=opt||{};const CH=typeof i18nStoryData==="function"
     if(k!==1)return;skipping=true;if(typing)typing.done();if(pend)pend.res(null)}
   function showLog(){if(o.querySelector(".mnv-log"))return;const d=document.createElement("div");d.className="mnv-log";d.setAttribute("role","dialog");d.setAttribute("aria-label",mnvT("vn.log","回看"));
     d.innerHTML=`<ol>${H.slice(-80).map(h=>`<li${h.me?' class="me"':""}>${h.n?`<b>${esc(h.n)}</b>`:""}${h.a?`<em>（${esc(h.a)}）</em>`:""}${esc(h.t)}</li>`).join("")}</ol><button type="button">${esc(mnvT("vn.close","回到故事"))}</button>`;
-    o.append(d);requestAnimationFrame(()=>{d.classList.add("on");const ol=d.querySelector("ol");ol.scrollTop=ol.scrollHeight});const b=d.querySelector("button");try{b.focus({preventScroll:true})}catch(e){}
+    o.append(d);requestAnimationFrame(()=>{d.classList.add("on");const ol=d.querySelector("ol");scrollWhenShown(ol,()=>{ol.scrollTop=ol.scrollHeight})});const b=d.querySelector("button");try{b.focus({preventScroll:true})}catch(e){}
     b.onclick=e=>{e.stopPropagation();d.classList.remove("on");setTimeout(()=>d.remove(),300);try{box.focus({preventScroll:true})}catch(x){}}}
   function close(){if(dead)return;dead=true;removeEventListener("resize",fit);if(typing)typing.done();if(pend)pend.rej(MNV_LEAVE);o.classList.remove("on");bk.classList.remove("on");setTimeout(()=>{o.remove();bk.remove()},460);
     try{if(typeof mnfMusicStop==="function")mnfMusicStop(.8);else MNF.on=false}catch(e){}}
