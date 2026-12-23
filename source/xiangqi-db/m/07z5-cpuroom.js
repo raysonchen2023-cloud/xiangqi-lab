@@ -2,13 +2,15 @@
    茶坊「挑戰電腦」不再直接開一盤，先進這間雅間（#/cpuroom）：第一人稱坐在棋桌前，桌上的器物就是按鈕——
      左邊朱紅戰帖＝🥇 晉級賽（原「積分挑戰」：段位自動配對手、算分、不能悔棋提示）；右邊棋譜＝📚 練功房（原「自選難度」：18 級任選、可悔棋提示、不扣分）；
      左牆木腰牌＝我的段位、分數、勝負；桌前兩個棋罐＝執紅／執黑；右牆四卷卷軸＝練功房四段難度（初學乍練 1～4、略有小成 5～9、登堂入室 10～14、宗師之境 15～18）；
-     桌子正中的茶爐（秦～五代是溫酒爐）＝開局；對面空座疊一個半透明的「幻影棋客」（挑戰電腦的對手圖 data/pika2/）；最下方竹簾＝回茶坊（07w9 出口）。
+     桌子正中的茶爐（秦～唐是矮爐上的銅茶壺）＝開局；對面空座疊一個半透明的「幻影棋客」（挑戰電腦的對手圖 data/pika2/）；最下方竹簾＝回茶坊（07w9 出口）。
    後兩卷在前一卷還沒通關任何一級時畫淡一點（只是提醒，照樣可以選）。
    11/17 iMac H P3-6：原本小字寫「前一卷還沒通關」，看起來像鎖住、其實能點。照上面這行的原意（只提示不鎖）改成「可以直接選，建議先贏過前一卷」。
-   圖分三組：明清（原圖，不分朝代也用這張）、宋元（_song：湯瓶風爐、建盞、書卷）、秦～五代（_han：矮案坐席、溫酒爐、竹簡、漆奩）。
+   圖分三組：明清（原圖，不分朝代也用這張）、宋元（_song：湯瓶風爐、建盞、書卷）、秦～五代（_han：矮案坐席、銅茶壺、竹簡、漆奩）。
    開關 CPUROOM_ON（false＝茶坊照舊直接進 #/cpu）；圖片網址帶 CR_IMGV；前綴 cr */
 const CPUROOM_ON=true;
 const CR_IMGV="1110";
+const CR_HANV="1224";   /* 12/24 商店分級：秦～唐這組的漆樽、長勺換成銅茶壺（同檔名換圖），直式、橫式都要重抓，只換這一組的版本 */
+if(typeof SCW!=="undefined"&&SCW["cpuroom/cpuroom_day_han"])SCW["cpuroom/cpuroom_day_han"].v=CR_HANV;
 const CR_GRP_HAN=["qin","han","sanguo","weijin","nanbei","sui","tang"],CR_GRP_SONG=["wudai","song","yuan"];   /* 史學顧問 11/10：五代已是高桌靠背椅、點茶，歸宋元組 */
 const CR_LV=[[1,4,"初學乍練",""],[5,9,"略有小成",""],[10,14,"登堂入室",""],[15,18,"宗師之境","高手也難勝"]];
 const CR_TXT={rank:["🥇 晉級賽","與實力相當的幻影棋客對決，爭取更高段位！","算分升降段；中途離開可以回來接著下，沒下完就開新局才算輸。"],   /* 11/11 AI 模擬玩家報告問題 7：照實際行為寫——離開頁面、關 App 這盤都留著（local.js 只有開新局時 forfeit） */
@@ -169,7 +171,7 @@ function crTips(P){if(typeof tmxBub!=="function")return;
 function CpuRoom(v){setTop("挑戰電腦","#/hub/battle");setTabs(true,"#/hub/battle");v.className="view";crCss();
   const g=crEra(),P=document.createElement("div");P.className="shp-page cq cr-page";
   /* W107-L：iPad 橫向有專用橫式圖（07sw SCW）就一開始載那張；入口照條目，掌櫃幻影、名牌、說明卡照條目 fx */
-  const src=xqClImg(`data/cpuroom/cpuroom_day${g?"_"+g:""}.webp?v=${CR_IMGV}`),pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};if(pre.k){P.dataset.scw=pre.k;P.classList.add("scw-l")}
+  const src=xqClImg(`data/cpuroom/cpuroom_day${g?"_"+g:""}.webp?v=${g==="han"?CR_HANV:CR_IMGV}`),pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};if(pre.k){P.dataset.scw=pre.k;P.classList.add("scw-l")}
   const sp=(id,t)=>{const[x,y]=CR_SPOT[id];return`<button type="button" class="shp-spot" id="${id}" style="${crPc(x,y)}"><b>${t}</b></button>`};
   P.innerHTML=`<img src="${pre.src}" alt="茶坊深處的對弈雅間：棋桌、戰帖、棋譜、棋罐、茶爐">
     <div class="cr-ghost${g==="han"?" han":""} g-${g||"def"}" aria-hidden="true"><img src="${typeof PIKA_DIR==="function"?PIKA_DIR():"data/pika2/"}idle.webp" alt=""><i><b>${crSide()==="b"?"帥":"將"}</b></i><span class="cr-zg">掌</span><img class="cr-zgimg" src="data/zhanggui/seat.webp" alt="" onload="this.parentNode.classList.add('zgimg')" onerror="if(xqImgCdnWait(this))return;this.remove()"></div><button type="button" class="cr-name" id="crOpp">👤 幻影棋客</button>

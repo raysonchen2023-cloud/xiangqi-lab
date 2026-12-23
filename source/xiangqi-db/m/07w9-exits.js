@@ -17,7 +17,9 @@ function exIn(s){const go=()=>{if(!s.isConnected)return;const V=document.getElem
    掉到畫面外只露 6～20px；場景頁又藏了頂欄返回鍵，等於沒有出口。放好後也往上推：標籤下緣不超過「#view 看得到的下緣」與
    「視窗高 − max(12px, 底部安全區)」，44px 高的點選範圍（m.css .shp-spot::before）也一起算進去 */
 function exSafeB(){try{const d=document.createElement("div");d.style.cssText="position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)";document.body.append(d);const v=parseFloat(getComputedStyle(d).paddingBottom)||0;d.remove();return v}catch(e){return 0}}
-function exInY(s,V,P){if(s.dataset.exT!=null)s.style.top=s.dataset.exT;const q=s.getBoundingClientRect();if(!q.height)return;const vr=V.getBoundingClientRect(),pr=P.getBoundingClientRect(),hb=Math.max(0,(44-q.height)/2);
+/* 12/24：量的時候扣掉 07sp 防重疊推開的量（不扣的話推開多少就又被拉回多少，書架 320／375 寬的「回星槎」一直蓋住「雲河七星・合集」）；上緣有變就請 07sp 重排 */
+function exInY(s,V,P){const t0=s.style.top;exInY0(s,V,P);if(s.style.top!==t0&&typeof spfSoon==="function")spfSoon()}
+function exInY0(s,V,P){if(s.dataset.exT!=null)s.style.top=s.dataset.exT;const r=s.getBoundingClientRect(),dy=+s.dataset.spfY||0,q={top:r.top-dy,bottom:r.bottom-dy,height:r.height};if(!q.height)return;const vr=V.getBoundingClientRect(),pr=P.getBoundingClientRect(),hb=Math.max(0,(44-q.height)/2);
   const B=Math.min(vr.bottom,pr.bottom,innerHeight-Math.max(12,exSafeB()))-hb,T=Math.max(vr.top,pr.top)+hb+4;if(q.bottom<=B||B-T<q.height)return;
   if(s.dataset.exT==null)s.dataset.exT=s.style.top;s.style.top="calc("+s.dataset.exT+" - "+Math.round(q.bottom-B)+"px)"}
 /* 11/17 Windows 測試員 B-4／D P3-3：觀星臺的出口原本不寫死去處，照返回鍵記的上一頁改字；從今日異象、星門圍城的結果視窗按「回觀星臺」是往前推一頁，

@@ -7,12 +7,13 @@ function spfFit(P){const bs=[...P.querySelectorAll(".shp-spot")].filter(b=>b.get
   const pr=P.getBoundingClientRect(),k=P.offsetHeight?pr.height/P.offsetHeight:1;if(pr.height<20||!k)return 0;
   /* 11/13 大螢幕滿版（07fl）：iPad 直向圖填滿寬度、上下裁掉一點時，推回的範圍是「看得到的那一段」，不是整張圖 */
   const vb=typeof xflVis==="function"?xflVis(P,pr):null,VT=vb?vb.t:pr.top,VB=vb?vb.b:pr.bottom;
-  const Q=bs.map(b=>{const r=b.getBoundingClientRect(),d=+b.dataset.spfY||0;return{b,x:r.left,y:r.top-d*k,w:r.width,h:r.height,d0:d,dy:0}}).filter(q=>q.w>1&&q.h>1);
+  const Q=bs.map(b=>{const r=b.getBoundingClientRect(),d=+b.dataset.spfY||0;return{b,x:r.left,y:r.top-d*k,w:r.width,h:r.height,d0:d,dy:0,pin:b.dataset.exT!=null}}).filter(q=>q.w>1&&q.h>1);   /* pin（12/24）：出口被 07w9 exInY 推到畫面下緣了，再往下就出畫面 → 它不動，疊到的標籤整段往上讓 */
   const G=4;for(let it=0;it<24;it++){let mv=false;
     for(let i=0;i<Q.length;i++)for(let j=i+1;j<Q.length;j++){const a=Q[i],c=Q[j],ox=Math.min(a.x+a.w,c.x+c.w)-Math.max(a.x,c.x);if(ox<=1)continue;
       const ay=a.y+a.dy,cy=c.y+c.dy,oy=Math.min(ay+a.h,cy+c.h)-Math.max(ay,cy);if(oy<=-G+0.5)continue;
+      if(a.pin!==c.pin){const m=a.pin?c:a,f=a.pin?a:c;m.dy-=m.y+m.dy+m.h+G-f.y;mv=true;continue}
       const s=(oy+G)/2,up=ay<cy||(ay===cy&&a.x<c.x)?a:c,dn=up===a?c:a;up.dy-=s;dn.dy+=s;mv=true}
-    for(const q of Q){const t=q.y+q.dy,lo=VT+2,hi=VB-q.h-2;if(t<lo){q.dy+=lo-t;mv=true}else if(t>hi&&hi>lo){q.dy-=t-hi;mv=true}}
+    for(const q of Q){if(q.pin)continue;const t=q.y+q.dy,lo=VT+2,hi=VB-q.h-2;if(t<lo){q.dy+=lo-t;mv=true}else if(t>hi&&hi>lo){q.dy-=t-hi;mv=true}}
     if(!mv)break}
   let n=0;for(const q of Q){const d=Math.round(q.dy/k*10)/10;if(Math.abs(d-q.d0)<0.5)continue;n++;if(Math.abs(d)<0.5){q.b.style.translate="";delete q.b.dataset.spfY}else{q.b.style.translate=`0 ${d}px`;q.b.dataset.spfY=d}}
   return n}

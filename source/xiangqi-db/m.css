@@ -545,6 +545,8 @@ html[data-era=ming] .topbar,html[data-era=qing] .topbar{border-bottom-width:4px}
 .item .lb{flex:none;min-width:42px;text-align:center;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .item .tx{flex:1;min-width:0}.item .tx b{display:block;font-family:var(--serif);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .tx span{font-size:12px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 12/24 版面規則：清單列的標題、說明放不下就換行，不用刪節號截掉（英文珍品冊「Reed-Flower Scroll」、主題訓練說明）；棋譜庫一次列幾千局，那裡照舊一行 */
+.item .tx b,.item .tx span{white-space:normal;overflow-wrap:break-word}.lib .item .tx b,.lib .item .tx span{white-space:nowrap}
 .item .rn{color:var(--red)}.item .res{font-size:12px;font-weight:700;flex:none}
 .more{margin:4px 12px 20px}
 .pl-list button{display:flex;justify-content:space-between;width:100%;padding:11px 4px;border-bottom:1px solid var(--line);font-size:15px}
@@ -1062,7 +1064,7 @@ html[data-theme=dark]:not([data-era]) .shp-rd .al,html[data-era=qin] .shp-rd .al
 
 /* 709 第二批：這站棋理、書架、行囊、起航、渡口的滿版頁（07f-ship.js shpPage）；cq＝字級跟著圖寬（cqw） */
 .shp-page.cq{container-type:inline-size}
-.shp-spot{max-width:52%}.shp-spot small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.shp-spot{width:max-content;max-width:52%;min-width:min-content}.shp-spot small{display:block;max-width:100%;white-space:normal;text-align:center;line-height:1.25;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}   /* 12/24 版面規則：小字放不下就換行，不用刪節號截掉（英文驛站「Play to level up」「puzzle letter」）；主字不折，框最窄也要包得住它（英文「Letters from This Dynasty」原本貼到框邊）；中文在「・」、空白處換，不從詞中間斷（keep-all） */
 .shp-spot.hot{background:#B5452B;border-color:#ffe08a;padding:9px 20px}.shp-spot.hot b{color:#fff;font-size:17px}
 .shp-spot.lk{border-color:#9a917f;box-shadow:none;background:rgba(20,16,12,.6)}.shp-spot.lk b{color:#ddd5c4}
 .shl-board{position:absolute;left:27.5%;width:45%;top:40.4%;height:18.4%;display:flex;flex-direction:column;justify-content:center;gap:.5cqw;color:#2a2018;font:500 2.4cqw/1.42 var(--serif,serif);pointer-events:none}

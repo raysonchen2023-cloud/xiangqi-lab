@@ -87,7 +87,7 @@ function portFx(v,k){const P=v&&v.querySelector(".shp-page.cq");if(!P||k!=="clas
         /* 視差最大 9px、浮島起伏 3px（CSS px），週期 6.8 秒、各島相位不同；portdepth.py 已檢查不會拉破 */
         const s=W/768,t=(now-t0)/1000,px=PFX_M*SPX.cx,py=PFX_M*SPX.cy;
         gl.uniform2f(U.par,px/s,py/s);gl.uniform1f(U.bob,3/s);gl.uniform1f(U.t,t%88660);gl.uniform1f(U.k,1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-        for(const[b,[d,g,ph]]of SP)b.style.translate=`${(d*px).toFixed(2)}px ${(d*py+3*g*Math.sin(2*Math.PI*(t/6.8+ph))).toFixed(2)}px`;
+        for(const[b,[d,g,ph]]of SP)b.style.translate=`${(d*px).toFixed(2)}px ${(d*py+3*g*Math.sin(2*Math.PI*(t/6.8+ph))+(+b.dataset.spfY||0)).toFixed(2)}px`;   /* 12/24：加上 07sp 防重疊推開的量，不然每一格都把它蓋掉，320 寬標籤一直疊著 */
         if(first){first=false;base.style.visibility="hidden";P.classList.add("pfx-on")}}
       requestAnimationFrame(step)};
     requestAnimationFrame(step);

@@ -36,7 +36,7 @@ function chdCss(){if(typeof document==="undefined"||document.getElementById("chd
 .chd-sil.lit{filter:none;opacity:1;transform:scale(1.08)}
 .chd-eb{display:flex;flex-direction:column;gap:8px;margin-top:12px}.chd-eb .btn{width:100%;margin:0}
 .chd-root{display:block;width:100%;text-align:left;margin:0 0 10px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit;cursor:pointer}
-.chd-root.full{border-color:#C8962E;box-shadow:0 0 0 1px #C8962E inset}.chd-rh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.chd-rh span{font-size:13px;color:var(--accent);font-weight:700}
+.chd-root.full{border-color:#C8962E;box-shadow:0 0 0 1px #C8962E inset}.chd-rh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.chd-rh b{flex:none;white-space:nowrap}.chd-rh span{min-width:0;margin-left:auto;text-wrap:balance;font-size:13px;color:var(--accent);font-weight:700}
 .chd-rg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0 6px}.chd-rg i{aspect-ratio:1;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:16px;background:var(--bg);overflow:hidden}.chd-rg i.no{opacity:.45}
 .chd-rpic{margin:0 auto 8px;max-width:340px;border-radius:14px;overflow:hidden;border:2px solid #C8962E}.chd-rpic img{display:block;width:100%;height:auto}.chd-rpic img.fb{max-width:220px;margin:0 auto}`;document.head.append(s)}
 
@@ -99,7 +99,7 @@ function chdRootHTML(R,mine){if(!CHD9_ON)return"";const c=chdMe(),L=CHD_ROOT[c];
   if(full&&!(chdSt().root||{})[c])chdSet(S=>{(S.root=S.root||{})[c]=Date.now()});
   return`<button class="chd-root${full?" full":""}" id="chdRoot"><span class="chd-rh"><b>🌿 ${esc(C.n)}的尋根</b><span>${n}／${L.length}${full?"・插畫已解鎖":""}</span></span>
     <span class="chd-rg">${L.map(x=>{const it=(R[x[0]]||[]).find(z=>z.id===x[1]),g=has(x);return`<i class="${g?"":"no"}">${g?relicImg(x[0],x[1]):"？"}</i>`}).join("")}</span>
-    <span class="muted" style="font-size:12.5px">${full?"七件都找到了，點開看${esc(chdNk(c))}的插畫。":"跟"+esc(chdNk(c))+"的家鄉、身世有關的 7 件珍品；集齊解鎖一張插畫。"}</span></button>`}
+    <span class="muted" style="font-size:12.5px">${full?"七件都找到了，點開看"+esc(chdNk(c))+"的插畫。":"跟"+esc(chdNk(c))+"的家鄉、身世有關的 7 件珍品；集齊解鎖一張插畫。"}</span></button>`}
 function chdRootSheet(){const c=chdMe(),L=CHD_ROOT[c];if(!L)return;relicsData().then(R=>{const mine=relicsMine(),has=([e,id])=>(mine[e]||[]).includes(id),n=L.filter(has).length,full=n>=L.length,T=chdT(c)||{},C=WX_CHARS[c];
   sheet(`🌿 ${C.n}的尋根（${n}／${L.length}）`,b=>{b.innerHTML=(full?`<div class="chd-rpic">${chdRootImg(c)}</div><div class="chd-say">${chdFace(c)}<span><b>${esc(chdNk(c))}</b>「${esc(T.root||"")}」</span></div>`:`<p class="muted" style="font-size:13px;line-height:1.6;margin:0 0 8px">這 7 件珍品都跟${esc(chdNk(c))}的家鄉（${esc(C.era)}）和身世有關。在園子、渡口、古戰場收到它們，集齊就解鎖一張${esc(chdNk(c))}的插畫。</p>`)+
     `<div class="items" style="padding:0">${L.map(x=>{const it=(R[x[0]]||[]).find(z=>z.id===x[1])||{},g=has(x);return`<div class="item"${g?"":' style="opacity:.6"'}><span class="lb" style="width:44px;height:44px;font-size:22px;display:flex;align-items:center;justify-content:center">${g?relicImg(x[0],x[1]):"？"}</span><span class="tx"><b>${g?esc(it.name||""):"？？（"+esc(relicEra(x[0]))+"）"}</b><span>${esc(x[2])}</span></span></div>`}).join("")}</div>

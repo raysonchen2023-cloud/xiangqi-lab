@@ -128,7 +128,7 @@ function lmCss(){if(document.getElementById("lmCss"))return;const s=document.cre
 .lm-lp.ink.on::before{width:230%;top:42%;background:radial-gradient(closest-side,rgba(255,176,80,.42),rgba(255,160,60,.16) 60%,rgba(255,150,50,0));mix-blend-mode:normal}
 .lm-more{position:absolute;transform:translate(-50%,-50%);z-index:3;pointer-events:auto;cursor:pointer;border:1px solid #6b4a2a;border-radius:3px;background:#f3e6c8;color:#3a2618;font:800 12px/1 var(--serif,serif);padding:4px 8px;box-shadow:0 1px 3px rgba(40,24,12,.4);white-space:nowrap}
 .lm-more::before{content:"";position:absolute;left:50%;bottom:100%;width:1px;height:8px;background:#3a2a1c}
-.lm-quiet{position:absolute;left:50%;top:65%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;background:rgba(30,24,18,.62);color:#f6e7c8;font:700 12px/1 var(--serif,serif);padding:5px 10px;border-radius:999px;white-space:nowrap}
+.lm-quiet{position:absolute;left:50%;top:65%;transform:translate(-50%,-50%);z-index:101;pointer-events:none;background:rgba(30,24,18,.62);color:#f6e7c8;font:700 12px/1 var(--serif,serif);padding:5px 10px;border-radius:999px;white-space:nowrap}
 .lm-wave{position:absolute;left:50%;top:59.5%;width:calc(22% * var(--lmk,1));aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
 .lm-wave i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(242,201,76,.85);animation:lmWave 1.8s ease-out infinite;opacity:0}
 .lm-wave i:nth-child(2){animation-delay:-.6s}.lm-wave i:nth-child(3){animation-delay:-1.2s}
