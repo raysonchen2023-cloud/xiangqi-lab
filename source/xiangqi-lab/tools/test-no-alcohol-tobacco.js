@@ -123,10 +123,10 @@ test("〔行為〕換過的漢組場景圖和魏晉驛站橫式圖，網址版�
   new Function("SCW", "k", "L", yz.slice(i, yz.indexOf("}}", i)).replace(/,walk:[\s\S]*$/, "}"))(Y, "weijin", {}); new Function("SCW", "k", "L", yz.slice(i, yz.indexOf("}}", i)).replace(/,walk:[\s\S]*$/, "}"))(Y, "tang", {});
   assert.match(src(Y["yizhan/weijin_f"]), /weijin_f_l1610\.webp\?v=1223$/); assert.match(src(Y["yizhan/tang_f"]), /\?v=1125$/);
   const cup = new Function('const HB_IMGV="0700",SCW_IMGV="1125",hbImg=a=>a;' + line(hb, "const hbCupSrc=") + "\nreturn hbCupSrc")(), P = { dataset: {} };
-  for (const k of ["battle_curtain_han", "battle_red_han", "battle_han"]) assert.equal(cup(P, k), "data/hubmap/" + k + ".webp?v=0700a");
+  for (const k of ["battle_curtain_han", "battle_red_han", "battle_han"]) assert.equal(cup(P, k), "data/hubmap/" + k + ".webp?v=0700b");
   assert.equal(cup(P, "battle_red_tang"), "data/hubmap/battle_red_tang.webp?v=0700");
-  const g = line(hb, "  const d=document.createElement(\"div\"),k0="), re = /\$\{(\/\^battle_han.*?\/\.test\(k0\)\?"a":"")\}/.exec(g); assert.ok(re, "對戰頁底圖也要換版本");
-  const f = new Function("k0", "return " + re[1]); for (const k of ["battle_han", "battle_han_winter_night"]) assert.equal(f(k), "a"); assert.equal(f("battle_tang"), "");
+  const g = line(hb, "  const d=document.createElement(\"div\"),k0="), re = /\$\{(\/\^battle_han.*?\/\.test\(k0\)\?"b":"")\}/.exec(g); assert.ok(re, "對戰頁底圖也要換版本");
+  const f = new Function("k0", "return " + re[1]); for (const k of ["battle_han", "battle_han_winter_night"]) assert.equal(f(k), "b"); assert.equal(f("battle_tang"), "");
 });
 test("〔行為〕戰役卡：正本 battles2.json 不動，載入後只換寫到主將醉酒的那一句", async () => {
   const src = fs.readFileSync(path.join(__dirname, "../../xiangqi-db/m/07g8-rear12.js"), "utf8");
