@@ -132,7 +132,8 @@ const SC = {
     const W = app(src, { game: { gid: "mygame99", id: "r1" } }); await W.lobby(); let el = null; W.ctx.document.createElement = () => el = { querySelectorAll: () => [], isConnected: true }; W.run("clbGameBtn({isConnected:true,append(){}},'r')"); await W.settle();
     assert.match(el.innerHTML, /社員會看到這盤雙方的名字/); assert.ok(el.innerHTML.indexOf("雙方的名字") < el.innerHTML.indexOf("data-sh=\"on:"), "要寫在按鈕前面");
     const I = app(src, { acct: null }); await I.open("#/club", []); assert.match(I.root.innerHTML, /會看到那一盤雙方在大廳的名字/); assert.ok(!/收藏/.test(I.root.innerHTML), "沒有收藏這個功能");
-    const R = app(src); await R.open("#/club/rules", ["rules"]); assert.match(R.root.innerHTML, /可能因此知道哪個稱號是你/); assert.ok(!/棋社會被停用/.test(R.root.innerHTML)); assert.match(R.root.innerHTML, /帳號可能不能再用棋社，對弈和存檔照常/, "後端做得到停用帳號，要先說");
+    const R = app(src); await R.open("#/club/rules", ["rules"]); assert.match(R.root.innerHTML, /可能因此知道哪個稱號是你/); assert.ok(!/棋社會被停用/.test(R.root.innerHTML)); assert.match(R.root.innerHTML, /帳號可能被停用棋社 1～365 天，對弈和存檔照常/, "後端做得到停用帳號，要先說");
+    for (const w of [/使用次數/, /停用紀錄留到期滿（1～365 天）/, /管理紀錄留 180 天/, /檢舉紀錄留 180 天/, /稱號、編號和對局代號會留到期滿/, /最多 30 天），對局代號還對得到那盤雙方的名字/]) assert.match(R.root.innerHTML, w); assert.ok(!/拿掉你的身分|without your identity/.test(src), "檢舉紀錄不能說完全認不出來");
     assert.ok(!/認不出是同一個人|can't link them/.test(src));
   },
   async official(src) {   /* 官方社：平常離開要等 1 天；停權中離開不寫 */
@@ -222,6 +223,7 @@ const BAD = [
   ["leaveAsk", "不問就離開自己那盤", 'netLeaveAsk("watch",go)', "go()"],
   ["leaveAsk", "把自己這盤變成觀戰", 'if(netMyGame(l.gid)){location.hash="#/pvp";return}', ""],
   ["tell", "按之前沒說會看到名字", "社員會看到這盤雙方的名字，也能觀戰。", "社員能觀戰。"],
+  ["tell", "資料說明漏了停用與管理紀錄", "停用紀錄留到期滿（1～365 天）。管理紀錄留 180 天。", ""],
   ["official", "停權離開還寫等 1 天", '&&CLB.c[P.cid].d.club.state!=="frozen")?', ")?"],
   ["claim", "搶輸了不重讀", 'toast(k==="claim"?clbT("已經有人先接任社長了","Someone else has already become the owner"):clbErr(r));CLB.me=null;delete CLB.c[P.cid];if(P.alive)clbPull(P,true);return}', 'return clbSay(P,r)}'],
   ["claim", "接不了的移交還給按鈕", "${ok&&d.offer&&d.offer.mid===d.mid?", "${d.offer&&d.offer.mid===d.mid?"],
@@ -278,6 +280,13 @@ test("接線：模組在 lobbysafe 後面、路由、兒童模式的門、對局
 test("觀戰：大廳名單、觀戰頁、棋社三處都先說會算輸；觀戰下完的視窗能回棋社", () => {
   for (const f of ["02-shell.js", "11-watch.js", "07clb-club.js"]) { assert.ok(rd(f).includes('netLeaveAsk("watch",'), f + " 要先問"); assert.ok(!/if\(XQNet\.playing\(\)[^;]*\)(?:confirmBox|clbAsk)\(/.test(rd(f)), f + " 有自己寫的離開確認"); assert.ok(!rd(f).includes("去觀戰會離開它"), f + " 還留著沒說會算輸的舊句子") }
   assert.match(rd("07i18n.js"), /"你有一盤進行中的對局，去觀戰會判你離開對局、算輸，確定？":"[^"]*you lose/); const s = rd("09b-preload.js"), i = s.indexOf('clbT("回棋社"'); assert.ok(i > 0 && s.lastIndexOf('seat==="w"){shownResult=st.id', i) > i - 1200, "回棋社要在觀戰下完的視窗裡"); assert.match(s.slice(i, i + 90), /XQNet\.leave\(\);goUp\(to\)/);
+});
+test("換手機的加密存檔：匯出時就不帶棋社的兩個鍵，新手機收到也丟；雲端存檔照 XF_DROP", () => {
+  const S = rd("05b-save.js"), line = /const dump=XQSave\.dump\(\);.*XF4_USED.*$/m.exec(S)[0], all = { xq_me: "{}", m_clbLive: "x", m_clbOn: "x", m_acct: "x", m_keep: "1" };
+  const out = l => JSON.parse(vm.runInNewContext("(()=>{const XF4_USED='u',XF4_ACKQ='q',XQSave={dump:()=>(" + JSON.stringify(all) + ")};" + l + "\nreturn JSON.stringify(dump)})()"));
+  assert.deepEqual(out(line), { xq_me: "{}", m_keep: "1" });
+  for (const k of ["m_clbLive", "m_clbOn"]) { const a = `delete dump.${k};`; assert.equal(line.split(a).length, 2); const b = line.replace(a, ""); assert.ok(k in out(b)); console.log(`改壞「匯出還帶 ${k}」：拿掉 ${a}　結果：紅，存檔裡有 ${k}`) }
+  assert.deepEqual([...app(SRC).ctx.XF_DROP], ["m_clbLive", "m_clbOn"]); assert.match(rd("07m6-acct.js"), /XF_DROP\.forEach\(k=>\{delete d\[k\]\}\)/);
 });
 test("文字：畫面字級都不小於 12px；沒有聊天、自由輸入只有邀請碼一格", () => {
   for (const m of SRC.matchAll(/font(?:-size)?:[^;}"]*?([\d.]+)px/g)) assert.ok(+m[1] >= 12, m[0]);
