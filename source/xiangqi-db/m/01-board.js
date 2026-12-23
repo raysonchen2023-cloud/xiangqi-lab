@@ -614,20 +614,25 @@ function boardBG(T,eR,eD,u,flip,imgK){
     +`<linearGradient id="prim${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>`
     +`<radialGradient id="phl${u}" cx=".4" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity=".08"/><stop offset=".85" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>`
     +`<linearGradient id="pdk${u}" x1="0" y1="0" x2="0" y2="1"><stop offset=".4" stop-color="#000" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>`;
-  // 材質（pattern，畫一次就好）
-  const TX={grain:[300,64,`<g fill="none" stroke="#3a1d05" stroke-opacity=".09" stroke-width="1.1"><path d="M0 6C60 2 120 12 180 7S260 3 300 6M0 19C70 15 110 26 190 20S270 16 300 19M0 31C40 29 90 36 150 32S250 27 300 31M0 45C80 41 140 51 210 46S280 42 300 45M0 57C50 55 120 61 170 58S260 54 300 57"/></g><g fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1.4"><path d="M0 12C70 9 130 17 200 13S270 10 300 12M0 38C60 35 140 43 220 39S280 36 300 38"/></g>`],
-    slips:[28,90,`<path d="M.5 0V90" stroke="#000" stroke-opacity=".1"/><path d="M1.5 0V90" stroke="#fff" stroke-opacity=".14"/><path d="M8 0V90M19 0V90" stroke="#2a3a1a" stroke-opacity=".05" stroke-width="2"/>`],
-    speck:[46,38,`<g fill="#3a2410" fill-opacity=".14"><circle cx="5" cy="7" r="1"/><circle cx="21" cy="3" r=".7"/><circle cx="33" cy="15" r="1.2"/><circle cx="12" cy="26" r=".8"/><circle cx="40" cy="31" r=".9"/><circle cx="27" cy="34" r=".6"/></g><g fill="#fff" fill-opacity=".2"><circle cx="16" cy="13" r=".9"/><circle cx="38" cy="5" r=".7"/><circle cx="5" cy="33" r=".8"/></g>`],
-    crackle:[150,150,`<path d="M0 37L30 50L57 20L87 33L117 10L150 37M30 50L37 87L13 110L0 117M37 87L77 97L87 33M77 97L103 120L150 107M103 120L97 150M117 10L127 0M123 67L150 77M87 33L123 67L103 120M13 110L20 150" fill="none" stroke="${G}" stroke-opacity=".13" stroke-width=".9"/>`]};
-  if(TX[tex])d+=`<pattern id="tx${u}" width="${TX[tex][0]}" height="${TX[tex][1]}" patternUnits="userSpaceOnUse">${TX[tex][2]}</pattern>`;
-  if(D&&D.band)d+=`<pattern id="bd${u}" width="${D.band[0]}" height="${D.band[1]}" patternUnits="userSpaceOnUse" x="2" y="2">${sub(D.band[2])}</pattern>`;
+  /* 材質：直接畫，不用 pattern（W525，12/24 驗收：Android 16 模擬器的 WebView 133，平面棋盤上面的標題列、對手列整塊沒畫出來）。
+     原因：pattern 要先在旁邊畫好一格再回來貼，畫面畫到一半就得換手；接下來棋盤的線要用多重取樣，前面已經畫好的（標題列、對手列）在這時整塊丟掉。
+     把一格的線平移、接成一條長路徑就不用換手，也只多一個元素。離邊 4 單位，圓角外不會有線；寬高微調到剛好整數格（不到 6%，看不出來） */
+  const tile=([w,h,P])=>{const W=552,HH=H-8,nx=Math.round(W/w),ny=Math.round(HH/h),mv=(p,x,y)=>p.replace(/([MCSLHV])([^A-Za-z]*)/g,(m,c,n)=>{let i=0;return c+n.replace(/-?[\d.]+/g,v=>{const X=c==="H"||(c!=="V"&&i++%2===0);return" "+ +(+v+(X?x:y)).toFixed(2)}).trim()});
+    return`<g transform="translate(4 4) scale(${+(W/(nx*w)).toFixed(4)} ${+(HH/(ny*h)).toFixed(4)})">${P.map(([a,p])=>{let q="";for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)q+=mv(p,x*w,y*h);return`<path d="${q}" ${a}/>`}).join("")}</g>`};
+  const dot=a=>a.map(([x,y,r])=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`).join("");
+  const TX={grain:[300,64,[['fill="none" stroke="#3a1d05" stroke-opacity=".09" stroke-width="1.1"',"M0 6C60 2 120 12 180 7S260 3 300 6M0 19C70 15 110 26 190 20S270 16 300 19M0 31C40 29 90 36 150 32S250 27 300 31M0 45C80 41 140 51 210 46S280 42 300 45M0 57C50 55 120 61 170 58S260 54 300 57"],
+      ['fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1.4"',"M0 12C70 9 130 17 200 13S270 10 300 12M0 38C60 35 140 43 220 39S280 36 300 38"]]],
+    slips:[28,90,[['stroke="#000" stroke-opacity=".1"',"M.5 0V90"],['stroke="#fff" stroke-opacity=".14"',"M1.5 0V90"],['stroke="#2a3a1a" stroke-opacity=".05" stroke-width="2"',"M8 0V90M19 0V90"]]],
+    speck:[46,38,[['fill="#3a2410" fill-opacity=".14"',dot([[5,7,1],[21,3,.7],[33,15,1.2],[12,26,.8],[40,31,.9],[27,34,.6]])],['fill="#fff" fill-opacity=".2"',dot([[16,13,.9],[38,5,.7],[5,33,.8]])]]],
+    crackle:[150,150,[[`fill="none" stroke="${G}" stroke-opacity=".13" stroke-width=".9"`,"M0 37L30 50L57 20L87 33L117 10L150 37M30 50L37 87L13 110L0 117M37 87L77 97L87 33M77 97L103 120L150 107M103 120L97 150M117 10L127 0M123 67L150 77M87 33L123 67L103 120M13 110L20 150"]]]};
+  if(D&&D.band&&!imgK)d+=`<pattern id="bd${u}" width="${D.band[0]}" height="${D.band[1]}" patternUnits="userSpaceOnUse" x="2" y="2">${sub(D.band[2])}</pattern>`;
   if(tex==="sheen"||tex==="gloss")d+=`<linearGradient id="sh${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${tex==="gloss"?.5:.16}"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#fff" stop-opacity="${tex==="gloss"?.18:.07}"/><stop offset=".85" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
   d+=`</defs>`;
   let s=d;
   // 1. 板身：底下露出一條較深的側邊（厚度），頂面再蓋上去
   s+=`<rect x="0" y="0" width="560" height="620" rx="14" fill="${bgF}"/><rect x="0" y="0" width="560" height="620" rx="14" fill="#000" opacity=".42"/>`;
   s+=`<rect x="0" y="0" width="560" height="${H}" rx="13" fill="${bgF}"/>`;
-  if(TX[tex])s+=`<rect x="0" y="0" width="560" height="${H}" rx="13" fill="url(#tx${u})"/>`;
+  if(TX[tex])s+=tile(TX[tex]);
   if(tex==="sheen"||tex==="gloss")s+=`<rect x="0" y="0" width="560" height="${H}" rx="13" fill="url(#sh${u})"/>`;
   // 2. 倒角：上緣亮、下緣暗
   s+=`<rect x="1.5" y="1.5" width="557" height="${H-3}" rx="12" fill="none" stroke="url(#bvl${u})" stroke-width="3"/>`;
@@ -673,6 +678,10 @@ function boardBG(T,eR,eD,u,flip,imgK){
   s+=`<g font-size="12" fill="${G}" text-anchor="middle" font-family="var(--sans)">`;
   for(let c=0;c<9;c++)s+=`<text x="${px(c)}" y="22">${flip?CN[c+1]:String(c+1)}</text><text x="${px(c)}" y="604">${flip?String(9-c):CN[9-c]}</text>`;
   return s+`</g>`}
+/* W525：同一張圖磚裡，先畫的東西會被後面的向量線條弄丟（只拿掉 pattern，3D 切回平面時標題列上緣還會缺一條）。Android 讓棋盤、開局門派的小圖示各自一層，
+   線條就不會跟標題列、文字畫在同一張。用 backface-visibility 不用 transform：不影響棋盤原本的翻轉和縮放。iPhone、iPad 沒有這個問題，不加 */
+function bdLayerCss(){if(!/Android/i.test(navigator.userAgent||"")||document.getElementById("bdLay"))return;const e=document.createElement("style");e.id="bdLay";e.textContent=".boardbox>svg,.osc-sym{backface-visibility:hidden}";document.head.append(e)}
+try{bdLayerCss()}catch(e){}
 const BD_BIGSEL=true;   /* 開發者 11/11 選規劃書方案 09：選起的棋子放大 12% */
 function Board(onTap,onSwipe){
   const NS="http://www.w3.org/2000/svg",X0=40,Y0=40,S=60;
