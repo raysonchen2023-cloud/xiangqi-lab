@@ -31,12 +31,11 @@ function strip(s) {
   return o
 }
 
-const ZH = /耳杯|漆尊|酒器|[酒醉酗醺酣醴釀觴觥菸]|酩酊|宿醉|微醺|飲一杯|飲宴|宴飲|痛飲|暢飲|豪飲|壚|君幸酒|(?:抽|吸|戒|香|捲|紙|水|旱|鼻)煙(?!霧|火|花)|煙(?:草|斗|管|袋|槍|癮|酒|葉)|雪茄|檳榔|鴉片|大麻|罌粟|嗎啡|海洛因|毒品|吸毒|嗑藥|迷幻|五石散|寒食散/g;
-const EN = /\b(?:wines?|winery|beers?|liquors?|alcohol\w*|drunk\w*|booze|brandy|whisk(?:e)?y|sake|tipsy|taverns?|pubs|(?:a|the) pub|brew(?:ery|ed wine)|intoxicat\w*|hangover|tobacco|cigar\w*|smok(?:er|ers|ing)|snuff|opium|cannabis|marijuana|cocaine|heroin|morphine|narcotics?)\b/gi;
-const EMOJI = /[🍶🍷🍺🍻🍸🍹🍾🥂🥃🚬]/gu;
+const { ZH, EN, EMOJI } = require("./noalc-words.js");   /* 字表跟資料版（test-no-alcohol-tobacco-data.js）共用一份 */
 
 /* 例外：[檔名, 命中字前後原文要含的片段, 理由] */
 const ALLOW = [
+  ["zh.js", "嚣团园囱围囵国图圆圹", "簡體轉繁體的單字對照表（不是文字），畫面上不會出現；垆"], ["zh.js", "褛褴襕见观觃规觅视觇览", "同上，單字對照表（觞）"], ["zh.js", "邺邻郏郐郑郓郦郧郸酂酝", "同上，單字對照表（酿）"],
   ["06-cpu.js", "九9９酒久", "聽棋步用的同音字表（把聽錯的字對回「九」），畫面上不會出現"],
   ["07z9m-opp3.js", "牲醴三獻", "古譜出處的題名欄位（src.title），程式沒有任何地方把它顯示出來"],
   ["07i18n.js", "\"醉劍書生\":\"Sword", "同一個舊名字的英文對照（鍵不會顯示，英文值跟「聽劍書生」一樣），萬一有地方沒經過 lbnShow 也不會出現酒字"],
