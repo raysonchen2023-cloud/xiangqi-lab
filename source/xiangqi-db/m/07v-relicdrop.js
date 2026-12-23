@@ -27,7 +27,7 @@ const RLD_LINK={
   "qin|萬里長城":["qin_crossbow"],"qin|烽火台":["qin_hufu"],"qin|秦直道":["qin_chariot"],"qin|車同軌":["qin_chariot","qin_bamboo","qin_zhaoban"],
   "han|漢代烽燧":["han_flyinghorse"],"han|玉門關":["han_flyinghorse"],"han|烽燧與懸泉置":["han_flyinghorse"],
   "sanguo|赤壁":["sanguo_fan"],"sanguo|北岸營寨":["sanguo_blade"],"sanguo|江上傳書":["sanguo_wujian"],
-  "weijin|竹林":["weijin_ruan","weijin_jiuzun","weijin_zhuwei"],"weijin|曲水":["weijin_lanting","weijin_kuaixue"],"weijin|亭與耳杯":["weijin_lanting","weijin_jiuzun"],
+  "weijin|竹林":["weijin_ruan","weijin_jiuzun","weijin_zhuwei"],"weijin|曲水":["weijin_lanting","weijin_kuaixue"],"weijin|亭與曲水":["weijin_lanting","weijin_jiuzun"],
   "nanbei|棲霞山千佛崖":["nanbei_lotuszun"],"nanbei|山寺佛塔":["nanbei_lotuszun"],"nanbei|長江":["nanbei_bixie"],
   "sui|隋煬帝的龍舟":["sui_canalboat"],"sui|大運河":["sui_canalboat"],"sui|水驛":["sui_canalboat","sui_zhaozhou"],
   "tang|長安城門":["tang_yufu"],"tang|西市":["tang_sancai","tang_pipa","tang_kaiyuan"],
