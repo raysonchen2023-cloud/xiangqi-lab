@@ -97,7 +97,7 @@
           "title": "短歌行",
           "text": "月明星稀，烏鵲南飛。繞樹三匝，何枝可依？",
           "excerpt": true,
-          "source": "《短歌行》（對酒當歌）",
+          "source": "《短歌行》",
           "ref": "https://zh.wikisource.org/wiki/短歌行_(曹操)",
           "textNote": "節錄。『何枝』一作『無枝』。"
         },
@@ -233,11 +233,11 @@
           "poet": "韋莊",
           "dynasty": "五代（前蜀；由唐入蜀）",
           "title": "菩薩蠻",
-          "text": "壚邊人似月，皓腕凝霜雪。",
+          "text": "殘月出門時，美人和淚辭。",
           "excerpt": true,
-          "source": "《菩薩蠻·其二》（人人盡說江南好）",
-          "ref": "https://zh.wikisource.org/wiki/菩薩蠻_(人人盡說江南好)",
-          "textNote": "節錄下片二句，以月喻人。"
+          "source": "《菩薩蠻·其一》（紅樓別夜堪惆悵）",
+          "ref": "https://zh.wikisource.org/wiki/菩薩蠻_(紅樓別夜堪惆悵)",
+          "textNote": "節錄上片後二句。"
         },
         {
           "poet": "李煜",
@@ -255,11 +255,11 @@
           "poet": "蘇軾",
           "dynasty": "宋（北宋）",
           "title": "水調歌頭",
-          "text": "明月幾時有？把酒問青天。不知天上宮闕，今夕是何年。",
+          "text": "人有悲歡離合，月有陰晴圓缺，此事古難全。但願人長久，千里共嬋娟。",
           "excerpt": true,
           "source": "《水調歌頭·丙辰中秋》",
           "ref": "https://zh.wikisource.org/wiki/水調歌頭_(明月幾時有)",
-          "textNote": "節錄上片開頭。"
+          "textNote": "節錄下片結句。"
         },
         {
           "poet": "王安石",

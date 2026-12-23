@@ -58,7 +58,7 @@ function create({T,Kit,sc,era,load,FL=-6.6,SY=-2.7,BZ=-12.6,TR=21,infos=[],bills
   const top=surface('table',frame,rough,.018),wood=surface('wood',frame,.43,.013),
     silk=surface('silk',0x634533,.84,.024,2),glaze=surface('glaze',ceramic,.3,.008),
     stone=surface('stone',0x998f7d,.86,.04),band=surface('glaze',ceramic,.42,.018,8),
-    edge=mat(metal,.32,.44),clay=mat(ceramic,.23),tea=mat(({song:0xece5c4,wudai:0xdfd6b5,tang:0x818633,yuan:0xd0ae84,ming:0x858939,qing:0x963116})[era]||0x74330c,.15),
+    edge=mat(metal,.32,.44),clay=mat(ceramic,.23),tea=mat(({song:0xece5c4,wudai:0xdfd6b5,tang:0x818633,yuan:0xd0ae84,ming:0x858939,qing:0x963116})[era]||0x9c6b1e,.15),
     screen=surface('screen',frame,.49,.009),stool=surface('seat',frame,.44,.012),
     lamp=surface('lamp',amber,.52),cupM=surface('cup',ceramic,.28,.006),foam=mat(0xfff7d8,.6),
     lightM=mat(amber,.45,0,{emissive:amber,emissiveIntensity:.56});
@@ -263,35 +263,25 @@ function create({T,Kit,sc,era,load,FL=-6.6,SY=-2.7,BZ=-12.6,TR=21,infos=[],bills
   // 兩只茶盞。圈足、碟、外釉、內釉及茶湯為分離的立體曲面。
   for(let [x,z] of [[0,-6.85],[.4,7]]){
     K.at(x,0,z);
-    const qin=era==='qin',ear=qin||era==='han',high=era==='yuan',covered=era==='classic'||era==='qing';
-    let w=ear?.405:rim,f=w*.49,h=ear?.486:high?.979:w>.49?.675:.797;
+    /* 12/23（年齡分級「酒」填沒有）：秦、漢原本是兩側有耳的耳杯，看起來像酒器，元朝是高足杯，都改成跟別朝一樣的圓碗配托盤；花紋貼圖照舊。茶湯原本偏暗紅，像酒，改成茶色 */
+    const covered=era==='classic'||era==='qing';
+    let w=rim,f=w*.49,h=w>.49?.675:.797;
     let m=clay;
-    if(!ear){
-      lathe(clay,0,0,0,[[0,.006],[.35,.006],[.39,.028],[.52,.045],[.681,.123],[.688,.158],[.64,.164],[.51,.094],[.3,.071],[0,.071]],48);
-      ring(edge,0,.154,0,.679,.011,48);ring(cupM,0,.107,0,.54,.015)
+    lathe(clay,0,0,0,[[0,.006],[.35,.006],[.39,.028],[.52,.045],[.681,.123],[.688,.158],[.64,.164],[.51,.094],[.3,.071],[0,.071]],48);
+    ring(edge,0,.154,0,.679,.011,48);ring(cupM,0,.107,0,.54,.015)
+    let foot=0;
+    lathe(m,0,foot,0,[[0,.073],[f,.073],[f,.15],[f+.036,.2],[w*.83,.29],[w*.965,h-foot-.141],[w,h-foot],[w-.042,h-foot],[w-.06,h-foot-.14],[w*.72,.327],[f,.24],[0,.24]],48);
+    lathe(cupM,0,foot,0,[[w*.837,.291],[w*.972,h-foot-.141],[w*.986,h-foot-.061]],48);
+    ring(edge,0,h-.001,0,w-.019,.022,48);ring(edge,0,foot+.162,0,f+.016,.012);
+    const radius=w-.052;lathe(tea,0,h,0,[[radius,-.137],[radius,-.088],[radius-.022,-.096],[radius*.77,-.099],[radius*.37,-.098],[0,-.096]],48);
+    ring(tea,0,h-.096,0,radius-.007,.009,48);
+    if(covered){
+      const lift=-.009;
+      lathe(cupM,0,h+lift,0,[[w-.032,0],[w-.044,.038],[w*.64,.124],[.14,.166],[.062,.177],[0,.177]],44);
+      cyl(clay,0,h+lift+.21,0,.128,.106,.073);ring(cupM,0,h+lift+.261,0,.121,.016);
     }
-    if(ear){
-      let bowl=(ma,ps)=>add(ma,new T.LatheGeometry(ps.map(p=>new T.Vector2(...p)),44).scale(1.52,1,.91),0,0,0);
-      bowl(cupM,[[0,0],[.214,0],[.24,.052],[.33,.16],[w,.45],[w,h],[w-.043,h],[w-.066,.37],[.245,.12],[0,.1]]);
-      bowl(edge,[[w+.001,h-.046],[w+.001,h],[w-.046,h]]);
-      bowl(tea,[[0,.36],[.354,.36],[.354,.375],[0,.375]]);
-      for(let dir of pair){ball(cupM,0,.421,dir*.394,.36,.049,.146);ball(edge,0,.465,dir*.408,.27,.013,.078)}
-    }else{
-      let foot=high?.476:0;
-      if(high)lathe(cupM,0,0,0,[[.27,.07],[.29,.112],[.157,.19],[.14,.44],[.201,.537],[.269,.59]]);
-      lathe(m,0,foot,0,[[0,.073],[f,.073],[f,.15],[f+.036,.2],[w*.83,.29],[w*.965,h-foot-.141],[w,h-foot],[w-.042,h-foot],[w-.06,h-foot-.14],[w*.72,.327],[f,.24],[0,.24]],48);
-      lathe(cupM,0,foot,0,[[w*.837,.291],[w*.972,h-foot-.141],[w*.986,h-foot-.061]],48);
-      ring(edge,0,h-.001,0,w-.019,.022,48);ring(edge,0,foot+.162,0,f+.016,.012);
-      const radius=w-.052;lathe(tea,0,h,0,[[radius,-.137],[radius,-.088],[radius-.022,-.096],[radius*.77,-.099],[radius*.37,-.098],[0,-.096]],48);
-      ring(tea,0,h-.096,0,radius-.007,.009,48);
-      if(covered){
-        const lift=-.009;
-        lathe(cupM,0,h+lift,0,[[w-.032,0],[w-.044,.038],[w*.64,.124],[.14,.166],[.062,.177],[0,.177]],44);
-        cyl(clay,0,h+lift+.21,0,.128,.106,.073);ring(cupM,0,h+lift+.261,0,.121,.016);
-      }
-      if(era==='song'||era==='wudai')for(let j=0;j<22;j++){
-        let a=j*2.4,d=radius*(.2+.68*Math.sqrt(j/38));ball(foam,Math.sin(a)*d,h-.095,Math.cos(a)*d,.033,.012,.033)
-      }
+    if(era==='song'||era==='wudai')for(let j=0;j<22;j++){
+      let a=j*2.4,d=radius*(.2+.68*Math.sqrt(j/38));ball(foam,Math.sin(a)*d,h-.095,Math.cos(a)*d,.033,.012,.033)
     }
     glow(x,.013,z,.97,.97,.49)
   }
