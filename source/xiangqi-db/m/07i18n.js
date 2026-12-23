@@ -1711,11 +1711,18 @@ function i18nStoryData(value,lang){
   return value;
 }
 const I18N_CACHE=new Map();
+/* 12/23：補漏用的句型和字典，排在最後（內建、外掛字典、小帥的閒聊都翻不出才用），原本就有英文的句子一個字都不會變。
+   I18N_WAIT＝外掛字典還在下載：先不補，等它載完（或載不到）再補，免得先換成補漏的寫法、之後換不回外掛字典的。
+   I18N_LATEQ＝便宜的先行判斷：沒有數字、也沒有這幾個字的句子一定補不到，不必再跑一輪 */
+const I18N_LATE=[],I18N_LATEX=Object.create(null);var I18N_WAIT=0;
+const I18N_LATEQ=/\d|不能丟|的電腦・|最好的一步|第.+回|續[一二三四五六七八九十]|下一場：|先打下「|他走了「|路過|不一定在了|這裡換成了|真實的.天|四時風物匣|裁判看盤|這一段重來|用錯了子|這一步|錯在哪一步|覆盤|散佚手稿|沒下完/;
 /* 翻一句：翻得完整回英文；沒有中文回 null（不用換）；還剩中文也回 null（不換） */
 function i18nText(s){s=String(s==null?"":s);if(!I18N_CJK.test(s)||(s.length>600&&!Object.prototype.hasOwnProperty.call(I18N_EN,s)))return null;if(I18N_CACHE.has(s))return I18N_CACHE.get(s);
-  let r=i18nCore(s.trim(),0,false);if((r==null||I18N_CJK.test(r))&&I18N_EXN)r=i18nCore(s.trim(),0,true);if(r!=null&&I18N_CJK.test(r.replace(I18N_NMRE,"")))r=null;if(r==null){if(typeof i18nBotLook==="function"&&I18N_BOT)r=i18nBotLook(s,x=>i18nText(x))/* 12/10：小帥的閒聊（07i18nb-bot.js）最後才查 */}else r=r.replace(/[]/g,"");if(I18N_CACHE.size>4000)I18N_CACHE.clear();I18N_CACHE.set(s,r);return r}
+  let r=i18nCore(s.trim(),0,false);if((r==null||I18N_CJK.test(r))&&I18N_EXN)r=i18nCore(s.trim(),0,true);if(r!=null&&I18N_CJK.test(r.replace(I18N_NMRE,"")))r=null;if(r==null){if(typeof i18nBotLook==="function"&&I18N_BOT)r=i18nBotLook(s,x=>i18nText(x))/* 12/10：小帥的閒聊（07i18nb-bot.js）最後才查 */;if(r==null&&!I18N_WAIT&&I18N_LATEQ.test(s)){r=i18nCore(s.trim(),0,2);if(r!=null&&I18N_CJK.test(r.replace(I18N_NMRE,"")))r=null;if(r!=null)r=r.replace(/[]/g,"")}}else r=r.replace(/[]/g,"");if(I18N_CACHE.size>4000)I18N_CACHE.clear();I18N_CACHE.set(s,r);return r}
 /* x＝可以用外掛字典（i18nText 第二輪才開）：內建翻得出的一律照內建，外掛只補翻不出的 */
-function i18nCore(s,depth,x){if(!s)return"";if(!I18N_CJK.test(s))return s;if(depth>10)return null;
+function i18nCore(s,depth,x){const r=i18nCore1(s,depth,x);if(r!=null||x!==2||depth>10)return r;if(I18N_LATEX[s])return I18N_LATEX[s];
+  for(const[re,fn]of I18N_LATE){const m=s.match(re);if(m){const y=fn(m,z=>i18nCore(String(z).trim(),depth+1,x));if(y!=null)return y}}return null}
+function i18nCore1(s,depth,x){if(!s)return"";if(!I18N_CJK.test(s))return s;if(depth>10)return null;
   if(Object.prototype.hasOwnProperty.call(I18N_STORY_EN,s))return I18N_STORY_EN[s];
   if(Object.prototype.hasOwnProperty.call(I18N_EN,s))return I18N_EN[s];if(x&&Object.prototype.hasOwnProperty.call(I18N_EX,s))return I18N_EX[s];
   for(const L of x?[I18N_PAT,I18N_PATX]:[I18N_PAT])for(const[re,fn]of L){const m=s.match(re);if(m){const r=fn(m,y=>i18nCore(String(y).trim(),depth+1,x));if(r!=null)return r}}
@@ -1904,9 +1911,9 @@ Object.assign(I18N_EN,{"首頁畫風":"Home art style","目前":"Current","寫�
   "首頁換成寫實畫風":"Home screen now uses the realistic art","首頁換回水墨畫風":"Home screen back to the ink-painting art"});
 /* 12/23（發布候選版實看）：進度、結算、判定這一類「數字＋步／次／題／段」的句子英文版還是中文。
    起因是 07-legend.js 的「你走（4／10 步）」「失誤 0 次」；照同一種寫法掃過 m/*.js，沒有英文的一起補。
-   放在後面 push，只補前面都翻不出的；第二段以後的 T() 翻不出就整句留中文，不會半中半英。 */
+   放進 I18N_LATE（見 i18nText），內建和外掛字典都翻不出才用；第二段以後的 T() 翻不出就整句留中文，不會半中半英。 */
 {const P1=(n,a,b)=>n+" "+(String(n)==="1"?a:b),mv=n=>P1(n,"move","moves"),NB=s=>i18nCnNum(s)||s,pcs=s=>s.split("、").map(x=>I18N_PN[I18N_PL[x]]||x).join(", "),both=(T,L,f)=>{const R=L.map(x=>T(x));return R.some(x=>x==null)?null:f(...R)};
-I18N_PAT.push(
+I18N_LATE.push(
   /* 對局段（jLevel 的 relay、duet、猜著法、殘局題）與結算 */
   [/^你走（(\d+)／(\d+) 步）$/,m=>"Your move ("+m[1]+"/"+m[2]+")"],
   [/^第 (\d+) 段・你走（(\d+)／(\d+) 步）$/,m=>"Section "+m[1]+" · Your move ("+m[2]+"/"+m[3]+")"],
@@ -1941,17 +1948,17 @@ I18N_PAT.push(
   [/^📖 (讀|回到)第([一二三四五六七八九十\d]+)回(?:的正文)?$/,m=>"📖 "+(m[1]==="讀"?"Read":"Back to")+" Chapter "+NB(m[2])],
   [/^🔒 這一卷要 Lv (\d+) 或棋罐 (\d+) 子：下船到 🏮 驛站找人下棋練等，或回前面的回多收幾顆子。$/,m=>"🔒 This volume needs Lv "+m[1]+" or "+m[2]+" pieces in the jar: go ashore to the 🏮 Post Station and play to level up, or collect more pieces in earlier chapters."],
   [/^([\d,]+)／([\d,]+) 修為・累積 ([\d,]+)$/,m=>m[1]+"/"+m[2]+" XP · Total "+m[3]],[/^累積 ([\d,]+) 修為・已到最高等級$/,m=>"Total "+m[1]+" XP · Top level"],
-  [/^用 (\d+) 張手稿換一條線索$/,m=>"Trade "+m[1]+" manuscripts for a clue"],
+  [/^用 (\d+) 張手稿換一條線索$/,m=>"Trade "+P1(m[1],"manuscript","manuscripts")+" for a clue"],
   [/^📝 散佚手稿 (\d+)／(\d+)：在園子裡點東西有機會撿到，贏施耐庵一盤一定給一張；湊滿 (\d+) 張換一條線索。$/,m=>"📝 Lost manuscripts "+m[1]+"/"+m[2]+": tap things in the gardens to find them, or beat Shi Nai'an for a sure one. "+m[3]+" make a clue."],
   [/^📝 (.+?)邊上掉了一張沾了墨的手稿，像是誰寫故事寫到一半掉的（散佚手稿 (\d+) 張，湊滿 (\d+) 張可以換一條秘境棋友的線索）$/,m=>"📝 An ink-stained page lies here, as if dropped halfway through a story (Lost manuscripts "+m[2]+"; "+m[3]+" make a clue to a hidden friend)"],
   [/^📝 施耐庵塞給你一張手稿：「這一回寫的是別人藏身的地方，你拿去吧。」（散佚手稿 (\d+) 張）$/,m=>"📝 Shi Nai'an slips you a page: \"This chapter tells where someone is hiding. Take it.\" (Lost manuscripts "+m[1]+")"],
   [/^已解 (\d+) 局$/,m=>m[1]+" solved"],
   /* 古戰場 */
   [/^下一場：(.+?) ›$/,(m,T)=>both(T,[m[1]],a=>"Next battle: "+a+" ›")],[/^先打下「(.+?)」(?:才開)?$/,(m,T)=>both(T,[m[1]],a=>"Take \""+a+"\" first")],
-  [/^(?:🔒 )?卷([一二三四五六七八九\d]+)先打下 (\d+) 場，卷([一二三四五六七八九\d]+)才會開$/,m=>"Take "+m[2]+" battles in Vol. "+NB(m[1])+" to open Vol. "+NB(m[3])],
+  [/^(?:🔒 )?卷([一二三四五六七八九\d]+)先打下 (\d+) 場，卷([一二三四五六七八九\d]+)才會開$/,m=>"Take "+P1(m[2],"battle","battles")+" in Vol. "+NB(m[1])+" to open Vol. "+NB(m[3])],
   [/^讓子對弈：你少了(.+?)，跟第 (\d+) 級「(.+?)」電腦下一盤，贏了才算$/,(m,T)=>both(T,[m[1],m[3]],(a,b)=>"Handicap game: you play without "+a+". Beat the level "+m[2]+" computer ("+b+") to take it")],
-  [/^全部 (\d+) 場都打下來，得到稱號「(.+?)」。$/,(m,T)=>both(T,[m[2]],a=>"All "+m[1]+" battles taken. Title earned: "+a+".")],
-  [/^🏆 (.+?)全部 (\d+) 場戰役都打下來了！得到稱號「(.+?)」。$/,(m,T)=>both(T,[m[1],m[3]],(a,b)=>"🏆 "+a+": all "+m[2]+" battles taken! Title earned: "+b+".")],
+  [/^全部 (\d+) 場都打下來，得到稱號「(.+?)」。$/,(m,T)=>both(T,[m[2]],a=>"All "+P1(m[1],"battle","battles")+" taken. Title earned: "+a+".")],
+  [/^🏆 (.+?)全部 (\d+) 場戰役都打下來了！得到稱號「(.+?)」。$/,(m,T)=>both(T,[m[1],m[3]],(a,b)=>"🏆 "+a+": all "+P1(m[2],"battle","battles")+" taken! Title earned: "+b+".")],
   /* 出題、合作殘譜、古譜、奇女子 */
   [/^([紅黑])先 (\d+) 步殺$/,m=>(m[1]==="紅"?"Red":"Black")+" first, mate in "+m[2]],
   [/^(✔ 題目做好了：|朋友出的象棋題，|我解開了朋友出的象棋題：)([紅黑])先 (\d+) 步殺(，你解得開嗎？|，一次就對|，走錯 (\d+) 次)?$/,m=>({"✔":"✔ Puzzle ready: ","朋":"A friend's Xiangqi puzzle: ","我":"I solved a friend's Xiangqi puzzle: "})[m[1][0]]+(m[2]==="紅"?"Red":"Black")+" first, mate in "+m[3]+(!m[4]?"":m[5]?", "+P1(m[5],"wrong move","wrong moves"):m[4]==="，一次就對"?", first try":". Can you solve it?")],
@@ -2037,10 +2044,10 @@ I18N_PAT.push(
   [/^輪到你（([紅黑])方?）走・第 (\d+) 步$/,m=>"Your turn ("+(m[1]==="紅"?"Red":"Black")+") · Move "+m[2]],
   [/^同桌對弈下到第 (\d+) 手。要接著下，還是開一盤新的？$/,m=>"Your same-table game is at move "+m[1]+". Continue it, or start a new one?"],
   [/^來源：(.+?)，第 (\d+) 步之後的局面。$/,(m,T)=>both(T,[m[1]],a=>"Source: "+a+", position after move "+m[2]+".")],
-  [/^等 (\d+) 場$/,m=>m[1]+" battles in all"],[/^測驗 (\d+) 次$/,m=>P1(m[1],"test","tests")],[/^猜著法 (\d+) 局$/,m=>P1(m[1],"guessing game","guessing games")],[/^練習量約 (\d+) 盤$/,m=>"about "+P1(m[1],"game","games")+" of practice"],
+  [/^等 (\d+) 場$/,m=>P1(m[1],"battle","battles")+" in all"],[/^測驗 (\d+) 次$/,m=>P1(m[1],"test","tests")],[/^猜著法 (\d+) 局$/,m=>P1(m[1],"guessing game","guessing games")],[/^練習量約 (\d+) 盤$/,m=>"about "+P1(m[1],"game","games")+" of practice"],
   [/^他走了「(.+?)」，你下一手就「(.+?)」。$/,(m,T)=>both(T,[m[1],m[2]],(a,b)=>"He played \""+a+"\"; your next move is \""+b+"\".")],
   [/^亮了 (\d+)／(\d+) 邊$/,m=>m[1]+"/"+m[2]+" sides lit"]);
-Object.assign(I18N_EN,{"⚖ 裁判看盤…":"⚖ Judging the position…","沒有拿下，這一段重來。":"Not taken. Retry this section.","這一段重來。":"Retry this section.","最後一將用錯了子。":"The final check used the wrong piece.",
+Object.assign(I18N_LATEX,{"⚖ 裁判看盤…":"⚖ Judging the position…","沒有拿下，這一段重來。":"Not taken. Retry this section.","這一段重來。":"Retry this section.","最後一將用錯了子。":"The final check used the wrong piece.",
   "🎴 這一步沒過":"🎴 Not cleared","就是這一步":"This is the move","不是這一步，再擺一遍看看":"Not this one. Set it up again and look","✔ 對，就是這一步":"✔ Yes, this is the move","他錯在哪一步？":"Which move was his mistake?","覆盤：整盤從頭擺一遍":"Review: replay the whole game from the start",
   "這一盤的棋譜沒有留下來，再下一盤才能覆盤。":"This game's record wasn't kept. Play another one to review it.","散佚手稿":"Lost manuscripts","還有一盤沒下完":"One game is unfinished"})}
 /* 12/18 W346（PA080）：石桌往事下滿步數過關的吐司（survive 那句原本也沒有英文，順手補） */
@@ -2142,14 +2149,22 @@ function i18nBoot(){try{document.documentElement.lang=i18nHtmlLang()}catch(e){}
   try{if(typeof axsAlert==="function"){const o=axsAlert;axsAlert=function(t){return o.call(this,i18nSay(t))}}}catch(e){}
   /* 11/17 測試員 B 第 6 輪 N6-5：短訊息（00-util toast）先翻再量寬度。原本照中文量（一行放得下就 nowrap），翻成英文變長後被切掉（星門圍城開局「Star Gate Siege · Easy 1 · Trade for the Key Lane (Ea…」） */
   try{if(typeof toast==="function"){const o=toast;toast=function(m){return o.call(this,typeof m==="string"?i18nSay(m):m)}}}catch(e){}
-  i18nCss();i18nTabKeys();
+  i18nCss();i18nTabKeys();try{i18nTitleWatch()}catch(e){}
   /* 11/17 測試員 B 第 8 輪 N8-2：開機前就開著的視窗（序局邀局），播報區念的中文等外掛字典載完換成英文（00-util mdSayEn；它自己叫 i18nExtLoad，下一行再叫拿到的是同一個） */
   try{document.querySelectorAll(".modal").forEach(m=>{if(m._ax&&typeof mdSayEn==="function")mdSayEn(m)})}catch(e){}
   try{i18nApply(document.body)}catch(e){}i18nWatch();i18nExtLoad()}
+/* 12/23：窄螢幕英文頂欄標題最多兩行（line-clamp），第三行會被藏掉（320 寬、右邊三顆鈕的「East Gate Breakout, Bianliang」）→ 只有超過兩行的才一次小 1px（最小 12px），放得下的維持原本字級 */
+function i18nTitleFit(){const T=document.getElementById("title"),B=document.getElementById("topbar");if(!T)return;T.style.removeProperty("font-size");
+  if(i18nLang()!=="en"||innerWidth>480||T.querySelector("button,select,[role=tablist]")||B&&B.classList.contains("clk-nt")||getComputedStyle(T).whiteSpace==="nowrap")return;
+  const lines=()=>{const r=document.createRange();r.selectNodeContents(T);const Y=[];for(const q of r.getClientRects()){if(q.width<1)continue;const y=(q.top+q.bottom)/2;if(!Y.some(z=>Math.abs(z-y)<8))Y.push(y)}return Y.length};
+  for(let z=Math.ceil(parseFloat(getComputedStyle(T).fontSize))-1;z>=12&&lines()>2;z--)T.style.setProperty("font-size",z+"px")}
+function i18nTitleWatch(){const T=document.getElementById("title");if(!T||typeof MutationObserver==="undefined")return;let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{i18nTitleFit()}catch(e){}})};
+  new MutationObserver(go).observe(T,{childList:true,subtree:true,characterData:true});addEventListener("resize",go);if(typeof ResizeObserver==="function")new ResizeObserver(go).observe(T.parentNode);try{document.fonts.ready.then(go)}catch(e){}go()}
 /* 外掛字典（介面補字）：抓到就併進字典，整頁沒翻到的再翻一次；抓不到就只用內建的 */
 let I18N_EXT=null;
-function i18nExtLoad(){if(I18N_EXT)return I18N_EXT;if(typeof fetch!=="function")return I18N_EXT=Promise.resolve(0);
-  I18N_EXT=fetch("data/i18n-en.json").then(r=>r.ok?r.json():null).then(o=>{const n=i18nExtMerge(o);if(n&&document.body){try{i18nApply(document.body)}catch(e){}try{if(typeof axmFix==="function")axmFix(document.body)}catch(e){}try{document.dispatchEvent(new Event("xq-i18n-ext"))}catch(e){}}return n})   /* 11/17 第 21 輪 77：字典比畫面晚到時，11b 用中文組好的讀螢幕名稱（按鈕文字有圖示或・的）照翻好的字重算一次；也通知 07w9 出口標籤照英文寬度重新推回畫面內 */.catch(()=>0);return I18N_EXT}
+I18N_WAIT=1;   /* 到外掛字典載完（或載不到）為止，補漏句型先不用 */
+function i18nExtLoad(){if(I18N_EXT)return I18N_EXT;if(typeof fetch!=="function"){I18N_WAIT=0;return I18N_EXT=Promise.resolve(0)}
+  I18N_EXT=fetch("data/i18n-en.json").then(r=>r.ok?r.json():null).catch(()=>null).then(o=>{I18N_WAIT=0;I18N_CACHE.clear();const n=i18nExtMerge(o);if(document.body){try{i18nApply(document.body)}catch(e){}try{if(typeof axmFix==="function")axmFix(document.body)}catch(e){}try{document.dispatchEvent(new Event("xq-i18n-ext"))}catch(e){}}return n})   /* 11/17 第 21 輪 77：字典比畫面晚到時，11b 用中文組好的讀螢幕名稱（按鈕文字有圖示或・的）照翻好的字重算一次；也通知 07w9 出口標籤照英文寬度重新推回畫面內 */.catch(()=>0);return I18N_EXT}
 /* 底欄四顆（m.html 寫死的）照 data-go 標上鍵，不靠字 */
 const I18N_TABK={"#/":"tab.home","#/lobby":"tab.online","#/db":"tab.library","#/settings":"tab.settings"};
 function i18nTabKeys(){try{document.querySelectorAll("#tabbar [data-go]").forEach(b=>{const k=I18N_TABK[b.getAttribute("data-go")];if(k&&!b.hasAttribute("data-i18n"))b.setAttribute("data-i18n",k)})}catch(e){}}
@@ -2256,12 +2271,8 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   /* 11/17 第 25 輪 V5：375 寬斷網時英文標題被拆成「Xiangqi / Qianq… / u」，u 壓在時辰上 → 窄螢幕英文標題不在字中間斷行，最多兩行、超過就藏掉 */
   /* 11/17 第 26 輪 W1（V5 的退步）：全站 * 是 border-box，頂欄有時辰鐘時 #title 底下留 36px 給鐘的小字（07w8 #topbar.clk-on #title），max-height:2.35em 把這 36px 也算進去 → 標題只剩 40px 高、頂欄壓扁成 52px、鐘被推出畫面上緣、標題疊在時辰字上 → 有鐘時上限改成「兩行 20px＋底下 36px」＝76px（跟 1514 一樣），沒鐘時才用 2.35em */
   "@media (max-width:480px){html[lang=en] #title{overflow-wrap:normal!important;word-break:normal;max-height:2.35em;overflow:hidden!important}html[lang=en] #topbar.clk-on #title{max-height:76px}}",
-  /* 12/23：標題前面的小圖示 1.3em 比行高 1.15 還高，把行撐開，兩行的標題第二行底下被切掉 5px（古戰場對局、結算）→ 圖示不撐行高 */
-  "@media (max-width:480px){html[lang=en] #title .eic{margin-top:-.3em;margin-bottom:-.3em}}",
-  /* 12/23：古戰場清單的標題「Northern and Southern dynasties · 26 battles」在 320 寬一行放不下 */
-  "@media (max-width:374px){html[lang=en] .bt2-lh b{font-size:13px;letter-spacing:-.2px}}",
-  /* 12/23：關卡頁頂欄右邊有三顆鈕，320 寬「East Gate Breakout, Bianliang」排成三行、第三行被藏掉 → 320 寬的英文標題字小一點，兩行放得下 */
-  "@media (max-width:374px){html[lang=en] #title{font-size:calc(13px * min(var(--fz,1),1.3));letter-spacing:0}}",
+  /* 12/23：標題前面的小圖示 1.3em 比行高 1.15 還高，把第一行撐高，兩行的標題第二行底下被切掉 5px（古戰場對局、結算）→ 有圖示時高度上限加上圖示多出來的；最多兩行照舊由 line-clamp 管 */
+  "@media (max-width:480px){html[lang=en] #title:has(.eic){max-height:calc(2.35em + 10px)}}",
   "@media (max-width:480px){html[lang=en] #topbar #title:has(.cpu-seg){display:block;max-height:none;overflow:visible!important}}",
   /* 11/17 第 27 輪 X3（測試員 D）：#/lobby、#/db、#/settings 這種「標題不顯示、只留時辰鐘」的頁（07w8 clk-nt，標題字是透明的），英文兩行規則照樣把看不見的標題撐成兩行、頂欄 83px，上面空一塊 → 這種頁標題只排一行（頂欄跟中文一樣 63px） */
   "html[lang=en] #topbar.clk-nt #title{white-space:nowrap!important;-webkit-line-clamp:1;max-height:56px}",
