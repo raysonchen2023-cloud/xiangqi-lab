@@ -2157,9 +2157,9 @@ function i18nBoot(){try{document.documentElement.lang=i18nHtmlLang()}catch(e){}
 function i18nTitleFit(){const T=document.getElementById("title"),B=document.getElementById("topbar");if(!T)return;T.style.removeProperty("font-size");
   if(i18nLang()!=="en"||innerWidth>480||T.querySelector("button,select,[role=tablist]")||B&&B.classList.contains("clk-nt")||getComputedStyle(T).whiteSpace==="nowrap")return;
   const lines=()=>{const r=document.createRange();r.selectNodeContents(T);const Y=[];for(const q of r.getClientRects()){if(q.width<1)continue;const y=(q.top+q.bottom)/2;if(!Y.some(z=>Math.abs(z-y)<8))Y.push(y)}return Y.length};
-  for(let z=Math.ceil(parseFloat(getComputedStyle(T).fontSize))-1;z>=12&&lines()>2;z--)T.style.setProperty("font-size",z+"px")}
+  for(let z=Math.ceil(parseFloat(getComputedStyle(T).fontSize))-1;z>=12&&lines()>2;z--)T.style.setProperty("font-size",z+"px","important")}   /* important：離線標籤那組（07w8 .offt1）的字級帶 !important */
 function i18nTitleWatch(){const T=document.getElementById("title");if(!T||typeof MutationObserver==="undefined")return;let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{i18nTitleFit()}catch(e){}})};
-  new MutationObserver(go).observe(T,{childList:true,subtree:true,characterData:true});addEventListener("resize",go);if(typeof ResizeObserver==="function")new ResizeObserver(go).observe(T.parentNode);try{document.fonts.ready.then(go)}catch(e){}go()}
+  new MutationObserver(go).observe(T,{childList:true,subtree:true,characterData:true});if(T.parentNode)new MutationObserver(go).observe(T.parentNode,{attributes:true,attributeFilter:["class"]});addEventListener("resize",go);if(typeof ResizeObserver==="function")new ResizeObserver(go).observe(T.parentNode);try{document.fonts.ready.then(go)}catch(e){}go()}
 /* 外掛字典（介面補字）：抓到就併進字典，整頁沒翻到的再翻一次；抓不到就只用內建的 */
 let I18N_EXT=null;
 I18N_WAIT=1;   /* 到外掛字典載完（或載不到）為止，補漏句型先不用 */
