@@ -108,3 +108,23 @@ test("〔行為〕大廳虛擬角色「醉劍書生」顯示成「聽劍書生�
   assert.match(fs.readFileSync(path.join(ROOT, "xiangqi-db", "m", "07i18n.js"), "utf8"), /"聽劍書生":"Sword Song Scholar"/, "英文名字");
   const bad = src.slice(a, b).replace('s==="醉劍書生"', 's==="醉劍客"'); assert.notEqual(bad, src.slice(a, b)); assert.equal(make(bad)(p), "醉劍書生", "改壞驗證：比對字打錯就換不到")
 });
+
+/* 換過的圖同檔名：網址版本沒換，看過舊圖的瀏覽器會一直用存著的那張 */
+test("〔行為〕換過的漢組場景圖和魏晉驛站橫式圖，網址版本跟沒換的圖不同", () => {
+  const M = path.join(ROOT, "xiangqi-db/m"), rd = f => fs.readFileSync(path.join(M, f), "utf8"), line = (s, a) => { const i = s.indexOf(a); assert.ok(i >= 0, a); return s.slice(i, s.indexOf("\n", i)) };
+  const sw = rd("07sw-scenewide.js"), cp = rd("07y7-cupmap.js"), yz = rd("07m-yizhan.js"), hb = rd("07y-hubmap.js");
+  const src = new Function('const SCW_IMGV="1125";' + line(sw, "const scwSrc=") + "\nreturn scwSrc")();
+  const C = new Function("SCW", "xqClImg", line(cp, "const CP2_IMGV=") + "\n" + line(cp, "const cp2Img=") + '\nconst CP2_L1610={f:"cupmap/cup_day_classic_l1610"};' + line(cp, 'if(typeof SCW!=="undefined"){SCW["cupmap') + "\n" + line(cp, 'if(typeof SCW!=="undefined")SCW["cupmap/cup_day_han"].v') + "\nreturn cp2Img");
+  const SCW = {}, img = C(SCW, x => x);
+  assert.equal(src(SCW["cupmap/cup_day_han"]), "data/cupmap/cup_day_han_l1610.webp?v=1223");
+  assert.equal(src(SCW["cupmap/cup_day_tang"]), "data/cupmap/cup_day_tang_l1610.webp?v=1125", "沒換的不重抓");
+  for (const dk of [0, 1]) { assert.match(img(dk, "han"), /_han\.webp\?v=1223$/); assert.match(img(dk, "tang"), /_tang\.webp\?v=2370$/) }
+  const i = yz.indexOf('SCW["yizhan/"+k+"_f"]='), Y = {}; assert.ok(i > 0);
+  new Function("SCW", "k", "L", yz.slice(i, yz.indexOf("}}", i)).replace(/,walk:[\s\S]*$/, "}"))(Y, "weijin", {}); new Function("SCW", "k", "L", yz.slice(i, yz.indexOf("}}", i)).replace(/,walk:[\s\S]*$/, "}"))(Y, "tang", {});
+  assert.match(src(Y["yizhan/weijin_f"]), /weijin_f_l1610\.webp\?v=1223$/); assert.match(src(Y["yizhan/tang_f"]), /\?v=1125$/);
+  const cup = new Function('const HB_IMGV="0700",SCW_IMGV="1125",hbImg=a=>a;' + line(hb, "const hbCupSrc=") + "\nreturn hbCupSrc")(), P = { dataset: {} };
+  for (const k of ["battle_curtain_han", "battle_red_han", "battle_han"]) assert.equal(cup(P, k), "data/hubmap/" + k + ".webp?v=0700a");
+  assert.equal(cup(P, "battle_red_tang"), "data/hubmap/battle_red_tang.webp?v=0700");
+  const g = line(hb, "  const d=document.createElement(\"div\"),k0="), re = /\$\{(\/\^battle_han.*?\/\.test\(k0\)\?"a":"")\}/.exec(g); assert.ok(re, "對戰頁底圖也要換版本");
+  const f = new Function("k0", "return " + re[1]); for (const k of ["battle_han", "battle_han_winter_night"]) assert.equal(f(k), "a"); assert.equal(f("battle_tang"), "");
+});

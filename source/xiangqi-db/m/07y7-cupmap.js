@@ -12,10 +12,10 @@
      宋以後、沒停靠用原圖。圖 cup_day_<組>／cup_night_<組>（tools/era_cupgm.py 貼回原圖，金榜三扇、大掛板、英雄帖位置和原圖一樣，座標不用分組）。
      比賽日的兩盞燈也分組：han 青銅吊燈盞、weijin 青瓷吊燈盞、tang 白紗燈籠、宋以後紅紗燈；說明條目照組登記（物件寫 g:"han weijin"＝只在這幾組登記，cp2Sci） */
 const CUP_MAP_ON=true;
-const CP2_IMGV="2370";
+const CP2_IMGV="2370",CP2_HANV="1223";   /* 12/23 秦漢三國那組日夜圖換過（耳杯改漆碗），只有這組換版本 */
 const CP2_GRP={qin:"han",han:"han",sanguo:"han",weijin:"weijin",nanbei:"weijin",sui:"weijin",tang:"tang",wudai:"tang"};
 const cp2Grp=()=>{let e="";try{e=typeof hbDockEra==="function"?hbDockEra():typeof sciDock==="function"?sciDock():""}catch(x){}return CP2_GRP[e]||""};
-const cp2Img=(dk,g)=>xqClImg(`data/cupmap/${dk?"cup_night":"cup_day"}${g?"_"+g:""}.webp?v=${CP2_IMGV}`);
+const cp2Img=(dk,g)=>xqClImg(`data/cupmap/${dk?"cup_night":"cup_day"}${g?"_"+g:""}.webp?v=${g==="han"?CP2_HANV:CP2_IMGV}`);
 /* 圖上各物的四角（像素 768×1376；左上、右上、右下、左下） */
 const CP2_SCR=[[[192,484],[258,487],[258,742],[192,738]],[[276,472],[494,472],[494,660],[276,660]],[[518,487],[583,484],[583,738],[518,742]]];
 const CP2_BRD=[[575,562],[675,570],[674,800],[577,787]];
@@ -65,6 +65,7 @@ const CP2_L1610={ready:true,f:"cupmap/cup_day_classic_l1610",w:2560,h:1600,
   walk:{W:2560,H:1600,el:40,h:[.15,95,.0035],look0:[50,40],home:"home",N:{"home":[50,95],"mid":[50,80],"top":[50,69],"brd":[73,66]},E:"home-mid mid-top top-brd",HS:{"cp2Book":["top",49,55,"wave"],"cp2Scr":["mid",50,40,"idle"],"cp2Brd":["brd",75,40,"idle"]}},
   fx:{scr:[[[869,429],[987,419],[987,883],[869,877]],[[1069,419],[1469,419],[1469,872],[1069,872]],[[1504,421],[1651,432],[1651,877],[1504,883]]],brd:[[1766,410],[2125,394],[2106,888],[1747,856]],book:[[1226,862],[1290,862],[1290,914],[1226,914]],lamp:[[480,282],[2102,282]],ball:[1294,250]}};
 if(typeof SCW!=="undefined"){SCW["cupmap/cup_day_classic"]=CP2_L1610;for(const g of["","_han","_tang","_weijin"])SCW["cupmap/cup_day"+g]=Object.assign({},CP2_L1610,{f:"cupmap/cup_day"+g+"_l1610",base:"cupmap/cup_day_classic"})}
+if(typeof SCW!=="undefined")SCW["cupmap/cup_day_han"].v=CP2_HANV;   /* 夜版條目由 07sw scwVarInit 從日版抄，版本跟著走 */
 /* 現在用的那張圖的座標組（橫式圖＝條目 fx、2560×1600；原圖＝原本的常數、768×1376） */
 const cp2Geo=P=>{const e=typeof scwCur==="function"?scwCur(P):null,F=e&&e.fx&&e.fx.scr?e.fx:null,W=F?e.w:768,H=F?e.h:1376;return{W,H,pc:(x,y)=>[(x/W*100).toFixed(2),(y/H*100).toFixed(2)],SCR:F?F.scr:CP2_SCR,BRD:F?F.brd:CP2_BRD,BOOK:F?F.book:CP2_BOOK,LAMP:F?F.lamp:CP2_LAMP,BALL:F?F.ball:CP2_BALL}};
 

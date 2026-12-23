@@ -46,7 +46,7 @@ const YZ_L={
   qing:{S:{"yzTr":[60,52],"yzSec":[42,64],"yzMail":[82,62],"yzSight":[74,55]},walk:{"h":[0.07,60,0.001],"look0":[60,52],"N":{"home":[34,78],"c":[44,72],"sec":[40,72],"tr":[58,66],"sight":[74,70],"mail":[80,74]},"E":"home-c c-sec c-tr tr-sight sight-mail","HS":{"yzTr":["tr",60,42,"bow"],"yzSec":["sec",42,58,"wave"],"yzMail":["mail",82,58,"wave"],"yzSight":["sight",75,56,"wave"]}}}};
 /* 注意：這支比 07w 早載入（同一段 script），最上層不能碰 SHW_YZ（const 暫時死區，typeof 也會丟錯）；el 等其他走路設定由 cfg0（SHW_PG0＋SHW_YZ）合併時帶進來 */
 if(typeof SCW!=="undefined")for(const k in YZ_L){const L=YZ_L[k];
-  SCW["yizhan/"+k+"_f"]={ready:true,f:"yizhan/"+k+"_f_l1610",w:2560,h:1600,S:L.S,exit:[14,92],safe:{l:.12,r:.12,t:.05,b:.10},walk:Object.assign({W:2560,H:1600,home:"home"},L.walk)}}
+  SCW["yizhan/"+k+"_f"]={ready:true,...(k==="weijin"?{v:"1223"}:null),f:"yizhan/"+k+"_f_l1610",w:2560,h:1600,S:L.S,exit:[14,92],safe:{l:.12,r:.12,t:.05,b:.10},walk:Object.assign({W:2560,H:1600,home:"home"},L.walk)}}
 /* 換圖重掛走路時（07sw scwWalk 叫 onCfg）：橫式圖記憶名用 yzL:<朝>，原圖照舊 yz:<朝> */
 function yzOnCfg(o,k,x){o.pfx=(x&&x.W===2560?"yzL:":"yz:")+k}
 /* 開頁就是橫式圖：圖框一開始就帶 scw-l 和 data-scw（07sw scwMount 看 data-scw 決定入口照條目擺；少了它入口會照原圖 % 擺在橫式圖上）。回傳 class 後半＋屬性 */
