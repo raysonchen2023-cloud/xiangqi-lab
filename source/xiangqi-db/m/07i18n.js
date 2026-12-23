@@ -2155,10 +2155,11 @@ function i18nBoot(){try{document.documentElement.lang=i18nHtmlLang()}catch(e){}
   try{document.querySelectorAll(".modal").forEach(m=>{if(m._ax&&typeof mdSayEn==="function")mdSayEn(m)})}catch(e){}
   try{i18nApply(document.body)}catch(e){}i18nWatch();i18nExtLoad()}
 /* 12/23：窄螢幕英文頂欄標題最多兩行（line-clamp），第三行會被藏掉（320 寬、右邊三顆鈕的「East Gate Breakout, Bianliang」）→ 只有超過兩行的才一次小 1px（最小 12px），放得下的維持原本字級 */
-function i18nTitleFit(){const T=document.getElementById("title"),B=document.getElementById("topbar");if(!T)return;if(T._i18nZ){T._i18nZ=0;T.style.removeProperty("font-size")}   /* 只收自己設的；首頁等處自己設的字級不動 */
+function i18nTitleFit(){const T=document.getElementById("title"),B=document.getElementById("topbar");if(!T)return;if(T._i18nZ){T._i18nZ=0;T.style.removeProperty("font-size")}if(T._i18nP){T._i18nP=0;T.style.removeProperty("padding-bottom");T.style.removeProperty("margin-bottom")}   /* 只收自己設的；首頁等處自己設的字級不動 */
   if(i18nLang()!=="en"||innerWidth>480||T.querySelector("button,select,[role=tablist]")||B&&B.classList.contains("clk-nt")||getComputedStyle(T).whiteSpace==="nowrap")return;
   const lines=()=>{const r=document.createRange();r.selectNodeContents(T);const Y=[];for(const q of r.getClientRects()){if(q.width<1)continue;const y=(q.top+q.bottom)/2;if(!Y.some(z=>Math.abs(z-y)<8))Y.push(y)}return Y.length};
-  for(let z=Math.ceil(parseFloat(getComputedStyle(T).fontSize))-1;z>=12&&lines()>2;z--){T._i18nZ=1;T.style.setProperty("font-size",z+"px","important")}}   /* important：離線標籤那組（07w8 .offt1）的字級帶 !important */
+  for(let z=Math.ceil(parseFloat(getComputedStyle(T).fontSize))-1;z>=12&&lines()>2;z--){T._i18nZ=1;T.style.setProperty("font-size",z+"px","important")}
+  if(lines()>2&&B&&!B.classList.contains("clk-on")){T._i18nP=1;for(const k of["padding-bottom","margin-bottom"])T.style.setProperty(k,"0px")}}   /* 縮到 12px 還要三行：第三行由 line-clamp 藏掉，字尾的 3px 留白拿掉，才不會露出第三行的字頂。important：離線標籤那組（07w8 .offt1）的字級帶 !important */
 function i18nTitleWatch(){const T=document.getElementById("title");if(!T||typeof MutationObserver==="undefined")return;let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{i18nTitleFit()}catch(e){}})};
   new MutationObserver(go).observe(T,{childList:true,subtree:true,characterData:true});if(T.parentNode)new MutationObserver(go).observe(T.parentNode,{attributes:true,attributeFilter:["class"]});addEventListener("resize",go);if(typeof ResizeObserver==="function")new ResizeObserver(go).observe(T.parentNode);try{document.fonts.ready.then(go)}catch(e){}go()}
 /* 外掛字典（介面補字）：抓到就併進字典，整頁沒翻到的再翻一次；抓不到就只用內建的 */
