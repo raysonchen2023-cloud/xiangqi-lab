@@ -90,6 +90,11 @@ test("〔行為〕英文頁名在固定一行的窄螢幕：縮到放得下，�
   assert.equal(fit1(I, 20, 200), 17); assert.equal(fit1(I, 30, 200), 13); assert.equal(fit1(I, 90, 200), 12); assert.equal(fit1(I, 30, 200, "zh"), 13, "中文也縮");
   assert.equal(fit1(swap(I, "z>=12&&T.scrollWidth>T.clientWidth+1", "false"), 30, 200), 17, "改壞對照")
 });
+test("〔行為〕標題自己被擠窄也要重縮：左右的鈕晚一步長出來，整條頂欄的寬度沒變", () => {
+  const seen = src => { const L = [], T = { parentNode: { p: 1 } }; class RO { constructor(f) { this.f = f } observe(e) { L.push(e) } } class MO { observe() {} }
+    new Function("document", "MutationObserver", "ResizeObserver", "requestAnimationFrame", "addEventListener", cut(src, "function i18nTitleWatch(", "/* 外掛字典") + ";i18nTitleWatch()")({ getElementById: () => T, fonts: { ready: { then() {} } } }, MO, RO, () => 1, () => {}); return [L.includes(T), L.includes(T.parentNode)] };
+  assert.deepEqual(seen(I), [true, true]); assert.deepEqual(seen(swap(I, "O.observe(T)}", "}")), [false, true], "改壞對照：只看整條頂欄")
+});
 test("〔行為〕渡口浮動特效每一格重寫標籤位置時，保留防重疊推開的量", () => {
   const S = M("07n-portfx.js"), b = { style: {}, dataset: { spfY: "24" } }, run = s => { new Function("SP", "px", "py", "t", cut(s, "for(const[b,[d,g,ph]]of SP)", "`;") + "`")([[b, [0, 0, 0]]], 5, 5, 1); return b.style.translate };
   assert.equal(run(S), "0.00px 24.00px"); assert.equal(run(swap(S, "+(+b.dataset.spfY||0)", "")), "0.00px 0.00px", "改壞對照"); b.dataset = {}; assert.equal(run(S), "0.00px 0.00px")
