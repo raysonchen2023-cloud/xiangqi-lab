@@ -31,18 +31,18 @@ function strip(s) {
   return o
 }
 
-const ZH = /耳杯|漆尊|酒器|[酒醉酗醺酣醴釀觴觥菸]|酩酊|宿醉|微醺|飲一杯|飲宴|宴飲|痛飲|暢飲|豪飲|壚|君幸酒|(?:抽|吸|戒|香|捲|紙|水|旱|鼻)煙(?!霧|火|花)|煙(?:草|斗|管|袋|槍|癮|酒|葉)|雪茄|檳榔|鴉片|大麻|罌粟|嗎啡|海洛因|毒品|吸毒|嗑藥|迷幻|五石散|寒食散/g;
-const EN = /\b(?:wines?|winery|beers?|liquors?|alcohol\w*|drunk\w*|booze|brandy|whisk(?:e)?y|sake|tipsy|taverns?|pubs|(?:a|the) pub|brew(?:ery|ed wine)|intoxicat\w*|hangover|tobacco|cigar\w*|smok(?:er|ers|ing)|snuff|opium|cannabis|marijuana|cocaine|heroin|morphine|narcotics?)\b/gi;
-const EMOJI = /[🍶🍷🍺🍻🍸🍹🍾🥂🥃🚬]/gu;
+const { hits } = require("./noalc-words.js");   /* 字表、例外的算法跟資料版（test-no-alcohol-tobacco-data.js）共用一份 */
 
-/* 例外：[檔名, 命中字前後原文要含的片段, 理由] */
+/* 例外：[檔名, 原文片段, 理由]。命中的字要整個落在片段裡才放行 */
 const ALLOW = [
+  ["zh.js", "坟坠垄垅垆垒垦", "簡體轉繁體的單字對照表（不是文字），畫面上不會出現；垆"], ["zh.js", "觎觏觐觑觞觯", "同上，單字對照表（觞）"], ["zh.js", "酦酱酽酾酿醖", "同上，單字對照表（酿）"],
   ["06-cpu.js", "九9９酒久", "聽棋步用的同音字表（把聽錯的字對回「九」），畫面上不會出現"],
   ["07z9m-opp3.js", "牲醴三獻", "古譜出處的題名欄位（src.title），程式沒有任何地方把它顯示出來"],
   ["07i18n.js", "\"醉劍書生\":\"Sword", "同一個舊名字的英文對照（鍵不會顯示，英文值跟「聽劍書生」一樣），萬一有地方沒經過 lbnShow 也不會出現酒字"],
   ["07x4-lobbysafe.js", "s===\"醉劍書生\"?", "大廳虛擬角色的舊名字，顯示前換成「聽劍書生」用的比對，不會顯示"],
+  ["local.js", "[\"黑龍江哈爾濱市名煙總匯\",\"黑龍江\"],[\"黑龍江哈爾濱市名煙總彙\",\"黑龍江\"],[\"黑龍江名煙總匯長白山\"", "adTeam 對照表的原名：讀出棋譜時換成地名用的比對字，不會顯示"], ["local.js", "[\"寶雞菸廠\",\"寶雞\"],[\"汾酒集團\",\"山西\"],[\"杏花村汾酒\",\"山西\"],[\"杏花酒廠\",\"山西汾陽\"],[\"如意菸酒\"", "同上，adTeam 對照表的原名"],
   ["local.js", "[酒醉菸烟]/.test(s)", "adName：把賽事欄位裡的酒商、菸商冠名拿掉用的比對式，不會顯示"],
-  ["local.js", "|百醉山杯|", "同上，adName 的比對式"],
+  ["local.js", "酒[業业行]|品酒客|百醉山杯|[菸烟]草公司", "同上，adName 的比對式"],
   ["local.js", ".replace(/白酒杯/g", "同上，adName 的比對式"],
   ["local.js", "([鳳凤])酒/g", "同上，adName 的比對式"],
 ];
@@ -56,12 +56,7 @@ function files() {
 }
 function scan(name, src, used) {
   const s = /\.(js|swift|java|kt)$/.test(name) ? strip(src) : src.replace(/<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, " ")), bad = [];
-  for (const re of [ZH, EN, EMOJI]) for (const m of s.matchAll(re)) {
-    const near = s.slice(Math.max(0, m.index - 24), m.index + m[0].length + 24);
-    const k = ALLOW.findIndex(a => a[0] === name && near.includes(a[1]));
-    if (k >= 0) { if (used) used.add(k); continue }
-    bad.push(`${name}:${s.slice(0, m.index).split("\n").length}「${m[0]}」${near.replace(/\n/g, " ")}`)
-  }
+  for (const { i, w } of hits(name, s, ALLOW, used)) bad.push(`${name}:${s.slice(0, i).split("\n").length}「${w}」${s.slice(Math.max(0, i - 24), i + w.length + 24).replace(/\n/g, " ")}`);
   return bad
 }
 
@@ -81,6 +76,9 @@ test("〔混合〕改壞驗證：放回菸酒字句要被抓到，註解和茶�
   for (const t of ["鼻煙壺", "他抽煙", "菸草", "鴉片戰爭", "帳中宴飲", "Yangzhou Tavern Notes", "a cup of wine", "snuff bottle", "🍶 漂流瓶"]) assert.ok(scan("x.js", `const a="${t}";`).length > 0, "要抓到：" + t);
   assert.ok(scan("x.js", "const a=`${b?`喝酒`:1}`;/* 酒 */").length === 1, "模板字串裡的要抓到，註解不算");
   for (const t of ["泡一壺茶", "烽煙", "煙火", "煙雨", "飲馬長江", "多喝水", "smoke", "Drink water"]) assert.deepEqual(scan("x.js", `const a="${t}";`), [], "不該誤抓：" + t);
+  /* 例外只放行片段裡的那個字，旁邊的照抓 */
+  assert.deepEqual(scan("07z9m-opp3.js", 'const a="牲醴三獻";'), []); for (const t of ["牲醴三獻醉酒", "酒宴牲醴三獻", "牲醴三獻 wine"]) assert.ok(scan("07z9m-opp3.js", `const a="${t}";`).length > 0, "例外旁邊的要抓到：" + t);
+  assert.equal(scan("07x4-lobbysafe.js", 's==="醉劍書生"?"醉酒":""').length, 2);
   assert.deepEqual(scan("x.js", '/* 酒肆 */const u="https://a.b/c";// wine\n'), [], "註解不算")
 });
 
