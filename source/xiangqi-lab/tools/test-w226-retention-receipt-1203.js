@@ -2,6 +2,8 @@
 //   ① tools/sheet-retention.gs 的 retentionDaily 也清「回條紀錄」：超過 RET_RECEIPT_DAYS 的列進「待刪預覽」，RET_APPLY＝false 不動原頁、true 才刪（vm 載入真的 .gs，假的 SpreadsheetApp）
 //   ② src/privacy.html 中英文都寫到回條紀錄和保留期限，期限從 HTML 抽出來，跟檢舉、刪除請求的期限比（取兩者較長的那個），也跟 .gs 的天數一致
 //   ③ 改壞驗證：期限判斷改掉、天數改掉、HTML 期限改成比檢舉長，都會被抓到
+//   ④ 政策日期（12/23 起不再寫死某一天，每次改政策不用改測試）：中英文同一天、格式固定、日期真的存在、不早於 2026-12-11、不晚於 release.json 版號的日期和今天，
+//      privacy.md、family.md 的「最後核對」也是同一天；每一種改壞都要紅，而且要因為那個原因紅
 // 用法：node --test xiangqi-lab/tools/test-w226-retention-receipt-1203.js
 "use strict";
 const assert = require("node:assert/strict"), test = require("node:test"), fs = require("fs"), path = require("path"), vm = require("vm");
@@ -93,6 +95,42 @@ function enDays(s) {
   throw new Error("看不懂的期限：" + s);
 }
 function section(html, id) { const i = html.indexOf('id="' + id + '"'), j = html.indexOf("<h2", i + 1); assert.ok(i >= 0 && j > i, "找得到 " + id); return html.slice(i, j) }
+/* 政策日期一律換成 YYYYMMDD 數字比。格式照現在頁面的寫法（不補零），日期要真的存在（11 月 31 日不算） */
+const EN_MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DATE_MIN = 20261211;   /* 改成比對之前寫死的那一天：日期只會往後，不會比它早 */
+const ZH_DATE = "\\d{4} 年 \\d{1,2} 月 \\d{1,2} 日", RE_ZH = new RegExp("最後更新：(" + ZH_DATE + ")。", "g"), RE_EN = /Last updated: (\d{1,2} [A-Z][a-z]+ \d{4})\./g, RE_MD = new RegExp("^最後核對：(" + ZH_DATE + ")", "gm");
+const zhD = n => `${Math.floor(n / 1e4)} 年 ${Math.floor(n / 100) % 100} 月 ${n % 100} 日`, enD = n => `${n % 100} ${EN_MON[Math.floor(n / 100) % 100 - 1]} ${Math.floor(n / 1e4)}`;
+const ymdOf = ms => { const t = new Date(ms); return t.getUTCFullYear() * 1e4 + (t.getUTCMonth() + 1) * 100 + t.getUTCDate() };
+const msOf = n => Date.UTC(Math.floor(n / 1e4), Math.floor(n / 100) % 100 - 1, n % 100), plus = (n, d) => ymdOf(msOf(n) + d * DAY);
+const real = (n, what) => { assert.equal(ymdOf(msOf(n)), n, "日期不存在：" + what); return n };
+function one(text, re, mark, name) {   /* 只能有一處，而且那一處的格式要對 */
+  assert.equal(text.split(mark).length - 1, 1, name + "：「" + mark + "」要剛好一處");
+  const m = [...text.matchAll(re)]; assert.equal(m.length, 1, name + "：「" + mark + "」後面的日期格式不對"); return m[0][1];
+}
+function zhYmd(s, name) { const m = s.match(/\d+/g).map(Number), n = m[0] * 1e4 + m[1] * 100 + m[2]; assert.equal(zhD(n), s, name + "：日期格式不對（不補零）：" + s); return real(n, s) }
+function htmlDate(html, name) {
+  const zs = one(html, RE_ZH, "最後更新：", name), es = one(html, RE_EN, "Last updated:", name), z = zhYmd(zs, name);
+  const p = es.split(" "), mo = EN_MON.indexOf(p[1]) + 1; assert.ok(mo > 0, name + "：英文月份不對：" + es);
+  const e = +p[2] * 1e4 + mo * 100 + +p[0]; assert.equal(enD(e), es, name + "：英文日期格式不對（不補零）：" + es); real(e, es);
+  assert.equal(e, z, `${name}：中英文日期不一致（${zs}／${es}）`);
+  assert.ok(z >= DATE_MIN, `${name}：日期倒退，早於 ${zhD(DATE_MIN)}：${zs}`);
+  return z;
+}
+function mdDate(md, name) { const l = md.split("\n").filter(x => x.startsWith("最後核對：")); assert.equal(l.length, 1, name + "：開頭是「最後核對：」的行要剛好一行"); const m = [...l[0].matchAll(RE_MD)]; assert.equal(m.length, 1, name + "：「最後核對」後面的日期格式不對"); return zhYmd(m[0][1], name) }
+/* 上限取「release.json 版號的日期」和「今天（臺灣時間）」較早的那個。
+   公開倉庫一定有 release.json，沒有或版號格式不對就紅，不當作沒有上限；只有開發者電腦的資料夾還沒組過網站時（need＝false）退回只比今天。
+   source 的 privacy.html 改了、還沒發布（跟網站根目錄那份不一樣）：md 要跟網站那份同一天（md 跟發布一起換）；source 那份不能比網站那份早，也不能晚於今天——
+   那一版還沒有版號，拿上一版的版號比沒有意義。發布 PR 兩份一定相同（guard-release-pr.cjs 比對），就會照版號比 */
+function checkDates({ src, site, priv, fam, release, need, today }) {
+  const s = htmlDate(src, "src/privacy.html"), w = htmlDate(site, "網站 privacy.html");
+  for (const [name, t] of [["privacy.md", priv], ["family.md", fam]]) { const d = mdDate(t, name); assert.equal(d, w, `${name} 的最後核對（${zhD(d)}）跟 privacy.html 的最後更新（${zhD(w)}）不是同一天`) }
+  const ver = (/^(\d{8})-\d{4}$/.exec(String(release)) || [])[1];
+  if (need) assert.ok(ver, "release.json 要有版號（YYYYMMDD-HHMM）：" + release);
+  if (ver) assert.ok(w <= real(+ver, "版號 " + release), `日期晚於發布版號 ${release}：${zhD(w)}`);
+  assert.ok(w <= today, "日期在未來（晚於今天，臺灣時間）：" + zhD(w));
+  if (src !== site) { assert.ok(s >= w, `還沒發布的政策日期倒退：${zhD(s)} 早於網站上的 ${zhD(w)}`); assert.ok(s <= today, "還沒發布的政策日期在未來：" + zhD(s)) }
+  return w;
+}
 function checkHtml(html) {
   /* 中文：保留期限一覽 */
   const zk = section(html, "zh-keep");
@@ -122,18 +160,73 @@ function checkHtml(html) {
   assert.match(ef, /disappears automatically after 1 hour/);
   /* 跟 .gs 的天數一致 */
   assert.equal(+((GS.match(/const RET_RECEIPT_DAYS = (\d+);/) || [])[1]), want, "sheet-retention.gs 的 RET_RECEIPT_DAYS 跟政策寫的期限一致");
-  /* 最後更新 */
-  assert.match(html, /最後更新：2026 年 12 月 11 日。/); assert.match(html, /Last updated: 11 December 2026\./);   /* W340 12/04 改棋譜保留寫法，更新日期跟著改；12/05 W261 加「帳號與雲端存檔」再改；12/11 文字盤查（Android 正式版、轉移碼刪除時機、名單向正式網站抓）再改 */
+  /* 最後更新：中英文各一處、同一天、不早於 2026-12-11（跟別的檔、版號的比對在下面 checkDates） */
+  htmlDate(html, "privacy.html");
 }
+/* 印出改到什麼：第一個不同的地方前後各留一小段 */
+function changed(a, b) {
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  let x = a.length, y = b.length; while (x > i && y > i && a[x - 1] === b[y - 1]) { x--; y-- }
+  const cut = s => s.length > 60 ? s.slice(0, 60) + `…（共 ${s.length} 字）` : s, one = s => cut(s.replace(/\n/g, "⏎"));
+  const l = Math.max(0, i - 14); return `「${one(a.slice(l, x + 8))}」→「${one(b.slice(l, y + 8))}」`;
+}
+const red = (fn, name, why) => { let msg = ""; assert.throws(fn, e => { msg = String(e.message).split("\n")[0]; return e.code === "ERR_ASSERTION" && (!why || why.test(msg)) }, name + "：要紅，而且要因為這個原因紅"); return msg.slice(0, 90) };
 test("〔原始碼〕privacy.html：中英文都寫到回條紀錄存什麼、為什麼、存多久，期限跟檢舉／刪除請求一致，也跟 sheet-retention.gs 一致", () => checkHtml(HTML));
 
-test("〔原始碼〕privacy.html 改壞驗證：回條期限比檢舉長、只改中文、拿掉限流說明都會被抓到", () => {
+test("〔原始碼〕privacy.html 改壞驗證：回條期限比檢舉長、只改中文、拿掉限流說明都會被抓到", t => {
   const bad = [
     ["回條改兩年", HTML.replace("表單回應碼）：收件後一年。", "表單回應碼）：收件後兩年。")],
     ["送出那段改兩年", HTML.replace("回條紀錄保留到收件後一年。", "回條紀錄保留到收件後兩年。")],
     ["英文改兩年", HTML.replace("form response code): one year after receipt.", "form response code): two years after receipt.")],
     ["拿掉限流說明", HTML.replace("1 小時後自動消失", "一直留著")],
     ["拿掉回條那一行", HTML.replace(/<li>檢舉、刪除請求的回條紀錄[^\n]*\n/, "")],
+    ["拿掉英文回條那一行", HTML.replace(/<li>Receipt log for reports and deletion requests[^\n]*\n/, "")],
+    ["拿掉整段保留期限一覽", HTML.replace(section(HTML, "zh-keep"), 'id="zh-keep">')],
+    ["拿掉整段英文保留期限", HTML.replace(section(HTML, "en-keep"), 'id="en-keep">')],
   ];
-  for (const [name, h] of bad) { assert.notEqual(h, HTML, name + "：改壞的取代要真的有改到"); assert.throws(() => checkHtml(h), name) }
+  for (const [name, h] of bad) { assert.notEqual(h, HTML, name + "：改壞的取代要真的有改到"); t.diagnostic(name + "｜" + changed(HTML, h) + "｜紅：" + red(() => checkHtml(h), name)) }
+});
+
+/* ---------- ④ 政策日期 ---------- */
+const SITE = path.join(LAB, "site"), docs = f => rd(path.join(SITE, "data/docs", f));
+const readRel = () => { try { return JSON.parse(rd(path.join(SITE, "release.json"))).version } catch (e) { return null } };
+const NOW = () => ({ src: HTML, site: rd(path.join(SITE, "privacy.html")), priv: docs("privacy.md"), fam: docs("family.md"), release: readRel(), need: process.env.XQ_PUBLIC_COPY === "1", today: ymdOf(Date.now() + 8 * 3600e3) });
+test("〔原始碼〕政策日期：privacy.html 中英文、privacy.md、family.md 同一天，不早於 2026-12-11、不晚於發布版號的日期", t => {
+  const o = NOW(), w = checkDates(o); t.diagnostic(`政策日期 ${zhD(w)}；版號 ${o.release || "沒有（只比今天）"}；${o.src === o.site ? "source 跟網站同一份" : "source 有還沒發布的修改"}`);
+});
+test("〔原始碼〕政策日期改壞驗證：中英文不一致、只改一份、倒退、未來、格式錯都會紅；換成新日期不用改測試", t => {
+  /* 固定一組「剛發布」的情境：內容用真的檔，日期、版號、今天自己設，所以以後政策換日期也照樣成立 */
+  const D = 20270105, zh = (h, n) => h.replace(RE_ZH, "最後更新：" + zhD(n) + "。"), en = (h, n) => h.replace(RE_EN, "Last updated: " + enD(n) + "."), md = (x, n) => x.replace(RE_MD, "最後核對：" + zhD(n));
+  const R = NOW(), at = n => ({ src: en(zh(R.site, n), n), site: en(zh(R.site, n), n), priv: md(R.priv, n), fam: md(R.fam, n) });
+  const ok = { ...at(D), release: "20270105-0900", need: true, today: D };
+  assert.equal(checkDates(ok), D, "對照組：四處都換成新日期、跟版號同一天＝綠");
+  assert.equal(checkDates({ ...ok, release: "20270108-0900", today: 20270109 }), D, "對照組：之後的版本沒改政策＝綠");
+  const next = { ...ok, today: 20270107, src: en(zh(ok.src, 20270107), 20270107) };
+  assert.equal(checkDates(next), D, "對照組：source 先改、還沒發布，日期是今天＝綠");
+  assert.equal(checkDates({ ...ok, release: null, need: false }), D, "對照組：開發者電腦沒有 release.json，只比今天＝綠");
+  const html = f => ({ ...ok, src: f(ok.src), site: f(ok.site) }), old = plus(D, -1), fut = plus(D, 1);
+  const bad = [
+    ["只改中文日期", html(h => zh(h, old)), /中英文日期不一致/],
+    ["只改英文日期", html(h => en(h, old)), /中英文日期不一致/],
+    ["只改 privacy.html", html(h => en(zh(h, old), old)), /privacy\.md 的最後核對.*不是同一天/],
+    ["只改 privacy.md", { ...ok, priv: md(ok.priv, old) }, /privacy\.md 的最後核對.*不是同一天/],
+    ["只改 family.md", { ...ok, fam: md(ok.fam, old) }, /family\.md 的最後核對.*不是同一天/],
+    ["四處一起倒退到 12 月 10 日", { ...ok, ...at(20261210) }, /日期倒退/],
+    ["四處一起改成版號的隔天", { ...ok, ...at(fut), today: plus(D, 30) }, /日期晚於發布版號/],
+    ["四處和版號一起寫成明天", { ...ok, ...at(fut), release: fut + "-0900" }, /日期在未來/],
+    ["沒有 release.json", { ...ok, release: null }, /release\.json 要有版號/],
+    ["版號格式不對", { ...ok, release: "web-1.9" }, /release\.json 要有版號/],
+    ["不存在的日期（2 月 30 日）", { ...ok, ...at(20270230), release: "20270401-0900", today: 20270401 }, /日期不存在/],
+    ["中文日期補零", html(h => h.replace("年 1 月 5 日。", "年 01 月 05 日。")), /日期格式不對/],
+    ["拿掉英文日期", html(h => h.replace(RE_EN, "")), /「Last updated:」要剛好一處/],
+    ["中文日期寫兩處", html(h => h.replace(RE_ZH, x => x + x)), /「最後更新：」要剛好一處/],
+    ["privacy.md 拿掉最後核對", { ...ok, priv: ok.priv.replace(RE_MD, "核對") }, /最後核對：」的行要剛好一行/],
+    ["還沒發布的 source 日期倒退", { ...ok, src: en(zh(ok.src, old), old) }, /還沒發布的政策日期倒退/],
+    ["還沒發布的 source 日期在未來", { ...next, src: en(zh(ok.src, 20270108), 20270108) }, /還沒發布的政策日期在未來/],
+  ];
+  for (const [name, o, why] of bad) {
+    const base = name.startsWith("還沒發布的 source 日期在未來") ? next : ok, diff = ["src", "site", "priv", "fam", "release", "today"].filter(k => o[k] !== base[k]);
+    assert.ok(diff.length, name + "：改壞要真的有改到");
+    t.diagnostic(name + "｜" + diff.map(k => k + " " + changed(String(base[k]), String(o[k]))).join("；") + "｜紅：" + red(() => checkDates(o), name, why));
+  }
 });
