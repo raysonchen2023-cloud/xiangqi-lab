@@ -7,7 +7,7 @@ const assert = require("node:assert/strict"), test = require("node:test"), fs = 
 const { pathToFileURL } = require("url"), { DatabaseSync } = require("node:sqlite");
 const DIR = path.join(__dirname, "xq-account"), SITE = path.join(__dirname, "..", "site");
 const rd = f => fs.readFileSync(path.join(DIR, f), "utf8");
-const SCHEMA = rd("migrations/0001_club.sql"), CLUB = rd("club.js");
+const SCHEMA = fs.readdirSync(path.join(DIR, "migrations")).filter(f => f.endsWith(".sql")).sort().map(f => rd("migrations/" + f)).join("\n"), CLUB = rd("club.js");
 const load = async (dir = DIR) => ({ w: await import(pathToFileURL(path.join(dir, "worker.js")).href), c: await import(pathToFileURL(path.join(dir, "club.js")).href) });
 const b64u = b => Buffer.from(b).toString("base64url"), sha = s => crypto.createHash("sha256").update(s).digest("hex");
 const T0 = Date.UTC(2026, 11, 23, 3, 0, 0), MIN = 60000, DAY = 864e5, PEPPER = "p".repeat(40);
