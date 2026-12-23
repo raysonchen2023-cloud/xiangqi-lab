@@ -11,8 +11,8 @@ const ICO_GO={"#/cpu":"cpu","#/lobby":"online","#/stats":"stats","#/openings":"o
 /* 11/17 Windows 測試員 B-10：主控台一直有 404（data/icons/han/e_cheer.webp、classic/e_cheer.webp、han/e_phone.webp）——幾個圖示不是每一朝都有畫，
    以前先要當朝那張、404 了才在 onerror 依序借別朝的（借的第一站 classic 也可能沒有，又一個 404）。改成照下面這張「哪幾朝沒畫」的表，直接要有畫的那一朝；
    表是照 xiangqi-lab/site/data/icons 現有的檔整理的（測試 test-icon-gap-1117.js 會逐一對檔，補了圖要把那朝從表裡拿掉）。不畫新圖 */
-const ICO_GAP={e_cheer:"classic han song sui",e_link:"han qin qing song sui wudai",e_mic:"qing",e_next:"classic wudai",e_phone:"han nanbei qing tang wudai"},ICO_ALT=["classic","ming","qin","tang","yuan","sanguo","weijin"];
-function icoAt(n,e){const g=ICO_GAP[n];if(!g)return e;const no=g.split(" ");if(!no.includes(e))return e;return ICO_ALT.find(x=>!no.includes(x))||e}
+const ICO_GAP={e_cheer:"classic han song sui",e_link:"han qin qing song sui wudai",e_mic:"qing",e_next:"classic wudai",e_phone:"han nanbei qing tang wudai"},ICO_ALT=["classic","ming","qin","tang","yuan","sanguo","weijin"],ICO_BAD={"song/inn":"yuan"};   /* 12/23 W520：ICO_BAD＝檔案在、但畫壞的那幾張 → 改用哪一朝的。宋朝的驛站燈籠（🏮、🍵）只剩半片屋簷和一根柱子、燈籠不見了，棋社未開放頁、大廳棋社入口、渡口驛站、茶坊標題都看得到；元朝那張同樣青白配色、燈籠完整。不畫新圖，日後補了宋朝的圖再拿掉 */
+function icoAt(n,e){const w=ICO_BAD[e+"/"+n];if(w)return w;const g=ICO_GAP[n];if(!g)return e;const no=g.split(" ");if(!no.includes(e))return e;return ICO_ALT.find(x=>!no.includes(x))||e}
 const icoSrc=n=>`data/icons/${icoAt(n,store.get("era","classic"))}/${n}.webp`;
 function icoImg(el,n){const em=el.textContent;const im=document.createElement("img");im.className="eic";im.alt="";im.dataset.ico=n;im.onerror=()=>{if(xqImgCdnWait(im))return;const c=+(im.dataset.c||0),A=["classic","ming","qin","tang","yuan"];if(c<A.length){im.dataset.c=c+1;im.src="data/icons/"+A[c]+"/"+n+".webp";return}const sp=document.createElement("span");sp.className="noico";sp.textContent=em;im.replaceWith(sp)};im.src=icoSrc(n);el.textContent="";el.append(im)}   /* 552：這個朝代缺圖就先用經典那套 */
 /* 意見回饋 433、435、466：首頁三張大卡、設定的分頁、棋童資料的圓鈕也換成朝代圖示（第二張總表，tools/gen_round2.py --icons2） */
