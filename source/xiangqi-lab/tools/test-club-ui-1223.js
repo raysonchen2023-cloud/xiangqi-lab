@@ -132,7 +132,7 @@ const SC = {
     const W = app(src, { game: { gid: "mygame99", id: "r1" } }); await W.lobby(); let el = null; W.ctx.document.createElement = () => el = { querySelectorAll: () => [], isConnected: true }; W.run("clbGameBtn({isConnected:true,append(){}},'r')"); await W.settle();
     assert.match(el.innerHTML, /社員會看到這盤雙方的名字/); assert.ok(el.innerHTML.indexOf("雙方的名字") < el.innerHTML.indexOf("data-sh=\"on:"), "要寫在按鈕前面");
     const I = app(src, { acct: null }); await I.open("#/club", []); assert.match(I.root.innerHTML, /會看到那一盤雙方在大廳的名字/); assert.ok(!/收藏/.test(I.root.innerHTML), "沒有收藏這個功能");
-    const R = app(src); await R.open("#/club/rules", ["rules"]); assert.match(R.root.innerHTML, /可能因此知道哪個稱號是你/); assert.ok(!/帳號可能不能再用|棋社會被停用/.test(R.root.innerHTML), "後端沒有停用帳號");
+    const R = app(src); await R.open("#/club/rules", ["rules"]); assert.match(R.root.innerHTML, /可能因此知道哪個稱號是你/); assert.ok(!/棋社會被停用/.test(R.root.innerHTML)); assert.match(R.root.innerHTML, /帳號可能不能再用棋社，對弈和存檔照常/, "後端做得到停用帳號，要先說");
     assert.ok(!/認不出是同一個人|can't link them/.test(src));
   },
   async official(src) {   /* 官方社：平常離開要等 1 天；停權中離開不寫 */
@@ -158,6 +158,22 @@ const SC = {
     W.scr.stop(); const n = W.reqs.length; W.now += 5000; await W.club(); assert.match(W.root.innerHTML, /棋社暫時連不上/, "回來提示還在"); assert.equal(W.reqs.length, n, "剛失敗，不馬上又讀");
     W.scr.stop(); W.now += 60000; W.api = k; await W.club(); assert.equal(W.reqs.length, n + 1, "滿 1 分鐘，再打開先讀一次"); assert.ok(!/棋社暫時連不上/.test(W.root.innerHTML));
   },
+  async banned(src) {   /* 帳號被停用棋社：整頁說明、清快取、不輪詢、不給「給社員看」；期滿問一次就恢復 */
+    const until = 1e12 + 2 * 36e5, no = [403, { error: "club_banned", until }], held = [200, { rules: 1, agreed: true, kid: false, clubs: [], offers: [], banned: { until } }], txt = /這個帳號暫停使用棋社，到 2001\/9\/9 11:46 恢復。對弈、存檔和其他功能照常。/;
+    const W = app(src, { game: { gid: "mygame99", id: "r1" } }), k = W.api; await W.club(); assert.match(W.root.innerHTML, /棋客・77/); assert.equal(W.run("clbTopBtn('r',()=>{}).length"), 1); W.store.set("clbLive", { cid: CID, mid: ME, gid: "mygame99", rid: "r1", at: 1 });
+    W.api = p => p === "meta" ? k(p) : p === "me" ? held : no; const t = W.poll()[0]; W.timers = []; W.now = t.at; t.f(); await W.settle();
+    assert.match(W.root.innerHTML, txt, "整頁說明，日期用臺灣時間"); assert.ok(!/棋客・77|客簿|書架|data-cl="(?:join|official|create|again|retry|leave)/.test(W.root.innerHTML)); assert.equal(W.run("Object.keys(CLB.c).length"), 0, "名單要清掉"); assert.ok(!W.store.get("clbLive"), "掛盤記錄要清掉"); assert.equal(W.run("clbTopBtn('r',()=>{}).length"), 0, "不顯示「給社員看」");
+    const n = W.reqs.length; for (let i = 0; i < 6; i++) { W.now += 9e5; W.doc.pointerdown(); await W.settle() } assert.equal(W.reqs.length, n, "停用中不輪詢、不重試"); assert.ok(W.poll().length <= 1);
+    W.api = k; W.now = until + 1000; const w = W.poll()[0]; assert.ok(w && w.at >= until, "期滿才問"); W.timers = []; w.f(); await W.settle(); assert.match(W.root.innerHTML, /棋客・77/, "期滿恢復"); assert.equal(W.gets("me"), 2); assert.equal(W.run("clbTopBtn('r',()=>{}).length"), 1);
+    /* 一打開就是停用：每一頁都只有說明；手機時間快了也不會一直問；兒童鎖先顯示 */
+    for (const [h, p] of [["#/club", []], ["#/club/new", ["new"]], ["#/club/join", ["join"]], ["#/club/rules", ["rules"]], ["#/club/" + CID, [CID]]]) { const O = app(src); O.api = p => p === "me" ? held : k(p); await O.open(h, p); assert.match(O.root.innerHTML, txt, h); assert.deepEqual(O.reqs, ["GET meta", "GET me"], h) }
+    const H = app(src); await H.club(); H.scr.stop(); H.now += 2e5; H.api = p => p === "me" ? held : k(p); await H.open("#/club", []); assert.match(H.root.innerHTML, txt); assert.equal(H.run("Object.keys(CLB.c).length"), 0, "GET me 說停用，讀過的名單也要清掉");
+    const F = app(src, { now: until + 9e6 }); F.api = p => p === "me" ? held : k(p); await F.open("#/club", []); assert.match(F.root.innerHTML, txt); assert.ok(F.poll()[0].ms >= 60000, "手機時間快了，最快 1 分鐘問一次");
+    const Y = app(src); Y.api = p => p === "me" ? [200, { ...held[1], kid: true }] : k(p); await Y.open("#/club", []); assert.match(Y.root.innerHTML, /這個帳號鎖著棋社/, "兒童鎖先顯示");
+    /* 做動作時才知道被停用；登出就忘掉 */
+    const A = app(src); await A.open("#/club/join", ["join"]); A.api = p => p === "me" ? held : no; A.run("CLB_ACT.official('',CLB.page,null)"); await A.settle(); assert.match(A.root.innerHTML, txt); A.acct = { session: "T" }; A.run("clbSync()"); assert.equal(A.run("clbHeld()"), false, "換帳號不能沿用");
+    assert.match(app(src).run('i18nLang=()=>"en",clbErr({st:403,j:{error:"club_banned",until:1e12+72e5}})'), /^Clubs are paused for this account until 2001-09-09 11:46 \(Taiwan time\)\. Playing, saves and everything else still work\.$/);
+  },
   async words(src) {   /* 新錯誤說白話；功能剛被關掉就收起入口 */
     const W = app(src), e = (c, x) => W.run(`clbErr({st:409,j:${JSON.stringify({ error: c, ...x })}})`); assert.match(e("official_cooldown", { until: 1e12 }), /剛離開千秋雅集，.*以後才能再進/); assert.match(e("daily_limit"), /今天改太多次了，明天再來/); assert.match(e("login_again"), /重新登入/);
     const G = app(src); await G.lobby(); G.api = () => [404, { error: "not_found" }]; await G.open("#/club", []); assert.match(G.root.innerHTML, /棋社還沒開門/); assert.match(G.swept || "", /#clbDoor/); const k = G.door.length; await G.lobby(); assert.equal(G.door.length, k, "關掉以後沒有入口");
@@ -170,7 +186,7 @@ const SC = {
   }
 };
 
-const names = { wrongKey: "公鑰或驗簽不符的掛盤完全不顯示", kid: "兒童模式：零請求、沒有入口、清名單", metaOff: "meta 404 或連不上：沒有入口、不報錯、每次開 App 只問一次", removed: "被移除：立即清掉快取名單", codes: "找不到的薦譜與掛盤代號不進畫面、不進錯誤訊息", same: "沒變時沿用手上的名單、連續 5 次改 120 秒", idle: "10 分鐘沒碰、正在下棋就停", frozen: "停權：清名單、說清楚", lock: "家長鎖：知道功能開著才送；沒開、從來沒問過都不送", leaveAsk: "有一盤沒下完按觀戰：先問、說會算輸", tell: "給社員看會露出名字：每個地方都說清楚", official: "官方社停權離開不寫要等 1 天", claim: "搶接任輸了：說清楚、按鈕消失", full: "加入時剛好滿員：人數和按鈕更新", code: "邀請碼：全形轉半形、不收的字說明白", note: "讀取失敗的提示：回來還在、滿 1 分鐘重讀", words: "新錯誤的白話、功能剛關掉就收入口", poll: "社頁更新：看得見才讀、錯開、失敗拉長、離開就停", down: "503 顯示「棋社暫時連不上」，不影響登入" };
+const names = { wrongKey: "公鑰或驗簽不符的掛盤完全不顯示", kid: "兒童模式：零請求、沒有入口、清名單", metaOff: "meta 404 或連不上：沒有入口、不報錯、每次開 App 只問一次", removed: "被移除：立即清掉快取名單", codes: "找不到的薦譜與掛盤代號不進畫面、不進錯誤訊息", same: "沒變時沿用手上的名單、連續 5 次改 120 秒", idle: "10 分鐘沒碰、正在下棋就停", frozen: "停權：清名單、說清楚", lock: "家長鎖：知道功能開著才送；沒開、從來沒問過都不送", banned: "帳號被停用棋社：整頁說明、不輪詢、期滿恢復", leaveAsk: "有一盤沒下完按觀戰：先問、說會算輸", tell: "給社員看會露出名字：每個地方都說清楚", official: "官方社停權離開不寫要等 1 天", claim: "搶接任輸了：說清楚、按鈕消失", full: "加入時剛好滿員：人數和按鈕更新", code: "邀請碼：全形轉半形、不收的字說明白", note: "讀取失敗的提示：回來還在、滿 1 分鐘重讀", words: "新錯誤的白話、功能剛關掉就收入口", poll: "社頁更新：看得見才讀、錯開、失敗拉長、離開就停", down: "503 顯示「棋社暫時連不上」，不影響登入" };
 for (const k in SC) test(names[k], () => SC[k](SRC));
 
 /* 改壞：[情境, 說明, 原文, 換成] */
@@ -198,6 +214,11 @@ const BAD = [
   ["metaOff", "重開 App 又問", "if(!page&&!CLB.metaAsked&&clbOffToday())return Promise.resolve(null);", ""],
   ["metaOff", "記住沒開以後永遠不問", "return d>=0&&d<CLB_OFF_MS", "return true"],
   ["metaOff", "連不上也記成沒開", "CLB.metaSt=r.st;if(r.st===404)clbOnSet(false);", "CLB.metaSt=r.st;if(r.st!==200)clbOnSet(false);"],
+  ["banned", "被停用沒清名單", 'if(!pub&&r.status===403&&j.error==="club_banned")clbHoldSet(j.until);', ""],
+  ["banned", "GET me 的停用沒看", "if(r.st===200&&r.j.banned){", "if(0){"],
+  ["banned", "停用畫成空的棋社首頁", "if(r.j.banned){clbHold(P);return false}", ""],
+  ["banned", "停用中一直問", "Math.max(+CLB.me.banned.until+1000,CLB.meAt+CLB_POLL)", "CLB.meAt+CLB_POLL"],
+  ["banned", "期滿不恢復", "if(w<864e5)P.tm=setTimeout(()=>{P.tm=0;clbHoldWait(P)},w)", ""],
   ["leaveAsk", "不問就離開自己那盤", 'netLeaveAsk("watch",go)', "go()"],
   ["leaveAsk", "把自己這盤變成觀戰", 'if(netMyGame(l.gid)){location.hash="#/pvp";return}', ""],
   ["tell", "按之前沒說會看到名字", "社員會看到這盤雙方的名字，也能觀戰。", "社員能觀戰。"],

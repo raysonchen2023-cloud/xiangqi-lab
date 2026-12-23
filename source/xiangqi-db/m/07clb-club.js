@@ -32,6 +32,14 @@ function clbSync(){let s="";try{const a=acctLive();s=a?a.session:""}catch(e){}if
 function clbDrop(cid,why){delete CLB.c[cid];if(CLB.me&&Array.isArray(CLB.me.clubs))CLB.me.clubs=CLB.me.clubs.filter(c=>c.cid!==cid);if(why)CLB.gone[cid]=why;
   const L=store.get("clbLive",null);if(L&&L.cid===cid)store.set("clbLive",null)}
 
+/* 帳號被停用棋社（後端 403 club_banned，或 GET me 帶 banned:{until}）：名單、薦譜、掛盤記錄當場丟掉，只記到什麼時候。
+   停用中不輪詢、不重試；期滿後 GET me 一次就恢復。提早解除：玩家再打開棋社頁時看得到 */
+function clbHoldSet(u){clbClear();CLB.me={agreed:true,kid:false,clubs:[],offers:[],banned:{until:+u||0}};CLB.meAt=Date.now();if(store.get("clbLive",null))store.set("clbLive",null)}
+const clbHeld=()=>!!(CLB.me&&CLB.me.banned);
+const clbHeldNow=()=>clbHeld()&&+CLB.me.banned.until>Date.now();
+/* 期滿時間固定寫臺灣時間 */
+function clbTw(t){const d=new Date(+t+8*36e5),z=n=>String(n).padStart(2,"0"),h=z(d.getUTCHours())+":"+z(d.getUTCMinutes());return clbT(`${d.getUTCFullYear()}/${d.getUTCMonth()+1}/${d.getUTCDate()} ${h}`,`${d.getUTCFullYear()}-${z(d.getUTCMonth()+1)}-${z(d.getUTCDate())} ${h} (Taiwan time)`)}
+
 /* ---------- 連線：回 {st,j}，不丟例外。st 0＝沒送出去或連不上 ---------- */
 async function clbApi(method,path,body,pub,ms){if(clbOff())return{st:0,j:{error:"kid_local"}};
   const ses=clbSync();if(!pub&&!ses)return{st:401,j:{error:"unauthorized"}};
@@ -43,6 +51,7 @@ async function clbApi(method,path,body,pub,ms){if(clbOff())return{st:0,j:{error:
     if(!pub&&r.status===401){CLB.expired=true;store.set("acct",null);clbSync()}
     j=j&&typeof j==="object"?j:{};const m=/^c\/([A-Z0-9]{10})/.exec(path);
     if(m&&r.status===403&&j.error==="not_member")clbDrop(m[1],"removed");
+    if(!pub&&r.status===403&&j.error==="club_banned")clbHoldSet(j.until);
     if(m&&r.status===409&&j.error==="club_frozen")delete CLB.c[m[1]];   /* 停權：名單、薦譜馬上不留 */
     if(!pub&&r.status===404&&j.error==="not_found"){clbClear();CLB.meta=null;CLB.metaSt=404;clbOnSet(false);clbDoorOff()}   /* meta 可能是幾分鐘前記住的：棋社剛被關掉，入口也收起來 */
     return{st:r.status,j}}
@@ -56,8 +65,8 @@ function clbMeta(again,page){if(clbOff())return Promise.resolve(null);if(CLB.met
   CLB.metaAsked=true;return CLB.metaP=clbApi("GET","meta",null,true,CLB_META_MS).then(r=>{CLB.metaP=null;if(r.j.error==="kid_local"){CLB.metaAsked=false;return null}CLB.metaSt=r.st;if(r.st===404)clbOnSet(false);
     CLB.meta=r.st===200&&Array.isArray(r.j.names)&&Array.isArray(r.j.seals)?r.j:null;if(CLB.meta)clbOnSet(true);return CLB.meta})}
 /* keep＝手上有就用，不管多舊：只有棋社首頁才需要最新的 */
-async function clbMe(force,keep){const s=clbSync();if(!s)return{st:401,j:{error:"unauthorized"}};if(!force&&CLB.me&&(keep||Date.now()-CLB.meAt<CLB_POLL))return{st:200,j:CLB.me};
-  const r=await clbApi("GET","me");if(r.st===200){CLB.me=r.j;CLB.meAt=Date.now();CLB.expired=false;for(const c of r.j.clubs||[])delete CLB.gone[c.cid]}return r}
+async function clbMe(force,keep){const s=clbSync();if(!s)return{st:401,j:{error:"unauthorized"}};if(!force&&CLB.me&&((keep&&(!clbHeld()||clbHeldNow()))||Date.now()-CLB.meAt<CLB_POLL))return{st:200,j:CLB.me};
+  const r=await clbApi("GET","me");if(r.st===200&&r.j.banned){clbHoldSet(r.j.banned.until);CLB.me.kid=!!r.j.kid;CLB.expired=false;return{st:200,j:CLB.me}}if(r.st===200){CLB.me=r.j;CLB.meAt=Date.now();CLB.expired=false;for(const c of r.j.clubs||[])delete CLB.gone[c.cid]}return r}
 
 /* ---------- 名字 ---------- */
 const clbWord=(k,code)=>{const L=CLB.meta&&CLB.meta[k]||[],x=L.find(q=>q.code===code);return x?clbT(x.zh,x.en):""};
@@ -75,6 +84,7 @@ const clbBook=k=>clbHas(CLB_BK,k)?clbT(CLB_BK[k][0],CLB_BK[k][1]):clbT("棋譜",
 
 /* ---------- 錯誤說白話，並說下一步（只用固定句子，不帶伺服器回的字串或代號） ---------- */
 function clbErr(r){const e=r&&r.j&&r.j.error||"",u=r&&r.j&&+r.j.until||0,L={
+  club_banned:[`這個帳號暫停使用棋社${u?`，到 ${clbTw(u)} 恢復`:""}。對弈、存檔和其他功能照常。`,`Clubs are paused for this account${u?` until ${clbTw(u)}`:""}. Playing, saves and everything else still work.`],
   offline:["連不上棋社。看看網路，等一下再試。","Can't reach the club. Check your connection and try again."],
   kid_local:["兒童模式開著，棋社不開放。","Clubs are closed in Kids Mode."],kid_mode:["這個帳號開了兒童模式，棋社不開放。請家長解鎖。","This account is in Kids Mode, so clubs are closed. A parent can unlock it."],
   unauthorized:["登入過期了，請重新登入。","Your sign-in has expired. Please sign in again."],acct_changed:["帳號換過了，請再試一次。","The account changed. Please try again."],
@@ -151,7 +161,7 @@ function ClubPage(v,p){p=p||[];const a=p[0]||"";
   P.root.addEventListener("click",e=>{const b=e.target.closest("[data-cl]");if(!b||b.disabled||!P.root.contains(b))return;const s=b.dataset.cl,i=s.indexOf(":"),k=i<0?s:s.slice(0,i),x=i<0?"":s.slice(i+1);vibrate(5);if(clbHas(CLB_ACT,k))CLB_ACT[k](x,P,b)});
   P.root.innerHTML=clbWait();clbLoad(P);
   const tch=()=>clbTouch(P);for(const k of["pointerdown","keydown"])document.addEventListener(k,tch,{passive:true,capture:true});
-  const vis=()=>{if(document.hidden)clbStop(P);else if(P.alive&&P.kind==="club"&&CLB.c[P.cid]){P.touch=Date.now();clbPull(P)}},hid=()=>clbStop(P);document.addEventListener("visibilitychange",vis);addEventListener("pagehide",hid);
+  const vis=()=>{if(P.hold)return clbHoldWait(P);if(document.hidden)clbStop(P);else if(P.alive&&P.kind==="club"&&CLB.c[P.cid]){P.touch=Date.now();clbPull(P)}},hid=()=>clbStop(P);document.addEventListener("visibilitychange",vis);addEventListener("pagehide",hid);
   return{stop:()=>{P.alive=false;clbStop(P);for(const k of["pointerdown","keydown"])document.removeEventListener(k,tch,true);document.removeEventListener("visibilitychange",vis);removeEventListener("pagehide",hid);if(CLB.page===P)CLB.page=null}}}
 const clbStop=P=>{clearTimeout(P.tm);P.tm=0};
 /* 下一次什麼時候讀：fail＝連續失敗幾次（busy＝429 或 5xx）；same＝連續幾次沒變 */
@@ -161,7 +171,7 @@ const clbBusyGame=()=>{try{return!!(window.XQNet&&XQNet.playing())}catch(e){retu
 const clbLiveOk=P=>P.alive&&P.kind==="club"&&!document.hidden&&!clbOff()&&!clbBusyGame()&&Date.now()-P.touch<CLB_IDLE;
 function clbNext(P){clbStop(P);const o=CLB.c[P.cid];if(!o||!clbLiveOk(P))return;P.tm=setTimeout(()=>{P.tm=0;if(clbLiveOk(P))clbPull(P)},Math.max(1000,o.due-Date.now()))}
 /* 碰了畫面：停著的接著更新；放慢過的回到 60 秒 */
-function clbTouch(P){P.touch=Date.now();const o=CLB.c[P.cid];if(P.kind!=="club"||!o)return;if(o.same>=5&&!o.fail){o.same=0;o.due=Math.min(o.due,Date.now()+clbGap(0,0));clbStop(P)}if(!P.tm&&!P.pulling&&clbLiveOk(P))clbPull(P)}
+function clbTouch(P){P.touch=Date.now();if(P.hold){if(!P.tm)clbHoldWait(P);return}const o=CLB.c[P.cid];if(P.kind!=="club"||!o)return;if(o.same>=5&&!o.fail){o.same=0;o.due=Math.min(o.due,Date.now()+clbGap(0,0));clbStop(P)}if(!P.tm&&!P.pulling&&clbLiveOk(P))clbPull(P)}
 const clbSet=(P,h)=>{if(!P.alive||!P.root.isConnected)return false;const y=P.v.scrollTop;P.root.innerHTML=h;P.v.scrollTop=y;return true};
 
 /* 進門前的幾關：功能開了沒 → 登入 → 帳號有沒有鎖兒童模式 → 規範。過了回 true */
@@ -171,13 +181,19 @@ async function clbGate(P,force){const m=await clbMeta(force,true);if(!P.alive)re
   if(clbOff()){clbClear();route();return false}
   if(!m){clbShut(P);return false}
   if(!clbSync()){clbIntro(P);return false}
-  const r=await clbMe(force,P.kind!=="home");if(!P.alive)return false;
+  const r=await clbMe(force,P.kind!=="home"&&!clbHeld());if(!P.alive)return false;
   if(r.st===401){clbIntro(P);return false}
   if(r.st!==200){if(r.j.error==="kid_local")return false;clbFail(P,r);return false}
   if(r.j.kid){clbKidLock(P);return false}
+  if(r.j.banned){clbHold(P);return false}
   if(!r.j.agreed&&P.kind!=="rules"){P.kind="rules";P.next=location.hash}
   return true}
-function clbFail(P,r){if(!CLB.meta&&CLB.metaSt===404)return clbShut(P);clbSet(P,clbCard("🏮",clbT("棋社暫時連不上","Can't reach the clubs"),clbErr(r),`<div class="clb-bs">${clbBtn("retry","再試一次","Try again","m")}${clbBtn("go:#/lobby","回大廳","Back to the lobby")}</div>`))}
+/* 帳號被停用：整頁只有這段。期滿（最快 1 分鐘後）自己問一次，不輪詢；進背景就停，回來碰到再看 */
+function clbHold(P){clbStop(P);const u=+(CLB.me&&CLB.me.banned||{}).until||0;P.hold=true;clbSet(P,clbCard("⏸️",clbT("棋社暫停使用","Clubs are paused"),clbErr({st:403,j:{error:"club_banned",until:u}}),
+  `<div class="clb-bs">${clbBtn("go:#/lobby","回大廳","Back to the lobby")}${clbBtn("go:#/db","去看棋譜","Browse games")}</div>`));clbHoldWait(P)}
+function clbHoldWait(P){clbStop(P);if(!P.alive||!P.hold||document.hidden||clbOff())return;const at=clbHeld()?Math.max(+CLB.me.banned.until+1000,CLB.meAt+CLB_POLL):0,w=at-Date.now();
+  if(w<=0){P.hold=false;clbLoad(P);return}if(w<864e5)P.tm=setTimeout(()=>{P.tm=0;clbHoldWait(P)},w)}
+function clbFail(P,r){if(clbHeld())return clbHold(P);if(!CLB.meta&&CLB.metaSt===404)return clbShut(P);clbSet(P,clbCard("🏮",clbT("棋社暫時連不上","Can't reach the clubs"),clbErr(r),`<div class="clb-bs">${clbBtn("retry","再試一次","Try again","m")}${clbBtn("go:#/lobby","回大廳","Back to the lobby")}</div>`))}
 /* 沒登入：說明棋社是什麼、怎麼登入 */
 function clbIntro(P){try{acctCss()}catch(e){}const can=acctProviders().length>0,ex=CLB.expired;
   const ok=clbSet(P,`${clbPlaque(null)}${ex?`<div class="clb-w">${esc(clbT("登入過期了。重新登入就能回到棋社，社籍都還在。","Your sign-in expired. Sign in again to return. You're still in your clubs."))}</div>`:""}
@@ -225,7 +241,7 @@ function clbSee(c,g){store.set("dbReturn",{c,at:Date.now(),to:clbHere()?location
 /* ---------- 規範 ---------- */
 function clbRules(P){const ag=CLB.me&&CLB.me.agreed,R=[["以棋會友","Play in good spirit","尊重每一位棋友。輸贏都是一盤棋。","Respect every player. Win or lose, it's a game."],["不騷擾、不冒充","No harassment or impersonation","不用社名、推薦或掛盤去騷擾別人，也不冒充官方或別人。","Don't use club names, picks or shared games to harass anyone or pose as someone else."],
     ["不作弊","No cheating","線上對局不用棋力程式代下，不串通輸贏。","Don't use engines in online games or arrange results."],["不交換個人資料","Keep private things private","邀請碼只給認識的人。不約陌生人到 App 外面。","Share invite codes only with people you know. Don't arrange to meet strangers."],
-    ["看到問題就檢舉","Report problems","每位社員、每份推薦、每間棋社都能檢舉。社員可以封鎖。對方不會知道是誰。","You can report any member, pick or club, and block members. They won't know who did it."],["我們會處理","We act on reports","違規的棋社會被停權。停權期間，看不到名單、推薦和掛盤。","Clubs that break the rules are suspended. Members, picks and live games are hidden while a club is suspended."]];
+    ["看到問題就檢舉","Report problems","每位社員、每份推薦、每間棋社都能檢舉。社員可以封鎖。對方不會知道是誰。","You can report any member, pick or club, and block members. They won't know who did it."],["我們會處理","We act on reports","違規的棋社會被停權，看不到名單、推薦和掛盤。違規的帳號可能不能再用棋社，對弈和存檔照常。","Clubs that break the rules are suspended, and their members, picks and live games are hidden. Accounts may lose access to clubs. Playing and saves still work."]];
   return`${clbPlaque(null)}<div class="card">${R.map(x=>`<p><b>${esc(clbT(x[0],x[1]))}</b><br>${esc(clbT(x[2],x[3]))}</p>`).join("")}</div>
     <div class="card"><p class="muted">${esc(clbT("伺服器會存：你在哪幾間棋社、稱號、推薦的棋譜、掛著的盤、封鎖名單和同意規範的時間。刪除帳號時一起刪掉。檢舉紀錄會拿掉你的身分，最多留 180 天。","Stored on the server: your clubs, titles, recommended games, shared live games, block list, and when you accepted these rules. All are removed when you delete your account. Reports are kept up to 180 days without your identity."))}</p>
     <p class="muted">${esc(clbT("名單上只有稱號。你按「給社員看」時，社員會看到那一盤雙方在大廳的名字，可能因此知道哪個稱號是你。不想讓人知道，就不要按。","The member list shows only titles. If you tap Show my club, members will see both players' lobby names in that game, so they may learn which title is yours. Leave it off if you'd rather not."))}</p>
@@ -266,7 +282,7 @@ async function clbPull(P,first){const cid=P.cid,o=CLB.c[cid];if(!P.alive||clbOff
     if(j.same===true&&!q){delete CLB.c[cid];return clbFail(P,{st:0,j:{error:"offline"}})}   /* 說沒變，手上卻沒有上一份（中途被清掉）：當作沒讀到，按再試一次會讀整份 */
     const d=clbClean(j);if(d.club.state==="frozen"){d.members=[];d.posts=[];d.live=[]}else if(j.same===true){d.members=q.d.members;d.posts=q.d.posts}
     const same=j.same===true?(q.same|0)+1:0;CLB.c[cid]={due:Date.now()+clbGap(0,same),fail:0,same,v:d.club.state==="frozen"||j.same===true&&!q.v?"":String(j.v||""),d};clbClub(P);clbNext(P);clbVerify(P);return}
-  if(CLB.gone[cid])return clbGone(P);if(r.j.error==="kid_local")return;if(r.st===401)return clbIntro(P);if(r.j.error==="kid_mode"){clbClear();return clbKidLock(P)}
+  if(clbHeld())return clbHold(P);if(CLB.gone[cid])return clbGone(P);if(r.j.error==="kid_local")return;if(r.st===401)return clbIntro(P);if(r.j.error==="kid_mode"){clbClear();return clbKidLock(P)}
   const q=CLB.c[cid];if(!q)return clbFail(P,r);q.fail++;q.at=Date.now();q.due=q.at+clbGap(q.fail,0,r.st===429||r.st>=500);q.note=clbErr(r);clbClub(P);clbNext(P)}   /* 提示跟著這份資料走：離開再回來還在，讀到新的才消失；離上次失敗滿 1 分鐘，再打開就先讀一次 */
 function clbGone(P){clbStop(P);const w=CLB.gone[P.cid],mine=w==="left"||w==="dissolved";clbSet(P,clbCard("🏮",w==="left"?clbT("你離開了這間棋社","You left this club"):w==="dissolved"?clbT("棋社解散了","This club was closed"):clbT("你已經不在這間棋社","You're not in this club anymore"),
   mine?clbT("你在這間社的推薦和掛盤都已經拿掉。","Your picks and shared games there have been removed."):clbT("可能是社長請你離開，或棋社解散了。名單已經從這支手機清掉。","The owner may have removed you, or the club was closed. Its member list has been cleared from this phone."),
@@ -307,7 +323,7 @@ function clbClub(P){const o=CLB.c[P.cid];if(!o)return;if(o.d.club.state==="froze
 
 /* ---------- 按鈕 ---------- */
 async function clbDo(b,fn){if(CLB.busy)return;CLB.busy=true;if(b)b.disabled=true;try{return await fn()}finally{CLB.busy=false;if(b&&b.isConnected)b.disabled=false}}
-function clbSay(P,r){toast(clbErr(r));const e=r.j&&r.j.error;if(!P||!P.alive)return;if(e==="club_frozen"&&P.cid)clbPull(P,true);else if(r.st===404&&!CLB.meta)clbShut(P);else if(r.st===401)clbIntro(P);else if(e==="kid_mode")clbKidLock(P);else if(P.cid&&CLB.gone[P.cid])clbGone(P);else if(e==="rules_required"){CLB.me=null;P.kind="rules";P.next=location.hash;clbPaint(P)}}
+function clbSay(P,r){toast(clbErr(r));const e=r.j&&r.j.error;if(!P||!P.alive)return;if(clbHeld())clbHold(P);else if(e==="club_frozen"&&P.cid)clbPull(P,true);else if(r.st===404&&!CLB.meta)clbShut(P);else if(r.st===401)clbIntro(P);else if(e==="kid_mode")clbKidLock(P);else if(P.cid&&CLB.gone[P.cid])clbGone(P);else if(e==="rules_required"){CLB.me=null;P.kind="rules";P.next=location.hash;clbPaint(P)}}
 const clbRe=P=>{if(!P.alive)return;const o=CLB.c[P.cid];if(o){o.v="";o.same=0}CLB.c[P.cid]?clbClub(P):clbPull(P,true)};
 const clbC=(P,m,path,body)=>clbApi(m,"c/"+P.cid+(path?"/"+path:""),body);
 const clbPost=(P,pid)=>{const o=CLB.c[P.cid];return o&&o.d.posts.find(p=>p.pid===pid)};
@@ -382,14 +398,14 @@ async function clbLiveTick(){const L=store.get("clbLive",null);if(!L||CLB_TK)ret
 /* 對局頁頂欄的「🏮 給社員看」（09b-preload setTitle 叫；手機上收在 ⋯ 裡）：沒登入、功能沒開、沒有棋社、觀戰都不出現。社籍還不知道時問一次，問到了 again() 重畫頂欄 */
 const clbCan=()=>!clbOff()&&!clbBan()&&!!clbSync()&&!!CLB.meta&&!!CLB.me&&(CLB.me.clubs||[]).some(c=>c.state!=="frozen"&&c.me);
 function clbTopBtn(seat,again){try{if((seat!=="r"&&seat!=="b")||clbOff()||clbBan()||!clbSync())return[];
-    if(clbCan())return[["🏮",()=>{const g=XQNet.game();if(!g||g.result)return toast(clbErr({st:0,j:{error:"no_sign"}}));clbCss();sheet(clbT("給社員看","Show my club"),b=>{clbGameBtn(b,seat)})},clbT("給社員看","Show my club")]];
-    if(!CLB.me&&CLB.askMe!==CLB.ses){CLB.askMe=CLB.ses;clbMeta().then(m=>m&&clbMe(false,true)).then(()=>{if(clbCan())again()}).catch(()=>{})}}catch(e){}return[]}
+    if(clbCan())return[["🏮",()=>{const g=XQNet.game();if(!g||g.result)return toast(clbErr({st:0,j:{error:"no_sign"}}));if(clbHeld())return toast(clbErr({st:403,j:{error:"club_banned",until:CLB.me.banned.until}}));clbCss();sheet(clbT("給社員看","Show my club"),b=>{clbGameBtn(b,seat)})},clbT("給社員看","Show my club")]];
+    const k=CLB.ses+(clbHeld()?"|"+CLB.me.banned.until:"");if((!CLB.me||clbHeld()&&!clbHeldNow())&&CLB.askMe!==k){CLB.askMe=k;clbMeta().then(m=>m&&clbMe(false,true)).then(()=>{if(clbCan())again()}).catch(()=>{})}}catch(e){}return[]}
 async function clbGameBtn(b,seat){try{if((seat!=="r"&&seat!=="b")||clbOff()||clbBan()||!clbSync())return;const g=XQNet.game();if(!g||g.result||!await clbMeta())return;await clbMe(false,true);const L=(CLB.me&&CLB.me.clubs||[]).filter(c=>c.state!=="frozen"&&c.me);if(!L.length||!b.isConnected)return;clbCss();
     const w=document.createElement("div");w.className="clb-sh";b.append(w);const draw=()=>{const my=store.get("clbLive",null),on=my&&clbMineOk(my)?L.find(c=>c.cid===my.cid):null;
       w.innerHTML=on?`<p class="muted" style="margin-top:10px">🏮 ${esc(clbT(`${clbName(on)} 的社員看得到這盤，下完自動收起。`,`Members of ${clbName(on)} can watch. It's removed when the game ends.`))}</p>${clbSb("off","不給社員看了","Stop showing my club")}`
         :`<p class="muted" style="margin-top:10px">${esc(clbT("社員會看到這盤雙方的名字，也能觀戰。下完自動收起。要給哪一間棋社看？","Members will see both players' names in this game and can watch until it ends. Which club?"))}</p>${L.map(c=>`<button type="button" class="clb-b" data-sh="on:${esc(c.cid)}">${esc(clbName(c))}</button>`).join("")}`;
       w.querySelectorAll("[data-sh]").forEach(x=>x.onclick=async()=>{vibrate(5);x.disabled=true;const k=x.dataset.sh;if(k==="off"){await clbLiveOff();toast(clbT("收起來了","Stopped"));return draw()}
-        const c=L.find(q=>q.cid===k.slice(3)),r=await clbLivePut(c.cid,c.me.mid);toast(r.st===200?clbT("社員看得到這盤了","Your club can watch now"):clbErr(r));if(w.isConnected)draw()})};draw()}catch(e){}}
+        const c=L.find(q=>q.cid===k.slice(3)),r=await clbLivePut(c.cid,c.me.mid);toast(r.st===200?clbT("社員看得到這盤了","Your club can watch now"):clbErr(r));if(clbHeld())closeSheet();else if(w.isConnected)draw()})};draw()}catch(e){}}
 /* 從棋社去觀戰的，返回棋社（09b-preload setTitle、netSheet 叫） */
 function clbWatchTo(){try{const w=CLB.watch;return w&&window.XQNet&&XQNet.gid()===w.gid&&!clbOff()?w.to:""}catch(e){return""}}
 
@@ -399,7 +415,7 @@ async function clbRecBtn(b,c,id){try{if(!clbHas(CLB_BK,c)||!/^[A-Za-z0-9_-]{1,40
     w.querySelector("button").onclick=()=>{vibrate(5);let cl=L[0].cid,nt="none";const draw=()=>{w.innerHTML=`${L.length>1?`<p><b>${esc(clbT("推薦給哪一間？","Which club?"))}</b></p><div class="clb-gd n">${L.map(x=>`<button type="button" class="clb-pk${x.cid===cl?" on":""}" data-c="${esc(x.cid)}">${esc(clbName(x))}</button>`).join("")}</div>`:""}
         <p><b>${esc(clbT("說一句推薦的話","Say why"))}</b></p><div class="clb-gd n">${m.notes.map(x=>`<button type="button" class="clb-pk${x.code===nt?" on":""}" data-n="${esc(x.code)}">${esc(clbT(x.zh,x.en))}</button>`).join("")}</div>${clbSb("send","推薦","Recommend","m")}`;
         w.querySelectorAll("[data-c]").forEach(x=>x.onclick=()=>{cl=x.dataset.c;draw()});w.querySelectorAll("[data-n]").forEach(x=>x.onclick=()=>{nt=x.dataset.n;draw()});
-        w.querySelector("[data-sh=send]").onclick=async e=>{const t=e.currentTarget;t.disabled=true;const r=await clbApi("POST","c/"+cl+"/post",{book:c,game:String(id),note:nt});if(r.st===200){delete CLB.c[cl];closeSheet();toast(clbT("放上棋社的書架了","It's on your club's shelf"))}else{t.disabled=false;toast(clbErr(r))}}};draw()}}catch(e){}}
+        w.querySelector("[data-sh=send]").onclick=async e=>{const t=e.currentTarget;t.disabled=true;const r=await clbApi("POST","c/"+cl+"/post",{book:c,game:String(id),note:nt});if(r.st===200){delete CLB.c[cl];closeSheet();toast(clbT("放上棋社的書架了","It's on your club's shelf"))}else{t.disabled=false;toast(clbErr(r));if(clbHeld())closeSheet()}}};draw()}}catch(e){}}
 
 const clbDoorOff=()=>document.querySelectorAll("#clbDoor,#clbSpot").forEach(x=>x.remove());
 /* ---------- 大廳入口：大廳先畫好，meta 說功能開著才加上 ---------- */
