@@ -2167,7 +2167,8 @@ function i18nTitleFit(){const T=document.getElementById("title"),B=document.getE
   for(let z=Math.ceil(parseFloat(getComputedStyle(T).fontSize))-1;z>=12&&lines()>2;z--){T._i18nZ=1;T.style.setProperty("font-size",z+"px","important")}
   if(lines()>2&&B&&!B.classList.contains("clk-on")){T._i18nP=1;for(const k of["padding-bottom","margin-bottom"])T.style.setProperty(k,"0px")}}   /* 縮到 12px 還要三行：第三行由 line-clamp 藏掉，字尾的 3px 留白拿掉，才不會露出第三行的字頂。important：離線標籤那組（07w8 .offt1）的字級帶 !important */
 function i18nTitleWatch(){const T=document.getElementById("title");if(!T||typeof MutationObserver==="undefined")return;let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{i18nTitleFit()}catch(e){}})};
-  new MutationObserver(go).observe(T,{childList:true,subtree:true,characterData:true});if(T.parentNode)new MutationObserver(go).observe(T.parentNode,{attributes:true,attributeFilter:["class"]});addEventListener("resize",go);if(typeof ResizeObserver==="function")new ResizeObserver(go).observe(T.parentNode);try{document.fonts.ready.then(go)}catch(e){}go()}
+  new MutationObserver(go).observe(T,{childList:true,subtree:true,characterData:true});if(T.parentNode)new MutationObserver(go).observe(T.parentNode,{attributes:true,attributeFilter:["class"]});addEventListener("resize",go);if(typeof ResizeObserver==="function"){const O=new ResizeObserver(go);O.observe(T.parentNode);O.observe(T)}   /* 12/24：也看標題自己：左右的鈕晚一步長出來或變寬時，整條頂欄的寬度不變，只有標題被擠窄 */
+  try{document.fonts.ready.then(go)}catch(e){}go()}
 /* 外掛字典（介面補字）：抓到就併進字典，整頁沒翻到的再翻一次；抓不到就只用內建的 */
 let I18N_EXT=null;
 I18N_WAIT=1;   /* 到外掛字典載完（或載不到）為止，補漏句型先不用 */
