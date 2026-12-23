@@ -1,6 +1,6 @@
 {
- "commit": "24d7812e0d11f134e867bdfa6073b0ad8a1673a6",
- "siteVersion": "20261222-1115",
+ "commit": "3dfe1ce24df3b3e3d2b66985ebaae4c4e11b1ffd",
+ "siteVersion": "20261223-1347",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -379,16 +379,16 @@
    "31f780617d84"
   ],
   "data/docs/ai-levels.md": [
-   23424,
-   "509b870a1a49"
+   25020,
+   "611e024de9fa"
   ],
   "data/docs/analysis-cases.md": [
    23111,
    "28eaf9c6045b"
   ],
   "data/docs/architecture.md": [
-   99005,
-   "861a494fd7b9"
+   103605,
+   "312cea3ebfd7"
   ],
   "data/docs/blitz.md": [
    15246,
@@ -403,16 +403,16 @@
    "4d1291ae133b"
   ],
   "data/docs/credits.md": [
-   23462,
-   "9ecf40fcb1a2"
+   23668,
+   "46efa2ae05d3"
   ],
   "data/docs/daily.md": [
    21152,
    "24e97bedea37"
   ],
   "data/docs/evidence.md": [
-   1044653,
-   "2f36b53ab6ef"
+   1063691,
+   "056862878335"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -447,16 +447,16 @@
    "110f8453fbb2"
   ],
   "data/docs/family.md": [
-   11014,
-   "4300de8698a8"
+   13331,
+   "26ce7ac35f90"
   ],
   "data/docs/focus-modes.md": [
    7279,
    "e0a31554c1d5"
   ],
   "data/docs/foss.md": [
-   44375,
-   "6c5c38129921"
+   45051,
+   "0986111d126c"
   ],
   "data/docs/funnel.md": [
    7070,
@@ -467,20 +467,20 @@
    "0015f34c54ff"
   ],
   "data/docs/i18n.md": [
-   22593,
-   "67deeedb67e0"
+   25248,
+   "d60fd4b3d697"
   ],
   "data/docs/limits.md": [
-   10348,
-   "d002980829c6"
+   11994,
+   "4efbeeb2ca15"
   ],
   "data/docs/power.md": [
    12094,
    "ee53c073471c"
   ],
   "data/docs/privacy.md": [
-   40016,
-   "bb81a0bc873a"
+   48290,
+   "c3b86fe3cc99"
   ],
   "data/docs/recordings.md": [
    10685,
@@ -491,8 +491,8 @@
    "aa9fefaf710e"
   ],
   "data/docs/report.md": [
-   5837,
-   "a3ac710b04b3"
+   8718,
+   "ff990df25840"
   ],
   "data/docs/resume-state.md": [
    32163,
@@ -503,24 +503,24 @@
    "459c1e023895"
   ],
   "data/docs/rules.md": [
-   46861,
-   "f2e45981df5b"
+   49240,
+   "3ebaceed526f"
   ],
   "data/docs/screens.md": [
-   14779,
-   "4409a6acf0dd"
+   15799,
+   "2551a0403cd7"
   ],
   "data/docs/sound.md": [
    15929,
    "643e931d2ec7"
   ],
   "data/docs/support.md": [
-   3293,
-   "68131a14b613"
+   4367,
+   "22dbecd8600e"
   ],
   "data/docs/threat-model.md": [
-   48694,
-   "abc7f64a48ff"
+   49269,
+   "20eb530aa179"
   ],
   "data/docs/touch-stress.md": [
    53958,
@@ -2159,8 +2159,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   9119701,
-   "8798228a9053"
+   9269718,
+   "293e0227be7f"
   ],
   "jsQR.min.js": [
    130594,
@@ -2215,8 +2215,8 @@
    "ab826c12f698"
   ],
   "local.js": [
-   152122,
-   "aa852eb997f0"
+   152889,
+   "2137ca6ccfba"
   ],
   "manifest.json": [
    475,
@@ -2231,8 +2231,8 @@
    "4a32b8d7764a"
   ],
   "net.js": [
-   189486,
-   "0373518c3cff"
+   191945,
+   "b836d9e11848"
   ],
   "opencc-cn2t.js": [
    1060190,
@@ -2787,16 +2787,16 @@
    "2d06c1f823f3"
   ],
   "release.json": [
-   8493,
-   "8dc09a2c4566"
+   8564,
+   "255cb74e62a5"
   ],
   "sitemap.xml": [
    3019,
    "7514e5f0974e"
   ],
   "sw.js": [
-   18161,
-   "60449d7ce260"
+   21580,
+   "a3a4a8a84e8c"
   ],
   "three-shim.mjs": [
    2170,
@@ -25156,7 +25156,7 @@
   ],
   "native-build.json": [
    4546,
-   "69d208d20166"
+   "28d6b0a4b353"
   ]
  }
 }
