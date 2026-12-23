@@ -128,3 +128,10 @@ test("〔行為〕換過的漢組場景圖和魏晉驛站橫式圖，網址版�
   const g = line(hb, "  const d=document.createElement(\"div\"),k0="), re = /\$\{(\/\^battle_han.*?\/\.test\(k0\)\?"a":"")\}/.exec(g); assert.ok(re, "對戰頁底圖也要換版本");
   const f = new Function("k0", "return " + re[1]); for (const k of ["battle_han", "battle_han_winter_night"]) assert.equal(f(k), "a"); assert.equal(f("battle_tang"), "");
 });
+test("〔行為〕戰役卡：正本 battles2.json 不動，載入後只換寫到主將醉酒的那一句", async () => {
+  const src = fs.readFileSync(path.join(__dirname, "../../xiangqi-db/m/07g8-rear12.js"), "utf8");
+  const B = JSON.parse(fs.readFileSync(path.join(__dirname, "../../xiangqi-db/art/canju/battles2.json"), "utf8")), old = new Map(Object.values(B.eras).flat().map(c => [c.id, c.line]));
+  const R = await new Function("B", "let battleData=async()=>({B});" + src + ";return battleData()")(B), cards = Object.values(R.B.eras).flat();
+  assert.deepEqual(cards.filter(c => old.has(c.id) && old.get(c.id) !== c.line).map(c => c.name), ["漠南夜襲右賢王"]);
+  assert.deepEqual(cards.filter(c => /[酒醉]/.test(c.line + c.trick + c.lesson)).map(c => c.name), [])
+});
