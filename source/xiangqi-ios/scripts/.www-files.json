@@ -1,6 +1,6 @@
 {
- "commit": "3dfe1ce24df3b3e3d2b66985ebaae4c4e11b1ffd",
- "siteVersion": "20261223-1347",
+ "commit": "616b4cc995c926c26e416589869362a0b1ea7410",
+ "siteVersion": "20261223-2239",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -51,8 +51,8 @@
    "cbffee10d5ec"
   ],
   "bot3d.js": [
-   150494,
-   "ef031eb2ad2c"
+   150439,
+   "6f85f777b115"
   ],
   "core.js": [
    37779,
@@ -232,7 +232,7 @@
   ],
   "data/bgm/titles.json": [
    3956,
-   "dff12ef21484"
+   "5adfd2e5cd8d"
   ],
   "data/big-books.json": [
    313,
@@ -255,8 +255,8 @@
    "45d271694fdc"
   ],
   "data/canju.json": [
-   2066508,
-   "ce3e86406312"
+   2066382,
+   "6eb058bc17f2"
   ],
   "data/canju/battles.json": [
    65864,
@@ -267,12 +267,12 @@
    "9b9347e5b6f2"
   ],
   "data/canju/canju-set.json": [
-   1411139,
-   "5d0ae08bba08"
+   1411135,
+   "34c53057fd0e"
   ],
   "data/canju/episode-set.json": [
-   44596,
-   "d51b8f6e1e76"
+   44595,
+   "2500512bd477"
   ],
   "data/canju/even-mid.json": [
    71793,
@@ -287,8 +287,8 @@
    "4355624f00c0"
   ],
   "data/canju/read-glossary.json": [
-   27451,
-   "b5331182a829"
+   27445,
+   "36d88b8c44b1"
   ],
   "data/canju/ship-set.json": [
    48954,
@@ -367,8 +367,8 @@
    "1ccbef27bd62"
   ],
   "data/docs/a11y-tour.md": [
-   12441,
-   "2cfb7d4c495f"
+   12532,
+   "d1139014f8dd"
   ],
   "data/docs/a11y.md": [
    41607,
@@ -411,8 +411,8 @@
    "24e97bedea37"
   ],
   "data/docs/evidence.md": [
-   1063691,
-   "056862878335"
+   1066178,
+   "3ab88927f9af"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -456,7 +456,7 @@
   ],
   "data/docs/foss.md": [
    45051,
-   "0986111d126c"
+   "d9b24febd771"
   ],
   "data/docs/funnel.md": [
    7070,
@@ -479,8 +479,8 @@
    "ee53c073471c"
   ],
   "data/docs/privacy.md": [
-   48290,
-   "c3b86fe3cc99"
+   49169,
+   "b9577a8c061b"
   ],
   "data/docs/recordings.md": [
    10685,
@@ -495,8 +495,8 @@
    "ff990df25840"
   ],
   "data/docs/resume-state.md": [
-   32163,
-   "add419d0e52f"
+   32278,
+   "5193a9d2d662"
   ],
   "data/docs/rules-cases.md": [
    54303,
@@ -528,15 +528,15 @@
   ],
   "data/docs/zh-lint.md": [
    47613,
-   "b2c245059c88"
+   "b39668781fc0"
   ],
   "data/eramap/labels.json": [
    10241,
    "e825d5d81418"
   ],
   "data/eramap/places.json": [
-   35069,
-   "0ee0281f28bf"
+   35072,
+   "df6aad7c9ae4"
   ],
   "data/eramap/realms.json": [
    49190,
@@ -567,8 +567,8 @@
    "183f2dbc396d"
   ],
   "data/fixes.json": [
-   503785,
-   "2bc2de02b0cb"
+   503782,
+   "2d5fa1b6c6dd"
   ],
   "data/flags.json": [
    570,
@@ -803,8 +803,8 @@
    "2f5a062c1646"
   ],
   "data/jinju.json": [
-   148730,
-   "7736bbecd389"
+   148706,
+   "246f2ca2dc96"
   ],
   "data/journey/char_agula_young_idle.webp": [
    30980,
@@ -943,8 +943,8 @@
    "1e6940ddbbc3"
   ],
   "data/lines/opp.json": [
-   55099,
-   "a963ec8c4f8b"
+   55096,
+   "a9009d6fe360"
   ],
   "data/lines/preview.json": [
    22977,
@@ -1203,20 +1203,20 @@
    "a22e5bf90f3f"
   ],
   "data/pano/spots.json": [
-   98637,
-   "5f62f9cdef13"
+   98601,
+   "b045a47e36d4"
   ],
   "data/park-legend.json": [
-   419961,
-   "4fbdf9abfd3d"
+   419964,
+   "15b9db330e8e"
   ],
   "data/park-legend2.json": [
-   483289,
-   "c7afc71c0a88"
+   483286,
+   "1dcb8a616e99"
   ],
   "data/park-novel.json": [
-   311164,
-   "d42a32fa5287"
+   311167,
+   "e00274d34a3f"
   ],
   "data/park/classic_360_bookcliff.webp": [
    466580,
@@ -1359,12 +1359,12 @@
    "be1769ff5396"
   ],
   "data/poems/poems.json": [
-   16128,
-   "f5a1a7b4bca1"
+   16119,
+   "b863a2f57ead"
   ],
   "data/preload.json": [
    206867,
-   "353e14a873f9"
+   "a4d78630ac4e"
   ],
   "data/pset/eras.json": [
    111,
@@ -1375,8 +1375,8 @@
    "82a638ffcd58"
   ],
   "data/qa/park-tales.txt": [
-   84516,
-   "774a875a919e"
+   84522,
+   "c15faf3b627f"
   ],
   "data/quiz-calib.json": [
    290,
@@ -1403,8 +1403,8 @@
    "f64530c7e766"
   ],
   "data/relics/relics.json": [
-   64138,
-   "db31c059b8d1"
+   64062,
+   "a1c325b0c6a3"
   ],
   "data/rostermap/mf_card.webp": [
    7018,
@@ -2159,8 +2159,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   9269718,
-   "293e0227be7f"
+   9282712,
+   "ffb52f163b3e"
   ],
   "jsQR.min.js": [
    130594,
@@ -2215,8 +2215,8 @@
    "ab826c12f698"
   ],
   "local.js": [
-   152889,
-   "2137ca6ccfba"
+   153817,
+   "7d1448581c17"
   ],
   "manifest.json": [
    475,
@@ -2243,8 +2243,8 @@
    "af08a4669afd"
   ],
   "park3d.js": [
-   536203,
-   "95c3e68b3223"
+   535727,
+   "474b5365ca3a"
   ],
   "pikafish-src/build-pinned.sh": [
    4148,
@@ -2788,7 +2788,7 @@
   ],
   "release.json": [
    8564,
-   "255cb74e62a5"
+   "f0f7feef5f09"
   ],
   "sitemap.xml": [
    3019,
@@ -2796,7 +2796,7 @@
   ],
   "sw.js": [
    21580,
-   "a3a4a8a84e8c"
+   "0b3f85ed0176"
   ],
   "three-shim.mjs": [
    2170,
@@ -5159,24 +5159,24 @@
    "dd0b19df6c26"
   ],
   "data/champ/weijin_idle.webp": [
-   41254,
-   "3f82c33e3732"
+   36434,
+   "56e235b37f22"
   ],
   "data/champ/weijin_lose.webp": [
-   35178,
-   "83f23da765a2"
+   36758,
+   "44324bb38dbf"
   ],
   "data/champ/weijin_move.webp": [
-   35134,
-   "177cb137110a"
+   38528,
+   "3d05810d1eff"
   ],
   "data/champ/weijin_think.webp": [
-   33002,
-   "52fa50458664"
+   38500,
+   "13c689773217"
   ],
   "data/champ/weijin_win.webp": [
-   38224,
-   "27c56f856a41"
+   38716,
+   "477f2fe14089"
   ],
   "data/champ/wudai_idle.webp": [
    33410,
@@ -5315,8 +5315,8 @@
    "eedd099e787e"
   ],
   "data/cpuroom/cpuroom_day_han.webp": [
-   122156,
-   "6bb4540c52fb"
+   120552,
+   "805e95a91df1"
   ],
   "data/cpuroom/cpuroom_day_han_l1610.webp": [
    381716,
@@ -5367,12 +5367,12 @@
    "e9eaf806e910"
   ],
   "data/cupmap/cup_day_han.webp": [
-   115490,
-   "b13a9f01b405"
+   115870,
+   "89db45d51d0d"
   ],
   "data/cupmap/cup_day_han_l1610.webp": [
-   411498,
-   "6b9d140b933e"
+   407624,
+   "8493bc8360db"
   ],
   "data/cupmap/cup_day_l1610.webp": [
    413174,
@@ -5403,12 +5403,12 @@
    "bfcd2b425b73"
   ],
   "data/cupmap/cup_night_han.webp": [
-   88514,
-   "9c3671a4f23e"
+   86140,
+   "841664f7fd50"
   ],
   "data/cupmap/cup_night_han_l1610.webp": [
-   261230,
-   "ecb3e6198352"
+   260622,
+   "0b89b1d3a6a9"
   ],
   "data/cupmap/cup_night_l1610.webp": [
    231452,
@@ -6783,8 +6783,8 @@
    "dd934188ddb8"
   ],
   "data/hubmap/battle_curtain_han.webp": [
-   225530,
-   "0440e906ba2b"
+   225982,
+   "b18d8a537e14"
   ],
   "data/hubmap/battle_curtain_nanbei.webp": [
    219690,
@@ -6827,20 +6827,20 @@
    "151af90905bb"
   ],
   "data/hubmap/battle_han.webp": [
-   227362,
-   "5696efd9e358"
+   227900,
+   "9ba22717d445"
   ],
   "data/hubmap/battle_han_autumn.webp": [
-   290810,
-   "95e1002deade"
+   316382,
+   "cc2891d0df27"
   ],
   "data/hubmap/battle_han_autumn_l1610.webp": [
    670350,
    "e681d44b340b"
   ],
   "data/hubmap/battle_han_autumn_night.webp": [
-   199978,
-   "7aa6d210368d"
+   217860,
+   "b61154bffe9e"
   ],
   "data/hubmap/battle_han_autumn_night_l1610.webp": [
    401218,
@@ -6851,48 +6851,48 @@
    "471241d297f0"
   ],
   "data/hubmap/battle_han_night.webp": [
-   139884,
-   "a2ec8a4eec29"
+   139284,
+   "283892cd70aa"
   ],
   "data/hubmap/battle_han_night_l1610.webp": [
    388160,
    "c325b15100ce"
   ],
   "data/hubmap/battle_han_spring.webp": [
-   289160,
-   "5e4485e3cf8d"
+   315276,
+   "67c0e8b2edef"
   ],
   "data/hubmap/battle_han_spring_l1610.webp": [
    681538,
    "2f2044480085"
   ],
   "data/hubmap/battle_han_spring_night.webp": [
-   203890,
-   "b821cff04e6f"
+   198830,
+   "83efc25e9e12"
   ],
   "data/hubmap/battle_han_spring_night_l1610.webp": [
    362882,
    "a90d9b163b5c"
   ],
   "data/hubmap/battle_han_summer.webp": [
-   227362,
-   "5696efd9e358"
+   227900,
+   "9ba22717d445"
   ],
   "data/hubmap/battle_han_summer_night.webp": [
-   139884,
-   "a2ec8a4eec29"
+   139284,
+   "283892cd70aa"
   ],
   "data/hubmap/battle_han_winter.webp": [
-   275834,
-   "a442246c5509"
+   271718,
+   "ff15c2e82b76"
   ],
   "data/hubmap/battle_han_winter_l1610.webp": [
    715696,
    "e2830c149884"
   ],
   "data/hubmap/battle_han_winter_night.webp": [
-   215436,
-   "ca0bb0802c25"
+   235456,
+   "db2f72e72e5b"
   ],
   "data/hubmap/battle_han_winter_night_l1610.webp": [
    449780,
@@ -7123,8 +7123,8 @@
    "50060906c190"
   ],
   "data/hubmap/battle_red_han.webp": [
-   229856,
-   "6fb85cfdf707"
+   230968,
+   "d2035aef5a38"
   ],
   "data/hubmap/battle_red_nanbei.webp": [
    221638,
@@ -8643,8 +8643,8 @@
    "25fb200fa1f9"
   ],
   "data/i18n-en.json": [
-   1007672,
-   "c5b81d81228b"
+   1008063,
+   "25cf261af721"
   ],
   "data/icons/classic/adventure.webp": [
    5650,
@@ -12951,12 +12951,12 @@
    "4a3c55e355b7"
   ],
   "data/inn/classic.webp": [
-   150582,
-   "a96c55754863"
+   152216,
+   "9788b72c46ba"
   ],
   "data/inn/classic_ink.webp": [
-   162570,
-   "e8a3624e4b61"
+   166374,
+   "a7cc57d2d589"
   ],
   "data/inn/han.webp": [
    149524,
@@ -14131,8 +14131,8 @@
    "b58d8d2612b8"
   ],
   "data/map/yunhe_map.webp": [
-   169550,
-   "cf1716322759"
+   171772,
+   "0122ddebbe7f"
   ],
   "data/map3d/cloud.webp": [
    7044,
@@ -14159,8 +14159,8 @@
    "01366268705f"
   ],
   "data/map3d/map.webp": [
-   243682,
-   "ff3b20b3a1e6"
+   248222,
+   "0ce5acb470a9"
   ],
   "data/map3d/map3d_cloud.webp": [
    7044,
@@ -16979,8 +16979,8 @@
    "973ed8f97a83"
   ],
   "data/people/agula.webp": [
-   31044,
-   "e4fd80549f68"
+   35192,
+   "e79981b89c7a"
   ],
   "data/people/b1p_aji.webp": [
    36312,
@@ -18531,8 +18531,8 @@
    "7e0a62230eef"
   ],
   "data/relics/qing__qing_snuff.webp": [
-   26594,
-   "e43249f651e9"
+   30126,
+   "636b35ccba86"
   ],
   "data/relics/sanguo__sanguo_blade.webp": [
    7460,
@@ -18707,8 +18707,8 @@
    "1badecf87f65"
   ],
   "data/relics/weijin__weijin_jiuzun.webp": [
-   49820,
-   "f5166c18e3b6"
+   44926,
+   "0362fd9643e2"
   ],
   "data/relics/weijin__weijin_kuaixue.webp": [
    35454,
@@ -18763,8 +18763,8 @@
    "a00c36a5b009"
   ],
   "data/relics/wudai__wudai_yeyan.webp": [
-   37232,
-   "9374545cdb7f"
+   41786,
+   "0bb45ed25dd7"
   ],
   "data/relics/wudai__wudai_yuezhou.webp": [
    32624,
@@ -19939,8 +19939,8 @@
    "d118433e4734"
   ],
   "data/tripo_app/c_weijin.glb": [
-   1059408,
-   "2b4a6271bc2d"
+   1153504,
+   "5544db7e613f"
   ],
   "data/tripo_app/c_wudai.glb": [
    498968,
@@ -20175,8 +20175,8 @@
    "665414b90bce"
   ],
   "data/tripo_app/p_agula.glb": [
-   1101596,
-   "a8677110435d"
+   1136948,
+   "b731e73ff2f5"
   ],
   "data/tripo_app/p_b1p_aji.glb": [
    1101260,
@@ -20607,16 +20607,16 @@
    "a205d7b80961"
   ],
   "data/yizhan/weijin_c.webp": [
-   214440,
-   "7258e9a617ee"
+   215852,
+   "4188d83e6abb"
   ],
   "data/yizhan/weijin_f.webp": [
-   156886,
-   "748d2ab0e3f1"
+   157014,
+   "358cda725a6f"
   ],
   "data/yizhan/weijin_f_l1610.webp": [
-   415730,
-   "81f35dfe275f"
+   426676,
+   "0953beb60f05"
   ],
   "data/yizhan/wudai_c.webp": [
    209330,
@@ -21759,8 +21759,8 @@
    "ebc49875a466"
   ],
   "data/hubmap-real/battle_curtain_han.webp": [
-   241074,
-   "ad6c3fb8e855"
+   243248,
+   "dae42e2a844c"
   ],
   "data/hubmap-real/battle_curtain_han_l1610.webp": [
    459412,
@@ -21851,20 +21851,20 @@
    "f74fb1f4546c"
   ],
   "data/hubmap-real/battle_han.webp": [
-   268366,
-   "375628d96e9e"
+   274646,
+   "b99db7862d37"
   ],
   "data/hubmap-real/battle_han_autumn.webp": [
-   264506,
-   "52f0f592fc65"
+   268450,
+   "9c1b83e438ed"
   ],
   "data/hubmap-real/battle_han_autumn_l1610.webp": [
    636966,
    "aea0084bb32b"
   ],
   "data/hubmap-real/battle_han_autumn_night.webp": [
-   230842,
-   "3eb8be3a1771"
+   227428,
+   "21744c39fc43"
   ],
   "data/hubmap-real/battle_han_autumn_night_l1610.webp": [
    523608,
@@ -21875,48 +21875,48 @@
    "63a319163ba9"
   ],
   "data/hubmap-real/battle_han_night.webp": [
-   211514,
-   "5911f880aed7"
+   209378,
+   "b07c898536f2"
   ],
   "data/hubmap-real/battle_han_night_l1610.webp": [
    484684,
    "31b0efd01630"
   ],
   "data/hubmap-real/battle_han_spring.webp": [
-   271542,
-   "d00622c55a81"
+   275488,
+   "490fcd39550b"
   ],
   "data/hubmap-real/battle_han_spring_l1610.webp": [
    607896,
    "c2d98cb6c249"
   ],
   "data/hubmap-real/battle_han_spring_night.webp": [
-   233232,
-   "c65d5a22b7d0"
+   231718,
+   "02c87972b3ca"
   ],
   "data/hubmap-real/battle_han_spring_night_l1610.webp": [
    430626,
    "5e3d67450557"
   ],
   "data/hubmap-real/battle_han_summer.webp": [
-   270294,
-   "ca574448074f"
+   273356,
+   "51f0f9d045db"
   ],
   "data/hubmap-real/battle_han_summer_night.webp": [
-   209358,
-   "a7f2791411b3"
+   208420,
+   "08de7b703808"
   ],
   "data/hubmap-real/battle_han_winter.webp": [
-   257262,
-   "45e31c0232a2"
+   263656,
+   "8938cb69c73d"
   ],
   "data/hubmap-real/battle_han_winter_l1610.webp": [
    536292,
    "bcbab9424426"
   ],
   "data/hubmap-real/battle_han_winter_night.webp": [
-   247682,
-   "c22ed8bbe157"
+   248424,
+   "f959dc1842e9"
   ],
   "data/hubmap-real/battle_han_winter_night_l1610.webp": [
    553822,
@@ -22155,8 +22155,8 @@
    "1e1d0d067a44"
   ],
   "data/hubmap-real/battle_red_han.webp": [
-   244598,
-   "8701913f8850"
+   246754,
+   "a3a5268e0150"
   ],
   "data/hubmap-real/battle_red_han_l1610.webp": [
    504878,
@@ -25156,7 +25156,7 @@
   ],
   "native-build.json": [
    4546,
-   "28d6b0a4b353"
+   "574e84e7f3c2"
   ]
  }
 }
