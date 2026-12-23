@@ -55,7 +55,9 @@
   "note": "一定要帶 --offline-stage：沒帶就是小包。build-variant.js 會檢查套完變體後兩個 Gradle 檔都有 xqOffline、素材包沒有缺檔，任何一項不對就停"
  },
  "aab": {
-  "note": "建好、P0 過了再補"
+  "note": "12/23 iMac 本機建，見 output/android-prod-20261223/驗收紀錄_26122301.md",
+  "sha256": "82f4d44c8c440888078cab17447d77c50d46e157b190cccd17182819d89e798f",
+  "builtAt": "2026-12-23 14:56（臺灣時間）"
  },
  "webOverlayNote": "12/05 W353：index.html.patch 照 main（W324 改過 oldWvMute 那段，加了 wvKey 和兩行註解）重做第 4 段：modal 行保留 main 的 wvKey、照舊在按鈕清單後加 \"native-compat\"，setTimeout 照舊只在 iOS 自動跳；其他 5 段跟 offline-26120302 一樣。對 main 29396cd9 組出來的 index.html 實跑 git apply --check 通過"
 }
