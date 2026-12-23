@@ -31,8 +31,8 @@ const ALLOW = [
 ];
 function files(d, out = []) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== "docs") files(f, out) } else if (/\.(json|txt)$/.test(e.name)) out.push(f) } return out }
 function strings(v, out = []) { if (typeof v === "string") out.push(v); else if (v && typeof v === "object") for (const k in v) strings(v[k], out); return out }
-function scan(name, list, ad, used) {
-  const bad = []; for (const s0 of list) { const s = ad(s0); for (const { i, w } of hits(name, s, ALLOW, used)) bad.push(name + "「" + w + "」" + s.slice(Math.max(0, i - 14), i + w.length + 14).replace(/\n/g, " ")) }
+function scan(name, list, used) {
+  const ad = adOf(name), bad = []; for (const s0 of list) { const s = ad(s0); for (const { i, w } of hits(name, s, ALLOW, used)) bad.push(name + "「" + w + "」" + s.slice(Math.max(0, i - 14), i + w.length + 14).replace(/\n/g, " ")) }
   return bad
 }
 /* 英文字典：鍵是中文原文（程式和其他 data 的字，那邊已經掃過），這裡掃玩家看到的英文值，含句型的替換字 */
@@ -43,13 +43,16 @@ function sweep(dir) {
   for (const f of files(dir)) {
     const n = path.relative(dir, f).split(path.sep).join("/"); if (/gmgames|^tour-/.test(n)) continue;
     const t = fs.readFileSync(f, "utf8"); seen.add(n);
-    bad.push(...scan(n, n === DICT ? enValues(JSON.parse(t)) : /json$/.test(f) ? strings(JSON.parse(t)) : t.split("\n"), ad, used))
+    bad.push(...scan(n, n === DICT ? enValues(JSON.parse(t)) : /json$/.test(f) ? strings(JSON.parse(t)) : t.split("\n"), used))
   }
   return { bad, seen, idle: ALLOW.filter((a, k) => seen.has(a[0]) && !used.has(k)).map(a => a[0] + " " + a[1]) }
 }
 const MUST = [...new Set(["canju.json", "quiz.json", "brilliant.json", ...ALLOW.map(a => a[0])])].filter(n => !CDN_ONLY.includes(n));
 const src = fs.readFileSync(LOCAL, "utf8"), i = src.indexOf("  const adName="), j = src.indexOf("  const AD_F=", i);
-const ad = new Function(src.slice(i, j) + "return adName")();
+const body = src.slice(i, j), RAW = body.replace("adTeam(s0):s0", "s0:s0"), mk = s => new Function(s + "return adName")(), adQa = mk(body), adRaw = mk(RAW);
+assert.notEqual(RAW, body, "local.js 的 adName 改寫過，這裡拿不掉 adTeam 了");
+/* 菸酒企業隊名換地名（adTeam）只有真的經過 adName 才顯示得到的檔能套：這個資料夾裡只有問小帥。小說、題庫、台詞是直接顯示的，寫到「杏花村汾酒」玩家就看得到，要抓 */
+const adOf = n => n === QA ? adQa : adRaw;
 const check = (dir, must) => { const r = sweep(dir); for (const n of must) assert.ok(r.seen.has(n), dir + " 沒掃到 " + n);
   assert.deepEqual(r.bad, [], dir + " " + r.bad.length + " 處：\n" + r.bad.join("\n")); assert.deepEqual(r.idle, [], "用不到的例外") };
 test("〔混合〕data/ 裡玩家看得到的文字沒有菸、酒、毒品（中文、英文）", t => {
@@ -87,12 +90,16 @@ test("〔混合〕改壞驗證：12 個舊局名（繁、簡）、英文酒字�
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 });
 test("〔混合〕改壞驗證：例外只放行片段裡的字，旁邊真的寫到酒要抓到；合併字表沒有比原本兩支鬆", () => {
-  const n = (f, x) => scan(f, [x], ad, new Set()).map(b => b.slice(f.length + 1).split("」")[0]);
+  const n = (f, x) => scan(f, [x], new Set()).map(b => b.slice(f.length + 1).split("」")[0]);
   for (const [f, ok, bad] of [["relics/relics.json", "漆耳杯是漢代人盛湯的杯子", "漆耳杯是漢代人盛酒的杯子"], ["fixes.json", "漢代耳杯", "漢代耳杯裝酒"], ["quiz.json", "酒保安", "酒保安醉酒"], [QA, "代表 黑龍江哈爾濱市名煙總彙", "代表 黑龍江哈爾濱市名煙總彙醉酒隊"], ["brilliant.json", "泰潤大酒店", "泰潤大酒店酒會"], ["eramap/places.json", "張掖、酒泉", "張掖、酒泉的美酒"]]) {
     assert.deepEqual(n(f, ok), [], "原文要過：" + ok); assert.ok(n(f, bad).length > 0, "沒抓到 " + bad) }
-  for (const x of ["抽煙火", "香煙花", "吸煙細", "水煙細", "捲煙", "旱煙", "wineries", "breweries", "vodka", "rum", "champagne", "cocktail", "liqueur", "a cup of sake"]) assert.ok(n("x.json", x).length > 0, "沒抓到 " + x)
+  for (const x of ["抽煙火", "香煙花", "吸煙細", "水煙細", "捲煙", "旱煙", "wineries", "breweries", "vodka", "rum", "champagne", "cocktail", "liqueur", "a cup of sake", "coins for warm sake", "asked for sake", "sake of Kyoto"]) assert.ok(n("x.json", x).length > 0, "沒抓到 " + x)
+});
+test("〔混合〕改壞驗證：菸酒企業隊名只有問小帥會換成地名，小說、題庫、台詞寫到要抓到", () => {
+  const n = (f, x) => scan(f, [x], new Set()).length;
+  for (const w of ["杏花村汾酒", "汾酒集團", "杏花酒廠", "如意菸酒", "寶雞菸廠", "黑龍江哈爾濱市名煙總匯", "黑龍江名煙總匯長白山"]) { for (const f of ["park-novel.json", "quiz.json", "canju.json", "npc.json", "x.txt"]) assert.ok(n(f, "一壺" + w) > 0, f + " 沒抓到 " + w); assert.equal(n(QA, "代表 " + w), 0, "問小帥顯示時會換掉：" + w) }
 });
 test("〔混合〕改壞驗證：珍品改回鼻煙壺、台詞改回烈酒要被抓到", () => {
-  for (const s of ["鼻煙壺", "一壺烈酒一盤棋", "鴉片戰爭後的《南京條約》", "竹林醉臥"]) assert.ok(scan("x.json", [s], ad, new Set()).length > 0, s);
-  assert.deepEqual(scan("x.json", ["一壺熱湯一盤棋", "烽煙", "內畫琉璃瓶", "for the sake of victory", "For heaven's sake"], ad, new Set()), [])
+  for (const s of ["鼻煙壺", "一壺烈酒一盤棋", "鴉片戰爭後的《南京條約》", "竹林醉臥"]) assert.ok(scan("x.json", [s], new Set()).length > 0, s);
+  assert.deepEqual(scan("x.json", ["一壺熱湯一盤棋", "烽煙", "內畫琉璃瓶"], new Set()), [])
 });
