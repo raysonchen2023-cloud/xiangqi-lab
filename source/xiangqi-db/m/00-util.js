@@ -339,6 +339,12 @@ addEventListener("keydown",shEsc);
 let SH_RE=0;
 function sheetRe(open){SH_RE=Date.now();try{const r=open();if(r&&typeof r.catch==="function")r.catch(()=>{SH_RE=0})}catch(e){SH_RE=0}}
 function sheetReNow(){const t=SH_RE;SH_RE=0;if(!t||Date.now()-t>3000)return false;const o=document.getElementById("sheet");return!!(o&&!o.dataset.closing&&o.classList.contains("show"))}
+/* 12/24：iPhone 打字時（問小帥），系統把畫面往上推，面板上緣的輸入框頂到狀態列時間底下。打字期間面板改貼在鍵盤上緣，高度最多到狀態列下面 8px，太長就在面板裡捲；收鍵盤就還原 */
+function sheetKb(){const sh=document.getElementById("sheet"),vv=window.visualViewport;if(!sh||!vv)return;const a=document.activeElement,on=!!(a&&sh.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&innerHeight-vv.height>120);
+  if(!on){if(sh.dataset.kb){delete sh.dataset.kb;sh.style.bottom=sh.style.maxHeight=""}return}
+  const d=document.createElement("div");d.style.cssText="position:fixed;visibility:hidden;width:0;height:var(--safeT,0px)";document.body.append(d);const T=d.offsetHeight||0;d.remove();sh.dataset.kb="1";sh.style.bottom=Math.max(0,Math.round(innerHeight-vv.offsetTop-vv.height))+"px";sh.style.maxHeight=Math.round(vv.height-T-8)+"px";
+  const b=sh.querySelector(".sh-b");if(b){const r=a.getBoundingClientRect(),q=b.getBoundingClientRect();if(r.top<q.top||r.bottom>q.bottom)b.scrollTop+=r.top-q.top-8}}
+try{if(window.visualViewport)for(const e of["resize","scroll"])visualViewport.addEventListener(e,sheetKb);document.addEventListener("focusout",()=>setTimeout(sheetKb,60))}catch(e){}
 function closeSheet(fromPop){const a=$("#scrim"),b=$("#sheet");if(!b||b.dataset.closing)return;b.dataset.closing=1;b.classList.remove("show");a&&a.classList.remove("show");setTimeout(()=>{a&&a.remove();b.remove()},220);
   if(fromPop===true)return;const href=location.href;
   /* 用按鈕、點背景、往下拉關掉：把開卡片時推進去的那筆退掉；緊接著換頁或又開了一張卡片就不退 */
@@ -537,6 +543,7 @@ body:has(.shl-board)>.xqbot,body:has(.bt2)>.xqbot{display:none!important}
 html[lang^=en] .me-seal{writing-mode:horizontal-tb;width:auto;min-width:60px;max-width:140px;height:auto;min-height:60px;padding:6px 8px;font-size:12px;line-height:1.15;text-align:center;white-space:normal;word-break:normal;overflow-wrap:break-word}
 html[lang^=en] .me-seal .two{writing-mode:horizontal-tb;letter-spacing:0}
 html[lang^=en] #title .sw7-hd{white-space:normal;overflow:visible;text-overflow:clip;font-size:10.5px;line-height:1.25;letter-spacing:0}
+@media (max-width:480px){#topbar #back[data-bks]{flex:0 0 44px!important;min-width:44px!important;max-width:44px!important;font-size:0!important;padding:0!important}#topbar #back[data-bks] b{font-size:28px!important}}
 @media (max-width:480px){html[lang^=en] #title:has(.sw7-hd){display:block!important;-webkit-line-clamp:unset!important;max-height:none!important;overflow:visible!important}}
 html .toast{z-index:9990}
 .xqs.xqs{bottom:auto;max-height:calc(100% - var(--xqT,56px) - var(--xqB,64px) - 16px)}

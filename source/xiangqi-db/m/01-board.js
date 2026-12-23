@@ -127,22 +127,30 @@ function sndPill(show){let p=document.getElementById("sndPill");if(!show){if(p)p
   p=document.createElement("div");p.id="sndPill";p.textContent="🔇 點任意處喚醒聲音";document.body.append(p);setTimeout(()=>{if(p.isConnected)p.remove()},8000);
   sndPillAt();setTimeout(sndPillAt,300);setTimeout(sndPillAt,1500)}
 /* v5 改善單 R07（聲音提示避讓）：頂欄下置中的位置在對局頁正好壓在對手（黑方）那一條上——直式蓋到對手名字，橫放（左棋盤、右資訊欄）蓋到右欄最上面的黑方資訊。
-   對局頁（有 gameLayout 的 #pTop）才挪：依序試 ①原位置 ②工具列正下方（橫放時右欄工具列下面那片空白）③工具列正上方（直式時狀態列和工具列之間的空白）
-   ④棋盤左邊空白 ⑤棋盤右邊空白 ⑥狀態列下方 ⑦右下角；第一個完全不碰頂欄、雙方資訊、棋盤、狀態、著法條、工具列、小帥的就用它，都碰到就挑碰到面積最小的。
+   對局頁（有 gameLayout 的 #pTop）和看棋頁（#vTop，12/24 加：提示壓到對手名字）才挪：依序試 ①原位置 ②工具列正下方（橫放時右欄工具列下面那片空白）③工具列正上方（直式時狀態列和工具列之間的空白）
+   ④棋盤左邊空白 ⑤棋盤右邊空白 ⑥狀態列下方 ⑦右下角；第一個完全不碰頂欄、雙方資訊、棋盤、狀態、著法條、工具列、小帥的就用它，都碰到就挑碰到面積最小的（12/24：蓋到鈕算 20 倍，寧可蓋到字也不蓋鈕）。
    其他頁照舊在頂欄下置中。換頁、轉向時重算（提示只活 8 秒） */
-function sndPillAt(sm){const p=document.getElementById("sndPill");if(!p)return;p.style.left="";p.style.top="";p.style.transform="";
+function sndPillAt(sm){const p=document.getElementById("sndPill");if(!p||p.dataset.mini)return;p.style.left="";p.style.top="";p.style.transform="";
   if(!sm)Object.assign(p.style,{padding:"",fontSize:""});
-  if(!document.getElementById("pTop")){const t=[...document.querySelectorAll(".topbar")].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().bottom).sort((x,y)=>y-x)[0];if(t&&p.getBoundingClientRect().top<t+4)p.style.top=Math.round(t+8)+"px";return}   /* 11/13 hspx 1098：場景頁頂欄有星晷時比較高，原本固定在安全區下 64px 會蓋到「第 N 天」那行（英文還折成兩行）；改成一律放在頂欄下緣下面 */
-  const r=p.getBoundingClientRect(),w=r.width,h=r.height,vw=innerWidth,vh=innerHeight,m=8;if(!w||!h)return;
+  if(!document.getElementById("pTop")&&!document.getElementById("vTop")){const t=[...document.querySelectorAll(".topbar")].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().bottom).sort((x,y)=>y-x)[0]||0;if(p.getBoundingClientRect().top<t+4)p.style.top=Math.round(t+8)+"px";sndPillFree(p,t);return}   /* 11/13 hspx 1098：場景頁頂欄有星晷時比較高，原本固定在安全區下 64px 會蓋到「第 N 天」那行（英文還折成兩行）；改成一律放在頂欄下緣下面 */
+  const r=p.getBoundingClientRect(),vw=innerWidth,vh=innerHeight,m=8;let w=r.width,h=r.height;if(!w||!h)return;
   const R=s=>{const e=document.querySelector(s);if(!e||!e.getClientRects().length)return null;const b=e.getBoundingClientRect();return b.width>1&&b.height>1?b:null};
-  const ob=["#topbar","#pTop","#pBot","#bbox","#stat","#strip",".evline","#acts",".xqbot"].map(R).filter(Boolean),A=R("#acts"),Bx=R("#bbox"),S=R("#stat");
+  const ob=["#topbar","#pTop","#pBot","#vTop","#vBot","#bbox","#stat","#strip",".evline","#acts",".xqbot"].map(R).filter(Boolean).concat(sndPillObs().map(b=>{b.k=20;return b})),A=R("#acts"),Bx=R("#bbox"),S=R("#stat");
   const C=[[r.left,r.top]];if(A){const x=A.left+A.width/2-w/2;C.push([x,A.bottom+8],[x,A.top-h-8])}
   if(Bx)C.push([(Bx.left-w)/2,Bx.top+8],[Bx.right+(vw-Bx.right-w)/2,Bx.top+8]);if(S)C.push([S.left+S.width/2-w/2,S.bottom+8]);C.push([vw-w-12,vh-h-12]);
   for(const b of ob){const y=b.bottom+4;C.push([vw/2-w/2,y],[m,y],[vw-w-m,y])}
-  const cost=([x,y])=>{if(x<m||y<m||x+w>vw-m||y+h>vh-m)return 1e12;let c=0;for(const b of ob){const ix=Math.min(x+w,b.right+4)-Math.max(x,b.left-4),iy=Math.min(y+h,b.bottom+4)-Math.max(y,b.top-4);if(ix>0&&iy>0)c+=ix*iy}return c};
+  const cost=([x,y])=>{if(x<m||y<m||x+w>vw-m||y+h>vh-m)return 1e12;let c=0;for(const b of ob){const ix=Math.min(x+w,b.right+4)-Math.max(x,b.left-4),iy=Math.min(y+h,b.bottom+4)-Math.max(y,b.top-4);if(ix>0&&iy>0)c+=ix*iy*(b.k||1)}return c};
   let best=C[0],bc=Infinity;for(const c of C){const k=cost(c);if(k<bc){bc=k;best=c}if(k===0)break}
-  if(bc>0&&!sm){Object.assign(p.style,{padding:"2px 9px",fontSize:"11px"});return sndPillAt(1)}
+  if(bc>0&&!sm){Object.assign(p.style,{padding:"2px 9px",fontSize:"12px"});return sndPillAt(1)}
+  if(bc>0){p.dataset.mini="1";p.title="點任意處喚醒聲音";p.textContent="🔇";const q=p.getBoundingClientRect();w=q.width;h=q.height;bc=Infinity;for(const y of[...ob.map(b=>b.bottom+5),...ob.map(b=>b.top-h-5)])for(const x of[vw-w-m,m,(vw-w)/2]){const k=cost([x,y]);if(k<bc){bc=k;best=[x,y]}}}   /* 12/24：縮小了還是找不到空位 → 只留一顆小圖示，不壓名字和鈕 */
   if(best!==C[0])Object.assign(p.style,{left:Math.round(best[0])+"px",top:Math.round(best[1])+"px",transform:"none"})}
+/* 12/24：提示會蓋到底下的鈕（棋規）和面板標題。畫面上看得到的鈕、連結、輸入框、標題都算障礙；有面板時只看面板裡的。佔掉大半個畫面的（整張場景圖）不算 */
+function sndPillObs(){const W=innerWidth*innerHeight,S=document.querySelector("#sheet.show,.modal"),L=[];for(const e of(S||document).querySelectorAll("button,a[href],input,textarea,select,[role=button],h1,h2,h3,.sh-t,.shp-spot")){if(e.closest("#sndPill,.topbar"))continue;const b=e.getBoundingClientRect();if(b.width<2||b.height<2||b.bottom<0||b.top>innerHeight||b.width*b.height>W*.4)continue;L.push(b);if(L.length>400)break}return L}
+/* 沒有棋盤的頁：原位置（頂欄正下方置中）沒蓋到東西就不動；不然由上往下找第一塊空的（中、左、右），都沒有就挑蓋到最少的 */
+function sndPillFree(p,t){const r=p.getBoundingClientRect(),w=r.width,h=r.height,m=8,ob=sndPillObs();if(!w||!h)return;
+  const cost=(x,y)=>{let c=0;for(const b of ob){const ix=Math.min(x+w,b.right+2)-Math.max(x,b.left-2),iy=Math.min(y+h,b.bottom+2)-Math.max(y,b.top-2);if(ix>0&&iy>0)c+=ix*iy}return c};
+  let bc=cost(r.left,r.top),best=null;for(let y=Math.max(t+8,m);bc>0&&y+h<=innerHeight-m;y+=6)for(const x of[(innerWidth-w)/2,m,innerWidth-w-m]){const k=cost(x,y);if(k<bc){bc=k;best=[x,y];if(!k)break}}
+  if(best)Object.assign(p.style,{left:Math.round(best[0])+"px",top:Math.round(best[1])+"px",transform:"none"})}
 addEventListener("resize",()=>setTimeout(sndPillAt,200));addEventListener("hashchange",()=>{setTimeout(sndPillAt,400);setTimeout(sndPillAt,1500)});
   /* 開發者 11/11 選 ChatGPT UI 報告 UI-05：聲音提示原本一直閃在右下角，蓋在設定、首頁底部按鈕和小帥上；改成頂欄正下方置中、不閃，8 秒後自己收起（點任何地方也會收起） */
   (()=>{try{const s=document.createElement("style");s.id="sndPillPos";s.textContent="#sndPill{right:auto!important;bottom:auto!important;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);animation:none!important;opacity:.9;font-size:12.5px;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}";document.head.append(s)}catch(e){}})();
