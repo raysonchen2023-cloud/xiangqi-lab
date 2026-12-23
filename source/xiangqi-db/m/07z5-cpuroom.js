@@ -101,7 +101,7 @@ function crPaint(P){const rk=crRanked(),bl=crBlind(),lv=crLevel(),sd=crSide(),CR
   {const sb=P.querySelector("#crScroll");if(sb)sb.setAttribute("aria-label",`卷軸，按下可換難度，目前第 ${lv} 級`+(crPassed(lv)?"，已通關":""))}
   const live=crLive(),lm=live?(CR_ST=>CR_ST.ranked?"晉級賽":CR_ST.blind?`盲棋第 ${CR_ST.level} 級`:`練功房第 ${CR_ST.level} 級`)(crLiveG()):"";   /* W484：收在收納格的那一盤（crLiveG）也照它自己的種類、級數寫 */
   const md=rk?"rank":bl?"blind":"free",zx=!rk&&zgXOn(crOpp()),info=zx?`${OPT_ZG.name}・${ZG_X.name}：${ZG_X.desc}你執${sd==="b"?"黑方（後走）":"紅方（先走）"}。`:crInfo(md,lv,sd,{rank:rkTw(CR.rank||"新手"),passed:crPassed(lv)});   /* 掌櫃真功夫：不跟等級走，說明換成這一格的 */
-  {const gb=P.querySelector("#crGo"),ic=crEra()==="han"?"🍶":"🍵";if(gb){gb.querySelector("b").textContent=ic+" "+CR_GO[md];gb.setAttribute("aria-label",crEn()?crT(CR_GO[md])+": "+(zx?crT(info):info):CR_GO[md]+"："+info)}}
+  {const gb=P.querySelector("#crGo"),ic="🍵";if(gb){gb.querySelector("b").textContent=ic+" "+CR_GO[md];gb.setAttribute("aria-label",crEn()?crT(CR_GO[md])+": "+(zx?crT(info):info):CR_GO[md]+"："+info)}}
   P.querySelector(".cr-card").innerHTML=`<p class="cr-one">${esc(info)}</p>`+(rk?`<p class="cr-rule">⚠ ${esc(CR_RULE)}</p>`:"")+
     (live?`<div class="cr-cont"><span>上一盤${lm}還沒下完</span><button type="button" id="crCont">繼續上一盤 ›</button></div>`:"")+
     `<button type="button" class="cr-more" id="crDiff" aria-haspopup="dialog">模式差在哪？</button>`+(zo?"":`<button type="button" class="cr-more" id="crStyB" aria-haspopup="dialog" data-noi18n>🎭 ${crEn()?"Style: ":"棋風："}${esc(crStyNm((rk||crStyOk(crLevel()).includes(crSty()))?crSty():"")||crStyNm(""))}</button>`);
@@ -173,7 +173,7 @@ function CpuRoom(v){setTop("挑戰電腦","#/hub/battle");setTabs(true,"#/hub/ba
   const sp=(id,t)=>{const[x,y]=CR_SPOT[id];return`<button type="button" class="shp-spot" id="${id}" style="${crPc(x,y)}"><b>${t}</b></button>`};
   P.innerHTML=`<img src="${pre.src}" alt="茶坊深處的對弈雅間：棋桌、戰帖、棋譜、棋罐、茶爐">
     <div class="cr-ghost${g==="han"?" han":""} g-${g||"def"}" aria-hidden="true"><img src="${typeof PIKA_DIR==="function"?PIKA_DIR():"data/pika2/"}idle.webp" alt=""><i><b>${crSide()==="b"?"帥":"將"}</b></i><span class="cr-zg">掌</span><img class="cr-zgimg" src="data/zhanggui/seat.webp" alt="" onload="this.parentNode.classList.add('zgimg')" onerror="if(xqImgCdnWait(this))return;this.remove()"></div><button type="button" class="cr-name" id="crOpp">👤 幻影棋客</button>
-    ${sp("crRank","🏅 段位")}${sp("crScroll","📜 選難度")}${OFF?sp("crRankT","🥇 晉級賽"):""}${sp("crFree","📚 練功房")}${sp("crBlind","🙈 盲棋")}${sp("crRed","🔴 執紅")}${sp("crBlack","⚫ 執黑")}${sp("crGo",(g==="han"?"🍶 ":"🍵 ")+CR_GO[crMode()])}
+    ${sp("crRank","🏅 段位")}${sp("crScroll","📜 選難度")}${OFF?sp("crRankT","🥇 晉級賽"):""}${sp("crFree","📚 練功房")}${sp("crBlind","🙈 盲棋")}${sp("crRed","🔴 執紅")}${sp("crBlack","⚫ 執黑")}${sp("crGo","🍵 "+CR_GO[crMode()])}
     <div class="cr-card" data-bot-avoid></div>`;
   v.append(P);
   if(!OFF)store.set("cpuRanked",false);

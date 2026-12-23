@@ -849,12 +849,18 @@ var XQ=(function(){
 
   // ---------- 棋譜庫 ----------
   const bookCache={};let pubBooks=null;
+  /* 12/23（年齡分級「酒、菸」填沒有）：賽事、隊伍、棋手欄位裡的酒商、菸商冠名拿掉（「西鳳酒業杯」→「西鳳杯」），比賽本身照舊認得出來。
+     原始資料不改；簡體一起換，「問小帥」的搜尋詞（09-askbot askKB 用同一支）才跟這裡對得上。人名（酒井、酒保安）、地名（酒泉）、旅館（大酒店）不動 */
+  const adName=s=>typeof s==="string"&&/[酒醉菸烟]/.test(s)?s.replace(/酒[業业行]|品酒客|百醉山杯|[菸烟]草公司/g,"").replace(/白酒杯/g,"杯").replace(/([鳳凤])酒/g,"$1"):s;
+  const AD_F=["event","name","title","red","black","redteam","blackteam"];
+  function adClean(d){for(const L of[d.items,d.players])if(Array.isArray(L))for(const x of L)if(x)for(const k of AD_F){const v=x[k];if(typeof v==="string"){const n=adName(v);if(n!==v)x[k]=n}}return d}
+  window.XQ_AD_NAME=adName;
   async function publicBooks(){if(!pubBooks)pubBooks=await(await fetch(BASE+"data/books.json")).json();return pubBooks}
   async function syncedBooks(){return(await idb.get("cols"))||[]}
   async function loadBook(key){if(bookCache[key])return bookCache[key];
     let d=null;if((await publicBooks()).some(b=>b.key===key))d=await(await fetch(BASE+"data/"+key+".json")).json();
     else{const s=await idb.get("col:"+key);if(s)d=JSON.parse(s)}
-    if(!d)return null;d.byId=new Map(d.items.map(x=>[x.id,x]));return bookCache[key]=d}
+    if(!d)return null;adClean(d);d.byId=new Map(d.items.map(x=>[x.id,x]));return bookCache[key]=d}
   async function gameItems(kind){const list=(await idb.get("games:"+kind))||[];
     return list.slice().reverse().map(g=>{if(Array.isArray(g.moves)&&g.moves.some(m=>m&&m.q&&qName(m.q)!==m.q))g={...g,moves:g.moves.map(m=>m&&m.q?{...m,q:qName(m.q)}:m)};
       if(kind==="play"){
