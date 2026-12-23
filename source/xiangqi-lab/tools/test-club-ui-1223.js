@@ -14,7 +14,7 @@ const LIVE = { mid: BOB, gid: "game1234", rid: "r1", seat: "r", pk: PK };
 
 /* 一支手機：api(路徑, 方法) 回 [狀態, 本文] 或丟例外 */
 function app(src, o = {}) {
-  const W = { reqs: [], toasts: [], timers: [], now: 1e12, kid: false, seen: null, dbItem: null, acct: { session: "S" }, store: new Map(), doc: {}, aborted: 0, watched: [],
+  const W = { reqs: [], toasts: [], timers: [], now: 1e12, kid: false, seen: null, dbItem: null, acct: { session: "S" }, store: new Map(), doc: {}, aborted: 0, watched: [], modals: [],
     api: p => p === "meta" ? [200, META] : p === "me" ? [200, { rules: 1, agreed: true, kid: false, clubs: [{ ...CLUB, role: "member", me: { mid: ME, alias: "qike", n: 1 } }], offers: [] }] : p.startsWith("c/" + CID) ? [200, ROOM({ live: [{ ...LIVE, until: 9e15 }] })] : [404, { error: "not_found" }], ...o };
   const el = () => { const e = { innerHTML: "", isConnected: true, dataset: {}, style: {}, kids: [], listeners: {}, classList: { add() { } }, append(...a) { e.kids.push(...a) }, prepend(...a) { e.kids.push(...a) }, before(...a) { W.door.push(...a) }, remove() { e.isConnected = false }, addEventListener(t, f) { e.listeners[t] = f }, contains: () => true, querySelector: () => null, querySelectorAll: () => [] }; return e };
   W.door = [];
@@ -26,9 +26,10 @@ function app(src, o = {}) {
     document: { hidden: false, head: el(), createElement: el, getElementById: () => null, querySelectorAll: s => { W.swept = s; return [] }, addEventListener: (t, f) => { W.doc[t] = f }, removeEventListener: t => { delete W.doc[t] } }, addEventListener() { }, removeEventListener() { },
     store: { get: (k, d) => W.store.has(k) ? W.store.get(k) : d, set: (k, v) => { W.store.set(k, v); if (k === "acct" && !v) W.acct = null } },
     fmNetOff: () => W.kid, fmKid: () => W.kid, fmKidPurge() { }, acctLive: () => W.acct, acctLogout() { W.acct = null }, acctRepaint() { }, acctProviders: () => [], acctBtns: () => "", acctWire() { }, acctCss() { },
-    esc: s => String(s == null ? "" : s).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";"), setTop() { }, setTabs() { }, vibrate() { }, toast: t => W.toasts.push(t), sheet() { }, closeSheet() { }, modal() { }, route() { W.routed = 1 }, lbsParentOffPage: () => { W.parent = 1; return {} },
+    esc: s => String(s == null ? "" : s).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";"), setTop() { }, setTabs() { }, vibrate() { }, toast: t => W.toasts.push(t), sheet() { }, closeSheet() { }, modal: (h, b) => { W.modals.push(h); W.btns = b }, route() { W.routed = 1 }, lbsParentOffPage: () => { W.parent = 1; return {} },
     api: async p => { if (/items/.test(p)) return { items: [{ id: "jzm-1", title: "棄馬十三著" }] }; if (W.dbItem) return W.dbItem; throw new Error("找不到 " + p) }, Lobby: () => ({}),
-    XQNet: { clubSeen: async l => typeof W.seen === "function" ? W.seen(l) : W.seen, playing: () => false, gid: () => "", game: () => null, on() { }, watch: g => W.watched.push(g) },
+    XQNet: { clubSeen: async l => typeof W.seen === "function" ? W.seen(l) : W.seen, playing: () => false, gid: () => "", game: () => W.game || null, on() { }, watch: g => W.watched.push(g) },
+    netLeaveAsk: (k, go) => { W.leaveAsk = k; W.leaveGo = go; if (!W.game) go() }, netMyGame: g => !!W.game && W.game.gid === g,
     fetch: (u, q) => { const p = u.replace("http://acct.test/v1/club/", ""); W.reqs.push(q.method + " " + p); return new Promise((ok, no) => { if (q.signal) q.signal.addEventListener("abort", () => { W.aborted++; no(new Error("abort")) }); if (W.hang) return; Promise.resolve().then(() => { const r = W.api(p, q.method); if (!r) return no(new Error("網路")); ok({ status: r[0], json: async () => r[1] }) }) }) } };
   ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx, { filename: "07clb-club.js" });
   W.ctx = ctx; W.run = s => vm.runInContext(s, ctx);
@@ -58,10 +59,17 @@ const SC = {
     assert.equal(W.run("Object.keys(CLB.c).length"), 0, "名單快取要清掉"); assert.equal(W.run("CLB.me"), null); assert.equal(W.aborted, 1, "跑到一半的要中止");
     assert.equal(W.poll().length, 0, "不能再排更新"); assert.match(W.swept || "", /#clbDoor/, "大廳入口要拿掉"); await W.club(); assert.equal(W.reqs.length, n + 1);
   },
-  async metaOff(src) {   /* 功能沒開：沒有入口、沒有提示；整次開 App 只問一次 */
-    const W = app(src, { api: () => [404, { error: "not_found" }] }); for (let i = 0; i < 5; i++) { await W.lobby(); W.now += 36e5 }
+  async metaOff(src) {   /* 功能沒開：沒有入口、沒有提示；整次開 App 只問一次，一天內重開 App 也不再問 */
+    const off = () => [404, { error: "not_found" }], W = app(src, { api: off }); for (let i = 0; i < 5; i++) { await W.lobby(); W.now += 36e5 }
     assert.equal(W.door.length, 0, "不能有入口"); assert.deepEqual(W.toasts, []); assert.equal(W.gets("meta"), 1, "meta 每次開 App 最多問一次");
+    const again = o => app(src, { api: off, store: new Map([...W.store].map(([k, v]) => [k, structuredClone(v)])), ...o });
+    const R = again({ now: 1e12 + 20 * 36e5 }); await R.lobby(); R.run("clbGameBtn({isConnected:true},'r')"); await R.settle(); assert.deepEqual(R.reqs, [], "一天內重開 App，問過沒開就不再問");
+    await R.open("#/club", []); assert.deepEqual(R.reqs, ["GET meta"], "玩家自己打開棋社頁要真的問"); assert.match(R.root.innerHTML, /棋社還沒開門/);
+    const T = again({ now: 1e12 + 25 * 36e5, api: undefined }); T.api = app(src).api; await T.lobby(); assert.equal(T.gets("meta"), 1, "滿一天要再問"); assert.equal(T.door.length, 1, "開了就出現入口");
+    const N = again({ now: 1e12 + 36e5 }); N.ctx.XQ_BUILD = "web-new"; await N.lobby(); assert.equal(N.gets("meta"), 1, "換了版本要再問");
+    const B = again({ now: 1e12 - 36e5 }); await B.lobby(); assert.equal(B.gets("meta"), 1, "手機時間往回調，不能一直不問");
     const D = app(src, { api: () => null }); await D.lobby(); await D.lobby(); assert.equal(D.door.length, 0); assert.deepEqual(D.toasts, []); assert.equal(D.gets("meta"), 1);
+    const D2 = app(src, { store: D.store }); await D2.lobby(); assert.equal(D2.door.length, 1, "連不上不算沒開，下次開 App 照常問");
     const G = app(src); await G.lobby(); await G.lobby(); assert.equal(G.door.length, 2, "功能開著，每次進大廳都有入口"); assert.equal(G.gets("meta"), 1);
   },
   async removed(src) {   /* 被移除：名單當場丟掉，畫面換成說明 */
@@ -109,8 +117,46 @@ const SC = {
     const t = W.poll()[0]; W.timers = []; W.now = t.at; t.f(); await W.settle(); assert.match(W.root.innerHTML, /這間棋社已停權/); assert.ok(!/棋客・77|書架還空著|客簿/.test(W.root.innerHTML)); assert.ok(!W.run("JSON.stringify(CLB.c)").includes(BOB), "快取也不能留名單");
     const F = app(src); await F.club(); F.api = () => [409, { error: "club_frozen" }]; F.run("clbC(CLB.page,'POST','unpost',{pid:'x'})"); await F.settle(); assert.equal(F.run("CLB.c." + CID), undefined, "動作被擋回停權，名單馬上丟掉");
   },
-  async lock(src) {   /* 沒開過棋社也鎖得住；鎖只送一次，功能沒開就不送 */
-    const W = app(src); W.run("clbKidLockSend()"); await W.settle(); assert.deepEqual(W.reqs, ["PUT me"]); const O = app(src, { api: () => [404, { error: "not_found" }] }); await O.lobby(); O.run("clbKidLockSend()"); await O.settle(); assert.deepEqual(O.reqs, ["GET meta"]);
+  async lock(src) {   /* 沒開過棋社也鎖得住；功能沒開、還不知道有沒有開，就不送 */
+    const W = app(src); await W.lobby(); W.run("clbKidLockSend()"); await W.settle(); assert.deepEqual(W.reqs, ["GET meta", "PUT me"], "問過、開著，要送");
+    const S = app(src, { store: W.store }); S.run("clbKidLockSend()"); await S.settle(); assert.deepEqual(S.reqs, ["PUT me"], "以前問到是開的，這次還沒進大廳也要送");
+    const N = app(src); N.run("clbKidLockSend()"); await N.settle(); assert.deepEqual(N.reqs, [], "從來沒問過 meta，一個請求都不送");
+    const O = app(src, { api: () => [404, { error: "not_found" }] }); await O.lobby(); O.run("clbKidLockSend()"); await O.settle(); assert.deepEqual(O.reqs, ["GET meta"]);
+  },
+  async leaveAsk(src) {   /* 自己有一盤沒下完就按觀戰：走大廳同一個確認（會判離開、算輸），沒按確定不能走 */
+    const see = l => ({ gid: l.gid, rid: l.rid, seat: l.seat, n: 3 }), W = app(src, { seen: see, game: { gid: "mygame99" } }); await W.club(); W.run(`CLB_ACT.watch("${BOB}",CLB.page,null)`); await W.settle();
+    assert.equal(W.leaveAsk, "watch"); assert.deepEqual(W.watched, [], "還沒按確定，不能離開自己那盤"); W.leaveGo(); assert.deepEqual(W.watched, [LIVE.gid]); assert.equal(W.ctx.location.hash, "#/pvp");
+    const M = app(src, { seen: see, game: { gid: LIVE.gid } }); await M.club(); M.run(`CLB_ACT.watch("${BOB}",CLB.page,null)`); await M.settle(); assert.equal(M.leaveAsk, undefined); assert.deepEqual(M.watched, [], "就是自己這盤：回去下，不能變成觀戰"); assert.equal(M.ctx.location.hash, "#/pvp");
+  },
+  async tell(src) {   /* 按「給社員看」會露出雙方名字：按之前、介紹、規範、加入前、自己的稱號卡都要說；不寫做不到的事 */
+    const W = app(src, { game: { gid: "mygame99", id: "r1" } }); await W.lobby(); let el = null; W.ctx.document.createElement = () => el = { querySelectorAll: () => [], isConnected: true }; W.run("clbGameBtn({isConnected:true,append(){}},'r')"); await W.settle();
+    assert.match(el.innerHTML, /社員會看到這盤雙方的名字/); assert.ok(el.innerHTML.indexOf("雙方的名字") < el.innerHTML.indexOf("data-sh=\"on:"), "要寫在按鈕前面");
+    const I = app(src, { acct: null }); await I.open("#/club", []); assert.match(I.root.innerHTML, /會看到那一盤雙方在大廳的名字/); assert.ok(!/收藏/.test(I.root.innerHTML), "沒有收藏這個功能");
+    const R = app(src); await R.open("#/club/rules", ["rules"]); assert.match(R.root.innerHTML, /可能因此知道哪個稱號是你/); assert.ok(!/帳號可能不能再用|棋社會被停用/.test(R.root.innerHTML), "後端沒有停用帳號");
+    assert.ok(!/認不出是同一個人|can't link them/.test(src));
+  },
+  async official(src) {   /* 官方社：平常離開要等 1 天；停權中離開不寫 */
+    for (const [state, wait] of [["ok", true], ["frozen", false]]) { const W = app(src), k = W.api; W.api = p => p.startsWith("c/" + CID) ? [200, ROOM({ club: { ...CLUB, kind: "official", state } })] : k(p); await W.club(); W.run("CLB_ACT.leave('',CLB.page)"); assert.equal(/要等 1 天/.test(W.modals[0]), wait, state) }
+  },
+  async claim(src) {   /* 搶接任輸了：說有人先接了，重讀社頁，按鈕消失 */
+    const W = app(src), k = W.api; let room = ROOM({ club: { ...CLUB, state: "orphan", orphanUntil: 2e12 }, offer: { mid: ME, exp: 2e12 } }); W.api = (p, m) => m === "POST" ? [409, { error: "no_offer" }] : p.startsWith("c/" + CID) ? [200, room] : k(p); await W.club();
+    assert.match(W.root.innerHTML, /我來當社長/); assert.ok(!/data-cl="accept"/.test(W.root.innerHTML), "等接任時舊的移交接不了，不給按鈕"); assert.match(W.root.innerHTML, /data-cl="howpost"/, "等接任時一樣能推薦");
+    room = ROOM(); W.run("clbOwn(CLB.page,'claim')"); await W.settle(); assert.deepEqual(W.toasts, ["已經有人先接任社長了"]); assert.ok(!/我來當社長/.test(W.root.innerHTML), "按鈕要消失");
+  },
+  async full(src) {   /* 按加入時剛好滿了：人數、按鈕跟著更新 */
+    const W = app(src), k = W.api; W.api = p => p === "peek" ? [200, { ...CLUB, count: 29, full: false }] : p === "join" ? [409, { error: "club_full" }] : k(p); await W.open("#/club/join", ["join"]);
+    W.run("CLB.page.code='abcd efgh';CLB_ACT.peek('',CLB.page,null)"); await W.settle(); assert.match(W.root.innerHTML, /29／30 人/); W.run("CLB_ACT.join('',CLB.page,null)"); await W.settle(); assert.match(W.root.innerHTML, /30／30 人/); assert.ok(!/data-cl="join"/.test(W.root.innerHTML)); assert.match(W.root.innerHTML, /data-cl="official"/, "說可以去千秋雅集，就要有按鈕");
+  },
+  async code(src) {   /* 邀請碼：全形轉半形；不收的字說是哪幾個，不送出去 */
+    const W = app(src); await W.open("#/club/join", ["join"]); const c = x => JSON.parse(W.run(`JSON.stringify(clbCode(${JSON.stringify(x)}))`));
+    assert.deepEqual(c("ａｂｃｄ－ＥＦＧ２"), { code: "ABCDEFG2", err: "" }); assert.deepEqual(c(" abcd—efgh "), { code: "ABCDEFGH", err: "" }); assert.match(c("ABCDEF0L").err, /不會有 0、L/); assert.match(c("ABCDEFG中").err, /只有英文字母和數字/); assert.match(c("ABC").err, /現在有 3 個/); assert.match(c("").err, /請先輸入/);
+    const n = W.reqs.length; W.run("CLB.page.code='ABCDEF0L';CLB_ACT.peek('',CLB.page,null)"); await W.settle(); assert.equal(W.reqs.length, n, "一定錯的不送，免得扣掉猜錯次數"); assert.match(W.root.innerHTML, /role="alert">邀請碼不會有 0、L/); assert.match(W.root.innerHTML, /value="ABCDEF0L"/, "打過的字要留著");
+    const abc = /const ABC = "([^"]+)"/.exec(fs.readFileSync(path.join(__dirname, "xq-account", "club.js"), "utf8")); assert.ok(abc && W.run("CLB_ABC") === abc[1], "字集要跟後端一樣");
+  },
+  async note(src) {   /* 讀取失敗：離開再回來提示還在；滿 1 分鐘再打開就先讀一次；讀到了提示才消失 */
+    const W = app(src); await W.club(); const k = W.api; W.api = p => p.startsWith("c/" + CID) ? [503, { error: "club_down" }] : k(p); const t = W.poll()[0]; W.timers = []; W.now = t.at; t.f(); await W.settle(); assert.match(W.root.innerHTML, /棋社暫時連不上/); assert.match(W.root.innerHTML, /data-cl="again"/);
+    W.scr.stop(); const n = W.reqs.length; W.now += 5000; await W.club(); assert.match(W.root.innerHTML, /棋社暫時連不上/, "回來提示還在"); assert.equal(W.reqs.length, n, "剛失敗，不馬上又讀");
+    W.scr.stop(); W.now += 60000; W.api = k; await W.club(); assert.equal(W.reqs.length, n + 1, "滿 1 分鐘，再打開先讀一次"); assert.ok(!/棋社暫時連不上/.test(W.root.innerHTML));
   },
   async words(src) {   /* 新錯誤說白話；功能剛被關掉就收起入口 */
     const W = app(src), e = (c, x) => W.run(`clbErr({st:409,j:${JSON.stringify({ error: c, ...x })}})`); assert.match(e("official_cooldown", { until: 1e12 }), /剛離開千秋雅集，.*以後才能再進/); assert.match(e("daily_limit"), /今天改太多次了，明天再來/); assert.match(e("login_again"), /重新登入/);
@@ -124,7 +170,7 @@ const SC = {
   }
 };
 
-const names = { wrongKey: "公鑰或驗簽不符的掛盤完全不顯示", kid: "兒童模式：零請求、沒有入口、清名單", metaOff: "meta 404 或連不上：沒有入口、不報錯、每次開 App 只問一次", removed: "被移除：立即清掉快取名單", codes: "找不到的薦譜與掛盤代號不進畫面、不進錯誤訊息", same: "沒變時沿用手上的名單、連續 5 次改 120 秒", idle: "10 分鐘沒碰、正在下棋就停", frozen: "停權：清名單、說清楚", lock: "家長鎖：沒開過棋社也送、功能沒開不送", words: "新錯誤的白話、功能剛關掉就收入口", poll: "社頁更新：看得見才讀、錯開、失敗拉長、離開就停", down: "503 顯示「棋社暫時連不上」，不影響登入" };
+const names = { wrongKey: "公鑰或驗簽不符的掛盤完全不顯示", kid: "兒童模式：零請求、沒有入口、清名單", metaOff: "meta 404 或連不上：沒有入口、不報錯、每次開 App 只問一次", removed: "被移除：立即清掉快取名單", codes: "找不到的薦譜與掛盤代號不進畫面、不進錯誤訊息", same: "沒變時沿用手上的名單、連續 5 次改 120 秒", idle: "10 分鐘沒碰、正在下棋就停", frozen: "停權：清名單、說清楚", lock: "家長鎖：知道功能開著才送；沒開、從來沒問過都不送", leaveAsk: "有一盤沒下完按觀戰：先問、說會算輸", tell: "給社員看會露出名字：每個地方都說清楚", official: "官方社停權離開不寫要等 1 天", claim: "搶接任輸了：說清楚、按鈕消失", full: "加入時剛好滿員：人數和按鈕更新", code: "邀請碼：全形轉半形、不收的字說明白", note: "讀取失敗的提示：回來還在、滿 1 分鐘重讀", words: "新錯誤的白話、功能剛關掉就收入口", poll: "社頁更新：看得見才讀、錯開、失敗拉長、離開就停", down: "503 顯示「棋社暫時連不上」，不影響登入" };
 for (const k in SC) test(names[k], () => SC[k](SRC));
 
 /* 改壞：[情境, 說明, 原文, 換成] */
@@ -147,8 +193,23 @@ const BAD = [
   ["idle", "下棋中也更新", "&&!clbBusyGame()", ""],
   ["frozen", "停權畫成空的棋社", 'if(o.d.club.state==="frozen")return clbFrozen(P);', ""],
   ["frozen", "被回停權還留著名單", 'if(m&&r.status===409&&j.error==="club_frozen")delete CLB.c[m[1]];', ""],
-  ["lock", "沒開過棋社就不上鎖", "if(!a||CLB.metaSt===404||clbOff())return;", "if(!a||!CLB.me||clbOff())return;"],
-  ["words", "關掉後入口還在", "CLB.meta=null;CLB.metaSt=404;clbDoorOff()", ""],
+  ["lock", "沒開過棋社就不上鎖", 'clbOff()||!(CLB.meta||(store.get("clbOn",null)||{}).on))return;', "clbOff()||!CLB.me)return;"],
+  ["lock", "沒問過也送", 'clbOff()||!(CLB.meta||(store.get("clbOn",null)||{}).on))return;', "clbOff()||CLB.metaSt===404)return;"],
+  ["metaOff", "重開 App 又問", "if(!page&&!CLB.metaAsked&&clbOffToday())return Promise.resolve(null);", ""],
+  ["metaOff", "記住沒開以後永遠不問", "return d>=0&&d<CLB_OFF_MS", "return true"],
+  ["metaOff", "連不上也記成沒開", "CLB.metaSt=r.st;if(r.st===404)clbOnSet(false);", "CLB.metaSt=r.st;if(r.st!==200)clbOnSet(false);"],
+  ["leaveAsk", "不問就離開自己那盤", 'netLeaveAsk("watch",go)', "go()"],
+  ["leaveAsk", "把自己這盤變成觀戰", 'if(netMyGame(l.gid)){location.hash="#/pvp";return}', ""],
+  ["tell", "按之前沒說會看到名字", "社員會看到這盤雙方的名字，也能觀戰。", "社員能觀戰。"],
+  ["official", "停權離開還寫等 1 天", '&&CLB.c[P.cid].d.club.state!=="frozen")?', ")?"],
+  ["claim", "搶輸了不重讀", 'toast(k==="claim"?clbT("已經有人先接任社長了","Someone else has already become the owner"):clbErr(r));CLB.me=null;delete CLB.c[P.cid];if(P.alive)clbPull(P,true);return}', 'return clbSay(P,r)}'],
+  ["claim", "接不了的移交還給按鈕", "${ok&&d.offer&&d.offer.mid===d.mid?", "${d.offer&&d.offer.mid===d.mid?"],
+  ["full", "滿員不更新預覽", "{full:true,count:30});clbPaint(P)}", "{});}"],
+  ["code", "全形不轉", '.normalize("NFKC")', ""],
+  ["code", "一定錯的也送出去", "if(q.err){P.codeErr=q.err;return clbPaint(P)}", ""],
+  ["note", "離開就忘了失敗", "q.note=clbErr(r);clbClub(P);clbNext(P)}", "q.note=clbErr(r);clbClub(P);q.note='';clbNext(P)}"],
+  ["note", "回來要等滿 5 分鐘", "&&!(first&&o.fail&&Date.now()-o.at>=CLB_POLL)", ""],
+  ["words", "關掉後入口還在", "CLB.meta=null;CLB.metaSt=404;clbOnSet(false);clbDoorOff()", ""],
   ["down", "503 也當登入失效", "r.status===401){", "r.status>=401){"]
 ];
 test("改壞驗證：每一種改壞，對應的情境都要紅", async () => {
@@ -192,6 +253,10 @@ test("接線：模組在 lobbysafe 後面、路由、兒童模式的門、對局
   assert.match(fs.readFileSync(path.join(M, "..", "m.html"), "utf8"), /\/\/#include m\/07x4-lobbysafe\.js\n\/\/#include m\/07clb-club\.js\n/);
   assert.match(rd("02-shell.js"), /p\[0\]==="club"&&typeof ClubPage/); assert.match(rd("07m5-family.js"), /a==="club"\|\|/); assert.match(rd("09b-preload.js"), /\.\.\.\(typeof clbTopBtn==="function"\?clbTopBtn\(seat,/); assert.match(rd("10-db.js"), /clbRecBtn\(b,c,id\)/);
   const f = rd("07m5-family.js"), i = f.indexOf("clbKidLockSend()"), j = f.indexOf("store.set(", i); assert.ok(i > 0 && j > i && j - i < 160, "先送家長鎖、再存兒童模式");
+});
+test("觀戰：大廳名單、觀戰頁、棋社三處都先說會算輸；觀戰下完的視窗能回棋社", () => {
+  for (const f of ["02-shell.js", "11-watch.js", "07clb-club.js"]) { assert.ok(rd(f).includes('netLeaveAsk("watch",'), f + " 要先問"); assert.ok(!/if\(XQNet\.playing\(\)[^;]*\)(?:confirmBox|clbAsk)\(/.test(rd(f)), f + " 有自己寫的離開確認"); assert.ok(!rd(f).includes("去觀戰會離開它"), f + " 還留著沒說會算輸的舊句子") }
+  assert.match(rd("07i18n.js"), /"你有一盤進行中的對局，去觀戰會判你離開對局、算輸，確定？":"[^"]*you lose/); const s = rd("09b-preload.js"), i = s.indexOf('clbT("回棋社"'); assert.ok(i > 0 && s.lastIndexOf('seat==="w"){shownResult=st.id', i) > i - 1200, "回棋社要在觀戰下完的視窗裡"); assert.match(s.slice(i, i + 90), /XQNet\.leave\(\);goUp\(to\)/);
 });
 test("文字：畫面字級都不小於 12px；沒有聊天、自由輸入只有邀請碼一格", () => {
   for (const m of SRC.matchAll(/font(?:-size)?:[^;}"]*?([\d.]+)px/g)) assert.ok(+m[1] >= 12, m[0]);
