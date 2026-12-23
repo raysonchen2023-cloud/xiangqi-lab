@@ -23,6 +23,8 @@ bucket_name = "xq-saves"
 # namespace_id = "520"
 # simple = { limit = 60, period = 60 }
 
+# 棋社檢舉管理的密鑰（選用，不寫在這裡）：wrangler secret put CLUB_ADMIN_KEY，至少 32 字的亂數；沒設時 /v1/club/admin/* 不存在。本機工具 tools/club-admin.js 用同一把
+
 [vars]
 # W520 棋社開關："1"＝開，其他一律關（/v1/club/* 回 404，跟沒有這個功能一樣）
 CLUB_ON = "0"

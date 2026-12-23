@@ -9,7 +9,7 @@
 //   wrangler secret put APPLE_KEY_ID
 //   wrangler deploy
 // 測試：node --test source/xiangqi-lab/tools/test-xq-account-1204.js
-import { clubRoute, clubForget, clubPurge, clubSweep } from "./club.js";   /* W520 棋社（預設關，CLUB_ON="1" 才有） */
+import { clubRoute, clubAdmin, clubForget, clubPurge, clubSweep } from "./club.js";   /* W520 棋社（預設關，CLUB_ON="1" 才有） */
 const enc = new TextEncoder();
 const MAX_BODY = 2 * 1024 * 1024;          /* PUT /v1/save 整個請求上限 2 MB，超過回 413 */
 const MAX_SMALL = 16 * 1024;               /* 登入等小請求上限 */
@@ -270,6 +270,7 @@ export async function handle(req, env) {
     return new Response(null, { status: 204, headers: { ...c, "Access-Control-Allow-Methods": "GET, PUT, POST, DELETE", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "600" } });
   }
   if (path === "/" && method === "GET") return json(req, env, 200, { ok: true, api: "v1" });
+  if (env.CLUB_ADMIN_KEY && path.startsWith("/v1/club/admin/")) { const r = await clubAdmin(req, env, path, KIT); if (r) return r; }   /* 檢舉管理：棋社關著也能用；沒設密鑰就跟沒有一樣 */
   if (env.CLUB_ON === "1" && path.startsWith("/v1/club/")) return configured(env) ? clubRoute(req, env, path, KIT) : err(req, env, 503, "not_configured");
   const routes = { "/v1/login": ["POST"], "/v1/save": ["GET", "PUT"], "/v1/account": ["DELETE"], "/v1/apple/callback": ["POST"], "/v1/google/callback": ["POST"] };
   if (!routes[path]) return err(req, env, 404, "not_found");

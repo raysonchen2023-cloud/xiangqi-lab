@@ -1,7 +1,7 @@
-// W520 棋社第一階段：後端 API（/v1/club/*）。跟帳號 Worker 同一支，資料放 D1（綁定 CLUB_DB，資料表在 migrations/0001_club.sql）。
+// W520 棋社第一階段：後端 API（/v1/club/*）。跟帳號 Worker 同一支，資料放 D1（綁定 CLUB_DB，資料表在 migrations/）。
 // 預設關：wrangler.toml 的 CLUB_ON 不是 "1" 時，/v1/club/* 跟沒有這個功能一樣回 404，也不碰 D1。
 // 部署（每一步都要開發者授權）：① wrangler d1 create xq-club ② wrangler.toml 拿掉 d1_databases、triggers、ratelimits 三段的 #、填 database_id，CLUB_ON 先留 "0"
-//   ③ wrangler d1 migrations apply xq-club --remote ④ wrangler deploy，確認登入、存檔、刪帳號照常 ⑤ 前端和隱私文件都好了才改 CLUB_ON="1" 再部署。
+//   ③ wrangler d1 migrations apply xq-club --remote（migrations/ 全部套用，要在部署程式之前）④ wrangler secret put CLUB_ADMIN_KEY（檢舉管理的密鑰）＋wrangler deploy，確認登入、存檔、刪帳號照常 ⑤ 前端和隱私文件都好了才改 CLUB_ON="1" 再部署。
 //   關掉只改 CLUB_ON，D1 綁定要留著：刪帳號才會繼續清棋社資料。
 // 規則（開發者 12/23 選「輕量常設棋社」「邀請碼＋官方新手社」）：每社 30 人、每人建 1 社、最多加入 3 社（官方新手社不算）、沒有任何自由輸入文字、
 //   不開聊天、不用 MQTT 保留訊息、兒童模式整個關閉。
@@ -10,6 +10,7 @@
 //   例外只有收回自己的東西：拿下自己的掛盤、解除自己的封鎖，只驗是不是自己的（進門時照樣先擋兒童鎖）。
 // 兒童鎖：伺服器這道只是輔助，真正的門是手機上的家長密碼。伺服器不知道哪支手機開著兒童模式，要 App 通知才鎖；能重新登入 Apple／Google 帳號的人就能解鎖。
 // 用量：人數、版本號由資料表的觸發器維護；前端每分鐘來問時帶上次的版本 ?v=，沒變只讀幾列。沒改變東西的動作不寫資料庫。
+// 管理（/v1/club/admin/*，看檔尾）：Worker secret CLUB_ADMIN_KEY 有設才有，跟 CLUB_ON 無關；平常用 tools/club-admin.js 操作。
 // 測試：node --test source/xiangqi-lab/tools/test-club-api-1223.js（用 node 內建 sqlite 真的跑這裡的 SQL）
 const MIN = 60000, DAY = 86400000;
 export const LIMITS = {
@@ -179,7 +180,7 @@ const str = (re, v) => typeof v === "string" && re.test(v);   /* 陣列、物件
 const CID1 = /^[A-Z0-9]{10}$/, MID = /^[A-Z0-9]{12}$/;
 
 /* ---------- 共用的 SQL 條件 ---------- */
-const PERSON = "EXISTS(SELECT 1 FROM club_person p WHERE p.acct=?1 AND p.kid=0 AND p.rules=" + RULES + ")";   /* 同意過規範、沒有鎖兒童模式、沒刪帳號；?1 一律是自己 */
+const PERSON = "EXISTS(SELECT 1 FROM club_person p WHERE p.acct=?1 AND p.kid=0 AND p.rules=" + RULES + " AND NOT EXISTS(SELECT 1 FROM club_banned z WHERE z.acct=?1))";   /* 同意過規範、沒有鎖兒童模式、沒刪帳號、沒被停用；?1 一律是自己 */
 const NOT_OWNER = "NOT EXISTS(SELECT 1 FROM club o WHERE o.owner=?1)";
 const JOINED = "(SELECT COUNT(*) FROM club_member j JOIN club jc ON jc.cid=j.cid WHERE j.acct=?1 AND jc.kind='player')";
 /* 在這一社說得上話的人：現在是社員，或 7 天內被移除的（被踢了還是可以檢舉、封鎖） */
@@ -220,10 +221,12 @@ export async function clubRoute(req, env, path, kit) {
   }
   try {
     const q = (sql, ...v) => DB.prepare(sql).bind(...v);
-    const person = await q("SELECT rules,kid,kid_at,(SELECT n FROM club_limit WHERE acct=?1 AND k='w' AND at>?2) AS w FROM club_person WHERE acct=?1", me, write ? t - DAY : t).first();
+    const person = await q("SELECT rules,kid,kid_at,(SELECT n FROM club_limit WHERE acct=?1 AND k='w' AND at>?2) AS w,(SELECT until FROM club_banned WHERE acct=?1) AS ban FROM club_person WHERE acct=?1", me, write ? t - DAY : t).first();
+    if (person && person.ban && person.ban <= t) { await q("DELETE FROM club_banned WHERE acct=?1 AND until<=?2", me, t).run(); person.ban = 0; }   /* 停用期滿 */
     if (!spec.open) {
       if (!person || (!person.kid && person.rules !== RULES)) return no(403, "rules_required", { rules: RULES });
       if (person.kid) return no(403, "kid_mode");
+      if (person.ban) return no(403, "club_banned", { until: person.ban });
       if (write && !spec.safe && person.w >= LIMITS.writesPerDay) return no(429, "daily_limit");
     }
     const x = { env, DB, q, me, person, t, b, cid, ok, no, seen: new URL(req.url).searchParams.get("v"), same: false, fresh: typeof a.iat === "number" && !!person && a.iat > person.kid_at && t - a.iat <= FRESH_MS };
@@ -243,6 +246,7 @@ const ALIAS = b => (b.alias === undefined ? idx(ALIASES, pick(ALIASES)) : idx(AL
 async function getMe({ q, me, person, t, ok, DB }) {
   const base = { rules: RULES, agreed: !!person && person.rules === RULES, kid: !!(person && person.kid) };
   if (!base.agreed || base.kid) return ok({ ...base, clubs: [], offers: [] });   /* 兒童模式：連自己有哪些社都不給 */
+  if (person.ban) return ok({ ...base, banned: { until: person.ban }, clubs: [], offers: [] });
   const [c, o] = await DB.batch([
     q(`SELECT c.*,m.mid,m.alias,m.n,c.owner=?1 AS own FROM club_member m JOIN club c ON c.cid=m.cid WHERE m.acct=?1 ORDER BY m.at`, me),
     q("SELECT cid,exp FROM club_offer WHERE acct=?1 AND exp>?2", me, t),
@@ -327,6 +331,8 @@ async function join(x) {
 /* 官方新手社：不用邀請碼。放進編號最小、還有空位的那一間；全滿就自動開下一間（千秋雅集二、三……）。退出後 1 天才能再進，免得反覆進出 */
 const IN_OFFICIAL = "EXISTS(SELECT 1 FROM club_member f JOIN club fc ON fc.cid=f.cid WHERE f.acct=?1 AND fc.kind='official')";
 const ROOM = `c.kind='official' AND c.state='ok' AND c.heads<${LIMITS.members}`;   /* 要跟索引 club_official_room 的條件一字不差才用得到 */
+/* 管理者把他移出某一間官方社：30 天內不再排進同一間 */
+const NOT_HERE = "NOT EXISTS(SELECT 1 FROM club_ban x WHERE x.cid=c.cid AND x.acct=?1 AND x.until>?4)";
 const OFF_OK = "NOT EXISTS(SELECT 1 FROM club_limit l WHERE l.acct=?1 AND l.k='off' AND l.at>?5)";
 async function joinOfficial(x) {
   const { q, me, t, b, ok, no, DB } = x, al = ALIAS(b);
@@ -337,9 +343,9 @@ async function joinOfficial(x) {
   const mid = rnd(12), cut = t - LIMITS.officialDays * DAY;
   await DB.batch([
     q(`INSERT INTO club(cid,kind,seq,name,seal,made) SELECT ?2,'official',(SELECT COALESCE(MAX(seq),0)+1 FROM club WHERE kind='official'),?3,0,?4
-       WHERE ${PERSON} AND NOT ${IN_OFFICIAL} AND ${OFF_OK} AND NOT EXISTS(SELECT 1 FROM club c WHERE ${ROOM})`, me, rnd(10), OFFICIAL.code, t, cut),
+       WHERE ${PERSON} AND NOT ${IN_OFFICIAL} AND ${OFF_OK} AND NOT EXISTS(SELECT 1 FROM club c WHERE ${ROOM} AND ${NOT_HERE})`, me, rnd(10), OFFICIAL.code, t, cut),
     q(`INSERT INTO club_member(cid,acct,mid,alias,n,at) SELECT c.cid,?1,?2,?3,c.mseq+1,?4 FROM club c
-       WHERE ${ROOM} AND ${PERSON} AND NOT ${IN_OFFICIAL} AND ${OFF_OK} ORDER BY c.seq LIMIT 1`, me, mid, al, t, cut),
+       WHERE ${ROOM} AND ${NOT_HERE} AND ${PERSON} AND NOT ${IN_OFFICIAL} AND ${OFF_OK} ORDER BY c.seq LIMIT 1`, me, mid, al, t, cut),
   ]);
   r = await mine();
   if (r) return r.mid === mid ? ok({ cid: r.cid, seq: r.seq, mid }) : same(x, { cid: r.cid, seq: r.seq, mid: r.mid, already: true });
@@ -624,6 +630,8 @@ async function purge(DB, me, t) {
     q("DELETE FROM club_person WHERE acct=?1", me),
     q("UPDATE club_report SET reporter=NULL WHERE reporter=?1", me),
     q("UPDATE club_report SET target=NULL WHERE target=?1", me),
+    q("DELETE FROM club_banned WHERE acct=?1", me),
+    q("UPDATE club_log SET acct=NULL,subj='gone',data=NULL WHERE acct=?1", me),   /* 管理紀錄留下做了什麼，認不出是誰，也不能再復原 */
   ]);
 }
 
@@ -651,6 +659,8 @@ export async function clubSweep(env, t) {
     ["DELETE FROM club_limit WHERE at<=?1", t - 30 * DAY],
     ["DELETE FROM club_report WHERE at<=?1", t - REPORT_DAYS * DAY],
     ["DELETE FROM club_gone WHERE at<=?1", t - GONE_DAYS * DAY],
+    ["DELETE FROM club_banned WHERE until<=?1", t],
+    ["DELETE FROM club_log WHERE at<=?1", t - REPORT_DAYS * DAY],
   ]) try { await q(sql, cut).run(); } catch { good = false; }
   if (good) try { await q("INSERT INTO club_limit(acct,k,at,n) VALUES('#','sweep',?1,1) ON CONFLICT(acct,k) DO UPDATE SET at=excluded.at", t).run(); } catch { /* 下個小時再跑一次 */ }
 }
@@ -663,3 +673,206 @@ async function sweepOne(env, key, t) {
   if (cur && cur.gen === p.gen) { if (t - p.at > 60 * MIN) await env.SAVES.delete([key]); return; }   /* 留了待辦、帳號卻沒刪成：不能清他的棋社 */
   await clubPurge(env, { me: me[1], uid: p.uid, gen: p.gen, at: p.at, kept: true }, t);
 }
+
+/* ---------- 檢舉管理（/v1/club/admin/*） ----------
+   驗權：標頭 X-Club-Admin 要等於 Worker secret CLUB_ADMIN_KEY（至少 32 字，固定時間比較）。沒設密鑰、密鑰太短、沒帶標頭：跟沒有這個端點一樣。
+   這個標頭不在 CORS 允許清單裡，瀏覽器網頁送不進來，只給本機工具用。同一個網路位址 15 分鐘錯 5 次就停，對的也不收。
+   動作：先把「動到什麼、復原要用什麼」寫成一筆紀錄，動作照那筆紀錄做，同一筆交易。紀錄寫不進去（對象不在、已經做過）就什麼都不做。
+   回應裡的人只有 acct 雜湊和稱號，沒有別的個資。 */
+const ADMIN = "/v1/club/admin/", BAD_MAX = 5, BAD_MS = 15 * MIN, BAD = new Map();
+const HASH = /^[0-9a-f]{64}$/, WHO = /^[A-Za-z0-9_-]{2,20}$/, RID = /^C[A-Z0-9]{9}$/, LOGID = /^G[A-Z0-9]{9}$/;
+async function sameKey(a, b) {
+  const [x, y] = (await Promise.all([a, b].map(s => crypto.subtle.digest("SHA-256", enc.encode(s))))).map(v => new Uint8Array(v));
+  let d = 0; for (let i = 0; i < 32; i++) d |= x[i] ^ y[i];
+  return d === 0;
+}
+/* IPv6 一戶就有一整段位址，取前四節 */
+const ipKey = req => { const ip = req.headers.get("CF-Connecting-IP") || "?"; return ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip; };
+
+/* 回 null＝當作沒有這個端點，交回 worker.js 走原本的路 */
+export async function clubAdmin(req, env, path, kit) {
+  const { json, err, readJson, limited, now } = kit, t = now(env), key = env.CLUB_ADMIN_KEY, got = req.headers.get("X-Club-Admin");
+  if (typeof key !== "string" || key.length < 32 || !got || !path.startsWith(ADMIN)) return null;
+  const ok = o => json(req, env, 200, o), no = (status, code, more) => err(req, env, status, code, more), ip = ipKey(req);
+  if (BAD.size > 5000) for (const [k, v] of BAD) if (t - v.t >= BAD_MS) BAD.delete(k);
+  let w = BAD.get(ip);
+  if (!w || t - w.t >= BAD_MS) BAD.set(ip, w = { t, n: 0 });
+  if (w.n >= BAD_MAX || limited("adm:" + ip, 60, env)) return no(429, "rate_limited");
+  w.n++;   /* 先記一次、對了再退：同時送很多個也算得到 */
+  if (!await sameKey(got, key)) return no(401, "bad_key");
+  w.n--;
+  const name = path.slice(ADMIN.length), read = req.method === "GET", table = read ? ADMIN_GET : ADMIN_ACT;
+  if (!Object.prototype.hasOwnProperty.call(table, name)) return Object.prototype.hasOwnProperty.call(read ? ADMIN_ACT : ADMIN_GET, name) ? no(405, "method_not_allowed") : no(404, "not_found");
+  if (!read && req.method !== "POST") return no(405, "method_not_allowed");
+  const DB = env.CLUB_DB;
+  if (!DB) return no(503, "club_down");
+  const x = { DB, t, ok, no, q: (sql, ...v) => DB.prepare(sql).bind(...v), u: new URL(req.url).searchParams, b: {} };
+  if (!read) { const r = await readJson(req, 4096); if (r.tooLarge) return no(413, "too_large"); if (r.bad) return no(400, "bad_request"); x.b = r.v; }
+  try { return read ? await table[name](x) : await act(x, name); } catch { return no(503, "club_down"); }
+}
+
+const showNo = n => (n === null ? null : 1000 + n), inNo = v => (Number.isSafeInteger(v) && v > 1000 ? v - 1000 : null);
+const isDay = v => Number.isSafeInteger(v) && v >= 1 && v <= 365;
+function detailOut(kind, d) {
+  if (kind === "club") return { name: d };
+  if (kind === "member") { const [a, n] = d.split("."); return aliasOut({ alias: +a, n: +n }); }
+  if (kind === "post") { const [book, game, note] = d.split("/"); return { book, game, note: word(NOTES, +note).code }; }
+  const [gid, rid, seat] = d.split("|"); return { gid, rid, seat };
+}
+/* 未處理的檢舉，舊的在前，一次 50 件；now＝現在的樣子（社解散、人走了、薦譜撤了就是 null），times＝同一件、同一人總共被檢舉幾次（含已結案） */
+async function admReports({ q, u, ok, no }) {
+  const m = /^(\d{1,15})\.(C[A-Z0-9]{9})$/.exec(u.get("after") || "0.C000000000"); if (!m) return no(400, "bad_request");
+  const r = rows(await q(`SELECT r.*,c.cid,c.kind AS ck,c.name,c.seq,c.seal,c.state,c.heads,c.owner,m.mid,m.alias,m.n,p.pid,l.until AS live,b.until AS ban,
+      (SELECT COUNT(*) FROM club_report i WHERE i.kind=r.kind AND i.ref=r.ref) AS t1,(SELECT COUNT(*) FROM club_report i WHERE i.target=r.target) AS t2,
+      (SELECT COUNT(DISTINCT i.reporter) FROM club_report i WHERE i.target=r.target) AS t3
+    FROM club_report r LEFT JOIN club c ON c.no=r.no LEFT JOIN club_member m ON m.cid=c.cid AND m.acct=r.target
+      LEFT JOIN club_post p ON r.kind='post' AND p.cid=c.cid AND p.pid=r.ref
+      LEFT JOIN club_live l ON r.kind='live' AND l.cid=c.cid AND l.acct=r.target AND l.gid||'|'||l.rid||'|'||l.seat=r.ref
+      LEFT JOIN club_banned b ON b.acct=r.target
+    WHERE r.done=0 AND (r.at>?1 OR (r.at=?1 AND r.rid>?2)) ORDER BY r.at,r.rid LIMIT 51`, +m[1], m[2]).all());
+  const list = r.slice(0, 50), z = list.at(-1);
+  return ok({
+    reports: list.map(e => ({
+      rid: e.rid, at: e.at, no: showNo(e.no), kind: e.kind, reason: e.reason, ref: e.ref, detail: detailOut(e.kind, e.detail), reporter: e.reporter, target: e.target,
+      now: {
+        club: e.cid ? { ...clubOut({ ...e, no: e.no, kind: e.ck }), owner: !!e.owner } : null,
+        member: e.mid ? { mid: e.mid, ...aliasOut(e), owner: e.owner === e.target } : null,
+        ...(e.kind === "post" ? { post: !!e.pid } : {}), ...(e.kind === "live" ? { live: e.live || null } : {}), banned: e.ban || null,
+      },
+      times: { item: e.t1, person: e.t2, reporters: e.t3 },
+    })),
+    next: r.length > 50 ? z.at + "." + z.rid : null,
+  });
+}
+async function admClub({ q, u, DB, ok, no }) {
+  const n = inNo(Number(u.get("no"))); if (n === null) return no(400, "bad_request");
+  const [c, m, p] = await DB.batch([
+    q("SELECT * FROM club WHERE no=?1", n),
+    q("SELECT m.*,b.until AS ban FROM club_member m JOIN club c ON c.cid=m.cid LEFT JOIN club_banned b ON b.acct=m.acct WHERE c.no=?1 ORDER BY m.n", n),
+    q("SELECT p.*,m.mid FROM club_post p JOIN club c ON c.cid=p.cid JOIN club_member m ON m.cid=p.cid AND m.acct=p.acct WHERE c.no=?1 ORDER BY p.at DESC", n),
+  ]);
+  const r = rows(c)[0]; if (!r) return no(404, "not_found");
+  return ok({
+    club: { ...clubOut(r), made: r.made },
+    members: rows(m).map(e => ({ mid: e.mid, ...aliasOut(e), at: e.at, acct: e.acct, owner: e.acct === r.owner, banned: e.ban || null })),
+    posts: rows(p).map(e => ({ pid: e.pid, mid: e.mid, book: e.book, game: e.game, note: word(NOTES, e.note).code, at: e.at })),
+  });
+}
+const admBans = async ({ q, t, ok }) => ok({ bans: rows(await q("SELECT acct,until,at FROM club_banned WHERE until>?1 ORDER BY at DESC LIMIT 200", t).all()) });
+async function admLog({ q, u, ok, no }) {
+  const s = u.get("before") || "999999999999"; if (!/^\d{1,12}$/.test(s)) return no(400, "bad_request");
+  const r = rows(await q("SELECT l.*,EXISTS(SELECT 1 FROM club_log n WHERE n.undo=l.id) AS undone FROM club_log l WHERE l.seq<?1 ORDER BY l.seq DESC LIMIT 51", +s).all());
+  return ok({ log: r.slice(0, 50).map(e => ({ id: e.id, at: e.at, by: e.who, act: e.act, no: showNo(e.no), rid: e.rid, undo: e.undo, undone: !!e.undone, acct: e.acct, effect: effect(e) })), next: r.length > 50 ? String(r[49].seq) : null });
+}
+const ADMIN_GET = { reports: admReports, club: admClub, bans: admBans, log: admLog };
+
+/* 給人看的「這個動作動到什麼」 */
+function effect(e) {
+  const d = e.data ? JSON.parse(e.data) : {}, o = { ...d };
+  if ("alias" in d) Object.assign(o, aliasOut(d));
+  if ("note" in d) o.note = word(NOTES, d.note).code;
+  if ("posts" in d) o.posts = d.posts.length;
+  return o;
+}
+/* 動作的寫法：plan＝挑出對象的查詢（欄位固定 subj,acct,no,cid,data，挑不到就不做）；steps＝照紀錄做的 SQL，?1 一律是紀錄代號 */
+const CLUB_DATA = "json_object('state',c.state,'name',c.name,'seq',c.seq,'heads',c.heads)";
+const LOG = f => `(SELECT ${f} FROM club_log WHERE id=?1)`;
+const SET_STATE = s => [`UPDATE club SET state='${s}' WHERE cid=${LOG("cid")}`];
+const POST_BACK = src => `INSERT INTO club_post(cid,pid,acct,book,game,note,at) SELECT cid,pid,acct,book,game,note,at FROM (${src}) WHERE at>?2 ORDER BY at DESC LIMIT MAX(0,${LIMITS.posts}-(SELECT COUNT(*) FROM club_post WHERE cid=${LOG("cid")}))`;
+const ACTS = {
+  freeze: { ok: b => inNo(b.no) !== null, plan: ({ b }) => [`SELECT 'club:'||c.no AS subj,NULL AS acct,c.no,c.cid,${CLUB_DATA} AS data FROM club c WHERE c.no=?1 AND c.state<>'frozen'`, inNo(b.no)], steps: () => [SET_STATE("frozen")] },
+  thaw: { ok: b => inNo(b.no) !== null, plan: ({ b }) => [`SELECT 'club:'||c.no AS subj,NULL AS acct,c.no,c.cid,${CLUB_DATA} AS data FROM club c WHERE c.no=?1 AND c.state='frozen'`, inNo(b.no)], steps: () => [SET_STATE("ok")] },
+  /* 移出一個人：30 天不能回來；是社長就換成等社員接任；整社只剩他時不做（會變成空社，改用停權） */
+  remove: {
+    ok: b => inNo(b.no) !== null && str(MID, b.mid),
+    plan: ({ b }) => [`SELECT 'member:'||m.mid AS subj,m.acct,c.no,c.cid,json_object('mid',m.mid,'alias',m.alias,'n',m.n,'at',m.at,'owner',m.acct IS c.owner,'posts',
+        json((SELECT json_group_array(json_object('pid',p.pid,'book',p.book,'game',p.game,'note',p.note,'at',p.at)) FROM club_post p WHERE p.cid=c.cid AND p.acct=m.acct))) AS data
+      FROM club c JOIN club_member m ON m.cid=c.cid WHERE c.no=?1 AND m.mid=?2 AND (c.heads>1 OR c.kind='official')`, inNo(b.no), b.mid],
+    steps: ({ t }) => [
+      [`INSERT INTO club_ban(cid,acct,until) SELECT cid,acct,?2 FROM club_log WHERE id=?1 ON CONFLICT(cid,acct) DO UPDATE SET until=excluded.until`, t + LIMITS.kickBanDays * DAY],
+      [`UPDATE club SET orphan_at=?2,owner=NULL,state=CASE state WHEN 'ok' THEN 'orphan' ELSE state END WHERE cid=${LOG("cid")} AND owner=${LOG("acct")}`, t],
+      [`DELETE FROM club_member WHERE cid=${LOG("cid")} AND acct=${LOG("acct")}`],
+    ],
+    miss: async ({ q, b, no }) => (await q("SELECT 1 AS y FROM club c JOIN club_member m ON m.cid=c.cid WHERE c.no=?1 AND m.mid=?2", inNo(b.no), b.mid).first() ? no(409, "last_member") : null),
+  },
+  unpost: {
+    ok: b => inNo(b.no) !== null && str(MID, b.pid),
+    plan: ({ b }) => [`SELECT 'post:'||p.pid AS subj,p.acct,c.no,c.cid,json_object('pid',p.pid,'book',p.book,'game',p.game,'note',p.note,'at',p.at) AS data FROM club c JOIN club_post p ON p.cid=c.cid WHERE c.no=?1 AND p.pid=?2`, inNo(b.no), b.pid],
+    steps: () => [[`DELETE FROM club_post WHERE cid=${LOG("cid")} AND pid=${LOG("json_extract(data,'$.pid')")}`]],
+  },
+  /* 停用一個帳號 1～365 天：所有棋社端點回 club_banned，掛盤馬上拿下；社籍、薦譜留著。對象寫 acct，或只給檢舉代號 rid */
+  ban: {
+    ok: b => isDay(b.days) && (b.acct === undefined ? str(RID, b.rid) : str(HASH, b.acct)),
+    plan: ({ b, t }) => [`SELECT 'acct:'||p.acct AS subj,p.acct,NULL AS no,NULL AS cid,json_object('until',?2,'prev',(SELECT until FROM club_banned z WHERE z.acct=p.acct AND z.until>?3),'clubs',(SELECT COUNT(*) FROM club_member m WHERE m.acct=p.acct)) AS data
+      FROM club_person p WHERE p.acct=${b.acct === undefined ? "(SELECT target FROM club_report WHERE rid=?1)" : "?1"}`, b.acct === undefined ? b.rid : b.acct, t + b.days * DAY, t],
+    steps: ({ t }) => [
+      [`INSERT INTO club_banned(acct,until,at) SELECT acct,json_extract(data,'$.until'),?2 FROM club_log WHERE id=?1 ON CONFLICT(acct) DO UPDATE SET until=excluded.until,at=excluded.at`, t],
+      [`DELETE FROM club_live WHERE acct=${LOG("acct")}`],
+    ],
+  },
+  unban: {
+    ok: b => str(HASH, b.acct),
+    plan: ({ b, t }) => ["SELECT 'acct:'||acct AS subj,acct,NULL AS no,NULL AS cid,json_object('prev',until) AS data FROM club_banned WHERE acct=?1 AND until>?2", b.acct, t],
+    steps: () => [[`DELETE FROM club_banned WHERE acct=${LOG("acct")}`]],
+  },
+  /* 結案：done＝處理了，reject＝不成立 */
+  close: {
+    ok: b => str(RID, b.rid) && (b.result === "done" || b.result === "reject"),
+    plan: ({ b }) => ["SELECT 'report:'||r.rid AS subj,NULL AS acct,r.no,NULL AS cid,json_object('result',?2) AS data FROM club_report r WHERE r.rid=?1 AND r.done=0", b.rid, b.result],
+    steps: ({ b }) => [[`UPDATE club_report SET done=?2 WHERE rid=${LOG("rid")}`, b.result === "done" ? 1 : 2]],
+  },
+};
+/* 復原：cond＝現在還復原得了的條件（l＝原本那筆紀錄），steps 的 ?1 是「復原」這筆紀錄，內容照抄原本那筆 */
+const D = k => `json_extract(l.data,'$.${k}')`;
+const UNDO = {
+  freeze: { cond: "EXISTS(SELECT 1 FROM club c WHERE c.cid=l.cid AND c.state='frozen')", steps: () => [SET_STATE("ok")] },
+  thaw: { cond: "EXISTS(SELECT 1 FROM club c WHERE c.cid=l.cid AND c.state<>'frozen')", steps: () => [SET_STATE("frozen")] },
+  /* 接回來：同一個社員代號、稱號、編號和薦譜；社還有位子、他沒超過能加入的數量才行。原本是社長而且還沒人接，就還他社長 */
+  remove: {
+    cond: `EXISTS(SELECT 1 FROM club_person p WHERE p.acct=l.acct) AND EXISTS(SELECT 1 FROM club c WHERE c.cid=l.cid AND c.heads<${LIMITS.members} AND NOT EXISTS(SELECT 1 FROM club_member m WHERE m.cid=c.cid AND m.acct=l.acct)
+      AND (SELECT COUNT(*) FROM club_member j JOIN club k ON k.cid=j.cid WHERE j.acct=l.acct AND k.kind=c.kind)<CASE c.kind WHEN 'official' THEN 1 ELSE ${LIMITS.join} END)`,
+    steps: ({ t }) => [
+      [`DELETE FROM club_ban WHERE cid=${LOG("cid")} AND acct=${LOG("acct")}`],
+      [`INSERT INTO club_member(cid,acct,mid,alias,n,at) SELECT l.cid,l.acct,${D("mid")},${D("alias")},${D("n")},${D("at")} FROM club_log l WHERE l.id=?1`],
+      [`UPDATE club SET owner=${LOG("acct")},orphan_at=NULL,state=CASE state WHEN 'orphan' THEN 'ok' ELSE state END WHERE cid=${LOG("cid")} AND kind='player' AND owner IS NULL AND ${LOG("json_extract(data,'$.owner')")}=1 AND NOT EXISTS(SELECT 1 FROM club o WHERE o.owner=${LOG("acct")})`],
+      [POST_BACK("SELECT l.cid,l.acct,json_extract(e.value,'$.pid') AS pid,json_extract(e.value,'$.book') AS book,json_extract(e.value,'$.game') AS game,json_extract(e.value,'$.note') AS note,json_extract(e.value,'$.at') AS at FROM club_log l,json_each(l.data,'$.posts') e WHERE l.id=?1"), t - LIMITS.postDays * DAY],
+    ],
+  },
+  unpost: {
+    cond: `EXISTS(SELECT 1 FROM club_member m WHERE m.cid=l.cid AND m.acct=l.acct) AND (SELECT COUNT(*) FROM club_post p WHERE p.cid=l.cid)<${LIMITS.posts} AND ${D("at")}>?2-${LIMITS.postDays * DAY}`,
+    steps: ({ t }) => [[POST_BACK(`SELECT l.cid,l.acct,${D("pid")} AS pid,${D("book")} AS book,${D("game")} AS game,${D("note")} AS note,${D("at")} AS at FROM club_log l WHERE l.id=?1`), t - LIMITS.postDays * DAY]],
+  },
+  ban: {
+    cond: `EXISTS(SELECT 1 FROM club_banned z WHERE z.acct=l.acct AND z.until>?2)`,
+    steps: () => [
+      [`UPDATE club_banned SET until=${LOG("json_extract(data,'$.prev')")} WHERE acct=${LOG("acct")} AND ${LOG("json_extract(data,'$.prev')")} IS NOT NULL`],
+      [`DELETE FROM club_banned WHERE acct=${LOG("acct")} AND ${LOG("json_extract(data,'$.prev')")} IS NULL`],
+    ],
+  },
+  unban: {
+    cond: `EXISTS(SELECT 1 FROM club_person p WHERE p.acct=l.acct) AND ${D("prev")}>?2`,
+    steps: ({ t }) => [[`INSERT INTO club_banned(acct,until,at) SELECT acct,json_extract(data,'$.prev'),?2 FROM club_log WHERE id=?1 ON CONFLICT(acct) DO UPDATE SET until=excluded.until`, t], [`DELETE FROM club_live WHERE acct=${LOG("acct")}`]],
+  },
+  close: { cond: "EXISTS(SELECT 1 FROM club_report r WHERE 'report:'||r.rid=l.subj AND r.done<>0)", steps: () => [[`UPDATE club_report SET done=0 WHERE 'report:'||rid=${LOG("subj")}`]] },
+};
+async function act(x, name) {
+  const { q, b, t, DB, ok, no } = x;
+  if (!str(WHO, b.by) || (b.dry !== undefined && typeof b.dry !== "boolean") || (b.rid !== undefined && !str(RID, b.rid))) return no(400, "bad_request");
+  let a = ACTS[name], undo = null;
+  if (name === "undo") {
+    if (!str(LOGID, b.id)) return no(400, "bad_request");
+    const l = await q("SELECT act FROM club_log WHERE id=?1", b.id).first(); if (!l) return no(404, "not_found");
+    const v = Object.prototype.hasOwnProperty.call(UNDO, l.act) && UNDO[l.act]; if (!v) return no(409, "cannot_undo");
+    undo = b.id;
+    a = { plan: () => [`SELECT l.subj,l.acct,l.no,l.cid,l.data FROM club_log l WHERE l.id=?1 AND l.data IS NOT NULL AND ?2>0 AND NOT EXISTS(SELECT 1 FROM club_log n WHERE n.subj=l.subj AND n.seq>l.seq) AND ${v.cond}`, b.id, t], steps: v.steps, miss: () => no(409, "cannot_undo") };
+  } else if (!a.ok(b)) return no(400, "bad_request");
+  const [sql, ...v] = a.plan(x), miss = async () => (a.miss && await a.miss(x)) || no(409, "nothing_to_do");
+  if (b.dry) { const r = await q(sql, ...v).first(); return r ? ok({ dry: true, act: name, no: showNo(r.no), acct: r.acct, effect: effect(r) }) : miss(); }
+  const id = "G" + rnd(9), n = v.length, [r] = await DB.batch([
+    q(`INSERT INTO club_log(id,at,who,act,rid,undo,subj,acct,no,cid,data) SELECT ?${n + 1},?${n + 2},?${n + 3},?${n + 4},?${n + 5},?${n + 6},z.subj,z.acct,z.no,z.cid,z.data FROM (${sql}) z RETURNING no,acct,data`, ...v, id, t, b.by, name, b.rid || null, undo),
+    ...a.steps(x).map(([s, ...w]) => q(s, id, ...w)),
+  ]);
+  const e = rows(r)[0];
+  return e ? ok({ id, act: name, no: showNo(e.no), acct: e.acct, effect: effect(e) }) : miss();
+}
+const ADMIN_ACT = { ...ACTS, undo: {} };
