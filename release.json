@@ -1,16 +1,16 @@
 {
- "version": "20261223-1154",
- "checkedAt": "2026-12-23T03:55:01.236Z",
- "html": "54e9b56f8bab",
- "sw": "b3805476dde1",
+ "version": "20261223-1347",
+ "checkedAt": "2026-12-23T05:47:17.154Z",
+ "html": "8d9965054089",
+ "sw": "a3a4a8a84e8c",
  "scripts": 6,
  "modules": {
   "07ar-artreal.js": "f84dcd6af866",
-  "00-util.js": "862adc1e1c4f",
+  "00-util.js": "eee526d01226",
   "07sw-scenewide.js": "ff1b6a8cffbb",
   "00f-flags.js": "a07a43061bea",
   "01-board.js": "b0051abdd826",
-  "02-shell.js": "a967841b5f62",
+  "02-shell.js": "7344e9ff6b7f",
   "02r-reloadguard.js": "4cb40c071fdc",
   "03-home-quiz.js": "95b7a12a2278",
   "04-stats.js": "a8500eef6fe0",
@@ -205,13 +205,13 @@
   "07stq-starter.js": "de2bd8de3058",
   "07mnq-mainquest.js": "2d852db66811",
   "07grw-growth.js": "e89b02643c9b",
-  "07gc-native.js": "041ba468d3c5"
+  "07gc-native.js": "36ace52ba611"
  },
  "differsFromSource": [
   {
    "module": "05-settings.js",
    "lines": 1,
-   "sourceModified": "2026-12-23T03:49:48.055Z",
+   "sourceModified": "2026-12-23T05:45:21.964Z",
    "why": "發布版的下載大小表 XQ_SIZES 由建置填入實際數字（build-site.js、fill-sizes.js）；原始碼裡是佔位 /*__SIZES__*/null"
   }
  ]
