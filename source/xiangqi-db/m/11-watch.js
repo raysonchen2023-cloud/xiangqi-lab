@@ -20,8 +20,7 @@ function WatchHub(v){setTop("觀戰",false);setTabs(true,"#/watch");const RI=!OF
       return`<div class="card row" style="justify-content:space-between;margin-bottom:8px"><span style="min-width:0"><b>${l.map(p=>`<span data-pid="${esc(p.id)}" data-pn="${esc(p.name)}" role="button" tabindex="0" data-axk style="text-decoration:underline dotted;cursor:pointer">${esc(lbnShow(p))}</span> <span class="pill">${esc(XQNet.rankOf(p.pts))}</span>`).join(" 對 ")}</b><br>
         <span class="muted"><span class="live">對戰中</span>${w?`・${w} 人觀戰`:""}</span></span><button class="pill pill-main" data-w="${esc(g)}" style="padding:8px 14px;flex:none">👀 觀看</button></div>`}).join("");
     box.querySelectorAll("[data-pid]").forEach(x=>x.onclick=e=>{e.stopPropagation();oppCard(x.dataset.pid,x.dataset.pn)});
-    box.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{const go=()=>{XQNet.watch(b.dataset.w);location.hash="#/pvp"};
-      if(XQNet.playing())confirmBox("你有一盤進行中的對局，去觀戰會離開它，確定？",go,"確定");else go()})}
+    box.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{netLeaveAsk("watch",()=>{XQNet.watch(b.dataset.w);location.hash="#/pvp"})})}
   let offs=[];if(OFF&&window.XQNet){XQNet.start();offs=[XQNet.on("people",paint),XQNet.on("status",paint)]}
   paint();const t=setInterval(paint,10000);
   return{stop:()=>{offs.forEach(f=>f());clearInterval(t)}}}
