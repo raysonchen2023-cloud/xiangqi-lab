@@ -18,7 +18,7 @@ function Library(v,c0){
     <div class="items" id="items"></div><div class="more" id="more"></div></div>`;
   /* 意見回饋 340：棋譜庫最上面寫「繼續研究」——最近在看哪幾盤、看到第幾步，點了接著看 */
   {const r=store.get("recent",[])[0],box=v.querySelector("#libRecent");if(r&&box){
-    box.innerHTML=`<button class="card row" id="lrGo" style="width:calc(100% - 24px);margin:10px 12px 0;padding:10px 12px;gap:10px;justify-content:space-between;font:inherit;color:inherit;text-align:left"><span style="font-size:22px">📖</span><span style="flex:1;min-width:0"><small class="muted">繼續研究</small><br><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.title)}</b><small class="muted">${esc(r.book)}${r.ply?"・看到第 "+r.ply+" 步":""}</small></span><span class="muted">›</span></button>`;
+    box.innerHTML=`<button class="card row" id="lrGo" style="width:calc(100% - 24px);margin:10px 12px 0;padding:10px 12px;gap:10px;justify-content:space-between;font:inherit;color:inherit;text-align:left"><span style="font-size:22px">📖</span><span style="flex:1;min-width:0"><small class="muted">繼續研究</small><br><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((window.XQ_AD_NAME||(s=>s))(r.title))}</b><small class="muted">${esc(r.book)}${r.ply?"・看到第 "+r.ply+" 步":""}</small></span><span class="muted">›</span></button>`;
     box.querySelector("#lrGo").onclick=()=>location.hash=`#/db/${encodeURIComponent(r.c)}/${encodeURIComponent(r.id)}`}}
   let books=[],data=null,shown=[],grp=null,big=[];   // big：可以從網站下載的大型棋譜（例如特級大師對局）
   // 書目分三類：古譜／大師對局／我的對局
@@ -73,7 +73,7 @@ function Library(v,c0){
       if(dk&&libDecade(it)!==dk)return false;
       if(pn){const r=(it.red||"").includes(pn),b=(it.black||"").includes(pn);if(libState.side==="r"?!r:libState.side==="b"?!b:!(r||b))return false;
         if(libState.res){const me=r?"r":"b",w0=resOf(it),w=w0==="r"||w0==="b"?w0:null;if(libState.res==="d"?w0!=="d":libState.res==="w"?w!==me:!(w&&w!==me))return false}}
-      return!q||[it.no,it.year,it.name,it.title,it.red,it.black,it.event,it.open,it.part,it.label].some(x=>s2(x).includes(q))});
+      return!q||[it.no,it.year,it.name,it.title,it.red,it.black,it.event,it.open,it.part,it.label,it.kw].some(x=>s2(x).includes(q))});   /* kw：換過隊名的對局用原名也找得到 */
     const pb=v.querySelector("#pf");pb.classList.toggle("on",!!pn);pb.textContent=pn?"👤 "+pn:"👤 棋手";
     const fil=!!(q||pn||dk);v.querySelector("#clr").hidden=!fil;
     const tags=pn?[{r:"執紅",b:"執黑"}[libState.side],{w:"他贏的",l:"他輸的",d:"和局"}[libState.res]].filter(Boolean):[];
