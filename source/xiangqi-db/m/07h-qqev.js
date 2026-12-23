@@ -245,9 +245,9 @@ function qqBlockWin(C){if(C.res.over)return C.res.winRes;C.res.over="win";const{
 /* ================= ④ 漂流瓶裡的殘譜（bottle） ================= */
 const qqLossTxt=cp=>cp>=20000?"會被將死":cp>=800?"大約少一輛車":`大約少 ${Math.max(1,Math.round(cp/100))} 個兵`;
 function qqBottle(C){const ev=C.ev,pool=(QQ_POOL||[]).filter(x=>x.g),pos=qqRnd(pool);if(!pos)return qqClose(C);C.res={pos};
-  qqCard(C,{badge:"🍶",title:"漂流瓶裡的殘譜",who:"雲河・"+qqEraName(ev.era)+"一帶",say:["雲河上漂來一個瓶子，瓶口封著蠟。你撈起來拔開塞子，裡面是半張棋譜：","「後面三手被水泡糊了，你猜得出來嗎？」"],
+  qqCard(C,{badge:"🏺",title:"漂流瓶裡的殘譜",who:"雲河・"+qqEraName(ev.era)+"一帶",say:["雲河上漂來一個瓶子，瓶口封著蠟。你撈起來拔開塞子，裡面是半張棋譜：","「後面三手被水泡糊了，你猜得出來嗎？」"],
     stakes:[["怎麼猜","照棋譜擺好局面，替下棋的人猜接下來的 3 手（每手三選一）"],["猜中","每手修為 +10；3 手全中，整份棋譜收進「🎒 棋童資料 → 📜 棋譜」"],["猜錯或放掉","瓶子漂走了，沒有任何損失"]],
-    btns:[["🔍 猜猜看",()=>qqBottleGo(C)],qqStashBtn(C),["放它漂走",()=>qqCard(C,{badge:"🍶",title:"瓶子漂走了",say:["你把瓶子放回雲河，看著它一路漂遠。"],btns:[[qqToLbl(C),()=>qqClose(C)]]}),true]]})}
+    btns:[["🔍 猜猜看",()=>qqBottleGo(C)],qqStashBtn(C),["放它漂走",()=>qqCard(C,{badge:"🏺",title:"瓶子漂走了",say:["你把瓶子放回雲河，看著它一路漂遠。"],btns:[[qqToLbl(C),()=>qqClose(C)]]}),true]]})}
 function qqBottleGo(C){const X=window.XQCore,{pos}=C.res,g=pos.g,id="qq:"+C.ev.id;let b=X.parseFen(pos.fen),turn=pos.turn;const items=[];
   for(let k=0;k<5;k++){const u=g.mv[k],[f,t]=lvSq(u);
     if(k%2===0){const j=k/2,cn=X.notate(b,f,t),cap=b[t],nb=X.make(b,f,t),chk=X.inCheck(nb,turn==="r"?"b":"r"),bad=g.opt[j].map((z,i)=>{const[a,c]=lvSq(z);return X.notate(b,a,c)+"（"+qqLossTxt(g.bad[j][i])+"）"});
@@ -256,11 +256,11 @@ function qqBottleGo(C){const X=window.XQCore,{pos}=C.res,g=pos.g,id="qq:"+C.ev.i
     b=X.make(b,f,t);turn=turn==="r"?"b":"r"}
   const ttl=`${toT(pos.red)} 對 ${toT(pos.black)}${pos.year?"（"+pos.year+"）":""}`;C.res.ttl=ttl;
   C.G={name:"漂流瓶裡的殘譜",intro:"",skill:"猜著法：替大師想下一手",pass:"猜 3 手，猜錯也能繼續",star3:"",rules:{maxMistakes3:0,maxMistakes2:1},
-    steps:[{t:"guess",say:`🍶 半張棋譜：${ttl}，第 ${Math.floor(pos.ply/2)+1} 回合`,start:{fen:pos.fen,turn:pos.turn},pass:0,items}],outro:`瓶子裡的棋譜，出自特級大師對局：${ttl}。`};
+    steps:[{t:"guess",say:`🏺 半張棋譜：${ttl}，第 ${Math.floor(pos.ply/2)+1} 回合`,start:{fen:pos.fen,turn:pos.turn},pass:0,items}],outro:`瓶子裡的棋譜，出自特級大師對局：${ttl}。`};
   C.lv={id,name:"漂流瓶裡的殘譜"};jRunSet({id,k:0,miss:0,hint:false,intro:1},"jRunE");qqBoard(C,"#/qqev")}
 function qqBottleDone(C,R){if(C.res.over)return C.res.line;C.res.over=1;const hit=Math.max(0,3-(R&&R.miss||0));if(hit)addXP(hit*10,"漂流瓶","qq:bt:"+C.ev.id);let rec=false;
   if(hit===3){try{const B=bag(),p=C.res.pos;if(!B.records.some(z=>z.id===p.id)){B.records.push({uid:"r"+Date.now().toString(36),c:"gmgames",id:p.id,name:C.res.ttl,from:`雲河漂流瓶・${qqEraName(C.ev.era)}`,at:Date.now()});bagSave(B)}rec=true}catch(e){}}
-  return C.res.line=`🍶 猜中 ${hit}／3 手${hit?"・修為 +"+hit*10:""}${rec?"・棋譜收進「🎒 棋童資料 → 📜 棋譜」":hit<3?"・瓶子漂走了":""}`}
+  return C.res.line=`🏺 猜中 ${hit}／3 手${hit?"・修為 +"+hit*10:""}${rec?"・棋譜收進「🎒 棋童資料 → 📜 棋譜」":hit<3?"・瓶子漂走了":""}`}
 
 /* ---------- #/qqev：攔路棋客、漂流瓶的棋盤頁（jLevel，進度 jRunE，不佔石桌往事那一盤） ---------- */
 function QqEv(v){const C=QQ_CUR;
@@ -268,7 +268,7 @@ function QqEv(v){const C=QQ_CUR;
     v.innerHTML=`<div class="pad"><div class="card" style="text-align:center;line-height:1.8"><div style="font-size:40px">🌀</div><p>這件雲河怪事已經過去了。<br><span class="muted">（中途離開或關掉 App，就當沒發生）</span></p><button class="btn" id="qqBk" style="width:100%">⛵ 回星槎</button></div></div>`;
     v.querySelector("#qqBk").onclick=()=>goUp("#/adventure");return{}}
   const t=C.ev.t,blk=t==="block"||t==="invite";
-  jLevel(v,C.lv,{G:C.G,rk:"jRunE",icon:blk?"⚔":"🍶",back:C.h0,title:blk?`${eraLabel(C.ev.era)}・攔路棋客`:`${qqEraName(C.ev.era)}・漂流瓶`,solo:true,
+  jLevel(v,C.lv,{G:C.G,rk:"jRunE",icon:blk?"⚔":"🏺",back:C.h0,title:blk?`${eraLabel(C.ev.era)}・攔路棋客`:`${qqEraName(C.ev.era)}・漂流瓶`,solo:true,
     done:(stars,R)=>{if(blk)qqBlockWin(C);else qqBottleDone(C,R);return stars},
     line:()=>blk?`⚔ 撐過來了！${C.res.winRes||""}`:C.res.line||"",
     next:[qqToLbl(C)+" ›",()=>qqBack()],

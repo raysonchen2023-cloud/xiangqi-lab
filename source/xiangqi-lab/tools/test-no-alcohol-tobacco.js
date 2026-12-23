@@ -1,0 +1,93 @@
+"use strict";
+/* 12/23 開發者選「這版延後，先把菸酒改掉」：App Store 年齡分級「酒、菸、藥品提及」要能照實填「沒有」。
+   這支掃程式裡玩家看得到的文字（m/*.js、src/*.js 的非註解部分、m.html、iOS 與 Android 原生字串），中英文的菸、酒、毒品字眼一律不准出現。
+   註解不算（玩家看不到）；例外逐條寫檔名、原文片段、理由，沒用到的例外也算錯，免得清單愈放愈鬆。
+   data/ 的內容跟發布走，由另一支測試在發布後守 */
+const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, "..", "..");
+
+/* 註解換成空白，保留行號；字串、模板、正則裡的 // 不算註解 */
+function strip(s) {
+  let o = "", i = 0, prev = ""; const n = s.length, st = [], kw = /(?:^|[^\w$.])(return|typeof|case|in|of|delete|void|do|else)\s*$/;
+  while (i < n) {
+    const c = s[i], d = s[i + 1];
+    if (c === "/" && d === "*") { let j = s.indexOf("*/", i + 2); if (j < 0) j = n - 2; o += s.slice(i, j + 2).replace(/[^\n]/g, " "); i = j + 2; continue }
+    if (c === "/" && d === "/") { let j = s.indexOf("\n", i); if (j < 0) j = n; o += " ".repeat(j - i); i = j; continue }
+    if (c === '"' || c === "'") { let j = i + 1; while (j < n && s[j] !== c) { if (s[j] === "\\") j++; j++ } o += s.slice(i, j + 1); i = j + 1; prev = "x"; continue }
+    if (c === "`" || (c === "}" && st.length && st[st.length - 1] === 0)) {
+      if (c === "}") st.pop();
+      let j = i + 1, open = false;
+      while (j < n) { if (s[j] === "\\") { j += 2; continue } if (s[j] === "`") { j++; break } if (s[j] === "$" && s[j + 1] === "{") { j += 2; st.push(0); open = true; break } j++ }
+      o += s.slice(i, j); i = j; prev = open ? "(" : "x"; continue
+    }
+    if (c === "{" && st.length) st[st.length - 1]++; else if (c === "}" && st.length) st[st.length - 1]--;
+    if (c === "/" && (prev === "" || /[(,=:[!&|?{};+\-*%~^<>]/.test(prev) || kw.test(o.slice(-20)))) {
+      let j = i + 1, cl = false;
+      while (j < n && s[j] !== "\n") { if (s[j] === "\\") { j += 2; continue } if (s[j] === "[") cl = true; else if (s[j] === "]") cl = false; else if (s[j] === "/" && !cl) break; j++ }
+      o += s.slice(i, j + 1); i = j + 1; prev = "x"; continue
+    }
+    o += c; if (!/\s/.test(c)) prev = c; i++
+  }
+  return o
+}
+
+const ZH = /[酒醉酗醺酣醴釀觴觥菸]|酩酊|宿醉|微醺|飲一杯|飲宴|宴飲|痛飲|暢飲|豪飲|壚|君幸酒|(?:抽|吸|戒|香|捲|紙|水|旱|鼻)煙(?!霧|火|花)|煙(?:草|斗|管|袋|槍|癮|酒|葉)|雪茄|檳榔|鴉片|大麻|罌粟|嗎啡|海洛因|毒品|吸毒|嗑藥|迷幻|五石散|寒食散/g;
+const EN = /\b(?:wines?|winery|beers?|liquors?|alcohol\w*|drunk\w*|booze|brandy|whisk(?:e)?y|sake|tipsy|taverns?|pubs|(?:a|the) pub|brew(?:ery|ed wine)|intoxicat\w*|hangover|tobacco|cigar\w*|smok(?:er|ers|ing)|snuff|opium|cannabis|marijuana|cocaine|heroin|morphine|narcotics?)\b/gi;
+const EMOJI = /[🍶🍷🍺🍻🍸🍹🍾🥂🥃🚬]/gu;
+
+/* 例外：[檔名, 命中字前後原文要含的片段, 理由] */
+const ALLOW = [
+  ["06-cpu.js", "九9９酒久", "聽棋步用的同音字表（把聽錯的字對回「九」），畫面上不會出現"],
+  ["07z9m-opp3.js", "牲醴三獻", "古譜出處的題名欄位（src.title），程式沒有任何地方把它顯示出來"],
+  ["local.js", "[酒醉菸烟]/.test(s)", "adName：把賽事欄位裡的酒商、菸商冠名拿掉用的比對式，不會顯示"],
+  ["local.js", "|百醉山杯|", "同上，adName 的比對式"],
+  ["local.js", ".replace(/白酒杯/g", "同上，adName 的比對式"],
+  ["local.js", "([鳳凤])酒/g", "同上，adName 的比對式"],
+];
+
+function files() {
+  const out = [], add = (d, re) => { if (fs.existsSync(d)) for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (!/^(node_modules|Pods|build|public|www|assets)$/.test(e.name)) add(f, re) } else if (re.test(e.name)) out.push(f) } };
+  add(path.join(ROOT, "xiangqi-db", "m"), /\.js$/); add(path.join(ROOT, "xiangqi-lab", "src"), /\.(js|html|json)$/);
+  out.push(path.join(ROOT, "xiangqi-db", "m.html"));
+  add(path.join(ROOT, "xiangqi-ios"), /\.(swift|strings|xcstrings|plist)$/); add(path.join(ROOT, "xiangqi-android"), /\.(java|kt)$|^strings.*\.xml$/);
+  return out
+}
+function scan(name, src, used) {
+  const s = /\.(js|swift|java|kt)$/.test(name) ? strip(src) : src.replace(/<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, " ")), bad = [];
+  for (const re of [ZH, EN, EMOJI]) for (const m of s.matchAll(re)) {
+    const near = s.slice(Math.max(0, m.index - 24), m.index + m[0].length + 24);
+    const k = ALLOW.findIndex(a => a[0] === name && near.includes(a[1]));
+    if (k >= 0) { if (used) used.add(k); continue }
+    bad.push(`${name}:${s.slice(0, m.index).split("\n").length}「${m[0]}」${near.replace(/\n/g, " ")}`)
+  }
+  return bad
+}
+
+test("〔混合〕程式和原生字串裡玩家看得到的文字沒有菸、酒、毒品", () => {
+  const L = files(), used = new Set(), bad = [];
+  assert.ok(L.length > 100, "掃到的檔太少（" + L.length + "），路徑可能變了");
+  for (const f of L) bad.push(...scan(path.basename(f), fs.readFileSync(f, "utf8"), used));
+  assert.deepEqual(bad, [], "菸酒毒品字眼 " + bad.length + " 處：\n" + bad.join("\n"));
+  ALLOW.forEach((a, i) => { assert.ok(a[2] && a[2].length > 4, "例外要寫理由：" + a[1]); assert.ok(used.has(i), "用不到的例外，請拿掉：" + a[0] + "「" + a[1] + "」") })
+});
+
+test("〔混合〕改壞驗證：放回菸酒字句要被抓到，註解和茶水不會誤抓", () => {
+  const OPP = fs.readFileSync(path.join(ROOT, "xiangqi-db", "m", "07m2-innguest.js"), "utf8"), now = "茶喝完了，來驛站再沏一壺。";
+  assert.ok(OPP.includes(now), "找不到要改壞的那一句");
+  assert.deepEqual(scan("07m2-innguest.js", OPP), [], "對照組：沒改壞時是乾淨的");
+  assert.equal(scan("07m2-innguest.js", OPP.replace(now, "酒喝完了，來驛站再打一壺。")).length, 1, "放回舊句要紅");
+  for (const t of ["鼻煙壺", "他抽煙", "菸草", "鴉片戰爭", "帳中宴飲", "Yangzhou Tavern Notes", "a cup of wine", "snuff bottle", "🍶 漂流瓶"]) assert.ok(scan("x.js", `const a="${t}";`).length > 0, "要抓到：" + t);
+  assert.ok(scan("x.js", "const a=`${b?`喝酒`:1}`;/* 酒 */").length === 1, "模板字串裡的要抓到，註解不算");
+  for (const t of ["泡一壺茶", "烽煙", "煙火", "煙雨", "飲馬長江", "多喝水", "smoke", "Drink water"]) assert.deepEqual(scan("x.js", `const a="${t}";`), [], "不該誤抓：" + t);
+  assert.deepEqual(scan("x.js", '/* 酒肆 */const u="https://a.b/c";// wine\n'), [], "註解不算")
+});
+
+test("〔行為〕棋譜庫：賽事、隊伍欄位的酒商、菸商冠名會拿掉，人名、地名、旅館不動", () => {
+  const src = fs.readFileSync(path.join(ROOT, "xiangqi-lab", "src", "local.js"), "utf8"), a = src.indexOf("  const adName="), b = src.indexOf("  window.XQ_AD_NAME=", a);
+  assert.ok(a > 0 && b > a, "找不到 adName");
+  const { adName, adClean } = new Function(src.slice(a, b) + "return{adName,adClean}")();
+  for (const [o, n] of [["06月04日江蘇省儀徵“西鳳酒業杯”象棋國際公開賽", "06月04日江蘇省儀徵“西鳳杯”象棋國際公開賽"], ["“西凤酒业杯”", "“西凤杯”"], ["首屆烏楊白酒杯三峽庫區象棋邀請賽", "首屆烏楊杯三峽庫區象棋邀請賽"], ["“華山論劍西鳳酒陳倉杯”", "“華山論劍西鳳陳倉杯”"], ["壽光市品酒客代表隊", "壽光市代表隊"], ["2026 第一屆百醉山杯象棋公開賽", "2026 第一屆象棋公開賽"], ["菸草公司王和順", "王和順"], ["韶關乳和酒行朱少鈞", "韶關乳和朱少鈞"], ["酒井清隆", "酒井清隆"], ["甘肅酒泉", "甘肅酒泉"], ["泰潤大酒店", "泰潤大酒店"]]) assert.equal(adName(o), n, o);
+  const d = adClean({ items: [{ id: "1", event: "太子春酒業盃", redteam: "太子春酒業", red: "武俊強", comments: { a: "x" } }], players: [{ name: "菸草公司王和順" }] });
+  assert.deepEqual(d, { items: [{ id: "1", event: "太子春盃", redteam: "太子春", red: "武俊強", comments: { a: "x" } }], players: [{ name: "王和順" }] });
+  assert.ok(src.includes("adClean(d);d.byId="), "讀書（loadBook）要先清過再建索引")
+});

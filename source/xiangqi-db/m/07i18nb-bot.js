@@ -1118,7 +1118,7 @@ var I18N_BOT={
   "有位阿伯下棋超認真，有一次思考到忘了自己在公園，以為在家。":"One uncle once thought so hard that he forgot he was in the park and believed he was at home.",
   "公園裡有位阿伯，會把每盤棋的勝負記在月曆上，紅圈是贏、黑圈是輸。":"One uncle marks every result on his calendar: red circles for wins, black for losses.",
   "有個阿伯下棋時最怕旁邊的人說「哎呀」，一聽到就開始懷疑自己。":"One uncle dreads hearing an onlooker say \"Oh dear\". He starts doubting himself at once.",
-  "一位阿伯有次贏了，高興到把茶當成酒乾杯。":"One uncle was so happy to win that he toasted with tea as if it were wine.",
+  "一位阿伯有次贏了，高興到端著茶跟全公園乾杯。":"One uncle was so happy to win that he raised his tea to everyone in the park.",
   "有位阿伯說下棋要「先聲奪人」，所以每步都講很大聲。":"One uncle says to overwhelm them with your voice first, so he announces every move loudly.",
   "公園有個阿伯，下棋時會把棋盒當成枕頭，輸了就躺下休息。":"One uncle uses the chess box as a pillow. When he loses, he lies down for a rest.",
   "有個阿伯教小朋友：「棋子就像朋友，不要隨便丟掉。」":"One uncle teaches children: \"Pieces are like friends. Don't throw them away lightly.\"",

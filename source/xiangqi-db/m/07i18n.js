@@ -419,7 +419,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "西市":"West Market","聽雨茶坊":"Rain-Listening Teahouse","領禮物":"Gifts","七星來訪":"Seven Stars Visit","找棋子":"Find the Pieces","暗棋":"Dark Chess","聽曲":"Music","還沒開張，敬請期待。":"Not open yet - coming soon.",
   "回西市":"Back to the West Market","西市還沒開市":"The West Market isn't open yet","逛逛西市":"Look around","各朝的貨色，都在這裡湊成一市。":"Goods from every dynasty gather here in one market.",
   "西市，原本是城西那座市集的名字。漢朝、唐朝的長安城都有。千秋時光之苑不屬於任何朝代，各朝的貨色就都擺到這裡來了。":"The West Market was the name of the market on the west side of the city; both Han and Tang Chang'an had one. The Garden of Time belongs to no dynasty, so goods from every dynasty have all been laid out here.",
-  "國子監":"Imperial Academy","書院":"Academy","酒肆":"Tavern","酒壚":"Wine shop","旗亭":"Wine pavilion","茶肆":"Teahouse","茶坊":"Teahouse","茶樓":"Teahouse","茶館":"Teahouse",
+  "國子監":"Imperial Academy","書院":"Academy","客舍":"Inn","逆旅":"Wayside inn","旗亭":"Flag Pavilion","茶肆":"Teahouse","茶坊":"Teahouse","茶樓":"Teahouse","茶館":"Teahouse",
   "博一局":"Play a game","象戲一局":"Play a game","著一局":"Play a game","著一盤":"Play a game","下一盤":"Play a game","殺一盤":"Play a game",
   "下棋與研究":"Play and study","與人對弈":"Play people","挑戰電腦":"Play the computer","下棋":"Play","線上對戰":"Online play","觀戰":"Watch","進大廳":"Enter lobby",
   "開一盤":"Start a game","開一場":"Start","報名":"Sign up","新手訓練營":"Boot camp","我的戰績":"My record","我的開局":"My openings","錯棋重練":"Mistake drills",
@@ -719,7 +719,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "說書台":"Storytelling stage","台下看座":"Audience seats","擂主虛位以待":"The champion's seat awaits","楚河":"Chu River","漢界":"Han Border","對陣金榜":"Bracket board","英雄帖":"Hero roll","大掛盤":"Big demo board","等下一盤開打":"Waiting for the next game",
   "週六開擂後，掛上正在下的對局":"After Saturday's start, live games are hung here","還沒有排出對陣，週六點將截止後就會貼上金榜":"No bracket yet; it goes up after Saturday's roll call closes","還沒有排出對陣，週六點將截止後就會貼上金榜；先看看歷屆擂主":"No bracket yet; it goes up after Saturday's roll call closes. See past champions for now",
   "這會兒沒有正在下的對局，下一盤開打就掛上來，點一下觀戰":"No game is live right now; the next one will be hung here. Tap to watch","週六開擂後，大掛盤會掛上正在下的對局，點一下就能觀戰":"After Saturday's start, the big board shows live games; tap to watch",
-  "旗亭樓上的歌台":"Singing stage upstairs in the wine pavilion","酒肆樓上的說唱台":"Storytelling stage upstairs in the tavern","茶樓二樓的說書台":"Storytelling stage on the teahouse's second floor",
+  "旗亭樓上的歌台":"Singing stage upstairs in the Flag Pavilion","客舍樓上的說唱台":"Storytelling stage upstairs in the inn","茶樓二樓的說書台":"Storytelling stage on the teahouse's second floor",
   /* 星槎與渡口的入口標籤、出口（07f、07w9、07y、07z4） */
   "回棋鎮":"Back to town","棋鎮":"chess town","走回書院":"Walk back to the Academy","下樓":"Go downstairs","掀簾":"Through the curtain","對戰茶樓":"the Play Teahouse","學習書院":"the Learning Academy","天字客房":"Best guest room",
   "回上一頁":"Back to previous page","時光之苑":"Garden of Time","回起航頁":"Back to the sailing page","船艙石桌":"Cabin stone table","船頭的說書人":"Storyteller at the bow","千秋石桌":"Qianqiu stone table","說書人":"Storyteller","幻影指導局":"Phantom lesson game",
