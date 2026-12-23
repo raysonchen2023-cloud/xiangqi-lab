@@ -44,7 +44,7 @@ async function clbApi(method,path,body,pub,ms){if(clbOff())return{st:0,j:{error:
     j=j&&typeof j==="object"?j:{};const m=/^c\/([A-Z0-9]{10})/.exec(path);
     if(m&&r.status===403&&j.error==="not_member")clbDrop(m[1],"removed");
     if(m&&r.status===409&&j.error==="club_frozen")delete CLB.c[m[1]];   /* 停權：名單、薦譜馬上不留 */
-    if(!pub&&r.status===404&&j.error==="not_found"){clbClear();CLB.meta=null;CLB.metaSt=404;clbOnSet(false);clbDoorOff()}   /* meta 可能是一小時前記住的：棋社剛被關掉，入口也收起來 */
+    if(!pub&&r.status===404&&j.error==="not_found"){clbClear();CLB.meta=null;CLB.metaSt=404;clbOnSet(false);clbDoorOff()}   /* meta 可能是幾分鐘前記住的：棋社剛被關掉，入口也收起來 */
     return{st:r.status,j}}
   catch(e){return{st:0,j:{error:clbOff()?"kid_local":"offline"}}}finally{clearTimeout(t);CLB.ctl.delete(C)}}
 /* 上次問到的「功能開了沒」：{on,at,v}。只記這三樣，沒有帳號、沒有棋社資料 */
