@@ -202,7 +202,7 @@ test("〔行為〕②十二朝每一卷、中英文：卡片開關 8 次，戰�
 });
 test("〔原始碼〕②按鈕、標題不折行；英文用短字；標題有圖示時高度上限放寬，字級只在超過兩行時才縮", () => {
   assert.match(CSS, /\.bt2-bar h2\{flex:none;white-space:nowrap;/); assert.match(CSS, /\.bt2-nav \.btn\{white-space:nowrap;/); assert.match(CSS, /\.bt2-lh\{display:flex;flex-wrap:wrap;/); assert.match(CSS, /\.bt2-map \.ov,\.bt2-map \.ov \*\{visibility:hidden!important/);
-  assert.ok(G.includes('btgEn()?"‹ Prev":"‹ 上一場"') && G.includes('btgEn()?"Next ›":"下一場 ›"')); assert.match(I, /html\[lang=en\] #title:has\(\.eic\)\{max-height:calc\(2\.35em \+ 10px\)\}/);
+  assert.ok(G.includes('btgEn()?"‹ Prev":"‹ 上一場"') && G.includes('btgEn()?"Next ›":"下一場 ›"')); assert.match(I, /html\[lang=en\] #title:has\(\.eic\)\{max-height:calc\(2\.35em \+ 13px\)\}/);
   assert.ok(!/#title \.eic\{margin-top:-/.test(I) && !/max-width:374px\)\{html\[lang=en\] #title\{/.test(I)); assert.ok(cut(I, "function i18nTitleFit(", "function i18nTitleWatch(").includes("z>=12&&lines()>2;z--")); assert.ok(I.includes("try{i18nTitleWatch()}catch(e){}"));
   assert.match(cut(G, "  const close=()=>{", "\n"), /^(?!.*btFixSoon)/); assert.ok(cut(G, "  function lhFit(){", "\n").includes("z>=12&&H.clientWidth&&b.offsetWidth>H.clientWidth;z--"));
   assert.match(cut(G, "  const fit=()=>{if(!W.isConnected)", "  const tabs=()=>"), /bar\(\);const A=/);
@@ -216,4 +216,12 @@ test("〔改壞〕每一處拿掉都會被上面的檢查抓到", () => {
   assert.ok(!stage(swap(s, 'if(over())h.style.display="none";', ""), { ...LOW, hw: 400 }).title.style.display);
   const p = stage(swap(s, "(tb+top)/2", "(mr.top+top)/2"), low); assert.ok(p.marks[0].children.some(e => p.covered(e)), "照舊放在地圖上緣和抽屜中間＝推到分頁底下");
   const q = stage(swap(s, 'if(z!==g&&hid(bx(shp(z))))z.classList.add("ov")', 'if(0)0'), low); assert.equal(q.marks[1].classList.contains("ov"), false);
+});
+test("〔行為〕①整句有現成英文的不先拆句：外掛字典有「對→vs.」時，選對的提示仍是整句", () => {
+  const X = { en: { "對": "vs. " }, pat: [] }, S = "✔ 對，就是這一步", W = "✔ Yes, this is the move";
+  const t1 = T_(I, 1); t1.X(X); assert.equal(t1.T(S), W);
+  const t2 = T_(swap(I, "{if(x===2&&I18N_LATEX[s])return I18N_LATEX[s];", "{"), 1); t2.X(X); assert.notEqual(t2.T(S), W, "拿掉先查整句就壞");
+});
+test("〔原始碼〕英文頂欄標題的字尾有留白、頂欄不變高：下內距和外距互相抵掉，高度上限一起加", () => {
+  const m = I.match(/html\[lang=en\] #topbar:not\(\.clk-on\) #title:not\([^{]*\{padding-bottom:(\d)px;margin-bottom:-(\d)px\}[^"]*max-height:calc\(2\.35em \+ (\d)px\)/); assert.ok(m && +m[1] >= 3 && m[1] === m[2] && m[1] === m[3]);
 });
