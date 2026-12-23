@@ -197,7 +197,7 @@ test("〔原始碼〕②按鈕、標題不折行；英文用短字；標題有�
 });
 test("〔改壞〕每一處拿掉都會被上面的檢查抓到", () => {
   const t1 = T_(swap(I, "[/^你走（(\\d+)／(\\d+) 步）$/", "[/^不會有這句 (\\d+)／(\\d+)$/")); assert.equal(ok(t1, "你走（4／10 步）"), false);
-  assert.ok(toggles(swap(G, "  btUndo(sv);\n", "")).bad.length > 0, "拿掉還原：名稱越排越小"); assert.ok(toggles(swap(G, "b[1]+dy0,b[2],b[3]+dy0", "b[1],b[2],b[3]")).bad.length > 0, "卡片開著時按鈕位置沒換算"); assert.ok(toggles(swap(G, '(c.contains("bt-star")||c.contains("bt-selr"))', "false")).bad.length > 0, "星形照動畫當下的大小量");
+  assert.ok(toggles(swap(G, "  btUndo(sv);\n", "")).bad.length > 0, "拿掉還原：名稱越排越小"); assert.ok(toggles(swap(G, "b[1]+dy0,b[2],b[3]+dy0", "b[1],b[2],b[3]")).bad.length > 0, "卡片開著時按鈕位置沒換算"); assert.ok(toggles(swap(G, '(c.contains("bt-star")||c.contains("bt-selr")||c.contains("bt-glow"))', "false")).bad.length > 0, "星形照動畫當下的大小量");
   { const N = T_(I.replace("R.some(x=>x==null)?null:f(...R)};\nI18N_LATE.push(", "R.some(x=>x==null)?null:f(...R)};\nI18N_PAT.push("), 1); N.X(EXT); assert.notEqual(N.T("第 2／5 題"), "Puzzle 2/5", "放回內建句型就蓋掉外掛字典") }
   const s = FN(), low = { ...LOW, hw: 200 };
   assert.equal(stage(swap(s, 'if(T)T.style.top=Math.max(62,B0.offsetTop+B0.offsetHeight+2)+"px"', ""), low).barOverTab, true, "卷分頁固定 62px 就蓋住頁名條");

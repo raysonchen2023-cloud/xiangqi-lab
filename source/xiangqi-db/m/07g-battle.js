@@ -497,8 +497,8 @@ function btFix(M,W){const sv=M&&M.querySelector&&M.querySelector("svg");if(!sv||
       DL.push(b)}
     if(!moved)break}
   return n}
-/* 量框（左上右下）。星形、選中圈會一直放大縮小、轉動（btTwinkle、btPulse），照動畫當下量，每次都不一樣 → 用圖形本身的大小，中心不變 */
-function btBox(e){const q=e.getBoundingClientRect(),c=e.classList;if(c&&e.getBBox&&(c.contains("bt-star")||c.contains("bt-selr")))try{const b=e.getBBox(),k=e.parentNode.getScreenCTM().a,x=(q.left+q.right)/2,y=(q.top+q.bottom)/2,w=b.width*k/2,h=b.height*k/2;if(w>0&&q.width>0)return[x-w,y-h,x+w,y+h]}catch(x){}return[q.left,q.top,q.right,q.bottom]}
+/* 量框（左上右下）。星形、選中圈會一直放大縮小、轉動（btTwinkle、btPulse），照動畫當下量，每次都不一樣 → 用圖形本身的大小，中心不變；光暈用最大的時候 */
+function btBox(e){const q=e.getBoundingClientRect(),c=e.classList;if(c&&e.getBBox&&(c.contains("bt-star")||c.contains("bt-selr")||c.contains("bt-glow")))try{const b=e.getBBox(),k=e.parentNode.getScreenCTM().a*(c.contains("bt-glow")?1.15:1),x=(q.left+q.right)/2,y=(q.top+q.bottom)/2,w=b.width*k/2,h=b.height*k/2;if(w>0&&q.width>0)return[x-w,y-h,x+w,y+h]}catch(x){}return[q.left,q.top,q.right,q.bottom]}
 /* 重排前先還原：第一次排之前的 y、字級、行距、藏不藏記在節點上（_o）。不還原的話每排一次都從上次的結果再挪、再縮，名稱越排越小 */
 function btUndo(sv){const at=(e,k,v)=>v==null?e.removeAttribute&&e.removeAttribute(k):e.setAttribute(k,v);for(const t of [...sv.querySelectorAll("text.bt-mn"),...sv.querySelectorAll("text.bt-ml")]){const Z=[...t.querySelectorAll("tspan")];
     if(!t._o){t._o={y:t.getAttribute("y"),fs:t.getAttribute("font-size"),v:t.getAttribute("visibility"),dy:Z.map(z=>z.getAttribute("dy"))};continue}
@@ -530,8 +530,8 @@ function battleField2(v,k,X){btCss();const{cards,S,tt,modeTxt,ready,RJ,LJ,B}=X,N
     if(!g||wide()||Sh.hidden||Sh.classList.contains("full")){off=0;sv.style.transform="";return}
     const mr=M.getBoundingClientRect(),wr=W.getBoundingClientRect(),top=wr.bottom-wr.height*.6,UI=uiBox(),tb=Math.max(mr.top,...UI.map(u=>u[3]));if(!mr.height)return;
     const bx=L=>{const sr=sv.getBoundingClientRect(),R=L.map(btBox).filter(q=>q[2]>q[0]);return R.length?[Math.min(...R.map(q=>q[0])),Math.min(...R.map(q=>q[1]))-sr.top+mr.top,Math.max(...R.map(q=>q[2])),Math.max(...R.map(q=>q[3]))-sr.top+mr.top]:null};   /* 還在滑動的動畫裡也量得準：先換成沒有位移時的位置 */
-    const shp=q=>[...q.children].filter(e=>!(e.classList.contains("bt-hit")||e.classList.contains("bt-ld")||e.classList.contains("bt-selr")||e.classList.contains("bt-mn")||e.classList.contains("bt-glow")));
-    const all=bx([...g.children].filter(e=>!(e.classList.contains("bt-hit")||e.classList.contains("bt-glow")))),dot=bx([...shp(g),...g.querySelectorAll(".bt-selr")]),b=all&&all[3]-all[1]<=top-tb?all:dot;if(!b)return;
+    const shp=q=>[...q.children].filter(e=>!(e.classList.contains("bt-hit")||e.classList.contains("bt-ld")||e.classList.contains("bt-selr")||e.classList.contains("bt-mn")));
+    const all=bx([...g.children].filter(e=>!(e.classList.contains("bt-hit")||e.classList.contains("bt-glow")))),dot=bx([...shp(g).filter(e=>!e.classList.contains("bt-glow")),...g.querySelectorAll(".bt-selr")]),b=all&&all[3]-all[1]<=top-tb?all:dot;if(!b)return;
     off=b[1]<tb+2||b[3]>top-8?Math.max(0,Math.round((b[1]+b[3])/2-(tb+top)/2)):0;sv.style.transform=off?`translateY(${-off}px)`:"";if(!off)return;
     const hid=q=>q&&(q[1]-off<mr.top||q[1]-off<top&&q[3]-off>top||UI.some(u=>q[0]<u[2]&&q[2]>u[0]&&q[1]-off<u[3]&&q[3]-off>u[1]));
     for(const z of sv.querySelectorAll("g.bt-mk")){if(z!==g&&hid(bx(shp(z))))z.classList.add("ov");else for(const t of z.querySelectorAll(".bt-mn,.bt-ld"))if(hid(bx([t])))z.querySelectorAll(".bt-mn,.bt-ld").forEach(e=>e.classList.add("ov"))}
