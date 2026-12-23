@@ -336,7 +336,19 @@ addEventListener("popstate",()=>{const s1=history.state||{},d0=NAV_D;if(typeof s
 function modal(html,buttons,cls){if(Date.now()<MODAL_HOLD){const rn=ROUTE_N,go=()=>{const i=MODAL_Q.indexOf(go);if(i<0)return;MODAL_Q.splice(i,1);if(rn===ROUTE_N)modal(html,buttons,cls)};MODAL_Q.push(go);setTimeout(go,MODAL_HOLD-Date.now()+30);return null}
   const m=document.createElement("div");m.className="modal"+(cls?" "+cls:"")+(document.querySelector(".kx,.kx-dim")?" ovk":"");m.innerHTML=`<div class="box">${html}<div class="mb"></div></div>`;
   for(const[label,fn,ghost]of buttons){const b=document.createElement("button");b.className="btn"+(ghost?" ghost":"")+(typeof ghost==="string"?" "+ghost:"");b.textContent=label;b.onclick=()=>{m.remove();try{mdUnsay(m)}catch(e){}fn&&fn()};m.querySelector(".mb").append(b)}   /* 11/17 測試員 D 第 7 輪 P3-3：視窗關掉時，播報區裡這個視窗念過的那一行一起拿掉 */
-  document.body.append(m);m.setAttribute("role","dialog");try{mdTop(m)}catch(e){}try{if(typeof i18nApply==="function"&&/^en/.test(document.documentElement.lang||""))i18nApply(m.querySelector(".box"))}catch(e){}/* 11/17 N6-6：英文時先把視窗換成英文再念（播報區不留中文） */try{mdSay(m)}catch(e){}return m}   /* 回饋 847（讀螢幕盲棋）：結果視窗（贏了、輸了、和棋）跳出來時讀出來 */
+  document.body.append(m);m.setAttribute("role","dialog");try{mdTop(m)}catch(e){}try{if(typeof i18nApply==="function"&&/^en/.test(document.documentElement.lang||""))i18nApply(m.querySelector(".box"))}catch(e){}try{mdFit(m)}catch(e){}/* 11/17 N6-6：英文時先把視窗換成英文再念（播報區不留中文） */try{mdSay(m)}catch(e){}return m}   /* 回饋 847（讀螢幕盲棋）：結果視窗（贏了、輸了、和棋）跳出來時讀出來 */
+/* 12/23 W520（版面規則：標題不折）：320 寬英文「Online lobby safety guide」在視窗標題折成兩行，所有 .modal 的標題都是同一種寫法。
+   放不下一行時一次縮 1px，最小 17px（內文 15px，還分得出是標題）；縮到 17px 還是放不下的長標題不縮，照原本字級換行、兩行長短平均。
+   放得下的一點都不動；標題自己寫了行內字級、字裡有 <br> 的不管 */
+const MDFIT_MIN=17;
+function mdFit(m){const h=m&&m.querySelector(".box>h2");if(!h)return;if(h._mdZ){h._mdZ=0;h.style.removeProperty("font-size");h.style.removeProperty("text-wrap")}
+  if(h.style.fontSize||h.querySelector("br"))return;
+  const lines=()=>{const r=document.createRange();r.selectNodeContents(h);const Y=[],H=parseFloat(getComputedStyle(h).fontSize)*.6;for(const q of r.getClientRects()){if(q.width<1)continue;const y=(q.top+q.bottom)/2;if(!Y.some(z=>Math.abs(z-y)<H))Y.push(y)}return Y.length};
+  if(lines()<2)return;h._mdZ=1;for(let z=Math.ceil(parseFloat(getComputedStyle(h).fontSize))-1;z>=MDFIT_MIN;z--){h.style.fontSize=z+"px";if(lines()<2)return}
+  h.style.removeProperty("font-size");h.style.setProperty("text-wrap","balance")}
+/* 外掛字典、字型比視窗晚到，或轉了螢幕：開著的視窗再量一次 */
+function mdFitAll(){try{document.querySelectorAll(".modal").forEach(m=>{try{mdFit(m)}catch(e){}})}catch(e){}}
+try{addEventListener("resize",mdFitAll);document.addEventListener("xq-i18n-ext",mdFitAll);if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",mdFitAll)}catch(e){}
 /* 11/17 測試員 D 第 10 輪：英文模式「加到主畫面」視窗開著時播報區寫了兩次（先寫一句、外掛字典載完 mdSayEn 又寫一句）→ 英文模式、視窗的字還有中文（外掛字典還沒載完）先不念，交給 mdSayEn 翻好再念一次；
    念過的每一句都記在 m._axs，任何一顆按鈕關視窗（No thanks、I've already added it、OK, adding it now…）全部清掉（mdUnsay） */
 function mdSay(m){if(typeof axSay!=="function")return;m._axs=m._axs||[];let en=false;try{en=typeof i18nLang==="function"&&i18nLang()==="en"}catch(e){}
