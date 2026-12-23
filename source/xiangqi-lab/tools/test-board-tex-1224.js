@@ -1,6 +1,6 @@
 // 12/24 驗收（W525）：Android 16 模擬器（WebView 133）平面棋盤頁，標題列和對手列整塊沒畫出來。
 // 原因：棋盤紋路用 SVG pattern，畫到一半要換手去畫那一格，前面已經畫好的東西丟掉；有 pattern 的五種風格都壞，沒有的（黑金、朝代底圖）正常。
-// 修法：紋路直接接成長路徑畫，不用 pattern。
+// 修法：紋路直接接成長路徑畫，不用 pattern；Android 的棋盤、開局門派圖示各自一層，線條不跟標題列畫在同一張圖磚。
 // 驗：真的 boardBG 逐風格跑，①看得到的地方不用 pattern ②紋路還在、鋪滿整塊、不超出圓角 ③朝代底圖不留用不到的 pattern；附改壞驗證。
 // 用法：node source/run-tests.js test-board-tex-1224.js
 "use strict";
@@ -47,6 +47,18 @@ test("②沒有紋路的風格不受影響，朝代底圖不留用不到的 patt
   for (const k of ["gold", "night"]) { const h = B.bg(B.T[k]); assert.doesNotMatch(h, /<pattern/); assert.doesNotMatch(h, /translate\(4 4\)/) }
   const era = { k: "han", c: { accent: "#111", accent2: "#222", trim: "#333", bar: "#444" } };
   const h = B.bg(B.T.wood, era, era, "han"); assert.match(h, /data\/boards\/han_fit\.webp/); assert.doesNotMatch(h, /<pattern/);
+});
+/* 真的 bdLayerCss 用假的 document 跑，回傳加進去的樣式 */
+function layer(S, ua) {
+  const f = S.match(/\nfunction bdLayerCss\(\)\{.*\n/); assert.ok(f, "找不到 bdLayerCss");
+  const out = []; const ctx = vm.createContext({ navigator: { userAgent: ua }, document: { getElementById: id => out.find(e => e.id === id) || null, createElement: () => ({}), head: { append: e => out.push(e) } } });
+  vm.runInContext(f[0] + "bdLayerCss();bdLayerCss()", ctx); return out.map(e => e.textContent);
+}
+const AND = "Mozilla/5.0 (Linux; Android 16) Chrome/133", IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X)";
+test("④Android 的棋盤和開局門派圖示各自一層（只加一次），iPhone 不加", () => {
+  assert.deepEqual([...layer(SRC, AND)], [".boardbox>svg,.osc-sym{backface-visibility:hidden}"]); assert.equal(layer(SRC, IOS).length, 0);
+  assert.match(SRC, /\ntry\{bdLayerCss\(\)\}catch/);
+  assert.equal(layer(swap(SRC, '!/Android/i.test(navigator.userAgent||"")||', ""), IOS).length, 1, "改壞：拿掉平台判斷，iPhone 會多一層");
 });
 test("③改壞驗證：改回 pattern、不接滿整塊、直橫加反，都要抓到", () => {
   check(SRC);

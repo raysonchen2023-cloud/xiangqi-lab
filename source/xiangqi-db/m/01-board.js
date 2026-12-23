@@ -678,6 +678,10 @@ function boardBG(T,eR,eD,u,flip,imgK){
   s+=`<g font-size="12" fill="${G}" text-anchor="middle" font-family="var(--sans)">`;
   for(let c=0;c<9;c++)s+=`<text x="${px(c)}" y="22">${flip?CN[c+1]:String(c+1)}</text><text x="${px(c)}" y="604">${flip?String(9-c):CN[9-c]}</text>`;
   return s+`</g>`}
+/* W525：同一張圖磚裡，先畫的東西會被後面的向量線條弄丟（只拿掉 pattern，3D 切回平面時標題列上緣還會缺一條）。Android 讓棋盤、開局門派的小圖示各自一層，
+   線條就不會跟標題列、文字畫在同一張。用 backface-visibility 不用 transform：不影響棋盤原本的翻轉和縮放。iPhone、iPad 沒有這個問題，不加 */
+function bdLayerCss(){if(!/Android/i.test(navigator.userAgent||"")||document.getElementById("bdLay"))return;const e=document.createElement("style");e.id="bdLay";e.textContent=".boardbox>svg,.osc-sym{backface-visibility:hidden}";document.head.append(e)}
+try{bdLayerCss()}catch(e){}
 const BD_BIGSEL=true;   /* 開發者 11/11 選規劃書方案 09：選起的棋子放大 12% */
 function Board(onTap,onSwipe){
   const NS="http://www.w3.org/2000/svg",X0=40,Y0=40,S=60;
