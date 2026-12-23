@@ -1,11 +1,11 @@
-# 驗證紀錄（版本 20261223-1347）
+# 驗證紀錄（版本 20261223-2239）
 
 這一頁讓任何人核對：這一版的程式跑過下面這些自動測試，以及每一項測試到底驗了什麼。
 
-- 執行編號：gh-51262819278-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
-- 產生時間：2026-12-23 14:09:10（臺灣時間）
-- 結果（四欄分開，不要只看總數）：共 6246 項＝**通過 6105**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
-- 測試對象：公開倉庫的 `source/`（1480 個檔，樹雜湊 SHA-256 `68a38e34af58fe899ab85a8545a4d36b2d0c7fff8067b76c8465e7f66ae9e775`），對應的發布版：`20261223-1347`。開發者電腦上還沒發布的修改不在這份測試裡。
+- 執行編號：gh-51358582800-1（Node.js v24.24.0；這一頁、驗證紀錄 verify-all.js、測試分類報表是同一次執行產生的；比對時這一行與下一行不算）
+- 產生時間：2026-12-23 22:40:44（臺灣時間）
+- 結果（四欄分開，不要只看總數）：共 6266 項＝**通過 6125**、**失敗 0**、**略過 141**（這個環境跑不了、沒有執行，不算通過；逐項原因見〈略過〉）；另有**預期失敗 0**
+- 測試對象：公開倉庫的 `source/`（1483 個檔，樹雜湊 SHA-256 `be01f00360cb381e2a2b5559e86931108585c929cfc7b5cd9fdc50bd6fe2d3df`），對應的發布版：`20261223-2239`。開發者電腦上還沒發布的修改不在這份測試裡。
 - `source/` 沒放的測試檔有 37 個（要讀不公開的資料、要接不公開的營運程式，或指令排除），原因逐檔寫在 `source/STAGE-MANIFEST.json` 的 excludedTests。
 
 ## 略過（沒有執行，不算通過）
@@ -158,8 +158,8 @@
 
 | 類別 | 項數 | 這類測試證明了什麼 |
 |---|---:|---|
-| 行為 | 4500 項（通過 4493、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
-| 混合 | 189 項（通過 187、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
+| 行為 | 4518 項（通過 4511、略過 7） | 真的把 App 的程式跑起來（載入網站上的模組、抽出函式呼叫、用假的畫面／計時器／伺服器走一遍流程），再檢查結果對不對。 |
+| 混合 | 191 項（通過 189、略過 2） | 一半真的執行程式，一半只是檢查原始碼裡有沒有某段字。 |
 | 原始碼比對 | 503 項（通過 497、略過 6） | 只檢查原始碼裡有沒有某段字（例如某個按鈕的程式碼、某條樣式規則）。**只證明程式碼存在，不證明功能會動。** |
 | 待分類 | 1054 項（通過 928、略過 126） | `test-bh-loading-1117.js`、`test-bh-sg-bgm-1116.js`、`test-bh-sg-bgm-1117b.js`、`test-bhfx.js`、`test-bhtd-combo.js`、`test-bhtd-r2.js`、`test-bhtd-rules.js`、`test-bhtl.js`、`test-bhx-allstars-1116.js`、`test-bhx-hold-1116.js`、`test-bhx-refit-1118.js`、`test-bhx-resume-1116.js`、`test-bhx-skip-1116.js`、`test-cap-crop-1117.js`、`test-cdn-svg-1117.js`、`test-daynight-1117.js`、`test-dgl.js`、`test-eng-over-1116.js`、`test-extra-bgm-1116.js`、`test-film-tap-1118.js`、`test-gc-native-1117.js`、`test-ghost-game-1116.js`、`test-grw-lv-1117.js`、`test-gsv-rules-1117.js`、`test-gxd-daily-1116.js`、`test-gxt-exit-1117.js`、`test-gxt-where-1117.js`、`test-home-c1-tap-1117.js`、`test-home-pano.js`、`test-i18n-ext-1117.js`、`test-i18n-select-1117.js`、`test-i18n-story.js`、`test-icon-gap-1117.js`、`test-imac-g1514.js`、`test-imac-h1514.js`、`test-imac-hfk-1117.js`、`test-imac-i1757.js`、`test-imac-j1757.js`、`test-imac-v1514.js`、`test-inst-stq-1117.js`、`test-ios-capsync-1118.js`、`test-ios-native-1116.js`、`test-jh-fade-1118.js`、`test-jianghu-1118.js`、`test-lang-default-1117.js`、`test-mnq-at-1117.js`、`test-mnq-skipall-1117.js`、`test-n33-warm-1118.js`、`test-netfetch-1117.js`、`test-noscore.js`、`test-opening-order-1117.js`、`test-osc-en-1118.js`、`test-park3d-capbase.js`、`test-park3d-ghostptr-1116.js`、`test-pjc-joincut-1116.js`、`test-port-yz-color-1116.js`、`test-pty-events-1116.js`、`test-pty-hint-wait-1117.js`、`test-pty-join-1117.js`、`test-pvp-faceoff-1121.js`、`test-r11-1117.js`、`test-r17-qa.js`、`test-r18-1117.js`、`test-r19-1117.js`、`test-r20-1117.js`、`test-r20-dbe-1117.js`、`test-r21-1117.js`、`test-r22-1117.js`、`test-r23-1117.js`、`test-r24-1117.js`、`test-r25-1117.js`、`test-r26-1117.js`、`test-r27-1117.js`、`test-r28-1117.js`、`test-r29b-1117.js`、`test-r29d-1117.js`、`test-r29e-1117.js`、`test-r30-1118.js`、`test-r31-1118.js`、`test-r32-1118.js`、`test-r33-1118.js`、`test-r34-1118.js`、`test-r35-1118.js`、`test-r36-1118.js`、`test-r37-1118.js`、`test-r38-1118.js`、`test-r39-1118.js`、`test-r4-1117.js`、`test-r40-1118.js`、`test-review-e-1117.js`、`test-season-card-1117.js`、`test-season-queue-1117.js`、`test-season-say-1117.js`、`test-sg2-def-1117b.js`、`test-sg2-drift-result-1117.js`、`test-sg2-edge-1117b.js`、`test-sg2-hud-1117.js`、`test-sg2-layout-1117b.js`、`test-sg2-premove-1117.js`、`test-sg2-select-1117.js`、`test-sg2-title-1117b.js`、`test-siege2-local.js`、`test-siege2.js`、`test-sitemap-places-1116.js`、`test-slot-msg-1117.js`、`test-support-pages-1117.js`、`test-toast-pass-1117.js`、`test-upd-notitle-1116.js`、`test-visit-place-1117.js`、`test-winter-scenes-1117.js`、`test-xsm-counter-1116.js`、`test-xsm-dark.js`、`test-xsm-stalls-1116.js`、`test-zm-medallion-1118.js` 這幾個檔還沒逐項分類，暫不算進上面三類。 |
 
@@ -983,6 +983,7 @@
 | test-devview-1116.js | — | 1 | 0 | 2 |  | 3／3 |
 | test-dgl-off-1116.js | — | 2 | 0 | 1 |  | 3／3 |
 | test-dgl.js | — | 0 | 0 | 0 | 45 | 45／45 |
+| test-doc-fence.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-docbtns.js | — | 1 | 0 | 1 |  | 2／2 |
 | test-docs-md.js | — | 2 | 1 | 0 |  | 3／3 |
 | test-dq-store-1209.js | — | 6 | 0 | 0 |  | 6／6 |
@@ -1221,6 +1222,7 @@
 | test-net-unilateral-1212.js | — | 7 | 0 | 0 |  | 7／7 |
 | test-netfetch-1117.js | — | 0 | 0 | 0 | 12 | 11／12（略過 1） |
 | test-newjourney-entry-1116.js | — | 4 | 0 | 2 |  | 6／6 |
+| test-no-alcohol-tobacco.js | — | 4 | 2 | 0 |  | 6／6 |
 | test-noperp-draw-1212.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-noscore.js | — | 0 | 0 | 0 | 14 | 10／14（略過 4） |
 | test-notation-samefile-1212.js | — | 6 | 0 | 0 |  | 6／6 |
@@ -1637,6 +1639,7 @@
 | test-watch-view-newgame-1218.js | — | 2 | 0 | 0 |  | 2／2 |
 | test-watcher-sway-1115.js | — | 0 | 0 | 3 |  | 3／3 |
 | test-weather-align-1116.js | — | 3 | 0 | 0 |  | 3／3 |
+| test-web-login-1223.js | — | 12 | 0 | 0 |  | 12／12 |
 | test-web-seo-1210.js | — | 1 | 2 | 0 |  | 3／3 |
 | test-web-store-first-1210.js | — | 5 | 0 | 0 |  | 5／5 |
 | test-wheel-3d.js | — | 17 | 3 | 4 |  | 24／24 |
@@ -2974,6 +2977,11 @@
 - ✔ 〔待分類〕一開局就結束的那一盤不回體力：進對局頁不到 1 分鐘就出結果＝不回；下了 1 分鐘以上＝回 2；同一頁連下第二盤從上一盤結束起算
 - ✔ 〔待分類〕角色卡：有陪你走的角色時紅條照舊是 n／30（11/16 拆掉全隊體力）；不再寫「關掉 App 再打開就回滿」
 - ✔ 〔待分類〕〔原始碼〕體力統一的接線：開 App 接著上次的體力；背景回來補回；每 15 秒與離開時記；修為加成照那把尺；新字有英文
+
+### test-doc-fence.js
+
+- ✔ 〔行為〕說明文件清理後，每份的程式區塊開頭和收尾一樣多，後面的標題不會變成原始碼
+- ✔ 〔行為〕清理照舊會丟掉被拿光字的空殼行，正常程式區塊原樣留下
 
 ### test-docbtns.js
 
@@ -5646,6 +5654,15 @@
 - ✔ 〔行為〕〔行為〕開頭畫面裡的存檔面板不放這一顆（那裡本來就有「⚔ 新的旅程」），只有「返回」
 - ✔ 〔行為〕〔行為〕11/16 開發者「或是開頭畫面」：存檔面板最下面多一顆「↩ 回開頭畫面」，點了先存一次、關掉面板、開開頭畫面的選單
 - ✔ 〔原始碼〕選格頁照舊：空格「用這格」、有存檔的「覆蓋這格」先問「清掉並開始」；新的旅程一律從開頭的序局來
+
+### test-no-alcohol-tobacco.js
+
+- ✔ 〔混合〕程式和原生字串裡玩家看得到的文字沒有菸、酒、毒品
+- ✔ 〔混合〕改壞驗證：放回菸酒字句要被抓到，註解和茶水不會誤抓
+- ✔ 〔行為〕〔行為〕棋譜庫：賽事、隊伍欄位的酒商、菸商冠名會拿掉，人名、地名、旅館不動
+- ✔ 〔行為〕〔行為〕大廳虛擬角色「醉劍書生」顯示成「聽劍書生」；只換一字不差的這一個，自己的名字和送出端不動
+- ✔ 〔行為〕〔行為〕換過的漢組場景圖和魏晉驛站橫式圖，網址版本跟沒換的圖不同
+- ✔ 〔行為〕〔行為〕戰役卡：正本 battles2.json 不動，載入後只換寫到主將醉酒的那一句
 
 ### test-noperp-draw-1212.js
 
@@ -9907,6 +9924,21 @@
 - ✔ 〔行為〕〔行為〕雲河的地方（船艙渡口、船艙驛站、航線圖、甲板）跟首頁同一個地區
 - ✔ 〔行為〕〔行為〕別朝自己的渡口照舊用自己的地區
 - ✔ 〔行為〕〔行為〕11/16 開發者「只有星槎沒有歲月都是固定顏色」（選單「只有星槎固定」）：星槎頁、甲板標 fix，不下雨雪；船艙照首頁天氣
+
+### test-web-login-1223.js
+
+- ✔ 〔行為〕a：登入鈕畫出來就先載 Apple 元件；按下的同一個手勢內開視窗，Worker 收到的是 nonce 原文
+- ✔ 〔行為〕a：nonce 每次登入換一組，第二次按也在手勢內
+- ✔ 〔行為〕b：取消、被擋、關掉、其他失敗各講各的；又按一次時前一個視窗不出聲；都不呼叫 /v1/login
+- ✔ 〔行為〕b：元件載不到寫連不上 Apple，下一次會重新載；還沒載好就按＝整頁轉去登入
+- ✔ 〔行為〕b／e：沒網路、內建瀏覽器、預覽站：各自說明，不載元件、不轉頁
+- ✔ 〔行為〕c：Google 整頁轉到官方登入頁，參數跟 Android 同一條路；原始 nonce 只留在 sessionStorage
+- ✔ 〔行為〕c：轉回來 state 對得上才登入，用完就刪；對不上、過期、沒有紀錄都不送
+- ✔ 〔行為〕d：00-util.js 最先收走網址裡的憑證，網址換回登入前那一頁；一般網址不動
+- ✔ 〔行為〕e：原生 App 照舊走外掛：不載元件、不轉頁，三種失敗代碼的提示不變
+- ✔ 〔行為〕e：Google 品牌樣式只加在網頁版，原生的鈕不變
+- ✔ 〔行為〕f：提示碰到按鈕就移到最近的空處，沒碰到就不動
+- ✔ 〔行為〕英文：這次新增的每一句都有翻譯
 
 ### test-web-seo-1210.js
 
