@@ -210,7 +210,7 @@ error＝幾乎一定要改；review＝臺灣也有正確用法，要看語境。
 | 標點 | 42 | 7 |
 | 空格（統計） | 247 | 135 |
 
-- evidence.md 以外「一定要改」17 處：說明文件 screens.md 的「讀屏」7 處、architecture.md 的「在線」4 處，是 11/13 以後新寫的，還沒改；其餘是誤判或本義——「界面新聞」2 處（媒體名稱）、「菜單」2 處（酒樓的菜單）、threat-model.md「數字符號」2 處（斷詞成「字符」）。threat-model.md 原本的 10 處「在線」這次已經改掉。
+- evidence.md 以外「一定要改」17 處：說明文件 screens.md 的「讀屏」7 處、architecture.md 的「在線」4 處，是 11/13 以後新寫的，還沒改；其餘是誤判或本義——「界面新聞」2 處（媒體名稱）、「菜單」2 處（餐館的菜單）、threat-model.md「數字符號」2 處（斷詞成「字符」）。threat-model.md 原本的 10 處「在線」這次已經改掉。
 - 簡繁轉換錯字 5 處：量詞「一只小爐」（m/07pty-party.js）、「這只小木匣」（m/07xsm-ximarket.js）照第 12 輪的做法該改成「隻」，還沒改；「四周一片」「四周一下子」（m/07z9m-maze.js、m/07z9m-same2.js）和 android.md 的「這只影響」是誤判。
 - 簡體字 11 處：evidence.md 7 處是在說明 OpenCC 會轉出哪些字，刻意寫出；另外 4 處是古譜局名「羣鼠爭穴」「峯蠆肆毒」的「羣」「峯」（m/07z9m-corner3.js、m/07z9m-screen2.js、m/07z9m-same2.js、m/07z9m-screen3.js），要不要照臺灣常用字改成「群」「峰」還沒決定。
 - 「看語境」evidence.md 以外 47 處：保存 27、代碼 8、程序 6、點擊 5、數據 1，要逐條看。
