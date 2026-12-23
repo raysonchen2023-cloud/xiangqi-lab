@@ -1411,6 +1411,19 @@ html[data-era=qin] .tile .ic:has(.eic),html[data-era=wudai] .tile .ic:has(.eic){
 html[data-era=wudai] .card,html[data-era=wudai] .tile{border-radius:16px}html[data-era=qin] .item,html[data-era=wudai] .item{border-radius:14px;border-color:var(--line)}
 html[data-era=qin] .hrec,html[data-era=wudai] .hrec,html[data-era=wudai] .instc{border-radius:16px}html[data-era=qin] .rd-gist,html[data-era=wudai] .rd-gist{border-radius:12px}
 html[data-era=qin] .view:has(>.shp-rd),html[data-era=wudai] .view:has(>.shp-rd){background:none}
+/* 12/24：舊引擎（Chrome／WebView 110 以前、iOS 16.1 以前）不認得 color-mix()，--paper-bar 整個失效 → 挑戰電腦選中的分頁字色退回跟底色同一色、整塊看不到字（Android 12 模擬器 WebView 91 實拍）。
+   這裡只在不支援時把用 color-mix 定義的變數換成單色，新引擎完全不套用；秦、五代、經典深色自己的 --paper-bar、--read-paper 選擇器較強，照舊 */
+@supports not (color:color-mix(in srgb,red,red)){
+  :root{--paper-bar:var(--card);--read-paper:var(--card);--ink-edge:var(--line);--ghost-edge:var(--line);--ink-halo:none}
+  html[data-era=qin],html[data-era=wudai]{--ink-edge:var(--line)}
+}
+/* 同一次：不認得 :has() 的引擎（Chrome／WebView 104 以前、iOS 15.3 以前），上面「挑戰電腦窄頂欄」那幾條沒生效 → 改看 07w8-shichen.js offtFit 掛在頂欄上的 .hasseg（英文那幾條在 OFFT_CSS） */
+@supports not selector(:has(*)){
+  @media (max-width:359px){
+    #topbar.hasseg #back{flex:0 0 44px;min-width:44px;max-width:44px;font-size:0;padding:0}#topbar.hasseg #back b{font-size:28px}
+    #topbar.hasseg #title{padding-inline:2px;max-height:none;overflow:visible}
+  }
+}
 /* 回饋 846（開發者 11/9 選：字級放大）：html[data-fz] 只在不是「標準」時才有，標準字級完全照舊。
    面板（sheet、xqSheet、結果視窗）、小說、設定頁用 zoom 整塊等比放大（寬度會自己縮回框內、換行，不會水平捲動）；
    面板的捲動框本身不放大、只放大裡面的東西，捲動位置才不會算錯。對局畫面只放大字（頭像、按鈕圖示、棋盤不動）。 */
