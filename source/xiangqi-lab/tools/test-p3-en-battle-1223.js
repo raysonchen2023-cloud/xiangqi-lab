@@ -120,7 +120,7 @@ test("〔行為〕①外掛字典、內建字典原本就有的英文一個字�
 test("〔行為〕①單數", () => { assert.match(T("用 1 張手稿換一條線索"), /1 manuscript for/); assert.match(T("🔒 卷一先打下 1 場，卷二才會開"), /1 battle in/); assert.equal(T("等 1 場"), "1 battle in all"); assert.equal(T("等 5 場"), "5 battles in all") });
 
 /* 假的頂欄標題：一行放得下 W px，字寬照字級算 */
-function fitTitle(src, len, o) { const st = { fs: o.fs || 16, inl: o.inl || null }, T = { style: { removeProperty() { st.inl = null }, setProperty(k, v, pr) { assert.equal(pr, "important"); st.inl = parseFloat(v) } }, querySelector: () => o.btn || null }, now = () => st.inl || st.fs;
+function fitTitle(src, len, o) { const st = { fs: o.fs || 16, inl: o.inl || null }, T = { style: { removeProperty(k) { if (k === "font-size") st.inl = null }, setProperty(k, v, pr) { if (k !== "font-size") { (o.pad = o.pad || {})[k] = v; return } assert.equal(pr, "important"); st.inl = parseFloat(v) } }, querySelector: () => o.btn || null }, now = () => st.inl || st.fs;
   const doc = { getElementById: id => id === "title" ? T : { classList: { contains: () => false } }, createRange: () => ({ selectNodeContents() {}, getClientRects: () => Array.from({ length: Math.ceil(len * now() * .5 / o.w) }, (_, i) => ({ width: 50, top: i * 20, bottom: i * 20 + 18 })) }) };
   new Function("document", "innerWidth", "getComputedStyle", "i18nLang", cut(src, "function i18nTitleFit(", "function i18nTitleWatch(") + ";i18nTitleFit()")(doc, o.vw || 320, () => ({ fontSize: now() + "px", whiteSpace: "normal" }), () => o.lang || "en"); return now() }
 test("〔行為〕頂欄英文標題：兩行內放得下的維持原本字級，超過兩行才縮、最小 12px；中文、寬螢幕、標題是按鈕的不動", () => {
@@ -224,4 +224,9 @@ test("〔行為〕①整句有現成英文的不先拆句：外掛字典有「�
 });
 test("〔原始碼〕英文頂欄標題的字尾有留白、頂欄不變高：下內距和外距互相抵掉，高度上限一起加", () => {
   const m = I.match(/html\[lang=en\] #topbar:not\(\.clk-on\) #title:not\([^{]*\{padding-bottom:(\d)px;margin-bottom:-(\d)px\}[^"]*max-height:calc\(2\.35em \+ (\d)px\)/); assert.ok(m && +m[1] >= 3 && m[1] === m[2] && m[1] === m[3]);
+});
+test("〔行為〕縮到 12px 還超過兩行的標題拿掉字尾留白（第三行才不會露出來）；兩行內的不動", () => {
+  const pad = (src, len) => { const o = { w: 116 }; fitTitle(src, len, o); return o.pad || null };
+  assert.deepEqual(pad(I, 90), { "padding-bottom": "0px", "margin-bottom": "0px" }); assert.equal(pad(I, 13), null); assert.equal(pad(I, 32), null);
+  assert.equal(pad(swap(I, "if(lines()>2&&B&&", "if(0&&B&&"), 90), null, "改壞對照：拿掉就還是留 3px");
 });
