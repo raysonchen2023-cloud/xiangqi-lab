@@ -29,6 +29,7 @@ function Library(v,c0){
   const toBar=()=>{const t=v.querySelector("#cols").getBoundingClientRect().bottom-v.getBoundingClientRect().top+v.scrollTop;if(v.scrollTop>t)v.scrollTop=t};
   const resOf=it=>{const r=s2(it.result);return/红[方先]?胜/.test(r)?"r":/黑[方先]?胜/.test(r)?"b":/和/.test(r)?"d":""};
   const T2S={};"馬马車车將将帥帅砲炮龍龙鳳凤雲云風风門门關关陣阵戰战劍剑書书歸归飛飞騎骑雙双營营師师寶宝鐵铁蘭兰燈灯陽阳陰阴們们長长東东應应開开從从來来見见說说過过還还進进對对漢汉蘇苏韓韩趙赵張张劉刘孫孙鄭郑齊齐萬万與与為为無无個个這这邊边轉转難难興兴廣广鄉乡聖圣靈灵條条樓楼鶴鹤鷹鹰雞鸡魚鱼鳥鸟龜龟園园圍围國国華华紅红綠绿藍蓝黃黄詩诗畫画夢梦蓮莲樂乐歡欢壽寿勝胜敗败殺杀奪夺斬斩鬥斗會会盤盘陳陈縱纵橫横險险絕绝銀银呂吕楊杨許许謝谢單单趙赵陶陶黎黎譜谱齡龄偉伟濤涛榮荣輝辉鵬鹏騰腾傑杰軍军強强葉叶鄧邓閻阎蔣蒋聶聂賴赖錢钱鍾钟鐘钟顧顾嚴严馮冯盧卢羅罗蕭萧陸陆寧宁聯联賽赛屆届級级團团隊队錦锦標标運运動动協协晉晋遼辽滬沪範范慶庆憲宪紀纪".replace(/(.)(.)/g,(_,a,b)=>{T2S[a]=b;return""});
+  try{for(const k in TS_MAP)if(!T2S[k])T2S[k]=TS_MAP[k]}catch(e){}   /* 12/24：上面的表少「匯總煙」這些字，用簡體搜「名烟总汇」找不到 → 補上問小帥那張比較全的（09-askbot.js） */
   const s2=t=>[...String(t||"")].map(c=>T2S[c]||c).join("");
   const qi=v.querySelector("#q");qi.value=libState.q;
   qi.oninput=()=>{libState.q=qi.value;libState.limit=60;filter(true)};

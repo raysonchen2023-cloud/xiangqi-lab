@@ -2166,7 +2166,15 @@ function i18nTitleFit(){const T=document.getElementById("title"),B=document.getE
   if(B&&B.classList.contains("clk-on")&&lines()===2){const f0=Math.ceil(parseFloat(getComputedStyle(T).fontSize));for(let z=f0-1;z>=12&&lines()>1;z--){T._i18nZ=1;T.style.setProperty("font-size",z+"px","important")}if(lines()>1&&T._i18nZ){T._i18nZ=0;T.style.removeProperty("font-size")}}
   for(let z=Math.ceil(parseFloat(getComputedStyle(T).fontSize))-1;z>=12&&lines()>2;z--){T._i18nZ=1;T.style.setProperty("font-size",z+"px","important")}
   if(lines()>2&&B&&!B.classList.contains("clk-on")){T._i18nP=1;for(const k of["padding-bottom","margin-bottom"])T.style.setProperty(k,"0px")}}   /* 縮到 12px 還要三行：第三行由 line-clamp 藏掉，字尾的 3px 留白拿掉，才不會露出第三行的字頂。important：離線標籤那組（07w8 .offt1）的字級帶 !important */
-function i18nTitleWatch(){const T=document.getElementById("title");if(!T||typeof MutationObserver==="undefined")return;let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{i18nTitleFit()}catch(e){}})};
+/* 12/24：窄螢幕標題最多兩行，長標題（古譜「竹香齋・第 24 局 竹香齋初集－第03局空庭積翠-(修正圖)」、英文縮到 12px 還放不下的）第三行整行被藏掉，或被長的返回鍵（Back to Game library）擠到蓋住右邊的鈕
+   → 先把返回鍵收成「‹」（字還在，讀屏照念），還超過兩行就不限行數（字級不動），讓頂欄長高、整個標題都看得到。有星晷的頁、標題是按鈕的頁不動。用 data-bks 不用 class：上面在看頂欄的 class，改 class 會一直重跑 */
+function i18nTitleLong(){const T=document.getElementById("title"),B=document.getElementById("topbar"),K=document.getElementById("back");if(!T)return;
+  if(T._i18nC){T._i18nC=0;for(const k of["-webkit-line-clamp","max-height"])T.style.removeProperty(k)}if(K&&K.dataset.bks){delete K.dataset.bks}
+  if(innerWidth>480||T.querySelector("button,select,[role=tablist]")||B&&(B.classList.contains("clk-nt")||B.classList.contains("clk-on")))return;
+  const bad=()=>{const r=document.createRange(),Y=[];r.selectNodeContents(T);for(const q of r.getClientRects()){if(q.width<1)continue;const y=(q.top+q.bottom)/2;if(!Y.some(z=>Math.abs(z-y)<8))Y.push(y)}return Y.length>2||T.scrollWidth>T.clientWidth+1};
+  if(bad()&&K&&!K.hidden){K.dataset.bks="1";if(bad())i18nTitleFit()}
+  if(bad()){T._i18nC=1;T.style.setProperty("-webkit-line-clamp","none");T.style.setProperty("max-height","none")}}
+function i18nTitleWatch(){const T=document.getElementById("title");if(!T||typeof MutationObserver==="undefined")return;let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{i18nTitleFit();i18nTitleLong()}catch(e){}})};
   new MutationObserver(go).observe(T,{childList:true,subtree:true,characterData:true});if(T.parentNode)new MutationObserver(go).observe(T.parentNode,{attributes:true,attributeFilter:["class"]});addEventListener("resize",go);if(typeof ResizeObserver==="function"){const O=new ResizeObserver(go);O.observe(T.parentNode);O.observe(T)}   /* 12/24：也看標題自己：左右的鈕晚一步長出來或變寬時，整條頂欄的寬度不變，只有標題被擠窄 */
   try{document.fonts.ready.then(go)}catch(e){}go()}
 /* 外掛字典（介面補字）：抓到就併進字典，整頁沒翻到的再翻一次；抓不到就只用內建的 */
