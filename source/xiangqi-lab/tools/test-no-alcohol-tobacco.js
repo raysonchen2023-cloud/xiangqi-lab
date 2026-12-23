@@ -39,6 +39,7 @@ const EMOJI = /[🍶🍷🍺🍻🍸🍹🍾🥂🥃🚬]/gu;
 const ALLOW = [
   ["06-cpu.js", "九9９酒久", "聽棋步用的同音字表（把聽錯的字對回「九」），畫面上不會出現"],
   ["07z9m-opp3.js", "牲醴三獻", "古譜出處的題名欄位（src.title），程式沒有任何地方把它顯示出來"],
+  ["07x4-lobbysafe.js", "s===\"醉劍書生\"?", "大廳虛擬角色的舊名字，顯示前換成「聽劍書生」用的比對，不會顯示"],
   ["local.js", "[酒醉菸烟]/.test(s)", "adName：把賽事欄位裡的酒商、菸商冠名拿掉用的比對式，不會顯示"],
   ["local.js", "|百醉山杯|", "同上，adName 的比對式"],
   ["local.js", ".replace(/白酒杯/g", "同上，adName 的比對式"],
@@ -90,4 +91,19 @@ test("〔行為〕棋譜庫：賽事、隊伍欄位的酒商、菸商冠名會�
   const d = adClean({ items: [{ id: "1", event: "太子春酒業盃", redteam: "太子春酒業", red: "武俊強", comments: { a: "x" } }], players: [{ name: "菸草公司王和順" }] });
   assert.deepEqual(d, { items: [{ id: "1", event: "太子春盃", redteam: "太子春", red: "武俊強", comments: { a: "x" } }], players: [{ name: "王和順" }] });
   assert.ok(src.includes("adClean(d);d.byId="), "讀書（loadBook）要先清過再建索引")
+});
+
+test("〔行為〕大廳虛擬角色「醉劍書生」顯示成「聽劍書生」；只換一字不差的這一個，自己的名字和送出端不動", () => {
+  const src = fs.readFileSync(path.join(ROOT, "xiangqi-db", "m", "07x4-lobbysafe.js"), "utf8"), a = src.indexOf("const lbnBotAlias="), b = src.indexOf("window.XQ_SHOWNAME=lbnShow;", a);
+  assert.ok(a > 0 && b > a, "找不到 lbnBotAlias 到 lbnShow 這一段");
+  const make = (body, kid) => new Function("lbnPick", "lbnTitleOf", "meInfo", "lbnKid", body + ";return lbnShow")((id, nm, o) => o.kid ? "長安小棋童" : nm, () => "稱號", () => ({ id: "me1" }), () => !!kid);
+  const show = make(src.slice(a, b)), p = { id: "bot1", name: "醉劍書生" };
+  assert.equal(show(p), "聽劍書生"); assert.equal(show("bot1", "醉劍書生"), "聽劍書生");
+  assert.deepEqual(p, { id: "bot1", name: "醉劍書生" }, "玩家物件（代號、簽名、配對、封鎖用的）不能被改");
+  for (const nm of ["醉劍書生2", "小醉劍書生", "醉劍 書生", "竹林棋客", "聽劍書生", ""]) assert.equal(show("p1", nm), nm, "別的名字照原樣：" + nm);
+  assert.equal(show("me1", "醉劍書生"), "醉劍書生", "自己取的名字，自己畫面照原樣");
+  assert.equal(make(src.slice(a, b), true)(p), "長安小棋童", "兒童在看照舊是稱號");
+  assert.ok(!/lbnBotAlias/.test(src.slice(src.indexOf("function lbnPick("), src.indexOf("window.XQ_NAMESAFE="))), "送出端（XQ_NAMESAFE）不換名字");
+  assert.match(fs.readFileSync(path.join(ROOT, "xiangqi-db", "m", "07i18n.js"), "utf8"), /"聽劍書生":"Sword Song Scholar"/, "英文名字");
+  const bad = src.slice(a, b).replace('s==="醉劍書生"', 's==="醉劍客"'); assert.notEqual(bad, src.slice(a, b)); assert.equal(make(bad)(p), "醉劍書生", "改壞驗證：比對字打錯就換不到")
 });

@@ -419,7 +419,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "西市":"West Market","聽雨茶坊":"Rain-Listening Teahouse","領禮物":"Gifts","七星來訪":"Seven Stars Visit","找棋子":"Find the Pieces","暗棋":"Dark Chess","聽曲":"Music","還沒開張，敬請期待。":"Not open yet - coming soon.",
   "回西市":"Back to the West Market","西市還沒開市":"The West Market isn't open yet","逛逛西市":"Look around","各朝的貨色，都在這裡湊成一市。":"Goods from every dynasty gather here in one market.",
   "西市，原本是城西那座市集的名字。漢朝、唐朝的長安城都有。千秋時光之苑不屬於任何朝代，各朝的貨色就都擺到這裡來了。":"The West Market was the name of the market on the west side of the city; both Han and Tang Chang'an had one. The Garden of Time belongs to no dynasty, so goods from every dynasty have all been laid out here.",
-  "國子監":"Imperial Academy","書院":"Academy","客舍":"Inn","逆旅":"Wayside inn","旗亭":"Flag Pavilion","茶肆":"Teahouse","茶坊":"Teahouse","茶樓":"Teahouse","茶館":"Teahouse",
+  "國子監":"Imperial Academy","書院":"Academy","聽劍書生":"Sword Song Scholar","客舍":"Inn","逆旅":"Wayside inn","旗亭":"Flag Pavilion","茶肆":"Teahouse","茶坊":"Teahouse","茶樓":"Teahouse","茶館":"Teahouse",
   "博一局":"Play a game","象戲一局":"Play a game","著一局":"Play a game","著一盤":"Play a game","下一盤":"Play a game","殺一盤":"Play a game",
   "下棋與研究":"Play and study","與人對弈":"Play people","挑戰電腦":"Play the computer","下棋":"Play","線上對戰":"Online play","觀戰":"Watch","進大廳":"Enter lobby",
   "開一盤":"Start a game","開一場":"Start","報名":"Sign up","新手訓練營":"Boot camp","我的戰績":"My record","我的開局":"My openings","錯棋重練":"Mistake drills",
