@@ -127,6 +127,7 @@ const CLASSIFIED = new Set([
   "test-acct-when-en-1209.js",   /* 12/09 建置 11 驗收 P3：系統中文、App 英文時帳號區同步時間照 App 語言排（acctWhen） */
   "test-board-tap-snap-1211.js",   /* 12/11 盤查判對錯：點到有子的格子不吸、空格只吸 0.7 格內；已選子後按在可吃的格子上抖一下不直接吃（不繞過落子前再確認）；含改壞驗證 */
   "test-canju-fit-n-1211.js",   /* 12/11 判對錯盤查：一盞茶殘局正解樹有一支超過 n 步（sq162），載入時 cjFitN 移到 tree.s；不改題庫、不動每日名冊雜湊；含改壞驗證 */
+  "test-web-login-1223.js",   /* 12/23 開發者 iPhone Chrome：網頁版登入一律顯示「登入取消了」。先載元件、同一手勢開視窗、Google 走轉頁、失敗分開講、原生不變、提示不蓋按鈕（vm 實跑 07m6-acct.js） */
   "test-w261-title-card-1207.js",   /* 12/07 W261 iPhone 建置 8 實機：登入成功後開頭畫面的「保存你的進度」卡片要拿掉、登入失敗要留著（vm 實跑 07m6-acct.js；含改壞驗證） */
   "test-w268-simul-busy-1202.js",   /* 12/2 W268：車輪戰算對局中（07m5 fmBusy），不跳護眼、休息卡片 */
   "test-w28-upd-btn-1202.js",   /* 12/2 W28 原生 App 檢查更新鈕畫出來就寫「新版由 App Store／應用程式商店更新」並停用，網頁版照舊；vm 跑真的樣板運算式＋改壞驗證 */

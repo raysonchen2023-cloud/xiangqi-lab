@@ -88,18 +88,61 @@ function acctCompare(c,why){if(ACCT_ASKED&&why==="pull")return;ACCT_ASKED=true;c
      ["先不要",null,true]])}
 
 /* ---------- 登入、登出、刪除帳號 ---------- */
-function acctLoadJs(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("登入元件載入失敗"));document.head.append(s)})}
-/* 網頁：Apple 用 Sign in with Apple JS 的彈出視窗；Google 用 Google Identity Services，都只要 openid、不要姓名與 email */
-async function acctWebToken(prov,nh){
-  if(prov==="apple"){await acctLoadJs("https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js");
-    AppleID.auth.init({clientId:ACCT_APPLE_SID,scope:"",redirectURI:location.origin+location.pathname,nonce:nh,usePopup:true});const r=await AppleID.auth.signIn();return r&&r.authorization?{idToken:r.authorization.id_token,code:r.authorization.code||""}:null}
-  await acctLoadJs("https://accounts.google.com/gsi/client");
-  return new Promise((ok,no)=>{google.accounts.id.initialize({client_id:ACCT_GOOGLE_CID,nonce:nh,auto_select:false,callback:r=>r&&r.credential?ok(r.credential):no(new Error("沒有拿到登入結果"))});
-    google.accounts.id.prompt(n=>{if(n&&(n.isNotDisplayed&&n.isNotDisplayed()||n.isSkippedMoment&&n.isSkippedMoment()))no(new Error("登入視窗沒有打開"))})})}
-async function acctLogin(prov){if(!acctReady())return toast("這裡還不能登入");const raw=acctNonce(),nh=await acctSha(raw);let tok="",code="";const P=acctNative();
-  try{const r=P?await P[ACCT_FN[prov]]({nonceHash:nh}):await acctWebToken(prov,nh);if(r&&typeof r==="object"){tok=r.idToken||"";code=r.code||""}else tok=r||""}
+/* 載入外部元件：同一個網址只載一次，還在載就等同一個 Promise；失敗或 15 秒沒回應就清掉，下次重載（12/23 前：第二次按直接當成載好了，元件其實不在） */
+const ACCT_JS=new Map();
+function acctLoadJs(src){let p=ACCT_JS.get(src);if(p)return p;p=new Promise((ok,no)=>{const s=document.createElement("script"),bad=()=>{clearTimeout(t);ACCT_JS.delete(src);try{s.remove()}catch(e){}no(new Error("登入元件載入失敗"))},t=setTimeout(bad,15000);
+  s.src=src;s.async=true;s.onload=()=>{clearTimeout(t);ok()};s.onerror=bad;document.head.append(s)});ACCT_JS.set(src,p);return p}
+/* ---------- 網頁版登入（12/23 重做；原生 App 不走這一段） ----------
+   開發者 iPhone 的 Chrome 按登入一律顯示「登入取消了」：原本不管什麼原因都寫取消；Apple 要等元件載完才開視窗（離開手勢，會被擋）；Google 用 One Tap，iPhone 上常常不出現。
+   ・Apple：登入鈕看得到時就先載元件、備好 nonce，按下那一刻直接開視窗。元件還沒載好、視窗被擋或被關掉，改在這一頁登入。
+   ・Google：整頁轉過去再轉回來（Google 文件寫 iOS 一律要用轉頁）。兩家轉頁都用帳號伺服器現成的回呼 /v1/<provider>/callback，state＝"web.亂數"，跟 Android 同一條路；不載入 Google 的元件。
+   ・原始 nonce、state 只放 sessionStorage（這個分頁），用一次就刪，30 分鐘過期。回呼只會轉回正式網站，所以預覽站、本機網頁不能登入，也不會被帶去正式站 */
+const ACCT_WEB_HOME="https://raysonchen2023-cloud.github.io/xiangqi-lab/",ACCT_WEB_KEY="xqAcctWeb",ACCT_WEB_MS=30*60000,ACCT_APPLE_JS="https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js";
+let ACCT_PRE=null,ACCT_PREP=null,ACCT_JSBAD=false;
+function acctAtHome(){try{return(location.origin+location.pathname).startsWith(ACCT_WEB_HOME)}catch(e){return false}}
+/* App 裡的內建瀏覽器（LINE、FB、IG…）：Google 不准登入，也開不了 Apple 的視窗。iPhone 的內建瀏覽器 UA 沒有 Safari/；加到主畫面的也沒有，要排除 */
+function acctInApp(){const u=navigator.userAgent||"";return/FBAN|FBAV|FB_IAB|Instagram| Line\/|MicroMessenger|; ?wv\)/i.test(u)||/iPhone|iPad|iPod/.test(u)&&!/Safari\//.test(u)&&!navigator.standalone}
+async function acctWebNew(){const raw=acctNonce();return{raw,nh:await acctSha(raw),st:"web."+acctNonce()}}
+function acctPrep(){try{if(acctPlat()!=="web"||!acctReady()||acctGet()||!acctAtHome()||acctInApp()||navigator.onLine===false)return;
+  if(!ACCT_PRE&&!ACCT_PREP)ACCT_PREP=acctWebNew().then(k=>{ACCT_PRE=k},()=>{}).then(()=>{ACCT_PREP=null});
+  if(acctProviders().includes("apple"))acctLoadJs(ACCT_APPLE_JS).then(()=>{ACCT_JSBAD=false},()=>{ACCT_JSBAD=true})}catch(e){}}
+/* 登入鈕真的看得到才準備：設定頁一打開就會畫帳號那一節，但收在面板裡，還沒看到就不載第三方元件 */
+function acctPrepSeen(root){if(acctPlat()!=="web")return;const b=root.querySelector('[data-acc="apple"],[data-acc="google"]');if(!b)return;if(typeof IntersectionObserver!=="function")return acctPrep();
+  const o=new IntersectionObserver(L=>{if(L.some(x=>x.isIntersecting)){o.disconnect();acctPrep()}});o.observe(b)}
+function acctWebNo(){modal(`<div class="em">🔒</div><h2>這個瀏覽器不能登入</h2><p>請用 Safari 或 Chrome 打開象棋千秋的網頁，或在《象棋千秋》App 裡登入。</p>`,[["知道了",null]])}
+function acctWebAsk(h,p){modal(`<div class="em">🔑</div><h2>${h}</h2><p>${p}</p>`,[["改在這一頁登入",()=>acctWebGo("apple")],["先不要",null,true]])}
+async function acctWebGo(prov,k){try{k=k||await acctWebNew();sessionStorage.setItem(ACCT_WEB_KEY,JSON.stringify({p:prov,raw:k.raw,st:k.st,at:Date.now(),h:location.hash||"#/"}))}catch(e){return acctWebNo()}
+  const q=prov==="apple"?{client_id:ACCT_APPLE_SID,response_type:"code id_token"}:{client_id:ACCT_GOOGLE_CID,response_type:"id_token",scope:"openid",prompt:"select_account"};
+  Object.assign(q,{redirect_uri:XQ_ACCT_URL.replace(/\/+$/,"")+"/v1/"+prov+"/callback",response_mode:"form_post",nonce:k.nh,state:k.st});
+  location.assign((prov==="apple"?"https://appleid.apple.com/auth/authorize?":"https://accounts.google.com/o/oauth2/v2/auth?")+Object.keys(q).map(x=>x+"="+encodeURIComponent(q[x])).join("&"))}
+/* 這一支到 signIn() 為止不能有 await：iPhone 的瀏覽器只准在手勢裡開視窗 */
+function acctApplePop(k){let p;try{AppleID.auth.init({clientId:ACCT_APPLE_SID,scope:"",redirectURI:ACCT_WEB_HOME,nonce:k.nh,state:k.st,usePopup:true});p=AppleID.auth.signIn()}catch(e){p=Promise.reject(e)}
+  acctPrep();   /* nonce 只用一次：馬上備下一組 */
+  return Promise.resolve(p).then(r=>{const a=r&&r.authorization;if(!a||!a.id_token||a.state&&a.state!==k.st)return toast("登入沒有成功，請再試一次");return acctFinish("apple",a.id_token,a.code||"",k.raw)},acctWebErr)}
+function acctWebErr(e){const c=String(e&&(e.error||e.code)||"");
+  if(c==="user_trigger_new_signin_flow")return;   /* 又按了一次，前一個視窗由元件自己關掉 */
+  if(c==="user_cancelled_authorize")return toast("登入取消了");
+  if(c==="popup_blocked_by_browser")return acctWebAsk("登入視窗被瀏覽器擋住了","可以改在這一頁登入。想用視窗的話，到瀏覽器的設定關掉「封鎖彈出式視窗」，再按一次登入。");
+  if(c==="popup_closed_by_user")return acctWebAsk("登入視窗關掉了","還沒有登入。如果不是你關的，可以改在這一頁登入。");
+  return toast("登入沒有成功，請再試一次")}
+function acctWebLogin(prov){if(navigator.onLine===false)return toast("現在沒有網路，連上網路再登入");if(!acctAtHome())return toast("這個網址不能登入，請到正式網站");if(acctInApp()||!(crypto&&crypto.subtle))return acctWebNo();
+  const k=ACCT_PRE;ACCT_PRE=null;
+  if(prov==="apple"){if(k&&window.AppleID&&AppleID.auth)return acctApplePop(k);
+    if(ACCT_JSBAD){acctPrep();return acctWebAsk("連不上 Apple 的登入服務","可能是網路不穩，或瀏覽器擋住了登入元件。等一下再試，或改在這一頁登入。")}}
+  return acctWebGo(prov,k)}
+/* 轉頁登入回來：00-util.js 一開機就把網址裡的憑證收進 ACCT_BACK。等載入畫面收掉再做，提示和比較卡才看得到 */
+function acctBackRun(){if(typeof ACCT_BACK!=="string"||acctPlat()!=="web")return;if(document.getElementById("preov")){setTimeout(acctBackRun,300);return}
+  const q=new URLSearchParams(ACCT_BACK);ACCT_BACK=null;let w=null;try{w=JSON.parse(sessionStorage.getItem(ACCT_WEB_KEY)||"null");sessionStorage.removeItem(ACCT_WEB_KEY)}catch(e){}if(!acctReady())return;
+  const ok=w&&w.p===q.get("provider")&&w.st===q.get("state")&&Date.now()-w.at<ACCT_WEB_MS;if(ok&&q.get("error"))return acctWebErr({error:/cancel|denied/.test(q.get("error"))?"user_cancelled_authorize":""});
+  if(!ok||!q.get("id_token"))return toast("登入沒有成功，請再試一次");toast("登入中…");return acctFinish(w.p,q.get("id_token"),q.get("code")||"",w.raw)}
+if(typeof ACCT_BACK==="string")setTimeout(acctBackRun,0);
+async function acctLogin(prov){if(!acctReady())return toast("這裡還不能登入");if(!acctNative())return acctWebLogin(prov);const raw=acctNonce(),nh=await acctSha(raw);let tok="",code="";const P=acctNative();
+  try{const r=await P[ACCT_FN[prov]]({nonceHash:nh});if(r&&typeof r==="object"){tok=r.idToken||"";code=r.code||""}else tok=r||""}
   catch(e){const c=String(e&&e.code||"");return toast(c==="busy"?"上一次登入還沒結束，等一下再試":P&&c!=="canceled"?"登入沒有成功，請再試一次":"登入取消了")}   /* 原生只認 e.code（#517：busy／canceled／failed）；其他代碼當 failed，不把錯誤原文給玩家看 */
   if(!tok)return toast("登入取消了");
+  return acctFinish(prov,tok,code,raw)}
+/* 拿到平台的 id_token 之後：換工作階段、記下登入、接雲端存檔。原生和網頁共用 */
+async function acctFinish(prov,tok,code,raw){
   let r;try{r=await acctApi("POST","/v1/login",Object.assign({provider:prov,id_token:tok,nonce:raw,platform:acctPlat()},code?{code}:{}),false)}catch(e){return toast("連不上帳號伺服器，等一下再試")}
   if(r.st===429)return toast("登入太頻繁，等一下再試");if(r.st!==200||!r.j.session)return toast("登入沒有成功，請再試一次");
   store.set("acct",{provider:prov,uid:String(r.j.uid||""),session:r.j.session,expiresAt:+r.j.expiresAt||0,lastSync:0,version:0,hash:""});store.set("acctPick","login");
@@ -114,6 +157,9 @@ async function acctRestore(){const b=await acctBak();if(!b)return toast("沒有�
   modal(`<div class="em">↩</div><h2>還原上一份？</h2><p>換回 ${esc(acctWhen(b.at))} 被取代的那一份（${acctSumHTML(b.sum).replace(/<\/?div>/g," ")}）。現在這份會被取代。</p>`,[["還原",()=>acctApply(b.s,null).catch(e=>toast("沒有還原成功："+(e&&e.message||e)))],["取消",null,true]])}
 
 /* ---------- 畫面：按鈕、開頭畫面卡片、設定的帳號那一節 ---------- */
+/* 12/23 網頁版 Google 鈕照 Google 品牌規範的淺色款：白底、#747775 框、#1F1F1F 字、標準彩色 G，G 後面空 10px，只套網頁版（原生版的鈕不動） */
+const ACCT_GCSS=`.acc-b.google,.modal .mb .btn.accm-google{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;background:#fff;color:#1F1F1F;border:1px solid #747775;font-family:"Google Sans",Roboto,Arial,sans-serif;font-weight:500;letter-spacing:0;white-space:nowrap}
+.acc-b.google::before,.modal .mb .btn.accm-google::before{content:"";flex:none;width:20px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23EA4335' d='M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z'/%3E%3Cpath fill='%234285F4' d='M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z'/%3E%3Cpath fill='%23FBBC05' d='M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z'/%3E%3Cpath fill='%2334A853' d='M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z'/%3E%3C/svg%3E") center/contain no-repeat}`;
 function acctCss(){if(document.getElementById("accCss"))return;const s=document.createElement("style");s.id="accCss";
   s.textContent=`.acc-card{margin:0;padding:12px;border-radius:12px;background:rgba(255,248,236,.94);color:#2A1F15;text-align:center}.acc-card p{margin:0 0 10px;font-size:13.5px}.acc-card p.muted{color:#5A4632}
 .acc-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:6px 0;border-radius:10px;font-size:15px;font-weight:600;border:1px solid #888;background:#fff;color:#111}
@@ -125,9 +171,9 @@ function acctCss(){if(document.getElementById("accCss"))return;const s=document.
 .acc-b.apple::before,.modal .mb .btn.accm-apple::before{content:"";display:inline-block;width:17px;height:17px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701'/%3E%3C/svg%3E") center/contain no-repeat}.modal .mb .btn.accm-apple::before{margin-right:8px;vertical-align:-2px}
 .acc-dl{display:block;width:100%;min-height:44px;margin:2px 0 -6px;border:0;background:none;color:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer}
 #acctChip{flex:none;border:1.5px solid currentColor;border-radius:999px;background:rgba(0,0,0,.18);color:inherit;font:800 12.5px/1 inherit;padding:7px 10px;margin-right:4px;white-space:nowrap;cursor:pointer;min-height:32px}
-@media (max-width:440px){#acctChip{font-size:0;padding:0;width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}#acctChip::before{content:"☁";font-size:17px;line-height:1}}`;document.head.append(s)}
+@media (max-width:440px){#acctChip{font-size:0;padding:0;width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}#acctChip::before{content:"☁";font-size:17px;line-height:1}}${acctPlat()==="web"?ACCT_GCSS:""}`;document.head.append(s)}
 function acctBtns(guest){return acctProviders().map(p=>`<button type="button" class="acc-b ${p}" data-acc="${p}">${p==="apple"?"以 Apple 登入":"以 Google 登入"}</button>`).join("")+(guest?`<button type="button" class="acc-b guest" data-acc="guest">訪客遊玩</button>`:"")}
-function acctWire(root){root.querySelectorAll("[data-acc]").forEach(x=>x.onclick=()=>{vibrate(6);const p=x.dataset.acc;if(p==="guest"){store.set("acctPick","guest");const c=x.closest(".acc-card");if(c)c.remove();acctTitleEntry();return}acctLogin(p)})}
+function acctWire(root){root.querySelectorAll("[data-acc]").forEach(x=>x.onclick=()=>{vibrate(6);const p=x.dataset.acc;if(p==="guest"){store.set("acctPick","guest");const c=x.closest(".acc-card");if(c)c.remove();acctTitleEntry();return}acctLogin(p)});acctPrepSeen(root)}
 /* 開頭畫面：還沒選過（沒登入、也沒按過訪客）才出現；兒童模式不出現 */
 function acctTitleCard(b){if(!b||!acctReady()||acctGet()||store.get("acctPick",""))return;if(b.querySelector(".acc-card"))return;acctCss();
   const c=document.createElement("div");c.className="acc-card";c.innerHTML=`<p>☁ 保存你的進度</p><p class="muted">登入後進度存在雲端，換手機也接得上；訪客的進度只在這支手機。</p>${acctBtns(true)}<button type="button" class="acc-dl">☁ 帳號・刪除帳號</button>`;b.append(c);acctWire(c);const d=c.querySelector(".acc-dl");if(d)d.onclick=()=>{vibrate(6);acctPanel()}}   /* 12/10 大盤查 A4：還沒選登入或訪客時，卡片裡也看得到刪除帳號 */
@@ -143,7 +189,7 @@ const ACCT_DZ_GUEST=`<div class="acc-dz" id="accDzG" role="group" aria-label="�
 /* 12/10 W346：Apple 規範深色背景用白色款。暗色主題的視窗、帳號卡接近黑色，黑鈕看不出邊界：往外找第一個不透明的底色，深色就換白底黑字（apw） */
 function acctAppleDark(bg){const c=(String(bg).match(/[\d.]+/g)||[]).map(Number);if(c.length<3||(c.length>3&&c[3]<.5))return null;return(c[0]*.299+c[1]*.587+c[2]*.114)<110}
 function acctAppleTone(){try{document.querySelectorAll(".acc-b.apple,.btn.accm-apple").forEach(b=>{let d=null;for(let e=b.parentElement;e&&d===null;e=e.parentElement)d=acctAppleDark(getComputedStyle(e).backgroundColor);b.classList.toggle("apw",d===true)})}catch(e){}}
-function acctDeleteGuest(){setTimeout(acctAppleTone,0);modal(`<div class="em">🗑</div><h2>先登入，再刪除帳號</h2><p>你現在是訪客。請用之前的帳號登入，登入後在同一個地方按「刪除帳號」。</p>`,
+function acctDeleteGuest(){acctPrep();setTimeout(acctAppleTone,0);modal(`<div class="em">🗑</div><h2>先登入，再刪除帳號</h2><p>你現在是訪客。請用之前的帳號登入，登入後在同一個地方按「刪除帳號」。</p>`,
   [...acctProviders().map(p=>[p==="apple"?"以 Apple 登入":"以 Google 登入",()=>acctLogin(p),"accm-"+p]),["取消",null,true]])}
 function acctSetBody(){const a=acctLive();
   if(!a)return`<p>訪客（進度只在這支手機）</p>${acctBtns(false)}<button type="button" class="btn ghost acc-ab" id="accRs">↩ 還原上一份</button>${acctProviders().length?ACCT_DZ_GUEST:""}`;
