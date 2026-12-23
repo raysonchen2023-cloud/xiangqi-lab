@@ -95,16 +95,18 @@ test("開關關著（沒設、0、有綁 D1 也一樣）：/v1/club/* 跟不存�
   const toml = rd("wrangler.toml");
   /* 12/23 開發者授權「建 D1 並部署，開關先關」：開關要開發者再點頭才能改 "1"；綁定缺一段都不能部署（沒 D1 刪帳號清不到棋社、沒排程過期資料不會刪、沒次數限制只剩各執行個體自己數） */
   const need = [["開關只有一行、是關的", t => /^CLUB_ON = "0"$/m.test(t) && t.match(/^\s*CLUB_ON\s*=/gm).length === 1],
-    ["D1", t => /^\[\[d1_databases\]\]\nbinding = "CLUB_DB"\ndatabase_name = "xq-club"\ndatabase_id = "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"\nmigrations_dir = "migrations"$/m.test(t)],
+    ["D1", t => /^\[\[d1_databases\]\]\nbinding = "CLUB_DB"\ndatabase_name = "xq-club"\ndatabase_id = "160c8cf8-0a6e-4a5e-bb26-50288e59bd11"\nmigrations_dir = "migrations"$/m.test(t)],
     ["每小時清理", t => /^\[triggers\]\ncrons = \["17 \* \* \* \*"\]$/m.test(t)],
-    ["次數限制", t => /^\[\[ratelimits\]\]\nname = "CLUB_RL"\nnamespace_id = "520"\nsimple = \{ limit = 60, period = 60 \}$/m.test(t)]];
+    ["次數限制", t => /^\[\[ratelimits\]\]\nname = "CLUB_RL"\nnamespace_id = "520"\nsimple = \{ limit = 60, period = 60 \}$/m.test(t)],
+    ["變數都在 [vars]", t => { const at = {}; let table = ""; for (const l of t.split("\n")) { const h = /^\s*(\[\[?[^\]]+\]\]?)/.exec(l), k = /^\s*(\w+)\s*=/.exec(l); if (h) table = h[1]; else if (k) (at[k[1]] ||= []).push(table); } return ["CLUB_ON", "APPLE_AUDS", "GOOGLE_AUDS", "ALLOW_ORIGINS", "AUTH_RETURNS", "APPLE_BUNDLE_ID", "APPLE_SERVICES_ID", "APPLE_TEAM_ID"].every(k => String(at[k]) === "[vars]"); }]];   /* 掉到別的表＝登入、跨網域、導回網址全失效 */
   for (const [n, ok] of need) assert.ok(ok(toml), "wrangler.toml：" + n);
   /* 改壞驗證：每種都要被對應那條抓到 */
   for (const [n, a, b] of [["開關只有一行、是關的", 'CLUB_ON = "0"', 'CLUB_ON = "1"'], ["開關只有一行、是關的", 'CLUB_ON = "0"', 'CLUB_ON = "0"\nCLUB_ON = "1"'],
     ["D1", "[[d1_databases]]", "# [[d1_databases]]"], ["D1", 'database_id = "', 'database_id = "x'], ["D1", 'binding = "CLUB_DB"', 'binding = "xq_club"'],
-    ["每小時清理", "[triggers]", "# [triggers]"], ["次數限制", "[[ratelimits]]", "# [[ratelimits]]"], ["次數限制", "limit = 60", "limit = 6000"]]) {
+    ["每小時清理", "[triggers]", "# [triggers]"], ["次數限制", "[[ratelimits]]", "# [[ratelimits]]"], ["次數限制", "limit = 60", "limit = 6000"],
+    ["D1", "160c8cf8", "160c8cf9"], ["變數都在 [vars]", "\n[vars]\n", "\n"], ["變數都在 [vars]", "\n[vars]\n", "\n# [vars]\n"], ["變數都在 [vars]", "\nAPPLE_AUDS =", "\n[other]\nAPPLE_AUDS ="], ["變數都在 [vars]", "\nAUTH_RETURNS =", "\n[[other]]\nAUTH_RETURNS ="], ["變數都在 [vars]", "\nGOOGLE_AUDS =", "\n# GOOGLE_AUDS ="]]) {
     const bad = toml.replace(a, b); assert.notEqual(bad, toml, "改壞沒套上：" + b);
-    assert.ok(!need.find(x => x[0] === n)[1](bad), "改壞沒抓到：" + b);
+    assert.ok(!need.find(x => x[0] === n)[1](bad), "改壞沒抓到：" + b); console.log("wrangler.toml 改壞：" + JSON.stringify(a) + " → " + JSON.stringify(b) + "，「" + n + "」抓到");
   }
 });
 

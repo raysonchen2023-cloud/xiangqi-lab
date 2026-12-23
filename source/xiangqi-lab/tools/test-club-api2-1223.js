@@ -84,6 +84,8 @@ const liveBody = (ph, W, cid, mid, o = {}) => { const x = { gid: GID, rid: "2026
 const jump = async (W, ms, ...us) => { W.tick(ms); for (const u of us) u.s = (await W.login(u.sub)).s; };   /* 跳很多天要重新登入（工作階段 30 天） */
 const acctOf = (W, u) => W.L.c.acctKey(W.env, u.uid, JSON.parse(W.env.SAVES.m.get("a/" + u.uid + ".json").body).gen);
 
+const one = (W, sql, ...v) => W.db.rows(sql, ...v)[0];
+
 /* 可重複跑的情境（正本要過、改壞的副本要不過） */
 const SC = {
   async safe(L) {   /* 每日 200 次用完：保護自己和棋社的動作照常，別的照擋；這幾個動作另有每分鐘 30 次 */
@@ -106,13 +108,52 @@ const SC = {
     const W = await world(L), id = "2026-12-23T03-00-00", h = "0123456789ab", ok = g => W.L.c.okGame(g, id, T0); for (const d of [0, -6.9, 0.9]) assert.equal(ok("cup" + h + (T0 + d * DAY).toString(36)), true, d + " 天");
     for (const g of ["cup" + h.slice(1) + T0.toString(36), "cup" + h + "0" + T0.toString(36), "cup" + "g".repeat(12) + T0.toString(36), "CUP" + h + T0.toString(36), "cup" + h + (T0 - 7.1 * DAY).toString(36), "cup" + h + (T0 + 1.1 * DAY).toString(36)]) assert.equal(ok(g), false, g);
   },
+  async idle(L) {   /* 棋社沒人在用：刪帳號 D1、R2 都不多留；開過又關掉的舊資料照清，過兩天後也不再留記號 */
+    const W = await world(L, { CLUB_ON: "0" }), a = await W.login("amy"), empty = W.db.dump(); is(await W.call(a, "DELETE", "/v1/account"), 200); assert.equal(W.db.dump(), empty, "開關關著、沒用過棋社：D1 不能多一列"); assert.equal(W.env.SAVES.m.size, 0, "R2 不能多留");
+    W.env.CLUB_ON = "1"; const b = await W.user("bob"), c = await W.user("cat"), cid = await W.club(b); is(await W.join(c, await W.invite(b, cid)), 200); W.env.CLUB_ON = "0"; const bk = await acctOf(W, b), ck = await acctOf(W, c), on = k => W.db.dump().split("\n").filter(l => l.includes(k)).map(l => l.split("[")[0]);
+    is(await W.call(b, "DELETE", "/v1/account"), 200); assert.deepEqual(on(bk), ["club_gone"], "剛關上：照清，記號還要留"); assert.equal(one(W, "SELECT state FROM club").state, "orphan");
+    await jump(W, 2 * DAY, c); is(await W.call(c, "DELETE", "/v1/account"), 200); assert.deepEqual(on(ck), [], "關了兩天：舊資料照清，不再留記號"); assert.equal(one(W, "SELECT COUNT(*) AS n FROM club").n, 0);
+    W.env.CLUB_ON = "1"; const d = await W.user("dan"), dk = await acctOf(W, d); is(await W.call(d, "DELETE", "/v1/account"), 200); assert.deepEqual(on(dk), ["club_gone"], "又打開：記號要重新生效");
+  },
+  async cross(L) {   /* 換開關途中刪帳號：兩邊每一步讀寫的先後全部排過一遍，刪完都不能留下沒有主人的資料 */
+    let count = 0, wrote = 0, refused = 0;
+    for (const [on, off] of [["1", "0"], ["1", "1"]]) for (const kind of ["cold", "warm", "stale", "create"]) {
+      const todo = [[]];
+      while (todo.length) {
+        const plan = todo.pop(), W = await world(L), u = await W.login("amy"), key = await acctOf(W, u);
+        if (kind === "warm" || kind === "stale") await W.user("bob"); if (kind === "create") is(await W.c(u, "PUT", "me", { rules: 1, kid: false }), 200); if (kind === "stale") W.tick(3 * DAY);
+        const S = { p: { q: null, end: false }, d: { q: null, end: false } }; let wake = () => {};
+        const gate = who => new Promise(go => { S[who].q = go; wake(); }), wrap = who => ({ ...W.env, CLUB_ON: who === "p" ? on : off, CLUB_WAIT_MS: 60000,
+          SAVES: Object.fromEntries(["get", "put", "delete", "list"].map(k => [k, async (...v) => { await gate(who); return W.env.SAVES[k](...v); }])),
+          CLUB_DB: { prepare: sql => { const st = x => ({ go: x.go, bind: (...v) => st(x.bind(...v)), ...Object.fromEntries(["first", "all", "run"].map(k => [k, async () => { await gate(who); return x[k](); }])) }); return st(W.db.prepare(sql)); }, batch: async l => { await gate(who); return W.db.batch(l); } } });
+        const run = (who, method, p, body) => L.w.default.fetch(new Request("https://x.example" + p, { method, headers: { Authorization: "Bearer " + u.s }, ...(body ? { body: JSON.stringify(body) } : {}) }), wrap(who)).then(r => { S[who].end = true; S[who].st = r.status; wake(); });
+        const jobs = [kind === "create" ? run("p", "POST", "/v1/club/create", { name: "zhulin", seal: "yun", alias: "qike" }) : run("p", "PUT", "/v1/club/me", { rules: 1, kid: false }), run("d", "DELETE", "/v1/account")], path = [];
+        for (;;) {
+          while (!["p", "d"].every(w => S[w].end || S[w].q)) await new Promise(r => { wake = r; });
+          const can = ["p", "d"].filter(w => S[w].q); if (!can.length) break;
+          const i = path.length; let w = can[0]; if (can.length === 2) { if (i < plan.length) w = plan[i]; else todo.push([...path, "d"]); }
+          path.push(w); const go = S[w].q; S[w].q = null; go();
+        }
+        await Promise.all(jobs); count++; assert.equal(S.d.st, 200); if (S.p.st === 200) wrote++; else refused++;
+        const left = W.db.dump().split("\n").filter(l => l.includes(key)).map(l => l.split("[")[0]).filter(x => x !== "club_gone"); assert.deepEqual(left, [], `${kind} 開關 ${on}/${off} 順序 ${path.join("")} 留下孤兒`); if (kind === "create") assert.equal(one(W, "SELECT COUNT(*) AS n FROM club").n, 0, "空社也不能留"); assert.equal(W.env.SAVES.m.size, kind === "warm" || kind === "stale" ? 1 : 0, "R2 不能多留");
+      }
+    }
+    assert.ok(count > 1000 && wrote > 100 && refused > 100, `排過 ${count} 種：寫成 ${wrote}、擋下 ${refused}`); return { count, wrote, refused };
+  },
 };
+test("棋社沒人在用時刪帳號，D1、R2 都不多留東西；開過又關的舊資料照清", () => SC.idle());
+test("換開關途中刪帳號：PUT me、建社跟刪帳號每一步的先後全部排過，都不留孤兒資料", async () => { const r = await SC.cross(await load()); console.log(`排過 ${r.count} 種先後：棋社寫成後被清掉 ${r.wrote}、被擋下 ${r.refused}`); });
 test("每日 200 次用完：退出、拿下掛盤、檢舉、封鎖、移除照常，另有每分鐘 30 次；空的收回移交不計次", () => SC.safe());
 test("官方社被停權時退出，不用等一天就能進另一間；正常退出照樣要等", () => SC.offFrozen());
 test("壞樣本：千秋盃代號長度、字元、時間不對都不收", () => SC.cup());
 
 test("改壞驗證：把每一道檢查各拿掉一個，對應的情境要抓得到（先跑沒改的對照組）", async () => {
   const M = [
+    ["刪除記號看都不看，一律留", "WHERE EXISTS(SELECT 1 FROM club_limit WHERE acct='#' AND k='open' AND at>?3)", "WHERE ?3>0", "idle"],
+    ["棋社有人在用也不留刪除記號（只看開關就會這樣）", "WHERE EXISTS(SELECT 1 FROM club_limit WHERE acct='#' AND k='open' AND at>?3)", "WHERE ?3<0", "cross"],
+    ["留好記號後沒再驗一次帳號", '    a = await auth(req, env);\n    if (!a) return no(401, "unauthorized");\n    OPEN_SEEN', "    OPEN_SEEN", "cross"],
+    ["記號過期了不更新", "DO UPDATE SET at=excluded.at WHERE at<=?2", "DO UPDATE SET at=at WHERE at<=?2", "cross"],
+    ["PUT me 不留記號", "try { await DB.prepare(OPEN_MARK).bind(t, t - HALF).run(); } catch { return no(503, \"club_down\"); }", "", "cross"],
     ["每日次數連退出、檢舉也擋", "if (write && !spec.safe && person.w >=", "if (write && person.w >=", "safe"],
     ["退出、檢舉也算進每日次數", "if (write && !spec.safe && res.status === 200", "if (write && res.status === 200", "safe"],
     ["退出、檢舉跟一般寫入共用每分鐘次數", 'spec.safe ? limited("clubs:" + me, 30, env) :', "", "safe"],
