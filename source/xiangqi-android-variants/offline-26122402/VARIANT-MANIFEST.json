@@ -1,12 +1,12 @@
 {
  "schema": "xq-android-variant/1",
- "name": "offline-26122401",
- "derivedFrom": "offline-26122301",
+ "name": "offline-26122402",
+ "derivedFrom": "offline-26122401",
  "kind": "Google Play 正式版離線整包：素材分進四個 install-time 素材包（xq_bgm、xq_models、xq_games、xq_art），跟著安裝一起下載（AGENTS.md「安裝包」）",
- "versionName": "20261223-2239",
- "versionCode": 26122401,
- "siteVersion": "20261223-2239",
- "webCommit": "616b4cc995c926c26e416589869362a0b1ea7410",
+ "versionName": "20261224-0918",
+ "versionCode": 26122402,
+ "siteVersion": "20261224-0918",
+ "webCommit": "1a6224015f95e4c7ad661e385be70c2fb13bf808",
  "base": "source/xiangqi-android",
  "androidNativeFixes": [
   "retire-pwa-cache-recheck",
@@ -29,7 +29,7 @@
   "android/app/src/main/java/com/raysonchen/xiangqiqianqiu/XQCdnFallback.java": "e81d1ac2fe77f5dcc95fa2633faf5ae8af846f4edaf6463d4303f92c664fc4df",
   "android/app/src/main/java/com/raysonchen/xiangqiqianqiu/XQWebViewClient.java": "6b88b5d8e624f049f9ae061e136df4fd0f9e320e3978122d6bd9002a4165dd7b"
  },
- "nativeNote": "12/24 從 offline-26122301 改名重建（web-20261223-2239，iOS 1.9.0 建置 29 同一個網頁 tag；26122301 沒有上傳），原生 4 檔逐位元相同。 12/23 從 offline-26122203 改名重建（web-20261223-1347，iOS 1.9.0 建置 28 同一個網頁 tag），原生 4 檔逐位元相同。 12/22 從 offline-26122201 改名重建（首頁頂欄改版 W514 #884，iOS 1.8.1 建置 27 同一個網頁 tag；26122201、26122202 都沒有上傳），原生 4 檔逐位元相同。 12/22 從 offline-26122102 改名重建（首頁畫風切換鈕搬到頂欄 #872，iOS 1.8.1 同一個網頁 tag），原生 4 檔逐位元相同。 12/21 從 offline-26122101 改名重建（3D 黑半邊修正 #861 進 web-20261221-1123），原生 4 檔逐位元相同。 12/21 iMac 本機建包：原生差異跟 offline-26120901 逐位元相同（共用建置鏈原生檔 12/05 #569 後沒變）。12/05 W261 Android：MainActivity 照共用建置鏈補 registerPlugin(XQAuthPlugin.class)（逐字同共用版）。 12/05 W353：從 offline-26120302 複製。MainActivity 照共用建置鏈補 W347 評分邀請、W348 分享：XQNative.share 三行與 registerPlugin(XQReviewPlugin／XQSharePlugin) 兩行逐字搬自 source/xiangqi-android（build-variant.js 的外掛缺口檢查會擋）；XQWebViewClient、XQCdnFallback、capacitor.config.json 跟 offline-26120302 逐位元相同。 上一版說明：原生差異跟 mini-26120301 逐位元相同（MainActivity、XQWebViewClient、XQCdnFallback、capacitor.config.json），只是不放 settings.gradle、app/build.gradle：那兩檔在 mini-26120301 沒有 xqOffline 段，放了會蓋掉共用建置鏈的離線開關。離線時 XQOfflineAssets 先攔（手機裡有就回本機），XQCdnFallback 遇到安裝包裡有的檔直接交給本機伺服器、不下載；只有留在線上的檔（data/evidence/）和 LIVE 名單才上網",
+ "nativeNote": "12/24 從 offline-26122401 改名重建（web-20261224-0918，iOS 1.9.0 建置 30 同一個網頁 tag；26122401 沒有上傳），原生 4 檔逐位元相同。 12/24 從 offline-26122301 改名重建（web-20261223-2239，iOS 1.9.0 建置 29 同一個網頁 tag；26122301 沒有上傳），原生 4 檔逐位元相同。 12/23 從 offline-26122203 改名重建（web-20261223-1347，iOS 1.9.0 建置 28 同一個網頁 tag），原生 4 檔逐位元相同。 12/22 從 offline-26122201 改名重建（首頁頂欄改版 W514 #884，iOS 1.8.1 建置 27 同一個網頁 tag；26122201、26122202 都沒有上傳），原生 4 檔逐位元相同。 12/22 從 offline-26122102 改名重建（首頁畫風切換鈕搬到頂欄 #872，iOS 1.8.1 同一個網頁 tag），原生 4 檔逐位元相同。 12/21 從 offline-26122101 改名重建（3D 黑半邊修正 #861 進 web-20261221-1123），原生 4 檔逐位元相同。 12/21 iMac 本機建包：原生差異跟 offline-26120901 逐位元相同（共用建置鏈原生檔 12/05 #569 後沒變）。12/05 W261 Android：MainActivity 照共用建置鏈補 registerPlugin(XQAuthPlugin.class)（逐字同共用版）。 12/05 W353：從 offline-26120302 複製。MainActivity 照共用建置鏈補 W347 評分邀請、W348 分享：XQNative.share 三行與 registerPlugin(XQReviewPlugin／XQSharePlugin) 兩行逐字搬自 source/xiangqi-android（build-variant.js 的外掛缺口檢查會擋）；XQWebViewClient、XQCdnFallback、capacitor.config.json 跟 offline-26120302 逐位元相同。 上一版說明：原生差異跟 mini-26120301 逐位元相同（MainActivity、XQWebViewClient、XQCdnFallback、capacitor.config.json），只是不放 settings.gradle、app/build.gradle：那兩檔在 mini-26120301 沒有 xqOffline 段，放了會蓋掉共用建置鏈的離線開關。離線時 XQOfflineAssets 先攔（手機裡有就回本機），XQCdnFallback 遇到安裝包裡有的檔直接交給本機伺服器、不下載；只有留在線上的檔（data/evidence/）和 LIVE 名單才上網",
  "gradlePropertiesNote": "12/05 W353：不再自帶 android/gradle.properties。offline-26120302 自帶是因為 6g 設定（353fee29）還沒進 tag；353fee29 已在 main，下一版網頁 tag 就有，build-variant.js 從 tag 複製的共用版即可",
  "sameAsBase": 69,
  "sameAsBaseNote": "12/05 重算：共用建置鏈 source/xiangqi-android/android/ 的 git 追蹤檔 72 份（main 29396cd9），扣掉這個變體覆蓋的 3 份原生差異；gradle.properties 不再自帶、改用共用版；四個 xq_*/build.gradle 照舊掛上（-PxqOffline=true）",
