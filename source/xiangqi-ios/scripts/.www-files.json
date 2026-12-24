@@ -1,6 +1,6 @@
 {
- "commit": "616b4cc995c926c26e416589869362a0b1ea7410",
- "siteVersion": "20261223-2239",
+ "commit": "1a6224015f95e4c7ad661e385be70c2fb13bf808",
+ "siteVersion": "20261224-0918",
  "files": {
   "BufferGeometryUtils.mjs": [
    31122,
@@ -395,24 +395,24 @@
    "863685d09a70"
   ],
   "data/docs/coach.md": [
-   16348,
-   "e5327110a3ff"
+   16777,
+   "2413a60a80cd"
   ],
   "data/docs/colorblind.md": [
    26054,
    "4d1291ae133b"
   ],
   "data/docs/credits.md": [
-   23668,
-   "46efa2ae05d3"
+   23893,
+   "619bfaca4094"
   ],
   "data/docs/daily.md": [
    21152,
    "24e97bedea37"
   ],
   "data/docs/evidence.md": [
-   1066178,
-   "3ab88927f9af"
+   1072412,
+   "ad036c03eb31"
   ],
   "data/docs/evidence/01_首頁接著下_新手.png": [
    1050665,
@@ -456,19 +456,19 @@
   ],
   "data/docs/foss.md": [
    45051,
-   "d9b24febd771"
+   "e58f7387bf5e"
   ],
   "data/docs/funnel.md": [
    7070,
    "6a9f302230d8"
   ],
   "data/docs/history.md": [
-   29978,
-   "0015f34c54ff"
+   30372,
+   "cd4a896c579b"
   ],
   "data/docs/i18n.md": [
-   25248,
-   "d60fd4b3d697"
+   25530,
+   "55446d499f66"
   ],
   "data/docs/limits.md": [
    11994,
@@ -1364,7 +1364,7 @@
   ],
   "data/preload.json": [
    206867,
-   "a4d78630ac4e"
+   "74cd3ab68dac"
   ],
   "data/pset/eras.json": [
    111,
@@ -2159,8 +2159,8 @@
    "6ca5ae7acf07"
   ],
   "index.html": [
-   9282712,
-   "ffb52f163b3e"
+   9299487,
+   "7610be09d826"
   ],
   "jsQR.min.js": [
    130594,
@@ -2215,8 +2215,8 @@
    "ab826c12f698"
   ],
   "local.js": [
-   153817,
-   "7d1448581c17"
+   154991,
+   "d58f73da0c31"
   ],
   "manifest.json": [
    475,
@@ -2788,7 +2788,7 @@
   ],
   "release.json": [
    8564,
-   "f0f7feef5f09"
+   "8c649f008be9"
   ],
   "sitemap.xml": [
    3019,
@@ -2796,7 +2796,7 @@
   ],
   "sw.js": [
    21580,
-   "0b3f85ed0176"
+   "527c8a0e3840"
   ],
   "three-shim.mjs": [
    2170,
@@ -5315,12 +5315,12 @@
    "eedd099e787e"
   ],
   "data/cpuroom/cpuroom_day_han.webp": [
-   120552,
-   "805e95a91df1"
+   118318,
+   "1fb776aaf305"
   ],
   "data/cpuroom/cpuroom_day_han_l1610.webp": [
-   381716,
-   "347070b4fe90"
+   387174,
+   "7dd69b35d4ac"
   ],
   "data/cpuroom/cpuroom_day_l1610.webp": [
    372758,
@@ -6783,8 +6783,8 @@
    "dd934188ddb8"
   ],
   "data/hubmap/battle_curtain_han.webp": [
-   225982,
-   "b18d8a537e14"
+   224628,
+   "596d08f42a0a"
   ],
   "data/hubmap/battle_curtain_nanbei.webp": [
    219690,
@@ -6827,20 +6827,20 @@
    "151af90905bb"
   ],
   "data/hubmap/battle_han.webp": [
-   227900,
-   "9ba22717d445"
+   226762,
+   "233233c7af77"
   ],
   "data/hubmap/battle_han_autumn.webp": [
-   316382,
-   "cc2891d0df27"
+   314878,
+   "34ae36b99a84"
   ],
   "data/hubmap/battle_han_autumn_l1610.webp": [
    670350,
    "e681d44b340b"
   ],
   "data/hubmap/battle_han_autumn_night.webp": [
-   217860,
-   "b61154bffe9e"
+   216726,
+   "864c2a7c9d22"
   ],
   "data/hubmap/battle_han_autumn_night_l1610.webp": [
    401218,
@@ -6851,48 +6851,48 @@
    "471241d297f0"
   ],
   "data/hubmap/battle_han_night.webp": [
-   139284,
-   "283892cd70aa"
+   137914,
+   "556912711044"
   ],
   "data/hubmap/battle_han_night_l1610.webp": [
    388160,
    "c325b15100ce"
   ],
   "data/hubmap/battle_han_spring.webp": [
-   315276,
-   "67c0e8b2edef"
+   313370,
+   "38af2e811e48"
   ],
   "data/hubmap/battle_han_spring_l1610.webp": [
    681538,
    "2f2044480085"
   ],
   "data/hubmap/battle_han_spring_night.webp": [
-   198830,
-   "83efc25e9e12"
+   196882,
+   "2904b4247365"
   ],
   "data/hubmap/battle_han_spring_night_l1610.webp": [
    362882,
    "a90d9b163b5c"
   ],
   "data/hubmap/battle_han_summer.webp": [
-   227900,
-   "9ba22717d445"
+   226762,
+   "233233c7af77"
   ],
   "data/hubmap/battle_han_summer_night.webp": [
-   139284,
-   "283892cd70aa"
+   137914,
+   "556912711044"
   ],
   "data/hubmap/battle_han_winter.webp": [
-   271718,
-   "ff15c2e82b76"
+   269944,
+   "5dcf5e99f876"
   ],
   "data/hubmap/battle_han_winter_l1610.webp": [
    715696,
    "e2830c149884"
   ],
   "data/hubmap/battle_han_winter_night.webp": [
-   235456,
-   "db2f72e72e5b"
+   233526,
+   "d3285f7932a9"
   ],
   "data/hubmap/battle_han_winter_night_l1610.webp": [
    449780,
@@ -7123,8 +7123,8 @@
    "50060906c190"
   ],
   "data/hubmap/battle_red_han.webp": [
-   230968,
-   "d2035aef5a38"
+   228834,
+   "01aa23c2a917"
   ],
   "data/hubmap/battle_red_nanbei.webp": [
    221638,
@@ -8644,7 +8644,7 @@
   ],
   "data/i18n-en.json": [
    1008063,
-   "25cf261af721"
+   "7743e31be47d"
   ],
   "data/icons/classic/adventure.webp": [
    5650,
@@ -18167,8 +18167,8 @@
    "f9f35605ade5"
   ],
   "data/qa/qa.json": [
-   3364910,
-   "c8b0d2a405c9"
+   3364646,
+   "c1584bba891e"
   ],
   "data/qianqiu/han.webp": [
    164038,
@@ -21759,8 +21759,8 @@
    "ebc49875a466"
   ],
   "data/hubmap-real/battle_curtain_han.webp": [
-   243248,
-   "dae42e2a844c"
+   238446,
+   "9e6f095336cb"
   ],
   "data/hubmap-real/battle_curtain_han_l1610.webp": [
    459412,
@@ -21851,20 +21851,20 @@
    "f74fb1f4546c"
   ],
   "data/hubmap-real/battle_han.webp": [
-   274646,
-   "b99db7862d37"
+   268152,
+   "957819a2b5ee"
   ],
   "data/hubmap-real/battle_han_autumn.webp": [
-   268450,
-   "9c1b83e438ed"
+   282684,
+   "e62eb4fe0559"
   ],
   "data/hubmap-real/battle_han_autumn_l1610.webp": [
    636966,
    "aea0084bb32b"
   ],
   "data/hubmap-real/battle_han_autumn_night.webp": [
-   227428,
-   "21744c39fc43"
+   238524,
+   "7faa633b3ee2"
   ],
   "data/hubmap-real/battle_han_autumn_night_l1610.webp": [
    523608,
@@ -21875,48 +21875,48 @@
    "63a319163ba9"
   ],
   "data/hubmap-real/battle_han_night.webp": [
-   209378,
-   "b07c898536f2"
+   203716,
+   "53292e0efaa4"
   ],
   "data/hubmap-real/battle_han_night_l1610.webp": [
    484684,
    "31b0efd01630"
   ],
   "data/hubmap-real/battle_han_spring.webp": [
-   275488,
-   "490fcd39550b"
+   268704,
+   "d1d24ff11340"
   ],
   "data/hubmap-real/battle_han_spring_l1610.webp": [
    607896,
    "c2d98cb6c249"
   ],
   "data/hubmap-real/battle_han_spring_night.webp": [
-   231718,
-   "02c87972b3ca"
+   241996,
+   "6f7486a08d9a"
   ],
   "data/hubmap-real/battle_han_spring_night_l1610.webp": [
    430626,
    "5e3d67450557"
   ],
   "data/hubmap-real/battle_han_summer.webp": [
-   273356,
-   "51f0f9d045db"
+   269782,
+   "ecbb49b65b4d"
   ],
   "data/hubmap-real/battle_han_summer_night.webp": [
-   208420,
-   "08de7b703808"
+   202964,
+   "d4ffccb3cbfe"
   ],
   "data/hubmap-real/battle_han_winter.webp": [
-   263656,
-   "8938cb69c73d"
+   259372,
+   "b712c8db6d88"
   ],
   "data/hubmap-real/battle_han_winter_l1610.webp": [
    536292,
    "bcbab9424426"
   ],
   "data/hubmap-real/battle_han_winter_night.webp": [
-   248424,
-   "f959dc1842e9"
+   242838,
+   "cf1ff5da8e22"
   ],
   "data/hubmap-real/battle_han_winter_night_l1610.webp": [
    553822,
@@ -22155,8 +22155,8 @@
    "1e1d0d067a44"
   ],
   "data/hubmap-real/battle_red_han.webp": [
-   246754,
-   "a3a5268e0150"
+   241036,
+   "ee4cdf8e709d"
   ],
   "data/hubmap-real/battle_red_han_l1610.webp": [
    504878,
@@ -25156,7 +25156,7 @@
   ],
   "native-build.json": [
    4546,
-   "574e84e7f3c2"
+   "6af8c6cbb8f4"
   ]
  }
 }
