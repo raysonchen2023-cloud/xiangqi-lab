@@ -2169,8 +2169,9 @@ function i18nTitleFit(){const T=document.getElementById("title"),B=document.getE
 /* 12/24：窄螢幕標題最多兩行，長標題（古譜「竹香齋・第 24 局 竹香齋初集－第03局空庭積翠-(修正圖)」、英文縮到 12px 還放不下的）第三行整行被藏掉，或被長的返回鍵（Back to Game library）擠到蓋住右邊的鈕
    → 先把返回鍵收成「‹」（字還在，讀屏照念），還超過兩行就不限行數（字級不動），讓頂欄長高、整個標題都看得到。有星晷的頁、標題是按鈕的頁不動。用 data-bks 不用 class：上面在看頂欄的 class，改 class 會一直重跑 */
 function i18nTitleLong(){const T=document.getElementById("title"),B=document.getElementById("topbar"),K=document.getElementById("back");if(!T)return;
-  if(T._i18nC){T._i18nC=0;for(const k of["-webkit-line-clamp","max-height"])T.style.removeProperty(k)}if(K&&K.dataset.bks){delete K.dataset.bks}
-  if(innerWidth>480||T.querySelector("button,select,[role=tablist]")||B&&(B.classList.contains("clk-nt")||B.classList.contains("clk-on")))return;
+  if(T._i18nC){T._i18nC=0;for(const k of["-webkit-line-clamp","max-height"])T.style.removeProperty(k)}if(T._i18nW){T._i18nW=0;for(const k of["white-space","line-height"])T.style.removeProperty(k)}if(K&&K.dataset.bks){delete K.dataset.bks}
+  if(T.querySelector("button,select,[role=tablist]")||B&&(B.classList.contains("clk-nt")||B.classList.contains("clk-on")))return;
+  if(innerWidth>480){if(T.scrollWidth>T.clientWidth+1){T._i18nW=1;T.style.setProperty("white-space","normal");T.style.setProperty("line-height","1.15")}return}   /* 平板：原本一行、尾巴變刪節號 → 換成兩行 */
   const bad=()=>{const r=document.createRange(),Y=[];r.selectNodeContents(T);for(const q of r.getClientRects()){if(q.width<1)continue;const y=(q.top+q.bottom)/2;if(!Y.some(z=>Math.abs(z-y)<8))Y.push(y)}return Y.length>2||T.scrollWidth>T.clientWidth+1};
   if(bad()&&K&&!K.hidden){K.dataset.bks="1";if(bad())i18nTitleFit()}
   if(bad()){T._i18nC=1;T.style.setProperty("-webkit-line-clamp","none");T.style.setProperty("max-height","none")}}

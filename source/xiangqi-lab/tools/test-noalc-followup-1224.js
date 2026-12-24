@@ -42,11 +42,11 @@ test("〔行為〕打字時面板貼在鍵盤上緣、頂端不超過狀態列�
   go({ height: 500, offsetTop: 0 }, a, swap(src, "vv.height-T-8", "vv.height")); assert.ok(top({ height: 500, offsetTop: 0 }) < 59, "改壞對照：不留狀態列")
 });
 test("〔行為〕長標題：先把返回鍵收成「‹」，還超過兩行才不限行數、頂欄長高；放得下、寬螢幕、有星晷的頁不動", () => {
-  const I = M("07i18n.js"), run = (n, n2, o = {}, src = I) => { const got = {}, K = { hidden: !!o.hid, dataset: {} }, T = { scrollWidth: 80, clientWidth: 80, querySelector: () => null, style: { setProperty: (k, v) => { got[k] = v } } };
+  const I = M("07i18n.js"), run = (n, n2, o = {}, src = I) => { const got = {}, K = { hidden: !!o.hid, dataset: {} }, T = { scrollWidth: o.sw || 80, clientWidth: 80, querySelector: () => null, style: { setProperty: (k, v) => { got[k] = v } } };
     const doc = { getElementById: id => id === "title" ? T : id === "back" ? K : { classList: { contains: c => c === o.cls } }, createRange: () => ({ selectNodeContents() {}, getClientRects: () => Array.from({ length: K.dataset.bks ? n2 : n }, (_, i) => ({ width: 50, top: i * 20, bottom: i * 20 + 18 })) }) };
-    new Function("document", "innerWidth", "i18nTitleFit", cut(src, "function i18nTitleLong(", "function i18nTitleWatch(") + ";i18nTitleLong()")(doc, o.vw || 390, () => {}); return [K.dataset.bks || "", got["-webkit-line-clamp"] || "", got["max-height"] || ""] };
+    new Function("document", "innerWidth", "i18nTitleFit", cut(src, "function i18nTitleLong(", "function i18nTitleWatch(") + ";i18nTitleLong()")(doc, o.vw || 390, () => {}); return [K.dataset.bks || "", got["-webkit-line-clamp"] || "", got["max-height"] || ""].concat(got["white-space"] || []) };
   const no = ["", "", ""]; assert.deepEqual(run(2, 2), no); assert.deepEqual(run(3, 2), ["1", "", ""]); assert.deepEqual(run(5, 3), ["1", "none", "none"]); assert.deepEqual(run(3, 3, { hid: 1 }), ["", "none", "none"]);
-  assert.deepEqual(run(3, 3, { vw: 768 }), no); assert.deepEqual(run(3, 3, { cls: "clk-on" }), no); assert.deepEqual(run(5, 3, {}, swap(I, "return Y.length>2||", "return ")), no, "改壞對照：不看行數");
+  assert.deepEqual(run(3, 3, { vw: 768 }), no); assert.deepEqual(run(3, 3, { cls: "clk-on" }), no); assert.deepEqual(run(1, 1, { vw: 768, sw: 200 }), ["", "", "", "normal"], "平板一行放不下就換行"); assert.deepEqual(run(1, 1, { vw: 768, sw: 200, cls: "clk-on" }), no); assert.deepEqual(run(5, 3, {}, swap(I, "return Y.length>2||", "return ")), no, "改壞對照：不看行數");
   assert.ok(I.includes("i18nTitleFit();i18nTitleLong()")); assert.match(M("00-util.js"), /#topbar #back\[data-bks\]\{flex:0 0 44px/);
 });
 test("〔行為〕對局、看棋頁的聲音提示：蓋不到空位時縮成小圖示，不壓名字和鈕；看棋頁的對手列也算", () => {

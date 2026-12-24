@@ -143,7 +143,8 @@ function sndPillAt(sm){const p=document.getElementById("sndPill");if(!p||p.datas
   const cost=([x,y])=>{if(x<m||y<m||x+w>vw-m||y+h>vh-m)return 1e12;let c=0;for(const b of ob){const ix=Math.min(x+w,b.right+4)-Math.max(x,b.left-4),iy=Math.min(y+h,b.bottom+4)-Math.max(y,b.top-4);if(ix>0&&iy>0)c+=ix*iy*(b.k||1)}return c};
   let best=C[0],bc=Infinity;for(const c of C){const k=cost(c);if(k<bc){bc=k;best=c}if(k===0)break}
   if(bc>0&&!sm){Object.assign(p.style,{padding:"2px 9px",fontSize:"12px"});return sndPillAt(1)}
-  if(bc>0){p.dataset.mini="1";p.title="點任意處喚醒聲音";p.textContent="🔇";const q=p.getBoundingClientRect();w=q.width;h=q.height;bc=Infinity;for(const y of[...ob.map(b=>b.bottom+5),...ob.map(b=>b.top-h-5)])for(const x of[vw-w-m,m,(vw-w)/2]){const k=cost([x,y]);if(k<bc){bc=k;best=[x,y]}}}   /* 12/24：縮小了還是找不到空位 → 只留一顆小圖示，不壓名字和鈕 */
+  const scan=()=>{for(let y=m;bc>0&&y+h<=vh-m;y+=6)for(let x=vw-w-m;x>=m;x-=16){const k=cost([x,y]);if(k<bc){bc=k;best=[x,y];if(!k)break}}};if(bc>0)scan();   /* 固定幾個位置都不行 → 由上往下整面找 */
+  if(bc>0){p.dataset.mini="1";p.title="點任意處喚醒聲音";p.textContent="🔇";const q=p.getBoundingClientRect();w=q.width;h=q.height;bc=Infinity;scan()}   /* 12/24：縮小了還是找不到空位 → 只留一顆小圖示，不壓名字和鈕 */
   if(best!==C[0])Object.assign(p.style,{left:Math.round(best[0])+"px",top:Math.round(best[1])+"px",transform:"none"})}
 /* 12/24：提示會蓋到底下的鈕（棋規）和面板標題。畫面上看得到的鈕、連結、輸入框、標題都算障礙；有面板時只看面板裡的。佔掉大半個畫面的（整張場景圖）不算 */
 function sndPillObs(){const W=innerWidth*innerHeight,S=document.querySelector("#sheet.show,.modal"),L=[];for(const e of(S||document).querySelectorAll("button,a[href],input,textarea,select,[role=button],h1,h2,h3,.sh-t,.shp-spot")){if(e.closest("#sndPill,.topbar"))continue;const b=e.getBoundingClientRect();if(b.width<2||b.height<2||b.bottom<0||b.top>innerHeight||b.width*b.height>W*.4)continue;L.push(b);if(L.length>400)break}return L}
