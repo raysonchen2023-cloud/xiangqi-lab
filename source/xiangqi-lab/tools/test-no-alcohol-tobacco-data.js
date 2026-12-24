@@ -11,8 +11,10 @@ const DATA = path.join(__dirname, "../site/data"), LOCAL = path.join(__dirname, 
 const CDN = process.env.XQ_CDN_DATA || "", QA = "qa/qa.json", DICT = "i18n-en.json", CDN_ONLY = [QA, DICT];
 /* 最後掃過、沒有菸酒字的 qa.json：sha1 前 8 碼（跟 ?h= 同一種算法）。2026-12-24 掃 */
 const QA_SCANNED = "c1584bba";
-/* 倉庫 data/preload.json（跟發布走）記的還是線上這份舊檔（有 12 個舊局名）。新檔發布後，preload.json 會變成 QA_SCANNED，這一條就拿掉（改成 ""） */
-const QA_PENDING = "c8b0d2a4";
+/* 換 qa.json 時，線上那份待發布的舊指紋寫在這裡，發布後改回 ""。12/24 web-20261224-0918 已換成 QA_SCANNED，現在沒有待發布的 */
+const QA_PENDING = "";
+/* 換掉的舊檔（有「三醉岳陽」等 12 個舊局名），只給改壞對照用 */
+const QA_OLD = "c8b0d2a4";
 const sha8 = b => crypto.createHash("sha1").update(b).digest("hex").slice(0, 8), askH = s => (/fetch\("data\/qa\/qa\.json\?h=([0-9a-f]{8})"\)/.exec(s) || [])[1];
 /* [檔, 原文片段, 理由]。命中的字要整個落在片段裡才放行，旁邊的照抓 */
 const ALLOW = [
@@ -64,13 +66,13 @@ test("〔混合〕data/ 裡玩家看得到的文字沒有菸、酒、毒品（�
 test("〔混合〕問小帥載的 qa.json（09-askbot.js 的 ?h=）就是最後掃過的那一份；換檔沒重掃要紅", () => {
   const s = fs.readFileSync(ASK, "utf8"), h = askH(s); assert.equal(h, QA_SCANNED, "問小帥載的 qa.json 沒掃過，步驟看檔頭");
   assert.equal((s.match(/fetch\([^)]*qa\.json/g) || []).length, 1, "載 qa.json 的地方不只一處，每一處都要比對");
-  assert.notEqual(askH(s.replace("h=" + h, "h=" + QA_PENDING)), QA_SCANNED, "改壞對照：換回線上舊檔（有三醉岳陽）")
+  assert.notEqual(askH(s.replace("h=" + h, "h=" + QA_OLD)), QA_SCANNED, "改壞對照：換回線上舊檔（有三醉岳陽）")
 });
 /* preload.json 的指紋是發布時照真的檔算的（sha1 前 8 碼），CI 靠它知道網站上那份 qa.json 有沒有被換過 */
 const preH = p => p.items.filter(x => x[0] === "data/" + QA).map(x => x[2]), okH = L => L.length === 1 && [QA_SCANNED, QA_PENDING].filter(Boolean).includes(L[0]);
 test("〔混合〕網站 preload.json 記的 qa.json 指紋是掃過的那一份，或註明待發布的舊檔；別的都要紅", () => {
   const p = JSON.parse(fs.readFileSync(path.join(DATA, "preload.json"), "utf8")), L = preH(p); assert.ok(okH(L), "preload.json 的 qa.json 指紋是 " + L + "，沒掃過：步驟看檔頭");
-  const bad = { items: p.items.map(x => x[0] === "data/" + QA ? [x[0], x[1], "deadbeef", x[3]] : x) }; assert.deepEqual(preH(bad), ["deadbeef"]); assert.ok(!okH(preH(bad)), "改壞對照：換了檔沒掃"); assert.ok(!okH([]), "清單裡沒有 qa.json 也要紅")
+  const bad = { items: p.items.map(x => x[0] === "data/" + QA ? [x[0], x[1], "deadbeef", x[3]] : x) }; assert.deepEqual(preH(bad), ["deadbeef"]); assert.ok(!okH(preH(bad)), "改壞對照：換了檔沒掃"); assert.ok(!okH([QA_OLD]), "改壞對照：退回有舊局名的舊檔"); assert.ok(!okH([]), "清單裡沒有 qa.json 也要紅")
 });
 /* 12/24 從 qa.json 改掉的 12 個局名：[繁, 簡] */
 const OLD = [["竹香齋初集－第67局樽前細雨", "竹香斋初集－第67局樽前细雨"], ["醉按紅牙", "醉按红牙"], ["副三醉", "副三醉"], ["陽關載酒", "阳关载酒"], ["飲中八仙", "饮中八仙"], ["三醉岳陽", "三醉岳阳"], ["二醉岳陽", "二醉岳阳"],
