@@ -1,23 +1,23 @@
 《象棋千秋》可重現驗證紀錄（verify-all.js）
 ========================================
-執行時間：2026-12-23T14:40:44.252Z（UTC）＝ 2026-12-23 22:40:44（臺灣時間）
-執行編號：gh-51358582800-1
-Node.js：v24.24.0；作業系統：linux 7.0.0-1021-aws x64
+執行時間：2026-12-24T01:30:14.915Z（UTC）＝ 2026-12-24 09:30:14（臺灣時間）
+執行編號：gh-51482562939-2
+Node.js：v24.24.0；作業系統：linux 7.0.0-1024-azure x64
 倉庫資料夾：<倉庫資料夾>
-倉庫 commit：a87069a6e92762eb6952da6b3dab6b5cf5545fe1
-release.json：版本 20261223-2239、html 586781f1e5c8、sw 0b3f85ed0176
+倉庫 commit：216609aad995cfe6bfe3c45c96b64d8da9c87a16
+release.json：版本 20261224-0918、html 8960383a746c、sw 527c8a0e3840
 verify-all.js SHA-256：813a89337d3dda861e4ea5fdd209e5534a7206c0f7c32ab93e3853ba8f3798e6
 
 成品 SHA-256（SHA-1 前 12 碼）：
-  index.html  04df7b555f29b6cdc60351e42a69cb920f73a332ee2ca8fd1271b94d9e23e45f  (586781f1e5c8)
-  sw.js  f4c855d4f93d0535a872da4948c6600f4cbb1e5771eef3da9bb5e4c43bde3093  (0b3f85ed0176)
-  release.json  c18f49e1b10289eed56bc683cd32a2d234c7557ac45b2fdd85759aff5d573234  (70b0c329fe86)
+  index.html  2d9a8a643edbbc1580d29a0d4af86d7a56fa896ef4a62f935afe04d6b4ffb759  (8960383a746c)
+  sw.js  a446ac6eadd922c7656557a342d7d5ac7ec5034f9595511ce4e09bb33e782802  (527c8a0e3840)
+  release.json  1a8e93f97350af88a33cb52d7aa87069d5546c63728dca70b7eaa948095ff2bb  (18b891c7e4b1)
   core.js  9065b6f0ea3b623fbefac21feaf94e6ee85bdca5cbdc998b89d35df255714ce2  (086c5a99af87)
   engine.js  657b433ba1dd7c62fbe6f8ac305aac52d5cc4c564d15bb13cd9da4a43e01ff12  (11117a753dad)
   engine/pikafish.wasm  7fb6fc805a36ced6a55626a9513b7dda821b0bbb5e830fa17f120f1550a9a331  (d568cded4f5b)
   engine/pikafish.js  dd5498bfb76381598d453a612d74e5e1955835452324c4d0b962a64fb44438f7  (77eca54d3204)
   engine/pikafish.nnue  7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e  (3a043e259a72)
-source/ 資料夾：1483 個檔，樹雜湊 SHA-256 be01f00360cb381e2a2b5559e86931108585c929cfc7b5cd9fdc50bd6fe2d3df
+source/ 資料夾：1491 個檔，樹雜湊 SHA-256 c0b2e431702c177619c48850ce899bc78dc4deb5d31360f62a20208812683c80
 Pikafish 建置紀錄：<倉庫資料夾>/pikafish-src/build-record.json  SHA-256 489173747f8de4abec4f9dda704538fecb24af4c02f294e57b8f7ead857ad738
 （樹雜湊＝每個檔「相對路徑＋NUL＋SHA-256＋換行」照路徑排序後再算 SHA-256）
 
@@ -28,15 +28,15 @@ Pikafish 建置紀錄：<倉庫資料夾>/pikafish-src/build-record.json  SHA-25
 輸出：
   ✔ 一致：<倉庫資料夾>/index.html 就是這份原始碼組出來的（忽略授權聲明、版本號、整包大小）
 ----------------------------------------
-第 2 步 release-verify：通過（結束代碼 0，0.0 秒）
+第 2 步 release-verify：通過（結束代碼 0，0.1 秒）
 指令（在倉庫資料夾執行）：node source/xiangqi-lab/tools/release-verify.js --dir .
 工具 SHA-256：4874be00c4f2fce8b777204299e23339abf56c472ee57bc2e603a5edaaf00e78
 輸出：
   成品核對：<倉庫資料夾>
-    ✔ release.json：版本 20261223-2239、html 586781f1e5c8、sw 0b3f85ed0176（檢查時間 2026-12-23T14:39:11.343Z）
-    ✔ index.html SHA-1 前 12 碼 586781f1e5c8，跟 release.json 一致
-    ✔ sw.js SHA-1 前 12 碼 0b3f85ed0176，跟 release.json 一致
-    ✔ 版本號：index.html 20261223-2239、sw.js 20261223-2239、release.json 20261223-2239，三個一樣
+    ✔ release.json：版本 20261224-0918、html 8960383a746c、sw 527c8a0e3840（檢查時間 2026-12-24T01:19:44.984Z）
+    ✔ index.html SHA-1 前 12 碼 8960383a746c，跟 release.json 一致
+    ✔ sw.js SHA-1 前 12 碼 527c8a0e3840，跟 release.json 一致
+    ✔ 版本號：index.html 20261224-0918、sw.js 20261224-0918、release.json 20261224-0918，三個一樣
     ✔ release.json 自己註明有 1 支模組跟當時的原始碼不同（05-settings.js）；原始模組不公開，外部核對不了這一欄
   
   ✔ index.html、sw.js 跟 release.json 一致
@@ -65,7 +65,7 @@ Pikafish 建置紀錄：<倉庫資料夾>/pikafish-src/build-record.json  SHA-25
   
   ✔ 全部符合（△ 是照實列出的缺口，不算失敗）
 ----------------------------------------
-第 4 步 run-tests：通過（結束代碼 0，511.6 秒）
+第 4 步 run-tests：通過（結束代碼 0，730.7 秒）
 指令（在倉庫資料夾執行）：node source/run-tests.js
 工具 SHA-256：6184c5cae9f566e4c12ccb7daf8ca3e89b8b0ec28f7d0a0f87a1bb47223e9fda
 輸出：
@@ -123,6 +123,7 @@ Pikafish 建置紀錄：<倉庫資料夾>/pikafish-src/build-record.json  SHA-25
   test-blind-new-game-1217.js	4/4	0/0	0/0	0/0
   test-blitz.js	14/14	1/1	3/3	0/0
   test-board-tap-snap-1211.js	4/4	0/0	0/0	0/0
+  test-board-tex-1224.js	4/4	0/0	0/0	0/0
   test-book-illegal-cut-1217.js	3/3	0/0	1/1	0/0
   test-bot-bubble-1222.js	7/7	0/0	1/1	0/0
   test-bty-resume-1216c.js	4/4	0/0	0/0	0/0
@@ -413,10 +414,14 @@ Pikafish 建置紀錄：<倉庫資料夾>/pikafish-src/build-record.json  SHA-25
   test-net-unilateral-1212.js	7/7	0/0	0/0	0/0
   test-netfetch-1117.js	0/0	0/0	0/0	11/12（略過 1）
   test-newjourney-entry-1116.js	4/4	0/0	2/2	0/0
+  test-no-alcohol-tobacco-data.js	0/0	7/7	0/0	0/0
   test-no-alcohol-tobacco.js	4/4	2/2	0/0	0/0
+  test-noalc-followup-1224.js	6/6	0/0	0/0	0/0
+  test-noalc-residual-1224.js	7/7	3/3	0/0	0/0
   test-noperp-draw-1212.js	2/2	0/0	0/0	0/0
   test-noscore.js	0/0	0/0	0/0	10/14（略過 4）
   test-notation-samefile-1212.js	6/6	0/0	0/0	0/0
+  test-oldwv-seg-1224.js	2/2	0/0	2/2	0/0
   test-omen-engpos-1213.js	3/3	0/0	0/0	0/0
   test-onerror-cdn-1221.js	5/5	0/0	4/4	0/0
   test-op-cap-skip-1220.js	3/3	0/0	0/0	0/0
@@ -442,6 +447,7 @@ Pikafish 建置紀錄：<倉庫資料夾>/pikafish-src/build-record.json  SHA-25
   test-p3-zh-narrow-1210.js	0/0	0/0	3/3	0/0
   test-pa020-021-1212.js	6/6	0/0	2/2	0/0
   test-pad-pointerup-1128.js	3/3	0/0	1/1	0/0
+  test-panel-scroll-1224.js	5/5	0/0	0/0	0/0
   test-park-adj-1218.js	3/3	0/0	0/0	0/0
   test-park-firstflat.js	8/8	0/0	1/1	0/0
   test-park-garden-1115.js	1/1	1/1	2/2	0/0
@@ -594,6 +600,7 @@ Pikafish 建置紀錄：<倉庫資料夾>/pikafish-src/build-record.json  SHA-25
   test-sw-offline.js	0/0	0/0	2/2	0/0
   test-td-orbit.js	1/1	0/0	3/3	0/0
   test-teacard-handicap-1218.js	2/2	0/0	0/0	0/0
+  test-team-names-1224.js	2/2	2/2	0/0	0/0
   test-telemetry.js	12/12	0/0	2/2	0/0
   test-terms-demo-en-1212.js	4/4	0/0	0/0	0/0
   test-terms-en-1211.js	5/5	0/0	1/1	0/0
@@ -861,11 +868,11 @@ Pikafish 建置紀錄：<倉庫資料夾>/pikafish-src/build-record.json  SHA-25
   test-zm-screen-data-1122.js	7/7	0/0	1/1	0/0
   test-zm-shijiao-1122.js	9/9	0/0	0/0	0/0
   test-zm-wind-resume-1218.js	3/3	0/0	0/0	0/0
-  合計	4511/4518（略過 7）	189/191（略過 2）	497/503（略過 6）	928/1054（略過 126）
+  合計	4537/4544（略過 7）	201/203（略過 2）	499/505（略過 6）	928/1054（略過 126）
   
-  交接單引用：行為 4511/4518（略過 7）、混合 189/191（略過 2）、原始碼比對 497/503（略過 6）、待分類 928/1054（略過 126），共 6266 項。
+  交接單引用：行為 4537/4544（略過 7）、混合 201/203（略過 2）、原始碼比對 499/505（略過 6）、待分類 928/1054（略過 126），共 6306 項。
   待分類的檔：test-bh-loading-1117.js、test-bh-sg-bgm-1116.js、test-bh-sg-bgm-1117b.js、test-bhfx.js、test-bhtd-combo.js、test-bhtd-r2.js、test-bhtd-rules.js、test-bhtl.js、test-bhx-allstars-1116.js、test-bhx-hold-1116.js、test-bhx-refit-1118.js、test-bhx-resume-1116.js、test-bhx-skip-1116.js、test-cap-crop-1117.js、test-cdn-svg-1117.js、test-daynight-1117.js、test-dgl.js、test-eng-over-1116.js、test-extra-bgm-1116.js、test-film-tap-1118.js、test-gc-native-1117.js、test-ghost-game-1116.js、test-grw-lv-1117.js、test-gsv-rules-1117.js、test-gxd-daily-1116.js、test-gxt-exit-1117.js、test-gxt-where-1117.js、test-home-c1-tap-1117.js、test-home-pano.js、test-i18n-ext-1117.js、test-i18n-select-1117.js、test-i18n-story.js、test-icon-gap-1117.js、test-imac-g1514.js、test-imac-h1514.js、test-imac-hfk-1117.js、test-imac-i1757.js、test-imac-j1757.js、test-imac-v1514.js、test-inst-stq-1117.js、test-ios-capsync-1118.js、test-ios-native-1116.js、test-jh-fade-1118.js、test-jianghu-1118.js、test-lang-default-1117.js、test-mnq-at-1117.js、test-mnq-skipall-1117.js、test-n33-warm-1118.js、test-netfetch-1117.js、test-noscore.js、test-opening-order-1117.js、test-osc-en-1118.js、test-park3d-capbase.js、test-park3d-ghostptr-1116.js、test-pjc-joincut-1116.js、test-port-yz-color-1116.js、test-pty-events-1116.js、test-pty-hint-wait-1117.js、test-pty-join-1117.js、test-pvp-faceoff-1121.js、test-r11-1117.js、test-r17-qa.js、test-r18-1117.js、test-r19-1117.js、test-r20-1117.js、test-r20-dbe-1117.js、test-r21-1117.js、test-r22-1117.js、test-r23-1117.js、test-r24-1117.js、test-r25-1117.js、test-r26-1117.js、test-r27-1117.js、test-r28-1117.js、test-r29b-1117.js、test-r29d-1117.js、test-r29e-1117.js、test-r30-1118.js、test-r31-1118.js、test-r32-1118.js、test-r33-1118.js、test-r34-1118.js、test-r35-1118.js、test-r36-1118.js、test-r37-1118.js、test-r38-1118.js、test-r39-1118.js、test-r4-1117.js、test-r40-1118.js、test-review-e-1117.js、test-season-card-1117.js、test-season-queue-1117.js、test-season-say-1117.js、test-sg2-def-1117b.js、test-sg2-drift-result-1117.js、test-sg2-edge-1117b.js、test-sg2-hud-1117.js、test-sg2-layout-1117b.js、test-sg2-premove-1117.js、test-sg2-select-1117.js、test-sg2-title-1117b.js、test-siege2-local.js、test-siege2.js、test-sitemap-places-1116.js、test-slot-msg-1117.js、test-support-pages-1117.js、test-toast-pass-1117.js、test-upd-notitle-1116.js、test-visit-place-1117.js、test-winter-scenes-1117.js、test-xsm-counter-1116.js、test-xsm-dark.js、test-xsm-stalls-1116.js、test-zm-medallion-1118.js
-  四欄合計：通過 6125、失敗 0、略過 141、預期失敗 0（其中預期失敗卻通過 0）；三類項數合計 6266（含略過），預期失敗另計。
+  四欄合計：通過 6165、失敗 0、略過 141、預期失敗 0（其中預期失敗卻通過 0）；三類項數合計 6306（含略過），預期失敗另計。
   略過的項目（這個環境跑不了、沒有執行，不算通過）：
     ﹣ test-android-roadmap.js：〔原始碼〕11/13 0452 驗證紀錄：4 步全過、沒有使用者資料夾路徑或 CR（0452 驗證紀錄只在開發者電腦的 opensource-stage/，公開副本沒有）
     ﹣ test-bh-sg-bgm-1116.js：配樂檔 bh_6～10 與新曲名都在（配樂只放 CDN）（沒有 data/bgm/blackhole 配樂與新曲名（只放 CDN，公開副本沒有））
