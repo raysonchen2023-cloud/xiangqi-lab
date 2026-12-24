@@ -574,6 +574,8 @@ html[data-era=ming] .topbar,html[data-era=qing] .topbar{border-bottom-width:4px}
 .item .lb{flex:none;min-width:42px;text-align:center;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .item .tx{flex:1;min-width:0}.item .tx b{display:block;font-family:var(--serif);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .tx span{font-size:12px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 12/24 版面規則：清單列的標題、說明放不下就換行，不用刪節號截掉（英文珍品冊「Reed-Flower Scroll」、主題訓練說明）；棋譜庫一次列幾千局，那裡照舊一行 */
+.item .tx b,.item .tx span{white-space:normal;overflow-wrap:break-word}.lib .item .tx b,.lib .item .tx span{white-space:nowrap}
 .item .rn{color:var(--red)}.item .res{font-size:12px;font-weight:700;flex:none}
 .more{margin:4px 12px 20px}
 .pl-list button{display:flex;justify-content:space-between;width:100%;padding:11px 4px;border-bottom:1px solid var(--line);font-size:15px}
@@ -1091,7 +1093,7 @@ html[data-theme=dark]:not([data-era]) .shp-rd .al,html[data-era=qin] .shp-rd .al
 
 /* 709 第二批：這站棋理、書架、行囊、起航、渡口的滿版頁（07f-ship.js shpPage）；cq＝字級跟著圖寬（cqw） */
 .shp-page.cq{container-type:inline-size}
-.shp-spot{max-width:52%}.shp-spot small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.shp-spot{width:max-content;max-width:52%;min-width:min-content}.shp-spot small{display:block;max-width:100%;white-space:normal;text-align:center;line-height:1.25;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}   /* 12/24 版面規則：小字放不下就換行，不用刪節號截掉（英文驛站「Play to level up」「puzzle letter」）；主字不折，框最窄也要包得住它（英文「Letters from This Dynasty」原本貼到框邊）；中文在「・」、空白處換，不從詞中間斷（keep-all） */
 .shp-spot.hot{background:#B5452B;border-color:#ffe08a;padding:9px 20px}.shp-spot.hot b{color:#fff;font-size:17px}
 .shp-spot.lk{border-color:#9a917f;box-shadow:none;background:rgba(20,16,12,.6)}.shp-spot.lk b{color:#ddd5c4}
 .shl-board{position:absolute;left:27.5%;width:45%;top:40.4%;height:18.4%;display:flex;flex-direction:column;justify-content:center;gap:.5cqw;color:#2a2018;font:500 2.4cqw/1.42 var(--serif,serif);pointer-events:none}
@@ -1440,6 +1442,19 @@ html[data-era=qin] .tile .ic:has(.eic),html[data-era=wudai] .tile .ic:has(.eic){
 html[data-era=wudai] .card,html[data-era=wudai] .tile{border-radius:16px}html[data-era=qin] .item,html[data-era=wudai] .item{border-radius:14px;border-color:var(--line)}
 html[data-era=qin] .hrec,html[data-era=wudai] .hrec,html[data-era=wudai] .instc{border-radius:16px}html[data-era=qin] .rd-gist,html[data-era=wudai] .rd-gist{border-radius:12px}
 html[data-era=qin] .view:has(>.shp-rd),html[data-era=wudai] .view:has(>.shp-rd){background:none}
+/* 12/24：舊引擎（Chrome／WebView 110 以前、iOS 16.1 以前）不認得 color-mix()，--paper-bar 整個失效 → 挑戰電腦選中的分頁字色退回跟底色同一色、整塊看不到字（Android 12 模擬器 WebView 91 實拍）。
+   這裡只在不支援時把用 color-mix 定義的變數換成單色，新引擎完全不套用；秦、五代、經典深色自己的 --paper-bar、--read-paper 選擇器較強，照舊 */
+@supports not (color:color-mix(in srgb,red,red)){
+  :root{--paper-bar:var(--card);--read-paper:var(--card);--ink-edge:var(--line);--ghost-edge:var(--line);--ink-halo:none}
+  html[data-era=qin],html[data-era=wudai]{--ink-edge:var(--line)}
+}
+/* 同一次：不認得 :has() 的引擎（Chrome／WebView 104 以前、iOS 15.3 以前），上面「挑戰電腦窄頂欄」那幾條沒生效 → 改看 07w8-shichen.js offtFit 掛在頂欄上的 .hasseg（英文那幾條在 OFFT_CSS） */
+@supports not selector(:has(*)){
+  @media (max-width:359px){
+    #topbar.hasseg #back{flex:0 0 44px;min-width:44px;max-width:44px;font-size:0;padding:0}#topbar.hasseg #back b{font-size:28px}
+    #topbar.hasseg #title{padding-inline:2px;max-height:none;overflow:visible}
+  }
+}
 /* 回饋 846（開發者 11/9 選：字級放大）：html[data-fz] 只在不是「標準」時才有，標準字級完全照舊。
    面板（sheet、xqSheet、結果視窗）、小說、設定頁用 zoom 整塊等比放大（寬度會自己縮回框內、換行，不會水平捲動）；
    面板的捲動框本身不放大、只放大裡面的東西，捲動位置才不會算錯。對局畫面只放大字（頭像、按鈕圖示、棋盤不動）。 */
@@ -1885,7 +1900,7 @@ html.xq-ipcompat body #topbar{padding-left:clamp(6px,calc((70px - var(--safeT))*
       if(!window.caches)return go();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf("xqlab-app-")===0}).map(function(k){return caches.delete(k)}))})
         .then(function(){return navigator.serviceWorker&&navigator.serviceWorker.getRegistration()}).then(function(r){return r&&r.update()}).catch(function(){}).then(go)}};setTimeout(chk,4000)})();
 </script>
-<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261223-2239";</script>
+<script>window.XQ_OFFLINE=true;window.XQ_BUILD="20261224-0918";</script>
 <script src="core.js"></script>
 <script src="engine.js"></script>
 <script src="local.js"></script>
@@ -2253,6 +2268,11 @@ async function wakeSync(){if(wakeBusy)return;wakeBusy=true;try{let need=false;
 function keepAwake(key,pred){if(pred)WAKE[key]={f:pred,seen:false,at:Date.now()};else delete WAKE[key];setTimeout(wakeSync,50)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wakeSync()});
 bgpEvery(()=>{if(wakeLk||Object.keys(WAKE).length)wakeSync()},3000);   /* 評比第 17、18 輪第 5 項：在背景不用每 3 秒檢查（回前景時上面 visibilitychange 會重新要求） */
+/* 剛出現在畫面上的捲動區，過一下再用程式捲（W526，12/24 建置 29 驗收，iPad 橫向：走過幾頁後開帳號面板，內容整片空白，6 次有 4 次）。
+   原因：iPhone、iPad 上每個捲動區是系統的捲動元件，剛出現的頭一兩格才建立；這時就設 scrollTop，系統那邊會漏掉、留在 0，
+   網頁卻以為捲到了，只畫目標附近，玩家看到的最上面就是空的（除錯器讀到系統在 0、網頁在 1152）。
+   做法：出現後至少 320ms，而且真的畫過 4 格，才執行 fn。電腦忙的時候一格很久，所以時間和格數都要到；切到背景時不畫，回來才接著數。 */
+function scrollWhenShown(el,fn){const t0=performance.now();let n=0;const f=()=>{if(!el||!el.isConnected)return;if(++n>=4&&performance.now()-t0>=320)fn();else requestAnimationFrame(f)};requestAnimationFrame(f)}
 function sheet(title,build){
   const re=sheetReNow();   /* 12/05 開發者錄影：門派小遊戲換難度，卡片先收下去再彈上來 → 用 sheetRe 換內容時，新卡片直接放在原位，不再收起、彈出 */
   try{if(!(history.state&&history.state.xqSheet)){const d=NAV_D+1;history.pushState({xqSheet:1,d},"",location.href);NAV_D=d;navMark(d,true,true)}}catch(e){}   /* 意見回饋 607：卡片那一層也登記（goUp 會跳過它） */
@@ -2277,6 +2297,12 @@ addEventListener("keydown",shEsc);
 let SH_RE=0;
 function sheetRe(open){SH_RE=Date.now();try{const r=open();if(r&&typeof r.catch==="function")r.catch(()=>{SH_RE=0})}catch(e){SH_RE=0}}
 function sheetReNow(){const t=SH_RE;SH_RE=0;if(!t||Date.now()-t>3000)return false;const o=document.getElementById("sheet");return!!(o&&!o.dataset.closing&&o.classList.contains("show"))}
+/* 12/24：iPhone 打字時（問小帥），系統把畫面往上推，面板上緣的輸入框頂到狀態列時間底下。打字期間面板改貼在鍵盤上緣，高度最多到狀態列下面 8px，太長就在面板裡捲；收鍵盤就還原 */
+function sheetKb(){const sh=document.getElementById("sheet"),vv=window.visualViewport;if(!sh||!vv)return;const a=document.activeElement,on=!!(a&&sh.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&innerHeight-vv.height>120);
+  if(!on){if(sh.dataset.kb){delete sh.dataset.kb;sh.style.bottom=sh.style.maxHeight=""}return}
+  const d=document.createElement("div");d.style.cssText="position:fixed;visibility:hidden;width:0;height:var(--safeT,0px)";document.body.append(d);const T=d.offsetHeight||0;d.remove();sh.dataset.kb="1";sh.style.bottom=Math.max(0,Math.round(innerHeight-vv.offsetTop-vv.height))+"px";sh.style.maxHeight=Math.round(vv.height-T-8)+"px";
+  const b=sh.querySelector(".sh-b");if(b){const r=a.getBoundingClientRect(),q=b.getBoundingClientRect();if(r.top<q.top||r.bottom>q.bottom)b.scrollTop+=r.top-q.top-8}}
+try{if(window.visualViewport)for(const e of["resize","scroll"])visualViewport.addEventListener(e,sheetKb);document.addEventListener("focusout",()=>setTimeout(sheetKb,60))}catch(e){}
 function closeSheet(fromPop){const a=$("#scrim"),b=$("#sheet");if(!b||b.dataset.closing)return;b.dataset.closing=1;b.classList.remove("show");a&&a.classList.remove("show");setTimeout(()=>{a&&a.remove();b.remove()},220);
   if(fromPop===true)return;const href=location.href;
   /* 用按鈕、點背景、往下拉關掉：把開卡片時推進去的那筆退掉；緊接著換頁或又開了一張卡片就不退 */
@@ -2475,6 +2501,7 @@ body:has(.shl-board)>.xqbot,body:has(.bt2)>.xqbot{display:none!important}
 html[lang^=en] .me-seal{writing-mode:horizontal-tb;width:auto;min-width:60px;max-width:140px;height:auto;min-height:60px;padding:6px 8px;font-size:12px;line-height:1.15;text-align:center;white-space:normal;word-break:normal;overflow-wrap:break-word}
 html[lang^=en] .me-seal .two{writing-mode:horizontal-tb;letter-spacing:0}
 html[lang^=en] #title .sw7-hd{white-space:normal;overflow:visible;text-overflow:clip;font-size:10.5px;line-height:1.25;letter-spacing:0}
+@media (max-width:480px){#topbar #back[data-bks]{flex:0 0 44px!important;min-width:44px!important;max-width:44px!important;font-size:0!important;padding:0!important}#topbar #back[data-bks] b{font-size:28px!important}}
 @media (max-width:480px){html[lang^=en] #title:has(.sw7-hd){display:block!important;-webkit-line-clamp:unset!important;max-height:none!important;overflow:visible!important}}
 html .toast{z-index:9990}
 .xqs.xqs{bottom:auto;max-height:calc(100% - var(--xqT,56px) - var(--xqB,64px) - 16px)}
@@ -2987,22 +3014,32 @@ function sndPill(show){let p=document.getElementById("sndPill");if(!show){if(p)p
   p=document.createElement("div");p.id="sndPill";p.textContent="🔇 點任意處喚醒聲音";document.body.append(p);setTimeout(()=>{if(p.isConnected)p.remove()},8000);
   sndPillAt();setTimeout(sndPillAt,300);setTimeout(sndPillAt,1500)}
 /* v5 改善單 R07（聲音提示避讓）：頂欄下置中的位置在對局頁正好壓在對手（黑方）那一條上——直式蓋到對手名字，橫放（左棋盤、右資訊欄）蓋到右欄最上面的黑方資訊。
-   對局頁（有 gameLayout 的 #pTop）才挪：依序試 ①原位置 ②工具列正下方（橫放時右欄工具列下面那片空白）③工具列正上方（直式時狀態列和工具列之間的空白）
-   ④棋盤左邊空白 ⑤棋盤右邊空白 ⑥狀態列下方 ⑦右下角；第一個完全不碰頂欄、雙方資訊、棋盤、狀態、著法條、工具列、小帥的就用它，都碰到就挑碰到面積最小的。
+   對局頁（有 gameLayout 的 #pTop）和看棋頁（#vTop，12/24 加：提示壓到對手名字）才挪：依序試 ①原位置 ②工具列正下方（橫放時右欄工具列下面那片空白）③工具列正上方（直式時狀態列和工具列之間的空白）
+   ④棋盤左邊空白 ⑤棋盤右邊空白 ⑥狀態列下方 ⑦右下角；第一個完全不碰頂欄、雙方資訊、棋盤、狀態、著法條、工具列、小帥的就用它，都碰到就挑碰到面積最小的（12/24：蓋到鈕算 20 倍，寧可蓋到字也不蓋鈕）。
    其他頁照舊在頂欄下置中。換頁、轉向時重算（提示只活 8 秒） */
-function sndPillAt(sm){const p=document.getElementById("sndPill");if(!p)return;p.style.left="";p.style.top="";p.style.transform="";
+function sndPillAt(sm){const p=document.getElementById("sndPill");if(!p||p.dataset.mini)return;p.style.left="";p.style.top="";p.style.transform="";
   if(!sm)Object.assign(p.style,{padding:"",fontSize:""});
-  if(!document.getElementById("pTop")){const t=[...document.querySelectorAll(".topbar")].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().bottom).sort((x,y)=>y-x)[0];if(t&&p.getBoundingClientRect().top<t+4)p.style.top=Math.round(t+8)+"px";return}   /* 11/13 hspx 1098：場景頁頂欄有星晷時比較高，原本固定在安全區下 64px 會蓋到「第 N 天」那行（英文還折成兩行）；改成一律放在頂欄下緣下面 */
-  const r=p.getBoundingClientRect(),w=r.width,h=r.height,vw=innerWidth,vh=innerHeight,m=8;if(!w||!h)return;
+  if(!document.getElementById("pTop")&&!document.getElementById("vTop")){const t=[...document.querySelectorAll(".topbar")].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().bottom).sort((x,y)=>y-x)[0]||0;if(p.getBoundingClientRect().top<t+4)p.style.top=Math.round(t+8)+"px";sndPillFree(p,t);return}   /* 11/13 hspx 1098：場景頁頂欄有星晷時比較高，原本固定在安全區下 64px 會蓋到「第 N 天」那行（英文還折成兩行）；改成一律放在頂欄下緣下面 */
+  const r=p.getBoundingClientRect(),vw=innerWidth,vh=innerHeight,m=8;let w=r.width,h=r.height;if(!w||!h)return;
   const R=s=>{const e=document.querySelector(s);if(!e||!e.getClientRects().length)return null;const b=e.getBoundingClientRect();return b.width>1&&b.height>1?b:null};
-  const ob=["#topbar","#pTop","#pBot","#bbox","#stat","#strip",".evline","#acts",".xqbot"].map(R).filter(Boolean),A=R("#acts"),Bx=R("#bbox"),S=R("#stat");
+  const Bd=()=>{const e=document.querySelector("#bbox svg"),b=R("#bbox svg"),v=b&&e.viewBox&&e.viewBox.baseVal;if(!v||!v.width||!v.height)return R("#bbox");const k=Math.min(b.width/v.width,b.height/v.height),x=(b.width-v.width*k)/2,y=(b.height-v.height*k)/2;return{left:b.left+x,right:b.right-x,top:b.top+y,bottom:b.bottom-y}};   /* 12/24：直式高螢幕棋盤上下有留白，只算畫出來的棋盤，提示才放得進留白 */
+  const ob=["#topbar","#pTop","#pBot","#vTop","#vBot","#stat","#strip",".evline","#acts",".xqbot"].map(R).concat([Bd()]).filter(Boolean).concat(sndPillObs().map(b=>{b.k=20;return b})),A=R("#acts"),Bx=R("#bbox"),S=R("#stat");
   const C=[[r.left,r.top]];if(A){const x=A.left+A.width/2-w/2;C.push([x,A.bottom+8],[x,A.top-h-8])}
   if(Bx)C.push([(Bx.left-w)/2,Bx.top+8],[Bx.right+(vw-Bx.right-w)/2,Bx.top+8]);if(S)C.push([S.left+S.width/2-w/2,S.bottom+8]);C.push([vw-w-12,vh-h-12]);
   for(const b of ob){const y=b.bottom+4;C.push([vw/2-w/2,y],[m,y],[vw-w-m,y])}
-  const cost=([x,y])=>{if(x<m||y<m||x+w>vw-m||y+h>vh-m)return 1e12;let c=0;for(const b of ob){const ix=Math.min(x+w,b.right+4)-Math.max(x,b.left-4),iy=Math.min(y+h,b.bottom+4)-Math.max(y,b.top-4);if(ix>0&&iy>0)c+=ix*iy}return c};
+  const cost=([x,y])=>{if(x<m||y<m||x+w>vw-m||y+h>vh-m)return 1e12;let c=0;for(const b of ob){const ix=Math.min(x+w,b.right+4)-Math.max(x,b.left-4),iy=Math.min(y+h,b.bottom+4)-Math.max(y,b.top-4);if(ix>0&&iy>0)c+=ix*iy*(b.k||1)}return c};
   let best=C[0],bc=Infinity;for(const c of C){const k=cost(c);if(k<bc){bc=k;best=c}if(k===0)break}
-  if(bc>0&&!sm){Object.assign(p.style,{padding:"2px 9px",fontSize:"11px"});return sndPillAt(1)}
+  if(bc>0&&!sm){Object.assign(p.style,{padding:"2px 9px",fontSize:"12px"});return sndPillAt(1)}
+  const scan=()=>{for(let y=m;bc>0&&y+h<=vh-m;y+=6)for(let x=vw-w-m;x>=m;x-=16){const k=cost([x,y]);if(k<bc){bc=k;best=[x,y];if(!k)break}}};if(bc>0)scan();   /* 固定幾個位置都不行 → 由上往下整面找 */
+  if(bc>0){p.dataset.mini="1";p.title="點任意處喚醒聲音";p.textContent="🔇";const q=p.getBoundingClientRect();w=q.width;h=q.height;bc=Infinity;scan()}   /* 12/24：縮小了還是找不到空位 → 只留一顆小圖示，不壓名字和鈕 */
   if(best!==C[0])Object.assign(p.style,{left:Math.round(best[0])+"px",top:Math.round(best[1])+"px",transform:"none"})}
+/* 12/24：提示會蓋到底下的鈕（棋規）和面板標題。畫面上看得到的鈕、連結、輸入框、標題都算障礙；有面板時只看面板裡的。佔掉大半個畫面的（整張場景圖）不算 */
+function sndPillObs(){const W=innerWidth*innerHeight,S=document.querySelector("#sheet.show,.modal"),L=[];for(const e of(S||document).querySelectorAll("button,a[href],input,textarea,select,[role=button],h1,h2,h3,.sh-t,.shp-spot")){if(e.closest("#sndPill,.topbar"))continue;const b=e.getBoundingClientRect();if(b.width<2||b.height<2||b.bottom<0||b.top>innerHeight||b.width*b.height>W*.4)continue;L.push(b);if(L.length>400)break}return L}
+/* 沒有棋盤的頁：原位置（頂欄正下方置中）沒蓋到東西就不動；不然由上往下找第一塊空的（中、左、右），都沒有就挑蓋到最少的 */
+function sndPillFree(p,t){const r=p.getBoundingClientRect(),w=r.width,h=r.height,m=8,ob=sndPillObs();if(!w||!h)return;
+  const cost=(x,y)=>{let c=0;for(const b of ob){const ix=Math.min(x+w,b.right+2)-Math.max(x,b.left-2),iy=Math.min(y+h,b.bottom+2)-Math.max(y,b.top-2);if(ix>0&&iy>0)c+=ix*iy}return c};
+  let bc=cost(r.left,r.top),best=null;for(let y=Math.max(t+8,m);bc>0&&y+h<=innerHeight-m;y+=6)for(const x of[(innerWidth-w)/2,m,innerWidth-w-m]){const k=cost(x,y);if(k<bc){bc=k;best=[x,y];if(!k)break}}
+  if(best)Object.assign(p.style,{left:Math.round(best[0])+"px",top:Math.round(best[1])+"px",transform:"none"})}
 addEventListener("resize",()=>setTimeout(sndPillAt,200));addEventListener("hashchange",()=>{setTimeout(sndPillAt,400);setTimeout(sndPillAt,1500)});
   /* 開發者 11/11 選 ChatGPT UI 報告 UI-05：聲音提示原本一直閃在右下角，蓋在設定、首頁底部按鈕和小帥上；改成頂欄正下方置中、不閃，8 秒後自己收起（點任何地方也會收起） */
   (()=>{try{const s=document.createElement("style");s.id="sndPillPos";s.textContent="#sndPill{right:auto!important;bottom:auto!important;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);animation:none!important;opacity:.9;font-size:12.5px;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}";document.head.append(s)}catch(e){}})();
@@ -3474,20 +3511,25 @@ function boardBG(T,eR,eD,u,flip,imgK){
     +`<linearGradient id="prim${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>`
     +`<radialGradient id="phl${u}" cx=".4" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity=".08"/><stop offset=".85" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>`
     +`<linearGradient id="pdk${u}" x1="0" y1="0" x2="0" y2="1"><stop offset=".4" stop-color="#000" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>`;
-  // 材質（pattern，畫一次就好）
-  const TX={grain:[300,64,`<g fill="none" stroke="#3a1d05" stroke-opacity=".09" stroke-width="1.1"><path d="M0 6C60 2 120 12 180 7S260 3 300 6M0 19C70 15 110 26 190 20S270 16 300 19M0 31C40 29 90 36 150 32S250 27 300 31M0 45C80 41 140 51 210 46S280 42 300 45M0 57C50 55 120 61 170 58S260 54 300 57"/></g><g fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1.4"><path d="M0 12C70 9 130 17 200 13S270 10 300 12M0 38C60 35 140 43 220 39S280 36 300 38"/></g>`],
-    slips:[28,90,`<path d="M.5 0V90" stroke="#000" stroke-opacity=".1"/><path d="M1.5 0V90" stroke="#fff" stroke-opacity=".14"/><path d="M8 0V90M19 0V90" stroke="#2a3a1a" stroke-opacity=".05" stroke-width="2"/>`],
-    speck:[46,38,`<g fill="#3a2410" fill-opacity=".14"><circle cx="5" cy="7" r="1"/><circle cx="21" cy="3" r=".7"/><circle cx="33" cy="15" r="1.2"/><circle cx="12" cy="26" r=".8"/><circle cx="40" cy="31" r=".9"/><circle cx="27" cy="34" r=".6"/></g><g fill="#fff" fill-opacity=".2"><circle cx="16" cy="13" r=".9"/><circle cx="38" cy="5" r=".7"/><circle cx="5" cy="33" r=".8"/></g>`],
-    crackle:[150,150,`<path d="M0 37L30 50L57 20L87 33L117 10L150 37M30 50L37 87L13 110L0 117M37 87L77 97L87 33M77 97L103 120L150 107M103 120L97 150M117 10L127 0M123 67L150 77M87 33L123 67L103 120M13 110L20 150" fill="none" stroke="${G}" stroke-opacity=".13" stroke-width=".9"/>`]};
-  if(TX[tex])d+=`<pattern id="tx${u}" width="${TX[tex][0]}" height="${TX[tex][1]}" patternUnits="userSpaceOnUse">${TX[tex][2]}</pattern>`;
-  if(D&&D.band)d+=`<pattern id="bd${u}" width="${D.band[0]}" height="${D.band[1]}" patternUnits="userSpaceOnUse" x="2" y="2">${sub(D.band[2])}</pattern>`;
+  /* 材質：直接畫，不用 pattern（W525，12/24 驗收：Android 16 模擬器的 WebView 133，平面棋盤上面的標題列、對手列整塊沒畫出來）。
+     原因：pattern 要先在旁邊畫好一格再回來貼，畫面畫到一半就得換手；接下來棋盤的線要用多重取樣，前面已經畫好的（標題列、對手列）在這時整塊丟掉。
+     把一格的線平移、接成一條長路徑就不用換手，也只多一個元素。離邊 4 單位，圓角外不會有線；寬高微調到剛好整數格（不到 6%，看不出來） */
+  const tile=([w,h,P])=>{const W=552,HH=H-8,nx=Math.round(W/w),ny=Math.round(HH/h),mv=(p,x,y)=>p.replace(/([MCSLHV])([^A-Za-z]*)/g,(m,c,n)=>{let i=0;return c+n.replace(/-?[\d.]+/g,v=>{const X=c==="H"||(c!=="V"&&i++%2===0);return" "+ +(+v+(X?x:y)).toFixed(2)}).trim()});
+    return`<g transform="translate(4 4) scale(${+(W/(nx*w)).toFixed(4)} ${+(HH/(ny*h)).toFixed(4)})">${P.map(([a,p])=>{let q="";for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)q+=mv(p,x*w,y*h);return`<path d="${q}" ${a}/>`}).join("")}</g>`};
+  const dot=a=>a.map(([x,y,r])=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`).join("");
+  const TX={grain:[300,64,[['fill="none" stroke="#3a1d05" stroke-opacity=".09" stroke-width="1.1"',"M0 6C60 2 120 12 180 7S260 3 300 6M0 19C70 15 110 26 190 20S270 16 300 19M0 31C40 29 90 36 150 32S250 27 300 31M0 45C80 41 140 51 210 46S280 42 300 45M0 57C50 55 120 61 170 58S260 54 300 57"],
+      ['fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1.4"',"M0 12C70 9 130 17 200 13S270 10 300 12M0 38C60 35 140 43 220 39S280 36 300 38"]]],
+    slips:[28,90,[['stroke="#000" stroke-opacity=".1"',"M.5 0V90"],['stroke="#fff" stroke-opacity=".14"',"M1.5 0V90"],['stroke="#2a3a1a" stroke-opacity=".05" stroke-width="2"',"M8 0V90M19 0V90"]]],
+    speck:[46,38,[['fill="#3a2410" fill-opacity=".14"',dot([[5,7,1],[21,3,.7],[33,15,1.2],[12,26,.8],[40,31,.9],[27,34,.6]])],['fill="#fff" fill-opacity=".2"',dot([[16,13,.9],[38,5,.7],[5,33,.8]])]]],
+    crackle:[150,150,[[`fill="none" stroke="${G}" stroke-opacity=".13" stroke-width=".9"`,"M0 37L30 50L57 20L87 33L117 10L150 37M30 50L37 87L13 110L0 117M37 87L77 97L87 33M77 97L103 120L150 107M103 120L97 150M117 10L127 0M123 67L150 77M87 33L123 67L103 120M13 110L20 150"]]]};
+  if(D&&D.band&&!imgK)d+=`<pattern id="bd${u}" width="${D.band[0]}" height="${D.band[1]}" patternUnits="userSpaceOnUse" x="2" y="2">${sub(D.band[2])}</pattern>`;
   if(tex==="sheen"||tex==="gloss")d+=`<linearGradient id="sh${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${tex==="gloss"?.5:.16}"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#fff" stop-opacity="${tex==="gloss"?.18:.07}"/><stop offset=".85" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
   d+=`</defs>`;
   let s=d;
   // 1. 板身：底下露出一條較深的側邊（厚度），頂面再蓋上去
   s+=`<rect x="0" y="0" width="560" height="620" rx="14" fill="${bgF}"/><rect x="0" y="0" width="560" height="620" rx="14" fill="#000" opacity=".42"/>`;
   s+=`<rect x="0" y="0" width="560" height="${H}" rx="13" fill="${bgF}"/>`;
-  if(TX[tex])s+=`<rect x="0" y="0" width="560" height="${H}" rx="13" fill="url(#tx${u})"/>`;
+  if(TX[tex])s+=tile(TX[tex]);
   if(tex==="sheen"||tex==="gloss")s+=`<rect x="0" y="0" width="560" height="${H}" rx="13" fill="url(#sh${u})"/>`;
   // 2. 倒角：上緣亮、下緣暗
   s+=`<rect x="1.5" y="1.5" width="557" height="${H-3}" rx="12" fill="none" stroke="url(#bvl${u})" stroke-width="3"/>`;
@@ -3533,6 +3575,10 @@ function boardBG(T,eR,eD,u,flip,imgK){
   s+=`<g font-size="12" fill="${G}" text-anchor="middle" font-family="var(--sans)">`;
   for(let c=0;c<9;c++)s+=`<text x="${px(c)}" y="22">${flip?CN[c+1]:String(c+1)}</text><text x="${px(c)}" y="604">${flip?String(9-c):CN[9-c]}</text>`;
   return s+`</g>`}
+/* W525：同一張圖磚裡，先畫的東西會被後面的向量線條弄丟（只拿掉 pattern，3D 切回平面時標題列上緣還會缺一條）。Android 讓棋盤、開局門派的小圖示各自一層，
+   線條就不會跟標題列、文字畫在同一張。用 backface-visibility 不用 transform：不影響棋盤原本的翻轉和縮放。iPhone、iPad 沒有這個問題，不加 */
+function bdLayerCss(){if(!/Android/i.test(navigator.userAgent||"")||document.getElementById("bdLay"))return;const e=document.createElement("style");e.id="bdLay";e.textContent=".boardbox>svg,.osc-sym{backface-visibility:hidden}";document.head.append(e)}
+try{bdLayerCss()}catch(e){}
 const BD_BIGSEL=true;   /* 開發者 11/11 選規劃書方案 09：選起的棋子放大 12% */
 function Board(onTap,onSwipe){
   const NS="http://www.w3.org/2000/svg",X0=40,Y0=40,S=60;
@@ -4001,8 +4047,9 @@ function setTop(title,back,right){{const mc=document.getElementById("meChip");if
   const tr=$("#topRight");tr.innerHTML="";if(right)for(const[icon,fn,label]of right){const b=document.createElement("button");b.className="ib";b.textContent=icon;b.title=label||"";if(label){b.setAttribute("aria-label",label);b.dataset.lb=label}if(label==="回首頁")b.dataset.home="1";   /* 11/17 第 20 輪 D N4：data-lb 留原本的中文名（不翻），06-cpu、07bht、07bhg、07t3 改用 [data-lb="…"] 找這顆鈕，aria-label／title 才能在英文介面翻成英文 */b.onclick=fn;tr.append(b)}
   // 全螢幕畫面（沒有底部導覽列）一律加「回首頁」，加入主畫面的 App 模式沒有瀏覽器上一頁也能回去
   /* 開發者 11/11 選 ChatGPT UI 報告 UI-10：手機上下棋時頂欄太擠（返回、模式、好幾個純圖示，頁名被擠成「朝…」）。
-     對局頁（挑戰電腦、擂台、同桌、雲河棋路、錯棋重練）寬度不到 520 時，右邊兩個以上的圖示收進一顆「⋯」，點了列出每一項的圖示＋名稱；地圖鈕照舊 */
-  try{if(right&&right.length>=2&&innerWidth<520&&/^#\/(cpu|arena|pvp|journey\/play|redo\/play)(\/|$)/.test(location.hash||""))topMore(tr,right)}catch(e){}
+     對局頁（挑戰電腦、擂台、同桌、雲河棋路、錯棋重練）寬度不到 520 時，右邊兩個以上的圖示收進一顆「⋯」，點了列出每一項的圖示＋名稱；地圖鈕照舊。
+     12/24：其他有返回鍵、右邊三個以上圖示的頁（看棋頁的翻轉、報告、匯出、資訊）也收，不然 390 寬標題只剩「龔曉民 對 …」 */
+  try{if(right&&right.length>=2&&innerWidth<520&&/^#\/(cpu|arena|pvp|journey\/play|redo\/play)(\/|$)/.test(location.hash||""))topMore(tr,right);else if(right&&back&&right.length>=3&&innerWidth<520)topMore(tr,right)}catch(e){}
   if(back&&back!=="#/"&&!(right&&right.length>=2)){const h=document.createElement("button");h.className="ib";h.textContent="🏠";h.title="回首頁";h.setAttribute("aria-label","回首頁");h.dataset.home="1";h.onclick=()=>goHome();tr.append(h)}}   /* 11/17 第 19 輪 D P2-4：標 data-home（07t3、07w9 用它找這顆鈕），英文介面的 aria-label／title 才能翻成 Home（07i18n I18N_AGUARD 拿掉回首頁） */   /* 意見回饋 607：🏠 退回首頁，不往前推一頁 */
 function topMore(tr,right){try{topMoreRun.w=false}catch(e){}   /* 第 23 輪 R23-1：新的頁面（頂欄重畫）不再等上一張選單的 popstate */
   const bs=[...tr.querySelectorAll(".ib")];bs.forEach(b=>b.hidden=true);const m=document.createElement("button");m.className="ib";m.textContent="⋯";m.title="更多";m.setAttribute("aria-label","更多："+right.map(r=>r[2]||r[0]).join("、"));
@@ -9181,7 +9228,7 @@ function BookChapter(v,b,n,tab){b=b===2?2:1;n=Math.max(1,+n|0);const game=tab===
 const pplTag=x=>{const n=String(x&&x.note||""),[t,c]=/^📜\s*真假未定/.test(n)?["真假未定","#B5652E"]:/^📜/.test(n)?["真實人物","#2F6B4F"]:["虛構人物","#8A6D5A"];return` <span style="display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:9px;border:1px solid ${c};color:${c};vertical-align:2px">${t}</span>`};
 /* 第二集《紙譜新局》也有人物與年表（story/book2/people.json → park-legend2.json）：bk=2 讀第二集的資料，「回人物列表」也回第二集 */
 async function legendTimeline(keep,bk){bk=bk===2?2:1;const D=await (bk===2?legendData2():legendData());if(!D)return;const P=D.people||[],T=D.timeline||[];
-  if(keep)setTimeout(()=>{const s=document.getElementById("sheet");if(!s)return;s.scrollTop=keep[0];const sb=s.querySelector(".sh-b");if(sb)sb.scrollTop=keep[1]},40);
+  if(keep)setTimeout(()=>{const s=document.getElementById("sheet");if(s)scrollWhenShown(s,()=>{s.scrollTop=keep[0];const sb=s.querySelector(".sh-b");if(sb)sb.scrollTop=keep[1]})},0);
   sheet("📅 人物與年表",b=>{b.innerHTML=`<div class="sec-t" style="margin-top:0">人物</div>${P.map(x=>{const im=PIMG[x.name];return`<div class="ppl" data-pp="${esc(x.name)}" role="button" tabindex="0" data-axk style="cursor:pointer;${im?"":""}"${im?' style="flex-direction:row;gap:10px;align-items:center"':""}>${im?`<img src="${im}" alt="" onerror="if(xqImgCdnWait(this))return;this.remove()" style="flex:none;width:52px;height:70px;object-fit:contain">`:""}<div class="pn" style="flex:1;min-width:0"><b>${esc(x.name)}</b>${pplTag(x)}（${x.born}${x.died?"–"+x.died:""}）${ageOfP(x)?`<span class="muted" style="font-size:12.5px">${esc(ageOfP(x))}</span>`:""}<small>${esc(x.note||"")}</small>${x.verse?`<small style="font-family:var(--serif);font-style:italic;margin-top:2px">${esc(String(x.verse).split(/[。\n]/).filter(Boolean).slice(0,2).join("，"))}</small>`:""}</div></div>`}).join("")}
     <div class="sec-t">大事年表</div>${T.map(x=>`<div class="tlr"><div class="ty"><b>${x.y}</b><small>${esc(x.era||"")}</small></div><div class="tt">${x.h?"📜":"🪨"} ${esc(x.t)}</div></div>`).join("")}
     <p class="muted" style="font-size:12px;line-height:1.7;margin-top:8px">${bk===2?"📜 是真實的歷史；🪨 是紙譜新局的故事（虛構）。錢滿川、白映紅、方小醒和雲河鎮都是編的；徐芝、陳學禮、朱晉楨是真有其人，跟他們下棋的事是故事裡編的。":"📜 是真實的歷史；🪨 是石桌往事的故事（虛構）。沈石川、柳寒舟、阿古拉、周文淵和雲河鎮都是編的。"}</p>`;
@@ -20745,7 +20792,7 @@ function yzSight(k){const s=YZ_SIGHT[k];if(!s)return;vibrate(5);const show=()=>s
   (typeof relicSightDrop==="function"?relicSightDrop("y",k,s[0]):typeof relicDrop==="function"?relicDrop(k,.15):Promise.resolve(false)).then(got=>{if(!got)show()}).catch(show)}
 function yzInn(v,k){if(!YZ_ON||!YZ_READY.has(k))return;const S=YZ_SPOT[k],pad=v.querySelector(".pad");if(!S||!pad)return;yzCss();
   const T=SHIP_STOP[k]||{},nu=yzUnread(k),Sx=jSecrets();
-  const sp=[["yzTr",S.tr,"🏮 路過的旅人",(YZ_NOLIST_ON?"Lv "+xpInfo().L+"・":"")+(INN.length+(typeof igCount==="function"?igCount(k):0))+" 位・下棋練等","hot"],["yzSec",S.sec,"🗝 秘境棋友","找到 "+Object.keys(Sx).length+"／"+SECRETS.length],["yzMail",S.mail,k==="classic"?"📮 信箱":"📮 這一朝的信",nu?"🆕 "+nu+" 封新信":"書信往來"]];
+  const sp=[["yzTr",S.tr,"🏮 路過的旅人",((L,n)=>yzEn()?L+n+" players\u00a0· Play to level up":L.replace(" · ","・")+n+" 位・下棋練等")(YZ_NOLIST_ON?"Lv "+xpInfo().L+" · ":"",INN.length+(typeof igCount==="function"?igCount(k):0))/* 英文自己寫：換行時「·」留在上一行 */,"hot"],["yzSec",S.sec,"🗝 秘境棋友","找到 "+Object.keys(Sx).length+"／"+SECRETS.length],["yzMail",S.mail,k==="classic"?"📮 信箱":"📮 這一朝的信",nu?"🆕 "+nu+" 封新信":"書信往來"]];
   if(S.ling)sp.push(["yzLing",S.ling,"🏯 點將台","將令 "+lingN()+" 枚"]);
   const road=k!=="classic"||!YZ_ROAD_ON?"":SHIP_ROUTE.filter(e=>e!=="classic"&&YZ_ROAD[e]).map(e=>{const p=YZ_ROAD[e],lk=eraLocked(e),SS=typeof sealOf==="function"?(sealCss(),sealOf(e)):null,ln=!lk&&(SS?SS.n>0:shipLearned(e)),gd=ln&&SS&&SS.gold,u=!lk&&yzUnread(e),t=YZ_SEAL[e]||eraLabel(e);
     return(lk?`<i class="yz-fog" style="left:${p[0]}%;top:${p[1]-3.5}%"></i>`:"")+`<button class="yz-seal${lk?" lk":ln?" ln":""}${gd?" gd":""}${t.length>1?" w2":""}" data-yze="${e}" style="left:${p[0]}%;top:${p[1]}%" aria-label="${esc(innName(e))}${lk?"（星槎還沒停靠）":gd?"（千秋印鑄成金印了）":ln?`（千秋印亮了 ${SS?SS.n+"／"+SS.N:""} 邊）`:""}${u?"，有新信":""}">${esc(t)}${u?"<i></i>":""}</button>`}).join("");
@@ -21657,7 +21704,8 @@ function acctOpenSet(){try{sessionStorage.setItem("smReopen","smLock")}catch(e){
   /* 12/10 建置 12 驗收（iMac Claude 2，iPad 13 吋橫向）：面板還在打開的動畫中就 smooth 捲，4 次有 3 次停在最上面（#acSet 在視窗下面約 1100pt）。
      捲完 400、900、1500ms 各看一次：帳號段頂端不在畫面上半部，就找會捲的那一層（例如 .xqs-b）直接設 scrollTop，不再靠 smooth */
   const seen=c=>{const r=c.getBoundingClientRect(),h=window.innerHeight||document.documentElement.clientHeight||800;return r.top>=-4&&r.top<=h*0.6};
-  const hard=c=>{try{let p=c.parentElement;while(p&&p!==document.body){const cs=getComputedStyle(p);if(/(auto|scroll)/.test(cs.overflowY)&&p.scrollHeight>p.clientHeight+1){p.scrollTop+=c.getBoundingClientRect().top-p.getBoundingClientRect().top-8;return}p=p.parentElement}c.scrollIntoView({block:"start"})}catch(e){}};
+  const hard=c=>{try{const X=c.closest&&c.closest(".xqs");if(X&&X._S){X._S.go(c);return}   /* W526：在面板裡一律走面板自己的捲動，它會等面板畫出來；這裡直接設，iPad 會空白 */
+    let p=c.parentElement;while(p&&p!==document.body){const cs=getComputedStyle(p);if(/(auto|scroll)/.test(cs.overflowY)&&p.scrollHeight>p.clientHeight+1){p.scrollTop+=c.getBoundingClientRect().top-p.getBoundingClientRect().top-8;return}p=p.parentElement}c.scrollIntoView({block:"start"})}catch(e){}};
   const go=()=>{let n=0;const t=setInterval(()=>{const c=document.getElementById("acSet");if(c&&c.getBoundingClientRect().width>0){clearInterval(t);try{c.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){c.scrollIntoView()}[400,900,1500].forEach(ms=>setTimeout(()=>{const d=document.getElementById("acSet");if(d&&!seen(d))hard(d)},ms))}else if(++n>40)clearInterval(t)},100)};
   if(/^#\/settings/.test(location.hash||"")){try{const b=document.getElementById("smLock");if(b)b.click()}catch(e){}go();return}
   location.hash="#/settings";go()}
@@ -21762,7 +21810,7 @@ function portFx(v,k){const P=v&&v.querySelector(".shp-page.cq");if(!P||k!=="clas
         /* 視差最大 9px、浮島起伏 3px（CSS px），週期 6.8 秒、各島相位不同；portdepth.py 已檢查不會拉破 */
         const s=W/768,t=(now-t0)/1000,px=PFX_M*SPX.cx,py=PFX_M*SPX.cy;
         gl.uniform2f(U.par,px/s,py/s);gl.uniform1f(U.bob,3/s);gl.uniform1f(U.t,t%88660);gl.uniform1f(U.k,1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-        for(const[b,[d,g,ph]]of SP)b.style.translate=`${(d*px).toFixed(2)}px ${(d*py+3*g*Math.sin(2*Math.PI*(t/6.8+ph))).toFixed(2)}px`;
+        for(const[b,[d,g,ph]]of SP)b.style.translate=`${(d*px).toFixed(2)}px ${(d*py+3*g*Math.sin(2*Math.PI*(t/6.8+ph))+(+b.dataset.spfY||0)).toFixed(2)}px`;   /* 12/24：加上 07sp 防重疊推開的量，不然每一格都把它蓋掉，320 寬標籤一直疊著 */
         if(first){first=false;base.style.visibility="hidden";P.classList.add("pfx-on")}}
       requestAnimationFrame(step)};
     requestAnimationFrame(step);
@@ -21880,7 +21928,7 @@ function chdCss(){if(typeof document==="undefined"||document.getElementById("chd
 .chd-sil.lit{filter:none;opacity:1;transform:scale(1.08)}
 .chd-eb{display:flex;flex-direction:column;gap:8px;margin-top:12px}.chd-eb .btn{width:100%;margin:0}
 .chd-root{display:block;width:100%;text-align:left;margin:0 0 10px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit;cursor:pointer}
-.chd-root.full{border-color:#C8962E;box-shadow:0 0 0 1px #C8962E inset}.chd-rh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.chd-rh span{font-size:13px;color:var(--accent);font-weight:700}
+.chd-root.full{border-color:#C8962E;box-shadow:0 0 0 1px #C8962E inset}.chd-rh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.chd-rh b{flex:none;white-space:nowrap}.chd-rh span{min-width:0;margin-left:auto;text-wrap:balance;font-size:13px;color:var(--accent);font-weight:700}
 .chd-rg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0 6px}.chd-rg i{aspect-ratio:1;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:16px;background:var(--bg);overflow:hidden}.chd-rg i.no{opacity:.45}
 .chd-rpic{margin:0 auto 8px;max-width:340px;border-radius:14px;overflow:hidden;border:2px solid #C8962E}.chd-rpic img{display:block;width:100%;height:auto}.chd-rpic img.fb{max-width:220px;margin:0 auto}`;document.head.append(s)}
 
@@ -21943,7 +21991,7 @@ function chdRootHTML(R,mine){if(!CHD9_ON)return"";const c=chdMe(),L=CHD_ROOT[c];
   if(full&&!(chdSt().root||{})[c])chdSet(S=>{(S.root=S.root||{})[c]=Date.now()});
   return`<button class="chd-root${full?" full":""}" id="chdRoot"><span class="chd-rh"><b>🌿 ${esc(C.n)}的尋根</b><span>${n}／${L.length}${full?"・插畫已解鎖":""}</span></span>
     <span class="chd-rg">${L.map(x=>{const it=(R[x[0]]||[]).find(z=>z.id===x[1]),g=has(x);return`<i class="${g?"":"no"}">${g?relicImg(x[0],x[1]):"？"}</i>`}).join("")}</span>
-    <span class="muted" style="font-size:12.5px">${full?"七件都找到了，點開看${esc(chdNk(c))}的插畫。":"跟"+esc(chdNk(c))+"的家鄉、身世有關的 7 件珍品；集齊解鎖一張插畫。"}</span></button>`}
+    <span class="muted" style="font-size:12.5px">${full?"七件都找到了，點開看"+esc(chdNk(c))+"的插畫。":"跟"+esc(chdNk(c))+"的家鄉、身世有關的 7 件珍品；集齊解鎖一張插畫。"}</span></button>`}
 function chdRootSheet(){const c=chdMe(),L=CHD_ROOT[c];if(!L)return;relicsData().then(R=>{const mine=relicsMine(),has=([e,id])=>(mine[e]||[]).includes(id),n=L.filter(has).length,full=n>=L.length,T=chdT(c)||{},C=WX_CHARS[c];
   sheet(`🌿 ${C.n}的尋根（${n}／${L.length}）`,b=>{b.innerHTML=(full?`<div class="chd-rpic">${chdRootImg(c)}</div><div class="chd-say">${chdFace(c)}<span><b>${esc(chdNk(c))}</b>「${esc(T.root||"")}」</span></div>`:`<p class="muted" style="font-size:13px;line-height:1.6;margin:0 0 8px">這 7 件珍品都跟${esc(chdNk(c))}的家鄉（${esc(C.era)}）和身世有關。在園子、渡口、古戰場收到它們，集齊就解鎖一張${esc(chdNk(c))}的插畫。</p>`)+
     `<div class="items" style="padding:0">${L.map(x=>{const it=(R[x[0]]||[]).find(z=>z.id===x[1])||{},g=has(x);return`<div class="item"${g?"":' style="opacity:.6"'}><span class="lb" style="width:44px;height:44px;font-size:22px;display:flex;align-items:center;justify-content:center">${g?relicImg(x[0],x[1]):"？"}</span><span class="tx"><b>${g?esc(it.name||""):"？？（"+esc(relicEra(x[0]))+"）"}</b><span>${esc(x[2])}</span></span></div>`}).join("")}</div>
@@ -23902,13 +23950,14 @@ function xqSheetCss(){if(document.getElementById("xqsCss"))return;const s=docume
 @media (prefers-reduced-motion:reduce){.xqs,.xqs.open{transition:none}}`;document.head.append(s)}
 function xqSheet(v,o){xqSheetCss();o=o||{};const sc=document.createElement("div");sc.className="xqs-s";const el=document.createElement("div");el.className="xqs";el.setAttribute("role","dialog");
   el.innerHTML='<div class="xqs-h"><b></b><button type="button" aria-label="收起">✕</button></div><div class="xqs-c"></div><div class="xqs-b"></div>';
-  const c=el.querySelector(".xqs-c");if(o.cap)c.textContent=o.cap;else c.remove();v.append(sc,el);let un=null;const b=el.querySelector(".xqs-b");
+  const c=el.querySelector(".xqs-c");if(o.cap)c.textContent=o.cap;else c.remove();v.append(sc,el);let un=null,rdy=false,wait=null,gk=0,ok=0;const b=el.querySelector(".xqs-b");
   const shut=()=>{el.classList.remove("open");sc.classList.remove("open")};
   const S={el,b,on:()=>el.classList.contains("open"),title(t){el.querySelector(".xqs-h b").textContent=t||"";el.setAttribute("aria-label",t||"")},
     close(){shut();if(un){const f=un;un=null;f()}},
-    go(sel){let n=0;const f=()=>{if(sel==null){b.scrollTop=0;return}const t=typeof sel==="string"?b.querySelector(sel):sel;
-      if(t&&b.contains(t)){b.scrollTop=Math.max(0,b.scrollTop+t.getBoundingClientRect().top-b.getBoundingClientRect().top-6)}else if(++n<25)setTimeout(f,120)};setTimeout(f,40)},
-    open(sel,t){if(t!=null)S.title(t);if(!S.on()){el.classList.add("open");sc.classList.add("open");if(typeof xqPanelNav==="function")un=xqPanelNav(()=>{un=null;shut()})}S.go(sel);xqSheetDup(S)}};
+    /* W526：面板剛打開時不能馬上捲（見 00-util 的 scrollWhenShown），先記著，等面板真的畫出來再捲；同時有兩個要捲的，只留最後一個 */
+    go(sel){let n=0;const k=++gk,f=()=>{if(k!==gk)return;if(sel==null){if(b.scrollTop)b.scrollTop=0;return}const t=typeof sel==="string"?b.querySelector(sel):sel;
+      if(t&&b.contains(t)){b.scrollTop=Math.max(0,b.scrollTop+t.getBoundingClientRect().top-b.getBoundingClientRect().top-6)}else if(++n<25)setTimeout(f,120)};if(rdy)setTimeout(f,40);else wait=f},
+    open(sel,t){if(t!=null)S.title(t);if(!S.on()){el.classList.add("open");sc.classList.add("open");rdy=false;wait=null;{const q=++ok;scrollWhenShown(b,()=>{if(q!==ok||!S.on())return;rdy=true;const f=wait;wait=null;if(f)f()})}if(typeof xqPanelNav==="function")un=xqPanelNav(()=>{un=null;shut()})}S.go(sel);xqSheetDup(S)}};
   el._S=S;S.title(o.t);{let q=0;new MutationObserver(()=>{clearTimeout(q);q=setTimeout(()=>xqSheetDup(S),80)}).observe(b,{childList:true,subtree:true})}el.querySelector(".xqs-h button").onclick=()=>S.close();sc.onclick=()=>S.close();
   /* 11/17 iMac 測試員 H（P1）：「全部錯棋」這種面板在右側有安全區的機型看不到 ✕，點外面、往下滑也關不掉（只能再點一次 21pt 高的「全部」）→
      ① 往下滑關：在標題、或內容已經捲到最上面時往下滑 70px 以上就收起；② 點外面關：面板開著時點面板以外的地方（遮罩被別的圖層蓋住也一樣）就收起 */
@@ -25179,7 +25228,7 @@ function hbFxBattle(P,img){let ph="";try{const S=window.XQNet&&XQNet.cup&&XQNet.
   if(P._hbAlt==="battle_curtain")fx.insertAdjacentHTML("beforeend",HUB_LAMP.battle.map(()=>`<i class="hb-lamp on hb-cl"></i>`).join(""));
   if(ph==="done")fx.insertAdjacentHTML("beforeend",HB_FW.map(([x,y,d])=>`<i class="hb-fw" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join(""));hbFwPlace(P);hbCupPlace(P)}
 /* 千秋盃狀態圖網址：橫式圖時用 _l1610（版本跟 07sw 一樣），否則原本的直圖 */
-const hbCupSrc=(P,alt)=>{const k=hbImg(alt,"battle"),u=P.dataset.scw?"data/hubmap/"+k+"_l1610.webp?v="+SCW_IMGV:"data/hubmap/"+k+".webp?v="+HB_IMGV+(/_han(_|$)/.test(k)?"a":"");return typeof artReal==="function"?artReal(u):u};   /* 12/20：寫實開關（07ar）。12/23：漢組換過圖（拿掉漆尊、耳杯），網址版本加 a，只有這組重抓 */
+const hbCupSrc=(P,alt)=>{const k=hbImg(alt,"battle"),u=P.dataset.scw?"data/hubmap/"+k+"_l1610.webp?v="+SCW_IMGV:"data/hubmap/"+k+".webp?v="+HB_IMGV+(/_han(_|$)/.test(k)?"b":"");return typeof artReal==="function"?artReal(u):u};   /* 12/20：寫實開關（07ar）。12/23：漢組換過圖（拿掉漆尊、耳杯），網址版本加 a，只有這組重抓；12/24 右桌漆尊也拿掉，a → b */
 /* 換圖前先載好，載不到就留底圖；載好時橫直已經又切換（要的網址變了）就不換 */
 function hbCupSwap(P){const img=P.querySelector(":scope>img"),alt=P._hbAlt;if(!img||!alt)return;const want=hbCupSrc(P,alt);if(img.getAttribute("src")===want)return;
   const im=new Image();im.onload=()=>{if(img.isConnected&&hbCupSrc(P,alt)===want)img.src=want};im.src=want}
@@ -25194,7 +25243,7 @@ function hbFwPlace(P){const e=typeof scwCur==="function"?scwCur(P):null,F=e&&e.f
 function hubMap(v,hub){const D=HUB_DEF[hub],home=v.querySelector(".home");if(!D||!home||v.querySelector(".hub-page"))return;hbCss();
   const fresh=!store.get("campSeen",false)&&!Object.keys(campStars()).length&&!Object.keys(store.get("record",{})).length&&!(typeof tsmProgNow==="function"&&tsmProgNow().any);
   const CL=hbIsCl()&&HUB_CL_SPOTS[hub],sp=D.spots.map(([id,sel,x,y])=>{const c=hbCard(v,sel);if(CL&&CL[id])[x,y]=CL[id];return c?{id,c,x,y}:null}).filter(Boolean);
-  const d=document.createElement("div"),k0=hbImg(D.img,hub),src0=`data/hubmap/${k0}.webp?v=${HB_IMGV}${/^battle_han(_|$)/.test(k0)?"a":""}`,src=typeof artReal==="function"?artReal(src0):src0,pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};   /* W107-L：iPad 橫向有專用橫式圖（07sw SCW）就一開始載那張 */
+  const d=document.createElement("div"),k0=hbImg(D.img,hub),src0=`data/hubmap/${k0}.webp?v=${HB_IMGV}${/^battle_han(_|$)/.test(k0)?"b":""}`,src=typeof artReal==="function"?artReal(src0):src0,pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};   /* W107-L：iPad 橫向有專用橫式圖（07sw SCW）就一開始載那張 */
   d.innerHTML=`<div class="shp-page cq hub-page${pre.k?" scw-l":""}"${pre.k?` data-scw="${pre.k}"`:""}><img src="${pre.src}" alt="${esc(D.cap)}" onerror="if(xqImgCdnWait(this))return;this.onerror=null;this.src=this.src.replace('_night.','.')"><div class="hb-fx" aria-hidden="true"></div>${sp.map(o=>`<button class="shp-spot${hbHot(o.c)||hbFirstHot(o.id,fresh)?" hot":""}" id="${o.id}" style="left:${o.x}%;top:${o.y}%"><b>${esc(hbEraWord(hbTitle(o.c)))}</b></button>`).join("")}</div>`;
   const P=d.firstElementChild;v.insertBefore(P,home);home.classList.add("hb-hidden");
   for(const o of sp){const b=P.querySelector("#"+o.id);if(!b)continue;b.onclick=()=>o.c.click();
@@ -27865,7 +27914,7 @@ function lmCss(){if(document.getElementById("lmCss"))return;const s=document.cre
 .lm-lp.ink.on::before{width:230%;top:42%;background:radial-gradient(closest-side,rgba(255,176,80,.42),rgba(255,160,60,.16) 60%,rgba(255,150,50,0));mix-blend-mode:normal}
 .lm-more{position:absolute;transform:translate(-50%,-50%);z-index:3;pointer-events:auto;cursor:pointer;border:1px solid #6b4a2a;border-radius:3px;background:#f3e6c8;color:#3a2618;font:800 12px/1 var(--serif,serif);padding:4px 8px;box-shadow:0 1px 3px rgba(40,24,12,.4);white-space:nowrap}
 .lm-more::before{content:"";position:absolute;left:50%;bottom:100%;width:1px;height:8px;background:#3a2a1c}
-.lm-quiet{position:absolute;left:50%;top:65%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;background:rgba(30,24,18,.62);color:#f6e7c8;font:700 12px/1 var(--serif,serif);padding:5px 10px;border-radius:999px;white-space:nowrap}
+.lm-quiet{position:absolute;left:50%;top:65%;transform:translate(-50%,-50%);z-index:101;pointer-events:none;background:rgba(30,24,18,.62);color:#f6e7c8;font:700 12px/1 var(--serif,serif);padding:5px 10px;border-radius:999px;white-space:nowrap}
 .lm-wave{position:absolute;left:50%;top:59.5%;width:calc(22% * var(--lmk,1));aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
 .lm-wave i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(242,201,76,.85);animation:lmWave 1.8s ease-out infinite;opacity:0}
 .lm-wave i:nth-child(2){animation-delay:-.6s}.lm-wave i:nth-child(3){animation-delay:-1.2s}
@@ -31769,13 +31818,15 @@ if(typeof Me==="function"){const f0=Me;Me=function(v){const r=f0.apply(this,argu
    茶坊「挑戰電腦」不再直接開一盤，先進這間雅間（#/cpuroom）：第一人稱坐在棋桌前，桌上的器物就是按鈕——
      左邊朱紅戰帖＝🥇 晉級賽（原「積分挑戰」：段位自動配對手、算分、不能悔棋提示）；右邊棋譜＝📚 練功房（原「自選難度」：18 級任選、可悔棋提示、不扣分）；
      左牆木腰牌＝我的段位、分數、勝負；桌前兩個棋罐＝執紅／執黑；右牆四卷卷軸＝練功房四段難度（初學乍練 1～4、略有小成 5～9、登堂入室 10～14、宗師之境 15～18）；
-     桌子正中的茶爐（秦～五代是溫酒爐）＝開局；對面空座疊一個半透明的「幻影棋客」（挑戰電腦的對手圖 data/pika2/）；最下方竹簾＝回茶坊（07w9 出口）。
+     桌子正中的茶爐（秦～唐是矮爐上的銅茶壺）＝開局；對面空座疊一個半透明的「幻影棋客」（挑戰電腦的對手圖 data/pika2/）；最下方竹簾＝回茶坊（07w9 出口）。
    後兩卷在前一卷還沒通關任何一級時畫淡一點（只是提醒，照樣可以選）。
    11/17 iMac H P3-6：原本小字寫「前一卷還沒通關」，看起來像鎖住、其實能點。照上面這行的原意（只提示不鎖）改成「可以直接選，建議先贏過前一卷」。
-   圖分三組：明清（原圖，不分朝代也用這張）、宋元（_song：湯瓶風爐、建盞、書卷）、秦～五代（_han：矮案坐席、溫酒爐、竹簡、漆奩）。
+   圖分三組：明清（原圖，不分朝代也用這張）、宋元（_song：湯瓶風爐、建盞、書卷）、秦～五代（_han：矮案坐席、銅茶壺、竹簡、漆奩）。
    開關 CPUROOM_ON（false＝茶坊照舊直接進 #/cpu）；圖片網址帶 CR_IMGV；前綴 cr */
 const CPUROOM_ON=true;
 const CR_IMGV="1110";
+const CR_HANV="1224";   /* 12/24 商店分級：秦～唐這組的漆樽、長勺換成銅茶壺（同檔名換圖），直式、橫式都要重抓，只換這一組的版本 */
+if(typeof SCW!=="undefined"&&SCW["cpuroom/cpuroom_day_han"])SCW["cpuroom/cpuroom_day_han"].v=CR_HANV;
 const CR_GRP_HAN=["qin","han","sanguo","weijin","nanbei","sui","tang"],CR_GRP_SONG=["wudai","song","yuan"];   /* 史學顧問 11/10：五代已是高桌靠背椅、點茶，歸宋元組 */
 const CR_LV=[[1,4,"初學乍練",""],[5,9,"略有小成",""],[10,14,"登堂入室",""],[15,18,"宗師之境","高手也難勝"]];
 const CR_TXT={rank:["🥇 晉級賽","與實力相當的幻影棋客對決，爭取更高段位！","算分升降段；中途離開可以回來接著下，沒下完就開新局才算輸。"],   /* 11/11 AI 模擬玩家報告問題 7：照實際行為寫——離開頁面、關 App 這盤都留著（local.js 只有開新局時 forfeit） */
@@ -31936,7 +31987,7 @@ function crTips(P){if(typeof tmxBub!=="function")return;
 function CpuRoom(v){setTop("挑戰電腦","#/hub/battle");setTabs(true,"#/hub/battle");v.className="view";crCss();
   const g=crEra(),P=document.createElement("div");P.className="shp-page cq cr-page";
   /* W107-L：iPad 橫向有專用橫式圖（07sw SCW）就一開始載那張；入口照條目，掌櫃幻影、名牌、說明卡照條目 fx */
-  const src=xqClImg(`data/cpuroom/cpuroom_day${g?"_"+g:""}.webp?v=${CR_IMGV}`),pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};if(pre.k){P.dataset.scw=pre.k;P.classList.add("scw-l")}
+  const src=xqClImg(`data/cpuroom/cpuroom_day${g?"_"+g:""}.webp?v=${g==="han"?CR_HANV:CR_IMGV}`),pre=typeof scwPre==="function"?scwPre(v,src):{src,k:""};if(pre.k){P.dataset.scw=pre.k;P.classList.add("scw-l")}
   const sp=(id,t)=>{const[x,y]=CR_SPOT[id];return`<button type="button" class="shp-spot" id="${id}" style="${crPc(x,y)}"><b>${t}</b></button>`};
   P.innerHTML=`<img src="${pre.src}" alt="茶坊深處的對弈雅間：棋桌、戰帖、棋譜、棋罐、茶爐">
     <div class="cr-ghost${g==="han"?" han":""} g-${g||"def"}" aria-hidden="true"><img src="${typeof PIKA_DIR==="function"?PIKA_DIR():"data/pika2/"}idle.webp" alt=""><i><b>${crSide()==="b"?"帥":"將"}</b></i><span class="cr-zg">掌</span><img class="cr-zgimg" src="data/zhanggui/seat.webp" alt="" onload="this.parentNode.classList.add('zgimg')" onerror="if(xqImgCdnWait(this))return;this.remove()"></div><button type="button" class="cr-name" id="crOpp">👤 幻影棋客</button>
@@ -39895,7 +39946,7 @@ let ylPend="";
 function ylInn(v,k){const got=ylArrive(k);
   if(got&&typeof toast==="function")toast(ylL(`📮 收到一封寄自${ylEra(k)}的信，附了一題殘局（點「📮 這一朝的信」打開）`,`📮 A letter from ${ylEra(k)} arrived, with a puzzle attached (tap "📮 Letters")`));
   try{const pad=v&&v.querySelector&&v.querySelector(".pad");if(pad&&!pad.querySelector(".yl-inn")){const d=document.createElement("div");d.className="yl-inn";d.innerHTML=ylSecHTML(k);const gb=pad.querySelector("#gardenBox");if(gb)gb.before(d);else pad.append(d);ylBind(d)}
-    const sp=YL_LETTERS[k]&&ylGot(k)&&!ylDone(k)&&v&&v.querySelector&&v.querySelector("#yzMail small");if(sp&&!sp.dataset.yl){sp.dataset.yl="1";sp.textContent+=ylL("・♟ 附殘局的信","・♟ puzzle letter")}}catch(e){}
+    const sp=YL_LETTERS[k]&&ylGot(k)&&!ylDone(k)&&v&&v.querySelector&&v.querySelector("#yzMail small");if(sp&&!sp.dataset.yl){sp.dataset.yl="1";sp.textContent+=ylL("・♟ 附殘局的信","\u00a0· ♟ puzzle letter")}}catch(e){}
   if(ylPend){const p=ylPend;if(ylGot(p))setTimeout(()=>ylOpen(p),500);else ylPend=""}   /* 讀過才清 ylPend：被掉寶換掉，下次進驛站還會再開 */
   return got}
 /* 信箱小窗（yzMail 是同步畫的）：最上面補一段 */
@@ -42718,7 +42769,9 @@ if(LK_ON){let lkq=0;const kick=()=>{if(lkq)return;lkq=1;setTimeout(()=>{lkq=0;tr
    放得下就什麼都不動；網路回來（牌子拿掉）就恢復原樣。換頁、標題翻成英文、牌子出現或消失、轉向時都重算 */
 /* 第 26 輪 R26-5（測試員 E）：離線牌窄螢幕縮成 📴 的規則原本只寫在時辰鐘樣式（clkCss）裡，冷開對局頁（沒先經過有時辰鐘的頁面）時還沒插進來，中文牌子是全寬「📴 離線」 →
    同一段也放進這裡；這段樣式在這個檔載入時就插（不等時辰鐘），牌子一出現就生效。clkCss 裡那段留著（兩段一樣，誰先插都行） */
-const OFFT_CSS="#topbar #offChip{position:relative;z-index:2}@media (max-width:480px){#topbar #offChip{font-size:0!important;padding:6px 8px!important}#topbar #offChip::before{content:\"📴\";font-size:15px;line-height:1}}#topbar.offt1 #title{font-size:14px!important;letter-spacing:0!important}#topbar.offt1 #title img.ti{display:none}#topbar.offt2 #title{font-size:13px!important}#topbar.offt2 #back{font-size:0!important;padding:0 6px!important;min-width:40px;max-width:none!important;text-align:center}#topbar.offt2 #back b{font-size:28px!important}@media (max-width:480px){#topbar.clk-on #offChip{align-self:flex-start;margin:0 2px 0 0;padding:1px 5px!important}}@media (max-width:360px){#topbar:has(.cpu-seg) #offChip{display:none!important}}@media (max-width:480px){#topbar #offChip::after{content:\"\";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}#topbar.clk-on #offChip{position:absolute;left:50%;top:calc(var(--safeT,0px) + 3px);margin:0;transform:translateX(-50%)}#topbar.clk-on:has(#offChip){padding-top:calc(var(--safeT,0px) + 26px)}#topbar.clk-on #offChip::after{top:-3px;transform:translateX(-50%)}}#topbar.segf1 .cpu-seg button{font-size:12px!important;letter-spacing:-.02em!important;padding:0 2px!important}#topbar.segf1 .cpu-seg button img{display:none}#topbar.segf2 .cpu-seg button{font-size:11px!important;white-space:normal!important;word-break:keep-all;line-height:1.1!important;text-overflow:clip!important}";
+const OFFT_CSS="#topbar #offChip{position:relative;z-index:2}@media (max-width:480px){#topbar #offChip{font-size:0!important;padding:6px 8px!important}#topbar #offChip::before{content:\"📴\";font-size:15px;line-height:1}}#topbar.offt1 #title{font-size:14px!important;letter-spacing:0!important}#topbar.offt1 #title img.ti{display:none}#topbar.offt2 #title{font-size:13px!important}#topbar.offt2 #back{font-size:0!important;padding:0 6px!important;min-width:40px;max-width:none!important;text-align:center}#topbar.offt2 #back b{font-size:28px!important}@media (max-width:480px){#topbar.clk-on #offChip{align-self:flex-start;margin:0 2px 0 0;padding:1px 5px!important}}@supports not selector(:has(*)){@media (max-width:480px){html[lang=en] #topbar.hasseg #back{font-size:0;padding:0 6px;max-width:none;text-align:center}html[lang=en] #topbar.hasseg #back b{font-size:28px}html[lang=en] #topbar.hasseg #title{display:block;max-height:none!important;overflow:visible!important}}}@media (max-width:360px){#topbar:has(.cpu-seg) #offChip{display:none!important}}@media (max-width:480px){#topbar #offChip::after{content:\"\";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}#topbar.clk-on #offChip{position:absolute;left:50%;top:calc(var(--safeT,0px) + 3px);margin:0;transform:translateX(-50%)}#topbar.clk-on:has(#offChip){padding-top:calc(var(--safeT,0px) + 26px)}#topbar.clk-on #offChip::after{top:-3px;transform:translateX(-50%)}}#topbar.segb #back{font-size:0!important;padding:0 6px!important;min-width:44px;max-width:none!important;text-align:center}#topbar.segb #back b{font-size:28px!important}#topbar.segf1 .cpu-seg button{font-size:12px!important;letter-spacing:-.02em!important;padding:0 2px!important}#topbar.segf1 .cpu-seg button img{display:none}#topbar.segf2 .cpu-seg button{font-size:11px!important;white-space:normal!important;word-break:keep-all;line-height:1.1!important;text-overflow:clip!important}";
+/* 12/24：OFFT_CSS 裡 @supports 那段只給不認得 :has() 的舊引擎（Chrome／WebView 104 以前、iOS 15.3 以前）：07i18n 用 :has(.cpu-seg) 把英文返回鈕縮成「‹」那幾條沒生效，
+   「‹Back to My character」佔掉半條頂欄、兩顆分頁鈕各剩 33px、字疊在一起 → 改看 offtFit 掛的 .hasseg；新引擎不套用 */
 /* 11/17 第 27 輪 R27-2／X2（測試員 E、D：320 寬斷網，📴 牌壓到時辰字、英文標題剩「X… / Q…」）：
    有時辰鐘的頁（首頁等）牌子原本跟標題一樣垂直置中，正好落在下面兩行時辰字上 → 窄螢幕改貼頂、上下留白縮小（高約 20px，落在時辰字上面那一段）；
    英文 360 寬以下標題本來就是兩行（頂欄 83px，星晷從 y≈22 開始）：牌子拿出排版、放到星晷上面的左上角，標題拿回 43px，縮字後看得出「Xiangqi / Qianqiu」
@@ -42729,11 +42782,14 @@ const OFFT_CSS="#topbar #offChip{position:relative;z-index:2}@media (max-width:4
    牌子放在這一條的正中間（拿出排版），透明熱區從這一條頂端往下 44px（下面是標題列中間的字，不是按鈕；時辰字、星晷整個往下移，不會蓋到）；沒有時辰鐘的頁（對局頁 39×29）熱區以牌子為中心撐到 44×44 */
 function offtCss(){if(document.getElementById("offtCss"))return;const s=document.createElement("style");s.id="offtCss";s.textContent=OFFT_CSS;document.head.append(s)}
 function offtFit(){const tb=document.getElementById("topbar"),t=document.getElementById("title");if(!tb||!t)return;offtCss();
-  const had=tb.classList.contains("offt1");tb.classList.remove("offt1","offt2","segf1","segf2");
+  const had=tb.classList.contains("offt1");tb.classList.remove("offt1","offt2","segf1","segf2","segb");
   /* 11/17 第 27 輪 N27-2（測試員 B）：挑戰電腦的標題位置是「晉級賽／練功房」兩顆分頁鈕（08b .cpu-seg），斷網時剩圖示加「…」→ 標題是分頁鈕時不縮標題、不動返回鈕，
      改成照兩顆鈕的實際寬度：放不下先拿掉鈕上的小圖示、字縮成 12px（segf1）；還放不下 11px、可以換兩行（segf2）。鈕的高度不動（44px） */
   const sg=t.querySelector?t.querySelector(".cpu-seg,[role=tablist]"):null;
-  if(sg){const bs=[...sg.querySelectorAll("button")],ov2=()=>bs.some(b=>b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1);if(bs.length&&ov2()){tb.classList.add("segf1");if(ov2())tb.classList.add("segf2")}return}
+  if(sg&&/cpu-seg/.test(sg.className||""))tb.classList.add("hasseg");else tb.classList.remove("hasseg");   /* 12/24：不認得 :has() 的舊引擎用這個 class 縮返回鈕（m.css @supports not selector(:has(*))） */
+  /* 12/24：375 寬中文返回鈕寫「‹回我的角色」（107px）時，兩顆鈕各剩 48px，「晉級賽／練功房」折成兩行（內容沒超框，下面 ov2 看不出來）→ 量字有沒有折行，折了就把返回鈕縮成「‹」（segb，字留在按鈕裡給旁白念），還折才縮字 */
+  const fold=bs=>{try{return bs.some(b=>[...b.childNodes].some(n=>{if(n.nodeType!==3||!n.textContent.trim())return false;const g=document.createRange();g.selectNodeContents(n);const y=[...g.getClientRects()].filter(r=>r.width>1).map(r=>r.top);return Math.max(...y)-Math.min(...y)>6}))}catch(e){return false}};
+  if(sg){const bs=[...sg.querySelectorAll("button")],ov2=()=>bs.some(b=>b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1);if(fold(bs))tb.classList.add("segb");if(bs.length&&(ov2()||fold(bs))){tb.classList.add("segf1");if(ov2())tb.classList.add("segf2")}return}
   /* 11/17 第 27 輪 X4（測試員 D）：① 放得下也縮（390 寬 Dynasty Arena 16→13px）：英文兩行標題前面的小圖示比行高高，scrollHeight 多出幾 px 就被當成放不下 → 高度要多出半行以上才算；
      ② 320 寬連線時頁名也被截成「D…」→ 480 寬以下連線也照實際寬度判斷：放不下先縮字；返回鈕只留「‹」只用在斷網、或標題是頁名這種短字（18 字以內，長句子照舊刪節號） */
   const off=!!document.getElementById("offChip"),nar=(typeof innerWidth==="number"?innerWidth:9999)<=480,tx=t.textContent.trim();
@@ -42766,7 +42822,9 @@ function exIn(s){const go=()=>{if(!s.isConnected)return;const V=document.getElem
    掉到畫面外只露 6～20px；場景頁又藏了頂欄返回鍵，等於沒有出口。放好後也往上推：標籤下緣不超過「#view 看得到的下緣」與
    「視窗高 − max(12px, 底部安全區)」，44px 高的點選範圍（m.css .shp-spot::before）也一起算進去 */
 function exSafeB(){try{const d=document.createElement("div");d.style.cssText="position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)";document.body.append(d);const v=parseFloat(getComputedStyle(d).paddingBottom)||0;d.remove();return v}catch(e){return 0}}
-function exInY(s,V,P){if(s.dataset.exT!=null)s.style.top=s.dataset.exT;const q=s.getBoundingClientRect();if(!q.height)return;const vr=V.getBoundingClientRect(),pr=P.getBoundingClientRect(),hb=Math.max(0,(44-q.height)/2);
+/* 12/24：量的時候扣掉 07sp 防重疊推開的量（不扣的話推開多少就又被拉回多少，書架 320／375 寬的「回星槎」一直蓋住「雲河七星・合集」）；上緣有變就請 07sp 重排 */
+function exInY(s,V,P){const t0=s.style.top;exInY0(s,V,P);if(s.style.top!==t0&&typeof spfSoon==="function")spfSoon()}
+function exInY0(s,V,P){if(s.dataset.exT!=null)s.style.top=s.dataset.exT;const r=s.getBoundingClientRect(),dy=+s.dataset.spfY||0,q={top:r.top-dy,bottom:r.bottom-dy,height:r.height};if(!q.height)return;const vr=V.getBoundingClientRect(),pr=P.getBoundingClientRect(),hb=Math.max(0,(44-q.height)/2);
   const B=Math.min(vr.bottom,pr.bottom,innerHeight-Math.max(12,exSafeB()))-hb,T=Math.max(vr.top,pr.top)+hb+4;if(q.bottom<=B||B-T<q.height)return;
   if(s.dataset.exT==null)s.dataset.exT=s.style.top;s.style.top="calc("+s.dataset.exT+" - "+Math.round(q.bottom-B)+"px)"}
 /* 11/17 Windows 測試員 B-4／D P3-3：觀星臺的出口原本不寫死去處，照返回鍵記的上一頁改字；從今日異象、星門圍城的結果視窗按「回觀星臺」是往前推一頁，
@@ -43733,7 +43791,7 @@ let ASK_KB=null;
 async function askKB(){if(ASK_KB)return ASK_KB;const kb=[];
   for(const[keys,title,text,go,goLabel,drill]of askGuides())kb.push({keys,title,text,tag:"學習指南",go:go&&go.trim()?go:"",goLabel:goLabel&&goLabel.trim()?goLabel:"",drill});
   // 自動產生的上萬筆問答（棋手、交手、開局、賽事、古譜）；第一次問才下載，存在手機裡
-  try{const Q=await fetch("data/qa/qa.json?h=e187375f").then(r=>r.json());const ad=window.XQ_AD_NAME||(s=>s);for(const[k0,w,t0,x0,a0]of Q){const keys=Array.isArray(k0)?k0.map(ad):k0,title=ad(t0),text=ad(x0),act=ad(a0);const it={keys,w,title,text,tag:"棋譜資料庫"};
+  try{const Q=await fetch("data/qa/qa.json?h=c1584bba").then(r=>r.json());const ad=window.XQ_AD_NAME||(s=>s);for(const[k0,w,t0,x0,a0]of Q){const keys=Array.isArray(k0)?k0.map(ad):k0,title=ad(t0),text=ad(x0),act=ad(a0);const it={keys,w,title,text,tag:"棋譜資料庫"};
     if(act.startsWith("g:")){it.go="#/db/"+act.slice(2).split("/").map(encodeURIComponent).join("/");it.goLabel="▶ 看這盤棋"}else if(act.startsWith("p:"))it.player=act.slice(2);else if(act.startsWith("s:"))it.sq=act.slice(2);kb.push(it)}}catch(e){}
   try{const d=await api("/terms/data");for(const t of d.items||[]){const keys=[t.n,...t.n.split(/[（）()、]/).filter(x=>x.length>=2)];
     kb.push({keys,title:t.n,text:t.d,tag:t.k,go:"#/terms/"+encodeURIComponent(t.n),goLabel:t.op?"▶ 在棋盤上示範這個開局":"▶ 在棋盤上看例局"})}}catch(e){}
@@ -43768,7 +43826,7 @@ function askGamesFind(G,q){const qs=toS(q).replace(/[？?！!。，,、\s「」�
   if(!pls.length&&!yr&&!grams.length)return null;
   const out=[];for(const it of G.items){if(pls.length&&!pls.every(p=>it.red===p||it.black===p))continue;if(yr&&String(it.year||"")!==yr&&!String(it.date||"").startsWith(yr))continue;
     let sc=pls.length*10+(yr?5:0);
-    if(grams.length){const hay=[it.event,it.title,it.open,it.name,it.part].join("|");let h=0;for(const g of grams)if(hay.includes(g))h++;
+    if(grams.length){const hay=[it.event,it.title,it.open,it.name,it.part,it.kw].join("|");let h=0;for(const g of grams)if(hay.includes(g))h++;
       if(!pls.length&&!yr&&(rest.length<2||!hay.includes(rest)))continue;if((pls.length||yr)&&grams.length>=2&&h===0)sc-=4;sc+=h*3}
     if(sc>0)out.push([sc,it])}
   out.sort((a,b)=>b[0]-a[0]||(+b[1].year||0)-(+a[1].year||0));return{pls,yr,list:out.slice(0,8).map(x=>x[1]),total:out.length}}
@@ -44421,7 +44479,7 @@ function Library(v,c0){
     <div class="items" id="items"></div><div class="more" id="more"></div></div>`;
   /* 意見回饋 340：棋譜庫最上面寫「繼續研究」——最近在看哪幾盤、看到第幾步，點了接著看 */
   {const r=store.get("recent",[])[0],box=v.querySelector("#libRecent");if(r&&box){
-    box.innerHTML=`<button class="card row" id="lrGo" style="width:calc(100% - 24px);margin:10px 12px 0;padding:10px 12px;gap:10px;justify-content:space-between;font:inherit;color:inherit;text-align:left"><span style="font-size:22px">📖</span><span style="flex:1;min-width:0"><small class="muted">繼續研究</small><br><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.title)}</b><small class="muted">${esc(r.book)}${r.ply?"・看到第 "+r.ply+" 步":""}</small></span><span class="muted">›</span></button>`;
+    box.innerHTML=`<button class="card row" id="lrGo" style="width:calc(100% - 24px);margin:10px 12px 0;padding:10px 12px;gap:10px;justify-content:space-between;font:inherit;color:inherit;text-align:left"><span style="font-size:22px">📖</span><span style="flex:1;min-width:0"><small class="muted">繼續研究</small><br><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((window.XQ_AD_NAME||(s=>s))(r.title))}</b><small class="muted">${esc(r.book)}${r.ply?"・看到第 "+r.ply+" 步":""}</small></span><span class="muted">›</span></button>`;
     box.querySelector("#lrGo").onclick=()=>location.hash=`#/db/${encodeURIComponent(r.c)}/${encodeURIComponent(r.id)}`}}
   let books=[],data=null,shown=[],grp=null,big=[];   // big：可以從網站下載的大型棋譜（例如特級大師對局）
   // 書目分三類：古譜／大師對局／我的對局
@@ -44432,6 +44490,7 @@ function Library(v,c0){
   const toBar=()=>{const t=v.querySelector("#cols").getBoundingClientRect().bottom-v.getBoundingClientRect().top+v.scrollTop;if(v.scrollTop>t)v.scrollTop=t};
   const resOf=it=>{const r=s2(it.result);return/红[方先]?胜/.test(r)?"r":/黑[方先]?胜/.test(r)?"b":/和/.test(r)?"d":""};
   const T2S={};"馬马車车將将帥帅砲炮龍龙鳳凤雲云風风門门關关陣阵戰战劍剑書书歸归飛飞騎骑雙双營营師师寶宝鐵铁蘭兰燈灯陽阳陰阴們们長长東东應应開开從从來来見见說说過过還还進进對对漢汉蘇苏韓韩趙赵張张劉刘孫孙鄭郑齊齐萬万與与為为無无個个這这邊边轉转難难興兴廣广鄉乡聖圣靈灵條条樓楼鶴鹤鷹鹰雞鸡魚鱼鳥鸟龜龟園园圍围國国華华紅红綠绿藍蓝黃黄詩诗畫画夢梦蓮莲樂乐歡欢壽寿勝胜敗败殺杀奪夺斬斩鬥斗會会盤盘陳陈縱纵橫横險险絕绝銀银呂吕楊杨許许謝谢單单趙赵陶陶黎黎譜谱齡龄偉伟濤涛榮荣輝辉鵬鹏騰腾傑杰軍军強强葉叶鄧邓閻阎蔣蒋聶聂賴赖錢钱鍾钟鐘钟顧顾嚴严馮冯盧卢羅罗蕭萧陸陆寧宁聯联賽赛屆届級级團团隊队錦锦標标運运動动協协晉晋遼辽滬沪範范慶庆憲宪紀纪".replace(/(.)(.)/g,(_,a,b)=>{T2S[a]=b;return""});
+  try{for(const k in TS_MAP)if(!T2S[k])T2S[k]=TS_MAP[k]}catch(e){}   /* 12/24：上面的表少「匯總煙」這些字，用簡體搜「名烟总汇」找不到 → 補上問小帥那張比較全的（09-askbot.js） */
   const s2=t=>[...String(t||"")].map(c=>T2S[c]||c).join("");
   const qi=v.querySelector("#q");qi.value=libState.q;
   qi.oninput=()=>{libState.q=qi.value;libState.limit=60;filter(true)};
@@ -44476,7 +44535,7 @@ function Library(v,c0){
       if(dk&&libDecade(it)!==dk)return false;
       if(pn){const r=(it.red||"").includes(pn),b=(it.black||"").includes(pn);if(libState.side==="r"?!r:libState.side==="b"?!b:!(r||b))return false;
         if(libState.res){const me=r?"r":"b",w0=resOf(it),w=w0==="r"||w0==="b"?w0:null;if(libState.res==="d"?w0!=="d":libState.res==="w"?w!==me:!(w&&w!==me))return false}}
-      return!q||[it.no,it.year,it.name,it.title,it.red,it.black,it.event,it.open,it.part,it.label].some(x=>s2(x).includes(q))});
+      return!q||[it.no,it.year,it.name,it.title,it.red,it.black,it.event,it.open,it.part,it.label,it.kw].some(x=>s2(x).includes(q))});   /* kw：換過隊名的對局用原名也找得到 */
     const pb=v.querySelector("#pf");pb.classList.toggle("on",!!pn);pb.textContent=pn?"👤 "+pn:"👤 棋手";
     const fil=!!(q||pn||dk);v.querySelector("#clr").hidden=!fil;
     const tags=pn?[{r:"執紅",b:"執黑"}[libState.side],{w:"他贏的",l:"他輸的",d:"和局"}[libState.res]].filter(Boolean):[];
@@ -45095,7 +45154,7 @@ function lbTours(P,book,i){const big=P._big||[];const one=g=>{LB_LAST.tour=g.key
 /* 特級大師小傳：照 gmbios.json 列出來，點一位＝開特級大師對局、篩選他的對局 */
 function lbBios(book){XQ_BIOS().then(B=>{const L=Object.entries(B||{}).sort((a,b)=>String(a[1].gm||"9999").localeCompare(String(b[1].gm||"9999")));
   sheet(`🖼 特級大師（${L.length} 位）`,b=>{b.innerHTML=`<div class="items" style="padding:0">${L.map(([n,p])=>`<button class="item${n===LB_LAST.bio?" lb-last":""}" data-n="${esc(n)}"${n===LB_LAST.bio?' aria-current="true"':""}><span class="lb">🖼</span><span class="tx"><b>${esc(p.zh||n)}${n===LB_LAST.bio?"　✔":""}</b><span>${esc([p.gm&&p.gm+" 年特級大師",p.from].filter(Boolean).join("・"))}</span></span><span class="muted">›</span></button>`).join("")}</div>`;
-    {const on=b.querySelector(".lb-last");if(on)setTimeout(()=>{try{on.scrollIntoView({block:"center"})}catch(e){}},60)}
+    {const on=b.querySelector(".lb-last");if(on)scrollWhenShown(b,()=>{try{on.scrollIntoView({block:"center"})}catch(e){}})}
     b.querySelectorAll("[data-n]").forEach(x=>x.onclick=()=>{const n=x.dataset.n;LB_LAST.bio=n;closeSheet();libState.player=n;libState.side="";libState.res="";libState.limit=60;
       if(libState.c==="gmgames"){book("gmgames",(B[n]&&B[n].zh)||n);try{const qi=document.querySelector(".lib #q");if(qi)qi.dispatchEvent(new Event("input"))}catch(e){}}else{LB_OPEN={t:(B[n]&&B[n].zh)||n};location.hash="#/db/gmgames"}})})}).catch(()=>toast("讀不到特級大師的資料"))}
 if(typeof Library==="function"){const f0=Library;Library=function(v,c0){const r=f0.apply(this,arguments);try{if(LIBMAP_ON)libMap(v,c0)}catch(e){}return r}}
@@ -46731,7 +46790,7 @@ window.coopOpenNow=coopOpenNow;
 if(typeof Lobby==="function"){const f0=Lobby;Lobby=function(v){const r=f0.apply(this,arguments);try{cplDoor(v)}catch(e){}return r}}
 function cplDoor(v){if(!cplAllowed())return;coopCSS();const H=location.hash;
   const put=()=>{if(!v.isConnected||location.hash!==H){clearInterval(iv);return}const on=coopOpenNow(),b=v.querySelector(".cpl-door");
-    if(on&&!b){const x=document.createElement("button");x.className="cpl-door";x.textContent="🧩 殘篇閣開門了";x.onclick=()=>{vibrate(8);location.hash="#/coop/lobby"};v.append(x)}else if(!on&&b)b.remove()};
+    if(on&&!b){const x=document.createElement("button");x.className="cpl-door";x.textContent=typeof i18nLang==="function"&&i18nLang()==="en"?"🧩 Fragment Hall open":"🧩 殘篇閣開門了";x.onclick=()=>{vibrate(8);location.hash="#/coop/lobby"};v.append(x)}else if(!on&&b)b.remove()};
   const iv=setInterval(put,5000);put()}
 function cplIo(emit){return{C:XQCore,pz:COOP_LOBBY_PZ,phr:COOP_PHR,me:()=>XQNet.me(),pub:(rel,s,ret)=>XQNet.qPub(rel,s,ret),sub:(rel,fn)=>XQNet.qSub(rel,fn),up:()=>XQNet.qUp(),
   now:()=>Date.now(),setT:(f,ms)=>setTimeout(f,ms),clrT:h=>clearTimeout(h),blocked:id=>{try{return XQNet.blocked(id)}catch(e){return false}},
@@ -48895,7 +48954,7 @@ const I18N_EN={"你身上沒有寶物可借，輸了也不扣東西":"You have n
   "要改成一樣才能開局。":"They must match to start.","婉拒":"Decline","接受":"Accept","對手送來不合規則的棋步":"The opponent sent an illegal move","已經擋下來了，你的棋盤沒有被改。這盤改成友誼賽，不計分。如果一直等不到對方，可以先離開這盤。":"It was blocked and your board wasn't changed. This game is now a friendly and won't be rated. If the opponent doesn't come back, you can leave the game.",
   "知道了":"Got it","已擋下":"blocked","這盤改成友誼賽":"this game is now a friendly","贏了":"Won","輸了":"Lost","對方接受了":"Opponent accepted","你執黑，對方先走":"You play Black; the opponent moves first","你執紅先走":"You play Red and move first",
   "對方離開了，繼續幫你找對手":"The opponent left; still looking for an opponent","對方離開了，這盤沒有開始":"The opponent left; the game didn't start","對方已經在下別盤，這盤沒有開始":"The opponent is already in another game; this game didn't start","對方已經撤回邀請，這盤沒有開始":"The opponent withdrew the invitation; the game didn't start","名冊":"Roster","空桌":"Empty table","雲遊棋客":"Wandering Player","空著的燈":"Unlit lantern",
-  "天井清靜":"The courtyard is quiet","敲鑼等棋友":"strike the gong and wait for players","這盤剛下完了":"This game just ended","找對手中":"Finding an opponent","千燈天井":"Courtyard of a Thousand Lanterns","關上名冊":"Close the roster",
+  "南北朝的驛站":"North-South Post Station","天井清靜":"Quiet now","敲鑼等棋友":"strike the gong to wait","這盤剛下完了":"This game just ended","找對手中":"Finding an opponent","千燈天井":"Courtyard of a Thousand Lanterns","關上名冊":"Close the roster",
   "天井":"Courtyard","名帖":"Name cards","門房的迎客案：水牌、客簿、名帖、漆盒":"The doorkeeper's reception desk: notice board, guest book, name cards, lacquer box","茶樓門房的櫃台案：水牌、客簿、名帖、拜匣":"The teahouse doorkeeper's counter: notice board, guest book, name cards, card box",
   "路過的人物":"Passers-by","回天井":"Back to the courtyard","上一頁":"Previous page","下一頁":"Next page","收起客簿":"Close the guest book","熟面孔":"Familiar faces","可以邀請":"Can invite","一盤棋":"A game","目前沒有人在對戰":"No one is playing right now",
   "誰在看":"Who's watching","我":"Me","對局中":"In a game","回到對局":"Back to the game","閒著":"Free","大廳":"Lobby","回大廳":"Back to the lobby",
@@ -49741,6 +49800,7 @@ const I18N_PAT=[
   [/^贏了點亮(.+?)印的擂台邊。$/,(m,T)=>{const r=T(m[1]);return r==null?null:"Win to light up the Arena side of the "+r+" seal."}],   /* 12/21 文字盤查第二批：擂主卡蓋章說明 22→11 字 */
   [/^勾選後贏且做到，多一顆 ⭐(（已經有了）)?。$/,m=>"Tick it, then win and meet it: +1 ⭐"+(m[1]?" (already earned)":"")+"."],   /* 12/21 文字盤查第二批；原本那句帶「（已經有了）」時英文對不上 */
   [/^跟(.+?)的家鄉、身世有關的 7 件珍品；集齊解鎖一張插畫。$/,(m,T)=>{const r=T(m[1]);return "7 treasures tied to "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)+"'s home and past; collect all to unlock an illustration."}],
+  [/^(\d+)\s*[／/]\s*(\d+)\s*・\s*插畫已解鎖$/,m=>m[1]+"/"+m[2]+" · illustration unlocked"],
   [/^七件都找到了，點開看(.+?)的插畫。$/,(m,T)=>{const r=T(m[1]);return "All seven found. Tap to see "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)+"'s illustration."}],
   [/^石桌上的紅子：(\d+)／7$/,m=>"Red pieces on the stone table: "+m[1]+"/7"],
   [/^古譜〈(.+)〉$/,(m,T)=>{const r=T(m[1]);return "Old manual: "+(r!=null&&!I18N_CJK.test(r)?r:I18N_NM0+m[1]+I18N_NM1)}],
@@ -50478,7 +50538,7 @@ function i18nSay(t){const s=String(t==null?"":t);if(!I18N_CJK.test(s))return s;c
     if(bx&&b&&(a===b||b.length>=40&&a.startsWith(b))){i18nApply(bx);return sp(bx.innerText)}}catch(e){}return s}
 /* 英文模式開機：html lang、標題、讀螢幕念法、掃全頁、之後的變化 */
 function i18nBoot(){try{document.documentElement.lang=i18nHtmlLang()}catch(e){}
-  if(i18nLang()!=="en"){i18nHintOnce();return}
+  if(i18nLang()!=="en"){i18nHintOnce();try{i18nTitleWatch()}catch(e){}return}   /* 12/24：中文只用「固定一行放不下就縮字」那段（320 寬「主題訓練」被長的返回鍵擠到剩刪節號） */
   try{I18N_T0=document.title;document.title="Xiangqi Qianqiu";const mt=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(mt)mt.content="Xiangqi Qianqiu"}catch(e){}
   try{if(typeof axmMoveLine==="function")axmMoveLine=i18nMoveLine;if(typeof axmCellLabel==="function")axmCellLabel=i18nCellLabel;if(typeof axmPcName==="function")axmPcName=i18nPcName}catch(e){}
   try{if(typeof axSay==="function"){const o=axSay;axSay=function(t){return o.call(this,i18nSay(t))}}}catch(e){}
@@ -50491,12 +50551,27 @@ function i18nBoot(){try{document.documentElement.lang=i18nHtmlLang()}catch(e){}
   try{i18nApply(document.body)}catch(e){}i18nWatch();i18nExtLoad()}
 /* 12/23：窄螢幕英文頂欄標題最多兩行（line-clamp），第三行會被藏掉（320 寬、右邊三顆鈕的「East Gate Breakout, Bianliang」）→ 只有超過兩行的才一次小 1px（最小 12px），放得下的維持原本字級 */
 function i18nTitleFit(){const T=document.getElementById("title"),B=document.getElementById("topbar");if(!T)return;if(T._i18nZ){T._i18nZ=0;T.style.removeProperty("font-size")}if(T._i18nP){T._i18nP=0;T.style.removeProperty("padding-bottom");T.style.removeProperty("margin-bottom")}   /* 只收自己設的；首頁等處自己設的字級不動 */
-  if(i18nLang()!=="en"||innerWidth>480||T.querySelector("button,select,[role=tablist]")||B&&B.classList.contains("clk-nt")||getComputedStyle(T).whiteSpace==="nowrap")return;
+  if(innerWidth>480||T.querySelector("button,select,[role=tablist]")||B&&B.classList.contains("clk-nt"))return;
+  if(getComputedStyle(T).whiteSpace==="nowrap"){   /* 12/24：360 寬以下有星晷的頁標題固定一行，放不下會被刪節號截掉（「North-South Post Station」）→ 縮到放得下，最小 12px */
+    for(let z=Math.ceil(parseFloat(getComputedStyle(T).fontSize))-1;z>=12&&T.scrollWidth>T.clientWidth+1;z--){T._i18nZ=1;T.style.setProperty("font-size",z+"px","important")}return}
+  if(i18nLang()!=="en")return;
   const lines=()=>{const r=document.createRange();r.selectNodeContents(T);const Y=[];for(const q of r.getClientRects()){if(q.width<1)continue;const y=(q.top+q.bottom)/2;if(!Y.some(z=>Math.abs(z-y)<8))Y.push(y)}return Y.length};
+  /* 12/24：有星晷的頁（標題要跟時辰、船程小字擠同一欄），剛好折成兩行的頁名（驛站「Han dynasty Post Station」）先縮小試一行（最小 12px），還是兩行就回原字級，照舊兩行 */
+  if(B&&B.classList.contains("clk-on")&&lines()===2){const f0=Math.ceil(parseFloat(getComputedStyle(T).fontSize));for(let z=f0-1;z>=12&&lines()>1;z--){T._i18nZ=1;T.style.setProperty("font-size",z+"px","important")}if(lines()>1&&T._i18nZ){T._i18nZ=0;T.style.removeProperty("font-size")}}
   for(let z=Math.ceil(parseFloat(getComputedStyle(T).fontSize))-1;z>=12&&lines()>2;z--){T._i18nZ=1;T.style.setProperty("font-size",z+"px","important")}
   if(lines()>2&&B&&!B.classList.contains("clk-on")){T._i18nP=1;for(const k of["padding-bottom","margin-bottom"])T.style.setProperty(k,"0px")}}   /* 縮到 12px 還要三行：第三行由 line-clamp 藏掉，字尾的 3px 留白拿掉，才不會露出第三行的字頂。important：離線標籤那組（07w8 .offt1）的字級帶 !important */
-function i18nTitleWatch(){const T=document.getElementById("title");if(!T||typeof MutationObserver==="undefined")return;let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{i18nTitleFit()}catch(e){}})};
-  new MutationObserver(go).observe(T,{childList:true,subtree:true,characterData:true});if(T.parentNode)new MutationObserver(go).observe(T.parentNode,{attributes:true,attributeFilter:["class"]});addEventListener("resize",go);if(typeof ResizeObserver==="function")new ResizeObserver(go).observe(T.parentNode);try{document.fonts.ready.then(go)}catch(e){}go()}
+/* 12/24：窄螢幕標題最多兩行，長標題（古譜「竹香齋・第 24 局 竹香齋初集－第03局空庭積翠-(修正圖)」、英文縮到 12px 還放不下的）第三行整行被藏掉，或被長的返回鍵（Back to Game library）擠到蓋住右邊的鈕
+   → 先把返回鍵收成「‹」（字還在，讀屏照念），還超過兩行就不限行數（字級不動），讓頂欄長高、整個標題都看得到。有星晷的頁、標題是按鈕的頁不動。用 data-bks 不用 class：上面在看頂欄的 class，改 class 會一直重跑 */
+function i18nTitleLong(){const T=document.getElementById("title"),B=document.getElementById("topbar"),K=document.getElementById("back");if(!T)return;
+  if(T._i18nC){T._i18nC=0;for(const k of["-webkit-line-clamp","max-height"])T.style.removeProperty(k)}if(T._i18nW){T._i18nW=0;for(const k of["white-space","line-height"])T.style.removeProperty(k)}if(K&&K.dataset.bks){delete K.dataset.bks}
+  if(T.querySelector("button,select,[role=tablist]")||B&&(B.classList.contains("clk-nt")||B.classList.contains("clk-on")))return;
+  if(innerWidth>480){if(T.scrollWidth>T.clientWidth+1){T._i18nW=1;T.style.setProperty("white-space","normal");T.style.setProperty("line-height","1.15")}return}   /* 平板：原本一行、尾巴變刪節號 → 換成兩行 */
+  const bad=()=>{const r=document.createRange(),Y=[];r.selectNodeContents(T);for(const q of r.getClientRects()){if(q.width<1)continue;const y=(q.top+q.bottom)/2;if(!Y.some(z=>Math.abs(z-y)<8))Y.push(y)}return Y.length>2||T.scrollWidth>T.clientWidth+1};
+  if(bad()&&K&&!K.hidden){K.dataset.bks="1";if(bad())i18nTitleFit()}
+  if(bad()){T._i18nC=1;T.style.setProperty("-webkit-line-clamp","none");T.style.setProperty("max-height","none")}}
+function i18nTitleWatch(){const T=document.getElementById("title");if(!T||typeof MutationObserver==="undefined")return;let q=0;const go=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{i18nTitleFit();i18nTitleLong()}catch(e){}})};
+  new MutationObserver(go).observe(T,{childList:true,subtree:true,characterData:true});if(T.parentNode)new MutationObserver(go).observe(T.parentNode,{attributes:true,attributeFilter:["class"]});addEventListener("resize",go);if(typeof ResizeObserver==="function"){const O=new ResizeObserver(go);O.observe(T.parentNode);O.observe(T)}   /* 12/24：也看標題自己：左右的鈕晚一步長出來或變寬時，整條頂欄的寬度不變，只有標題被擠窄 */
+  try{document.fonts.ready.then(go)}catch(e){}go()}
 /* 外掛字典（介面補字）：抓到就併進字典，整頁沒翻到的再翻一次；抓不到就只用內建的 */
 let I18N_EXT=null;
 I18N_WAIT=1;   /* 到外掛字典載完（或載不到）為止，補漏句型先不用 */
@@ -50645,6 +50720,10 @@ const I18N_CSS=["html[lang=en] .tabbar button{font-size:10.5px;letter-spacing:-.
   "@media (max-width:359px){html[lang=en] .mz-wall:not(.scw-l) #mzJar .mz-lb{transform:translate(-25%,-100%)}html[lang=en] .mz-wall:not(.scw-l) #mzBox .mz-lb{transform:translate(-20%,0)}html[lang=en] .mz-wall:not(.scw-l) #mzHist .mz-lb{transform:translate(-25%,-30%)}html[lang=en] .mz-wall:not(.scw-l) #mzZhen .mz-lb{transform:translate(-50%,-140%)}html[lang=en] .mz-wall:not(.scw-l) #mzCodex .mz-lb{transform:translate(-60%,0)}html[lang=en] .mz-wall:not(.scw-l) #mzLetter .mz-lb{transform:translate(-47%,-100%)}}",
   "html[lang=en] .lvl button span,html[lang=en] .cpu-chip small{font-size:12px;letter-spacing:0;line-height:1.2;overflow-wrap:break-word;text-wrap:balance}",
   "html[lang=en] .clk-sm .clk-sl>span,html[lang=en] .clk-sm .clk-ss{overflow:visible;text-overflow:clip}html[lang=en] .clk-sm .clk-sl>span,html[lang=en] .clk-sm .clk-ss,html[lang=en] #topbar.clk-on .clk-sm .clk-sl>span,html[lang=en] #topbar.clk-on .clk-sm .clk-ss{font-size:12px}",
+  /* 12/24 英文截字、折行（AGENTS.md 版面規則）：① 大廳右下「Fragment Hall open」鈕一行放完（字改短，在 07q2），上面 R25-5 那條可以折行的寫法由這條蓋過
+     ② 珍品冊、羈絆冊的等級小印：中文一個字放在 17px 圓裡，英文 Rare／Legend 超出圓圈被格子切掉 → 英文改成長條小牌、字 12px；冊頂說明的小格子只有 30px，旁邊就寫著等級名稱，英文不再疊一次小牌 */
+  "html[lang=en] .cpl-door{font-size:12.5px;padding:9px 11px;max-width:none;white-space:nowrap;line-height:1.2}",
+  "html[lang=en] .rd-seal{width:auto;min-width:17px;height:16px;padding:0 3px;border-width:1px;border-radius:99px;font:800 12px/1 var(--sans,sans-serif);letter-spacing:-.02em;white-space:nowrap}html[lang=en] .rd-tile>.rd-seal{display:none}",
   "html[lang=en] #stmOv .here b{margin-left:.3em}"].join("\n");
 
 function i18nCss(){try{if(document.getElementById("i18nCss"))return;const s=document.createElement("style");s.id="i18nCss";s.textContent=I18N_CSS;(document.head||document.body).appendChild(s)}catch(e){}}
@@ -52607,12 +52686,13 @@ function spfFit(P){const bs=[...P.querySelectorAll(".shp-spot")].filter(b=>b.get
   const pr=P.getBoundingClientRect(),k=P.offsetHeight?pr.height/P.offsetHeight:1;if(pr.height<20||!k)return 0;
   /* 11/13 大螢幕滿版（07fl）：iPad 直向圖填滿寬度、上下裁掉一點時，推回的範圍是「看得到的那一段」，不是整張圖 */
   const vb=typeof xflVis==="function"?xflVis(P,pr):null,VT=vb?vb.t:pr.top,VB=vb?vb.b:pr.bottom;
-  const Q=bs.map(b=>{const r=b.getBoundingClientRect(),d=+b.dataset.spfY||0;return{b,x:r.left,y:r.top-d*k,w:r.width,h:r.height,d0:d,dy:0}}).filter(q=>q.w>1&&q.h>1);
+  const Q=bs.map(b=>{const r=b.getBoundingClientRect(),d=+b.dataset.spfY||0;return{b,x:r.left,y:r.top-d*k,w:r.width,h:r.height,d0:d,dy:0,pin:b.dataset.exT!=null}}).filter(q=>q.w>1&&q.h>1);   /* pin（12/24）：出口被 07w9 exInY 推到畫面下緣了，再往下就出畫面 → 它不動，疊到的標籤整段往上讓 */
   const G=4;for(let it=0;it<24;it++){let mv=false;
     for(let i=0;i<Q.length;i++)for(let j=i+1;j<Q.length;j++){const a=Q[i],c=Q[j],ox=Math.min(a.x+a.w,c.x+c.w)-Math.max(a.x,c.x);if(ox<=1)continue;
       const ay=a.y+a.dy,cy=c.y+c.dy,oy=Math.min(ay+a.h,cy+c.h)-Math.max(ay,cy);if(oy<=-G+0.5)continue;
+      if(a.pin!==c.pin){const m=a.pin?c:a,f=a.pin?a:c;m.dy-=m.y+m.dy+m.h+G-f.y;mv=true;continue}
       const s=(oy+G)/2,up=ay<cy||(ay===cy&&a.x<c.x)?a:c,dn=up===a?c:a;up.dy-=s;dn.dy+=s;mv=true}
-    for(const q of Q){const t=q.y+q.dy,lo=VT+2,hi=VB-q.h-2;if(t<lo){q.dy+=lo-t;mv=true}else if(t>hi&&hi>lo){q.dy-=t-hi;mv=true}}
+    for(const q of Q){if(q.pin)continue;const t=q.y+q.dy,lo=VT+2,hi=VB-q.h-2;if(t<lo){q.dy+=lo-t;mv=true}else if(t>hi&&hi>lo){q.dy-=t-hi;mv=true}}
     if(!mv)break}
   let n=0;for(const q of Q){const d=Math.round(q.dy/k*10)/10;if(Math.abs(d-q.d0)<0.5)continue;n++;if(Math.abs(d)<0.5){q.b.style.translate="";delete q.b.dataset.spfY}else{q.b.style.translate=`0 ${d}px`;q.b.dataset.spfY=d}}
   return n}
@@ -53781,7 +53861,7 @@ function mnvPlay(era,opt){opt=opt||{};const CH=typeof i18nStoryData==="function"
     if(k!==1)return;skipping=true;if(typing)typing.done();if(pend)pend.res(null)}
   function showLog(){if(o.querySelector(".mnv-log"))return;const d=document.createElement("div");d.className="mnv-log";d.setAttribute("role","dialog");d.setAttribute("aria-label",mnvT("vn.log","回看"));
     d.innerHTML=`<ol>${H.slice(-80).map(h=>`<li${h.me?' class="me"':""}>${h.n?`<b>${esc(h.n)}</b>`:""}${h.a?`<em>（${esc(h.a)}）</em>`:""}${esc(h.t)}</li>`).join("")}</ol><button type="button">${esc(mnvT("vn.close","回到故事"))}</button>`;
-    o.append(d);requestAnimationFrame(()=>{d.classList.add("on");const ol=d.querySelector("ol");ol.scrollTop=ol.scrollHeight});const b=d.querySelector("button");try{b.focus({preventScroll:true})}catch(e){}
+    o.append(d);requestAnimationFrame(()=>{d.classList.add("on");const ol=d.querySelector("ol");scrollWhenShown(ol,()=>{ol.scrollTop=ol.scrollHeight})});const b=d.querySelector("button");try{b.focus({preventScroll:true})}catch(e){}
     b.onclick=e=>{e.stopPropagation();d.classList.remove("on");setTimeout(()=>d.remove(),300);try{box.focus({preventScroll:true})}catch(x){}}}
   function close(){if(dead)return;dead=true;removeEventListener("resize",fit);if(typing)typing.done();if(pend)pend.rej(MNV_LEAVE);o.classList.remove("on");bk.classList.remove("on");setTimeout(()=>{o.remove();bk.remove()},460);
     try{if(typeof mnfMusicStop==="function")mnfMusicStop(.8);else MNF.on=false}catch(e){}}

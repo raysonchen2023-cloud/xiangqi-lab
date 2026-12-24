@@ -851,9 +851,13 @@ var XQ=(function(){
   const bookCache={};let pubBooks=null;
   /* 12/23（年齡分級「酒、菸」填沒有）：賽事、隊伍、棋手欄位裡的酒商、菸商冠名拿掉（「西鳳酒業杯」→「西鳳杯」），比賽本身照舊認得出來。
      原始資料不改；簡體一起換，「問小帥」的搜尋詞（09-askbot askKB 用同一支）才跟這裡對得上。人名（酒井、酒保安）、地名（酒泉）、旅館（大酒店）不動 */
-  const adName=s=>typeof s==="string"&&/[酒醉菸烟]/.test(s)?s.replace(/酒[業业行]|品酒客|百醉山杯|[菸烟]草公司/g,"").replace(/白酒杯/g,"杯").replace(/([鳳凤])酒/g,"$1"):s;
+  const adName=s0=>{const s=typeof s0==="string"?adTeam(s0):s0;return typeof s==="string"&&/[酒醉菸烟]/.test(s)?s.replace(/酒[業业行]|品酒客|百醉山杯|[菸烟]草公司/g,"").replace(/白酒杯/g,"杯").replace(/([鳳凤])酒/g,"$1"):s};
+  /* 12/24（開發者決定）：菸酒企業冠名的真實隊名，顯示時換成地名；原始棋譜不改。整串比對，不用寬鬆規則，免得動到別隊（全庫剛好 189 盤）。
+     杏花酒廠：那盤的賈宏偉同年代表「呂梁汾陽」；如意菸酒查不到是哪裡的隊，只留「如意」。「總彙」是問小帥 qa.json 的寫法。棋譜庫搜尋照舊能用原名找到（dbItems 的 kw），畫面不顯示原名 */
+  const AD_TEAM=[["黑龍江哈爾濱市名煙總匯","黑龍江"],["黑龍江哈爾濱市名煙總彙","黑龍江"],["黑龍江名煙總匯長白山","黑龍江"],["寶雞菸廠","寶雞"],["汾酒集團","山西"],["杏花村汾酒","山西"],["杏花酒廠","山西汾陽"],["如意菸酒","如意"]];
+  const adTeam=s=>{for(const[o,n]of AD_TEAM)if(s.includes(o))s=s.split(o).join(n);return s};
   const AD_F=["event","name","title","red","black","redteam","blackteam"];
-  function adClean(d){for(const L of[d.items,d.players])if(Array.isArray(L))for(const x of L)if(x)for(const k of AD_F){const v=x[k];if(typeof v==="string"){const n=adName(v);if(n!==v)x[k]=n}}return d}
+  function adClean(d){for(const L of[d.items,d.players])if(Array.isArray(L))for(const x of L)if(x)for(const k of AD_F){const v=x[k];if(typeof v==="string"){const n=adName(v);if(n!==v)x[k]=n;if(adTeam(v)!==v&&x.id!=null)(d.adKw=d.adKw||{})[x.id]=((d.adKw[x.id]||"")+" "+v).trim()}}return d}   /* adKw：換過隊名的那幾盤，留原名給搜尋用 */
   window.XQ_AD_NAME=adName;
   async function publicBooks(){if(!pubBooks)pubBooks=await(await fetch(BASE+"data/books.json")).json();return pubBooks}
   async function syncedBooks(){return(await idb.get("cols"))||[]}
@@ -881,7 +885,7 @@ var XQ=(function(){
     if(c==="play"||c==="pvp")return{name:c==="play"?"人機對局":"真人對局",note:"這支手機上下完的對局",items:(await gameItems(c)).map(it=>({...summary(it),...(it.mine?{mine:it.mine}:{}),...pendOf(c,it)}))};   /* pend：我方還有幾步沒評（ChatGPT 評審 11/11） */   /* 意見回饋（開發者 11/6 分數審查）：清單也帶 mine，戰績頁認自己用 */
     if(c==="peek")return{name:"棋友的對局",note:"從棋友資料卡打開過的線上對局",items:(await gameItems(c)).map(summary)};
     const d=await loadBook(c);if(!d)throw new Error("手機裡沒有這個資料夾"+(remoteInfo()?"，可以按「從電腦同步」下載":""));
-    return{name:d.name,book:d.book,source:d.source,players:d.players||null,items:d.items.map(summary)}}
+    return{name:d.name,book:d.book,source:d.source,players:d.players||null,items:d.items.map(it=>d.adKw&&d.adKw[it.id]?{...summary(it),kw:d.adKw[it.id]}:summary(it))}}   /* kw：只給搜尋比對，不顯示 */
   async function dbItem(c,id){
     if(c==="study"){const g=((await idb.get("games:study"))||[]).find(x=>x.id===id);if(!g)throw new Error("找不到這份研究");return studyItem(g)}
     if(c==="play"||c==="pvp"||c==="peek"){const it=(await gameItems(c)).find(x=>x.id===id);if(!it)throw new Error("找不到這一局");return it}
