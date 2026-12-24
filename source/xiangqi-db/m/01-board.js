@@ -135,7 +135,8 @@ function sndPillAt(sm){const p=document.getElementById("sndPill");if(!p||p.datas
   if(!document.getElementById("pTop")&&!document.getElementById("vTop")){const t=[...document.querySelectorAll(".topbar")].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().bottom).sort((x,y)=>y-x)[0]||0;if(p.getBoundingClientRect().top<t+4)p.style.top=Math.round(t+8)+"px";sndPillFree(p,t);return}   /* 11/13 hspx 1098：場景頁頂欄有星晷時比較高，原本固定在安全區下 64px 會蓋到「第 N 天」那行（英文還折成兩行）；改成一律放在頂欄下緣下面 */
   const r=p.getBoundingClientRect(),vw=innerWidth,vh=innerHeight,m=8;let w=r.width,h=r.height;if(!w||!h)return;
   const R=s=>{const e=document.querySelector(s);if(!e||!e.getClientRects().length)return null;const b=e.getBoundingClientRect();return b.width>1&&b.height>1?b:null};
-  const ob=["#topbar","#pTop","#pBot","#vTop","#vBot","#bbox","#stat","#strip",".evline","#acts",".xqbot"].map(R).filter(Boolean).concat(sndPillObs().map(b=>{b.k=20;return b})),A=R("#acts"),Bx=R("#bbox"),S=R("#stat");
+  const Bd=()=>{const e=document.querySelector("#bbox svg"),b=R("#bbox svg"),v=b&&e.viewBox&&e.viewBox.baseVal;if(!v||!v.width||!v.height)return R("#bbox");const k=Math.min(b.width/v.width,b.height/v.height),x=(b.width-v.width*k)/2,y=(b.height-v.height*k)/2;return{left:b.left+x,right:b.right-x,top:b.top+y,bottom:b.bottom-y}};   /* 12/24：直式高螢幕棋盤上下有留白，只算畫出來的棋盤，提示才放得進留白 */
+  const ob=["#topbar","#pTop","#pBot","#vTop","#vBot","#stat","#strip",".evline","#acts",".xqbot"].map(R).concat([Bd()]).filter(Boolean).concat(sndPillObs().map(b=>{b.k=20;return b})),A=R("#acts"),Bx=R("#bbox"),S=R("#stat");
   const C=[[r.left,r.top]];if(A){const x=A.left+A.width/2-w/2;C.push([x,A.bottom+8],[x,A.top-h-8])}
   if(Bx)C.push([(Bx.left-w)/2,Bx.top+8],[Bx.right+(vw-Bx.right-w)/2,Bx.top+8]);if(S)C.push([S.left+S.width/2-w/2,S.bottom+8]);C.push([vw-w-12,vh-h-12]);
   for(const b of ob){const y=b.bottom+4;C.push([vw/2-w/2,y],[m,y],[vw-w-m,y])}

@@ -56,6 +56,7 @@ test("〔行為〕對局、看棋頁的聲音提示：蓋不到空位時縮成�
     new Function("document", "innerWidth", "innerHeight", "sndPillFree", s + ";sndPillAt()")(doc, 320, 568, () => { p.free = 1 }); const r = p.getBoundingClientRect(); return { p, over: [...Object.values(boxes), ...btns].filter(b => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top).length } };
   const full = { "#topbar": rect(0, 0, 320, 60), "#vTop": rect(0, 60, 320, 60), "#bbox": rect(0, 120, 320, 320), "#vBot": rect(0, 440, 320, 50), "#acts": rect(0, 525, 320, 43) }, btns = [rect(10, 492, 190, 30)];
   const a = run(full, btns); assert.equal(a.p.dataset.mini, "1"); assert.equal(a.over, 0, JSON.stringify(a.p.style)); assert.ok(!a.p.free, "看棋頁走棋盤那套");
+  const gap = run({ ...full, "#bbox svg": rect(0, 120, 320, 320) }, btns, swap(src, "e.viewBox&&e.viewBox.baseVal", "{width:320,height:220}")); assert.ok(!gap.p.dataset.mini, "棋盤上下的留白放得下整句"); assert.ok(parseFloat(gap.p.style.top) >= 124 && parseFloat(gap.p.style.top) + 30 <= 170, JSON.stringify(gap.p.style));
   const roomy = { "#topbar": rect(0, 0, 320, 60), "#vTop": rect(0, 60, 320, 60), "#bbox": rect(0, 170, 320, 270) }, c = run(roomy, []); assert.ok(!c.p.dataset.mini); assert.equal(c.over, 0);
   assert.ok(run(full, btns, swap(src, "if(bc>0){p.dataset.mini", "if(0){p.dataset.mini")).over > 0, "改壞對照");
 });
